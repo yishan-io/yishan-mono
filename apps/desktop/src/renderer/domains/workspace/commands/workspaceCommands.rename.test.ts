@@ -1,15 +1,17 @@
-// @vitest-environment jsdom
-import { getWorkspaces, workspaceName } from "@renderer/domains/workspace";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { workspaceName } from "../naming";
+
+// @vitest-environment jsdom
+import { getWorkspaces } from "../state/workspaceLookups";
 import { renameWorkspace } from "./workspaceCommands";
 
 const daemon = vi.hoisted(() => ({ rename: vi.fn() }));
-vi.mock("../daemon/daemonWorkspaceClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../daemon/daemonWorkspaceClient")>()),
-  getWorkspaceRpc: async () => ({ rename: daemon.rename }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "workspace.rename": daemon.rename });
+});
 
 const workspace: WorkspaceRecord = buildWorkspace({
   id: "ws",
@@ -18,6 +20,7 @@ const workspace: WorkspaceRecord = buildWorkspace({
   sourceBranch: "main",
   branch: "feature",
 });
+
 const shownName = () => {
   const shown = getWorkspaces()[0];
   return shown ? workspaceName(shown) : undefined;
@@ -37,7 +40,7 @@ describe("renameWorkspace", () => {
     await renameWorkspace({ projectId: "project", workspaceId: "ws", name: " Checkout flow " });
 
     expect(shownName()).toBe("Checkout flow");
-    expect(daemon.rename).toHaveBeenCalledWith("ws", "Checkout flow");
+    expect(daemon.rename).toHaveBeenCalledWith({ workspaceId: "ws", name: "Checkout flow" });
   });
 
   it("restores the previous name when the write fails", async () => {

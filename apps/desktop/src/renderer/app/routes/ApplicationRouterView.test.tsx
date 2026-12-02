@@ -13,8 +13,8 @@ import { rendererQueryClient } from "../../queryClient";
 import { ApplicationRouterView, NotFoundRouteView } from "./ApplicationRouterView";
 
 const hostBridge = vi.hoisted(() => ({
-  getDesktopAppVersion: vi.fn(async () => "0.0.0"),
-  getDaemonInfo: vi.fn(async () => ({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" })),
+  app: { getVersion: vi.fn(async () => "0.0.0") },
+  daemon: { getInfo: vi.fn(async () => ({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" })) },
 }));
 
 vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
@@ -161,8 +161,8 @@ describe("ApplicationRouterView", () => {
     sessionStore.setState({ isAuthenticated: false, authStatusResolved: true });
     sessionStore.getState().clearSessionData();
     vi.mocked(getAuthStatus).mockResolvedValue({ authenticated: false });
-    hostBridge.getDaemonInfo.mockResolvedValue({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" });
-    hostBridge.getDesktopAppVersion.mockResolvedValue("0.0.0");
+    hostBridge.daemon.getInfo.mockResolvedValue({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" });
+    hostBridge.app.getVersion.mockResolvedValue("0.0.0");
     vi.mocked(getSessionBootstrapData).mockResolvedValue({
       currentUser: {
         id: "user-1",

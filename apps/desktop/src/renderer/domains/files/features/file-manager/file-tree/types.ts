@@ -23,7 +23,6 @@ export type FileTreeProps = {
   selectionRequest?: { path: string; requestId: number; focus?: boolean } | null;
   createEntryRequest?: { kind: "file" | "folder"; basePath?: string; requestId: number } | null;
   onSelectEntry?: (input: { path: string; isDirectory: boolean; isMultiSelectOperation?: boolean }) => void;
-  onSelectionChange?: (paths: string[]) => void;
   onOpenEntry?: (input: { path: string; isDirectory: boolean }) => void;
   onExpandedItemsChange?: (items: string[]) => void;
   onEnsurePathLoaded?: (path: string) => void | Promise<void>;

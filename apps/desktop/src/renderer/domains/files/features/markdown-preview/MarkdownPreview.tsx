@@ -11,14 +11,6 @@ export interface MarkdownPreviewProps {
   canEdit?: boolean;
   onContentChange?: (content: string) => void;
   immediateUpdateToken?: number;
-  findOpen?: boolean;
-  findQuery?: string;
-  findActiveIndex?: number;
-  onFindMatchCountChange?: (count: number) => void;
-  onFindQueryChange?: (query: string) => void;
-  onFindNext?: () => void;
-  onFindPrev?: () => void;
-  onFindClose?: () => void;
 }
 
 /**
@@ -32,14 +24,6 @@ export function MarkdownPreview({
   canEdit = false,
   onContentChange,
   immediateUpdateToken = 0,
-  findOpen,
-  findQuery,
-  findActiveIndex,
-  onFindMatchCountChange,
-  onFindQueryChange,
-  onFindNext,
-  onFindPrev,
-  onFindClose,
 }: MarkdownPreviewProps) {
   const [debouncedContent, setDebouncedContent] = useState(content);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -85,14 +69,6 @@ export function MarkdownPreview({
       worktreePath={worktreePath}
       canEdit={canEdit}
       onContentChange={onContentChange}
-      findOpen={findOpen}
-      findQuery={findQuery}
-      findActiveIndex={findActiveIndex}
-      onFindMatchCountChange={onFindMatchCountChange}
-      onFindQueryChange={onFindQueryChange}
-      onFindNext={onFindNext}
-      onFindPrev={onFindPrev}
-      onFindClose={onFindClose}
     />
   );
 }

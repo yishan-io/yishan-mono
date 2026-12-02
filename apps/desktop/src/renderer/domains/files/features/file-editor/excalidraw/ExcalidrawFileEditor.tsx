@@ -1,7 +1,8 @@
 import { Box, Typography } from "@mui/material";
+import { FileViewerToolbar } from "@renderer/ui/file/FileViewerToolbar";
 import { useEffect, useRef } from "react";
-import { useCodeTheme } from "../../../../../domains/settings";
-import { FileViewerToolbar } from "../FileViewerToolbar";
+import { useTranslation } from "react-i18next";
+import { useCodeTheme } from "../../../../../domains/preferences";
 import { ExcalidrawFilePane } from "./ExcalidrawFilePane";
 import { useExcalidrawSceneSync } from "./useExcalidrawSceneSync";
 
@@ -13,7 +14,6 @@ export type ExcalidrawFileEditorProps = {
   isDeleted?: boolean;
   /** Unused by Excalidraw editor; accepted for prop-contract compatibility. */
   isIgnored?: boolean;
-  focusRequestKey?: number;
   onContentChange?: (content: string) => void;
   onSave?: (content: string) => void | Promise<void>;
   onCopyPath?: (path: string) => void | Promise<void>;
@@ -25,8 +25,8 @@ export type ExcalidrawFileEditorProps = {
  * Full-page Excalidraw file editor with toolbar, keyboard shortcuts, and
  * bidirectional scene-content sync.
  *
- * This is the lazy-load boundary for the Excalidraw package — Task 4 hooks it
- * into `useTabContentRenderer` via `React.lazy`.
+ * This is the lazy-load boundary for the Excalidraw package; `FileEditor`
+ * loads it through `React.lazy`.
  */
 export default function ExcalidrawFileEditor({
   path,
@@ -36,8 +36,9 @@ export default function ExcalidrawFileEditor({
   onSave,
   onCopyPath,
   onOpenExternalApp,
-  openExternalAppLabel = "Open in external app",
+  openExternalAppLabel,
 }: ExcalidrawFileEditorProps) {
+  const { t } = useTranslation();
   const { mode } = useCodeTheme();
   const theme = mode === "dark" ? "dark" : "light";
 
@@ -97,7 +98,7 @@ export default function ExcalidrawFileEditor({
                 mr: 1,
               }}
             >
-              File deleted
+              {t("files.preview.deleted")}
             </Typography>
           ) : null
         }

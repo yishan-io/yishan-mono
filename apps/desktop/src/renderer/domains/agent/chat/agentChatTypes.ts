@@ -93,6 +93,7 @@ export type AgentMessage = {
       total?: number;
     };
   };
+
   /** Stop reason from assistant messages. */
   stopReason?: string;
   /** Provider-supplied assistant error message when the turn stops with an error. */

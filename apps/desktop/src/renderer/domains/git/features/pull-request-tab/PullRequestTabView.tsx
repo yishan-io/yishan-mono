@@ -1,56 +1,31 @@
 import { Box, Stack } from "@mui/material";
 
 import { useWorkspace } from "@renderer/domains/workspace";
-import { PaneLoadingBar } from "@renderer/ui/components/PaneLoadingBar";
-import { useMemo, useState } from "react";
-import { refreshWorkspacePullRequest } from "../../commands/gitProjectionCommands";
-import PullRequestChecksSection from "./PullRequestChecksSection";
-import PullRequestDeploymentsSection from "./PullRequestDeploymentsSection";
-import PullRequestEmptyState from "./PullRequestEmptyState";
-import PullRequestHeaderSection from "./PullRequestHeaderSection";
-import PullRequestHistorySection from "./PullRequestHistorySection";
-import { type MergeMethod, derivePullRequestTabState } from "./pullRequestTabState";
-import { usePullRequestTabActions } from "./usePullRequestTabActions";
+import { PaneLoadingBar } from "@renderer/ui/common/PaneLoadingBar";
+import PullRequestEmptyState from "@renderer/ui/git/PullRequestEmptyState";
+import { useMemo } from "react";
+import PullRequestChecks from "./PullRequestChecks";
+import PullRequestDeployments from "./PullRequestDeployments";
+import { PullRequestHeader } from "./PullRequestHeader";
+import PullRequestHistory from "./PullRequestHistory";
+import { derivePullRequestTabState } from "./pullRequestTabState";
+import { useRefreshPullRequest } from "./useRefreshPullRequest";
 import { useWorkspacePullRequestState } from "./useWorkspacePullRequestState";
 
 /** Renders pull request, checks, and deployment details for the selected workspace. */
 export function PullRequestTabView({ active = true }: { active?: boolean }) {
   const { selectedWorkspaceId, pullRequest, historicalPullRequests, isLoading } = useWorkspacePullRequestState(active);
-  const worktreePath = useWorkspace(selectedWorkspaceId)?.localPath?.trim() || undefined;
-
-  const [mergeMethod, setMergeMethod] = useState<MergeMethod>("merge");
   const derivedState = useMemo(
     () => derivePullRequestTabState(pullRequest, historicalPullRequests),
     [historicalPullRequests, pullRequest],
   );
-
-  const actions = usePullRequestTabActions({
-    hasLivePr: derivedState.hasLivePr,
-    mergeMethod,
-    prBaseBranch: derivedState.prBaseBranch,
-    prBranch: derivedState.prBranch,
-    prNumber: derivedState.prNumber,
-    prTitle: derivedState.prTitle,
-    prUrl: derivedState.prUrl,
-    pullRequest,
-    refreshWorkspacePullRequest,
-    selectedWorkspaceId,
-    worktreePath,
-  });
 
   if (isLoading && derivedState.isEmpty) {
     return <PaneLoadingBar />;
   }
 
   if (derivedState.isEmpty) {
-    return (
-      <PullRequestEmptyState
-        actionError={actions.actionError}
-        isRefreshing={actions.isRefreshing}
-        onRefresh={actions.handleRefresh}
-        worktreePath={worktreePath}
-      />
-    );
+    return <NoPullRequest workspaceId={selectedWorkspaceId} />;
   }
 
   return (
@@ -58,33 +33,32 @@ export function PullRequestTabView({ active = true }: { active?: boolean }) {
       <Stack spacing={2}>
         {pullRequest || derivedState.bestOpenHistoryPr ? (
           <>
-            <PullRequestHeaderSection
-              actionError={actions.actionError}
-              actions={{ ...actions, setMergeMethod }}
-              hasLivePr={derivedState.hasLivePr}
-              liveStatus={derivedState.liveStatus}
-              mergeEnabled={derivedState.mergeEnabled}
-              mergeMethod={mergeMethod}
-              prBaseBranch={derivedState.prBaseBranch}
-              prBranch={derivedState.prBranch}
-              prNumber={derivedState.prNumber}
-              prOpen={derivedState.prOpen}
-              prTitle={derivedState.prTitle}
-              prUrl={derivedState.prUrl}
-              worktreePath={worktreePath}
-            />
-            <PullRequestChecksSection checks={derivedState.checks} />
-            <PullRequestDeploymentsSection deployments={derivedState.deployments} />
+            <PullRequestHeader workspaceId={selectedWorkspaceId} pullRequest={pullRequest} state={derivedState} />
+            <PullRequestChecks checks={derivedState.checks} />
+            <PullRequestDeployments deployments={derivedState.deployments} />
           </>
         ) : null}
 
         {derivedState.hasHistory ? (
-          <PullRequestHistorySection
+          <PullRequestHistory
             pastPullRequests={derivedState.pastPullRequests}
             showTopDivider={Boolean(pullRequest || derivedState.bestOpenHistoryPr)}
           />
         ) : null}
       </Stack>
     </Box>
+  );
+}
+
+function NoPullRequest({ workspaceId }: { workspaceId: string }) {
+  const { isRefreshing, error, refresh } = useRefreshPullRequest(workspaceId);
+
+  return (
+    <PullRequestEmptyState
+      actionError={error}
+      isRefreshing={isRefreshing}
+      onRefresh={refresh}
+      worktreePath={useWorkspace(workspaceId)?.localPath || undefined}
+    />
   );
 }

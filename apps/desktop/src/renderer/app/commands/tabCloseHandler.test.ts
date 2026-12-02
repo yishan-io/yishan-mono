@@ -8,7 +8,7 @@ import {
   consumeExplicitlyClosedTerminalTabId,
 } from "@renderer/domains/terminal/runtime/terminalCloseTombstones";
 import { terminalSessionStore } from "@renderer/domains/terminal/state/terminalSessionStore";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { splitPaneStore } from "../state/splitPaneStore";
 import { tabStore } from "../state/tabStore";
 import {
@@ -20,7 +20,7 @@ import {
 
 const rpcMocks = vi.hoisted(() => ({
   closeSession: vi.fn(async () => undefined),
-  enqueueWorkspaceErrorNotice: vi.fn(),
+  showToast: vi.fn(),
   stopPiSession: vi.fn(async () => {}),
   clearAgentStatusForSession: vi.fn(),
   closeTab: vi.fn(),
@@ -43,17 +43,10 @@ vi.mock("../../domains/agent/commands/agentSessionLifecycle", () => ({
   clearAgentStatusForSession: rpcMocks.clearAgentStatusForSession,
 }));
 
-vi.mock("@renderer/domains/workspace/state/workspaceLifecycleNoticeStore", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@renderer/domains/workspace/state/workspaceLifecycleNoticeStore")>();
-  return {
-    ...actual,
-    enqueueWorkspaceErrorNotice: rpcMocks.enqueueWorkspaceErrorNotice,
-  };
-});
+vi.mock("@renderer/toast/toastStore", () => ({ showToast: rpcMocks.showToast }));
 
 vi.mock("@renderer/domains/terminal/daemon/daemonTerminalClient", () => ({
-  terminalRpc: () => ({ closeSession: rpcMocks.closeSession }),
+  closeDaemonTerminalSession: rpcMocks.closeSession,
 }));
 
 const initialTabStoreState = tabStore.getState();
@@ -96,6 +89,12 @@ function seedTerminal(id: string, options: { daemonSessionId?: string; pinned?: 
     kind: "terminal" as const,
   };
 }
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 afterEach(() => {
   tabStore.setState(initialTabStoreState, true);
@@ -229,7 +228,8 @@ describe("tabCloseHandler", () => {
     await Promise.resolve();
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(rpcMocks.enqueueWorkspaceErrorNotice).toHaveBeenCalledWith({
+    expect(rpcMocks.showToast).toHaveBeenCalledWith({
+      severity: "error",
       title: "Failed to close terminal session",
       message: "Could not clean up terminal session terminal-session-1: permission denied",
     });

@@ -1,7 +1,8 @@
 import type { WorkspaceAgentStatus, WorkspaceUnreadTone } from "@renderer/domains/agent";
 import { gitProjectionStore } from "@renderer/domains/git";
-import type { WorkspaceNotificationTone } from "@renderer/domains/notification";
+import type { NotificationTone } from "@renderer/ui/notification/notificationTone";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
+
 /**
  * Composed screen read models.
  *
@@ -12,7 +13,7 @@ import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/g
  */
 
 import { layoutStore } from "@renderer/app/state/layoutStore";
-import { getProjectOfWorkspace, getProjects, getVisibleProjectIds, useProject } from "@renderer/domains/project";
+import { getProjectOfWorkspace, getProjects, getVisibleProjectIds, useProject } from "@renderer/domains/workspace";
 import {
   getWorkspace,
   getWorkspaces,
@@ -94,7 +95,7 @@ export function useSelectedWorkspaceWithProject(): ReturnType<typeof selectSelec
 export function resolveWorkspaceNotificationTone(input: {
   runtimeStatus: WorkspaceAgentStatus;
   unreadTone?: WorkspaceUnreadTone;
-}): WorkspaceNotificationTone {
+}): NotificationTone {
   if (input.runtimeStatus === "waiting_input") {
     return "waiting_input";
   }

@@ -1,127 +1,36 @@
-import { Alert, Box, Button, CircularProgress, MenuItem, Stack, Typography } from "@mui/material";
-import { CenteredSpinner } from "@renderer/ui/components/CenteredSpinner";
-import {
-  type NotificationEventType,
-  type NotificationSoundId,
-  SUPPORTED_NOTIFICATION_SOUND_IDS,
-} from "@shared/notifications/notificationPreferences";
-import { type ReactNode, useEffect, useState } from "react";
+import { Alert, Box, Stack } from "@mui/material";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsCheckboxRow } from "@renderer/ui/settings/SettingsCheckboxRow";
+import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
+import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
+import { SettingsToggleRow } from "@renderer/ui/settings/SettingsToggleRow";
+import { SettingsVolumeRow } from "@renderer/ui/settings/SettingsVolumeRow";
+import { SoundSelect } from "@renderer/ui/settings/SoundSelect";
+import type { NotificationSoundId } from "@shared/notifications/notificationPreferences";
 import { useTranslation } from "react-i18next";
-import { BiCheckCircle, BiLoaderAlt, BiXCircle } from "react-icons/bi";
-import { SettingsCompactSelect } from "../../../../ui/components/SettingsCompactControls";
+import { FocusableSettingsRow } from "./FocusableSettingsRow";
+import { NotificationPreviewControls, type NotificationPreviewIndicatorState } from "./NotificationPreviewControls";
 import {
-  SettingsCard,
-  SettingsCheckboxRow,
-  SettingsRows,
-  SettingsSectionHeader,
-  SettingsToggleRow,
-} from "../../../../ui/components/SettingsPrimitives";
-import { SettingsSoundSelectRow } from "./SettingsSoundSelectRow";
-import { SettingsVolumeRow } from "./SettingsVolumeRow";
-import {
+  EVENT_FILTER_FOCUS_IDS,
+  EVENT_SOUND_FOCUS_IDS,
+  NOTIFICATION_EVENT_OPTIONS,
+  NOTIFICATION_SOUND_OPTIONS,
   type NotificationSettingsFocusItemId,
-  getNotificationSettingsAnchorId,
-  isNotificationSettingsFocusItemId,
 } from "./notificationSettingsCatalog";
+import { useNotificationSettingsFocus } from "./useNotificationSettingsFocus";
 import { useNotificationSettingsState } from "./useNotificationSettingsState";
 
-const NOTIFICATION_EVENT_OPTIONS: Array<{ type: NotificationEventType; labelKey: string }> = [
-  {
-    type: "run-finished",
-    labelKey: "org.settings.notifications.events.runFinished",
-  },
-  {
-    type: "run-failed",
-    labelKey: "org.settings.notifications.events.runFailed",
-  },
-  {
-    type: "pending-question",
-    labelKey: "org.settings.notifications.events.pendingQuestion",
-  },
-];
-
-const NOTIFICATION_SOUND_OPTIONS: Array<{ soundId: NotificationSoundId; labelKey: string }> =
-  SUPPORTED_NOTIFICATION_SOUND_IDS.map((soundId) => ({
-    soundId,
-    labelKey: `org.settings.notifications.sounds.${soundId}`,
-  }));
-
-type NotificationPreviewIndicatorState = "inProgress" | "success" | "failed" | null;
 type NotificationSettingsViewProps = {
   focusItemId?: NotificationSettingsFocusItemId | null;
 };
-type FocusableSettingsRowProps = {
-  itemId: NotificationSettingsFocusItemId;
-  focusedItemId: NotificationSettingsFocusItemId | null;
-  children: ReactNode;
-};
-
-const EVENT_SOUND_FOCUS_IDS: Record<NotificationEventType, NotificationSettingsFocusItemId> = {
-  "run-finished": "sound-run-finished",
-  "run-failed": "sound-run-failed",
-  "pending-question": "sound-pending-question",
-};
-
-const EVENT_FILTER_FOCUS_IDS: Record<NotificationEventType, NotificationSettingsFocusItemId> = {
-  "run-finished": "event-run-finished",
-  "run-failed": "event-run-failed",
-  "pending-question": "event-pending-question",
-};
-
-/**
- * Wraps one settings row with a stable anchor and temporary highlight when focused from search.
- */
-function FocusableSettingsRow({ itemId, focusedItemId, children }: FocusableSettingsRowProps) {
-  const isFocused = focusedItemId === itemId;
-  return (
-    <Box
-      id={getNotificationSettingsAnchorId(itemId)}
-      sx={{
-        borderRadius: 1,
-        scrollMarginTop: 24,
-        backgroundColor: isFocused ? "action.hover" : "transparent",
-        transition: "background-color 220ms ease",
-      }}
-    >
-      {children}
-    </Box>
-  );
-}
-
-/**
- * Resolves whether one focused setting row is currently rendered under the active notification toggle state.
- */
-function isFocusableSettingsItemVisible(input: {
-  focusItemId: NotificationSettingsFocusItemId;
-  isAdvancedSettingsVisible: boolean;
-  isSoundSettingsVisible: boolean;
-}): boolean {
-  if (input.focusItemId === "enabled") {
-    return true;
-  }
-  if (input.focusItemId === "os-enabled") {
-    return input.isAdvancedSettingsVisible;
-  }
-  if (!input.isAdvancedSettingsVisible) {
-    return false;
-  }
-  if (
-    input.focusItemId === "volume" ||
-    input.focusItemId === "sound-run-finished" ||
-    input.focusItemId === "sound-run-failed" ||
-    input.focusItemId === "sound-pending-question"
-  ) {
-    return input.isSoundSettingsVisible;
-  }
-  return true;
-}
 
 /**
  * Renders the notification settings form in the settings content area.
  */
 export function NotificationSettingsView({ focusItemId }: NotificationSettingsViewProps) {
   const { t } = useTranslation();
-  const [highlightedFocusItemId, setHighlightedFocusItemId] = useState<NotificationSettingsFocusItemId | null>(null);
   const {
     draft,
     isLoading,
@@ -149,42 +58,12 @@ export function NotificationSettingsView({ focusItemId }: NotificationSettingsVi
     label: t(soundOption.labelKey),
   }));
 
-  useEffect(() => {
-    if (!isNotificationSettingsFocusItemId(focusItemId)) {
-      return;
-    }
-    if (isLoading) {
-      return;
-    }
-    if (
-      !isFocusableSettingsItemVisible({
-        focusItemId,
-        isAdvancedSettingsVisible: shouldShowAdvancedSettings,
-        isSoundSettingsVisible: shouldShowSoundSettings,
-      })
-    ) {
-      return;
-    }
-
-    const targetElement = document.getElementById(getNotificationSettingsAnchorId(focusItemId));
-    if (!targetElement) {
-      return;
-    }
-
-    targetElement.scrollIntoView({
-      block: "center",
-      behavior: "smooth",
-    });
-    setHighlightedFocusItemId(focusItemId);
-
-    const timeoutId = window.setTimeout(() => {
-      setHighlightedFocusItemId((currentItem) => (currentItem === focusItemId ? null : currentItem));
-    }, 1800);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [focusItemId, isLoading, shouldShowAdvancedSettings, shouldShowSoundSettings]);
+  const highlightedFocusItemId = useNotificationSettingsFocus({
+    focusItemId,
+    isLoading,
+    isAdvancedSettingsVisible: shouldShowAdvancedSettings,
+    isSoundSettingsVisible: shouldShowSoundSettings,
+  });
 
   /**
    * Resolves one compact visual status for the preview button area.
@@ -222,71 +101,13 @@ export function NotificationSettingsView({ focusItemId }: NotificationSettingsVi
             title={t("org.settings.notifications.general.title")}
             description={t("org.settings.notifications.general.hint")}
             action={
-              <Stack
-                direction="row"
-                spacing={0.75}
-                sx={{
-                  alignItems: "center",
-                }}
-              >
-                <SettingsCompactSelect
-                  width={180}
-                  value={previewEventType}
-                  disabled={isSaving || isPreviewing || isSoundPreviewing}
-                  slotProps={{ input: { "aria-label": t("org.settings.notifications.preview.eventTypeLabel") } }}
-                  onChange={(event) => setPreviewEventType(event.target.value as NotificationEventType)}
-                >
-                  {NOTIFICATION_EVENT_OPTIONS.map((option) => (
-                    <MenuItem key={option.type} value={option.type}>
-                      {t(option.labelKey)}
-                    </MenuItem>
-                  ))}
-                </SettingsCompactSelect>
-                {previewIndicatorState ? (
-                  <Box
-                    role="img"
-                    aria-label={t(`org.settings.notifications.preview.status.${previewIndicatorState}`)}
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      color:
-                        previewIndicatorState === "success"
-                          ? "success.main"
-                          : previewIndicatorState === "failed"
-                            ? "error.main"
-                            : "text.secondary",
-                      "@keyframes notificationPreviewStatusSpin": {
-                        from: { transform: "rotate(0deg)" },
-                        to: { transform: "rotate(360deg)" },
-                      },
-                      "& .notification-preview-status-icon": {
-                        transformOrigin: "center",
-                        animation:
-                          previewIndicatorState === "inProgress"
-                            ? "notificationPreviewStatusSpin 0.8s linear infinite"
-                            : "none",
-                      },
-                    }}
-                  >
-                    {previewIndicatorState === "success" ? (
-                      <BiCheckCircle className="notification-preview-status-icon" size={16} />
-                    ) : previewIndicatorState === "failed" ? (
-                      <BiXCircle className="notification-preview-status-icon" size={16} />
-                    ) : (
-                      <BiLoaderAlt className="notification-preview-status-icon" size={16} />
-                    )}
-                  </Box>
-                ) : null}
-                <Button
-                  variant="outlined"
-                  size="small"
-                  disabled={isSaving || isPreviewing || isSoundPreviewing}
-                  onClick={handlePreviewNotification}
-                >
-                  {t("org.settings.notifications.preview.button")}
-                </Button>
-              </Stack>
+              <NotificationPreviewControls
+                previewEventType={previewEventType}
+                indicatorState={previewIndicatorState}
+                disabled={isSaving || isPreviewing || isSoundPreviewing}
+                onPreviewEventTypeChange={setPreviewEventType}
+                onPreview={handlePreviewNotification}
+              />
             }
           />
           <SettingsCard>
@@ -344,26 +165,27 @@ export function NotificationSettingsView({ focusItemId }: NotificationSettingsVi
                       itemId={EVENT_SOUND_FOCUS_IDS[option.type]}
                       focusedItemId={highlightedFocusItemId}
                     >
-                      <SettingsSoundSelectRow
+                      <SettingsControlRow
                         title={t(option.labelKey)}
-                        value={draft.eventSounds[option.type]}
-                        options={soundSelectOptions}
-                        selectAriaLabel={`${t(option.labelKey)} ${t("org.settings.notifications.soundSelection")}`}
-                        previewButtonAriaLabel={(soundOption) =>
-                          `${soundOption.label} ${t("org.settings.notifications.preview.soundButton")}`
+                        control={
+                          <SoundSelect
+                            value={draft.eventSounds[option.type]}
+                            options={soundSelectOptions}
+                            ariaLabel={`${t(option.labelKey)} ${t("org.settings.notifications.soundSelection")}`}
+                            previewingValue={
+                              activeSoundPreview?.eventType === option.type ? activeSoundPreview.soundId : null
+                            }
+                            disabled={isSaving}
+                            onChange={(nextValue) => {
+                              const nextSoundId = nextValue as NotificationSoundId;
+                              handleSelectEventSound(option.type, nextSoundId);
+                              void handlePreviewEventSound(option.type, nextSoundId);
+                            }}
+                            onPreview={(nextValue) => {
+                              void handlePreviewEventSound(option.type, nextValue as NotificationSoundId);
+                            }}
+                          />
                         }
-                        activePreviewValue={
-                          activeSoundPreview?.eventType === option.type ? activeSoundPreview.soundId : null
-                        }
-                        disabled={isSaving}
-                        onChange={(nextValue) => {
-                          const nextSoundId = nextValue as NotificationSoundId;
-                          handleSelectEventSound(option.type, nextSoundId);
-                          void handlePreviewEventSound(option.type, nextSoundId);
-                        }}
-                        onPreview={(nextValue) => {
-                          void handlePreviewEventSound(option.type, nextValue as NotificationSoundId);
-                        }}
                       />
                     </FocusableSettingsRow>
                   ))}

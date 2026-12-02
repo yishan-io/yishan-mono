@@ -113,7 +113,7 @@ describe("AgentToolCallCard — CodeGraph tools", () => {
     } as AgentMessage;
 
     render(<AgentToolCallCard toolCall={toolCall} result={result} />);
-    fireEvent.click(screen.getByRole("button", { name: "Expand tool details" }));
+    fireEvent.click(screen.getByRole("button", { name: "agentChat.toolCard.expand" }));
 
     expect(screen.getByText((_, element) => element?.textContent === markdown)).toBeTruthy();
   });
@@ -131,9 +131,9 @@ describe("AgentToolCallCard — CodeGraph tools", () => {
     } as AgentMessage;
 
     render(<AgentToolCallCard toolCall={toolCall} result={result} />);
-    fireEvent.click(screen.getByRole("button", { name: "Expand tool details" }));
+    fireEvent.click(screen.getByRole("button", { name: "agentChat.toolCard.expand" }));
 
-    expect(screen.getByText("result (error)")).toBeTruthy();
+    expect(screen.getByText("agentChat.toolCard.labels.result agentChat.toolCard.error")).toBeTruthy();
     expect(screen.getByText((_, element) => element?.textContent === diagnostic)).toBeTruthy();
   });
 
@@ -150,7 +150,7 @@ describe("AgentToolCallCard — CodeGraph tools", () => {
     } as AgentMessage;
 
     render(<AgentToolCallCard toolCall={toolCall} result={result} />);
-    fireEvent.click(screen.getByRole("button", { name: "Expand tool details" }));
+    fireEvent.click(screen.getByRole("button", { name: "agentChat.toolCard.expand" }));
 
     expect(screen.getByText((_, element) => element?.textContent === errorMessage)).toBeTruthy();
   });

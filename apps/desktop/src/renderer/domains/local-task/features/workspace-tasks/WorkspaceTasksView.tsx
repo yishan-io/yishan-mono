@@ -1,7 +1,6 @@
 import {
   Alert,
   Box,
-  Button,
   CircularProgress,
   IconButton,
   ListItemIcon,
@@ -11,39 +10,26 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
+import type { WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuEllipsis, LuLink, LuPlus, LuRefreshCw } from "react-icons/lu";
-import { navigateToLocalTaskProject, openLocalTaskContextFile } from "../../commands/localTaskCommands";
-import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
-import { useLocalTask, useLocalTaskContext, useLocalTaskDetails } from "../../hooks/useLocalTaskDetail";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
-import { useCreateLocalTaskTag, useUpdateLocalTask } from "../../hooks/useLocalTaskMutations";
 import { useWorkspaceLocalTasks } from "../../hooks/useWorkspaceLocalTasks";
-import type {
-  LocalTaskContextFileName,
-  LocalTaskPriority,
-  LocalTaskStatus,
-  LocalTaskWorkspaceLink,
-} from "../../localTaskTypes";
-import { toLoadState } from "../../queries/localTaskQueries";
 import { localTaskStore } from "../../state/localTaskStore";
-import { CreateLocalTaskDialog } from "../task-hub/CreateLocalTaskDialog";
-import { LinkLocalTaskDialog } from "./LinkLocalTaskDialog";
-import { VirtualizedWorkspaceTaskLinks } from "./VirtualizedWorkspaceTaskLinks";
-import { WorkspaceTaskDetailHeader } from "./WorkspaceTaskDetailHeader";
-import { WorkspaceTaskDetails } from "./WorkspaceTaskDetails";
+import { CreateTaskDialog } from "../task-create/CreateTaskDialog";
+import { DetailPane } from "./DetailPane";
+import { LinkTaskDialog } from "./LinkTaskDialog";
+import { TaskLinks } from "./TaskLinks";
 
-type WorkspaceTasksViewProps = { workspaceId: string };
+type Props = { workspaceId: string };
 
-const NO_LINKS: LocalTaskWorkspaceLink[] = [];
+const NO_LINKS: WorkspaceLink[] = [];
 
 /** Renders workspace task navigation and the dedicated details pane. */
-export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
-  const { mutateAsync: updateLocalTask } = useUpdateLocalTask();
-  const { mutateAsync: createLocalTaskTag } = useCreateLocalTaskTag();
+export function WorkspaceTasksView({ workspaceId }: Props) {
   const { t } = useTranslation();
   const workspaceQuery = useWorkspaceLocalTasks(workspaceId);
   const links = workspaceQuery.data?.links ?? NO_LINKS;
@@ -53,7 +39,6 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
   );
   const storedSelectedTaskId = localTaskStore((state) => state.selectedWorkspaceTaskId);
   const { isMutationLoading, mutationError } = useLocalTaskMutationState();
-  const { catalog: tagCatalog } = useLocalTaskTagCatalog();
   const linkedLinks = useMemo(() => links.filter((link) => link.unlinkedAt === null), [links]);
   // The row highlight falls back to the first daemon-ordered link.
   const selectedTaskId = links.some((link) => link.localTaskId === storedSelectedTaskId)
@@ -64,10 +49,6 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
   const [actionMenuAnchor, setActionMenuAnchor] = useState<HTMLElement | null>(null);
   const [detailNavigation, setDetailNavigation] = useState<{ workspaceId: string; taskId: string } | null>(null);
   const detailTaskId = detailNavigation?.workspaceId === workspaceId ? detailNavigation.taskId : null;
-  const taskQuery = useLocalTask(detailTaskId);
-  const selectedTask = taskQuery.data;
-  const contextQuery = useLocalTaskContext(selectedTask?.id);
-  const detailsQuery = useLocalTaskDetails(selectedTask?.id);
 
   useEffect(() => {
     setDetailNavigation((currentNavigation) =>
@@ -77,6 +58,7 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
     setIsLinkOpen(false);
     setIsCreateOpen(false);
   }, [workspaceId]);
+
   useEffect(() => {
     if (detailTaskId && workspaceQuery.isSuccess && !linkedLinks.some((link) => link.localTaskId === detailTaskId)) {
       setDetailNavigation(null);
@@ -103,34 +85,6 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
     [workspaceId],
   );
   const handleBack = useCallback(() => setDetailNavigation(null), []);
-  const handleDetailStatus = useCallback(
-    (status: LocalTaskStatus) => {
-      if (detailTaskId) {
-        void updateLocalTask({ taskId: detailTaskId, input: { status } }).catch((statusError) =>
-          console.error("Failed to update Local Task status", statusError),
-        );
-      }
-    },
-    [detailTaskId, updateLocalTask],
-  );
-  const handleDetailPriority = useCallback(
-    (priority: LocalTaskPriority) => {
-      if (detailTaskId) {
-        void updateLocalTask({ taskId: detailTaskId, input: { priority } }).catch((priorityError) =>
-          console.error("Failed to update Local Task priority", priorityError),
-        );
-      }
-    },
-    [detailTaskId, updateLocalTask],
-  );
-  const handleRetryDetails = useCallback(() => void detailsQuery.refetch(), [detailsQuery.refetch]);
-  const handleRetryTask = useCallback(() => void taskQuery.refetch(), [taskQuery.refetch]);
-  const handleContextFileOpen = useCallback(
-    (fileName: LocalTaskContextFileName) => {
-      if (detailTaskId) openLocalTaskContextFile(workspaceId, detailTaskId, fileName);
-    },
-    [detailTaskId, workspaceId],
-  );
 
   if (workspaceQuery.isPending) {
     return (
@@ -139,12 +93,11 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
       </Box>
     );
   }
+
   if (workspaceQuery.isError) {
     return (
       <Box sx={{ p: 2 }}>
-        <Alert severity="error" action={<Button onClick={handleRetry}>{t("localTask.actions.retry")}</Button>}>
-          {getErrorMessage(workspaceQuery.error)}
-        </Alert>
+        <ErrorRetryAlert message={getErrorMessage(workspaceQuery.error)} onRetry={handleRetry} />
       </Box>
     );
   }
@@ -157,50 +110,7 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
         </Alert>
       ) : null}
       {detailTaskId ? (
-        <Box sx={{ flex: 1, minHeight: 0, overflow: "auto" }}>
-          <WorkspaceTaskDetailHeader
-            task={selectedTask}
-            isMutationLoading={isMutationLoading}
-            onBack={handleBack}
-            onStatusChange={handleDetailStatus}
-            onPriorityChange={handleDetailPriority}
-          />
-          {selectedTask ? (
-            <WorkspaceTaskDetails
-              task={selectedTask}
-              context={contextQuery.data}
-              contextLoadState={toLoadState(contextQuery)}
-              contextError={contextQuery.error ? getErrorMessage(contextQuery.error) : null}
-              details={detailsQuery.data}
-              detailsLoadState={toLoadState(detailsQuery)}
-              detailsError={detailsQuery.error ? getErrorMessage(detailsQuery.error) : null}
-              onRetryDetails={handleRetryDetails}
-              showLocationMetadata={false}
-              showStatusAndPriority={false}
-              showTagsAboveDescription
-              layout="stacked"
-              isMutationLoading={isMutationLoading}
-              onStatusChange={handleDetailStatus}
-              onPriorityChange={handleDetailPriority}
-              onTagIdsChange={(tagIds) => updateLocalTask({ taskId: selectedTask.id, input: { tagIds } })}
-              onCreateTag={createLocalTaskTag}
-              onProjectNavigate={navigateToLocalTaskProject}
-              onWorkspaceNavigate={(workspaceId, projectId) =>
-                workspaceSelectionStore.getState().activateWorkspace({ workspaceId, projectId })
-              }
-              onContextFileOpen={handleContextFileOpen}
-              tagCatalog={tagCatalog}
-            />
-          ) : taskQuery.isError ? (
-            <Alert severity="error" action={<Button onClick={handleRetryTask}>{t("localTask.actions.retry")}</Button>}>
-              {getErrorMessage(taskQuery.error)}
-            </Alert>
-          ) : (
-            <Box sx={{ display: "flex", justifyContent: "center", py: 2 }}>
-              <CircularProgress size={24} aria-label={t("localTask.states.loading")} />
-            </Box>
-          )}
-        </Box>
+        <DetailPane taskId={detailTaskId} workspaceId={workspaceId} onBack={handleBack} />
       ) : (
         <>
           <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
@@ -247,21 +157,19 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
             </Menu>
           </Box>
           {linkedLinks.length > 0 ? (
-            <VirtualizedWorkspaceTaskLinks
+            <TaskLinks
               links={linkedLinks}
               taskById={taskById}
               selectedTaskId={selectedTaskId}
-              isMutationLoading={isMutationLoading}
               onSelect={handleSelectTask}
-              tagCatalog={tagCatalog}
             />
           ) : (
-            <Typography color="text.secondary" sx={{ py: 2 }}>
+            <Typography color="textSecondary" sx={{ py: 2 }}>
               {t("localTask.workspace.noLinks")}
             </Typography>
           )}
-          <LinkLocalTaskDialog open={isLinkOpen} workspaceId={workspaceId} onClose={() => setIsLinkOpen(false)} />
-          <CreateLocalTaskDialog open={isCreateOpen} workspaceId={workspaceId} onClose={() => setIsCreateOpen(false)} />
+          <LinkTaskDialog open={isLinkOpen} workspaceId={workspaceId} onClose={() => setIsLinkOpen(false)} />
+          <CreateTaskDialog open={isCreateOpen} workspaceId={workspaceId} onClose={() => setIsCreateOpen(false)} />
         </>
       )}
     </Box>

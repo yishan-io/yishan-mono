@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
-import { projectStore } from "@renderer/domains/project";
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
-import { getWorkspaces } from "@renderer/domains/workspace";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { projectStore } from "../state/projectStore";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
+import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { createWorkspace } from "./workspaceCreateCommand";
 
@@ -14,20 +14,13 @@ const daemonMocks = vi.hoisted(() => ({
   createWorkspace: vi.fn(),
 }));
 
-vi.mock("@renderer/rpc", () => ({
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls(() => ({ "workspace.create": daemonMocks.createWorkspace }));
+});
 
-vi.mock("../daemon/daemonWorkspaceClient", () => ({
-  getWorkspaceRpc: () =>
-    Promise.resolve({
-      createWorkspace: daemonMocks.createWorkspace,
-    }),
-}));
-
-vi.mock("../state/workspaceLifecycleNoticeStore", () => ({
-  enqueueWorkspaceErrorNotice: vi.fn(),
-  enqueueWorkspaceLifecycleWarnings: vi.fn(),
+vi.mock("@renderer/toast/toastStore", () => ({
+  showToast: vi.fn(),
 }));
 
 const initialProjectStoreState = projectStore.getState();

@@ -1,7 +1,10 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
 import { AgentsSettingsView } from "./AgentsSettingsView";
 
 const mocked = {
@@ -29,22 +32,24 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../daemon/daemonAgentProcedures", () => ({
-  listAgentModels: () => mocked.listAgentModels(),
-  listAgentDefinitions: async () => ({ agents: await mocked.listAgentDefinitions() }),
-  getAgentDefinitionDetail: ({ name }: { name: string }) => mocked.getAgentDefinitionDetail(name),
-  createAgentDefinition: (input: {
-    name: string;
-    description: string;
-    content: string;
-    model: string;
-    thinking: string;
-    tools: string[];
-  }) => mocked.createAgentDefinition(input),
-  updateAgentDefinition: (input: { name: string; content: string }) => mocked.updateAgentDefinition(input),
-  removeAgentDefinition: ({ name }: { name: string }) => mocked.removeAgentDefinition(name),
-  restoreAgentDefinition: ({ name }: { name: string }) => mocked.restoreAgentDefinition(name),
-}));
+vi.mock("@renderer/rpc", () =>
+  mockDaemonCalls(() => ({
+    "agent.listModels": () => mocked.listAgentModels(),
+    "customize.agents.list": async () => ({ agents: await mocked.listAgentDefinitions() }),
+    "customize.agents.detail": ({ name }: { name: string }) => mocked.getAgentDefinitionDetail(name),
+    "customize.agents.create": (input: {
+      name: string;
+      description: string;
+      content: string;
+      model: string;
+      thinking: string;
+      tools: string[];
+    }) => mocked.createAgentDefinition(input),
+    "customize.agents.update": (input: { name: string; content: string }) => mocked.updateAgentDefinition(input),
+    "customize.agents.remove": ({ name }: { name: string }) => mocked.removeAgentDefinition(name),
+    "customize.agents.restore": ({ name }: { name: string }) => mocked.restoreAgentDefinition(name),
+  })),
+);
 
 const OFFICIAL = {
   name: "general",
@@ -83,7 +88,7 @@ describe("AgentsSettingsView", () => {
   it("renders official and user agents with their badges", async () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL, USER]);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     expect(await screen.findByText("general")).toBeTruthy();
     expect(screen.getByText("my-helper")).toBeTruthy();
@@ -93,7 +98,7 @@ describe("AgentsSettingsView", () => {
   it("shows Restore for official agents and Remove for user agents", async () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL, USER]);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     const officialRow = screen.getByTestId("agent-row-general");
@@ -111,7 +116,7 @@ describe("AgentsSettingsView", () => {
     mocked.listAgentDefinitions.mockResolvedValue([USER]);
     mocked.removeAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.remove"));
@@ -126,7 +131,7 @@ describe("AgentsSettingsView", () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
     mocked.restoreAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.restore"));

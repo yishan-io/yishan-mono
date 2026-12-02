@@ -1,34 +1,61 @@
 import { Dialog, DialogContent, DialogTitle, Stack } from "@mui/material";
-import { listAgentModels } from "@renderer/domains/agent";
-import { listGitBranches } from "@renderer/domains/git";
-import { supportsGitFeatures, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
-import { filterVisibleProjects } from "@renderer/domains/project";
+import { call } from "@renderer/rpc";
+import { supportsGitFeatures } from "../../projectRules";
+import { filterVisibleProjects } from "../../projectRules";
+import { useProjects, useVisibleProjectIds } from "../../state/projectLookups";
 
 import { getRendererPlatform } from "@renderer/platform/platform";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { sessionStore } from "@renderer/domains/session";
+import { WorkspaceDialogSubmitButton } from "@renderer/ui/workspace/WorkspaceDialogSubmitButton";
+import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
 import { createWorkspace } from "../../commands/workspaceCommands";
 import { useWorkspaceBranchPrefixSettings } from "../../hooks/useWorkspaceBranchPrefixSettings";
-import { useWorkspaces } from "../../state/workspaceLookups";
-import { WorkspaceDetailsSection } from "../../ui/WorkspaceDetailsSection";
-import { WorkspaceDialogSubmitButton } from "../../ui/WorkspaceDialogSubmitButton";
-import { ProjectAndSourceBranchSection } from "./createWorkspaceDialog/ProjectAndSourceBranchSection";
-import { TaskRunSection } from "./createWorkspaceDialog/TaskRunSection";
+import { getWorkspaceByWorktreePath, useWorkspaces } from "../../state/workspaceLookups";
+import { ProjectSelect } from "./ProjectSelect";
+import { SourceBranchSelect } from "./SourceBranchSelect";
 import { useCreateWorkspaceDialogState } from "./useCreateWorkspaceDialogState";
 import { resolveTargetBranchForCreate } from "./workspaceBranchNaming";
 
-type CreateWorkspaceDialogViewProps = {
+/**
+ * Lists a repository's branches. Module-level so its identity is stable: the dialog state lists it
+ * in the dependencies of the branch-loading effect.
+ */
+function listGitBranches({
+  workspaceId,
+  workspaceWorktreePath,
+}: { workspaceId?: string; workspaceWorktreePath?: string }) {
+  return call("git.branches", {
+    workspaceId: workspaceId ?? getWorkspaceByWorktreePath(workspaceWorktreePath)?.id ?? "",
+  });
+}
+
+/** The task-run draft the dialog owns and submits; the section that edits it comes from the caller. */
+export type CreateWorkspaceTaskRunDraft = {
+  taskPrompt: string;
+  onTaskPromptChange: (prompt: string) => void;
+  taskModel: string;
+  onTaskModelChange: (model: string) => void;
+  isCreatingWorkspace: boolean;
+};
+
+type Props = {
   open: boolean;
   projectId: string;
   onClose: () => void;
+  /**
+   * Renders the optional "run a task in the new workspace" section (agent prompt and model).
+   * The agent Domain provides it; the app composes it into the dialog.
+   */
+  renderTaskRunSection?: (draft: CreateWorkspaceTaskRunDraft) => ReactNode;
 };
 
 /** Renders the create-workspace dialog (desktop7 Phase 24 — rename mode split into rename-workspace). */
-export function CreateWorkspaceDialogView({ open, projectId, onClose }: CreateWorkspaceDialogViewProps) {
+export function CreateWorkspaceDialogView({ open, projectId, onClose, renderTaskRunSection }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const daemonId = sessionStore((state) => state.daemonId);
@@ -56,8 +83,6 @@ export function CreateWorkspaceDialogView({ open, projectId, onClose }: CreateWo
     sourceBranchGroups,
     sourceBranch,
     setSourceBranch,
-    sourceBranchMenuAnchorEl,
-    setSourceBranchMenuAnchorEl,
     isLoadingSourceBranches,
     name,
     setName,
@@ -91,7 +116,6 @@ export function CreateWorkspaceDialogView({ open, projectId, onClose }: CreateWo
     Boolean(targetBranch.trim());
   const submitShortcutLabel = getRendererPlatform() === "darwin" ? "⌘↵" : "Ctrl+↵";
   const sourceBranchSelectValue = sourceBranchOptions.includes(sourceBranch) ? sourceBranch : "";
-  const isSelectedSourceBranchWorktree = sourceBranchGroups.worktreeBranches.includes(sourceBranchSelectValue);
 
   const handleCreateWorkspace = async () => {
     if (isCreatingWorkspace) {
@@ -157,24 +181,21 @@ export function CreateWorkspaceDialogView({ open, projectId, onClose }: CreateWo
       <DialogTitle sx={{ pb: 1 }}>{t("workspace.create.title")}</DialogTitle>
       <DialogContent sx={{ p: 2.5 }}>
         <Stack spacing={2}>
-          <ProjectAndSourceBranchSection
-            selectableProjects={selectableProjects}
-            selectedProjectId={selectedProjectId}
-            onProjectChange={setSelectedProjectId}
-            sourceBranchOptions={sourceBranchOptions}
-            sourceBranchGroups={sourceBranchGroups}
-            sourceBranchSelectValue={sourceBranchSelectValue}
-            onSourceBranchChange={(branch) => {
-              setSourceBranch(branch);
-              setSourceBranchMenuAnchorEl(null);
-            }}
-            sourceBranchMenuAnchorEl={sourceBranchMenuAnchorEl}
-            onSourceBranchMenuOpen={setSourceBranchMenuAnchorEl}
-            onSourceBranchMenuClose={() => setSourceBranchMenuAnchorEl(null)}
-            isLoadingSourceBranches={isLoadingSourceBranches}
-            isSelectedSourceBranchWorktree={isSelectedSourceBranchWorktree}
-          />
-          <WorkspaceDetailsSection
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+            <ProjectSelect
+              projects={selectableProjects}
+              projectId={selectedProjectId}
+              onChange={setSelectedProjectId}
+            />
+            <SourceBranchSelect
+              groups={sourceBranchGroups}
+              value={sourceBranchSelectValue}
+              isLoading={isLoadingSourceBranches}
+              disabled={!selectedProjectId || sourceBranchOptions.length === 0}
+              onChange={setSourceBranch}
+            />
+          </Stack>
+          <WorkspaceFields
             name={name}
             onNameChange={setName}
             targetBranch={targetBranch}
@@ -184,18 +205,17 @@ export function CreateWorkspaceDialogView({ open, projectId, onClose }: CreateWo
               hasEditedTargetBranchRef.current = true;
             }}
           />
-          <TaskRunSection
-            taskPrompt={taskPrompt}
-            onTaskPromptChange={setTaskPrompt}
-            taskModel={taskModel}
-            onTaskModelChange={setTaskModel}
-            isCreatingWorkspace={isCreatingWorkspace}
-            listAgentModels={listAgentModels}
-          />
+          {renderTaskRunSection?.({
+            taskPrompt,
+            onTaskPromptChange: setTaskPrompt,
+            taskModel,
+            onTaskModelChange: setTaskModel,
+            isCreatingWorkspace,
+          })}
           <WorkspaceDialogSubmitButton
             submitLabel={t("workspace.actions.create")}
             submitShortcutLabel={submitShortcutLabel}
-            isCreatingWorkspace={isCreatingWorkspace}
+            busy={isCreatingWorkspace}
             disabled={!canCreateWorkspace}
             onClick={() => {
               void handleCreateWorkspace();

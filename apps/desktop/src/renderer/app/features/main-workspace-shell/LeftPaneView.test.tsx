@@ -2,6 +2,7 @@
 
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { toastStore } from "@renderer/toast/toastStore";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { overlayPanelStore } from "../../state/overlayPanelStore";
@@ -130,13 +131,13 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../../domains/project/state/projectLookups", async () =>
-  (await import("../../../domains/project/state/projectLookups.testUtils")).createProjectLookupsMock(
+vi.mock("../../../domains/workspace/state/projectLookups", async () =>
+  (await import("../../../domains/workspace/state/projectLookups.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as never,
     () => mocked.stateRef.current.displayProjectIds as string[] | undefined,
   ),
 );
-vi.mock("../../../domains/project/commands/projectCache", () => ({
+vi.mock("../../../domains/workspace/commands/projectCache", () => ({
   refreshProjects: vi.fn(),
   updateCachedProjects: (recipe: (draft: Array<{ id: string; hidden?: boolean }>) => void) => {
     const draft = mocked.stateRef.current.projects.map((project) => ({ ...project }));
@@ -145,7 +146,7 @@ vi.mock("../../../domains/project/commands/projectCache", () => ({
     mocked.stateRef.current.displayProjectIds = draft.filter((project) => !project.hidden).map((project) => project.id);
   },
 }));
-vi.mock("../../../domains/project/state/projectStore", () => {
+vi.mock("../../../domains/workspace/state/projectStore", () => {
   const projectStore = (
     selector: (state: {
       projects: unknown[];
@@ -199,8 +200,8 @@ vi.mock("../app-menu/AppMenuView", () => ({
   AppMenuView: () => <div data-testid="app-menu-view" />,
 }));
 
-vi.mock("@renderer/domains/project", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/project")>();
+vi.mock("@renderer/domains/workspace", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
   return {
     ...actual,
     CreateProjectDialogView: () => null,
@@ -208,8 +209,8 @@ vi.mock("@renderer/domains/project", async (importOriginal) => {
   };
 });
 
-vi.mock("@renderer/app/features/project-workspace-navigator/WorkspaceNavigatorView", () => ({
-  WorkspaceNavigatorView: () => (
+vi.mock("@renderer/app/features/navigator/NavigatorView", () => ({
+  NavigatorView: () => (
     <>
       {mocked.stateRef.current.projects
         .filter((repo) => mocked.stateRef.current.displayProjectIds.includes(repo.id))
@@ -236,6 +237,7 @@ describe("LeftPaneView deletion", () => {
 
   afterEach(() => {
     progressingCount.value = 0;
+    toastStore.setState({ queue: [] });
     cleanup();
     vi.clearAllMocks();
   });
@@ -247,28 +249,21 @@ describe("LeftPaneView deletion", () => {
       fireEvent.click(screen.getByRole("button", { name: "project.actions.refresh" }));
     });
     expect(snapshotMock).toHaveBeenCalledOnce();
-    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(toastStore.getState().queue).toEqual([]);
   });
 
-  it("shows refresh error details, recovers the spinner, supports dismissal and clears errors on retry", async () => {
+  it("reports a failed refresh as a toast and enables the button again", async () => {
     snapshotMock.mockRejectedValueOnce(new Error("Daemon is offline"));
     render(<LeftPaneView />);
     const refresh = screen.getByRole("button", { name: "project.actions.refresh" });
     await act(async () => {
       fireEvent.click(refresh);
     });
-    expect(screen.getByRole("alert").textContent).toContain("Could not refresh projects: Daemon is offline");
+    expect(toastStore.getState().queue).toMatchObject([
+      { severity: "error", message: "Could not refresh projects: Daemon is offline" },
+    ]);
     expect(refresh.hasAttribute("disabled")).toBe(false);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    });
-    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
 
-    snapshotMock.mockRejectedValueOnce("Connection refused");
-    await act(async () => {
-      fireEvent.click(refresh);
-    });
-    expect(screen.getByRole("alert").textContent).toContain("Connection refused");
     let resolve!: () => void;
     snapshotMock.mockImplementationOnce(
       () =>
@@ -280,12 +275,11 @@ describe("LeftPaneView deletion", () => {
       fireEvent.click(refresh);
     });
     expect(refresh.hasAttribute("disabled")).toBe(true);
-    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     await act(async () => {
       resolve();
     });
     expect(refresh.hasAttribute("disabled")).toBe(false);
-    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(toastStore.getState().queue).toHaveLength(1);
   });
 
   it("supports toggling individual projects and select-all in the filter popover", async () => {

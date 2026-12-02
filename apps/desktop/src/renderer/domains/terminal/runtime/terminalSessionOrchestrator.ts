@@ -1,26 +1,19 @@
+import type { StartRequest } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { FitAddon } from "@xterm/addon-fit";
 import type { Terminal } from "@xterm/xterm";
+import type { TerminalOutputSnapshot } from "../daemon/daemonTerminalClient";
 import { terminalSessionStore } from "../state/terminalSessionStore";
 import { getTerminalRuntime } from "./terminalRuntimeRegistry";
 import type { TerminalTabData } from "./terminalRuntimeTypes";
-type TerminalSnapshot = {
-  nextIndex: number;
-  chunks: string[];
-  exited: boolean;
-};
-type TerminalCreateSessionParams = {
-  cols?: number;
-  rows?: number;
-  workspaceId: string;
-  tabId?: string;
-  paneId?: string;
-};
+
+type TerminalCreateSessionParams = Pick<StartRequest, "workspaceId" | "tabId" | "paneId">;
 const TERMINAL_SESSION_NOT_FOUND_MESSAGE = "Terminal session not found";
 type TerminalResolvedSession = {
   sessionId: string;
-  snapshot: TerminalSnapshot;
+  snapshot: TerminalOutputSnapshot;
 };
+
 const inFlightSessionResolutionByTabId = new Map<string, Promise<TerminalResolvedSession>>();
 
 /**
@@ -31,10 +24,10 @@ export class TerminalSessionOrchestrator {
     private readonly commands: {
       createTerminalSession: (params: TerminalCreateSessionParams) => Promise<{ sessionId: string }>;
       listTerminalSessions?: (params?: { includeExited?: boolean }) => Promise<Array<{ sessionId: string }>>;
-      readTerminalOutput: (params: { sessionId: string; fromIndex: number }) => Promise<TerminalSnapshot>;
-      writeTerminalInput: (params: { sessionId: string; data: string }) => Promise<{ ok: true }>;
-      resizeTerminal: (params: { sessionId: string; cols: number; rows: number }) => Promise<{ ok: true }>;
-      closeTerminalSession?: (params: { sessionId: string }) => Promise<unknown>;
+      readTerminalOutput: (params: { sessionId: string; fromIndex: number }) => Promise<TerminalOutputSnapshot>;
+      writeTerminalInput: (params: { sessionId: string; data: string }) => Promise<void>;
+      resizeTerminal: (params: { sessionId: string; cols: number; rows: number }) => Promise<void>;
+      closeTerminalSession?: (params: { sessionId: string }) => Promise<void>;
     },
     private readonly tabData: TerminalTabData,
     private readonly onSessionBound: (tabId: string, sessionId: string) => void = () => {},
@@ -60,9 +53,9 @@ export class TerminalSessionOrchestrator {
     } catch {
       // Ignore fit races during mount/unmount; session attach can still proceed.
     }
-    if (resolvedSession.snapshot.chunks.length > 0) {
+    if (resolvedSession.snapshot.output.length > 0) {
       try {
-        const fullOutput = resolvedSession.snapshot.chunks.join("");
+        const fullOutput = resolvedSession.snapshot.output;
         // Write buffered output in chunks to avoid blocking the main thread
         // for sessions with large output history.
         const RESTORE_CHUNK_SIZE = 64 * 1024; // 64 KB per chunk
@@ -120,7 +113,7 @@ export class TerminalSessionOrchestrator {
     let sessionId = normalizeOptionalText(
       getTerminalRuntime(tabId)?.sessionId ?? terminalSessionStore.getState().sessions[tabId]?.daemonSessionId,
     );
-    let snapshot: TerminalSnapshot | undefined;
+    let snapshot: TerminalOutputSnapshot | undefined;
     let isNewSession = false;
 
     if (sessionId) {

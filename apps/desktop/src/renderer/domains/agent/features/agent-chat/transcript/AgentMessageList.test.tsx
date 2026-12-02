@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { displaySettingsStore } from "@renderer/domains/settings";
+import { displaySettingsStore } from "@renderer/domains/preferences";
 import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -31,9 +31,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
+
 function user(id: string): Extract<DisplayRow, { kind: "user" }> {
   return { kind: "user", id, text: id };
 }
+
 const turn: TurnDisplay = {
   id: "turn-layout",
   blocks: [],
@@ -86,6 +88,7 @@ describe("AgentMessageList display routing and layout", () => {
     expect(screen.queryByText(/succeeded|completed/i)).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
+
   it("labels an unknown completion explicitly without a fabricated child target", () => {
     const onOpen = vi.fn();
     render(
@@ -109,6 +112,7 @@ describe("AgentMessageList display routing and layout", () => {
     expect(screen.queryByRole("button")).toBeNull();
     expect(onOpen).not.toHaveBeenCalled();
   });
+
   it("keeps pane-wide scrolling, fixed width, and top alignment", () => {
     displaySettingsStore.setState({ agentChatWidth: "fixed" });
     render(<AgentMessageList tabId="fixed" isActive presentation={{ rows: [user("Prompt")] }} />);
@@ -118,6 +122,7 @@ describe("AgentMessageList display routing and layout", () => {
     expect(style.marginLeft).toBe("auto");
     expect(style.justifyContent).toBe("flex-start");
   });
+
   it("renders only measured virtual model rows with model identities", () => {
     const rows: DisplayRow[] = Array.from({ length: 20 }, (_, index) =>
       index === 19 ? { kind: "turn", turn } : user(`user-${index}`),
@@ -131,36 +136,31 @@ describe("AgentMessageList display routing and layout", () => {
     expect(options?.getItemKey(0)).toBe("user-0");
     expect(options?.getItemKey(19)).toBe(turn.id);
   });
+
   it("hides the footer spinner for a working turn, but keeps compaction and pre-chunk feedback", () => {
     const view = render(
-      <AgentMessageList tabId="working" isActive presentation={{ rows: [{ kind: "turn", turn }] }} isWorking />,
-    );
-    expect(screen.queryByTestId("agent-turn-working-indicator")).toBeNull();
-    view.rerender(
       <AgentMessageList
         tabId="working"
         isActive
-        presentation={{ rows: [user("Prompt")] }}
-        isWorking
-        workingLabel="Compacting"
+        presentation={{ rows: [{ kind: "turn", turn }] }}
+        workingLabel="working…"
       />,
+    );
+    expect(screen.queryByTestId("agent-turn-working-indicator")).toBeNull();
+    view.rerender(
+      <AgentMessageList tabId="working" isActive presentation={{ rows: [user("Prompt")] }} workingLabel="Compacting" />,
     );
     expect(screen.getByText("Compacting")).toBeTruthy();
-    view.rerender(<AgentMessageList tabId="working" isActive presentation={{ rows: [user("Prompt")] }} isWorking />);
+    view.rerender(
+      <AgentMessageList tabId="working" isActive presentation={{ rows: [user("Prompt")] }} workingLabel="working…" />,
+    );
     expect(screen.getByText("working…")).toBeTruthy();
   });
+
   it("keeps queue-only content and empty help gating", () => {
-    const view = render(
-      <AgentMessageList
-        tabId="empty"
-        isActive
-        presentation={{ rows: [] }}
-        emptyHelpLines={["Tip one", "Tip two"]}
-        emptyHelpPrefix="Hint"
-      />,
-    );
+    const view = render(<AgentMessageList tabId="empty" isActive presentation={{ rows: [] }} showTip />);
     expect(screen.getAllByTestId("agent-chat-empty-help")).toHaveLength(1);
-    expect(screen.getByTestId("agent-chat-empty-help").textContent).toMatch(/^Hint Tip (one|two)$/);
+    expect(screen.getByTestId("agent-chat-empty-help").textContent).toMatch(/^\S+ \S+/);
     view.rerender(
       <AgentMessageList
         tabId="empty"
@@ -182,6 +182,7 @@ describe("AgentMessageList display routing and layout", () => {
     );
     expect(screen.getByTestId("agent-chat-empty-state")).toBeTruthy();
   });
+
   it("follows same-row content growth only while pinned", () => {
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
       callback(0);
@@ -208,6 +209,7 @@ describe("AgentMessageList display routing and layout", () => {
     );
     expect(element.scrollTop).toBe(20);
   });
+
   it("keeps a manually scrolled transcript position when messages arrive", () => {
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
       callback(0);
@@ -358,7 +360,9 @@ describe("AgentMessageList display routing and layout", () => {
 
     Object.defineProperty(scrollContainer, "scrollHeight", { value: 160, configurable: true });
 
-    rerender(<AgentMessageList tabId="tab-scroll" isActive presentation={{ rows: messages }} isWorking />);
+    rerender(
+      <AgentMessageList tabId="tab-scroll" isActive presentation={{ rows: messages }} workingLabel="working…" />,
+    );
 
     expect(scrollContainer.scrollTop).toBe(160);
   });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { projectStore } from "../../project/state/projectStore";
+import { projectStore } from "../../workspace/state/projectStore";
 import { refreshWorkspaceGitChanges, refreshWorkspacePullRequest } from "./gitProjectionCommands";
 
 const rpcMocks = vi.hoisted(() => ({
@@ -11,20 +11,15 @@ const rpcMocks = vi.hoisted(() => ({
   gitInspect: vi.fn(async () => ({ isGitRepository: true })),
 }));
 
-vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
-  getWorkspaceRpc: () =>
-    Promise.resolve({
-      refreshPullRequest: rpcMocks.refreshWorkspacePullRequest,
-    }),
-}));
-
-vi.mock("../../../domains/git/daemon/daemonGitClient", () => ({
-  gitRpc: () => ({
-    inspectPath: rpcMocks.gitInspect,
-    listChanges: rpcMocks.listGitChanges,
-    getBranchDiffSummary: rpcMocks.getBranchDiffSummary,
-  }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "workspace.refreshPullRequest": rpcMocks.refreshWorkspacePullRequest,
+    "git.inspectPath": rpcMocks.gitInspect,
+    "git.listChanges": rpcMocks.listGitChanges,
+    "git.branchDiffSummary": rpcMocks.getBranchDiffSummary,
+  });
+});
 
 const initialProjectionStoreState = gitProjectionStore.getState();
 const initialProjectStoreState = projectStore.getState();
@@ -58,6 +53,7 @@ describe("gitProjectionCommands", () => {
     ]);
     rpcMocks.refreshWorkspacePullRequest.mockResolvedValueOnce({
       id: "workspace-1",
+      path: "/tmp/workspace-1",
       pullRequest: {
         number: 42,
         title: "Add refresh button",
@@ -348,6 +344,6 @@ describe("gitProjectionCommands", () => {
   });
 });
 
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { gitProjectionStore } from "../state/gitProjectionStore";

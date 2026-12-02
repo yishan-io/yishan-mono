@@ -36,6 +36,7 @@ function findFrontmatterClosingIndex(lines: string[]): number {
   if (lines.length < 2 || (lines[0] ?? "").trim() !== "---") {
     return -1;
   }
+
   for (let i = 1; i < lines.length; i++) {
     if ((lines[i] ?? "").trim() === "---") {
       return i;
@@ -151,6 +152,7 @@ export function applyFrontmatterMetadata(content: string, changes: AgentFrontmat
       emitScalar(key, changes[key]);
     }
   }
+
   if (changes.tools !== undefined && !seen.has(TOOLS_KEY)) {
     seen.add(TOOLS_KEY);
     emitTools(changes.tools);

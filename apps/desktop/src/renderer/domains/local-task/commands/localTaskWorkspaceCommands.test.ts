@@ -1,18 +1,19 @@
-import { projectStore } from "@renderer/domains/project";
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
-import type { DaemonRequest } from "@renderer/rpc";
+import { projectStore } from "@renderer/domains/workspace";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
+import type { Task } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DaemonLocalTaskClient } from "../daemon/localTaskDaemonClient";
-import type { LocalTask } from "../localTaskTypes";
 import { createWorkspaceForLocalTask } from "./localTaskWorkspaceCommands";
 
 const workspaceMocks = vi.hoisted(() => ({
   createWorkspace: vi.fn(),
 }));
-vi.mock("@renderer/domains/workspace", () => workspaceMocks);
+vi.mock("@renderer/domains/workspace", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/workspace")>()),
+  createWorkspace: workspaceMocks.createWorkspace,
+}));
 
-const task: LocalTask = {
+const task: Task = {
   id: "task-1",
   key: "TASK-1",
   projectId: null,
@@ -27,6 +28,7 @@ const task: LocalTask = {
   tags: [],
   tagRefs: [],
 };
+
 const initialProjectState = projectStore.getState();
 const initialSessionState = sessionStore.getState();
 
@@ -66,11 +68,7 @@ describe("Local Task workspace commands", () => {
       { id: "project-1", name: "Desktop", sourceType: "git", localPath: "/tmp/desktop", defaultBranch: "main" },
     ]);
     workspaceMocks.createWorkspace.mockResolvedValue("workspace-created");
-    const daemonClient = new DaemonLocalTaskClient(
-      vi.fn(async () => ({ ...task, key: "TASK-42", projectId: "project-1" })) as unknown as DaemonRequest,
-    );
-
-    const parsedTask = await daemonClient.get("task-1");
+    const parsedTask: Task = { ...task, key: "TASK-42", projectId: "project-1" };
     await createWorkspaceForLocalTask(parsedTask);
 
     expect(workspaceMocks.createWorkspace).toHaveBeenCalledWith(

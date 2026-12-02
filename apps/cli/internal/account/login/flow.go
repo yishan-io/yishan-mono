@@ -8,12 +8,12 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"html"
 	"net"
 	"net/http"
 	"net/url"
 	"os/exec"
 	"runtime"
+	"sync"
 	"time"
 )
 
@@ -34,96 +34,126 @@ type FlowResult struct {
 	RefreshTokenExpiresAt string
 }
 
-// RunBrowserFlow starts a local callback HTTP server, opens the browser to the
-// OAuth authorization URL, waits for the redirect, and returns the received
-// tokens. The flow times out after 2 minutes.
-func RunBrowserFlow(ctx context.Context, cfg FlowConfig) (FlowResult, error) {
+const loginTimeout = 2 * time.Minute
+
+type callbackResult struct {
+	result FlowResult
+	err    error
+}
+
+// Pending is a started browser login: its callback server is listening and
+// AuthorizationURL is ready to open. Call Wait for the tokens and Close when done.
+type Pending struct {
+	AuthorizationURL string
+
+	state     string
+	server    *http.Server
+	resultCh  chan callbackResult
+	closeOnce sync.Once
+}
+
+// Start opens the local callback server and builds the OAuth authorization URL.
+// It does not open a browser.
+func Start(cfg FlowConfig) (*Pending, error) {
 	state, err := generateState(24)
 	if err != nil {
-		return FlowResult{}, err
+		return nil, err
 	}
-
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
-		return FlowResult{}, fmt.Errorf("start callback listener: %w", err)
+		return nil, fmt.Errorf("start callback listener: %w", err)
 	}
-	defer listener.Close()
-
 	callbackURL := fmt.Sprintf("http://%s/callback", listener.Addr().String())
-
-	type callbackResult struct {
-		result FlowResult
-		err    error
-	}
-	resultCh := make(chan callbackResult, 1)
-
-	mux := http.NewServeMux()
-	mux.HandleFunc("/callback", func(w http.ResponseWriter, r *http.Request) {
-		query := r.URL.Query()
-		if callbackErr := query.Get("error"); callbackErr != "" {
-			resultCh <- callbackResult{err: fmt.Errorf("oauth callback error: %s", callbackErr)}
-			w.WriteHeader(http.StatusBadRequest)
-			_, _ = w.Write([]byte(BuildDesktopRedirectHTML("error", callbackErr)))
-			return
-		}
-
-		fr := FlowResult{
-			State:                 query.Get("state"),
-			AccessToken:           query.Get("accessToken"),
-			AccessTokenExpiresAt:  query.Get("accessTokenExpiresAt"),
-			RefreshToken:          query.Get("refreshToken"),
-			RefreshTokenExpiresAt: query.Get("refreshTokenExpiresAt"),
-		}
-
-		var err error
-		if fr.State == "" || fr.AccessToken == "" || fr.RefreshToken == "" {
-			err = errors.New("missing auth token fields in callback")
-		}
-		resultCh <- callbackResult{result: fr, err: err}
-
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(BuildDesktopRedirectHTML("success", "")))
-	})
-
-	server := &http.Server{
-		Handler:           mux,
-		ReadHeaderTimeout: 5 * time.Second,
-	}
-	go func() { _ = server.Serve(listener) }()
-
-	loginURL, err := BuildURL(cfg.BaseURL, cfg.Provider, callbackURL, state)
+	authorizationURL, err := BuildURL(cfg.BaseURL, cfg.Provider, callbackURL, state)
 	if err != nil {
-		return FlowResult{}, err
+		_ = listener.Close()
+		return nil, err
 	}
 
-	fmt.Printf("Opening browser for %s login...\n", cfg.Provider)
-	if err := OpenBrowser(loginURL); err != nil {
-		fmt.Printf("Could not open browser automatically. Open this URL manually:\n%s\n", loginURL)
+	pending := &Pending{AuthorizationURL: authorizationURL, state: state, resultCh: make(chan callbackResult, 1)}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/callback", pending.handleCallback)
+	pending.server = &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+	go func() { _ = pending.server.Serve(listener) }()
+	// Bound the server's lifetime even when nobody calls Wait.
+	time.AfterFunc(loginTimeout, pending.Close)
+	return pending, nil
+}
+
+func (p *Pending) handleCallback(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+	if callbackErr := query.Get("error"); callbackErr != "" {
+		p.deliver(callbackResult{err: fmt.Errorf("oauth callback error: %s", callbackErr)})
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(BuildCallbackHTML(false)))
+		return
 	}
 
-	shutdownServer := func() {
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		defer cancel()
-		_ = server.Shutdown(shutdownCtx)
+	fr := FlowResult{
+		State:                 query.Get("state"),
+		AccessToken:           query.Get("accessToken"),
+		AccessTokenExpiresAt:  query.Get("accessTokenExpiresAt"),
+		RefreshToken:          query.Get("refreshToken"),
+		RefreshTokenExpiresAt: query.Get("refreshTokenExpiresAt"),
 	}
+	var err error
+	if fr.State == "" || fr.AccessToken == "" || fr.RefreshToken == "" {
+		err = errors.New("missing auth token fields in callback")
+	}
+	p.deliver(callbackResult{result: fr, err: err})
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(BuildCallbackHTML(err == nil)))
+}
 
+// deliver keeps the first callback; later ones (a reload of the callback page) are dropped.
+func (p *Pending) deliver(result callbackResult) {
 	select {
-	case res := <-resultCh:
-		shutdownServer()
+	case p.resultCh <- result:
+	default:
+	}
+}
+
+// Wait blocks until the OAuth callback arrives, the login times out, or ctx
+// ends, then closes the callback server.
+func (p *Pending) Wait(ctx context.Context) (FlowResult, error) {
+	defer p.Close()
+	select {
+	case res := <-p.resultCh:
 		if res.err != nil {
 			return FlowResult{}, res.err
 		}
-		if res.result.State != state {
+		if res.result.State != p.state {
 			return FlowResult{}, errors.New("oauth state mismatch")
 		}
 		return res.result, nil
-	case <-time.After(2 * time.Minute):
-		shutdownServer()
+	case <-time.After(loginTimeout):
 		return FlowResult{}, errors.New("login timed out waiting for OAuth callback")
 	case <-ctx.Done():
-		shutdownServer()
 		return FlowResult{}, ctx.Err()
 	}
+}
+
+// Close shuts down the callback server. It is safe to call more than once.
+func (p *Pending) Close() {
+	p.closeOnce.Do(func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		_ = p.server.Shutdown(shutdownCtx)
+	})
+}
+
+// RunBrowserFlow runs a complete login for the CLI: it starts the callback
+// server, opens the browser, and waits for the tokens.
+func RunBrowserFlow(ctx context.Context, cfg FlowConfig) (FlowResult, error) {
+	pending, err := Start(cfg)
+	if err != nil {
+		return FlowResult{}, err
+	}
+	fmt.Printf("Opening browser for %s login...\n", cfg.Provider)
+	if err := OpenBrowser(pending.AuthorizationURL); err != nil {
+		fmt.Printf("Could not open browser automatically. Open this URL manually:\n%s\n", pending.AuthorizationURL)
+	}
+	return pending.Wait(ctx)
 }
 
 // BuildURL constructs the OAuth authorization URL for the given provider.
@@ -165,21 +195,13 @@ func OpenBrowser(targetURL string) error {
 	return exec.Command(command, args...).Start()
 }
 
-// BuildDesktopRedirectHTML returns the HTML page shown in the browser after the
-// OAuth callback. It triggers a deep-link redirect to yishan:// and then closes
-// the tab after a short delay.
-func BuildDesktopRedirectHTML(status string, reason string) string {
-	deepLink := "yishan://auth/callback?status=" + url.QueryEscape(status)
-	if reason != "" {
-		deepLink += "&reason=" + url.QueryEscape(reason)
-	}
-
-	escapedDeepLink := html.EscapeString(deepLink)
+// BuildCallbackHTML returns the page shown in the browser after the OAuth
+// callback; the app that started the login brings itself forward.
+func BuildCallbackHTML(success bool) string {
 	statusText := "Login successful"
-	if status != "success" {
+	if !success {
 		statusText = "Login failed"
 	}
-
 	return fmt.Sprintf(`<!doctype html>
 <html lang="en">
   <head>
@@ -188,17 +210,10 @@ func BuildDesktopRedirectHTML(status string, reason string) string {
     <title>%s</title>
   </head>
   <body>
-    <p>%s. Returning to Yishan…</p>
-    <p>If nothing happens, <a href="%s">open Yishan</a>.</p>
-    <script>
-      window.location.replace(%q);
-      setTimeout(function () {
-        window.close();
-      }, 300);
-    </script>
+    <p>%s. You can close this tab and return to Yishan.</p>
   </body>
 </html>
-`, statusText, statusText, escapedDeepLink, deepLink)
+`, statusText, statusText)
 }
 
 func generateState(bytesLen int) (string, error) {

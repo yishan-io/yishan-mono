@@ -1,10 +1,10 @@
-import { useGitAuthorName } from "@renderer/domains/git";
-import { projectDefaultBranch, projectPath } from "@renderer/domains/project";
+import type { BranchDropdownGroups } from "@renderer/ui/git/BranchDropdown";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useEffect, useRef, useState } from "react";
 import { resolveGitBranchPrefix } from "../../naming/branchPrefix";
 import type { GitBranchPrefixMode } from "../../naming/branchPrefix";
-import type { BranchDropdownGroups } from "./BranchDropdown";
+import { useGitAuthorName } from "../../naming/gitAuthorName";
+import { projectDefaultBranch, projectPath } from "../../projectRules";
 import { resolveSourceBranchGroups } from "./createWorkspaceForm";
 import {
   resolveSourceBranchState,
@@ -34,8 +34,6 @@ export type UseCreateWorkspaceDialogStateResult = {
   sourceBranchGroups: BranchDropdownGroups;
   sourceBranch: string;
   setSourceBranch: React.Dispatch<React.SetStateAction<string>>;
-  sourceBranchMenuAnchorEl: HTMLElement | null;
-  setSourceBranchMenuAnchorEl: React.Dispatch<React.SetStateAction<HTMLElement | null>>;
   isLoadingSourceBranches: boolean;
   name: string;
   setName: React.Dispatch<React.SetStateAction<string>>;
@@ -74,7 +72,6 @@ export function useCreateWorkspaceDialogState({
     remoteBranches: [],
   });
   const [sourceBranch, setSourceBranch] = useState("");
-  const [sourceBranchMenuAnchorEl, setSourceBranchMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [isLoadingSourceBranches, setIsLoadingSourceBranches] = useState(false);
   const [name, setName] = useState("");
   const [targetBranch, setTargetBranch] = useState("");
@@ -91,7 +88,7 @@ export function useCreateWorkspaceDialogState({
       (workspace) =>
         workspace.projectId === selectedProjectId &&
         workspace.kind !== "primary" &&
-        workspace.localPath.trim() === selectedProjectBranchListPath,
+        workspace.localPath === selectedProjectBranchListPath,
     )?.id ?? "";
   const gitAuthorNamePath = open && prefixMode === "user" ? selectedProjectBranchListPath : "";
   const resolvedGitUserName = useGitAuthorName(gitAuthorNamePath);
@@ -217,8 +214,6 @@ export function useCreateWorkspaceDialogState({
     sourceBranchGroups,
     sourceBranch,
     setSourceBranch,
-    sourceBranchMenuAnchorEl,
-    setSourceBranchMenuAnchorEl,
     isLoadingSourceBranches,
     name,
     setName,

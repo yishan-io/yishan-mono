@@ -28,14 +28,14 @@ export function useSessionBootstrap() {
     let disposed = false;
     const loadDaemonIdentity = async () => {
       try {
-        const appVersion = await getDesktopHostBridge().getDesktopAppVersion();
+        const appVersion = await getDesktopHostBridge().app.getVersion();
         if (disposed) {
           return;
         }
 
         sessionStore.getState().setAppVersion(appVersion);
 
-        const daemonInfo = await getDesktopHostBridge().getDaemonInfo();
+        const daemonInfo = await getDesktopHostBridge().daemon.getInfo();
         if (disposed) {
           return;
         }
@@ -88,6 +88,7 @@ export function useSessionBootstrap() {
     };
   }, [authStatusResolved, setAuthState]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a user change (login in another window) must bootstrap the session again
   useEffect(() => {
     if (!authStatusResolved || !isAuthenticated) {
       setAppBootstrapReady(false);

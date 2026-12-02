@@ -1,64 +1,21 @@
-import { Alert, Box, Button, Stack } from "@mui/material";
+import { Alert, Box, Stack } from "@mui/material";
+import { call } from "@renderer/rpc";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
+import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
+import { SettingsToggleRow } from "@renderer/ui/settings/SettingsToggleRow";
+import type { MemoryConfigResult } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuChevronDown } from "react-icons/lu";
-import {
-  SettingsCard,
-  SettingsControlRow,
-  SettingsRows,
-  SettingsSectionHeader,
-  SettingsToggleRow,
-} from "../../../../ui/components/SettingsPrimitives";
-import { getMemoryConfig, listAgentModels, updateMemoryConfig } from "../../daemon/daemonAgentProcedures";
-import type { MemoryConfig } from "../../daemon/daemonAgentTypes";
-import { ProviderMark } from "../../ui/ProviderMark";
-import { ModelPickerMenu } from "../select-model";
-import { buildModelPickerOption, groupModelPickerOptionsByProvider, stripProviderPrefix } from "../select-model";
+import { ModelSelect } from "../select-model";
 
 /** The memory summarizer always runs on Pi, so the model picker lists Pi models. */
 const MEMORY_SUMMARIZER_AGENT_KIND = "pi" as const;
 
-function buildMemoryModelOptions(
-  models: Array<{ id: string; name: string }>,
-  selectedModelId: string,
-): ReturnType<typeof buildModelPickerOption>[] {
-  const options = models.map((model) => {
-    const baseOption = buildModelPickerOption({
-      id: model.id,
-      name: model.name,
-    });
-
-    return {
-      ...baseOption,
-      name: stripProviderPrefix(baseOption.name, baseOption.providerId, baseOption.providerName),
-    };
-  });
-
-  if (selectedModelId && !options.some((option) => option.id === selectedModelId)) {
-    const fallbackOption = buildModelPickerOption({
-      id: selectedModelId,
-      name: selectedModelId,
-    });
-    options.unshift({
-      ...fallbackOption,
-      name: stripProviderPrefix(fallbackOption.name, fallbackOption.providerId, fallbackOption.providerName),
-    });
-  }
-
-  return options;
-}
-
-function getInitialSelectedProvider(
-  selectedModelId: string,
-  modelOptions: ReturnType<typeof buildMemoryModelOptions>,
-): string {
-  if (selectedModelId) {
-    return modelOptions.find((option) => option.id === selectedModelId)?.providerId ?? "";
-  }
-
-  return groupModelPickerOptionsByProvider(modelOptions)[0]?.providerId ?? "";
-}
+/** The editable subset used by the memory settings form. */
+type MemoryConfig = Pick<MemoryConfigResult, "enabled" | "model">;
 
 export function MemorySettingsView() {
   const { t } = useTranslation();
@@ -68,9 +25,6 @@ export function MemorySettingsView() {
   const [models, setModels] = useState<Array<{ id: string; name: string }>>([]);
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsError, setModelsError] = useState<string | null>(null);
-  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
-  const [selectedProvider, setSelectedProvider] = useState("");
-  const ignoreNextClickAwayRef = useRef(false);
   const modelsRequestIdRef = useRef(0);
 
   const fetchModels = useCallback(async (forceRefresh = false) => {
@@ -80,7 +34,8 @@ export function MemorySettingsView() {
     setModelsLoading(true);
     setModelsError(null);
     try {
-      const result = await listAgentModels(
+      const result = await call(
+        "agent.listModels",
         forceRefresh
           ? { agentKind: MEMORY_SUMMARIZER_AGENT_KIND, forceRefresh: true }
           : { agentKind: MEMORY_SUMMARIZER_AGENT_KIND },
@@ -88,7 +43,7 @@ export function MemorySettingsView() {
       if (modelsRequestIdRef.current !== requestId) {
         return;
       }
-      setModels(result.models ?? []);
+      setModels(result.models);
     } catch (error) {
       if (modelsRequestIdRef.current !== requestId) {
         return;
@@ -104,7 +59,7 @@ export function MemorySettingsView() {
 
   const fetchConfig = useCallback(async () => {
     try {
-      const { enabled, model } = await getMemoryConfig();
+      const { enabled, model } = await call("memory.getConfig");
       setConfig({ enabled, model });
       setSaveError(null);
       fetchModels();
@@ -122,7 +77,7 @@ export function MemorySettingsView() {
   const persistConfig = useCallback(async (next: MemoryConfig) => {
     setConfig(next);
     try {
-      await updateMemoryConfig(next);
+      await call("memory.updateConfig", next);
       setSaveError(null);
     } catch (error) {
       setSaveError(getErrorMessage(error));
@@ -137,79 +92,15 @@ export function MemorySettingsView() {
     [config, persistConfig],
   );
 
-  const modelValue = config?.model ?? "";
-  const modelOptions = useMemo(() => buildMemoryModelOptions(models, modelValue), [modelValue, models]);
-  const providerGroups = useMemo(() => groupModelPickerOptionsByProvider(modelOptions), [modelOptions]);
-  const selectedOption = useMemo(
-    () => (modelValue ? (modelOptions.find((option) => option.id === modelValue) ?? null) : null),
-    [modelOptions, modelValue],
-  );
-  const initialSelectedProvider = useMemo(
-    () => getInitialSelectedProvider(modelValue, modelOptions),
-    [modelOptions, modelValue],
-  );
-  const activeSelectedProvider = providerGroups.some((providerGroup) => providerGroup.providerId === selectedProvider)
-    ? selectedProvider
-    : initialSelectedProvider;
-  const isMenuOpen = Boolean(menuAnchor);
-  const selectedModelLabel = selectedOption ? `${selectedOption.providerName}/${selectedOption.name}` : null;
-
-  const handleMenuClose = useCallback(() => {
-    setMenuAnchor(null);
-  }, []);
-
-  const handleTriggerMouseDown = useCallback(() => {
-    ignoreNextClickAwayRef.current = true;
-  }, []);
-
-  const handleTriggerClick = useCallback(
-    (event: React.MouseEvent<HTMLButtonElement>) => {
-      setSelectedProvider(initialSelectedProvider);
-
-      if (isMenuOpen) {
-        setMenuAnchor(null);
-        return;
-      }
-
-      setMenuAnchor(event.currentTarget);
-    },
-    [initialSelectedProvider, isMenuOpen],
-  );
-
-  const handleModelSelect = useCallback(
-    (option: { id: string; providerId: string }) => {
+  const handleModelChange = useCallback(
+    (modelId: string) => {
       if (!config) {
         return;
       }
-      void persistConfig({ ...config, model: option.id });
-      setSelectedProvider(option.providerId);
-      handleMenuClose();
+      void persistConfig({ ...config, model: modelId });
     },
-    [config, handleMenuClose, persistConfig],
+    [config, persistConfig],
   );
-
-  const handleClearSelection = useCallback(() => {
-    if (!config) {
-      return;
-    }
-    void persistConfig({ ...config, model: "" });
-    handleMenuClose();
-  }, [config, handleMenuClose, persistConfig]);
-
-  useEffect(() => {
-    if (!isMenuOpen) {
-      ignoreNextClickAwayRef.current = false;
-      return;
-    }
-
-    const resetIgnoreFlagTimeout = window.setTimeout(() => {
-      ignoreNextClickAwayRef.current = false;
-    }, 0);
-
-    return () => {
-      window.clearTimeout(resetIgnoreFlagTimeout);
-    };
-  }, [isMenuOpen]);
 
   return (
     <Stack spacing={2} data-testid="memory-settings-panel">
@@ -240,68 +131,13 @@ export function MemorySettingsView() {
                 title={t("settings.memory.summarizer.model.label")}
                 description={t("settings.memory.summarizer.model.description")}
                 control={
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                    <Button
-                      variant="text"
-                      size="small"
-                      onMouseDown={handleTriggerMouseDown}
-                      onClick={handleTriggerClick}
-                      disabled={loading || modelsLoading}
-                      title={selectedModelLabel ?? t("settings.memory.summarizer.model.defaultOption")}
-                      aria-label={selectedModelLabel ?? t("settings.memory.summarizer.model.defaultOption")}
-                      aria-haspopup="dialog"
-                      aria-expanded={isMenuOpen}
-                      endIcon={<LuChevronDown size={14} />}
-                      sx={{
-                        justifyContent: "flex-start",
-                        textTransform: "none",
-                        color: "text.secondary",
-                        px: 0,
-                        py: 0,
-                        fontSize: 12,
-                        lineHeight: 1.5,
-                      }}
-                    >
-                      <Box
-                        component="span"
-                        sx={{ display: "inline-flex", alignItems: "center", overflow: "hidden", whiteSpace: "nowrap" }}
-                      >
-                        {selectedOption ? (
-                          <>
-                            <ProviderMark providerId={selectedOption.providerId} size={14} />
-                            <Box component="span" sx={{ color: "text.secondary", ml: 0.5 }}>
-                              {selectedOption.providerName}
-                            </Box>
-                            <Box component="span" aria-hidden="true" sx={{ mx: 0.75, color: "text.disabled" }}>
-                              /
-                            </Box>
-                            <Box
-                              component="span"
-                              sx={{ color: "text.primary", overflow: "hidden", textOverflow: "ellipsis" }}
-                            >
-                              {selectedOption.name}
-                            </Box>
-                          </>
-                        ) : (
-                          t("settings.memory.summarizer.model.defaultOption")
-                        )}
-                      </Box>
-                    </Button>
-                    <ModelPickerMenu
-                      key={activeSelectedProvider || "no-provider"}
-                      anchorEl={menuAnchor}
-                      open={isMenuOpen}
-                      options={modelOptions}
-                      selectedModelId={selectedOption?.id ?? null}
-                      selectedProviderId={activeSelectedProvider}
-                      ignoreNextClickAwayRef={ignoreNextClickAwayRef}
-                      onClose={handleMenuClose}
-                      onProviderChange={setSelectedProvider}
-                      onModelSelect={handleModelSelect}
-                      clearSelectionLabel={t("settings.memory.summarizer.model.defaultOption")}
-                      onClearSelection={handleClearSelection}
-                    />
-                  </Box>
+                  <ModelSelect
+                    models={models}
+                    value={config?.model ?? ""}
+                    disabled={loading || modelsLoading}
+                    emptyLabel={t("settings.memory.summarizer.model.defaultOption")}
+                    onChange={handleModelChange}
+                  />
                 }
               />
               {modelsError ? (

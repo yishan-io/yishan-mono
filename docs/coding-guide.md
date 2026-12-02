@@ -136,9 +136,31 @@ bun run lint
 - Props interfaces are defined in the same file, directly above the component.
 - A component that exceeds **300 lines** must be decomposed.
 
+### Feature components and UI components (desktop renderer)
+Feature components (`domains/*/features/`, `app/features/`) are stateful:
+- Props are identity (`tabId`, `project`) and events (`onClose`). At most **8 props** (`architecture.test.ts` R36).
+- A component reads its own data from stores, queries and hooks, and calls commands itself. A dialog owns
+  its submit, busy and error state. A menu or popover owns its anchor.
+- Rows of a list read a shared Context or call commands. Do not pass a callback through each level.
+- Temporary UI state that siblings share goes in a small feature store.
+- Do not pass `t` or translated labels; call `useTranslation()` in the component that shows the text.
+- A controlled editor (`value`, `onChange`, `onSubmit`) may take more props; list it in `WIDE_PROPS_DEBT`.
+
+UI components (`ui/<group>/`) are presentational:
+- They get data through props and have no access to domains, stores or RPC. They may call `useTranslation()`
+  and hold view-only state (hover, open, measured size).
+- `ui/common/` holds generic components with at least two callers (R37). A component that shows one business
+  concept goes in that concept's group.
+- Short messages go through `showToast` (`src/renderer/toast/toastStore.ts`). Features render no `Snackbar` (R39).
+- Before you add a component, look for one that differs only in a variant. Extend it with a variant or
+  with children (composition) instead of more flags.
+
+Names: do not repeat the directory name in a component name (`project-config/GeneralSection`, not
+`ProjectConfigGeneralSection`). Name a private props type `Props`.
+
 ### Extract when duplicated
 If the same JSX structure appears in two files, extract it into a shared component in
-`apps/desktop/src/renderer/components/`. Name the component after what it represents,
+the matching group of `apps/desktop/src/renderer/ui/`. Name the component after what it represents,
 not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
 
 ### Hooks
@@ -159,6 +181,9 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
   virtualised row positions).
 - Use `Box` for layout. Use `Typography` for text. Do not use raw `<div>` / `<p>` / `<span>`.
 - Theme tokens come from `packages/design-tokens`. Do not hardcode hex values.
+- Use theme variants before `sx`: `Typography variant="mono"` for small code text, `size="xs"` on `IconButton` and
+  `TextField` for dense controls, `noWrap` for ellipsis, `color="textSecondary"` for hints. A palette path such as
+  `color="text.secondary"` has no effect on `Typography` in MUI 9 (it works in `sx`).
 
 ### Rendering performance
 - Wrap callbacks in `useCallback` when passed as props to child components.

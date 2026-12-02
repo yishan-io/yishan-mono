@@ -14,7 +14,9 @@ const mocked = vi.hoisted(() => ({
 vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
   getDesktopHostBridge: () => ({
-    playNotificationSound: mocked.playNotificationSoundMock,
+    notifications: {
+      playSound: mocked.playNotificationSoundMock,
+    },
   }),
 }));
 

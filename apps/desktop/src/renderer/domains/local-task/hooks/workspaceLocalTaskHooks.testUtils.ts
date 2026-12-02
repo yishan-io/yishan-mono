@@ -1,7 +1,8 @@
+import type { Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 import { create } from "zustand";
-import type { LocalTask, LocalTaskLoadState, LocalTaskWorkspaceLink } from "../localTaskTypes";
+import type { LocalTaskLoadState } from "../localTaskTypes";
 import { addMockListTasks, mockTaskById } from "./localTaskDetailHooks.testUtils";
 
 /**
@@ -17,11 +18,11 @@ const inAct = (update: () => void): void => {
 };
 
 type MockState = {
-  links: LocalTaskWorkspaceLink[];
-  tasks: LocalTask[];
+  links: WorkspaceLink[];
+  tasks: Task[];
   loadState: LocalTaskLoadState;
   error: string | null;
-  candidates: LocalTask[];
+  candidates: Task[];
   candidateLoadState: LocalTaskLoadState;
   candidateError: string | null;
 };
@@ -35,13 +36,14 @@ const initialMockState: MockState = {
   candidateLoadState: "loaded",
   candidateError: null,
 };
+
 const mockState = create<MockState>()(() => initialMockState);
 
 export const refetchWorkspaceTasksMock = vi.fn();
 export const refetchLinkCandidatesMock = vi.fn();
 
-export const setMockWorkspaceLinks = (links: LocalTaskWorkspaceLink[]) => inAct(() => mockState.setState({ links }));
-export const setMockWorkspaceTasks = (tasks: LocalTask[]) =>
+export const setMockWorkspaceLinks = (links: WorkspaceLink[]) => inAct(() => mockState.setState({ links }));
+export const setMockWorkspaceTasks = (tasks: Task[]) =>
   inAct(() => {
     mockState.setState({ tasks });
     addMockListTasks(tasks);
@@ -49,7 +51,7 @@ export const setMockWorkspaceTasks = (tasks: LocalTask[]) =>
 export const setMockWorkspaceLoadState = (loadState: LocalTaskLoadState) =>
   inAct(() => mockState.setState({ loadState }));
 export const setMockWorkspaceError = (error: string | null) => inAct(() => mockState.setState({ error }));
-export const setMockLinkCandidateTasks = (candidates: LocalTask[]) => inAct(() => mockState.setState({ candidates }));
+export const setMockLinkCandidateTasks = (candidates: Task[]) => inAct(() => mockState.setState({ candidates }));
 export const setMockLinkCandidateLoadState = (candidateLoadState: LocalTaskLoadState) =>
   inAct(() => mockState.setState({ candidateLoadState }));
 export const setMockLinkCandidateError = (candidateError: string | null) =>

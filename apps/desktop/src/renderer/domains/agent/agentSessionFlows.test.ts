@@ -1,6 +1,8 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   closeAgentSession,
   continueAgentSession,
@@ -17,7 +19,7 @@ const mocks = vi.hoisted(() => ({
   startAgentChatSession: vi.fn(async () => {}),
   renamePiSession: vi.fn(async () => ({ ok: true })),
   clearAgentStatusForSession: vi.fn(),
-  enqueueWorkspaceErrorNotice: vi.fn(),
+  showToast: vi.fn(),
 }));
 
 vi.mock("./runtime/agentSessionRuntime", () => ({
@@ -26,9 +28,9 @@ vi.mock("./runtime/agentSessionRuntime", () => ({
   clearPiSessionHandle: mocks.clearPiSessionHandle,
 }));
 vi.mock("./commands/agentChatCommands", () => ({ startAgentChatSession: mocks.startAgentChatSession }));
-vi.mock("./daemon/daemonAgentProcedures", () => ({ renamePiSession: mocks.renamePiSession }));
+vi.mock("@renderer/rpc", () => mockDaemonCalls(() => ({ "pi.rename": mocks.renamePiSession })));
 vi.mock("./commands/agentSessionLifecycle", () => ({ clearAgentStatusForSession: mocks.clearAgentStatusForSession }));
-vi.mock("@renderer/domains/workspace", () => ({ enqueueWorkspaceErrorNotice: mocks.enqueueWorkspaceErrorNotice }));
+vi.mock("@renderer/toast/toastStore", () => ({ showToast: mocks.showToast }));
 
 const initialState = agentSessionStore.getState();
 const store = () => agentSessionStore.getState();
@@ -44,6 +46,12 @@ function addChat(id: string, overrides: Partial<AgentSession> = {}) {
     ...overrides,
   });
 }
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 afterEach(() => {
   agentSessionStore.setState(initialState, true);
@@ -137,7 +145,8 @@ describe("renameAgentSession", () => {
     await renameAgentSession("c1", "Plan", { byUser: true });
 
     expect(store().sessions.c1?.title).toBe("Plan");
-    expect(mocks.enqueueWorkspaceErrorNotice).toHaveBeenCalledWith({
+    expect(mocks.showToast).toHaveBeenCalledWith({
+      severity: "error",
       title: "Failed to rename agent chat",
       message: "no such session",
     });

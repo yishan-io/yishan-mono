@@ -6,7 +6,7 @@
 
 1. Determine ownership before directory or file type.
 2. Keep single-Feature UI, Hooks, State, types, and helpers in that Feature.
-3. Domain `ui/` is stateless presentation shared by several Features.
+3. Reusable stateless presentation lives in the root `ui/<group>/`; Domains have no `ui/` directory.
 4. A Domain can expose an intentional Store. External Consumers can read its
    public State and call public actions, but must not call `setState()` or
    import the Domain's internal `state/` path.
@@ -16,8 +16,10 @@
    adapter forwarding or mirror Command contracts.
 7. Use `subscriptions/` for asynchronous facts and `runtime/` only for
    long-lived resources with explicit cleanup.
-8. Keep transport and DTO mapping in the concrete `daemon/`, `api/`, `host/`,
-   or `persistence/` boundary.
+8. Call the daemon with the typed `call("x.y", params)` and use the generated
+   contract types; do not add one-line forwarding wrappers or alias types.
+   Keep real transport work (caching, framing, DTO mapping) in the concrete
+   `daemon/`, `api/`, `host/` or `persistence/` boundary.
 9. Other Domains and App import only a Domain's root `index.ts`. Domain code
    must not import its own root index.
 10. Use explicit exports. Add a Feature or internal-module `index.ts` only for

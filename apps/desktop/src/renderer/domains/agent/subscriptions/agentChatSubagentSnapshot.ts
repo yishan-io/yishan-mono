@@ -35,6 +35,7 @@ export function parseSubagentSnapshotMessages(
     const normalized = normalizeIncomingAgentMessage(rawMessages[Number(header.id)]);
     return normalized ? [normalized] : [];
   });
+
   if (messages.length < selected.length) reasons.push("invalidMessage");
   const omittedMessages = rawMessages.length - messages.length;
   return {

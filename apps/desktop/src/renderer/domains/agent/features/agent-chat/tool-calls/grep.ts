@@ -4,6 +4,7 @@ import { getPathBaseName } from "./diff";
 /** Parsed grep output row that can optionally open a file location. */
 export type GrepMatchLine = {
   filePath: string;
+  fileName: string;
   lineNumber: number;
   preview: string;
 };
@@ -39,6 +40,7 @@ export function parseGrepMatchLines(resultText: string, grepPath: string | null)
       return [
         {
           filePath,
+          fileName: getPathBaseName(filePath),
           lineNumber: parsedLineNumber,
           preview: match.groups.preview?.trim() ?? "",
         },

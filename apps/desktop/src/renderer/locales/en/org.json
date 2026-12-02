@@ -20,7 +20,8 @@
         "systemAria": "Use system theme",
         "lightAria": "Use light theme",
         "darkAria": "Use dark theme"
-      }
+      },
+      "logout": "Logout"
     },
     "settings": {
       "title": "Organization settings",
@@ -68,7 +69,12 @@
             "inProgress": "Sending notification preview",
             "success": "Notification preview sent",
             "failed": "Notification preview failed"
-          }
+          },
+          "pendingQuestion": "Input required",
+          "runFailed": "Run needs attention",
+          "runFinished": "Run finished",
+          "body": "Notification preview",
+          "eventTypeLabel": "Notification type"
         },
         "searchKeywords": {
           "enabled": "notifications mute disable notification",

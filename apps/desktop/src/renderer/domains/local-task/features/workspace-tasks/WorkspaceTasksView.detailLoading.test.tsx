@@ -2,13 +2,12 @@
 
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
+import type { Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import * as daemon from "../../daemon/localTaskDaemonClient";
 import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
-import type { LocalTask, LocalTaskWorkspaceLink } from "../../localTaskTypes";
 import { localTaskKeys } from "../../queries/localTaskQueries";
 import { localTaskStore } from "../../state/localTaskStore";
 import { WorkspaceTasksView } from "./WorkspaceTasksView";
@@ -21,28 +20,32 @@ function QueryWrapper({ children }: { children: ReactNode }) {
 vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
-vi.mock("../../daemon/localTaskDaemonClient", () => ({
-  localTaskClient: {
-    create: vi.fn(),
-    get: vi.fn(),
-    getDetails: vi.fn(),
-    list: vi.fn(),
-    listTags: vi.fn(async () => []),
-    search: vi.fn(),
-    listTagCatalog: vi.fn(),
-    updateTagColor: vi.fn(),
-    createTag: vi.fn(),
-    renameTag: vi.fn(),
-    deleteTag: vi.fn(),
-    update: vi.fn(),
-    getContext: vi.fn(),
-    linkWorkspace: vi.fn(),
-    unlinkWorkspace: vi.fn(),
-    updateLinkStatus: vi.fn(),
-    listWorkspaceLinks: vi.fn(),
-    listTaskLinks: vi.fn(),
-  },
+
+const rpc = vi.hoisted(() => ({
+  "localTask.create": vi.fn(),
+  "localTask.get": vi.fn(),
+  "localTask.getDetails": vi.fn(),
+  "localTask.list": vi.fn(),
+  "localTask.listProjection": vi.fn(),
+  "localTask.search": vi.fn(),
+  "localTask.listTags": vi.fn(async () => []),
+  "localTask.listTagCatalog": vi.fn(),
+  "localTask.updateTagColor": vi.fn(),
+  "localTask.createTag": vi.fn(),
+  "localTask.renameTag": vi.fn(),
+  "localTask.deleteTag": vi.fn(),
+  "localTask.update": vi.fn(),
+  "localTask.getContextDetails": vi.fn(),
+  "localTask.linkWorkspace": vi.fn(),
+  "localTask.unlinkWorkspace": vi.fn(),
+  "localTask.updateWorkspaceLinkStatus": vi.fn(),
+  "localTask.listWorkspaceLinks": vi.fn(),
+  "localTask.listTaskLinks": vi.fn(),
 }));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls(() => rpc);
+});
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en-US" } }),
 }));
@@ -54,7 +57,7 @@ vi.mock("@tanstack/react-virtual", () => ({
 }));
 
 const initialState = localTaskStore.getState();
-const historicalTask: LocalTask = {
+const historicalTask: Task = {
   id: "historical-task",
   key: "TASK-1",
   projectId: null,
@@ -69,7 +72,8 @@ const historicalTask: LocalTask = {
   tags: [],
   tagRefs: [],
 };
-const historicalLink: LocalTaskWorkspaceLink = {
+
+const historicalLink: WorkspaceLink = {
   id: "historical-link",
   localTaskId: historicalTask.id,
   workspaceId: "workspace-1",
@@ -79,8 +83,8 @@ const historicalLink: LocalTaskWorkspaceLink = {
 };
 
 function deferredTask() {
-  let resolve!: (task: LocalTask) => void;
-  const promise = new Promise<LocalTask>((resolvePromise) => {
+  let resolve!: (task: Task) => void;
+  const promise = new Promise<Task>((resolvePromise) => {
     resolve = resolvePromise;
   });
   return { promise, resolve };
@@ -97,13 +101,13 @@ afterEach(() => {
 describe("WorkspaceTasksView detail loading", () => {
   it("issues at most one delayed detail request per task while mounted visibility and store state change", async () => {
     const delayed = deferredTask();
-    vi.mocked(daemon.localTaskClient.get).mockReturnValue(delayed.promise);
-    vi.mocked(daemon.localTaskClient.getDetails).mockResolvedValue({
+    vi.mocked(rpc["localTask.get"]).mockReturnValue(delayed.promise);
+    vi.mocked(rpc["localTask.getDetails"]).mockResolvedValue({
       task: historicalTask,
       project: null,
       workspaces: [],
     });
-    vi.mocked(daemon.localTaskClient.getContext).mockResolvedValue({
+    vi.mocked(rpc["localTask.getContextDetails"]).mockResolvedValue({
       directory: "/context/historical-task",
       files: [
         { name: "plan.md", path: "/context/historical-task/plan.md" },
@@ -111,8 +115,8 @@ describe("WorkspaceTasksView detail loading", () => {
         { name: "outcome.md", path: "/context/historical-task/outcome.md" },
       ],
     });
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([]);
-    vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([historicalLink]);
+    vi.mocked(rpc["localTask.list"]).mockResolvedValue([]);
+    vi.mocked(rpc["localTask.listWorkspaceLinks"]).mockResolvedValue([historicalLink]);
     localTaskStore.setState({ selectedWorkspaceTaskId: historicalTask.id });
 
     const view = render(
@@ -121,9 +125,9 @@ describe("WorkspaceTasksView detail loading", () => {
       </section>,
       { wrapper: QueryWrapper },
     );
-    expect(daemon.localTaskClient.get).not.toHaveBeenCalled();
+    expect(rpc["localTask.get"]).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByRole("button", { name: /historical-task/ }));
-    expect(daemon.localTaskClient.get).toHaveBeenCalledTimes(1);
+    expect(rpc["localTask.get"]).toHaveBeenCalledTimes(1);
 
     act(() => {
       rendererQueryClient.setQueryData(localTaskKeys.task(getQueryScope(), "unrelated-task"), {
@@ -141,23 +145,24 @@ describe("WorkspaceTasksView detail loading", () => {
         <WorkspaceTasksView workspaceId="workspace-1" />
       </section>,
     );
-    expect(daemon.localTaskClient.get).toHaveBeenCalledTimes(1);
-    expect(daemon.localTaskClient.get).toHaveBeenCalledWith(historicalTask.id);
+    expect(rpc["localTask.get"]).toHaveBeenCalledTimes(1);
+    expect(rpc["localTask.get"]).toHaveBeenCalledWith({ id: historicalTask.id });
 
     delayed.resolve(historicalTask);
     await waitFor(() => expect(screen.getAllByText("Delayed historical task").length).toBe(1));
-    expect(daemon.localTaskClient.get).toHaveBeenCalledTimes(1);
+    expect(rpc["localTask.get"]).toHaveBeenCalledTimes(1);
   });
+
   it("shows a linked task detail failure and retries the same task", async () => {
-    vi.mocked(daemon.localTaskClient.get)
+    vi.mocked(rpc["localTask.get"])
       .mockRejectedValueOnce(new Error("transient detail failure"))
       .mockResolvedValueOnce(historicalTask);
-    vi.mocked(daemon.localTaskClient.getDetails).mockResolvedValue({
+    vi.mocked(rpc["localTask.getDetails"]).mockResolvedValue({
       task: historicalTask,
       project: null,
       workspaces: [],
     });
-    vi.mocked(daemon.localTaskClient.getContext).mockResolvedValue({
+    vi.mocked(rpc["localTask.getContextDetails"]).mockResolvedValue({
       directory: "/context/historical-task",
       files: [
         { name: "plan.md", path: "/context/historical-task/plan.md" },
@@ -165,18 +170,18 @@ describe("WorkspaceTasksView detail loading", () => {
         { name: "outcome.md", path: "/context/historical-task/outcome.md" },
       ],
     });
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([]);
-    vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([historicalLink]);
+    vi.mocked(rpc["localTask.list"]).mockResolvedValue([]);
+    vi.mocked(rpc["localTask.listWorkspaceLinks"]).mockResolvedValue([historicalLink]);
     localTaskStore.setState({ selectedWorkspaceTaskId: historicalTask.id });
 
     render(<WorkspaceTasksView workspaceId="workspace-1" />, { wrapper: QueryWrapper });
     fireEvent.click(await screen.findByRole("button", { name: /historical-task/ }));
 
     expect((await screen.findByRole("alert")).textContent).toContain("transient detail failure");
-    fireEvent.click(screen.getByRole("button", { name: "localTask.actions.retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.retry" }));
 
     await waitFor(() => expect(screen.getAllByText("Delayed historical task").length).toBe(1));
-    expect(daemon.localTaskClient.get).toHaveBeenCalledTimes(2);
-    expect(daemon.localTaskClient.get).toHaveBeenLastCalledWith(historicalTask.id);
+    expect(rpc["localTask.get"]).toHaveBeenCalledTimes(2);
+    expect(rpc["localTask.get"]).toHaveBeenLastCalledWith({ id: historicalTask.id });
   });
 });

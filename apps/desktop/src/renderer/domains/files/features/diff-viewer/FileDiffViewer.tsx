@@ -2,10 +2,13 @@ import { Box, IconButton, Tooltip } from "@mui/material";
 import { parseDiffFromFile } from "@pierre/diffs";
 import type { SelectedLineRange } from "@pierre/diffs";
 import { FileDiff } from "@pierre/diffs/react";
-import { editorSettingsStore } from "@renderer/domains/settings";
-import { useCodeTheme } from "@renderer/domains/settings";
+import { editorSettingsStore } from "@renderer/domains/preferences";
+import { useCodeTheme } from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
+import { FindBar } from "@renderer/ui/common/FindBar";
+import { getDiffCssVariablesForPalette } from "@renderer/ui/file/diffTheme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   LuDiff,
   LuExternalLink,
@@ -15,8 +18,6 @@ import {
   LuStretchVertical,
   LuWrapText,
 } from "react-icons/lu";
-import { getDiffCssVariablesForPalette } from "../../ui/diffTheme";
-import { DiffSearchPanel } from "./DiffSearchPanel";
 import { isBinaryPath } from "./binaryExtensions";
 import { findDiffMatches } from "./diffSearch";
 import { useResponsiveDiffViewMode } from "./useResponsiveDiffViewMode";
@@ -29,6 +30,7 @@ type FileDiffViewerProps = {
 };
 
 export function FileDiffViewer({ filePath, oldContent, newContent, onOpenFile }: FileDiffViewerProps) {
+  const { t } = useTranslation();
   const { palette, themeName, mode } = useCodeTheme();
   const editorFontSize = editorSettingsStore((s) => s.editorFontSize);
   const wordWrap = editorSettingsStore((s) => s.wordWrap);
@@ -121,7 +123,7 @@ export function FileDiffViewer({ filePath, oldContent, newContent, onOpenFile }:
   if (isBinaryPath(filePath)) {
     return (
       <Box sx={{ p: 2 }}>
-        <Box sx={{ color: "text.secondary", fontSize: 13 }}>Binary file: {filePath}</Box>
+        <Box sx={{ color: "text.secondary", fontSize: 13 }}>{t("files.diffToolbar.binary", { path: filePath })}</Box>
       </Box>
     );
   }
@@ -151,28 +153,28 @@ export function FileDiffViewer({ filePath, oldContent, newContent, onOpenFile }:
             muiTheme.palette.mode === "dark" ? "background.default" : muiTheme.palette.background.paper,
         }}
       >
-        <Tooltip title={changesOnly ? "Show entire file" : "Show changes only"}>
+        <Tooltip title={changesOnly ? t("files.diffToolbar.showFile") : t("files.diffToolbar.showChanges")}>
           <IconButton onClick={handleToggleChangesOnly}>
             {changesOnly ? <LuFileText size={14} /> : <LuDiff size={14} />}
           </IconButton>
         </Tooltip>
-        <Tooltip title={isSplitView ? "Switch to inline view" : "Switch to side-by-side view"}>
+        <Tooltip title={isSplitView ? t("files.diffToolbar.inline") : t("files.diffToolbar.sideBySide")}>
           <IconButton onClick={toggleDiffViewMode} sx={{ ml: 0.5 }}>
             {isSplitView ? <LuStretchVertical size={14} /> : <LuStretchHorizontal size={14} />}
           </IconButton>
         </Tooltip>
-        <Tooltip title={wordWrap ? "Disable line wrapping" : "Enable line wrapping"}>
+        <Tooltip title={wordWrap ? t("files.diffToolbar.noWrap") : t("files.diffToolbar.wrap")}>
           <IconButton onClick={() => editorSettingsStore.getState().setWordWrap(!wordWrap)} sx={{ ml: 0.5 }}>
             <LuWrapText size={14} />
           </IconButton>
         </Tooltip>
-        <Tooltip title="Find in diff (Ctrl+F)">
+        <Tooltip title={t("files.diffToolbar.find")}>
           <IconButton onClick={() => setSearchActive((prev) => !prev)} sx={{ ml: 0.5 }}>
             <LuSearch size={14} />
           </IconButton>
         </Tooltip>
         {onOpenFile && (
-          <Tooltip title="Open file">
+          <Tooltip title={t("files.diffToolbar.openFile")}>
             <IconButton onClick={() => onOpenFile(filePath)} sx={{ ml: 0.5 }}>
               <LuExternalLink size={14} />
             </IconButton>
@@ -181,16 +183,25 @@ export function FileDiffViewer({ filePath, oldContent, newContent, onOpenFile }:
       </Box>
 
       {searchActive && (
-        <DiffSearchPanel
-          query={searchQuery}
-          onQueryChange={handleSearchQueryChange}
-          onPrevious={handleSearchPrevious}
-          onNext={handleSearchNext}
-          onClose={handleSearchClose}
-          matchCount={searchMatches.length}
-          currentMatchIndex={currentMatchIndex}
-          autoFocus
-        />
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "flex-end",
+            p: 0.5,
+            borderBottom: 1,
+            borderColor: "divider",
+            flexShrink: 0,
+          }}
+        >
+          <FindBar
+            query={searchQuery}
+            matches={{ count: searchMatches.length, index: currentMatchIndex }}
+            onQueryChange={handleSearchQueryChange}
+            onNext={handleSearchNext}
+            onPrevious={handleSearchPrevious}
+            onClose={handleSearchClose}
+          />
+        </Box>
       )}
 
       <Box ref={scrollContainerRef} sx={{ flex: 1, minHeight: 0, overflow: "auto" }}>

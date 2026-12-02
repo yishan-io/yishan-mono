@@ -56,7 +56,32 @@
       "targetBranch": "Target branch",
       "changeScope": "Change scope",
       "commitListTitle": "Commits to {{targetBranch}}",
-      "commitListCompare": "{{currentBranch}} -> {{targetBranch}}"
+      "commitListCompare": "{{currentBranch}} -> {{targetBranch}}",
+      "uncommitted": "Uncommitted",
+      "allChanges": "All changes",
+      "stage": "Stage",
+      "stageAll": "Stage all",
+      "stageFile": "Stage file",
+      "stageNamed": "Stage {{name}}",
+      "unstage": "Unstage",
+      "unstageAll": "Unstage all",
+      "unstageFile": "Unstage file",
+      "unstageNamed": "Unstage {{name}}",
+      "discard": "Discard",
+      "discardAll": "Discard all",
+      "discardFile": "Discard file",
+      "discardNamed": "Discard {{name}}",
+      "revert": "Revert",
+      "revertAll": "Revert all",
+      "revertFile": "Revert file",
+      "revertNamed": "Revert {{name}}",
+      "expandNamed": "Expand {{name}}",
+      "collapseNamed": "Collapse {{name}}",
+      "expandFolder": "Expand folder {{name}}",
+      "collapseFolder": "Collapse folder {{name}}",
+      "viewAllDiffs": "View all diffs",
+      "changesIn": "Changes in {{hash}}",
+      "changesInAll": "Changes in all"
     },
     "operations": {
       "failed": "File operation failed.",
@@ -78,6 +103,49 @@
     "excalidraw": {
       "invalidFileTitle": "Cannot open Excalidraw file",
       "invalidFileDescription": "This file is not valid Excalidraw JSON."
+    },
+    "diffToolbar": {
+      "allExpanded": "All files expanded",
+      "fold": "Fold all files",
+      "allCollapsed": "All files collapsed",
+      "unfold": "Unfold all files",
+      "showAll": "Show entire files",
+      "showChanges": "Show changes only",
+      "toggleChanges": "Toggle changes-only view",
+      "inline": "Switch to inline view",
+      "sideBySide": "Switch to side-by-side view",
+      "toggleSideBySide": "Toggle side-by-side view",
+      "noWrap": "Disable line wrapping",
+      "wrap": "Enable line wrapping",
+      "toggleWrap": "Toggle line wrapping",
+      "find": "Find in diff (Ctrl+F)",
+      "toggleSearch": "Toggle diff search",
+      "changed_one": "{{count}} file changed",
+      "changed_other": "{{count}} files changed",
+      "openFile": "Open file",
+      "kinds": {
+        "added": "Added",
+        "deleted": "Deleted",
+        "renamed": "Renamed"
+      },
+      "binary": "Binary file: {{path}}",
+      "showFile": "Show entire file"
+    },
+    "preview": {
+      "unableVideo": "Unable to play video",
+      "codecHint": "The file may use an unsupported codec or be corrupted.",
+      "unableAudio": "Unable to play audio",
+      "diagram": "Diagram",
+      "copyPath": "Copy file path",
+      "openExternal": "Open in external app",
+      "outline": "Outline",
+      "hideOutline": "Hide outline",
+      "deleted": "File deleted",
+      "empty": "No content to preview",
+      "showOutline": "Show outline",
+      "diagramError": "Mermaid diagram error",
+      "linkFailed": "Failed to open link",
+      "linkFailedDetail": "Could not open link in external app ({{reason}})."
     }
   }
 }

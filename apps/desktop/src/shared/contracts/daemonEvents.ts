@@ -172,6 +172,7 @@ export type DaemonEvents = {
   "terminal.detectedPorts.changed": {
     ports: TerminalDetectedPort[];
   };
+
   /** One pi session event, sent only to the connection that owns the session. */
   "agent.pi.event": {
     sessionId: string;

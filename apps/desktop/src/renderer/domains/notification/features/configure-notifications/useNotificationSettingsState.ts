@@ -6,6 +6,7 @@ import type { NotificationPreviewStatus, NotificationSettingsErrorKey } from "./
 import { useNotificationSettingsMutations } from "./useNotificationSettingsMutations";
 import { useNotificationSettingsPersistence } from "./useNotificationSettingsPersistence";
 import { useNotificationSettingsPreview } from "./useNotificationSettingsPreview";
+
 export type { NotificationPreviewStatus, NotificationSettingsErrorKey } from "./notificationSettingsState.types";
 
 /**
@@ -22,7 +23,7 @@ export function useNotificationSettingsState() {
   });
   const previewState = useNotificationSettingsPreview({
     draft: persistenceState.draft,
-    playNotificationSound: (input) => getDesktopHostBridge().playNotificationSound(input),
+    playNotificationSound: (input) => getDesktopHostBridge().notifications.playSound(input),
     previewNotification,
     previewStatus,
     setErrorKey,

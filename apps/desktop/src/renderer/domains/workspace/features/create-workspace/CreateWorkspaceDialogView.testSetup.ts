@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 
-import { vi } from "vitest";
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+import { type Mock, vi } from "vitest";
 import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 
 type MockedCommands = {
   createWorkspace: ReturnType<typeof vi.fn>;
   renameWorkspace: ReturnType<typeof vi.fn>;
   renameWorkspaceBranch: ReturnType<typeof vi.fn>;
-  getGitAuthorName: ReturnType<typeof vi.fn>;
-  listGitBranches: ReturnType<typeof vi.fn>;
-  listAgentModels: ReturnType<typeof vi.fn>;
+  getGitAuthorName: Mock<(params: unknown) => unknown>;
+  listGitBranches: Mock<(params: unknown) => unknown>;
+  listAgentModels: Mock<(params: unknown) => unknown>;
 };
 
 // biome-ignore lint/style/noVar: var hoisting is required for vi.mock factory
@@ -83,50 +84,10 @@ vi.mock("@renderer/domains/workspace", async () => {
   };
 });
 
-vi.mock("@renderer/domains/git", async () => {
-  const { useEffect, useState } = await import("react");
-  return {
-    get listGitBranches() {
-      return getMockedCommands().listGitBranches;
-    },
-    get getGitAuthorName() {
-      return getMockedCommands().getGitAuthorName;
-    },
-    useGitAuthorName: (worktreePath: string) => {
-      const [name, setName] = useState("");
-      useEffect(() => {
-        if (!worktreePath) {
-          setName("");
-          return;
-        }
-        let cancelled = false;
-        const fetchAuthorName = getMockedCommands().getGitAuthorName as unknown as (input: {
-          workspaceId: string;
-        }) => Promise<string | null | undefined>;
-        void fetchAuthorName({
-          workspaceId: worktreePath === "/tmp/repo-1" ? "workspace-author-1" : "workspace-1",
-        })
-          .then((author: string | null | undefined) => {
-            if (!cancelled) setName(author?.trim() ?? "");
-          })
-          .catch(() => {
-            if (!cancelled) setName("");
-          });
-        return () => {
-          cancelled = true;
-        };
-      }, [worktreePath]);
-      return name;
-    },
-  };
-});
-
-vi.mock("@renderer/domains/agent", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/agent")>();
-  return {
-    ...actual,
-    get listAgentModels() {
-      return getMockedCommands().listAgentModels;
-    },
-  };
-});
+vi.mock("@renderer/rpc", () =>
+  mockDaemonCalls(() => ({
+    "agent.listModels": (params) => getMockedCommands().listAgentModels(params),
+    "git.branches": (params) => getMockedCommands().listGitBranches(params),
+    "git.authorName": (params) => getMockedCommands().getGitAuthorName(params),
+  })),
+);

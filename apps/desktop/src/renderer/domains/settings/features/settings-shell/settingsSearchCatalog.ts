@@ -1,3 +1,4 @@
+import type { CustomizeFocusItemId } from "@renderer/domains/agent";
 import type { NotificationSettingsFocusItemId } from "@renderer/domains/notification";
 import {
   BiBell,
@@ -64,12 +65,6 @@ export type SettingsSearchCatalogItem = {
   keywordKeys: string[];
   focusItemId?: NotificationSettingsFocusItemId | CustomizeFocusItemId;
 };
-
-export type CustomizeFocusItemId = "extensions" | "skills" | "agents";
-
-export function isCustomizeFocusItemId(value: string | null | undefined): value is CustomizeFocusItemId {
-  return value === "extensions" || value === "skills" || value === "agents";
-}
 
 export const SETTINGS_NAV_SECTIONS: SettingsNavSection[] = [
   {

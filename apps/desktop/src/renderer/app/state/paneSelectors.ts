@@ -1,5 +1,6 @@
 import { findLeaf, findLeafByTabId } from "./split-pane/treeNavigation";
 import type { PaneLeaf, SplitPaneStateSlice } from "./split-pane/types";
+import type { Tab } from "./tabs";
 
 /**
  * Tab and pane selectors — pure functions from State to values
@@ -46,4 +47,11 @@ export function selectPaneForTab(
 ): PaneLeaf | null {
   const layout = state.layoutByWorkspaceId[workspaceId];
   return layout ? findLeafByTabId(layout.root, tabId) : null;
+}
+
+/** Reads the tabs of one pane in the order the tab bar shows them: pinned tabs first. */
+export function selectPaneTabs(state: { tabs: Tab[] }, pane: Pick<PaneLeaf, "tabIds">): Tab[] {
+  const tabById = new Map(state.tabs.map((tab) => [tab.id, tab]));
+  const tabs = pane.tabIds.flatMap((tabId) => tabById.get(tabId) ?? []);
+  return [...tabs.filter((tab) => tab.pinned), ...tabs.filter((tab) => !tab.pinned)];
 }

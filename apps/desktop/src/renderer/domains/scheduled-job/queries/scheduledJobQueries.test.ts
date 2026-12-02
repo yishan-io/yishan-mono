@@ -2,18 +2,17 @@ import type { QueryScope } from "@renderer/domains/session";
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../daemon/scheduledJobDaemonClient", () => ({
-  listScheduledJobs: vi.fn(),
-  listScheduledJobRuns: vi.fn(),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({});
+});
 
-import type { ScheduledJobRecord, ScheduledJobRunRecord } from "../schedule/scheduledJobTypes";
+import type { Job, Run } from "@shared/contracts/generated/daemon";
 import { prependRun, removeJob, scheduledJobQueries, upsertJob } from "./scheduledJobQueries";
 
 const scope: QueryScope = { userId: "u1", daemonId: "d1", organizationId: "org-1" };
-const job = (id: string, name = id) => ({ id, name }) as ScheduledJobRecord;
-const run = (id: string, status: ScheduledJobRunRecord["status"] = "succeeded") =>
-  ({ id, status }) as ScheduledJobRunRecord;
+const job = (id: string, name = id) => ({ id, name }) as Job;
+const run = (id: string, status: Run["status"] = "succeeded") => ({ id, status }) as Run;
 
 describe("scheduled job cache updates", () => {
   it("upserts by id and appends new jobs", () => {
@@ -47,7 +46,7 @@ describe("scheduledJobQueries", () => {
     const client = new QueryClient();
     const options = scheduledJobQueries.runs(scope, "job-1");
     const interval = options.refetchInterval as (query: unknown) => number | false;
-    const query = (data: ScheduledJobRunRecord[] | undefined) => ({ state: { data } });
+    const query = (data: Run[] | undefined) => ({ state: { data } });
 
     expect(interval(query([run("a", "running")]))).toBe(10_000);
     expect(interval(query([run("a", "pending")]))).toBe(10_000);

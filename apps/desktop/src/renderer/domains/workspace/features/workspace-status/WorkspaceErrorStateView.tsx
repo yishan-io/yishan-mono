@@ -36,7 +36,7 @@ export function WorkspaceErrorStateView({ workspace, onDeleteProject }: Workspac
       <Box component="span" sx={{ display: "inline-flex", color: "error.main" }}>
         <LuTriangleAlert size={32} />
       </Box>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {message}
       </Typography>
       {workspace.health === "path-missing" && onDeleteProject && (

@@ -1,7 +1,7 @@
 import type * as MonacoNs from "monaco-editor";
 import "./gitInlineDiff.css";
+import { call } from "@renderer/rpc";
 import { useEffect, useRef, useState } from "react";
-import { fileRpc } from "../../daemon/daemonFileClient";
 import {
   type GitLineChange,
   type GitLineChangeKind,
@@ -79,8 +79,7 @@ export function useGitGutterDecorations({
 
     const requestId = ++pendingRequestRef.current;
 
-    fileRpc()
-      .readDiff({ workspaceId, relativePath: path })
+    call("file.diff", { workspaceId, path })
       .then((result) => {
         if (pendingRequestRef.current !== requestId) return;
         setHeadContent(result.oldContent);

@@ -1,41 +1,43 @@
 import { Alert, Box, Button, Chip, CircularProgress, Typography } from "@mui/material";
 import { useRefreshableLoader } from "@renderer/hooks/useRefreshableLoader";
-import { MONOSPACE_SX } from "@renderer/ui/typography";
+import { call } from "@renderer/rpc";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
+import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
+import type { Status } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BiLogoGithub } from "react-icons/bi";
 import { LuRefreshCw } from "react-icons/lu";
-import {
-  SettingsCard,
-  SettingsControlRow,
-  SettingsRows,
-  SettingsSectionHeader,
-} from "../../../../ui/components/SettingsPrimitives";
-import {
-  type CLIToolStatus,
-  type ManagedCliToolId,
-  installCliTool,
-  listCLIToolStatuses,
-  uninstallCliTool,
-} from "../../daemon/daemonCliToolsProcedures";
 import { AgentCLISettingsCard } from "./AgentCLISettingsCard";
 import { DaemonCliInstallCard } from "./DaemonCliInstallCard";
 import { PiCliInstallCard } from "./PiCliInstallCard";
 
+/** The managed CLI tools the daemon can install and uninstall. */
+type ManagedCliToolId = "yishan" | "pi";
+
 const CLI_STATUS_TIMEOUT_MS = 15_000;
+
+/** Installs run npm in the daemon and can take minutes; the default RPC timeout is 30s. */
+const CLI_TOOL_INSTALL_RPC_TIMEOUT_MS = 6 * 60_000;
 const RECHECK_MIN_DURATION_MS = 500;
 
 /** Renders the CLI settings view: supported CLIs (Yishan, Pi, GitHub) and agents. */
 export function CLISettingsView() {
   const { t } = useTranslation();
   const isMountedRef = useRef(true);
-  const [statusOverrides, setStatusOverrides] = useState<Record<string, CLIToolStatus>>({});
+  const [statusOverrides, setStatusOverrides] = useState<Record<string, Status>>({});
   const [installingToolId, setInstallingToolId] = useState<string | null>(null);
   const [uninstallingToolId, setUninstallingToolId] = useState<string | null>(null);
   const [toolErrorByToolId, setToolErrorByToolId] = useState<Record<string, string | undefined>>({});
 
-  const fetchStatuses = useCallback((isManualRefresh: boolean) => listCLIToolStatuses(isManualRefresh), []);
+  const fetchStatuses = useCallback(
+    (isManualRefresh: boolean) => call("cliTools.listStatuses", isManualRefresh ? { refresh: true } : {}),
+    [],
+  );
   const {
     data: statusesData,
     isLoading,
@@ -49,7 +51,7 @@ export function CLISettingsView() {
   });
 
   const statusByToolID = useMemo(() => {
-    const nextMap = new Map<string, CLIToolStatus>();
+    const nextMap = new Map<string, Status>();
     for (const status of statusesData ?? []) {
       nextMap.set(status.toolId, status);
     }
@@ -67,7 +69,7 @@ export function CLISettingsView() {
     }
   }, [statusesData]);
 
-  const applyStatus = useCallback((toolId: string, status?: CLIToolStatus) => {
+  const applyStatus = useCallback((toolId: string, status?: Status) => {
     if (status) {
       setStatusOverrides((prev) => ({ ...prev, [toolId]: status }));
     }
@@ -78,7 +80,7 @@ export function CLISettingsView() {
       setInstallingToolId(toolId);
       setToolErrorByToolId((prev) => ({ ...prev, [toolId]: undefined }));
       try {
-        const status = await installCliTool(toolId);
+        const { status } = await call("cliTools.install", { toolId }, CLI_TOOL_INSTALL_RPC_TIMEOUT_MS);
         if (!isMountedRef.current) {
           return;
         }
@@ -103,7 +105,7 @@ export function CLISettingsView() {
       setUninstallingToolId(toolId);
       setToolErrorByToolId((prev) => ({ ...prev, [toolId]: undefined }));
       try {
-        const status = await uninstallCliTool(toolId);
+        const { status } = await call("cliTools.uninstall", { toolId }, CLI_TOOL_INSTALL_RPC_TIMEOUT_MS);
         if (!isMountedRef.current) {
           return;
         }
@@ -216,7 +218,7 @@ export function CLISettingsView() {
                     variant={githubStatusVariant}
                   />
                   {githubVersionLabel ? (
-                    <Typography variant="body2" component="span" sx={MONOSPACE_SX}>
+                    <Typography variant="body2" component="span" sx={{ fontFamily: MONO_FONT_FAMILY }}>
                       {githubVersionLabel}
                     </Typography>
                   ) : null}

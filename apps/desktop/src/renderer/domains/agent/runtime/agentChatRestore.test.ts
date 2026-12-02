@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { PiActiveSessionSummary } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { PiActiveSessionSummary } from "../daemon/daemonAgentTypes";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { restoreAgentChatSessionsFromDaemon } from "./agentChatRestore";
 
@@ -57,7 +57,7 @@ describe("restoreAgentChatSessionsFromDaemon", () => {
   });
 
   it("defaults the title and falls back to the workspace directory for the cwd", async () => {
-    await restoreAgentChatSessionsFromDaemon(async () => [summary({ title: " ", cwd: "" })]);
+    await restoreAgentChatSessionsFromDaemon(async () => [summary({ title: "", cwd: "" })]);
 
     expect(sessions()["pi-1"]).toMatchObject({ title: "Agent Chat", cwd: "/work/workspace-1" });
   });

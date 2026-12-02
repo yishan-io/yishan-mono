@@ -8,8 +8,8 @@ import { fileSessionKey, fileSessionStore } from "./state/fileSessionStore";
 
 vi.mock("@renderer/domains/workspace", () => ({
   useWorkspace: (id: string) => (id === "w1" ? { id, localPath: "/work/one" } : { id, localPath: "/work/two" }),
+  useLastUsedExternalAppId: () => undefined,
 }));
-vi.mock("@renderer/domains/project", () => ({ useLastUsedExternalAppId: () => undefined }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("./features/file-editor/FileEditor", () => ({
   FileEditor: (props: {
@@ -30,20 +30,20 @@ vi.mock("./features/file-editor/FileEditor", () => ({
     </div>
   ),
 }));
-vi.mock("./features/file-editor/UnsupportedFileView", () => ({
-  UnsupportedFileView: (props: { path: string; hint?: string }) => (
-    <div data-testid="unsupported" data-hint={props.hint}>
+vi.mock("@renderer/ui/file/UnsupportedFileView", () => ({
+  UnsupportedFileView: (props: { path: string; reason: string }) => (
+    <div data-testid="unsupported" data-reason={props.reason}>
       {props.path}
     </div>
   ),
 }));
-vi.mock("./features/file-editor/ImagePreview", () => ({
+vi.mock("@renderer/ui/file/ImagePreview", () => ({
   ImagePreview: (props: { dataUrl: string }) => <div data-testid="image" data-url={props.dataUrl} />,
 }));
-vi.mock("./features/file-editor/VideoPreview", () => ({
+vi.mock("@renderer/ui/file/VideoPreview", () => ({
   VideoPreview: (props: { dataUrl: string }) => <div data-testid="video" data-url={props.dataUrl} />,
 }));
-vi.mock("./features/file-editor/AudioPreview", () => ({
+vi.mock("@renderer/ui/file/AudioPreview", () => ({
   AudioPreview: (props: { dataUrl: string }) => <div data-testid="audio" data-url={props.dataUrl} />,
 }));
 
@@ -119,7 +119,7 @@ describe("fileTabKind and mediaTabKind", () => {
   });
 
   describe("render", () => {
-    const shown = { focusRequestKey: 0, active: true };
+    const shown = { active: true };
 
     it("renders the editor from the session, with the session's workspace paths", () => {
       const key = open("src/a.ts", "w2", { content: "hello" });
@@ -141,11 +141,11 @@ describe("fileTabKind and mediaTabKind", () => {
       const bySize = open("big.log", "w1", { content: "", unsupported: "size" });
 
       const { rerender } = render(element(fileTabKind.render(byType, shown)));
-      expect(screen.getByTestId("unsupported").dataset.hint).toBe("files.unsupported.hint");
+      expect(screen.getByTestId("unsupported").dataset.reason).toBe("type");
       expect(screen.queryByTestId("file-editor")).toBeNull();
 
       rerender(element(fileTabKind.render(bySize, shown)));
-      expect(screen.getByTestId("unsupported").dataset.hint).toBe("files.unsupported.hintLarge");
+      expect(screen.getByTestId("unsupported").dataset.reason).toBe("size");
     });
 
     it.each([

@@ -1,26 +1,15 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  TextField,
-  Typography,
-} from "@mui/material";
+import { Alert, Box, TextField } from "@mui/material";
+import { call } from "@renderer/rpc";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { FieldLabel } from "@renderer/ui/common/FieldLabel";
+import { FormDialog } from "@renderer/ui/common/FormDialog";
+import type { PiAgentDetail, PiAgentInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBadgeCheck, LuUser } from "react-icons/lu";
-import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
-import {
-  createAgentDefinition,
-  getAgentDefinitionDetail,
-  updateAgentDefinition,
-} from "../../daemon/daemonAgentProcedures";
-import type { AgentDefinitionDetail, AgentDefinitionInfo } from "../../daemon/daemonAgentTypes";
-import { FieldLabel } from "./AgentDefinitionFieldLabel";
 import { AgentToolsEditor, sameToolList } from "./AgentToolsEditor";
 import { ModelThinkingSelector } from "./ModelThinkingSelector";
 import {
@@ -31,7 +20,7 @@ import {
 } from "./agentDefinitionFrontmatter";
 
 type AgentDetailDialogProps = {
-  agent: AgentDefinitionInfo;
+  agent: PiAgentInfo;
   onClose: () => void;
   onChanged: (messageKey: string) => void;
 };
@@ -46,7 +35,7 @@ type AgentDetailDialogProps = {
  */
 export function AgentDetailDialog({ agent, onClose, onChanged }: AgentDetailDialogProps) {
   const { t } = useTranslation();
-  const [detail, setDetail] = useState<AgentDefinitionDetail | null>(null);
+  const [detail, setDetail] = useState<PiAgentDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [body, setBody] = useState("");
   const [description, setDescription] = useState("");
@@ -64,7 +53,7 @@ export function AgentDetailDialog({ agent, onClose, onChanged }: AgentDetailDial
 
   useEffect(() => {
     let cancelled = false;
-    getAgentDefinitionDetail({ name: agent.name })
+    call("customize.agents.detail", { name: agent.name })
       .then((result) => {
         if (cancelled) return;
         setDetail(result);
@@ -73,12 +62,12 @@ export function AgentDetailDialog({ agent, onClose, onChanged }: AgentDetailDial
         setDescription(result.description);
         setModel(result.model);
         setThinking(result.thinking);
-        setTools(result.tools ?? []);
+        setTools(result.tools);
         setInitialBody(nextBody);
         setInitialDescription(result.description);
         setInitialModel(result.model);
         setInitialThinking(result.thinking);
-        setInitialTools(result.tools ?? []);
+        setInitialTools(result.tools);
       })
       .catch((error) => {
         if (!cancelled) {
@@ -121,7 +110,7 @@ export function AgentDetailDialog({ agent, onClose, onChanged }: AgentDetailDial
       if (body !== initialBody) {
         content = replaceAgentBody(content, body);
       }
-      await updateAgentDefinition({ name: agent.name, content, expectedOriginalContent: detail.content });
+      await call("customize.agents.update", { name: agent.name, content, expectedOriginalContent: detail.content });
       onChanged("settings.customize.agents.messages.updated");
       onClose();
     } catch (error) {
@@ -132,200 +121,39 @@ export function AgentDetailDialog({ agent, onClose, onChanged }: AgentDetailDial
   };
 
   return (
-    <Dialog open onClose={isSaving ? undefined : onClose} maxWidth="md" fullWidth>
-      <DialogTitle>
+    <FormDialog
+      open
+      title={
         <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
           {agent.official ? <LuBadgeCheck size={16} /> : <LuUser size={16} />}
           <Box component="span">{agent.name}</Box>
         </Box>
-      </DialogTitle>
-      <DialogContent dividers>
-        {loadError ? <Alert severity="error">{loadError}</Alert> : null}
-        {detail ? (
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            {agent.official ? (
-              <Alert severity="info">{t("settings.customize.agents.dialogs.edit.officialHint")}</Alert>
-            ) : null}
-            <Box>
-              <FieldLabel>{t("settings.customize.agents.dialogs.edit.descriptionLabel")}</FieldLabel>
-              <TextField
-                multiline
-                minRows={2}
-                maxRows={4}
-                fullWidth
-                value={description}
-                onChange={(event) => {
-                  setDescription(event.target.value);
-                }}
-                slotProps={{
-                  htmlInput: {
-                    "aria-label": t("settings.customize.agents.dialogs.edit.descriptionLabel"),
-                  },
-                }}
-              />
-            </Box>
-            <ModelThinkingSelector
-              model={model}
-              thinking={thinking}
-              onModelChange={setModel}
-              onThinkingChange={setThinking}
-            />
-            <Box>
-              <FieldLabel>{t("settings.customize.agents.dialogs.toolsLabel")}</FieldLabel>
-              <AgentToolsEditor
-                tools={tools}
-                onChange={(nextTools) => {
-                  setTools(nextTools);
-                }}
-              />
-            </Box>
-            <Box>
-              <FieldLabel>{t("settings.customize.agents.dialogs.edit.contentLabel")}</FieldLabel>
-              <TextField
-                multiline
-                minRows={8}
-                maxRows={16}
-                fullWidth
-                value={body}
-                onChange={(event) => {
-                  setBody(event.target.value);
-                }}
-                sx={{ fontFamily: "monospace" }}
-                slotProps={{
-                  htmlInput: {
-                    "aria-label": t("settings.customize.agents.dialogs.edit.contentLabel"),
-                  },
-                }}
-              />
-            </Box>
-            {saveError ? <Alert severity="error">{saveError}</Alert> : null}
-          </Box>
-        ) : loadError ? null : (
-          <CenteredSpinner />
-        )}
-      </DialogContent>
-      <DialogActions>
-        <Button color="inherit" onClick={onClose} disabled={isSaving}>
-          {t("common.actions.cancel")}
-        </Button>
-        <Button
-          disabled={isSaving || !detail}
-          data-testid="agent-detail-save"
-          onClick={() => {
-            if (agent.official) {
-              setShowOverwriteConfirm(true);
-              return;
-            }
-            void handleSave();
-          }}
-        >
-          {t("common.actions.save")}
-        </Button>
-      </DialogActions>
-      {showOverwriteConfirm ? (
-        <Dialog open onClose={isSaving ? undefined : () => setShowOverwriteConfirm(false)} maxWidth="xs" fullWidth>
-          <DialogTitle>{t("settings.customize.agents.dialogs.overwrite.title")}</DialogTitle>
-          <DialogContent dividers>
-            <Typography variant="body2">
-              {t("settings.customize.agents.dialogs.overwrite.description", { name: agent.name })}
-            </Typography>
-          </DialogContent>
-          <DialogActions>
-            <Button color="inherit" onClick={() => setShowOverwriteConfirm(false)} disabled={isSaving}>
-              {t("common.actions.cancel")}
-            </Button>
-            <Button
-              color="warning"
-              variant="contained"
-              disabled={isSaving}
-              onClick={() => {
-                setShowOverwriteConfirm(false);
-                void handleSave();
-              }}
-            >
-              {t("settings.customize.agents.dialogs.overwrite.confirm")}
-            </Button>
-          </DialogActions>
-        </Dialog>
-      ) : null}
-    </Dialog>
-  );
-}
-
-type CreateAgentDialogProps = {
-  onClose: () => void;
-  onCreated: () => void;
-};
-
-export function CreateAgentDialog({ onClose, onCreated }: CreateAgentDialogProps) {
-  const { t } = useTranslation();
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [model, setModel] = useState("");
-  const [thinking, setThinking] = useState("medium");
-  const [tools, setTools] = useState<string[]>([]);
-  const [content, setContent] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleCreate = async () => {
-    if (isSubmitting) {
-      return;
-    }
-    if (!name.trim()) {
-      setError(t("settings.customize.agents.errors.nameRequired"));
-      return;
-    }
-    if (!content.trim()) {
-      setError(t("settings.customize.agents.errors.contentRequired"));
-      return;
-    }
-    setIsSubmitting(true);
-    setError(null);
-    try {
-      const createdName = name.trim();
-      await createAgentDefinition({
-        name: createdName,
-        description: description.trim(),
-        content,
-        model: model.trim(),
-        thinking,
-        tools,
-      });
-      onCreated();
-      onClose();
-    } catch (createError) {
-      setError(getErrorMessage(createError));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  return (
-    <Dialog open onClose={isSubmitting ? undefined : onClose} maxWidth="md" fullWidth>
-      <DialogTitle>{t("settings.customize.agents.dialogs.create.title")}</DialogTitle>
-      <DialogContent dividers>
+      }
+      error={loadError ?? saveError}
+      submitLabel={t("common.actions.save")}
+      canSubmit={Boolean(detail)}
+      busy={isSaving}
+      maxWidth="md"
+      onSubmit={() => {
+        if (agent.official) {
+          setShowOverwriteConfirm(true);
+          return;
+        }
+        void handleSave();
+      }}
+      onClose={onClose}
+    >
+      {detail ? (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          {agent.official ? (
+            <Alert severity="info">{t("settings.customize.agents.dialogs.edit.officialHint")}</Alert>
+          ) : null}
           <Box>
-            <FieldLabel>{t("settings.customize.agents.dialogs.create.nameLabel")}</FieldLabel>
+            <FieldLabel>{t("settings.customize.agents.dialogs.edit.descriptionLabel")}</FieldLabel>
             <TextField
-              autoFocus
-              fullWidth
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-              }}
-              helperText={t("settings.customize.agents.dialogs.create.nameHelp")}
-              slotProps={{
-                htmlInput: {
-                  "aria-label": t("settings.customize.agents.dialogs.create.nameLabel"),
-                },
-              }}
-            />
-          </Box>
-          <Box>
-            <FieldLabel>{t("settings.customize.agents.dialogs.create.descriptionLabel")}</FieldLabel>
-            <TextField
+              multiline
+              minRows={2}
+              maxRows={4}
               fullWidth
               value={description}
               onChange={(event) => {
@@ -333,7 +161,7 @@ export function CreateAgentDialog({ onClose, onCreated }: CreateAgentDialogProps
               }}
               slotProps={{
                 htmlInput: {
-                  "aria-label": t("settings.customize.agents.dialogs.create.descriptionLabel"),
+                  "aria-label": t("settings.customize.agents.dialogs.edit.descriptionLabel"),
                 },
               }}
             />
@@ -354,74 +182,40 @@ export function CreateAgentDialog({ onClose, onCreated }: CreateAgentDialogProps
             />
           </Box>
           <Box>
-            <FieldLabel>{t("settings.customize.agents.dialogs.create.contentLabel")}</FieldLabel>
+            <FieldLabel>{t("settings.customize.agents.dialogs.edit.contentLabel")}</FieldLabel>
             <TextField
               multiline
               minRows={8}
               maxRows={16}
               fullWidth
-              value={content}
+              value={body}
               onChange={(event) => {
-                setContent(event.target.value);
+                setBody(event.target.value);
               }}
-              placeholder={t("settings.customize.agents.dialogs.create.contentPlaceholder")}
-              sx={{ fontFamily: "monospace" }}
+              sx={{ fontFamily: MONO_FONT_FAMILY }}
               slotProps={{
                 htmlInput: {
-                  "aria-label": t("settings.customize.agents.dialogs.create.contentLabel"),
+                  "aria-label": t("settings.customize.agents.dialogs.edit.contentLabel"),
                 },
               }}
             />
           </Box>
-          {error ? <Alert severity="error">{error}</Alert> : null}
         </Box>
-      </DialogContent>
-      <DialogActions>
-        <Button color="inherit" onClick={onClose} disabled={isSubmitting}>
-          {t("common.actions.cancel")}
-        </Button>
-        <Button disabled={isSubmitting} onClick={() => void handleCreate()} data-testid="create-agent-submit">
-          {t("settings.customize.agents.actions.create")}
-        </Button>
-      </DialogActions>
-    </Dialog>
-  );
-}
-
-type ConfirmDialogProps = {
-  titleKey: string;
-  descriptionKey: string;
-  confirmKey: string;
-  name: string;
-  confirmColor?: "error" | "warning";
-  onClose: () => void;
-  onConfirm: () => void;
-};
-
-export function ConfirmDialog({
-  titleKey,
-  descriptionKey,
-  confirmKey,
-  name,
-  confirmColor = "error",
-  onClose,
-  onConfirm,
-}: ConfirmDialogProps) {
-  const { t } = useTranslation();
-  return (
-    <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>{t(titleKey)}</DialogTitle>
-      <DialogContent dividers>
-        <Typography variant="body2">{t(descriptionKey, { name })}</Typography>
-      </DialogContent>
-      <DialogActions>
-        <Button color="inherit" onClick={onClose}>
-          {t("common.actions.cancel")}
-        </Button>
-        <Button color={confirmColor} variant="contained" onClick={onConfirm}>
-          {t(confirmKey)}
-        </Button>
-      </DialogActions>
-    </Dialog>
+      ) : loadError ? null : (
+        <CenteredSpinner />
+      )}
+      <ConfirmDialog
+        open={showOverwriteConfirm}
+        title={t("settings.customize.agents.dialogs.overwrite.title")}
+        description={t("settings.customize.agents.dialogs.overwrite.description", { name: agent.name })}
+        confirmLabel={t("settings.customize.agents.dialogs.overwrite.confirm")}
+        confirmColor="warning"
+        onCancel={() => setShowOverwriteConfirm(false)}
+        onConfirm={() => {
+          setShowOverwriteConfirm(false);
+          void handleSave();
+        }}
+      />
+    </FormDialog>
   );
 }

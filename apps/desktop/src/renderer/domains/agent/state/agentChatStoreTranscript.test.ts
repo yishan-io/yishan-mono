@@ -10,6 +10,7 @@ const session = () => {
   if (!current) throw new Error("Expected the test session to exist");
   return current;
 };
+
 const owner = (value: number): AgentMessage => ({
   id: "local-assistant",
   role: "assistant",

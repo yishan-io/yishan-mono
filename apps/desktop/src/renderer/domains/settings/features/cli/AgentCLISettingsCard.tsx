@@ -1,18 +1,17 @@
 import { Alert, Box, Typography } from "@mui/material";
-import { AgentIcon } from "@renderer/domains/agent";
-import {
-  AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION,
-  AGENT_SETTINGS_LABEL_KEY_BY_KIND,
-  type DesktopAgentKind,
-  SUPPORTED_DESKTOP_AGENT_KINDS,
-} from "@renderer/domains/agent";
+import { AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION } from "@renderer/domains/agent";
+import { AgentIcon } from "@renderer/ui/agent/AgentIcon";
+import { AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "@renderer/ui/agent/agentIconPresentation";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
+import type { Status } from "@shared/contracts/generated/daemon";
+import { AGENT_KINDS, type AgentKind } from "@yishan-io/core";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { SettingsCard, SettingsRows, SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
-import type { CLIToolStatus } from "../../daemon/daemonCliToolsProcedures";
 
 type AgentCLISettingsCardProps = {
-  statuses: CLIToolStatus[];
+  statuses: Status[];
   isLoading: boolean;
   isRefreshing: boolean;
   hasLoadError: boolean;
@@ -23,7 +22,7 @@ export function AgentCLISettingsCard({ statuses, isLoading, isRefreshing, hasLoa
   const { t } = useTranslation();
 
   const statusByToolID = useMemo(() => {
-    const nextMap = new Map<string, CLIToolStatus>();
+    const nextMap = new Map<string, Status>();
     for (const status of statuses) {
       nextMap.set(status.toolId, status);
     }
@@ -32,7 +31,7 @@ export function AgentCLISettingsCard({ statuses, isLoading, isRefreshing, hasLoa
 
   // Only agents actually detected on this machine are listed; pi has its own
   // dedicated section above.
-  const visibleAgentKinds = SUPPORTED_DESKTOP_AGENT_KINDS.filter(
+  const visibleAgentKinds = AGENT_KINDS.filter(
     (agentKind) =>
       !AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION.has(agentKind) && statusByToolID.get(agentKind)?.installed === true,
   );
@@ -46,7 +45,7 @@ export function AgentCLISettingsCard({ statuses, isLoading, isRefreshing, hasLoa
         {hasLoadError ? <Alert severity="error">{t("settings.agents.loadError")}</Alert> : null}
         <SettingsRows>
           {visibleAgentKinds.length === 0 ? (
-            <Typography variant="body2" sx={{ color: "text.secondary" }}>
+            <Typography variant="body2" color="textSecondary">
               {isStatusPending ? t("settings.agents.status.checking") : t("settings.agents.noneDetected")}
             </Typography>
           ) : (
@@ -59,9 +58,9 @@ export function AgentCLISettingsCard({ statuses, isLoading, isRefreshing, hasLoa
                 <Box key={agentKind} sx={{ py: 1 }}>
                   <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                     <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-                      <AgentIcon agentKind={agentKind as DesktopAgentKind} context="settingsRow" decorative />
+                      <AgentIcon agentKind={agentKind as AgentKind} context="settingsRow" decorative />
                       <Box component="span" sx={{ typography: "body2" }}>
-                        {t(AGENT_SETTINGS_LABEL_KEY_BY_KIND[agentKind as DesktopAgentKind])}
+                        {t(AGENT_SETTINGS_LABEL_KEY_BY_KIND[agentKind as AgentKind])}
                       </Box>
                     </Box>
                     <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>

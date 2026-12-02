@@ -1,9 +1,4 @@
-export type MarkdownOutlineItem = {
-  id: string;
-  title: string;
-  level: number;
-  children: MarkdownOutlineItem[];
-};
+import type { MarkdownOutlineItem } from "@renderer/ui/file/MarkdownOutline";
 
 export type MarkdownOutlineEntry = {
   id: string;

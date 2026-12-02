@@ -1,20 +1,18 @@
 import { sessionStore } from "@renderer/domains/session";
 import { NOTIFICATION_PREFERENCES_STORAGE_KEY } from "../../../../shared/notifications/notificationConstants";
 import type { NotificationPreferences } from "../../../../shared/notifications/notificationPreferences";
-import {
-  CURRENT_NOTIFICATION_PREFERENCES_SCHEMA_VERSION,
-  DEFAULT_NOTIFICATION_PREFERENCES,
-} from "../../../../shared/notifications/notificationPreferences";
+import { DEFAULT_NOTIFICATION_PREFERENCES } from "../../../../shared/notifications/notificationPreferences";
 import { requestJson } from "../../../api/restClient";
 
-/** Loads notification preferences from current session user, then falls back to local cache. */
+/**
+ * Loads notification preferences from the current session user, then falls back to the local cache.
+ * api-service normalizes preferences on read and write, so its values are used as they are.
+ */
 export async function getNotificationPreferences() {
   const currentUserPreferences = sessionStore.getState().currentUser?.notificationPreferences;
   if (currentUserPreferences) {
-    const normalized = normalizeNotificationPreferences(currentUserPreferences);
-    cacheNotificationPreferences(normalized);
-    persistMigratedNotificationPreferences(currentUserPreferences, normalized);
-    return normalized;
+    cacheNotificationPreferences(currentUserPreferences);
+    return currentUserPreferences;
   }
 
   const cachedPreferences = getCachedNotificationPreferences();
@@ -28,20 +26,20 @@ export async function updateNotificationPreferences(patch: Partial<NotificationP
     method: "PUT",
     body: patch,
   });
-  const normalized = normalizeNotificationPreferences(response.preferences);
-  cacheNotificationPreferences(normalized);
+  const preferences = response.preferences;
+  cacheNotificationPreferences(preferences);
   const sessionState = sessionStore.getState();
   if (sessionState.currentUser) {
     sessionState.setSessionData({
       currentUser: {
         ...sessionState.currentUser,
-        notificationPreferences: normalized,
+        notificationPreferences: preferences,
       },
       organizations: sessionState.organizations,
       selectedOrganizationId: sessionState.selectedOrganizationId,
     });
   }
-  return normalized;
+  return preferences;
 }
 
 /** Resolves one storage target for notification preferences when browser storage is available. */
@@ -65,8 +63,8 @@ function getCachedNotificationPreferences(): NotificationPreferences {
   }
 
   try {
-    const parsed = JSON.parse(serialized);
-    return normalizeNotificationPreferences(parsed as Partial<NotificationPreferences>);
+    // The cache may predate newer fields; defaults fill whatever it lacks.
+    return { ...DEFAULT_NOTIFICATION_PREFERENCES, ...(JSON.parse(serialized) as Partial<NotificationPreferences>) };
   } catch {
     return { ...DEFAULT_NOTIFICATION_PREFERENCES };
   }
@@ -75,43 +73,4 @@ function getCachedNotificationPreferences(): NotificationPreferences {
 function cacheNotificationPreferences(preferences: NotificationPreferences): void {
   const storage = resolveNotificationPreferencesStorage();
   storage?.setItem(NOTIFICATION_PREFERENCES_STORAGE_KEY, JSON.stringify(preferences));
-}
-
-function normalizeNotificationPreferences(
-  input: Partial<NotificationPreferences> | undefined,
-): NotificationPreferences {
-  const fallback = DEFAULT_NOTIFICATION_PREFERENCES;
-  const candidate = input ?? fallback;
-  return {
-    schemaVersion: CURRENT_NOTIFICATION_PREFERENCES_SCHEMA_VERSION,
-    enabled: typeof candidate.enabled === "boolean" ? candidate.enabled : fallback.enabled,
-    osEnabled: typeof candidate.osEnabled === "boolean" ? candidate.osEnabled : fallback.osEnabled,
-    soundEnabled: typeof candidate.soundEnabled === "boolean" ? candidate.soundEnabled : fallback.soundEnabled,
-    volume:
-      typeof candidate.volume === "number" && Number.isFinite(candidate.volume)
-        ? Math.max(0, Math.min(1, candidate.volume))
-        : fallback.volume,
-    focusOnClick: typeof candidate.focusOnClick === "boolean" ? candidate.focusOnClick : fallback.focusOnClick,
-    enabledEventTypes:
-      Array.isArray(candidate.enabledEventTypes) && candidate.enabledEventTypes.length > 0
-        ? [...new Set([...candidate.enabledEventTypes, ...fallback.enabledEventTypes])]
-        : [...fallback.enabledEventTypes],
-    eventSounds: {
-      ...fallback.eventSounds,
-      ...(candidate.eventSounds ?? {}),
-    },
-  };
-}
-
-function persistMigratedNotificationPreferences(
-  originalPreferences: Partial<NotificationPreferences>,
-  normalizedPreferences: NotificationPreferences,
-): void {
-  if (JSON.stringify(originalPreferences) === JSON.stringify(normalizedPreferences)) {
-    return;
-  }
-
-  void updateNotificationPreferences(normalizedPreferences).catch(() => {
-    // Migration persistence is best-effort; callers already use the normalized in-memory snapshot.
-  });
 }

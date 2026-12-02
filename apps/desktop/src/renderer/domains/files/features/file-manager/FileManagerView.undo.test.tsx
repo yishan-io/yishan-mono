@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
-import { projectStore } from "@renderer/domains/project/state/projectStore";
+import { projectStore } from "@renderer/domains/workspace/state/projectStore";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FileManagerView } from "./FileManagerView";
@@ -52,6 +52,7 @@ const mocks = vi.hoisted(() => {
       results,
     };
   });
+
   // Simulates daemon search by filtering the cached file list for the query.
   const searchFiles = vi.fn(async (input: { workspaceId: string; query: string }) => {
     const query = input.query.toLowerCase();
@@ -170,26 +171,36 @@ const mocks = vi.hoisted(() => {
 vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
   getDesktopHostBridge: () => ({
-    openEntryInExternalApp: (input: unknown) => mocks.openEntryInExternalApp(input),
-    listDetectedExternalAppIds: () => mocks.listDetectedExternalAppIds(),
-    readExternalClipboardSourcePaths: () => mocks.readExternalClipboardSourcePaths(),
-    copyFiles: (input: unknown) => mocks.copyFiles(input),
-    writeFileBase64: (input: unknown) => mocks.writeFileBase64(input),
+    apps: {
+      openEntry: (input: unknown) => mocks.openEntryInExternalApp(input),
+      list: () => mocks.listDetectedExternalAppIds(),
+    },
+    clipboard: {
+      readFiles: () => mocks.readExternalClipboardSourcePaths(),
+    },
+    files: {
+      copy: (input: unknown) => mocks.copyFiles(input),
+      writeBase64: (input: unknown) => mocks.writeFileBase64(input),
+    },
   }),
 }));
 
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.search": (input: { workspaceId: string; query: string }) => mocks.searchFiles(input),
+    "file.read": (input: unknown) => mocks.readFile(input),
+    "file.write": (input: unknown) => mocks.createFile(input),
+    "file.mkdir": (input: unknown) => mocks.createFolder(input),
+    "file.move": (input: unknown) => mocks.renameEntry(input),
+    "file.delete": (input: unknown) => mocks.deleteEntry(input),
+  });
+});
+
 vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/files/daemon/daemonFileClient")>()),
-  fileRpc: () => ({
-    listFiles: (input: unknown) => mocks.listFiles(input),
-    listFilesBatch: (input: ListFilesBatchInput) => mocks.listFilesBatch(input),
-    searchFiles: (input: { workspaceId: string; query: string }) => mocks.searchFiles(input),
-    readFile: (input: unknown) => mocks.readFile(input),
-    writeFile: (input: unknown) => mocks.createFile(input),
-    createFolder: (input: unknown) => mocks.createFolder(input),
-    renameEntry: (input: unknown) => mocks.renameEntry(input),
-    deleteEntry: (input: unknown) => mocks.deleteEntry(input),
-  }),
+  listFiles: (input: unknown) => mocks.listFiles(input),
+  listFilesBatch: (input: ListFilesBatchInput) => mocks.listFilesBatch(input),
 }));
 
 vi.mock("@renderer/domains/git/commands/gitCommands", () => ({
@@ -213,7 +224,7 @@ vi.mock("@renderer/domains/workspace/state/workspaceLookups", async () =>
     () => mocks.workspaceStore.getState().workspaces as never,
   ),
 );
-vi.mock("@renderer/domains/project/state/projectStore", () => {
+vi.mock("@renderer/domains/workspace/state/projectStore", () => {
   const projectStore = (
     selector: (state: { lastUsedExternalAppId?: string; setLastUsedExternalAppId: (id: string) => void }) => unknown,
   ) =>
@@ -257,8 +268,8 @@ vi.mock("@renderer/ui/runtimeLayer/createFixedRuntimeLayer", () => ({
   })),
 }));
 
-vi.mock("@renderer/ui/components/ConfirmationDialog", () => ({
-  ConfirmationDialog: ({
+vi.mock("@renderer/ui/common/ConfirmDialog", () => ({
+  ConfirmDialog: ({
     open,
     title,
     description,
@@ -419,7 +430,8 @@ describe("FileManagerView undo operations", () => {
     await waitFor(() => {
       expect(mocks.deleteEntry).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        relativePath: "src/new-file.ts",
+        path: "src/new-file.ts",
+        recursive: true,
       });
     });
   });
@@ -442,13 +454,13 @@ describe("FileManagerView undo operations", () => {
     await waitFor(() => {
       expect(mocks.renameEntry).toHaveBeenNthCalledWith(1, {
         workspaceId: "workspace-1",
-        fromRelativePath: "src/a.ts",
-        toRelativePath: "src/b.ts",
+        fromPath: "src/a.ts",
+        toPath: "src/b.ts",
       });
       expect(mocks.renameEntry).toHaveBeenNthCalledWith(2, {
         workspaceId: "workspace-1",
-        fromRelativePath: "src/b.ts",
-        toRelativePath: "src/a.ts",
+        fromPath: "src/b.ts",
+        toPath: "src/a.ts",
       });
     });
   });
@@ -474,7 +486,8 @@ describe("FileManagerView undo operations", () => {
     await waitFor(() => {
       expect(mocks.deleteEntry).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        relativePath: "src/a.ts",
+        path: "src/a.ts",
+        recursive: true,
       });
     });
     await waitFor(() => {
@@ -487,7 +500,7 @@ describe("FileManagerView undo operations", () => {
     await waitFor(() => {
       expect(mocks.createFile).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        relativePath: "src/a.ts",
+        path: "src/a.ts",
         content: "restored-file-content",
       });
     });
@@ -516,13 +529,13 @@ describe("FileManagerView undo operations", () => {
     await waitFor(() => {
       expect(mocks.renameEntry).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        fromRelativePath: "src/a.ts",
-        toRelativePath: "docs/a.ts",
+        fromPath: "src/a.ts",
+        toPath: "docs/a.ts",
       });
       expect(mocks.renameEntry).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        fromRelativePath: "docs/a.ts",
-        toRelativePath: "src/a.ts",
+        fromPath: "docs/a.ts",
+        toPath: "src/a.ts",
       });
     });
   });

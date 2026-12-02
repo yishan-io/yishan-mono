@@ -1,5 +1,4 @@
 import { Box } from "@mui/material";
-import { listActivePiSessions } from "@renderer/domains/agent";
 import { fileTreeStore } from "@renderer/domains/files";
 import { gitProjectionStore, refreshWorkspaceGitChanges, useAllWorkspacesGitSync } from "@renderer/domains/git";
 import { TaskHubView, refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
@@ -9,7 +8,7 @@ import {
   useGitLocalProjectPromotion,
   useIsProjectsLoaded,
   useProjects,
-} from "@renderer/domains/project";
+} from "@renderer/domains/workspace";
 
 import { WorkspacePaneVisibilityProvider } from "@renderer/app/contracts/paneVisibility";
 import { TabsProvider } from "@renderer/app/contracts/tabs";
@@ -18,15 +17,10 @@ import { layoutStore } from "@renderer/app/state/layoutStore";
 import { tabStore } from "@renderer/app/state/tabStore";
 import { ScheduledJobView } from "@renderer/domains/scheduled-job";
 import { sessionStore } from "@renderer/domains/session";
-import { terminalRpc } from "@renderer/domains/terminal";
-import {
-  WorkspaceLifecycleNoticeView,
-  getWorkspaces,
-  refreshWorkspaceLists,
-  workspaceSelectionStore,
-} from "@renderer/domains/workspace";
+import { getWorkspaces, refreshWorkspaceLists, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
-import { SplitPaneLayout } from "@renderer/ui/components/SplitPaneLayout";
+import { call } from "@renderer/rpc";
+import { SplitPaneLayout } from "@renderer/ui/common/SplitPaneLayout";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -36,6 +30,7 @@ import { closeTabWithCleanup } from "../commands/tabCloseHandler";
 import { tabsApi } from "../commands/tabsApi";
 import { LeftPaneView } from "../features/main-workspace-shell/LeftPaneView";
 import { MainPaneView } from "../features/main-workspace-shell/MainPaneView";
+import { useWorkspaceShortcuts } from "../features/main-workspace-shell/useWorkspaceShortcuts";
 import { overlayPanelStore } from "../state/overlayPanelStore";
 import { OnboardingView } from "./OnboardingView";
 import { RouteOverlay } from "./RouteOverlay";
@@ -90,10 +85,9 @@ export function WorkspaceView() {
       undoFileTreeOperation: () => fileTreeStore.getState().requestUndo(),
       selectTab: (tabId) => tabStore.getState().selectTab(tabId),
       closeTab: closeTabWithCleanup,
-      listActivePiSessions,
-      listTerminalSessions: (params) => terminalRpc().listSessions(params),
-      setActiveWorkspace: (params) => terminalRpc().setActiveWorkspace(params),
-      openEntryInExternalApp: (input) => getDesktopHostBridge().openEntryInExternalApp(input),
+      listTerminalSessions: (params) => call("terminal.listSessions", params ?? {}),
+      setActiveWorkspace: (params) => call("workspace.setActive", params),
+      openEntryInExternalApp: (input) => getDesktopHostBridge().apps.openEntry(input),
       refreshWorkspaceGitChanges,
       refreshProgressingLocalTaskCount,
       refreshWorkspaceLists,
@@ -109,18 +103,21 @@ export function WorkspaceView() {
   }, [closeOverlayPanel]);
 
   useWorkspaceAppActions({ cmd, navigate });
+  useWorkspaceShortcuts();
   useWorkspaceBootstrap({ cmd, selectedOrganizationId });
   useCloseOverlayOnOrganizationChange(selectedOrganizationId, closeOverlayPanel);
   useElementWidthObserver({
     elementRef: layoutRef,
     onWidthChange: setContainerWidth,
   });
+
   useWorkspaceGitRefreshQueue({
     cmd,
     selectedWorkspaceId,
     selectedWorkspaceWorktreePath,
     workspaceGitRefreshVersion,
   });
+
   useEffect(() => {
     // fire-and-forget: command state owns load failures and stale-request protection.
     void cmd.setActiveWorkspace({ workspaceId: selectedWorkspaceId || undefined });
@@ -163,7 +160,6 @@ export function WorkspaceView() {
         <Box sx={{ height: "100%" }}>
           <OnboardingView />
         </Box>
-        <WorkspaceLifecycleNoticeView />
       </WorkspacePaneVisibilityProvider>
     );
   }
@@ -194,7 +190,7 @@ export function WorkspaceView() {
           </TabsProvider>
           {overlayPanel === "scheduledJob" ? (
             <RouteOverlay>
-              <ScheduledJobView onClose={handleCloseOverlayPanel} />
+              <ScheduledJobView />
             </RouteOverlay>
           ) : overlayPanel === "overview" ? (
             <RouteOverlay>
@@ -208,7 +204,6 @@ export function WorkspaceView() {
         </Box>
       </SplitPaneLayout>
       <CreateProjectDialogView open={isCreateRepoOpen} onClose={() => setIsCreateRepoOpen(false)} />
-      <WorkspaceLifecycleNoticeView />
     </WorkspacePaneVisibilityProvider>
   );
 }

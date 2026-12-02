@@ -1,9 +1,9 @@
+import type { Template } from "@shared/contracts/generated/daemon";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
-import type { LocalTaskTemplate } from "../localTaskTypes";
 
 /** The daemon always includes this immutable template as its first template. */
-export const DEFAULT_LOCAL_TASK_TEMPLATE: LocalTaskTemplate = {
+export const DEFAULT_LOCAL_TASK_TEMPLATE: Template = {
   id: "default",
   name: "Standard task",
   content: `## Goal

@@ -1,29 +1,26 @@
 import { popupStore } from "@renderer/app/state/popupStore";
 import { tabStore } from "@renderer/app/state/tabStore";
-import {
-  agentSessionStore,
-  type listActivePiSessions,
-  restoreAgentChatSessionsFromDaemon,
-} from "@renderer/domains/agent";
+import { agentSessionStore, restoreAgentChatSessionsFromDaemon } from "@renderer/domains/agent";
 import { openBrowser } from "@renderer/domains/browser";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "@renderer/domains/files";
 import type { refreshWorkspaceGitChanges } from "@renderer/domains/git";
 import type { refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
-import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
-import type { TerminalSessionSummary } from "@renderer/domains/terminal";
 import { restoreTerminalSessionsFromDaemon, terminalSessionStore } from "@renderer/domains/terminal";
+import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/workspace";
 import {
   type WorkspaceSelectionState,
   getWorkspace,
   resolveWorkspaceProjectId,
   workspaceSelectionStore,
 } from "@renderer/domains/workspace";
+import { call } from "@renderer/rpc";
 import type { DesktopHostBridge } from "@shared/contracts/desktopBridge/desktopBridge";
+import type { SessionSummary } from "@shared/contracts/generated/daemon";
 import { type RefObject, useEffect, useRef } from "react";
 import { useLocation, type useNavigate } from "react-router-dom";
 import { ACTIONS } from "../../events";
 import { subscribeHostEvent } from "../../events";
-import { isEditableActiveElement } from "../../shortcuts/editableTarget";
+import { isEditableActiveElement } from "../../ui/editableTarget";
 import { parseWorkspaceSessionNavigationPath } from "./workspaceNavigation";
 
 /** The command surface the workspace route needs to compose (Desktop 11 Phase 46). */
@@ -35,10 +32,9 @@ export type WorkspaceViewCommands = {
   undoFileTreeOperation: () => void;
   selectTab: (tabId: string) => void;
   closeTab: (tabId: string) => void;
-  listActivePiSessions: typeof listActivePiSessions;
-  listTerminalSessions: (params?: { includeExited?: boolean }) => Promise<TerminalSessionSummary[]>;
+  listTerminalSessions: (params?: { includeExited?: boolean }) => Promise<SessionSummary[]>;
   setActiveWorkspace: (params: { workspaceId?: string }) => Promise<unknown>;
-  openEntryInExternalApp: DesktopHostBridge["openEntryInExternalApp"];
+  openEntryInExternalApp: DesktopHostBridge["apps"]["openEntry"];
   refreshWorkspaceGitChanges: typeof refreshWorkspaceGitChanges;
   refreshProgressingLocalTaskCount: typeof refreshProgressingLocalTaskCount;
   refreshWorkspaceLists: () => Promise<void>;
@@ -197,7 +193,7 @@ export function useWorkspaceBootstrap(input: {
       }
 
       await restoreTerminalSessionsFromDaemon(() => cmd.listTerminalSessions({ includeExited: false }));
-      await restoreAgentChatSessionsFromDaemon(() => cmd.listActivePiSessions());
+      await restoreAgentChatSessionsFromDaemon(() => call("pi.listActiveSessions"));
     };
 
     void loadWorkspaceData();

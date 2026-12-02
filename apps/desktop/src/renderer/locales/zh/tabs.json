@@ -2,29 +2,25 @@
   "tabs": {
     "untitled": "\u672a\u547d\u540d",
     "new": "\u65b0\u5efa\u6807\u7b7e",
+    "history": "\u4f1a\u8bdd\u5386\u53f2",
+    "split": {
+      "label": "\u62c6\u5206\u7a97\u683c",
+      "right": "\u5411\u53f3\u62c6\u5206",
+      "down": "\u5411\u4e0b\u62c6\u5206",
+      "resize": "\u8c03\u6574\u62c6\u5206\u7a97\u683c\u5927\u5c0f"
+    },
     "createMenu": {
       "label": "\u521b\u5efa",
-      "chat": "\u804a\u5929",
       "browser": "\u6d4f\u89c8\u5668",
-      "whiteboard": "\u767d\u677f",
-      "opencode": "OpenCode",
-      "codex": "Codex",
-      "claude": "Claude",
-      "gemini": "Gemini",
-      "pi": "Pi",
-      "copilot": "GitHub Copilot",
-      "cursor": "Cursor"
+      "whiteboard": "\u767d\u677f"
     },
-    "renameA11y": "\u91cd\u547d\u540d\u6807\u7b7e",
     "renameDialog": {
       "title": "\u91cd\u547d\u540d\u6807\u7b7e",
       "label": "\u6807\u7b7e\u540d\u79f0",
-      "cancel": "\u53d6\u6d88",
       "save": "\u4fdd\u5b58"
     },
     "actions": {
       "keepOpen": "\u4fdd\u6301\u6253\u5f00",
-      "rename": "\u91cd\u547d\u540d",
       "pin": "\u56fa\u5b9a\u6807\u7b7e",
       "unpin": "\u53d6\u6d88\u56fa\u5b9a\u6807\u7b7e",
       "close": "\u5173\u95ed",

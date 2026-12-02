@@ -1,5 +1,6 @@
 import { openLink } from "@renderer/domains/browser";
-import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
+import { i18n } from "@renderer/i18n";
+import { showToast } from "@renderer/toast/toastStore";
 import { buildWorkspaceFileUrl } from "../../workspaceFileUrl";
 import { type MarkdownOutlineData, extractMarkdownOutline } from "./markdownOutlineTree";
 import { getTaskListItemChecked, isAbsoluteUrl, resolveRelativePath, toggleTaskListItem } from "./markdownTransform";
@@ -13,9 +14,10 @@ async function openMarkdownLink(url: string): Promise<void> {
     return;
   }
 
-  enqueueWorkspaceErrorNotice({
-    title: "Failed to open link",
-    message: `Could not open link in external app (${result.reason}).`,
+  showToast({
+    severity: "error",
+    title: i18n.t("files.preview.linkFailed"),
+    message: i18n.t("files.preview.linkFailedDetail", { reason: result.reason }),
   });
 }
 
@@ -24,6 +26,7 @@ export function extractMermaidBlocks(container: HTMLElement): Array<{ id: string
   for (const pre of Array.from(container.querySelectorAll("pre.mermaid"))) {
     mermaidPres.add(pre as HTMLElement);
   }
+
   for (const codeEl of Array.from(container.querySelectorAll("pre code.language-mermaid"))) {
     const pre = codeEl.closest("pre");
     if (pre) {

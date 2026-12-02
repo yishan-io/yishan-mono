@@ -1,3 +1,4 @@
+import { i18n } from "@renderer/i18n";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import type {
   NotificationEventType,
@@ -12,13 +13,13 @@ export async function previewNotification(input: {
 }) {
   const previewTitle =
     input.eventType === "pending-question"
-      ? "Input required"
+      ? i18n.t("org.settings.notifications.preview.pendingQuestion")
       : input.eventType === "run-failed"
-        ? "Run needs attention"
-        : "Run finished";
-  return await getDesktopHostBridge().dispatchNotification({
+        ? i18n.t("org.settings.notifications.preview.runFailed")
+        : i18n.t("org.settings.notifications.preview.runFinished");
+  return await getDesktopHostBridge().notifications.show({
     title: previewTitle,
-    body: "Notification preview",
+    body: i18n.t("org.settings.notifications.preview.body"),
     silent: true,
   });
 }

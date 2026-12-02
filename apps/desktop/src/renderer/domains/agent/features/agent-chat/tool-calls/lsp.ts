@@ -1,3 +1,5 @@
+import type { ToolBadge } from "@renderer/ui/agent/tool-cards/types";
+
 /** LSP diagnostics totals parsed from the tool result header lines. */
 export type LspDiagnosticsSummary = {
   servers: string[];
@@ -82,24 +84,46 @@ export function getLspFixStatusColor(status: LspFixSummary["status"]): string {
   }
 }
 
-/** Parses the workspace count from a workspace_list tool result. */
-export function parseWorkspaceListCount(resultText: string): number | null {
-  if (!resultText.trim()) {
-    return null;
+/** Describes an lsp_* call from its result. */
+export function parseLspCall(toolName: string, resultText: string) {
+  return toolName === "lsp_diagnostics"
+    ? { operation: "diagnostics" as const, ...buildDiagnosticsSummary(resultText) }
+    : { operation: "fix" as const, ...buildFixSummary(resultText) };
+}
+
+/**
+ * Builds the diagnostics card summary from the parsed result, falling back
+ * to a generic label while the result is pending.
+ */
+function buildDiagnosticsSummary(resultText: string): { label: string; badge: ToolBadge | null } {
+  const parsed = parseLspDiagnosticsSummary(resultText);
+  if (!parsed) {
+    return { label: "diagnostics", badge: null };
   }
 
-  if (resultText.trim().startsWith("No workspaces")) {
-    return 0;
+  const serverLabel = parsed.servers.length === 1 ? parsed.servers[0] : `${parsed.servers.length} servers`;
+  const badge =
+    parsed.totalDiagnostics === 0
+      ? { label: "no diagnostics", color: "success.main" }
+      : {
+          label: `${parsed.totalDiagnostics} diagnostic${parsed.totalDiagnostics !== 1 ? "s" : ""} across ${parsed.totalFiles} file${parsed.totalFiles !== 1 ? "s" : ""}`,
+          color: "warning.main",
+        };
+  return { label: `${serverLabel} diagnostics`, badge };
+}
+
+/**
+ * Builds the fix card summary from the parsed result, falling back to a
+ * generic label while the result is pending.
+ */
+function buildFixSummary(resultText: string): { label: string; badge: ToolBadge | null } {
+  const parsed = parseLspFixSummary(resultText);
+  if (!parsed) {
+    return { label: "fix", badge: null };
   }
 
-  try {
-    const parsed = JSON.parse(resultText);
-    if (Array.isArray(parsed)) {
-      return parsed.length;
-    }
-  } catch {
-    // not parseable JSON
-  }
-
-  return null;
+  return {
+    label: `${parsed.server} fix · ${parsed.path}`,
+    badge: { label: parsed.status, color: getLspFixStatusColor(parsed.status) },
+  };
 }

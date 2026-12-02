@@ -1,4 +1,5 @@
 import { Box, Typography } from "@mui/material";
+import { InsightsTable } from "@renderer/ui/workspace/InsightsTable";
 import { useTranslation } from "react-i18next";
 import { useOverviewModelBreakdown } from "../../hooks/useOverviewData";
 import { formatTokens } from "./tokenFormatting";
@@ -9,34 +10,6 @@ const usdFormatter = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
-
-const thSx = {
-  px: 1.5,
-  py: 0.75,
-  textAlign: "left" as const,
-  fontWeight: 600,
-  fontSize: 11,
-  textTransform: "uppercase" as const,
-  letterSpacing: "0.06em",
-  color: "text.secondary",
-  borderBottom: "1px solid",
-  borderColor: "divider",
-  whiteSpace: "nowrap" as const,
-  bgcolor: "background.paper",
-} as const;
-
-const tdSx = {
-  px: 1.5,
-  py: 1,
-  fontSize: 12,
-  borderBottom: "1px solid",
-  borderColor: "divider",
-  whiteSpace: "nowrap" as const,
-};
-
-const tdNumericSx = { ...tdSx, textAlign: "right" as const, fontFamily: "monospace" };
-
-const thNumericSx = { ...thSx, textAlign: "right" as const };
 
 export function ModelBreakdownView() {
   const { t } = useTranslation();
@@ -49,12 +22,7 @@ export function ModelBreakdownView() {
         <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
           {t("overview.modelBreakdown.title")}
         </Typography>
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
+        <Typography variant="body2" color="textSecondary">
           {t("overview.modelBreakdown.loading")}
         </Typography>
       </Box>
@@ -67,84 +35,50 @@ export function ModelBreakdownView() {
         {t("overview.modelBreakdown.title")}
       </Typography>
       {models.length === 0 ? (
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
+        <Typography variant="body2" color="textSecondary">
           {t("overview.modelBreakdown.noData")}
         </Typography>
       ) : (
-        <Box
-          component="table"
-          sx={{
-            width: "100%",
-            borderCollapse: "collapse",
-            tableLayout: "auto",
-            border: "1px solid",
-            borderColor: "divider",
-            borderRadius: 1,
-            overflow: "hidden",
-          }}
-        >
-          <Box component="thead">
-            <Box component="tr">
-              <Box component="th" sx={thSx}>
-                {t("overview.modelBreakdown.model")}
-              </Box>
-              <Box component="th" sx={thSx}>
-                {t("overview.modelBreakdown.agent")}
-              </Box>
-              <Box component="th" sx={thNumericSx}>
-                {t("overview.modelBreakdown.totalTokens")}
-              </Box>
-              <Box component="th" sx={thNumericSx}>
-                {t("overview.modelBreakdown.input")}
-              </Box>
-              <Box component="th" sx={thNumericSx}>
-                {t("overview.modelBreakdown.output")}
-              </Box>
-              <Box component="th" sx={thNumericSx}>
-                {t("overview.modelBreakdown.cost")}
-              </Box>
-              <Box component="th" sx={thNumericSx}>
-                {t("overview.modelBreakdown.percentage")}
-              </Box>
-            </Box>
-          </Box>
-          <Box component="tbody">
-            {models.map((model) => (
-              <Box component="tr" key={model.modelNormalized}>
-                <Box component="td" sx={tdSx}>
-                  <Typography variant="body2" sx={{ fontFamily: "monospace", fontSize: 12 }}>
-                    {model.modelNormalized}
-                  </Typography>
+        <InsightsTable
+          rows={models}
+          getRowId={(model) => model.modelNormalized}
+          columns={[
+            { label: t("overview.modelBreakdown.model"), mono: true, render: (model) => model.modelNormalized },
+            {
+              label: t("overview.modelBreakdown.agent"),
+              render: (model) => (
+                <Box component="span" sx={{ textTransform: "capitalize" }}>
+                  {model.agentKind}
                 </Box>
-                <Box component="td" sx={tdSx}>
-                  <Typography variant="body2" sx={{ fontSize: 12, textTransform: "capitalize" }}>
-                    {model.agentKind}
-                  </Typography>
-                </Box>
-                <Box component="td" sx={tdNumericSx}>
-                  {formatTokens(model.totalTokens)}
-                </Box>
-                <Box component="td" sx={tdNumericSx}>
-                  {formatTokens(model.inputTokens)}
-                </Box>
-                <Box component="td" sx={tdNumericSx}>
-                  {formatTokens(model.outputTokens)}
-                </Box>
-                <Box component="td" sx={tdNumericSx}>
-                  {usdFormatter.format(model.totalCostUsd)}
-                </Box>
-                <Box component="td" sx={tdNumericSx}>
-                  {model.percentage.toFixed(1)}%
-                </Box>
-              </Box>
-            ))}
-          </Box>
-        </Box>
+              ),
+            },
+            {
+              label: t("overview.modelBreakdown.totalTokens"),
+              numeric: true,
+              render: (model) => formatTokens(model.totalTokens),
+            },
+            {
+              label: t("overview.modelBreakdown.input"),
+              numeric: true,
+              render: (model) => formatTokens(model.inputTokens),
+            },
+            {
+              label: t("overview.modelBreakdown.output"),
+              numeric: true,
+              render: (model) => formatTokens(model.outputTokens),
+            },
+            {
+              label: t("overview.modelBreakdown.cost"),
+              numeric: true,
+              render: (model) => usdFormatter.format(model.totalCostUsd),
+            },
+            {
+              label: t("overview.modelBreakdown.percentage"),
+              numeric: true,
+              render: (model) => `${model.percentage.toFixed(1)}%`,
+            },
+          ]}
+        />
       )}
     </Box>
   );

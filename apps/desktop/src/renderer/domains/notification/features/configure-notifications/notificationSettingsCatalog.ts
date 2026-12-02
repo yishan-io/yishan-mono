@@ -1,3 +1,9 @@
+import {
+  type NotificationEventType,
+  type NotificationSoundId,
+  SUPPORTED_NOTIFICATION_SOUND_IDS,
+} from "@shared/notifications/notificationPreferences";
+
 export const NOTIFICATION_SETTINGS_FOCUS_ITEM_IDS = [
   "enabled",
   "os-enabled",
@@ -93,3 +99,36 @@ export function isNotificationSettingsFocusItemId(
 ): value is NotificationSettingsFocusItemId {
   return typeof value === "string" && (NOTIFICATION_SETTINGS_FOCUS_ITEM_IDS as readonly string[]).includes(value);
 }
+
+export const NOTIFICATION_EVENT_OPTIONS: Array<{ type: NotificationEventType; labelKey: string }> = [
+  {
+    type: "run-finished",
+    labelKey: "org.settings.notifications.events.runFinished",
+  },
+  {
+    type: "run-failed",
+    labelKey: "org.settings.notifications.events.runFailed",
+  },
+  {
+    type: "pending-question",
+    labelKey: "org.settings.notifications.events.pendingQuestion",
+  },
+];
+
+export const NOTIFICATION_SOUND_OPTIONS: Array<{ soundId: NotificationSoundId; labelKey: string }> =
+  SUPPORTED_NOTIFICATION_SOUND_IDS.map((soundId) => ({
+    soundId,
+    labelKey: `org.settings.notifications.sounds.${soundId}`,
+  }));
+
+export const EVENT_SOUND_FOCUS_IDS: Record<NotificationEventType, NotificationSettingsFocusItemId> = {
+  "run-finished": "sound-run-finished",
+  "run-failed": "sound-run-failed",
+  "pending-question": "sound-pending-question",
+};
+
+export const EVENT_FILTER_FOCUS_IDS: Record<NotificationEventType, NotificationSettingsFocusItemId> = {
+  "run-finished": "event-run-finished",
+  "run-failed": "event-run-failed",
+  "pending-question": "event-pending-question",
+};

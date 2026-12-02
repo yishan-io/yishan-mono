@@ -1,9 +1,10 @@
 import { Box, Typography } from "@mui/material";
+import { CliSpinner } from "@renderer/ui/common/CliSpinner";
+import { FileViewerToolbar } from "@renderer/ui/file/FileViewerToolbar";
+import { MarkdownViewToggle } from "@renderer/ui/file/MarkdownViewToggle";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
-import { CliSpinner } from "../../../../ui/components/CliSpinner";
+import { useTranslation } from "react-i18next";
 import { useGitGutterDecorations } from "../file-manager/useGitGutterDecorations";
-import { FileViewerToolbar } from "./FileViewerToolbar";
-import { MarkdownViewToggle } from "./MarkdownViewToggle";
 import { isExcalidrawFile } from "./monaco/editorLanguage";
 import { useMonacoFileEditor } from "./monaco/useMonacoFileEditor";
 import type { VditorFileEditorHandle } from "./vditor/VditorFileEditor";
@@ -16,7 +17,6 @@ export type FileEditorProps = {
   isDeleted?: boolean;
   /** When true, diff gutter decorations are suppressed (file is git-ignored). */
   isIgnored?: boolean;
-  focusRequestKey?: number;
   onContentChange?: (content: string) => void;
   onSave?: (content: string) => void | Promise<void>;
   onCopyPath?: (path: string) => void | Promise<void>;
@@ -36,13 +36,13 @@ function MonacoFileEditor({
   worktreePath,
   isDeleted = false,
   isIgnored = false,
-  focusRequestKey = 0,
   onContentChange,
   onSave,
   onCopyPath,
   onOpenExternalApp,
-  openExternalAppLabel = "Open in external app",
+  openExternalAppLabel,
 }: FileEditorProps) {
+  const { t } = useTranslation();
   const fileEditorRootRef = useRef<HTMLDivElement | null>(null);
   const wysiwygHandleRef = useRef<VditorFileEditorHandle | null>(null);
   const showWysiwygEditorRef = useRef(false);
@@ -63,7 +63,6 @@ function MonacoFileEditor({
     path,
     content,
     isDeleted,
-    focusRequestKey,
     onContentChange,
     onSave,
   });
@@ -150,7 +149,7 @@ function MonacoFileEditor({
                 mr: 1,
               }}
             >
-              File deleted
+              {t("files.preview.deleted")}
             </Typography>
           ) : null
         }
@@ -189,7 +188,6 @@ function MonacoFileEditor({
               content={content}
               isDeleted={isDeleted}
               readOnly={markdownViewOnly}
-              focusRequestKey={focusRequestKey}
               isDark={isDark}
               onContentChange={handleMarkdownPreviewContentChange}
             />

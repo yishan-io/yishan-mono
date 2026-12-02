@@ -2,8 +2,8 @@
 
 vi.mock("@renderer/domains/git", async () => {
   const { livePrStatus } = await import("../../pull-request/gitPullRequestStatus");
-  const { BranchBadge } = await import("../../ui/BranchBadge");
-  const { PullRequestIcon } = await import("../../ui/PullRequestIcon");
+  const { BranchBadge } = await import("@renderer/ui/git/BranchBadge");
+  const { PullRequestIcon } = await import("@renderer/ui/git/PullRequestIcon");
   const projectionState: Record<string, unknown> = { pullRequestByWorkspaceId: {}, currentBranchByWorkspaceId: {} };
   const gitProjectionStore = Object.assign(vi.fn(), {
     getState: () => projectionState,
@@ -17,11 +17,11 @@ vi.mock("@renderer/domains/git", async () => {
   };
 });
 
-import type { GitPullRequest } from "@renderer/domains/git";
+import type { GitPrMergeParams, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WorkspacePullRequestRecord } from "../../api/types";
-import { getCheckStatePresentation } from "./PullRequestChecksSection";
+import { getCheckStatePresentation } from "./PullRequestChecks";
 import { PullRequestTabView } from "./PullRequestTabView";
 
 const mocked = vi.hoisted(() => ({
@@ -31,7 +31,7 @@ const mocked = vi.hoisted(() => ({
   refreshWorkspacePullRequest: vi.fn(),
   state: {
     selectedWorkspaceId: "workspace-1",
-    pullRequest: undefined as GitPullRequest | undefined,
+    pullRequest: undefined as WorkspacePullRequest | undefined,
     historicalPullRequests: [] as WorkspacePullRequestRecord[],
     isLoading: false,
   },
@@ -76,13 +76,13 @@ vi.mock("../../../../domains/git/commands/gitProjectionCommands", () => ({
   refreshWorkspacePullRequest: mocked.refreshWorkspacePullRequest,
 }));
 
-vi.mock("../../daemon/daemonGitClient", () => ({
-  gitRpc: () => ({
-    mergePullRequest: (options: { workspaceId: string; prNumber: number; method: string; deleteBranch: boolean }) =>
-      mocked.mergePullRequest(options),
-    closePullRequest: (options: { workspaceId: string; prNumber: number }) => mocked.closePullRequest(options),
-  }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "git.prMerge": (options: GitPrMergeParams) => mocked.mergePullRequest(options),
+    "git.prClose": (options: { workspaceId: string; prNumber: number }) => mocked.closePullRequest(options),
+  });
+});
 
 vi.mock("./useWorkspacePullRequestState", () => ({
   useWorkspacePullRequestState: () => mocked.state,
@@ -94,6 +94,7 @@ function setupSelectedWorkspace() {
   navMock.navStore.setState({
     activeWorkspaceId: "workspace-1",
   });
+
   seedWorkspaces([{ id: "workspace-1", localPath: "/tmp/workspace-1" } as never]);
 }
 

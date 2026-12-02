@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { SessionSummary } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TerminalSessionSummary } from "../daemon/terminalWireTypes";
 import { terminalSessionStore } from "../state/terminalSessionStore";
 import { restoreTerminalSessionsFromDaemon } from "./terminalRecovery";
 
@@ -22,7 +22,7 @@ function seed(...ids: string[]) {
   );
 }
 
-function summary(overrides: Partial<TerminalSessionSummary> = {}): TerminalSessionSummary {
+function summary(overrides: Partial<SessionSummary> = {}): SessionSummary {
   return {
     sessionId: "daemon-1",
     workspaceId: "workspace-1",

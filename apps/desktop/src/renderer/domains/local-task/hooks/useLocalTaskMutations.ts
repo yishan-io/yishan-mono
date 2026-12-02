@@ -1,19 +1,14 @@
 import { type QueryScope, useQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
+import { call } from "@renderer/rpc";
+import type { Tag, Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { mutationOptions, useMutation } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { localTaskClient } from "../daemon/localTaskDaemonClient";
+import { createLocalTask, updateLocalTask } from "../daemon/localTaskDaemonClient";
 import { taskHubPreferenceClient } from "../daemon/taskHubPreferenceClient";
-import type {
-  CreateLocalTaskInput,
-  LocalTask,
-  LocalTaskFilters,
-  LocalTaskStatus,
-  LocalTaskTagCatalogEntry,
-  UpdateLocalTaskInput,
-} from "../localTaskTypes";
+import type { CreateLocalTaskInput, LocalTaskFilters, LocalTaskStatus, UpdateLocalTaskInput } from "../localTaskTypes";
 import {
   localTaskKeys,
   localTaskQueries,
@@ -28,10 +23,10 @@ import {
  * every view sees one busy and error state (useLocalTaskMutationState).
  */
 
-type TagCatalog = LocalTaskTagCatalogEntry[] | undefined;
+type TagCatalog = Tag[] | undefined;
 
 /** Shows a written task at once in its detail query; lists follow the invalidation. */
-function setTaskData(scope: QueryScope, task: LocalTask): void {
+function setTaskData(scope: QueryScope, task: Task): void {
   rendererQueryClient.setQueryData(localTaskKeys.task(scope, task.id), task);
 }
 
@@ -58,8 +53,8 @@ async function invalidateHubFilters(scope: QueryScope): Promise<void> {
   await rendererQueryClient.invalidateQueries({ queryKey: localTaskKeys.hubFilters(scope) });
 }
 
-async function createTask(scope: QueryScope, input: CreateLocalTaskInput): Promise<LocalTask> {
-  const task = await localTaskClient.create({ ...input, id: input.id ?? generateId() });
+async function createTask(scope: QueryScope, input: CreateLocalTaskInput): Promise<Task> {
+  const task = await createLocalTask({ ...input, id: input.id ?? generateId() });
   setTaskData(scope, task);
   return task;
 }
@@ -69,8 +64,8 @@ export type TaskHubFilterIntent = LocalTaskFilters | ((current: LocalTaskFilters
 
 /** The result of creating a task and attempting to link it to a workspace. */
 export type CreateAndLinkLocalTaskResult =
-  | { status: "linked"; task: LocalTask }
-  | { status: "created"; task: LocalTask; linkError: string };
+  | { status: "linked"; task: Task }
+  | { status: "created"; task: Task; linkError: string };
 
 /** Mutation options for each Local Task write, keyed by scope. */
 export const localTaskMutations = {
@@ -95,7 +90,7 @@ export const localTaskMutations = {
     mutationOptions({
       mutationKey: localTaskKeys.mutation(scope),
       mutationFn: async ({ taskId, input }: { taskId: string; input: UpdateLocalTaskInput }) => {
-        const task = await localTaskClient.update(taskId, input);
+        const task = await updateLocalTask(taskId, input);
         setTaskData(scope, task);
         await invalidateAll(scope);
         return task;
@@ -106,7 +101,7 @@ export const localTaskMutations = {
     mutationOptions({
       mutationKey: localTaskKeys.mutation(scope),
       mutationFn: async ({ taskId, status }: { taskId: string; status: LocalTaskStatus }) => {
-        const task = await localTaskClient.update(taskId, { status });
+        const task = await updateLocalTask(taskId, { status });
         setTaskData(scope, task);
         await invalidateAll(scope);
         return task;
@@ -117,7 +112,7 @@ export const localTaskMutations = {
     mutationOptions({
       mutationKey: localTaskKeys.mutation(scope),
       mutationFn: async ({ taskId, workspaceId }: { taskId: string; workspaceId: string }) => {
-        const link = await localTaskClient.linkWorkspace(taskId, workspaceId);
+        const link = await call("localTask.linkWorkspace", { taskId, workspaceId });
         await invalidateAll(scope);
         return link;
       },
@@ -128,14 +123,14 @@ export const localTaskMutations = {
     mutationOptions({
       mutationKey: localTaskKeys.mutation(scope),
       mutationFn: ({ taskId, workspaceId }: { taskId: string; workspaceId: string }) =>
-        localTaskClient.linkWorkspace(taskId, workspaceId),
+        call("localTask.linkWorkspace", { taskId, workspaceId }),
     }),
 
   unlinkWorkspace: (scope: QueryScope) =>
     mutationOptions({
       mutationKey: localTaskKeys.mutation(scope),
       mutationFn: async (linkId: string) => {
-        await localTaskClient.unlinkWorkspace(linkId);
+        await call("localTask.unlinkWorkspace", { linkId });
         await invalidateAll(scope);
       },
     }),
@@ -144,7 +139,7 @@ export const localTaskMutations = {
     mutationOptions({
       mutationKey: localTaskKeys.mutation(scope),
       mutationFn: async (name: string) => {
-        const tag = await localTaskClient.createTag(name);
+        const tag = await call("localTask.createTag", { name });
         setTagCatalogData(scope, (catalog) => upsertTagCatalogEntry(catalog, tag));
         return tag;
       },
@@ -154,7 +149,7 @@ export const localTaskMutations = {
     mutationOptions({
       mutationKey: localTaskKeys.mutation(scope),
       mutationFn: async ({ id, name }: { id: string; name: string }) => {
-        const result = await localTaskClient.renameTag(id, name);
+        const result = await call("localTask.renameTag", { id, name });
         setTagCatalogData(scope, (catalog) => renameTagCatalogEntry(catalog, result.tag, result.removedTagId));
         await Promise.all([invalidateHubFilters(scope), invalidateTasks(scope)]);
         return result;
@@ -165,7 +160,7 @@ export const localTaskMutations = {
     mutationOptions({
       mutationKey: localTaskKeys.mutation(scope),
       mutationFn: async (id: string) => {
-        await localTaskClient.deleteTag(id);
+        await call("localTask.deleteTag", { id });
         setTagCatalogData(scope, (catalog) => removeTagCatalogEntry(catalog, id));
         await Promise.all([invalidateHubFilters(scope), invalidateTasks(scope)]);
       },
@@ -175,7 +170,7 @@ export const localTaskMutations = {
     mutationOptions({
       mutationKey: localTaskKeys.mutation(scope),
       mutationFn: async ({ id, color }: { id: string; color: string | null }) => {
-        const entry = await localTaskClient.updateTagColor(id, color);
+        const entry = await call("localTask.updateTagColor", { id, color });
         setTagCatalogData(scope, (catalog) => upsertTagCatalogEntry(catalog, entry));
         // The RPC already succeeded; the refetch is best effort and keeps the entry if it fails.
         await rendererQueryClient.invalidateQueries({ queryKey: localTaskKeys.tagCatalog(scope) });

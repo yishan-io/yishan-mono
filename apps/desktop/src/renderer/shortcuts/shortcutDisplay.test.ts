@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { formatShortcutDisplay, getShortcutDisplayLabelById } from "./shortcutDisplay";
-
-describe("formatShortcutDisplay", () => {
-  it("joins one key sequence with plus separators", () => {
-    expect(formatShortcutDisplay(["Cmd", "Shift", "P"])).toBe("Cmd+Shift+P");
-  });
-});
+import { getShortcutDisplayLabelById } from "./shortcutDisplay";
 
 describe("getShortcutDisplayLabelById", () => {
-  it("returns platform-specific labels for pane toggle shortcuts", () => {
-    expect(getShortcutDisplayLabelById("toggle-left-pane", "darwin")).toBe("⌘+B");
+  it("returns platform-specific labels", () => {
+    expect(getShortcutDisplayLabelById("toggle-left-pane", "darwin")).toBe("⌘B");
+    expect(getShortcutDisplayLabelById("open-browser", "darwin")).toBe("⇧⌘B");
+    expect(getShortcutDisplayLabelById("open-browser", "win32")).toBe("Ctrl+Shift+B");
+  });
+
+  it("prefers the user's custom hotkey, and has no label for an unbound one", () => {
+    expect(getShortcutDisplayLabelById("open-browser", "darwin", { "open-browser": "Mod+Shift+O" })).toBe("⇧⌘O");
+    expect(getShortcutDisplayLabelById("open-browser", "darwin", { "open-browser": null })).toBeNull();
   });
 
   it("returns null when shortcut id is unknown", () => {

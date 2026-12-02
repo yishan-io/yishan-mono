@@ -1,3 +1,5 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -37,11 +39,13 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../../../domains/agent/daemon/daemonAgentProcedures", () => ({
-  getMemoryConfig: mocked.getConfig,
-  updateMemoryConfig: mocked.updateConfig,
-  listAgentModels: mocked.listModels,
-}));
+vi.mock("@renderer/rpc", () =>
+  mockDaemonCalls(() => ({
+    "memory.getConfig": mocked.getConfig,
+    "memory.updateConfig": mocked.updateConfig,
+    "agent.listModels": mocked.listModels,
+  })),
+);
 
 describe("MemorySettingsView", () => {
   beforeEach(() => {

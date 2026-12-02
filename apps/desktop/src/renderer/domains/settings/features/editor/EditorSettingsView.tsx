@@ -1,10 +1,12 @@
 import { MenuItem, Stack, Switch } from "@mui/material";
+import { editorSettingsStore } from "@renderer/domains/preferences";
 import { CODE_THEME_FAMILIES, type CodeThemeFamilyId } from "@renderer/ui/codeThemes";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
+import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { TYPOGRAPHY_TOKENS } from "@yishan-io/design-tokens";
 import { useTranslation } from "react-i18next";
-import { editorSettingsStore } from "../../../../domains/settings/state/editorSettingsStore";
-import { SettingsCompactSelect } from "../../../../ui/components/SettingsCompactControls";
-import { SettingsCard, SettingsControlRow, SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
 
 const FONT_SIZE_OPTIONS: number[] = Array.from(
   { length: TYPOGRAPHY_TOKENS.editorFontSizeMaxPx - TYPOGRAPHY_TOKENS.editorFontSizeMinPx + 1 },

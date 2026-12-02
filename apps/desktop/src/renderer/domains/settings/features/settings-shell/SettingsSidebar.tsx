@@ -9,12 +9,16 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import type { TFunction } from "i18next";
+import { getRendererPlatform } from "@renderer/platform/platform";
+import { SearchInput } from "@renderer/ui/common/SearchInput";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { RxExit } from "react-icons/rx";
-import { SearchInput } from "../../../../ui/components/SearchInput";
+import { useSearchParams } from "react-router-dom";
 import { type SettingsSearchResult, renderSidebarLabel } from "./settingsSearch";
 import type { SettingsTab } from "./settingsSearchCatalog";
 import { SETTINGS_NAV_SECTIONS } from "./settingsSearchCatalog";
+import { useSettingsSearch } from "./useSettingsSearch";
 
 const settingsSidebarItemSx = {
   borderRadius: 1,
@@ -24,43 +28,33 @@ const settingsSidebarItemSx = {
   },
 };
 
-interface SettingsSidebarProps {
-  readonly focusedItemParam: string | null;
-  readonly isMacWindowControlsInsetReserved: boolean;
-  readonly normalizedSearchQuery: string;
-  readonly searchQuery: string;
-  readonly searchResults: readonly SettingsSearchResult[];
-  readonly selectedTab: SettingsTab;
-  readonly t: TFunction;
-  readonly onNavigateBack: () => void;
-  readonly onSearchQueryChange: (value: string) => void;
-  readonly onSelectSearchResult: (result: SettingsSearchResult) => void;
-  readonly onSelectTab: (tab: SettingsTab) => void;
-}
+type Props = {
+  selectedTab: SettingsTab;
+  onBack: () => void;
+};
 
-export function SettingsSidebar({
-  focusedItemParam,
-  isMacWindowControlsInsetReserved,
-  normalizedSearchQuery,
-  searchQuery,
-  searchResults,
-  selectedTab,
-  t,
-  onNavigateBack,
-  onSearchQueryChange,
-  onSelectSearchResult,
-  onSelectTab,
-}: SettingsSidebarProps) {
+/** Settings navigation with search. */
+export function SettingsSidebar({ selectedTab, onBack }: Props) {
+  const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchResults = useSettingsSearch(searchQuery);
+  const focusedItemParam = searchParams.get("focus");
+
+  const handleSelectResult = (result: SettingsSearchResult) => {
+    setSearchParams(result.focusItemId ? { tab: result.tab, focus: result.focusItemId } : { tab: result.tab });
+  };
+
   return (
     <>
       <Box sx={{ px: 1.25, pt: 1.5, pb: 0, flexShrink: 0 }}>
         <Box className="electron-webkit-app-region-drag" sx={{ px: 0, mb: 0.5, display: "flex", alignItems: "center" }}>
-          {isMacWindowControlsInsetReserved ? <Box sx={{ width: 72, flexShrink: 0 }} /> : null}
+          {getRendererPlatform() === "darwin" ? <Box sx={{ width: 72, flexShrink: 0 }} /> : null}
           <Box sx={{ flex: 1 }} />
           <Tooltip title={t("settings.back")}>
             <IconButton
               className="electron-webkit-app-region-no-drag"
-              onClick={onNavigateBack}
+              onClick={onBack}
               data-testid="settings-back-button"
               aria-label={t("settings.back")}
               sx={{ transform: "rotate(180deg)" }}
@@ -72,11 +66,11 @@ export function SettingsSidebar({
         <Typography variant="body2" sx={{ px: 1, mb: 1.25, fontWeight: 700 }}>
           {t("settings.title")}
         </Typography>
-        <SearchInput placeholder={t("settings.searchPlaceholder")} value={searchQuery} onChange={onSearchQueryChange} />
+        <SearchInput placeholder={t("settings.searchPlaceholder")} value={searchQuery} onChange={setSearchQuery} />
       </Box>
 
       <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", px: 1.25, pb: 1.5 }}>
-        {normalizedSearchQuery ? (
+        {searchResults ? (
           <Box sx={{ mt: 1.5 }}>
             <List disablePadding>
               {searchResults.map((result) => {
@@ -89,7 +83,7 @@ export function SettingsSidebar({
                   <ListItemButton
                     key={result.id}
                     selected={isSelected}
-                    onClick={() => onSelectSearchResult(result)}
+                    onClick={() => handleSelectResult(result)}
                     sx={{ ...settingsSidebarItemSx, minHeight: 38 }}
                   >
                     <ListItemIcon sx={{ minWidth: 28 }}>
@@ -98,7 +92,7 @@ export function SettingsSidebar({
                     <ListItemText
                       primary={renderSidebarLabel(result.label)}
                       secondary={
-                        <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                        <Typography variant="caption" color="textSecondary">
                           {result.sectionLabel}
                         </Typography>
                       }
@@ -130,15 +124,13 @@ export function SettingsSidebar({
                       <ListItemButton
                         key={item.tab}
                         selected={selectedTab === item.tab}
-                        onClick={() => onSelectTab(item.tab)}
+                        onClick={() => setSearchParams({ tab: item.tab })}
                         sx={settingsSidebarItemSx}
                       >
                         <ListItemIcon sx={{ minWidth: 28 }}>
                           <Icon size={16} />
                         </ListItemIcon>
-                        <ListItemText
-                          primary={renderSidebarLabel(t(item.labelKey))}
-                        />
+                        <ListItemText primary={renderSidebarLabel(t(item.labelKey))} />
                       </ListItemButton>
                     );
                   })}

@@ -18,6 +18,7 @@ const openEntryInExternalApp = vi.fn();
 const listDetectedExternalAppIds = vi.fn(async () => {
   throw new Error("unavailable");
 });
+
 const readExternalClipboardSourcePaths = vi.fn();
 const copyFiles = vi.fn();
 const writeFileBase64 = vi.fn();
@@ -92,11 +93,17 @@ function asEntries(paths: string[]) {
 vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
   getDesktopHostBridge: () => ({
-    openEntryInExternalApp: (...args: unknown[]) => openEntryInExternalApp(...args),
-    listDetectedExternalAppIds: () => listDetectedExternalAppIds(),
-    readExternalClipboardSourcePaths: (...args: unknown[]) => readExternalClipboardSourcePaths(...args),
-    copyFiles: (...args: unknown[]) => copyFiles(...args),
-    writeFileBase64: (...args: unknown[]) => writeFileBase64(...args),
+    apps: {
+      openEntry: (...args: unknown[]) => openEntryInExternalApp(...args),
+      list: () => listDetectedExternalAppIds(),
+    },
+    clipboard: {
+      readFiles: (...args: unknown[]) => readExternalClipboardSourcePaths(...args),
+    },
+    files: {
+      copy: (...args: unknown[]) => copyFiles(...args),
+      writeBase64: (...args: unknown[]) => writeFileBase64(...args),
+    },
   }),
 }));
 
@@ -125,33 +132,37 @@ vi.mock("@renderer/platform/clipboard", () => ({
   writeClipboardText: (...args: unknown[]) => writeClipboardText(...args),
 }));
 
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.search": vi.fn(async () => ({ files: [] })),
+    "file.read": (...args: unknown[]) => readFile(...args),
+    "file.write": (...args: unknown[]) => createFile(...args),
+    "file.mkdir": (...args: unknown[]) => createFolder(...args),
+    "file.move": (...args: unknown[]) => renameEntry(...args),
+    "file.delete": (...args: unknown[]) => deleteEntry(...args),
+  });
+});
+
 vi.mock("../../../domains/files/daemon/daemonFileClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../domains/files/daemon/daemonFileClient")>()),
-  fileRpc: () => ({
-    listFiles: (...args: unknown[]) => listFiles(...args),
-    listFilesBatch: async (input: {
-      workspaceId: string;
-      requests: Array<{ relativePath?: string; recursive?: boolean }>;
-    }) => {
-      const results = await Promise.all(
-        input.requests.map(async (request) => {
-          const response = await listFiles({
-            workspaceId: input.workspaceId,
-            relativePath: request.relativePath,
-            recursive: request.recursive,
-          });
-          return { request, files: (response as { files: unknown[] }).files };
-        }),
-      );
-      return { results };
-    },
-    searchFiles: vi.fn(async () => ({ files: [] })),
-    readFile: (...args: unknown[]) => readFile(...args),
-    writeFile: (...args: unknown[]) => createFile(...args),
-    createFolder: (...args: unknown[]) => createFolder(...args),
-    renameEntry: (...args: unknown[]) => renameEntry(...args),
-    deleteEntry: (...args: unknown[]) => deleteEntry(...args),
-  }),
+  listFiles: (...args: unknown[]) => listFiles(...args),
+  listFilesBatch: async (input: {
+    workspaceId: string;
+    requests: Array<{ relativePath?: string; recursive?: boolean }>;
+  }) => {
+    const results = await Promise.all(
+      input.requests.map(async (request) => {
+        const response = await listFiles({
+          workspaceId: input.workspaceId,
+          relativePath: request.relativePath,
+          recursive: request.recursive,
+        });
+        return { request, files: (response as { files: unknown[] }).files };
+      }),
+    );
+    return { results };
+  },
 }));
 
 vi.mock("../../../domains/git/commands/gitCommands", () => ({
@@ -169,7 +180,7 @@ vi.mock("../../../domains/files/features/file-manager/FileManagerView", async ()
     "../../../domains/files/features/file-manager/FileManagerView",
   );
 
-  function TrackedFileManagerView(props: Parameters<typeof actual.FileManagerView>[0]) {
+  function TrackedFileManagerView() {
     useEffect(() => {
       fileManagerMountTracker();
       return () => {
@@ -179,7 +190,7 @@ vi.mock("../../../domains/files/features/file-manager/FileManagerView", async ()
 
     return (
       <div data-testid="mock-file-manager">
-        <actual.FileManagerView {...props} />
+        <actual.FileManagerView />
       </div>
     );
   }
@@ -197,6 +208,7 @@ function TrackedChangesTabView() {
       changesUnmountTracker();
     };
   }, []);
+
   return <div data-testid="mock-changes-tab" />;
 }
 
@@ -233,7 +245,7 @@ vi.mock("../../state/layoutStore", () => ({
   ),
 }));
 
-vi.mock("../../../domains/project/state/projectStore", () => ({
+vi.mock("../../../domains/workspace/state/projectStore", () => ({
   projectStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({ projects: workspaceStoreState.current.projects ?? [] }),
 }));
@@ -341,7 +353,8 @@ describe("RightPaneView delete flow", () => {
     await waitFor(() => {
       expect(deleteEntry).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        relativePath: "a.ts",
+        path: "a.ts",
+        recursive: true,
       });
     });
   });

@@ -1,7 +1,8 @@
+import type { ProjectDisplay, Task } from "@shared/contracts/generated/daemon";
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 import { create } from "zustand";
-import type { LocalTask, LocalTaskFilters, LocalTaskLoadState, LocalTaskProjectDisplay } from "../localTaskTypes";
+import type { LocalTaskFilters, LocalTaskLoadState } from "../localTaskTypes";
 import { localTaskStore } from "../state/localTaskStore";
 import { addMockListTasks } from "./localTaskDetailHooks.testUtils";
 
@@ -20,8 +21,8 @@ const inAct = (update: () => void): void => {
 };
 
 type MockState = {
-  tasks: LocalTask[];
-  projectDisplayById: Record<string, LocalTaskProjectDisplay>;
+  tasks: Task[];
+  projectDisplayById: Record<string, ProjectDisplay>;
   filters: LocalTaskFilters;
   loadState: LocalTaskLoadState;
   error: string | null;
@@ -38,16 +39,17 @@ const initialMockState: MockState = {
   isMutationLoading: false,
   mutationError: null,
 };
+
 const mockState = create<MockState>()(() => initialMockState);
 
 export const refetchHubMock = vi.fn();
 
-export const setMockHubTasks = (tasks: LocalTask[]) =>
+export const setMockHubTasks = (tasks: Task[]) =>
   inAct(() => {
     mockState.setState({ tasks });
     addMockListTasks(tasks);
   });
-export const setMockHubProjectDisplayById = (projectDisplayById: Record<string, LocalTaskProjectDisplay>) =>
+export const setMockHubProjectDisplayById = (projectDisplayById: Record<string, ProjectDisplay>) =>
   inAct(() => mockState.setState({ projectDisplayById }));
 export const getMockHubFilters = () => mockState.getState().filters;
 export const setMockHubFilters = (filters: LocalTaskFilters) => inAct(() => mockState.setState({ filters }));

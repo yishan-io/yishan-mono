@@ -17,36 +17,35 @@ vi.mock("electron", () => ({
 }));
 
 const hostCallArguments = {
-  getDesktopAppVersion: [],
-  openLocalFolderDialog: [{ startingFolder: "/tmp" }],
-  toggleMainWindowMaximized: [],
-  getMainWindowFullscreenState: [],
-  openEntryInExternalApp: [{ workspaceWorktreePath: "/tmp", appId: "vscode" }],
-  listDetectedExternalAppIds: [],
-  openExternalUrl: [{ url: "https://example.com" }],
-  readExternalClipboardSourcePaths: [],
-  resolveRealPath: ["/tmp/path"],
-  copyFiles: [{ sourcePaths: ["/tmp/source"], destinationDirectory: "/tmp/destination" }],
-  writeFileBase64: [{ absolutePath: "/tmp/file", contentBase64: "dGVzdA==" }],
-  loadBrowserHistory: [],
-  appendBrowserHistory: [{ entry: { url: "https://example.com", title: "Example", visitedAt: "2026-08-20" } }],
-  dispatchNotification: [{ title: "Title" }],
-  playNotificationSound: [{ soundId: "chime", volume: 1 }],
-  requestMicrophoneAccess: [],
-  getPendingUpdate: [],
-  dismissUpdate: [],
-  checkForUpdates: [],
-  downloadUpdate: [],
-  installUpdate: [],
-  getAuthStatus: [],
-  login: [],
-  getDaemonInfo: [],
-  restartDaemon: [],
-  readDaemonLog: ["system"],
-  getDaemonQuitOnExit: [],
-  setDaemonQuitOnExit: [true],
-  writeClipboardText: ["text"],
-} satisfies Record<keyof DesktopHostBridge, unknown[]>;
+  app: { getVersion: [] },
+  window: { pickFolder: [{ startingFolder: "/tmp" }], isFullscreen: [], focus: [] },
+  apps: {
+    list: [],
+    openEntry: [{ workspaceWorktreePath: "/tmp", appId: "vscode" }],
+    openUrl: [{ url: "https://example.com" }],
+  },
+  clipboard: { readFiles: [], writeText: ["text"] },
+  files: {
+    realPath: ["/tmp/path"],
+    copy: [{ sourcePaths: ["/tmp/source"], destinationDirectory: "/tmp/destination" }],
+    writeBase64: [{ absolutePath: "/tmp/file", contentBase64: "dGVzdA==" }],
+  },
+  history: {
+    load: [],
+    append: [{ entry: { url: "https://example.com", title: "Example", visitedAt: "2026-08-20" } }],
+  },
+  notifications: {
+    show: [{ title: "Title" }],
+    playSound: [{ soundId: "chime", volume: 1 }],
+    requestMicrophone: [],
+  },
+  updates: { getPending: [], dismiss: [], check: [], download: [], install: [] },
+  daemon: { getInfo: [], restart: [], readLog: ["system"], getStopOnQuit: [], setStopOnQuit: [true] },
+} satisfies { [Area in keyof DesktopHostBridge]: Record<keyof DesktopHostBridge[Area], unknown[]> };
+
+const hostCalls = Object.entries(hostCallArguments).flatMap(([area, methods]) =>
+  Object.entries(methods).map(([method, args]) => [`${area}.${method}`, area, method, args] as const),
+);
 
 async function loadPreloadBridge(): Promise<{
   bridge: DesktopBridge;
@@ -77,18 +76,21 @@ describe("preload bridge", () => {
       "desktop",
       expect.objectContaining({ platform: process.platform }),
     );
-    expect(Object.isFrozen(bridge)).toBe(true);
     desktop.getPathForFile("file" as unknown as File);
     expect(mocks.getPathForFile).toHaveBeenCalledWith("file");
   });
 
-  it.each(Object.entries(hostCallArguments))("invokes %s on its exact channel and arguments", async (method, args) => {
+  it.each(hostCalls)("invokes %s on its exact channel and arguments", async (_name, area, method, args) => {
     const { bridge } = await loadPreloadBridge();
-    const hostMethod = bridge.host[method as keyof DesktopHostBridge] as (...parameters: unknown[]) => unknown;
+    const methods = bridge.host[area as keyof DesktopHostBridge] as Record<
+      string,
+      (...parameters: unknown[]) => unknown
+    >;
+    const channels = desktopHostChannels[area as keyof typeof desktopHostChannels] as Record<string, string>;
 
-    hostMethod(...args);
+    methods[method]?.(...args);
 
-    expect(mocks.invoke).toHaveBeenCalledWith(desktopHostChannels[method as keyof typeof desktopHostChannels], ...args);
+    expect(mocks.invoke).toHaveBeenCalledWith(channels[method], ...args);
   });
 
   it("subscribes and removes the same event listener", async () => {

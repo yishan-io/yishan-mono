@@ -1,6 +1,6 @@
 import { sessionStore } from "@renderer/domains/session";
+import { call } from "@renderer/rpc";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { resolveWorkspaceProjectId } from "../workspaceTypes";
 
 type WorkspaceOpenProjectEntry = {
@@ -11,8 +11,8 @@ type WorkspaceOpenProjectEntry = {
   kind?: "folder";
 };
 
-type WorkspaceOpenCandidate = Pick<WorkspaceRecord, "id" | "projectId" | "localPath"> &
-  Partial<Pick<WorkspaceRecord, "state" | "kind">>;
+type WorkspaceOpenCandidate = Pick<WorkspaceRecord, "id" | "projectId" | "localPath" | "kind"> &
+  Partial<Pick<WorkspaceRecord, "state">>;
 
 export function buildWorkspaceOpenProjectEntries(
   workspaces: WorkspaceOpenCandidate[],
@@ -20,7 +20,7 @@ export function buildWorkspaceOpenProjectEntries(
 ): WorkspaceOpenProjectEntry[] {
   return workspaces.flatMap((workspace) => {
     const projectId = resolveWorkspaceProjectId(workspace);
-    const worktreePath = workspace.localPath.trim();
+    const worktreePath = workspace.localPath;
     if (!projectId || !workspace.id || !worktreePath) {
       return [];
     }
@@ -51,9 +51,8 @@ export async function openWorkspaceEntries(
   }
 
   try {
-    const workspaceRpc = await getWorkspaceRpc();
     if (!isCurrent()) return;
-    await workspaceRpc.openProject({ workspaces: entries });
+    await call("workspace.openProject", { workspaces: entries });
   } catch (error) {
     console.error("[warmup] workspace.openProject failed", error);
   }

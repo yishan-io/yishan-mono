@@ -1,9 +1,9 @@
 import { Box, IconButton, Typography } from "@mui/material";
+import { ThinkingBlock } from "@renderer/ui/agent/ThinkingBlock";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight, LuLayers } from "react-icons/lu";
 import type { GroupDisplay, GroupSummaryItem } from "../../../chat/transcript/presentation.types";
-import { ThinkingBlock } from "../transcript/ThinkingBlock";
 import { AgentToolCallCard } from "./AgentToolCallCard";
 import type { CompletedSubagentOpenTarget } from "./summary";
 
@@ -99,7 +99,7 @@ export function AgentToolCallGroup({
         </Typography>
         <IconButton
           aria-expanded={open}
-          aria-label={open ? "Collapse tool calls" : "Expand tool calls"}
+          aria-label={open ? t("agentChat.toolGroup.collapse") : t("agentChat.toolGroup.expand")}
           sx={{ width: 20, height: 20, flexShrink: 0, color: "text.secondary" }}
         >
           {open ? (
@@ -124,7 +124,13 @@ export function AgentToolCallGroup({
         >
           {blocks.map((block) =>
             block.kind === "thinking" ? (
-              <ThinkingBlock key={block.key} model={block} />
+              <ThinkingBlock
+                key={block.key}
+                text={block.text}
+                summary={block.summary}
+                hasDetails={block.hasDetails}
+                isStreaming={block.isStreaming}
+              />
             ) : (
               <AgentToolCallCard
                 key={block.callId}
@@ -150,7 +156,13 @@ export function AgentToolCallGroup({
         >
           {collapsedBlocks.map((block) =>
             block.kind === "thinking" ? (
-              <ThinkingBlock key={block.key} model={block} />
+              <ThinkingBlock
+                key={block.key}
+                text={block.text}
+                summary={block.summary}
+                hasDetails={block.hasDetails}
+                isStreaming={block.isStreaming}
+              />
             ) : (
               <AgentToolCallCard
                 key={block.callId}

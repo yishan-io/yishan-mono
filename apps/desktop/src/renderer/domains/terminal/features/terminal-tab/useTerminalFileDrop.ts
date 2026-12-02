@@ -5,6 +5,7 @@ import {
   FILETREE_DRAG_MIME,
   extractSourcePathsFromDataTransfer,
   hasExternalFileDragIntent,
+  parseFileTreeDragEntries,
   resolveInternalFileTreeDragPaths,
 } from "@renderer/domains/files";
 import type { Terminal } from "@xterm/xterm";
@@ -37,32 +38,6 @@ function hasFileTreeDragIntent(dataTransfer: DataTransfer): boolean {
  * Extracts absolute file paths from an internal file-tree drag payload.
  * Returns an empty array when the payload is missing or malformed.
  */
-function extractFileTreeDragPaths(dataTransfer: DataTransfer): string[] {
-  const raw = dataTransfer.getData(FILETREE_DRAG_MIME);
-  if (!raw) {
-    return [];
-  }
-
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-
-    // Accept both legacy string[] and current { path, isDirectory }[] payload formats.
-    return parsed.flatMap((item) => {
-      if (typeof item === "string" && item.length > 0) return [item];
-      if (item && typeof item === "object") {
-        const path = (item as Record<string, unknown>).path;
-        return typeof path === "string" && path.length > 0 ? [path] : [];
-      }
-      return [];
-    });
-  } catch {
-    return [];
-  }
-}
-
 async function extractDroppedPathsForDrop(dataTransfer: DataTransfer): Promise<string[]> {
   const fileTreePaths = await resolveInternalFileTreeDragPaths(dataTransfer);
   if (fileTreePaths.length > 0) {
@@ -102,7 +77,7 @@ function isAcceptableFileDrag(event: globalThis.DragEvent): boolean {
  */
 function extractDroppedPaths(dataTransfer: DataTransfer): string[] {
   // Internal file-tree drag takes priority — its paths are already absolute.
-  const fileTreePaths = extractFileTreeDragPaths(dataTransfer);
+  const fileTreePaths = parseFileTreeDragEntries(dataTransfer).map((entry) => entry.path);
   if (fileTreePaths.length > 0) {
     return fileTreePaths;
   }

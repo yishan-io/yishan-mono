@@ -1,8 +1,10 @@
+import { i18n } from "@renderer/i18n";
+import { call } from "@renderer/rpc";
+import { showToast } from "@renderer/toast/toastStore";
 import { delay } from "@shared/async/delay";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { isAgentSessionBusy } from "../chat/agentChatTypes";
-import { sendPiCommand } from "../daemon/daemonAgentProcedures";
 import { flushAgentChatStreamBuffer } from "../runtime/agentChatStreamBuffer";
 import {
   clearPiSessionHandle,
@@ -111,7 +113,7 @@ export async function sendAgentPrompt(opts: {
   const tabSession = agentChatStore.getState().sessionsByTabId[opts.tabId];
 
   const isBusy = isAgentSessionBusy(tabSession?.state);
-  await sendPiCommand({
+  await call("pi.send", {
     sessionId: opts.sessionId,
     command: {
       type: "prompt",
@@ -141,7 +143,7 @@ export async function sendAgentPrompt(opts: {
 export async function abortAgent(opts: { tabId: string; sessionId: string }): Promise<void> {
   flushAgentChatStreamBuffer(opts.tabId);
 
-  await sendPiCommand({
+  await call("pi.send", {
     sessionId: opts.sessionId,
     command: { type: "abort" },
   });
@@ -149,7 +151,7 @@ export async function abortAgent(opts: { tabId: string; sessionId: string }): Pr
 
 /** Manually compacts the current Pi session context. */
 export async function compactAgent(opts: { sessionId: string }): Promise<void> {
-  await sendPiCommand({
+  await call("pi.send", {
     sessionId: opts.sessionId,
     command: { type: "compact" },
   });
@@ -177,7 +179,7 @@ export async function respondToAgentExtensionUiRequest(opts: {
     command.value = opts.value ?? "";
   }
 
-  await sendPiCommand({
+  await call("pi.send", {
     sessionId: opts.sessionId,
     command,
   });
@@ -256,13 +258,13 @@ export async function restartAgentSessionForProvider(opts: {
 // Opening a file referenced from chat is an Agent workflow: resolve the path
 // through the Files feature, then open it through the Files public API.
 import { openWorkspaceFile, resolveChatFilePath } from "@renderer/domains/files";
-import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
 
 /** Notifies the user when a chat is not associated with an open workspace. */
 export function notifyChatFileWorkspaceUnavailable(): void {
-  enqueueWorkspaceErrorNotice({
-    title: "Unable to open file",
-    message: "This chat is not associated with an open workspace.",
+  showToast({
+    severity: "error",
+    title: i18n.t("agentChat.openFile.unable"),
+    message: i18n.t("agentChat.openFile.noWorkspace"),
   });
 }
 
@@ -277,16 +279,19 @@ export function notifyChatFileWorkspaceUnavailable(): void {
 export async function openChatFileTab(input: { workspaceId: string; relativePath: string }): Promise<string | null> {
   const resolved = await resolveChatFilePath({ workspaceId: input.workspaceId, relativePath: input.relativePath });
   if (resolved.status === "unavailable") {
-    enqueueWorkspaceErrorNotice({
-      title: "Unable to open file",
-      message: `Could not load ${input.relativePath}. Please try again.`,
+    showToast({
+      severity: "error",
+      title: i18n.t("agentChat.openFile.unable"),
+      message: i18n.t("agentChat.openFile.loadFailed", { path: input.relativePath }),
     });
     return null;
   }
+
   if (resolved.status === "not-found") {
-    enqueueWorkspaceErrorNotice({
-      title: "File not found",
-      message: `${input.relativePath} does not exist in this workspace.`,
+    showToast({
+      severity: "error",
+      title: i18n.t("agentChat.openFile.notFound"),
+      message: i18n.t("agentChat.openFile.notInWorkspace", { path: input.relativePath }),
     });
     return null;
   }

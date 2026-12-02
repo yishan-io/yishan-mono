@@ -16,7 +16,6 @@ const {
   mockDisabled,
   mockEnable,
   mockDestroy,
-  mockFocus,
   mockGetValue,
   mockSetValue,
   capturedConstructorOptions,
@@ -28,7 +27,6 @@ const {
   const mockDisabled = vi.fn();
   const mockEnable = vi.fn();
   const mockDestroy = vi.fn();
-  const mockFocus = vi.fn();
   const mockGetValue = vi.fn().mockReturnValue("# mock value");
   const mockSetValue = vi.fn();
 
@@ -46,7 +44,6 @@ const {
     disabled: mockDisabled,
     enable: mockEnable,
     destroy: mockDestroy,
-    focus: mockFocus,
   };
 
   const shouldThrow: { current: boolean } = { current: false };
@@ -55,7 +52,6 @@ const {
     mockDisabled,
     mockEnable,
     mockDestroy,
-    mockFocus,
     mockGetValue,
     mockSetValue,
     capturedConstructorOptions,
@@ -308,17 +304,6 @@ describe("createVditorEditor factory", () => {
 
     handle.destroy();
     expect(mockDestroy).toHaveBeenCalled();
-  });
-
-  it("focus() delegates to vditor.focus()", async () => {
-    const handle = await createEditor(root, {
-      defaultValue: "# Hello",
-      isDark: false,
-      onMarkdownChange,
-    });
-
-    handle.focus();
-    expect(mockFocus).toHaveBeenCalled();
   });
 
   // ---- setReadOnly guard behaviour -------------------------------------

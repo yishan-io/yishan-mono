@@ -2,13 +2,13 @@
 
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { displaySettingsStore } from "../../../../settings/state/displaySettingsStore";
+import { displaySettingsStore } from "../../../../preferences/state/displaySettingsStore";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import { AgentChatView } from "./AgentChatView";
 
 vi.mock("@renderer/domains/settings", async () => {
-  const settings = await import("../../../../settings/state/displaySettingsStore");
+  const settings = await import("../../../../preferences/state/displaySettingsStore");
   return { displaySettingsStore: settings.displaySettingsStore };
 });
 
@@ -20,16 +20,16 @@ vi.mock("../../../subscriptions/agentChatPiEventShared", () => ({
   setAgentChatStreamTabVisible: vi.fn(),
 }));
 
-vi.mock("./AgentChatComposerPane", () => ({
-  AgentChatComposerPane: () => <div data-testid="agent-chat-composer" />,
+vi.mock("./ComposerPane", () => ({
+  ComposerPane: () => <div data-testid="agent-chat-composer" />,
 }));
 
 vi.mock("./AgentPendingUiPrompt", () => ({
   AgentPendingUiPrompt: () => <div data-testid="agent-pending-ui-prompt" />,
 }));
 
-vi.mock("./useAgentChatSessionLifecycle", () => ({
-  useAgentChatSessionLifecycle: () => undefined,
+vi.mock("./useSessionLifecycle", () => ({
+  useSessionLifecycle: () => undefined,
 }));
 
 vi.mock("react-i18next", () => ({
@@ -125,7 +125,7 @@ describe("AgentChatView content width", () => {
       renderChat("subagent-detail");
 
       const subagentContentColumn = screen.getByTestId("agent-chat-content-column");
-      expect(within(subagentContentColumn).getByText("Model: Model unavailable")).toBeTruthy();
+      expect(within(subagentContentColumn).getByText("agentChat.session.model")).toBeTruthy();
     },
   );
 

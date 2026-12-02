@@ -15,7 +15,7 @@ function withDesktopClientParam(wsUrl: string): string {
 }
 
 async function getDaemonWsUrl(): Promise<string> {
-  const info = await getDesktopHostBridge().getDaemonInfo();
+  const info = await getDesktopHostBridge().daemon.getInfo();
   const wsUrl = info.wsUrl?.trim();
   if (!wsUrl) {
     throw new Error("Daemon websocket endpoint is unavailable.");

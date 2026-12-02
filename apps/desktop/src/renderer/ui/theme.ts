@@ -1,7 +1,36 @@
 import { createTheme } from "@mui/material/styles";
 import { DARK_SURFACE_COLORS as _DARK_SURFACE_COLORS } from "@yishan-io/design-tokens/v1";
 import type { DesignTokenThemeMode } from "@yishan-io/design-tokens/v1";
+import { TYPOGRAPHY_TOKENS } from "@yishan-io/design-tokens/v1";
 import { createMuiThemeOptions } from "@yishan-io/design-tokens/v1/mui";
+import type { CSSProperties } from "react";
+
+declare module "@mui/material/styles" {
+  interface TypographyVariants {
+    mono: CSSProperties;
+  }
+  interface TypographyVariantsOptions {
+    mono?: CSSProperties;
+  }
+}
+
+declare module "@mui/material/Typography" {
+  interface TypographyPropsVariantOverrides {
+    mono: true;
+  }
+}
+
+declare module "@mui/material/IconButton" {
+  interface IconButtonPropsSizeOverrides {
+    xs: true;
+  }
+}
+
+declare module "@mui/material/TextField" {
+  interface TextFieldPropsSizeOverrides {
+    xs: true;
+  }
+}
 
 export type AppThemeMode = DesignTokenThemeMode;
 
@@ -10,7 +39,8 @@ export const DARK_SURFACE_COLORS = _DARK_SURFACE_COLORS;
 /**
  * Creates the renderer theme, including compact defaults for MUI `IconButton`
  * and `TextField` controls. Runtime controls inherit these defaults unless
- * their component contract explicitly overrides the size.
+ * their component contract explicitly overrides the size. It also adds a `mono`
+ * text variant and an `xs` size for `IconButton` and `TextField`.
  *
  * Business-neutral root UI: Theme creation belongs to the Renderer; user
  * preference and mode resolution live in the Settings Domain.
@@ -20,6 +50,10 @@ export function createAppTheme(mode: AppThemeMode) {
 
   return createTheme({
     ...tokenThemeOptions,
+    typography: {
+      ...tokenThemeOptions.typography,
+      mono: { fontFamily: TYPOGRAPHY_TOKENS.monoFontFamily, fontSize: "0.75rem", fontWeight: 400, lineHeight: 1.43 },
+    },
     components: {
       ...tokenThemeOptions.components,
       MuiIconButton: {
@@ -27,10 +61,29 @@ export function createAppTheme(mode: AppThemeMode) {
         defaultProps: {
           size: "small",
         },
+        styleOverrides: {
+          root: {
+            ...tokenThemeOptions.components.MuiIconButton.styleOverrides.root,
+            variants: [{ props: { size: "xs" }, style: { padding: 3, fontSize: "1.125rem" } }],
+          },
+        },
       },
       MuiTextField: {
         defaultProps: {
           size: "small",
+        },
+        styleOverrides: {
+          root: {
+            variants: [
+              {
+                props: { size: "xs" },
+                style: {
+                  "& .MuiInputBase-root": { minHeight: 28 },
+                  "& .MuiInputBase-input": { paddingTop: 4, paddingBottom: 4, fontSize: 13 },
+                },
+              },
+            ],
+          },
         },
       },
     },

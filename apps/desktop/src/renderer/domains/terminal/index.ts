@@ -5,7 +5,11 @@
 // commands) re-enter this index while the Runtime section below is still
 // evaluating, so the leaf bindings must already be available.
 export type { TerminalSessionLifecycleEvent } from "./daemon/terminalWireTypes";
-export { terminalRpc } from "./daemon/daemonTerminalClient";
+export {
+  closeDaemonTerminalSession,
+  writeTerminalInput,
+} from "./daemon/daemonTerminalClient";
+
 export { terminalFocusStore } from "./state/terminalFocusStore";
 export {
   DEFAULT_TERMINAL_TITLE,
@@ -13,9 +17,9 @@ export {
   type TerminalSession,
   terminalSessionStore,
 } from "./state/terminalSessionStore";
+
 export { closeTerminalSession, endTerminalSession } from "./terminalSessionFlows";
 export { terminalTabKind } from "./terminalTabKind";
-export type { TerminalDetectedPort, TerminalSessionSummary } from "./daemon/terminalWireTypes";
 export { useTerminalSessionsByDaemonId } from "./hooks/useTerminalSessionsByDaemonId";
 // Terminal Runtime entry points required by cross-feature composition. These
 // are function entry points into the Terminal Runtime; the Runtime instance

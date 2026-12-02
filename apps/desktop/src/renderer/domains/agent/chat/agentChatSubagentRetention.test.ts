@@ -10,6 +10,7 @@ const owner = (...ids: string[]): AgentMessage => ({
   role: "assistant",
   content: ids.map((id) => ({ type: "toolCall", id, name: "tool", arguments: {} })),
 });
+
 const result = (id: string): AgentMessage => ({ id: "duplicate", role: "toolResult", toolCallId: id, content: "ok" });
 
 describe("normalized child count windows", () => {

@@ -11,8 +11,8 @@ import {
   toWorkspaceRelativePath,
   useMarkdownStyles,
 } from "@renderer/domains/files";
-import { editorSettingsStore } from "@renderer/domains/settings";
-import { useCodeTheme } from "@renderer/domains/settings";
+import { editorSettingsStore } from "@renderer/domains/preferences";
+import { useCodeTheme } from "@renderer/domains/preferences";
 import { getWorkspaces } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef, useState } from "react";

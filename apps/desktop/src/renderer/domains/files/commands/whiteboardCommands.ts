@@ -1,4 +1,5 @@
-import { fileRpc } from "../daemon/daemonFileClient";
+import { call } from "@renderer/rpc";
+import { listFiles } from "../daemon/daemonFileClient";
 import { openWorkspaceFile } from "../fileSessionFlows";
 
 const WHITEBOARD_BASE_NAME = "whiteboard";
@@ -40,13 +41,13 @@ export function resolveNextWhiteboardPath(existingPaths: readonly string[]): str
  */
 export async function createNewWhiteboard(workspaceId: string): Promise<string | null> {
   try {
-    const response = await fileRpc().listFiles({ workspaceId, relativePath: "", recursive: false });
+    const response = await listFiles({ workspaceId, relativePath: "", recursive: false });
     const existingPaths = response.files.map((entry) => entry.path);
     const relativePath = resolveNextWhiteboardPath(existingPaths);
 
-    await fileRpc().writeFile({
+    await call("file.write", {
       workspaceId,
-      relativePath,
+      path: relativePath,
       content: EMPTY_WHITEBOARD_CONTENT,
     });
 

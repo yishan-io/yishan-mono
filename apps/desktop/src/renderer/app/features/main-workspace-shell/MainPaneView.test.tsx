@@ -33,7 +33,7 @@ const mocked = vi.hoisted(() => {
   return {
     stateRef,
     workspaceStore,
-    getMainWindowFullscreenState: vi.fn(async () => ({ isFullscreen: false })),
+    getMainWindowFullscreenState: vi.fn(async () => false),
     activateProject: vi.fn(),
     activateWorkspace: vi.fn(),
     subscribeDetectedPorts: vi.fn(() => () => {}),
@@ -43,8 +43,12 @@ const mocked = vi.hoisted(() => {
 vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
   getDesktopHostBridge: () => ({
-    getMainWindowFullscreenState: () => mocked.getMainWindowFullscreenState(),
-    listDetectedExternalAppIds: vi.fn(async () => []),
+    window: {
+      isFullscreen: () => mocked.getMainWindowFullscreenState(),
+    },
+    apps: {
+      list: vi.fn(async () => []),
+    },
   }),
 }));
 
@@ -107,35 +111,14 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
   });
   return { workspaceSelectionStore: navStore };
 });
-vi.mock("@renderer/app/features/workspace-tabs/RightPaneTabBar", () => {
-  return {
-    RightPaneTabBar: ({
-      tabs,
-      onSelectTab,
-    }: {
-      tabs: Array<{ value: "files" | "tasks" | "changes" | "pr"; label: string; icon: React.ReactNode }>;
-      onSelectTab: (tab: "files" | "tasks" | "changes" | "pr") => void;
-    }) => (
-      <div data-testid="mock-right-pane-tab-bar">
-        {tabs.map((tab) => (
-          <button key={tab.value} type="button" aria-label={tab.label} onClick={() => onSelectTab(tab.value)}>
-            {tab.icon}
-            {tab.value}
-          </button>
-        ))}
-      </div>
-    ),
-  };
-});
-
-vi.mock("../../../domains/project/state/projectLookups", async () =>
-  (await import("../../../domains/project/state/projectLookups.testUtils")).createProjectLookupsMock(
+vi.mock("../../../domains/workspace/state/projectLookups", async () =>
+  (await import("../../../domains/workspace/state/projectLookups.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as never,
     () => mocked.stateRef.current.displayProjectIds as string[] | undefined,
     () => mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
   ),
 );
-vi.mock("../../../domains/project/state/projectStore", () => {
+vi.mock("../../../domains/workspace/state/projectStore", () => {
   const projectStore = (selector: (state: { projects: unknown[]; displayProjectIds: string[] }) => unknown) =>
     selector({
       projects: (mocked.stateRef.current.projects as unknown[] | undefined) ?? [],
@@ -178,73 +161,29 @@ vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "darwin",
 }));
 
-vi.mock("../../../domains/files/daemon/daemonFileClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../domains/files/daemon/daemonFileClient")>()),
-  fileRpc: () => ({
-    writeFile: vi.fn(),
-  }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.write": vi.fn(),
+    "terminal.listDetectedPorts": (...args: unknown[]) => {
+      const stateFn = mocked.stateRef.current.listDetectedPorts as ((...a: unknown[]) => unknown) | undefined;
+      return stateFn ? stateFn.apply(null, args) : Promise.resolve([]);
+    },
+  });
+});
 
-vi.mock("../workspace-tabs/pane/TabBar", () => ({
-  TabBar: ({
-    tabs,
-    onCreateTab,
-  }: { tabs: Array<{ id: string; title: string }>; onCreateTab: (option: "terminal") => void }) => (
-    <div>
-      <div data-testid="tab-bar">{tabs.map((tab) => tab.title).join(",")}</div>
-      <button type="button" onClick={() => onCreateTab("terminal")}>
-        create-terminal
-      </button>
-    </div>
-  ),
-}));
-
-vi.mock("../workspace-tabs/pane/SplitPaneGroup", () => ({
-  SplitPaneGroup: ({
-    pane,
-    tabs,
-    renderContent,
-    onCreateTab,
-  }: {
-    pane: { id: string; tabIds: string[]; selectedTabId: string };
-    tabs: Array<{ id: string; title: string }>;
-    renderContent: (pane: { id: string; tabIds: string[]; selectedTabId: string }, _extra: unknown) => React.ReactNode;
-    onCreateTab: (option: "terminal") => void;
-  }) => (
-    <div data-testid={`editor-pane-${pane.id}`}>
-      <div data-testid="tab-bar">{tabs.map((tab) => tab.title).join(",")}</div>
-      <button type="button" onClick={() => onCreateTab("terminal")}>
-        create-terminal
-      </button>
-      <div data-testid="pane-content">{renderContent(pane, null)}</div>
-    </div>
-  ),
-}));
-
-vi.mock("../workspace-tabs/pane/SplitPaneContainer", () => ({
-  SplitPaneContainer: ({
-    node,
-    renderPane,
-  }: {
-    node: { kind: string; id: string; tabIds?: string[]; selectedTabId?: string };
-    renderPane: (pane: { id: string; tabIds: string[]; selectedTabId: string }) => React.ReactNode;
-  }) => {
-    // For a leaf, render the pane directly
-    if (node.kind === "leaf" && node.tabIds && typeof node.selectedTabId === "string") {
-      return (
-        <div data-testid="split-container">
-          {renderPane({ id: node.id, tabIds: node.tabIds, selectedTabId: node.selectedTabId })}
-        </div>
-      );
-    }
-    // For a branch, render both children
-    return <div data-testid="split-container">split-branch</div>;
+vi.mock("../panes/tab-bar/TabBar", () => ({
+  TabBar: ({ pane }: { pane: { tabIds: string[] } }) => {
+    const tabs = mocked.stateRef.current.tabs as { id: string; title: string }[];
+    return (
+      <div data-testid="tab-bar">
+        {tabs
+          .filter((tab) => pane.tabIds.includes(tab.id))
+          .map((tab) => tab.title)
+          .join(",")}
+      </div>
+    );
   },
-}));
-
-vi.mock("../workspace-tabs/pane/SplitDropZone", () => ({
-  SplitDropZone: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  resolveDropResult: () => null,
 }));
 
 vi.mock("./RightPaneView", () => ({
@@ -319,9 +258,9 @@ vi.mock("@renderer/domains/files/features/file-editor/FileEditor", () => ({
     <div data-testid="file-editor-view" data-is-deleted={isDeleted ? "true" : "false"} />
   ),
 }));
-vi.mock("@renderer/domains/files/features/file-editor/UnsupportedFileView", () => ({
-  UnsupportedFileView: ({ path, hint }: { path: string; hint?: string }) => (
-    <div data-testid="unsupported-file-view" data-hint={hint ?? ""}>
+vi.mock("@renderer/ui/file/UnsupportedFileView", () => ({
+  UnsupportedFileView: ({ path, reason }: { path: string; reason: string }) => (
+    <div data-testid="unsupported-file-view" data-reason={reason}>
       {path}
     </div>
   ),
@@ -332,9 +271,7 @@ vi.mock("../launch/LaunchView", () => ({
 }));
 
 vi.mock("@renderer/domains/terminal/features/terminal-tab/TerminalView", () => ({
-  TerminalView: ({ tabId, focusRequestKey = 0 }: { tabId: string; focusRequestKey?: number }) => (
-    <div data-testid="terminal-view" data-tab-id={tabId} data-focus-request-key={focusRequestKey} />
-  ),
+  TerminalView: ({ tabId }: { tabId: string }) => <div data-testid="terminal-view" data-tab-id={tabId} />,
 }));
 
 vi.mock("@renderer/domains/terminal", async (importOriginal) => {
@@ -342,12 +279,6 @@ vi.mock("@renderer/domains/terminal", async (importOriginal) => {
   return {
     ...actual,
     disposeTerminalRuntimesForClosedTabs: vi.fn(),
-    terminalRpc: () => ({
-      listDetectedPorts: (...args: unknown[]) => {
-        const stateFn = mocked.stateRef.current.listDetectedPorts as ((...a: unknown[]) => unknown) | undefined;
-        return stateFn ? stateFn.apply(null, args) : Promise.resolve([]);
-      },
-    }),
   };
 });
 
@@ -483,7 +414,7 @@ describe("MainPaneView", () => {
 
     render(<MainPaneView />);
 
-    expect(screen.getByTestId("unsupported-file-view").getAttribute("data-hint")).toBe("files.unsupported.hintLarge");
+    expect(screen.getByTestId("unsupported-file-view").getAttribute("data-reason")).toBe("size");
   });
 
   it("passes terminal tab id to terminal view", () => {
@@ -616,77 +547,6 @@ describe("MainPaneView", () => {
     expect(document.querySelector('[data-tab-id="terminal-tab-2"]')).toBeTruthy();
   });
 
-  it("does not auto-focus content when selected tab changes programmatically", () => {
-    mocked.stateRef.current = {
-      workspaces: [
-        {
-          id: "workspace-1",
-          projectId: "repo-1",
-          branch: "origin/main",
-          title: "Workspace 1",
-          name: "Workspace 1",
-          localPath: "/tmp/workspace-1",
-        },
-      ],
-      projects: [{ id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] }],
-      selectedProjectId: "repo-1",
-      selectedWorkspaceId: "workspace-1",
-      tabs: [
-        {
-          id: "terminal-tab-1",
-          workspaceId: "workspace-1",
-          title: "Terminal A",
-          pinned: false,
-          kind: "terminal",
-          data: {
-            title: "Terminal A",
-          },
-        },
-        {
-          id: "terminal-tab-2",
-          workspaceId: "workspace-1",
-          title: "Terminal B",
-          pinned: false,
-          kind: "terminal",
-          data: {
-            title: "Terminal B",
-          },
-        },
-      ],
-      selectedTabId: "terminal-tab-1",
-      listDetectedPorts: vi.fn().mockResolvedValue([]),
-      activateProject: vi.fn(),
-      activateWorkspace: vi.fn(),
-      selectTab: vi.fn(),
-      createTab: vi.fn(),
-      openTab: vi.fn(),
-      closeTab: vi.fn(),
-      closeOtherTabs: vi.fn(),
-      closeAllTabs: vi.fn(),
-      toggleTabPinned: vi.fn(),
-      reorderTab: vi.fn(),
-      renameTab: vi.fn(),
-      readFile: vi.fn(),
-      readDiff: vi.fn(),
-      readCommitDiff: vi.fn(),
-      readBranchComparisonDiff: vi.fn(),
-      refreshDiffTabContent: vi.fn(),
-    };
-
-    const view = render(<MainPaneView />);
-    expect(document.querySelector('[data-tab-id="terminal-tab-1"]')?.getAttribute("data-focus-request-key")).toBe("0");
-
-    mocked.stateRef.current = {
-      ...mocked.stateRef.current,
-      selectedTabId: "terminal-tab-2",
-    };
-    view.rerender(<MainPaneView />);
-
-    // Auto-focus on programmatic tab change was removed — the editor only
-    // gets focus when the user explicitly clicks into it.
-    expect(document.querySelector('[data-tab-id="terminal-tab-2"]')?.getAttribute("data-focus-request-key")).toBe("0");
-  });
-
   it("shows launch view when selected workspace has no tabs", () => {
     mocked.stateRef.current = {
       workspaces: [
@@ -749,27 +609,10 @@ describe("MainPaneView", () => {
     expect(screen.queryAllByTestId("terminal-view")).toHaveLength(1);
   });
 
-  it("opens a plain terminal session when terminal create option is selected", () => {
-    const openTab = vi.fn();
-    mocked.stateRef.current = {
-      ...buildStoreState(false),
-      openTab,
-    };
-
-    render(<MainPaneView />);
-
-    fireEvent.click(screen.getByRole("button", { name: "create-terminal" }));
-
-    expect(openTab).not.toHaveBeenCalled();
-    expect(Object.values(terminalSessionStore.getState().sessions)).toMatchObject([
-      { workspaceId: "workspace-1", title: "terminal.title", reveal: true },
-    ]);
-  });
-
   it("registers a selectable Tasks tab without a count badge", () => {
     const onToggleLeftPane = vi.fn();
     mocked.stateRef.current = buildStoreState(false);
-    mocked.getMainWindowFullscreenState.mockResolvedValue({ isFullscreen: false });
+    mocked.getMainWindowFullscreenState.mockResolvedValue(false);
 
     render(
       <WorkspacePaneVisibilityProvider
@@ -817,7 +660,7 @@ describe("MainPaneView", () => {
     ] as unknown as typeof state.workspaces;
     state.tabs = [];
     mocked.stateRef.current = state;
-    mocked.getMainWindowFullscreenState.mockResolvedValue({ isFullscreen: false });
+    mocked.getMainWindowFullscreenState.mockResolvedValue(false);
 
     render(
       <WorkspacePaneVisibilityProvider
@@ -844,7 +687,7 @@ describe("MainPaneView", () => {
 
   it("does not reserve mac controls inset in fullscreen display mode", async () => {
     mocked.stateRef.current = buildStoreState(false);
-    mocked.getMainWindowFullscreenState.mockResolvedValue({ isFullscreen: true });
+    mocked.getMainWindowFullscreenState.mockResolvedValue(true);
 
     render(
       <WorkspacePaneVisibilityProvider
@@ -1058,7 +901,7 @@ describe("MainPaneView", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "terminal.ports.toggleLabel" })).toBeTruthy();
-      expect(screen.getByText("Port: 3000")).toBeTruthy();
+      expect(screen.getByText("terminal.ports.single")).toBeTruthy();
     });
 
     fireEvent.click(screen.getByRole("button", { name: "terminal.ports.toggleLabel" }));

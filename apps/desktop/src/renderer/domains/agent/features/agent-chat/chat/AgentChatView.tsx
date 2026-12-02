@@ -1,19 +1,18 @@
 import { Alert, Box, CircularProgress, Typography } from "@mui/material";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { respondToAgentExtensionUiRequest } from "../../../commands/agentChatCommands";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import { setAgentChatStreamTabVisible } from "../../../subscriptions/agentChatPiEventShared";
 
-import { AgentChatComposerPane } from "./AgentChatComposerPane";
-import { AgentChatContentLayout } from "./AgentChatContentLayout";
-import { AgentChatEndedNotice } from "./AgentChatEndedNotice";
-import { MemoizedAgentChatTranscriptPane } from "./AgentChatTranscriptPane";
 import { AgentPendingUiPrompt } from "./AgentPendingUiPrompt";
-import { AGENT_CHAT_TIP_KEYS, AGENT_CHAT_TIP_PREFIX_KEY } from "./agentChatTipCatalog";
-import { useAgentChatSessionLifecycle } from "./useAgentChatSessionLifecycle";
-import { useAgentChatViewed } from "./useAgentChatViewed";
+import { ComposerPane } from "./ComposerPane";
+import { ContentLayout } from "./ContentLayout";
+import { EndedNotice } from "./EndedNotice";
+import { MemoizedTranscriptPane } from "./TranscriptPane";
+import { useMarkViewed } from "./useMarkViewed";
+import { useSessionLifecycle } from "./useSessionLifecycle";
 
 type AgentChatViewProps = {
   /** The chat's Pi session id; the chat itself comes from the agent session store. */
@@ -78,11 +77,8 @@ function AgentChatBody({
     !startedFresh && (!hasSession || !hasLoadedMessages || !hasLoadedModels || !hasLoadedState);
   const isReadyForAutoFocus = hasLoadedMessages && hasLoadedModels && hasLoadedState;
 
-  const emptyHelpLines = useMemo(() => AGENT_CHAT_TIP_KEYS.map((key) => t(key)), [t]);
-  const emptyHelpPrefix = t(AGENT_CHAT_TIP_PREFIX_KEY);
-
-  useAgentChatSessionLifecycle(tabId);
-  useAgentChatViewed(tabId, isActive);
+  useSessionLifecycle(tabId);
+  useMarkViewed(tabId, isActive);
 
   useEffect(() => {
     setAgentChatStreamTabVisible(tabId, isActive);
@@ -174,33 +170,27 @@ function AgentChatBody({
 
   if (isInitialHistoryLoadPending && sessionState !== "error") {
     return (
-      <AgentChatContentLayout>
+      <ContentLayout>
         <Box sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
           <CircularProgress size={24} />
         </Box>
-      </AgentChatContentLayout>
+      </ContentLayout>
     );
   }
 
   if (!hasSession) {
     return (
-      <AgentChatContentLayout>
+      <ContentLayout>
         <Box sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
-          <Typography
-            sx={{
-              color: "text.secondary",
-            }}
-          >
-            Starting agent session…
-          </Typography>
+          <Typography color="textSecondary">{t("agentChat.session.starting")}</Typography>
         </Box>
-      </AgentChatContentLayout>
+      </ContentLayout>
     );
   }
 
   if (sessionState === "error") {
     return (
-      <AgentChatContentLayout>
+      <ContentLayout>
         <Box
           sx={{
             p: 2,
@@ -218,7 +208,7 @@ function AgentChatBody({
               color: "error.main",
             }}
           >
-            Failed to start agent session.
+            {t("agentChat.session.startFailed")}
           </Typography>
           <Typography
             variant="caption"
@@ -231,20 +221,18 @@ function AgentChatBody({
             {error}
           </Typography>
         </Box>
-      </AgentChatContentLayout>
+      </ContentLayout>
     );
   }
 
   return (
-    <AgentChatContentLayout>
-      <MemoizedAgentChatTranscriptPane
+    <ContentLayout>
+      <MemoizedTranscriptPane
         tabId={tabId}
         cwd={cwd}
         isActive={isActive}
         isReadOnlySubagentDetail={isReadOnlySubagentDetail}
         parentSessionId={parentSessionId}
-        emptyHelpLines={isReadOnlySubagentDetail ? undefined : emptyHelpLines}
-        emptyHelpPrefix={isReadOnlySubagentDetail ? undefined : emptyHelpPrefix}
       />
       {turnError ? (
         <Box sx={{ px: 2, pb: 1 }}>
@@ -254,7 +242,7 @@ function AgentChatBody({
         </Box>
       ) : null}
       {isEnded ? (
-        <AgentChatEndedNotice sessionId={tabId} />
+        <EndedNotice sessionId={tabId} />
       ) : !isReadOnlySubagentDetail ? (
         pendingUiRequest ? (
           <AgentPendingUiPrompt
@@ -264,7 +252,7 @@ function AgentChatBody({
             onSelectCustomResponse={handlePendingUiSelectCustomResponse}
           />
         ) : (
-          <AgentChatComposerPane
+          <ComposerPane
             tabId={tabId}
             workspaceId={workspaceId}
             cwd={cwd}
@@ -273,7 +261,7 @@ function AgentChatBody({
           />
         )
       ) : null}
-    </AgentChatContentLayout>
+    </ContentLayout>
   );
 }
 

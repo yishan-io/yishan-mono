@@ -1,3 +1,5 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startAgentChatSession } from "../commands/agentChatCommands";
@@ -7,12 +9,13 @@ import { agentSessionStore } from "../state/agentSessionStore";
 import { applySubagentLiveTranscripts } from "./agentChatSubagentEvents";
 
 const rpc = vi.hoisted(() => ({ start: vi.fn(), attach: vi.fn(), send: vi.fn() }));
-vi.mock("../daemon/daemonAgentProcedures", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../daemon/daemonAgentProcedures")>()),
-  startPiSession: rpc.start,
-  attachPiSession: rpc.attach,
-  sendPiCommand: rpc.send,
-}));
+vi.mock("@renderer/rpc", () =>
+  mockDaemonCalls(() => ({
+    "pi.start": rpc.start,
+    "pi.attach": rpc.attach,
+    "pi.send": rpc.send,
+  })),
+);
 vi.mock("./agentChatEventRouter", () => ({
   ensureAgentChatEventRouterReady: vi.fn(() => Promise.resolve()),
   registerAgentChatEventRouter: vi.fn(() => () => {}),
@@ -20,6 +23,7 @@ vi.mock("./agentChatEventRouter", () => ({
 
 const initialSessions = agentSessionStore.getState();
 const store = () => agentChatStore.getState();
+
 /** A sub-agent view of `childId` (the view's id is the child's session id) in the session store. */
 function addSubagentView(childId: string, parentSessionId?: string) {
   agentSessionStore.getState().add({
@@ -32,6 +36,7 @@ function addSubagentView(childId: string, parentSessionId?: string) {
     status: "live",
   });
 }
+
 /** A sub-agent view that already has its transcript data in the chat store. */
 function seedDetail(childId: string, parentSessionId?: string) {
   addSubagentView(childId, parentSessionId);

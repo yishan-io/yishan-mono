@@ -80,6 +80,7 @@ export function usePendingUiDraft({
   const [draftBeforeCustomResponse, setDraftBeforeCustomResponse] = useState<string | null>(null);
   const [selectedMultiSelectIndices, setSelectedMultiSelectIndices] = useState<number[]>([]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new request resets the draft even when its prefill is the same
   useEffect(() => {
     setDraft(request.prefill ?? "");
     setIsSelectingCustomResponse(false);

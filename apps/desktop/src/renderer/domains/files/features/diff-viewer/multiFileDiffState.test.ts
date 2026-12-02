@@ -4,7 +4,6 @@ import {
   createCodeViewItems,
   createFileMetaByPath,
   createInitialCollapsedKeys,
-  getChangeKindLabel,
   getDiffTotals,
 } from "./multiFileDiffState";
 
@@ -71,13 +70,5 @@ describe("multiFileDiffViewerHelpers", () => {
 
   it("sums additions and deletions across files", () => {
     expect(getDiffTotals(files)).toEqual({ additions: 3, deletions: 4 });
-  });
-
-  it("maps change kinds to header labels", () => {
-    expect(getChangeKindLabel("added")).toBe("Added");
-    expect(getChangeKindLabel("deleted")).toBe("Deleted");
-    expect(getChangeKindLabel("renamed")).toBe("Renamed");
-    expect(getChangeKindLabel("modified")).toBe("");
-    expect(getChangeKindLabel(undefined)).toBe("");
   });
 });

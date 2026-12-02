@@ -1,9 +1,9 @@
-import { updateCachedProjects } from "@renderer/domains/project";
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { produce } from "immer";
 import { workspaceKeys } from "../queries/workspaceQueries";
+import { updateCachedProjects } from "./projectCache";
 
 /**
  * Writes to the cached workspace data. Project workspaces live in the cached
@@ -31,6 +31,7 @@ export function updateWorkspaceGroup(workspaceId: string, recipe: (draft: Worksp
     const project = draft.find((candidate) => candidate.workspaces.some((workspace) => workspace.id === workspaceId));
     if (project) recipe(project.workspaces);
   });
+
   updateLocalFolders((draft) => {
     if (draft.some((workspace) => workspace.id === workspaceId)) recipe(draft);
   });

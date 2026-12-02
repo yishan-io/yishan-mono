@@ -243,6 +243,7 @@ export function scheduleAttachSafetyFit(
     }
   });
 }
+
 export function armPendingTerminalFocus(
   entry: TerminalRuntimeEntry,
   getRuntime: (tabId: string) => TerminalRuntimeEntry | null,

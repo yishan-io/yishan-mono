@@ -52,9 +52,11 @@ export function parseJsonRpcMessage(data: unknown): JsonRpcResponse | JsonRpcNot
   if (!record || typeof record !== "object") {
     throw new Error("invalid JSON-RPC message");
   }
+
   if (record.jsonrpc !== "2.0") {
     throw new Error("daemon websocket payload is not JSON-RPC 2.0");
   }
+
   if (typeof record.method === "string") {
     return {
       jsonrpc: "2.0",

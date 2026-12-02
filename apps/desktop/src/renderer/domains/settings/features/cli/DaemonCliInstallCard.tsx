@@ -1,13 +1,9 @@
-import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
-import { MONOSPACE_SX } from "@renderer/ui/typography";
+import { InstallButton, InstallCard } from "@renderer/ui/settings/InstallCard";
+import type { Status } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
-import { BiTerminal } from "react-icons/bi";
-import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
-import { SettingsCard, SettingsControlRow, SettingsRows } from "../../../../ui/components/SettingsPrimitives";
-import type { CLIToolStatus } from "../../daemon/daemonCliToolsProcedures";
 
-type DaemonCliInstallCardProps = {
-  status: CLIToolStatus | null;
+type Props = {
+  status: Status | null;
   isLoading: boolean;
   isInstalling: boolean;
   isUninstalling: boolean;
@@ -16,7 +12,8 @@ type DaemonCliInstallCardProps = {
   onUninstall: () => void;
 };
 
-export function DaemonCliInstallCard(props: DaemonCliInstallCardProps) {
+/** The app's own command line tool: install, or uninstall when the daemon manages it. */
+export function DaemonCliInstallCard(props: Props) {
   const { t } = useTranslation();
   const { status, isLoading, isInstalling, isUninstalling, error, onInstall, onUninstall } = props;
   const isInstalled = Boolean(status?.installed);
@@ -28,71 +25,24 @@ export function DaemonCliInstallCard(props: DaemonCliInstallCardProps) {
     : t("settings.daemon.cli.status.notInstalled");
 
   return (
-    <>
-      <SettingsCard>
-        {isLoading ? (
-          <CenteredSpinner />
+    <InstallCard
+      title={t("settings.daemon.cli.title")}
+      description={t("settings.daemon.cli.description")}
+      isLoading={isLoading}
+      error={error}
+      isInstalled={isInstalled}
+      status={statusLabel}
+      action={
+        isInstalled ? (
+          <InstallButton color="error" busy={isUninstalling} disabled={!canUninstall} onClick={onUninstall}>
+            {t(isUninstalling ? "settings.daemon.cli.uninstall.inProgress" : "settings.daemon.cli.uninstall.action")}
+          </InstallButton>
         ) : (
-          <>
-            {error ? (
-              <Alert severity="error" sx={{ mb: 2 }}>
-                {error}
-              </Alert>
-            ) : null}
-            <SettingsRows>
-              <SettingsControlRow
-                title={
-                  <Typography
-                    variant="body2"
-                    component="div"
-                    sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}
-                  >
-                    <BiTerminal size={18} />
-                    <Box component="span">{t("settings.daemon.cli.title")}</Box>
-                  </Typography>
-                }
-                description={t("settings.daemon.cli.description")}
-                control={<Box component="span" />}
-              />
-              <SettingsControlRow
-                title={
-                  <Typography variant="body2" sx={isInstalled ? MONOSPACE_SX : undefined}>
-                    {statusLabel}
-                  </Typography>
-                }
-                control={
-                  isInstalled ? (
-                    <Button
-                      size="small"
-                      variant="text"
-                      color="error"
-                      disabled={isUninstalling || !canUninstall}
-                      onClick={onUninstall}
-                      startIcon={isUninstalling ? <CircularProgress size={14} color="inherit" /> : undefined}
-                    >
-                      {isUninstalling
-                        ? t("settings.daemon.cli.uninstall.inProgress")
-                        : t("settings.daemon.cli.uninstall.action")}
-                    </Button>
-                  ) : (
-                    <Button
-                      size="small"
-                      variant="text"
-                      disabled={isInstalling}
-                      onClick={onInstall}
-                      startIcon={isInstalling ? <CircularProgress size={14} color="inherit" /> : undefined}
-                    >
-                      {isInstalling
-                        ? t("settings.daemon.cli.install.inProgress")
-                        : t("settings.daemon.cli.install.action")}
-                    </Button>
-                  )
-                }
-              />
-            </SettingsRows>
-          </>
-        )}
-      </SettingsCard>
-    </>
+          <InstallButton busy={isInstalling} onClick={onInstall}>
+            {t(isInstalling ? "settings.daemon.cli.install.inProgress" : "settings.daemon.cli.install.action")}
+          </InstallButton>
+        )
+      }
+    />
   );
 }

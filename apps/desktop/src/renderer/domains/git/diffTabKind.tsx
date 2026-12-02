@@ -1,5 +1,5 @@
 import type { TabKindDefinition } from "@renderer/app/contracts/tabs";
-import { FileTabIcon } from "@renderer/domains/files";
+import { FileIcon } from "@renderer/ui/file/FileIcon";
 import { DiffTabView } from "./features/diff-tab/DiffTabView";
 import { diffSessionStore } from "./state/diffSessionStore";
 
@@ -22,7 +22,7 @@ export const diffTabKind: TabKindDefinition = {
     })),
   render: (key, shown) => <DiffTabView sessionKey={key} active={shown.active} />,
   // The title is "diff: <file name>"; the icon follows the file name.
-  renderIcon: (tab) => <FileTabIcon path={tab.title.replace(/^diff: /, "")} />,
+  renderIcon: (tab) => <FileIcon path={tab.title.replace(/^diff: /, "")} />,
   onClose: (key) => diffSessionStore.getState().remove(key),
   onRevealed: (key) => diffSessionStore.getState().update(key, { reveal: false, replaces: undefined }),
   onPromote: (key) => diffSessionStore.getState().promote(key),

@@ -1,9 +1,11 @@
 import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
+
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { GroupDisplay, ToolCardModel } from "../../../chat/transcript/presentation.types";
 import { AgentToolCallGroup, buildLiveHeaderGradient } from "./AgentToolCallGroup";
+
 beforeAll(async () => {
   const { initI18n, i18n } = await import("@renderer/i18n");
   await initI18n();
@@ -27,6 +29,7 @@ const card: ToolCardModel = {
   isLive: false,
   agentStatus: null,
 };
+
 const group: GroupDisplay = {
   kind: "group",
   id: "g",
@@ -44,12 +47,14 @@ describe("display group", () => {
     fireEvent.click(screen.getByTestId("agent-tool-call-group-header"));
     expect(screen.getByTestId("agent-tool-call-group-body")).toBeTruthy();
   });
+
   it("does not invent pending members from a running card", () => {
     renderWithAppTheme(
       <AgentToolCallGroup group={{ ...group, id: "no-pending", pendingMembers: [] }} showRunningBlocks />,
     );
     expect(screen.queryByTestId("agent-tool-call-group-live")).toBeNull();
   });
+
   it("gates pending content on owning turn and handles empty groups", () => {
     const view = renderWithAppTheme(<AgentToolCallGroup group={{ ...group, id: "done" }} showRunningBlocks={false} />);
     expect(screen.queryByTestId("agent-tool-call-group-live")).toBeNull();

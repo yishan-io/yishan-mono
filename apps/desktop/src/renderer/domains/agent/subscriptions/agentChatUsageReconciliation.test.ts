@@ -1,3 +1,5 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -15,7 +17,7 @@ import {
 const mocks = vi.hoisted(() => ({ sendPiCommand: vi.fn() }));
 const initialAgentChatStoreState = agentChatStore.getState();
 
-vi.mock("../daemon/daemonAgentProcedures", () => ({ sendPiCommand: mocks.sendPiCommand }));
+vi.mock("@renderer/rpc", () => mockDaemonCalls(() => ({ "pi.send": mocks.sendPiCommand })));
 
 afterEach(() => {
   agentChatStore.setState(initialAgentChatStoreState, true);

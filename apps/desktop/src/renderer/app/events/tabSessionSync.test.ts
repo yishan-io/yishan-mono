@@ -44,6 +44,7 @@ const session = (key: string, overrides: Partial<TabSession> = {}): TabSession =
   title: `Title ${key}`,
   ...overrides,
 });
+
 const tabs = () => tabStore.getState().tabs;
 
 describe("startTabSessionSync", () => {

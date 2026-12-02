@@ -1,7 +1,10 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
 import { AgentsSettingsView } from "./AgentsSettingsView";
 
 const mocked = {
@@ -30,23 +33,25 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../daemon/daemonAgentProcedures", () => ({
-  listAgentModels: () => mocked.listAgentModels(),
-  listAgentDefinitions: async () => ({ agents: await mocked.listAgentDefinitions() }),
-  getAgentDefinitionDetail: ({ name }: { name: string }) => mocked.getAgentDefinitionDetail(name),
-  createAgentDefinition: (input: {
-    name: string;
-    description: string;
-    content: string;
-    model: string;
-    thinking: string;
-    tools: string[];
-  }) => mocked.createAgentDefinition(input),
-  updateAgentDefinition: (input: { name: string; content: string }) => mocked.updateAgentDefinition(input),
-  removeAgentDefinition: ({ name }: { name: string }) => mocked.removeAgentDefinition(name),
-  restoreAgentDefinition: ({ name }: { name: string }) => mocked.restoreAgentDefinition(name),
-  listAvailableAgentTools: async () => ({ tools: await mocked.listAvailableAgentTools() }),
-}));
+vi.mock("@renderer/rpc", () =>
+  mockDaemonCalls(() => ({
+    "agent.listModels": () => mocked.listAgentModels(),
+    "customize.agents.list": async () => ({ agents: await mocked.listAgentDefinitions() }),
+    "customize.agents.detail": ({ name }: { name: string }) => mocked.getAgentDefinitionDetail(name),
+    "customize.agents.create": (input: {
+      name: string;
+      description: string;
+      content: string;
+      model: string;
+      thinking: string;
+      tools: string[];
+    }) => mocked.createAgentDefinition(input),
+    "customize.agents.update": (input: { name: string; content: string }) => mocked.updateAgentDefinition(input),
+    "customize.agents.remove": ({ name }: { name: string }) => mocked.removeAgentDefinition(name),
+    "customize.agents.restore": ({ name }: { name: string }) => mocked.restoreAgentDefinition(name),
+    "customize.tools.list": async () => ({ tools: await mocked.listAvailableAgentTools() }),
+  })),
+);
 
 const OFFICIAL = {
   name: "general",
@@ -78,7 +83,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
     mocked.listAvailableAgentTools.mockResolvedValue(["runtime_extension_tool"]);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
@@ -102,7 +107,7 @@ describe("AgentDefinitionDialogsCreate", () => {
       .mockResolvedValueOnce(["first_extension_tool"])
       .mockResolvedValueOnce(["updated_extension_tool"]);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
@@ -127,7 +132,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
     mocked.listAvailableAgentTools.mockRejectedValue(new Error("catalog unavailable"));
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
@@ -146,7 +151,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
     mocked.createAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
@@ -159,7 +164,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.create.contentLabel"), {
       target: { value: "## Steps\n1. Do\n" },
     });
-    fireEvent.click(screen.getByTestId("create-agent-submit"));
+    fireEvent.click(screen.getByTestId("dialog-submit"));
 
     await waitFor(() =>
       expect(mocked.createAgentDefinition).toHaveBeenCalledWith({
@@ -177,7 +182,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
     mocked.createAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
@@ -188,13 +193,13 @@ describe("AgentDefinitionDialogsCreate", () => {
       target: { value: "# body\n" },
     });
     // Model picker: open the menu and select a model.
-    fireEvent.click(screen.getByLabelText("Select model"));
+    fireEvent.click(screen.getByLabelText("agentChat.composer.selectModel"));
     fireEvent.click(await screen.findByText("Claude Opus 4.5"));
     // Thinking control: open the menu and pick High directly.
-    fireEvent.click(screen.getByLabelText(/Thinking level:/));
-    fireEvent.click(await screen.findByText("High"));
+    fireEvent.click(screen.getByLabelText("agentChat.thinkingLevel.current"));
+    fireEvent.click(await screen.findByText("agentChat.thinkingLevel.levels.high"));
 
-    fireEvent.click(screen.getByTestId("create-agent-submit"));
+    fireEvent.click(screen.getByTestId("dialog-submit"));
 
     await waitFor(() =>
       expect(mocked.createAgentDefinition).toHaveBeenCalledWith({
@@ -212,7 +217,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
     mocked.createAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
@@ -230,7 +235,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     fireEvent.change(toolsInput, { target: { value: "custom_tool" } });
     fireEvent.keyDown(toolsInput, { key: "Enter", code: "Enter" });
 
-    fireEvent.click(screen.getByTestId("create-agent-submit"));
+    fireEvent.click(screen.getByTestId("dialog-submit"));
 
     await waitFor(() =>
       expect(mocked.createAgentDefinition).toHaveBeenCalledWith({
@@ -258,11 +263,11 @@ describe("AgentDefinitionDialogsCreate", () => {
     });
     mocked.createAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
-    fireEvent.click(screen.getByLabelText("Select model"));
+    fireEvent.click(screen.getByLabelText("agentChat.composer.selectModel"));
 
     // A provider-less id must not become its own provider group; it lands in
     // the fallback "other" group so the picker displays it normally.
@@ -285,11 +290,11 @@ describe("AgentDefinitionDialogsCreate", () => {
     });
     mocked.createAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
-    fireEvent.click(screen.getByLabelText("Select model"));
+    fireEvent.click(screen.getByLabelText("agentChat.composer.selectModel"));
 
     // Slashes inside the openrouter model key must not split the provider:
     // the first segment stays the provider ("OpenRouter"), never "anthropic"

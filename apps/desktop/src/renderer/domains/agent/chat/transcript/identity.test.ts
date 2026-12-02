@@ -8,6 +8,7 @@ const sourceAnchor = (id: string): string => {
   if (anchor === undefined) throw new Error("expected stable source anchor");
   return anchor;
 };
+
 const entry = (id: string, anchors: readonly string[], kind = "user", scope = "session"): IdentityEntry =>
   Object.freeze({ id, kind, scope, anchors: Object.freeze([...anchors]) });
 const previous = (registry: readonly IdentityEntry[]) =>

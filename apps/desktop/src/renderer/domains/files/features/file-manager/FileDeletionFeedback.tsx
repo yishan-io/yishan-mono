@@ -1,6 +1,6 @@
 import { Alert, Box } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { ConfirmationDialog } from "@renderer/ui/components/ConfirmationDialog";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { useTranslation } from "react-i18next";
 
 type PendingFileDeletion = {
@@ -46,19 +46,16 @@ export function FileDeletionFeedback({
           </Alert>
         </Box>
       ) : null}
-      <ConfirmationDialog
+      <ConfirmDialog
         open={Boolean(pendingFileDeletion)}
         title={t("files.actions.delete")}
         description={t(pendingFileDeletionDescriptionKey, {
           path: pendingFileDeletion?.paths[0] ?? "",
           count: pendingFileDeletion?.paths.length ?? 0,
         })}
-        confirmLabel={
-          isDeletingEntry ? t("common.actions.deleting", { defaultValue: "Deleting..." }) : t("files.actions.delete")
-        }
-        cancelLabel={t("common.actions.cancel")}
+        confirmLabel={isDeletingEntry ? t("common.actions.deleting") : t("files.actions.delete")}
         confirmColor="error"
-        isSubmitting={isDeletingEntry}
+        busy={isDeletingEntry}
         onCancel={onCancel}
         onConfirm={onConfirm}
       />

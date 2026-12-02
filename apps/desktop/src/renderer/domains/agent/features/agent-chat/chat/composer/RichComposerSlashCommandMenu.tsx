@@ -1,6 +1,7 @@
 import { Box, Button, Typography } from "@mui/material";
+import { SuggestionMenu } from "@renderer/ui/agent/SuggestionMenu";
 import { useRef } from "react";
-import { ComposerSuggestionMenuShell } from "./ComposerSuggestionMenuShell";
+import { useTranslation } from "react-i18next";
 import type { RichComposerSlashCommand } from "./richComposerTypes";
 
 const SLASH_COMMAND_MENU_WIDTH_PX = 620;
@@ -24,10 +25,11 @@ export function RichComposerSlashCommandMenu({
   onClose,
   onSelect,
 }: RichComposerSlashCommandMenuProps) {
+  const { t } = useTranslation();
   const selectedCommandRef = useRef<HTMLButtonElement | null>(null);
 
   return (
-    <ComposerSuggestionMenuShell
+    <SuggestionMenu
       anchorEl={anchorEl}
       open={open}
       widthPx={SLASH_COMMAND_MENU_WIDTH_PX}
@@ -46,7 +48,7 @@ export function RichComposerSlashCommandMenu({
             py: 0.75,
           }}
         >
-          No matching commands
+          {t("agentChat.composer.noCommands")}
         </Typography>
       ) : (
         (["skill", "agent"] as const).map((category) => {
@@ -68,7 +70,7 @@ export function RichComposerSlashCommandMenu({
                   letterSpacing: 0.5,
                 }}
               >
-                {category === "skill" ? "Skills" : "Agents"}
+                {category === "skill" ? t("agentChat.composer.skills") : t("agentChat.composer.agents")}
               </Typography>
               {categoryCommands.map((command) => {
                 const isSelected = command.id === selectedCommandId;
@@ -123,6 +125,6 @@ export function RichComposerSlashCommandMenu({
           );
         })
       )}
-    </ComposerSuggestionMenuShell>
+    </SuggestionMenu>
   );
 }

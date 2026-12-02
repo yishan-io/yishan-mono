@@ -1,3 +1,5 @@
+import { AGENT_KINDS } from "@yishan-io/core";
+
 // @vitest-environment jsdom
 
 import { render, screen } from "@testing-library/react";
@@ -6,8 +8,10 @@ import { AgentCLISettingsCard } from "./AgentCLISettingsCard";
 
 vi.mock("@renderer/domains/agent", () => ({
   AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION: new Set(["pi"]),
-  AGENT_SETTINGS_LABEL_KEY_BY_KIND: { opencode: "settings.agents.items.opencode" },
-  SUPPORTED_DESKTOP_AGENT_KINDS: ["opencode", "pi"],
+  AGENT_KINDS: ["opencode", "pi"],
+}));
+
+vi.mock("@renderer/ui/agent/AgentIcon", () => ({
   AgentIcon: () => <span data-testid="agent-icon" />,
 }));
 
@@ -15,14 +19,14 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string) =>
       (
-        {
+        ({
           "settings.cli.agentsTitle": "Agents",
           "settings.agents.description": "Detected agent CLIs",
           "settings.agents.items.opencode": "OpenCode",
           "settings.agents.status.versionUnknown": "Unknown version",
           "settings.agents.status.checking": "Checking",
           "settings.agents.noneDetected": "No agents detected",
-        } as Record<string, string>
+        }) as Record<string, string>
       )[key] ?? key,
   }),
 }));

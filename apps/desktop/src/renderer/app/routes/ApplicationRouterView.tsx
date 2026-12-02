@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Outlet, useNavigate } from "react-router-dom";
 import { sessionStore } from "../../domains/session";
 import { AppBootstrapLoadingView } from "../features/launch/AppBootstrapLoadingView";
+import { WorkspaceShortcutsScope } from "../runtime/AppShortcutsProvider";
 import { useSessionBootstrap } from "../runtime/sessionBootstrap";
 import { LoginView } from "./LoginView";
 import { OnboardOrgView } from "./OnboardOrgView";
@@ -34,12 +35,7 @@ export function NotFoundRouteView() {
         }}
       >
         <Typography variant="h6">{t("routing.notFound.title")}</Typography>
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
+        <Typography variant="body2" color="textSecondary">
           {t("routing.notFound.description")}
         </Typography>
         <Button
@@ -85,7 +81,9 @@ export function ApplicationRouterView() {
 
   return (
     <>
-      <WorkspaceView />
+      <WorkspaceShortcutsScope>
+        <WorkspaceView />
+      </WorkspaceShortcutsScope>
       <Outlet />
     </>
   );

@@ -27,6 +27,7 @@ export function resolveGitBranchPrefix(input: {
   if (input.prefixMode === "none") {
     return "";
   }
+
   if (input.prefixMode === "user") {
     return normalizeGitBranchPrefixSegment(input.gitUserName);
   }

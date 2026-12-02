@@ -1,13 +1,12 @@
 import { Alert, Box, LinearProgress, Snackbar } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router-dom";
+import { AppShortcutsProvider } from "../../runtime/AppShortcutsProvider";
 import { useDaemonConnectionMonitor } from "../../runtime/useDaemonConnectionMonitor";
-import { useShortcuts } from "../../runtime/useShortcuts";
 
 /** Renders the app frame and route content. */
 export function AppShell() {
   const { t } = useTranslation();
-  useShortcuts();
   const daemonConnectionStatus = useDaemonConnectionMonitor();
   const isReconnecting = daemonConnectionStatus !== "connected";
 
@@ -30,7 +29,9 @@ export function AppShell() {
           sx={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: (theme) => theme.zIndex.snackbar }}
         />
       ) : null}
-      <Outlet />
+      <AppShortcutsProvider>
+        <Outlet />
+      </AppShortcutsProvider>
       <Snackbar open={isReconnecting} anchorOrigin={{ vertical: "bottom", horizontal: "center" }}>
         <Alert severity="warning" variant="filled">
           {t("daemon.connection.reconnecting")}

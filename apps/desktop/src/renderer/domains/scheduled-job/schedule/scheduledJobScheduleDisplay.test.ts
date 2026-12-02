@@ -1,3 +1,4 @@
+import { i18n, initI18n } from "@renderer/i18n";
 import { describe, expect, it } from "vitest";
 import { computeNextRunEstimate, describeCronExpression } from "./scheduledJobScheduleDisplay";
 
@@ -16,11 +17,14 @@ describe("scheduledJobScheduleRules clock + display parts (move out of Model aft
     expect(computeNextRunEstimate("not-a-cron", "UTC")).toBeNull();
   });
 
-  it("describes common cron expressions in human text", () => {
-    expect(describeCronExpression("0 * * * *")).toBe("Every hour");
-    expect(describeCronExpression("0 9 * * 1-5")).toBe("Weekdays at 09:00");
-    expect(describeCronExpression("0 18 * * 3")).toBe("Weekly on Wednesday at 18:00");
-    expect(describeCronExpression("0 9 * * *")).toBe("Daily at 09:00");
-    expect(describeCronExpression("custom")).toBe("Custom schedule");
+  it("describes common cron expressions in human text", async () => {
+    await initI18n();
+    await i18n.changeLanguage("en");
+
+    expect(describeCronExpression("0 * * * *", i18n.t)).toBe("Every hour");
+    expect(describeCronExpression("0 9 * * 1-5", i18n.t)).toBe("Weekdays at 09:00");
+    expect(describeCronExpression("0 18 * * 3", i18n.t)).toBe("Weekly on Wednesday at 18:00");
+    expect(describeCronExpression("0 9 * * *", i18n.t)).toBe("Daily at 09:00");
+    expect(describeCronExpression("custom", i18n.t)).toBe("Custom schedule");
   });
 });

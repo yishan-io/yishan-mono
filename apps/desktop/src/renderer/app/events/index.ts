@@ -6,10 +6,14 @@
  * starts and stops them.
  */
 import { resetAgentLifecycleState } from "@renderer/domains/agent";
-import { startAgentWorkspaceSync } from "@renderer/domains/agent";
+import {
+  startAgentTaskRunSessions,
+  startAgentTerminalSessionSync,
+  startAgentWorkspaceSync,
+} from "@renderer/domains/agent";
 import { openLink, startBrowserSessionSync } from "@renderer/domains/browser";
-import { startFileSessionSync } from "@renderer/domains/files";
-import { startDiffSessionSync } from "@renderer/domains/git";
+import { startFileSessionSync, startFileTreeEventHandlers } from "@renderer/domains/files";
+import { startDiffSessionSync, startGitEventHandlers } from "@renderer/domains/git";
 import { startProgressingCountSync } from "@renderer/domains/local-task";
 import { createNotificationEventHandlers } from "@renderer/domains/notification";
 import { createTerminalEventHandlers } from "@renderer/domains/terminal";
@@ -28,6 +32,10 @@ import { startFileTreeRevealSync, startWorkspaceTabSync } from "./workspaceTabSy
 /** Starts all event handlers and returns one teardown function. */
 export function startBackendEventHandlers() {
   const stopWorkspaceEventHandlers = startWorkspaceEventHandlers();
+  const stopGitEventHandlers = startGitEventHandlers();
+  const stopFileTreeEventHandlers = startFileTreeEventHandlers();
+  const stopAgentTaskRunSessions = startAgentTaskRunSessions();
+  const stopAgentTerminalSessionSync = startAgentTerminalSessionSync();
   const stopNotificationEventHandlers = createNotificationEventHandlers({})();
   const stopTerminalEventHandlers = createTerminalEventHandlers({})();
   const stopAgentWorkspaceSync = startAgentWorkspaceSync();
@@ -60,6 +68,10 @@ export function startBackendEventHandlers() {
     stopScopeReload();
     stopProgressingCountSync();
     stopWorkspaceEventHandlers();
+    stopGitEventHandlers();
+    stopFileTreeEventHandlers();
+    stopAgentTaskRunSessions();
+    stopAgentTerminalSessionSync();
     stopNotificationEventHandlers();
     stopTerminalEventHandlers();
     stopAgentWorkspaceSync();

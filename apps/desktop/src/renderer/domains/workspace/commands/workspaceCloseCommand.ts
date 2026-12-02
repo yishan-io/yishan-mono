@@ -1,9 +1,11 @@
-import { getProjects } from "@renderer/domains/project";
+import { i18n } from "@renderer/i18n";
+import { showToast } from "@renderer/toast/toastStore";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { workspaceName } from "../naming";
+import { getProjects } from "../state/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";
-import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
-import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
+import { closeWorkspaceOnDaemon } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { getWorkspace } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
@@ -12,18 +14,22 @@ import { selectAfterClose } from "./selectAfterClose";
 import { removeWorkspace } from "./workspaceCaches";
 
 function formatWorkspaceCloseError(error: unknown): string {
-  const message = error instanceof Error ? error.message : "Workspace close failed.";
+  const message = getErrorMessage(error);
   const daemonPrefixMatch = message.match(/^daemon RPC error -?\d+:\s*(.*)$/s);
   return daemonPrefixMatch?.[1]?.trim() || message;
 }
 
 function notifyWorkspaceCloseFailure(input: { workspaceName?: string; error: unknown }): void {
   const workspaceName = input.workspaceName?.trim();
-  const title = "Failed to close workspace";
-  const workspaceLabel = workspaceName ? `Workspace "${workspaceName}"` : "The workspace";
-  const message = `${workspaceLabel} was not closed. Try closing it again. ${formatWorkspaceCloseError(input.error)}`;
+  const error = formatWorkspaceCloseError(input.error);
 
-  enqueueWorkspaceErrorNotice({ title, message });
+  showToast({
+    severity: "error",
+    title: i18n.t("workspace.notice.closeFailed"),
+    message: workspaceName
+      ? i18n.t("workspace.notice.namedNotClosed", { name: workspaceName, error })
+      : i18n.t("workspace.notice.notClosed", { error }),
+  });
 }
 
 /** Runs backend workspace-close cleanup without blocking UI state updates. */
@@ -36,9 +42,7 @@ async function removeWorkspaceInBackground(input: {
   removeBranch?: boolean;
   postHook?: string;
 }): Promise<void> {
-  const workspaceRpc = await getWorkspaceRpc();
-
-  const closed = await workspaceRpc.close({
+  const closed = await closeWorkspaceOnDaemon({
     workspaceId: input.workspaceId,
     organizationId: input.organizationId,
     projectId: input.projectId,
@@ -46,11 +50,17 @@ async function removeWorkspaceInBackground(input: {
     removeBranch: input.removeBranch,
     postHook: input.postHook,
   });
+
   if (closed.terminalCleanupErrors && closed.terminalCleanupErrors.length > 0) {
     const details = closed.terminalCleanupErrors.join("; ");
-    enqueueWorkspaceErrorNotice({
-      title: "Some processes did not shut down cleanly",
-      message: `Workspace "${input.workspaceName}" closed, but ${closed.terminalCleanupErrors.length} process(es) could not be terminated. Ports or resources may still be in use. Details: ${details}`,
+    showToast({
+      severity: "error",
+      title: i18n.t("workspace.notice.processesLeft"),
+      message: i18n.t("workspace.notice.processesLeftDetail", {
+        name: input.workspaceName,
+        total: closed.terminalCleanupErrors.length,
+        details,
+      }),
     });
   }
 }

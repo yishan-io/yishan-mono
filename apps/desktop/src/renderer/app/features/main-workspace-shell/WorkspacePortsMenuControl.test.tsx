@@ -28,12 +28,12 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@renderer/domains/terminal", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/terminal")>();
-  return {
-    ...actual,
-    terminalRpc: () => ({ killProcess: mocked.killTerminalProcess, listDetectedPorts: mocked.listDetectedPorts }),
-  };
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "terminal.killProcess": mocked.killTerminalProcess,
+    "terminal.listDetectedPorts": mocked.listDetectedPorts,
+  });
 });
 
 // Port changes arrive as a daemon event; route them to the test's port subscription.
@@ -165,11 +165,11 @@ describe("WorkspacePortsMenuControl", () => {
   });
 
   it("kills pid when close port action is clicked", async () => {
-    mocked.killTerminalProcess.mockResolvedValue({ ok: true });
+    mocked.killTerminalProcess.mockResolvedValue({ killed: true });
     renderWorkspaceShell();
 
     fireEvent.click(await screen.findByRole("button", { name: "terminal.ports.toggleLabel" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Close port 3000" }));
+    fireEvent.click(await screen.findByRole("button", { name: "terminal.ports.close" }));
 
     await waitFor(() => {
       expect(mocked.killTerminalProcess).toHaveBeenCalledWith({ pid: 6510 });

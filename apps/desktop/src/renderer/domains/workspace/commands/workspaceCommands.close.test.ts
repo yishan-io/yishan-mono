@@ -2,11 +2,11 @@
 
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { layoutStore } from "../../../app/state/layoutStore";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
-import { projectStore } from "../../project/state/projectStore";
+import { projectStore } from "../state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { closeWorkspace, deleteLocalFolder } from "./workspaceCommands";
@@ -16,41 +16,36 @@ const rpcMocks = vi.hoisted(() => ({
   closeProject: vi.fn(async () => ({ stopped: [] })),
   closeWorkspace: vi.fn(),
   renameGitBranch: vi.fn(),
-  enqueueWorkspaceErrorNotice: vi.fn(),
-  enqueueWorkspaceLifecycleWarnings: vi.fn(),
+  showToast: vi.fn(),
   deleteLocalFolder: vi.fn(async () => undefined),
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceLifecycleNoticeStore", () => ({
-  enqueueWorkspaceErrorNotice: rpcMocks.enqueueWorkspaceErrorNotice,
-  enqueueWorkspaceLifecycleWarnings: rpcMocks.enqueueWorkspaceLifecycleWarnings,
+vi.mock("@renderer/toast/toastStore", () => ({
+  showToast: rpcMocks.showToast,
 }));
 
-vi.mock("@renderer/rpc", () => ({
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
-}));
-
-vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
-  getWorkspaceRpc: () =>
-    Promise.resolve({
-      openProject: rpcMocks.openProject,
-      closeProject: rpcMocks.closeProject,
-      close: rpcMocks.closeWorkspace,
-      deleteLocalFolder: rpcMocks.deleteLocalFolder,
-    }),
-}));
-
-vi.mock("../../../domains/git/daemon/daemonGitClient", () => ({
-  gitRpc: () => ({
-    renameBranch: rpcMocks.renameGitBranch,
-  }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "git.renameBranch": rpcMocks.renameGitBranch,
+    "workspace.openProject": rpcMocks.openProject,
+    "workspace.closeProject": rpcMocks.closeProject,
+    "workspace.close": rpcMocks.closeWorkspace,
+    "workspace.deleteLocalFolder": rpcMocks.deleteLocalFolder,
+  });
+});
 
 const initialProjectStoreState = projectStore.getState();
 const initialLayoutStoreState = layoutStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 const initialChatStoreState = chatStore.getState();
 const initialSelectionState = workspaceSelectionStore.getState();
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
@@ -79,7 +74,8 @@ describe("workspaceCommands close behavior", () => {
     await closeWorkspace("workspace-1");
 
     await vi.waitFor(() => {
-      expect(rpcMocks.enqueueWorkspaceErrorNotice).toHaveBeenCalledWith({
+      expect(rpcMocks.showToast).toHaveBeenCalledWith({
+        severity: "error",
         title: "Failed to close workspace",
         message: 'Workspace "Feature A" was not closed. Try closing it again. server unavailable',
       });
@@ -109,7 +105,7 @@ describe("workspaceCommands close behavior", () => {
     await vi.waitFor(() => {
       expect(rpcMocks.closeWorkspace).toHaveBeenCalledTimes(1);
     });
-    expect(rpcMocks.enqueueWorkspaceErrorNotice).not.toHaveBeenCalled();
+    expect(rpcMocks.showToast).not.toHaveBeenCalled();
   });
 
   it("does nothing when closing a missing workspace", async () => {
@@ -155,9 +151,11 @@ describe("workspaceCommands close behavior", () => {
       workspaceId: "workspace-1",
       organizationId: "org-1",
       projectId: "repo-1",
-      workspaceWorktreePath: undefined,
       branch: "feature-a",
-      removeBranch: undefined,
+      removeBranch: false,
+      forceWorktree: true,
+      forceBranch: true,
+      postHook: "",
     });
 
     resolveClose?.();

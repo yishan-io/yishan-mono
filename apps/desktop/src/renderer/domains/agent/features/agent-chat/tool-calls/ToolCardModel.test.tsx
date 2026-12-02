@@ -10,6 +10,7 @@ import { projectToolCardFixture } from "./__tests__/toolCardFixtures";
 import { extractResultText } from "./diff";
 
 const source: ToolCallSource = { id: "fact", origin: "live", isFinal: true, priority: 1 };
+
 function entity(name: string, args: Record<string, unknown> = {}): ToolCallEntity {
   return { sessionId: "s", callId: "c", executionState: "unknown", owner: { name, arguments: args, source } };
 }
@@ -45,14 +46,14 @@ describe("model dispatcher slice A", () => {
     "keeps missing required %s fields visible through generic fallback",
     (name) => {
       renderWithAppTheme(<AgentToolCallCard {...projectToolCard(entity(name))} />);
-      expect(screen.getByText("arguments")).toBeTruthy();
+      expect(screen.getByText("agentChat.toolCard.labels.arguments")).toBeTruthy();
     },
   );
 
   it("uses renderer.kind rather than reselecting from the tool name", () => {
     const model = projectToolCard(entity("bash", { command: "echo hello" }));
     renderWithAppTheme(<AgentToolCallCard {...model} renderer={{ kind: "generic" }} />);
-    expect(screen.getByText("arguments")).toBeTruthy();
+    expect(screen.getByText("agentChat.toolCard.labels.arguments")).toBeTruthy();
   });
 });
 
@@ -89,7 +90,7 @@ describe("model Agent slice B", () => {
     expect(screen.getByText("running")).toBeTruthy();
     expect(screen.getByText("Implement panel")).toBeTruthy();
     expect(screen.queryByText("completed")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Open sub-agent/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /agentChat.subagentCompletion.openLabel/ })).toBeNull();
     expect(model).toEqual(before);
   });
   it.each(["unknown", "queued", "preparing"] as const)("projects the %s display label", (label) => {
@@ -129,7 +130,7 @@ describe("model Agent slice B", () => {
     const onOpen = vi.fn();
     renderWithAppTheme(<AgentToolCallCard {...model} onOpenCompletedSubagent={onOpen} />);
     expect(screen.getByText(label)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Open sub-agent builder" }));
+    fireEvent.click(screen.getByRole("button", { name: "agentChat.subagentCompletion.openLabel" }));
     expect(onOpen).toHaveBeenCalledWith(model.navigationTarget);
   });
 });
@@ -189,7 +190,7 @@ describe("legacy Agent background lifecycle priority", () => {
     fireEvent.click(screen.getByTestId("agent-tool-call-group-header"));
     expect(screen.getByText(label)).toBeTruthy();
     expect(screen.queryByText("queued")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Open sub-agent/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /agentChat.subagentCompletion.openLabel/ })).toBeNull();
     expect(input).toEqual(before);
   });
 });

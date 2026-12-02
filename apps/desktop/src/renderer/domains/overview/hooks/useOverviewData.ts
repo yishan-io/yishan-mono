@@ -1,5 +1,5 @@
-import { useProjects } from "@renderer/domains/project";
 import { useQueryScope } from "@renderer/domains/session";
+import { useProjects } from "@renderer/domains/workspace";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { type OverviewFilters, overviewQueries, withProjectNames } from "../queries/overviewQueries";

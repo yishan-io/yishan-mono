@@ -29,6 +29,7 @@ export function settleSessionToolExecutions(
     if (entity.executionState === "pending" || entity.executionState === "running")
       writeExecution(session, entity.callId, reason === "interrupted" ? "interrupted" : "unknown");
   }
+
   refreshSessionTranscript(session);
 }
 

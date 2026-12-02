@@ -1,0 +1,60 @@
+import { Box, Chip, Divider, Link, Stack, Typography } from "@mui/material";
+import { openLink } from "@renderer/domains/browser";
+import type { GitPullRequestDeployment } from "@shared/contracts/generated/daemon";
+import { useTranslation } from "react-i18next";
+
+interface Props {
+  deployments: GitPullRequestDeployment[];
+}
+
+/** Renders live pull request deployments. */
+export default function PullRequestDeployments({ deployments }: Props) {
+  const { t } = useTranslation();
+
+  if (deployments.length === 0) {
+    return null;
+  }
+
+  return (
+    <>
+      <Divider />
+      <Stack spacing={1}>
+        <Typography variant="subtitle2">{t("workspace.pr.deployments")}</Typography>
+        {deployments.map((deployment) => (
+          <Stack
+            key={deployment.id}
+            direction="row"
+            spacing={1}
+            sx={{
+              alignItems: "center",
+            }}
+          >
+            <Chip size="small" label={deployment.state || t("workspace.info.unavailable")} variant="outlined" />
+            <Box sx={{ minWidth: 0, flex: 1 }}>
+              <Typography variant="body2" noWrap>
+                {deployment.environment || t("workspace.info.unavailable")}
+              </Typography>
+              {deployment.description ? (
+                <Typography variant="caption" noWrap color="textSecondary">
+                  {deployment.description}
+                </Typography>
+              ) : null}
+            </Box>
+            {deployment.environmentUrl ? (
+              <Link
+                component="button"
+                type="button"
+                underline="hover"
+                variant="caption"
+                onClick={() => void openLink({ url: deployment.environmentUrl ?? "" })}
+                sx={{ flexShrink: 0 }}
+              >
+                {t("workspace.pr.open")}
+              </Link>
+            ) : null}
+          </Stack>
+        ))}
+      </Stack>
+    </>
+  );
+}

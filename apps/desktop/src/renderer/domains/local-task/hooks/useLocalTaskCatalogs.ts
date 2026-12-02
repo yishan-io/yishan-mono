@@ -1,10 +1,10 @@
 import { useQueryScope } from "@renderer/domains/session";
+import { call } from "@renderer/rpc";
+import type { LocalTaskSetTemplatesParams, Tag } from "@shared/contracts/generated/daemon";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { localTaskClient } from "../daemon/localTaskDaemonClient";
-import type { LocalTaskSetTemplatesInput, LocalTaskTagCatalogEntry } from "../localTaskTypes";
 import { localTaskKeys, localTaskQueries } from "../queries/localTaskQueries";
 
-const EMPTY_CATALOG: LocalTaskTagCatalogEntry[] = [];
+const EMPTY_CATALOG: Tag[] = [];
 
 /** The daemon-owned tag catalog; empty until it loads. */
 export function useLocalTaskTagCatalog() {
@@ -22,7 +22,7 @@ export function useSaveLocalTaskTemplates() {
   const scope = useQueryScope();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: LocalTaskSetTemplatesInput) => localTaskClient.setTemplates(input),
+    mutationFn: (input: LocalTaskSetTemplatesParams) => call("localTask.setTemplates", input),
     onSuccess: (result) => queryClient.setQueryData(localTaskKeys.templates(scope), result),
   });
 }

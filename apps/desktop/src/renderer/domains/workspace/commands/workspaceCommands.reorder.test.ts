@@ -1,15 +1,18 @@
-// @vitest-environment jsdom
-import { getWorkspaces } from "@renderer/domains/workspace";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { getWorkspaces } from "../state/workspaceLookups";
 import { reorderWorkspace } from "./workspaceCommands";
 
 const project = vi.hoisted(() => ({ saveWorkspaceOrder: vi.fn() }));
-vi.mock("@renderer/domains/project", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/domains/project")>()),
-  saveWorkspaceOrder: project.saveWorkspaceOrder,
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls(() => ({
+    "project.reorderWorkspaces": (params) => project.saveWorkspaceOrder(params.workspaceIds),
+  }));
+});
 
 function workspace(id: string, projectId: string): WorkspaceRecord {
   return buildWorkspace({ id, projectId, name: id, sourceBranch: "main", branch: id, nodeId: "node" });

@@ -1,12 +1,12 @@
 import { Box, Typography, useTheme } from "@mui/material";
-import { displaySettingsStore } from "@renderer/domains/settings";
-import { editorSettingsStore } from "@renderer/domains/settings";
-import { useCodeTheme } from "@renderer/domains/settings";
+import { displaySettingsStore } from "@renderer/domains/preferences";
+import { editorSettingsStore } from "@renderer/domains/preferences";
+import { useCodeTheme } from "@renderer/domains/preferences";
+import { MarkdownOutline } from "@renderer/ui/file/MarkdownOutline";
+import { MetadataTable } from "@renderer/ui/file/MetadataTable";
 import { memo, useMemo, useRef } from "react";
-import { MarkdownFindBar } from "./MarkdownFindBar";
-import { MarkdownOutline } from "./MarkdownOutline";
+import { useTranslation } from "react-i18next";
 import type { MarkdownPreviewProps } from "./MarkdownPreview";
-import { MarkdownPreviewMetadataTable } from "./MarkdownPreviewMetadataTable";
 import { MermaidPortal } from "./MermaidPortal";
 import { useMarkdownStyles } from "./markdownStyles";
 import { useMarkdownPreviewRendering } from "./useMarkdownPreviewRendering";
@@ -26,15 +26,8 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
   worktreePath,
   canEdit = false,
   onContentChange,
-  findOpen = false,
-  findQuery = "",
-  findActiveIndex = 0,
-  onFindMatchCountChange,
-  onFindQueryChange,
-  onFindNext,
-  onFindPrev,
-  onFindClose,
 }: MarkdownPreviewProps) {
+  const { t } = useTranslation();
   const theme = useTheme();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const markdownPreviewFontSize = displaySettingsStore((state) => state.markdownPreviewFontSize);
@@ -49,7 +42,6 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
     metadata,
     body,
     mermaidBlocks,
-    localMatchCount,
     outlineData,
     collapsedOutlineIds,
     activeOutlineId,
@@ -61,14 +53,10 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
     worktreePath,
     canEdit,
     onContentChange,
-    findOpen,
-    findQuery,
-    findActiveIndex,
-    onFindMatchCountChange,
     container: containerRef.current,
   });
 
-  const floatingOutlineOffsetTop = findOpen ? 40 : 8;
+  const floatingOutlineOffsetTop = 8;
   const shouldShowFloatingOutline = isMarkdownOutlineVisible && outlineData.items.length > 0;
   const scrollContainerPaddingRight = useMemo(
     () => (shouldShowFloatingOutline ? `${FLOATING_OUTLINE_WIDTH_PX + FLOATING_OUTLINE_GAP_PX + 24}px` : undefined),
@@ -86,13 +74,8 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
           height: "100%",
         }}
       >
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
-          No content to preview
+        <Typography variant="body2" color="textSecondary">
+          {t("files.preview.empty")}
         </Typography>
       </Box>
     );
@@ -103,26 +86,15 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
       data-testid="markdown-preview-root"
       sx={{ flex: 1, minHeight: 0, position: "relative", bgcolor: "background.default" }}
     >
-      {findOpen ? (
-        <MarkdownFindBar
-          query={findQuery}
-          activeIndex={findActiveIndex}
-          matchCount={localMatchCount}
-          onQueryChange={onFindQueryChange}
-          onNext={onFindNext}
-          onPrev={onFindPrev}
-          onClose={onFindClose}
-        />
-      ) : null}
       {!isMarkdownOutlineVisible && outlineData.items.length > 0 ? (
         <Box
           component="button"
           type="button"
-          aria-label="Show outline"
+          aria-label={t("files.preview.showOutline")}
           onClick={() => setIsMarkdownOutlineVisible(true)}
           sx={{
             position: "absolute",
-            top: findOpen ? 40 : 8,
+            top: 8,
             right: 8,
             zIndex: 9,
             border: 1,
@@ -135,7 +107,7 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
             cursor: "pointer",
           }}
         >
-          Outline
+          {t("files.preview.outline")}
         </Box>
       ) : null}
       <Box
@@ -148,9 +120,7 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
           pr: scrollContainerPaddingRight,
         }}
       >
-        {metadata ? (
-          <MarkdownPreviewMetadataTable metadata={metadata} fullWidth={markdownPreviewWidth === "full"} />
-        ) : null}
+        {metadata ? <MetadataTable metadata={metadata} fullWidth={markdownPreviewWidth === "full"} /> : null}
         <Box
           ref={containerRef}
           sx={{

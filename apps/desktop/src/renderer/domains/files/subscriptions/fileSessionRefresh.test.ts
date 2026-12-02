@@ -13,7 +13,12 @@ const mocks = vi.hoisted(() => ({
   statusListener: undefined as undefined | ((status: string) => void),
 }));
 
-vi.mock("../daemon/daemonFileClient", () => ({ fileRpc: () => ({ readFile: mocks.readFile }) }));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.read": mocks.readFile,
+  });
+});
 vi.mock("@renderer/events", () => ({
   subscribeDaemonEvent: (topic: string, listener: (payload: unknown) => void) => {
     const set = mocks.listeners.get(topic) ?? new Set();
@@ -33,6 +38,7 @@ const initial = fileSessionStore.getState();
 const emit = (topic: Topic, payload: Payload) => {
   for (const listener of mocks.listeners.get(topic) ?? []) listener(payload);
 };
+
 const flush = () => vi.advanceTimersByTimeAsync(0);
 const open = (path: string, workspaceId = "w1", content?: string) =>
   fileSessionStore.getState().open({ workspaceId, path, view: "file", preview: false, content });
@@ -44,8 +50,8 @@ describe("fileSessionRefresh", () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    mocks.readFile.mockImplementation(async ({ relativePath }: { relativePath: string }) => ({
-      content: `disk:${relativePath}`,
+    mocks.readFile.mockImplementation(async ({ path }: { path: string }) => ({
+      content: `disk:${path}`,
     }));
     stop = startFileSessionRefresh();
   });
@@ -63,7 +69,7 @@ describe("fileSessionRefresh", () => {
       open("a.ts");
       await flush();
 
-      expect(mocks.readFile).toHaveBeenCalledWith({ workspaceId: "w1", relativePath: "a.ts" });
+      expect(mocks.readFile).toHaveBeenCalledWith({ workspaceId: "w1", path: "a.ts" });
       expect(session("a.ts")).toMatchObject({ content: "disk:a.ts", savedContent: "disk:a.ts", isLoaded: true });
     });
 

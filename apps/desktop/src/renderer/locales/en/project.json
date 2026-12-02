@@ -22,7 +22,9 @@
       "gitUrl": "Git URL",
       "chooseFolder": "Choose folder",
       "create": "Create",
-      "notAGitRepo": "This folder is not a git repository. Please select a valid git repository."
+      "notAGitRepo": "This folder is not a git repository. Please select a valid git repository.",
+      "taskPrefix": "Task prefix",
+      "taskPrefixHelp": "3–5 uppercase letters. PERS is reserved."
     },
     "actions": {
       "addRepository": "Add project",
@@ -33,7 +35,8 @@
       "collapse": "Collapse project",
       "expand": "Expand project",
       "delete": "Delete project",
-      "register": "Register project"
+      "register": "Register project",
+      "menu": "Project actions"
     },
     "config": {
       "localPath": "Local path",
@@ -41,7 +44,41 @@
       "chooseLocalFolder": "Choose local folder",
       "chooseWorktreeFolder": "Choose worktree folder",
       "openLocalPath": "Open local path in Finder",
-      "saveFailed": "Could not save project config: {{message}}"
+      "saveFailed": "Could not save project config: {{message}}",
+      "iconColor": "Icon bg color",
+      "selectColor": "Select {{color}}",
+      "commands": "Project commands",
+      "commandName": "Name",
+      "commandLine": "Command line",
+      "removeCommand": "Remove command",
+      "addCommand": "Add command",
+      "repoName": "Repo name",
+      "gitUrl": "Git URL",
+      "repoKey": "Repo key",
+      "context": "Context",
+      "contextHint": "Context stores repo-specific notes and guidance (briefs, decisions, references) outside the git repo so agents can reuse it across workspaces. This switch controls whether Yishan maintains the .my-context link in this project's workspaces.",
+      "contextHelp": "What is context?",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "contextScope": "Toggling applies to all current workspaces and future ones.",
+      "icon": "Project icon",
+      "chooseIcon": "Choose project icon",
+      "chooseIconOption": "Choose icon",
+      "setupScript": "Setup script",
+      "postScript": "Post script",
+      "setupScriptHint": "Runs in new workspace worktree after creation",
+      "postScriptHint": "Runs in workspace worktree before deletion",
+      "taskPrefix": "Task prefix",
+      "taskPrefixMissing": "Not generated",
+      "copyTaskPrefix": "Copy task prefix",
+      "copy": "Copy",
+      "generating": "Generating...",
+      "generateTaskPrefix": "Generate Task Prefix",
+      "sections": {
+        "general": "General",
+        "scripts": "Scripts",
+        "quickCommands": "Quick commands"
+      }
     },
     "delete": {
       "confirm": "Delete project '{{name}}' and all child workspaces?"

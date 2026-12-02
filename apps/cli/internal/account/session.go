@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"yishan/apps/cli/internal/account/login"
 	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/platform/config"
 
@@ -20,6 +21,30 @@ type Session struct {
 	mu             sync.RWMutex
 	appCfg         *config.Config
 	authGeneration uint64
+
+	loginMu      sync.Mutex
+	pendingLogin *login.Pending
+
+	// dataUserID is the account whose data dir this daemon opened at boot
+	// ("" for the profile root). Unlike appCfg.UserID it survives logout.
+	dataUserID string
+}
+
+// SetDataAccount records the account whose data dir the daemon opened, so a
+// later login can tell whether it switched accounts.
+func (r *Session) SetDataAccount(userID string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.dataUserID = dataAccountOf(userID)
+}
+
+// dataAccountOf maps a user id to the account its data dir belongs to; ids that
+// cannot be a path segment fall back to the profile root, as ResolveAccountDataDir does.
+func dataAccountOf(userID string) string {
+	if config.IsSafeAccountUserID(userID) {
+		return userID
+	}
+	return ""
 }
 
 func New(cfg *config.Config) *Session {

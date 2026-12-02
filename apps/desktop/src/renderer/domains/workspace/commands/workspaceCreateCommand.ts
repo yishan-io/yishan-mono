@@ -1,16 +1,13 @@
-import { getProjects, projectPath } from "@renderer/domains/project";
+import { i18n } from "@renderer/i18n";
+import { call } from "@renderer/rpc";
+import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { projectPath } from "../projectRules";
+import { getProjects } from "../state/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
-import {
-  type WorkspaceLifecycleScriptWarning,
-  enqueueWorkspaceErrorNotice,
-  enqueueWorkspaceLifecycleWarnings,
-} from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
-import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { workspaceSettingsStore } from "../state/workspaceSettingsStore";
-import { normalizeCreateWorkspaceInput } from "../state/workspaceStoreMutations";
 
 type CreateWorkspaceInput = {
   projectId: string;
@@ -26,19 +23,7 @@ type CreateWorkspaceInput = {
   };
 };
 
-/**
- * Enqueues in-app lifecycle script warning notices for one workspace.
- */
-export function notifyLifecycleScriptWarnings(
-  workspaceName: string,
-  warnings: WorkspaceLifecycleScriptWarning[] | undefined,
-): void {
-  if (!warnings || warnings.length === 0) {
-    return;
-  }
-
-  enqueueWorkspaceLifecycleWarnings({ workspaceName, warnings });
-}
+const WORKSPACE_CREATE_TIMEOUT_MS = 40 * 60 * 1_000;
 
 function isReauthRequiredRemoteSyncWarning(message: string): boolean {
   return /authenticated api session|refresh token|unauthorized|yishan login/i.test(message);
@@ -46,7 +31,7 @@ function isReauthRequiredRemoteSyncWarning(message: string): boolean {
 
 /** Creates one workspace through the daemon and starts progress tracking after acceptance. */
 export async function createWorkspace(input: CreateWorkspaceInput): Promise<string | undefined> {
-  const { normalizedName } = normalizeCreateWorkspaceInput(input);
+  const normalizedName = input.name.trim();
   const projectId = input.projectId;
 
   if (!projectId || !normalizedName) {
@@ -61,45 +46,53 @@ export async function createWorkspace(input: CreateWorkspaceInput): Promise<stri
   const sourceBranch = input.sourceBranch?.trim() || "";
   const targetBranch = input.targetBranch?.trim() || sourceBranch;
   const missingPrerequisiteMessage = !organizationId
-    ? "Select an organization before creating a workspace."
+    ? i18n.t("workspace.notice.noOrganization")
     : !repoKey
-      ? "The selected project is missing its repository key."
+      ? i18n.t("workspace.notice.noRepoKey")
       : !sourcePath
-        ? "The selected project is missing its local path."
+        ? i18n.t("workspace.notice.noLocalPath")
         : !sourceBranch
-          ? "Select a source branch before creating a workspace."
+          ? i18n.t("workspace.notice.noSourceBranch")
           : !targetBranch
-            ? "Enter a target branch before creating a workspace."
+            ? i18n.t("workspace.notice.noTargetBranch")
             : undefined;
   if (missingPrerequisiteMessage) {
-    enqueueWorkspaceErrorNotice({ title: "Failed to create workspace", message: missingPrerequisiteMessage });
+    showToast({
+      severity: "error",
+      title: i18n.t("workspace.notice.createFailed"),
+      message: missingPrerequisiteMessage,
+    });
     return;
   }
 
   const normalizedNodeId = input.nodeId?.trim() || "";
 
-  const workspaceRpc = await getWorkspaceRpc();
   let workspaceId: string;
   try {
-    ({ id: workspaceId } = await workspaceRpc.createWorkspace({
-      organizationId,
-      nodeId: normalizedNodeId || undefined,
-      localTaskId: input.localTaskId?.trim() || undefined,
-      projectId,
-      repoKey,
-      workspaceName: normalizedName,
-      sourcePath,
-      sourceBranch,
-      targetBranch,
-      contextEnabled: project?.contextEnabled ?? workspaceSettingsStore.getState().isDefaultContextEnabled,
-      setupHook: project?.setupScript?.trim() || undefined,
-      taskRun: input.taskRun,
-    }));
+    ({ id: workspaceId } = await call(
+      "workspace.create",
+      {
+        organizationId,
+        nodeId: normalizedNodeId || undefined,
+        localTaskId: input.localTaskId?.trim() || undefined,
+        projectId,
+        repoKey,
+        workspaceName: normalizedName,
+        sourcePath,
+        sourceBranch,
+        targetBranch,
+        contextEnabled: project?.contextEnabled ?? workspaceSettingsStore.getState().isDefaultContextEnabled,
+        setupHook: project?.setupScript?.trim() || undefined,
+        taskRun: input.taskRun,
+      },
+      WORKSPACE_CREATE_TIMEOUT_MS,
+    ));
   } catch (error) {
-    const message = getErrorMessage(error) || "Workspace creation failed.";
+    const message = getErrorMessage(error) || i18n.t("workspace.notice.createError");
     const daemonPrefixMatch = message.match(/^daemon RPC error -?\d+:\s*(.*)$/s);
-    enqueueWorkspaceErrorNotice({
-      title: "Failed to create workspace",
+    showToast({
+      severity: "error",
+      title: i18n.t("workspace.notice.createFailed"),
       message: daemonPrefixMatch?.[1]?.trim() || message,
     });
     return;

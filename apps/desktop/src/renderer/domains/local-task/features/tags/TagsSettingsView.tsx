@@ -1,0 +1,242 @@
+import { Alert, Box, CircularProgress, TextField, Typography } from "@mui/material";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
+import { TagColorPicker } from "@renderer/ui/task/TagColorPicker";
+import type { Tag } from "@shared/contracts/generated/daemon";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
+import { useDeleteLocalTaskTag, useUpdateLocalTaskTagColor } from "../../hooks/useLocalTaskMutations";
+import { toLoadState } from "../../queries/localTaskQueries";
+import { TagRow } from "./TagRow";
+
+const TAG_ROW_HEIGHT = 40;
+const TAG_LIST_MAX_HEIGHT = 480;
+const TAG_LIST_PAGE_SIZE = 10;
+
+function getFilteredTagCatalog(tagCatalog: Tag[], searchQuery: string): Tag[] {
+  const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
+  if (!normalizedQuery) return tagCatalog;
+  return tagCatalog.filter(
+    (entry) =>
+      entry.name.toLocaleLowerCase().includes(normalizedQuery) ||
+      entry.aliases.some((alias) => alias.toLocaleLowerCase().includes(normalizedQuery)),
+  );
+}
+
+/** Renders searchable, virtualized Local Task tag management rows. */
+export function TaskTagsSettingsView() {
+  const { mutateAsync: deleteLocalTaskTag } = useDeleteLocalTaskTag();
+  const { mutateAsync: updateLocalTaskTagColor } = useUpdateLocalTaskTagColor();
+  const { t } = useTranslation();
+  const tagCatalogQuery = useLocalTaskTagCatalog();
+  const tagCatalog = tagCatalogQuery.catalog;
+  const tagCatalogLoadState = toLoadState(tagCatalogQuery);
+  const tagCatalogError = tagCatalogQuery.error ? getErrorMessage(tagCatalogQuery.error) : null;
+  const { isMutationLoading } = useLocalTaskMutationState();
+  const scrollRef = useRef<HTMLElement>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [colorAnchorPosition, setColorAnchorPosition] = useState<{ left: number; top: number } | null>(null);
+  const [colorTag, setColorTag] = useState<Tag | null>(null);
+  const [focusedTagIndex, setFocusedTagIndex] = useState(0);
+  const [editingTagId, setEditingTagId] = useState<string | null>(null);
+  const [mutationError, setMutationError] = useState<string | null>(null);
+  const [deletingTag, setDeletingTag] = useState<Tag | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const filteredTagCatalog = useMemo(() => getFilteredTagCatalog(tagCatalog, searchQuery), [searchQuery, tagCatalog]);
+  const virtualizer = useVirtualizer({
+    count: filteredTagCatalog.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => TAG_ROW_HEIGHT,
+    overscan: 5,
+  });
+  const editingTagIndex = filteredTagCatalog.findIndex((tag) => tag.id === editingTagId);
+  const virtualRows = virtualizer.getVirtualItems();
+  const renderedIndexes = new Set(virtualRows.map((virtualRow) => virtualRow.index));
+  if (focusedTagIndex >= 0 && focusedTagIndex < filteredTagCatalog.length) renderedIndexes.add(focusedTagIndex);
+  if (editingTagIndex >= 0) renderedIndexes.add(editingTagIndex);
+  const renderedVirtualRows = [...renderedIndexes]
+    .sort((left, right) => left - right)
+    .map(
+      (index) =>
+        virtualRows.find((virtualRow) => virtualRow.index === index) ?? {
+          index,
+          size: TAG_ROW_HEIGHT,
+          start: index * TAG_ROW_HEIGHT,
+        },
+    );
+  const isEditDisabled = isMutationLoading || isDeleting;
+
+  useEffect(() => {
+    if (focusedTagIndex >= filteredTagCatalog.length) setFocusedTagIndex(0);
+  }, [filteredTagCatalog.length, focusedTagIndex]);
+
+  const handleStartRename = useCallback((tag: Tag) => {
+    setColorAnchorPosition(null);
+    setColorTag(null);
+    setMutationError(null);
+    setEditingTagId(tag.id);
+  }, []);
+
+  const handleTagNavigationKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLElement>) => {
+      if (event.target !== event.currentTarget) return;
+      const lastTagIndex = filteredTagCatalog.length - 1;
+      const nextTagIndex =
+        event.key === "ArrowDown"
+          ? Math.min(focusedTagIndex + 1, lastTagIndex)
+          : event.key === "ArrowUp"
+            ? Math.max(focusedTagIndex - 1, 0)
+            : event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? lastTagIndex
+                : event.key === "PageDown"
+                  ? Math.min(focusedTagIndex + TAG_LIST_PAGE_SIZE, lastTagIndex)
+                  : event.key === "PageUp"
+                    ? Math.max(focusedTagIndex - TAG_LIST_PAGE_SIZE, 0)
+                    : null;
+      if (nextTagIndex !== null) {
+        event.preventDefault();
+        setFocusedTagIndex(nextTagIndex);
+        virtualizer.scrollToIndex(nextTagIndex, { align: "auto" });
+        return;
+      }
+      if (event.key === "Enter" && !isEditDisabled) {
+        const tag = filteredTagCatalog[focusedTagIndex];
+        if (!tag) return;
+        event.preventDefault();
+        handleStartRename(tag);
+      }
+    },
+    [filteredTagCatalog, focusedTagIndex, handleStartRename, isEditDisabled, virtualizer],
+  );
+
+  const handleOpenColorPicker = useCallback(
+    (anchor: HTMLElement, tag: Tag) => {
+      if (isEditDisabled) return;
+      const anchorRect = anchor.getBoundingClientRect();
+      setColorAnchorPosition({ left: anchorRect.left, top: anchorRect.bottom });
+      setColorTag(tag);
+    },
+    [isEditDisabled],
+  );
+  const handleCloseColorPicker = useCallback(() => {
+    setColorAnchorPosition(null);
+    setColorTag(null);
+  }, []);
+  const handleTagColorChange = useCallback(
+    async (tagId: string, color: string | null) => {
+      await updateLocalTaskTagColor({ id: tagId, color });
+    },
+    [updateLocalTaskTagColor],
+  );
+  const handleConfirmDelete = useCallback(async () => {
+    if (!deletingTag || isDeleting) return;
+    setIsDeleting(true);
+    setMutationError(null);
+    try {
+      await deleteLocalTaskTag(deletingTag.id);
+      setDeletingTag(null);
+    } catch (error) {
+      setMutationError(getErrorMessage(error));
+    } finally {
+      setIsDeleting(false);
+    }
+  }, [deleteLocalTaskTag, deletingTag, isDeleting]);
+
+  return (
+    <>
+      <SettingsSectionHeader
+        title={t("localTask.tags.settings.title")}
+        description={t("localTask.tags.settings.description")}
+      />
+      <SettingsCard>
+        <TextField
+          fullWidth
+          slotProps={{ htmlInput: { "aria-label": t("localTask.tags.settings.search") } }}
+          placeholder={t("localTask.tags.settings.search")}
+          size="small"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+        />
+        {mutationError ? (
+          <Alert sx={{ mt: 2 }} severity="error">
+            {mutationError}
+          </Alert>
+        ) : null}
+        {tagCatalogLoadState === "loading" ? (
+          <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
+            <CircularProgress aria-label={t("localTask.tags.settings.loading")} size={24} />
+          </Box>
+        ) : null}
+        {tagCatalogLoadState === "error" ? (
+          <ErrorRetryAlert message={tagCatalogError} onRetry={() => void tagCatalogQuery.refetch()} sx={{ mt: 2 }} />
+        ) : null}
+        {tagCatalogLoadState === "loaded" && filteredTagCatalog.length === 0 ? (
+          <Typography color="textSecondary" sx={{ py: 3 }}>
+            {t("localTask.tags.settings.empty")}
+          </Typography>
+        ) : null}
+        {tagCatalogLoadState === "loaded" && filteredTagCatalog.length > 0 ? (
+          <Box
+            component="section"
+            ref={scrollRef}
+            aria-label={t("localTask.tags.settings.list")}
+            tabIndex={0}
+            sx={{ maxHeight: TAG_LIST_MAX_HEIGHT, mt: 2, overflow: "auto", width: "100%" }}
+            onKeyDown={handleTagNavigationKeyDown}
+          >
+            <Box
+              component="ul"
+              sx={{ height: virtualizer.getTotalSize(), listStyle: "none", m: 0, p: 0, position: "relative" }}
+            >
+              {renderedVirtualRows.map((virtualRow) => {
+                const tag = filteredTagCatalog[virtualRow.index];
+                if (!tag) return null;
+                return (
+                  <TagRow
+                    key={tag.id}
+                    tag={tag}
+                    virtualRow={virtualRow}
+                    measureElement={virtualizer.measureElement}
+                    isEditing={editingTagId === tag.id}
+                    onEditingChange={(isEditing) => (isEditing ? handleStartRename(tag) : setEditingTagId(null))}
+                    onError={setMutationError}
+                    onDelete={() => setDeletingTag(tag)}
+                    onOpenColorPicker={(anchor) => handleOpenColorPicker(anchor, tag)}
+                  />
+                );
+              })}
+            </Box>
+          </Box>
+        ) : null}
+      </SettingsCard>
+      <TagColorPicker
+        anchorEl={null}
+        anchorPosition={colorAnchorPosition}
+        disabled={isEditDisabled}
+        tagCatalog={tagCatalog}
+        tagId={colorTag?.id}
+        tagName={colorTag?.name ?? null}
+        onClose={handleCloseColorPicker}
+        onTagColorChange={handleTagColorChange}
+      />
+      <ConfirmDialog
+        open={Boolean(deletingTag)}
+        title={t("localTask.tags.settings.deleteTitle")}
+        description={t("localTask.tags.settings.deleteDescription", { tag: deletingTag?.name })}
+        confirmColor="error"
+        confirmLabel={t("localTask.tags.settings.confirmDelete")}
+        busy={isDeleting}
+        onCancel={() => !isDeleting && setDeletingTag(null)}
+        onConfirm={() => void handleConfirmDelete()}
+      />
+    </>
+  );
+}

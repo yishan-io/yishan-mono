@@ -1,7 +1,8 @@
+import type { ContextDetails, Details, Task } from "@shared/contracts/generated/daemon";
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 import { create } from "zustand";
-import type { LocalTask, LocalTaskContextDetails, LocalTaskDetails, LocalTaskLoadState } from "../localTaskTypes";
+import type { LocalTaskLoadState } from "../localTaskTypes";
 
 /**
  * Test double for hooks/useLocalTaskDetail. Register it with
@@ -19,18 +20,20 @@ const inAct = (update: () => void): void => {
 type Entry<T> = { data?: T; loadState?: LocalTaskLoadState; error?: string | null };
 
 /** Seeded tasks, shared with the other Local Task hook doubles. */
-export const mockTaskById = create<Record<string, LocalTask>>()(() => ({}));
+export const mockTaskById = create<Record<string, Task>>()(() => ({}));
+
 /** Makes list-seeded tasks findable, as the real hook finds tasks in cached lists. */
-export const addMockListTasks = (tasks: LocalTask[]): void =>
+export const addMockListTasks = (tasks: Task[]): void =>
   mockTaskById.setState(Object.fromEntries(tasks.map((task) => [task.id, task])));
-export const setMockTaskById = (tasks: Record<string, LocalTask>) => inAct(() => mockTaskById.setState(tasks, true));
+export const setMockTaskById = (tasks: Record<string, Task>) => inAct(() => mockTaskById.setState(tasks, true));
 
 const mockState = create<{
-  details: Record<string, Entry<LocalTaskDetails>>;
-  context: Record<string, Entry<LocalTaskContextDetails>>;
+  details: Record<string, Entry<Details>>;
+  context: Record<string, Entry<ContextDetails>>;
 }>()(() => ({ details: {}, context: {} }));
 
 export const refetchTaskMock = vi.fn();
+
 /** Records every task id a view asked useLocalTask for. */
 export const requestedTaskIdsMock = vi.fn();
 export const refetchDetailsMock = vi.fn();
@@ -48,13 +51,12 @@ function merge<T>(
   });
 }
 
-export const setMockTaskDetailsMap = (values: Record<string, LocalTaskDetails>) =>
-  inAct(() => merge("details", values, "data"));
+export const setMockTaskDetailsMap = (values: Record<string, Details>) => inAct(() => merge("details", values, "data"));
 export const setMockTaskDetailsLoadStateMap = (values: Record<string, LocalTaskLoadState>) =>
   inAct(() => merge("details", values, "loadState"));
 export const setMockTaskDetailsErrorMap = (values: Record<string, string | null>) =>
   inAct(() => merge("details", values, "error"));
-export const setMockTaskContextMap = (values: Record<string, LocalTaskContextDetails>) =>
+export const setMockTaskContextMap = (values: Record<string, ContextDetails>) =>
   inAct(() => merge("context", values, "data"));
 export const setMockTaskContextLoadStateMap = (values: Record<string, LocalTaskLoadState>) =>
   inAct(() => merge("context", values, "loadState"));

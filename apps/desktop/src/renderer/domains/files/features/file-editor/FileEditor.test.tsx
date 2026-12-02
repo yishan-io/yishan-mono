@@ -3,8 +3,8 @@
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { createElement, forwardRef, useImperativeHandle } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { displaySettingsStore } from "../../../../domains/settings/state/displaySettingsStore";
-import { editorSettingsStore } from "../../../../domains/settings/state/editorSettingsStore";
+import { displaySettingsStore } from "../../../../domains/preferences/state/displaySettingsStore";
+import { editorSettingsStore } from "../../../../domains/preferences/state/editorSettingsStore";
 import { renderWithAppTheme } from "../../../../testUtils/renderWithAppTheme";
 import { FileEditor } from "./FileEditor";
 
@@ -17,7 +17,6 @@ vi.mock("@mui/material", async () => {
 
 const mockEditorState: {
   editorValue: string;
-  editorFocus: () => void;
   editorFindAction: { run: () => void };
   contentChangeListener: null | (() => void);
   disposeCount: number;
@@ -31,13 +30,13 @@ const mockEditorState: {
     endLineNumber: number;
     endColumn: number;
   }> | null;
+
   editorScrollPosition: { scrollTop: number; scrollLeft: number };
   editorDomNode: HTMLElement | null;
   updateOptionsCalls: Array<Record<string, unknown>>;
   setThemeCalls: string[];
 } = {
   editorValue: "",
-  editorFocus: vi.fn(),
   editorFindAction: { run: vi.fn() },
   contentChangeListener: null,
   disposeCount: 0,
@@ -87,7 +86,6 @@ vi.mock("./monaco/monacoSetup", () => ({
             mockEditorState.editorScrollPosition = position;
           },
           getDomNode: () => mockEditorState.editorDomNode,
-          focus: () => mockEditorState.editorFocus(),
           layout: vi.fn(),
           getAction: (id: string) => (id === "actions.find" ? mockEditorState.editorFindAction : null),
           onDidChangeModelContent: (listener: () => void) => {
@@ -174,8 +172,8 @@ vi.mock("./vditor/VditorFileEditor", () => ({
   }),
 }));
 
-vi.mock("../../ui/fileTreeIcons", () => ({
-  getFileTreeIcon: (path: string) => `/icons/${path.split("/").pop()}.svg`,
+vi.mock("@renderer/ui/file/fileIcons", () => ({
+  getFileIcon: (path: string) => `/icons/${path.split("/").pop()}.svg`,
 }));
 
 afterEach(() => {
@@ -185,7 +183,6 @@ afterEach(() => {
   mockFlushNowReturn = "";
   mockFlushNowCalled = false;
   mockEditorState.editorValue = "";
-  mockEditorState.editorFocus = vi.fn();
   mockEditorState.editorFindAction = { run: vi.fn() };
   mockEditorState.contentChangeListener = null;
   mockEditorState.disposeCount = 0;
@@ -335,25 +332,6 @@ describe("FileEditor", () => {
     editorSettingsStore.setState({ editorFontSize: 13, wordWrap: true });
   });
 
-  it("focuses the editor when requested", async () => {
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-      callback(0);
-      return 1;
-    });
-    vi.stubGlobal("cancelAnimationFrame", vi.fn());
-
-    const { rerender } = renderWithAppTheme(<FileEditor path="src/a.ts" content="initial" focusRequestKey={0} />);
-    await waitFor(() => {
-      expect(mockEditorState.createCount).toBe(1);
-    });
-
-    expect(mockEditorState.editorFocus).not.toHaveBeenCalled();
-
-    rerender(<FileEditor path="src/a.ts" content="initial" focusRequestKey={1} />);
-
-    expect(mockEditorState.editorFocus).toHaveBeenCalledTimes(1);
-  });
-
   it("recreates editor when path changes", async () => {
     const { rerender } = renderWithAppTheme(<FileEditor path="src/a.ts" content="initial" />);
     await waitFor(() => {
@@ -393,8 +371,8 @@ describe("FileEditor", () => {
       />,
     );
 
-    fireEvent.click(getByRole("button", { name: "Copy file path" }));
-    fireEvent.click(getByRole("button", { name: "Open in external app" }));
+    fireEvent.click(getByRole("button", { name: "files.preview.copyPath" }));
+    fireEvent.click(getByRole("button", { name: "files.preview.openExternal" }));
 
     expect(onCopyPath).toHaveBeenCalledWith("src/components/App.tsx");
     expect(onOpenExternalApp).toHaveBeenCalledWith("src/components/App.tsx");

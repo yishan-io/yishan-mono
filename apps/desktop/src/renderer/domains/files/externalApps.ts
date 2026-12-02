@@ -19,4 +19,5 @@ export {
   type ExternalAppMenuEntry,
   type ExternalAppPreset,
 } from "@shared/contracts/externalApps";
+
 export type { ExternalClipboardReadOutcome, WorkspaceFileEntry } from "@shared/contracts/rpcRequestTypes";

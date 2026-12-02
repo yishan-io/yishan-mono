@@ -3,9 +3,11 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: () => "preview" }) }));
+
 afterEach(cleanup);
-import { SettingsSoundSelectRow } from "./SettingsSoundSelectRow";
-import { SettingsVolumeRow } from "./SettingsVolumeRow";
+import { SettingsVolumeRow } from "@renderer/ui/settings/SettingsVolumeRow";
+import { SoundSelect } from "@renderer/ui/settings/SoundSelect";
 
 describe("SettingsVolumeRow", () => {
   it("jumps to clicked hit area position and commits value", () => {
@@ -48,21 +50,19 @@ describe("SettingsVolumeRow", () => {
   });
 });
 
-describe("SettingsSoundSelectRow", () => {
+describe("SoundSelect", () => {
   it("fires change and preview callbacks from dropdown interactions", async () => {
     const onChange = vi.fn();
     const onPreview = vi.fn();
 
     render(
-      <SettingsSoundSelectRow
-        title="Run finished"
+      <SoundSelect
         value="chime"
         options={[
           { value: "chime", label: "Chime" },
           { value: "ping", label: "Ping" },
         ]}
-        selectAriaLabel="Run finished sound selection"
-        previewButtonAriaLabel={(option) => `${option.label} preview`}
+        ariaLabel="Run finished sound selection"
         onChange={onChange}
         onPreview={onPreview}
       />,
@@ -81,16 +81,14 @@ describe("SettingsSoundSelectRow", () => {
 
   it("marks only the active preview option as busy", async () => {
     render(
-      <SettingsSoundSelectRow
-        title="Run failed"
+      <SoundSelect
         value="alert"
         options={[
           { value: "alert", label: "Alert" },
           { value: "pop", label: "Pop" },
         ]}
-        selectAriaLabel="Run failed sound selection"
-        previewButtonAriaLabel={(option) => `${option.label} preview`}
-        activePreviewValue="alert"
+        ariaLabel="Run failed sound selection"
+        previewingValue="alert"
         onChange={() => undefined}
         onPreview={() => undefined}
       />,

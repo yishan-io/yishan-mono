@@ -1,27 +1,14 @@
-import { IconButton, InputBase, Portal, Stack } from "@mui/material";
-import type { RefObject } from "react";
+import { Box, Portal } from "@mui/material";
+import { FindBar } from "@renderer/ui/common/FindBar";
+import type { ComponentProps, RefObject } from "react";
 import { useLayoutEffect, useState } from "react";
 
-type TerminalSearchPanelProps = {
+type Props = ComponentProps<typeof FindBar> & {
   anchorRef: RefObject<HTMLElement | null>;
-  searchInputRef: RefObject<HTMLInputElement | null>;
-  searchQuery: string;
-  onSearchQueryChange: (value: string) => void;
-  onSearchPrevious: () => void;
-  onSearchNext: () => void;
-  onClose: () => void;
 };
 
-export function TerminalSearchPanel({
-  anchorRef,
-  searchInputRef,
-  searchQuery,
-  onSearchQueryChange,
-  onSearchPrevious,
-  onSearchNext,
-  onClose,
-}: TerminalSearchPanelProps) {
-  const isSearchDisabled = searchQuery.trim().length === 0;
+/** Find bar at the terminal's top right corner, above the terminal's own fixed layer. */
+export function TerminalSearchPanel({ anchorRef, ...findBarProps }: Props) {
   const [position, setPosition] = useState({ top: 8, left: 8 });
 
   useLayoutEffect(() => {
@@ -57,77 +44,17 @@ export function TerminalSearchPanel({
 
   return (
     <Portal>
-      <Stack
-        direction="row"
-        spacing={1}
+      <Box
         sx={{
           position: "fixed",
           top: position.top,
           left: position.left,
           transform: "translateX(-100%)",
-          alignItems: "center",
-          px: 1,
-          py: 0.5,
-          border: "1px solid #414754",
-          borderRadius: 1,
-          bgcolor: "#31363f",
           zIndex: (theme) => theme.zIndex.modal,
         }}
       >
-        <InputBase
-          inputRef={searchInputRef}
-          value={searchQuery}
-          onChange={(event) => {
-            onSearchQueryChange(event.target.value);
-          }}
-          placeholder="Find"
-          slotProps={{
-            input: {
-              "aria-label": "Search terminal output",
-            },
-          }}
-          sx={{
-            width: 220,
-            px: 0.75,
-            py: 0.25,
-            border: "1px solid #414754",
-            borderRadius: 0.75,
-            color: "#e7ebf0",
-            fontSize: 13,
-          }}
-        />
-        <IconButton
-          aria-label="Previous terminal match"
-          disabled={isSearchDisabled}
-          onClick={onSearchPrevious}
-          sx={{
-            color: "#e7ebf0",
-            fontSize: 11,
-            "&.Mui-disabled": {
-              color: "#8b8b8b",
-            },
-          }}
-        >
-          Prev
-        </IconButton>
-        <IconButton
-          aria-label="Next terminal match"
-          disabled={isSearchDisabled}
-          onClick={onSearchNext}
-          sx={{
-            color: "#e7ebf0",
-            fontSize: 11,
-            "&.Mui-disabled": {
-              color: "#8b8b8b",
-            },
-          }}
-        >
-          Next
-        </IconButton>
-        <IconButton aria-label="Close terminal search" onClick={onClose} sx={{ color: "#e7ebf0", fontSize: 11 }}>
-          Close
-        </IconButton>
-      </Stack>
+        <FindBar {...findBarProps} />
+      </Box>
     </Portal>
   );
 }

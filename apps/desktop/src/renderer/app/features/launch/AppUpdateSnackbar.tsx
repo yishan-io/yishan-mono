@@ -76,7 +76,7 @@ export function AppUpdateSnackbar() {
   useEffect(() => {
     let disposed = false;
     void getDesktopHostBridge()
-      .getPendingUpdate()
+      .updates.getPending()
       .then((pendingUpdate) => {
         if (!disposed && pendingUpdate) {
           setUpdate(pendingUpdate);
@@ -109,7 +109,7 @@ export function AppUpdateSnackbar() {
   const handleClose = () => {
     if (shouldDismissAutoUpdate) {
       // fire-and-forget: dismissal only needs best-effort persistence in the main process.
-      getDesktopHostBridge().dismissUpdate();
+      getDesktopHostBridge().updates.dismiss();
     }
 
     setUpdate(null);
@@ -140,12 +140,7 @@ export function AppUpdateSnackbar() {
               <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                 {title}
               </Typography>
-              <Typography
-                variant="body2"
-                sx={{
-                  color: "text.secondary",
-                }}
-              >
+              <Typography variant="body2" color="textSecondary">
                 {description}
               </Typography>
             </Box>
@@ -183,8 +178,8 @@ export function AppUpdateSnackbar() {
                 setIsBusy(true);
                 const request =
                   update.status === "downloaded"
-                    ? getDesktopHostBridge().installUpdate()
-                    : getDesktopHostBridge().downloadUpdate();
+                    ? getDesktopHostBridge().updates.install()
+                    : getDesktopHostBridge().updates.download();
                 void request
                   .then((result) => {
                     if ("ok" in result && !result.ok) {

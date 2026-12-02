@@ -1,15 +1,15 @@
+import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { useEffect, useRef, useState } from "react";
 import type { WorkspacePullRequestRecord } from "../../api/types";
 import { refreshWorkspacePullRequest } from "../../commands/gitProjectionCommands";
-import type { GitPullRequest } from "../../pull-request/gitPullRequestTypes";
 import { gitProjectionStore } from "../../state/gitProjectionStore";
 
-import { getWorkspaceRpc, useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { listWorkspacePullRequests, useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 
 export type WorkspacePullRequestState = {
   selectedWorkspaceId: string;
   /** The live PR from the daemon (current branch, real-time). */
-  pullRequest: GitPullRequest | undefined;
+  pullRequest: WorkspacePullRequest | undefined;
   /** Historical PRs recorded by the local daemon, ordered by detected_at desc. */
   historicalPullRequests: WorkspacePullRequestRecord[];
   isLoading: boolean;
@@ -39,8 +39,7 @@ export function useWorkspacePullRequestState(enabled = true): WorkspacePullReque
     let cancelled = false;
     setIsLoading(true);
 
-    getWorkspaceRpc()
-      .then((workspaceRpc) => workspaceRpc.listPullRequests(selectedWorkspaceId))
+    listWorkspacePullRequests(selectedWorkspaceId)
       .then((records) => {
         if (!cancelled) {
           setHistoricalPullRequests(records);

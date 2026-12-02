@@ -1,4 +1,4 @@
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { rendererQueryClient } from "@renderer/queryClient";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";

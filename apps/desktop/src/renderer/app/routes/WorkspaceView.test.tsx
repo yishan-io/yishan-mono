@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type ReactNode, useEffect } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { projectStore } from "../../domains/project/state/projectStore";
 import { sessionStore } from "../../domains/session/state/sessionStore";
+import { projectStore } from "../../domains/workspace/state/projectStore";
 import { layoutStore } from "../state/layoutStore";
 import { overlayPanelStore } from "../state/overlayPanelStore";
 import { tabStore } from "../state/tabStore";
@@ -63,10 +63,16 @@ vi.mock("../../components/SplitPaneLayout", () => ({
   SplitPaneLayout: ({ children }: { children: ReactNode }) => <div data-testid="split-pane-layout">{children}</div>,
 }));
 
-vi.mock("@renderer/rpc", () => ({
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
-  request: vi.fn(async () => ({})),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return {
+    ...mockDaemonCalls({
+      "terminal.listSessions": commandMocks.listTerminalSessions,
+      "workspace.setActive": commandMocks.setActiveWorkspace,
+    }),
+    request: vi.fn(async () => ({})),
+  };
+});
 
 vi.mock("../../events", () => ({
   ACTIONS: { NAVIGATE: "navigate", CLOSE_TAB: "tab.close" },
@@ -119,17 +125,6 @@ vi.mock("@renderer/domains/files", async (importOriginal) => {
   };
 });
 
-vi.mock("@renderer/domains/terminal", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/terminal")>();
-  return {
-    ...actual,
-    terminalRpc: () => ({
-      listSessions: commandMocks.listTerminalSessions,
-      setActiveWorkspace: commandMocks.setActiveWorkspace,
-    }),
-  };
-});
-
 vi.mock("@renderer/domains/workspace/queries/workspaceListRefresh", () => ({
   refreshWorkspaceLists: commandMocks.loadWorkspaceSnapshot,
 }));
@@ -141,9 +136,7 @@ vi.mock("@renderer/domains/overview", () => ({
 }));
 
 vi.mock("@renderer/domains/scheduled-job", () => ({
-  ScheduledJobView: ({ onClose }: { onClose: () => void }) => (
-    <button data-testid="scheduled-job-view" onClick={onClose} type="button" />
-  ),
+  ScheduledJobView: () => <div data-testid="scheduled-job-view" />,
 }));
 
 vi.mock("../../domains/workspace/ui/LeftPane/CreateProjectDialogView", () => ({
@@ -163,10 +156,6 @@ vi.mock("../features/main-workspace-shell/MainPaneView", () => ({
 
 vi.mock("./OnboardingView", () => ({
   OnboardingView: () => <div data-testid="onboarding-view" />,
-}));
-
-vi.mock("../../domains/workspace/ui/WorkspaceLifecycleNoticeView", () => ({
-  WorkspaceLifecycleNoticeView: () => null,
 }));
 
 vi.mock("../../domains/terminal/runtime/terminalRecovery", () => ({
@@ -417,12 +406,9 @@ describe("WorkspaceView", () => {
     });
   });
 
-  it.each([
-    ["overview", "overview-view"],
-    ["scheduledJob", "scheduled-job-view"],
-  ] as const)("closes the %s overlay", (overlayPanel, overlayView) => {
+  it("closes the overview overlay", () => {
     setWorkspaceProjectsLoaded();
-    overlayPanelStore.getState().setOverlayPanel(overlayPanel);
+    overlayPanelStore.getState().setOverlayPanel("overview");
 
     render(
       <MemoryRouter>
@@ -430,10 +416,10 @@ describe("WorkspaceView", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByTestId(overlayView));
+    fireEvent.click(screen.getByTestId("overview-view"));
 
     expect(screen.getByTestId("main-pane-view")).toBeTruthy();
-    expect(screen.queryByTestId(overlayView)).toBeNull();
+    expect(screen.queryByTestId("overview-view")).toBeNull();
   });
 
   it("routes the close-tab app action through the App cleanup command", async () => {

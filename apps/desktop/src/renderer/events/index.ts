@@ -14,6 +14,7 @@ export {
   type DaemonConnectionStatus,
   type SubscribeDaemonEvent,
 } from "./daemonEvents";
+
 export { subscribeHostEvent } from "./hostEvents";
 export { ACTIONS, type AppAction, type AppActionPayload } from "../../shared/contracts/actions";
 export type { DaemonEventPayload, DaemonEventTopic } from "../../shared/contracts/daemonEvents";

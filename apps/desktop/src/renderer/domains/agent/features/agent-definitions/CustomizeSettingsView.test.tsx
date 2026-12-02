@@ -1,7 +1,10 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
 import { CustomizeSettingsView } from "./CustomizeSettingsView";
 
 vi.mock("react-i18next", () => ({
@@ -14,12 +17,14 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../daemon/daemonAgentProcedures", () => ({
-  listPiExtensions: () => Promise.resolve({ extensions: [] }),
-  installPiExtension: () => Promise.resolve({ installed: true }),
-  removePiExtension: () => Promise.resolve({ removed: true }),
-  updatePiExtension: () => Promise.resolve({ updated: true }),
-}));
+vi.mock("@renderer/rpc", () =>
+  mockDaemonCalls(() => ({
+    "customize.extensions.list": () => Promise.resolve({ extensions: [] }),
+    "customize.extensions.install": () => Promise.resolve({ installed: true }),
+    "customize.extensions.remove": () => Promise.resolve({ removed: true }),
+    "customize.extensions.update": () => Promise.resolve({ updated: true }),
+  })),
+);
 
 describe("CustomizeSettingsView", () => {
   afterEach(() => {
@@ -28,7 +33,7 @@ describe("CustomizeSettingsView", () => {
   });
 
   it("renders the three sub-nav tabs and defaults to extensions", () => {
-    render(<CustomizeSettingsView />);
+    renderWithQueryClient(<CustomizeSettingsView />);
 
     expect(screen.getByText("settings.customize.panels.extensions")).toBeTruthy();
     expect(screen.getByText("settings.customize.panels.skills")).toBeTruthy();
@@ -37,14 +42,14 @@ describe("CustomizeSettingsView", () => {
   });
 
   it("deep-links to the agents panel via the focus prop", () => {
-    render(<CustomizeSettingsView focus="agents" />);
+    renderWithQueryClient(<CustomizeSettingsView focus="agents" />);
 
     expect(screen.getByTestId("agents-settings-panel")).toBeTruthy();
     expect(screen.queryByTestId("extensions-settings-panel")).toBeNull();
   });
 
   it("deep-links to the skills panel via the focus prop", () => {
-    render(<CustomizeSettingsView focus="skills" />);
+    renderWithQueryClient(<CustomizeSettingsView focus="skills" />);
 
     expect(screen.getByTestId("skills-settings-panel")).toBeTruthy();
     expect(screen.queryByTestId("extensions-settings-panel")).toBeNull();

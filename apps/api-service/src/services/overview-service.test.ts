@@ -150,8 +150,7 @@ describe("OverviewService.getTokenUsage", () => {
       granularity: "day",
     });
 
-    expect(result.series[0]!.totalCostUsd).toBe(0.1);
-    expect(result.series[1]!.totalCostUsd).toBe(0.05);
+    expect(result.series.map((point) => point.totalCostUsd)).toEqual([0.1, 0.05]);
     expect(result.totalCostUsd).toBeCloseTo(0.15, 10);
     expect(result.grandTotal).toBe(150);
   });
@@ -221,9 +220,7 @@ describe("OverviewService.getWorkspaceInsights", () => {
     });
 
     expect(result.closedWorkspaceCount).toBe(1);
-    expect(result.lastClosedWorkspaces[0]).toEqual(
-      expect.objectContaining({ totalTokens: 300, totalCostUsd: 0.5 }),
-    );
+    expect(result.lastClosedWorkspaces[0]).toEqual(expect.objectContaining({ totalTokens: 300, totalCostUsd: 0.5 }));
   });
 
   it("counts primary workspace usage by stable workspace path instead of only current workspace id", async () => {

@@ -19,6 +19,7 @@ export type SubagentRun = ToolChildState & {
   readonly summary?: string;
   readonly mode?: "background" | "foreground";
 };
+
 type LifecycleRun = SubagentRun & { agentName: string; parentToolCallId?: string; sourceIndex: number };
 
 /** Projects the current normalized window using the shared exact/legacy association contract. */
@@ -131,6 +132,7 @@ export function projectSubagents(
         : {}),
     });
   }
+
   if (sessionEndedAtMs != null) {
     for (const [childSessionId, child] of childRuns) {
       const startedAt = starts.get(childSessionId);
@@ -138,6 +140,7 @@ export function projectSubagents(
         childRuns.set(childSessionId, selectChild(child, { ...child, event: "completed", outcome: "interrupted" }));
     }
   }
+
   // Emit the window-selected facts; session composition reconciles retained independent evidence.
   for (const child of childRuns.values()) {
     if (child.parentCallId)

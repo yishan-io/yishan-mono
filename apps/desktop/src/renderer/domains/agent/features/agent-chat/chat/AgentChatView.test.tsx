@@ -150,8 +150,8 @@ const mocked = vi.hoisted(() => {
         },
       },
     }),
-    agentMessageList: vi.fn(({ isWorking }: { isWorking: boolean }) => (
-      <div data-testid="agent-message-list">{isWorking ? "working" : "idle"}</div>
+    agentMessageList: vi.fn(({ workingLabel }: { workingLabel?: string }) => (
+      <div data-testid="agent-message-list">{workingLabel ? "working" : "idle"}</div>
     )),
     delay: vi.fn(async () => {}),
   };
@@ -267,22 +267,31 @@ vi.mock("react-i18next", () => ({
     init: () => undefined,
   },
   useTranslation: () => ({
-    t: (key: string) => {
+    t: (key: string, params: Record<string, unknown> = {}) => {
       const translations: Record<string, string> = {
+        "agentChat.session.starting": "Starting agent session…",
+        "agentChat.session.startFailed": "Failed to start agent session.",
+        "agentChat.session.model": "Model: {{value}}",
+        "agentChat.session.thinking": "Thinking: {{value}}",
+        "agentChat.thinkingLevel.levels.low": "Low",
+        "agentChat.subagent.title": "Sub-agents",
+        "agentChat.subagent.interrupted": "Interrupted",
+        "agentChat.subagent.cancelNamed": "Cancel sub-agent {{name}}",
+        "agentChat.subagent.states.preparing": "Preparing",
         "agentChat.voice.start": "Click to record voice input",
         "agentChat.composer.submit": "Submit",
       };
-      return translations[key] ?? key;
+      return (translations[key] ?? key).replace(/\{\{(\w+)\}\}/g, (_match, name) => String(params[name]));
     },
   }),
 }));
 
-vi.mock("./agentChatSkillPromptTransform", () => ({
+vi.mock("./skillPromptTransform", () => ({
   transformAgentChatPromptForSkills: vi.fn(async (prompt: string) => prompt),
 }));
 
-vi.mock("./useAgentChatSlashCommands", () => ({
-  useAgentChatSlashCommands: () => [],
+vi.mock("./useSlashCommands", () => ({
+  useSlashCommands: () => [],
 }));
 
 function seedSession(input?: {
@@ -327,15 +336,19 @@ function seedSession(input?: {
   for (const message of input?.messages ?? []) {
     store.appendMessage("tab-1", message);
   }
+
   if (input?.streamingMessage) {
     store.updateStreamingMessage("tab-1", input.streamingMessage);
   }
+
   if (input?.error) {
     store.setSessionError("tab-1", input.error);
   }
+
   if (input?.turnError) {
     store.setTurnError("tab-1", input.turnError);
   }
+
   if (input?.pendingUiRequest) {
     store.setPendingUiRequest("tab-1", input.pendingUiRequest);
   }
@@ -433,6 +446,7 @@ function AgentChatView(props: LegacyChatViewProps): ReactElement {
       fresh: props.sessionId ? undefined : true,
     });
   }
+
   return (
     <TabsProvider value={{ ...inertTabsApi, focus: tabFocusApi, openInOppositePane: mocked.openInOppositePane }}>
       <RealAgentChatView sessionId={props.tabId} isActive={props.isActive} />

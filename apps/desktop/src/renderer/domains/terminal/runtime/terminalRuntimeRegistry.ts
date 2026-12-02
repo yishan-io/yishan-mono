@@ -410,6 +410,7 @@ export function recoverAttachedTerminalRuntime(tabId: string): boolean {
   } catch (error) {
     reportTerminalAsyncError("clear terminal texture atlas after background restore", error);
   }
+
   refreshTerminalRenderer(entry, "refresh terminal after background restore");
   return true;
 }

@@ -5,7 +5,6 @@ import { openWorkspaceFile } from "../../fileSessionFlows";
 import type { MarkdownPreviewProps } from "./MarkdownPreview";
 import type { MarkdownOutlineData } from "./markdownOutlineTree";
 import { postProcessMarkdownPreview } from "./markdownPreviewDom";
-import { clearHighlights, highlightMatches, setActiveMatch } from "./markdownSearch";
 import { markdownService } from "./markdownService";
 import { parseFrontmatter } from "./markdownTransform";
 import { useMarkdownPreviewOutlineState } from "./useMarkdownPreviewOutlineState";
@@ -17,23 +16,8 @@ export function useMarkdownPreviewRendering({
   worktreePath,
   canEdit = false,
   onContentChange,
-  findOpen = false,
-  findQuery = "",
-  findActiveIndex = 0,
-  onFindMatchCountChange,
   container,
-}: Pick<
-  MarkdownPreviewProps,
-  | "content"
-  | "filePath"
-  | "worktreePath"
-  | "canEdit"
-  | "onContentChange"
-  | "findOpen"
-  | "findQuery"
-  | "findActiveIndex"
-  | "onFindMatchCountChange"
-> & {
+}: Pick<MarkdownPreviewProps, "content" | "filePath" | "worktreePath" | "canEdit" | "onContentChange"> & {
   container: HTMLDivElement | null;
 }) {
   const tabs = useTabs();
@@ -53,7 +37,6 @@ export function useMarkdownPreviewRendering({
   );
   const [html, setHtml] = useState<string | null>(null);
   const [mermaidBlocks, setMermaidBlocks] = useState<Array<{ id: string; code: string }>>([]);
-  const [localMatchCount, setLocalMatchCount] = useState(0);
   const [outlineData, setOutlineData] = useState<MarkdownOutlineData>({ items: [], entries: [] });
   const { metadata, body } = useMemo(() => parseFrontmatter(content), [content]);
   const { collapsedOutlineIds, activeOutlineId, handleToggleOutlineCollapse, handleSelectOutlineItem } =
@@ -117,29 +100,10 @@ export function useMarkdownPreviewRendering({
     }
   }, [container, html, worktreePath, fileDir, canEdit, content, onContentChange, openFile, openUrlBeside]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: html drives innerHTML mutation via container
-  useEffect(() => {
-    if (!container) {
-      return;
-    }
-    if (!findOpen || !findQuery) {
-      clearHighlights(container);
-      setLocalMatchCount(0);
-      onFindMatchCountChange?.(0);
-      return;
-    }
-
-    const count = highlightMatches(container, findQuery);
-    setLocalMatchCount(count);
-    onFindMatchCountChange?.(count);
-    setActiveMatch(container, findActiveIndex);
-  }, [container, html, findOpen, findQuery, findActiveIndex, onFindMatchCountChange]);
-
   return {
     metadata,
     body,
     mermaidBlocks,
-    localMatchCount,
     outlineData,
     collapsedOutlineIds,
     activeOutlineId,

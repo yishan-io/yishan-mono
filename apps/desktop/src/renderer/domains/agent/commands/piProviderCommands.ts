@@ -1,9 +1,11 @@
+import { terminalSessionStore, writeTerminalInput } from "@renderer/domains/terminal";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { delay } from "@shared/async/delay";
 import { DEFAULT_AGENT_COMMANDS } from "../providers/agentSettings";
 
 /** How long to wait after the Pi TUI boots before typing /login. */
 const PI_LOGIN_INPUT_DELAY_MS = 2_000;
+
 /** How long to wait for the opened terminal tab to attach a session. */
 const PI_LOGIN_TAB_ATTACH_TIMEOUT_MS = 10_000;
 
@@ -21,9 +23,6 @@ export async function openPiProviderLogin(params: { providerId: string; tabTitle
     throw new Error(NO_ACTIVE_WORKSPACE_LOGIN_ERROR);
   }
 
-  // Lazy import: the terminal index pulls the session runtime, which would
-  // re-enter mid-eval when the agent module graph loads it eagerly.
-  const { terminalRpc, terminalSessionStore } = await import("@renderer/domains/terminal");
   const terminalId = terminalSessionStore.getState().open({
     workspaceId,
     title: params.tabTitle,
@@ -38,7 +37,7 @@ export async function openPiProviderLogin(params: { providerId: string; tabTitle
   }
 
   await delay(PI_LOGIN_INPUT_DELAY_MS);
-  await terminalRpc().writeInput({ sessionId, data: `/login ${params.providerId}\r` });
+  await writeTerminalInput({ sessionId, data: `/login ${params.providerId}\r` });
 }
 
 type TerminalSessionsSource = {

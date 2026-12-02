@@ -70,6 +70,7 @@ export function focusWorkspaceFileTree() {
   requestAnimationFrame(() => {
     focusFileTreeArea();
   });
+
   setTimeout(() => {
     focusFileTreeArea();
   }, 16);

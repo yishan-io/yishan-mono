@@ -1,3 +1,5 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentMessage } from "../chat/agentChatTypes";
@@ -7,7 +9,7 @@ import { handlePiResponse } from "../subscriptions/agentChatPiEventShared";
 import { fetchAgentMessages } from "./agentSessionRuntime";
 
 const transport = vi.hoisted(() => ({ send: vi.fn() }));
-vi.mock("../daemon/daemonAgentProcedures", () => ({ sendPiCommand: transport.send }));
+vi.mock("@renderer/rpc", () => mockDaemonCalls(() => ({ "pi.send": transport.send })));
 const tabId = "ordering-tab";
 const sessionId = "ordering-session";
 const message = (id: string): AgentMessage => ({ id, role: "user", content: id, timestamp: 1 });
@@ -16,6 +18,7 @@ const session = () => {
   if (!current) throw new Error("Expected ordering session");
   return current;
 };
+
 function respond(
   id: string | undefined,
   data: unknown = { messages: [message("history")] },
@@ -24,6 +27,7 @@ function respond(
 ): void {
   handlePiResponse(tabId, responseSessionId, { command: "get_messages", id, success, data });
 }
+
 async function request(): Promise<string> {
   await fetchAgentMessages({ tabId, sessionId });
   return transport.send.mock.lastCall?.[0].command.id;
@@ -54,6 +58,7 @@ describe("history ordering slice A", () => {
     expect(session()).toBe(accepted);
     expect(session().pendingHistoryRequest).toBeNull();
   });
+
   it("does not let an old send failure clear a newer request", async () => {
     let rejectOld: (error: Error) => void = () => {};
     transport.send.mockImplementationOnce(
@@ -93,6 +98,7 @@ describe("history ordering slice A", () => {
     respond(await request(), { messages: [] });
     expect(session().messages).toEqual([]);
   });
+
   it("rejects foreign sessions, unregistered calls and same-session reincarnations before normalization", async () => {
     const id = await request();
     const untouched = session();
@@ -118,6 +124,7 @@ describe("history ordering slice A", () => {
     expect(session().pendingHistoryRequest).toBeNull();
     expect(session().historyRequestGeneration).toBe(1);
   });
+
   it("guards trusted replacement options atomically even when called outside the handler", async () => {
     const id = await request();
     agentChatStore.getState().replaceMessages(tabId, [message("bad")], { requestId: id, sessionId: "foreign" });

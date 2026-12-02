@@ -1,7 +1,7 @@
-import { type DesktopAgentKind, isDesktopAgentKind } from "@renderer/domains/agent";
 import { getWorkspaces } from "@renderer/domains/workspace";
+import type { SessionSummary } from "@shared/contracts/generated/daemon";
 import { generateId } from "@shared/ids/generateId";
-import type { TerminalSessionSummary } from "../daemon/terminalWireTypes";
+import { type AgentKind, isAgentKind } from "@yishan-io/core";
 import { DEFAULT_TERMINAL_TITLE, findSessionByDaemonId, terminalSessionStore } from "../state/terminalSessionStore";
 
 /**
@@ -12,12 +12,12 @@ import { DEFAULT_TERMINAL_TITLE, findSessionByDaemonId, terminalSessionStore } f
  * nothing is read from local storage.
  */
 export async function restoreTerminalSessionsFromDaemon(
-  listTerminalSessions: () => Promise<TerminalSessionSummary[]>,
+  listTerminalSessions: () => Promise<SessionSummary[]>,
 ): Promise<void> {
   const workspaceIds = new Set(getWorkspaces().map((workspace) => workspace.id));
   if (workspaceIds.size === 0) return;
 
-  let daemonSessions: TerminalSessionSummary[];
+  let daemonSessions: SessionSummary[];
   try {
     daemonSessions = await listTerminalSessions();
   } catch {
@@ -41,7 +41,7 @@ export async function restoreTerminalSessionsFromDaemon(
   }
 }
 
-function toAgentKind(value: string | undefined): DesktopAgentKind | undefined {
+function toAgentKind(value: string | undefined): AgentKind | undefined {
   const kind = value?.trim();
-  return kind && isDesktopAgentKind(kind) ? kind : undefined;
+  return kind && isAgentKind(kind) ? kind : undefined;
 }

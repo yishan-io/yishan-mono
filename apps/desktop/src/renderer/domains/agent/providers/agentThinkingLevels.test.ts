@@ -12,6 +12,7 @@ const DEEPSEEK_V4_FLASH = {
   reasoning: true,
   thinkingLevelMap: { minimal: null, low: null, medium: null, high: "high", max: "max" },
 };
+
 const FULL_RANGE = {
   reasoning: true,
   thinkingLevelMap: {
@@ -24,6 +25,7 @@ const FULL_RANGE = {
     max: "max",
   },
 };
+
 const NON_REASONING = { reasoning: false, thinkingLevelMap: {} };
 
 describe("getSupportedThinkingLevels", () => {

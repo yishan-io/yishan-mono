@@ -1,10 +1,10 @@
 import { Box, Button, CircularProgress, Typography } from "@mui/material";
+import { call } from "@renderer/rpc";
+import type { PiSessionSummary } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuHistory } from "react-icons/lu";
-import { listPiSessions } from "../../../daemon/daemonAgentProcedures";
-import type * as Rpc from "../../../daemon/daemonAgentTypes";
 import { formatAgentSessionTitle } from "../../../skills/agentSkillText";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 
@@ -31,7 +31,7 @@ function formatRelativeTime(timestamp: string, t: (key: string, options?: { coun
 /** Lists recent Pi sessions for a workspace when no tabs are open. */
 export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsProps) {
   const { t } = useTranslation();
-  const [sessions, setSessions] = useState<Rpc.PiSessionSummary[]>([]);
+  const [sessions, setSessions] = useState<PiSessionSummary[]>([]);
   const [isLoading, setIsLoading] = useState(Boolean(cwd));
   const [error, setError] = useState<string | null>(null);
 
@@ -44,7 +44,7 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
     try {
       setIsLoading(true);
       setError(null);
-      setSessions((await listPiSessions({ cwd })).slice(0, RECENT_SESSION_LIMIT));
+      setSessions((await call("pi.listSessions", { cwd })).slice(0, RECENT_SESSION_LIMIT));
     } catch (loadError) {
       setError(getErrorMessage(loadError));
     } finally {
@@ -84,12 +84,7 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
         </Typography>
       ) : null}
       {!isLoading && !error && sessions.length === 0 ? (
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.disabled",
-          }}
-        >
+        <Typography variant="caption" color="textDisabled">
           {t("launch.recent.empty")}
         </Typography>
       ) : null}

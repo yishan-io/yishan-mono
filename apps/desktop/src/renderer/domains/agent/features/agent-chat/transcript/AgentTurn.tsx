@@ -1,4 +1,5 @@
 import { Box, CircularProgress, IconButton, Paper, Typography } from "@mui/material";
+import { ThinkingBlock } from "@renderer/ui/agent/ThinkingBlock";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight } from "react-icons/lu";
@@ -7,7 +8,6 @@ import type { TurnDisplay } from "../../../chat/transcript/presentation.types";
 import { AgentToolCallGroup } from "../tool-calls/AgentToolCallGroup";
 import type { CompletedSubagentOpenTarget } from "../tool-calls/summary";
 import { AgentMarkdownContent } from "./AgentMarkdownContent";
-import { ThinkingBlock } from "./ThinkingBlock";
 import { formatTurnDuration } from "./turnDuration";
 
 /** Persists per-turn collapse state across virtualized row unmounts (mirrors savedScrollTopByTabId). */
@@ -78,7 +78,7 @@ export function AgentTurn({ turn, workspacePath, onOpenCompletedSubagent }: Agen
         }}
       >
         {turn.isWorking ? <CircularProgress size={14} thickness={5} aria-hidden /> : null}
-        <Typography variant="body2" sx={{ color: "text.disabled" }}>
+        <Typography variant="body2" color="textDisabled">
           {turn.isWorking
             ? liveElapsedMs !== null
               ? t("agentChat.turn.workingDuration", { duration: formatTurnDuration(liveElapsedMs) })
@@ -112,7 +112,13 @@ export function AgentTurn({ turn, workspacePath, onOpenCompletedSubagent }: Agen
                 renderMode={section.isStreaming ? "streaming" : "final"}
               />
             ) : section.kind === "thinking" ? (
-              <ThinkingBlock key={section.key} model={section} />
+              <ThinkingBlock
+                key={section.key}
+                text={section.text}
+                summary={section.summary}
+                hasDetails={section.hasDetails}
+                isStreaming={section.isStreaming}
+              />
             ) : (
               <AgentToolCallGroup
                 key={section.id}
@@ -138,7 +144,13 @@ export function AgentTurn({ turn, workspacePath, onOpenCompletedSubagent }: Agen
           }}
         >
           {summaryThinking.map((block) => (
-            <ThinkingBlock key={block.key} model={block} />
+            <ThinkingBlock
+              key={block.key}
+              text={block.text}
+              summary={block.summary}
+              hasDetails={block.hasDetails}
+              isStreaming={block.isStreaming}
+            />
           ))}
           {summaryText ? (
             <AgentMarkdownContent

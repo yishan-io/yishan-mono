@@ -4,7 +4,7 @@ import { getParentRelativePath, normalizeRelativePath } from "./fileTreePaths";
 
 /**
  * File-tree refresh + eviction rules (desktop8 Phase 33: split from
- * useFileTreeOperations.ts). Pure directory-refresh and entry-eviction
+ * useFileOperations.ts). Pure directory-refresh and entry-eviction
  * logic independent of the hook's React state.
  */
 

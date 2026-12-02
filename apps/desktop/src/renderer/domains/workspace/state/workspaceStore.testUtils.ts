@@ -1,10 +1,10 @@
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { projectKeys } from "../../project/queries/projectKeys";
-import { buildProject } from "../../project/state/projectStore.testUtils";
 import { isFolderWorkspace } from "../local-folder/localFolder";
+import { projectKeys } from "../queries/projectKeys";
 import { workspaceKeys } from "../queries/workspaceQueries";
+import { buildProject } from "../state/projectStore.testUtils";
 
 /** A daemon workspace row with defaults for what a test does not care about. */
 export function buildWorkspace(overrides: Partial<WorkspaceRecord> & { id: string }): WorkspaceRecord {
@@ -39,6 +39,7 @@ export function seedWorkspaces(workspaces: Array<Partial<WorkspaceRecord> & { id
     ...project,
     workspaces: projectWorkspaces.filter((workspace) => workspace.projectId === project.id),
   }));
+
   for (const projectId of new Set(projectWorkspaces.map((workspace) => workspace.projectId))) {
     if (projects.some((project) => project.id === projectId)) continue;
     projects.push(

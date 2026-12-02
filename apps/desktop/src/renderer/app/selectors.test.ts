@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
 import { gitProjectionStore } from "@renderer/domains/git";
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { describe, expect, it } from "vitest";
-import { projectStore } from "../domains/project/state/projectStore";
+import { projectStore } from "../domains/workspace/state/projectStore";
 import {
   resolveWorkspaceNotificationTone,
   selectProjectTree,

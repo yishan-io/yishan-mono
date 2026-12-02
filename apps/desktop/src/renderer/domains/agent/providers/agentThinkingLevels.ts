@@ -28,6 +28,7 @@ export function getSupportedThinkingLevels(
   if (!model) {
     return [...THINKING_LEVELS];
   }
+
   if (model.reasoning === false) {
     return ["off"];
   }
@@ -71,12 +72,14 @@ export function clampThinkingLevel(
   if (requestedIndex === -1) {
     return supported[0] ?? "off";
   }
+
   for (let index = requestedIndex; index < THINKING_LEVELS.length; index += 1) {
     const candidate = THINKING_LEVELS[index];
     if (candidate !== undefined && supported.includes(candidate)) {
       return candidate;
     }
   }
+
   for (let index = requestedIndex - 1; index >= 0; index -= 1) {
     const candidate = THINKING_LEVELS[index];
     if (candidate !== undefined && supported.includes(candidate)) {

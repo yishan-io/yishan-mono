@@ -131,6 +131,7 @@ function normalizeMessageContent(content: unknown, isUser: boolean): string | Ag
   if (typeof content === "string") {
     return truncateUtf8Bytes(content, PER_MESSAGE_UTF8_BYTES);
   }
+
   if (!Array.isArray(content)) {
     return "";
   }
@@ -153,6 +154,7 @@ function normalizeContentBlock(rawBlock: unknown): AgentContentBlock | null {
   if (rawBlock.type === "text" && typeof rawBlock.text === "string") {
     return { type: "text", text: truncateUtf8Bytes(rawBlock.text, PER_MESSAGE_UTF8_BYTES) };
   }
+
   if (rawBlock.type === "thinking" && typeof rawBlock.thinking === "string") {
     const thinkingSignature = normalizeThinkingSignature(rawBlock.thinkingSignature);
     return {
@@ -161,6 +163,7 @@ function normalizeContentBlock(rawBlock: unknown): AgentContentBlock | null {
       thinkingSignature,
     };
   }
+
   if (
     rawBlock.type === "toolCall" &&
     typeof rawBlock.id === "string" &&
@@ -178,6 +181,7 @@ function normalizeThinkingSignature(signature: unknown): string | AgentThinkingS
   if (typeof signature === "string") {
     return truncateUtf8Bytes(signature, PER_MESSAGE_UTF8_BYTES);
   }
+
   if (!isRecord(signature)) {
     return undefined;
   }
@@ -186,9 +190,11 @@ function normalizeThinkingSignature(signature: unknown): string | AgentThinkingS
   if (typeof signature.id === "string") {
     normalizedSignature.id = truncateUtf8Bytes(signature.id, PER_MESSAGE_UTF8_BYTES);
   }
+
   if (typeof signature.type === "string") {
     normalizedSignature.type = truncateUtf8Bytes(signature.type, PER_MESSAGE_UTF8_BYTES);
   }
+
   if (Array.isArray(signature.summary)) {
     normalizedSignature.summary = signature.summary.flatMap((summaryItem) => {
       if (!isRecord(summaryItem) || typeof summaryItem.type !== "string" || typeof summaryItem.text !== "string") {
@@ -291,6 +297,7 @@ export function truncateMessageContent(message: AgentMessage): void {
   if (message.errorMessage) {
     message.errorMessage = truncateUtf8Bytes(message.errorMessage, PER_MESSAGE_UTF8_BYTES);
   }
+
   if (message.stopReason) {
     message.stopReason = truncateUtf8Bytes(message.stopReason, PER_MESSAGE_UTF8_BYTES);
   }

@@ -16,6 +16,7 @@ export function isNewerVersion(installed: string | undefined, latest: string | u
   }
   return false;
 }
+
 function parseVersion(value: string): number[] | null {
   const normalized = value.trim();
   if (!normalized) {

@@ -24,10 +24,10 @@ type WriteMocks = Partial<Record<WriteName, AnyFn>>;
 export function mutationHooksFrom(writes: WriteMocks) {
   const call =
     (name: keyof WriteMocks, toArgs: (variables: never) => unknown[] = (variables) => [variables]) =>
-    () => ({
-      mutateAsync: (variables: never) => (writes[name] ?? vi.fn())(...(toArgs(variables) as never[])),
-      isPending: false,
-    });
+    () => {
+      const write = (variables: never) => (writes[name] ?? vi.fn())(...(toArgs(variables) as never[]));
+      return { mutateAsync: write, mutate: write, isPending: false };
+    };
   return {
     useCreateLocalTask: call("createLocalTask"),
     useUpdateLocalTask: call("updateLocalTask", (v: { taskId: string; input: unknown }) => [v.taskId, v.input]),

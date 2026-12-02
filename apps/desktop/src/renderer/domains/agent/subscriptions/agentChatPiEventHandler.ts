@@ -51,6 +51,7 @@ export function handleAgentPiEvent(payload: PiEventPayload): void {
   if (!currentSession) {
     return;
   }
+
   if (currentSession.sessionId !== sessionId) {
     return;
   }

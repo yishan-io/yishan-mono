@@ -1,4 +1,6 @@
+import { call } from "@renderer/rpc";
 import { delay } from "@shared/async/delay";
+
 /**
  * AgentSessionRuntime — one owner for Pi session handles and lifecycle races.
  *
@@ -18,12 +20,6 @@ import { delay } from "@shared/async/delay";
  */
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
-import {
-  attachPiSession as attachPiSessionProcedure,
-  sendPiCommand as sendPiCommandProcedure,
-  startPiSession as startPiSessionProcedure,
-  stopPiSession as stopPiSessionProcedure,
-} from "../daemon/daemonAgentProcedures";
 import { agentChatStore } from "../state/agentChatStore";
 import { type AgentSession, agentSessionStore } from "../state/agentSessionStore";
 import { agentSettingsStore } from "../state/agentSettingsStore";
@@ -105,6 +101,7 @@ export async function ensurePiSession(opts: {
     sessionId,
     onEvent: (payload) => handleAgentPiEvent(payload),
   });
+
   // Place a deferred startPromise on the handle before any await so that
   // stopPiSession can await it even while startup is still in flight.
   let resolveDeferredStart: (() => void) | null = null;
@@ -131,7 +128,7 @@ export async function ensurePiSession(opts: {
       await agentSettingsStore.persist.rehydrate();
     }
     const defaultModel = opts.fresh ? agentSettingsStore.getState().defaultModel : undefined;
-    return await startPiSessionProcedure({
+    return await call("pi.start", {
       ...defaultModel,
       sessionId,
       tabId: sessionId,
@@ -141,7 +138,7 @@ export async function ensurePiSession(opts: {
     });
   };
   const attachSession = () =>
-    attachPiSessionProcedure({ sessionId, tabId: sessionId, workspaceId: opts.workspaceId, cwd: opts.cwd });
+    call("pi.attach", { sessionId, tabId: sessionId, workspaceId: opts.workspaceId, cwd: opts.cwd });
 
   const attachOrStart = async (): Promise<unknown> => {
     if (opts.fresh) return await startPiSession();
@@ -211,12 +208,13 @@ export async function reattachPiSession(tabId: string): Promise<void> {
   }
 
   const chat = agentSessionStore.getState().sessions[tabId];
-  await attachPiSessionProcedure({
+  await call("pi.attach", {
     sessionId: tabId,
     tabId,
     workspaceId: chat?.workspaceId,
     cwd: chat?.cwd,
   });
+
   // Events can be missed while disconnected. Let the immediately following
   // get_state response establish the current idle/running/compacting phase.
   agentChatStore.getState().setSessionState(tabId, "starting");
@@ -234,7 +232,7 @@ export async function stopPiSession(tabId: string): Promise<void> {
   const session = activePiSessions.get(tabId);
   if (!session) {
     if (!isReadOnlySubagentView) {
-      const stopPromise = Promise.resolve(stopPiSessionProcedure({ sessionId: tabId })).catch(() => {});
+      const stopPromise = Promise.resolve(call("pi.stop", { sessionId: tabId })).catch(() => {});
       trackClosingSession(tabId, stopPromise);
       await stopPromise;
     }
@@ -279,6 +277,7 @@ export function releasePiSession(tabId: string): void {
     agentChatStore.getState().removeSession(tabId);
     return;
   }
+
   // A start still in flight finishes by releasing, not stopping.
   session.ownsSessionOnClose = false;
   session.releaseRequested = true;
@@ -293,7 +292,7 @@ export async function fetchAgentModels(opts: {
   tabId: string;
   sessionId: string;
 }): Promise<void> {
-  await sendPiCommandProcedure({
+  await call("pi.send", {
     sessionId: opts.sessionId,
     command: { type: "get_available_models" },
   });
@@ -304,7 +303,7 @@ export async function fetchAgentState(opts: {
   tabId: string;
   sessionId: string;
 }): Promise<void> {
-  await sendPiCommandProcedure({
+  await call("pi.send", {
     sessionId: opts.sessionId,
     command: { type: "get_state" },
   });
@@ -318,7 +317,7 @@ export async function fetchAgentMessages(opts: {
   const requestId = generateId();
   if (!agentChatStore.getState().recordHistoryRequest(opts.tabId, opts.sessionId, requestId)) return;
   try {
-    await sendPiCommandProcedure({
+    await call("pi.send", {
       sessionId: opts.sessionId,
       command: { type: "get_messages", id: requestId },
     });
@@ -414,7 +413,7 @@ async function closePiSessionHandle(tabId: string, session: PiSessionHandle): Pr
 
   session.state = "closing";
 
-  const stopPromise = Promise.resolve(stopPiSessionProcedure({ sessionId: tabId })).catch(() => {});
+  const stopPromise = Promise.resolve(call("pi.stop", { sessionId: tabId })).catch(() => {});
   trackClosingSession(tabId, stopPromise);
   await stopPromise;
 

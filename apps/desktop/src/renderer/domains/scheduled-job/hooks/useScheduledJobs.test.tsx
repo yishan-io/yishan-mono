@@ -4,9 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocked = vi.hoisted(() => ({ pauseScheduledJob: vi.fn() }));
 
-vi.mock("../daemon/scheduledJobDaemonClient", () => ({
-  pauseScheduledJob: mocked.pauseScheduledJob,
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "scheduledJob.pause": mocked.pauseScheduledJob });
+});
 
 import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { renderWithQueryClient } from "../../../testUtils/renderWithQueryClient";
@@ -53,7 +54,7 @@ describe("useScheduledJobActions", () => {
 
     act(() => screen.getByText("pause").click());
     await waitFor(() => expect(screen.getByText("busy")).toBeTruthy());
-    expect(mocked.pauseScheduledJob).toHaveBeenCalledWith("org-1", "job-1");
+    expect(mocked.pauseScheduledJob).toHaveBeenCalledWith({ organizationId: "org-1", jobId: "job-1" });
 
     await act(async () => finish({ id: "job-1", status: "paused" }));
     await waitFor(() => expect(screen.getByText("idle")).toBeTruthy());

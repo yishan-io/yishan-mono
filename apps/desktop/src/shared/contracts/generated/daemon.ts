@@ -208,6 +208,10 @@ export type FileWriteParams = {
   mode?: number;
 };
 
+export type FinishLoginResult = {
+  accountChanged: boolean;
+};
+
 export type FrontendEventsStreamResult = {
   subscribed: boolean;
 };
@@ -1144,6 +1148,14 @@ export type SkillSourceParams = {
   source: string;
 };
 
+export type StartLoginParams = {
+  provider?: string;
+};
+
+export type StartLoginResult = {
+  authorizationUrl: string;
+};
+
 export type StartRequest = {
   workspaceId: string;
   projectId?: string;
@@ -1458,10 +1470,12 @@ export type WorkspaceRenameResult = {
 export type DaemonMethods = {
   "agent.listModels": { params: SystemAgentListModelsParams; result: AgentModelList };
   "app.checkAuthStatus": { params: undefined; result: AuthStatusResult };
+  "app.finishLogin": { params: undefined; result: FinishLoginResult };
   "app.getAccessToken": { params: undefined; result: AccessTokenResult };
   "app.logout": { params: undefined; result: OKResult };
   "app.persistAuthTokens": { params: TokenUpdate; result: OKResult };
   "app.reloadAuthConfig": { params: undefined; result: OKResult };
+  "app.startLogin": { params: StartLoginParams; result: StartLoginResult };
   "cliTools.install": { params: SystemCLIToolInstallParams; result: CLIToolMutationResult };
   "cliTools.listStatuses": { params: SystemRefreshParams; result: Status[] };
   "cliTools.uninstall": { params: SystemCLIToolUninstallParams; result: CLIToolMutationResult };

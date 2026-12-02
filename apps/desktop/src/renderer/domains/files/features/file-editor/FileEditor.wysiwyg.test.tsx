@@ -3,8 +3,8 @@
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { createElement, forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { displaySettingsStore } from "../../../../domains/settings/state/displaySettingsStore";
-import { editorSettingsStore } from "../../../../domains/settings/state/editorSettingsStore";
+import { displaySettingsStore } from "../../../../domains/preferences/state/displaySettingsStore";
+import { editorSettingsStore } from "../../../../domains/preferences/state/editorSettingsStore";
 import { i18n, initI18n } from "../../../../i18n";
 import { renderWithAppTheme } from "../../../../testUtils/renderWithAppTheme";
 import { FileEditor } from "./FileEditor";
@@ -18,7 +18,6 @@ vi.mock("@mui/material", async () => {
 
 const mockEditorState: {
   editorValue: string;
-  editorFocus: () => void;
   editorFindAction: { run: () => void };
   contentChangeListener: null | (() => void);
   disposeCount: number;
@@ -32,13 +31,13 @@ const mockEditorState: {
     endLineNumber: number;
     endColumn: number;
   }> | null;
+
   editorScrollPosition: { scrollTop: number; scrollLeft: number };
   editorDomNode: HTMLElement | null;
   updateOptionsCalls: Array<Record<string, unknown>>;
   setThemeCalls: string[];
 } = {
   editorValue: "",
-  editorFocus: vi.fn(),
   editorFindAction: { run: vi.fn() },
   contentChangeListener: null,
   disposeCount: 0,
@@ -88,7 +87,6 @@ vi.mock("./monaco/monacoSetup", () => ({
             mockEditorState.editorScrollPosition = position;
           },
           getDomNode: () => mockEditorState.editorDomNode,
-          focus: () => mockEditorState.editorFocus(),
           layout: vi.fn(),
           getAction: (id: string) => (id === "actions.find" ? mockEditorState.editorFindAction : null),
           onDidChangeModelContent: (listener: () => void) => {
@@ -174,8 +172,8 @@ vi.mock("./vditor/VditorFileEditor", () => ({
   }),
 }));
 
-vi.mock("../../ui/fileTreeIcons", () => ({
-  getFileTreeIcon: (path: string) => `/icons/${path.split("/").pop()}.svg`,
+vi.mock("@renderer/ui/file/fileIcons", () => ({
+  getFileIcon: (path: string) => `/icons/${path.split("/").pop()}.svg`,
 }));
 
 afterEach(() => {
@@ -185,7 +183,6 @@ afterEach(() => {
   mockFlushNowReturn = "";
   mockFlushNowCalled = false;
   mockEditorState.editorValue = "";
-  mockEditorState.editorFocus = vi.fn();
   mockEditorState.editorFindAction = { run: vi.fn() };
   mockEditorState.contentChangeListener = null;
   mockEditorState.disposeCount = 0;

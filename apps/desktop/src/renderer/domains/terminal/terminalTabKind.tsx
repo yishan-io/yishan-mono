@@ -1,6 +1,5 @@
 import { Box } from "@mui/material";
 import type { TabKindDefinition } from "@renderer/app/contracts/tabs";
-import { AgentIcon } from "@renderer/domains/agent";
 import { LuSquareTerminal } from "react-icons/lu";
 import { TerminalView } from "./features/terminal-tab/TerminalView";
 import { terminalSessionStore } from "./state/terminalSessionStore";
@@ -23,11 +22,10 @@ export const terminalTabKind: TabKindDefinition = {
   render: (key, view) =>
     view.active ? (
       <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
-        <TerminalView tabId={key} focusRequestKey={view.focusRequestKey} />
+        <TerminalView tabId={key} />
       </Box>
     ) : null,
-  renderIcon: (tab) =>
-    tab.icon ? <AgentIcon agentKind={tab.icon as never} context="tabMenu" /> : <LuSquareTerminal size={14} />,
+  renderIcon: () => <LuSquareTerminal size={14} />,
   onClose: closeTerminalSession,
   onRevealed: (key) => terminalSessionStore.getState().update(key, { reveal: false }),
 };

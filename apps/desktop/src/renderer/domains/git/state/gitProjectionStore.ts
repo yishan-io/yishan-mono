@@ -1,4 +1,6 @@
 import type { WorkspaceGitChangeTotals } from "@renderer/domains/workspace";
+import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+
 /**
  * Git feature projection Store (desktop6-adjust.md W4).
  *
@@ -9,15 +11,14 @@ import type { WorkspaceGitChangeTotals } from "@renderer/domains/workspace";
  */
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
-import type { GitPullRequest } from "../pull-request/gitPullRequestTypes";
 
 export type GitProjectionStoreState = {
-  pullRequestByWorkspaceId: Record<string, GitPullRequest | undefined>;
+  pullRequestByWorkspaceId: Record<string, WorkspacePullRequest | undefined>;
   currentBranchByWorkspaceId: Record<string, string>;
   gitChangesCountByWorkspaceId: Record<string, number>;
   gitChangeTotalsByWorkspaceId: Record<string, WorkspaceGitChangeTotals>;
   gitRefreshVersionByWorktreePath: Record<string, number>;
-  setWorkspacePullRequest: (workspaceId: string, pullRequest?: GitPullRequest) => void;
+  setWorkspacePullRequest: (workspaceId: string, pullRequest?: WorkspacePullRequest) => void;
   setWorkspaceCurrentBranch: (workspaceId: string, branch: string) => void;
   setWorkspaceGitChangesCount: (workspaceId: string, count: number) => void;
   setWorkspaceGitChangeTotals: (workspaceId: string, totals: WorkspaceGitChangeTotals) => void;

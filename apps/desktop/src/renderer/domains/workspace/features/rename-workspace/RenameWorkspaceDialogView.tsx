@@ -5,9 +5,9 @@ import { useTranslation } from "react-i18next";
 
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { sessionStore } from "@renderer/domains/session";
+import { WorkspaceDialogSubmitButton } from "@renderer/ui/workspace/WorkspaceDialogSubmitButton";
+import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
 import { useWorkspaces } from "../../state/workspaceLookups";
-import { WorkspaceDetailsSection } from "../../ui/WorkspaceDetailsSection";
-import { WorkspaceDialogSubmitButton } from "../../ui/WorkspaceDialogSubmitButton";
 import { useRenameWorkspaceDialogState } from "./useRenameWorkspaceDialogState";
 
 type RenameWorkspaceDialogViewProps = {
@@ -49,7 +49,7 @@ export function RenameWorkspaceDialogView({ open, projectId, workspaceId, onClos
       <DialogTitle sx={{ pb: 1 }}>{t("workspace.rename.title")}</DialogTitle>
       <DialogContent sx={{ p: 2.5 }}>
         <Stack spacing={2}>
-          <WorkspaceDetailsSection
+          <WorkspaceFields
             name={name}
             onNameChange={setName}
             targetBranch={targetBranch}
@@ -59,7 +59,7 @@ export function RenameWorkspaceDialogView({ open, projectId, workspaceId, onClos
           <WorkspaceDialogSubmitButton
             submitLabel={t("workspace.actions.rename")}
             submitShortcutLabel={submitShortcutLabel}
-            isCreatingWorkspace={isSaving}
+            busy={isSaving}
             disabled={!canRename}
             onClick={() => {
               void handleSubmit().catch((error) => {

@@ -28,14 +28,22 @@
     "emptySelection": "No workspace selected.",
     "error": {
       "notWorktree": "This workspace path is not a git worktree. Close the workspace to remove it.",
-      "pathMissing": "This workspace worktree is missing. Close the workspace to remove it."
+      "pathMissing": "This workspace worktree is missing. Close the workspace to remove it.",
+      "rowNotWorktree": "Workspace path is not a git worktree — close to remove",
+      "rowMissing": "Workspace worktree is missing — close to remove"
     },
     "create": {
       "title": "New workspace",
       "nameLabel": "Workspace name",
       "branchLabel": "Branch name",
       "namePlaceholder": "Workspace name",
-      "branchNameLabel": "Branch name (optional)"
+      "branchNameLabel": "Branch name (optional)",
+      "taskRun": "Task run (optional)",
+      "taskPrompt": "Task description / prompt",
+      "taskModel": "Model (optional)",
+      "project": "Project",
+      "sourceBranch": "Source branch",
+      "loadingBranches": "Loading branches…"
     },
     "rename": {
       "title": "Rename workspace",
@@ -73,8 +81,47 @@
       "deleteBranch": "Delete remote branch after merge",
       "close": "Close",
       "closeConfirm": "Closing without merging will discard changes in this PR.",
-      "merging": "Merging\u2026",
-      "closing": "Closing\u2026"
+      "merging": "Merging…",
+      "closing": "Closing…"
+    },
+    "branches": {
+      "local": "Local",
+      "remote": "Remote",
+      "branches": "Branches",
+      "worktrees": "Worktrees",
+      "emptyLocal": "No local branches",
+      "emptyWorktrees": "No worktree branches",
+      "emptyRemote": "No remote branches"
+    },
+    "branchFilter": "Filter branches…",
+    "notice": {
+      "viewOutput": "View output",
+      "outputTitle": "Workspace script output",
+      "empty": "(empty)",
+      "notAvailable": "(not available)",
+      "yes": "yes",
+      "no": "no",
+      "workspace": "Workspace:",
+      "kind": "Kind:",
+      "command": "Command:",
+      "exitCode": "Exit code:",
+      "signal": "Signal:",
+      "timedOut": "Timed out:",
+      "logFile": "Log file:",
+      "setupFailed": "Workspace setup script failed",
+      "postFailed": "Workspace post script failed",
+      "closeFailed": "Failed to close workspace",
+      "namedNotClosed": "Workspace \"{{name}}\" was not closed. Try closing it again. {{error}}",
+      "notClosed": "The workspace was not closed. Try closing it again. {{error}}",
+      "processesLeft": "Some processes did not shut down cleanly",
+      "processesLeftDetail": "Workspace \"{{name}}\" closed, but {{total}} process(es) could not be terminated. Ports or resources may still be in use. Details: {{details}}",
+      "createFailed": "Failed to create workspace",
+      "noOrganization": "Select an organization before creating a workspace.",
+      "noRepoKey": "The selected project is missing its repository key.",
+      "noLocalPath": "The selected project is missing its local path.",
+      "noSourceBranch": "Select a source branch before creating a workspace.",
+      "noTargetBranch": "Enter a target branch before creating a workspace.",
+      "createError": "Workspace creation failed."
     }
   }
 }

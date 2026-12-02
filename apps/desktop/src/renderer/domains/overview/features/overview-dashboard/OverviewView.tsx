@@ -1,11 +1,11 @@
 import { Alert, Box, Button, CircularProgress, Paper, Typography } from "@mui/material";
 
 import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
-import { useProjects } from "@renderer/domains/project";
 import { useQueryScope } from "@renderer/domains/session";
+import { useProjects } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
-import { PaneHeader } from "@renderer/ui/components/PaneHeader";
-import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
+import { PaneHeader } from "@renderer/ui/common/PaneHeader";
+import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
@@ -40,7 +40,10 @@ export function OverviewView({ onClose }: OverviewViewProps = {}) {
   const { t } = useTranslation();
   const { leftCollapsed, onToggleLeftPane } = useWorkspacePaneVisibilityContext();
   const toggleLeftShortcutLabel = getShortcutDisplayLabelById("toggle-left-pane", getRendererPlatform());
-  const toggleLeftTooltipLabel = `Toggle left sidebar (${toggleLeftShortcutLabel})`;
+  const toggleLeftTooltipLabel = t("layout.toggleWithShortcut", {
+    label: t("layout.toggleLeftSidebar"),
+    shortcut: toggleLeftShortcutLabel,
+  });
   const shouldReserveMacInset = getRendererPlatform() === "darwin" && leftCollapsed;
 
   const projects = useProjects();

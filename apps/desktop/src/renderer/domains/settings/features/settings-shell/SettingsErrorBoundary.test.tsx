@@ -1,15 +1,22 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { SettingsErrorBoundary } from "./SettingsErrorBoundary";
 
 function ThrowingChild({ shouldThrow }: { shouldThrow: boolean }) {
   if (shouldThrow) {
     throw new Error("render boom");
   }
+
   return <div data-testid="healthy-content">OK</div>;
 }
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 describe("SettingsErrorBoundary", () => {
   afterEach(() => {

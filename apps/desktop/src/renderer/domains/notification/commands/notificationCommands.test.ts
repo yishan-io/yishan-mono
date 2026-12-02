@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "../../../domains/session/sessionTypes";
 import { previewNotification } from "../host/notificationHost";
 import { getNotificationPreferences, updateNotificationPreferences } from "./notificationCommands";
@@ -45,8 +45,10 @@ vi.mock("@renderer/platform/hostBridge", async (importOriginal) => {
   return {
     ...actual,
     getDesktopHostBridge: vi.fn(() => ({
-      dispatchNotification: mocks.dispatchNotification,
-      playNotificationSound: mocks.playNotificationSoundBridge,
+      notifications: {
+        show: mocks.dispatchNotification,
+        playSound: mocks.playNotificationSoundBridge,
+      },
     })),
     subscribeDesktopRpcEvent: vi.fn(() => vi.fn()),
     subscribeDaemonConnectionStatus: vi.fn(() => vi.fn()),
@@ -62,101 +64,54 @@ vi.mock("../../../domains/session/state/sessionStore", () => ({
   },
 }));
 
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
+
 describe("notificationCommands", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
   });
 
-  it("loads preferences from current session user and caches them locally", async () => {
-    window.localStorage.clear();
-
+  it("uses the session user's preferences as they are and caches them", async () => {
     const preferences = await getNotificationPreferences();
-    expect(preferences.soundEnabled).toBe(false);
-    expect(preferences.enabledEventTypes).toContain("pending-question");
-    expect(mocks.requestJson).toHaveBeenCalledWith("/notification-preferences", {
-      method: "PUT",
-      body: expect.objectContaining({
-        schemaVersion: 2,
-        enabledEventTypes: ["run-finished", "run-failed", "pending-question"],
-      }),
-    });
 
+    expect(preferences).toBe(mocks.sessionState.currentUser.notificationPreferences);
+    expect(mocks.requestJson).not.toHaveBeenCalled();
     const cached = JSON.parse(window.localStorage.getItem("notifications.preferences.v1") ?? "{}");
     expect(cached.soundEnabled).toBe(false);
   });
 
-  it("uses local cache when session user has no preferences", async () => {
-    mocks.sessionState.currentUser = {
-      ...mocks.sessionState.currentUser,
-      notificationPreferences: undefined,
-    } as typeof mocks.sessionState.currentUser;
-    window.localStorage.setItem(
-      "notifications.preferences.v1",
-      JSON.stringify({
-        enabled: true,
-        osEnabled: true,
-        soundEnabled: false,
-        volume: 0.5,
-        focusOnClick: true,
-        enabledEventTypes: ["run-finished", "run-failed"],
-        eventSounds: {
-          "run-finished": "chime",
-          "run-failed": "alert",
-          "pending-question": "ping",
-        },
-      }),
-    );
+  it("falls back to the local cache with defaults for missing fields", async () => {
+    const sessionUser = mocks.sessionState.currentUser;
+    mocks.sessionState.currentUser = { ...sessionUser, notificationPreferences: undefined };
+    window.localStorage.setItem("notifications.preferences.v1", JSON.stringify({ soundEnabled: false, volume: 0.5 }));
 
-    const preferences = await getNotificationPreferences();
-    expect(preferences.soundEnabled).toBe(false);
-    expect(preferences.enabledEventTypes).toContain("pending-question");
+    try {
+      const preferences = await getNotificationPreferences();
 
-    mocks.sessionState.currentUser = {
-      ...mocks.sessionState.currentUser,
-      notificationPreferences: {
-        schemaVersion: 1,
-        enabled: true,
-        osEnabled: true,
-        soundEnabled: false,
-        volume: 0.7,
-        focusOnClick: true,
-        enabledEventTypes: ["run-finished", "run-failed"],
-        eventSounds: {
-          "run-finished": "ping",
-          "run-failed": "alert",
-          "pending-question": "ping",
-        },
-      },
-    };
+      expect(preferences.soundEnabled).toBe(false);
+      expect(preferences.volume).toBe(0.5);
+      expect(preferences.enabledEventTypes).toContain("pending-question");
+    } finally {
+      mocks.sessionState.currentUser = sessionUser;
+    }
   });
 
-  it("updates preferences through api-service and refreshes cache", async () => {
-    window.localStorage.clear();
-    mocks.requestJson.mockResolvedValueOnce({
-      preferences: {
-        enabled: true,
-        osEnabled: true,
-        soundEnabled: true,
-        volume: 0.9,
-        focusOnClick: true,
-        enabledEventTypes: ["run-finished", "run-failed"],
-        eventSounds: {
-          "run-finished": "zip",
-          "run-failed": "alert",
-          "pending-question": "ping",
-        },
-      },
-    });
+  it("updates preferences through api-service and refreshes the cache and session", async () => {
+    const saved = { ...mocks.sessionState.currentUser.notificationPreferences, soundEnabled: true, volume: 0.9 };
+    mocks.requestJson.mockResolvedValueOnce({ preferences: saved });
 
     const updated = await updateNotificationPreferences({ soundEnabled: true, volume: 0.9 });
-    expect(updated.volume).toBe(0.9);
-    expect(updated.enabledEventTypes).toContain("pending-question");
+
+    expect(updated).toBe(saved);
     expect(mocks.requestJson).toHaveBeenCalledWith("/notification-preferences", {
       method: "PUT",
       body: { soundEnabled: true, volume: 0.9 },
     });
-
     const cached = JSON.parse(window.localStorage.getItem("notifications.preferences.v1") ?? "{}");
     expect(cached.volume).toBe(0.9);
     expect(mocks.setSessionData).toHaveBeenCalledTimes(1);

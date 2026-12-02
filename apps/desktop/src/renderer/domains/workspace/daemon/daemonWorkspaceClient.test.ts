@@ -1,316 +1,130 @@
 // @vitest-environment jsdom
-import type { DaemonCall } from "@renderer/rpc";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  closeWorkspaceOnDaemon,
+  fetchRefreshedWorkspace,
+  listWorkspacePullRequests,
+  resolveWorkspaceId,
+} from "./daemonWorkspaceClient";
 
-import { describe, expect, it, vi } from "vitest";
-import { DaemonWorkspaceClient } from "./daemonWorkspaceClient";
+const rpc = vi.hoisted(() => ({
+  list: vi.fn(),
+  "workspace.close": vi.fn(),
+  "workspace.listPullRequests": vi.fn(),
+  "workspace.refreshPullRequest": vi.fn(),
+}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls(() => rpc);
+});
 
-/** Test doubles answer whatever the daemon would; the client trusts the shape. */
-const asRequest = (invoke: unknown) => invoke as DaemonCall;
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
-describe("DaemonWorkspaceClient", () => {
+describe("resolving a workspace id", () => {
   it("reuses listed workspace ids when worktree paths only differ by slashes", async () => {
-    const invoke = vi.fn(async (method: string) => {
-      if (method === "list") {
-        return [{ id: "workspace-1", path: "/tmp/repo" }];
-      }
+    rpc.list.mockResolvedValue([{ id: "workspace-1", path: "/tmp/slashes" }]);
 
-      throw new Error(`Unexpected method: ${method}`);
-    });
-    const client = new DaemonWorkspaceClient(asRequest(invoke), new Map());
-
-    const workspaceId = await client.ensureIdByWorktreePath("/tmp/repo/");
+    const workspaceId = await resolveWorkspaceId({ workspaceWorktreePath: "/tmp/slashes/" });
 
     expect(workspaceId).toBe("workspace-1");
-    expect(invoke).toHaveBeenCalledTimes(1);
-    expect(invoke).toHaveBeenCalledWith("list");
+    expect(rpc.list).toHaveBeenCalledTimes(1);
   });
 
-  it("refreshes pull request state through the dedicated workspace RPC", async () => {
-    const invoke = vi.fn(async (method: string, params?: unknown) => {
-      if (method === "workspace.refreshPullRequest") {
-        expect(params).toEqual({
-          workspaceId: "workspace-1",
-        });
-        return {
-          id: "workspace-1",
-          path: "/tmp/repo/",
-          pullRequest: {
-            number: 42,
-            title: "Refresh me",
-          },
-        };
-      }
+  it("answers a repeated path from the cache without asking the daemon again", async () => {
+    rpc.list.mockResolvedValue([{ id: "workspace-2", path: "/tmp/cached" }]);
 
-      throw new Error(`Unexpected method: ${method}`);
-    });
-    const workspaceIdByWorktreePath = new Map<string, string>();
-    const client = new DaemonWorkspaceClient(asRequest(invoke), workspaceIdByWorktreePath);
+    await resolveWorkspaceId({ cwd: "/tmp/cached" });
+    const workspaceId = await resolveWorkspaceId({ cwd: "/tmp/cached/" });
 
-    const workspace = await client.refreshPullRequest({
-      workspaceId: "workspace-1",
-    });
-
-    expect(workspace.pullRequest).toEqual({ number: 42, title: "Refresh me" });
-    expect(workspaceIdByWorktreePath.get("/tmp/repo")).toBe("workspace-1");
+    expect(workspaceId).toBe("workspace-2");
+    expect(rpc.list).toHaveBeenCalledTimes(1);
   });
 
   it("throws when preferred workspace id is not found in the daemon list", async () => {
-    const invoke = vi.fn(async (method: string) => {
-      if (method === "list") {
-        return [{ id: "workspace-stale", path: "/tmp/repo" }];
-      }
+    rpc.list.mockResolvedValue([{ id: "workspace-stale", path: "/tmp/stale" }]);
 
-      throw new Error(`Unexpected method: ${method}`);
-    });
-    const client = new DaemonWorkspaceClient(asRequest(invoke), new Map());
+    await expect(
+      resolveWorkspaceId({ workspaceWorktreePath: "/tmp/stale", workspaceId: "workspace-1" }),
+    ).rejects.toThrow("daemon workspace not found for id: workspace-1");
+    expect(rpc.list).toHaveBeenCalledTimes(1);
+  });
 
-    await expect(client.ensureIdByWorktreePath("/tmp/repo", "workspace-1")).rejects.toThrow(
-      "daemon workspace not found for id: workspace-1",
+  it("throws when no workspace is open at the path", async () => {
+    rpc.list.mockResolvedValue([]);
+
+    await expect(resolveWorkspaceId({ cwd: "/tmp/missing" })).rejects.toThrow(
+      "daemon workspace is not open for path: /tmp/missing",
     );
-    expect(invoke).toHaveBeenCalledTimes(1);
-    expect(invoke).toHaveBeenCalledWith("list");
   });
 
-  it("returns the folder the daemon created", async () => {
-    const invoke = vi.fn(async (method: string, params?: unknown) => {
-      if (method === "workspace.importLocalPath") {
-        expect(params).toEqual({ path: "/tmp/repo", name: "My Folder" });
-        return {
-          kind: "folder",
-          folder: {
-            id: "folder-1",
-            localPath: "/tmp/repo",
-            state: "ready",
-            health: "healthy",
-          },
-        };
-      }
+  it("uses a bare workspace id as is and rejects an empty input", async () => {
+    expect(await resolveWorkspaceId({ workspaceId: "workspace-3" })).toBe("workspace-3");
+    await expect(resolveWorkspaceId({})).rejects.toThrow("workspaceId or workspaceWorktreePath is required");
+    expect(rpc.list).not.toHaveBeenCalled();
+  });
 
-      throw new Error(`Unexpected method: ${method}`);
+  it("learns a refreshed workspace's worktree path", async () => {
+    rpc["workspace.refreshPullRequest"].mockResolvedValue({
+      id: "workspace-4",
+      path: "/tmp/refreshed/",
+      pullRequest: { number: 42, title: "Refresh me" },
     });
-    const client = new DaemonWorkspaceClient(asRequest(invoke), new Map());
 
-    const folder = await client.importLocalPath({ path: "/tmp/repo", name: "My Folder" });
+    const workspace = await fetchRefreshedWorkspace("workspace-4");
 
-    expect(folder).toEqual({
-      kind: "folder",
-      folder: {
-        id: "folder-1",
-        localPath: "/tmp/repo",
-        state: "ready",
-        health: "healthy",
-      },
-    });
-    expect(invoke).toHaveBeenCalledTimes(1);
-    expect(invoke).toHaveBeenCalledWith("workspace.importLocalPath", {
-      path: "/tmp/repo",
-      name: "My Folder",
-    });
-  });
-
-  it("returns git metadata without a local folder", async () => {
-    const invoke = vi.fn(async () => ({
-      kind: "git",
-      remoteUrl: "https://github.com/yishan-io/project.git",
-      currentBranch: "main",
-    }));
-    const client = new DaemonWorkspaceClient(asRequest(invoke), new Map());
-
-    await expect(client.importLocalPath({ path: "/tmp/repo" })).resolves.toEqual({
-      kind: "git",
-      remoteUrl: "https://github.com/yishan-io/project.git",
-      currentBranch: "main",
-    });
-  });
-
-  it("surfaces importLocalPath invoke errors", async () => {
-    const invoke = vi.fn(async (method: string) => {
-      if (method === "workspace.importLocalPath") {
-        throw new Error("daemon refused to create");
-      }
-
-      throw new Error(`Unexpected method: ${method}`);
-    });
-    const client = new DaemonWorkspaceClient(asRequest(invoke), new Map());
-
-    await expect(client.importLocalPath({ path: "/tmp/repo" })).rejects.toThrow("daemon refused to create");
-  });
-
-  it("lists local folders as the daemon sends them", async () => {
-    const invoke = vi.fn(async (method: string) => {
-      if (method === "workspace.listLocalFolders") {
-        return [
-          { id: "folder-1", localPath: "/tmp/a" },
-          { id: "folder-2", localPath: "/tmp/b", name: "B" },
-        ];
-      }
-
-      throw new Error(`Unexpected method: ${method}`);
-    });
-    const client = new DaemonWorkspaceClient(asRequest(invoke), new Map());
-
-    const folders = await client.listLocalFolders();
-
-    expect(folders).toEqual([
-      { id: "folder-1", localPath: "/tmp/a" },
-      { id: "folder-2", localPath: "/tmp/b", name: "B" },
-    ]);
-  });
-
-  it("scopes the local folder list to an organization when one is given", async () => {
-    const invoke = vi.fn(async () => [{ id: "folder-1", localPath: "/tmp/a" }]);
-    const client = new DaemonWorkspaceClient(asRequest(invoke), new Map());
-
-    await client.listLocalFolders("org-1");
-    await client.listLocalFolders();
-
-    expect(invoke).toHaveBeenNthCalledWith(1, "workspace.listLocalFolders", { organizationId: "org-1" });
-    expect(invoke).toHaveBeenNthCalledWith(2, "workspace.listLocalFolders", {});
-  });
-
-  it("adopts unowned local folders into an organization", async () => {
-    const invoke = vi.fn(async () => ({ adoptedIds: ["folder-1"] }));
-    const client = new DaemonWorkspaceClient(asRequest(invoke), new Map());
-
-    await client.adoptLocalFolders("org-1");
-
-    expect(invoke).toHaveBeenCalledWith("workspace.adoptLocalFolders", { organizationId: "org-1" });
-  });
-
-  it("lists recorded pull requests, parsing their metadata", async () => {
-    const invoke = vi.fn(async () => ({
-      pullRequests: [
-        {
-          id: "pr-row-1",
-          workspaceId: "workspace-1",
-          organizationId: "org-1",
-          prId: "42",
-          title: "Add feature",
-          url: "https://github.com/acme/repo/pull/42",
-          branch: "feature",
-          baseBranch: "main",
-          state: "merged",
-          metadata: '{"number":42,"isDraft":true}',
-          detectedAt: "2026-07-01T00:00:00Z",
-          resolvedAt: "2026-07-02T00:00:00Z",
-        },
-        {
-          id: "pr-row-2",
-          workspaceId: "workspace-1",
-          organizationId: "org-1",
-          prId: "43",
-          title: null,
-          url: null,
-          branch: null,
-          baseBranch: null,
-          state: "open",
-          metadata: null,
-          detectedAt: "2026-07-03T00:00:00Z",
-          resolvedAt: null,
-        },
-      ],
-    }));
-    const client = new DaemonWorkspaceClient(asRequest(invoke), new Map());
-
-    const records = await client.listPullRequests("workspace-1");
-
-    expect(invoke).toHaveBeenCalledWith("workspace.listPullRequests", { workspaceId: "workspace-1" });
-    expect(records).toEqual([
-      {
-        id: "pr-row-1",
-        workspaceId: "workspace-1",
-        organizationId: "org-1",
-        prId: "42",
-        title: "Add feature",
-        url: "https://github.com/acme/repo/pull/42",
-        branch: "feature",
-        baseBranch: "main",
-        state: "merged",
-        metadata: { number: 42, isDraft: true },
-        detectedAt: "2026-07-01T00:00:00Z",
-        resolvedAt: "2026-07-02T00:00:00Z",
-      },
-      {
-        id: "pr-row-2",
-        workspaceId: "workspace-1",
-        organizationId: "org-1",
-        prId: "43",
-        title: null,
-        url: null,
-        branch: null,
-        baseBranch: null,
-        state: "open",
-        metadata: null,
-        detectedAt: "2026-07-03T00:00:00Z",
-        resolvedAt: null,
-      },
-    ]);
-  });
-
-  it("deletes a local folder by id", async () => {
-    const invoke = vi.fn(async (method: string, params?: unknown) => {
-      if (method === "workspace.deleteLocalFolder") {
-        expect(params).toEqual({ id: "folder-1" });
-        return { ok: true };
-      }
-
-      throw new Error(`Unexpected method: ${method}`);
-    });
-    const client = new DaemonWorkspaceClient(asRequest(invoke), new Map());
-
-    await client.deleteLocalFolder({ id: "folder-1" });
-
-    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(rpc["workspace.refreshPullRequest"]).toHaveBeenCalledWith({ workspaceId: "workspace-4" });
+    expect(workspace.pullRequest).toEqual({ number: 42, title: "Refresh me" });
+    expect(await resolveWorkspaceId({ cwd: "/tmp/refreshed" })).toBe("workspace-4");
+    expect(rpc.list).not.toHaveBeenCalled();
   });
 });
 
-describe("workspace.create", () => {
-  it("returns the daemon's accepted workspace as sent", async () => {
-    const invoke = vi.fn(async () => ({
-      id: "workspace-1",
-      workspaceName: "ship-release-2",
-      branch: "task/ship-release-2",
-      status: "pending",
-    }));
-    const client = new DaemonWorkspaceClient(asRequest(invoke), new Map());
+describe("closeWorkspaceOnDaemon", () => {
+  it("closes the resolved workspace forcing the worktree and branch removal", async () => {
+    rpc["workspace.close"].mockResolvedValue({});
 
-    await expect(
-      client.createWorkspace({
-        organizationId: "org-1",
-        projectId: "project-1",
-        repoKey: "owner/repo",
-        sourcePath: "/tmp/repo",
-        sourceBranch: "main",
-        targetBranch: "task/ship-release",
-        workspaceName: "ship-release",
-      }),
-    ).resolves.toEqual({
-      id: "workspace-1",
-      workspaceName: "ship-release-2",
-      branch: "task/ship-release-2",
-      status: "pending",
-    });
-  });
+    await closeWorkspaceOnDaemon({ workspaceId: "workspace-5", organizationId: "org-1", projectId: "project-1" });
 
-  it("passes a Local Task ID to the daemon-owned create workflow", async () => {
-    const invoke = vi.fn(async () => ({ id: "workspace-1" }));
-    const client = new DaemonWorkspaceClient(asRequest(invoke), new Map());
-
-    await client.createWorkspace({
+    expect(rpc["workspace.close"]).toHaveBeenCalledWith({
+      workspaceId: "workspace-5",
       organizationId: "org-1",
       projectId: "project-1",
-      repoKey: "owner/repo",
-      sourcePath: "/tmp/repo",
-      sourceBranch: "main",
-      targetBranch: "task/one",
-      workspaceName: "task-one",
-      localTaskId: "task-1",
+      branch: undefined,
+      removeBranch: false,
+      forceWorktree: true,
+      forceBranch: true,
+      postHook: "",
+    });
+  });
+});
+
+describe("listWorkspacePullRequests", () => {
+  it("lists recorded pull requests, parsing their metadata", async () => {
+    const row = {
+      workspaceId: "workspace-1",
+      organizationId: "org-1",
+      title: null,
+      url: null,
+      branch: null,
+      baseBranch: null,
+      detectedAt: "2026-07-03T00:00:00Z",
+      resolvedAt: null,
+    };
+    rpc["workspace.listPullRequests"].mockResolvedValue({
+      pullRequests: [
+        { ...row, id: "pr-row-1", prId: "42", state: "merged", metadata: '{"number":42,"isDraft":true}' },
+        { ...row, id: "pr-row-2", prId: "43", state: "open", metadata: null },
+      ],
     });
 
-    expect(invoke).toHaveBeenCalledWith(
-      "workspace.create",
-      expect.objectContaining({ localTaskId: "task-1" }),
-      2_400_000,
-    );
+    const records = await listWorkspacePullRequests("workspace-1");
+
+    expect(rpc["workspace.listPullRequests"]).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
+    expect(records).toEqual([
+      { ...row, id: "pr-row-1", prId: "42", state: "merged", metadata: { number: 42, isDraft: true } },
+      { ...row, id: "pr-row-2", prId: "43", state: "open", metadata: null },
+    ]);
   });
 });

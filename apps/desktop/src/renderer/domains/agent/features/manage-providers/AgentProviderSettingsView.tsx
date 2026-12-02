@@ -1,18 +1,16 @@
 import { Alert, Box, Button, Chip, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { useRefreshableLoader } from "@renderer/hooks/useRefreshableLoader";
+import { call } from "@renderer/rpc";
+import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
+import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
+import type { Entry } from "@shared/contracts/generated/daemon";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPencil, LuPin, LuPlus, LuTrash2 } from "react-icons/lu";
-import {
-  SettingsCard,
-  SettingsControlRow,
-  SettingsRows,
-  SettingsSectionHeader,
-} from "../../../../ui/components/SettingsPrimitives";
-import { listPiProviders } from "../../daemon/daemonAgentProcedures";
-import type { PiProviderStatus } from "../../daemon/daemonAgentTypes";
 import { getPiProviderDisplayName, getPiProviderPinEnv } from "../../providers/piProviders";
-import { ProviderMark } from "../../ui/ProviderMark";
 import { ProviderCredentialDialog } from "../provider-credentials/ProviderCredentialDialog";
 import { RemoveProviderDialog } from "./RemoveProviderDialog";
 
@@ -31,7 +29,7 @@ function ProviderRow({
   onRemove,
   onPin,
 }: {
-  entry: PiProviderStatus;
+  entry: Entry;
   onEdit: () => void;
   onRemove: () => void;
   onPin: () => void;
@@ -111,9 +109,9 @@ function ProviderRow({
 export function AgentProviderSettingsView() {
   const { t } = useTranslation();
   const [credentialTarget, setCredentialTarget] = useState<ProviderCredentialDialogTarget | null>(null);
-  const [removeTarget, setRemoveTarget] = useState<PiProviderStatus | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<Entry | null>(null);
 
-  const fetchProviders = useCallback(async () => (await listPiProviders()).providers, []);
+  const fetchProviders = useCallback(async () => (await call("pi.listProviders")).providers, []);
   const {
     data: providers,
     isLoading,
@@ -201,12 +199,9 @@ export function AgentProviderSettingsView() {
         onClose={() => setCredentialTarget(null)}
         onSaved={handleSaved}
       />
-      <RemoveProviderDialog
-        open={removeTarget !== null}
-        provider={removeTarget}
-        onClose={() => setRemoveTarget(null)}
-        onRemoved={handleRemoved}
-      />
+      {removeTarget ? (
+        <RemoveProviderDialog provider={removeTarget} onClose={() => setRemoveTarget(null)} onRemoved={handleRemoved} />
+      ) : null}
     </Box>
   );
 }

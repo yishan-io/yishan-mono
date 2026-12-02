@@ -14,10 +14,6 @@
     "reset": "\u91cd\u7f6e",
     "resetAll": "\u5168\u90e8\u91cd\u7f6e",
     "inputHint": "\u6309\u4e0b\u5feb\u6377\u952e",
-    "invalidInput": "\u5feb\u6377\u952e\u683c\u5f0f\u65e0\u6548",
-    "conflictWarning": "\u90e8\u5206\u5feb\u6377\u952e\u51b2\u7a81\uff0c\u5c06\u6309\u9996\u4e2a\u5339\u914d\u6267\u884c\u3002",
-    "conflictWith": "\u51b2\u7a81\u6309\u952e\uff1a{{keys}}",
-    "pendingConflict": "\u51b2\u7a81\u64cd\u4f5c\uff1a{{action}}",
     "captureConflict": "\u51b2\u7a81\u64cd\u4f5c\uff1a{{actions}}",
     "scope": {
       "global": "\u5168\u5c40",

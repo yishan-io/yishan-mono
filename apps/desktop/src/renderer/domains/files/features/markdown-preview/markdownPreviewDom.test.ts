@@ -8,7 +8,7 @@ const openUrlBesideMock = vi.fn();
 const openFileMock = vi.fn();
 const buildWorkspaceFileUrlMock = vi.fn();
 const openLinkMock = vi.fn();
-const enqueueWorkspaceErrorNoticeMock = vi.fn();
+const showToastMock = vi.fn();
 
 vi.mock("@renderer/domains/browser", () => ({
   openLink: (options: { url: string }) => openLinkMock(options),
@@ -20,8 +20,8 @@ vi.mock("@renderer/domains/files/workspaceFileUrl", async (importOriginal) => ({
     buildWorkspaceFileUrlMock(options),
 }));
 
-vi.mock("@renderer/domains/workspace/state/workspaceLifecycleNoticeStore", () => ({
-  enqueueWorkspaceErrorNotice: (notice: { title: string; message: string }) => enqueueWorkspaceErrorNoticeMock(notice),
+vi.mock("@renderer/toast/toastStore", () => ({
+  showToast: (notice: { title: string; message: string }) => showToastMock(notice),
 }));
 
 describe("postProcessMarkdownPreview", () => {
@@ -31,7 +31,7 @@ describe("postProcessMarkdownPreview", () => {
     openUrlBesideMock.mockReset();
     openFileMock.mockReset();
     openLinkMock.mockReset();
-    enqueueWorkspaceErrorNoticeMock.mockReset();
+    showToastMock.mockReset();
     buildWorkspaceFileUrlMock.mockImplementation(
       ({ workspaceWorktreePath, relativePath }) => `workspace://${workspaceWorktreePath}/${relativePath}`,
     );

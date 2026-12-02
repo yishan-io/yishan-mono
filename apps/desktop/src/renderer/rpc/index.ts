@@ -11,5 +11,6 @@ export {
   type DaemonRequest,
   type DaemonCall,
 } from "./client";
+
 export { PreferencesClient, preferencesClient, type PreferenceResult } from "./preferencesClient";
 export type { DaemonNotification } from "./wire";

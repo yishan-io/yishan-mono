@@ -12,15 +12,16 @@ export {
   isPiProviderSubscriptionCapable,
   getPiProviderPinEnv,
 } from "./piProviders";
-export type { ModelPickerOption, ModelPickerProviderGroup, ModelIdParts } from "./modelPicker";
+
+export type { ModelIdParts } from "./modelPicker";
 export {
   FALLBACK_MODEL_PROVIDER_ID,
   FALLBACK_MODEL_PROVIDER_NAME,
   splitModelId,
   stripProviderPrefix,
   buildModelPickerOption,
-  groupModelPickerOptionsByProvider,
 } from "./modelPicker";
+
 export type { ThinkingLevel } from "./agentThinkingLevels";
 export {
   THINKING_LEVELS,
@@ -29,11 +30,9 @@ export {
   clampThinkingLevel,
   formatSupportedThinkingLevels,
 } from "./agentThinkingLevels";
-export type { DesktopAgentKind } from "./agentSettings";
+
 export {
-  SUPPORTED_DESKTOP_AGENT_KINDS,
   DEFAULT_AGENT_COMMANDS,
-  isDesktopAgentKind,
   AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION,
   createDefaultAgentInUseByKind,
 } from "./agentSettings";

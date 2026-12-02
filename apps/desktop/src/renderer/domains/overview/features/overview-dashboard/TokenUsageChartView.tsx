@@ -1,8 +1,9 @@
-import { Box, Typography } from "@mui/material";
 import { BarChart } from "@mui/x-charts/BarChart";
+import { ChartCard, Stat } from "@renderer/ui/common/ChartCard";
+import type { OverviewTokenUsageSeriesItem } from "@shared/contracts/generated/daemon";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { OverviewTimeRange, TokenUsageSeriesItem } from "../../daemon/overviewDaemonTypes";
+import type { OverviewTimeRange } from "../../daemon/overviewDaemonTypes";
 import { useOverviewTokenUsage } from "../../hooks/useOverviewData";
 import { overviewStore } from "../../state/overviewStore";
 import { formatTokens } from "./tokenFormatting";
@@ -48,7 +49,7 @@ function generateDateRange(days: number): string[] {
   return dates;
 }
 
-const EMPTY_SERIES: TokenUsageSeriesItem[] = [];
+const EMPTY_SERIES: OverviewTokenUsageSeriesItem[] = [];
 
 export function TokenUsageChartView() {
   const { t } = useTranslation();
@@ -88,154 +89,77 @@ export function TokenUsageChartView() {
   const cachedDisplayTotal = cachedTotal + cachedWriteTotal;
   const cachedPercentage = grandTotal > 0 ? ((cachedDisplayTotal / grandTotal) * 100).toFixed(1) : "0";
 
-  if (isPending) {
-    return (
-      <Box sx={{ height: 280, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
-          {t("overview.tokenUsage.loading")}
-        </Typography>
-      </Box>
-    );
-  }
-
   return (
-    <Box>
-      <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
-        {t("overview.tokenUsage.title")}
-      </Typography>
-      <Box sx={{ height: 240, width: "100%" }}>
-        {chartData.length === 0 ? (
-          <Box sx={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Typography
-              variant="body2"
-              sx={{
-                color: "text.secondary",
-              }}
-            >
-              {t("overview.tokenUsage.noData")}
-            </Typography>
-          </Box>
-        ) : (
-          <BarChart
-            dataset={chartData}
-            xAxis={[
-              {
-                dataKey: "date",
-                scaleType: "band",
-                tickLabelStyle: { fontSize: 11 },
-                tickLabelInterval: (_value: unknown, index: number) => {
-                  const days = RANGE_DAYS[timeRange];
-                  const step = days <= 7 ? 1 : days <= 30 ? 5 : 10;
-                  return index % step === 0;
-                },
-              },
-            ]}
-            yAxis={[
-              {
-                valueFormatter: formatTokens,
-                tickLabelStyle: { fontSize: 11 },
-              },
-            ]}
-            series={[
-              {
-                type: "bar",
-                dataKey: "cachedTokens",
-                stack: "total",
-                label: t("overview.tokenUsage.cached"),
-                color: "#4CAF50",
-                valueFormatter: formatTokens,
-              },
-              {
-                type: "bar",
-                dataKey: "uncachedTokens",
-                stack: "total",
-                label: t("overview.tokenUsage.uncached"),
-                color: "#FF9800",
-                valueFormatter: formatTokens,
-              },
-            ]}
-            slotProps={{
-              legend: {
-                position: { vertical: "top", horizontal: "end" },
-              },
-            }}
-            margin={{ top: 8, right: 8, bottom: 24, left: 50 }}
-            height={240}
+    <ChartCard
+      title={t("overview.tokenUsage.title")}
+      isLoading={isPending}
+      loadingLabel={t("overview.tokenUsage.loading")}
+      isEmpty={chartData.length === 0}
+      emptyLabel={t("overview.tokenUsage.noData")}
+      stats={
+        <>
+          <Stat label={t("overview.tokenUsage.total")} value={formatTokensInUnit(grandTotal, statUnit)} />
+          <Stat
+            label={t("overview.tokenUsage.cached")}
+            value={`${formatTokensInUnit(cachedDisplayTotal, statUnit)} (${cachedPercentage}%)`}
+            color="#4CAF50"
           />
-        )}
-      </Box>
-      <Box sx={{ display: "flex", gap: 3, mt: 1.5, flexWrap: "wrap" }}>
-        <Box>
-          <Typography
-            variant="caption"
-            sx={{
-              color: "text.secondary",
-            }}
-          >
-            {t("overview.tokenUsage.total")}
-          </Typography>
-          <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: "monospace" }}>
-            {formatTokensInUnit(grandTotal, statUnit)}
-          </Typography>
-        </Box>
-        <Box>
-          <Typography
-            variant="caption"
-            sx={{
-              color: "text.secondary",
-            }}
-          >
-            {t("overview.tokenUsage.cached")}
-          </Typography>
-          <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: "monospace", color: "#4CAF50" }}>
-            {formatTokensInUnit(cachedDisplayTotal, statUnit)} ({cachedPercentage}%)
-          </Typography>
-        </Box>
-        <Box>
-          <Typography
-            variant="caption"
-            sx={{
-              color: "text.secondary",
-            }}
-          >
-            {t("overview.tokenUsage.uncached")}
-          </Typography>
-          <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: "monospace", color: "#FF9800" }}>
-            {formatTokensInUnit(uncachedTotal, statUnit)}
-          </Typography>
-        </Box>
-        <Box>
-          <Typography
-            variant="caption"
-            sx={{
-              color: "text.secondary",
-            }}
-          >
-            {t("overview.tokenUsage.turns")}
-          </Typography>
-          <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: "monospace" }}>
-            {turnTotal}
-          </Typography>
-        </Box>
-        <Box>
-          <Typography
-            variant="caption"
-            sx={{
-              color: "text.secondary",
-            }}
-          >
-            {t("overview.tokenUsage.toolCalls")}
-          </Typography>
-          <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: "monospace" }}>
-            {toolCallTotal}
-          </Typography>
-        </Box>
-      </Box>
-    </Box>
+          <Stat
+            label={t("overview.tokenUsage.uncached")}
+            value={formatTokensInUnit(uncachedTotal, statUnit)}
+            color="#FF9800"
+          />
+          <Stat label={t("overview.tokenUsage.turns")} value={turnTotal} />
+          <Stat label={t("overview.tokenUsage.toolCalls")} value={toolCallTotal} />
+        </>
+      }
+    >
+      <BarChart
+        dataset={chartData}
+        xAxis={[
+          {
+            dataKey: "date",
+            scaleType: "band",
+            tickLabelStyle: { fontSize: 11 },
+            tickLabelInterval: (_value: unknown, index: number) => {
+              const days = RANGE_DAYS[timeRange];
+              const step = days <= 7 ? 1 : days <= 30 ? 5 : 10;
+              return index % step === 0;
+            },
+          },
+        ]}
+        yAxis={[
+          {
+            valueFormatter: formatTokens,
+            tickLabelStyle: { fontSize: 11 },
+          },
+        ]}
+        series={[
+          {
+            type: "bar",
+            dataKey: "cachedTokens",
+            stack: "total",
+            label: t("overview.tokenUsage.cached"),
+            color: "#4CAF50",
+            valueFormatter: formatTokens,
+          },
+          {
+            type: "bar",
+            dataKey: "uncachedTokens",
+            stack: "total",
+            label: t("overview.tokenUsage.uncached"),
+            color: "#FF9800",
+            valueFormatter: formatTokens,
+          },
+        ]}
+        slotProps={{
+          legend: {
+            position: { vertical: "top", horizontal: "end" },
+          },
+        }}
+        margin={{ top: 8, right: 8, bottom: 24, left: 50 }}
+        height={240}
+      />
+    </ChartCard>
   );
 }

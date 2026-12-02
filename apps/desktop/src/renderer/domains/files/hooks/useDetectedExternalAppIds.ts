@@ -11,7 +11,7 @@ export function useDetectedExternalAppIds(): readonly ExternalAppId[] | null | u
 
     void (async () => {
       try {
-        const detectedAppIds = await getDesktopHostBridge().listDetectedExternalAppIds();
+        const detectedAppIds = await getDesktopHostBridge().apps.list();
         if (isCancelled) {
           return;
         }

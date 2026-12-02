@@ -1,8 +1,8 @@
 import { Box, Button, Typography } from "@mui/material";
-import { buildHighlightedPathSegments, splitFilePathForDisplay } from "@renderer/domains/files";
-import { getFileTreeIcon } from "@renderer/domains/files";
+import { SuggestionMenu } from "@renderer/ui/agent/SuggestionMenu";
+import { FileResult } from "@renderer/ui/file/FileResult";
 import { useRef } from "react";
-import { ComposerSuggestionMenuShell } from "./ComposerSuggestionMenuShell";
+import { useTranslation } from "react-i18next";
 import type { FileMentionResult } from "./richComposerTypes";
 
 const FILE_MENTION_MENU_WIDTH_PX = 480;
@@ -30,12 +30,17 @@ export function RichComposerFileMentionMenu({
   onClose,
   onSelect,
 }: RichComposerFileMentionMenuProps) {
+  const { t } = useTranslation();
   const selectedResultRef = useRef<HTMLButtonElement | null>(null);
 
-  const emptyStateText = isSearching ? "Searching files…" : hasSearchError ? "Search failed" : "No matching files";
+  const emptyStateText = isSearching
+    ? t("agentChat.composer.searchingFiles")
+    : hasSearchError
+      ? t("agentChat.composer.searchFailed")
+      : t("agentChat.composer.noFiles");
 
   return (
-    <ComposerSuggestionMenuShell
+    <SuggestionMenu
       anchorEl={anchorEl}
       open={open}
       widthPx={FILE_MENTION_MENU_WIDTH_PX}
@@ -59,16 +64,6 @@ export function RichComposerFileMentionMenu({
       ) : (
         results.map((result, index) => {
           const isSelected = index === selectedResultIndex;
-          const pathParts = splitFilePathForDisplay(result.path);
-          const filenameHighlightIndexes = result.highlightedPathIndexes
-            .filter((highlightedIndex) => highlightedIndex >= pathParts.filenameStart)
-            .map((highlightedIndex) => highlightedIndex - pathParts.filenameStart);
-          const directoryHighlightIndexes = result.highlightedPathIndexes.filter(
-            (highlightedIndex) => highlightedIndex < pathParts.filenameStart,
-          );
-          const filenameSegments = buildHighlightedPathSegments(pathParts.filename, filenameHighlightIndexes);
-          const directorySegments = buildHighlightedPathSegments(pathParts.directory, directoryHighlightIndexes);
-
           return (
             <Button
               key={result.path}
@@ -95,63 +90,16 @@ export function RichComposerFileMentionMenu({
               }}
             >
               <Box sx={{ width: "100%", minWidth: 0, display: "flex", alignItems: "center", gap: 1.5 }}>
-                <Box
-                  component="img"
-                  src={getFileTreeIcon(result.path, result.isDirectory ?? result.path.endsWith("/"))}
-                  alt=""
-                  sx={{ width: 16, height: 16, flexShrink: 0 }}
+                <FileResult
+                  path={result.path}
+                  isDirectory={result.isDirectory ?? result.path.endsWith("/")}
+                  highlightedIndexes={result.highlightedPathIndexes}
                 />
-                <Box sx={{ minWidth: 0, display: "flex", alignItems: "baseline", gap: 0.75 }}>
-                  <Typography
-                    component="span"
-                    variant="body2"
-                    sx={{
-                      minWidth: 0,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {filenameSegments.map((segment, segmentIndex) => (
-                      <Box
-                        key={`${result.path}-filename-segment-${segmentIndex}`}
-                        component="span"
-                        data-highlighted={segment.highlighted ? "true" : "false"}
-                        sx={{
-                          fontWeight: segment.highlighted ? 600 : 500,
-                        }}
-                      >
-                        {segment.text}
-                      </Box>
-                    ))}
-                  </Typography>
-                  {pathParts.directory ? (
-                    <Typography
-                      component="span"
-                      variant="caption"
-                      sx={{ color: "text.secondary", whiteSpace: "nowrap", flexShrink: 0 }}
-                    >
-                      {directorySegments.map((segment, segmentIndex) => (
-                        <Box
-                          key={`${result.path}-directory-segment-${segmentIndex}`}
-                          component="span"
-                          data-highlighted={segment.highlighted ? "true" : "false"}
-                          sx={{
-                            color: segment.highlighted ? "text.primary" : "text.secondary",
-                            fontWeight: segment.highlighted ? 600 : 400,
-                          }}
-                        >
-                          {segment.text}
-                        </Box>
-                      ))}
-                    </Typography>
-                  ) : null}
-                </Box>
               </Box>
             </Button>
           );
         })
       )}
-    </ComposerSuggestionMenuShell>
+    </SuggestionMenu>
   );
 }

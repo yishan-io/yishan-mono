@@ -1,0 +1,198 @@
+import { Autocomplete, type AutocompleteRenderInputParams, Box, LinearProgress, TextField } from "@mui/material";
+import type { GitCommit, GitCommitComparison } from "@shared/contracts/generated/daemon";
+import type { TFunction } from "i18next";
+import { memo, useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { LuArrowRight } from "react-icons/lu";
+import { BranchBadge } from "./BranchBadge";
+
+export type CommitComparisonSelection = "uncommitted" | "all" | string;
+
+type ProjectComparisonScopeOption = {
+  value: CommitComparisonSelection;
+  label: string;
+};
+
+type Props = {
+  comparison: GitCommitComparison;
+  targetBranch: string;
+  selectedComparison?: CommitComparisonSelection;
+  onSelectUncommitted?: () => void;
+  onSelectAll?: () => void;
+  onSelectCommit?: (commit: GitCommit) => void;
+  isTargetBranchLoading?: boolean;
+};
+
+/** Builds compact scope options with uncommitted, aggregate, and per-commit entries. */
+function buildComparisonScopeOptions(comparison: GitCommitComparison, t: TFunction): ProjectComparisonScopeOption[] {
+  const dedupedAllChangedFileCount = new Set(
+    comparison.allChangedFiles.map((f) => f.path.trim().replace(/\\/g, "/")).filter((path) => path.length > 0),
+  ).size;
+
+  const scopeOptions: ProjectComparisonScopeOption[] = [
+    {
+      value: "uncommitted",
+      label: t("files.git.uncommitted"),
+    },
+    {
+      value: "all",
+      label: `${t("files.git.allChanges")} (${dedupedAllChangedFileCount})`,
+    },
+  ];
+
+  for (const commit of comparison.commits) {
+    scopeOptions.push({
+      value: commit.hash,
+      label: `${commit.shortHash} ${commit.subject}`,
+    });
+  }
+
+  return scopeOptions;
+}
+
+const getOptionLabel = (option: ProjectComparisonScopeOption) => option.label;
+
+const isOptionEqual = (option: ProjectComparisonScopeOption, value: ProjectComparisonScopeOption) =>
+  option.value === value.value;
+
+const listboxSlotProps = {
+  sx: {
+    "& .MuiAutocomplete-option": {
+      minHeight: 28,
+      fontSize: 12,
+    },
+  },
+} as const;
+
+const autocompleteSx = {
+  minWidth: 0,
+  mt: 1,
+  "& .MuiOutlinedInput-root": {
+    minHeight: 28,
+    py: 0,
+  },
+  "& .MuiInputBase-input": {
+    fontSize: 12,
+  },
+} as const;
+
+/** Renders one compact current-to-target branch comparison control group in the Changes tab. */
+export const CommitComparison = memo(function CommitComparison({
+  comparison,
+  targetBranch,
+  selectedComparison,
+  onSelectUncommitted,
+  onSelectAll,
+  onSelectCommit,
+  isTargetBranchLoading = false,
+}: Props) {
+  const { t } = useTranslation();
+  const scopeLabel = t("files.git.changeScope");
+  const normalizedTargetBranch = targetBranch.trim();
+
+  const comparisonScopeOptions = useMemo(() => buildComparisonScopeOptions(comparison, t), [comparison, t]);
+
+  const selectedScopeOption = useMemo(
+    () => comparisonScopeOptions.find((option) => option.value === selectedComparison) ?? comparisonScopeOptions[0],
+    [comparisonScopeOptions, selectedComparison],
+  );
+
+  const [open, setOpen] = useState(false);
+
+  /** Handles compact scope selection and forwards it to the appropriate callback. */
+  const handleSelectComparisonScope = useCallback(
+    (_event: unknown, option: ProjectComparisonScopeOption | null) => {
+      if (!option) {
+        return;
+      }
+
+      setOpen(false);
+
+      if (option.value === "uncommitted") {
+        onSelectUncommitted?.();
+        return;
+      }
+
+      if (option.value === "all") {
+        onSelectAll?.();
+        return;
+      }
+
+      const commit = comparison.commits.find((candidate) => candidate.hash === option.value);
+      if (commit) {
+        onSelectCommit?.(commit);
+      }
+    },
+    [comparison.commits, onSelectUncommitted, onSelectAll, onSelectCommit],
+  );
+
+  const handleOpen = useCallback(() => setOpen(true), []);
+  const handleClose = useCallback(() => setOpen(false), []);
+
+  const slotProps = useMemo(
+    () => ({
+      listbox: listboxSlotProps,
+    }),
+    [],
+  );
+
+  const renderInput = useCallback(
+    (params: AutocompleteRenderInputParams) => (
+      <TextField
+        {...params}
+        placeholder={scopeLabel}
+        slotProps={{
+          ...params.slotProps,
+          htmlInput: {
+            ...params.slotProps.htmlInput,
+            "aria-label": scopeLabel,
+          },
+        }}
+      />
+    ),
+    [scopeLabel],
+  );
+
+  return (
+    <Box sx={{ mt: 1, minWidth: 0 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0, overflow: "hidden" }}>
+        <BranchBadge name={comparison.currentBranch} testId="commit-comparison-current-branch" />
+        {normalizedTargetBranch ? (
+          <>
+            <Box sx={{ flexShrink: 0, display: "inline-flex", alignItems: "center" }}>
+              <LuArrowRight size={13} color="currentColor" />
+            </Box>
+            <BranchBadge name={normalizedTargetBranch} testId="commit-comparison-target-branch" />
+          </>
+        ) : null}
+      </Box>
+
+      <Autocomplete
+        size="small"
+        open={open}
+        onOpen={handleOpen}
+        onClose={handleClose}
+        options={comparisonScopeOptions}
+        value={selectedScopeOption}
+        disableClearable
+        disableCloseOnSelect
+        data-testid="commit-comparison-scope-select"
+        getOptionLabel={getOptionLabel}
+        isOptionEqualToValue={isOptionEqual}
+        onChange={handleSelectComparisonScope}
+        slotProps={slotProps}
+        sx={autocompleteSx}
+        renderInput={renderInput}
+      />
+
+      {isTargetBranchLoading ? (
+        <Box sx={{ mt: 0.75 }}>
+          <LinearProgress
+            data-testid="commit-comparison-target-loading"
+            sx={{ width: "100%", height: 2, borderRadius: 999, overflow: "hidden" }}
+          />
+        </Box>
+      ) : null}
+    </Box>
+  );
+});

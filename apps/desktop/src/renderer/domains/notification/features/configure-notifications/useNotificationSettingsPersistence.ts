@@ -7,7 +7,6 @@ import {
   type NotificationPreferences,
 } from "@shared/notifications/notificationPreferences";
 import { useCallback, useEffect, useState } from "react";
-import { normalizeNotificationPreferencesSnapshot } from "./notificationSettingsPreferences";
 import type { NotificationSettingsErrorKey } from "./notificationSettingsState.types";
 
 type UseNotificationSettingsPersistenceInput = {
@@ -51,7 +50,7 @@ export function useNotificationSettingsPersistence({
           try {
             const preferences = await getNotificationPreferences();
             if (!isCancelled) {
-              setDraft(normalizeNotificationPreferencesSnapshot(preferences));
+              setDraft(preferences);
               setErrorKey(null);
             }
             return;
@@ -96,7 +95,7 @@ export function useNotificationSettingsPersistence({
 
       try {
         const persistedPreferences = await updateNotificationPreferences(nextDraft);
-        setDraft(normalizeNotificationPreferencesSnapshot(persistedPreferences, nextDraft));
+        setDraft(persistedPreferences);
       } catch (error) {
         console.error("Failed to update notification preferences", error);
         setDraft(previousDraft);

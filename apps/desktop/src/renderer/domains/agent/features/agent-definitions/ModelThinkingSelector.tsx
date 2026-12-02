@@ -1,15 +1,15 @@
 import { Box, Typography } from "@mui/material";
+import { call } from "@renderer/rpc";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentModel } from "../../chat/agentChatTypes";
-import { listAgentModels } from "../../daemon/daemonAgentProcedures";
 import {
   clampThinkingLevel,
   formatSupportedThinkingLevels,
   isThinkingLevelSupported,
 } from "../../providers/agentThinkingLevels";
+import { splitModelId, stripProviderPrefix } from "../../providers/modelPicker";
 import { getPiProviderDisplayName } from "../../providers/piProviders";
-import { splitModelId, stripProviderPrefix } from "../select-model";
 import { AgentModelSelector } from "../select-model/AgentModelSelector";
 
 type ModelThinkingSelectorProps = {
@@ -77,28 +77,17 @@ export function ModelThinkingSelector({
 
   useEffect(() => {
     let cancelled = false;
-    listAgentModels({ agentKind: AGENT_MODEL_KIND })
+    call("agent.listModels", { agentKind: AGENT_MODEL_KIND })
       .then((result) => {
         if (cancelled) return;
         setModels(
-          result.models.map((entry) => {
-            const provider = splitModelId(entry.id).provider || undefined;
-            const name = modelDisplayName(entry.id, entry.name);
-            return provider
-              ? {
-                  id: entry.id,
-                  name,
-                  provider,
-                  reasoning: entry.reasoning,
-                  thinkingLevelMap: entry.thinkingLevelMap,
-                }
-              : {
-                  id: entry.id,
-                  name,
-                  reasoning: entry.reasoning,
-                  thinkingLevelMap: entry.thinkingLevelMap,
-                };
-          }),
+          result.models.map((entry) => ({
+            id: entry.id,
+            name: modelDisplayName(entry.id, entry.name),
+            provider: splitModelId(entry.id).provider || undefined,
+            reasoning: entry.reasoning,
+            thinkingLevelMap: entry.thinkingLevelMap,
+          })),
         );
       })
       .catch(() => {

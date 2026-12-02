@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
+import { displaySettingsStore } from "@renderer/domains/preferences";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { displaySettingsStore } from "../../state/displaySettingsStore";
 import { AgentChatWidthSettingsView } from "./AgentChatWidthSettingsView";
 
 vi.mock("react-i18next", () => ({

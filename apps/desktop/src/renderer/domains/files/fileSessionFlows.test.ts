@@ -2,24 +2,20 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { subscribeFileEntryChanges } from "./fileEntryEvents";
-import {
-  applyEntryDeleted,
-  applyEntryRenamed,
-  openWorkspaceFile,
-  renameFileSession,
-  saveFileSession,
-} from "./fileSessionFlows";
+import { applyEntryDeleted, applyEntryRenamed, openWorkspaceFile, saveFileSession } from "./fileSessionFlows";
 import { fileSessionKey, fileSessionStore } from "./state/fileSessionStore";
 
 const mocks = vi.hoisted(() => ({
   writeFile: vi.fn(),
-  renameEntry: vi.fn(),
   activeWorkspaceId: "w-active",
 }));
 
-vi.mock("./daemon/daemonFileClient", () => ({
-  fileRpc: () => ({ writeFile: mocks.writeFile, renameEntry: mocks.renameEntry }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.write": mocks.writeFile,
+  });
+});
 
 vi.mock("@renderer/domains/workspace", () => ({
   workspaceSelectionStore: { getState: () => ({ activeWorkspaceId: mocks.activeWorkspaceId }) },
@@ -88,7 +84,7 @@ describe("saveFileSession", () => {
 
     await saveFileSession(key, "b");
 
-    expect(mocks.writeFile).toHaveBeenCalledWith({ workspaceId: "w1", relativePath: "a.ts", content: "b" });
+    expect(mocks.writeFile).toHaveBeenCalledWith({ workspaceId: "w1", path: "a.ts", content: "b" });
     expect(sessions()[key]).toMatchObject({ content: "b", savedContent: "b" });
   });
 
@@ -101,34 +97,6 @@ describe("saveFileSession", () => {
 
     expect(sessions()[key]).toMatchObject({ content: "a", savedContent: "a" });
     expect(error).toHaveBeenCalled();
-  });
-});
-
-describe("renameFileSession", () => {
-  it("renames on disk first, then moves the session to the new path", async () => {
-    const key = openWorkspaceFile({ workspaceId: "w1", path: "src/a.ts", content: "a" }) as string;
-    mocks.renameEntry.mockResolvedValueOnce({ ok: true });
-
-    await renameFileSession(key, "b.ts");
-
-    expect(mocks.renameEntry).toHaveBeenCalledWith({
-      workspaceId: "w1",
-      fromRelativePath: "src/a.ts",
-      toRelativePath: "src/b.ts",
-    });
-    expect(sessions()[key]).toBeUndefined();
-    expect(sessions()[fileSessionKey("w1", "src/b.ts")]).toMatchObject({ path: "src/b.ts", replaces: key });
-  });
-
-  it("leaves the session where it is when the rename fails or changes nothing", async () => {
-    const key = openWorkspaceFile({ workspaceId: "w1", path: "a.ts" }) as string;
-
-    await renameFileSession(key, "a.ts");
-    expect(mocks.renameEntry).not.toHaveBeenCalled();
-
-    mocks.renameEntry.mockRejectedValueOnce(new Error("exists"));
-    await expect(renameFileSession(key, "b.ts")).rejects.toThrow("exists");
-    expect(sessions()[key]).toBeDefined();
   });
 });
 

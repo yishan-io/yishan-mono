@@ -1,9 +1,10 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { splitPaneStore } from "../../../app/state/splitPaneStore";
 import { tabStore } from "../../../app/state/tabStore";
-import { renamePiSession } from "../../../domains/agent/daemon/daemonAgentProcedures";
 import { agentChatStore } from "../state/agentChatStore";
 import { type AgentSession, agentSessionStore } from "../state/agentSessionStore";
 import {
@@ -47,24 +48,28 @@ vi.mock("../subscriptions/agentChatEventRouter", () => ({
   registerAgentChatEventRouter: vi.fn(() => () => {}),
 }));
 
-vi.mock("../../../domains/agent/daemon/daemonAgentProcedures", () => ({
-  attachPiSession: mocks.attach,
-  closeAgentSession: mocks.closeAgentSession ?? vi.fn(),
-  ensureWorkspaceChatSession: mocks.ensureChatSession ?? vi.fn(),
-  getPiSessionFile: mocks.getSessionFile ?? vi.fn(),
-  listActivePiSessions: mocks.listActiveSessions ?? vi.fn(),
-  listAgentDetectionStatuses: mocks.listDetectionStatuses ?? vi.fn(),
-  listAgentModels: mocks.listModels ?? vi.fn(),
-  listPiProviders: mocks.listProviders ?? vi.fn(),
-  listPiSessions: mocks.listSessions ?? vi.fn(),
-  removePiProvider: mocks.removeProvider ?? vi.fn(),
-  renamePiSession: mocks.rename ?? vi.fn(),
-  runWorkspaceChatPrompt: mocks.runChatPrompt ?? vi.fn(),
-  savePiProvider: mocks.saveProvider ?? vi.fn(),
-  sendPiCommand: mocks.send ?? vi.fn(),
-  startPiSession: mocks.start ?? vi.fn(),
-  stopPiSession: mocks.stop ?? vi.fn(),
-}));
+vi.mock("@renderer/rpc", () =>
+  mockDaemonCalls(() => ({
+    "pi.attach": mocks.attach,
+    "pi.getSessionFile": mocks.getSessionFile,
+    "pi.listActiveSessions": mocks.listActiveSessions,
+    "agent.listModels": mocks.listModels,
+    "pi.listProviders": mocks.listProviders,
+    "pi.listSessions": mocks.listSessions,
+    "pi.removeProvider": mocks.removeProvider,
+    "pi.rename": mocks.rename,
+    "pi.saveProvider": mocks.saveProvider,
+    "pi.send": mocks.send,
+    "pi.start": mocks.start,
+    "pi.stop": mocks.stop,
+  })),
+);
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 afterEach(() => {
   agentChatStore.setState(initialAgentChatStoreState, true);
@@ -80,7 +85,7 @@ afterEach(() => {
 const openChatMocks = vi.hoisted(() => ({
   resolveChatFilePath: vi.fn(),
   openWorkspaceFile: vi.fn(() => "file-key"),
-  enqueueWorkspaceErrorNotice: vi.fn(),
+  showToast: vi.fn(),
 }));
 
 vi.mock("../../files/commands/fileCommands", () => ({
@@ -92,9 +97,10 @@ vi.mock("../../files/fileSessionFlows", async (importOriginal) => {
   return { ...actual, openWorkspaceFile: openChatMocks.openWorkspaceFile };
 });
 
-vi.mock("../../workspace/state/workspaceLifecycleNoticeStore", () => ({
-  enqueueWorkspaceErrorNotice: openChatMocks.enqueueWorkspaceErrorNotice,
+vi.mock("@renderer/toast/toastStore", () => ({
+  showToast: openChatMocks.showToast,
 }));
+
 /** A chat shown by the agent session store that was opened before (it resumes its Pi session). */
 function seedChat(id: string, overrides: Partial<AgentSession> = {}) {
   agentSessionStore.getState().add({
@@ -157,7 +163,8 @@ describe("agentChatCommands.startAgentChatSession", () => {
   it("notifies when a chat is not associated with an open workspace", () => {
     notifyChatFileWorkspaceUnavailable();
 
-    expect(openChatMocks.enqueueWorkspaceErrorNotice).toHaveBeenCalledWith({
+    expect(openChatMocks.showToast).toHaveBeenCalledWith({
+      severity: "error",
       title: "Unable to open file",
       message: "This chat is not associated with an open workspace.",
     });

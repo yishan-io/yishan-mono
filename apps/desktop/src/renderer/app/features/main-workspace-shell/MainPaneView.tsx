@@ -1,23 +1,22 @@
 import { Box } from "@mui/material";
-import { WorkspaceSplitPane } from "@renderer/app/features/workspace-tabs/WorkspaceSplitPaneView";
+import { WorkspacePanes } from "@renderer/app/features/panes/WorkspacePanes";
+import { useTabShortcuts } from "@renderer/app/features/panes/useTabShortcuts";
 import { retainOpenTabFocus } from "@renderer/app/runtime/tabFocusIntent";
 import { tabStore } from "@renderer/app/state/tabStore";
-import type { Tab } from "@renderer/app/state/tabs";
-import { FileSearchOverlay } from "@renderer/domains/files";
-import { supportsGitFeatures } from "@renderer/domains/project";
+import { QuickOpen } from "@renderer/domains/files";
 import {
   disposeTerminalRuntimesForClosedTabs,
   forceFitTerminalRuntimes,
   terminalFocusStore,
 } from "@renderer/domains/terminal";
+import { supportsGitFeatures } from "@renderer/domains/workspace";
 import { useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
-import { TabPanel } from "@renderer/ui/components/TabPanel";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
 import { useEffect, useMemo } from "react";
 import { useSelectedWorkspaceWithProject } from "../../selectors";
 import { LaunchView } from "../launch/LaunchView";
-import { MainPaneTitleBarView } from "../title-bar/MainPaneTitleBarView";
+import { TitleBar } from "../title-bar/TitleBar";
 import { MainPaneRightArea } from "./MainPaneRightArea";
 import { WorkspaceErrorPaneView } from "./WorkspaceErrorPaneView";
 
@@ -31,6 +30,7 @@ export function MainPaneView() {
   const tabs = tabStore((state) => state.tabs);
   const selectedTabId = tabStore((state) => state.selectedTabId);
   const gitCapable = !isFolderWorkspace(selectedWorkspace) && supportsGitFeatures(selectedProject?.sourceType);
+  useTabShortcuts();
 
   useEffect(() => {
     const terminalTabIds = new Set(tabs.filter((tab) => tab.kind === "terminal").map((tab) => tab.id));
@@ -66,19 +66,6 @@ export function MainPaneView() {
     return ids;
   }, [tabs]);
 
-  const tabsByWorkspaceId = useMemo(() => {
-    const map = new Map<string, Tab[]>();
-    for (const tab of tabs) {
-      let list = map.get(tab.workspaceId);
-      if (!list) {
-        list = [];
-        map.set(tab.workspaceId, list);
-      }
-      list.push(tab);
-    }
-    return map;
-  }, [tabs]);
-
   const hasSelectedWorkspaceTabs = workspaceIdsWithTabs.has(selectedWorkspaceId);
 
   return (
@@ -93,7 +80,7 @@ export function MainPaneView() {
           theme.palette.mode === "dark" ? DARK_SURFACE_COLORS.mainPane : theme.palette.background.default,
       }}
     >
-      <MainPaneTitleBarView />
+      <TitleBar />
       <Box sx={{ flex: 1, display: "flex", flexDirection: "row", overflow: "hidden" }}>
         {/* Main content area */}
         <Box sx={{ flex: 1, position: "relative", overflow: "hidden", minWidth: 0 }}>
@@ -111,17 +98,13 @@ export function MainPaneView() {
                     flexDirection: "column",
                   }}
                 >
-                  <WorkspaceSplitPane
-                    workspaceId={wsId}
-                    isActive={wsId === selectedWorkspaceId}
-                    workspaceTabs={tabsByWorkspaceId.get(wsId) ?? []}
-                  />
+                  <WorkspacePanes workspaceId={wsId} />
                 </Box>
               ))}
               {!hasSelectedWorkspaceTabs && (
-                <TabPanel active>
+                <Box sx={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}>
                   <LaunchView workspaceId={selectedWorkspaceId} />
-                </TabPanel>
+                </Box>
               )}
             </>
           )}
@@ -133,7 +116,7 @@ export function MainPaneView() {
           isErrorWorkspace={isErrorWorkspace}
         />
       </Box>
-      <FileSearchOverlay />
+      <QuickOpen />
     </Box>
   );
 }

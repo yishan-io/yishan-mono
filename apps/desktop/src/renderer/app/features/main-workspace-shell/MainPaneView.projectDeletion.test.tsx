@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { tabStore } from "@renderer/app/state/tabStore";
-import { projectStore } from "@renderer/domains/project";
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { projectStore } from "@renderer/domains/workspace";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -17,18 +17,17 @@ const commands = vi.hoisted(() => ({
   closeWorkspace: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("../../../domains/project/commands/projectCommands", () => ({
+vi.mock("../../../domains/workspace/commands/projectCommands", () => ({
   deleteProject: commands.deleteProject,
 }));
 vi.mock("../../../domains/workspace/commands/workspaceCloseCommand", () => ({
   closeWorkspace: commands.closeWorkspace,
 }));
-vi.mock("../title-bar/MainPaneTitleBarView", () => ({ MainPaneTitleBarView: () => null }));
+vi.mock("../title-bar/TitleBar", () => ({ TitleBar: () => null }));
 vi.mock("./MainPaneRightArea", () => ({ MainPaneRightArea: () => null }));
-vi.mock("../tab-content/useTabContentRenderer", () => ({ useTabContentRenderer: () => () => null }));
 vi.mock("@renderer/domains/files", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/files")>()),
-  FileSearchOverlay: () => null,
+  QuickOpen: () => null,
 }));
 
 const missingWorkspace: WorkspaceRecord = buildWorkspace({

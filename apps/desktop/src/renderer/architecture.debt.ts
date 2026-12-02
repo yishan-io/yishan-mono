@@ -10,46 +10,31 @@
  * that import each other, counting static and dynamic imports. Fixes are
  * listed in the desktop cleanup inventory (structure decisions 3 and 4).
  */
-export const DOMAIN_CYCLE_DEBT: readonly string[] = [
-  "api <-> domains/session",
-  "domains/agent <-> domains/settings",
-  "domains/agent <-> domains/terminal",
-  "domains/agent <-> domains/workspace",
-  "domains/files <-> domains/git",
-  "domains/files <-> domains/project",
-  "domains/files <-> domains/workspace",
-  "domains/files <-> shortcuts",
-  "domains/git <-> domains/project",
-  "domains/git <-> domains/workspace",
-  "domains/project <-> domains/workspace",
-];
+export const DOMAIN_CYCLE_DEBT: readonly string[] = [];
 
 /** Files over the limit: 300 lines for .tsx, 500 lines for other files. */
-export const OVERSIZED_FILE_DEBT: readonly string[] = [
-  "app/features/main-workspace-shell/LeftPaneView.tsx",
-  "app/features/project-workspace-navigator/WorkspaceNavigatorView.tsx",
-  "app/features/title-bar/MainPaneTitleBarView.tsx",
-  "app/features/title-bar/mainPaneTitleBarMenus.tsx",
-  "domains/agent/features/agent-chat/transcript/AgentMessageList.tsx",
-  "domains/agent/features/agent-definitions/AgentDefinitionDialogs.tsx",
-  "domains/agent/features/agent-definitions/ExtensionsSettingsView.tsx",
-  "domains/agent/features/agent-memory/MemorySettingsView.tsx",
-  "domains/agent/features/select-model/ModelPickerMenu.tsx",
-  "domains/files/features/file-editor/vditor/VditorFileEditor.tsx",
-  "domains/files/features/file-manager/FileManagerView.tsx",
-  "domains/files/features/file-manager/treeRefreshFixtures.tsx",
-  "domains/local-task/features/task-hub/CreateLocalTaskDialog.tsx",
-  "domains/local-task/features/task-hub/TaskHubView.tsx",
-  "domains/local-task/features/workspace-tasks/WorkspaceTaskMetadataSidebar.tsx",
-  "domains/notification/features/configure-notifications/NotificationSettingsView.tsx",
-  "domains/overview/features/overview-dashboard/WorkspaceInsightsView.tsx",
-  "domains/project/features/create-project/CreateProjectFormView.tsx",
-  "domains/settings/features/settings-shell/ThemePreferencePicker.tsx",
-  "domains/workspace/features/create-workspace/BranchDropdown.tsx",
-];
+export const OVERSIZED_FILE_DEBT: readonly string[] = [];
 
 /**
  * Files that build react-query keys as literal arrays instead of using a
  * Domain queries/ key factory. Each goes away as its data migrates.
  */
-export const QUERY_KEY_LITERAL_DEBT: readonly string[] = ["app/routes/OnboardOrgView.tsx"];
+export const QUERY_KEY_LITERAL_DEBT: readonly string[] = [];
+
+/**
+ * Feature components with more than 8 props, as "file:PropsType". These are
+ * controlled editors (value, change and submit events) that other features embed.
+ */
+export const WIDE_PROPS_DEBT: readonly string[] = [
+  "domains/agent/features/agent-chat/chat/composer/RichComposer.tsx:RichComposerProps",
+  "domains/files/features/file-editor/FileEditor.tsx:FileEditorProps",
+  "domains/files/features/file-editor/excalidraw/ExcalidrawFileEditor.tsx:ExcalidrawFileEditorProps",
+];
+
+/** ui/common components that only one file uses. */
+export const SINGLE_USE_UI_DEBT: readonly string[] = [
+  "ui/common/AppMenuTriggerButton.tsx",
+  "ui/common/StatCard.tsx",
+  "ui/common/TabBarItem.tsx",
+  "ui/common/VirtualizedMenuValues.tsx",
+];

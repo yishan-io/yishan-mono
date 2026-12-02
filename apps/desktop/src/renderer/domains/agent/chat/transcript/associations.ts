@@ -22,6 +22,7 @@ export function removeIncompleteAssociations(messages: readonly AgentMessage[], 
       getMembers(message.toolCallId).results.push(index);
     }
   });
+
   // Message positions, not message IDs, preserve duplicate observations independently.
   const neighbors = new Map<number, number[]>();
   const connect = (from: number, to: number): void => {
@@ -29,6 +30,7 @@ export function removeIncompleteAssociations(messages: readonly AgentMessage[], 
     adjacent.push(to);
     neighbors.set(from, adjacent);
   };
+
   for (const { owners, results } of calls.values()) {
     if (owners.length === 0 || results.length === 0) continue;
     const anchor = owners[0];
@@ -46,6 +48,7 @@ export function removeIncompleteAssociations(messages: readonly AgentMessage[], 
       pending.push(index);
     }
   }
+
   // Reach every member of a split component, including overlapping multi-call owners.
   while (pending.length > 0) {
     const index = pending.pop();

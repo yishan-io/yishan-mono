@@ -1,7 +1,7 @@
 import type { QueryScope } from "@renderer/domains/session";
+import { call } from "@renderer/rpc";
+import type { Job, Run } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
-import { listScheduledJobRuns, listScheduledJobs } from "../daemon/scheduledJobDaemonClient";
-import type { ScheduledJobRecord, ScheduledJobRunRecord } from "../schedule/scheduledJobTypes";
 
 /** How many recent runs the detail view shows. */
 export const SCHEDULED_JOB_RUN_LIMIT = 20;
@@ -27,13 +27,18 @@ export const scheduledJobQueries = {
   list: (scope: QueryScope) =>
     queryOptions({
       queryKey: scheduledJobKeys.list(scope),
-      queryFn: () => listScheduledJobs(requireOrganization(scope)),
+      queryFn: () => call("scheduledJob.list", { organizationId: requireOrganization(scope) }),
       enabled: Boolean(scope.organizationId),
     }),
   runs: (scope: QueryScope, jobId: string) =>
     queryOptions({
       queryKey: scheduledJobKeys.runs(scope, jobId),
-      queryFn: () => listScheduledJobRuns(requireOrganization(scope), jobId, SCHEDULED_JOB_RUN_LIMIT),
+      queryFn: () =>
+        call("scheduledJob.listRuns", {
+          organizationId: requireOrganization(scope),
+          jobId,
+          limit: SCHEDULED_JOB_RUN_LIMIT,
+        }),
       enabled: Boolean(scope.organizationId && jobId),
       refetchInterval: (query) =>
         query.state.data?.some((run) => run.status === "pending" || run.status === "running")
@@ -43,22 +48,19 @@ export const scheduledJobQueries = {
 };
 
 /** Replaces the job with the same id, or appends it. */
-export function upsertJob(jobs: ScheduledJobRecord[] | undefined, job: ScheduledJobRecord): ScheduledJobRecord[] {
+export function upsertJob(jobs: Job[] | undefined, job: Job): Job[] {
   const current = jobs ?? [];
   return current.some((item) => item.id === job.id)
     ? current.map((item) => (item.id === job.id ? job : item))
     : [...current, job];
 }
 
-export function removeJob(jobs: ScheduledJobRecord[] | undefined, jobId: string): ScheduledJobRecord[] | undefined {
+export function removeJob(jobs: Job[] | undefined, jobId: string): Job[] | undefined {
   return jobs?.filter((job) => job.id !== jobId);
 }
 
 /** Puts a just-started run at the top of the runs list, keeping the display limit. */
-export function prependRun(
-  runs: ScheduledJobRunRecord[] | undefined,
-  run: ScheduledJobRunRecord,
-): ScheduledJobRunRecord[] {
+export function prependRun(runs: Run[] | undefined, run: Run): Run[] {
   const current = runs ?? [];
   if (current.some((item) => item.id === run.id)) return current;
   return [run, ...current].slice(0, SCHEDULED_JOB_RUN_LIMIT);

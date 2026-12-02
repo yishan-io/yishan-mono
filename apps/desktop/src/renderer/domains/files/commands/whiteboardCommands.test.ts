@@ -8,8 +8,16 @@ const mocks = vi.hoisted(() => ({
   openFile: vi.fn(),
 }));
 
-vi.mock("../daemon/daemonFileClient", () => ({
-  fileRpc: () => ({ listFiles: mocks.listFiles, writeFile: mocks.createFile }),
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.write": mocks.createFile,
+  });
+});
+
+vi.mock("../daemon/daemonFileClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../daemon/daemonFileClient")>()),
+  listFiles: mocks.listFiles,
 }));
 
 vi.mock("../fileSessionFlows", () => ({ openWorkspaceFile: mocks.openFile }));
@@ -52,7 +60,7 @@ describe("createNewWhiteboard", () => {
     expect(mocks.listFiles).toHaveBeenCalledWith({ workspaceId: "workspace-1", relativePath: "", recursive: false });
     expect(mocks.createFile).toHaveBeenCalledWith({
       workspaceId: "workspace-1",
-      relativePath: "whiteboard-2.excalidraw",
+      path: "whiteboard-2.excalidraw",
       content: expect.stringContaining('"type":"excalidraw"'),
     });
     expect(mocks.openFile).toHaveBeenCalledWith({
@@ -68,7 +76,7 @@ describe("createNewWhiteboard", () => {
 
     await createNewWhiteboard("workspace-1");
 
-    expect(mocks.createFile).toHaveBeenCalledWith(expect.objectContaining({ relativePath: "whiteboard.excalidraw" }));
+    expect(mocks.createFile).toHaveBeenCalledWith(expect.objectContaining({ path: "whiteboard.excalidraw" }));
     expect(mocks.openFile).toHaveBeenCalledWith(expect.objectContaining({ path: "whiteboard.excalidraw" }));
   });
 

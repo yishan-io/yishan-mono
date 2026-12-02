@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { parseCronExpression } from "./scheduledJobScheduleRules";
 
 /**
@@ -78,10 +79,10 @@ export function computeNextRunEstimate(cronExpression: string, timezone: string)
 }
 
 /** Returns a human-readable description of a cron expression. */
-export function describeCronExpression(cronExpression: string): string {
+export function describeCronExpression(cronExpression: string, t: TFunction): string {
   const parts = cronExpression.trim().split(/\s+/);
   if (parts.length !== 5) {
-    return "Custom schedule";
+    return t("scheduledJob.schedule.custom");
   }
 
   const minute = parts[0] ?? "*";
@@ -89,23 +90,26 @@ export function describeCronExpression(cronExpression: string): string {
   const dayOfMonth = parts[2] ?? "*";
   const month = parts[3] ?? "*";
   const dayOfWeek = parts[4] ?? "*";
-  const minuteText = String(minute).padStart(2, "0");
-  const hourText = String(hour).padStart(2, "0");
+  const time = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 
   if (minute === "0" && hour === "*" && dayOfMonth === "*" && month === "*" && dayOfWeek === "*") {
-    return "Every hour";
-  }
-  if (dayOfMonth === "*" && month === "*" && dayOfWeek === "1-5") {
-    return `Weekdays at ${hourText}:${minuteText}`;
-  }
-  if (dayOfMonth === "*" && month === "*" && /^\d$/.test(dayOfWeek)) {
-    const weekdayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    const weekdayName = weekdayNames[Number.parseInt(dayOfWeek, 10)] ?? `day ${dayOfWeek}`;
-    return `Weekly on ${weekdayName} at ${hourText}:${minuteText}`;
-  }
-  if (dayOfMonth === "*" && month === "*" && dayOfWeek === "*") {
-    return `Daily at ${hourText}:${minuteText}`;
+    return t("scheduledJob.schedule.hourly");
   }
 
-  return "Custom schedule";
+  if (dayOfMonth === "*" && month === "*" && dayOfWeek === "1-5") {
+    return t("scheduledJob.schedule.weekdays", { time });
+  }
+
+  if (dayOfMonth === "*" && month === "*" && /^[0-7]$/.test(dayOfWeek)) {
+    const weekdayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+    const weekday = weekdayNames[Number.parseInt(dayOfWeek, 10) % 7];
+    const day = t(`scheduledJob.form.weekdays.${weekday}`);
+    return t("scheduledJob.schedule.weekly", { day, time });
+  }
+
+  if (dayOfMonth === "*" && month === "*" && dayOfWeek === "*") {
+    return t("scheduledJob.schedule.daily", { time });
+  }
+
+  return t("scheduledJob.schedule.custom");
 }

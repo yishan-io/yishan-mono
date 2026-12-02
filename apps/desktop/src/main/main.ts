@@ -1,5 +1,5 @@
 import { app, protocol } from "electron";
-import { DesktopApplication } from "./DesktopApplication";
+import { startApp } from "./app";
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -19,4 +19,4 @@ protocol.registerSchemesAsPrivileged([
 // older WebGL contexts, forcing those terminals back to the slow DOM renderer.
 app.commandLine.appendSwitch("max-active-webgl-contexts", "64");
 
-DesktopApplication.run();
+startApp();

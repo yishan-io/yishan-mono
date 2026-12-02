@@ -66,7 +66,6 @@
       "taskMenu": "任务卡片操作",
       "refresh": "刷新",
       "filter": "筛选",
-      "retry": "重试",
       "link": "关联任务",
       "retryLink": "重试关联",
       "unlink": "取消关联",
@@ -114,8 +113,6 @@
       "add": "添加标签",
       "addInput": "新标签",
       "delete": "移除 {{tag}}",
-      "creationUnavailable": "无法创建标签。",
-      "unresolvedLegacy": "此任务包含无法解析的旧标签。请刷新标签数据后再编辑。",
       "colorPicker": "设置 {{tag}} 的颜色",
       "clearColor": "清除颜色",
       "color": {
@@ -153,7 +150,8 @@
         "confirmDelete": "删除标签"
       },
       "customColorPlane": "饱和度和明度",
-      "customColorHue": "色相"
+      "customColorHue": "色相",
+      "colorValue": "饱和度 {{saturation}}%，明度 {{value}}%"
     },
     "workspaceStatus": {
       "provisioning": "正在准备",

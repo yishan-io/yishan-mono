@@ -1,6 +1,7 @@
 import { Box } from "@mui/material";
 import type { SearchAddon } from "@xterm/addon-search";
 import type { Terminal } from "@xterm/xterm";
+import { useTranslation } from "react-i18next";
 import "@xterm/xterm/css/xterm.css";
 import { useTabs } from "@renderer/app/contracts/tabs";
 import { useWorkspace } from "@renderer/domains/workspace";
@@ -23,7 +24,6 @@ import { useTerminalWakeRecovery } from "./useTerminalWakeRecovery";
 type TerminalViewProps = {
   /** The terminal session's id (also its tab's id). */
   tabId: string;
-  focusRequestKey?: number;
 };
 
 /**
@@ -35,7 +35,8 @@ type TerminalViewProps = {
  * 3. Detaches on unmount (terminal stays alive in offscreen parking area).
  * 4. Manages UI-only concerns: search panel, drag/drop overlay, focus, keyboard shortcuts.
  */
-export const TerminalView = memo(function TerminalView({ tabId, focusRequestKey = 0 }: TerminalViewProps) {
+export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewProps) {
+  const { t } = useTranslation();
   const session = terminalSessionStore((state) => state.sessions[tabId]);
   const worktreePath = useWorkspace(session?.workspaceId)?.localPath;
   // Seeds a runtime that does not exist yet; the session keeps the live values.
@@ -46,6 +47,7 @@ export const TerminalView = memo(function TerminalView({ tabId, focusRequestKey 
     launchCommand: session?.launchCommand,
     agentKind: session?.agentKind,
   };
+
   useViewedWhileFocused(tabId);
   const { select: selectTab } = useTabs();
   const tabFocus = useTabs().focus;
@@ -110,13 +112,6 @@ export const TerminalView = memo(function TerminalView({ tabId, focusRequestKey 
       requestTerminalRuntimeFocus(tabId);
     }
   }, [hasPendingAutoFocus, tabId]);
-
-  useEffect(() => {
-    if (focusRequestKey <= 0) {
-      return;
-    }
-    requestTerminalRuntimeFocus(tabId);
-  }, [focusRequestKey, tabId]);
 
   useEffect(() => {
     const hostElement = getTerminalRuntime(tabId)?.hostElement;
@@ -204,20 +199,20 @@ export const TerminalView = memo(function TerminalView({ tabId, focusRequestKey 
               bgcolor: "rgba(0, 0, 0, 0.6)",
             }}
           >
-            Drop to insert file path
+            {t("terminal.dropToInsertPath")}
           </Box>
         </Box>
       ) : null}
       {isSearchPanelOpen ? (
         <TerminalSearchPanel
           anchorRef={containerRef}
-          searchInputRef={searchInputRef}
-          searchQuery={terminalSearchQuery}
-          onSearchQueryChange={setTerminalSearchQuery}
-          onSearchPrevious={() => {
+          inputRef={searchInputRef}
+          query={terminalSearchQuery}
+          onQueryChange={setTerminalSearchQuery}
+          onPrevious={() => {
             runTerminalSearch("previous");
           }}
-          onSearchNext={() => {
+          onNext={() => {
             runTerminalSearch("next");
           }}
           onClose={closeSearchPanel}

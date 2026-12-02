@@ -1,6 +1,5 @@
+import type { Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import * as daemon from "../daemon/localTaskDaemonClient";
-import type { LocalTask, LocalTaskWorkspaceLink } from "../localTaskTypes";
 
 vi.mock("@shared/ids/generateId", () => ({ generateId: () => "generated-task-id" }));
 import { getQueryScope } from "@renderer/domains/session";
@@ -20,29 +19,31 @@ const {
   updateLocalTaskTagColor,
 } = localTaskWrites;
 
-vi.mock("../daemon/localTaskDaemonClient", () => ({
-  localTaskClient: {
-    create: vi.fn(),
-    get: vi.fn(),
-    getDetails: vi.fn(),
-    list: vi.fn(),
-    listProjection: vi.fn(),
-    search: vi.fn(),
-    listTags: vi.fn(),
-    listTagCatalog: vi.fn(),
-    updateTagColor: vi.fn(),
-    createTag: vi.fn(),
-    renameTag: vi.fn(),
-    deleteTag: vi.fn(),
-    update: vi.fn(),
-    getContext: vi.fn(),
-    linkWorkspace: vi.fn(),
-    unlinkWorkspace: vi.fn(),
-    updateLinkStatus: vi.fn(),
-    listWorkspaceLinks: vi.fn(),
-    listTaskLinks: vi.fn(),
-  },
+const rpc = vi.hoisted(() => ({
+  "localTask.create": vi.fn(),
+  "localTask.get": vi.fn(),
+  "localTask.getDetails": vi.fn(),
+  "localTask.list": vi.fn(),
+  "localTask.listProjection": vi.fn(),
+  "localTask.search": vi.fn(),
+  "localTask.listTags": vi.fn(),
+  "localTask.listTagCatalog": vi.fn(),
+  "localTask.updateTagColor": vi.fn(),
+  "localTask.createTag": vi.fn(),
+  "localTask.renameTag": vi.fn(),
+  "localTask.deleteTag": vi.fn(),
+  "localTask.update": vi.fn(),
+  "localTask.getContextDetails": vi.fn(),
+  "localTask.linkWorkspace": vi.fn(),
+  "localTask.unlinkWorkspace": vi.fn(),
+  "localTask.updateWorkspaceLinkStatus": vi.fn(),
+  "localTask.listWorkspaceLinks": vi.fn(),
+  "localTask.listTaskLinks": vi.fn(),
 }));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls(() => rpc);
+});
 
 const initialState = localTaskStore.getState();
 
@@ -53,10 +54,12 @@ function createDeferred<T>(): { promise: Promise<T>; resolve: (value: T) => void
     resolve = resolvePromise;
     reject = rejectPromise;
   });
+
   if (!resolve || !reject) throw new Error("deferred promise callbacks were not initialized");
   return { promise, resolve, reject };
 }
-const task: LocalTask = {
+
+const task: Task = {
   id: "task-1",
   key: "TASK-1",
   projectId: null,
@@ -71,7 +74,8 @@ const task: LocalTask = {
   tags: [],
   tagRefs: [],
 };
-const link: LocalTaskWorkspaceLink = {
+
+const link: WorkspaceLink = {
   id: "link-1",
   localTaskId: "task-1",
   workspaceId: "workspace-1",
@@ -81,7 +85,7 @@ const link: LocalTaskWorkspaceLink = {
 };
 
 beforeEach(() => {
-  vi.mocked(daemon.localTaskClient.listProjection).mockResolvedValue({ tasks: [task], projectsById: {}, total: 1 });
+  vi.mocked(rpc["localTask.listProjection"]).mockResolvedValue({ tasks: [task], projectsById: {}, total: 1 });
 });
 
 afterEach(() => {
@@ -110,18 +114,18 @@ describe("localTaskCommands", () => {
   it("writes a recolored tag into the cached catalog and marks it for refetch", async () => {
     rendererQueryClient.setQueryData(tagCatalogKey(), [backendTag]);
     const coloredTag = { ...backendTag, color: "#3B82F6" };
-    vi.mocked(daemon.localTaskClient.updateTagColor).mockResolvedValue(coloredTag);
+    vi.mocked(rpc["localTask.updateTagColor"]).mockResolvedValue(coloredTag);
 
     await updateLocalTaskTagColor("tag-backend", "#3B82F6");
 
-    expect(daemon.localTaskClient.updateTagColor).toHaveBeenCalledWith("tag-backend", "#3B82F6");
+    expect(rpc["localTask.updateTagColor"]).toHaveBeenCalledWith({ id: "tag-backend", color: "#3B82F6" });
     expect(rendererQueryClient.getQueryData(tagCatalogKey())).toEqual([coloredTag]);
     expect(rendererQueryClient.getQueryState(tagCatalogKey())?.isInvalidated).toBe(true);
   });
 
   it("keeps the cached catalog and records the error when a color update fails", async () => {
     rendererQueryClient.setQueryData(tagCatalogKey(), [backendTag]);
-    vi.mocked(daemon.localTaskClient.updateTagColor).mockRejectedValue(new Error("Color update failed"));
+    vi.mocked(rpc["localTask.updateTagColor"]).mockRejectedValue(new Error("Color update failed"));
 
     await expect(updateLocalTaskTagColor("tag-backend", null)).rejects.toThrow("Color update failed");
 
@@ -131,8 +135,8 @@ describe("localTaskCommands", () => {
 
   it("marks the tag catalog for refetch after a task mutation so new aliases resolve", async () => {
     rendererQueryClient.setQueryData(tagCatalogKey(), []);
-    vi.mocked(daemon.localTaskClient.create).mockResolvedValue({ ...task, tags: ["STRASSE"] });
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([task]);
+    vi.mocked(rpc["localTask.create"]).mockResolvedValue({ ...task, tags: ["STRASSE"] });
+    vi.mocked(rpc["localTask.list"]).mockResolvedValue([task]);
 
     await createLocalTask({ title: "Task", tags: ["STRASSE"] });
 
@@ -140,12 +144,12 @@ describe("localTaskCommands", () => {
   });
 
   it("loads a workspace's tasks and link history", async () => {
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([task]);
-    vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([link]);
+    vi.mocked(rpc["localTask.list"]).mockResolvedValue([task]);
+    vi.mocked(rpc["localTask.listWorkspaceLinks"]).mockResolvedValue([link]);
 
     const data = await rendererQueryClient.fetchQuery(localTaskQueries.workspace(getQueryScope(), "workspace-1"));
 
-    expect(daemon.localTaskClient.list).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
+    expect(rpc["localTask.list"]).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
     expect(data).toEqual({ tasks: [task], links: [link] });
   });
 
@@ -166,7 +170,7 @@ describe("localTaskCommands", () => {
 
   it("orchestrates workspace link mutations and marks the workspace list for refetch", async () => {
     const workspaceKey = localTaskKeys.workspace(getQueryScope(), "workspace-1");
-    vi.mocked(daemon.localTaskClient.linkWorkspace).mockResolvedValue(link);
+    vi.mocked(rpc["localTask.linkWorkspace"]).mockResolvedValue(link);
 
     rendererQueryClient.setQueryData(workspaceKey, { tasks: [], links: [] });
     await linkLocalTaskWorkspace("task-1", "workspace-1");
@@ -176,21 +180,22 @@ describe("localTaskCommands", () => {
     await unlinkLocalTaskWorkspace("link-1");
     expect(rendererQueryClient.getQueryState(workspaceKey)?.isInvalidated).toBe(true);
 
-    expect(daemon.localTaskClient.linkWorkspace).toHaveBeenCalledWith("task-1", "workspace-1");
-    expect(daemon.localTaskClient.unlinkWorkspace).toHaveBeenCalledWith("link-1");
+    expect(rpc["localTask.linkWorkspace"]).toHaveBeenCalledWith({ taskId: "task-1", workspaceId: "workspace-1" });
+    expect(rpc["localTask.unlinkWorkspace"]).toHaveBeenCalledWith({ linkId: "link-1" });
   });
 
   it("records a failed write as the latest shared mutation error", async () => {
-    vi.mocked(daemon.localTaskClient.update).mockRejectedValue("update failed");
+    vi.mocked(rpc["localTask.update"]).mockRejectedValue("update failed");
 
     await expect(updateLocalTask("task-1", { status: "new" })).rejects.toBe("update failed");
 
     expect(latestMutationError()).toBe("update failed");
   });
+
   it("refreshes hub projections after creating a task", async () => {
     rendererQueryClient.setQueryData(hubKey(), { tasks: [], projectsById: {} });
-    vi.mocked(daemon.localTaskClient.create).mockResolvedValue(task);
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([task]);
+    vi.mocked(rpc["localTask.create"]).mockResolvedValue(task);
+    vi.mocked(rpc["localTask.list"]).mockResolvedValue([task]);
 
     const created = await createLocalTask({ title: "Task" });
 
@@ -202,20 +207,20 @@ describe("localTaskCommands", () => {
   it("shows a status change in the task query and marks lists for refetch", async () => {
     const updatedTask = { ...task, status: "done" as const };
     rendererQueryClient.setQueryData(hubKey(), { tasks: [task], projectsById: {} });
-    vi.mocked(daemon.localTaskClient.update).mockResolvedValue(updatedTask);
+    vi.mocked(rpc["localTask.update"]).mockResolvedValue(updatedTask);
 
     await updateLocalTaskStatus(task.id, "done");
 
-    expect(daemon.localTaskClient.update).toHaveBeenCalledWith(task.id, { status: "done" });
+    expect(rpc["localTask.update"]).toHaveBeenCalledWith({ id: task.id, status: "done" });
     expect(rendererQueryClient.getQueryData(localTaskKeys.task(getQueryScope(), task.id))).toEqual(updatedTask);
     expect(rendererQueryClient.getQueryState(hubKey())?.isInvalidated).toBe(true);
   });
 
   it("keeps mutation loading active until overlapping operations settle", async () => {
-    const first = createDeferred<LocalTask>();
-    const second = createDeferred<LocalTask>();
-    vi.mocked(daemon.localTaskClient.create).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([]);
+    const first = createDeferred<Task>();
+    const second = createDeferred<Task>();
+    vi.mocked(rpc["localTask.create"]).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    vi.mocked(rpc["localTask.list"]).mockResolvedValue([]);
 
     const firstMutation = createLocalTask({ title: "First" });
     const secondMutation = createLocalTask({ title: "Second" });

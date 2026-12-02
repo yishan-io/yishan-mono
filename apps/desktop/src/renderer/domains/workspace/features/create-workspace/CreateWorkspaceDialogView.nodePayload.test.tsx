@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 
 import { agentSettingsStore } from "@renderer/domains/agent/state/agentSettingsStore";
-import { getProjects } from "@renderer/domains/project";
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
-import { workspaceSettingsStore } from "@renderer/domains/workspace";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { projectStore } from "../../../../domains/project/state/projectStore";
+import { projectStore } from "../../../../domains/workspace/state/projectStore";
+import { getProjects } from "../../state/projectLookups";
+import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
 
 const createWorkspace = vi.fn();
@@ -62,14 +62,9 @@ vi.mock("@renderer/domains/git", async (importOriginal) => {
   };
 });
 
-vi.mock("@renderer/domains/agent", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/agent")>();
-  return {
-    ...actual,
-    get listAgentModels() {
-      return listAgentModels;
-    },
-  };
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls(() => ({ "agent.listModels": listAgentModels }));
 });
 
 vi.mock("./useCreateWorkspaceDialogState", () => ({

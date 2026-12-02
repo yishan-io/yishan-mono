@@ -12,13 +12,14 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import { call } from "@renderer/rpc";
+import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { LuLogIn } from "react-icons/lu";
 import { NO_ACTIVE_WORKSPACE_LOGIN_ERROR, openPiProviderLogin } from "../../commands/piProviderCommands";
-import { savePiProvider } from "../../daemon/daemonAgentProcedures";
 import {
   PI_PROVIDER_CATALOG,
   getPiProviderCatalogEntry,
@@ -27,7 +28,6 @@ import {
   isPiProviderOAuthCapable,
   isPiProviderSubscriptionCapable,
 } from "../../providers/piProviders";
-import { ProviderMark } from "../../ui/ProviderMark";
 
 export type ProviderCredentialDialogMode = "add" | "edit";
 
@@ -99,7 +99,7 @@ export function ProviderCredentialDialog({
         return acc;
       }, {});
       const hasEnv = Object.keys(env).length > 0;
-      await savePiProvider({ provider: providerId, key: trimmedKey, env: hasEnv ? env : undefined });
+      await call("pi.saveProvider", { provider: providerId, key: trimmedKey, env: hasEnv ? env : undefined });
       onSaved(providerId);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -234,7 +234,7 @@ export function ProviderCredentialDialog({
             </Box>
           ) : null}
           {selectedEntry?.envVar ? (
-            <Typography variant="caption" sx={{ color: "text.secondary" }}>
+            <Typography variant="caption" color="textSecondary">
               {t("settings.providers.dialog.envVarHint", { envVar: selectedEntry.envVar })}
             </Typography>
           ) : null}

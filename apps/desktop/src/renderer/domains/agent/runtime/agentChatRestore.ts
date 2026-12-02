@@ -1,5 +1,5 @@
 import { getWorkspaces } from "@renderer/domains/workspace";
-import type { PiActiveSessionSummary } from "../daemon/daemonAgentTypes";
+import type { PiActiveSessionSummary } from "@shared/contracts/generated/daemon";
 import { DEFAULT_AGENT_CHAT_TITLE, agentSessionStore } from "../state/agentSessionStore";
 
 /**
@@ -23,14 +23,14 @@ export async function restoreAgentChatSessionsFromDaemon(
 
   const store = agentSessionStore.getState();
   for (const daemonSession of daemonSessions) {
-    const id = daemonSession.sessionId.trim();
+    const id = daemonSession.sessionId;
     const workspace = workspaces.get(daemonSession.workspaceId);
-    if (!id || !workspace || store.sessions[id]) continue;
+    if (!workspace || store.sessions[id]) continue;
     store.add({
       id,
       workspaceId: workspace.id,
-      cwd: daemonSession.cwd?.trim() || workspace.localPath || "",
-      title: daemonSession.title?.trim() || DEFAULT_AGENT_CHAT_TITLE,
+      cwd: daemonSession.cwd || workspace.localPath,
+      title: daemonSession.title || DEFAULT_AGENT_CHAT_TITLE,
       view: "full",
       status: "live",
     });

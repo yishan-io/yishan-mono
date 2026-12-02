@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   EDITOR_SETTINGS_STORE_STORAGE_KEY,
   editorSettingsStore,
-} from "../../../../domains/settings/state/editorSettingsStore";
+} from "../../../../domains/preferences/state/editorSettingsStore";
 import { EditorSettingsView } from "./EditorSettingsView";
 
 vi.mock("react-i18next", () => ({

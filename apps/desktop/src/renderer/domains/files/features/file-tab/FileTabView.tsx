@@ -1,8 +1,9 @@
 import { Box } from "@mui/material";
-import { useLastUsedExternalAppId } from "@renderer/domains/project";
+import { useLastUsedExternalAppId } from "@renderer/domains/workspace";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { copyToClipboard } from "@renderer/platform/clipboard";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { UnsupportedFileView } from "@renderer/ui/file/UnsupportedFileView";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { SYSTEM_FILE_MANAGER_APP_ID, findExternalAppPreset } from "../../externalApps";
@@ -10,13 +11,11 @@ import { saveFileSession } from "../../fileSessionFlows";
 import { fileSessionStore } from "../../state/fileSessionStore";
 import { buildWorkspaceFileUrl } from "../../workspaceFileUrl";
 import { FileEditor } from "../file-editor/FileEditor";
-import { UnsupportedFileView } from "../file-editor/UnsupportedFileView";
 import { MediaPreview } from "./MediaPreview";
 
 type FileTabViewProps = {
   sessionKey: string;
   active: boolean;
-  focusRequestKey: number;
 };
 
 /**
@@ -24,19 +23,21 @@ type FileTabViewProps = {
  * "cannot show this file" view) for a file, the player for media. It stays
  * mounted while the tab is hidden so editor state survives tab switches.
  */
-export function FileTabView({ sessionKey, active, focusRequestKey }: FileTabViewProps) {
+export function FileTabView({ sessionKey, active }: FileTabViewProps) {
   const { t } = useTranslation();
   const session = fileSessionStore((state) => state.sessions[sessionKey]);
   const worktreePath = useWorkspace(session?.workspaceId ?? "")?.localPath;
   const lastUsedAppId = useLastUsedExternalAppId();
   const externalApp = lastUsedAppId ? findExternalAppPreset(lastUsedAppId) : null;
-  const externalAppLabel = externalApp ? `Open in ${externalApp.label}` : "Open in external app";
+  const externalAppLabel = externalApp
+    ? t("files.actions.openInExternalAppQuick", { app: externalApp.label })
+    : t("files.preview.openExternal");
 
   const openExternalApp = useCallback(
     async (filePath: string) => {
       if (!worktreePath) return;
       try {
-        await getDesktopHostBridge().openEntryInExternalApp({
+        await getDesktopHostBridge().apps.openEntry({
           workspaceWorktreePath: worktreePath,
           appId: lastUsedAppId ?? SYSTEM_FILE_MANAGER_APP_ID,
           relativePath: filePath,
@@ -67,15 +68,8 @@ export function FileTabView({ sessionKey, active, focusRequestKey }: FileTabView
       />
     );
   } else if (session.unsupported) {
-    const isSize = session.unsupported === "size";
     content = (
-      <UnsupportedFileView
-        path={session.path}
-        title={t("files.unsupported.title")}
-        description={isSize ? t("files.unsupported.descriptionLarge") : t("files.unsupported.description")}
-        hint={isSize ? t("files.unsupported.hintLarge") : t("files.unsupported.hint")}
-        {...shared}
-      />
+      <UnsupportedFileView path={session.path} reason={session.unsupported === "size" ? "size" : "type"} {...shared} />
     );
   } else {
     content = (
@@ -86,7 +80,6 @@ export function FileTabView({ sessionKey, active, focusRequestKey }: FileTabView
         worktreePath={worktreePath}
         isDeleted={session.isDeleted}
         isIgnored={session.isIgnored}
-        focusRequestKey={focusRequestKey}
         onContentChange={(next) => fileSessionStore.getState().setContent(sessionKey, next)}
         onSave={(next) => saveFileSession(sessionKey, next)}
         {...shared}

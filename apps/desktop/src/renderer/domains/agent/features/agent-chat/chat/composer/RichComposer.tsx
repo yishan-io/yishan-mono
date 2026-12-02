@@ -10,7 +10,7 @@ import { useComposerFileDrop } from "./useComposerFileDrop";
 import { useComposerFileMentionMenu } from "./useComposerFileMentionMenu";
 import { useComposerKeyDown } from "./useComposerKeyDown";
 import { useComposerSlashCommandMenu } from "./useComposerSlashCommandMenu";
-import { useComposerSynchronization } from "./useComposerSynchronization";
+import { useComposerSync } from "./useComposerSync";
 
 export type { RichComposerSlashCommand } from "./richComposerTypes";
 export type { FileTreeDragEntry as DroppedFileEntry } from "@renderer/domains/files";
@@ -82,7 +82,7 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
   );
 
   const { handleComposerCompositionStart, handleComposerCompositionEnd, handleComposerInput, isComposingRef } =
-    useComposerSynchronization({
+    useComposerSync({
       composerRef,
       disabled,
       value,

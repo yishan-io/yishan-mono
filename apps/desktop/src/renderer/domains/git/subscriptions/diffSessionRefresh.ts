@@ -1,6 +1,5 @@
-import { fileRpc } from "@renderer/domains/files";
 import { subscribeDaemonConnectionStatus, subscribeDaemonEvent } from "@renderer/events";
-import { gitRpc } from "../daemon/daemonGitClient";
+import { call } from "@renderer/rpc";
 import { type DiffSession, diffSessionStore } from "../state/diffSessionStore";
 
 function normalize(path: string): string {
@@ -32,12 +31,13 @@ function isRefreshable(session: DiffSession | undefined): session is DiffSession
 function readSessionDiff(session: DiffSession): Promise<{ oldContent: string; newContent: string }> {
   const { workspaceId, path, source } = session;
   if (source.kind === "commit") {
-    return gitRpc().readCommitDiff({ workspaceId, commitHash: source.commitHash, path });
+    return call("git.commitDiff", { workspaceId, commitHash: source.commitHash, path });
   }
+
   if (source.kind === "branch") {
-    return gitRpc().readBranchComparisonDiff({ workspaceId, targetBranch: source.targetBranch, path });
+    return call("git.branchDiff", { workspaceId, targetBranch: source.targetBranch, path });
   }
-  return fileRpc().readDiff({ workspaceId, relativePath: path });
+  return call("file.diff", { workspaceId, path });
 }
 
 /** Reads one session's diff again; a failed read leaves the content as it is. */
@@ -109,6 +109,7 @@ export function startDiffSessionRefresh(): () => void {
       refreshMatching(undefined);
     }
   });
+
   loadNewSessions();
 
   return () => {

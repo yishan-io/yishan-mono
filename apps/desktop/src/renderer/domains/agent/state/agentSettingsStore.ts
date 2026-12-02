@@ -1,7 +1,8 @@
+import { type AgentKind, isAgentKind } from "@yishan-io/core";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
-import { type DesktopAgentKind, createDefaultAgentInUseByKind, isDesktopAgentKind } from "../providers/agentSettings";
+import { createDefaultAgentInUseByKind } from "../providers/agentSettings";
 
 export const AGENT_SETTINGS_STORE_STORAGE_KEY = "yishan-agent-settings-store";
 
@@ -15,26 +16,26 @@ export type AgentDefaultModel = {
 export type AgentSettingsStoreState = {
   defaultModel?: AgentDefaultModel;
   setDefaultModel: (model: AgentDefaultModel | undefined) => void;
-  inUseByAgentKind: Record<DesktopAgentKind, boolean>;
-  setAgentInUse: (agentKind: DesktopAgentKind, inUse: boolean) => void;
+  inUseByAgentKind: Record<AgentKind, boolean>;
+  setAgentInUse: (agentKind: AgentKind, inUse: boolean) => void;
 };
 
 type AgentSettingsStorePersistedState = {
   defaultModel?: AgentDefaultModel;
-  inUseByAgentKind: Partial<Record<DesktopAgentKind, boolean>>;
+  inUseByAgentKind: Partial<Record<AgentKind, boolean>>;
 };
 
 /** Normalizes one persisted agent in-use map so all supported agents always have explicit booleans. */
 function normalizeInUseByAgentKind(
-  candidate: Partial<Record<DesktopAgentKind, boolean>> | undefined,
-): Record<DesktopAgentKind, boolean> {
+  candidate: Partial<Record<AgentKind, boolean>> | undefined,
+): Record<AgentKind, boolean> {
   const defaults = createDefaultAgentInUseByKind(true);
   if (!candidate) {
     return defaults;
   }
 
   for (const [rawAgentKind, rawInUseValue] of Object.entries(candidate)) {
-    if (!isDesktopAgentKind(rawAgentKind)) {
+    if (!isAgentKind(rawAgentKind)) {
       continue;
     }
     defaults[rawAgentKind] = typeof rawInUseValue === "boolean" ? rawInUseValue : true;

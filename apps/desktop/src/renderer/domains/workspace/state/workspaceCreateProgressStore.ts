@@ -44,14 +44,9 @@ export const workspaceCreateProgressStore = create<WorkspaceCreateProgressStoreS
   immer((set) => ({
     progressByWorkspaceId: {},
     startWorkspaceCreateProgress: (workspaceId) => {
-      const normalizedWorkspaceId = workspaceId.trim();
-      if (!normalizedWorkspaceId) {
-        return;
-      }
-
       set((state) => {
-        state.progressByWorkspaceId[normalizedWorkspaceId] ??= {
-          workspaceId: normalizedWorkspaceId,
+        state.progressByWorkspaceId[workspaceId] ??= {
+          workspaceId,
           steps: createDefaultSteps(),
           updatedAt: new Date().toISOString(),
           isComplete: false,
@@ -59,11 +54,7 @@ export const workspaceCreateProgressStore = create<WorkspaceCreateProgressStoreS
       });
     },
     applyWorkspaceCreateProgressEvent: (event) => {
-      const workspaceId = event.workspaceId.trim();
-      const stepId = event.stepId.trim();
-      if (!workspaceId || !stepId) {
-        return;
-      }
+      const { workspaceId, stepId } = event;
 
       set((state) => {
         let record = state.progressByWorkspaceId[workspaceId];
@@ -73,7 +64,7 @@ export const workspaceCreateProgressStore = create<WorkspaceCreateProgressStoreS
         }
         const nextStep: WorkspaceCreateProgressStep = {
           id: stepId,
-          label: event.label.trim() || stepId,
+          label: event.label || stepId,
           status: event.status,
           message: event.message?.trim() || undefined,
         };
@@ -84,23 +75,17 @@ export const workspaceCreateProgressStore = create<WorkspaceCreateProgressStoreS
       });
     },
     clearWorkspaceCreateProgress: (workspaceId) => {
-      const normalizedWorkspaceId = workspaceId.trim();
-      if (!normalizedWorkspaceId) {
-        return;
-      }
-
       set((state) => {
-        delete state.progressByWorkspaceId[normalizedWorkspaceId];
+        delete state.progressByWorkspaceId[workspaceId];
       });
     },
     reconcileHydratedWorkspaceCreateProgress: (workspaces) => {
       set((state) => {
         for (const workspace of workspaces) {
-          const normalizedWorkspaceId = workspace.id.trim();
-          if (!normalizedWorkspaceId || workspace.status !== "active" || !workspace.localPath.trim()) {
+          if (workspace.status !== "active" || !workspace.localPath) {
             continue;
           }
-          delete state.progressByWorkspaceId[normalizedWorkspaceId];
+          delete state.progressByWorkspaceId[workspace.id];
         }
       });
     },

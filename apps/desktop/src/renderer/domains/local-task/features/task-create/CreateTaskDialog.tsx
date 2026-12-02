@@ -1,0 +1,221 @@
+import { Alert, Stack, TextField, Typography } from "@mui/material";
+import { getQueryScope } from "@renderer/domains/session";
+import { useProjects } from "@renderer/domains/workspace";
+import { getWorkspace, isFolderWorkspace, useWorkspaces, workspaceName } from "@renderer/domains/workspace";
+import { rendererQueryClient } from "@renderer/queryClient";
+import { FormDialog } from "@renderer/ui/common/FormDialog";
+import { TaskPrioritySelect } from "@renderer/ui/task/TaskPrioritySelect";
+import type { Task } from "@shared/contracts/generated/daemon";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { generateId } from "@shared/ids/generateId";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
+import {
+  useCreateAndLinkLocalTask,
+  useCreateLocalTask,
+  useLinkLocalTaskWorkspace,
+} from "../../hooks/useLocalTaskMutations";
+import type { LocalTaskPriority } from "../../localTaskTypes";
+import { localTaskQueries } from "../../queries/localTaskQueries";
+import { localTaskTemplateStore } from "../../state/localTaskTemplateStore";
+import { TagsEditor } from "../tags/TagsEditor";
+import { DescriptionEditor } from "./DescriptionEditor";
+import { ProjectPicker } from "./ProjectPicker";
+import { TemplateControls } from "./TemplateControls";
+import { type LocalTaskProjectOption, getLocalTaskProjectOptions } from "./projectOptions";
+
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  workspaceId?: string;
+};
+
+/** Collects metadata and creates one Local Task through the command layer. */
+export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
+  const { mutateAsync: createLocalTask } = useCreateLocalTask();
+  const { mutateAsync: linkLocalTaskWorkspace } = useLinkLocalTaskWorkspace();
+  const createAndLinkLocalTask = useCreateAndLinkLocalTask();
+  const { t } = useTranslation();
+  const projects = useProjects();
+  const workspaces = useWorkspaces();
+  const projectOptions = useMemo(() => getLocalTaskProjectOptions(projects, workspaces), [projects, workspaces]);
+  const { isMutationLoading } = useLocalTaskMutationState();
+  const [project, setProject] = useState<LocalTaskProjectOption | null>(null);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState<LocalTaskPriority>("medium");
+  const [tagIds, setTagIds] = useState<string[]>([]);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [createdTask, setCreatedTask] = useState<Task | null>(null);
+  const [partialLinkError, setPartialLinkError] = useState<string | null>(null);
+  const createAttemptIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!open) createAttemptIdRef.current = null;
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    let isCancelled = false;
+    const loadTemplateDescription = async () => {
+      const { agentDefaultId, templates } = await rendererQueryClient
+        .fetchQuery(localTaskQueries.templates(getQueryScope()))
+        .catch((error: unknown) => {
+          console.error("Failed to load Local Task templates", getErrorMessage(error));
+          return { agentDefaultId: "", templates: [] };
+        });
+      if (isCancelled) return;
+      const templateId = localTaskTemplateStore.getState().selectedTemplateId || agentDefaultId;
+      const template = templates?.find((candidate) => candidate.id === templateId);
+      setDescription(template?.content ?? "");
+    };
+    void loadTemplateDescription();
+    return () => {
+      isCancelled = true;
+    };
+  }, [open]);
+  const tagRefs = useMemo(() => tagIds.map((id) => ({ id })), [tagIds]);
+  const handleTagIdsChange = useCallback((nextTagIds: string[]) => {
+    setSubmitError(null);
+    setTagIds(nextTagIds);
+  }, []);
+  const resetAndClose = useCallback(() => {
+    createAttemptIdRef.current = null;
+    setProject(null);
+    setTitle("");
+    setDescription("");
+    setPriority("medium");
+    setTagIds([]);
+    setSubmitError(null);
+    setCreatedTask(null);
+    setPartialLinkError(null);
+    onClose();
+  }, [onClose]);
+  const handleSubmit = useCallback(async () => {
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle || isMutationLoading) return;
+    setSubmitError(null);
+    setPartialLinkError(null);
+    try {
+      if (workspaceId && createdTask) {
+        await linkLocalTaskWorkspace({ taskId: createdTask.id, workspaceId });
+        resetAndClose();
+        return;
+      }
+      const createAttemptId = createAttemptIdRef.current ?? generateId();
+      createAttemptIdRef.current = createAttemptId;
+      const projectWorkspace = getWorkspace(project?.id);
+      const folderWorkspace = projectWorkspace && isFolderWorkspace(projectWorkspace) ? projectWorkspace : undefined;
+      const input = {
+        id: createAttemptId,
+        projectId: project?.id,
+        ...(folderWorkspace ? { projectKind: "folder" as const, projectName: workspaceName(folderWorkspace) } : {}),
+        organizationId: project?.organizationId,
+        title: trimmedTitle,
+        description: description.trim(),
+        priority,
+        tagIds,
+      };
+      if (!workspaceId) {
+        await createLocalTask(input);
+        createAttemptIdRef.current = null;
+        resetAndClose();
+        return;
+      }
+      const result = await createAndLinkLocalTask(input, workspaceId);
+      createAttemptIdRef.current = null;
+      if (result.status === "created") {
+        setCreatedTask(result.task);
+        setPartialLinkError(result.linkError);
+        return;
+      }
+      resetAndClose();
+    } catch (error) {
+      const errorMessage = getErrorMessage(error);
+      if (createdTask) setPartialLinkError(errorMessage);
+      else setSubmitError(errorMessage);
+    }
+  }, [
+    createAndLinkLocalTask,
+    createLocalTask,
+    createdTask,
+    description,
+    isMutationLoading,
+    linkLocalTaskWorkspace,
+    priority,
+    project?.id,
+    project?.organizationId,
+    resetAndClose,
+    tagIds,
+    title,
+    workspaceId,
+  ]);
+
+  return (
+    <FormDialog
+      open={open}
+      title={t("localTask.create.title")}
+      error={submitError}
+      submitLabel={createdTask ? t("localTask.actions.retryLink") : t("localTask.actions.create")}
+      canSubmit={Boolean(title.trim())}
+      busy={isMutationLoading}
+      maxWidth="md"
+      onSubmit={() => void handleSubmit()}
+      onClose={resetAndClose}
+    >
+      {createdTask && partialLinkError ? (
+        <Alert severity="warning">
+          {t("localTask.create.linkFailed", {
+            title: createdTask.title,
+            taskId: createdTask.key ?? t("localTask.states.uuidKeyPending", { taskId: createdTask.id }),
+            error: partialLinkError,
+          })}
+        </Alert>
+      ) : null}
+      <ProjectPicker
+        options={projectOptions}
+        value={project}
+        onChange={setProject}
+        disabled={isMutationLoading || Boolean(createdTask)}
+      />
+      <TextField
+        autoFocus
+        required
+        size="small"
+        disabled={isMutationLoading || Boolean(createdTask)}
+        placeholder={t("localTask.fields.title")}
+        slotProps={{ htmlInput: { "aria-label": t("localTask.fields.title") } }}
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+      />
+      <TemplateControls
+        description={description}
+        onDescriptionChange={setDescription}
+        disabled={isMutationLoading || Boolean(createdTask)}
+      />
+      <DescriptionEditor
+        value={description}
+        onChange={setDescription}
+        disabled={isMutationLoading || Boolean(createdTask)}
+        ariaLabel={t("localTask.fields.description")}
+        placeholder={t("localTask.fields.description")}
+      />
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+        <Typography variant="body2" sx={{ color: "text.secondary", flexShrink: 0 }}>
+          {t("localTask.fields.tags")}
+        </Typography>
+        <TagsEditor
+          tagRefs={tagRefs}
+          onTagIdsChange={handleTagIdsChange}
+          onError={setSubmitError}
+          disabled={Boolean(createdTask)}
+        />
+      </Stack>
+      <TaskPrioritySelect
+        value={priority}
+        onChange={setPriority}
+        disabled={isMutationLoading || Boolean(createdTask)}
+      />
+    </FormDialog>
+  );
+}

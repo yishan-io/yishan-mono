@@ -1,5 +1,6 @@
 import { Box, Button, Menu, MenuItem } from "@mui/material";
 import { type MouseEvent, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LuCheck } from "react-icons/lu";
 import { THINKING_LEVELS, type ThinkingLevel } from "../../providers/agentThinkingLevels";
 
@@ -22,19 +23,14 @@ const ACTIVE_BAR_COUNTS: Record<string, number> = {
 };
 
 const BAR_HEIGHTS = [4, 6, 8, 10, 12, 14];
-export const THINKING_LEVEL_LABELS: Record<string, string> = {
-  off: "Off",
-  minimal: "Minimal",
-  low: "Low",
-  medium: "Medium",
-  high: "High",
-  xhigh: "Extra high",
-  max: "Max",
-};
-const THINKING_LEVEL_BUTTON_LABEL_PREFIX = "Thinking level:";
 
 function normalizeThinkingLevel(thinkingLevel: string): string {
   return Object.hasOwn(ACTIVE_BAR_COUNTS, thinkingLevel) ? thinkingLevel : "off";
+}
+
+/** Locale key that names a thinking level; an unknown level counts as off. */
+export function thinkingLevelLabelKey(thinkingLevel: string) {
+  return `agentChat.thinkingLevel.levels.${normalizeThinkingLevel(thinkingLevel)}`;
 }
 
 /**
@@ -43,12 +39,15 @@ function normalizeThinkingLevel(thinkingLevel: string): string {
  * disabled with a hint instead of being silently clamped on selection.
  */
 export function ThinkingLevelControl({ thinkingLevel, onSelect, supportedLevels }: ThinkingLevelControlProps) {
+  const { t } = useTranslation();
   const normalizedThinkingLevel = normalizeThinkingLevel(thinkingLevel);
   const activeBarCount = ACTIVE_BAR_COUNTS[normalizedThinkingLevel] ?? 0;
-  const thinkingLevelLabel = THINKING_LEVEL_LABELS[normalizedThinkingLevel] ?? THINKING_LEVEL_LABELS.off;
-  const accessibleLabel = `${THINKING_LEVEL_BUTTON_LABEL_PREFIX} ${thinkingLevelLabel}`;
+  const thinkingLevelLabel = t(thinkingLevelLabelKey(normalizedThinkingLevel));
+  const accessibleLabel = t("agentChat.thinkingLevel.current", { level: thinkingLevelLabel });
   const supportedLabel =
-    supportedLevels && supportedLevels.length > 0 ? `\nSupported levels: ${supportedLevels.join(", ")}` : "";
+    supportedLevels && supportedLevels.length > 0
+      ? `\n${t("agentChat.thinkingLevel.supported", { levels: supportedLevels.join(", ") })}`
+      : "";
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 
   const handleOpenMenu = (event: MouseEvent<HTMLElement>) => {
@@ -109,7 +108,7 @@ export function ThinkingLevelControl({ thinkingLevel, onSelect, supportedLevels 
         anchorEl={menuAnchor}
         open={Boolean(menuAnchor)}
         onClose={handleCloseMenu}
-        aria-label="Thinking level options"
+        aria-label={t("agentChat.thinkingLevel.options")}
       >
         {THINKING_LEVELS.map((level) => {
           // Hide levels the current model cannot run; the dialog's warning
@@ -131,7 +130,7 @@ export function ThinkingLevelControl({ thinkingLevel, onSelect, supportedLevels 
                 <Box component="span" aria-hidden="true" sx={{ display: "inline-flex", width: 14 }}>
                   {isActive ? <LuCheck size={14} /> : null}
                 </Box>
-                {THINKING_LEVEL_LABELS[level]}
+                {t(thinkingLevelLabelKey(level))}
               </Box>
             </MenuItem>
           );

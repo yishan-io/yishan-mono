@@ -34,6 +34,7 @@ it("reduces validated execution only, without manufacturing result content", () 
       throw new Error("Must not serialize execution payloads");
     },
   };
+
   send(event("tool_execution_update", { args: {}, partialResult: poison }));
   expect(call()?.executionState).toBe("running");
   expect(call()?.execution?.source.id).not.toBe(source?.id);

@@ -1,7 +1,7 @@
-import { projectPath } from "@renderer/domains/project";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { isFolderWorkspace } from "./local-folder/localFolder";
+import { projectPath } from "./projectRules";
 
 type NavigatorProject = Pick<ProjectWithWorkspaces, "id" | "workspaces">;
 
@@ -37,9 +37,8 @@ export function orderNavigatorWorkspaces(
     const projectWorkspaces = workspacesByProjectId.get(project.id) ?? [];
     const checkoutPath = projectPath(project);
     const localDisplayWorkspaceId = checkoutPath
-      ? (projectWorkspaces.find(
-          (workspace) => workspace.kind !== "primary" && workspace.localPath.trim() === checkoutPath,
-        )?.id ?? "")
+      ? (projectWorkspaces.find((workspace) => workspace.kind !== "primary" && workspace.localPath === checkoutPath)
+          ?.id ?? "")
       : "";
     const shown = localDisplayWorkspaceId
       ? projectWorkspaces.filter((workspace) => workspace.kind !== "primary")
@@ -60,4 +59,4 @@ export function orderNavigatorWorkspaces(
   return entries;
 }
 
-const nodeOf = (workspace: WorkspaceRecord) => workspace.nodeId?.trim() || "unknown";
+const nodeOf = (workspace: WorkspaceRecord) => workspace.nodeId || "unknown";

@@ -2,11 +2,11 @@
 
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { renderWithAppTheme } from "../../../../testUtils/renderWithAppTheme";
 import { createAppTheme } from "../../../../ui/theme";
 import { THINKING_LEVELS } from "../../providers/agentThinkingLevels";
-import { THINKING_LEVEL_LABELS, ThinkingLevelControl } from "./ThinkingLevelControl";
+import { ThinkingLevelControl } from "./ThinkingLevelControl";
 
 const ACTIVE_BAR_COUNTS: Record<string, number> = {
   off: 0,
@@ -17,6 +17,17 @@ const ACTIVE_BAR_COUNTS: Record<string, number> = {
   xhigh: 5,
   max: 6,
 };
+
+const THINKING_LEVEL_LABELS: Record<string, string> = {
+  off: "Off",
+  minimal: "Minimal",
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+  xhigh: "Extra high",
+  max: "Max",
+};
+
 const BAR_COUNT = 6;
 const BAR_HEIGHTS = [4, 6, 8, 10, 12, 14];
 const appTheme = createAppTheme("dark");
@@ -30,6 +41,12 @@ function getComputedBackgroundColor(color: string): string {
 
   return computedColor;
 }
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 afterEach(() => {
   cleanup();

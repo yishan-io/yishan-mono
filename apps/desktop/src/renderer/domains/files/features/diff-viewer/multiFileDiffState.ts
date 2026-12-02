@@ -63,11 +63,3 @@ export function getDiffTotals(files: FileDiffEntry[]): MultiFileDiffTotals {
     { additions: 0, deletions: 0 },
   );
 }
-
-/** Converts a change kind into the label shown in the file header. */
-export function getChangeKindLabel(changeKind: string | undefined): string {
-  if (changeKind === "added") return "Added";
-  if (changeKind === "deleted") return "Deleted";
-  if (changeKind === "renamed") return "Renamed";
-  return "";
-}

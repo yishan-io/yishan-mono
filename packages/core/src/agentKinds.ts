@@ -10,3 +10,8 @@ export const AGENT_KINDS = ["opencode", "codex", "claude", "gemini", "pi", "copi
 
 /** Union type of all supported agent kind identifiers. */
 export type AgentKind = (typeof AGENT_KINDS)[number];
+
+/** Returns true when a string is one of the supported agent kinds. */
+export function isAgentKind(value: string): value is AgentKind {
+  return (AGENT_KINDS as readonly string[]).includes(value);
+}

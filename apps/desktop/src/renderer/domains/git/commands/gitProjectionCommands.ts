@@ -1,13 +1,7 @@
-import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/project";
+import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/workspace";
 
-import { getWorkspace, getWorkspaceRpc, isFolderWorkspace } from "@renderer/domains/workspace";
-import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
-import type { WorkspacePullRequestRecord } from "../api/types";
-import {
-  computeUniqueGitChangeFileCount,
-  countWorkspaceGitChanges,
-  summarizeReconciledWorkspaceGitChangeTotals,
-} from "../changes/gitChangeSummary";
+import { fetchRefreshedWorkspace, getWorkspace, isFolderWorkspace } from "@renderer/domains/workspace";
+
 /**
  * Git feature projection Commands (desktop6-adjust.md W4).
  *
@@ -17,7 +11,15 @@ import {
  * through the Workspace public API (`workspaceStore`) and writes the
  * projections to its own Store.
  */
-import { gitRpc } from "../daemon/daemonGitClient";
+import { call } from "@renderer/rpc";
+import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
+import type { WorkspacePullRequestRecord } from "../api/types";
+import {
+  countGitChangeFiles,
+  countUniqueChangedPaths,
+  processGitChangeSections,
+  sumGitChangeLines,
+} from "../changes/gitChangeSections";
 import { gitProjectionStore } from "../state/gitProjectionStore";
 
 /**
@@ -30,6 +32,7 @@ function resolveWorkspaceTargetBranch(workspaceId: string): string | undefined {
   if (!sourceBranch) {
     return undefined;
   }
+
   if (sourceBranch.startsWith("origin/") || sourceBranch.includes("/")) {
     return sourceBranch;
   }
@@ -72,7 +75,7 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
     return;
   }
 
-  const workspaceWorktreePath = workspace.localPath?.trim();
+  const workspaceWorktreePath = workspace.localPath;
   if (!workspaceWorktreePath) {
     return;
   }
@@ -82,12 +85,13 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
 
     // Fetch uncommitted changes and (optionally) branch diff summary in parallel.
     const [sections, branchSummary] = await Promise.all([
-      gitRpc().listChanges({ workspaceId }),
-      targetBranch ? gitRpc().getBranchDiffSummary({ workspaceId, targetBranch }) : Promise.resolve(null),
+      call("git.listChanges", { workspaceId }),
+      targetBranch ? call("git.branchDiffSummary", { workspaceId, targetBranch }) : Promise.resolve(null),
     ]);
 
-    const uncommittedCount = countWorkspaceGitChanges(sections);
-    const uncommittedTotals = summarizeReconciledWorkspaceGitChangeTotals(sections);
+    const changes = processGitChangeSections(sections);
+    const uncommittedCount = countGitChangeFiles(changes);
+    const uncommittedTotals = sumGitChangeLines(changes);
 
     if (!branchSummary) {
       // No source branch configured — fall back to uncommitted-only count.
@@ -96,7 +100,7 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
       return;
     }
 
-    const combinedCount = computeUniqueGitChangeFileCount(branchSummary.files ?? [], sections);
+    const combinedCount = countUniqueChangedPaths(branchSummary.files, changes);
     const combinedTotals = {
       additions: branchSummary.additions + uncommittedTotals.additions,
       deletions: branchSummary.deletions + uncommittedTotals.deletions,
@@ -129,9 +133,7 @@ export async function refreshWorkspacePullRequest(workspaceId: string): Promise<
   }
 
   try {
-    const refreshedWorkspace = await (await getWorkspaceRpc()).refreshPullRequest({
-      workspaceId,
-    });
+    const refreshedWorkspace = await fetchRefreshedWorkspace(workspaceId);
 
     gitProjectionStore.getState().setWorkspacePullRequest(workspaceId, refreshedWorkspace.pullRequest);
   } catch (error) {

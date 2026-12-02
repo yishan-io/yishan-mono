@@ -7,7 +7,7 @@ import type { AgentMessage } from "../../../chat/agentChatTypes";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import { normalizeIncomingAgentMessage } from "../../../subscriptions/agentChatInboundMessage";
-import { MemoizedAgentChatTranscriptPane as TranscriptPane } from "../chat/AgentChatTranscriptPane";
+import { MemoizedTranscriptPane as TranscriptPane } from "../chat/TranscriptPane";
 
 const navigation = vi.hoisted(() => ({ open: vi.fn() }));
 // Geometry is outside this integration: mount every real model row deterministically.
@@ -28,11 +28,13 @@ const PARENT_TAB = "model-parent";
 let parentSessionId = "";
 let sessionSequence = 0;
 const store = () => agentChatStore.getState();
+
 function getSession(tabId = PARENT_TAB) {
   const session = store().sessionsByTabId[tabId];
   if (!session) throw new Error(`Missing test session: ${tabId}`);
   return session;
 }
+
 function renderPane(tabId = PARENT_TAB, isDetail = false) {
   return renderWithAppTheme(
     <TabsProvider value={{ ...inertTabsApi, select: () => {}, openInOppositePane: navigation.open }}>
@@ -46,6 +48,7 @@ function renderPane(tabId = PARENT_TAB, isDetail = false) {
     </TabsProvider>,
   );
 }
+
 function createReadOwner(id: string): AgentMessage {
   return {
     id,
@@ -53,6 +56,7 @@ function createReadOwner(id: string): AgentMessage {
     content: [{ type: "toolCall", id: `${id}-call`, name: "read", arguments: { path: `${id}.ts` } }],
   };
 }
+
 function createChildEvent(event: "started" | "completed"): AgentMessage {
   return {
     id: `child-${event}`,
@@ -71,6 +75,7 @@ function createChildEvent(event: "started" | "completed"): AgentMessage {
     },
   };
 }
+
 function expectBefore(first: HTMLElement, second: HTMLElement) {
   expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
 }

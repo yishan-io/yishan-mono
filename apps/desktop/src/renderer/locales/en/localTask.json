@@ -66,7 +66,6 @@
       "taskMenu": "Task card actions",
       "refresh": "Refresh",
       "filter": "Filters",
-      "retry": "Retry",
       "link": "Link task",
       "retryLink": "Retry link",
       "unlink": "Unlink",
@@ -114,8 +113,6 @@
       "add": "Add tags",
       "addInput": "New tags",
       "delete": "Remove {{tag}}",
-      "creationUnavailable": "Tag creation is unavailable.",
-      "unresolvedLegacy": "This task has an unresolved legacy tag. Refresh tag data before editing.",
       "colorPicker": "Set color for {{tag}}",
       "clearColor": "Clear color",
       "color": {
@@ -153,7 +150,8 @@
         "confirmDelete": "Delete tag"
       },
       "customColorPlane": "Saturation and value",
-      "customColorHue": "Hue"
+      "customColorHue": "Hue",
+      "colorValue": "{{saturation}}% saturation, {{value}}% value"
     },
     "workspaceStatus": {
       "provisioning": "Provisioning",

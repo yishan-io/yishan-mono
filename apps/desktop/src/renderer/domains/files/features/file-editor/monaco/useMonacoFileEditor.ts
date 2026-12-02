@@ -1,7 +1,7 @@
-import { editorSettingsStore } from "@renderer/domains/settings";
+import { editorSettingsStore } from "@renderer/domains/preferences";
 import type * as MonacoNs from "monaco-editor";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useCodeTheme } from "../../../../../domains/settings";
+import { useCodeTheme } from "../../../../../domains/preferences";
 import { createMonacoFileEditor, replaceEditorContentPreservingViewState } from "./createMonacoFileEditor";
 import { isMarkdownFile } from "./editorLanguage";
 import { loadMonacoSetup } from "./monacoLoader";
@@ -19,7 +19,6 @@ export type UseMonacoFileEditorProps = {
   path: string;
   content: string;
   isDeleted: boolean;
-  focusRequestKey: number;
   onContentChange?: (content: string) => void;
   onSave?: (content: string) => void | Promise<void>;
 };
@@ -43,7 +42,6 @@ export function useMonacoFileEditor({
   path,
   content,
   isDeleted,
-  focusRequestKey,
   onContentChange,
   onSave,
 }: UseMonacoFileEditorProps): UseMonacoFileEditorReturn {
@@ -60,12 +58,6 @@ export function useMonacoFileEditor({
   const onSaveRef = useRef(onSave);
   const isMarkdown = useMemo(() => isMarkdownFile(path), [path]);
 
-  // Track the latest focus request so creation can honor a request that
-  // arrived while monaco was still loading (the rAF effect below misses it
-  // because editorRef is still null during the cold-load window).
-  const focusRequestKeyRef = useRef(focusRequestKey);
-  focusRequestKeyRef.current = focusRequestKey;
-
   // Store create-time values in refs so the create effect doesn't
   // depend on them (avoiding editor recreation on settings changes).
   const themeNameRef = useRef(themeName);
@@ -79,9 +71,11 @@ export function useMonacoFileEditor({
     contentRef.current = content;
     setCurrentContent(content);
   }, [content]);
+
   useEffect(() => {
     onContentChangeRef.current = onContentChange;
   }, [onContentChange]);
+
   useEffect(() => {
     onSaveRef.current = onSave;
   }, [onSave]);
@@ -142,13 +136,8 @@ export function useMonacoFileEditor({
           replaceEditorContentPreservingViewState(editor, contentRef.current);
         }
 
-        // Monaco auto-focuses its textarea on create. When the user explicitly
-        // requested focus (focusRequestKey > 0) keep it; otherwise blur it so
-        // focus stays where the user was (e.g. file tree). Focus is managed
-        // explicitly by the focusRequestKey effect for later requests.
-        if (focusRequestKeyRef.current > 0) {
-          editor.focus();
-        } else if (typeof editor.getDomNode === "function") {
+        // Monaco focuses its textarea on create; focus stays where the user was (e.g. the file tree).
+        if (typeof editor.getDomNode === "function") {
           const monacoTextarea = editor.getDomNode()?.querySelector("textarea");
           if (monacoTextarea instanceof HTMLTextAreaElement) {
             monacoTextarea.blur();
@@ -218,20 +207,6 @@ export function useMonacoFileEditor({
   useEffect(() => {
     editorRef.current?.updateOptions?.({ readOnly: isDeleted });
   }, [isDeleted]);
-
-  useEffect(() => {
-    if (focusRequestKey <= 0) {
-      return;
-    }
-
-    const frame = window.requestAnimationFrame(() => {
-      editorRef.current?.focus();
-    });
-
-    return () => {
-      window.cancelAnimationFrame(frame);
-    };
-  }, [focusRequestKey]);
 
   const handleMarkdownPreviewContentChange = useCallback((nextContent: string) => {
     const editor = editorRef.current;

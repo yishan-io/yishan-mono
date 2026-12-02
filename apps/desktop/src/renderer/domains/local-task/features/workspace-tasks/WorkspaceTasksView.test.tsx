@@ -100,6 +100,7 @@ const primaryTask = {
   tags: [],
   tagRefs: [],
 };
+
 const relatedTask = {
   ...primaryTask,
   id: "task-related",
@@ -107,6 +108,7 @@ const relatedTask = {
   description: "Related details",
   priority: "medium" as const,
 };
+
 const primaryLink = {
   id: "link-primary",
   localTaskId: primaryTask.id,
@@ -115,6 +117,7 @@ const primaryLink = {
   linkedAt: "2026-01-01",
   unlinkedAt: null,
 };
+
 const relatedLink = {
   id: "link-related",
   localTaskId: relatedTask.id,
@@ -123,6 +126,7 @@ const relatedLink = {
   linkedAt: "2026-01-01",
   unlinkedAt: null,
 };
+
 const initialState = localTaskStore.getState();
 
 function selectWorkspaceHeaderAction(name: string) {
@@ -172,6 +176,7 @@ describe("WorkspaceTasksView", () => {
       selectedWorkspaceTaskId: primaryTask.id,
     });
   });
+
   afterEach(() => {
     resetMockTaskHub();
     resetMockWorkspaceLocalTasks();
@@ -378,7 +383,7 @@ describe("WorkspaceTasksView", () => {
       setMockLinkCandidateError("candidate RPC failed exactly");
     });
     expect(screen.getByRole("alert").textContent).toContain("candidate RPC failed exactly");
-    fireEvent.click(screen.getByRole("button", { name: "localTask.actions.retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.retry" }));
     expect(refetchLinkCandidatesMock).toHaveBeenCalledWith("workspace-1");
   });
 
@@ -524,7 +529,7 @@ describe("WorkspaceTasksView", () => {
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
     fireEvent.click(screen.getByRole("button", { name: /Primary task/ }));
     expect(screen.getByRole("alert").textContent).toContain("context failed");
-    fireEvent.click(screen.getByRole("button", { name: "localTask.actions.retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.retry" }));
     expect(commands.refreshLocalTaskContext).toHaveBeenCalledWith("task-primary");
   });
 

@@ -1,4 +1,4 @@
-import type { BranchDropdownGroups } from "./BranchDropdown";
+import type { BranchDropdownGroups } from "@renderer/ui/git/BranchDropdown";
 
 /** Deduplicates and sorts branch names with preferred branches (main, master) first. */
 export function toUniqueSorted(values: string[]): string[] {

@@ -9,6 +9,7 @@ import type { ToolCallEntity, ToolCallSource } from "./toolCalls.types";
 import type { TranscriptSource } from "./types";
 
 const source: ToolCallSource = { id: "fact", origin: "live", isFinal: true, priority: 1 };
+
 function entity(name = "read", args: Record<string, unknown> = { path: "src/a.ts" }): ToolCallEntity {
   return { sessionId: "s", callId: "c", owner: { name, arguments: args, source }, executionState: "unknown" };
 }
@@ -93,6 +94,7 @@ describe("presentation slice A", () => {
 });
 
 const stable: TranscriptSource = { id: "assistant", stability: "stable", origin: "live" };
+
 function child(state: SubagentRun["state"], isComplete: boolean): SubagentRun {
   return {
     childSessionId: "child",
@@ -226,12 +228,15 @@ function input(message: AgentMessage): AgentMessageInput {
     toolSource: { ...source, id: message.id },
   };
 }
+
 function adapt(messages: readonly AgentMessageInput[], update = 0, isWorking = false) {
   return adaptAgentMessages({ sessionId: "parent", generation: 0, update, authority: "current", isWorking, messages });
 }
+
 function initial() {
   return createTranscriptState({ sessionId: "parent", namespace: "test", seed: 0 });
 }
+
 function call(state: ReturnType<typeof initial>, callId: string) {
   return getToolCall(state.toolCalls, { sessionId: "parent", callId });
 }

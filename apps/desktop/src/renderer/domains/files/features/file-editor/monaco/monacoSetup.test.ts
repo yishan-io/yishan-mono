@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+
 const typescriptDefaults = {
   setCompilerOptions: vi.fn(),
   setDiagnosticsOptions: vi.fn(),
 };
+
 const javascriptDefaults = {
   setCompilerOptions: vi.fn(),
   setDiagnosticsOptions: vi.fn(),

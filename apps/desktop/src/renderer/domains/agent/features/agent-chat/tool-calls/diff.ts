@@ -41,6 +41,7 @@ export function getDiffStats(patch: string): DiffStats | null {
       removed++;
     }
   }
+
   if (added === 0 && removed === 0) {
     return null;
   }
@@ -92,6 +93,16 @@ export function buildReadSummary(path: string, offset: unknown, limit: unknown, 
     pathLabel: `${displayPath}:`,
     lineRange: `${startLine}-${startLine + lineLimit - 1}`,
   };
+}
+
+/** Returns the skill a read path holds the instructions of, if any. */
+export function getSkillName(readPath: string): string | null {
+  const pathSegments = readPath.replace(/\\/g, "/").split("/").filter(Boolean);
+  if (pathSegments.at(-1) !== "SKILL.md") {
+    return null;
+  }
+
+  return pathSegments.at(-2) ?? "SKILL";
 }
 
 /** Builds a synthetic added-file diff for write tool calls without patch metadata. */

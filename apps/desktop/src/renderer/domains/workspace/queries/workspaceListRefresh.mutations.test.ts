@@ -1,13 +1,17 @@
-// @vitest-environment jsdom
-import { deleteProject, getProjects, projectPath, projectStore, updateProjectConfig } from "@renderer/domains/project";
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
-import { getWorkspaces } from "@renderer/domains/workspace";
 import * as workspaceWarmup from "@renderer/domains/workspace/commands/workspaceWarmupCommand";
 import * as workspaceClient from "@renderer/domains/workspace/daemon/daemonWorkspaceClient";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { deleteProject, updateProjectConfig } from "../commands/projectCommands";
+import { projectPath } from "../projectRules";
+import { getProjects } from "../state/projectLookups";
+import { projectStore } from "../state/projectStore";
+import { getWorkspaces } from "../state/workspaceLookups";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceListRefresh";
 
 const mocks = vi.hoisted(() => ({
@@ -81,6 +85,7 @@ beforeEach(() => {
     currentUserId: "actor",
     organizations: [{ id: "org", name: "Org" }],
   });
+
   seedProjects([
     {
       id: "project",
@@ -124,6 +129,7 @@ const expectSavedPath = () => {
   expect(projectPath(getProjects()[0] ?? { workspaces: [] })).toBe("/new");
   expect(getWorkspaces()[0]?.localPath).toBe("/new");
 };
+
 const expectNoOldWarmup = () => {
   expect(mocks.request).not.toHaveBeenCalledWith("workspace.openProject", {
     workspaces: expect.arrayContaining([expect.objectContaining({ localPath: "/old" })]),

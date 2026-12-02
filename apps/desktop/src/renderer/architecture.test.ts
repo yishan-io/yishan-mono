@@ -5,7 +5,7 @@
  * apps/desktop/ARCHITECTURE.md.
  *
  * Every rule scans production files (tests, testSetup, testRender and
- * testUtils are excluded) and must report nothing. Two rules carry recorded
+ * testUtils are excluded) and must report nothing. Some rules carry recorded
  * debt in architecture.debt.ts: the debt lists may only shrink, so a rule
  * fails on a new violation and on a listed violation that no longer occurs.
  */
@@ -15,7 +15,13 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { beforeAll, describe, expect, it } from "vitest";
-import { DOMAIN_CYCLE_DEBT, OVERSIZED_FILE_DEBT, QUERY_KEY_LITERAL_DEBT } from "./architecture.debt";
+import {
+  DOMAIN_CYCLE_DEBT,
+  OVERSIZED_FILE_DEBT,
+  QUERY_KEY_LITERAL_DEBT,
+  SINGLE_USE_UI_DEBT,
+  WIDE_PROPS_DEBT,
+} from "./architecture.debt";
 
 const RENDERER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)));
 const SHARED_ROOT = resolve(RENDERER_ROOT, "../shared");
@@ -23,6 +29,15 @@ const MAIN_ROOT = resolve(RENDERER_ROOT, "../main");
 
 const MAX_COMPONENT_LINES = 300;
 const MAX_FILE_LINES = 500;
+const MAX_FEATURE_PROPS = 8;
+
+/** The toaster, and notices that stay until their state changes or the user answers. */
+const LASTING_NOTICES = new Set([
+  "app/features/launch/Toaster.tsx",
+  "app/features/launch/AppUpdateSnackbar.tsx",
+  "app/features/launch/AuthSessionExpiredSnackbar.tsx",
+  "app/features/app-menu/AppShell.tsx",
+]);
 
 /** Root directories that were removed and must not return. */
 const REMOVED_ROOT_DIRECTORIES = [
@@ -36,16 +51,18 @@ const REMOVED_ROOT_DIRECTORIES = [
   "stores",
   "runtime",
   "ui/hooks",
+  "ui/components",
 ];
 
 const RULES = {
-  "R1-ui-transport": "UI (ui/, app/routes/, Domain ui/, features/, hooks/) must not value-import api/ or rpc/",
+  "R1-ui-transport":
+    "UI (ui/, app/routes/, features/, hooks/) must not value-import api/; pure UI (ui/, hooks/) must not value-import rpc/",
   "R1-ui-main": "UI must not import electron or main-process code",
   "R1b-ui-shared-contracts": "UI may type-import @shared/contracts but must not import its runtime code",
   "R4-commands-views": "Commands must not import views (ui/)",
   "R6-state-layer": "State files must not import transport, electron, Commands, Runtime or another Domain's State",
-  "R8-infra-ui": "api/ and rpc/ must not import Domain UI, app routes or shared ui",
-  "R9-shared-ui": "Shared ui/ must not import Domains, app, api, rpc or main-process code",
+  "R8-infra-ui": "api/ and rpc/ must not import app routes or shared ui",
+  "R9-shared-ui": "Shared ui/ must not import Domains, app, api, rpc, stores or main-process code",
   "R12-store-action-async": "Store actions must stay synchronous",
   "R13-getter-file": "Domain State must not add *Getter(s) files",
   "R14-cross-domain-deep": "Domains import other Domains only through their root index.ts",
@@ -54,17 +71,17 @@ const RULES = {
     "app/contracts holds types, contexts and hooks only: it imports no Domain and no other app code",
   "R16-app-deep-import": "app imports Domains only through their root index.ts",
   "R17-domain-self-index": "Domain code must not value-import its own root index",
-  "R19-rpc-whitelist":
-    "Only app/events, app/runtime, events/ and Domain boundary directories import rpc, and only rpc/index",
-  "R20-layer-transport": "Domain state/, hooks/, ui/ and features/ must not import api/ or rpc/",
+  "R19-rpc-whitelist": "rpc is imported only through rpc/index, and never by pure UI or Domain state/",
+  "R20-layer-transport": "Domain state/, hooks/ and features/ must not import api/",
   "R21-events-leaf": "events/ must not import app or Domains",
   "R22-shared-leaf": "src/shared must not import Renderer, Main or Domains",
   "R23-removed-root-dirs": "Removed root directories must not be imported",
-  "R24-platform-leaf": "platform/ must not import app or Domains",
+  "R24-platform-leaf": "platform/ and toast/ must not import app or Domains",
   "R25-generic-bucket": "Domains must not use model/, services/, rules/ or infrastructure/ buckets",
   "R26-technical-index": "Technical directories (state/, commands/, hooks/, ui/, ...) must not have index.ts",
   "R27-utils-suffix": "Files must not end in Utils or Helpers",
-  "R28-domain-ui-business": "Domain ui/ must not value-import State, Commands, transport, Runtime or Subscriptions",
+  "R28-no-domain-ui": "Reusable presentation lives in the root ui/ groups; Domains have no ui/ directory",
+  "R35-ui-common-leaf": "ui/common must not import other ui/ groups",
   "R32-queries-react-free": "Domain queries/ must not import React or Domain views and hooks",
   "R33-subscriptions-runtime-tabs": "Domain subscriptions/ and runtime/ must not import anything tab-related",
   "R34-tab-store-in-app": "The tab store is imported only inside app (never by Domains or other root units)",
@@ -124,6 +141,7 @@ function extractImports(sf: ts.SourceFile): ImportRef[] {
     }
     ts.forEachChild(node, visit);
   };
+
   visit(sf);
   return out;
 }
@@ -156,37 +174,48 @@ function unitOf(rel: string): string | null {
 
 /** Applies the per-import rules for one import of one file. */
 function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, push: (rule: RuleName) => void): void {
-  const isUi = isUnder(rel, "ui") || isUnder(rel, "app/routes") || /^domains\/[^/]+\/(ui|features|hooks)\//.test(rel);
+  const isUi = isUnder(rel, "ui") || isUnder(rel, "app/routes") || /^domains\/[^/]+\/(features|hooks)\//.test(rel);
   const isTransport = isUnder(relT, "api") || isUnder(relT, "rpc");
+  // Daemon RPC is typed end to end by the generated contract, so any layer above State and pure UI may call it.
+  const isPureUi = isUnder(rel, "ui") || isUnder(rel, "hooks");
   const isMain = relT.startsWith("../main/") || imp.spec === "electron";
   const srcDomain = domainOf(rel);
   const tgtDomain = domainOf(relT);
   const isPublicStateSurface = /\/state\/[^/]+(Selectors|Actions)(\.ts)?$/.test(relT);
   const tgtRest = relT.replace(/^domains\/[^/]+\/?/, "");
 
-  if (isUi && !imp.isTypeOnly && isTransport) push("R1-ui-transport");
+  if (!imp.isTypeOnly && ((isUi && isUnder(relT, "api")) || (isPureUi && isUnder(relT, "rpc")))) {
+    push("R1-ui-transport");
+  }
+
   if (isUi && isMain) push("R1-ui-main");
   if (isUi && !imp.isTypeOnly && relS.startsWith("contracts/")) push("R1b-ui-shared-contracts");
-  if (/^domains\/[^/]+\/commands\//.test(rel) && (isUnder(relT, "ui") || /^domains\/[^/]+\/ui\//.test(relT))) {
+  if (/^domains\/[^/]+\/commands\//.test(rel) && isUnder(relT, "ui")) {
     push("R4-commands-views");
   }
+
   if (/^domains\/[^/]+\/state\//.test(rel) && !isPublicStateSurface) {
     const otherState = relT.includes("/state/") && tgtDomain !== srcDomain;
     if (isTransport || isMain || relT.includes("/commands/") || relT.includes("/runtime/") || otherState) {
       push("R6-state-layer");
     }
   }
-  if (
-    (isUnder(rel, "api") || isUnder(rel, "rpc")) &&
-    (/^domains\/[^/]+\/ui\//.test(relT) || isUnder(relT, "app/routes") || isUnder(relT, "ui"))
-  ) {
+
+  if ((isUnder(rel, "api") || isUnder(rel, "rpc")) && (isUnder(relT, "app/routes") || isUnder(relT, "ui"))) {
     push("R8-infra-ui");
   }
-  if (isUnder(rel, "ui") && (isUnder(relT, "domains") || isUnder(relT, "app") || isTransport || isMain))
-    push("R9-shared-ui");
+
+  if (isUnder(rel, "ui")) {
+    const isStore = imp.spec.startsWith("zustand") || isUnder(relT, "toast");
+    if (isUnder(relT, "domains") || isUnder(relT, "app") || isTransport || isMain || isStore) push("R9-shared-ui");
+    const isOtherGroup = /^ui\/[^/]+\//.test(relT) && !isUnder(relT, "ui/common");
+    if (isUnder(rel, "ui/common") && isOtherGroup) push("R35-ui-common-leaf");
+  }
+
   if (srcDomain && tgtDomain && srcDomain !== tgtDomain && tgtRest !== "" && tgtRest !== "index.ts") {
     push("R14-cross-domain-deep");
   }
+
   if (srcDomain && isUnder(relT, "app") && !isUnder(relT, "app/contracts")) push("R15-domain-imports-app");
   if (
     isUnder(rel, "app/contracts") &&
@@ -194,49 +223,49 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
   ) {
     push("R15b-app-contracts-leaf");
   }
+
   if (isUnder(rel, "app") && tgtDomain && tgtRest !== "" && tgtRest !== "index.ts") push("R16-app-deep-import");
   if (!imp.isTypeOnly && srcDomain && (relT === `domains/${srcDomain}` || relT === `domains/${srcDomain}/index`)) {
     push("R17-domain-self-index");
   }
+
   if (isUnder(relT, "rpc") && !isUnder(rel, "rpc")) {
-    const allowedImporter =
-      isUnder(rel, "app/events") ||
-      isUnder(rel, "app/runtime") ||
-      isUnder(rel, "events") ||
-      /^domains\/[^/]+\/(daemon|api|host|persistence)\//.test(rel);
-    if (!allowedImporter || !(relT === "rpc" || relT.startsWith("rpc/index"))) push("R19-rpc-whitelist");
+    const forbiddenImporter = isPureUi || /^domains\/[^/]+\/state\//.test(rel);
+    if (forbiddenImporter || !(relT === "rpc" || relT.startsWith("rpc/index"))) push("R19-rpc-whitelist");
   }
-  if (isTransport && /^domains\/[^/]+\/(state|hooks|ui|features)\//.test(rel)) push("R20-layer-transport");
+
+  if (isUnder(relT, "api") && /^domains\/[^/]+\/(state|hooks|features)\//.test(rel)) push("R20-layer-transport");
   if (isUnder(rel, "events") && (isUnder(relT, "app") || isUnder(relT, "domains"))) push("R21-events-leaf");
   if (rel.startsWith("../shared/") && relT !== "" && !relT.startsWith("../shared/")) push("R22-shared-leaf");
   if (REMOVED_ROOT_DIRECTORIES.some((dir) => isUnder(relT, dir))) push("R23-removed-root-dirs");
-  if (isUnder(rel, "platform") && (isUnder(relT, "app") || isUnder(relT, "domains"))) push("R24-platform-leaf");
+  if ((isUnder(rel, "platform") || isUnder(rel, "toast")) && (isUnder(relT, "app") || isUnder(relT, "domains")))
+    push("R24-platform-leaf");
   if (/^domains\/[^/]+\/(subscriptions|runtime)\//.test(rel) && /^app\/contracts\/tab/.test(relT)) {
     push("R33-subscriptions-runtime-tabs");
   }
+
   if (isUnder(relT, "app/state/tabStore") && !(isUnder(rel, "app") && !isUnder(rel, "app/contracts"))) {
     push("R34-tab-store-in-app");
   }
+
   if (/^domains\/[^/]+\/queries\//.test(rel)) {
     const isReact = imp.spec === "react" || imp.spec === "react-dom" || imp.spec.startsWith("react/");
-    if (isReact || /^domains\/[^/]+\/(ui|features|hooks)\//.test(relT)) push("R32-queries-react-free");
-  }
-  if (/^domains\/[^/]+\/ui\//.test(rel) && !imp.isTypeOnly) {
-    const business = ["/state/", "/commands/", "/api/", "/daemon/", "/host/", "/rpc/", "/runtime/", "/subscriptions/"];
-    if (business.some((part) => relT.includes(part)) || isTransport || imp.spec.startsWith("zustand")) {
-      push("R28-domain-ui-business");
-    }
+    if (isReact || /^domains\/[^/]+\/(features|hooks)\//.test(relT)) push("R32-queries-react-free");
   }
 }
 
 /** Applies the per-file rules (location, name and store-action shape). */
 function checkFile(rel: string, sf: ts.SourceFile, push: (rule: RuleName, target: string) => void): void {
   if (/^domains\/[^/]+\/(model|services|rules|infrastructure)\//.test(rel)) push("R25-generic-bucket", "bucket");
+  if (/^domains\/[^/]+\/ui\//.test(rel)) push("R28-no-domain-ui", "ui/");
   if (
-    /^domains\/[^/]+\/(state|commands|hooks|ui|daemon|api|host|subscriptions|runtime)\/(?:[^/]+\/)*index\.ts$/.test(rel)
+    /^(?:domains\/[^/]+\/(state|commands|hooks|daemon|api|host|subscriptions|runtime)|ui)\/(?:[^/]+\/)*index\.ts$/.test(
+      rel,
+    )
   ) {
     push("R26-technical-index", "index.ts");
   }
+
   if (/\/[^/]+(?:Utils|Helpers)\.tsx?$/.test(rel)) push("R27-utils-suffix", "file name");
   if (!/^domains\/[^/]+\/state\//.test(rel)) return;
   if (/(?:Getter|Getters)\.ts$/.test(rel)) push("R13-getter-file", "file name");
@@ -254,6 +283,7 @@ function checkFile(rel: string, sf: ts.SourceFile, push: (rule: RuleName, target
     }
     ts.forEachChild(node, visit);
   };
+
   visit(sf);
 }
 
@@ -263,7 +293,32 @@ type Scan = {
   unitEdges: Map<string, Set<string>>;
   oversized: string[];
   literalQueryKeys: string[];
+  wideProps: string[];
+  /** Production files that import each ui/common component. */
+  commonUiCallers: Map<string, Set<string>>;
 };
+
+/** Props types in one component file that declare more than MAX_FEATURE_PROPS members. */
+function widePropsTypes(rel: string, sf: ts.SourceFile): string[] {
+  return sf.statements.flatMap((statement) => {
+    if (!ts.isTypeAliasDeclaration(statement) && !ts.isInterfaceDeclaration(statement)) return [];
+    if (!statement.name.text.endsWith("Props")) return [];
+    const parts = ts.isInterfaceDeclaration(statement)
+      ? [statement]
+      : ts.isIntersectionTypeNode(statement.type)
+        ? statement.type.types
+        : [statement.type];
+    const count = parts.reduce(
+      (sum, part) => sum + (ts.isTypeLiteralNode(part) || ts.isInterfaceDeclaration(part) ? part.members.length : 0),
+      0,
+    );
+    return count > MAX_FEATURE_PROPS ? [`${rel}:${statement.name.text}`] : [];
+  });
+}
+
+function isCommonUi(rel: string): boolean {
+  return /^ui\/common\/[^/]+\.tsx$/.test(rel);
+}
 
 function scan(): Scan {
   const result: Scan = {
@@ -272,7 +327,10 @@ function scan(): Scan {
     unitEdges: new Map(),
     oversized: [],
     literalQueryKeys: [],
+    wideProps: [],
+    commonUiCallers: new Map(),
   };
+
   for (const file of [...walkFiles(RENDERER_ROOT), ...walkFiles(SHARED_ROOT)]) {
     const rel = toPosix(relative(RENDERER_ROOT, file));
     if (rel.startsWith("architecture.")) continue;
@@ -282,12 +340,19 @@ function scan(): Scan {
     if (!/^domains\/[^/]+\/queries\//.test(rel) && /queryKey:\s*\[/.test(sf.getFullText())) {
       result.literalQueryKeys.push(rel);
     }
+    if (/^(domains|app)\/.*\.tsx$/.test(rel)) result.wideProps.push(...widePropsTypes(rel, sf));
+    if (isCommonUi(rel) && !result.commonUiCallers.has(rel)) result.commonUiCallers.set(rel, new Set());
     checkFile(rel, sf, (rule, target) => result.violations.push({ rule, file: rel, target }));
     const source = unitOf(rel);
     for (const imp of extractImports(sf)) {
       const target = resolveSpecifier(imp.spec, file);
       const relT = target ? toPosix(relative(RENDERER_ROOT, target)) : "";
       const relS = target ? toPosix(relative(SHARED_ROOT, target)) : "";
+      const targetFile = `${relT}.tsx`;
+      if (isCommonUi(targetFile)) {
+        const callers = result.commonUiCallers.get(targetFile) ?? new Set<string>();
+        result.commonUiCallers.set(targetFile, callers.add(rel));
+      }
       if (!imp.isDynamic) {
         checkImport(rel, imp, relT, relS, (rule) => result.violations.push({ rule, file: rel, target: imp.spec }));
       }
@@ -383,5 +448,40 @@ describe("renderer architecture", () => {
       resolved,
       `files now within the limit; remove them from OVERSIZED_FILE_DEBT:\n${resolved.join("\n")}`,
     ).toEqual([]);
+  });
+
+  it(`R36: feature components take at most ${MAX_FEATURE_PROPS} props`, () => {
+    const { unexpected, resolved } = ratchet(result.wideProps, WIDE_PROPS_DEBT);
+    expect(
+      unexpected,
+      `too many props; let the component read its own state or split it:\n${unexpected.join("\n")}`,
+    ).toEqual([]);
+    expect(resolved, `now within the limit; remove them from WIDE_PROPS_DEBT:\n${resolved.join("\n")}`).toEqual([]);
+  });
+
+  it("R37: ui/common components have at least two callers", () => {
+    const singleUse = [...result.commonUiCallers].filter(([, callers]) => callers.size < 2).map(([file]) => file);
+    const { unexpected, resolved } = ratchet(singleUse, SINGLE_USE_UI_DEBT);
+    expect(
+      unexpected,
+      `used once; move it to a business group or inline it in its caller:\n${unexpected.join("\n")}`,
+    ).toEqual([]);
+    expect(resolved, `now reused; remove them from SINGLE_USE_UI_DEBT:\n${resolved.join("\n")}`).toEqual([]);
+  });
+
+  it("R38: Typography color names a variant (textSecondary), not a palette path (text.secondary has no effect)", () => {
+    const ignored = walkFiles(RENDERER_ROOT)
+      .filter((file) => /<Typography\b[^<>]*\scolor="\w+\.\w+"/.test(readFileSync(file, "utf8")))
+      .map((file) => toPosix(relative(RENDERER_ROOT, file)))
+      .filter((file) => !file.startsWith("architecture."));
+    expect(ignored, ignored.join("\n")).toEqual([]);
+  });
+
+  it("R39: short messages use showToast; only lasting notices in app/ render a Snackbar", () => {
+    const direct = walkFiles(RENDERER_ROOT)
+      .filter((file) => /<Snackbar\b/.test(readFileSync(file, "utf8")))
+      .map((file) => toPosix(relative(RENDERER_ROOT, file)))
+      .filter((file) => !LASTING_NOTICES.has(file));
+    expect(direct, direct.join("\n")).toEqual([]);
   });
 });

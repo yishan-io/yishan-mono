@@ -2,12 +2,6 @@
  * Notification feature public API.
  */
 
-export {
-  resolveWorkspaceNotificationColor,
-  type WorkspaceNotificationColor,
-  type WorkspaceNotificationTone,
-} from "./ui/workspaceNotificationTone";
-
 export { createNotificationEventHandlers } from "./subscriptions/notificationEventHandlers";
 // Notification configuration UI composed by the Settings shell + search
 // catalog.

@@ -1,4 +1,4 @@
-import { buildProject } from "@renderer/domains/project/state/projectStore.testUtils";
+import { buildProject } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { buildWorkspace } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { describe, expect, it } from "vitest";

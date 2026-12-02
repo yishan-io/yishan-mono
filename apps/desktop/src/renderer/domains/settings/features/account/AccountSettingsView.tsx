@@ -5,12 +5,10 @@ import type { SessionUser } from "../../../../domains/session";
 
 import { getVoiceTranscriptionUsage } from "@renderer/domains/agent";
 import { sessionStore } from "@renderer/domains/session";
-import {
-  SettingsCard,
-  SettingsControlRow,
-  SettingsRows,
-  SettingsSectionHeader,
-} from "../../../../ui/components/SettingsPrimitives";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
+import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 
 const PLAN_LABELS = {
   free: "Free",
@@ -157,13 +155,7 @@ export function AccountSettingsView() {
                   <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.25 }} noWrap>
                     {displayName}
                   </Typography>
-                  <Typography
-                    variant="body2"
-                    noWrap
-                    sx={{
-                      color: "text.secondary",
-                    }}
-                  >
+                  <Typography variant="body2" noWrap color="textSecondary">
                     {currentUser.email || missingValue}
                   </Typography>
                 </Box>

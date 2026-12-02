@@ -1,0 +1,89 @@
+import { Box, IconButton, Menu, MenuItem, Typography } from "@mui/material";
+import { agentSessionStore } from "@renderer/domains/agent";
+import { openBrowser } from "@renderer/domains/browser";
+import { createNewWhiteboard } from "@renderer/domains/files";
+import { terminalSessionStore } from "@renderer/domains/terminal";
+import { useWorkspace } from "@renderer/domains/workspace";
+import { getRendererPlatform } from "@renderer/platform/platform";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { LuGlobe, LuMessageCircle, LuPencil, LuPlus, LuSquareTerminal } from "react-icons/lu";
+import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
+
+/** Opens a new chat, whiteboard, terminal or browser page in the workspace. */
+export function CreateTabButton({ workspaceId }: { workspaceId: string }) {
+  const { t } = useTranslation();
+  const cwd = useWorkspace(workspaceId)?.localPath ?? "";
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const platform = getRendererPlatform();
+
+  const options = [
+    {
+      shortcutId: "open-agent-chat",
+      label: t("agentChat.title"),
+      icon: <LuMessageCircle size={14} />,
+      open: () => agentSessionStore.getState().open({ workspaceId, title: t("agentChat.title"), cwd }),
+    },
+    {
+      shortcutId: "open-whiteboard",
+      label: t("tabs.createMenu.whiteboard"),
+      icon: <LuPencil size={14} />,
+      open: () => void createNewWhiteboard(workspaceId),
+    },
+    {
+      shortcutId: "open-terminal",
+      label: t("terminal.title"),
+      icon: <LuSquareTerminal size={14} />,
+      open: () => terminalSessionStore.getState().open({ workspaceId, title: t("terminal.title") }),
+    },
+    {
+      shortcutId: "open-browser",
+      label: t("tabs.createMenu.browser"),
+      icon: <LuGlobe size={14} />,
+      open: () => openBrowser({ workspaceId }),
+    },
+  ];
+
+  return (
+    <>
+      <IconButton
+        aria-label={t("tabs.new")}
+        onClick={(event) => setAnchorEl(event.currentTarget)}
+        sx={{ flexShrink: 0, alignSelf: "center" }}
+      >
+        <LuPlus size={16} />
+      </IconButton>
+      <Menu
+        anchorEl={anchorEl}
+        open={Boolean(anchorEl)}
+        onClose={() => setAnchorEl(null)}
+        slotProps={{ paper: { sx: { minWidth: 220 } } }}
+      >
+        {options.map((option) => (
+          <MenuItem
+            key={option.shortcutId}
+            aria-label={`${t("tabs.createMenu.label")}: ${option.label}`}
+            onClick={() => {
+              option.open();
+              setAnchorEl(null);
+            }}
+            sx={{ gap: 1 }}
+          >
+            {option.icon}
+            <Box component="span" sx={{ flex: 1 }}>
+              {option.label}
+            </Box>
+            <Typography
+              variant="caption"
+              component="span"
+              aria-hidden="true"
+              sx={{ color: "text.secondary", fontSize: 13, lineHeight: 1 }}
+            >
+              {getShortcutDisplayLabelById(option.shortcutId, platform)}
+            </Typography>
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
+  );
+}

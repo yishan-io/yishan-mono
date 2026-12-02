@@ -1,3 +1,5 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -39,24 +41,22 @@ vi.mock("../subscriptions/agentChatEventRouter", () => ({
   registerAgentChatEventRouter: vi.fn(() => () => {}),
 }));
 
-vi.mock("../../../domains/agent/daemon/daemonAgentProcedures", () => ({
-  attachPiSession: mocks.attach,
-  closeAgentSession: mocks.closeAgentSession ?? vi.fn(),
-  ensureWorkspaceChatSession: mocks.ensureChatSession ?? vi.fn(),
-  getPiSessionFile: mocks.getSessionFile ?? vi.fn(),
-  listActivePiSessions: mocks.listActiveSessions ?? vi.fn(),
-  listAgentDetectionStatuses: mocks.listDetectionStatuses ?? vi.fn(),
-  listAgentModels: mocks.listModels ?? vi.fn(),
-  listPiProviders: mocks.listProviders ?? vi.fn(),
-  listPiSessions: mocks.listSessions ?? vi.fn(),
-  removePiProvider: mocks.removeProvider ?? vi.fn(),
-  renamePiSession: mocks.rename ?? vi.fn(),
-  runWorkspaceChatPrompt: mocks.runChatPrompt ?? vi.fn(),
-  savePiProvider: mocks.saveProvider ?? vi.fn(),
-  sendPiCommand: mocks.send ?? vi.fn(),
-  startPiSession: mocks.start ?? vi.fn(),
-  stopPiSession: mocks.stop ?? vi.fn(),
-}));
+vi.mock("@renderer/rpc", () =>
+  mockDaemonCalls(() => ({
+    "pi.attach": mocks.attach,
+    "pi.getSessionFile": mocks.getSessionFile,
+    "pi.listActiveSessions": mocks.listActiveSessions,
+    "agent.listModels": mocks.listModels,
+    "pi.listProviders": mocks.listProviders,
+    "pi.listSessions": mocks.listSessions,
+    "pi.removeProvider": mocks.removeProvider,
+    "pi.rename": mocks.rename,
+    "pi.saveProvider": mocks.saveProvider,
+    "pi.send": mocks.send,
+    "pi.start": mocks.start,
+    "pi.stop": mocks.stop,
+  })),
+);
 
 afterEach(() => {
   agentChatStore.setState(initialAgentChatStoreState, true);
@@ -66,6 +66,7 @@ afterEach(() => {
   mocks.stop.mockReset();
   vi.clearAllMocks();
 });
+
 const base = { workspaceId: "workspace-1", cwd: "/tmp/project" };
 
 describe("agentSessionRuntime.ensurePiSession", () => {

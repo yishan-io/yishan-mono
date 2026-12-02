@@ -66,6 +66,7 @@ it("never resurrects formerly owned runtime after count-window eviction", () => 
     role: "user",
     content: "question",
   }));
+
   store().replaceMessages("tab", [owner("old"), ...messages]);
   expect(session()?.messages.some((message) => message.id === "owner-old")).toBe(false);
   expect(calls()?.has("old") ?? false).toBe(false);
@@ -86,11 +87,13 @@ it("does not rescue owned runtime after budget eviction", () => {
       },
     ],
   });
+
   store().appendMessage("tab", {
     id: "large-user",
     role: "user",
     content: "x".repeat(MAX_PER_TAB_AGGREGATE_UTF8_BYTES + 1),
   });
+
   expect(session()?.messages.map((message) => message.id)).toEqual(["large-user"]);
   expect(calls()?.has("trimmed") ?? false).toBe(false);
   store().setTurnActive("tab", false);
@@ -111,6 +114,7 @@ it("does not revive formerly owned execution after its orphan result leaves the 
   for (let index = 0; index < MAX_MESSAGES_PER_TAB; index++) {
     store().appendMessage("tab", { id: `u-${index}`, role: "user", content: "question" });
   }
+
   expect(session()?.messages).toHaveLength(MAX_MESSAGES_PER_TAB);
   expect(session()?.messages.some((message) => message.id === "owner-old" || message.id === "orphan")).toBe(false);
   expect(calls()?.has("old") ?? false).toBe(false);
@@ -130,11 +134,13 @@ it.each([true, false])("history removal preserves only independent execution (ru
     content: "failed",
     isError: true,
   });
+
   expect(calls()?.get("call")).toMatchObject({
     executionState: "failed",
     execution: { derivedFrom: "result" },
     result: { outcome: "failed" },
   });
+
   expect(store().recordHistoryRequest("tab", "session", "history")).toBe(true);
   expect(session()?.pendingHistoryRequest?.requestId).toBe("history");
   store().replaceMessages("tab", [owner("call")], { requestId: "history", sessionId: "session" });

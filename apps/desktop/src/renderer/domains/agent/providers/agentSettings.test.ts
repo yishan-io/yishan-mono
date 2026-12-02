@@ -1,23 +1,22 @@
+import { AGENT_KINDS, isAgentKind } from "@yishan-io/core";
 import { describe, expect, it } from "vitest";
 import {
   AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION,
   DEFAULT_AGENT_COMMANDS,
-  SUPPORTED_DESKTOP_AGENT_KINDS,
   createDefaultAgentInUseByKind,
-  isDesktopAgentKind,
 } from "./agentSettings";
 
 describe("agentSettings kind rules (desktop8 Phase 29: rules stay in Model)", () => {
   it("exposes the canonical agent kind list", () => {
-    expect(SUPPORTED_DESKTOP_AGENT_KINDS).toEqual(["opencode", "codex", "claude", "gemini", "pi", "copilot", "cursor"]);
+    expect(AGENT_KINDS).toEqual(["opencode", "codex", "claude", "gemini", "pi", "copilot", "cursor"]);
   });
 
-  it("isDesktopAgentKind guards supported kinds only", () => {
-    for (const kind of SUPPORTED_DESKTOP_AGENT_KINDS) {
-      expect(isDesktopAgentKind(kind)).toBe(true);
+  it("isAgentKind guards supported kinds only", () => {
+    for (const kind of AGENT_KINDS) {
+      expect(isAgentKind(kind)).toBe(true);
     }
-    expect(isDesktopAgentKind("claude-code")).toBe(false);
-    expect(isDesktopAgentKind("")).toBe(false);
+    expect(isAgentKind("claude-code")).toBe(false);
+    expect(isAgentKind("")).toBe(false);
   });
 
   it("defines one default launch command per kind", () => {
@@ -37,11 +36,7 @@ describe("agentSettings kind rules (desktop8 Phase 29: rules stay in Model)", ()
   });
 
   it("builds a default in-use map with the given value for every kind", () => {
-    expect(createDefaultAgentInUseByKind(true)).toEqual(
-      Object.fromEntries(SUPPORTED_DESKTOP_AGENT_KINDS.map((kind) => [kind, true])),
-    );
-    expect(createDefaultAgentInUseByKind(false)).toEqual(
-      Object.fromEntries(SUPPORTED_DESKTOP_AGENT_KINDS.map((kind) => [kind, false])),
-    );
+    expect(createDefaultAgentInUseByKind(true)).toEqual(Object.fromEntries(AGENT_KINDS.map((kind) => [kind, true])));
+    expect(createDefaultAgentInUseByKind(false)).toEqual(Object.fromEntries(AGENT_KINDS.map((kind) => [kind, false])));
   });
 });

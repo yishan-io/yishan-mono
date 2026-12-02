@@ -1,8 +1,9 @@
+import { call } from "@renderer/rpc";
 import { isAgentSessionBusy } from "../chat/agentChatTypes";
-import { sendPiCommand } from "../daemon/daemonAgentProcedures";
 import { agentChatStore } from "../state/agentChatStore";
 
 const SUBAGENT_CANCEL_STEER_MESSAGE_PREFIX = "The user cancelled sub-agent";
+
 /**
  * How long to wait after sending /agent-stop for the run's terminal entry to
  * remove the row before reporting the cancel as failed. The extension force-
@@ -44,7 +45,7 @@ export async function cancelSubagentRun(opts: {
   try {
     const sessionState = agentChatStore.getState().sessionsByTabId[opts.tabId]?.state;
     const streamingBehavior = isAgentSessionBusy(sessionState) ? "steer" : undefined;
-    await sendPiCommand({
+    await call("pi.send", {
       sessionId: opts.sessionId,
       command: {
         type: "prompt",
@@ -56,7 +57,7 @@ export async function cancelSubagentRun(opts: {
     if (streamingBehavior === "steer") {
       const cancelledAgentLabel =
         opts.agentName?.trim() || opts.childSessionId?.trim() || opts.agentId?.trim() || stopTarget;
-      await sendPiCommand({
+      await call("pi.send", {
         sessionId: opts.sessionId,
         command: {
           type: "prompt",

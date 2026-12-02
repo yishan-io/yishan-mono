@@ -1,73 +1,6 @@
-import type {
-  SetActiveWorkspaceResponse as DaemonSetActiveWorkspaceResponse,
-  DetectedPort,
-  ListSessionsRequest,
-  SessionSummary,
-  StartResponse,
-} from "@shared/contracts/generated/daemon";
+import type { SessionSummary } from "@shared/contracts/generated/daemon";
 
-/**
- * Terminal wire DTOs (desktop8 Phase 33: split from the terminal RPC client).
- *
- * Daemon payload shapes and terminal stream event types are the transport
- * contract between the renderer and the daemon.
- */
-
-export type TerminalCreateSessionInput = {
-  workspaceId: string;
-  command?: string;
-  args?: string[];
-  env?: string[];
-  cols?: number;
-  rows?: number;
-  tabId?: string;
-  paneId?: string;
-};
-
-export type TerminalWriteInput = {
-  sessionId: string;
-  data: string | Uint8Array;
-};
-
-export type TerminalResizeInput = {
-  sessionId: string;
-  cols: number;
-  rows: number;
-};
-
-export type TerminalCloseInput = {
-  sessionId: string;
-};
-
-export type TerminalKillProcessInput = {
-  pid: number;
-};
-
-export type TerminalReadOutputInput = {
-  sessionId: string;
-  fromIndex: number;
-};
-
-export type TerminalListSessionsInput = ListSessionsRequest;
-
-export type SetActiveWorkspaceInput = {
-  workspaceId?: string;
-};
-
-export type TerminalCreateSessionResponse = StartResponse;
-
-export type TerminalMutationOkResponse = {
-  ok: true;
-};
-
-export type SetActiveWorkspaceResponse = DaemonSetActiveWorkspaceResponse;
-
-export type TerminalReadOutputResponse = {
-  nextIndex: number;
-  chunks: string[];
-  exited: boolean;
-};
-
+/** A live notification for one terminal session, as the renderer consumes it. */
 export type TerminalStreamEvent =
   | {
       type: "output";
@@ -81,17 +14,8 @@ export type TerminalStreamEvent =
       exitCode?: number;
     };
 
-export type TerminalDetectedPort = DetectedPort;
-
-export type TerminalSessionSummary = SessionSummary;
-
+/** A session lifecycle notification pushed on the `terminal.sessions` stream. */
 export type TerminalSessionLifecycleEvent = {
   type: "session.started" | "session.exited" | "session.updated";
-  session: TerminalSessionSummary;
+  session: SessionSummary;
 };
-
-/**
- * Terminal wire DTOs + frame codec (desktop8 Phase 31). Owned by the Terminal
- * Domain Infrastructure: the binary frame codec, the subscription registry,
- * and the frame indexes moved out of root RPC into this adapter.
- */

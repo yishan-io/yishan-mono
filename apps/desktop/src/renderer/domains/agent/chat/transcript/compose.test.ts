@@ -14,6 +14,7 @@ const assistant = (
   isStreaming: false,
   ...timing,
 });
+
 const snapshot = (
   observations: readonly TranscriptObservation[],
   overrides: Partial<TranscriptSnapshot> = {},
@@ -27,6 +28,7 @@ const snapshot = (
   isWorking: false,
   ...overrides,
 });
+
 const initial = () => createTranscriptState({ sessionId: "s", namespace: "test", seed: 0 });
 const turns = (state: TranscriptState) => state.rows.flatMap((row) => (row.kind === "turn" ? [row.turn] : []));
 const user: TranscriptObservation = { kind: "user", source: source("u"), text: "prompt", timestampMs: 1000 };
@@ -193,6 +195,7 @@ describe("association composition", () => {
 function groupIds(state: TranscriptState): string[] {
   return turns(state).flatMap((turn) => turn.blocks.flatMap((block) => (block.kind === "toolGroup" ? [block.id] : [])));
 }
+
 const tools = (...callIds: string[]): AssistantObservation["blocks"] =>
   callIds.map((callId) => ({ kind: "tool", callId }));
 

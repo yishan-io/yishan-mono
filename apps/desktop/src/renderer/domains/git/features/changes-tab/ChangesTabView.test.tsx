@@ -54,20 +54,18 @@ vi.mock("../../../../domains/git/commands/gitCommands", () => ({
   getGitAuthorName: vi.fn(),
 }));
 
-vi.mock("../../daemon/daemonGitClient", () => ({
-  gitRpc: () => ({
-    readBranchComparisonDiff: (...args: unknown[]) => mocks.readBranchComparisonDiff(...args),
-    readCommitDiff: (...args: unknown[]) => mocks.readCommitDiff(...args),
-    listCommitsToTarget: (...args: unknown[]) => mocks.listGitCommitsToTarget(...args),
-    trackChanges: (...args: unknown[]) => mocks.trackGitChanges(...args),
-    revertChanges: (...args: unknown[]) => mocks.revertGitChanges(...args),
-    unstageChanges: (...args: unknown[]) => mocks.unstageGitChanges(...args),
-  }),
-}));
-
-vi.mock("../../../files/daemon/daemonFileClient", () => ({
-  fileRpc: () => ({ readDiff: (...args: unknown[]) => mocks.readDiff(...args) }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "git.branchDiff": (...args: unknown[]) => mocks.readBranchComparisonDiff(...args),
+    "git.commitDiff": (...args: unknown[]) => mocks.readCommitDiff(...args),
+    "git.commitsToTarget": (...args: unknown[]) => mocks.listGitCommitsToTarget(...args),
+    "git.track": (...args: unknown[]) => mocks.trackGitChanges(...args),
+    "git.revert": (...args: unknown[]) => mocks.revertGitChanges(...args),
+    "git.unstage": (...args: unknown[]) => mocks.unstageGitChanges(...args),
+    "file.diff": (...args: unknown[]) => mocks.readDiff(...args),
+  });
+});
 
 vi.mock("@renderer/domains/git", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/git")>();
@@ -83,7 +81,7 @@ vi.mock("../../../../domains/git/state/gitProjectionStore", () => ({
     }),
 }));
 
-vi.mock("../../../../domains/project/state/projectStore", () => {
+vi.mock("../../../../domains/workspace/state/projectStore", () => {
   const projectStore = (selector: (state: { projects: unknown[] }) => unknown) =>
     selector({ projects: (mocks.workspaceState as { projects?: unknown[] }).projects ?? [] });
   (projectStore as unknown as { getState: () => { projects: unknown[] } }).getState = () => ({
@@ -490,7 +488,7 @@ describe("ChangesTabView", () => {
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
     fireEvent.click(await screen.findByRole("option", { name: "abc1234 feat: improve flow" }));
-    expect(screen.getByText("Changes in abc1234")).toBeTruthy();
+    expect(screen.getByText("files.git.changesIn")).toBeTruthy();
     fireEvent.click(screen.getByText("a.ts"));
 
     await waitFor(() => {
@@ -552,9 +550,9 @@ describe("ChangesTabView", () => {
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "All changes (3)" }));
+    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (3)" }));
 
-    expect(screen.getByText("Changes in all")).toBeTruthy();
+    expect(screen.getByText("files.git.changesInAll")).toBeTruthy();
     expect(screen.getByText("a.ts")).toBeTruthy();
     expect(screen.getByText("b.ts")).toBeTruthy();
     expect(screen.getByText("c.ts")).toBeTruthy();
@@ -603,7 +601,7 @@ describe("ChangesTabView", () => {
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "All changes (1)" }));
+    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (1)" }));
 
     fireEvent.click(screen.getByText("ipc.ts"));
 
@@ -611,7 +609,7 @@ describe("ChangesTabView", () => {
       expect(mocks.readBranchComparisonDiff).toHaveBeenCalled();
       expect(mocks.readDiff).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        relativePath: "apps/desktop/src/main/ipc.ts",
+        path: "apps/desktop/src/main/ipc.ts",
       });
       expect(mocks.openTab).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -647,7 +645,7 @@ describe("ChangesTabView", () => {
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "All changes (1)" }));
+    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (1)" }));
 
     fireEvent.click(screen.getByText("new.ts"));
 
@@ -655,7 +653,7 @@ describe("ChangesTabView", () => {
       expect(mocks.readBranchComparisonDiff).toHaveBeenCalled();
       expect(mocks.readDiff).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        relativePath: "src/new.ts",
+        path: "src/new.ts",
       });
       expect(mocks.openTab).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -692,7 +690,7 @@ describe("ChangesTabView", () => {
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "All changes (2)" }));
+    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (2)" }));
 
     expect(screen.getAllByText("a.ts").length).toBe(1);
     expect(screen.getAllByText("b.ts").length).toBe(1);
@@ -785,9 +783,9 @@ describe("ChangesTabView", () => {
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "All changes (2)" }));
+    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (2)" }));
 
-    expect(screen.getByText("Changes in all")).toBeTruthy();
+    expect(screen.getByText("files.git.changesInAll")).toBeTruthy();
     expect(screen.getByText("modified.ts")).toBeTruthy();
     expect(screen.getByText("new.ts")).toBeTruthy();
     expect(screen.getByTestId("changes-file-indicator-all-commit-files-src/new.ts").textContent).toBe("?");
@@ -813,7 +811,7 @@ describe("ChangesTabView", () => {
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "All changes (2)" }));
+    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (2)" }));
 
     expect(screen.getAllByText("shared.ts").length).toBe(1);
     expect(screen.getByText("other.ts")).toBeTruthy();

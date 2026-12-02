@@ -1,19 +1,18 @@
-import { getProjects, getVisibleProjectIds, saveWorkspaceOrder, supportsGitFeatures } from "@renderer/domains/project";
-import { filterVisibleProjects } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
+import { supportsGitFeatures } from "../projectRules";
+import { filterVisibleProjects } from "../projectRules";
+import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
 
-import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { workspaceName } from "../naming";
 import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
-import { normalizeCreateWorkspaceInput } from "../state/workspaceStoreMutations";
 
 export { createWorkspace } from "./workspaceCreateCommand";
 export { closeWorkspace } from "./workspaceCloseCommand";
-import { fileTreeStore } from "@renderer/domains/files";
-import { gitRpc } from "@renderer/domains/git";
+import { call } from "@renderer/rpc";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { updateWorkspace, updateWorkspaceGroup } from "./workspaceCaches";
+
 export { deleteLocalFolder } from "./localFolderCommands";
 
 export const OPEN_CREATE_WORKSPACE_DIALOG_EVENT = "workspace:open-create-workspace-dialog";
@@ -99,8 +98,7 @@ export async function renameWorkspace(input: {
     });
   showName(input.name.trim());
   try {
-    const workspaceRpc = await getWorkspaceRpc();
-    await workspaceRpc.rename(input.workspaceId, input.name.trim());
+    await call("workspace.rename", { workspaceId: input.workspaceId, name: input.name.trim() });
   } catch (error) {
     if (previous) showName(workspaceName(previous));
     throw error;
@@ -140,7 +138,7 @@ export async function reorderWorkspace(input: {
     .filter((workspace) => workspace.projectId === dragged.projectId && workspace.nodeId === dragged.nodeId)
     .map((workspace) => workspace.id);
   try {
-    await saveWorkspaceOrder(groupIds);
+    await call("project.reorderWorkspaces", { workspaceIds: groupIds });
   } catch (error) {
     updateWorkspaceGroup(dragged.id, (draft) => {
       draft.sort((left, right) => previousOrder.indexOf(left.id) - previousOrder.indexOf(right.id));
@@ -168,13 +166,13 @@ export async function renameWorkspaceBranch(input: {
     return;
   }
 
-  const workspaceWorktreePath = workspace.localPath.trim();
+  const workspaceWorktreePath = workspace.localPath;
   if (!workspaceWorktreePath || workspace.branch === normalizedBranch) {
     return;
   }
 
   try {
-    await gitRpc().renameBranch({
+    await call("git.renameBranch", {
       workspaceId: input.workspaceId,
       nextBranch: normalizedBranch,
     });

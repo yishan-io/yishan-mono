@@ -1,48 +1,41 @@
-import { projectDefaultBranch, supportsGitFeatures, useProject } from "@renderer/domains/project";
+import { projectDefaultBranch, supportsGitFeatures, useProject } from "@renderer/domains/workspace";
 import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
+import { call } from "@renderer/rpc";
+import type { CommitComparisonSelection } from "@renderer/ui/git/CommitComparison";
+import type { GitCommit, GitCommitComparison, GitCommitFile } from "@shared/contracts/generated/daemon";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { listGitChanges } from "../../commands/gitCommands";
-import { gitRpc } from "../../daemon/daemonGitClient";
-import { gitProjectionStore } from "../../state/gitProjectionStore";
-import type {
-  ProjectCommitComparisonCommit,
-  ProjectCommitComparisonData,
-  ProjectCommitComparisonFile,
-  ProjectCommitComparisonSelection,
-} from "../project-git-changes/ProjectCommitComparison";
-import type { ProjectGitChangeKind, ProjectGitChangesSection } from "../project-git-changes/ProjectGitChangesList";
 import {
-  type RepoChangesBySection,
+  type GitChangeSections,
+  createEmptyGitChangeSections,
+  normalizeGitChangePath,
+  processGitChangeSections,
+  toGitChangeKind,
+} from "../../changes/gitChangeSections";
+import type { GitChangeKind } from "../../changes/gitChangeSections";
+import { listGitChanges } from "../../commands/gitCommands";
+import { gitProjectionStore } from "../../state/gitProjectionStore";
+import type { ChangesSection } from "../changes-list/changesSection";
+import {
   buildAllCommitChangesSection,
   buildCommitChangesSection,
-  createEmptyRepoChangesBySection,
   createEmptyRepoCommitComparison,
-  dedupeRepoChangeFiles,
-  normalizeProjectGitChangeKind,
-  normalizeWorkspaceRelativePath,
-  reconcileRenameLikePairs,
-  toCommitFile,
 } from "./changesTabPaths";
-
-export { normalizeWorkspaceRelativePath } from "./changesTabPaths";
 
 const GIT_CHANGES_REFRESH_RETRY_MS = 5_000;
 const MAX_GIT_CHANGES_REFRESH_RETRIES = 3;
 
 export function useChangesTabState() {
   const { t } = useTranslation();
-  const [repoChangesBySection, setRepoChangesBySection] = useState<RepoChangesBySection>(
-    createEmptyRepoChangesBySection,
-  );
-  const [repoCommitComparison, setRepoCommitComparison] = useState<ProjectCommitComparisonData>(
+  const [repoChangesBySection, setGitChangeSections] = useState<GitChangeSections>(createEmptyGitChangeSections);
+  const [repoCommitComparison, setRepoCommitComparison] = useState<GitCommitComparison>(
     createEmptyRepoCommitComparison,
   );
   const [isRepoChangesLoading, setIsRepoChangesLoading] = useState(false);
   const [isCommitComparisonLoading, setIsCommitComparisonLoading] = useState(false);
-  const [selectedComparison, setSelectedComparison] = useState<ProjectCommitComparisonSelection>("uncommitted");
+  const [selectedComparison, setSelectedComparison] = useState<CommitComparisonSelection>("uncommitted");
   const commitComparisonRequestIdRef = useRef(0);
   const repoChangesLoadRequestIdRef = useRef(0);
   const pendingWorkspaceSwitchLoadPathRef = useRef<string | null>(null);
@@ -97,22 +90,12 @@ export function useChangesTabState() {
       const requestId = commitComparisonRequestIdRef.current + 1;
       commitComparisonRequestIdRef.current = requestId;
       try {
-        const commitComparison = await gitRpc().listCommitsToTarget({
+        const commitComparison = await call("git.commitsToTarget", {
           workspaceId: selectedWorkspaceId,
           targetBranch,
         });
         if (commitComparisonRequestIdRef.current === requestId && canApply()) {
-          // Normalize wire response: old daemons send string[] for allChangedFiles
-          // and changedFiles; new daemons send GitCommitFile[].
-          const normalized: ProjectCommitComparisonData = {
-            ...commitComparison,
-            allChangedFiles: (commitComparison.allChangedFiles as unknown[]).map(toCommitFile),
-            commits: commitComparison.commits.map((c) => ({
-              ...c,
-              changedFiles: (c.changedFiles as unknown[]).map(toCommitFile),
-            })),
-          };
-          setRepoCommitComparison(normalized);
+          setRepoCommitComparison(commitComparison);
         }
       } catch (error) {
         if (commitComparisonRequestIdRef.current === requestId && canApply()) {
@@ -146,7 +129,7 @@ export function useChangesTabState() {
       selectedWorkspaceRequestKeyRef.current === selectedWorkspaceRequestKey;
 
     if (!selectedWorkspaceWorktreePath || !hasActiveWorkspace) {
-      setRepoChangesBySection(createEmptyRepoChangesBySection());
+      setGitChangeSections(createEmptyGitChangeSections());
       setRepoCommitComparison(createEmptyRepoCommitComparison());
       if (repoChangesLoadRequestIdRef.current === requestId) {
         pendingWorkspaceSwitchLoadPathRef.current = null;
@@ -162,18 +145,7 @@ export function useChangesTabState() {
       }
       loadedWorkspaceRequestKeyRef.current = selectedWorkspaceRequestKey;
       consecutiveRefreshRetriesRef.current = 0;
-      const dedupedResponse: RepoChangesBySection = {
-        unstaged: dedupeRepoChangeFiles(
-          response.unstaged.map((file) => ({ ...file, kind: normalizeProjectGitChangeKind(file.kind) })),
-        ),
-        staged: dedupeRepoChangeFiles(
-          response.staged.map((file) => ({ ...file, kind: normalizeProjectGitChangeKind(file.kind) })),
-        ),
-        untracked: dedupeRepoChangeFiles(
-          response.untracked.map((file) => ({ ...file, kind: normalizeProjectGitChangeKind(file.kind) })),
-        ),
-      };
-      setRepoChangesBySection(reconcileRenameLikePairs(dedupedResponse));
+      setGitChangeSections(processGitChangeSections(response));
       if (shouldShowLoadingForRequest && isCurrentRequest()) {
         pendingWorkspaceSwitchLoadPathRef.current = null;
         setIsRepoChangesLoading(false);
@@ -193,7 +165,7 @@ export function useChangesTabState() {
       // another workspace's files never leak in. Schedule a bounded retry so a
       // refresh that raced a busy git index self-heals.
       if (loadedWorkspaceRequestKeyRef.current !== selectedWorkspaceRequestKey) {
-        setRepoChangesBySection(createEmptyRepoChangesBySection());
+        setGitChangeSections(createEmptyGitChangeSections());
         setRepoCommitComparison(createEmptyRepoCommitComparison());
       }
       if (shouldShowLoadingForRequest && isCurrentRequest()) {
@@ -295,7 +267,7 @@ export function useChangesTabState() {
     };
   }, []);
 
-  const repoChanges: ProjectGitChangesSection[] = useMemo(
+  const repoChanges: ChangesSection[] = useMemo(
     () => [
       { id: "staged", label: t("files.git.staged"), files: repoChangesBySection.staged },
       { id: "unstaged", label: t("files.git.unstaged"), files: repoChangesBySection.unstaged },
@@ -310,9 +282,9 @@ export function useChangesTabState() {
   );
 
   const mergedAllChangedFiles = useMemo(() => {
-    const seen = new Map<string, ProjectCommitComparisonFile>();
+    const seen = new Map<string, GitCommitFile>();
     for (const f of repoCommitComparison.allChangedFiles) {
-      const norm = normalizeWorkspaceRelativePath(f.path);
+      const norm = normalizeGitChangePath(f.path);
       if (norm) seen.set(norm, { ...f, path: norm });
     }
     for (const section of [
@@ -321,7 +293,7 @@ export function useChangesTabState() {
       repoChangesBySection.untracked,
     ]) {
       for (const file of section) {
-        const norm = normalizeWorkspaceRelativePath(file.path);
+        const norm = normalizeGitChangePath(file.path);
         if (norm && !seen.has(norm)) {
           seen.set(norm, { path: norm, status: "M" });
         }
@@ -335,27 +307,24 @@ export function useChangesTabState() {
     repoChangesBySection.untracked,
   ]);
 
-  const mergedComparison = useMemo<ProjectCommitComparisonData>(
+  const mergedComparison = useMemo<GitCommitComparison>(
     () => ({ ...repoCommitComparison, allChangedFiles: mergedAllChangedFiles }),
     [repoCommitComparison, mergedAllChangedFiles],
   );
 
   const uncommittedKindByPath = useMemo(() => {
-    const kindByPath = new Map<string, ProjectGitChangeKind>();
+    const kindByPath = new Map<string, GitChangeKind>();
     for (const section of [
       { id: "staged", files: repoChangesBySection.staged },
       { id: "unstaged", files: repoChangesBySection.unstaged },
       { id: "untracked", files: repoChangesBySection.untracked },
     ] as const) {
       for (const file of section.files) {
-        const normalizedPath = normalizeWorkspaceRelativePath(file.path);
+        const normalizedPath = normalizeGitChangePath(file.path);
         if (!normalizedPath) {
           continue;
         }
-        kindByPath.set(
-          normalizedPath,
-          section.id === "untracked" ? "untracked" : normalizeProjectGitChangeKind(file.kind),
-        );
+        kindByPath.set(normalizedPath, section.id === "untracked" ? "untracked" : toGitChangeKind(file.kind));
       }
     }
     return kindByPath;
@@ -366,13 +335,13 @@ export function useChangesTabState() {
       return repoChanges;
     }
     if (selectedComparison === "all") {
-      return [buildAllCommitChangesSection(mergedAllChangedFiles, uncommittedKindByPath)];
+      return [buildAllCommitChangesSection(mergedAllChangedFiles, uncommittedKindByPath, t)];
     }
     if (selectedCommit) {
-      return [buildCommitChangesSection(selectedCommit)];
+      return [buildCommitChangesSection(selectedCommit, t)];
     }
     return repoChanges;
-  }, [repoChanges, mergedAllChangedFiles, selectedCommit, selectedComparison, uncommittedKindByPath]);
+  }, [repoChanges, mergedAllChangedFiles, selectedCommit, selectedComparison, t, uncommittedKindByPath]);
 
   const isCommitChangesMode = selectedComparison !== "uncommitted";
 
@@ -389,7 +358,7 @@ export function useChangesTabState() {
     refreshChanges,
     selectUncommitted: () => setSelectedComparison("uncommitted"),
     selectAll: () => setSelectedComparison("all"),
-    selectCommit: (commit: ProjectCommitComparisonCommit) => {
+    selectCommit: (commit: GitCommit) => {
       setSelectedComparison((previous) => (previous === commit.hash ? "uncommitted" : commit.hash));
     },
   };

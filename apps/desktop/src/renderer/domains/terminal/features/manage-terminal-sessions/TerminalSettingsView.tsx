@@ -1,7 +1,7 @@
 import { Alert, Box, Button, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { terminalRpc } from "../../daemon/daemonTerminalClient";
+import { closeDaemonTerminalSession, subscribeTerminalSessions } from "../../daemon/daemonTerminalClient";
 import {
   applyLifecycleEvent,
   buildSessionActionKey,
@@ -10,14 +10,17 @@ import {
   sortTerminalSessions,
 } from "./terminalSessionListModel";
 
-import { useProjects } from "@renderer/domains/project";
+import { useProjects } from "@renderer/domains/workspace";
+import { call } from "@renderer/rpc";
+import type { SessionSummary } from "@shared/contracts/generated/daemon";
 
 import { useWorkspaces, workspaceTitle } from "@renderer/domains/workspace";
-import { MONOSPACE_SX } from "@renderer/ui/typography";
-import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
-import { SettingsCard, SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
-import { StatusIndicator } from "../../../../ui/components/StatusIndicator";
-import type { TerminalSessionLifecycleEvent, TerminalSessionSummary } from "../../daemon/terminalWireTypes";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { StatusIndicator } from "@renderer/ui/common/StatusIndicator";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
+import type { TerminalSessionLifecycleEvent } from "../../daemon/terminalWireTypes";
 
 /** Builds one stable map key for in-flight close action tracking. */
 /** Renders one settings panel for globally listing and managing terminal sessions. */
@@ -27,7 +30,7 @@ export function TerminalSettingsView() {
   const workspaces = useWorkspaces();
   const [isLoading, setIsLoading] = useState(true);
   const [hasLoadError, setHasLoadError] = useState(false);
-  const [sessions, setSessions] = useState<TerminalSessionSummary[]>([]);
+  const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [closingSessionIds, setClosingSessionIds] = useState<Set<string>>(new Set());
   const subscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
 
@@ -38,7 +41,7 @@ export function TerminalSettingsView() {
     const initializeSessions = async () => {
       try {
         setHasLoadError(false);
-        const initialSessions = await terminalRpc().listSessions();
+        const initialSessions = await call("terminal.listSessions", {});
         if (!cancelled) {
           setSessions(sortTerminalSessions(initialSessions));
         }
@@ -54,7 +57,7 @@ export function TerminalSettingsView() {
       }
 
       try {
-        const subscription = await terminalRpc().subscribeSessions(undefined, {
+        const subscription = await subscribeTerminalSessions({
           onData: (event) => {
             setSessions((previousSessions) => applyLifecycleEvent(previousSessions, event));
           },
@@ -96,7 +99,7 @@ export function TerminalSettingsView() {
       {
         projectName: string;
         sessions: Array<{
-          session: TerminalSessionSummary;
+          session: SessionSummary;
           workspaceName: string;
           actionKey: string;
           isClosing: boolean;
@@ -197,9 +200,9 @@ export function TerminalSettingsView() {
                     </TableRow>,
                     ...group.sessions.map(({ session, workspaceName, actionKey, isClosing, isRunning }) => (
                       <TableRow key={session.sessionId}>
-                        <TableCell sx={MONOSPACE_SX}>{session.sessionId}</TableCell>
+                        <TableCell sx={{ fontFamily: MONO_FONT_FAMILY }}>{session.sessionId}</TableCell>
                         <TableCell>{workspaceName}</TableCell>
-                        <TableCell sx={MONOSPACE_SX}>{session.pid}</TableCell>
+                        <TableCell sx={{ fontFamily: MONO_FONT_FAMILY }}>{session.pid}</TableCell>
                         <TableCell>
                           <StatusIndicator
                             label={
@@ -220,8 +223,7 @@ export function TerminalSettingsView() {
                                 return next;
                               });
 
-                              void terminalRpc()
-                                .closeSession({ sessionId: session.sessionId })
+                              void closeDaemonTerminalSession({ sessionId: session.sessionId })
                                 .then(() => {
                                   setSessions((previousSessions) =>
                                     previousSessions.filter((candidate) => candidate.sessionId !== session.sessionId),

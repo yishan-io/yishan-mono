@@ -1,23 +1,34 @@
 # Desktop Main-Process Architecture
 
-`DesktopApplication` is the Electron composition root. It creates capability owners, wires lifecycle callbacks, and calls `bridge/registerDesktopHostIpc.ts`. It does not register individual IPC handlers or perform host operations itself.
+## Layout
 
-## Host bridge and IPC
+```
+main.ts         entry: Chromium switches, privileged schemes, startApp()
+app.ts          DesktopApp: startup order, quit flow, shutdown()
+hostApi.ts      every renderer-facing host method + ipcMain registration
+preload.ts      window.__YISHAN__, derived from the channel table
+ui/             MainWindow (BrowserWindow, input routing, dialogs, host events), native menu
+browser/        Chromium permission policy, yishan-file:// protocol, in-app browser history
+daemon/         Daemon lifecycle, CLI invocation, endpoint, health, dev child, logs, settings
+updates/        Updater, electron-updater polling, same-day dismissal
+notifications/  native notifications, sound playback
+os/             clipboard file paths, external apps and URLs, file operations, spawn, dev-mode flag
+```
 
-`bridge/channels.ts` owns every immutable `desktop:host/*` and `desktop:rpc/event` wire string. Capability contract files in `bridge/` define the preload and renderer-facing TypeScript surface; `desktopBridge.ts` composes them without changing `window.desktop` or `window.__YISHAN__`.
+Naming rules: only entry and wiring files live at the top level; everything else sits in a folder for its area. A file name does not repeat its folder. Name things by what they do, not Manager/Host/Runtime/Service. Do not create a folder for a single file that has no related files.
 
-`preload.ts` maps that surface directly to channels. `registerDesktopHostIpc.ts` composes one registrar per capability. Each file in `ipc/register*Ipc.ts` only decodes its input, invokes one supplied operation, and returns its result. Registrars do not create lifecycle owners or access Electron/OS APIs directly.
+## Startup and quit
 
-## Capability owners
+`DesktopApp.start()` reads top to bottom: app ready → file protocol, permission policy, app name, `daemon.loadSettings()` → host API → window → menu → update checks → lifecycle handlers → daemon start in the background. The window does not wait for the daemon: the renderer gets the WebSocket URL from `getDaemonInfo`, which waits for the in-flight start. A failed daemon start shows an error box and exits.
 
-- `app/desktopAppInfo.ts`, `auth/accountSwitch.ts`, and `daemon/daemonHost.ts` own renderer-facing app, account-switch, and daemon operations.
-- `window/folderPicker.ts`, `files/fileSystemOperations.ts`, `clipboard/clipboardText.ts`, `clipboard/externalFileClipboardReader.ts`, and `external-app/` own their named OS interactions.
-- `browser/browserHistory.ts` remains main-owned because it persists account-scoped history and flushes during exit.
-- `notifications/notificationHost.ts` owns notification dispatch, sound preview, and microphone permission.
-- `updates/updateRuntime.ts` owns update checks, download state, and installation. It awaits the injected `lifecycle/restartPreparation.ts` operation before `quitAndInstall(false, true)`.
+Quitting asks for confirmation, then `shutdown()` prunes browser history and stops the daemon in development or when the user opted in. Installing an update runs the same `shutdown()` before `quitAndInstall`.
 
-## Lifecycle and daemon hierarchy
+## Host API
 
-`lifecycle/appLifecycle.ts` owns Electron lifecycle wiring. `lifecycle/restartPreparation.ts` marks quit intent, flushes history, and conditionally stops the daemon; cleanup failures are logged and tolerated.
+`DesktopHostBridge` (`shared/contracts/desktopBridge/desktopBridge.ts`) groups the renderer-facing host methods by area: `app`, `window`, `apps`, `clipboard`, `files`, `history`, `notifications`, `updates`, `daemon`. `channels.ts` gives each method one `desktop:host/<area>.<method>` channel and is type-checked against the bridge. `preload.ts` builds `window.__YISHAN__.host` from that table. `registerHostApi()` builds the main-process implementation, typed as `HostApi` against the contract so a missing method or a signature mismatch is a compile error, and registers one `ipcMain.handle` per channel. Methods decode input and call one capability; they hold no state.
 
-`DaemonManager` is the only daemon lifecycle coordinator. `daemonEndpoint.ts` resolves profile, persisted paths, and endpoints; `daemonHealthCheck.ts` owns retry and health interpretation; `daemonCliInvocation.ts` owns CLI discovery and commands; and `daemonDevProcess.ts` owns the development foreground child. No registrar owns daemon lifecycle.
+## Daemon and login
+
+`daemon/daemon.ts` (`Daemon`) is the only daemon lifecycle owner: start (CLI `daemon start`, or the dev foreground child in `devProcess.ts`), stop, restart, info, and the stop-on-quit setting (`settings.ts` persists it). `daemon/cli.ts` resolves the yishan CLI and its `--profile` flag; `endpoint.ts` resolves profile paths, URLs, and the active account; `health.ts` polls health.
+
+The daemon owns the browser login (`app.startLogin` / `app.finishLogin`). The renderer opens the authorization URL with `openExternalUrl`, calls `focusMainWindow` when it completes, and restarts the daemon only when the account that owns its open data changed. Main has no auth code and registers no URL protocol.

@@ -10,12 +10,12 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { displaySettingsStore } from "@renderer/domains/settings";
+import { displaySettingsStore } from "@renderer/domains/preferences";
+import { CustomResponseInput } from "@renderer/ui/agent/CustomResponseInput";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentPendingUiRequest } from "../../../chat/agentChatTypes";
-import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./AgentChatContentLayout";
-import { PendingCustomResponseInput } from "./PendingCustomResponseInput";
+import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./ContentLayout";
 import { type SelectOption, usePendingUiDraft } from "./usePendingUiDraft";
 
 type AgentPendingUiPromptProps = {
@@ -126,7 +126,7 @@ export function AgentPendingUiPrompt({
 
           {request.method === "select" ? (
             isSelectingCustomResponse ? (
-              <PendingCustomResponseInput
+              <CustomResponseInput
                 placeholder={request.placeholder}
                 draft={draft}
                 onDraftChange={setDraft}
@@ -196,7 +196,7 @@ export function AgentPendingUiPrompt({
 
           {parsedMultiSelectPrompt ? (
             isSelectingCustomResponse ? (
-              <PendingCustomResponseInput
+              <CustomResponseInput
                 placeholder={request.placeholder}
                 draft={draft}
                 onDraftChange={setDraft}

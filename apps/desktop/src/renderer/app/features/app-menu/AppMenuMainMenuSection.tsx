@@ -45,14 +45,7 @@ export function AppMenuMainMenuSection({
           <Typography component="span" variant="body2">
             {translate("org.menu.settings")}
           </Typography>
-          <Typography
-            variant="caption"
-            component="span"
-            aria-hidden="true"
-            sx={{
-              color: "text.secondary",
-            }}
-          >
+          <Typography variant="caption" component="span" aria-hidden="true" color="textSecondary">
             {settingsShortcutLabel}
           </Typography>
         </Box>
@@ -79,14 +72,7 @@ export function AppMenuMainMenuSection({
             {translate("org.menu.shortcutMap")}
           </Typography>
           {keybindingsShortcutLabel ? (
-            <Typography
-              variant="caption"
-              component="span"
-              aria-hidden="true"
-              sx={{
-                color: "text.secondary",
-              }}
-            >
+            <Typography variant="caption" component="span" aria-hidden="true" color="textSecondary">
               {keybindingsShortcutLabel}
             </Typography>
           ) : null}
@@ -97,7 +83,7 @@ export function AppMenuMainMenuSection({
       </Button>
       <Divider />
       <Button size="small" fullWidth startIcon={<LuLogOut size={14} />} sx={menuItemButtonSx} onClick={onLogout}>
-        Logout
+        {translate("org.menu.logout")}
       </Button>
     </Box>
   );

@@ -1,13 +1,11 @@
 import { Alert, Box, Stack, Switch, Typography } from "@mui/material";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
+import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  SettingsCard,
-  SettingsControlRow,
-  SettingsRows,
-  SettingsSectionHeader,
-} from "../../../../ui/components/SettingsPrimitives";
 import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { GitWorkspaceSettingsView } from "./GitWorkspaceSettingsView";
 
@@ -57,12 +55,7 @@ export function WorkspaceSettingsView() {
               description={t("settings.workspace.defaultContext.description")}
               control={
                 <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexShrink: 0 }}>
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: "text.secondary",
-                    }}
-                  >
+                  <Typography variant="caption" color="textSecondary">
                     {hasHydrated ? defaultContextStatus : t("settings.workspace.loading")}
                   </Typography>
                   <Switch

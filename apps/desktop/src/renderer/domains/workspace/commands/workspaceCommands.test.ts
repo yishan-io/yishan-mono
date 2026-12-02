@@ -1,32 +1,28 @@
 // @vitest-environment jsdom
 
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { chatStore } from "../../../domains/agent/state/chatStore";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
-import { projectStore } from "../../project/state/projectStore";
+import { projectStore } from "../state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { closeWorkspace, createWorkspace } from "./workspaceCommands";
 
 const rpcMocks = vi.hoisted(() => ({
   createWorkspace: vi.fn(),
   list: vi.fn(),
-  openWorkspace: vi.fn(),
   openProject: vi.fn(async () => ({ opened: [], skipped: [], errors: [] })),
   closeProject: vi.fn(async () => ({ stopped: [] })),
-  closeWorkspace: vi.fn(),
+  closeWorkspace: vi.fn(async () => ({})),
   renameGitBranch: vi.fn(),
-  enqueueWorkspaceErrorNotice: vi.fn(),
-  enqueueWorkspaceLifecycleWarnings: vi.fn(),
+  showToast: vi.fn(),
   deleteLocalFolder: vi.fn(async () => undefined),
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceLifecycleNoticeStore", () => ({
-  enqueueWorkspaceErrorNotice: rpcMocks.enqueueWorkspaceErrorNotice,
-  enqueueWorkspaceLifecycleWarnings: rpcMocks.enqueueWorkspaceLifecycleWarnings,
+vi.mock("@renderer/toast/toastStore", () => ({
+  showToast: rpcMocks.showToast,
 }));
 
 vi.mock("@renderer/rpc/client", async () =>
@@ -37,35 +33,33 @@ vi.mock("@renderer/rpc/client", async () =>
   }),
 );
 
-vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
-  getWorkspaceRpc: () =>
-    Promise.resolve({
-      createWorkspace: rpcMocks.createWorkspace,
-      list: rpcMocks.list,
-      open: rpcMocks.openWorkspace,
-      openProject: rpcMocks.openProject,
-      closeProject: rpcMocks.closeProject,
-      close: rpcMocks.closeWorkspace,
-      deleteLocalFolder: rpcMocks.deleteLocalFolder,
-    }),
-}));
-
-vi.mock("../../../domains/git/daemon/daemonGitClient", () => ({
-  gitRpc: () => ({
-    renameBranch: rpcMocks.renameGitBranch,
-  }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "git.renameBranch": rpcMocks.renameGitBranch,
+    "workspace.create": rpcMocks.createWorkspace,
+    list: rpcMocks.list,
+    "workspace.openProject": rpcMocks.openProject,
+    "workspace.closeProject": rpcMocks.closeProject,
+    "workspace.close": rpcMocks.closeWorkspace,
+    "workspace.deleteLocalFolder": rpcMocks.deleteLocalFolder,
+  });
+});
 
 const initialProjectStoreState = projectStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 const initialWorkspaceCreateProgressStoreState = workspaceCreateProgressStore.getState();
-const initialChatStoreState = chatStore.getState();
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
   workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
-  chatStore.setState(initialChatStoreState, true);
   vi.clearAllMocks();
 });
 
@@ -119,7 +113,7 @@ describe("workspaceCommands", () => {
         isComplete: false,
       }),
     );
-    expect(rpcMocks.enqueueWorkspaceLifecycleWarnings).not.toHaveBeenCalled();
+    expect(rpcMocks.showToast).not.toHaveBeenCalled();
   });
 
   it("does not call lifecycle warnings from direct create response (warnings come via workspaceCreateCompleted event)", async () => {
@@ -166,7 +160,7 @@ describe("workspaceCommands", () => {
     // the workspace ID. Lifecycle warnings are delivered later via the
     // workspaceCreateCompleted backend event — not from the direct RPC response.
     expect(createdWorkspaceId).toBe("workspace-2");
-    expect(rpcMocks.enqueueWorkspaceLifecycleWarnings).not.toHaveBeenCalled();
+    expect(rpcMocks.showToast).not.toHaveBeenCalled();
   });
 
   it("does not add workspace to store when backend create fails", async () => {
@@ -198,15 +192,14 @@ describe("workspaceCommands", () => {
     });
     expect(rpcMocks.list).not.toHaveBeenCalled();
     expect(getWorkspaces().map((workspace) => workspace.id)).not.toContain("workspace-2");
-    expect(rpcMocks.enqueueWorkspaceErrorNotice).toHaveBeenCalledWith({
+    expect(rpcMocks.showToast).toHaveBeenCalledWith({
+      severity: "error",
       title: "Failed to create workspace",
       message: "boom",
     });
   });
 
   it("deletes local workspace immediately and closes backend workspace in background", async () => {
-    const removeWorkspaceTaskCounts = vi.fn();
-    chatStore.setState({ removeWorkspaceTaskCounts });
     seedWorkspaces([
       {
         id: "workspace-1",
@@ -221,7 +214,6 @@ describe("workspaceCommands", () => {
     followWorkspaceListChanges();
     await closeWorkspace("workspace-1");
     expect(getWorkspaces().map((workspace) => workspace.id)).not.toContain("workspace-2");
-    expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith(["workspace-1"]);
 
     await vi.waitFor(() => {
       expect(rpcMocks.closeWorkspace).toHaveBeenCalledWith({
@@ -229,10 +221,13 @@ describe("workspaceCommands", () => {
         organizationId: "org-1",
         projectId: "repo-1",
         branch: "feature-a",
-        removeBranch: undefined,
+        removeBranch: false,
+        forceWorktree: true,
+        forceBranch: true,
+        postHook: "",
       });
     });
-    expect(rpcMocks.enqueueWorkspaceLifecycleWarnings).not.toHaveBeenCalled();
+    expect(rpcMocks.showToast).not.toHaveBeenCalled();
   });
 
   it("forwards removeBranch option to backend close", async () => {
@@ -255,6 +250,9 @@ describe("workspaceCommands", () => {
         projectId: "repo-1",
         branch: "feature-a",
         removeBranch: true,
+        forceWorktree: true,
+        forceBranch: true,
+        postHook: "",
       });
     });
     expect(getWorkspaces()).toEqual([]);

@@ -1,12 +1,12 @@
-import { Alert, Box, Snackbar } from "@mui/material";
+import { Box } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { ConfirmationDialog } from "@renderer/ui/components/ConfirmationDialog";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { DaemonConnectionSection } from "@renderer/ui/settings/DaemonConnectionSection";
+import { DaemonControlsSection } from "@renderer/ui/settings/DaemonControlsSection";
+import { DaemonRelaySection } from "@renderer/ui/settings/DaemonRelaySection";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { DaemonConnectionSection } from "./daemonSettings/DaemonConnectionSection";
-import { DaemonControlsSection } from "./daemonSettings/DaemonControlsSection";
 import { DaemonLogDialog } from "./daemonSettings/DaemonLogDialog";
-import { DaemonRelaySection } from "./daemonSettings/DaemonRelaySection";
 import { useDaemonConnectionState } from "./daemonSettings/useDaemonConnectionState";
 import { useDaemonLogDialog } from "./daemonSettings/useDaemonLogDialog";
 import { useQuitOnExitSetting } from "./daemonSettings/useQuitOnExitSetting";
@@ -46,25 +46,13 @@ export function DaemonSettingsView() {
 
       <DaemonRelaySection daemonInfo={daemonState.daemonInfo} isLoading={daemonState.isLoading} />
 
-      <Snackbar
-        open={daemonState.restartSuccessOpen}
-        autoHideDuration={4000}
-        onClose={() => daemonState.setRestartSuccessOpen(false)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        <Alert severity="success" onClose={() => daemonState.setRestartSuccessOpen(false)} variant="filled">
-          {t("settings.daemon.restart.success")}
-        </Alert>
-      </Snackbar>
-
-      <ConfirmationDialog
+      <ConfirmDialog
         open={isConfirmOpen}
         title={t("settings.daemon.restart.confirmTitle")}
         description={t("settings.daemon.restart.confirmMessage")}
         confirmLabel={t("settings.daemon.restart.action")}
-        cancelLabel={t("common.actions.cancel")}
         confirmColor="warning"
-        isSubmitting={daemonState.isRestarting}
+        busy={daemonState.isRestarting}
         onCancel={() => setIsConfirmOpen(false)}
         onConfirm={() => {
           setIsConfirmOpen(false);

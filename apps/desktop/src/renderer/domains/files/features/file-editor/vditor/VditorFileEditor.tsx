@@ -11,59 +11,19 @@
  * lands in the lazy chunk alongside the factory.
  */
 
-import { displaySettingsStore } from "@renderer/domains/settings";
+import { displaySettingsStore } from "@renderer/domains/preferences";
+import { DiagramZoomOverlay } from "@renderer/ui/file/DiagramZoomOverlay";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { i18n } from "../../../../../i18n";
-import { DiagramZoomOverlay } from "../../../ui/DiagramZoomOverlay";
 import { normalizeMarkdown, shouldApplyExternalContent } from "./editorContentSync";
 import { useVditorContentSync } from "./useVditorContentSync";
-import { useVditorFocusRequest } from "./useVditorFocusRequest";
 import { useVditorTheme } from "./useVditorTheme";
 import { useVditorWindowInteractions } from "./useVditorWindowInteractions";
 import { type VditorEditorHandle, loadVditorEditor, resolveVditorLang } from "./vditorEditorFacade";
+import type { VditorFileEditorHandle, VditorFileEditorProps } from "./vditorFileEditorTypes";
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-export interface VditorFileEditorProps {
-  /** File path — remount is driven by `key={path}` at the call site. */
-  path: string;
-  /** Markdown content for the file. */
-  content: string;
-  /** When true, the editor is read-only and suppresses change emissions. */
-  isDeleted: boolean;
-  /**
-   * When true, the editor is view-only (user toggled from the toolbar):
-   * contenteditable is off and emissions are suppressed, but external
-   * content changes still apply so the view stays current.
-   */
-  readOnly?: boolean;
-  /**
-   * Incremented by the parent to request focus on the editor.
-   * Initial value must be 0 to avoid focusing on mount.
-   */
-  focusRequestKey?: number;
-  /** Whether the editor should use dark theme styling. */
-  isDark: boolean;
-  /** Called on every user-initiated content change. */
-  onContentChange: (content: string) => void;
-}
-
-/** Imperative handle exposed to parent components via ref. */
-export interface VditorFileEditorHandle {
-  /**
-   * Synchronously returns the current editor content and flushes any pending
-   * change to `onContentChange`. Use before Cmd+S to ensure the saved content
-   * matches the editor rather than a stale listener emission.
-   */
-  flushNow: () => string;
-}
-
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
+export type { VditorFileEditorHandle, VditorFileEditorProps };
 
 /**
  * Mounts a Vditor IR editor for a single file.
@@ -87,7 +47,7 @@ export interface VditorFileEditorHandle {
  */
 
 export const VditorFileEditor = forwardRef<VditorFileEditorHandle, VditorFileEditorProps>(function VditorFileEditor(
-  { path, content, isDeleted, readOnly = false, focusRequestKey = 0, isDark, onContentChange },
+  { path, content, isDeleted, readOnly = false, isDark, onContentChange },
   ref,
 ) {
   // Content width mirrors the preview's readable/full setting so the editor
@@ -115,7 +75,6 @@ export const VditorFileEditor = forwardRef<VditorFileEditorHandle, VditorFileEdi
   const isDeletedRef = useRef(isDeleted);
   const readOnlyRef = useRef(readOnly);
   const mountPathRef = useRef(path);
-  const pendingFocusRef = useRef(0);
 
   // ── CRLF detection for EOL preservation ──
 
@@ -143,10 +102,6 @@ export const VditorFileEditor = forwardRef<VditorFileEditorHandle, VditorFileEdi
     }
   }, [path]);
 
-  // ── Focus request ref ──
-
-  const lastFocusKeyRef = useRef(0);
-
   // ── Handle-ready helper ──
 
   function onHandleReady(handle: VditorEditorHandle) {
@@ -157,21 +112,6 @@ export const VditorFileEditor = forwardRef<VditorFileEditorHandle, VditorFileEdi
       handle.setReadOnly(isDeletedRef.current || readOnlyRef.current);
     } catch (error: unknown) {
       console.error("[VditorFileEditor] setReadOnly on mount failed:", getErrorMessage(error));
-    }
-
-    // Retry pending focus request
-    if (pendingFocusRef.current > 0) {
-      const key = pendingFocusRef.current;
-      pendingFocusRef.current = 0;
-      requestAnimationFrame(() => {
-        try {
-          handle.focus();
-        } catch (error: unknown) {
-          console.error("[VditorFileEditor] pending focus retry failed:", getErrorMessage(error));
-        }
-      });
-      // Prevent the focusRequestKey effect from also firing for the same key
-      lastFocusKeyRef.current = key;
     }
 
     // Retry pending external content apply
@@ -265,8 +205,6 @@ export const VditorFileEditor = forwardRef<VditorFileEditorHandle, VditorFileEdi
       console.error("[VditorFileEditor] setReadOnly failed:", getErrorMessage(error));
     }
   }, [isDeleted, readOnly]);
-
-  useVditorFocusRequest({ focusRequestKey, handleRef, pendingFocusRef, lastFocusKeyRef });
 
   // ── Imperative handle for parent ──
 

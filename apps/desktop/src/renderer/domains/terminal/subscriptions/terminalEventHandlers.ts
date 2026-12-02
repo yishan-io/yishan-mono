@@ -1,10 +1,10 @@
-import { isDesktopAgentKind } from "@renderer/domains/agent";
 /**
  * Terminal event handlers: daemon session changes and agent changes update
  * the terminal sessions (terminalSessionStore); tabs follow the sessions.
  */
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/events";
-import { terminalRpc } from "../daemon/daemonTerminalClient";
+import { isAgentKind } from "@yishan-io/core";
+import { closeDaemonTerminalSession } from "../daemon/daemonTerminalClient";
 import { terminalSessionStore } from "../state/terminalSessionStore";
 import { reconcileTerminalSessionChanged } from "./terminalSessionTabReconciler";
 import { startTerminalWorkspaceSync } from "./terminalWorkspaceSync";
@@ -18,7 +18,7 @@ export type TerminalEventDependencies = {
 export const DEFAULT_TERMINAL_EVENT_DEPENDENCIES: TerminalEventDependencies = {
   subscribe: subscribeDaemonEvent,
   closeTerminalSession: async (sessionId) => {
-    await terminalRpc().closeSession({ sessionId });
+    await closeDaemonTerminalSession({ sessionId });
   },
 };
 
@@ -50,7 +50,7 @@ export function createTerminalEventHandlers(dependencies: TerminalEventDependenc
       if (!tabId) {
         return;
       }
-      const agentKind = isDesktopAgentKind(payload.agent) ? payload.agent : undefined;
+      const agentKind = isAgentKind(payload.agent) ? payload.agent : undefined;
       terminalSessionStore.getState().update(tabId, { agentKind });
     });
 

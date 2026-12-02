@@ -1,5 +1,6 @@
 import { Alert, Box, Chip, Dialog, DialogContent, DialogTitle, IconButton, Tab, Tabs, Typography } from "@mui/material";
-import { CenteredSpinner } from "@renderer/ui/components/CenteredSpinner";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import type { DaemonLogSource } from "@shared/contracts/desktopBridge/daemon";
 import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,6 +30,7 @@ function getLogMessage(entry: LogEntry) {
   if (typeof entry.message === "string") {
     return entry.message;
   }
+
   if (entry._raw) {
     return String(entry._raw);
   }
@@ -46,9 +48,11 @@ function getLogLevelColor(level: string | undefined): "default" | "error" | "inf
   if (level === "error" || level === "fatal") {
     return "error";
   }
+
   if (level === "warn") {
     return "warning";
   }
+
   if (level === "debug" || level === "trace") {
     return "default";
   }
@@ -106,7 +110,7 @@ export function DaemonLogDialog(props: DaemonLogDialogProps) {
                     gap: 1,
                     py: 0.25,
                     px: 1,
-                    fontFamily: "monospace",
+                    fontFamily: MONO_FONT_FAMILY,
                     fontSize: "0.8rem",
                     alignItems: "flex-start",
                     borderBottom: "1px solid",
@@ -117,7 +121,7 @@ export function DaemonLogDialog(props: DaemonLogDialogProps) {
                     <Typography
                       variant="caption"
                       sx={{
-                        fontFamily: "monospace",
+                        fontFamily: MONO_FONT_FAMILY,
                         whiteSpace: "nowrap",
                         color: "text.secondary",
                         flexShrink: 0,
@@ -140,7 +144,7 @@ export function DaemonLogDialog(props: DaemonLogDialogProps) {
                     <Typography
                       variant="caption"
                       sx={{
-                        fontFamily: "monospace",
+                        fontFamily: MONO_FONT_FAMILY,
                         whiteSpace: "pre-wrap",
                         wordBreak: "break-all",
                         lineHeight: 1.4,
@@ -152,7 +156,7 @@ export function DaemonLogDialog(props: DaemonLogDialogProps) {
                       <Typography
                         variant="caption"
                         sx={{
-                          fontFamily: "monospace",
+                          fontFamily: MONO_FONT_FAMILY,
                           fontSize: "0.7rem",
                           color: "text.disabled",
                           whiteSpace: "pre-wrap",

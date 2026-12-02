@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
+import type { OverviewTokenUsageResult } from "@shared/contracts/generated/daemon";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { OverviewTokenUsageResponse } from "../../daemon/overviewDaemonTypes";
 import { overviewStore } from "../../state/overviewStore";
 import { DailyCostChartView } from "./DailyCostChartView";
 
@@ -29,7 +29,7 @@ vi.mock("../../hooks/useOverviewData", () => ({
   useOverviewTokenUsage: () => tokenUsageQuery.current,
 }));
 
-const EMPTY_TOKEN_USAGE: OverviewTokenUsageResponse = {
+const EMPTY_TOKEN_USAGE: OverviewTokenUsageResult = {
   series: [],
   cachedTotal: 0,
   cachedWriteTotal: 0,
@@ -41,8 +41,8 @@ const EMPTY_TOKEN_USAGE: OverviewTokenUsageResponse = {
 };
 
 /** Merges fields into the mocked token-usage query result, like the old store setState. */
-function setTokenUsage(fields: Partial<OverviewTokenUsageResponse>) {
-  const previous = (tokenUsageQuery.current.data as OverviewTokenUsageResponse | undefined) ?? EMPTY_TOKEN_USAGE;
+function setTokenUsage(fields: Partial<OverviewTokenUsageResult>) {
+  const previous = (tokenUsageQuery.current.data as OverviewTokenUsageResult | undefined) ?? EMPTY_TOKEN_USAGE;
   tokenUsageQuery.current = { isPending: false, data: { ...previous, ...fields } };
 }
 

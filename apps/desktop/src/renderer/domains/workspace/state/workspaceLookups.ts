@@ -1,9 +1,9 @@
-import { getProjects, isProjectsLoaded, useProjects } from "@renderer/domains/project";
 import { getQueryScope, useQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { useQueryCacheData } from "@renderer/useQueryCacheData";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { workspaceKeys } from "../queries/workspaceQueries";
+import { getProjects, isProjectsLoaded, useProjects } from "./projectLookups";
 
 /**
  * Reads of workspace data for other Domains and App: the workspaces of the
@@ -78,7 +78,7 @@ export function getWorkspace(workspaceId: string | null | undefined): WorkspaceR
 export function getWorkspaceByWorktreePath(worktreePath: string | null | undefined): WorkspaceRecord | undefined {
   const path = worktreePath?.trim();
   if (!path) return undefined;
-  return getWorkspaces().find((workspace) => workspace.localPath.trim() === path);
+  return getWorkspaces().find((workspace) => workspace.localPath === path);
 }
 
 /** Subscribes to the workspace with this id; re-renders when it changes or goes away. */

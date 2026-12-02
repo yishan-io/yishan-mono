@@ -25,12 +25,15 @@ export function toCronExpression(scheduleType: ScheduleType, scheduleTime: strin
   if (scheduleType === "daily") {
     return `${safeMinute} ${safeHour} * * *`;
   }
+
   if (scheduleType === "weekly") {
     return `${safeMinute} ${safeHour} * * ${weeklyDay}`;
   }
+
   if (scheduleType === "weekday") {
     return `${safeMinute} ${safeHour} * * 1-5`;
   }
+
   if (scheduleType === "hourly") {
     return `${safeMinute} * * * *`;
   }
@@ -56,12 +59,15 @@ export function inferScheduleFromCron(cronExpression: string): {
   if (parts[2] === "*" && parts[3] === "*" && dayOfWeek === "*" && /^\d+$/.test(hour)) {
     return { scheduleType: "daily", scheduleTime: time, weeklyDay: "1" };
   }
+
   if (parts[2] === "*" && parts[3] === "*" && dayOfWeek === "1-5" && /^\d+$/.test(hour)) {
     return { scheduleType: "weekday", scheduleTime: time, weeklyDay: "1" };
   }
+
   if (parts[2] === "*" && parts[3] === "*" && /^\d$/.test(dayOfWeek) && /^\d+$/.test(hour)) {
     return { scheduleType: "weekly", scheduleTime: time, weeklyDay: dayOfWeek };
   }
+
   if (parts[2] === "*" && parts[3] === "*" && dayOfWeek === "*" && hour === "*") {
     return {
       scheduleType: "hourly",

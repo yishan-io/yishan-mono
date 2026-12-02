@@ -24,11 +24,19 @@ function CreateProgressStepIcon({ step }: CreateProgressStepIconProps) {
   }
 
   if (step.status === "failed") {
-    return <LuCircleX size={16} color="var(--mui-palette-error-main)" />;
+    return (
+      <Box component="span" sx={{ display: "inline-flex", color: "error.main" }}>
+        <LuCircleX size={16} />
+      </Box>
+    );
   }
 
   if (step.status === "warning") {
-    return <LuTriangleAlert size={16} color="var(--mui-palette-warning-main)" />;
+    return (
+      <Box component="span" sx={{ display: "inline-flex", color: "warning.main" }}>
+        <LuTriangleAlert size={16} />
+      </Box>
+    );
   }
 
   if (step.status === "running") {

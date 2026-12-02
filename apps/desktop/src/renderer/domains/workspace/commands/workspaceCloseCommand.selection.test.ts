@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { chatStore } from "../../../domains/agent/state/chatStore";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { removeWorkspace } from "./workspaceCaches";
 import { closeWorkspace, deleteLocalFolder } from "./workspaceCommands";
@@ -12,28 +11,21 @@ import { closeWorkspace, deleteLocalFolder } from "./workspaceCommands";
 const rpcMocks = vi.hoisted(() => ({
   closeWorkspace: vi.fn(),
   deleteLocalFolder: vi.fn(async () => undefined),
-  enqueueWorkspaceErrorNotice: vi.fn(),
-  enqueueWorkspaceLifecycleWarnings: vi.fn(),
+  showToast: vi.fn(),
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceLifecycleNoticeStore", () => ({
-  enqueueWorkspaceErrorNotice: rpcMocks.enqueueWorkspaceErrorNotice,
-  enqueueWorkspaceLifecycleWarnings: rpcMocks.enqueueWorkspaceLifecycleWarnings,
+vi.mock("@renderer/toast/toastStore", () => ({
+  showToast: rpcMocks.showToast,
 }));
 
-vi.mock("@renderer/rpc", () => ({
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "workspace.close": rpcMocks.closeWorkspace,
+    "workspace.deleteLocalFolder": rpcMocks.deleteLocalFolder,
+  });
+});
 
-vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
-  getWorkspaceRpc: () =>
-    Promise.resolve({
-      close: rpcMocks.closeWorkspace,
-      deleteLocalFolder: rpcMocks.deleteLocalFolder,
-    }),
-}));
-
-const initialChatStoreState = chatStore.getState();
 const initialSelectionState = workspaceSelectionStore.getState();
 
 // The workspaces' projects are shown, so the selection may stay on them.
@@ -53,7 +45,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  chatStore.setState(initialChatStoreState, true);
   workspaceSelectionStore.setState(initialSelectionState, true);
   vi.clearAllMocks();
 });
@@ -268,8 +259,6 @@ describe("workspace close selection", () => {
         resolveDaemonDelete = () => resolve(undefined);
       }),
     );
-    const removeWorkspaceTaskCounts = vi.fn();
-    chatStore.setState({ removeWorkspaceTaskCounts });
     seedWorkspaces([
       {
         id: "workspace-a",
@@ -307,8 +296,5 @@ describe("workspace close selection", () => {
       activeWorkspaceId: "workspace-b",
       activeProjectId: "project-b",
     });
-    // Each removal cleans up after itself.
-    expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith(["workspace-a"]);
-    expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith(["folder-1"]);
   });
 });
