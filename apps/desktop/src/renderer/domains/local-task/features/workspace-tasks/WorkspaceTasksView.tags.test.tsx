@@ -197,7 +197,7 @@ describe("WorkspaceTasksView tags", () => {
     expect(screen.queryByText("localTask.fields.tags")).toBeNull();
     // Open the tag selector popover by clicking the add button.
     fireEvent.click(screen.getByRole("button", { name: "localTask.tags.add" }));
-    // LocalTaskTagSelector renders a listbox; click the "backend" option to deselect it.
+    // TagSelector renders a listbox; click the "backend" option to deselect it.
     fireEvent.click(await screen.findByRole("option", { name: "backend" }));
     expect(screen.getByRole("listbox")).toBeTruthy();
 

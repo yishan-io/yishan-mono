@@ -24,10 +24,10 @@ import {
   KeybindingsSettingsView,
   LanguageSettingsView,
   LinkSettingsView,
-  LocalTaskTagsSettingsView,
   MarkdownSettingsView,
   MemorySettingsView,
   NotificationSettingsView,
+  TaskTagsSettingsView,
   TerminalSettingsView,
   WorkspaceSettingsView,
 } from "./settingsLazyPages";
@@ -177,7 +177,7 @@ export function SettingsView() {
       ),
       localTags: (
         <Suspense fallback={null}>
-          <LocalTaskTagsSettingsView />
+          <TaskTagsSettingsView />
         </Suspense>
       ),
       providers: (

@@ -19,17 +19,17 @@ import { LuEllipsis, LuLink, LuPlus, LuRefreshCw } from "react-icons/lu";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useWorkspaceLocalTasks } from "../../hooks/useWorkspaceLocalTasks";
 import { localTaskStore } from "../../state/localTaskStore";
-import { CreateLocalTaskDialog } from "../task-hub/CreateLocalTaskDialog";
-import { LinkLocalTaskDialog } from "./LinkLocalTaskDialog";
-import { VirtualizedWorkspaceTaskLinks } from "./VirtualizedWorkspaceTaskLinks";
-import { WorkspaceTaskDetailPane } from "./WorkspaceTaskDetailPane";
+import { CreateTaskDialog } from "../task-create/CreateTaskDialog";
+import { DetailPane } from "./DetailPane";
+import { LinkTaskDialog } from "./LinkTaskDialog";
+import { TaskLinks } from "./TaskLinks";
 
-type WorkspaceTasksViewProps = { workspaceId: string };
+type Props = { workspaceId: string };
 
 const NO_LINKS: WorkspaceLink[] = [];
 
 /** Renders workspace task navigation and the dedicated details pane. */
-export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
+export function WorkspaceTasksView({ workspaceId }: Props) {
   const { t } = useTranslation();
   const workspaceQuery = useWorkspaceLocalTasks(workspaceId);
   const links = workspaceQuery.data?.links ?? NO_LINKS;
@@ -110,7 +110,7 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
         </Alert>
       ) : null}
       {detailTaskId ? (
-        <WorkspaceTaskDetailPane taskId={detailTaskId} workspaceId={workspaceId} onBack={handleBack} />
+        <DetailPane taskId={detailTaskId} workspaceId={workspaceId} onBack={handleBack} />
       ) : (
         <>
           <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
@@ -157,7 +157,7 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
             </Menu>
           </Box>
           {linkedLinks.length > 0 ? (
-            <VirtualizedWorkspaceTaskLinks
+            <TaskLinks
               links={linkedLinks}
               taskById={taskById}
               selectedTaskId={selectedTaskId}
@@ -168,8 +168,8 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
               {t("localTask.workspace.noLinks")}
             </Typography>
           )}
-          <LinkLocalTaskDialog open={isLinkOpen} workspaceId={workspaceId} onClose={() => setIsLinkOpen(false)} />
-          <CreateLocalTaskDialog open={isCreateOpen} workspaceId={workspaceId} onClose={() => setIsCreateOpen(false)} />
+          <LinkTaskDialog open={isLinkOpen} workspaceId={workspaceId} onClose={() => setIsLinkOpen(false)} />
+          <CreateTaskDialog open={isCreateOpen} workspaceId={workspaceId} onClose={() => setIsCreateOpen(false)} />
         </>
       )}
     </Box>

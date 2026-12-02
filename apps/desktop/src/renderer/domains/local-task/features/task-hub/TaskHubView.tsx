@@ -23,13 +23,13 @@ import { LuArrowLeft, LuListTodo, LuPanelLeft, LuPlus } from "react-icons/lu";
 import { useLocalTask } from "../../hooks/useLocalTaskDetail";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useTaskHub } from "../../hooks/useTaskHub";
-import { WorkspaceTaskDetails } from "../workspace-tasks/WorkspaceTaskDetails";
-import { CreateLocalTaskDialog } from "./CreateLocalTaskDialog";
-import { LocalTaskList } from "./LocalTaskList";
-import { TaskHubSearchToolbar } from "./TaskHubSearchToolbar";
-import { getFolderWorkspaceProjectOptions } from "./localTaskProjectOptions";
-import { useTaskHubPagination } from "./useTaskHubPagination";
-import { useTaskHubWorkspaceCreation } from "./useTaskHubWorkspaceCreation";
+import { CreateTaskDialog } from "../task-create/CreateTaskDialog";
+import { getFolderWorkspaceProjectOptions } from "../task-create/projectOptions";
+import { TaskDetails } from "../task-details/TaskDetails";
+import { SearchToolbar } from "./SearchToolbar";
+import { TaskList } from "./TaskList";
+import { usePagination } from "./usePagination";
+import { useWorkspaceCreation } from "./useWorkspaceCreation";
 
 type TaskHubProjectFilterOption = { id: string; name: string; icon?: string };
 type TaskHubProjectDisplay = ProjectDisplay;
@@ -105,11 +105,7 @@ export function TaskHubView() {
   );
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  const { paginatedTasks, pageCount, resolvedCurrentPage, setCurrentPage } = useTaskHubPagination(
-    tasks,
-    filters,
-    searchQuery,
-  );
+  const { paginatedTasks, pageCount, resolvedCurrentPage, setCurrentPage } = usePagination(tasks, filters, searchQuery);
   // The selected task stays open when a status change drops it from the filtered list.
   const selectedTask = useLocalTask(selectedTaskId).data;
   const { mutationError } = useLocalTaskMutationState();
@@ -123,7 +119,7 @@ export function TaskHubView() {
   const handleOpenCreate = useCallback(() => setIsCreateOpen(true), []);
   const handleCloseCreate = useCallback(() => setIsCreateOpen(false), []);
   const handleSelectTask = useCallback((taskId: string) => setSelectedTaskId(taskId), []);
-  const { creatingTaskIds, handleCreateWorkspace, unavailableTaskIds } = useTaskHubWorkspaceCreation(tasks, projects);
+  const { creatingTaskIds, handleCreateWorkspace, unavailableTaskIds } = useWorkspaceCreation(tasks, projects);
   const handlePageChange = useCallback(
     (_event: React.ChangeEvent<unknown>, page: number) => setCurrentPage(page),
     [setCurrentPage],
@@ -181,11 +177,11 @@ export function TaskHubView() {
               {mutationError}
             </Alert>
           ) : null}
-          <WorkspaceTaskDetails task={selectedTask} layout="side-by-side" />
+          <TaskDetails task={selectedTask} layout="side-by-side" />
         </Box>
       ) : (
         <>
-          <TaskHubSearchToolbar filters={filters} projects={filterProjects} onRefresh={handleRetry} />
+          <SearchToolbar filters={filters} projects={filterProjects} onRefresh={handleRetry} />
           {mutationError ? (
             <Alert severity="error" sx={{ mx: 2, mb: 1 }}>
               {mutationError}
@@ -205,7 +201,7 @@ export function TaskHubView() {
             </Box>
           ) : (
             <>
-              <LocalTaskList
+              <TaskList
                 tasks={paginatedTasks}
                 onSelect={handleSelectTask}
                 projectDisplayById={taskHubProjectDisplays.projectDisplayById}
@@ -229,7 +225,7 @@ export function TaskHubView() {
           )}
         </>
       )}
-      <CreateLocalTaskDialog open={isCreateOpen} onClose={handleCloseCreate} />
+      <CreateTaskDialog open={isCreateOpen} onClose={handleCloseCreate} />
     </Box>
   );
 }

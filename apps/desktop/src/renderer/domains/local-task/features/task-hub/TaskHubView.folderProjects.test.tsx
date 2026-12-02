@@ -92,12 +92,11 @@ vi.mock("@renderer/domains/workspace", async (importOriginal) => ({
   useProjects: () => projectMocks.projects,
   supportsGitFeatures: (sourceType?: string) => sourceType !== "unknown",
 }));
-vi.mock("../tags/LocalTaskTagsInlineEditor", () => ({
-  LocalTaskTagsInlineEditor: () => null,
+vi.mock("../tags/TagsEditor", () => ({
+  TagsEditor: () => null,
 }));
-vi.mock("./CreateLocalTaskDialog", () => ({
-  CreateLocalTaskDialog: ({ open }: { open: boolean }) =>
-    open ? <div data-testid="create-local-task-dialog" /> : null,
+vi.mock("../task-create/CreateTaskDialog", () => ({
+  CreateTaskDialog: ({ open }: { open: boolean }) => (open ? <div data-testid="create-local-task-dialog" /> : null),
 }));
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({

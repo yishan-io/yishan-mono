@@ -60,7 +60,7 @@ vi.mock("@renderer/domains/agent/features/manage-skills/SkillsSettingsView", () 
 }));
 
 vi.mock("@renderer/domains/local-task", () => ({
-  LocalTaskTagsSettingsView: () => <div data-testid="local-task-tags-settings-panel" />,
+  TaskTagsSettingsView: () => <div data-testid="local-task-tags-settings-panel" />,
 }));
 
 describe("SettingsView", () => {

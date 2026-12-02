@@ -1,0 +1,226 @@
+import { Box, Button, Chip, IconButton, Paper, Tooltip, Typography } from "@mui/material";
+import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
+import { TaskKey } from "@renderer/ui/task/TaskKey";
+import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
+import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
+import { TaskStatusMenu } from "@renderer/ui/task/TaskStatusMenu";
+import { TaskTags } from "@renderer/ui/task/TaskTags";
+import type { Task } from "@shared/contracts/generated/daemon";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useCallback, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
+import { useUpdateLocalTaskStatus } from "../../hooks/useLocalTaskMutations";
+import type { LocalTaskStatus } from "../../localTaskTypes";
+
+const TASK_ROW_ESTIMATE = 44;
+const TASK_LIST_DATA_COLUMNS = "1.75rem minmax(3.25rem, 4.5rem) 1.75rem minmax(0, 1fr)";
+const TASK_LIST_ROW_COLUMNS = `${TASK_LIST_DATA_COLUMNS} auto`;
+type ProjectDisplay = { name: string; icon: string; color: string };
+
+type Props = {
+  tasks: Task[];
+  onSelect: (taskId: string) => void;
+  projectDisplayById: Readonly<Record<string, ProjectDisplay>>;
+  folderProjectIds: ReadonlySet<string>;
+  unavailableTaskIds: ReadonlySet<string>;
+  creatingTaskIds: ReadonlySet<string>;
+  onCreateWorkspace: (task: Task) => void;
+};
+
+/** Renders a virtualized Local Task result list. */
+export function TaskList({
+  tasks,
+  onSelect,
+  projectDisplayById,
+  folderProjectIds,
+  unavailableTaskIds,
+  creatingTaskIds,
+  onCreateWorkspace,
+}: Props) {
+  const { t } = useTranslation();
+  const { catalog: tagCatalog } = useLocalTaskTagCatalog();
+  const { isMutationLoading } = useLocalTaskMutationState();
+  const { mutate: updateStatus } = useUpdateLocalTaskStatus();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [statusMenuAnchor, setStatusMenuAnchor] = useState<HTMLButtonElement | null>(null);
+  const [statusMenuTask, setStatusMenuTask] = useState<Task | null>(null);
+  const handleCloseStatusMenu = useCallback(() => {
+    setStatusMenuAnchor(null);
+    setStatusMenuTask(null);
+  }, []);
+  const handleOpenStatusMenu = useCallback((event: React.MouseEvent<HTMLButtonElement>, task: Task) => {
+    event.stopPropagation();
+    setStatusMenuAnchor(event.currentTarget);
+    setStatusMenuTask(task);
+  }, []);
+  const handleStatusChange = (status: LocalTaskStatus) => {
+    if (statusMenuTask) updateStatus({ taskId: statusMenuTask.id, status });
+  };
+  const virtualizer = useVirtualizer({
+    count: tasks.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => TASK_ROW_ESTIMATE,
+    measureElement: (element) => element.getBoundingClientRect().height,
+    overscan: 8,
+  });
+
+  return (
+    <Box ref={scrollRef} sx={{ flex: 1, minHeight: 0, mx: 2, overflow: "auto" }}>
+      <Box component="table" aria-label={t("localTask.title")} sx={{ width: "100%", tableLayout: "fixed" }}>
+        <Box component="tbody" sx={{ display: "block", height: virtualizer.getTotalSize(), position: "relative" }}>
+          {virtualizer.getVirtualItems().map((virtualRow) => {
+            const task = tasks[virtualRow.index];
+            if (!task) return null;
+            const project = task.projectId ? projectDisplayById[task.projectId] : undefined;
+            const canCreateWorkspace =
+              task.projectId &&
+              !folderProjectIds.has(task.projectId) &&
+              !task.hasActiveWorkspace &&
+              task.status !== "done" &&
+              task.status !== "cancelled";
+            const isWorkspaceCreationDisabled = unavailableTaskIds.has(task.id) || creatingTaskIds.has(task.id);
+            return (
+              <Paper
+                component="tr"
+                key={task.id}
+                ref={virtualizer.measureElement}
+                data-index={virtualRow.index}
+                elevation={0}
+                style={{ transform: `translateY(${virtualRow.start}px)` }}
+                onClick={() => onSelect(task.id)}
+                sx={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  minHeight: TASK_ROW_ESTIMATE,
+                  px: 1.5,
+                  py: 0.5,
+                  display: "grid",
+                  gridTemplateColumns: TASK_LIST_ROW_COLUMNS,
+                  alignItems: "center",
+                  columnGap: 0.5,
+                  color: "inherit",
+                  bgcolor: "transparent",
+                  boxShadow: "none",
+                  "&:hover": { bgcolor: "action.hover" },
+                }}
+              >
+                <Box component="td" sx={{ p: 0 }}>
+                  <Tooltip title={t(`localTask.priority.${task.priority}`)}>
+                    <Box>
+                      <TaskPriorityIcon
+                        priority={task.priority}
+                        aria-label={`${t("localTask.fields.priority")}: ${t(`localTask.priority.${task.priority}`)}`}
+                      />
+                    </Box>
+                  </Tooltip>
+                </Box>
+                <Box component="td" sx={{ minWidth: 0, overflow: "hidden", p: 0 }}>
+                  <TaskKey task={task} />
+                </Box>
+                <Box component="td" sx={{ p: 0 }}>
+                  <Tooltip describeChild title={t(`localTask.status.${task.status}`)}>
+                    <Box component="span">
+                      <IconButton
+                        size="small"
+                        aria-label={t(`localTask.status.${task.status}`)}
+                        disabled={isMutationLoading}
+                        onClick={(event) => handleOpenStatusMenu(event, task)}
+                      >
+                        <TaskStatusIcon status={task.status} />
+                      </IconButton>
+                    </Box>
+                  </Tooltip>
+                </Box>
+                <Box component="td" sx={{ minWidth: 0, p: 0 }}>
+                  <Box
+                    component="button"
+                    type="button"
+                    aria-label={task.title}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onSelect(task.id);
+                    }}
+                    sx={{
+                      width: "100%",
+                      minWidth: 0,
+                      p: 0,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 0.5,
+                      flexWrap: "wrap",
+                      textAlign: "left",
+                      color: "inherit",
+                      bgcolor: "transparent",
+                      border: 0,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.8125rem" }} noWrap>
+                      {task.title}
+                    </Typography>
+                    {project ? (
+                      <Chip
+                        size="small"
+                        variant="outlined"
+                        icon={
+                          <Box
+                            sx={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              color: project.color,
+                            }}
+                          >
+                            {renderProjectIcon(project.icon, 14)}
+                          </Box>
+                        }
+                        label={project.name}
+                        sx={{
+                          "& .MuiChip-icon": { ml: 0.75 },
+                          "& .MuiChip-label": { px: 1.25 },
+                        }}
+                      />
+                    ) : task.projectId ? (
+                      <Chip
+                        size="small"
+                        variant="outlined"
+                        label={task.projectId}
+                        sx={{ "& .MuiChip-label": { px: 1.25 } }}
+                      />
+                    ) : null}
+                    <TaskTags tagRefs={task.tagRefs} maxVisible={2} tagCatalog={tagCatalog} />
+                  </Box>
+                </Box>
+                <Box component="td" sx={{ p: 0 }}>
+                  {canCreateWorkspace ? (
+                    <Button
+                      size="small"
+                      disabled={isWorkspaceCreationDisabled}
+                      aria-label={t("localTask.actions.startWorkspaceForTask", { title: task.title })}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onCreateWorkspace(task);
+                      }}
+                    >
+                      {t("localTask.actions.createWorkspace")}
+                    </Button>
+                  ) : null}
+                </Box>
+              </Paper>
+            );
+          })}
+        </Box>
+      </Box>
+      <TaskStatusMenu
+        anchorEl={statusMenuAnchor}
+        disabled={isMutationLoading}
+        onSelect={handleStatusChange}
+        onClose={handleCloseStatusMenu}
+      />
+    </Box>
+  );
+}
