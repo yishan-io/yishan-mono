@@ -1,5 +1,5 @@
 import { getQueryScope } from "@renderer/domains/session";
-import { fetchLatestQuery, rendererQueryClient } from "@renderer/queryClient";
+import { fetchLatestQuery, rendererQueryClient } from "@renderer/query/queryClient";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { produce } from "immer";
 import { projectKeys, projectQueries } from "../queries/projectQueries";

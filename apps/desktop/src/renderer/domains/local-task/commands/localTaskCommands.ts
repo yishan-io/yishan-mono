@@ -1,7 +1,7 @@
 import { openWorkspaceFile } from "@renderer/domains/files";
 import { getQueryScope } from "@renderer/domains/session";
 import { getWorkspaces, resolveLocalWorkspaceIdForProject, workspaceSelectionStore } from "@renderer/domains/workspace";
-import { rendererQueryClient } from "@renderer/queryClient";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { LocalTaskContextFileName } from "../localTaskTypes";
 import { localTaskKeys, taskIdsForContextChanges } from "../queries/localTaskQueries";
 

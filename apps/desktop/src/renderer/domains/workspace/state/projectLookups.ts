@@ -1,6 +1,6 @@
 import { getQueryScope, sessionStore, useQueryScope } from "@renderer/domains/session";
-import { rendererQueryClient } from "@renderer/queryClient";
-import { useQueryCacheData, useQueryCacheLoaded } from "@renderer/useQueryCacheData";
+import { rendererQueryClient } from "@renderer/query/queryClient";
+import { useQueryCacheData, useQueryCacheLoaded } from "@renderer/query/useQueryCacheData";
 import type { ExternalAppId } from "@shared/contracts/externalApps";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { EMPTY_PROJECTS, projectKeys } from "../queries/projectKeys";

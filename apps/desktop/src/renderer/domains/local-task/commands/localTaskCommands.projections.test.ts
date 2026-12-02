@@ -1,5 +1,5 @@
 import { getQueryScope } from "@renderer/domains/session";
-import { rendererQueryClient } from "@renderer/queryClient";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { localTaskWrites } from "../hooks/useLocalTaskMutations.testUtils";

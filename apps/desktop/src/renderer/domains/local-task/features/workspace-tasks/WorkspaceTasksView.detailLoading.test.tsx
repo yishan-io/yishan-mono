@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { getQueryScope } from "@renderer/domains/session";
-import { rendererQueryClient } from "@renderer/queryClient";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";

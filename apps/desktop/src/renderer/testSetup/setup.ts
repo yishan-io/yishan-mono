@@ -5,7 +5,7 @@
  * only) because vitest's transform cannot resolve the ESM-only package. No
  * module-level mock is needed here.
  */
-import { rendererQueryClient } from "@renderer/queryClient";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach } from "vitest";
 
 // Several ESM-only packages (xterm addons, monaco) carry UMD wrappers that

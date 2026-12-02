@@ -64,7 +64,7 @@ const RULES = {
   "R1b-ui-shared-contracts": "UI may type-import @shared/contracts but must not import its runtime code",
   "R4-commands-views": "Commands must not import views (ui/)",
   "R6-state-layer": "State files must not import transport, electron, Commands, Runtime or another Domain's State",
-  "R8-transport-leaf": "transport/ must not import app, Domains, ui, hooks, platform or toast",
+  "R8-transport-leaf": "transport/ must not import app, Domains, query, ui, hooks, platform or toast",
   "R9-shared-ui": "Shared ui/ must not import Domains, app, daemon or REST transport, stores or main-process code",
   "R12-store-action-async": "Store actions must stay synchronous",
   "R13-getter-file": "Domain State must not add *Getter(s) files",
@@ -86,6 +86,7 @@ const RULES = {
   "R27-utils-suffix": "Files must not end in Utils or Helpers",
   "R28-no-domain-ui": "Reusable presentation lives in the root ui/ groups; Domains have no ui/ directory",
   "R35-ui-common-leaf": "ui/common must not import other ui/ groups",
+  "R36-query-leaf": "query/ must not import any other Renderer code",
   "R32-queries-react-free": "Domain queries/ must not import React or Domain views and hooks",
   "R33-subscriptions-runtime-tabs": "Domain subscriptions/ and runtime/ must not import anything tab-related",
   "R34-tab-store-in-app": "The tab store is imported only inside app (never by Domains or other root units)",
@@ -208,8 +209,10 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
     }
   }
 
+  if (isUnder(rel, "query") && relT !== "" && !isUnder(relT, "query")) push("R36-query-leaf");
+
   if (isUnder(rel, "transport")) {
-    if (["app", "domains", "ui", "hooks", "platform", "toast"].some((dir) => isUnder(relT, dir))) {
+    if (["app", "domains", "query", "ui", "hooks", "platform", "toast"].some((dir) => isUnder(relT, dir))) {
       push("R8-transport-leaf");
     }
 

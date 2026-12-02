@@ -1,6 +1,6 @@
 import { getQueryScope } from "@renderer/domains/session";
 import { getWorkspaces, isWorkspaceListLoaded } from "@renderer/domains/workspace";
-import { rendererQueryClient } from "@renderer/queryClient";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { releaseAgentSession } from "../agentSessionFlows";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { chatStore } from "../state/chatStore";

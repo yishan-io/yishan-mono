@@ -19,6 +19,7 @@ The detailed Domain specification is
 | `app/` | Assembly and the workspace shell (tabs, panes, layout), no business logic (see [What belongs in app](#what-belongs-in-app)) | `RendererApplication.tsx`, `routes/`, `features/` (screens that lay out several Domains: the shell, tab bar and split panes, the project/workspace navigator), `state/` (tab, split-pane, layout and popup Stores), `commands/` (tab and pane commands), `events/` (starters of store-following syncs), `registry/` (the tab kind and right panel lists), `runtime/`, `contracts/`, `selectors.ts` |
 | `domains/` | Product behavior, split by Domain | see the list below |
 | `transport/` | The three outside connections, one directory each | `daemon/` (`daemonClient` from its index, `subscribeDaemonEvent` from `events`), `rest/` (`client`), `host/` (`bridge`, `subscribeHostEvent` from `events`); event payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
+| `query/` | The shared react-query client and reading its cache; imports no other root unit. Query keys and options stay in Domains | `queryClient.ts` (`rendererQueryClient`, `fetchLatestQuery`), `useQueryCacheData.ts` |
 | `hooks/` | Domain-free React behavior | request guards, refresh behavior, context-menu state |
 | `ui/` | Reusable stateless presentation shared by all Domains, grouped by business (see [Root ui](#root-ui)) | `common/` (primitive controls, layout), `settings/`, `task/`, `git/`, `file/`, `agent/`, `project/`, `scheduled-job/`, `notification/`, `workspace/`; typography, code themes, `runtimeLayer/` (fixed layers that keep DOM such as webviews and terminals alive outside the React tree) |
 | `platform/` | Host facilities | clipboard, platform detection |
@@ -95,7 +96,7 @@ have one. Domain code imports concrete files and never its own root index.
 ## Server Data
 
 Daemon and REST request/response data lives in react-query
-(`src/renderer/queryClient.ts`), never in a Store:
+(`src/renderer/query/queryClient.ts`), never in a Store:
 
 - A Domain defines one key factory and its `queryOptions` in
   `queries/<domain>Queries.ts`. Every daemon key starts with the session
@@ -123,7 +124,7 @@ Data that many Domains read outside React follows `domains/workspace`
   (`useQueryCacheData`, so no provider is needed). Other Domains import the
   lookups, never the query keys. A lookup that combines two queries returns
   one stable reference per pair of inputs.
-- **Loads** use `fetchLatestQuery` (`queryClient.ts`): it cancels a fetch of
+- **Loads** use `fetchLatestQuery` (`query/queryClient.ts`): it cancels a fetch of
   the same key still in flight, so the latest load wins.
 - **Local writes** after a successful daemon call go through the Domain's
   cache commands (`projectSnapshotCache.ts`, `workspaceCaches.ts`): they

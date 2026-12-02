@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { getQueryScope, sessionStore } from "@renderer/domains/session";
-import { rendererQueryClient } from "@renderer/queryClient";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalTaskFilters } from "../localTaskTypes";
 import { localTaskKeys, localTaskQueries } from "../queries/localTaskQueries";

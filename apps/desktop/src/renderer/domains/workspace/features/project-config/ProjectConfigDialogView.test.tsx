@@ -23,8 +23,8 @@ vi.mock("@renderer/domains/workspace", async () => {
   // session -> organization -> workspace chain, which waits on
   // this very mock.
   const { EMPTY_PROJECTS, projectKeys } = await import("../../queries/projectKeys");
-  const { useQueryCacheData } = await import("@renderer/useQueryCacheData");
-  const { rendererQueryClient } = await import("@renderer/queryClient");
+  const { useQueryCacheData } = await import("@renderer/query/useQueryCacheData");
+  const { rendererQueryClient } = await import("@renderer/query/queryClient");
   const { useQueryScope } = await import("../../../session/hooks/useQueryScope");
   const { getQueryScope } = await import("../../../session/queryScope");
   return {

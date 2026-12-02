@@ -5,7 +5,7 @@ import { RestApiError } from "@renderer/transport/rest/client";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../domains/session/state/sessionStore";
-import { rendererQueryClient } from "../../queryClient";
+import { rendererQueryClient } from "../../query/queryClient";
 import { useSessionBootstrap } from "./sessionBootstrap";
 
 const hostBridge = vi.hoisted(() => ({

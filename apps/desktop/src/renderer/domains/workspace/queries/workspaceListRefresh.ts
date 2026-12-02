@@ -1,5 +1,5 @@
 import { getQueryScope } from "@renderer/domains/session";
-import { fetchLatestQuery } from "@renderer/queryClient";
+import { fetchLatestQuery } from "@renderer/query/queryClient";
 import { CancelledError } from "@tanstack/react-query";
 import { refreshProjects } from "../commands/projectCache";
 import { workspaceQueries } from "./workspaceQueries";

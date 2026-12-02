@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@shared/ids/generateId", () => ({ generateId: () => "generated-task-id" }));
 import { getQueryScope } from "@renderer/domains/session";
-import { rendererQueryClient } from "@renderer/queryClient";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { localTaskWrites } from "../hooks/useLocalTaskMutations.testUtils";
 import { localTaskKeys, localTaskQueries } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";

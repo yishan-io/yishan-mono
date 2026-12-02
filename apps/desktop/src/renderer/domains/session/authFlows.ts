@@ -1,4 +1,4 @@
-import { rendererQueryClient } from "@renderer/queryClient";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import type { AuthStatusResult } from "@shared/contracts/desktopBridge/auth";

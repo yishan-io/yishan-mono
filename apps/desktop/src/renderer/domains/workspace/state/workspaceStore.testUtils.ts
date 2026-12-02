@@ -1,5 +1,5 @@
 import { getQueryScope } from "@renderer/domains/session";
-import { rendererQueryClient } from "@renderer/queryClient";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { projectKeys } from "../queries/projectKeys";

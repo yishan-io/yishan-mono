@@ -1,6 +1,6 @@
 import { fileTreeStore } from "@renderer/domains/files";
 import { getWorkspaces, isWorkspaceListLoaded, workspaceSelectionStore } from "@renderer/domains/workspace";
-import { rendererQueryClient } from "@renderer/queryClient";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { layoutStore } from "../state/layoutStore";
 import { tabStore } from "../state/tabStore";
 

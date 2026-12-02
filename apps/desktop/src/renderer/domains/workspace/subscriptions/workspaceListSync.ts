@@ -1,4 +1,4 @@
-import { rendererQueryClient } from "@renderer/queryClient";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { resolveNavigationSelection } from "../navigationSelection";
 import { getProjects, getVisibleProjectIds } from "../state/projectLookups";

@@ -1,7 +1,7 @@
 import { sessionStore } from "@renderer/domains/session";
 import { daemonInfoQueries } from "@renderer/domains/settings";
 import { daemonClient } from "@renderer/transport/daemon";
-import { fetchLatestQuery } from "../../queryClient";
+import { fetchLatestQuery } from "../../query/queryClient";
 
 /**
  * Daemon identity refresh runtime: whenever the daemon WebSocket connects,

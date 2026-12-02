@@ -2,7 +2,7 @@ import { Alert, Stack, TextField, Typography } from "@mui/material";
 import { getQueryScope } from "@renderer/domains/session";
 import { useProjects } from "@renderer/domains/workspace";
 import { getWorkspace, isFolderWorkspace, useWorkspaces, workspaceName } from "@renderer/domains/workspace";
-import { rendererQueryClient } from "@renderer/queryClient";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { TaskPrioritySelect } from "@renderer/ui/task/TaskPrioritySelect";
 import type { Task } from "@shared/contracts/generated/daemon";

@@ -8,7 +8,7 @@ import { startBackendEventHandlers } from "../app/events";
 import { startDaemonIdentityRuntime } from "../app/runtime/daemonIdentity";
 import { AppThemePreferenceProvider, useThemePreference } from "../domains/preferences";
 import { i18n, initI18n } from "../i18n";
-import { rendererQueryClient } from "../queryClient";
+import { rendererQueryClient } from "../query/queryClient";
 import { createAppTheme } from "../ui/theme";
 import { DialogRegistrationContext } from "./contracts/dialogs";
 import { AppUpdateSnackbar } from "./features/launch/AppUpdateSnackbar";

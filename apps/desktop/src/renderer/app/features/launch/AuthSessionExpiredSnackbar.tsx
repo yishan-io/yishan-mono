@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { subscribeAuthExpired } from "../../../domains/session";
 import { sessionStore } from "../../../domains/session";
-import { rendererQueryClient } from "../../../queryClient";
+import { rendererQueryClient } from "../../../query/queryClient";
 
 function SlideTransition(props: SlideProps) {
   return <Slide {...props} direction="up" />;

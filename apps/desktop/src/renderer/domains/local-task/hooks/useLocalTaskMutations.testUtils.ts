@@ -1,5 +1,5 @@
 import { type QueryScope, getQueryScope } from "@renderer/domains/session";
-import { rendererQueryClient } from "@renderer/queryClient";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { MutationOptions } from "@tanstack/react-query";
 import type { CreateLocalTaskInput, LocalTaskStatus, UpdateLocalTaskInput } from "../localTaskTypes";
 import { type TaskHubFilterIntent, localTaskMutations } from "./useLocalTaskMutations";

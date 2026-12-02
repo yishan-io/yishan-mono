@@ -9,7 +9,7 @@ import { getAuthStatus } from "@renderer/domains/session/authFlows";
 import { RestApiError } from "@renderer/transport/rest/client";
 import { createOrganization } from "../../domains/organization/api/orgApi";
 import { sessionStore } from "../../domains/session/state/sessionStore";
-import { rendererQueryClient } from "../../queryClient";
+import { rendererQueryClient } from "../../query/queryClient";
 import { ApplicationRouterView, NotFoundRouteView } from "./ApplicationRouterView";
 
 const hostBridge = vi.hoisted(() => ({
