@@ -17,7 +17,7 @@ type Props = {
 };
 
 /** Renders one virtualized Local Task tag management row. */
-export function TagSettingsRow({
+export function TagRow({
   tag,
   virtualRow,
   measureElement,

@@ -10,8 +10,8 @@ import { getDefaultWorktreeLocation } from "../../daemon/projectDaemonClient";
 import { getProjects } from "../../state/projectLookups";
 import { projectStore } from "../../state/projectStore";
 import { ProjectConfigDialogView } from "./ProjectConfigDialogView";
-import { useProjectConfigActions } from "./useProjectConfigActions";
-import { useProjectConfigFormState } from "./useProjectConfigFormState";
+import { useConfigDraft } from "./useConfigDraft";
+import { useSaveConfig } from "./useSaveConfig";
 
 const mocked = vi.hoisted(() => ({
   updateProjectConfig: vi.fn(),
@@ -102,7 +102,7 @@ describe("Project config sessions", () => {
       buildWorkspace({ id: "managed", projectId: project.id, kind: "worktree", localPath: "/tmp/feature" }),
     );
     const { result } = renderHook(() =>
-      useProjectConfigFormState({
+      useConfigDraft({
         open: true,
         repoId: project.id,
         projects: [project],
@@ -119,7 +119,7 @@ describe("Project config sessions", () => {
       throw new Error("Method not found");
     });
     const { result } = renderHook(() =>
-      useProjectConfigFormState({
+      useConfigDraft({
         open: true,
         repoId: "project-1",
         projects: [projectAt("project-1", "Core", "")],
@@ -165,13 +165,13 @@ describe("Project config sessions", () => {
     const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
     const { result } = renderHook(
       () => {
-        const form = useProjectConfigFormState({
+        const form = useConfigDraft({
           open: true,
           repoId: "project-1",
           projects: getProjects(),
           getDefaultWorktreeLocation: async () => "/tmp/worktrees",
         });
-        const actions = useProjectConfigActions({
+        const actions = useSaveConfig({
           open: true,
           ...form,
           onClose: () => {},
@@ -200,13 +200,13 @@ describe("Project config sessions", () => {
     const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
     const { result } = renderHook(
       () => {
-        const form = useProjectConfigFormState({
+        const form = useConfigDraft({
           open: true,
           repoId: "project-1",
           projects,
           getDefaultWorktreeLocation,
         });
-        const actions = useProjectConfigActions({ open: true, ...form, onClose: () => {} });
+        const actions = useSaveConfig({ open: true, ...form, onClose: () => {} });
         return { ...form, ...actions };
       },
       { wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider> },
@@ -239,7 +239,7 @@ describe("Project config sessions", () => {
     const projects = [projectAt("one", "One", "/one"), projectAt("two", "Two", "/two")];
     const { result, rerender } = renderHook(
       (props) =>
-        useProjectConfigFormState({
+        useConfigDraft({
           ...props,
           getDefaultWorktreeLocation,
         }),
@@ -267,7 +267,7 @@ describe("Project config sessions", () => {
     const projects = [projectAt("one", "One", ""), projectAt("two", "Two", "/two")];
     const { result, rerender } = renderHook(
       (props) =>
-        useProjectConfigFormState({
+        useConfigDraft({
           ...props,
           projects,
           getDefaultWorktreeLocation,

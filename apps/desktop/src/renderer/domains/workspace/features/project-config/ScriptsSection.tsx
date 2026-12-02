@@ -1,14 +1,14 @@
 import { Box, Stack, TextField, Typography } from "@mui/material";
 import type { Dispatch, SetStateAction } from "react";
-import type { ProjectConfigDraft } from "../useProjectConfigFormState";
+import type { ConfigDraft } from "./useConfigDraft";
 
-type ProjectConfigScriptsSectionProps = {
-  draft: ProjectConfigDraft;
+type Props = {
+  draft: ConfigDraft;
   isSaving: boolean;
-  setDraft: Dispatch<SetStateAction<ProjectConfigDraft>>;
+  setDraft: Dispatch<SetStateAction<ConfigDraft>>;
 };
 
-export function ProjectConfigScriptsSection({ draft, isSaving, setDraft }: ProjectConfigScriptsSectionProps) {
+export function ScriptsSection({ draft, isSaving, setDraft }: Props) {
   return (
     <Stack spacing={2}>
       <Box>

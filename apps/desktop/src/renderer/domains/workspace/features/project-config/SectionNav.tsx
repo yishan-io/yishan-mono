@@ -1,17 +1,17 @@
 import { Box, List, ListItemButton, ListItemText } from "@mui/material";
-import type { ProjectConfigSectionId } from "./projectConfigDialogConstants";
+import type { SectionId } from "./configSections";
 
-type ProjectConfigSectionNavProps = {
-  activeSection: ProjectConfigSectionId;
+type Props = {
+  activeSection: SectionId;
   items: Array<{
-    id: ProjectConfigSectionId;
+    id: SectionId;
     label: string;
   }>;
 
-  onSelect: (sectionId: ProjectConfigSectionId) => void;
+  onSelect: (sectionId: SectionId) => void;
 };
 
-export function ProjectConfigSectionNav({ activeSection, items, onSelect }: ProjectConfigSectionNavProps) {
+export function SectionNav({ activeSection, items, onSelect }: Props) {
   return (
     <Box
       sx={{

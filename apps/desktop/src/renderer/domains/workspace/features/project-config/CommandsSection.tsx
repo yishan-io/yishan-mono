@@ -1,15 +1,15 @@
 import { Button, IconButton, Stack, TextField, Typography } from "@mui/material";
 import type { Dispatch, SetStateAction } from "react";
 import { LuPlus, LuTrash2 } from "react-icons/lu";
-import { type ProjectConfigDraft, createProjectConfigCommandDraft } from "../useProjectConfigFormState";
+import { type ConfigDraft, createCommandDraft } from "./useConfigDraft";
 
-type ProjectConfigCommandsSectionProps = {
-  draft: ProjectConfigDraft;
+type Props = {
+  draft: ConfigDraft;
   isSaving: boolean;
-  setDraft: Dispatch<SetStateAction<ProjectConfigDraft>>;
+  setDraft: Dispatch<SetStateAction<ConfigDraft>>;
 };
 
-export function ProjectConfigCommandsSection({ draft, isSaving, setDraft }: ProjectConfigCommandsSectionProps) {
+export function CommandsSection({ draft, isSaving, setDraft }: Props) {
   return (
     <Stack spacing={2}>
       <Typography
@@ -80,7 +80,7 @@ export function ProjectConfigCommandsSection({ draft, isSaving, setDraft }: Proj
           onClick={() =>
             setDraft((previous) => ({
               ...previous,
-              commands: [...previous.commands, createProjectConfigCommandDraft("", "")],
+              commands: [...previous.commands, createCommandDraft("", "")],
             }))
           }
           sx={{ alignSelf: "flex-start" }}

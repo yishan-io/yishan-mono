@@ -16,8 +16,8 @@ import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
 import { createWorkspace } from "../../commands/workspaceCommands";
 import { useWorkspaceBranchPrefixSettings } from "../../hooks/useWorkspaceBranchPrefixSettings";
 import { getWorkspaceByWorktreePath, useWorkspaces } from "../../state/workspaceLookups";
-import { ProjectSelect } from "./createWorkspaceDialog/ProjectSelect";
-import { SourceBranchSelect } from "./createWorkspaceDialog/SourceBranchSelect";
+import { ProjectSelect } from "./ProjectSelect";
+import { SourceBranchSelect } from "./SourceBranchSelect";
 import { useCreateWorkspaceDialogState } from "./useCreateWorkspaceDialogState";
 import { resolveTargetBranchForCreate } from "./workspaceBranchNaming";
 
@@ -43,7 +43,7 @@ export type CreateWorkspaceTaskRunDraft = {
   isCreatingWorkspace: boolean;
 };
 
-type CreateWorkspaceDialogViewProps = {
+type Props = {
   open: boolean;
   projectId: string;
   onClose: () => void;
@@ -55,12 +55,7 @@ type CreateWorkspaceDialogViewProps = {
 };
 
 /** Renders the create-workspace dialog (desktop7 Phase 24 — rename mode split into rename-workspace). */
-export function CreateWorkspaceDialogView({
-  open,
-  projectId,
-  onClose,
-  renderTaskRunSection,
-}: CreateWorkspaceDialogViewProps) {
+export function CreateWorkspaceDialogView({ open, projectId, onClose, renderTaskRunSection }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const daemonId = sessionStore((state) => state.daemonId);

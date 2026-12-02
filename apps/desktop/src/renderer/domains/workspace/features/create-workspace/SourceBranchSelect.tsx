@@ -2,7 +2,7 @@ import { Box, CircularProgress, InputAdornment, Popover, TextField, Typography }
 import { BranchDropdown, type BranchDropdownGroups } from "@renderer/ui/git/BranchDropdown";
 import { useState } from "react";
 import { LuChevronDown, LuFolderGit2, LuGitBranch } from "react-icons/lu";
-import { compactSelectSx } from "../createWorkspaceForm";
+import { compactSelectSx } from "./createWorkspaceForm";
 
 type Props = {
   groups: BranchDropdownGroups;

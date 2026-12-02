@@ -1,7 +1,7 @@
 import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
-import { copyProjectTaskPrefix, ensureProjectTaskPrefix } from "../../../commands/projectCommands";
+import { copyProjectTaskPrefix, ensureProjectTaskPrefix } from "../../commands/projectCommands";
 
 type Props = {
   projectId: string;

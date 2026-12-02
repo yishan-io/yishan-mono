@@ -2,7 +2,7 @@ import { Box, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
-import { compactSelectSx } from "../createWorkspaceForm";
+import { compactSelectSx } from "./createWorkspaceForm";
 
 type Props = {
   projects: ProjectWithWorkspaces[];

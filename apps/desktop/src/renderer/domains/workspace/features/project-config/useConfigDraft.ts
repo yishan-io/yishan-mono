@@ -5,13 +5,13 @@ import { generateId } from "@shared/ids/generateId";
 import { useEffect, useEffectEvent, useState } from "react";
 import { projectPath } from "../../projectRules";
 
-export type ProjectConfigCommandDraft = {
+export type CommandDraft = {
   id: string;
   name: string;
   command: string;
 };
 
-export type ProjectConfigDraft = {
+export type ConfigDraft = {
   name: string;
   localPath: string;
   worktreePath: string;
@@ -20,12 +20,12 @@ export type ProjectConfigDraft = {
   color: string;
   setupScript: string;
   postScript: string;
-  commands: ProjectConfigCommandDraft[];
+  commands: CommandDraft[];
 };
 
 export const DEFAULT_ICON_BG_COLOR = "#1E66F5";
 
-export function createProjectConfigCommandDraft(name: string, command: string): ProjectConfigCommandDraft {
+export function createCommandDraft(name: string, command: string): CommandDraft {
   return {
     id: generateId(),
     name,
@@ -33,7 +33,7 @@ export function createProjectConfigCommandDraft(name: string, command: string): 
   };
 }
 
-function getDefaultDraft(): ProjectConfigDraft {
+function getDefaultDraft(): ConfigDraft {
   return {
     name: "",
     localPath: "",
@@ -47,21 +47,16 @@ function getDefaultDraft(): ProjectConfigDraft {
   };
 }
 
-type UseProjectConfigFormStateInput = {
+type Input = {
   open: boolean;
   repoId: string;
   projects: ProjectWithWorkspaces[];
   getDefaultWorktreeLocation: () => Promise<string>;
 };
 
-export function useProjectConfigFormState({
-  open,
-  repoId,
-  projects,
-  getDefaultWorktreeLocation,
-}: UseProjectConfigFormStateInput) {
+export function useConfigDraft({ open, repoId, projects, getDefaultWorktreeLocation }: Input) {
   const repo = projects.find((item) => item.id === repoId);
-  const [draft, setDraft] = useState<ProjectConfigDraft>(getDefaultDraft);
+  const [draft, setDraft] = useState<ConfigDraft>(getDefaultDraft);
 
   const initializeDraft = useEffectEvent(() => {
     if (!repo) {
@@ -81,7 +76,7 @@ export function useProjectConfigFormState({
       postScript: repo.postScript,
       commands: repo.commands
         .filter((item) => item.command)
-        .map((item) => createProjectConfigCommandDraft(item.name || item.command, item.command)),
+        .map((item) => createCommandDraft(item.name || item.command, item.command)),
     });
     if (!checkoutPath) {
       // fire-and-forget: fill only the untouched default field for this open session.

@@ -2,22 +2,22 @@ import { Box, FormControlLabel, IconButton, Stack, Switch, TextField, Tooltip, T
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import type { Dispatch, SetStateAction } from "react";
 import { LuCircleHelp } from "react-icons/lu";
-import { projectPath } from "../../../projectRules";
-import type { ProjectConfigDraft } from "../useProjectConfigFormState";
+import { projectPath } from "../../projectRules";
 import { ColorField } from "./ColorField";
 import { IconField } from "./IconField";
-import { ProjectConfigPathSection } from "./ProjectConfigPathSection";
+import { PathField } from "./PathField";
 import { ReadOnlyField } from "./ReadOnlyField";
 import { TaskPrefixField } from "./TaskPrefixField";
+import type { ConfigDraft } from "./useConfigDraft";
 
 type Props = {
   project?: ProjectWithWorkspaces;
-  draft: ProjectConfigDraft;
-  setDraft: Dispatch<SetStateAction<ProjectConfigDraft>>;
+  draft: ConfigDraft;
+  setDraft: Dispatch<SetStateAction<ConfigDraft>>;
   isSaving: boolean;
 };
 
-export function ProjectConfigGeneralSection({ project, draft, setDraft, isSaving }: Props) {
+export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
   return (
     <Stack spacing={2}>
       <Box>
@@ -42,7 +42,7 @@ export function ProjectConfigGeneralSection({ project, draft, setDraft, isSaving
       {project ? (
         <TaskPrefixField projectId={project.id} taskPrefix={project.taskPrefix ?? null} disabled={isSaving} />
       ) : null}
-      <ProjectConfigPathSection
+      <PathField
         kind="local"
         draft={draft}
         isSaving={isSaving}
@@ -99,7 +99,7 @@ export function ProjectConfigGeneralSection({ project, draft, setDraft, isSaving
           Toggling applies to all current workspaces and future ones.
         </Typography>
       </Box>
-      <ProjectConfigPathSection kind="worktree" draft={draft} isSaving={isSaving} setDraft={setDraft} />
+      <PathField kind="worktree" draft={draft} isSaving={isSaving} setDraft={setDraft} />
       <Stack direction="row" spacing={2}>
         <IconField
           icon={draft.icon}

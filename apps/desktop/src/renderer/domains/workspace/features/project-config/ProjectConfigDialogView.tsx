@@ -17,30 +17,27 @@ import { isFolderWorkspace } from "../../local-folder";
 import { useProjects } from "../../state/projectLookups";
 import { useWorkspaces } from "../../state/workspaceLookups";
 import { resolveWorkspaceProjectId } from "../../workspaceTypes";
-import { ProjectConfigCommandsSection } from "./projectConfigDialog/ProjectConfigCommandsSection";
-import { ProjectConfigGeneralSection } from "./projectConfigDialog/ProjectConfigGeneralSection";
-import { ProjectConfigScriptsSection } from "./projectConfigDialog/ProjectConfigScriptsSection";
-import { ProjectConfigSectionNav } from "./projectConfigDialog/ProjectConfigSectionNav";
-import {
-  type ProjectConfigSectionId,
-  getProjectConfigSectionItems,
-} from "./projectConfigDialog/projectConfigDialogConstants";
-import { useProjectConfigActions } from "./useProjectConfigActions";
-import { useProjectConfigFormState } from "./useProjectConfigFormState";
+import { CommandsSection } from "./CommandsSection";
+import { GeneralSection } from "./GeneralSection";
+import { ScriptsSection } from "./ScriptsSection";
+import { SectionNav } from "./SectionNav";
+import { type SectionId, getSectionItems } from "./configSections";
+import { useConfigDraft } from "./useConfigDraft";
+import { useSaveConfig } from "./useSaveConfig";
 
-type ProjectConfigDialogViewProps = {
+type Props = {
   open: boolean;
   repoId: string;
   onClose: () => void;
 };
 
-export function ProjectConfigDialogView({ open, repoId, onClose }: ProjectConfigDialogViewProps) {
+export function ProjectConfigDialogView({ open, repoId, onClose }: Props) {
   const { t } = useTranslation();
   const projects = useProjects();
   const workspaces = useWorkspaces();
-  const { repo, draft, setDraft } = useProjectConfigFormState({ open, repoId, projects, getDefaultWorktreeLocation });
-  const { isSaving, saveError, handleSave } = useProjectConfigActions({ open, repo, draft, onClose });
-  const [activeSection, setActiveSection] = useState<ProjectConfigSectionId>("general");
+  const { repo, draft, setDraft } = useConfigDraft({ open, repoId, projects, getDefaultWorktreeLocation });
+  const { isSaving, saveError, handleSave } = useSaveConfig({ open, repo, draft, onClose });
+  const [activeSection, setActiveSection] = useState<SectionId>("general");
   const isFolderWorkspaceConfig = workspaces.some(
     (workspace) =>
       (resolveWorkspaceProjectId(workspace) === repoId || workspace.id === repoId) && isFolderWorkspace(workspace),
@@ -49,10 +46,7 @@ export function ProjectConfigDialogView({ open, repoId, onClose }: ProjectConfig
 
   useDialogRegistration(open);
 
-  const sectionItems = useMemo(
-    () => getProjectConfigSectionItems(t, !isFolderWorkspaceConfig),
-    [isFolderWorkspaceConfig, t],
-  );
+  const sectionItems = useMemo(() => getSectionItems(t, !isFolderWorkspaceConfig), [isFolderWorkspaceConfig, t]);
 
   return (
     <Dialog
@@ -69,16 +63,16 @@ export function ProjectConfigDialogView({ open, repoId, onClose }: ProjectConfig
       <DialogTitle>{t("project.actions.config")}</DialogTitle>
       <DialogContent sx={{ p: 0 }}>
         <Stack direction="row" sx={{ minHeight: 420 }}>
-          <ProjectConfigSectionNav activeSection={displayedSection} items={sectionItems} onSelect={setActiveSection} />
+          <SectionNav activeSection={displayedSection} items={sectionItems} onSelect={setActiveSection} />
           <Box sx={{ flex: 1, overflow: "auto", p: 2.5 }}>
             {displayedSection === "general" && (
-              <ProjectConfigGeneralSection project={repo} draft={draft} setDraft={setDraft} isSaving={isSaving} />
+              <GeneralSection project={repo} draft={draft} setDraft={setDraft} isSaving={isSaving} />
             )}
             {displayedSection === "scripts" && !isFolderWorkspaceConfig && (
-              <ProjectConfigScriptsSection draft={draft} isSaving={isSaving} setDraft={setDraft} />
+              <ScriptsSection draft={draft} isSaving={isSaving} setDraft={setDraft} />
             )}
             {displayedSection === "commands" && (
-              <ProjectConfigCommandsSection draft={draft} isSaving={isSaving} setDraft={setDraft} />
+              <CommandsSection draft={draft} isSaving={isSaving} setDraft={setDraft} />
             )}
           </Box>
         </Stack>

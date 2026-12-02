@@ -13,7 +13,7 @@ import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useDeleteLocalTaskTag, useUpdateLocalTaskTagColor } from "../../hooks/useLocalTaskMutations";
 import { toLoadState } from "../../queries/localTaskQueries";
-import { TagSettingsRow } from "./TagSettingsRow";
+import { TagRow } from "./TagRow";
 
 const TAG_ROW_HEIGHT = 40;
 const TAG_LIST_MAX_HEIGHT = 480;
@@ -200,7 +200,7 @@ export function TaskTagsSettingsView() {
                 const tag = filteredTagCatalog[virtualRow.index];
                 if (!tag) return null;
                 return (
-                  <TagSettingsRow
+                  <TagRow
                     key={tag.id}
                     tag={tag}
                     virtualRow={virtualRow}

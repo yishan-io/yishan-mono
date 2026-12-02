@@ -3,19 +3,19 @@ import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { LuExternalLink, LuFolderOpen } from "react-icons/lu";
-import type { ProjectConfigDraft } from "../useProjectConfigFormState";
+import type { ConfigDraft } from "./useConfigDraft";
 
 type Props = {
   kind: "local" | "worktree";
-  draft: ProjectConfigDraft;
+  draft: ConfigDraft;
   isSaving: boolean;
-  setDraft: Dispatch<SetStateAction<ProjectConfigDraft>>;
+  setDraft: Dispatch<SetStateAction<ConfigDraft>>;
   /** Saved checkout path; set for the local path, which can be opened in the file manager. */
   savedPath?: string;
 };
 
 /** Path controls keep the project checkout separate from the new-workspace root. */
-export function ProjectConfigPathSection({ kind, draft, isSaving, setDraft, savedPath }: Props) {
+export function PathField({ kind, draft, isSaving, setDraft, savedPath }: Props) {
   const { t } = useTranslation();
   const isLocal = kind === "local";
   const fieldLabel = t(isLocal ? "project.config.localPath" : "project.config.worktreeLocation");

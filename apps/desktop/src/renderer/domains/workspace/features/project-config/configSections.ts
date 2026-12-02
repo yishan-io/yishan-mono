@@ -1,8 +1,8 @@
 import type { TFunction } from "i18next";
 
-export type ProjectConfigSectionId = "general" | "scripts" | "commands";
+export type SectionId = "general" | "scripts" | "commands";
 
-export function getProjectConfigSectionItems(t: TFunction, canConfigureScripts = true) {
+export function getSectionItems(t: TFunction, canConfigureScripts = true) {
   return [
     {
       id: "general" as const,

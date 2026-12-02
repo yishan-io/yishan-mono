@@ -4,21 +4,21 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import { updateProjectConfig } from "../../commands/projectCommands";
-import { DEFAULT_ICON_BG_COLOR, type ProjectConfigDraft } from "./useProjectConfigFormState";
+import { type ConfigDraft, DEFAULT_ICON_BG_COLOR } from "./useConfigDraft";
 
 type ProjectLike = {
   id: string;
   name: string;
 };
 
-type UseProjectConfigActionsInput = {
+type Input = {
   open: boolean;
   repo?: ProjectLike;
-  draft: ProjectConfigDraft;
+  draft: ConfigDraft;
   onClose: () => void;
 };
 
-export function useProjectConfigActions({ open, repo, draft, onClose }: UseProjectConfigActionsInput) {
+export function useSaveConfig({ open, repo, draft, onClose }: Input) {
   const updateProjectConfigMutation = useMutation({
     mutationFn: async (payload: {
       projectId: string;
