@@ -5,7 +5,7 @@
  * apps/desktop/ARCHITECTURE.md.
  *
  * Every rule scans production files (tests, testSetup, testRender and
- * testUtils are excluded) and must report nothing. Two rules carry recorded
+ * testUtils are excluded) and must report nothing. Some rules carry recorded
  * debt in architecture.debt.ts: the debt lists may only shrink, so a rule
  * fails on a new violation and on a listed violation that no longer occurs.
  */
@@ -15,7 +15,13 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { beforeAll, describe, expect, it } from "vitest";
-import { DOMAIN_CYCLE_DEBT, OVERSIZED_FILE_DEBT, QUERY_KEY_LITERAL_DEBT } from "./architecture.debt";
+import {
+  DOMAIN_CYCLE_DEBT,
+  OVERSIZED_FILE_DEBT,
+  QUERY_KEY_LITERAL_DEBT,
+  SINGLE_USE_UI_DEBT,
+  WIDE_PROPS_DEBT,
+} from "./architecture.debt";
 
 const RENDERER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)));
 const SHARED_ROOT = resolve(RENDERER_ROOT, "../shared");
@@ -23,6 +29,7 @@ const MAIN_ROOT = resolve(RENDERER_ROOT, "../main");
 
 const MAX_COMPONENT_LINES = 300;
 const MAX_FILE_LINES = 500;
+const MAX_FEATURE_PROPS = 8;
 
 /** Root directories that were removed and must not return. */
 const REMOVED_ROOT_DIRECTORIES = [
@@ -277,7 +284,32 @@ type Scan = {
   unitEdges: Map<string, Set<string>>;
   oversized: string[];
   literalQueryKeys: string[];
+  wideProps: string[];
+  /** Production files that import each ui/common component. */
+  commonUiCallers: Map<string, Set<string>>;
 };
+
+/** Props types in one component file that declare more than MAX_FEATURE_PROPS members. */
+function widePropsTypes(rel: string, sf: ts.SourceFile): string[] {
+  return sf.statements.flatMap((statement) => {
+    if (!ts.isTypeAliasDeclaration(statement) && !ts.isInterfaceDeclaration(statement)) return [];
+    if (!statement.name.text.endsWith("Props")) return [];
+    const parts = ts.isInterfaceDeclaration(statement)
+      ? [statement]
+      : ts.isIntersectionTypeNode(statement.type)
+        ? statement.type.types
+        : [statement.type];
+    const count = parts.reduce(
+      (sum, part) => sum + (ts.isTypeLiteralNode(part) || ts.isInterfaceDeclaration(part) ? part.members.length : 0),
+      0,
+    );
+    return count > MAX_FEATURE_PROPS ? [`${rel}:${statement.name.text}`] : [];
+  });
+}
+
+function isCommonUi(rel: string): boolean {
+  return /^ui\/common\/[^/]+\.tsx$/.test(rel);
+}
 
 function scan(): Scan {
   const result: Scan = {
@@ -286,6 +318,8 @@ function scan(): Scan {
     unitEdges: new Map(),
     oversized: [],
     literalQueryKeys: [],
+    wideProps: [],
+    commonUiCallers: new Map(),
   };
 
   for (const file of [...walkFiles(RENDERER_ROOT), ...walkFiles(SHARED_ROOT)]) {
@@ -297,12 +331,19 @@ function scan(): Scan {
     if (!/^domains\/[^/]+\/queries\//.test(rel) && /queryKey:\s*\[/.test(sf.getFullText())) {
       result.literalQueryKeys.push(rel);
     }
+    if (/^(domains|app)\/.*\.tsx$/.test(rel)) result.wideProps.push(...widePropsTypes(rel, sf));
+    if (isCommonUi(rel) && !result.commonUiCallers.has(rel)) result.commonUiCallers.set(rel, new Set());
     checkFile(rel, sf, (rule, target) => result.violations.push({ rule, file: rel, target }));
     const source = unitOf(rel);
     for (const imp of extractImports(sf)) {
       const target = resolveSpecifier(imp.spec, file);
       const relT = target ? toPosix(relative(RENDERER_ROOT, target)) : "";
       const relS = target ? toPosix(relative(SHARED_ROOT, target)) : "";
+      const targetFile = `${relT}.tsx`;
+      if (isCommonUi(targetFile)) {
+        const callers = result.commonUiCallers.get(targetFile) ?? new Set<string>();
+        result.commonUiCallers.set(targetFile, callers.add(rel));
+      }
       if (!imp.isDynamic) {
         checkImport(rel, imp, relT, relS, (rule) => result.violations.push({ rule, file: rel, target: imp.spec }));
       }
@@ -398,5 +439,24 @@ describe("renderer architecture", () => {
       resolved,
       `files now within the limit; remove them from OVERSIZED_FILE_DEBT:\n${resolved.join("\n")}`,
     ).toEqual([]);
+  });
+
+  it(`R36: feature components take at most ${MAX_FEATURE_PROPS} props`, () => {
+    const { unexpected, resolved } = ratchet(result.wideProps, WIDE_PROPS_DEBT);
+    expect(
+      unexpected,
+      `too many props; let the component read its own state or split it:\n${unexpected.join("\n")}`,
+    ).toEqual([]);
+    expect(resolved, `now within the limit; remove them from WIDE_PROPS_DEBT:\n${resolved.join("\n")}`).toEqual([]);
+  });
+
+  it("R37: ui/common components have at least two callers", () => {
+    const singleUse = [...result.commonUiCallers].filter(([, callers]) => callers.size < 2).map(([file]) => file);
+    const { unexpected, resolved } = ratchet(singleUse, SINGLE_USE_UI_DEBT);
+    expect(
+      unexpected,
+      `used once; move it to a business group or inline it in its caller:\n${unexpected.join("\n")}`,
+    ).toEqual([]);
+    expect(resolved, `now reused; remove them from SINGLE_USE_UI_DEBT:\n${resolved.join("\n")}`).toEqual([]);
   });
 });
