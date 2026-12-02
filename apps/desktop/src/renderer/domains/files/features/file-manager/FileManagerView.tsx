@@ -1,27 +1,15 @@
-import { Alert, Box } from "@mui/material";
-import { useSelectedTab } from "@renderer/app/contracts/tabs";
+import { Box } from "@mui/material";
 import { useContextMenuState } from "@renderer/hooks/useContextMenuState";
 import { useSuppressNativeContextMenuWhileOpen } from "@renderer/hooks/useSuppressNativeContextMenuWhileOpen";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { ContextMenu } from "@renderer/ui/components/ContextMenu";
-import { useDetectedExternalAppIds } from "../../hooks/useDetectedExternalAppIds";
-import { fileSessionStore } from "../../state/fileSessionStore";
 import { FileTree } from "./file-tree";
 import { FileTreeToolbar } from "./file-tree/FileTreeToolbar";
 import type { FileTreeContextMenuRequest } from "./file-tree/types";
 
-import { projectStore, useLastUsedExternalAppId } from "@renderer/domains/workspace";
-
 import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  findExternalAppPreset,
-  getExternalAppMenuEntries,
-  isExternalAppPlatformSupported,
-  isExternalAppPresetReliablyDetectableOnPlatform,
-  isExternalAppPresetSupportedOnPlatform,
-} from "../../externalApps";
 import { fileTreeStore } from "../../state/fileTreeStore";
 import { FileDeletionFeedback } from "./FileDeletionFeedback";
 import { FileOperationStatus } from "./FileOperationStatus";
@@ -31,6 +19,9 @@ import { useFileTreeGitChanges } from "./operations/useFileTreeGitChanges";
 import { useFileTreeOperations } from "./operations/useFileTreeOperations";
 import { useFileTreeSignalHandlers } from "./operations/useFileTreeSignalHandlers";
 import { useFileDeletionConfirmation } from "./useFileDeletionConfirmation";
+import { useFileTreeExternalApps } from "./useFileTreeExternalApps";
+import { useFileTreeReveal } from "./useFileTreeReveal";
+
 type FileManagerViewProps = Record<string, never>;
 
 /** Renders file tree + quick-open and delegates file operations to useFileTreeOperations. */
@@ -38,8 +29,6 @@ export function FileManagerView(_props: FileManagerViewProps) {
   const { t } = useTranslation();
   const ops = useFileTreeOperations();
   const rendererPlatform = getRendererPlatform();
-  const canOpenInExternalApp = isExternalAppPlatformSupported(rendererPlatform);
-  const lastUsedExternalAppId = useLastUsedExternalAppId();
   const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const selectedWorkspace = useWorkspace(selectedWorkspaceId);
   const selectedWorkspaceWorktreePath = selectedWorkspace?.localPath ?? "";
@@ -47,42 +36,13 @@ export function FileManagerView(_props: FileManagerViewProps) {
   const gitStatusVersion = fileTreeStore((state) =>
     selectedWorkspaceWorktreePath ? (state.gitStatusVersionByWorktreePath[selectedWorkspaceWorktreePath] ?? 0) : 0,
   );
-  const [fileManagerLastUsed, setFileManagerLastUsed] = useState(false);
-  const detectedExternalAppIds = useDetectedExternalAppIds();
-
-  const lastUsedWorkspaceExternalAppPreset = lastUsedExternalAppId
-    ? findExternalAppPreset(lastUsedExternalAppId)
-    : null;
-  const externalAppMenuEntries = useMemo(
-    () =>
-      detectedExternalAppIds === undefined ? [] : getExternalAppMenuEntries(rendererPlatform, detectedExternalAppIds),
-    [detectedExternalAppIds, rendererPlatform],
-  );
-  const filteredLastUsedWorkspaceExternalAppPreset = useMemo(() => {
-    if (!lastUsedWorkspaceExternalAppPreset) {
-      return null;
-    }
-
-    if (!isExternalAppPresetSupportedOnPlatform(lastUsedWorkspaceExternalAppPreset.id, rendererPlatform)) {
-      return null;
-    }
-
-    if (detectedExternalAppIds === undefined) {
-      return null;
-    }
-
-    if (detectedExternalAppIds === null) {
-      return lastUsedWorkspaceExternalAppPreset;
-    }
-
-    return detectedExternalAppIds.includes(lastUsedWorkspaceExternalAppPreset.id) ||
-      !isExternalAppPresetReliablyDetectableOnPlatform(lastUsedWorkspaceExternalAppPreset.id, rendererPlatform)
-      ? lastUsedWorkspaceExternalAppPreset
-      : null;
-  }, [detectedExternalAppIds, lastUsedWorkspaceExternalAppPreset, rendererPlatform]);
-  const toolbarAppPreset = fileManagerLastUsed
-    ? { id: "system-file-manager", label: "Finder", iconSrc: "app-icons/finder.png" }
-    : filteredLastUsedWorkspaceExternalAppPreset;
+  const {
+    canOpenInExternalApp,
+    externalAppMenuEntries,
+    lastUsedExternalAppPreset: filteredLastUsedWorkspaceExternalAppPreset,
+    toolbarAppPreset,
+    setFileManagerLastUsed,
+  } = useFileTreeExternalApps(rendererPlatform);
 
   const { createEntryRequest, requestCreateFile, requestCreateFolder } = useFileTreeCreateEntryRequest();
   const {
@@ -115,13 +75,8 @@ export function FileManagerView(_props: FileManagerViewProps) {
     : "";
   const deleteSelectionRequestId = fileTreeStore((state) => state.deleteSelectionRequestId);
   const undoRequestId = fileTreeStore((state) => state.undoRequestId);
-  const selectFolderInFileTreePath = fileTreeStore((state) => state.selectFolderInFileTreePath);
-  const selectFolderInFileTreeRequestId = fileTreeStore((state) => state.selectFolderInFileTreeRequestId);
   const expandedItemsByWorkspaceId = fileTreeStore((state) => state.expandedFileTreeItemsByWorkspaceId);
-  const selectedTab = useSelectedTab();
-  const selectedFilePath = fileSessionStore((state) => state.sessions[selectedTab?.key ?? ""]?.path);
-  const lastRevealedTabIdRef = useRef("");
-  const lastAppliedFolderSelectionRequestIdRef = useRef(0);
+  useFileTreeReveal({ selectedWorkspaceId, revealFileInTree: ops.revealFileInTree });
 
   const expandedItems = selectedWorkspaceId ? (expandedItemsByWorkspaceId[selectedWorkspaceId] ?? []) : [];
 
@@ -160,37 +115,6 @@ export function FileManagerView(_props: FileManagerViewProps) {
 
     fileTreeStore.getState().setSelectedEntryPath(ops.fileTreeSelectionRequest.path);
   }, [ops.fileTreeSelectionRequest]);
-
-  useEffect(() => {
-    if (
-      !selectedTab ||
-      selectedTab.workspaceId !== selectedWorkspaceId ||
-      selectedTab.kind !== "file" ||
-      !selectedFilePath
-    ) {
-      lastRevealedTabIdRef.current = "";
-      return;
-    }
-
-    if (lastRevealedTabIdRef.current === selectedTab.key) {
-      return;
-    }
-
-    lastRevealedTabIdRef.current = selectedTab.key;
-    ops.revealFileInTree(selectedFilePath);
-  }, [ops, selectedTab, selectedWorkspaceId, selectedFilePath]);
-
-  useEffect(() => {
-    if (
-      !selectFolderInFileTreePath ||
-      selectFolderInFileTreeRequestId === lastAppliedFolderSelectionRequestIdRef.current
-    ) {
-      return;
-    }
-
-    lastAppliedFolderSelectionRequestIdRef.current = selectFolderInFileTreeRequestId;
-    ops.revealFileInTree(selectFolderInFileTreePath);
-  }, [ops, selectFolderInFileTreePath, selectFolderInFileTreeRequestId]);
 
   useFileTreeSignalHandlers({
     selectedEntryPath,

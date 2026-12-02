@@ -4,10 +4,8 @@ import {
   Button,
   CircularProgress,
   IconButton,
-  InputAdornment,
   Pagination,
   type PaginationProps,
-  TextField,
   Tooltip,
   Typography,
 } from "@mui/material";
@@ -18,24 +16,21 @@ import { PaneHeader } from "@renderer/ui/components/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { ProjectDisplay, Task } from "@shared/contracts/generated/daemon";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuArrowLeft, LuListFilter, LuListTodo, LuPanelLeft, LuPlus, LuRefreshCw, LuSearch } from "react-icons/lu";
+import { LuArrowLeft, LuListTodo, LuPanelLeft, LuPlus } from "react-icons/lu";
 import { useLocalTask } from "../../hooks/useLocalTaskDetail";
 import { useUpdateLocalTaskStatus } from "../../hooks/useLocalTaskMutations";
 import { useTaskHub } from "../../hooks/useTaskHub";
 import type { LocalTaskStatus } from "../../localTaskTypes";
-import { localTaskStore } from "../../state/localTaskStore";
 import { CreateLocalTaskDialog } from "./CreateLocalTaskDialog";
-import { LocalTaskHubFilterChips } from "./LocalTaskHubFilterChips";
-import { LocalTaskHubFilterMenu } from "./LocalTaskHubFilterMenu";
 import { LocalTaskList } from "./LocalTaskList";
+import { TaskHubSearchToolbar } from "./TaskHubSearchToolbar";
 import { TaskHubTaskDetails } from "./TaskHubTaskDetails";
 import { getFolderWorkspaceProjectOptions } from "./localTaskProjectOptions";
 import { useTaskHubDetailProjection } from "./useTaskHubDetailProjection";
+import { useTaskHubPagination } from "./useTaskHubPagination";
 import { useTaskHubWorkspaceCreation } from "./useTaskHubWorkspaceCreation";
-
-const TASK_HUB_PAGE_SIZE = 20;
 
 type TaskHubProjectFilterOption = { id: string; name: string; icon?: string };
 type TaskHubProjectDisplay = ProjectDisplay;
@@ -110,16 +105,12 @@ export function TaskHubView() {
     [projectDisplayById, tasks, workspaces],
   );
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [filterMenuAnchor, setFilterMenuAnchor] = useState<HTMLElement | null>(null);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const previousHubQueryRef = useRef({ filters, searchQuery });
-  const pageCount = Math.ceil(tasks.length / TASK_HUB_PAGE_SIZE);
-  const resolvedCurrentPage = Math.min(currentPage, Math.max(pageCount, 1));
-  const paginatedTasks = useMemo(() => {
-    const firstTaskIndex = (resolvedCurrentPage - 1) * TASK_HUB_PAGE_SIZE;
-    return tasks.slice(firstTaskIndex, firstTaskIndex + TASK_HUB_PAGE_SIZE);
-  }, [resolvedCurrentPage, tasks]);
+  const { paginatedTasks, pageCount, resolvedCurrentPage, setCurrentPage } = useTaskHubPagination(
+    tasks,
+    filters,
+    searchQuery,
+  );
   // The selected task stays open when a status change drops it from the filtered list.
   const selectedTask = useLocalTask(selectedTaskId).data;
   const detailProjection = useTaskHubDetailProjection(selectedTask);
@@ -128,24 +119,8 @@ export function TaskHubView() {
     [projects, taskHubProjectDisplays.projectDisplayById],
   );
 
-  useEffect(() => {
-    if (previousHubQueryRef.current.filters === filters && previousHubQueryRef.current.searchQuery === searchQuery)
-      return;
-    previousHubQueryRef.current = { filters, searchQuery };
-    setCurrentPage(1);
-  }, [filters, searchQuery]);
-
-  useEffect(() => {
-    setCurrentPage(resolvedCurrentPage);
-  }, [resolvedCurrentPage]);
-
-  const handleSearchChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    localTaskStore.getState().setHubSearchQuery(event.target.value);
-  }, []);
   const { refetch: refetchHub } = hub;
   const handleRetry = useCallback(() => void refetchHub(), [refetchHub]);
-  const handleOpenFilterMenu = useCallback((anchor: HTMLElement) => setFilterMenuAnchor(anchor), []);
-  const handleCloseFilterMenu = useCallback(() => setFilterMenuAnchor(null), []);
   const handleOpenCreate = useCallback(() => setIsCreateOpen(true), []);
   const handleCloseCreate = useCallback(() => setIsCreateOpen(false), []);
   const handleSelectTask = useCallback((taskId: string) => setSelectedTaskId(taskId), []);
@@ -159,7 +134,10 @@ export function TaskHubView() {
     [updateLocalTaskStatus],
   );
   const { creatingTaskIds, handleCreateWorkspace, unavailableTaskIds } = useTaskHubWorkspaceCreation(tasks, projects);
-  const handlePageChange = useCallback((_event: React.ChangeEvent<unknown>, page: number) => setCurrentPage(page), []);
+  const handlePageChange = useCallback(
+    (_event: React.ChangeEvent<unknown>, page: number) => setCurrentPage(page),
+    [setCurrentPage],
+  );
   const getPaginationItemAriaLabel = useCallback<NonNullable<PaginationProps["getItemAriaLabel"]>>(
     (type, page, selected) => {
       if (type === "previous") return t("localTask.pagination.previous");
@@ -210,61 +188,13 @@ export function TaskHubView() {
         <TaskHubTaskDetails task={selectedTask} detailProjection={detailProjection} />
       ) : (
         <>
-          <Box sx={{ p: 2, display: "flex", flexDirection: "column", gap: 1 }}>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-              <TextField
-                size="small"
-                placeholder={t("localTask.search.label")}
-                value={searchQuery}
-                onChange={handleSearchChange}
-                slotProps={{
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <LuSearch size={16} />
-                      </InputAdornment>
-                    ),
-                  },
-                  htmlInput: { "aria-label": t("localTask.search.label") },
-                }}
-                sx={{
-                  minWidth: 0,
-                  flex: 1,
-                  "& .MuiInputBase-root": { minHeight: 32 },
-                  "& .MuiInputBase-input": { py: 0.5, fontSize: "0.8125rem" },
-                }}
-              />
-              <Tooltip title={t("localTask.actions.filter")}>
-                <IconButton
-                  size="small"
-                  color={filterMenuAnchor ? "primary" : "default"}
-                  aria-label={t("localTask.actions.filter")}
-                  aria-expanded={Boolean(filterMenuAnchor)}
-                  aria-controls="local-task-hub-filter-menu"
-                  onClick={(event) => handleOpenFilterMenu(event.currentTarget)}
-                >
-                  <LuListFilter size={17} />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title={t("localTask.actions.refresh")}>
-                <IconButton size="small" aria-label={t("localTask.actions.refresh")} onClick={handleRetry}>
-                  <LuRefreshCw size={17} />
-                </IconButton>
-              </Tooltip>
-            </Box>
-            <LocalTaskHubFilterChips
-              filters={filters}
-              projects={filterProjects}
-              tagCatalog={detailProjection.tagCatalog}
-            />
-            <LocalTaskHubFilterMenu
-              anchorEl={filterMenuAnchor}
-              filters={filters}
-              projects={filterProjects}
-              tagCatalog={detailProjection.tagCatalog}
-              onClose={handleCloseFilterMenu}
-            />
-          </Box>
+          <TaskHubSearchToolbar
+            searchQuery={searchQuery}
+            filters={filters}
+            projects={filterProjects}
+            tagCatalog={detailProjection.tagCatalog}
+            onRefresh={handleRetry}
+          />
           {detailProjection.mutationError ? (
             <Alert severity="error" sx={{ mx: 2, mb: 1 }}>
               {detailProjection.mutationError}

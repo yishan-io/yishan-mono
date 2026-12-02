@@ -14,12 +14,6 @@ export const DOMAIN_CYCLE_DEBT: readonly string[] = [];
 
 /** Files over the limit: 300 lines for .tsx, 500 lines for other files. */
 export const OVERSIZED_FILE_DEBT: readonly string[] = [
-  "domains/files/features/file-editor/vditor/VditorFileEditor.tsx",
-  "domains/files/features/file-manager/FileManagerView.tsx",
-  "domains/files/features/file-manager/treeRefreshFixtures.tsx",
-  "domains/local-task/features/task-hub/CreateLocalTaskDialog.tsx",
-  "domains/local-task/features/task-hub/TaskHubView.tsx",
-  "domains/local-task/features/workspace-tasks/WorkspaceTaskMetadataSidebar.tsx",
   "domains/notification/features/configure-notifications/NotificationSettingsView.tsx",
   "domains/overview/features/overview-dashboard/WorkspaceInsightsView.tsx",
   "domains/workspace/features/create-project/CreateProjectFormView.tsx",
