@@ -1,4 +1,5 @@
 import { Box, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import { SubagentRow } from "../session/SubagentRow";
 import { useSubagentActions } from "./useSubagentActions";
 
@@ -6,6 +7,7 @@ type Props = { tabId: string };
 
 /** Renders the running sub-agent rows above the composer input. */
 export function SubagentList({ tabId }: Props) {
+  const { t } = useTranslation();
   const {
     runningSubagents,
     subagentSessionEndedAtMs,
@@ -39,7 +41,7 @@ export function SubagentList({ tabId }: Props) {
           fontWeight: 700,
         }}
       >
-        Sub-agents
+        {t("agentChat.subagent.title")}
       </Typography>
       {runningSubagents.map((subagent) => {
         // Interrupted rows (pre-death) get no cancel; live rows cancel via real ids or a unique progress target.

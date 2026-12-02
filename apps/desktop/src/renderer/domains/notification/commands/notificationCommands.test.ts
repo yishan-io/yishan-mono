@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "../../../domains/session/sessionTypes";
 import { previewNotification } from "../host/notificationHost";
 import { getNotificationPreferences, updateNotificationPreferences } from "./notificationCommands";
@@ -63,6 +63,12 @@ vi.mock("../../../domains/session/state/sessionStore", () => ({
     }),
   },
 }));
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 describe("notificationCommands", () => {
   beforeEach(() => {

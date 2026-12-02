@@ -125,7 +125,7 @@ describe("AgentChatView content width", () => {
       renderChat("subagent-detail");
 
       const subagentContentColumn = screen.getByTestId("agent-chat-content-column");
-      expect(within(subagentContentColumn).getByText("Model: Model unavailable")).toBeTruthy();
+      expect(within(subagentContentColumn).getByText("agentChat.session.model")).toBeTruthy();
     },
   );
 

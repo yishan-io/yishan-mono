@@ -88,7 +88,7 @@ describe("ProjectConfigDialogView", () => {
     expect(screen.getByText("core-repo")).toBeTruthy();
     expect(screen.queryByDisplayValue("git@github.com:acme/core-repo.git")).toBeNull();
     expect(screen.queryByDisplayValue("core-repo")).toBeNull();
-    expect(screen.getByRole("button", { name: "Scripts" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "project.config.sections.scripts" })).toBeTruthy();
   });
 
   it("offers generation when a project prefix is missing", () => {
@@ -97,7 +97,7 @@ describe("ProjectConfigDialogView", () => {
 
     renderProjectConfigDialog();
 
-    expect(screen.getByRole("button", { name: "Generate Task Prefix" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "project.config.generateTaskPrefix" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Copy Task Prefix" })).toBeNull();
   });
 
@@ -108,8 +108,8 @@ describe("ProjectConfigDialogView", () => {
     renderProjectConfigDialog();
 
     expect(screen.getByText("CORE")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Copy task prefix" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Generate Task Prefix" })).toBeNull();
+    expect(screen.getByRole("button", { name: "project.config.copyTaskPrefix" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "project.config.generateTaskPrefix" })).toBeNull();
   });
 
   it("announces clipboard errors", async () => {
@@ -118,7 +118,7 @@ describe("ProjectConfigDialogView", () => {
     mocked.copyProjectTaskPrefix.mockRejectedValueOnce(new Error("Clipboard unavailable"));
 
     renderProjectConfigDialog();
-    fireEvent.click(screen.getByRole("button", { name: "Copy task prefix" }));
+    fireEvent.click(screen.getByRole("button", { name: "project.config.copyTaskPrefix" }));
 
     await waitFor(() => expect(mocked.copyProjectTaskPrefix).toHaveBeenCalledWith("repo-1"));
     expect(screen.getByRole("alert").textContent).toContain("Clipboard unavailable");
@@ -138,8 +138,8 @@ describe("ProjectConfigDialogView", () => {
 
     renderProjectConfigDialog();
 
-    expect(screen.getByText("Context")).toBeTruthy();
-    expect(screen.getByLabelText("What is context?")).toBeTruthy();
+    expect(screen.getByText("project.config.context")).toBeTruthy();
+    expect(screen.getByLabelText("project.config.contextHelp")).toBeTruthy();
     expect(screen.queryByText("Private context hook")).toBeNull();
   });
 
@@ -163,7 +163,7 @@ describe("ProjectConfigDialogView", () => {
 
     renderProjectConfigDialog("folder-1");
 
-    expect(screen.queryByRole("button", { name: "Scripts" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "project.config.sections.scripts" })).toBeNull();
   });
 
   it("keeps focus while editing a quick command name", () => {
@@ -180,10 +180,10 @@ describe("ProjectConfigDialogView", () => {
 
     renderProjectConfigDialog();
 
-    fireEvent.click(screen.getByRole("button", { name: "Quick commands" }));
-    fireEvent.click(screen.getByRole("button", { name: "Add command" }));
+    fireEvent.click(screen.getByRole("button", { name: "project.config.sections.quickCommands" }));
+    fireEvent.click(screen.getByRole("button", { name: "project.config.addCommand" }));
 
-    const nameInput = screen.getByPlaceholderText("Name") as HTMLInputElement;
+    const nameInput = screen.getByPlaceholderText("project.config.commandName") as HTMLInputElement;
     nameInput.focus();
 
     fireEvent.change(nameInput, { target: { value: "a" } });

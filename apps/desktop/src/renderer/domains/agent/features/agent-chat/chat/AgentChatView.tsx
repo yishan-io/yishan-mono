@@ -182,7 +182,7 @@ function AgentChatBody({
     return (
       <ContentLayout>
         <Box sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
-          <Typography color="textSecondary">Starting agent session…</Typography>
+          <Typography color="textSecondary">{t("agentChat.session.starting")}</Typography>
         </Box>
       </ContentLayout>
     );
@@ -208,7 +208,7 @@ function AgentChatBody({
               color: "error.main",
             }}
           >
-            Failed to start agent session.
+            {t("agentChat.session.startFailed")}
           </Typography>
           <Typography
             variant="caption"

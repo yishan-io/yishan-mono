@@ -1,4 +1,5 @@
 import { Box, Slider } from "@mui/material";
+import { useTranslation } from "react-i18next";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { HsvColor } from "./tagColorHsv";
@@ -20,6 +21,7 @@ const MAX_PERCENT = 100;
 
 /** Renders a keyboard- and pointer-accessible HSV saturation/value color plane with a hue control. */
 export function TagHsvPicker({ hsv, disabled, hueLabel, planeLabel, onChange }: TagHsvPickerProps) {
+  const { t } = useTranslation();
   const planeRef = useRef<HTMLFieldSetElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -72,7 +74,7 @@ export function TagHsvPicker({ hsv, disabled, hueLabel, planeLabel, onChange }: 
       <Box
         ref={planeRef}
         aria-label={planeLabel}
-        aria-valuetext={`${hsv.saturation}% saturation, ${hsv.value}% value`}
+        aria-valuetext={t("localTask.tags.colorValue", { saturation: hsv.saturation, value: hsv.value })}
         component="fieldset"
         tabIndex={disabled ? -1 : 0}
         sx={{

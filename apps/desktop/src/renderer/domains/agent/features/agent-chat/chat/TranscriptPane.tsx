@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { AgentModel, AgentQueueState } from "../../../chat/agentChatTypes";
 import type { TranscriptDisplay } from "../../../chat/transcript/presentation.types";
 import { formatSupportedThinkingLevels } from "../../../providers/agentThinkingLevels";
-import { THINKING_LEVEL_LABELS } from "../../select-model/ThinkingLevelControl";
+import { thinkingLevelLabelKey } from "../../select-model/ThinkingLevelControl";
 import { AgentMessageList } from "../transcript/AgentMessageList";
 import { useOpenSubagentSession } from "./useOpenSubagentSession";
 
@@ -33,28 +33,32 @@ function formatCompactTokenCount(value: number): string {
 }
 
 function AgentChatSubagentDetailFooter({ model, contextTokens, thinkingLevel }: AgentChatSubagentDetailFooterProps) {
+  const { t } = useTranslation();
   const contextUsed = contextTokens;
   const contextLabel =
     typeof contextUsed === "number"
       ? `${formatCompactTokenCount(contextUsed)}${model?.contextWindow ? ` / ${formatCompactTokenCount(model.contextWindow)}` : ""} tokens`
-      : "Context unavailable";
-  const modelLabel = model ? `${model.provider ? `${model.provider} / ` : ""}${model.name}` : "Model unavailable";
-  const thinkingLevelLabel =
-    thinkingLevel !== null ? (THINKING_LEVEL_LABELS[thinkingLevel] ?? THINKING_LEVEL_LABELS.off) : undefined;
+      : t("agentChat.session.contextUnavailable");
+  const modelLabel = model
+    ? `${model.provider ? `${model.provider} / ` : ""}${model.name}`
+    : t("agentChat.session.modelUnavailable");
+  const thinkingLevelLabel = thinkingLevel !== null ? t(thinkingLevelLabelKey(thinkingLevel)) : undefined;
   const supportedLevelsLabel = model ? formatSupportedThinkingLevels(model) : undefined;
 
   return (
     <Box
       sx={{ borderTop: 1, borderColor: "divider", px: 2, py: 0.75, display: "flex", gap: 2, color: "text.secondary" }}
     >
-      <Typography variant="caption">Model: {modelLabel}</Typography>
-      <Typography variant="caption">Context: {contextLabel}</Typography>
+      <Typography variant="caption">{t("agentChat.session.model", { value: modelLabel })}</Typography>
+      <Typography variant="caption">{t("agentChat.session.context", { value: contextLabel })}</Typography>
       {thinkingLevelLabel !== undefined ? (
         <Typography
           variant="caption"
-          title={supportedLevelsLabel ? `Supported levels: ${supportedLevelsLabel}` : undefined}
+          title={
+            supportedLevelsLabel ? t("agentChat.thinkingLevel.supported", { levels: supportedLevelsLabel }) : undefined
+          }
         >
-          Thinking: {thinkingLevelLabel}
+          {t("agentChat.session.thinking", { value: thinkingLevelLabel })}
         </Typography>
       ) : null}
     </Box>
@@ -85,7 +89,7 @@ function TranscriptPane({ tabId, cwd, isActive, isReadOnlySubagentDetail, parent
     sessionState === "compacting"
       ? t(`agentChat.compaction.${compactionReason ?? "generic"}`)
       : sessionState === "running"
-        ? "working…"
+        ? t("agentChat.turn.working")
         : undefined;
 
   return (

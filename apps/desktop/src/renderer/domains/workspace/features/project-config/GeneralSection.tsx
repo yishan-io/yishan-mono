@@ -1,6 +1,7 @@
 import { Box, FormControlLabel, IconButton, Stack, Switch, TextField, Tooltip, Typography } from "@mui/material";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import type { Dispatch, SetStateAction } from "react";
+import { useTranslation } from "react-i18next";
 import { LuCircleHelp } from "react-icons/lu";
 import { projectPath } from "../../projectRules";
 import { ColorField } from "./ColorField";
@@ -18,11 +19,12 @@ type Props = {
 };
 
 export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
+  const { t } = useTranslation();
   return (
     <Stack spacing={2}>
       <Box>
         <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
-          Repo name
+          {t("project.config.repoName")}
         </Typography>
         <TextField
           disabled={isSaving}
@@ -37,8 +39,8 @@ export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
           placeholder="-"
         />
       </Box>
-      <ReadOnlyField label="Git URL" value={project?.repoUrl ?? ""} />
-      <ReadOnlyField label="Repo key" value={project?.repoKey ?? project?.id ?? ""} />
+      <ReadOnlyField label={t("project.config.gitUrl")} value={project?.repoUrl ?? ""} />
+      <ReadOnlyField label={t("project.config.repoKey")} value={project?.repoKey ?? project?.id ?? ""} />
       {project ? (
         <TaskPrefixField projectId={project.id} taskPrefix={project.taskPrefix ?? null} disabled={isSaving} />
       ) : null}
@@ -59,10 +61,10 @@ export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
           }}
         >
           <Typography variant="body2" color="textSecondary">
-            Context
+            {t("project.config.context")}
           </Typography>
-          <Tooltip title="Context stores repo-specific notes and guidance (briefs, decisions, references) outside the git repo so agents can reuse it across workspaces. This switch controls whether Yishan maintains the .my-context link in this project's workspaces.">
-            <IconButton aria-label="What is context?" sx={{ p: 0.25 }}>
+          <Tooltip title={t("project.config.contextHint")}>
+            <IconButton aria-label={t("project.config.contextHelp")} sx={{ p: 0.25 }}>
               <LuCircleHelp size={14} />
             </IconButton>
           </Tooltip>
@@ -81,7 +83,7 @@ export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
               }
             />
           }
-          label={draft.contextEnabled ? "Enabled" : "Disabled"}
+          label={draft.contextEnabled ? t("project.config.enabled") : t("project.config.disabled")}
         />
         <Typography
           variant="caption"
@@ -91,7 +93,7 @@ export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
             mt: 0.5,
           }}
         >
-          Toggling applies to all current workspaces and future ones.
+          {t("project.config.contextScope")}
         </Typography>
       </Box>
       <PathField kind="worktree" draft={draft} isSaving={isSaving} setDraft={setDraft} />

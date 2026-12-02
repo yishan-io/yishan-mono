@@ -1,5 +1,6 @@
 import { Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { PROJECT_COLOR_PRESETS } from "@renderer/ui/project/projectIconPresets";
+import { useTranslation } from "react-i18next";
 
 type Props = {
   color: string;
@@ -9,6 +10,7 @@ type Props = {
 
 /** Picks the project icon background from the preset colors. */
 export function ColorField({ color, disabled, onChange }: Props) {
+  const { t } = useTranslation();
   return (
     <Box sx={{ width: 220 }}>
       <Typography
@@ -18,7 +20,7 @@ export function ColorField({ color, disabled, onChange }: Props) {
           mb: 1,
         }}
       >
-        Icon bg color
+        {t("project.config.iconColor")}
       </Typography>
       <Stack direction="row" spacing={1} sx={{ pt: 0.75 }}>
         {PROJECT_COLOR_PRESETS.map((preset) => {
@@ -26,7 +28,7 @@ export function ColorField({ color, disabled, onChange }: Props) {
           return (
             <Tooltip key={preset} title={preset}>
               <IconButton
-                aria-label={`Select ${preset}`}
+                aria-label={t("project.config.selectColor", { color: preset })}
                 disabled={disabled}
                 onClick={() => onChange(preset)}
                 sx={{

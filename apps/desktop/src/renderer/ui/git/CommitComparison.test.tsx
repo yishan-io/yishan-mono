@@ -2,23 +2,13 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CommitComparison, formatRelativeCommitTime } from "./CommitComparison";
+import { CommitComparison } from "./CommitComparison";
 
 afterEach(() => {
   cleanup();
 });
 
 describe("CommitComparison", () => {
-  it("formats short relative commit times", () => {
-    const now = Date.parse("2026-03-23T12:00:00.000Z");
-
-    expect(formatRelativeCommitTime("2026-03-23T11:56:00.000Z", now)).toBe("4m ago");
-    expect(formatRelativeCommitTime("2026-03-23T09:00:00.000Z", now)).toBe("3h ago");
-    expect(formatRelativeCommitTime("2026-03-20T12:00:00.000Z", now)).toBe("3d ago");
-    expect(formatRelativeCommitTime("2026-01-10T12:00:00.000Z", now)).toBe("2mo ago");
-    expect(formatRelativeCommitTime("2024-03-23T12:00:00.000Z", now)).toBe("2y ago");
-  });
-
   it("renders fixed target branch and routes scope selections", () => {
     const onSelectUncommitted = vi.fn();
     const onSelectAll = vi.fn();

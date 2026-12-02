@@ -1,6 +1,7 @@
 import { Box, IconButton, Popover, Typography } from "@mui/material";
 import { PROJECT_ICON_OPTIONS, renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 type Props = {
   icon: string;
@@ -10,6 +11,7 @@ type Props = {
 
 /** Shows the project icon and opens the icon picker. */
 export function IconField({ icon, disabled, onChange }: Props) {
+  const { t } = useTranslation();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
 
   return (
@@ -21,11 +23,11 @@ export function IconField({ icon, disabled, onChange }: Props) {
           mb: 1,
         }}
       >
-        Project icon
+        {t("project.config.icon")}
       </Typography>
       <IconButton
         size="medium"
-        aria-label="Choose project icon"
+        aria-label={t("project.config.chooseIcon")}
         onClick={(event) => setAnchorEl(event.currentTarget)}
         disabled={disabled}
         sx={{
@@ -58,7 +60,7 @@ export function IconField({ icon, disabled, onChange }: Props) {
             return (
               <IconButton
                 key={option.id}
-                aria-label="Choose icon"
+                aria-label={t("project.config.chooseIconOption")}
                 onClick={() => {
                   onChange(option.id);
                   setAnchorEl(null);

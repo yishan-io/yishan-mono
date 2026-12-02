@@ -1,8 +1,9 @@
 import { Box, ButtonBase, Tooltip, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight, LuCornerUpLeft } from "react-icons/lu";
 import { useChangesListContext } from "./ChangesListContext";
 import type { ChangesSection } from "./changesSection";
-import { getRestoreVerb, getTrackAction } from "./changesSections";
+import { getRestoreAction, getTrackAction } from "./changesSections";
 
 type Props = {
   section: ChangesSection;
@@ -12,9 +13,10 @@ type Props = {
 
 /** Renders the section header row with collapse toggle, label, and stage/revert all action buttons. */
 export function ChangesSectionHeader({ section, isCollapsed, onToggle }: Props) {
+  const { t } = useTranslation();
   const { readOnly, toggleStaged, revert } = useChangesListContext();
-  const { verb: trackVerb, Icon: TrackIcon } = getTrackAction(section.id);
-  const restoreVerb = getRestoreVerb(section.id);
+  const { action: trackAction, Icon: TrackIcon } = getTrackAction(section.id);
+  const restoreAction = getRestoreAction(section.id);
   const paths = section.files.map((file) => file.path);
 
   return (
@@ -33,7 +35,11 @@ export function ChangesSectionHeader({ section, isCollapsed, onToggle }: Props) 
       <Box sx={{ display: "flex", alignItems: "center", minWidth: 0 }}>
         <ButtonBase
           onClick={onToggle}
-          aria-label={isCollapsed ? `Expand ${section.label}` : `Collapse ${section.label}`}
+          aria-label={
+            isCollapsed
+              ? t("files.git.expandNamed", { name: section.label })
+              : t("files.git.collapseNamed", { name: section.label })
+          }
           sx={{
             width: 18,
             height: 18,
@@ -66,10 +72,10 @@ export function ChangesSectionHeader({ section, isCollapsed, onToggle }: Props) 
             transition: "opacity 0.15s ease",
           }}
         >
-          {restoreVerb ? (
-            <Tooltip title={`${restoreVerb} all`} placement="top">
+          {restoreAction ? (
+            <Tooltip title={t(`files.git.${restoreAction}All`)} placement="top">
               <ButtonBase
-                aria-label={`${restoreVerb} ${section.label}`}
+                aria-label={t(`files.git.${restoreAction}Named`, { name: section.label })}
                 sx={{ width: 18, height: 18, borderRadius: 0.5 }}
                 onClick={() => revert(paths)}
               >
@@ -77,9 +83,9 @@ export function ChangesSectionHeader({ section, isCollapsed, onToggle }: Props) 
               </ButtonBase>
             </Tooltip>
           ) : null}
-          <Tooltip title={`${trackVerb} all`} placement="top">
+          <Tooltip title={t(`files.git.${trackAction}All`)} placement="top">
             <ButtonBase
-              aria-label={`${trackVerb} ${section.label}`}
+              aria-label={t(`files.git.${trackAction}Named`, { name: section.label })}
               sx={{ width: 18, height: 18, borderRadius: 0.5 }}
               onClick={() => toggleStaged(section.id, paths)}
             >

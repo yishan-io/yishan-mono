@@ -255,8 +255,8 @@ describe("AgentDefinitionDialogsEdit", () => {
 
     await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
     // A configured value that matches no fetched model stays visible as the
-    // selected option (synthetic fallback) instead of "Select model".
-    expect(screen.queryByText("Select model")).toBeNull();
+    // selected option (synthetic fallback) instead of "agentChat.composer.selectModel".
+    expect(screen.queryByText("agentChat.composer.selectModel")).toBeNull();
     expect(screen.getByText("retired-model-xyz")).toBeTruthy();
   });
 
@@ -295,12 +295,12 @@ describe("AgentDefinitionDialogsEdit", () => {
 
     // The dropdown hides unsupported levels; selecting a supported one
     // applies it directly.
-    fireEvent.click(screen.getByLabelText(/Thinking level:/));
+    fireEvent.click(screen.getByLabelText("agentChat.thinkingLevel.current"));
     const menu = await screen.findByRole("menu");
     expect(within(menu).queryByText("Medium")).toBeNull();
-    expect(within(menu).getByText("High")).toBeTruthy();
-    fireEvent.click(within(menu).getByText("Off"));
-    expect(screen.getByLabelText("Thinking level: Off")).toBeTruthy();
+    expect(within(menu).getByText("agentChat.thinkingLevel.levels.high")).toBeTruthy();
+    fireEvent.click(within(menu).getByText("agentChat.thinkingLevel.levels.off"));
+    expect(screen.getByLabelText("agentChat.thinkingLevel.current")).toBeTruthy();
   });
 
   it("editing folds the selector values into the frontmatter only when they change", async () => {
@@ -320,8 +320,8 @@ describe("AgentDefinitionDialogsEdit", () => {
 
     await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
     // Change the thinking level (high -> xhigh) so the override must be written.
-    fireEvent.click(screen.getByLabelText("Thinking level: High"));
-    fireEvent.click(await screen.findByText("Extra high"));
+    fireEvent.click(screen.getByLabelText("agentChat.thinkingLevel.current"));
+    fireEvent.click(await screen.findByText("agentChat.thinkingLevel.levels.xhigh"));
     fireEvent.click(screen.getByTestId("dialog-submit"));
 
     // Only the changed selector value is folded in — the untouched model stays

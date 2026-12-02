@@ -58,7 +58,30 @@
       "commitListTitle": "提交到 {{targetBranch}}",
       "commitListCompare": "{{currentBranch}} -> {{targetBranch}}",
       "uncommitted": "未提交",
-      "allChanges": "全部改动"
+      "allChanges": "全部改动",
+      "stage": "暂存",
+      "stageAll": "暂存全部",
+      "stageFile": "暂存文件",
+      "stageNamed": "暂存 {{name}}",
+      "unstage": "取消暂存",
+      "unstageAll": "取消暂存全部",
+      "unstageFile": "取消暂存文件",
+      "unstageNamed": "取消暂存 {{name}}",
+      "discard": "丢弃",
+      "discardAll": "丢弃全部",
+      "discardFile": "丢弃文件",
+      "discardNamed": "丢弃 {{name}}",
+      "revert": "还原",
+      "revertAll": "还原全部",
+      "revertFile": "还原文件",
+      "revertNamed": "还原 {{name}}",
+      "expandNamed": "展开 {{name}}",
+      "collapseNamed": "收起 {{name}}",
+      "expandFolder": "展开文件夹 {{name}}",
+      "collapseFolder": "收起文件夹 {{name}}",
+      "viewAllDiffs": "查看全部差异",
+      "changesIn": "{{hash}} 中的更改",
+      "changesInAll": "全部更改"
     },
     "operations": {
       "failed": "文件操作失败。",
@@ -103,7 +126,9 @@
         "added": "新增",
         "deleted": "删除",
         "renamed": "重命名"
-      }
+      },
+      "binary": "二进制文件：{{path}}",
+      "showFile": "显示整个文件"
     },
     "preview": {
       "unableVideo": "无法播放视频",
@@ -113,7 +138,13 @@
       "copyPath": "复制文件路径",
       "openExternal": "在外部应用中打开",
       "outline": "大纲",
-      "hideOutline": "隐藏大纲"
+      "hideOutline": "隐藏大纲",
+      "deleted": "文件已删除",
+      "empty": "没有可预览的内容",
+      "showOutline": "显示大纲",
+      "diagramError": "Mermaid 图表错误",
+      "linkFailed": "打开链接失败",
+      "linkFailedDetail": "无法在外部应用中打开链接（{{reason}}）。"
     }
   }
 }

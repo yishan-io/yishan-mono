@@ -169,7 +169,7 @@ describe("WorkspacePortsMenuControl", () => {
     renderWorkspaceShell();
 
     fireEvent.click(await screen.findByRole("button", { name: "terminal.ports.toggleLabel" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Close port 3000" }));
+    fireEvent.click(await screen.findByRole("button", { name: "terminal.ports.close" }));
 
     await waitFor(() => {
       expect(mocked.killTerminalProcess).toHaveBeenCalledWith({ pid: 6510 });

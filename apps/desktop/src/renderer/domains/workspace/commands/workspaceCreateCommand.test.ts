@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { call } from "@renderer/rpc";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   addWorkspace: vi.fn(),
@@ -37,6 +37,12 @@ vi.mock("../state/workspaceSettingsStore", () => ({
 }));
 
 import { createWorkspace, notifyLifecycleScriptWarnings } from "./workspaceCreateCommand";
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 afterEach(() => {
   mocks.projectState.projects = [];

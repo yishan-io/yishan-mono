@@ -4,7 +4,7 @@ import { displaySettingsStore } from "@renderer/domains/preferences";
 import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MarkdownPreview } from "./MarkdownPreview";
 
 const parseMock = vi.fn<(content: string) => Promise<string>>();
@@ -14,6 +14,12 @@ vi.mock("./markdownService", () => ({
     parse: (content: string) => parseMock(content),
   },
 }));
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 describe("MarkdownPreview outline", () => {
   const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
@@ -86,9 +92,9 @@ describe("MarkdownPreview outline", () => {
   it("hides and shows the outline panel", async () => {
     renderWithAppTheme(<MarkdownPreview content="# placeholder" />);
 
-    expect(await screen.findByRole("button", { name: "files.preview.hideOutline" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Hide outline" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "files.preview.hideOutline" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hide outline" }));
 
     await waitFor(() => {
       expect(screen.queryByRole("button", { name: "Intro" })).toBeNull();

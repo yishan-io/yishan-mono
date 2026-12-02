@@ -3,6 +3,7 @@ import { CliSpinner } from "@renderer/ui/common/CliSpinner";
 import { FileViewerToolbar } from "@renderer/ui/file/FileViewerToolbar";
 import { MarkdownViewToggle } from "@renderer/ui/file/MarkdownViewToggle";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useGitGutterDecorations } from "../file-manager/useGitGutterDecorations";
 import { isExcalidrawFile } from "./monaco/editorLanguage";
 import { useMonacoFileEditor } from "./monaco/useMonacoFileEditor";
@@ -41,6 +42,7 @@ function MonacoFileEditor({
   onOpenExternalApp,
   openExternalAppLabel,
 }: FileEditorProps) {
+  const { t } = useTranslation();
   const fileEditorRootRef = useRef<HTMLDivElement | null>(null);
   const wysiwygHandleRef = useRef<VditorFileEditorHandle | null>(null);
   const showWysiwygEditorRef = useRef(false);
@@ -147,7 +149,7 @@ function MonacoFileEditor({
                 mr: 1,
               }}
             >
-              File deleted
+              {t("files.preview.deleted")}
             </Typography>
           ) : null
         }

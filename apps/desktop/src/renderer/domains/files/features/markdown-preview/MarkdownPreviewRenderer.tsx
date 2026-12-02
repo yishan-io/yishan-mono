@@ -5,6 +5,7 @@ import { useCodeTheme } from "@renderer/domains/preferences";
 import { MarkdownOutline } from "@renderer/ui/file/MarkdownOutline";
 import { MetadataTable } from "@renderer/ui/file/MetadataTable";
 import { memo, useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import type { MarkdownPreviewProps } from "./MarkdownPreview";
 import { MermaidPortal } from "./MermaidPortal";
 import { useMarkdownStyles } from "./markdownStyles";
@@ -26,6 +27,7 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
   canEdit = false,
   onContentChange,
 }: MarkdownPreviewProps) {
+  const { t } = useTranslation();
   const theme = useTheme();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const markdownPreviewFontSize = displaySettingsStore((state) => state.markdownPreviewFontSize);
@@ -73,7 +75,7 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
         }}
       >
         <Typography variant="body2" color="textSecondary">
-          No content to preview
+          {t("files.preview.empty")}
         </Typography>
       </Box>
     );
@@ -88,7 +90,7 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
         <Box
           component="button"
           type="button"
-          aria-label="Show outline"
+          aria-label={t("files.preview.showOutline")}
           onClick={() => setIsMarkdownOutlineVisible(true)}
           sx={{
             position: "absolute",
@@ -105,7 +107,7 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
             cursor: "pointer",
           }}
         >
-          Outline
+          {t("files.preview.outline")}
         </Box>
       ) : null}
       <Box

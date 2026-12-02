@@ -150,7 +150,8 @@
         "confirmDelete": "删除标签"
       },
       "customColorPlane": "饱和度和明度",
-      "customColorHue": "色相"
+      "customColorHue": "色相",
+      "colorValue": "饱和度 {{saturation}}%，明度 {{value}}%"
     },
     "workspaceStatus": {
       "provisioning": "正在准备",

@@ -7,8 +7,19 @@
       "columns": {
         "addressPort": "Address:Port",
         "pid": "PID",
-        "processName": "Process"
-      }
+        "processName": "Process",
+        "port": "Port"
+      },
+      "single": "Port: {{port}}",
+      "close": "Close port {{port}}"
+    },
+    "dropToInsertPath": "Drop to insert file path",
+    "notice": {
+      "createFailed": "Failed to create terminal session",
+      "closeFailed": "Failed to close terminal session",
+      "cleanupFailed": "Could not clean up terminal session {{id}}: {{error}}",
+      "closePortFailed": "Failed to close port",
+      "killFailed": "Could not terminate PID {{pid}}: {{error}}"
     }
   }
 }

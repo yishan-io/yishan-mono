@@ -2,7 +2,7 @@ import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { splitPaneStore } from "../../../app/state/splitPaneStore";
 import { tabStore } from "../../../app/state/tabStore";
 import { agentChatStore } from "../state/agentChatStore";
@@ -64,6 +64,12 @@ vi.mock("@renderer/rpc", () =>
     "pi.stop": mocks.stop,
   })),
 );
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 afterEach(() => {
   agentChatStore.setState(initialAgentChatStoreState, true);

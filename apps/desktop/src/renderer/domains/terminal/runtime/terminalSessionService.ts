@@ -1,5 +1,6 @@
 import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
 import { subscribeDaemonConnectionStatus } from "@renderer/events";
+import { i18n } from "@renderer/i18n";
 import { call } from "@renderer/rpc";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import {
@@ -108,7 +109,7 @@ function handleTerminalSessionFailure(tabId: string, error: unknown): void {
   }
 
   enqueueWorkspaceErrorNotice({
-    title: "Failed to create terminal session",
+    title: i18n.t("terminal.notice.createFailed"),
     message,
   });
 

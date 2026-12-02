@@ -376,6 +376,21 @@
           "action": "卸载",
           "inProgress": "卸载中..."
         }
+      },
+      "relay": {
+        "title": "中继连接",
+        "description": "用于远程访问的出站中继连接状态。",
+        "rows": {
+          "status": "连接",
+          "url": "中继地址",
+          "connectedAt": "连接时间",
+          "lastError": "最近错误"
+        },
+        "status": {
+          "connected": "已连接",
+          "disconnected": "已断开",
+          "disabled": "已停用"
+        }
       }
     },
     "terminal": {
@@ -597,6 +612,7 @@
         "colors": "颜色",
         "aliases": "别名"
       }
-    }
+    },
+    "renderError": "渲染 {{section}} 时出错。"
   }
 }

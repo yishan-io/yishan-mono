@@ -83,7 +83,7 @@ export function AppMenuMainMenuSection({
       </Button>
       <Divider />
       <Button size="small" fullWidth startIcon={<LuLogOut size={14} />} sx={menuItemButtonSx} onClick={onLogout}>
-        Logout
+        {translate("org.menu.logout")}
       </Button>
     </Box>
   );

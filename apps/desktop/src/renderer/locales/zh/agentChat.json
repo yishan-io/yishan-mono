@@ -26,7 +26,15 @@
       "focusShortcut": "按 {{shortcut}} 聚焦",
       "stop": "停止",
       "submit": "提交",
-      "compact": "压缩上下文"
+      "compact": "压缩上下文",
+      "placeholder": "输入消息…",
+      "searchingFiles": "正在搜索文件…",
+      "searchFailed": "搜索失败",
+      "noFiles": "没有匹配的文件",
+      "noCommands": "没有匹配的命令",
+      "skills": "技能",
+      "agents": "代理",
+      "selectModel": "选择模型"
     },
     "voice": {
       "start": "点击开始语音输入",
@@ -36,7 +44,11 @@
       "transcribingProgress": "正在转录...",
       "cancel": "取消语音输入",
       "submit": "提交语音输入",
-      "unavailableStarting": "Agent 会话启动时无法使用语音输入。"
+      "unavailableStarting": "Agent 会话启动时无法使用语音输入。",
+      "noOrganization": "使用语音输入前请先选择组织。",
+      "unavailable": "此处无法使用语音输入。",
+      "unsupported": "当前环境不支持录音。",
+      "noAudio": "没有录到声音，请检查麦克风和权限设置。"
     },
     "askUser": {
       "prompt": {
@@ -78,7 +90,9 @@
       "bash": "运行 {{count}} 条命令",
       "edited": "编辑 {{count}} 个文件",
       "searched": "搜索 {{count}} 个文件",
-      "used": "调用 {{toolName}} {{count}} 次"
+      "used": "调用 {{toolName}} {{count}} 次",
+      "collapse": "收起工具调用",
+      "expand": "展开工具调用"
     },
     "compaction": {
       "generic": "正在压缩上下文…",
@@ -110,7 +124,10 @@
     "attachment": {
       "removeFile": "移除文件附件",
       "removeImage": "移除图片附件",
-      "removeText": "移除粘贴的文本"
+      "removeText": "移除粘贴的文本",
+      "reading": "正在读取 {{name}}…",
+      "pastedLines": "粘贴 {{lines}} 行",
+      "readFailed": "无法读取图片：{{name}}。请移除后重新粘贴。"
     },
     "queued": "排队中",
     "toolCard": {
@@ -139,12 +156,66 @@
       "openAgent": "打开子代理详情",
       "webFetch": "网页抓取：",
       "resultCount": "{{count}} 条结果",
-      "rank": "排名"
+      "rank": "排名",
+      "pageCount_one": "{{count}} 个页面",
+      "pageCount_other": "{{count}} 个页面"
     },
     "thinking": {
       "active": "思考中",
       "done": "已思考",
       "toggle": "切换思考详情"
+    },
+    "session": {
+      "starting": "正在启动 Agent 会话…",
+      "startFailed": "Agent 会话启动失败。",
+      "contextUnavailable": "上下文不可用",
+      "modelUnavailable": "模型不可用",
+      "model": "模型：{{value}}",
+      "context": "上下文：{{value}}",
+      "thinking": "思考：{{value}}",
+      "renameFailed": "重命名 Agent 会话失败"
+    },
+    "subagent": {
+      "title": "子代理",
+      "running": "子代理运行中",
+      "interrupted": "已中断",
+      "cancelNamed": "取消子代理 {{name}}",
+      "states": {
+        "queued": "排队中",
+        "preparing": "准备中",
+        "running": "运行中"
+      },
+      "cancelling": "正在取消子代理…",
+      "noLiveRun": "没有可取消的运行",
+      "cancelFailed": "无法中断子代理，点击重试",
+      "cancel": "取消子代理",
+      "preparingControls": "正在准备子代理控制…"
+    },
+    "thinkingLevel": {
+      "supported": "支持的级别：{{levels}}",
+      "levels": {
+        "off": "关闭",
+        "minimal": "极低",
+        "low": "低",
+        "medium": "中",
+        "high": "高",
+        "xhigh": "超高",
+        "max": "最高"
+      },
+      "current": "思考级别：{{level}}",
+      "options": "思考级别选项"
+    },
+    "history": {
+      "loadFailed": "加载历史失败",
+      "empty": "没有历史会话",
+      "untitled": "（空）"
+    },
+    "openFile": {
+      "unable": "无法打开文件",
+      "noWorkspace": "此会话没有关联已打开的工作区。",
+      "loadFailed": "无法加载 {{path}}，请重试。",
+      "notFound": "文件不存在",
+      "notInWorkspace": "此工作区中不存在 {{path}}。"
     }
   }
 }

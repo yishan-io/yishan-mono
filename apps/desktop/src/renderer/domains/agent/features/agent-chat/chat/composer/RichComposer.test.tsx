@@ -3,7 +3,7 @@
 import { FILETREE_DRAG_MIME } from "@renderer/domains/files";
 import { act, cleanup, createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRef, useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { RichComposer, type RichComposerHandle, type RichComposerSlashCommand } from "./RichComposer";
 import { getComposerCaretOffset, setComposerCaretOffset } from "./composerDom";
 import { renderComposerHtml } from "./richComposerText";
@@ -25,6 +25,12 @@ const SLASH_COMMANDS: RichComposerSlashCommand[] = [
 ];
 
 let scrollIntoViewMock: ReturnType<typeof vi.fn>;
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 beforeEach(() => {
   scrollIntoViewMock = vi.fn();

@@ -1,3 +1,5 @@
+import { i18n } from "@renderer/i18n";
+
 /**
  * Workspace event handlers: workspace creation progress, snapshot and state
  * invalidation, and reloading the lists after a daemon reconnect. Git, file
@@ -63,7 +65,7 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
     workspaceCreateProgressStore.getState().clearWorkspaceCreateProgress(payload.workspaceId);
     removeWorkspace(payload.workspaceId);
     enqueueWorkspaceErrorNotice({
-      title: "Failed to create workspace",
+      title: i18n.t("workspace.notice.createFailed"),
       message: payload.message,
     });
   },

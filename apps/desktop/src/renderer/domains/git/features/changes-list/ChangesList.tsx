@@ -1,5 +1,6 @@
 import { Box, ButtonBase, Typography } from "@mui/material";
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight } from "react-icons/lu";
 import type { GitChangeFile } from "../../changes/gitChangeSections";
 import { ChangeMenu } from "./ChangeMenu";
@@ -31,6 +32,7 @@ export function ChangesList({
   onUnstage,
   onRevert,
 }: Props) {
+  const { t } = useTranslation();
   const [collapsedSectionIds, setCollapsedSectionIds] = useState<Set<string>>(new Set());
   const [collapsedFolderKeys, setCollapsedFolderKeys] = useState<Set<string>>(new Set());
   const [menu, setMenu] = useState<ChangesMenuState | null>(null);
@@ -136,8 +138,8 @@ export function ChangesList({
                                   onClick={() => toggleFolder(section.id, group.folder)}
                                   aria-label={
                                     isFolderCollapsed
-                                      ? `Expand folder ${group.folder}`
-                                      : `Collapse folder ${group.folder}`
+                                      ? t("files.git.expandFolder", { name: group.folder })
+                                      : t("files.git.collapseFolder", { name: group.folder })
                                   }
                                   sx={{
                                     width: 18,

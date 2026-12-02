@@ -193,11 +193,11 @@ describe("AgentDefinitionDialogsCreate", () => {
       target: { value: "# body\n" },
     });
     // Model picker: open the menu and select a model.
-    fireEvent.click(screen.getByLabelText("Select model"));
+    fireEvent.click(screen.getByLabelText("agentChat.composer.selectModel"));
     fireEvent.click(await screen.findByText("Claude Opus 4.5"));
     // Thinking control: open the menu and pick High directly.
-    fireEvent.click(screen.getByLabelText(/Thinking level:/));
-    fireEvent.click(await screen.findByText("High"));
+    fireEvent.click(screen.getByLabelText("agentChat.thinkingLevel.current"));
+    fireEvent.click(await screen.findByText("agentChat.thinkingLevel.levels.high"));
 
     fireEvent.click(screen.getByTestId("dialog-submit"));
 
@@ -267,7 +267,7 @@ describe("AgentDefinitionDialogsCreate", () => {
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
-    fireEvent.click(screen.getByLabelText("Select model"));
+    fireEvent.click(screen.getByLabelText("agentChat.composer.selectModel"));
 
     // A provider-less id must not become its own provider group; it lands in
     // the fallback "other" group so the picker displays it normally.
@@ -294,7 +294,7 @@ describe("AgentDefinitionDialogsCreate", () => {
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
-    fireEvent.click(screen.getByLabelText("Select model"));
+    fireEvent.click(screen.getByLabelText("agentChat.composer.selectModel"));
 
     // Slashes inside the openrouter model key must not split the provider:
     // the first segment stays the provider ("OpenRouter"), never "anthropic"

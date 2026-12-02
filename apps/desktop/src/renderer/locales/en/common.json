@@ -8,7 +8,9 @@
       "save": "Save",
       "saving": "Saving...",
       "close": "Close",
-      "retry": "Retry"
+      "retry": "Retry",
+      "deleting": "Deleting...",
+      "creating": "Creating..."
     },
     "modelPicker": {
       "default": "Default",
@@ -67,6 +69,12 @@
       "title": "Browse the web",
       "hint": "Enter a URL or search term in the address bar above",
       "recent": "Recent"
+    },
+    "time": {
+      "now": "now",
+      "minutesAgo": "{{value}}m ago",
+      "hoursAgo": "{{value}}h ago",
+      "daysAgo": "{{value}}d ago"
     }
   }
 }

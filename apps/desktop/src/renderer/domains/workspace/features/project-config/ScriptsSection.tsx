@@ -1,5 +1,6 @@
 import { Box, Stack, TextField, Typography } from "@mui/material";
 import type { Dispatch, SetStateAction } from "react";
+import { useTranslation } from "react-i18next";
 import type { ConfigDraft } from "./useConfigDraft";
 
 type Props = {
@@ -9,6 +10,7 @@ type Props = {
 };
 
 export function ScriptsSection({ draft, isSaving, setDraft }: Props) {
+  const { t } = useTranslation();
   return (
     <Stack spacing={2}>
       <Box>
@@ -19,7 +21,7 @@ export function ScriptsSection({ draft, isSaving, setDraft }: Props) {
             mb: 1,
           }}
         >
-          Setup script
+          {t("project.config.setupScript")}
         </Typography>
         <TextField
           multiline
@@ -33,7 +35,7 @@ export function ScriptsSection({ draft, isSaving, setDraft }: Props) {
             }))
           }
           fullWidth
-          placeholder="Runs in new workspace worktree after creation"
+          placeholder={t("project.config.setupScriptHint")}
         />
       </Box>
       <Box>
@@ -44,7 +46,7 @@ export function ScriptsSection({ draft, isSaving, setDraft }: Props) {
             mb: 1,
           }}
         >
-          Post script
+          {t("project.config.postScript")}
         </Typography>
         <TextField
           multiline
@@ -58,7 +60,7 @@ export function ScriptsSection({ draft, isSaving, setDraft }: Props) {
             }))
           }
           fullWidth
-          placeholder="Runs in workspace worktree before deletion"
+          placeholder={t("project.config.postScriptHint")}
         />
       </Box>
     </Stack>

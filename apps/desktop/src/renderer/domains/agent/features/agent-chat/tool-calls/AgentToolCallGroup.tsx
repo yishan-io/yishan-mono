@@ -99,7 +99,7 @@ export function AgentToolCallGroup({
         </Typography>
         <IconButton
           aria-expanded={open}
-          aria-label={open ? "Collapse tool calls" : "Expand tool calls"}
+          aria-label={open ? t("agentChat.toolGroup.collapse") : t("agentChat.toolGroup.expand")}
           sx={{ width: 20, height: 20, flexShrink: 0, color: "text.secondary" }}
         >
           {open ? (

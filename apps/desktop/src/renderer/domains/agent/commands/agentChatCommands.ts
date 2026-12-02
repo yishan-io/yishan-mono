@@ -1,3 +1,4 @@
+import { i18n } from "@renderer/i18n";
 import { call } from "@renderer/rpc";
 import { delay } from "@shared/async/delay";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -261,8 +262,8 @@ import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
 /** Notifies the user when a chat is not associated with an open workspace. */
 export function notifyChatFileWorkspaceUnavailable(): void {
   enqueueWorkspaceErrorNotice({
-    title: "Unable to open file",
-    message: "This chat is not associated with an open workspace.",
+    title: i18n.t("agentChat.openFile.unable"),
+    message: i18n.t("agentChat.openFile.noWorkspace"),
   });
 }
 
@@ -278,16 +279,16 @@ export async function openChatFileTab(input: { workspaceId: string; relativePath
   const resolved = await resolveChatFilePath({ workspaceId: input.workspaceId, relativePath: input.relativePath });
   if (resolved.status === "unavailable") {
     enqueueWorkspaceErrorNotice({
-      title: "Unable to open file",
-      message: `Could not load ${input.relativePath}. Please try again.`,
+      title: i18n.t("agentChat.openFile.unable"),
+      message: i18n.t("agentChat.openFile.loadFailed", { path: input.relativePath }),
     });
     return null;
   }
 
   if (resolved.status === "not-found") {
     enqueueWorkspaceErrorNotice({
-      title: "File not found",
-      message: `${input.relativePath} does not exist in this workspace.`,
+      title: i18n.t("agentChat.openFile.notFound"),
+      message: i18n.t("agentChat.openFile.notInWorkspace", { path: input.relativePath }),
     });
     return null;
   }

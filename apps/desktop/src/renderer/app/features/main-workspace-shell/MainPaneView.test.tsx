@@ -901,7 +901,7 @@ describe("MainPaneView", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "terminal.ports.toggleLabel" })).toBeTruthy();
-      expect(screen.getByText("Port: 3000")).toBeTruthy();
+      expect(screen.getByText("terminal.ports.single")).toBeTruthy();
     });
 
     fireEvent.click(screen.getByRole("button", { name: "terminal.ports.toggleLabel" }));

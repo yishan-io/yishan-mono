@@ -62,7 +62,7 @@ export function useDaemonLogDialog() {
       setError(result.error);
     } catch (error) {
       if (requestId === loadRequestIdRef.current) {
-        setError(getErrorMessage(error) || "Failed to read daemon log");
+        setError(getErrorMessage(error));
       }
     } finally {
       if (requestId === loadRequestIdRef.current) setIsLoading(false);

@@ -1,113 +1,120 @@
 {
   "scheduledJob": {
-    "title": "\u5b9a\u65f6\u4efb\u52a1",
-    "loadError": "\u52a0\u8f7d\u81ea\u52a8\u4efb\u52a1\u5931\u8d25\u3002",
-    "empty": "\u5f53\u524d\u7ec4\u7ec7\u5c1a\u672a\u914d\u7f6e\u81ea\u52a8\u4efb\u52a1\u3002",
+    "title": "定时任务",
+    "loadError": "加载自动任务失败。",
+    "empty": "当前组织尚未配置自动任务。",
     "status": {
-      "active": "\u8fd0\u884c\u4e2d",
-      "paused": "\u5df2\u6682\u505c",
-      "disabled": "\u5df2\u7981\u7528"
+      "active": "运行中",
+      "paused": "已暂停",
+      "disabled": "已禁用"
     },
     "lastRun": {
-      "succeeded": "\u6700\u8fd1\u4e00\u6b21\u8fd0\u884c\u6210\u529f",
-      "failed": "\u6700\u8fd1\u4e00\u6b21\u8fd0\u884c\u5931\u8d25"
+      "succeeded": "最近一次运行成功",
+      "failed": "最近一次运行失败"
     },
     "columns": {
-      "name": "\u540d\u79f0",
-      "project": "\u9879\u76ee",
-      "schedule": "\u8ba1\u5212",
-      "status": "\u72b6\u6001",
-      "lastRun": "\u6700\u8fd1\u8fd0\u884c",
-      "nextRun": "\u4e0b\u6b21\u8fd0\u884c"
+      "name": "名称",
+      "project": "项目",
+      "schedule": "计划",
+      "status": "状态",
+      "lastRun": "最近运行",
+      "nextRun": "下次运行"
     },
     "runs": {
-      "title": "\u8fd0\u884c\u5386\u53f2",
-      "refresh": "\u5237\u65b0",
-      "empty": "\u6682\u65e0\u8fd0\u884c\u8bb0\u5f55\u3002",
-      "resizeLabel": "\u8c03\u6574\u8fd0\u884c\u5386\u53f2\u9762\u677f\u5927\u5c0f",
-      "nextRun": "\u4e0b\u6b21\u8fd0\u884c",
+      "title": "运行历史",
+      "refresh": "刷新",
+      "empty": "暂无运行记录。",
+      "resizeLabel": "调整运行历史面板大小",
+      "nextRun": "下次运行",
       "status": {
-        "pending": "\u7b49\u5f85\u4e2d",
-        "running": "\u8fd0\u884c\u4e2d",
-        "succeeded": "\u6210\u529f",
-        "failed": "\u5931\u8d25",
-        "skipped_offline": "\u5df2\u8df3\u8fc7"
+        "pending": "等待中",
+        "running": "运行中",
+        "succeeded": "成功",
+        "failed": "失败",
+        "skipped_offline": "已跳过"
       }
     },
     "detail": {
-      "back": "\u8fd4\u56de\u81ea\u52a8\u4efb\u52a1",
+      "back": "返回自动任务",
       "fields": {
-        "name": "\u540d\u79f0",
-        "status": "\u72b6\u6001",
-        "project": "\u9879\u76ee",
-        "cronExpression": "\u8ba1\u5212",
-        "timezone": "\u65f6\u533a",
-        "nextRunAt": "\u4e0b\u6b21\u8fd0\u884c",
-        "prompt": "\u63d0\u793a\u8bcd",
-        "model": "\u6a21\u578b",
-        "command": "\u547d\u4ee4",
-        "lastRunAt": "\u6700\u8fd1\u8fd0\u884c",
-        "lastError": "\u6700\u8fd1\u9519\u8bef",
-        "createdAt": "\u521b\u5efa\u65f6\u95f4",
-        "updatedAt": "\u66f4\u65b0\u65f6\u95f4"
+        "name": "名称",
+        "status": "状态",
+        "project": "项目",
+        "cronExpression": "计划",
+        "timezone": "时区",
+        "nextRunAt": "下次运行",
+        "prompt": "提示词",
+        "model": "模型",
+        "command": "命令",
+        "lastRunAt": "最近运行",
+        "lastError": "最近错误",
+        "createdAt": "创建时间",
+        "updatedAt": "更新时间"
       }
     },
     "delete": {
-      "title": "\u5220\u9664\u81ea\u52a8\u4efb\u52a1\uff1f",
-      "description": "\"{{name}}\" \u5c06\u88ab\u7981\u7528\u5e76\u505c\u6b62\u8fd0\u884c\u3002\u6b64\u64cd\u4f5c\u4e0d\u53ef\u64a4\u9500\u3002",
-      "confirm": "\u5220\u9664"
+      "title": "删除自动任务？",
+      "description": "\"{{name}}\" 将被禁用并停止运行。此操作不可撤销。",
+      "confirm": "删除"
     },
     "edit": {
-      "title": "\u7f16\u8f91\u81ea\u52a8\u4efb\u52a1",
-      "save": "\u4fdd\u5b58"
+      "title": "编辑自动任务",
+      "save": "保存"
     },
     "actions": {
-      "pause": "\u6682\u505c",
-      "resume": "\u6062\u590d",
-      "retry": "\u91cd\u8bd5",
-      "new": "\u65b0\u5efa",
-      "edit": "\u7f16\u8f91",
-      "runNow": "\u7acb\u5373\u8fd0\u884c",
-      "delete": "\u5220\u9664",
-      "close": "\u5173\u95ed",
-      "openDetails": "\u67e5\u770b {{name}} \u8be6\u60c5"
+      "pause": "暂停",
+      "resume": "恢复",
+      "retry": "重试",
+      "new": "新建",
+      "edit": "编辑",
+      "runNow": "立即运行",
+      "delete": "删除",
+      "close": "关闭",
+      "openDetails": "查看 {{name}} 详情"
     },
     "form": {
-      "title": "\u65b0\u5efa\u81ea\u52a8\u4efb\u52a1",
-      "name": "\u540d\u79f0",
-      "namePlaceholder": "\u6211\u7684\u6bcf\u65e5\u4efb\u52a1",
-      "runbook": "\u8fd0\u884c\u624b\u518c",
-      "runbookHint": "\u6bcf\u6b21\u8fd0\u884c\u65f6\u90fd\u4f1a\u63d0\u4f9b\u7ed9\u667a\u80fd\u4f53\u8bfb\u53d6",
-      "configuration": "\u914d\u7f6e",
-      "scheduleSection": "\u8c03\u5ea6",
-      "quickSchedule": "\u5feb\u901f\u8ba1\u5212",
-      "time": "\u65f6\u95f4",
-      "weekday": "\u661f\u671f",
+      "title": "新建自动任务",
+      "name": "名称",
+      "namePlaceholder": "我的每日任务",
+      "runbook": "运行手册",
+      "runbookHint": "每次运行时都会提供给智能体读取",
+      "configuration": "配置",
+      "scheduleSection": "调度",
+      "quickSchedule": "快速计划",
+      "time": "时间",
+      "weekday": "星期",
       "scheduleTypes": {
-        "daily": "\u6bcf\u5929",
-        "weekly": "\u6bcf\u5468",
-        "weekday": "\u5de5\u4f5c\u65e5",
-        "hourly": "\u6bcf\u5c0f\u65f6",
-        "custom": "\u81ea\u5b9a\u4e49"
+        "daily": "每天",
+        "weekly": "每周",
+        "weekday": "工作日",
+        "hourly": "每小时",
+        "custom": "自定义"
       },
       "weekdays": {
-        "monday": "\u5468\u4e00",
-        "tuesday": "\u5468\u4e8c",
-        "wednesday": "\u5468\u4e09",
-        "thursday": "\u5468\u56db",
-        "friday": "\u5468\u4e94",
-        "saturday": "\u5468\u516d",
-        "sunday": "\u5468\u65e5"
+        "monday": "周一",
+        "tuesday": "周二",
+        "wednesday": "周三",
+        "thursday": "周四",
+        "friday": "周五",
+        "saturday": "周六",
+        "sunday": "周日"
       },
-      "project": "\u9879\u76ee",
-      "cronExpression": "\u8ba1\u5212\uff08Cron\uff09",
+      "project": "项目",
+      "cronExpression": "计划（Cron）",
       "cronExpressionPlaceholder": "0 9 * * 1-5",
-      "timezone": "\u65f6\u533a",
-      "nextRunEstimate": "\u4e0b\u6b21\u8fd0\u884c\uff1a{{value}}",
-      "nextRunEstimateUnavailable": "\u4e0b\u6b21\u8fd0\u884c\uff1a\u65e0\u6cd5\u8ba1\u7b97",
-      "prompt": "\u63d0\u793a\u8bcd",
-      "promptPlaceholder": "\u63cf\u8ff0\u667a\u80fd\u4f53\u9700\u8981\u6267\u884c\u7684\u4efb\u52a1...",
-      "submit": "\u521b\u5efa"
+      "timezone": "时区",
+      "nextRunEstimate": "下次运行：{{value}}",
+      "nextRunEstimateUnavailable": "下次运行：无法计算",
+      "prompt": "提示词",
+      "promptPlaceholder": "描述智能体需要执行的任务...",
+      "submit": "创建"
+    },
+    "schedule": {
+      "custom": "自定义时间",
+      "hourly": "每小时",
+      "weekdays": "工作日 {{time}}",
+      "weekly": "每周{{day}} {{time}}",
+      "daily": "每天 {{time}}"
     }
   }
 }

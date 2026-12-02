@@ -26,7 +26,15 @@
       "focusShortcut": "{{shortcut}} to focus",
       "stop": "Stop",
       "submit": "Submit",
-      "compact": "Compact context"
+      "compact": "Compact context",
+      "placeholder": "Type a message…",
+      "searchingFiles": "Searching files…",
+      "searchFailed": "Search failed",
+      "noFiles": "No matching files",
+      "noCommands": "No matching commands",
+      "skills": "Skills",
+      "agents": "Agents",
+      "selectModel": "Select model"
     },
     "voice": {
       "start": "Click to record voice input",
@@ -36,7 +44,11 @@
       "transcribingProgress": "Transcribing...",
       "cancel": "Cancel voice input",
       "submit": "Submit voice input",
-      "unavailableStarting": "Voice input is not available while the agent session is starting."
+      "unavailableStarting": "Voice input is not available while the agent session is starting.",
+      "noOrganization": "Select an organization before using voice input.",
+      "unavailable": "Voice input is not available here.",
+      "unsupported": "Voice recording is not supported in this environment.",
+      "noAudio": "No audio was recorded. Check microphone input and permission settings."
     },
     "askUser": {
       "prompt": {
@@ -83,7 +95,9 @@
       "searched_one": "{{count}} file searched",
       "searched_other": "{{count}} files searched",
       "used_one": "{{count}} {{toolName}} call",
-      "used_other": "{{count}} {{toolName}} calls"
+      "used_other": "{{count}} {{toolName}} calls",
+      "collapse": "Collapse tool calls",
+      "expand": "Expand tool calls"
     },
     "compaction": {
       "generic": "Compacting context…",
@@ -115,7 +129,10 @@
     "attachment": {
       "removeFile": "Remove file attachment",
       "removeImage": "Remove image attachment",
-      "removeText": "Remove pasted text"
+      "removeText": "Remove pasted text",
+      "reading": "Reading {{name}}…",
+      "pastedLines": "paste {{lines}} lines",
+      "readFailed": "Could not read image: {{name}}. Remove it and paste it again."
     },
     "queued": "Queued",
     "toolCard": {
@@ -145,12 +162,66 @@
       "webFetch": "Web Fetch:",
       "resultCount_one": "{{count}} result",
       "resultCount_other": "{{count}} results",
-      "rank": "rank"
+      "rank": "rank",
+      "pageCount_one": "{{count}} page",
+      "pageCount_other": "{{count}} pages"
     },
     "thinking": {
       "active": "Thinking",
       "done": "Thought",
       "toggle": "Toggle thought details"
+    },
+    "session": {
+      "starting": "Starting agent session…",
+      "startFailed": "Failed to start agent session.",
+      "contextUnavailable": "Context unavailable",
+      "modelUnavailable": "Model unavailable",
+      "model": "Model: {{value}}",
+      "context": "Context: {{value}}",
+      "thinking": "Thinking: {{value}}",
+      "renameFailed": "Failed to rename agent chat"
+    },
+    "subagent": {
+      "title": "Sub-agents",
+      "running": "Sub-agent running",
+      "interrupted": "Interrupted",
+      "cancelNamed": "Cancel sub-agent {{name}}",
+      "states": {
+        "queued": "Queued",
+        "preparing": "Preparing",
+        "running": "Running"
+      },
+      "cancelling": "Cancelling sub-agent…",
+      "noLiveRun": "No live run to cancel",
+      "cancelFailed": "Unable to interrupt sub-agent; click to retry",
+      "cancel": "Cancel sub-agent",
+      "preparingControls": "Preparing sub-agent controls…"
+    },
+    "thinkingLevel": {
+      "supported": "Supported levels: {{levels}}",
+      "levels": {
+        "off": "Off",
+        "minimal": "Minimal",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "xhigh": "Extra high",
+        "max": "Max"
+      },
+      "current": "Thinking level: {{level}}",
+      "options": "Thinking level options"
+    },
+    "history": {
+      "loadFailed": "Failed to load history",
+      "empty": "No past sessions",
+      "untitled": "(empty)"
+    },
+    "openFile": {
+      "unable": "Unable to open file",
+      "noWorkspace": "This chat is not associated with an open workspace.",
+      "loadFailed": "Could not load {{path}}. Please try again.",
+      "notFound": "File not found",
+      "notInWorkspace": "{{path}} does not exist in this workspace."
     }
   }
 }

@@ -29,7 +29,9 @@ export function FileTabView({ sessionKey, active }: FileTabViewProps) {
   const worktreePath = useWorkspace(session?.workspaceId ?? "")?.localPath;
   const lastUsedAppId = useLastUsedExternalAppId();
   const externalApp = lastUsedAppId ? findExternalAppPreset(lastUsedAppId) : null;
-  const externalAppLabel = externalApp ? `Open in ${externalApp.label}` : "Open in external app";
+  const externalAppLabel = externalApp
+    ? t("files.actions.openInExternalAppQuick", { app: externalApp.label })
+    : t("files.preview.openExternal");
 
   const openExternalApp = useCallback(
     async (filePath: string) => {

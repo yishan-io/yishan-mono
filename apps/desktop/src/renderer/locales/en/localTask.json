@@ -150,7 +150,8 @@
         "confirmDelete": "Delete tag"
       },
       "customColorPlane": "Saturation and value",
-      "customColorHue": "Hue"
+      "customColorHue": "Hue",
+      "colorValue": "{{saturation}}% saturation, {{value}}% value"
     },
     "workspaceStatus": {
       "provisioning": "Provisioning",

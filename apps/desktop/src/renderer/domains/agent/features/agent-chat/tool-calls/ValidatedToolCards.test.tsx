@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
+import { resources } from "@renderer/i18n";
 import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
 import { createAppTheme } from "@renderer/ui/theme";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { createInstance } from "i18next";
+import { I18nextProvider } from "react-i18next";
 import { afterEach, describe, expect, it } from "vitest";
 import { projectToolCard } from "../../../chat/transcript/presentation";
 import type { ToolCallSource } from "../../../chat/transcript/toolCalls.types";
@@ -72,10 +75,14 @@ describe("validated payload slice A", () => {
     },
   );
 
-  it("counts validated batch URLs rather than unvalidated page entries", () => {
+  it("counts validated batch URLs rather than unvalidated page entries", async () => {
+    const english = createInstance();
+    await english.init({ resources, lng: "en", ns: ["agentChat"], defaultNS: "agentChat" });
     const projected = model("web_fetch", { pages: [{ url: "https://one.example" }, { url: "https://two.example" }] });
     renderWithAppTheme(
-      <AgentToolCallCard {...projected} toolCall={{ ...projected.toolCall, arguments: { pages: [{}] } }} />,
+      <I18nextProvider i18n={english}>
+        <AgentToolCallCard {...projected} toolCall={{ ...projected.toolCall, arguments: { pages: [{}] } }} />
+      </I18nextProvider>,
     );
     expect(screen.getByText("2 pages")).toBeTruthy();
   });

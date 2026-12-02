@@ -1,3 +1,4 @@
+import { i18n } from "@renderer/i18n";
 import { call } from "@renderer/rpc";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { projectPath } from "../projectRules";
@@ -63,18 +64,21 @@ export async function createWorkspace(input: CreateWorkspaceInput): Promise<stri
   const sourceBranch = input.sourceBranch?.trim() || "";
   const targetBranch = input.targetBranch?.trim() || sourceBranch;
   const missingPrerequisiteMessage = !organizationId
-    ? "Select an organization before creating a workspace."
+    ? i18n.t("workspace.notice.noOrganization")
     : !repoKey
-      ? "The selected project is missing its repository key."
+      ? i18n.t("workspace.notice.noRepoKey")
       : !sourcePath
-        ? "The selected project is missing its local path."
+        ? i18n.t("workspace.notice.noLocalPath")
         : !sourceBranch
-          ? "Select a source branch before creating a workspace."
+          ? i18n.t("workspace.notice.noSourceBranch")
           : !targetBranch
-            ? "Enter a target branch before creating a workspace."
+            ? i18n.t("workspace.notice.noTargetBranch")
             : undefined;
   if (missingPrerequisiteMessage) {
-    enqueueWorkspaceErrorNotice({ title: "Failed to create workspace", message: missingPrerequisiteMessage });
+    enqueueWorkspaceErrorNotice({
+      title: i18n.t("workspace.notice.createFailed"),
+      message: missingPrerequisiteMessage,
+    });
     return;
   }
 
@@ -101,10 +105,10 @@ export async function createWorkspace(input: CreateWorkspaceInput): Promise<stri
       WORKSPACE_CREATE_TIMEOUT_MS,
     ));
   } catch (error) {
-    const message = getErrorMessage(error) || "Workspace creation failed.";
+    const message = getErrorMessage(error) || i18n.t("workspace.notice.createError");
     const daemonPrefixMatch = message.match(/^daemon RPC error -?\d+:\s*(.*)$/s);
     enqueueWorkspaceErrorNotice({
-      title: "Failed to create workspace",
+      title: i18n.t("workspace.notice.createFailed"),
       message: daemonPrefixMatch?.[1]?.trim() || message,
     });
     return;

@@ -1,6 +1,8 @@
 import { Box, IconButton, Tooltip, Typography, useTheme } from "@mui/material";
 import { DiagramZoomOverlay } from "@renderer/ui/file/DiagramZoomOverlay";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { memo, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LuMaximize2 } from "react-icons/lu";
 import { mermaidIframeRenderer } from "./mermaidIframeRenderer";
 
@@ -29,6 +31,7 @@ function buildMermaidCacheKey(code: string, isDark: boolean): string {
  * - Memoized with React.memo: skips re-render when parent updates but props are identical.
  */
 const MermaidBlock = memo(function MermaidBlock({ code }: MermaidBlockProps) {
+  const { t } = useTranslation();
   const theme = useTheme();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +73,7 @@ const MermaidBlock = memo(function MermaidBlock({ code }: MermaidBlockProps) {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to render diagram");
+          setError(getErrorMessage(err));
           setSvgContent(null);
           // Clear cache on error so next attempt with same code retries rendering.
           cachedRenderRef.current = null;
@@ -108,7 +111,7 @@ const MermaidBlock = memo(function MermaidBlock({ code }: MermaidBlockProps) {
             fontWeight: 500,
           }}
         >
-          Mermaid diagram error
+          {t("files.preview.diagramError")}
         </Typography>
         <Typography
           variant="body2"
@@ -146,7 +149,7 @@ const MermaidBlock = memo(function MermaidBlock({ code }: MermaidBlockProps) {
           },
         }}
       />
-      <Tooltip title="Expand diagram">
+      <Tooltip title={t("settings.appearance.markdown.expandDiagram")}>
         <span>
           <IconButton
             className="diagram-expand-btn"

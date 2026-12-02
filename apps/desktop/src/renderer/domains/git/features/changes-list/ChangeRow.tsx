@@ -1,10 +1,11 @@
 import { Box, ButtonBase, IconButton, Tooltip, Typography } from "@mui/material";
 import { GitChangeTotals } from "@renderer/ui/git/GitChangeTotals";
+import { useTranslation } from "react-i18next";
 import { LuCornerUpLeft } from "react-icons/lu";
 import type { GitChangeFile, GitChangeKind } from "../../changes/gitChangeSections";
 import { useChangesListContext } from "./ChangesListContext";
 import type { ChangesSection } from "./changesSection";
-import { getFileSelectionKey, getRestoreVerb, getTrackAction } from "./changesSections";
+import { getFileSelectionKey, getRestoreAction, getTrackAction } from "./changesSections";
 
 type Props = {
   file: GitChangeFile;
@@ -38,9 +39,10 @@ function getChangeColors(kind: GitChangeKind, sectionId: string) {
 
 /** Renders a single file row in a git changes section with indicator badge, name, stats and action buttons. */
 export function ChangeRow({ file, section }: Props) {
+  const { t } = useTranslation();
   const { readOnly, interactions, toggleStaged, revert, openMenu } = useChangesListContext();
-  const { verb: trackVerb, Icon: TrackIcon } = getTrackAction(section.id);
-  const restoreVerb = getRestoreVerb(section.id);
+  const { action: trackAction, Icon: TrackIcon } = getTrackAction(section.id);
+  const restoreAction = getRestoreAction(section.id);
   const isSelected = interactions.selectedFileKeys.has(getFileSelectionKey(section.id, file.path));
   const fileName = file.path.split("/").pop() ?? file.path;
   const indicator = getChangeColors(file.kind, section.id);
@@ -142,15 +144,21 @@ export function ChangeRow({ file, section }: Props) {
             transition: "opacity 0.15s ease",
           }}
         >
-          {restoreVerb ? (
-            <Tooltip title={`${restoreVerb} file`} placement="top">
-              <IconButton aria-label={`${restoreVerb} ${file.path}`} onClick={() => revert([file.path])}>
+          {restoreAction ? (
+            <Tooltip title={t(`files.git.${restoreAction}File`)} placement="top">
+              <IconButton
+                aria-label={t(`files.git.${restoreAction}Named`, { name: file.path })}
+                onClick={() => revert([file.path])}
+              >
                 <LuCornerUpLeft size={12} />
               </IconButton>
             </Tooltip>
           ) : null}
-          <Tooltip title={`${trackVerb} file`} placement="top">
-            <IconButton aria-label={`${trackVerb} ${file.path}`} onClick={() => toggleStaged(section.id, [file.path])}>
+          <Tooltip title={t(`files.git.${trackAction}File`)} placement="top">
+            <IconButton
+              aria-label={t(`files.git.${trackAction}Named`, { name: file.path })}
+              onClick={() => toggleStaged(section.id, [file.path])}
+            >
               <TrackIcon size={12} />
             </IconButton>
           </Tooltip>

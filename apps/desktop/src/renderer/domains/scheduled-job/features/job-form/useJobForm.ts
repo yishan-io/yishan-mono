@@ -1,5 +1,6 @@
 import type { Job } from "@shared/contracts/generated/daemon";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { computeNextRunEstimate, describeCronExpression } from "../../schedule/scheduledJobScheduleDisplay";
 import { type ScheduleType, inferScheduleFromCron, toCronExpression } from "../../schedule/scheduledJobScheduleRules";
 
@@ -37,6 +38,7 @@ function getInitialDraft(job: Job | undefined, projectId: string): JobDraft {
 
 /** Draft of a new scheduled job, or of an edit to `job`, with its schedule preview. */
 export function useJobForm(job: Job | undefined, defaultProjectId: string) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState(() => getInitialDraft(job, defaultProjectId));
 
   const update = (patch: Partial<JobDraft>) =>
@@ -53,7 +55,7 @@ export function useJobForm(job: Job | undefined, defaultProjectId: string) {
       return null;
     }
   }, [draft.cronExpression, draft.timezone]);
-  const cronDescription = useMemo(() => describeCronExpression(draft.cronExpression), [draft.cronExpression]);
+  const cronDescription = describeCronExpression(draft.cronExpression, t);
 
   return { draft, update, nextRunEstimate, cronDescription };
 }

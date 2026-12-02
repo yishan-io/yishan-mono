@@ -2,7 +2,7 @@ import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   closeAgentSession,
   continueAgentSession,
@@ -46,6 +46,12 @@ function addChat(id: string, overrides: Partial<AgentSession> = {}) {
     ...overrides,
   });
 }
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 afterEach(() => {
   agentSessionStore.setState(initialState, true);

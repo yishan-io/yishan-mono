@@ -121,7 +121,7 @@ function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAu
       <SubagentList tabId={tabId} />
       <RichComposer
         ref={composerRef}
-        placeholder="Type a message…"
+        placeholder={t("agentChat.composer.placeholder")}
         value={draft}
         onChange={setDraft}
         onSubmit={handleSubmit}

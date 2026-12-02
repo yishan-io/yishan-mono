@@ -6,19 +6,19 @@ export function getSectionItems(t: TFunction, canConfigureScripts = true) {
   return [
     {
       id: "general" as const,
-      label: t("project.config.sections.general", { defaultValue: "General" }),
+      label: t("project.config.sections.general"),
     },
     ...(canConfigureScripts
       ? [
           {
             id: "scripts" as const,
-            label: t("project.config.sections.scripts", { defaultValue: "Scripts" }),
+            label: t("project.config.sections.scripts"),
           },
         ]
       : []),
     {
       id: "commands" as const,
-      label: t("project.config.sections.quickCommands", { defaultValue: "Quick commands" }),
+      label: t("project.config.sections.quickCommands"),
     },
   ];
 }

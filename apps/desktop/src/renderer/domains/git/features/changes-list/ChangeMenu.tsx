@@ -1,6 +1,7 @@
 import { Divider, ListItemIcon, ListItemText, Menu, MenuItem } from "@mui/material";
 import { resolveWorkspaceAbsolutePath } from "@renderer/domains/files";
 import { writeClipboardText } from "@renderer/platform/clipboard";
+import { useTranslation } from "react-i18next";
 import { LuCopy, LuCornerUpLeft } from "react-icons/lu";
 import { type ChangesMenuState, useChangesListContext } from "./ChangesListContext";
 import { getTrackAction } from "./changesSections";
@@ -13,10 +14,11 @@ type Props = {
 
 /** The context menu of one changed file. */
 export function ChangeMenu({ menu, onClose }: Props) {
+  const { t } = useTranslation();
   const { readOnly, worktreePath, toggleStaged, revert } = useChangesListContext();
   const sectionId = menu?.sectionId ?? "";
   const path = menu?.file.path ?? "";
-  const { verb, Icon } = getTrackAction(sectionId);
+  const { action, Icon } = getTrackAction(sectionId);
   const select = (run: () => void) => () => {
     if (menu) run();
     onClose();
@@ -41,7 +43,7 @@ export function ChangeMenu({ menu, onClose }: Props) {
           <ListItemIcon>
             <LuCornerUpLeft size={14} />
           </ListItemIcon>
-          <ListItemText>Discard</ListItemText>
+          <ListItemText>{t("files.git.discard")}</ListItemText>
         </MenuItem>
       ) : null}
       {readOnly ? null : (
@@ -49,7 +51,7 @@ export function ChangeMenu({ menu, onClose }: Props) {
           <ListItemIcon>
             <Icon size={14} />
           </ListItemIcon>
-          <ListItemText>{verb}</ListItemText>
+          <ListItemText>{t(`files.git.${action}`)}</ListItemText>
         </MenuItem>
       )}
       {readOnly ? null : <Divider component="li" />}
@@ -58,14 +60,14 @@ export function ChangeMenu({ menu, onClose }: Props) {
           <ListItemIcon>
             <LuCopy size={14} />
           </ListItemIcon>
-          <ListItemText>Copy File Path</ListItemText>
+          <ListItemText>{t("files.preview.copyPath")}</ListItemText>
         </MenuItem>
       ) : null}
       <MenuItem onClick={select(() => void copy(path))}>
         <ListItemIcon>
           <LuCopy size={14} />
         </ListItemIcon>
-        <ListItemText>Copy Relative Path</ListItemText>
+        <ListItemText>{t("files.actions.copyRelativePath")}</ListItemText>
       </MenuItem>
     </Menu>
   );

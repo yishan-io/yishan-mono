@@ -2,6 +2,7 @@ import { Box } from "@mui/material";
 import { ModelMenuButton } from "@renderer/ui/agent/model-picker/ModelMenuButton";
 import type { ModelPickerOption } from "@renderer/ui/agent/model-picker/modelOptions";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import type { AgentModel } from "../../../../domains/agent/chat/agentChatTypes";
 import { getSupportedThinkingLevels } from "../../providers/agentThinkingLevels";
 import { buildModelPickerOption } from "../../providers/modelPicker";
@@ -45,7 +46,8 @@ export function AgentModelSelector({
   defaultModel,
   onSetDefaultModel,
 }: AgentModelSelectorProps) {
-  const modelLabel = currentModel ? formatAgentModelLabel(currentModel) : "Select model";
+  const { t } = useTranslation();
+  const modelLabel = currentModel ? formatAgentModelLabel(currentModel) : t("agentChat.composer.selectModel");
   const supportedLevels = useMemo(() => getSupportedThinkingLevels(currentModel), [currentModel]);
   const modelOptions = useMemo(() => buildAgentModelOptions(models), [models]);
   const selectedOption =

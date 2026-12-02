@@ -8,7 +8,9 @@
       "save": "保存",
       "saving": "保存中...",
       "close": "关闭",
-      "retry": "重试"
+      "retry": "重试",
+      "deleting": "正在删除...",
+      "creating": "正在创建..."
     },
     "modelPicker": {
       "default": "默认",
@@ -44,29 +46,35 @@
       "reset": "重置缩放"
     },
     "browser": {
-      "address": "\u5730\u5740",
-      "addressPlaceholder": "\u641c\u7d22\u6216\u8f93\u5165\u7f51\u5740",
-      "back": "\u540e\u9000",
-      "forward": "\u524d\u8fdb",
-      "reload": "\u91cd\u65b0\u52a0\u8f7d",
-      "selectElement": "\u9009\u62e9\u9875\u9762\u5143\u7d20",
-      "openExternal": "\u5728\u7cfb\u7edf\u9ed8\u8ba4\u6d4f\u89c8\u5668\u4e2d\u6253\u5f00",
-      "toolsMenu": "\u6d4f\u89c8\u5668\u5de5\u5177",
-      "loadFailed": "\u65e0\u6cd5\u52a0\u8f7d\u6b64\u9875\u9762",
-      "toolSucceeded": "{{tool}}\u6210\u529f\u3002",
-      "toolFailed": "{{tool}}\u5931\u8d25\uff1a{{error}}",
+      "address": "地址",
+      "addressPlaceholder": "搜索或输入网址",
+      "back": "后退",
+      "forward": "前进",
+      "reload": "重新加载",
+      "selectElement": "选择页面元素",
+      "openExternal": "在系统默认浏览器中打开",
+      "toolsMenu": "浏览器工具",
+      "loadFailed": "无法加载此页面",
+      "toolSucceeded": "{{tool}}成功。",
+      "toolFailed": "{{tool}}失败：{{error}}",
       "tools": {
-        "openDevTools": "\u6253\u5f00\u5f00\u53d1\u8005\u5de5\u5177",
-        "forceReload": "\u5f3a\u5236\u5237\u65b0",
-        "takeSnapshot": "\u622a\u56fe",
-        "clearCache": "\u6e05\u9664\u7f13\u5b58",
-        "clearCookies": "\u6e05\u9664 Cookie",
-        "clearHistory": "\u6e05\u9664\u5386\u53f2\u8bb0\u5f55",
-        "clearAllData": "\u6e05\u9664\u6240\u6709\u6570\u636e"
+        "openDevTools": "打开开发者工具",
+        "forceReload": "强制刷新",
+        "takeSnapshot": "截图",
+        "clearCache": "清除缓存",
+        "clearCookies": "清除 Cookie",
+        "clearHistory": "清除历史记录",
+        "clearAllData": "清除所有数据"
       },
       "title": "浏览网页",
       "hint": "在上方地址栏输入网址或搜索词",
       "recent": "最近访问"
+    },
+    "time": {
+      "now": "刚刚",
+      "minutesAgo": "{{value}} 分钟前",
+      "hoursAgo": "{{value}} 小时前",
+      "daysAgo": "{{value}} 天前"
     }
   }
 }

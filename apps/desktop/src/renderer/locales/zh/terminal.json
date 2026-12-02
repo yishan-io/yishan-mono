@@ -1,14 +1,25 @@
 {
   "terminal": {
-    "title": "\u7ec8\u7aef",
+    "title": "终端",
     "ports": {
-      "summary": "{{count}} \u4e2a\u7aef\u53e3",
-      "toggleLabel": "\u663e\u793a\u68c0\u6d4b\u5230\u7684\u7aef\u53e3",
+      "summary": "{{count}} 个端口",
+      "toggleLabel": "显示检测到的端口",
       "columns": {
-        "addressPort": "\u5730\u5740:\u7aef\u53e3",
+        "addressPort": "地址:端口",
         "pid": "PID",
-        "processName": "\u8fdb\u7a0b"
-      }
+        "processName": "进程",
+        "port": "端口"
+      },
+      "single": "端口：{{port}}",
+      "close": "关闭端口 {{port}}"
+    },
+    "dropToInsertPath": "松开以插入文件路径",
+    "notice": {
+      "createFailed": "创建终端会话失败",
+      "closeFailed": "关闭终端会话失败",
+      "cleanupFailed": "无法清理终端会话 {{id}}：{{error}}",
+      "closePortFailed": "关闭端口失败",
+      "killFailed": "无法终止进程 {{pid}}：{{error}}"
     }
   }
 }

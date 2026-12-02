@@ -58,7 +58,30 @@
       "commitListTitle": "Commits to {{targetBranch}}",
       "commitListCompare": "{{currentBranch}} -> {{targetBranch}}",
       "uncommitted": "Uncommitted",
-      "allChanges": "All changes"
+      "allChanges": "All changes",
+      "stage": "Stage",
+      "stageAll": "Stage all",
+      "stageFile": "Stage file",
+      "stageNamed": "Stage {{name}}",
+      "unstage": "Unstage",
+      "unstageAll": "Unstage all",
+      "unstageFile": "Unstage file",
+      "unstageNamed": "Unstage {{name}}",
+      "discard": "Discard",
+      "discardAll": "Discard all",
+      "discardFile": "Discard file",
+      "discardNamed": "Discard {{name}}",
+      "revert": "Revert",
+      "revertAll": "Revert all",
+      "revertFile": "Revert file",
+      "revertNamed": "Revert {{name}}",
+      "expandNamed": "Expand {{name}}",
+      "collapseNamed": "Collapse {{name}}",
+      "expandFolder": "Expand folder {{name}}",
+      "collapseFolder": "Collapse folder {{name}}",
+      "viewAllDiffs": "View all diffs",
+      "changesIn": "Changes in {{hash}}",
+      "changesInAll": "Changes in all"
     },
     "operations": {
       "failed": "File operation failed.",
@@ -104,7 +127,9 @@
         "added": "Added",
         "deleted": "Deleted",
         "renamed": "Renamed"
-      }
+      },
+      "binary": "Binary file: {{path}}",
+      "showFile": "Show entire file"
     },
     "preview": {
       "unableVideo": "Unable to play video",
@@ -114,7 +139,13 @@
       "copyPath": "Copy file path",
       "openExternal": "Open in external app",
       "outline": "Outline",
-      "hideOutline": "Hide outline"
+      "hideOutline": "Hide outline",
+      "deleted": "File deleted",
+      "empty": "No content to preview",
+      "showOutline": "Show outline",
+      "diagramError": "Mermaid diagram error",
+      "linkFailed": "Failed to open link",
+      "linkFailedDetail": "Could not open link in external app ({{reason}})."
     }
   }
 }

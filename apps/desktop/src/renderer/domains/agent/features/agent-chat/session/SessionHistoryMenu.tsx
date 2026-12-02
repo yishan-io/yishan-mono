@@ -2,7 +2,9 @@ import { Box, Menu, MenuItem, Typography } from "@mui/material";
 import { call } from "@renderer/rpc";
 import type { PiSessionSummary } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import type { TFunction } from "i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { formatAgentSessionTitle } from "../../../skills/agentSkillText";
 
 type SessionHistoryMenuProps = {
@@ -13,7 +15,7 @@ type SessionHistoryMenuProps = {
 };
 
 /** Formats a timestamp as a relative label (e.g. "2h ago", "yesterday"). */
-function relativeTime(timestamp: string): string {
+function relativeTime(timestamp: string, t: TFunction): string {
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return "";
 
@@ -23,15 +25,16 @@ function relativeTime(timestamp: string): string {
   const diffHour = Math.floor(diffMs / 3_600_000);
   const diffDay = Math.floor(diffMs / 86_400_000);
 
-  if (diffMin < 1) return "now";
-  if (diffMin < 60) return `${diffMin}m ago`;
-  if (diffHour < 24) return `${diffHour}h ago`;
-  if (diffDay < 7) return `${diffDay}d ago`;
+  if (diffMin < 1) return t("common.time.now");
+  if (diffMin < 60) return t("common.time.minutesAgo", { value: diffMin });
+  if (diffHour < 24) return t("common.time.hoursAgo", { value: diffHour });
+  if (diffDay < 7) return t("common.time.daysAgo", { value: diffDay });
   return date.toLocaleDateString();
 }
 
 /** Popover menu listing past session summaries for one workspace. */
 export function SessionHistoryMenu({ cwd, anchorEl, onClose, onSelectSession }: SessionHistoryMenuProps) {
+  const { t } = useTranslation();
   const [sessions, setSessions] = useState<PiSessionSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const mountedRef = useRef(true);
@@ -71,14 +74,14 @@ export function SessionHistoryMenu({ cwd, anchorEl, onClose, onSelectSession }: 
       {error && (
         <MenuItem disabled>
           <Typography variant="body2" color="textSecondary">
-            Failed to load history
+            {t("agentChat.history.loadFailed")}
           </Typography>
         </MenuItem>
       )}
       {!error && sessions.length === 0 && (
         <MenuItem disabled sx={{ flexDirection: "column", alignItems: "flex-start" }}>
           <Typography variant="body2" color="textSecondary">
-            No past sessions
+            {t("agentChat.history.empty")}
           </Typography>
           <Typography
             variant="caption"
@@ -107,11 +110,11 @@ export function SessionHistoryMenu({ cwd, anchorEl, onClose, onSelectSession }: 
           >
             <Box sx={{ display: "flex", flexDirection: "column", width: "100%", gap: 0.25 }}>
               <Typography variant="body2" noWrap>
-                {formattedTitle || "(empty)"}
+                {formattedTitle || t("agentChat.history.untitled")}
               </Typography>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                 <Typography variant="caption" color="textSecondary">
-                  {relativeTime(session.timestamp)}
+                  {relativeTime(session.timestamp, t)}
                 </Typography>
                 {session.model && (
                   <Typography variant="caption" color="textDisabled">

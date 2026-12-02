@@ -9,7 +9,7 @@
  * Strategy: mock terminalRuntimeRegistry to supply stub runtime entries
  * (no xterm DOM creation), and mock the terminal daemon client to track RPC calls.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { terminalSessionStore } from "../state/terminalSessionStore";
 import type { TerminalRuntimeEntry } from "./terminalRuntimeRegistry";
 
@@ -164,6 +164,12 @@ function simulateDaemonRestart() {
 }
 
 // ─── Test setup ──────────────────────────────────────────────────────────────
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 beforeEach(() => {
   vi.clearAllMocks();

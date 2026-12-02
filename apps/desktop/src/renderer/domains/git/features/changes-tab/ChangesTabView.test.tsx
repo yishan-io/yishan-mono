@@ -488,7 +488,7 @@ describe("ChangesTabView", () => {
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
     fireEvent.click(await screen.findByRole("option", { name: "abc1234 feat: improve flow" }));
-    expect(screen.getByText("Changes in abc1234")).toBeTruthy();
+    expect(screen.getByText("files.git.changesIn")).toBeTruthy();
     fireEvent.click(screen.getByText("a.ts"));
 
     await waitFor(() => {
@@ -552,7 +552,7 @@ describe("ChangesTabView", () => {
     fireEvent.mouseDown(scopeInput);
     fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (3)" }));
 
-    expect(screen.getByText("Changes in all")).toBeTruthy();
+    expect(screen.getByText("files.git.changesInAll")).toBeTruthy();
     expect(screen.getByText("a.ts")).toBeTruthy();
     expect(screen.getByText("b.ts")).toBeTruthy();
     expect(screen.getByText("c.ts")).toBeTruthy();
@@ -785,7 +785,7 @@ describe("ChangesTabView", () => {
     fireEvent.mouseDown(scopeInput);
     fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (2)" }));
 
-    expect(screen.getByText("Changes in all")).toBeTruthy();
+    expect(screen.getByText("files.git.changesInAll")).toBeTruthy();
     expect(screen.getByText("modified.ts")).toBeTruthy();
     expect(screen.getByText("new.ts")).toBeTruthy();
     expect(screen.getByTestId("changes-file-indicator-all-commit-files-src/new.ts").textContent).toBe("?");

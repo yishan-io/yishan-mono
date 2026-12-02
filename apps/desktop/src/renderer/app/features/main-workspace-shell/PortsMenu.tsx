@@ -30,7 +30,10 @@ export function PortsMenu({ ports, closingPids, onSelect, onClosePort }: Props) 
   const isInRouterContext = useInRouterContext();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setAnchorEl(null), []);
-  const summary = ports.length === 1 ? `Port: ${ports[0]?.port}` : t("terminal.ports.summary", { count: ports.length });
+  const summary =
+    ports.length === 1
+      ? t("terminal.ports.single", { port: ports[0]?.port })
+      : t("terminal.ports.summary", { count: ports.length });
 
   return (
     <>
@@ -63,7 +66,7 @@ export function PortsMenu({ ports, closingPids, onSelect, onClosePort }: Props) 
             {t("terminal.ports.columns.processName")}
           </Typography>
           <Typography variant="caption" sx={HEADER_SX}>
-            {"Port"}
+            {t("terminal.ports.columns.port")}
           </Typography>
           <Typography variant="caption" sx={{ ...HEADER_SX, textAlign: "right" }}>
             {t("terminal.ports.columns.pid")}
@@ -79,7 +82,7 @@ export function PortsMenu({ ports, closingPids, onSelect, onClosePort }: Props) 
             }}
           >
             <IconButton
-              aria-label={`Close port ${port.port}`}
+              aria-label={t("terminal.ports.close", { port: port.port })}
               disabled={closingPids.has(port.pid)}
               sx={{ p: 0.25, position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)" }}
               onClick={(event) => {

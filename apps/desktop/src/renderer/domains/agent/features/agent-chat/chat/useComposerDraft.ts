@@ -3,6 +3,7 @@ import type { ComposerAttachment } from "@renderer/ui/agent/AttachmentBlock";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { renameAgentSession } from "../../../agentSessionFlows";
 import { compactAgent, sendAgentPrompt } from "../../../commands/agentChatCommands";
 import { formatAgentSessionTitle } from "../../../skills/agentSkillText";
@@ -21,6 +22,7 @@ type Input = {
 
 /** Owns composer draft text, attachments, submit, and session-control actions. */
 export function useComposerDraft(input: Input) {
+  const { t } = useTranslation();
   const { tabId, workspaceId, slashCommands } = input;
   const sessionState = agentChatStore((state) => state.sessionsByTabId[tabId]?.state ?? "starting");
   const [draft, setDraft] = useState("");
@@ -131,9 +133,7 @@ export function useComposerDraft(input: Input) {
         const finish = (data?: string, readError?: string) => {
           if (pendingImageReads.current.get(id) !== reader) return;
           pendingImageReads.current.delete(id);
-          const error = data
-            ? undefined
-            : (readError ?? `Could not read image: ${file.name}. Remove it and paste it again.`);
+          const error = data ? undefined : (readError ?? t("agentChat.attachment.readFailed", { name: file.name }));
           setAttachments((prev) => prev.map((a) => (a.id === id ? { ...a, data, error } : a)));
           if (error) agentChatStore.getState().setTurnError(tabId, error);
         };
@@ -150,7 +150,7 @@ export function useComposerDraft(input: Input) {
         }
       }
     },
-    [tabId],
+    [tabId, t],
   );
 
   const handleRemoveAttachment = useCallback((id: string) => {

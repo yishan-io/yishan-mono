@@ -282,7 +282,7 @@ describe("TaskTagsSettingsView", () => {
       "120",
     );
     expect(screen.getByRole("group", { name: "localTask.tags.customColorPlane" }).getAttribute("aria-valuetext")).toBe(
-      "100% saturation, 100% value",
+      "localTask.tags.colorValue",
     );
     expect(screen.getByRole("slider", { name: "localTask.tags.customColorHue" }).getAttribute("aria-orientation")).toBe(
       "vertical",

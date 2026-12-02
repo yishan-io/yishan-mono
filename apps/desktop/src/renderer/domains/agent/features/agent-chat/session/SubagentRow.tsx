@@ -1,4 +1,5 @@
 import { Box, IconButton, Paper, Tooltip, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import { LuBot, LuLoaderCircle, LuRefreshCw, LuTriangleAlert, LuX } from "react-icons/lu";
 import type { RunningSubagentSummary } from "../../../../../domains/agent/chat/agentChatSubagents";
 import type { AgentSubagentCancelState } from "../../../../../domains/agent/chat/agentChatTypes";
@@ -22,6 +23,7 @@ export function SubagentRow({
   onOpen,
   onCancel,
 }: Props) {
+  const { t } = useTranslation();
   const rowId = subagent.childSessionId ?? subagent.rowId;
 
   return (
@@ -62,11 +64,11 @@ export function SubagentRow({
         }}
       >
         {subagent.state === "running" ? (
-          <Tooltip title="Sub-agent running" placement="top">
+          <Tooltip title={t("agentChat.subagent.running")} placement="top">
             <Box
               component="span"
               data-testid={`subagent-row-running-icon-${rowId}`}
-              aria-label="Sub-agent running"
+              aria-label={t("agentChat.subagent.running")}
               sx={{
                 display: "inline-flex",
                 color: "primary.main",
@@ -102,7 +104,7 @@ export function SubagentRow({
           data-testid={`subagent-row-state-${rowId}`}
           sx={{ color: "text.secondary", flexShrink: 0 }}
         >
-          {getSubagentStateLabel(subagent.state)}
+          {t(`agentChat.subagent.states.${subagent.state ?? "preparing"}`)}
         </Typography>
         {isInterrupted ? (
           <Typography
@@ -110,15 +112,15 @@ export function SubagentRow({
             data-testid={`subagent-row-interrupted-${rowId}`}
             sx={{ color: "text.disabled", flexShrink: 0 }}
           >
-            Interrupted
+            {t("agentChat.subagent.interrupted")}
           </Typography>
         ) : null}
       </Box>
       {onCancel && subagent.state === "running" && !isInterrupted ? (
-        <Tooltip title={cancelFeedbackTooltip(cancelState, canCancel)} placement="top">
+        <Tooltip title={t(cancelFeedbackKey(cancelState, canCancel))} placement="top">
           <span>
             <IconButton
-              aria-label={`Cancel sub-agent ${subagent.agentName}`}
+              aria-label={t("agentChat.subagent.cancelNamed", { name: subagent.agentName })}
               disabled={isCancelUnavailable(cancelState, canCancel)}
               onClick={(event) => {
                 event.stopPropagation();
@@ -175,19 +177,6 @@ export function SubagentRow({
   );
 }
 
-function getSubagentStateLabel(state: RunningSubagentSummary["state"]): string {
-  switch (state) {
-    case "queued":
-      return "Queued";
-    case "preparing":
-      return "Preparing";
-    case "running":
-      return "Running";
-    default:
-      return "Preparing";
-  }
-}
-
 function isCancelUnavailable(cancelState: AgentSubagentCancelState | undefined, canCancel: boolean): boolean {
   if (cancelState?.status === "cancelling") {
     return true;
@@ -202,17 +191,17 @@ function isCancelUnavailable(cancelState: AgentSubagentCancelState | undefined, 
   return !canCancel && cancelState === undefined;
 }
 
-function cancelFeedbackTooltip(cancelState: AgentSubagentCancelState | undefined, canCancel: boolean): string {
+function cancelFeedbackKey(cancelState: AgentSubagentCancelState | undefined, canCancel: boolean): string {
   if (cancelState?.status === "cancelling") {
-    return "Cancelling sub-agent…";
+    return "agentChat.subagent.cancelling";
   }
 
   if (cancelState?.status === "failed" && cancelState.reason === "missing") {
-    return "No live run to cancel";
+    return "agentChat.subagent.noLiveRun";
   }
 
   if (cancelState?.status === "failed") {
-    return "Unable to interrupt sub-agent; click to retry";
+    return "agentChat.subagent.cancelFailed";
   }
-  return canCancel ? "Cancel sub-agent" : "Preparing sub-agent controls…";
+  return canCancel ? "agentChat.subagent.cancel" : "agentChat.subagent.preparingControls";
 }

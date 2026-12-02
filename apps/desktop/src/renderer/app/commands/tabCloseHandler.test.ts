@@ -8,7 +8,7 @@ import {
   consumeExplicitlyClosedTerminalTabId,
 } from "@renderer/domains/terminal/runtime/terminalCloseTombstones";
 import { terminalSessionStore } from "@renderer/domains/terminal/state/terminalSessionStore";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { splitPaneStore } from "../state/splitPaneStore";
 import { tabStore } from "../state/tabStore";
 import {
@@ -96,6 +96,12 @@ function seedTerminal(id: string, options: { daemonSessionId?: string; pinned?: 
     kind: "terminal" as const,
   };
 }
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 afterEach(() => {
   tabStore.setState(initialTabStoreState, true);

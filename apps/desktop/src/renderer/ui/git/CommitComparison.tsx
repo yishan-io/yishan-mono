@@ -23,44 +23,6 @@ type Props = {
   isTargetBranchLoading?: boolean;
 };
 
-/** Formats one commit timestamp as a short relative label like "5m ago". */
-export function formatRelativeCommitTime(committedAt: string, nowMs = Date.now()): string {
-  const committedAtMs = Date.parse(committedAt);
-  if (!Number.isFinite(committedAtMs)) {
-    return "";
-  }
-
-  const diffMs = Math.max(0, nowMs - committedAtMs);
-  const minuteMs = 60_000;
-  const hourMs = 60 * minuteMs;
-  const dayMs = 24 * hourMs;
-  const monthMs = 30 * dayMs;
-  const yearMs = 365 * dayMs;
-
-  if (diffMs < hourMs) {
-    const minutes = Math.max(1, Math.floor(diffMs / minuteMs));
-    return `${minutes}m ago`;
-  }
-
-  if (diffMs < dayMs) {
-    const hours = Math.floor(diffMs / hourMs);
-    return `${hours}h ago`;
-  }
-
-  if (diffMs < monthMs) {
-    const days = Math.floor(diffMs / dayMs);
-    return `${days}d ago`;
-  }
-
-  if (diffMs < yearMs) {
-    const months = Math.floor(diffMs / monthMs);
-    return `${months}mo ago`;
-  }
-
-  const years = Math.floor(diffMs / yearMs);
-  return `${years}y ago`;
-}
-
 /** Builds compact scope options with uncommitted, aggregate, and per-commit entries. */
 function buildComparisonScopeOptions(comparison: GitCommitComparison, t: TFunction): ProjectComparisonScopeOption[] {
   const dedupedAllChangedFileCount = new Set(

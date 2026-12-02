@@ -612,6 +612,7 @@
         "colors": "colors",
         "aliases": "aliases"
       }
-    }
+    },
+    "renderError": "Something went wrong while rendering {{section}}."
   }
 }

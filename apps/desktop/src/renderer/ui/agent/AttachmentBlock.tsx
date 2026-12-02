@@ -70,7 +70,7 @@ export function AttachmentBlock({ attachment, onRemove }: Props) {
           />
         ) : (
           <Typography variant="caption" role={attachment.error ? "alert" : "status"}>
-            {attachment.error ?? `Reading ${attachment.name}…`}
+            {attachment.error ?? t("agentChat.attachment.reading", { name: attachment.name })}
           </Typography>
         )}
         <IconButton
@@ -98,7 +98,7 @@ export function AttachmentBlock({ attachment, onRemove }: Props) {
       <Box sx={CHIP_SX}>
         <LuClipboard size={13} style={{ flexShrink: 0, opacity: 0.7 }} />
         <Typography variant="caption" sx={{ lineHeight: 1.4, color: "text.secondary" }}>
-          paste {attachment.lineCount} lines
+          {t("agentChat.attachment.pastedLines", { lines: attachment.lineCount })}
         </Typography>
         <IconButton
           size="small"

@@ -1,6 +1,7 @@
 import { Box, CircularProgress, InputAdornment, Popover, TextField, Typography } from "@mui/material";
 import { BranchDropdown, type BranchDropdownGroups } from "@renderer/ui/git/BranchDropdown";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuFolderGit2, LuGitBranch } from "react-icons/lu";
 import { compactSelectSx } from "./createWorkspaceForm";
 
@@ -14,13 +15,14 @@ type Props = {
 
 /** Selects the branch the new workspace starts from. */
 export function SourceBranchSelect({ groups, value, isLoading, disabled, onChange }: Props) {
+  const { t } = useTranslation();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const isWorktree = groups.worktreeBranches.includes(value);
 
   return (
     <Box sx={{ flex: 1 }}>
       <Typography variant="caption" color="textSecondary" sx={{ display: "block", mb: 0.5 }}>
-        Source branch
+        {t("workspace.create.sourceBranch")}
       </Typography>
       <TextField
         fullWidth
@@ -32,7 +34,7 @@ export function SourceBranchSelect({ groups, value, isLoading, disabled, onChang
           setAnchorEl(event.currentTarget);
         }}
         sx={compactSelectSx}
-        placeholder="Source branch"
+        placeholder={t("workspace.create.sourceBranch")}
         disabled={disabled}
         slotProps={{
           input: {
@@ -75,7 +77,7 @@ export function SourceBranchSelect({ groups, value, isLoading, disabled, onChang
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", py: 3, px: 2, gap: 1 }}>
             <CircularProgress size={14} />
             <Typography variant="caption" color="textSecondary">
-              Loading branches…
+              {t("workspace.create.loadingBranches")}
             </Typography>
           </Box>
         ) : (

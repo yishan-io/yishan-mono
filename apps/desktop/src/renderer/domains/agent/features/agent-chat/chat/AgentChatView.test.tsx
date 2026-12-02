@@ -267,12 +267,21 @@ vi.mock("react-i18next", () => ({
     init: () => undefined,
   },
   useTranslation: () => ({
-    t: (key: string) => {
+    t: (key: string, params: Record<string, unknown> = {}) => {
       const translations: Record<string, string> = {
+        "agentChat.session.starting": "Starting agent session…",
+        "agentChat.session.startFailed": "Failed to start agent session.",
+        "agentChat.session.model": "Model: {{value}}",
+        "agentChat.session.thinking": "Thinking: {{value}}",
+        "agentChat.thinkingLevel.levels.low": "Low",
+        "agentChat.subagent.title": "Sub-agents",
+        "agentChat.subagent.interrupted": "Interrupted",
+        "agentChat.subagent.cancelNamed": "Cancel sub-agent {{name}}",
+        "agentChat.subagent.states.preparing": "Preparing",
         "agentChat.voice.start": "Click to record voice input",
         "agentChat.composer.submit": "Submit",
       };
-      return translations[key] ?? key;
+      return (translations[key] ?? key).replace(/\{\{(\w+)\}\}/g, (_match, name) => String(params[name]));
     },
   }),
 }));

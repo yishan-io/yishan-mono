@@ -66,7 +66,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
     fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
       target: { value: "Feature Workspace" },
     });
-    fireEvent.click(screen.getByPlaceholderText("Source branch"));
+    fireEvent.click(screen.getByPlaceholderText("workspace.create.sourceBranch"));
     fireEvent.click(await screen.findByRole("menuitem", { name: "feature/alpha" }));
     fireEvent.click(screen.getByRole("button", { name: /workspace\.actions\.create/ }));
 

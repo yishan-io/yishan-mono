@@ -20,6 +20,16 @@
       "openChat": "Open chat",
       "searchFiles": "Search files",
       "openWhiteboard": "New whiteboard"
+    },
+    "preparing": {
+      "title": "Preparing workspace",
+      "hint": "You can follow setup progress here while the daemon finishes provisioning.",
+      "steps": {
+        "worktree": "Fetch & create worktree",
+        "context": "Link project context",
+        "setup": "Run setup script",
+        "complete": "Prepare workspace"
+      }
     }
   }
 }

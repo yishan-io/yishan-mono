@@ -122,6 +122,7 @@ function MarkdownOutlineNode({
   onSelect,
   onToggleCollapse,
 }: MarkdownOutlineNodeProps) {
+  const { t } = useTranslation();
   const hasChildren = item.children.length > 0;
   const isCollapsed = hasChildren && collapsedIds.has(item.id);
   const isActive = activeId === item.id;
@@ -142,7 +143,11 @@ function MarkdownOutlineNode({
             component="button"
             type="button"
             onClick={() => onToggleCollapse(item.id)}
-            aria-label={isCollapsed ? `Expand ${item.title}` : `Collapse ${item.title}`}
+            aria-label={
+              isCollapsed
+                ? t("files.git.expandNamed", { name: item.title })
+                : t("files.git.collapseNamed", { name: item.title })
+            }
             sx={{
               width: 24,
               height: 24,

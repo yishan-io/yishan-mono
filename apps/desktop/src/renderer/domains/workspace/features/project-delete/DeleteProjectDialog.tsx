@@ -30,9 +30,7 @@ export function DeleteProjectDialog({ projectId, onClose }: Props) {
       open
       title={t("project.actions.delete")}
       description={t("project.delete.confirm", { name })}
-      confirmLabel={
-        isPending ? t("common.actions.deleting", { defaultValue: "Deleting..." }) : t("project.actions.delete")
-      }
+      confirmLabel={isPending ? t("common.actions.deleting") : t("project.actions.delete")}
       confirmColor="error"
       error={error ? getErrorMessage(error) : null}
       busy={isPending}

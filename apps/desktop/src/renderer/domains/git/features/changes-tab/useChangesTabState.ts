@@ -335,13 +335,13 @@ export function useChangesTabState() {
       return repoChanges;
     }
     if (selectedComparison === "all") {
-      return [buildAllCommitChangesSection(mergedAllChangedFiles, uncommittedKindByPath)];
+      return [buildAllCommitChangesSection(mergedAllChangedFiles, uncommittedKindByPath, t)];
     }
     if (selectedCommit) {
-      return [buildCommitChangesSection(selectedCommit)];
+      return [buildCommitChangesSection(selectedCommit, t)];
     }
     return repoChanges;
-  }, [repoChanges, mergedAllChangedFiles, selectedCommit, selectedComparison, uncommittedKindByPath]);
+  }, [repoChanges, mergedAllChangedFiles, selectedCommit, selectedComparison, t, uncommittedKindByPath]);
 
   const isCommitChangesMode = selectedComparison !== "uncommitted";
 

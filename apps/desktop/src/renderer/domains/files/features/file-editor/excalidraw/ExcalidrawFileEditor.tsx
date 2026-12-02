@@ -1,6 +1,7 @@
 import { Box, Typography } from "@mui/material";
 import { FileViewerToolbar } from "@renderer/ui/file/FileViewerToolbar";
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useCodeTheme } from "../../../../../domains/preferences";
 import { ExcalidrawFilePane } from "./ExcalidrawFilePane";
 import { useExcalidrawSceneSync } from "./useExcalidrawSceneSync";
@@ -37,6 +38,7 @@ export default function ExcalidrawFileEditor({
   onOpenExternalApp,
   openExternalAppLabel,
 }: ExcalidrawFileEditorProps) {
+  const { t } = useTranslation();
   const { mode } = useCodeTheme();
   const theme = mode === "dark" ? "dark" : "light";
 
@@ -96,7 +98,7 @@ export default function ExcalidrawFileEditor({
                 mr: 1,
               }}
             >
-              File deleted
+              {t("files.preview.deleted")}
             </Typography>
           ) : null
         }

@@ -1,6 +1,7 @@
 import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { copyProjectTaskPrefix, ensureProjectTaskPrefix } from "../../commands/projectCommands";
 
 type Props = {
@@ -11,6 +12,7 @@ type Props = {
 
 /** Shows the project's task prefix, and generates or copies it. */
 export function TaskPrefixField({ projectId, taskPrefix, disabled }: Props) {
+  const { t } = useTranslation();
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,15 +40,20 @@ export function TaskPrefixField({ projectId, taskPrefix, disabled }: Props) {
   return (
     <Box>
       <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
-        Task prefix
+        {t("project.config.taskPrefix")}
       </Typography>
       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
         <Typography variant="body2" sx={{ color: taskPrefix ? "text.primary" : "text.disabled", flex: 1 }}>
-          {taskPrefix ?? "Not generated"}
+          {taskPrefix ?? t("project.config.taskPrefixMissing")}
         </Typography>
         {taskPrefix ? (
-          <Button aria-label="Copy task prefix" disabled={disabled} onClick={() => void handleCopy()} size="small">
-            Copy
+          <Button
+            aria-label={t("project.config.copyTaskPrefix")}
+            disabled={disabled}
+            onClick={() => void handleCopy()}
+            size="small"
+          >
+            {t("project.config.copy")}
           </Button>
         ) : (
           <Button
@@ -55,7 +62,7 @@ export function TaskPrefixField({ projectId, taskPrefix, disabled }: Props) {
             size="small"
             variant="outlined"
           >
-            {isGenerating ? "Generating..." : "Generate Task Prefix"}
+            {isGenerating ? t("project.config.generating") : t("project.config.generateTaskPrefix")}
           </Button>
         )}
       </Stack>

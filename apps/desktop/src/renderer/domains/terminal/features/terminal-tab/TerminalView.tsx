@@ -1,6 +1,7 @@
 import { Box } from "@mui/material";
 import type { SearchAddon } from "@xterm/addon-search";
 import type { Terminal } from "@xterm/xterm";
+import { useTranslation } from "react-i18next";
 import "@xterm/xterm/css/xterm.css";
 import { useTabs } from "@renderer/app/contracts/tabs";
 import { useWorkspace } from "@renderer/domains/workspace";
@@ -35,6 +36,7 @@ type TerminalViewProps = {
  * 4. Manages UI-only concerns: search panel, drag/drop overlay, focus, keyboard shortcuts.
  */
 export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewProps) {
+  const { t } = useTranslation();
   const session = terminalSessionStore((state) => state.sessions[tabId]);
   const worktreePath = useWorkspace(session?.workspaceId)?.localPath;
   // Seeds a runtime that does not exist yet; the session keeps the live values.
@@ -197,7 +199,7 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
               bgcolor: "rgba(0, 0, 0, 0.6)",
             }}
           >
-            Drop to insert file path
+            {t("terminal.dropToInsertPath")}
           </Box>
         </Box>
       ) : null}

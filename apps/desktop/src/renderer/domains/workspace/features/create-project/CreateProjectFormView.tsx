@@ -151,20 +151,20 @@ export function CreateProjectFormView({
             mb: 1,
           }}
         >
-          {t("project.form.taskPrefix", { defaultValue: "Task prefix" })}
+          {t("project.form.taskPrefix")}
         </Typography>
         <TextField
           disabled={isCreating}
           slotProps={{
             htmlInput: {
-              "aria-label": t("project.form.taskPrefix", { defaultValue: "Task prefix" }),
+              "aria-label": t("project.form.taskPrefix"),
               maxLength: 5,
             },
           }}
           value={repoDraft.taskPrefix}
           onChange={(event) => handleTaskPrefixChange(event.target.value)}
           fullWidth
-          helperText={t("project.form.taskPrefixHelp", { defaultValue: "3–5 uppercase letters. PERS is reserved." })}
+          helperText={t("project.form.taskPrefixHelp")}
         />
       </Box>
       <Stack
@@ -185,9 +185,7 @@ export function CreateProjectFormView({
           disabled={isCreateDisabled || isCreating}
           startIcon={isCreating ? <CircularProgress size={14} color="inherit" /> : undefined}
         >
-          {isCreating
-            ? t("common.actions.creating", { defaultValue: "Creating..." })
-            : (submitLabel ?? t("project.form.create"))}
+          {isCreating ? t("common.actions.creating") : (submitLabel ?? t("project.form.create"))}
         </Button>
       </Stack>
     </Stack>

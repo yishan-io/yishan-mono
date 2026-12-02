@@ -1,5 +1,6 @@
 import { Box, Stack, TextField, Typography } from "@mui/material";
 import { call } from "@renderer/rpc";
+import { useTranslation } from "react-i18next";
 import { LuSparkles } from "react-icons/lu";
 import { ModelSelect } from "../select-model";
 import { useAgentModels } from "./useAgentModels";
@@ -20,6 +21,7 @@ export function TaskRunSection({
   onTaskModelChange,
   isCreatingWorkspace,
 }: TaskRunSectionProps) {
+  const { t } = useTranslation();
   const { agentModels, loadingAgentModels } = useAgentModels({
     taskAgentKind: "pi",
     listAgentModels: (input) => call("agent.listModels", input),
@@ -37,7 +39,7 @@ export function TaskRunSection({
       >
         <LuSparkles size={14} />
         <Typography variant="caption" color="textSecondary">
-          Task run (optional)
+          {t("workspace.create.taskRun")}
         </Typography>
       </Stack>
       <Stack spacing={1.5}>
@@ -45,7 +47,7 @@ export function TaskRunSection({
           fullWidth
           value={taskPrompt}
           onChange={(event) => onTaskPromptChange(event.target.value)}
-          placeholder="Task description / prompt"
+          placeholder={t("workspace.create.taskPrompt")}
           disabled={isCreatingWorkspace}
           multiline
           minRows={2}
@@ -55,7 +57,7 @@ export function TaskRunSection({
           fullWidth
           models={agentModels}
           value={taskModel}
-          emptyLabel="Model (optional)"
+          emptyLabel={t("workspace.create.taskModel")}
           disabled={isCreatingWorkspace || loadingAgentModels}
           onChange={onTaskModelChange}
         />

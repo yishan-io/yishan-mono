@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
   consumeExplicitlyClosedTerminalTabId,
@@ -20,6 +20,12 @@ vi.mock("@renderer/domains/workspace", () => ({ enqueueWorkspaceErrorNotice: moc
 import { closeTerminalSession, endTerminalSession } from "./terminalSessionFlows";
 
 const initialState = terminalSessionStore.getState();
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 afterEach(() => {
   terminalSessionStore.setState(initialState, true);

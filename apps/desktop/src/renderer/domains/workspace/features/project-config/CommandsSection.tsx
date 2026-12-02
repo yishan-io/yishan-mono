@@ -1,5 +1,6 @@
 import { Button, IconButton, Stack, TextField, Typography } from "@mui/material";
 import type { Dispatch, SetStateAction } from "react";
+import { useTranslation } from "react-i18next";
 import { LuPlus, LuTrash2 } from "react-icons/lu";
 import { type ConfigDraft, createCommandDraft } from "./useConfigDraft";
 
@@ -10,10 +11,11 @@ type Props = {
 };
 
 export function CommandsSection({ draft, isSaving, setDraft }: Props) {
+  const { t } = useTranslation();
   return (
     <Stack spacing={2}>
       <Typography variant="body2" color="textSecondary">
-        Project commands
+        {t("project.config.commands")}
       </Typography>
       <Stack spacing={1}>
         {draft.commands.map((item, index) => (
@@ -36,7 +38,7 @@ export function CommandsSection({ draft, isSaving, setDraft }: Props) {
                   ),
                 }))
               }
-              placeholder="Name"
+              placeholder={t("project.config.commandName")}
               sx={{ width: 180 }}
             />
             <TextField
@@ -50,11 +52,11 @@ export function CommandsSection({ draft, isSaving, setDraft }: Props) {
                   ),
                 }))
               }
-              placeholder="Command line"
+              placeholder={t("project.config.commandLine")}
               fullWidth
             />
             <IconButton
-              aria-label="Remove command"
+              aria-label={t("project.config.removeCommand")}
               disabled={isSaving}
               onClick={() =>
                 setDraft((previous) => ({
@@ -80,7 +82,7 @@ export function CommandsSection({ draft, isSaving, setDraft }: Props) {
           }
           sx={{ alignSelf: "flex-start" }}
         >
-          Add command
+          {t("project.config.addCommand")}
         </Button>
       </Stack>
     </Stack>

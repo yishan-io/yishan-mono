@@ -82,7 +82,7 @@ export function JobFields({ job }: Props) {
               {job.cronExpression}
             </Typography>
             <Typography variant="caption" color="textSecondary">
-              {describeCronExpression(job.cronExpression)}
+              {describeCronExpression(job.cronExpression, t)}
             </Typography>
           </Box>
         </FieldRow>

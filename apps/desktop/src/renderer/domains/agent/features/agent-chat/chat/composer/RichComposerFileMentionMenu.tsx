@@ -2,6 +2,7 @@ import { Box, Button, Typography } from "@mui/material";
 import { SuggestionMenu } from "@renderer/ui/agent/SuggestionMenu";
 import { FileResult } from "@renderer/ui/file/FileResult";
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import type { FileMentionResult } from "./richComposerTypes";
 
 const FILE_MENTION_MENU_WIDTH_PX = 480;
@@ -29,9 +30,14 @@ export function RichComposerFileMentionMenu({
   onClose,
   onSelect,
 }: RichComposerFileMentionMenuProps) {
+  const { t } = useTranslation();
   const selectedResultRef = useRef<HTMLButtonElement | null>(null);
 
-  const emptyStateText = isSearching ? "Searching files…" : hasSearchError ? "Search failed" : "No matching files";
+  const emptyStateText = isSearching
+    ? t("agentChat.composer.searchingFiles")
+    : hasSearchError
+      ? t("agentChat.composer.searchFailed")
+      : t("agentChat.composer.noFiles");
 
   return (
     <SuggestionMenu

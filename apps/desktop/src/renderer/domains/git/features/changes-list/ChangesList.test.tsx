@@ -4,7 +4,7 @@ import { FILETREE_DRAG_MIME } from "@renderer/domains/files";
 import { writeClipboardText } from "@renderer/platform/clipboard";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ChangesList } from "./ChangesList";
 
 const actions = { onSelectFile: vi.fn(), onStage: vi.fn(), onUnstage: vi.fn(), onRevert: vi.fn() };
@@ -17,6 +17,12 @@ vi.mock("@renderer/platform/clipboard", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/platform/clipboard")>()),
   writeClipboardText: vi.fn(async () => undefined),
 }));
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 afterEach(() => {
   cleanup();
@@ -247,7 +253,7 @@ describe("ChangesList", () => {
 
     expect(screen.queryByRole("menuitem", { name: "Discard" })).toBeNull();
     expect(screen.getByRole("menuitem", { name: "Unstage" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "Copy File Path" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "Copy file path" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "Copy Relative Path" })).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "Stage" })).toBeNull();
     expect(screen.getByRole("separator")).toBeTruthy();
@@ -258,7 +264,7 @@ describe("ChangesList", () => {
     expect(actions.onRevert).not.toHaveBeenCalled();
 
     fireEvent.contextMenu(view.getByText("app.ts"));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Copy File Path" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Copy file path" }));
     expect(writeClipboardText).toHaveBeenLastCalledWith("/workspace/repo/src/app.ts");
 
     fireEvent.contextMenu(view.getByText("app.ts"));

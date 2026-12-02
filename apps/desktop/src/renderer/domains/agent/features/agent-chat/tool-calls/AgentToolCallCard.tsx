@@ -12,6 +12,7 @@ import { WebFetchToolCard } from "@renderer/ui/agent/tool-cards/WebFetchToolCard
 import { WorkspaceCreateToolCard } from "@renderer/ui/agent/tool-cards/WorkspaceCreateToolCard";
 import { WorkspaceListToolCard } from "@renderer/ui/agent/tool-cards/WorkspaceListToolCard";
 import { WorkspaceToolCard } from "@renderer/ui/agent/tool-cards/WorkspaceToolCard";
+import { useTranslation } from "react-i18next";
 import { AgentMarkdownContent } from "../transcript/AgentMarkdownContent";
 import { DiffToolCall } from "./DiffToolCall";
 import { GrepToolCall } from "./GrepToolCall";
@@ -27,6 +28,7 @@ import { getStringArgument, getWorkspaceListLabel, parseWorkspaceCreateCall } fr
 
 /** Picks the card for one agent tool call and fills it from the call. */
 export function AgentToolCallCard(props: AgentToolCallCardProps) {
+  const { t } = useTranslation();
   const { toolCall, renderer, result, isError, workspacePath, navigationTarget, onOpenCompletedSubagent } = props;
   const { name, arguments: args } = toolCall;
   const output = extractResultText(result);
@@ -102,7 +104,7 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
       const pageCount = renderer.urls.length;
       return (
         <WebFetchToolCard
-          label={isBatch ? `${pageCount} page${pageCount !== 1 ? "s" : ""}` : renderer.urls[0]}
+          label={isBatch ? t("agentChat.toolCard.pageCount", { count: pageCount }) : renderer.urls[0]}
           {...outcome}
         >
           <AgentMarkdownContent content={output} workspacePath={workspacePath} />

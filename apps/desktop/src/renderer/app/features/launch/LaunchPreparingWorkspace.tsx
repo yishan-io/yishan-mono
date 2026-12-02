@@ -1,5 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import type { WorkspaceCreateProgressEntry } from "@renderer/domains/workspace";
+import { useTranslation } from "react-i18next";
 import { CreateProgressStepIcon } from "./CreateProgressStepIcon";
 
 interface LaunchPreparingWorkspaceProps {
@@ -7,6 +8,7 @@ interface LaunchPreparingWorkspaceProps {
 }
 
 function LaunchPreparingWorkspace({ progress }: LaunchPreparingWorkspaceProps) {
+  const { t } = useTranslation();
   return (
     <Box
       sx={{
@@ -20,9 +22,9 @@ function LaunchPreparingWorkspace({ progress }: LaunchPreparingWorkspaceProps) {
         gap: 2,
       }}
     >
-      <Typography variant="h6">Preparing workspace</Typography>
+      <Typography variant="h6">{t("launch.preparing.title")}</Typography>
       <Typography variant="body2" color="textSecondary">
-        You can follow setup progress here while the daemon finishes provisioning.
+        {t("launch.preparing.hint")}
       </Typography>
       <Box
         sx={{
@@ -57,7 +59,9 @@ function LaunchPreparingWorkspace({ progress }: LaunchPreparingWorkspaceProps) {
               <CreateProgressStepIcon step={step} />
             </Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="body2">{step.label}</Typography>
+              <Typography variant="body2">
+                {t(`launch.preparing.steps.${step.id}`, { defaultValue: step.label })}
+              </Typography>
               {step.message ? (
                 <Typography variant="caption" color="textSecondary">
                   {step.message}

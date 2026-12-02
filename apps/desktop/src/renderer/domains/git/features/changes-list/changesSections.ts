@@ -49,13 +49,15 @@ export function getFolderCollapseKey(sectionId: string, folder: string) {
 
 /** The stage or unstage action of one section. */
 export function getTrackAction(sectionId: string) {
-  return sectionId === "staged" ? { verb: "Unstage", Icon: LuMinus } : { verb: "Stage", Icon: LuPlus };
+  return sectionId === "staged"
+    ? { action: "unstage" as const, Icon: LuMinus }
+    : { action: "stage" as const, Icon: LuPlus };
 }
 
 /** The name of one section's destructive restore action; null when it has none. */
-export function getRestoreVerb(sectionId: string) {
+export function getRestoreAction(sectionId: string) {
   if (sectionId === "staged") return null;
-  return sectionId === "untracked" ? "Discard" : "Revert";
+  return sectionId === "untracked" ? "discard" : "revert";
 }
 
 export type { FolderGroup };

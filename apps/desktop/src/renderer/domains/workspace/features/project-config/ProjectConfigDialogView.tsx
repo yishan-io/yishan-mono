@@ -92,7 +92,7 @@ export function ProjectConfigDialogView({ open, repoId, onClose }: Props) {
           disabled={!repo || isSaving}
           startIcon={isSaving ? <CircularProgress size={14} color="inherit" /> : undefined}
         >
-          {isSaving ? t("common.actions.saving", { defaultValue: "Saving..." }) : t("common.actions.save")}
+          {isSaving ? t("common.actions.saving") : t("common.actions.save")}
         </Button>
       </DialogActions>
     </Dialog>

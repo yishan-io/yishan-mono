@@ -77,7 +77,7 @@ export function ChangesTabView() {
                 variant="text"
                 sx={{ fontSize: 12, minWidth: 0, px: 1 }}
               >
-                View all diffs
+                {t("files.git.viewAllDiffs")}
               </Button>
             </Box>
           )}

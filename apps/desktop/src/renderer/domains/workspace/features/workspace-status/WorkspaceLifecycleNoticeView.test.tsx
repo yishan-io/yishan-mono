@@ -1,12 +1,18 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   enqueueWorkspaceLifecycleWarnings,
   workspaceLifecycleNoticeStore,
 } from "../../../../domains/workspace/state/workspaceLifecycleNoticeStore";
 import { WorkspaceLifecycleNoticeView } from "./WorkspaceLifecycleNoticeView";
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 afterEach(() => {
   workspaceLifecycleNoticeStore.setState(

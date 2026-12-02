@@ -40,7 +40,10 @@ export function OverviewView({ onClose }: OverviewViewProps = {}) {
   const { t } = useTranslation();
   const { leftCollapsed, onToggleLeftPane } = useWorkspacePaneVisibilityContext();
   const toggleLeftShortcutLabel = getShortcutDisplayLabelById("toggle-left-pane", getRendererPlatform());
-  const toggleLeftTooltipLabel = `Toggle left sidebar (${toggleLeftShortcutLabel})`;
+  const toggleLeftTooltipLabel = t("layout.toggleWithShortcut", {
+    label: t("layout.toggleLeftSidebar"),
+    shortcut: toggleLeftShortcutLabel,
+  });
   const shouldReserveMacInset = getRendererPlatform() === "darwin" && leftCollapsed;
 
   const projects = useProjects();

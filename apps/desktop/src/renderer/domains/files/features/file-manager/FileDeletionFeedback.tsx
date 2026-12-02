@@ -53,9 +53,7 @@ export function FileDeletionFeedback({
           path: pendingFileDeletion?.paths[0] ?? "",
           count: pendingFileDeletion?.paths.length ?? 0,
         })}
-        confirmLabel={
-          isDeletingEntry ? t("common.actions.deleting", { defaultValue: "Deleting..." }) : t("files.actions.delete")
-        }
+        confirmLabel={isDeletingEntry ? t("common.actions.deleting") : t("files.actions.delete")}
         confirmColor="error"
         busy={isDeletingEntry}
         onCancel={onCancel}

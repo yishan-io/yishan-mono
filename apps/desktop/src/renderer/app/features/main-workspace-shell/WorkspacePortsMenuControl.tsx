@@ -2,6 +2,7 @@ import { tabStore } from "@renderer/app/state/tabStore";
 import { terminalSessionStore, useTerminalSessionsByDaemonId } from "@renderer/domains/terminal";
 import { enqueueWorkspaceErrorNotice, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { subscribeDaemonEvent } from "@renderer/events";
+import { i18n } from "@renderer/i18n";
 import { call } from "@renderer/rpc";
 import type { DetectedPort } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -78,8 +79,8 @@ export function WorkspacePortsMenuControl() {
       setDetectedPorts(await call("terminal.listDetectedPorts"));
     } catch (error) {
       enqueueWorkspaceErrorNotice({
-        title: "Failed to close port",
-        message: `Could not terminate PID ${pid}: ${getErrorMessage(error)}`,
+        title: i18n.t("terminal.notice.closePortFailed"),
+        message: i18n.t("terminal.notice.killFailed", { pid, error: getErrorMessage(error) }),
       });
     } finally {
       setClosingPids((current) => new Set([...current].filter((closingPid) => closingPid !== pid)));

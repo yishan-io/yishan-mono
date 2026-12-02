@@ -2,7 +2,7 @@
 
 import { editorSettingsStore } from "@renderer/domains/preferences";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithAppTheme } from "../../../../testUtils/renderWithAppTheme";
 import { FileDiffViewer } from "./FileDiffViewer";
 
@@ -31,6 +31,12 @@ vi.mock("@pierre/diffs/react", () => ({
     return <div data-testid="mock-file-diff" />;
   },
 }));
+
+beforeAll(async () => {
+  const { initI18n, i18n } = await import("@renderer/i18n");
+  await initI18n();
+  await i18n.changeLanguage("en");
+});
 
 beforeEach(() => {
   MockResizeObserver.instances = [];

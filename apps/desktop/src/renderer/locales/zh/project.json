@@ -2,39 +2,41 @@
   "project": {
     "refreshFailed": "刷新项目失败：{{message}}",
     "list": {
-      "title": "\u9879\u76ee",
-      "workspaces": "\u5de5\u4f5c\u533a",
-      "globalWorkspaces": "\u5168\u5c40\u5de5\u4f5c\u533a",
-      "localFolders": "\u672c\u5730\u6587\u4ef6\u5939"
+      "title": "项目",
+      "workspaces": "工作区",
+      "globalWorkspaces": "全局工作区",
+      "localFolders": "本地文件夹"
     },
     "form": {
-      "name": "\u9879\u76ee\u540d\u79f0",
-      "key": "\u9879\u76ee Key",
-      "keyHelp": "\u7528\u4e8e\u5de5\u4f5c\u533a\u76ee\u5f55\u8def\u5f84\u3002\u5141\u8bb8\uff1aa-z\u30010-9\u3001-",
-      "keyInvalid": "\u4ec5\u5141\u8bb8\u5c0f\u5199\u5b57\u6bcd\u3001\u6570\u5b57\u548c '-'\u3002",
-      "path": "\u9879\u76ee\u8def\u5f84",
-      "newPath": "\u65b0\u7684\u9879\u76ee\u8def\u5f84",
+      "name": "项目名称",
+      "key": "项目 Key",
+      "keyHelp": "用于工作区目录路径。允许：a-z、0-9、-",
+      "keyInvalid": "仅允许小写字母、数字和 '-'。",
+      "path": "项目路径",
+      "newPath": "新的项目路径",
       "source": {
-        "label": "\u6765\u6e90",
-        "local": "\u672c\u5730",
-        "remote": "\u8fdc\u7a0b"
+        "label": "来源",
+        "local": "本地",
+        "remote": "远程"
       },
-      "gitUrl": "Git \u5730\u5740",
-      "chooseFolder": "\u9009\u62e9\u6587\u4ef6\u5939",
-      "create": "\u521b\u5efa",
-      "notAGitRepo": "\u8be5\u6587\u4ef6\u5939\u4e0d\u662f\u4e00\u4e2a git \u4ed3\u5e93\uff0c\u8bf7\u9009\u62e9\u4e00\u4e2a\u6709\u6548\u7684 git \u4ed3\u5e93\u6587\u4ef6\u5939\u3002"
+      "gitUrl": "Git 地址",
+      "chooseFolder": "选择文件夹",
+      "create": "创建",
+      "notAGitRepo": "该文件夹不是一个 git 仓库，请选择一个有效的 git 仓库文件夹。",
+      "taskPrefix": "任务前缀",
+      "taskPrefixHelp": "3–5 个大写字母，PERS 为保留前缀。"
     },
     "actions": {
       "menu": "项目操作",
-      "addRepository": "\u6dfb\u52a0\u9879\u76ee",
-      "filter": "\u7b5b\u9009",
-      "pin": "\u56fa\u5b9a\u9879\u76ee",
-      "refresh": "\u5237\u65b0\u9879\u76ee",
-      "config": "\u914d\u7f6e",
-      "collapse": "\u6298\u53e0\u9879\u76ee",
-      "expand": "\u5c55\u5f00\u9879\u76ee",
-      "delete": "\u5220\u9664\u9879\u76ee",
-      "register": "\u6ce8\u518c\u9879\u76ee"
+      "addRepository": "添加项目",
+      "filter": "筛选",
+      "pin": "固定项目",
+      "refresh": "刷新项目",
+      "config": "配置",
+      "collapse": "折叠项目",
+      "expand": "展开项目",
+      "delete": "删除项目",
+      "register": "注册项目"
     },
     "config": {
       "localPath": "本地路径",
@@ -42,50 +44,84 @@
       "chooseLocalFolder": "选择本地文件夹",
       "chooseWorktreeFolder": "选择工作区文件夹",
       "openLocalPath": "在 Finder 中打开本地路径",
-      "saveFailed": "保存项目配置失败：{{message}}"
+      "saveFailed": "保存项目配置失败：{{message}}",
+      "iconColor": "图标背景色",
+      "selectColor": "选择 {{color}}",
+      "commands": "项目命令",
+      "commandName": "名称",
+      "commandLine": "命令行",
+      "removeCommand": "删除命令",
+      "addCommand": "添加命令",
+      "repoName": "仓库名称",
+      "gitUrl": "Git URL",
+      "repoKey": "仓库标识",
+      "context": "上下文",
+      "contextHint": "Context 在 git 仓库之外保存该仓库的笔记和指引（简报、决策、参考资料），供 Agent 在各工作区复用。此开关决定 Yishan 是否在本项目的工作区里维护 .my-context 链接。",
+      "contextHelp": "什么是 Context？",
+      "enabled": "已启用",
+      "disabled": "已停用",
+      "contextScope": "切换后对现有和以后的工作区都生效。",
+      "icon": "项目图标",
+      "chooseIcon": "选择项目图标",
+      "chooseIconOption": "选择图标",
+      "setupScript": "初始化脚本",
+      "postScript": "清理脚本",
+      "setupScriptHint": "新工作区创建后在其工作树中运行",
+      "postScriptHint": "工作区删除前在其工作树中运行",
+      "taskPrefix": "任务前缀",
+      "taskPrefixMissing": "未生成",
+      "copyTaskPrefix": "复制任务前缀",
+      "copy": "复制",
+      "generating": "正在生成…",
+      "generateTaskPrefix": "生成任务前缀",
+      "sections": {
+        "general": "常规",
+        "scripts": "脚本",
+        "quickCommands": "快捷命令"
+      }
     },
     "delete": {
-      "confirm": "\u786e\u8ba4\u5220\u9664\u9879\u76ee '{{name}}' \u53ca\u5176\u6240\u6709\u5b50\u5de5\u4f5c\u533a\uff1f"
+      "confirm": "确认删除项目 '{{name}}' 及其所有子工作区？"
     },
     "filter": {
-      "placeholder": "\u6309\u9879\u76ee\u3001\u8def\u5f84\u3001\u5de5\u4f5c\u533a\u6216\u5206\u652f\u7b5b\u9009",
-      "empty": "\u5f53\u524d\u7b5b\u9009\u6761\u4ef6\u4e0b\u6ca1\u6709\u5339\u914d\u7684\u9879\u76ee\u3002",
-      "searchPlaceholder": "\u5feb\u901f\u641c\u7d22\u9879\u76ee",
-      "searchAriaLabel": "\u5feb\u901f\u641c\u7d22\u9879\u76ee",
+      "placeholder": "按项目、路径、工作区或分支筛选",
+      "empty": "当前筛选条件下没有匹配的项目。",
+      "searchPlaceholder": "快速搜索项目",
+      "searchAriaLabel": "快速搜索项目",
       "sections": {
-        "projects": "\u9879\u76ee"
+        "projects": "项目"
       },
       "actions": {
-        "all": "\u5168\u9009"
+        "all": "全选"
       }
     },
     "pin": {
-      "searchPlaceholder": "\u641c\u7d22\u9879\u76ee",
-      "searchAriaLabel": "\u641c\u7d22\u9879\u76ee",
+      "searchPlaceholder": "搜索项目",
+      "searchAriaLabel": "搜索项目",
       "sections": {
-        "projects": "\u9879\u76ee"
+        "projects": "项目"
       },
       "actions": {
-        "all": "\u5168\u90e8"
+        "all": "全部"
       }
     },
-    "registered": "\u5df2\u6ce8\u518c\u9879\u76ee",
-    "selected": "\u5f53\u524d\u9879\u76ee",
-    "unknown": "\u672a\u77e5\u9879\u76ee",
-    "missing": "\u8def\u5f84\u4e0d\u53ef\u7528",
-    "missingHint": "\u9879\u76ee\u8def\u5f84\u4e0d\u53ef\u7528\uff0c\u8bf7\u91cd\u65b0\u5173\u8054\u540e\u7ee7\u7eed\u5de5\u4f5c\u533a\u64cd\u4f5c\u3002",
-    "relink": "\u91cd\u65b0\u5173\u8054",
+    "registered": "已注册项目",
+    "selected": "当前项目",
+    "unknown": "未知项目",
+    "missing": "路径不可用",
+    "missingHint": "项目路径不可用，请重新关联后继续工作区操作。",
+    "relink": "重新关联",
     "commands": {
-      "title": "\u9879\u76ee\u547d\u4ee4",
-      "runAria": "\u8fd0\u884c\u9879\u76ee\u547d\u4ee4",
-      "empty": "\u6682\u65e0\u547d\u4ee4",
-      "add": "+ \u6dfb\u52a0\u547d\u4ee4",
-      "dialogTitle": "\u6dfb\u52a0\u9879\u76ee\u547d\u4ee4",
-      "nameLabel": "\u540d\u79f0",
-      "namePlaceholder": "\u542f\u52a8\u5f00\u53d1\u670d\u52a1\u5668",
-      "commandLabel": "\u547d\u4ee4\u884c",
+      "title": "项目命令",
+      "runAria": "运行项目命令",
+      "empty": "暂无命令",
+      "add": "+ 添加命令",
+      "dialogTitle": "添加项目命令",
+      "nameLabel": "名称",
+      "namePlaceholder": "启动开发服务器",
+      "commandLabel": "命令行",
       "commandPlaceholder": "bun run dev",
-      "submit": "\u6dfb\u52a0"
+      "submit": "添加"
     }
   }
 }

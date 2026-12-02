@@ -1,6 +1,7 @@
 import { sessionStore } from "@renderer/domains/session";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import recordStartSound from "../../../../../../assets/record-start.mp3";
 import { transcribeVoiceForOrganization } from "../../../../../domains/agent/commands/voiceTranscriptionCommands";
 
@@ -42,6 +43,7 @@ export function useVoiceRecording({
   disabled = false,
   disabledMessage,
 }: UseVoiceRecordingInput): UseVoiceRecordingResult {
+  const { t } = useTranslation();
   const [recordingState, setRecordingState] = useState<RecordingState>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [recordedAudio, setRecordedAudio] = useState<{ audio: Blob; durationSeconds: number } | null>(null);
@@ -94,7 +96,7 @@ export function useVoiceRecording({
 
       const organizationId = sessionStore.getState().selectedOrganizationId?.trim();
       if (!organizationId) {
-        setErrorMessage("Select an organization before using voice input.");
+        setErrorMessage(t("agentChat.voice.noOrganization"));
         clearRecordedAudio();
         return;
       }
@@ -111,7 +113,7 @@ export function useVoiceRecording({
         setRecordingState("idle");
       }
     },
-    [clearRecordedAudio, onText],
+    [clearRecordedAudio, onText, t],
   );
 
   const stopRecording = useCallback(() => {
@@ -155,12 +157,12 @@ export function useVoiceRecording({
 
   const startRecording = useCallback(async () => {
     if (disabled) {
-      setErrorMessage(disabledMessage ?? "Voice input is not available here.");
+      setErrorMessage(disabledMessage ?? t("agentChat.voice.unavailable"));
       return;
     }
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      setErrorMessage("Voice recording is not supported in this environment.");
+      setErrorMessage(t("agentChat.voice.unsupported"));
       return;
     }
 
@@ -197,7 +199,7 @@ export function useVoiceRecording({
         const audio = new Blob(chunks, { type: recorder.mimeType || mimeType || "audio/webm" });
         cleanupRecording();
         if (audio.size === 0) {
-          setErrorMessage("No audio was recorded. Check microphone input and permission settings.");
+          setErrorMessage(t("agentChat.voice.noAudio"));
           clearRecordedAudio();
           return;
         }
@@ -230,7 +232,7 @@ export function useVoiceRecording({
       setRecordingState("idle");
       setErrorMessage(getErrorMessage(error));
     }
-  }, [cleanupRecording, clearRecordedAudio, disabled, disabledMessage, stopRecording, transcribeRecording]);
+  }, [cleanupRecording, clearRecordedAudio, disabled, disabledMessage, stopRecording, transcribeRecording, t]);
 
   const handleSubmit = useCallback(async () => {
     if (recordingState === "recording") {
