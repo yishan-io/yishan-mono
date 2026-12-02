@@ -1,12 +1,3 @@
-import { Box } from "@mui/material";
-import { ToolSummaryBadge } from "@renderer/ui/agent/ToolBadges";
-import { ToolCard } from "@renderer/ui/agent/ToolCard";
-import { ToolPathSummary } from "@renderer/ui/agent/ToolPathSummary";
-import { ToolOutput } from "@renderer/ui/agent/ToolSection";
-import { PiGraphLight } from "react-icons/pi";
-import { extractResultText } from "./diff";
-import type { AgentToolCallCardProps } from "./summary";
-
 type CodeGraphToolSummary = {
   argumentKeys: readonly string[];
   label: string;
@@ -24,48 +15,16 @@ const CODEGRAPH_TOOL_SUMMARIES: Record<string, CodeGraphToolSummary> = {
   codegraph_files: { label: "files", argumentKeys: ["path"] },
 };
 
-/** Renders a compact, expandable card for all CodeGraph agent tools. */
-export function CodeGraphToolCard({ toolCall, result = null, isError }: AgentToolCallCardProps) {
-  const summary = CODEGRAPH_TOOL_SUMMARIES[toolCall.name];
-  const resultText = extractResultText(result);
-  const target = summary ? getCodeGraphTarget(toolCall.arguments, summary) : null;
-  const projectPath = getNonEmptyString(toolCall.arguments.projectPath);
-  const label = summary?.label ?? "tool";
-  const badges = getCodeGraphBadges(toolCall.name, toolCall.arguments);
+/** Describes a CodeGraph call from its arguments. */
+export function parseCodeGraphCall(toolName: string, args: Readonly<Record<string, unknown>>) {
+  const summary = CODEGRAPH_TOOL_SUMMARIES[toolName];
 
-  return (
-    <ToolCard
-      isError={isError}
-      summaryTestId="codegraph-tool-card"
-      summary={
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, minWidth: 0, flex: 1 }}>
-          <ToolPathSummary
-            icon={<PiGraphLight size={14} />}
-            path={target ?? `CodeGraph ${label}`}
-            suffix={
-              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flexShrink: 0 }}>
-                <ToolSummaryBadge label={label} color="info.main" />
-                {badges.map((badge) => (
-                  <ToolSummaryBadge key={badge} label={badge} color="text.secondary" />
-                ))}
-              </Box>
-            }
-          />
-          {projectPath ? (
-            <Box data-testid="codegraph-project-path">
-              <ToolPathSummary
-                icon={<Box sx={{ width: 14 }} />}
-                path={projectPath}
-                suffix={<ToolSummaryBadge label="project" color="text.secondary" />}
-              />
-            </Box>
-          ) : null}
-        </Box>
-      }
-    >
-      <ToolOutput text={resultText} isError={isError} label="result" />
-    </ToolCard>
-  );
+  return {
+    label: summary?.label ?? "tool",
+    target: summary ? getCodeGraphTarget(args, summary) : null,
+    projectPath: getNonEmptyString(args.projectPath),
+    badges: getCodeGraphBadges(toolName, args),
+  };
 }
 
 function getCodeGraphTarget(argumentsValue: Record<string, unknown>, summary: CodeGraphToolSummary): string | null {

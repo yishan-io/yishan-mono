@@ -1,24 +1,18 @@
 import { Box, Typography } from "@mui/material";
-import { ToolCard } from "@renderer/ui/agent/ToolCard";
-import { ToolOutput } from "@renderer/ui/agent/ToolSection";
+import type { ReactNode } from "react";
 import { TbWorldSearch } from "react-icons/tb";
-import { AgentMarkdownContent } from "../transcript/AgentMarkdownContent";
-import { DefaultToolCard } from "./DefaultToolCard";
-import { extractResultText } from "./diff";
-import type { AgentToolCallCardProps } from "./summary";
+import { ToolCard } from "../ToolCard";
+import { ToolOutput } from "../ToolSection";
+import type { ToolResultProps } from "./types";
 
-/** Renders the specialized web_fetch tool-call card. */
-export function WebFetchToolCard(props: AgentToolCallCardProps) {
-  const { toolCall, result = null, workspacePath, renderer, isError } = props;
-  const resultText = extractResultText(result);
+type Props = ToolResultProps & {
+  label: string;
+  /** The fetched content, rendered. */
+  children: ReactNode;
+};
 
-  if (renderer.kind !== "webFetch") {
-    return <DefaultToolCard {...props} />;
-  }
-  const isBatch = Array.isArray(toolCall.arguments.pages) && toolCall.arguments.pages.length > 0;
-  const pageCount = renderer.urls.length;
-  const summaryLabel = isBatch ? `${pageCount} page${pageCount !== 1 ? "s" : ""}` : renderer.urls[0];
-
+/** Fetched web pages. */
+export function WebFetchToolCard({ label, output, isError, children }: Props) {
   return (
     <ToolCard
       isError={isError}
@@ -54,15 +48,13 @@ export function WebFetchToolCard(props: AgentToolCallCardProps) {
               color: "text.primary",
             }}
           >
-            {summaryLabel}
+            {label}
           </Typography>
         </Box>
       }
     >
-      <ToolOutput text={resultText} isError={isError} label="fetched content">
-        <Box sx={{ maxHeight: 320, overflowY: "auto" }}>
-          <AgentMarkdownContent content={resultText} workspacePath={workspacePath} />
-        </Box>
+      <ToolOutput text={output} isError={isError} label="fetched content">
+        <Box sx={{ maxHeight: 320, overflowY: "auto" }}>{children}</Box>
       </ToolOutput>
     </ToolCard>
   );

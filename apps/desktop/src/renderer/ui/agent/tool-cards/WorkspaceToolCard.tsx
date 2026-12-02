@@ -1,0 +1,27 @@
+import { LuFolderSearch, LuFolderX } from "react-icons/lu";
+import { ToolCard } from "../ToolCard";
+import { ToolPathSummary } from "../ToolPathSummary";
+import { ToolOutput } from "../ToolSection";
+import type { ToolResultProps } from "./types";
+
+type Props = ToolResultProps & {
+  operation: "find" | "close";
+  workspaceId: string;
+};
+
+/** A workspace that was looked up or closed. */
+export function WorkspaceToolCard({ operation, workspaceId, output, isError }: Props) {
+  return (
+    <ToolCard
+      isError={isError}
+      summary={
+        <ToolPathSummary
+          icon={operation === "find" ? <LuFolderSearch size={14} /> : <LuFolderX size={14} />}
+          path={workspaceId}
+        />
+      }
+    >
+      <ToolOutput text={output} isError={isError} label="workspace" />
+    </ToolCard>
+  );
+}

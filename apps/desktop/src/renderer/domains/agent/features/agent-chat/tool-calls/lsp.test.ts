@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import type { ResolvedServer } from "@pi-lsp/types";
 import { describe, expect, it } from "vitest";
-import { getLspFixStatusColor, parseLspDiagnosticsSummary, parseLspFixSummary, parseWorkspaceListCount } from "./lsp";
+import { getLspFixStatusColor, parseLspDiagnosticsSummary, parseLspFixSummary } from "./lsp";
+import { parseWorkspaceListCount } from "./workspace";
 
 describe("parseWorkspaceListCount", () => {
   it("returns null for empty string", () => {

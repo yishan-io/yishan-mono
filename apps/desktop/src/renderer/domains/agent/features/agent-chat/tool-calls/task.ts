@@ -1,45 +1,39 @@
-import { ToolSummaryBadge } from "@renderer/ui/agent/ToolBadges";
-import { ToolCard } from "@renderer/ui/agent/ToolCard";
-import { ToolPathSummary } from "@renderer/ui/agent/ToolPathSummary";
-import { ToolArguments, ToolOutput, ToolSection } from "@renderer/ui/agent/ToolSection";
-import { LuListChecks } from "react-icons/lu";
-import { extractResultText } from "./diff";
-import type { AgentToolCallCardProps } from "./summary";
+import type { ToolBadge } from "@renderer/ui/agent/tool-cards/types";
 
 type TaskToolName = "task_start" | "task_list" | "task_read" | "task_write" | "task_append_note" | "task_finish";
 
 interface TaskSummary {
   label: string;
-  badge?: { text: string; color: string };
+  badge?: ToolBadge;
 }
 
 function buildTaskSummary(toolName: string, args: Record<string, unknown>): TaskSummary {
   switch (toolName as TaskToolName) {
     case "task_start": {
       const title = typeof args.title === "string" ? args.title : "new task";
-      return { label: title, badge: { text: "start", color: "success.main" } };
+      return { label: title, badge: { label: "start", color: "success.main" } };
     }
     case "task_list": {
       const status = typeof args.status === "string" ? args.status : null;
-      return { label: "List tasks", badge: status ? { text: status, color: "info.main" } : undefined };
+      return { label: "List tasks", badge: status ? { label: status, color: "info.main" } : undefined };
     }
     case "task_read": {
       const id = typeof args.id === "string" ? args.id : "?";
       const document = typeof args.document === "string" ? args.document : null;
-      return { label: id, badge: document ? { text: document, color: "secondary.main" } : undefined };
+      return { label: id, badge: document ? { label: document, color: "secondary.main" } : undefined };
     }
     case "task_write": {
       const id = typeof args.id === "string" ? args.id : "?";
       const document = typeof args.document === "string" ? args.document : null;
-      return { label: id, badge: document ? { text: document, color: "primary.main" } : undefined };
+      return { label: id, badge: document ? { label: document, color: "primary.main" } : undefined };
     }
     case "task_append_note": {
       const id = typeof args.id === "string" ? args.id : "?";
-      return { label: id, badge: { text: "note", color: "warning.main" } };
+      return { label: id, badge: { label: "note", color: "warning.main" } };
     }
     case "task_finish": {
       const id = typeof args.id === "string" ? args.id : "?";
-      return { label: id, badge: { text: "finish", color: "warning.main" } };
+      return { label: id, badge: { label: "finish", color: "warning.main" } };
     }
     default:
       return { label: toolName };
@@ -108,31 +102,11 @@ function trimToolName(name: string): string {
   return name.startsWith("task_") ? name.slice(5) : name;
 }
 
-/** Renders the specialized task tool-call card for all six task_* tools. */
-export function TaskToolCard({ toolCall, result = null, isError }: AgentToolCallCardProps) {
-  const resultText = extractResultText(result);
-
-  const summary = buildTaskSummary(toolCall.name, toolCall.arguments);
-  const argEntries = buildArgumentsEntries(toolCall.name, toolCall.arguments);
-  const shortName = trimToolName(toolCall.name);
-
-  const suffix = summary.badge ? <ToolSummaryBadge label={summary.badge.text} color={summary.badge.color} /> : null;
-
-  const hasExpandableContent = argEntries.length > 0 || !!resultText;
-
-  return (
-    <ToolCard
-      isError={isError}
-      summaryTestId="task-tool-summary"
-      expandable={hasExpandableContent}
-      summary={<ToolPathSummary icon={<LuListChecks size={14} />} path={summary.label} suffix={suffix} />}
-    >
-      {argEntries.length > 0 ? (
-        <ToolSection label={shortName} testId="task-tool-arguments">
-          <ToolArguments entries={argEntries} />
-        </ToolSection>
-      ) : null}
-      <ToolOutput text={resultText} isError={isError} />
-    </ToolCard>
-  );
+/** Describes a task_* call from its arguments. */
+export function parseTaskCall(toolName: string, args: Readonly<Record<string, unknown>>) {
+  return {
+    operation: trimToolName(toolName),
+    ...buildTaskSummary(toolName, args),
+    args: buildArgumentsEntries(toolName, args),
+  };
 }

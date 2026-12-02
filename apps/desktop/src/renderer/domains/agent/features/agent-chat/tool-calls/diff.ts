@@ -95,6 +95,16 @@ export function buildReadSummary(path: string, offset: unknown, limit: unknown, 
   };
 }
 
+/** Returns the skill a read path holds the instructions of, if any. */
+export function getSkillName(readPath: string): string | null {
+  const pathSegments = readPath.replace(/\\/g, "/").split("/").filter(Boolean);
+  if (pathSegments.at(-1) !== "SKILL.md") {
+    return null;
+  }
+
+  return pathSegments.at(-2) ?? "SKILL";
+}
+
 /** Builds a synthetic added-file diff for write tool calls without patch metadata. */
 export function buildWriteToolNewFileDiff(filePath: string, content: string): FileDiffMetadata | null {
   try {

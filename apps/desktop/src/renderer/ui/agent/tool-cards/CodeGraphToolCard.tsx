@@ -1,0 +1,52 @@
+import { Box } from "@mui/material";
+import { PiGraphLight } from "react-icons/pi";
+import { ToolSummaryBadge } from "../ToolBadges";
+import { ToolCard } from "../ToolCard";
+import { ToolPathSummary } from "../ToolPathSummary";
+import { ToolOutput } from "../ToolSection";
+import type { ToolResultProps } from "./types";
+
+type Props = ToolResultProps & {
+  /** Which kind of lookup. */
+  label: string;
+  target: string | null;
+  projectPath: string | null;
+  badges: string[];
+};
+
+/** A code graph lookup. */
+export function CodeGraphToolCard({ label, target, projectPath, badges, output, isError }: Props) {
+  return (
+    <ToolCard
+      isError={isError}
+      summaryTestId="codegraph-tool-card"
+      summary={
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, minWidth: 0, flex: 1 }}>
+          <ToolPathSummary
+            icon={<PiGraphLight size={14} />}
+            path={target ?? `CodeGraph ${label}`}
+            suffix={
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flexShrink: 0 }}>
+                <ToolSummaryBadge label={label} color="info.main" />
+                {badges.map((badge) => (
+                  <ToolSummaryBadge key={badge} label={badge} color="text.secondary" />
+                ))}
+              </Box>
+            }
+          />
+          {projectPath ? (
+            <Box data-testid="codegraph-project-path">
+              <ToolPathSummary
+                icon={<Box sx={{ width: 14 }} />}
+                path={projectPath}
+                suffix={<ToolSummaryBadge label="project" color="text.secondary" />}
+              />
+            </Box>
+          ) : null}
+        </Box>
+      }
+    >
+      <ToolOutput text={output} isError={isError} label="result" />
+    </ToolCard>
+  );
+}

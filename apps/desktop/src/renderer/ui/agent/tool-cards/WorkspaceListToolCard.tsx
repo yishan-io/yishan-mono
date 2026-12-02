@@ -1,0 +1,29 @@
+import { LuLayoutGrid } from "react-icons/lu";
+import { ToolSummaryBadge } from "../ToolBadges";
+import { ToolCard } from "../ToolCard";
+import { ToolPathSummary } from "../ToolPathSummary";
+import { ToolOutput } from "../ToolSection";
+import type { ToolResultProps } from "./types";
+
+type Props = ToolResultProps & {
+  label: string;
+  projectId: string | null;
+};
+
+/** The workspaces that were listed. */
+export function WorkspaceListToolCard({ label, projectId, output, isError }: Props) {
+  return (
+    <ToolCard
+      isError={isError}
+      summary={
+        <ToolPathSummary
+          icon={<LuLayoutGrid size={14} />}
+          path={label}
+          suffix={projectId ? <ToolSummaryBadge label={projectId} color="primary.main" /> : null}
+        />
+      }
+    >
+      <ToolOutput text={output} isError={isError} label="workspaces" />
+    </ToolCard>
+  );
+}

@@ -1,46 +1,35 @@
 import { Box, Typography } from "@mui/material";
-import { ToolSummaryBadge } from "@renderer/ui/agent/ToolBadges";
-import { ToolCard } from "@renderer/ui/agent/ToolCard";
-import { ToolPathSummary } from "@renderer/ui/agent/ToolPathSummary";
-import { ToolOutput } from "@renderer/ui/agent/ToolSection";
-import { useMemo } from "react";
 import { LuSearch } from "react-icons/lu";
-import { DefaultToolCard } from "./DefaultToolCard";
-import { extractResultText } from "./diff";
-import { parseMemorySearchMatches } from "./memorySearch";
-import type { AgentToolCallCardProps } from "./summary";
+import { ToolSummaryBadge } from "../ToolBadges";
+import { ToolCard } from "../ToolCard";
+import { ToolPathSummary } from "../ToolPathSummary";
+import { ToolOutput } from "../ToolSection";
+import type { ToolResultProps } from "./types";
 
-/** Renders the specialized memory_search tool-call card. */
-export function MemorySearchToolCard(props: AgentToolCallCardProps) {
-  const { result = null, renderer, isError } = props;
-  const memorySearchCount = typeof result?.details?.count === "number" ? result.details.count : null;
-  const resultText = extractResultText(result);
-  const memorySearchMatches = useMemo(() => parseMemorySearchMatches(resultText), [resultText]);
+type Props = ToolResultProps & {
+  query: string;
+  count: number | null;
+  /** Shown in place of the plain output when there are any. */
+  matches: { path: string; snippet: string; score: number }[];
+};
 
-  if (renderer.kind !== "memorySearch") {
-    return <DefaultToolCard {...props} />;
-  }
-  const memorySearchQuery = renderer.query;
-
+/** A memory search and its matches. */
+export function MemorySearchToolCard({ query, count, matches, output, isError }: Props) {
   return (
     <ToolCard
       isError={isError}
       summary={
         <ToolPathSummary
           icon={<LuSearch size={14} />}
-          path={memorySearchQuery}
-          suffix={
-            memorySearchCount !== null ? (
-              <ToolSummaryBadge label={`${memorySearchCount} results`} color="info.main" />
-            ) : null
-          }
+          path={query}
+          suffix={count !== null ? <ToolSummaryBadge label={`${count} results`} color="info.main" /> : null}
         />
       }
     >
-      <ToolOutput text={resultText} isError={isError} label="results">
-        {memorySearchMatches.length > 0 ? (
+      <ToolOutput text={output} isError={isError} label="results">
+        {matches.length > 0 ? (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-            {memorySearchMatches.map((match) => (
+            {matches.map((match) => (
               <Box
                 key={`${match.path}:${match.score}`}
                 sx={{

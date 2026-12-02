@@ -1,6 +1,6 @@
 import { Box, Typography } from "@mui/material";
+import { SkillUsageMarker } from "@renderer/ui/agent/SkillUsageMarker";
 import { parseSkillMessage } from "../../../skills/agentSkillText";
-import { SkillUsageMarker } from "../SkillUsageMarker";
 
 type UserMessageContentProps = {
   messageText: string;
