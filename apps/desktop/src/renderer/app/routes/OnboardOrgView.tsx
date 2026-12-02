@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBuilding2 } from "react-icons/lu";
 import { createOrganization } from "../../domains/organization";
-import { sessionStore } from "../../domains/session";
+import { sessionQueries, sessionStore } from "../../domains/session";
 import { rendererQueryClient } from "../../queryClient";
 import { AppMenuView } from "../features/app-menu/AppMenuView";
 
@@ -37,7 +37,7 @@ export function OnboardOrgView() {
         // Invalidate the cached session-bootstrap query so any subsequent
         // re-bootstrap fetches fresh data instead of the stale pre-creation
         // response that contained an empty organization list.
-        rendererQueryClient.invalidateQueries({ queryKey: ["session-bootstrap"] });
+        rendererQueryClient.invalidateQueries({ queryKey: sessionQueries.bootstrap().queryKey });
 
         setOrganizationName("");
       } catch {

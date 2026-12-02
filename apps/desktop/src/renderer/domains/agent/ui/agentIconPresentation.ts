@@ -1,5 +1,5 @@
 import type { IconType } from "@lobehub/icons";
-import type { DesktopAgentKind } from "../providers/agentSettings";
+import type { AgentKind } from "@yishan-io/core";
 import {
   Claude,
   ClaudeColor,
@@ -32,7 +32,7 @@ export type AgentIconPresentation = {
   slotSize: number;
 };
 
-export const AGENT_SETTINGS_LABEL_KEY_BY_KIND: Record<DesktopAgentKind, string> = {
+export const AGENT_SETTINGS_LABEL_KEY_BY_KIND: Record<AgentKind, string> = {
   opencode: "settings.agents.items.opencode",
   codex: "settings.agents.items.codex",
   claude: "settings.agents.items.claude",
@@ -42,7 +42,7 @@ export const AGENT_SETTINGS_LABEL_KEY_BY_KIND: Record<DesktopAgentKind, string> 
   cursor: "settings.agents.items.cursor",
 };
 
-export const AGENT_TAB_CREATE_MENU_LABEL_KEY_BY_KIND: Record<DesktopAgentKind, string> = {
+export const AGENT_TAB_CREATE_MENU_LABEL_KEY_BY_KIND: Record<AgentKind, string> = {
   opencode: "tabs.createMenu.opencode",
   codex: "tabs.createMenu.codex",
   claude: "tabs.createMenu.claude",
@@ -56,7 +56,7 @@ export const AGENT_TAB_CREATE_MENU_LABEL_KEY_BY_KIND: Record<DesktopAgentKind, s
  * The `copilot` agent maps to the GitHub Copilot mark (`GithubCopilot`);
  * the `Copilot` export is Microsoft Copilot's sparkle mark.
  */
-const AGENT_ICON_COMPONENT_BY_KIND: Record<DesktopAgentKind, IconType> = {
+const AGENT_ICON_COMPONENT_BY_KIND: Record<AgentKind, IconType> = {
   opencode: OpenCode,
   codex: Codex,
   claude: Claude,
@@ -67,7 +67,7 @@ const AGENT_ICON_COMPONENT_BY_KIND: Record<DesktopAgentKind, IconType> = {
 };
 
 /** Brands with a lobe brand-color variant (all others are monochrome). */
-const AGENT_ICON_COLOR_COMPONENT_BY_KIND: Partial<Record<DesktopAgentKind, IconType>> = {
+const AGENT_ICON_COLOR_COMPONENT_BY_KIND: Partial<Record<AgentKind, IconType>> = {
   codex: CodexColor,
   claude: ClaudeColor,
   gemini: GeminiColor,
@@ -85,7 +85,7 @@ const AGENT_ICON_SLOT_SIZE_BY_CONTEXT: Record<AgentIconContext, number> = {
  * configuration.
  */
 export function getAgentIconPresentation(
-  agentKind: DesktopAgentKind,
+  agentKind: AgentKind,
   context: AgentIconContext,
 ): AgentIconPresentation | null {
   const slotSize = AGENT_ICON_SLOT_SIZE_BY_CONTEXT[context];

@@ -32,11 +32,8 @@ export {
   formatSupportedThinkingLevels,
 } from "./agentThinkingLevels";
 
-export type { DesktopAgentKind } from "./agentSettings";
 export {
-  SUPPORTED_DESKTOP_AGENT_KINDS,
   DEFAULT_AGENT_COMMANDS,
-  isDesktopAgentKind,
   AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION,
   createDefaultAgentInUseByKind,
 } from "./agentSettings";

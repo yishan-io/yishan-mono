@@ -1,3 +1,5 @@
+import { AGENT_KINDS } from "@yishan-io/core";
+
 // @vitest-environment jsdom
 
 import { render, screen } from "@testing-library/react";
@@ -7,7 +9,7 @@ import { AgentCLISettingsCard } from "./AgentCLISettingsCard";
 vi.mock("@renderer/domains/agent", () => ({
   AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION: new Set(["pi"]),
   AGENT_SETTINGS_LABEL_KEY_BY_KIND: { opencode: "settings.agents.items.opencode" },
-  SUPPORTED_DESKTOP_AGENT_KINDS: ["opencode", "pi"],
+  AGENT_KINDS: ["opencode", "pi"],
   AgentIcon: () => <span data-testid="agent-icon" />,
 }));
 

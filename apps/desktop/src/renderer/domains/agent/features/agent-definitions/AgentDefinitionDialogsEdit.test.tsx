@@ -288,8 +288,8 @@ describe("AgentDefinitionDialogsEdit", () => {
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
 
     await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
-    // The mismatch is surfaced and the supported set is listed.
-    expect(screen.getByText("settings.customize.agents.dialogs.modelThinking.thinkingUnsupported")).toBeTruthy();
+    // The mismatch is surfaced and the supported set is listed once the models have loaded.
+    expect(await screen.findByText("settings.customize.agents.dialogs.modelThinking.thinkingUnsupported")).toBeTruthy();
     expect(screen.getByText("settings.customize.agents.dialogs.modelThinking.supportedLevels")).toBeTruthy();
 
     // The dropdown hides unsupported levels; selecting a supported one

@@ -12,12 +12,7 @@
  * the binding only after this statement executes; moving it later re-triggers
  * `createDefaultAgentInUseByKind is not a function`.
  */
-export {
-  AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION,
-  SUPPORTED_DESKTOP_AGENT_KINDS,
-  isDesktopAgentKind,
-  type DesktopAgentKind,
-} from "./providers";
+export { AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION } from "./providers";
 
 export { AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "./ui/agentIconPresentation";
 

@@ -1,10 +1,10 @@
 import type { ModelInfo } from "@shared/contracts/generated/daemon";
+import type { AgentKind } from "@yishan-io/core";
 import { useEffect, useState } from "react";
-import type { DesktopAgentKind } from "../../providers";
 
 type UseAgentModelsInput = {
-  taskAgentKind: DesktopAgentKind | "";
-  listAgentModels: (input: { agentKind: DesktopAgentKind }) => Promise<{ models?: ModelInfo[] }>;
+  taskAgentKind: AgentKind | "";
+  listAgentModels: (input: { agentKind: AgentKind }) => Promise<{ models?: ModelInfo[] }>;
 };
 
 type UseAgentModelsResult = {

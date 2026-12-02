@@ -1,9 +1,9 @@
 import { Box, useTheme } from "@mui/material";
-import type { DesktopAgentKind } from "../providers/agentSettings";
+import type { AgentKind } from "@yishan-io/core";
 import { type AgentIconContext, getAgentIconPresentation } from "./agentIconPresentation";
 
 export type AgentIconProps = {
-  agentKind: DesktopAgentKind;
+  agentKind: AgentKind;
   context: AgentIconContext;
   label?: string;
   decorative?: boolean;
