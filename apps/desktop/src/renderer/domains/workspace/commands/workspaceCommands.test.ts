@@ -4,7 +4,6 @@ import { seedProjects } from "@renderer/domains/workspace/state/projectStore.tes
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { chatStore } from "../../../domains/agent/state/chatStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import { projectStore } from "../state/projectStore";
@@ -16,7 +15,7 @@ const rpcMocks = vi.hoisted(() => ({
   list: vi.fn(),
   openProject: vi.fn(async () => ({ opened: [], skipped: [], errors: [] })),
   closeProject: vi.fn(async () => ({ stopped: [] })),
-  closeWorkspace: vi.fn(),
+  closeWorkspace: vi.fn(async () => ({})),
   renameGitBranch: vi.fn(),
   enqueueWorkspaceErrorNotice: vi.fn(),
   enqueueWorkspaceLifecycleWarnings: vi.fn(),
@@ -52,13 +51,11 @@ vi.mock("@renderer/rpc", async () => {
 const initialProjectStoreState = projectStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 const initialWorkspaceCreateProgressStoreState = workspaceCreateProgressStore.getState();
-const initialChatStoreState = chatStore.getState();
 
 afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
   workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
-  chatStore.setState(initialChatStoreState, true);
   vi.clearAllMocks();
 });
 
@@ -198,8 +195,6 @@ describe("workspaceCommands", () => {
   });
 
   it("deletes local workspace immediately and closes backend workspace in background", async () => {
-    const removeWorkspaceTaskCounts = vi.fn();
-    chatStore.setState({ removeWorkspaceTaskCounts });
     seedWorkspaces([
       {
         id: "workspace-1",
@@ -214,7 +209,6 @@ describe("workspaceCommands", () => {
     followWorkspaceListChanges();
     await closeWorkspace("workspace-1");
     expect(getWorkspaces().map((workspace) => workspace.id)).not.toContain("workspace-2");
-    expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith(["workspace-1"]);
 
     await vi.waitFor(() => {
       expect(rpcMocks.closeWorkspace).toHaveBeenCalledWith({

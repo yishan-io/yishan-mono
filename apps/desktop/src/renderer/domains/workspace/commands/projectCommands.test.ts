@@ -1,19 +1,17 @@
 // @vitest-environment jsdom
 
-import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
-import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
-import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
-import { getWorkspaces } from "../state/workspaceLookups";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
-import { workspaceSettingsStore } from "../state/workspaceSettingsStore";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "@renderer/domains/workspace/queries/workspaceListRefresh";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { chatStore } from "../../../domains/agent/state/chatStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
+import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
 import { projectStore } from "../state/projectStore";
+import { getWorkspaces } from "../state/workspaceLookups";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceSettingsStore } from "../state/workspaceSettingsStore";
 import {
   copyProjectTaskPrefix,
   createProject,
@@ -85,7 +83,6 @@ vi.mock("@renderer/rpc/client", async () =>
 );
 
 const initialProjectStoreState = projectStore.getState();
-const initialChatStoreState = chatStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 const initialWorkspaceSettingsStoreState = workspaceSettingsStore.getState();
 
@@ -116,7 +113,6 @@ beforeEach(() => {
 afterEach(() => {
   localStorage.clear();
   projectStore.setState(initialProjectStoreState, true);
-  chatStore.setState(initialChatStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
   workspaceSettingsStore.setState(initialWorkspaceSettingsStoreState, true);
   vi.clearAllMocks();
@@ -941,10 +937,6 @@ describe("projectCommands", () => {
   });
 
   it("deletes backend project and then removes project from store", async () => {
-    const removeWorkspaceTaskCounts = vi.fn();
-
-    chatStore.setState({ removeWorkspaceTaskCounts });
-
     seedProjects([
       { id: "repo-1", name: "Repo 1" },
       { id: "repo-2", name: "Repo 2" },
@@ -966,11 +958,9 @@ describe("projectCommands", () => {
     expect(apiMocks.deleteProject).toHaveBeenCalledWith({ organizationId: "org-1", projectId: "repo-1" });
     expect(getProjects().map((project) => project.id)).toEqual(["repo-2"]);
     expect(getWorkspaces()).toEqual([]);
-    expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith(["workspace-1"]);
   });
 
   it("persists config and updates local store fields", async () => {
-    const bumpRefreshVersion = vi.fn();
     seedProjects([
       {
         id: "repo-1",
@@ -979,9 +969,6 @@ describe("projectCommands", () => {
         repoKey: "repo-1",
       },
     ]);
-    const incrementFileTreeRefreshVersionSpy = vi
-      .spyOn(fileTreeStore.getState(), "incrementFileTreeRefreshVersion")
-      .mockImplementation(bumpRefreshVersion);
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     apiMocks.updateProject.mockResolvedValueOnce({
       id: "repo-1",
@@ -1021,12 +1008,10 @@ describe("projectCommands", () => {
       contextEnabled: true,
     });
     expect(getProjects()[0]).toMatchObject({ setupScript: "npm ci", postScript: "rm -rf node_modules" });
-    expect(bumpRefreshVersion).toHaveBeenCalledTimes(1);
     expect(rpcMocks.workspaceSyncContextLink).not.toHaveBeenCalled();
   });
 
   it("syncs context links across all project workspaces when contextEnabled changes", async () => {
-    const bumpRefreshVersion = vi.fn();
     seedProjects([
       {
         id: "repo-1",
@@ -1063,9 +1048,6 @@ describe("projectCommands", () => {
         localPath: "/tmp/other-repo",
       },
     ]);
-    const incrementFileTreeRefreshVersionSpy = vi
-      .spyOn(fileTreeStore.getState(), "incrementFileTreeRefreshVersion")
-      .mockImplementation(bumpRefreshVersion);
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     apiMocks.updateProject.mockResolvedValueOnce({
       id: "repo-1",
@@ -1105,7 +1087,6 @@ describe("projectCommands", () => {
   });
 
   it("does not sync context links when contextEnabled value is unchanged", async () => {
-    const bumpRefreshVersion = vi.fn();
     seedWorkspaces([]);
     seedProjects([
       {
@@ -1116,9 +1097,6 @@ describe("projectCommands", () => {
         contextEnabled: false,
       },
     ]);
-    const incrementFileTreeRefreshVersionSpy = vi
-      .spyOn(fileTreeStore.getState(), "incrementFileTreeRefreshVersion")
-      .mockImplementation(bumpRefreshVersion);
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     apiMocks.updateProject.mockResolvedValueOnce({
       id: "repo-1",

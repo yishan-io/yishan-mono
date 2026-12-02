@@ -2,12 +2,11 @@
 
 import "./CreateWorkspaceDialogView.testSetup";
 
-import { createWorkspace } from "../../commands/workspaceCommands";
-import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { projectStore } from "../../../../domains/workspace/state/projectStore";
+import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
 import {
   getMockedCommands,
@@ -17,19 +16,6 @@ import {
 
 describe("CreateWorkspaceDialogView branch behavior", () => {
   setupCreateWorkspaceDialogViewTests();
-
-  it("DEBUG mock identity", () => {
-    expect(createWorkspace).toBe(getMockedCommands().createWorkspace);
-  });
-
-  it("loads Pi models regardless of the configured default agent", async () => {
-    renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
-
-    await waitFor(() => {
-      expect(getMockedCommands().listAgentModels).toHaveBeenCalledWith({ agentKind: "pi" });
-    });
-    expect(screen.queryByText("Agent")).toBeNull();
-  });
 
   it("autocompletes prefix-only branch from workspace name", async () => {
     workspaceSettingsStore.setState(
@@ -129,7 +115,7 @@ describe("CreateWorkspaceDialogView branch behavior", () => {
     rerender(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
-      expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceWorktreePath: "/tmp/repo-1" });
+      expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
     });
 
     fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {

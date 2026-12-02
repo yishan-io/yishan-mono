@@ -209,30 +209,12 @@ vi.mock("../../../domains/workspace/features/project-delete/ProjectDeleteDialogV
 
 vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
-  return {
-    ...actual,
-    useSelectedProjectId: () => mocked.stateRef.current.selectedProjectId ?? "",
-    useSelectedWorkspaceId: () => mocked.stateRef.current.selectedWorkspaceId ?? "",
-    useWorkspaces: () => mocked.stateRef.current.workspaces ?? [],
-    getWorkspaces: () => mocked.stateRef.current.workspaces ?? [],
-    getWorkspace: (id?: string) =>
-      (mocked.stateRef.current.workspaces ?? []).find((workspace: { id: string }) => workspace.id === id),
-    useSelectedWorkspaceWorktreePath: () => "",
-    closeWorkspace: mocked.closeWorkspace,
-    deleteLocalFolder: mocked.deleteLocalFolder,
-    reorderWorkspace: mocked.reorderWorkspace,
-    setLastUsedExternalAppId: mocked.setLastUsedExternalAppId,
-  };
-});
-
-vi.mock("@renderer/domains/workspace", async () => {
-  // The workspace feature graph (reached through @renderer/domains/workspace)
-  // imports project public-API members; load the stateless ones from deep
-  // paths (async factory avoids the project<->workspace index cycle).
   const sharedWorkspace = await import("@shared/workspace/localFolderProjectId");
   const projectRules = await import("../../../domains/workspace/projectRules");
   const projectDeletionFlow = await import("../../../domains/workspace/features/project-delete/useProjectDeletionFlow");
-  const projectDeleteDialog = await import("../../../domains/workspace/features/project-delete/ProjectDeleteDialogView");
+  const projectDeleteDialog = await import(
+    "../../../domains/workspace/features/project-delete/ProjectDeleteDialogView"
+  );
   const projectStore = (
     selector: (state: {
       projects: unknown[];
@@ -261,6 +243,18 @@ vi.mock("@renderer/domains/workspace", async () => {
     setLastUsedExternalAppId: mocked.setLastUsedExternalAppId,
   });
   return {
+    ...actual,
+    useSelectedProjectId: () => mocked.stateRef.current.selectedProjectId ?? "",
+    useSelectedWorkspaceId: () => mocked.stateRef.current.selectedWorkspaceId ?? "",
+    useWorkspaces: () => mocked.stateRef.current.workspaces ?? [],
+    getWorkspaces: () => mocked.stateRef.current.workspaces ?? [],
+    getWorkspace: (id?: string) =>
+      (mocked.stateRef.current.workspaces ?? []).find((workspace: { id: string }) => workspace.id === id),
+    useSelectedWorkspaceWorktreePath: () => "",
+    closeWorkspace: mocked.closeWorkspace,
+    deleteLocalFolder: mocked.deleteLocalFolder,
+    reorderWorkspace: mocked.reorderWorkspace,
+    setLastUsedExternalAppId: mocked.setLastUsedExternalAppId,
     deleteProject: mocked.deleteProject,
     moveProject: mocked.moveProject,
     getLastUsedExternalAppId: () => mocked.stateRef.current.lastUsedExternalAppId as string | undefined,

@@ -23,7 +23,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
     renderDialogWithLocation(<CreateWorkspaceDialogView open projectId="repo-1" onClose={onClose} />);
 
     await waitFor(() => {
-      expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceWorktreePath: "/tmp/repo-1" });
+      expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
     });
 
     fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
@@ -51,7 +51,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
     renderDialogWithLocation(<CreateWorkspaceDialogView open projectId="repo-1" onClose={onClose} />);
 
     await waitFor(() => {
-      expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceWorktreePath: "/tmp/repo-1" });
+      expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
     });
 
     fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
@@ -77,7 +77,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
     renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
-      expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceWorktreePath: "/tmp/repo-1" });
+      expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
     });
 
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Enter", metaKey: true });
@@ -89,7 +89,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
     renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
-      expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceWorktreePath: "/tmp/repo-1" });
+      expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
     });
 
     fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
@@ -106,7 +106,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
     renderDialogWithLocation(<CreateWorkspaceDialogView open projectId="repo-1" onClose={onClose} />);
 
     await waitFor(() => {
-      expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceWorktreePath: "/tmp/repo-1" });
+      expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
     });
 
     const nameInput = screen.getByPlaceholderText("workspace.create.namePlaceholder");

@@ -50,18 +50,6 @@ vi.mock("react-i18next", () => ({
     i18n: { language: "en-US" },
   }),
 }));
-vi.mock("@renderer/domains/workspace", () => ({
-  useProjects: () => [
-    {
-      id: "project-1",
-      name: "Renderer Project",
-      organizationId: "organization-1",
-      icon: "bug",
-      color: "error.main",
-    },
-  ],
-  renderProjectIcon: (icon: string | undefined) => <span data-testid="project-icon" data-icon={icon} />,
-}));
 const workspaceMocks = vi.hoisted(() => ({
   workspaces: [
     {
@@ -75,6 +63,16 @@ const workspaceMocks = vi.hoisted(() => ({
   ],
 }));
 vi.mock("@renderer/domains/workspace", () => ({
+  useProjects: () => [
+    {
+      id: "project-1",
+      name: "Renderer Project",
+      organizationId: "organization-1",
+      icon: "bug",
+      color: "error.main",
+    },
+  ],
+  renderProjectIcon: (icon: string | undefined) => <span data-testid="project-icon" data-icon={icon} />,
   workspaceStore: (selector: (state: { workspaces: typeof workspaceMocks.workspaces }) => unknown) =>
     selector({ workspaces: workspaceMocks.workspaces }),
   isFolderWorkspace: (workspace: { kind: string }) => workspace.kind === "folder",

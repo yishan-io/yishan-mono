@@ -9,7 +9,8 @@ import { getWorkspaceByWorktreePath } from "../state/workspaceLookups";
 const authorNameByWorkspaceId = new Map<string, string | null>();
 const inFlightByWorkspaceId = new Map<string, Promise<string | null>>();
 
-async function getGitAuthorName(workspaceId: string): Promise<string | null> {
+/** The workspace's git author name; null when git has none configured (not cached, so it is asked again). */
+export async function getGitAuthorName(workspaceId: string): Promise<string | null> {
   if (authorNameByWorkspaceId.has(workspaceId)) {
     return authorNameByWorkspaceId.get(workspaceId) ?? null;
   }

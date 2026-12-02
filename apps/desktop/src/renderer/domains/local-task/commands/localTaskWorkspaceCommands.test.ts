@@ -1,6 +1,6 @@
+import { sessionStore } from "@renderer/domains/session";
 import { projectStore } from "@renderer/domains/workspace";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
-import { sessionStore } from "@renderer/domains/session";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createWorkspaceForLocalTask } from "./localTaskWorkspaceCommands";
@@ -8,7 +8,10 @@ import { createWorkspaceForLocalTask } from "./localTaskWorkspaceCommands";
 const workspaceMocks = vi.hoisted(() => ({
   createWorkspace: vi.fn(),
 }));
-vi.mock("@renderer/domains/workspace", () => workspaceMocks);
+vi.mock("@renderer/domains/workspace", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/workspace")>()),
+  createWorkspace: workspaceMocks.createWorkspace,
+}));
 
 const task: Task = {
   id: "task-1",

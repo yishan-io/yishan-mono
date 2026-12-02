@@ -14,12 +14,11 @@ const mocks = vi.hoisted(() => ({
   startWorkspaceCreateProgress: vi.fn(),
 }));
 
-vi.mock("@renderer/domains/workspace", async () => ({
-  projectStore: { getState: () => mocks.projectState },
-  getProjects: () => mocks.projectState.projects,
-  projectPath: (await import("../projectRules")).projectPath,
+vi.mock("../state/projectLookups", () => ({ getProjects: () => mocks.projectState.projects }));
+vi.mock("@renderer/domains/session", () => ({
+  sessionStore: { getState: () => mocks.sessionState },
+  getQueryScope: () => ({ organizationId: mocks.sessionState.selectedOrganizationId }),
 }));
-vi.mock("@renderer/domains/session", () => ({ sessionStore: { getState: () => mocks.sessionState } }));
 vi.mock("../../../domains/workspace/state/workspaceCreateProgressStore", () => ({
   workspaceCreateProgressStore: {
     getState: () => ({ startWorkspaceCreateProgress: mocks.startWorkspaceCreateProgress }),

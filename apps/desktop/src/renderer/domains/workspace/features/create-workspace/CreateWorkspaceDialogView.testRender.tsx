@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 
 import { agentSettingsStore } from "@renderer/domains/agent/state/agentSettingsStore";
-import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { cleanup, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, vi } from "vitest";
-import { projectStore } from "../../../../domains/workspace/state/projectStore";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
+import { projectStore } from "../../../../domains/workspace/state/projectStore";
+import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 
-import { getProjects } from "../../state/projectLookups";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { getProjects } from "../../state/projectLookups";
 import { getMockedCommands, resetMockedCommands } from "./CreateWorkspaceDialogView.testSetup";
 
 export { getMockedCommands };
@@ -98,15 +98,18 @@ export function setupCreateWorkspaceDialogViewTests() {
       },
     ]);
 
-    getMockedCommands().listGitBranches.mockImplementation(
-      async ({ workspaceWorktreePath }: { workspaceWorktreePath: string }): Promise<{ branches: string[] }> => {
-        if (workspaceWorktreePath === "/tmp/repo-2") {
-          return { branches: ["master", "develop", "release/1.0"] };
-        }
+    seedWorkspaces([
+      { id: "workspace-repo-1", projectId: "repo-1", name: "Repo One", branch: "main", localPath: "/tmp/repo-1" },
+      { id: "workspace-repo-2", projectId: "repo-2", name: "Repo Two", branch: "develop", localPath: "/tmp/repo-2" },
+    ]);
 
-        return { branches: ["main", "feature/alpha"] };
-      },
-    );
+    getMockedCommands().listGitBranches.mockImplementation(async (params): Promise<{ branches: string[] }> => {
+      if ((params as { workspaceId: string }).workspaceId === "workspace-repo-2") {
+        return { branches: ["master", "develop", "release/1.0"] };
+      }
+
+      return { branches: ["main", "feature/alpha"] };
+    });
     getMockedCommands().getGitAuthorName.mockResolvedValue("Alice Chen");
     getMockedCommands().renameWorkspace.mockResolvedValue(undefined);
     getMockedCommands().renameWorkspaceBranch.mockResolvedValue(undefined);

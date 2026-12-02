@@ -8,8 +8,8 @@ import { fileSessionKey, fileSessionStore } from "./state/fileSessionStore";
 
 vi.mock("@renderer/domains/workspace", () => ({
   useWorkspace: (id: string) => (id === "w1" ? { id, localPath: "/work/one" } : { id, localPath: "/work/two" }),
+  useLastUsedExternalAppId: () => undefined,
 }));
-vi.mock("@renderer/domains/workspace", () => ({ useLastUsedExternalAppId: () => undefined }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("./features/file-editor/FileEditor", () => ({
   FileEditor: (props: {

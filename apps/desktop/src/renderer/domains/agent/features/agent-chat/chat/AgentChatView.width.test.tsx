@@ -2,13 +2,13 @@
 
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { displaySettingsStore } from "../../../../settings/state/displaySettingsStore";
+import { displaySettingsStore } from "../../../../preferences/state/displaySettingsStore";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import { AgentChatView } from "./AgentChatView";
 
 vi.mock("@renderer/domains/settings", async () => {
-  const settings = await import("../../../../settings/state/displaySettingsStore");
+  const settings = await import("../../../../preferences/state/displaySettingsStore");
   return { displaySettingsStore: settings.displaySettingsStore };
 });
 

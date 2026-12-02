@@ -4,7 +4,6 @@ import { seedProjects } from "@renderer/domains/workspace/state/projectStore.tes
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { chatStore } from "../../../domains/agent/state/chatStore";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { removeWorkspace } from "./workspaceCaches";
 import { closeWorkspace, deleteLocalFolder } from "./workspaceCommands";
@@ -29,7 +28,6 @@ vi.mock("@renderer/rpc", async () => {
   });
 });
 
-const initialChatStoreState = chatStore.getState();
 const initialSelectionState = workspaceSelectionStore.getState();
 
 // The workspaces' projects are shown, so the selection may stay on them.
@@ -49,7 +47,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  chatStore.setState(initialChatStoreState, true);
   workspaceSelectionStore.setState(initialSelectionState, true);
   vi.clearAllMocks();
 });
@@ -264,8 +261,6 @@ describe("workspace close selection", () => {
         resolveDaemonDelete = () => resolve(undefined);
       }),
     );
-    const removeWorkspaceTaskCounts = vi.fn();
-    chatStore.setState({ removeWorkspaceTaskCounts });
     seedWorkspaces([
       {
         id: "workspace-a",
@@ -303,8 +298,5 @@ describe("workspace close selection", () => {
       activeWorkspaceId: "workspace-b",
       activeProjectId: "project-b",
     });
-    // Each removal cleans up after itself.
-    expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith(["workspace-a"]);
-    expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith(["folder-1"]);
   });
 });

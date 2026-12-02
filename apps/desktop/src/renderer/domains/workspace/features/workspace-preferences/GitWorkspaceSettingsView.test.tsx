@@ -1,43 +1,21 @@
 // @vitest-environment jsdom
 
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
-import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/workspace/state/projectStore";
 import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
+import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { GitWorkspaceSettingsView } from "./GitWorkspaceSettingsView";
 
 const mocked = vi.hoisted(() => ({
   getGitAuthorName: vi.fn(),
 }));
 
-vi.mock("@renderer/domains/git", async () => {
-  const { useEffect, useState } = await import("react");
-  return {
-    getGitAuthorName: mocked.getGitAuthorName,
-    useGitAuthorName: (worktreePath: string) => {
-      const [name, setName] = useState("");
-      useEffect(() => {
-        if (!worktreePath) {
-          setName("");
-          return;
-        }
-        let cancelled = false;
-        const fetchAuthorName = mocked.getGitAuthorName as unknown as (input: {
-          workspaceId: string;
-        }) => Promise<string | null | undefined>;
-        void fetchAuthorName({ workspaceId: "workspace-1" }).then((author: string | null | undefined) => {
-          if (!cancelled) setName(author?.trim() ?? "");
-        });
-        return () => {
-          cancelled = true;
-        };
-      }, [worktreePath]);
-      return name;
-    },
-  };
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "git.authorName": mocked.getGitAuthorName });
 });
 
 const initialWorkspaceSettingsState = workspaceSettingsStore.getState();

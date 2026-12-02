@@ -1,21 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
-  let projectionListener: ((state: { gitRefreshVersionByWorktreePath: Record<string, number> }) => void) | undefined;
-  const projectionState = { gitRefreshVersionByWorktreePath: {} as Record<string, number> };
+  let gitChangedListener: ((payload: { workspaceWorktreePath: string }) => void) | undefined;
   return {
     inspectGitRepositoryPath: vi.fn(),
     promoteGitLocalProject: vi.fn(),
     workspaceState: { workspaces: [] as Array<{ id: string; projectId: string; localPath: string }> },
     projectState: { projects: [] as Array<{ id: string; sourceType: string }> },
-    projectionState,
-    subscribe: vi.fn((listener) => {
-      projectionListener = listener;
+    subscribe: vi.fn((_topic: string, listener: (payload: { workspaceWorktreePath: string }) => void) => {
+      gitChangedListener = listener;
       return vi.fn();
     }),
-    emitProjection: (versionByWorktreePath: Record<string, number>) => {
-      projectionState.gitRefreshVersionByWorktreePath = versionByWorktreePath;
-      projectionListener?.(projectionState);
+    emitGitChanged: (workspaceWorktreePath: string) => {
+      gitChangedListener?.({ workspaceWorktreePath });
     },
   };
 });
@@ -24,16 +21,9 @@ vi.mock("@renderer/rpc", async () => {
   const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
   return mockDaemonCalls({ "git.inspectPath": mocks.inspectGitRepositoryPath });
 });
-vi.mock("@renderer/domains/git", () => ({
-  gitProjectionStore: {
-    subscribe: mocks.subscribe,
-  },
-}));
-vi.mock("@renderer/domains/workspace", () => ({
-  isFolderWorkspace: () => false,
-  workspaceStore: { getState: () => mocks.workspaceState },
-  getWorkspaces: () => mocks.workspaceState.workspaces,
-}));
+vi.mock("@renderer/events", () => ({ subscribeDaemonEvent: mocks.subscribe }));
+vi.mock("../local-folder", () => ({ isFolderWorkspace: () => false }));
+vi.mock("../state/workspaceLookups", () => ({ getWorkspaces: () => mocks.workspaceState.workspaces }));
 vi.mock("../state/projectLookups", () => ({
   getProjects: () => mocks.projectState.projects,
 }));
@@ -53,7 +43,6 @@ afterEach(() => {
   mocks.subscribe.mockClear();
   mocks.workspaceState.workspaces = [];
   mocks.projectState.projects = [];
-  mocks.projectionState.gitRefreshVersionByWorktreePath = {};
 });
 
 describe("git-local project promotion runtime", () => {
@@ -84,7 +73,7 @@ describe("git-local project promotion runtime", () => {
     expect(mocks.promoteGitLocalProject).not.toHaveBeenCalled();
   });
 
-  it("checks a project when its primary path changes after a managed workspace was listed first", async () => {
+  it("checks a project when git changes in its primary path after a managed workspace was listed first", async () => {
     mocks.workspaceState.workspaces = [
       { id: "workspace-managed", projectId: "project-1", localPath: "/tmp/project-worktrees/task" },
       { id: "workspace-primary", projectId: "project-1", localPath: "/tmp/project" },
@@ -101,14 +90,14 @@ describe("git-local project promotion runtime", () => {
     mocks.inspectGitRepositoryPath.mockClear();
     mocks.promoteGitLocalProject.mockClear();
 
-    mocks.emitProjection({ "/tmp/project": 1 });
+    mocks.emitGitChanged("/tmp/project");
     await flushPromises();
 
     expect(mocks.inspectGitRepositoryPath).toHaveBeenCalledWith({ path: "/tmp/project" });
     expect(mocks.promoteGitLocalProject).toHaveBeenCalledWith("project-1", "https://github.com/acme/project.git");
   });
 
-  it("coalesces duplicate Git projection events while a project check is in flight", async () => {
+  it("coalesces duplicate git.changed events while a project check is in flight", async () => {
     let resolveInspection!: (value: { isGitRepository: boolean; remoteUrl: string }) => void;
     mocks.workspaceState.workspaces = [{ id: "workspace-1", projectId: "project-1", localPath: "/tmp/project" }];
     mocks.projectState.projects = [{ id: "project-1", sourceType: "git-local" }];
@@ -120,8 +109,8 @@ describe("git-local project promotion runtime", () => {
     const runtime = createGitLocalProjectPromotionRuntime();
 
     runtime.start();
-    mocks.emitProjection({ "/tmp/project": 1 });
-    mocks.emitProjection({ "/tmp/project": 2 });
+    mocks.emitGitChanged("/tmp/project");
+    mocks.emitGitChanged("/tmp/project");
     resolveInspection({ isGitRepository: true, remoteUrl: "https://github.com/acme/project.git" });
     await flushPromises();
 

@@ -9,14 +9,12 @@ import { terminalSessionStore } from "./state/terminalSessionStore";
 
 const mocks = vi.hoisted(() => ({
   closeSession: vi.fn(async (_input: { sessionId: string }) => undefined),
-  clearAgentStatusForSession: vi.fn(),
   enqueueWorkspaceErrorNotice: vi.fn(),
 }));
 
 vi.mock("./daemon/daemonTerminalClient", () => ({
   closeDaemonTerminalSession: mocks.closeSession,
 }));
-vi.mock("@renderer/domains/agent", () => ({ clearAgentStatusForSession: mocks.clearAgentStatusForSession }));
 vi.mock("@renderer/domains/workspace", () => ({ enqueueWorkspaceErrorNotice: mocks.enqueueWorkspaceErrorNotice }));
 
 import { closeTerminalSession, endTerminalSession } from "./terminalSessionFlows";
@@ -30,13 +28,12 @@ afterEach(() => {
 });
 
 describe("endTerminalSession", () => {
-  it("removes the session and clears its agent status without calling the daemon", () => {
+  it("removes the session without calling the daemon", () => {
     terminalSessionStore.getState().add({ id: "a", workspaceId: "w1", title: "A", daemonSessionId: "d1" });
 
     endTerminalSession("a");
 
     expect(terminalSessionStore.getState().sessions).toEqual({});
-    expect(mocks.clearAgentStatusForSession).toHaveBeenCalledWith("a");
     expect(mocks.closeSession).not.toHaveBeenCalled();
     expect(consumeExplicitlyClosedTerminalTabId("a")).toBe(false);
   });
@@ -50,7 +47,6 @@ describe("closeTerminalSession", () => {
 
     expect(mocks.closeSession).toHaveBeenCalledWith({ sessionId: "d1" });
     expect(terminalSessionStore.getState().sessions).toEqual({});
-    expect(mocks.clearAgentStatusForSession).toHaveBeenCalledWith("a");
     expect(consumeExplicitlyClosedTerminalTabId("a")).toBe(true);
   });
 
