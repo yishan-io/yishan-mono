@@ -2,9 +2,9 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 // @vitest-environment jsdom
 
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
 import { CustomizeSettingsView } from "./CustomizeSettingsView";
 
 vi.mock("react-i18next", () => ({

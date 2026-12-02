@@ -2,9 +2,9 @@
 
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithAppTheme } from "../../../../testUtils/renderWithAppTheme";
 import { fileTreeStore } from "../../state/fileTreeStore";
 import { QuickOpen } from "./QuickOpen";
 

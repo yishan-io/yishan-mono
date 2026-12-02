@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { createElement, forwardRef, useImperativeHandle } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { displaySettingsStore } from "../../../../domains/preferences/state/displaySettingsStore";
 import { editorSettingsStore } from "../../../../domains/preferences/state/editorSettingsStore";
-import { renderWithAppTheme } from "../../../../testUtils/renderWithAppTheme";
 import { FileEditor } from "./FileEditor";
 
 // Stub useMediaQuery so AppThemePreferenceProvider resolves themeMode

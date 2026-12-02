@@ -9,8 +9,8 @@ vi.mock("@renderer/transport/daemon", async () => {
   return mockDaemonCalls({ "scheduledJob.pause": mocked.pauseScheduledJob });
 });
 
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
-import { renderWithQueryClient } from "../../../testUtils/renderWithQueryClient";
 import { useIsScheduledJobBusy, useScheduledJobActions } from "./useScheduledJobs";
 
 const initialSessionState = sessionStore.getState();

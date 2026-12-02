@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { toastStore } from "@renderer/toast/toastStore";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
 import { DaemonSettingsView } from "./DaemonSettingsView";
 
 const mocked = vi.hoisted(() => ({

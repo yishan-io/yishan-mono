@@ -101,7 +101,7 @@ export default defineConfig(() => ({
         ? [
             {
               find: /^monaco-editor$/,
-              replacement: path.resolve(appRoot, "src/renderer/testSetup/monacoStub.ts"),
+              replacement: path.resolve(appRoot, "src/renderer/testing/monacoStub.ts"),
             },
           ]
         : []),
@@ -113,6 +113,6 @@ export default defineConfig(() => ({
     strictPort: true,
   },
   test: {
-    setupFiles: ["testSetup/setup.ts"],
+    setupFiles: ["testing/setup.ts"],
   },
 }));

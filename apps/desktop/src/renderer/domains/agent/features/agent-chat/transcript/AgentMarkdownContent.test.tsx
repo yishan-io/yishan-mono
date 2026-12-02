@@ -2,7 +2,7 @@
 
 import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
 import { fileTreeStore } from "@renderer/domains/files";
-import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentMarkdownContent } from "./AgentMarkdownContent";

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentContentBlock, AgentMessage } from "../../../../../domains/agent/chat/agentChatTypes";

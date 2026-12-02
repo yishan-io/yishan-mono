@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { renderWithAppTheme } from "../../../../testUtils/renderWithAppTheme";
 import { createAppTheme } from "../../../../ui/theme";
 import { THINKING_LEVELS } from "../../providers/agentThinkingLevels";
 import { ThinkingLevelControl } from "./ThinkingLevelControl";

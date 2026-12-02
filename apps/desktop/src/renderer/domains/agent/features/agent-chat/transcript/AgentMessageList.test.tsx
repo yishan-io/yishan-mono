@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { displaySettingsStore } from "@renderer/domains/preferences";
-import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { DisplayRow, ToolCardModel, TurnDisplay } from "../../../chat/transcript/presentation.types";

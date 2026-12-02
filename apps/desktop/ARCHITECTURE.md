@@ -25,6 +25,7 @@ The detailed Domain specification is
 | `platform/` | Host facilities | clipboard, platform detection |
 | `toast/` | App-wide short messages | `showToast` (callable anywhere, also outside React); shown by `app/features/launch/Toaster.tsx` |
 | `shortcuts/` | Keybinding framework | metadata, runner, display, overrides |
+| `testing/` | Test support shared by all units; never imported by production code. Support for one module stays beside it as `*.testUtils.ts` | `setup.ts` (loaded by vitest), Monaco stubs, `renderWithAppTheme`, `renderWithQueryClient` |
 
 Business-neutral primitives used by both processes live in `src/shared`
 (`shared/async`, `shared/ids`, `shared/path`, `shared/version`, ...).

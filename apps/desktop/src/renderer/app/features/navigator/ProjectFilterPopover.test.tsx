@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderWithAppTheme } from "../../../testUtils/renderWithAppTheme";
 import { ProjectFilterPopover } from "./ProjectFilterPopover";
 
 const mocked = vi.hoisted(() => {

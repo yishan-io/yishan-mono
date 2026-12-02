@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { resources } from "@renderer/i18n";
-import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { createAppTheme } from "@renderer/ui/theme";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { createInstance } from "i18next";

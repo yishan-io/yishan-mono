@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
 import { editorSettingsStore } from "@renderer/domains/preferences";
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { useImperativeHandle, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithAppTheme } from "../../../../testUtils/renderWithAppTheme";
 import { MultiFileDiffViewer } from "./MultiFileDiffViewer";
 import type { FileDiffEntry } from "./diffTypes";
 

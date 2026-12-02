@@ -1,4 +1,4 @@
-import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";

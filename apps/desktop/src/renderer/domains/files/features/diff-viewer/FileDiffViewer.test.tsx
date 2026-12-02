@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { editorSettingsStore } from "@renderer/domains/preferences";
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithAppTheme } from "../../../../testUtils/renderWithAppTheme";
 import { FileDiffViewer } from "./FileDiffViewer";
 
 /** Captured options from the last FileDiff render. */

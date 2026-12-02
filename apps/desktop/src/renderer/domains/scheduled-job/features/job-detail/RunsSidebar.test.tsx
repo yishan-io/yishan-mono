@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import type { Job, Run } from "@shared/contracts/generated/daemon";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
 import { sessionStore } from "../../../session/state/sessionStore";
 import { RunsSidebar } from "./RunsSidebar";
 
