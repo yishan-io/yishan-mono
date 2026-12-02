@@ -1,15 +1,15 @@
 import { Box, Button, IconButton, Tooltip, Typography } from "@mui/material";
 import { getRendererPlatform } from "@renderer/platform/platform";
-import { SplitPaneLayout } from "@renderer/ui/components/SplitPaneLayout";
+import { SplitPaneLayout } from "@renderer/ui/common/SplitPaneLayout";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuPanelLeft, LuPause, LuPencil, LuPlay, LuTrash2, LuZap } from "react-icons/lu";
 
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
-import { ConfirmationDialog } from "@renderer/ui/components/ConfirmationDialog";
-import { PaneHeader } from "@renderer/ui/components/PaneHeader";
-import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
+import { ConfirmationDialog } from "@renderer/ui/common/ConfirmationDialog";
+import { PaneHeader } from "@renderer/ui/common/PaneHeader";
+import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 import { useIsScheduledJobBusy } from "../../hooks/useScheduledJobs";
 import { EditScheduledJobDialogView } from "../scheduled-job-update/EditScheduledJobDialogView";

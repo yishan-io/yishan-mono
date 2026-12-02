@@ -11,7 +11,7 @@ import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { DEFAULT_FORM_DRAFT, useScheduledJobFormState } from "../../hooks/useScheduledJobFormState";
 import { useCreateScheduledJob } from "../../hooks/useScheduledJobs";
 import { SCHEDULED_JOB_AGENT_KIND } from "../../schedule/scheduledJobScheduleRules";
-import { ScheduledJobFormFields } from "../../ui/ScheduledJobFormFields";
+import { ScheduledJobFormFields } from "../scheduled-job-form/ScheduledJobFormFields";
 
 type CreateScheduledJobFormViewProps = {
   onCreated: () => void;

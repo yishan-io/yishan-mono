@@ -1,4 +1,5 @@
-import { AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION, AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "@renderer/domains/agent";
+import { AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION } from "@renderer/domains/agent";
+import { AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "@renderer/ui/agent/agentIconPresentation";
 import { AGENT_KINDS } from "@yishan-io/core";
 import { BiBot } from "react-icons/bi";
 import type { SettingsSearchCatalogItem } from "./settingsSearchCatalog";

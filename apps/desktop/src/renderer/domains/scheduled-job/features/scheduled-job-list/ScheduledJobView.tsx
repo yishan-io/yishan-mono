@@ -1,8 +1,8 @@
 import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
 import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
 import { getRendererPlatform } from "@renderer/platform/platform";
-import { PaneHeader } from "@renderer/ui/components/PaneHeader";
-import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
+import { PaneHeader } from "@renderer/ui/common/PaneHeader";
+import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useState } from "react";

@@ -10,7 +10,7 @@ import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { useScheduledJobFormState } from "../../hooks/useScheduledJobFormState";
 import { useUpdateScheduledJob } from "../../hooks/useScheduledJobs";
 import { SCHEDULED_JOB_AGENT_KIND, inferScheduleFromCron } from "../../schedule/scheduledJobScheduleRules";
-import { ScheduledJobFormFields } from "../../ui/ScheduledJobFormFields";
+import { ScheduledJobFormFields } from "../scheduled-job-form/ScheduledJobFormFields";
 
 type EditScheduledJobDialogViewProps = {
   job: Job;

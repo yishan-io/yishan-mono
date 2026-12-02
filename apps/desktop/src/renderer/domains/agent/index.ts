@@ -14,8 +14,6 @@
  */
 export { AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION } from "./providers";
 
-export { AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "./ui/agentIconPresentation";
-
 export {
   clearAgentStatusForSession,
   parseObserverSessionKey,
@@ -29,7 +27,6 @@ export { agentChatStore } from "./state/agentChatStore";
 export { chatStore, type WorkspaceAgentStatus, type WorkspaceUnreadTone } from "./state/chatStore";
 // Stable UI entry points for cross-feature composition.
 export { RecentAgentSessions } from "./features/agent-chat/chat/RecentAgentSessions";
-export { AgentIcon } from "./ui/AgentIcon";
 
 export { SessionHistoryMenu } from "./features/agent-chat/session/SessionHistoryMenu";
 
@@ -39,8 +36,6 @@ export {
   groupModelPickerOptionsByProvider,
   stripProviderPrefix,
 } from "./features/select-model";
-
-export { ProviderMark } from "./ui/ProviderMark";
 
 export { agentChatTabKind, agentSubagentTabKind } from "./agentTabKinds";
 export { agentSessionStore, type AgentSession } from "./state/agentSessionStore";

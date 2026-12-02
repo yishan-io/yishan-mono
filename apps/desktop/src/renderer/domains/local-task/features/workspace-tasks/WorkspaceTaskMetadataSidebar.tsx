@@ -1,9 +1,9 @@
 import { Box, Stack, Typography } from "@mui/material";
 import { FileTree } from "@renderer/domains/files";
+import { LocalTaskKeyDisplay } from "@renderer/ui/task/LocalTaskKeyDisplay";
 import type { ContextDetails, Details, Tag, Task } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
 import type { LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
-import { LocalTaskKeyDisplay } from "../../ui/LocalTaskKeyDisplay";
 import { LocalTaskTagsInlineEditor } from "../tags/LocalTaskTagsInlineEditor";
 import { WorkspaceTaskLocationMetadata } from "./WorkspaceTaskLocationMetadata";
 import { WorkspaceTaskMetadataField } from "./WorkspaceTaskMetadataField";

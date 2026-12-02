@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import { ColumnSeparator } from "@renderer/ui/components/ColumnSeparator";
+import { ColumnSeparator } from "@renderer/ui/common/ColumnSeparator";
 import { useCallback, useRef } from "react";
 import type { PaneBranch, PaneLeaf, SplitPaneNode } from "../../../state/split-pane";
 

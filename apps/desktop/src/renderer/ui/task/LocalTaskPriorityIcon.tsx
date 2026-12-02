@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import type { LocalTaskPriority } from "../localTaskTypes";
+import type { Task } from "@shared/contracts/generated/daemon";
 
 const ACTIVE_BAR_COUNT_BY_PRIORITY: Record<string, number> = {
   low: 1,
@@ -10,7 +10,7 @@ const ACTIVE_BAR_COUNT_BY_PRIORITY: Record<string, number> = {
 const BAR_HEIGHTS = [5, 9, 13] as const;
 
 type LocalTaskPriorityIconProps = {
-  priority: LocalTaskPriority;
+  priority: Task["priority"];
   size?: number;
   "aria-label"?: string;
 };

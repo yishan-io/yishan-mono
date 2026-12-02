@@ -1,5 +1,5 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
-import { GitChangeTotals } from "@renderer/domains/git";
+import { GitChangeTotals } from "@renderer/ui/git/GitChangeTotals";
 import type { MouseEvent } from "react";
 import { LuArchive, LuEllipsis, LuPlus } from "react-icons/lu";
 import type { WorkspaceTreeRow } from "./types";

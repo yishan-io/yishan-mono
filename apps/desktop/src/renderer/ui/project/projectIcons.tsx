@@ -39,7 +39,7 @@ import {
   LuUser,
   LuWrench,
 } from "react-icons/lu";
-import { DEFAULT_PROJECT_ICON_ID, PROJECT_COLOR_PRESETS, PROJECT_ICON_IDS } from "./projectIconPresets";
+import { PROJECT_ICON_IDS } from "./projectIconPresets";
 
 const PROJECT_ICON_BY_ID: Record<string, IconType> = {
   folder: LuFolder,
@@ -91,8 +91,6 @@ export const PROJECT_ICON_OPTIONS: ProjectIconOption[] = PROJECT_ICON_IDS.map((i
   return { id, Icon: Icon ?? LuFolder };
 });
 
-export { DEFAULT_PROJECT_ICON_ID, PROJECT_COLOR_PRESETS };
-
 /** Finds a configured icon option by its persisted id. */
 export function findProjectIconOption(iconId?: string): ProjectIconOption | undefined {
   return PROJECT_ICON_OPTIONS.find((option) => option.id === iconId);
@@ -112,8 +110,3 @@ export function renderProjectIcon(iconId: string | undefined, size: number): Rea
 
   return <LuFolder size={size} />;
 }
-
-export const REPO_ICON_OPTIONS = PROJECT_ICON_OPTIONS;
-export const DEFAULT_REPO_ICON_ID = DEFAULT_PROJECT_ICON_ID;
-export const findRepoIconOption = findProjectIconOption;
-export const renderRepoIcon = renderProjectIcon;

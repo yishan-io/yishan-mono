@@ -1,7 +1,7 @@
 import { Box, ButtonBase, IconButton, Tooltip, Typography } from "@mui/material";
+import { GitChangeTotals } from "@renderer/ui/git/GitChangeTotals";
 import type { DragEvent as ReactDragEvent, MouseEvent as ReactMouseEvent } from "react";
 import { LuCornerUpLeft, LuMinus, LuPlus } from "react-icons/lu";
-import { GitChangeTotals } from "../../ui/GitChangeTotals";
 import type {
   ProjectGitChangeItem,
   ProjectGitChangeKind,

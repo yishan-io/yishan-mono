@@ -1,14 +1,14 @@
 import { Box, Button, Chip, IconButton, Menu, MenuItem, Paper, Tooltip, Typography } from "@mui/material";
-import { renderProjectIcon } from "@renderer/domains/workspace";
+import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
+import { LocalTaskKeyDisplay } from "@renderer/ui/task/LocalTaskKeyDisplay";
+import { LocalTaskPriorityIcon } from "@renderer/ui/task/LocalTaskPriorityIcon";
+import { LocalTaskStatusIcon } from "@renderer/ui/task/LocalTaskStatusIcon";
+import { LocalTaskTagsDisplay } from "@renderer/ui/task/LocalTaskTagsDisplay";
 import type { Tag, Task } from "@shared/contracts/generated/daemon";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { LocalTaskStatus } from "../../localTaskTypes";
-import { LocalTaskKeyDisplay } from "../../ui/LocalTaskKeyDisplay";
-import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
-import { LocalTaskStatusIcon } from "../../ui/LocalTaskStatusIcon";
-import { LocalTaskTagsDisplay } from "../../ui/LocalTaskTagsDisplay";
 
 const TASK_ROW_ESTIMATE = 44;
 const TASK_LIST_DATA_COLUMNS = "1.75rem minmax(3.25rem, 4.5rem) 1.75rem minmax(0, 1fr)";

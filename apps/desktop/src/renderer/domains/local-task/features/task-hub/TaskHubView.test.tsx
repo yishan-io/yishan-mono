@@ -90,13 +90,15 @@ vi.mock("react-i18next", () => ({
     i18n: { language: "en-US" },
   }),
 }));
+vi.mock("@renderer/ui/project/projectIcons", () => ({
+  renderProjectIcon: (iconId: string | undefined) => `project-icon-${iconId}`,
+}));
 vi.mock("@renderer/domains/workspace", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/workspace")>()),
   projectStore: (
     selector: (state: { projects: Array<{ id: string; name: string; icon: string; color: string }> }) => unknown,
   ) => selector({ projects: projectMocks.projects }),
   useProjects: () => projectMocks.projects,
-  renderProjectIcon: (iconId: string | undefined) => `project-icon-${iconId}`,
   supportsGitFeatures: (sourceType?: string) => sourceType !== "unknown",
 }));
 vi.mock("../tags/LocalTaskTagsInlineEditor", () => ({

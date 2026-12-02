@@ -1,6 +1,6 @@
 import type { WorkspaceAgentStatus, WorkspaceUnreadTone } from "@renderer/domains/agent";
 import { gitProjectionStore } from "@renderer/domains/git";
-import type { WorkspaceNotificationTone } from "@renderer/domains/notification";
+import type { WorkspaceNotificationTone } from "@renderer/ui/notification/workspaceNotificationTone";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 
 /**

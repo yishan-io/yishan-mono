@@ -1,9 +1,9 @@
 import { MenuItem } from "@mui/material";
 import type { LinkTarget } from "@renderer/domains/preferences";
 import { displaySettingsStore } from "@renderer/domains/preferences";
+import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactControls";
+import { SettingsCard, SettingsControlRow, SettingsSectionHeader } from "@renderer/ui/settings/SettingsPrimitives";
 import { useTranslation } from "react-i18next";
-import { SettingsCompactSelect } from "../../../../ui/components/SettingsCompactControls";
-import { SettingsCard, SettingsControlRow, SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
 
 const LINK_TARGET_OPTIONS: LinkTarget[] = ["built-in", "external"];
 

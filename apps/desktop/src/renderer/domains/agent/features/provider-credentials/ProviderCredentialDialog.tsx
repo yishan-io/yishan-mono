@@ -13,6 +13,7 @@ import {
   Typography,
 } from "@mui/material";
 import { call } from "@renderer/rpc";
+import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
@@ -27,7 +28,6 @@ import {
   isPiProviderOAuthCapable,
   isPiProviderSubscriptionCapable,
 } from "../../providers/piProviders";
-import { ProviderMark } from "../../ui/ProviderMark";
 
 export type ProviderCredentialDialogMode = "add" | "edit";
 

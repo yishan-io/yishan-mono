@@ -1,13 +1,13 @@
 import { Alert, Box, Stack, Switch, Typography } from "@mui/material";
-import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
 import {
   SettingsCard,
   SettingsControlRow,
   SettingsRows,
   SettingsSectionHeader,
-} from "../../../../ui/components/SettingsPrimitives";
+} from "@renderer/ui/settings/SettingsPrimitives";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { GitWorkspaceSettingsView } from "./GitWorkspaceSettingsView";
 

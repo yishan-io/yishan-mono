@@ -1,7 +1,7 @@
 import { Box, IconButton, Tooltip, Typography, useTheme } from "@mui/material";
+import { DiagramZoomOverlay } from "@renderer/ui/file/DiagramZoomOverlay";
 import { memo, useEffect, useRef, useState } from "react";
 import { LuMaximize2 } from "react-icons/lu";
-import { DiagramZoomOverlay } from "../../ui/DiagramZoomOverlay";
 import { mermaidIframeRenderer } from "./mermaidIframeRenderer";
 
 type MermaidBlockProps = {

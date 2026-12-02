@@ -165,14 +165,16 @@ vi.mock("../../../components/PaneToggleButton", () => ({
   PaneToggleButton: () => null,
 }));
 
+vi.mock("@renderer/ui/project/projectIcons", () => ({
+  renderProjectIcon: (iconId: string | undefined, size: number) => {
+    const { LuFolder } = require("react-icons/lu") as typeof import("react-icons/lu");
+    return <LuFolder size={size} data-testid={iconId ? `project-icon-${iconId}` : "project-icon-default"} />;
+  },
+}));
 vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
   return {
     ...actual,
-    renderProjectIcon: (iconId: string | undefined, size: number) => {
-      const { LuFolder } = require("react-icons/lu") as typeof import("react-icons/lu");
-      return <LuFolder size={size} data-testid={iconId ? `project-icon-${iconId}` : "project-icon-default"} />;
-    },
   };
 });
 

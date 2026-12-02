@@ -1,13 +1,14 @@
 import { Box, CircularProgress, IconButton, Tooltip, Typography } from "@mui/material";
-import { renderProjectIcon, useProjects } from "@renderer/domains/workspace";
+import { useProjects } from "@renderer/domains/workspace";
+import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPause, LuPlay } from "react-icons/lu";
 import { useIsScheduledJobBusy, useScheduledJobActions } from "../../hooks/useScheduledJobs";
 
+import { ScheduledJobRunStatusIcon } from "@renderer/ui/scheduled-job/ScheduledJobRunStatusIcon";
+import { ScheduledJobStatusIndicator } from "@renderer/ui/scheduled-job/ScheduledJobStatusIndicator";
 import type { Job } from "@shared/contracts/generated/daemon";
-import { ScheduledJobRunStatusIcon } from "../../ui/ScheduledJobRunStatusIcon";
-import { ScheduledJobStatusIndicator } from "../../ui/ScheduledJobStatusIndicator";
 
 type ScheduledJobListItemViewProps = {
   job: Job;

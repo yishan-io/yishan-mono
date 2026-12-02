@@ -1,8 +1,8 @@
 import { Box } from "@mui/material";
 import type { TabKindDefinition } from "@renderer/app/contracts/tabs";
+import { FaviconIcon } from "./FaviconIcon";
 import { BrowserView } from "./features/browse/BrowserView";
 import { browserSessionStore } from "./state/browserSessionStore";
-import { FaviconIcon } from "./ui/FaviconIcon";
 
 /** One browser page; it stays mounted while hidden (its URL bar state and webview live on). */
 function BrowserTab({ sessionKey, active }: { sessionKey: string; active: boolean }) {

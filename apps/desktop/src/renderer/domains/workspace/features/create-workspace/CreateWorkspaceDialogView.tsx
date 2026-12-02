@@ -11,11 +11,11 @@ import { useNavigate } from "react-router-dom";
 
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { sessionStore } from "@renderer/domains/session";
+import { WorkspaceDetailsSection } from "@renderer/ui/workspace/WorkspaceDetailsSection";
+import { WorkspaceDialogSubmitButton } from "@renderer/ui/workspace/WorkspaceDialogSubmitButton";
 import { createWorkspace } from "../../commands/workspaceCommands";
 import { useWorkspaceBranchPrefixSettings } from "../../hooks/useWorkspaceBranchPrefixSettings";
 import { getWorkspaceByWorktreePath, useWorkspaces } from "../../state/workspaceLookups";
-import { WorkspaceDetailsSection } from "../../ui/WorkspaceDetailsSection";
-import { WorkspaceDialogSubmitButton } from "../../ui/WorkspaceDialogSubmitButton";
 import { ProjectAndSourceBranchSection } from "./createWorkspaceDialog/ProjectAndSourceBranchSection";
 import { useCreateWorkspaceDialogState } from "./useCreateWorkspaceDialogState";
 import { resolveTargetBranchForCreate } from "./workspaceBranchNaming";

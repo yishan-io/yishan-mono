@@ -1,14 +1,14 @@
 import { Alert, Box, Button, InputBase, Popover, Typography } from "@mui/material";
-import type { Tag } from "@shared/contracts/generated/daemon";
-import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
 import {
   LOCAL_TASK_TAG_PRESET_COLORS,
   type LocalTaskTagPresetName,
   getLocalTaskTagCatalogEntry,
   isPresetHex,
-} from "../../ui/localTaskTagColorPresets";
+} from "@renderer/ui/task/localTaskTagColorPresets";
+import type { Tag } from "@shared/contracts/generated/daemon";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LocalTaskTagHsvPicker } from "./LocalTaskTagHsvPicker";
 import { type HsvColor, getHexFromHsv, getHsvFromHex, isValidHexColor } from "./localTaskTagColorHsv";
 

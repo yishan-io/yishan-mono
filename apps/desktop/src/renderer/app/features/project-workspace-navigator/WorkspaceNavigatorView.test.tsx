@@ -207,6 +207,9 @@ vi.mock("../../../domains/workspace/features/project-delete/ProjectDeleteDialogV
     ) : null,
 }));
 
+vi.mock("@renderer/ui/project/projectIcons", () => ({
+  renderProjectIcon: () => "R",
+}));
 vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
   const sharedWorkspace = await import("@shared/workspace/localFolderProjectId");
@@ -271,7 +274,6 @@ vi.mock("@renderer/domains/workspace", async (importOriginal) => {
     projectPath: projectRules.projectPath,
     projectDefaultBranch: projectRules.projectDefaultBranch,
     filterVisibleProjects: projectRules.filterVisibleProjects,
-    renderProjectIcon: () => "R",
     ProjectDeleteDialogView: projectDeleteDialog.ProjectDeleteDialogView,
     useProjectDeletionFlow: projectDeletionFlow.useProjectDeletionFlow,
     ProjectConfigDialogView: ({ open }: { open: boolean }) => (open ? <div data-testid="repo-config-dialog" /> : null),

@@ -1,5 +1,6 @@
 import { Box } from "@mui/material";
 import { resolveWorkspaceProjectId } from "@renderer/domains/workspace";
+import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { TFunction } from "i18next";
 import { LuSettings, LuTrash2 } from "react-icons/lu";
@@ -8,7 +9,6 @@ import {
   type ExternalAppMenuEntry,
   findExternalAppPreset,
 } from "../../../../shared/contracts/externalApps";
-import { ContextMenu, type ContextMenuEntry } from "../../../ui/components/ContextMenu";
 
 type ProjectListContextMenusProps = {
   t: TFunction;

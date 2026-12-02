@@ -1,10 +1,11 @@
 import { Box, Divider, Stack, Typography } from "@mui/material";
-import { renderProjectIcon, useProjects } from "@renderer/domains/workspace";
+import { useProjects } from "@renderer/domains/workspace";
+import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 
+import { ScheduledJobStatusIndicator } from "@renderer/ui/scheduled-job/ScheduledJobStatusIndicator";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { describeCronExpression } from "../../schedule/scheduledJobScheduleDisplay";
-import { ScheduledJobStatusIndicator } from "../../ui/ScheduledJobStatusIndicator";
 
 type ScheduledJobDetailFieldsProps = {
   job: Job;

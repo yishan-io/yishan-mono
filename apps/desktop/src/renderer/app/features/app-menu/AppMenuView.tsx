@@ -1,10 +1,10 @@
 import { ClickAwayListener, Divider, Popper, Stack } from "@mui/material";
 import { sessionStore } from "@renderer/domains/session";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { FloatingSurface } from "@renderer/ui/common/FloatingSurface";
 import { useTranslation } from "react-i18next";
 import { useThemePreference } from "../../../domains/preferences";
 import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
-import { FloatingSurface } from "../../../ui/components/FloatingSurface";
 import { AppMenuMainMenuSection } from "./AppMenuMainMenuSection";
 import { AppMenuThemeControls } from "./AppMenuThemeControls";
 import { AppMenuTriggerButton } from "./AppMenuTriggerButton";

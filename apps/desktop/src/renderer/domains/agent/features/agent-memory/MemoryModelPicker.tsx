@@ -1,8 +1,8 @@
 import { Box, Button } from "@mui/material";
+import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown } from "react-icons/lu";
-import { ProviderMark } from "../../ui/ProviderMark";
 import {
   ModelPickerMenu,
   buildModelPickerOption,

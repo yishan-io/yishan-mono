@@ -1,11 +1,11 @@
 import { Box, Button, Tooltip, Typography } from "@mui/material";
 import { resolveWorkspaceNotificationTone } from "@renderer/app/selectors";
 
-import { resolveWorkspaceNotificationColor } from "@renderer/domains/notification";
+import { resolveWorkspaceNotificationColor } from "@renderer/ui/notification/workspaceNotificationTone";
 
 import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
 import { chatStore } from "@renderer/domains/agent";
-import { renderProjectIcon, useProjects, useVisibleProjectIds } from "@renderer/domains/workspace";
+import { useProjects, useVisibleProjectIds } from "@renderer/domains/workspace";
 import { filterVisibleProjects } from "@renderer/domains/workspace";
 import {
   resolveWorkspaceIdForProject,
@@ -16,8 +16,9 @@ import {
 } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
-import { PaneHeader } from "@renderer/ui/components/PaneHeader";
-import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
+import { PaneHeader } from "@renderer/ui/common/PaneHeader";
+import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
+import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

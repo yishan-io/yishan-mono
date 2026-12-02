@@ -21,7 +21,7 @@ The detailed Domain specification is
 | `api/`, `rpc/` | Transport | REST transport (`restClient`), daemon JSON-RPC transport core |
 | `events/` | The two event sources | `subscribeDaemonEvent` (daemon WebSocket), `subscribeHostEvent` (main process); payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
 | `hooks/` | Domain-free React behavior | request guards, refresh behavior, context-menu state |
-| `ui/` | Domain-free stateless presentation | primitive controls, layout (`SplitPaneLayout`, `ColumnSeparator`, `TabPanel`), typography, code themes, `runtimeLayer/` (fixed layers that keep DOM such as webviews and terminals alive outside the React tree) |
+| `ui/` | Reusable stateless presentation shared by all Domains, grouped by business (see [Root ui](#root-ui)) | `common/` (primitive controls, layout), `settings/`, `task/`, `git/`, `file/`, `agent/`, `project/`, `scheduled-job/`, `notification/`, `workspace/`; typography, code themes, `runtimeLayer/` (fixed layers that keep DOM such as webviews and terminals alive outside the React tree) |
 | `platform/` | Host facilities | clipboard, platform detection, host bridge |
 | `shortcuts/` | Keybinding framework | metadata, runner, display, overrides |
 
@@ -36,6 +36,23 @@ The Renderer has 14 Domains: `agent`, `browser`, `files`, `git`, `local-task`,
 `session`, `settings`, `terminal`, `workspace`. The tab system is not a Domain: it
 is part of `app/` (see [Tabs](#tabs)).
 
+## Root ui
+
+`ui/` holds every reusable stateless component. A group may know business words
+(a task status and its icon) but imports no Domain, App, transport or Store;
+business types come from `@shared/contracts` or `@yishan-io/core`.
+
+- A component belongs in `ui/` once two Features use it. Until then it stays in
+  its Feature.
+- `ui/` decides how something looks, never what is allowed: selection and
+  validation rules stay in the Domain.
+- Prefer plain values (`status`) over whole records (`task`).
+- State in `ui/` is interaction mechanics only (dragging, open submenu,
+  animation), never business state, loading, submission or a copy of a prop.
+- `ui/common` imports no other group; business groups may import `ui/common`.
+- Import the file directly; groups have no `index.ts`, and Domains do not
+  re-export `ui/` components.
+
 ## Domain Layers
 
 A Domain uses only the directories its responsibilities require:
@@ -43,7 +60,6 @@ A Domain uses only the directories its responsibilities require:
 | Layer | Responsibility |
 |---|---|
 | `features/<use-case>/` | One use case or smart UI group, including its local UI, Hooks, State, types and helpers |
-| `ui/` | Stateless Domain presentation shared by several Features |
 | `hooks/` | React behavior or lifecycle shared by several Features |
 | `queries/` | react-query keys and `queryOptions` for the Domain's server data (no React) |
 | `state/` | Client state (selections, filters, streaming data) and synchronous actions |
@@ -56,10 +72,8 @@ A Domain uses only the directories its responsibilities require:
 Do not create `model/`, `services/`, `rules/` or `infrastructure/` buckets,
 Domain `events/` directories, or empty layers.
 
-Feature-local code stays in its Feature. Domain `ui/` does not read Stores,
-call Commands, perform I/O or own lifecycle resources; it receives business
-data and actions through props and may own local interaction state. Keep a
-Hook only for real React behavior, not to rename one Store selector or action.
+Feature-local code stays in its Feature, and Domains have no `ui/` directory.
+Keep a Hook only for real React behavior, not to rename one Store selector or action.
 Subscriptions own simple subscribe/unsubscribe reactions; Runtime is for
 registries, processes, queues, timers and reconnecting subscriptions.
 
@@ -189,7 +203,7 @@ transport with `mockDaemonCalls` from `rpc/daemonCallMock.testUtils.ts`.
 ```text
 app -> Domain public APIs
 Feature -> own Domain modules -> other Domain public APIs
-Domain ui -> React + props + root ui
+root ui -> React + props + shared contract types
 Command -> own State + daemon call() + own boundary adapters + other Domain public APIs
 Subscription -> subscribeDaemonEvent / subscribeHostEvent + own State or Command
 boundary adapter (daemon/, api/, host/, persistence/) -> transport + real mapping
@@ -277,7 +291,7 @@ Root capabilities and their dependency rules:
 
 | Capability | Rule |
 |---|---|
-| `rpc/` | Imported only through `rpc/index`; never by pure UI (`ui/`, `hooks/`, Domain `ui/`) or Domain `state/` |
+| `rpc/` | Imported only through `rpc/index`; never by pure UI (`ui/`, `hooks/`) or Domain `state/` |
 | `events/` | Imports `rpc` and `shared` only; never App or Domains |
 | `api/` | Per-resource REST clients live in Domain `api/` directories |
 | `platform/` | Never imports App or Domains |

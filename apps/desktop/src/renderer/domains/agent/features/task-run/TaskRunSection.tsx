@@ -1,9 +1,9 @@
 import { Box, Button, Stack, TextField, Typography } from "@mui/material";
 import { call } from "@renderer/rpc";
+import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import type { ModelInfo } from "@shared/contracts/generated/daemon";
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LuChevronDown, LuSparkles } from "react-icons/lu";
-import { ProviderMark } from "../../ui/ProviderMark";
 import {
   ModelPickerMenu,
   buildModelPickerOption,

@@ -12,7 +12,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { VirtualizedListbox } from "@renderer/ui/components/VirtualizedListbox";
+import { VirtualizedListbox } from "@renderer/ui/common/VirtualizedListbox";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useRef, useState } from "react";

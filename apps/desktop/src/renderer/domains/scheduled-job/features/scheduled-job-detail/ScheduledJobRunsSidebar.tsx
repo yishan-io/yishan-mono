@@ -1,10 +1,10 @@
 import { Box, CircularProgress, IconButton, Tooltip, Typography } from "@mui/material";
+import { ScheduledJobRunStatusIcon } from "@renderer/ui/scheduled-job/ScheduledJobRunStatusIcon";
 import type { Job, Run } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
 import { LuRefreshCw } from "react-icons/lu";
 import { useScheduledJobRunsQuery } from "../../hooks/useScheduledJobs";
-import { ScheduledJobRunStatusIcon } from "../../ui/ScheduledJobRunStatusIcon";
 
 type ScheduledJobRunsSidebarProps = {
   job: Job;

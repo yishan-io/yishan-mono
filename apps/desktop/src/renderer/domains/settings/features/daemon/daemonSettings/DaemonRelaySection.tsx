@@ -1,15 +1,15 @@
 import { Box, Typography } from "@mui/material";
-import { CenteredSpinner } from "@renderer/ui/components/CenteredSpinner";
-import { StatusIndicator } from "@renderer/ui/components/StatusIndicator";
-import { MONOSPACE_SX } from "@renderer/ui/typography";
-import type { DaemonInfoResult } from "@shared/contracts/desktopBridge/daemon";
-import { useTranslation } from "react-i18next";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { StatusIndicator } from "@renderer/ui/common/StatusIndicator";
 import {
   SettingsCard,
   SettingsControlRow,
   SettingsRows,
   SettingsSectionHeader,
-} from "../../../../../ui/components/SettingsPrimitives";
+} from "@renderer/ui/settings/SettingsPrimitives";
+import { MONOSPACE_SX } from "@renderer/ui/typography";
+import type { DaemonInfoResult } from "@shared/contracts/desktopBridge/daemon";
+import { useTranslation } from "react-i18next";
 
 type DaemonRelaySectionProps = {
   daemonInfo: DaemonInfoResult | null;

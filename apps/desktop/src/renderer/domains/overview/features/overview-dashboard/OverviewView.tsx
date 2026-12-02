@@ -4,8 +4,8 @@ import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneV
 import { useQueryScope } from "@renderer/domains/session";
 import { useProjects } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
-import { PaneHeader } from "@renderer/ui/components/PaneHeader";
-import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
+import { PaneHeader } from "@renderer/ui/common/PaneHeader";
+import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";

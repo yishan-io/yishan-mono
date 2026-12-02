@@ -1,5 +1,5 @@
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
-import { getFileTreeIcon } from "@renderer/domains/files";
+import { getFileTreeIcon } from "@renderer/ui/file/fileTreeIcons";
 import { LuClipboard, LuX } from "react-icons/lu";
 
 export type ComposerAttachment =

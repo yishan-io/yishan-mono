@@ -1,8 +1,8 @@
 import { Box, Button, MenuItem, Stack } from "@mui/material";
+import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactControls";
 import type { NotificationEventType } from "@shared/notifications/notificationPreferences";
 import { useTranslation } from "react-i18next";
 import { BiCheckCircle, BiLoaderAlt, BiXCircle } from "react-icons/bi";
-import { SettingsCompactSelect } from "../../../../ui/components/SettingsCompactControls";
 import { NOTIFICATION_EVENT_OPTIONS } from "./notificationSettingsCatalog";
 
 export type NotificationPreviewIndicatorState = "inProgress" | "success" | "failed" | null;

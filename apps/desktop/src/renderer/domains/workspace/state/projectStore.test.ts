@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { sessionStore } from "@renderer/domains/session";
+import { PROJECT_COLOR_PRESETS, PROJECT_ICON_IDS } from "@renderer/ui/project/projectIconPresets";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PROJECT_COLOR_PRESETS, PROJECT_ICON_IDS } from "../ui/projectIconPresets";
 import { getLastUsedExternalAppId } from "./projectLookups";
 import { pickRandomProjectColor, pickRandomProjectIcon, projectStore } from "./projectStore";
 

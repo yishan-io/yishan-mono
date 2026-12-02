@@ -1,7 +1,7 @@
 import { Stack, TextField, Typography } from "@mui/material";
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
-import type { ScheduledJobFormDraft } from "../hooks/useScheduledJobFormState";
+import type { ScheduledJobFormDraft } from "../../hooks/useScheduledJobFormState";
 
 const runbookLabelSx = { letterSpacing: "0.08em", fontWeight: 700 };
 

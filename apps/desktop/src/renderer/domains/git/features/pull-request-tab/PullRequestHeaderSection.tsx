@@ -15,10 +15,10 @@ import {
   Typography,
 } from "@mui/material";
 import { openLink } from "@renderer/domains/browser";
+import { BranchBadge } from "@renderer/ui/git/BranchBadge";
+import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
 import { useTranslation } from "react-i18next";
 import { LuArrowRight, LuChevronDown, LuRefreshCw } from "react-icons/lu";
-import { BranchBadge } from "../../ui/BranchBadge";
-import { PullRequestIcon } from "../../ui/PullRequestIcon";
 import type { MergeMethod } from "./pullRequestTabState";
 import type { PullRequestTabActionsState } from "./usePullRequestTabActions";
 

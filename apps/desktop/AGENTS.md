@@ -6,7 +6,7 @@
 
 1. Determine ownership before directory or file type.
 2. Keep single-Feature UI, Hooks, State, types, and helpers in that Feature.
-3. Domain `ui/` is stateless presentation shared by several Features.
+3. Reusable stateless presentation lives in the root `ui/<group>/`; Domains have no `ui/` directory.
 4. A Domain can expose an intentional Store. External Consumers can read its
    public State and call public actions, but must not call `setState()` or
    import the Domain's internal `state/` path.

@@ -8,7 +8,7 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock("../../../ui/components/StatusIndicator", () => ({
+vi.mock("@renderer/ui/common/StatusIndicator", () => ({
   StatusIndicator: ({
     label,
     color,

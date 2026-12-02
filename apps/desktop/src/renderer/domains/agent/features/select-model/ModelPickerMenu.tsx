@@ -9,18 +9,18 @@ import {
   Popper,
   Typography,
 } from "@mui/material";
+import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
+import { FloatingSurface } from "@renderer/ui/common/FloatingSurface";
+import { SearchInput } from "@renderer/ui/common/SearchInput";
 import { type MutableRefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPlus } from "react-icons/lu";
-import { FloatingSurface } from "../../../../ui/components/FloatingSurface";
-import { SearchInput } from "../../../../ui/components/SearchInput";
 import {
   type ModelPickerOption,
   type ModelPickerProviderGroup,
   groupModelPickerOptionsByProvider,
 } from "../../providers/modelPicker";
 import type { AgentDefaultModel } from "../../state/agentSettingsStore";
-import { ProviderMark } from "../../ui/ProviderMark";
 import { ModelClearSelectionButton } from "./ModelClearSelectionButton";
 import { ModelPickerRow } from "./ModelPickerRow";
 import { ModelProviderColumn } from "./ModelProviderColumn";

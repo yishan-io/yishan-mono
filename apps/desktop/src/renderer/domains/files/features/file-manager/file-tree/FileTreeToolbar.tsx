@@ -1,8 +1,8 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
+import { ContextMenu } from "@renderer/ui/common/ContextMenu";
+import type { ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import { useCallback, useRef, useState } from "react";
 import { LuChevronDown, LuFilePlus2, LuFolderPlus, LuRefreshCw } from "react-icons/lu";
-import { ContextMenu } from "../../../../../ui/components/ContextMenu";
-import type { ContextMenuEntry } from "../../../../../ui/components/ContextMenu";
 import {
   EXTERNAL_APP_MENU_ENTRIES,
   type ExternalAppId,

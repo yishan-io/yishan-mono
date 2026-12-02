@@ -1,7 +1,7 @@
 import { Box, Tooltip } from "@mui/material";
+import type { Task } from "@shared/contracts/generated/daemon";
 import { LuCircle, LuCircleCheck, LuCircleX, LuLink2Off } from "react-icons/lu";
 import { RiProgress4Line } from "react-icons/ri";
-import type { LocalTaskStatus } from "../localTaskTypes";
 
 const STATUS_ICONS: Record<string, typeof LuCircle> = {
   new: LuCircle,
@@ -20,7 +20,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 /** Status meanings shown by a Local Task or its workspace relationship. */
-export type LocalTaskStatusIconStatus = LocalTaskStatus | "unlinked";
+export type LocalTaskStatusIconStatus = Task["status"] | "unlinked";
 
 type LocalTaskStatusIconProps = {
   status: LocalTaskStatusIconStatus;

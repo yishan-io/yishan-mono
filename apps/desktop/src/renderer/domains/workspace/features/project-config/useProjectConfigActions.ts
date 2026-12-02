@@ -1,9 +1,10 @@
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { DEFAULT_PROJECT_ICON_ID } from "@renderer/ui/project/projectIconPresets";
+import { findProjectIconOption } from "@renderer/ui/project/projectIcons";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
 import { type Dispatch, type SetStateAction, useEffect, useEffectEvent } from "react";
 import { updateProjectConfig } from "../../commands/projectCommands";
-import { DEFAULT_PROJECT_ICON_ID, findProjectIconOption } from "../../ui/projectIcons";
 import { DEFAULT_ICON_BG_COLOR, type ProjectConfigDraft } from "./useProjectConfigFormState";
 
 type ProjectLike = {

@@ -1,6 +1,12 @@
 import { Alert, Box, Button, Chip, CircularProgress, Typography } from "@mui/material";
 import { useRefreshableLoader } from "@renderer/hooks/useRefreshableLoader";
 import { call } from "@renderer/rpc";
+import {
+  SettingsCard,
+  SettingsControlRow,
+  SettingsRows,
+  SettingsSectionHeader,
+} from "@renderer/ui/settings/SettingsPrimitives";
 import { MONOSPACE_SX } from "@renderer/ui/typography";
 import type { Status } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -8,12 +14,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BiLogoGithub } from "react-icons/bi";
 import { LuRefreshCw } from "react-icons/lu";
-import {
-  SettingsCard,
-  SettingsControlRow,
-  SettingsRows,
-  SettingsSectionHeader,
-} from "../../../../ui/components/SettingsPrimitives";
 import { AgentCLISettingsCard } from "./AgentCLISettingsCard";
 import { DaemonCliInstallCard } from "./DaemonCliInstallCard";
 import { PiCliInstallCard } from "./PiCliInstallCard";

@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import { useContextMenuState } from "@renderer/hooks/useContextMenuState";
 import { useSuppressNativeContextMenuWhileOpen } from "@renderer/hooks/useSuppressNativeContextMenuWhileOpen";
 import { getRendererPlatform } from "@renderer/platform/platform";
-import { ContextMenu } from "@renderer/ui/components/ContextMenu";
+import { ContextMenu } from "@renderer/ui/common/ContextMenu";
 import { FileTree } from "./file-tree";
 import { FileTreeToolbar } from "./file-tree/FileTreeToolbar";
 import type { FileTreeContextMenuRequest } from "./file-tree/types";

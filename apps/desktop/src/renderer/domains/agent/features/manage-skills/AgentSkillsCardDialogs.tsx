@@ -12,12 +12,12 @@ import {
 } from "@mui/material";
 import { MarkdownPreview } from "@renderer/domains/files";
 import { call } from "@renderer/rpc";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import type { SkillDetail, SkillInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PiFlowArrowBold, PiXBold } from "react-icons/pi";
-import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
 
 const DIALOG_SIZE = { xs: "100%", sm: 800 };
 

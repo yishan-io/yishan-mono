@@ -1,10 +1,10 @@
 import { Avatar, Box, Divider, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
-import { renderProjectIcon } from "@renderer/domains/workspace";
+import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
-import type { ScheduledJobFormDraft } from "../hooks/useScheduledJobFormState";
-import type { ScheduleType } from "../schedule/scheduledJobScheduleRules";
+import type { ScheduledJobFormDraft } from "../../hooks/useScheduledJobFormState";
+import type { ScheduleType } from "../../schedule/scheduledJobScheduleRules";
 import { ScheduledJobPromptFields } from "./ScheduledJobPromptFields";
 import { ScheduledJobScheduleFields } from "./ScheduledJobScheduleFields";
 

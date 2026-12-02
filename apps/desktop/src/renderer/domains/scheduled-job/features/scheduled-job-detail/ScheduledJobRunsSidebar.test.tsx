@@ -35,7 +35,7 @@ vi.mock("@renderer/rpc", async () => {
   return mockDaemonCalls({ "scheduledJob.listRuns": mocked.listRuns });
 });
 
-vi.mock("../../ui/ScheduledJobRunStatusIcon", () => ({
+vi.mock("@renderer/ui/scheduled-job/ScheduledJobRunStatusIcon", () => ({
   ScheduledJobRunStatusIcon: ({ status, size }: { status: string; size: number }) => (
     <span data-testid="scheduled-job-run-status-icon" data-size={size} data-status={status} />
   ),

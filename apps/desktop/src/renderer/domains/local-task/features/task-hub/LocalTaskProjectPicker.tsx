@@ -1,6 +1,6 @@
 import { Autocomplete, type AutocompleteRenderInputParams, Box, TextField } from "@mui/material";
-import { renderProjectIcon } from "@renderer/domains/workspace";
-import { VirtualizedListbox } from "@renderer/ui/components/VirtualizedListbox";
+import { VirtualizedListbox } from "@renderer/ui/common/VirtualizedListbox";
+import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import type React from "react";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";

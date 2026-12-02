@@ -1,15 +1,12 @@
 import { Box, TextField } from "@mui/material";
+import { LocalTaskTagOptionCheckbox } from "@renderer/ui/task/LocalTaskTagOptionCheckbox";
+import { getLocalTaskTagCatalogEntry } from "@renderer/ui/task/localTaskTagColorPresets";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { getLocalTaskTagsValidationError, normalizeLocalTaskTag } from "../../localTaskTags";
-import { LocalTaskTagOptionCheckbox } from "../../ui/LocalTaskTagOptionCheckbox";
-import {
-  getLocalTaskTagCatalogEntry,
-  isLocalTaskTagSelected,
-  toggleLocalTaskTagSelection,
-} from "../../ui/localTaskTagColorPresets";
-import { sortLocalTaskTagsSelectedFirst } from "../../ui/localTaskTagOptions";
+import { isLocalTaskTagSelected, toggleLocalTaskTagSelection } from "../../localTaskTags";
+import { sortLocalTaskTagsSelectedFirst } from "../../localTaskTags";
 import { LocalTaskTagColorPicker } from "./LocalTaskTagColorPicker";
 
 const TAG_OPTION_HEIGHT = 36;

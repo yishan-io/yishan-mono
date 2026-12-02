@@ -4,9 +4,9 @@ import { useTranslation } from "react-i18next";
 
 import { sessionStore } from "@renderer/domains/session";
 import { updateLanguagePreference } from "@renderer/domains/session";
+import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactControls";
+import { SettingsCard, SettingsControlRow, SettingsSectionHeader } from "@renderer/ui/settings/SettingsPrimitives";
 import { SUPPORTED_LANGUAGE_CODES, type SupportedLanguageCode, i18n, setAppLanguage } from "../../../../i18n";
-import { SettingsCompactSelect } from "../../../../ui/components/SettingsCompactControls";
-import { SettingsCard, SettingsControlRow, SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
 
 /**
  * Renders language selection and persists profile preference.

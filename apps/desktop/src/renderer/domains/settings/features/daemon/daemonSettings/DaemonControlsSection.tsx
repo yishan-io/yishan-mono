@@ -1,13 +1,13 @@
 import { Alert, Box, Button, CircularProgress } from "@mui/material";
-import { useTranslation } from "react-i18next";
-import { LuPower } from "react-icons/lu";
 import {
   SettingsCard,
   SettingsControlRow,
   SettingsRows,
   SettingsSectionHeader,
   SettingsToggleRow,
-} from "../../../../../ui/components/SettingsPrimitives";
+} from "@renderer/ui/settings/SettingsPrimitives";
+import { useTranslation } from "react-i18next";
+import { LuPower } from "react-icons/lu";
 
 type DaemonControlsSectionProps = {
   isLoading: boolean;

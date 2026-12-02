@@ -1,9 +1,9 @@
 import { Box, FormControl, MenuItem, Select, type SelectChangeEvent } from "@mui/material";
+import { LocalTaskPriorityIcon } from "@renderer/ui/task/LocalTaskPriorityIcon";
+import { LocalTaskStatusIcon } from "@renderer/ui/task/LocalTaskStatusIcon";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
 import type { LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
-import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
-import { LocalTaskStatusIcon } from "../../ui/LocalTaskStatusIcon";
 import { WorkspaceTaskMetadataField } from "./WorkspaceTaskMetadataField";
 
 type WorkspaceTaskStatusPrioritySelectsProps = {

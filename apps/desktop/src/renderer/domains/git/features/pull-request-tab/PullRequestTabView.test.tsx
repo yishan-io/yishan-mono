@@ -2,8 +2,8 @@
 
 vi.mock("@renderer/domains/git", async () => {
   const { livePrStatus } = await import("../../pull-request/gitPullRequestStatus");
-  const { BranchBadge } = await import("../../ui/BranchBadge");
-  const { PullRequestIcon } = await import("../../ui/PullRequestIcon");
+  const { BranchBadge } = await import("@renderer/ui/git/BranchBadge");
+  const { PullRequestIcon } = await import("@renderer/ui/git/PullRequestIcon");
   const projectionState: Record<string, unknown> = { pullRequestByWorkspaceId: {}, currentBranchByWorkspaceId: {} };
   const gitProjectionStore = Object.assign(vi.fn(), {
     getState: () => projectionState,

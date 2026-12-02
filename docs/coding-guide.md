@@ -138,7 +138,7 @@ bun run lint
 
 ### Extract when duplicated
 If the same JSX structure appears in two files, extract it into a shared component in
-`apps/desktop/src/renderer/components/`. Name the component after what it represents,
+the matching group of `apps/desktop/src/renderer/ui/`. Name the component after what it represents,
 not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
 
 ### Hooks

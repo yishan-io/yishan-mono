@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import type { ContextMenuEntry } from "../../../../../ui/components/ContextMenu";
+import type { ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import {
   type ExternalAppId,
   type ExternalAppMenuEntry,

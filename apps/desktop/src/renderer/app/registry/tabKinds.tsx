@@ -1,9 +1,10 @@
 import type { TabKindDefinition } from "@renderer/app/contracts/tabs";
-import { AgentIcon, agentChatTabKind, agentSubagentTabKind } from "@renderer/domains/agent";
+import { agentChatTabKind, agentSubagentTabKind } from "@renderer/domains/agent";
 import { browserTabKind } from "@renderer/domains/browser";
 import { fileTabKind, mediaTabKind } from "@renderer/domains/files";
 import { diffTabKind } from "@renderer/domains/git";
 import { terminalTabKind } from "@renderer/domains/terminal";
+import { AgentIcon } from "@renderer/ui/agent/AgentIcon";
 
 /** Terminal tabs running an agent CLI (the tab's icon is its agent kind) show that agent's icon. */
 const terminalWithAgentIconTabKind: TabKindDefinition = {

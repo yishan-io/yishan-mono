@@ -36,17 +36,18 @@ const REMOVED_ROOT_DIRECTORIES = [
   "stores",
   "runtime",
   "ui/hooks",
+  "ui/components",
 ];
 
 const RULES = {
   "R1-ui-transport":
-    "UI (ui/, app/routes/, Domain ui/, features/, hooks/) must not value-import api/; pure UI (ui/, hooks/, Domain ui/) must not value-import rpc/",
+    "UI (ui/, app/routes/, features/, hooks/) must not value-import api/; pure UI (ui/, hooks/) must not value-import rpc/",
   "R1-ui-main": "UI must not import electron or main-process code",
   "R1b-ui-shared-contracts": "UI may type-import @shared/contracts but must not import its runtime code",
   "R4-commands-views": "Commands must not import views (ui/)",
   "R6-state-layer": "State files must not import transport, electron, Commands, Runtime or another Domain's State",
-  "R8-infra-ui": "api/ and rpc/ must not import Domain UI, app routes or shared ui",
-  "R9-shared-ui": "Shared ui/ must not import Domains, app, api, rpc or main-process code",
+  "R8-infra-ui": "api/ and rpc/ must not import app routes or shared ui",
+  "R9-shared-ui": "Shared ui/ must not import Domains, app, api, rpc, stores or main-process code",
   "R12-store-action-async": "Store actions must stay synchronous",
   "R13-getter-file": "Domain State must not add *Getter(s) files",
   "R14-cross-domain-deep": "Domains import other Domains only through their root index.ts",
@@ -56,7 +57,7 @@ const RULES = {
   "R16-app-deep-import": "app imports Domains only through their root index.ts",
   "R17-domain-self-index": "Domain code must not value-import its own root index",
   "R19-rpc-whitelist": "rpc is imported only through rpc/index, and never by pure UI or Domain state/",
-  "R20-layer-transport": "Domain state/, hooks/, ui/ and features/ must not import api/",
+  "R20-layer-transport": "Domain state/, hooks/ and features/ must not import api/",
   "R21-events-leaf": "events/ must not import app or Domains",
   "R22-shared-leaf": "src/shared must not import Renderer, Main or Domains",
   "R23-removed-root-dirs": "Removed root directories must not be imported",
@@ -64,7 +65,8 @@ const RULES = {
   "R25-generic-bucket": "Domains must not use model/, services/, rules/ or infrastructure/ buckets",
   "R26-technical-index": "Technical directories (state/, commands/, hooks/, ui/, ...) must not have index.ts",
   "R27-utils-suffix": "Files must not end in Utils or Helpers",
-  "R28-domain-ui-business": "Domain ui/ must not value-import State, Commands, transport, Runtime or Subscriptions",
+  "R28-no-domain-ui": "Reusable presentation lives in the root ui/ groups; Domains have no ui/ directory",
+  "R35-ui-common-leaf": "ui/common must not import other ui/ groups",
   "R32-queries-react-free": "Domain queries/ must not import React or Domain views and hooks",
   "R33-subscriptions-runtime-tabs": "Domain subscriptions/ and runtime/ must not import anything tab-related",
   "R34-tab-store-in-app": "The tab store is imported only inside app (never by Domains or other root units)",
@@ -157,10 +159,10 @@ function unitOf(rel: string): string | null {
 
 /** Applies the per-import rules for one import of one file. */
 function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, push: (rule: RuleName) => void): void {
-  const isUi = isUnder(rel, "ui") || isUnder(rel, "app/routes") || /^domains\/[^/]+\/(ui|features|hooks)\//.test(rel);
+  const isUi = isUnder(rel, "ui") || isUnder(rel, "app/routes") || /^domains\/[^/]+\/(features|hooks)\//.test(rel);
   const isTransport = isUnder(relT, "api") || isUnder(relT, "rpc");
   // Daemon RPC is typed end to end by the generated contract, so any layer above State and pure UI may call it.
-  const isPureUi = isUnder(rel, "ui") || isUnder(rel, "hooks") || /^domains\/[^/]+\/ui\//.test(rel);
+  const isPureUi = isUnder(rel, "ui") || isUnder(rel, "hooks");
   const isMain = relT.startsWith("../main/") || imp.spec === "electron";
   const srcDomain = domainOf(rel);
   const tgtDomain = domainOf(relT);
@@ -173,7 +175,7 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
 
   if (isUi && isMain) push("R1-ui-main");
   if (isUi && !imp.isTypeOnly && relS.startsWith("contracts/")) push("R1b-ui-shared-contracts");
-  if (/^domains\/[^/]+\/commands\//.test(rel) && (isUnder(relT, "ui") || /^domains\/[^/]+\/ui\//.test(relT))) {
+  if (/^domains\/[^/]+\/commands\//.test(rel) && isUnder(relT, "ui")) {
     push("R4-commands-views");
   }
 
@@ -184,15 +186,17 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
     }
   }
 
-  if (
-    (isUnder(rel, "api") || isUnder(rel, "rpc")) &&
-    (/^domains\/[^/]+\/ui\//.test(relT) || isUnder(relT, "app/routes") || isUnder(relT, "ui"))
-  ) {
+  if ((isUnder(rel, "api") || isUnder(rel, "rpc")) && (isUnder(relT, "app/routes") || isUnder(relT, "ui"))) {
     push("R8-infra-ui");
   }
 
-  if (isUnder(rel, "ui") && (isUnder(relT, "domains") || isUnder(relT, "app") || isTransport || isMain))
-    push("R9-shared-ui");
+  if (isUnder(rel, "ui")) {
+    const isStore = imp.spec.startsWith("zustand");
+    if (isUnder(relT, "domains") || isUnder(relT, "app") || isTransport || isMain || isStore) push("R9-shared-ui");
+    const isOtherGroup = /^ui\/[^/]+\//.test(relT) && !isUnder(relT, "ui/common");
+    if (isUnder(rel, "ui/common") && isOtherGroup) push("R35-ui-common-leaf");
+  }
+
   if (srcDomain && tgtDomain && srcDomain !== tgtDomain && tgtRest !== "" && tgtRest !== "index.ts") {
     push("R14-cross-domain-deep");
   }
@@ -215,7 +219,7 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
     if (forbiddenImporter || !(relT === "rpc" || relT.startsWith("rpc/index"))) push("R19-rpc-whitelist");
   }
 
-  if (isUnder(relT, "api") && /^domains\/[^/]+\/(state|hooks|ui|features)\//.test(rel)) push("R20-layer-transport");
+  if (isUnder(relT, "api") && /^domains\/[^/]+\/(state|hooks|features)\//.test(rel)) push("R20-layer-transport");
   if (isUnder(rel, "events") && (isUnder(relT, "app") || isUnder(relT, "domains"))) push("R21-events-leaf");
   if (rel.startsWith("../shared/") && relT !== "" && !relT.startsWith("../shared/")) push("R22-shared-leaf");
   if (REMOVED_ROOT_DIRECTORIES.some((dir) => isUnder(relT, dir))) push("R23-removed-root-dirs");
@@ -230,22 +234,18 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
 
   if (/^domains\/[^/]+\/queries\//.test(rel)) {
     const isReact = imp.spec === "react" || imp.spec === "react-dom" || imp.spec.startsWith("react/");
-    if (isReact || /^domains\/[^/]+\/(ui|features|hooks)\//.test(relT)) push("R32-queries-react-free");
-  }
-
-  if (/^domains\/[^/]+\/ui\//.test(rel) && !imp.isTypeOnly) {
-    const business = ["/state/", "/commands/", "/api/", "/daemon/", "/host/", "/rpc/", "/runtime/", "/subscriptions/"];
-    if (business.some((part) => relT.includes(part)) || isTransport || imp.spec.startsWith("zustand")) {
-      push("R28-domain-ui-business");
-    }
+    if (isReact || /^domains\/[^/]+\/(features|hooks)\//.test(relT)) push("R32-queries-react-free");
   }
 }
 
 /** Applies the per-file rules (location, name and store-action shape). */
 function checkFile(rel: string, sf: ts.SourceFile, push: (rule: RuleName, target: string) => void): void {
   if (/^domains\/[^/]+\/(model|services|rules|infrastructure)\//.test(rel)) push("R25-generic-bucket", "bucket");
+  if (/^domains\/[^/]+\/ui\//.test(rel)) push("R28-no-domain-ui", "ui/");
   if (
-    /^domains\/[^/]+\/(state|commands|hooks|ui|daemon|api|host|subscriptions|runtime)\/(?:[^/]+\/)*index\.ts$/.test(rel)
+    /^(?:domains\/[^/]+\/(state|commands|hooks|daemon|api|host|subscriptions|runtime)|ui)\/(?:[^/]+\/)*index\.ts$/.test(
+      rel,
+    )
   ) {
     push("R26-technical-index", "index.ts");
   }

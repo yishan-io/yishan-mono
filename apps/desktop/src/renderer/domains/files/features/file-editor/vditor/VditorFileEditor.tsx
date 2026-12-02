@@ -12,10 +12,10 @@
  */
 
 import { displaySettingsStore } from "@renderer/domains/preferences";
+import { DiagramZoomOverlay } from "@renderer/ui/file/DiagramZoomOverlay";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { i18n } from "../../../../../i18n";
-import { DiagramZoomOverlay } from "../../../ui/DiagramZoomOverlay";
 import { normalizeMarkdown, shouldApplyExternalContent } from "./editorContentSync";
 import { useVditorContentSync } from "./useVditorContentSync";
 import { useVditorFocusRequest } from "./useVditorFocusRequest";

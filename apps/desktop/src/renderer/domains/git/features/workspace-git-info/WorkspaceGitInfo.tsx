@@ -1,5 +1,6 @@
 import { Box, Stack, Typography } from "@mui/material";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
+import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
@@ -8,7 +9,6 @@ import { LuGitBranch } from "react-icons/lu";
 import { inspectGitRepository } from "../../commands/gitCommands";
 import { livePrStatus } from "../../pull-request";
 import { gitProjectionStore } from "../../state/gitProjectionStore";
-import { PullRequestIcon } from "../../ui/PullRequestIcon";
 
 type WorkspaceGitInfoProps = {
   workspace: WorkspaceRecord;

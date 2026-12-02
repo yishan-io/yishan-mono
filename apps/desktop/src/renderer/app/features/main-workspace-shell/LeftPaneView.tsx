@@ -3,8 +3,8 @@ import { Alert, Box, Button, CircularProgress, IconButton, Snackbar, Stack, Tool
 import { useIsProjectsLoaded, useProjects, useVisibleProjectIds } from "@renderer/domains/workspace";
 import { refreshWorkspaceLists } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
-import { PaneHeader } from "@renderer/ui/components/PaneHeader";
-import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
+import { PaneHeader } from "@renderer/ui/common/PaneHeader";
+import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";

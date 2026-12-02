@@ -1,13 +1,13 @@
 import { Alert, Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
 import { login } from "@renderer/domains/session";
+import { AppBackgroundContainer } from "@renderer/ui/common/AppBackgroundContainer";
+import { CenteredContentLayout } from "@renderer/ui/common/CenteredContentLayout";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FaGoogle } from "react-icons/fa";
 import logo from "../../../assets/images/yishan-transparent.png";
 import { resetAuthExpiredState } from "../../domains/session";
 import { sessionStore } from "../../domains/session";
-import { AppBackgroundContainer } from "../../ui/components/AppBackgroundContainer";
-import { CenteredContentLayout } from "../../ui/components/CenteredContentLayout";
 
 /** Renders one pre-authentication entry screen with Google sign-in action. */
 export function LoginView() {

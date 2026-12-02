@@ -133,7 +133,6 @@ export { CreateProjectFormView } from "./features/create-project/CreateProjectFo
 export { ProjectConfigDialogView } from "./features/project-config/ProjectConfigDialogView";
 export { ProjectDeleteDialogView } from "./features/project-delete/ProjectDeleteDialogView";
 export { useProjectDeletionFlow } from "./features/project-delete/useProjectDeletionFlow";
-export { renderProjectIcon } from "./ui/projectIcons";
 
 export { useGitLocalProjectPromotion } from "./hooks/useGitLocalProjectPromotion";
 

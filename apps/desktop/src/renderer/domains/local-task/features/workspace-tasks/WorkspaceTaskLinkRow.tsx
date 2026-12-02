@@ -1,14 +1,14 @@
 import { Box, ButtonBase, Card, IconButton, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
-import { ConfirmationDialog } from "@renderer/ui/components/ConfirmationDialog";
+import { ConfirmationDialog } from "@renderer/ui/common/ConfirmationDialog";
+import { LocalTaskKeyDisplay } from "@renderer/ui/task/LocalTaskKeyDisplay";
+import { LocalTaskPriorityIcon } from "@renderer/ui/task/LocalTaskPriorityIcon";
+import { LocalTaskStatusIcon } from "@renderer/ui/task/LocalTaskStatusIcon";
+import { LocalTaskTagsDisplay } from "@renderer/ui/task/LocalTaskTagsDisplay";
 import type { Tag, Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuEllipsis } from "react-icons/lu";
 import { useUnlinkLocalTaskWorkspace } from "../../hooks/useLocalTaskMutations";
-import { LocalTaskKeyDisplay } from "../../ui/LocalTaskKeyDisplay";
-import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
-import { LocalTaskStatusIcon } from "../../ui/LocalTaskStatusIcon";
-import { LocalTaskTagsDisplay } from "../../ui/LocalTaskTagsDisplay";
 
 type WorkspaceTaskLinkRowProps = {
   link: WorkspaceLink;

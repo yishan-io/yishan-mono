@@ -1,10 +1,10 @@
 import { Box, Dialog, DialogContent, InputAdornment, TextField, Typography } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
+import { buildHighlightedPathSegments, splitFilePathForDisplay } from "@renderer/ui/file/filePathDisplay";
+import { getFileTreeIcon } from "@renderer/ui/file/fileTreeIcons";
 import type { FileSearchResult } from "@shared/contracts/generated/daemon";
 import { type KeyboardEvent as ReactKeyboardEvent, useRef } from "react";
 import { BiSearch } from "react-icons/bi";
-import { buildHighlightedPathSegments, splitFilePathForDisplay } from "../../ui/filePathDisplay";
-import { getFileTreeIcon } from "../../ui/fileTreeIcons";
 
 type FileQuickOpenDialogProps = {
   open: boolean;

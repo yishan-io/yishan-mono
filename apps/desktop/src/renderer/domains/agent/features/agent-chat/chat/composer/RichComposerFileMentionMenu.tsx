@@ -1,6 +1,6 @@
 import { Box, Button, Typography } from "@mui/material";
-import { buildHighlightedPathSegments, splitFilePathForDisplay } from "@renderer/domains/files";
-import { getFileTreeIcon } from "@renderer/domains/files";
+import { buildHighlightedPathSegments, splitFilePathForDisplay } from "@renderer/ui/file/filePathDisplay";
+import { getFileTreeIcon } from "@renderer/ui/file/fileTreeIcons";
 import { useRef } from "react";
 import { ComposerSuggestionMenuShell } from "./ComposerSuggestionMenuShell";
 import type { FileMentionResult } from "./richComposerTypes";

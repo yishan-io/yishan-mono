@@ -42,17 +42,12 @@ export {
   type FileTreeDragEntry,
 } from "./features/file-manager/file-tree/dataTransfer";
 
-export { getFileTreeIcon } from "./ui/fileTreeIcons";
-export { FileTabIcon } from "./ui/FileTabIcon";
 export { FileTree } from "./features/file-manager/file-tree";
-export { buildHighlightedPathSegments, splitFilePathForDisplay } from "./ui/filePathDisplay";
 export { FileEditor } from "./features/file-editor/FileEditor";
 
 export type { DiffFileChangeKind, FileDiffEntry } from "./features/diff-viewer/diffTypes";
 export { FileDiffViewer } from "./features/diff-viewer/FileDiffViewer";
 export { MultiFileDiffViewer } from "./features/diff-viewer/MultiFileDiffViewer";
-
-export { getDiffCssVariablesForPalette } from "./ui/diffTheme";
 
 export { SYSTEM_FILE_MANAGER_APP_ID, type ExternalAppId } from "./externalApps";
 

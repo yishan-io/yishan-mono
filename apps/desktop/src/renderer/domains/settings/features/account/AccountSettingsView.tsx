@@ -10,7 +10,7 @@ import {
   SettingsControlRow,
   SettingsRows,
   SettingsSectionHeader,
-} from "../../../../ui/components/SettingsPrimitives";
+} from "@renderer/ui/settings/SettingsPrimitives";
 
 const PLAN_LABELS = {
   free: "Free",

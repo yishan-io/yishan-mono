@@ -1,6 +1,6 @@
 import { Alert, Box, Button, CircularProgress, TextField, Typography } from "@mui/material";
-import { ConfirmationDialog } from "@renderer/ui/components/ConfirmationDialog";
-import { SettingsCard, SettingsSectionHeader } from "@renderer/ui/components/SettingsPrimitives";
+import { ConfirmationDialog } from "@renderer/ui/common/ConfirmationDialog";
+import { SettingsCard, SettingsSectionHeader } from "@renderer/ui/settings/SettingsPrimitives";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -14,8 +14,8 @@ import {
   useUpdateLocalTaskTagColor,
 } from "../../hooks/useLocalTaskMutations";
 import { toLoadState } from "../../queries/localTaskQueries";
-import { LocalTaskTagSettingsRow } from "../../ui/LocalTaskTagSettingsRow";
 import { LocalTaskTagColorPicker } from "./LocalTaskTagColorPicker";
+import { LocalTaskTagSettingsRow } from "./LocalTaskTagSettingsRow";
 
 const TAG_ROW_HEIGHT = 40;
 const TAG_LIST_MAX_HEIGHT = 480;

@@ -9,9 +9,9 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { SearchInput } from "@renderer/ui/common/SearchInput";
 import type { TFunction } from "i18next";
 import { RxExit } from "react-icons/rx";
-import { SearchInput } from "../../../../ui/components/SearchInput";
 import { type SettingsSearchResult, renderSidebarLabel } from "./settingsSearch";
 import type { SettingsTab } from "./settingsSearchCatalog";
 import { SETTINGS_NAV_SECTIONS } from "./settingsSearchCatalog";

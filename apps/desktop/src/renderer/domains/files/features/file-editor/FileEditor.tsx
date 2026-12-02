@@ -1,6 +1,6 @@
 import { Box, Typography } from "@mui/material";
+import { CliSpinner } from "@renderer/ui/common/CliSpinner";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
-import { CliSpinner } from "../../../../ui/components/CliSpinner";
 import { useGitGutterDecorations } from "../file-manager/useGitGutterDecorations";
 import { FileViewerToolbar } from "./FileViewerToolbar";
 import { MarkdownViewToggle } from "./MarkdownViewToggle";

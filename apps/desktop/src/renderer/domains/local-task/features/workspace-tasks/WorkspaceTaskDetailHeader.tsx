@@ -1,10 +1,10 @@
 import { Box, Button, IconButton, Menu, MenuItem, Tooltip } from "@mui/material";
+import { LocalTaskPriorityIcon } from "@renderer/ui/task/LocalTaskPriorityIcon";
+import { LocalTaskStatusIcon } from "@renderer/ui/task/LocalTaskStatusIcon";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft } from "react-icons/lu";
 import type { LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
-import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
-import { LocalTaskStatusIcon } from "../../ui/LocalTaskStatusIcon";
 
 const STATUS_OPTIONS: LocalTaskStatus[] = ["new", "progressing", "done", "cancelled"];
 const PRIORITY_OPTIONS: LocalTaskPriority[] = ["low", "medium", "high"];

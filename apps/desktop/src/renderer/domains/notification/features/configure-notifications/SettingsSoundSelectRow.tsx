@@ -1,6 +1,6 @@
 import { Box, CircularProgress, IconButton, MenuItem, Typography } from "@mui/material";
-import { SettingsCompactSelect } from "@renderer/ui/components/SettingsCompactControls";
-import { SettingsControlRow } from "@renderer/ui/components/SettingsPrimitives";
+import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactControls";
+import { SettingsControlRow } from "@renderer/ui/settings/SettingsPrimitives";
 import { BiPlay } from "react-icons/bi";
 
 const SETTINGS_SOUND_SELECT_LAYOUT = {

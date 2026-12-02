@@ -10,9 +10,9 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import type { Dispatch, SetStateAction } from "react";
 import { LuCircleHelp } from "react-icons/lu";
-import { renderProjectIcon } from "../../../ui/projectIcons";
 import type { ProjectConfigDraft } from "../useProjectConfigFormState";
 import { ProjectConfigPathSection } from "./ProjectConfigPathSection";
 import { PROJECT_CONFIG_ICON_BG_COLOR_PRESETS } from "./projectConfigDialogConstants";

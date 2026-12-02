@@ -1,4 +1,5 @@
 import { Box, Button } from "@mui/material";
+import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LuChevronDown } from "react-icons/lu";
 import type { AgentModel } from "../../../../domains/agent/chat/agentChatTypes";
@@ -9,7 +10,6 @@ import {
   groupModelPickerOptionsByProvider,
 } from "../../providers/modelPicker";
 import type { AgentDefaultModel } from "../../state/agentSettingsStore";
-import { ProviderMark } from "../../ui/ProviderMark";
 import { ModelPickerMenu } from "./ModelPickerMenu";
 import { ThinkingLevelControl } from "./ThinkingLevelControl";
 import { formatAgentModelLabel } from "./helpers";

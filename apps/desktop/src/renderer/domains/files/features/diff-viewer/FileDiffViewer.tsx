@@ -5,6 +5,7 @@ import { FileDiff } from "@pierre/diffs/react";
 import { editorSettingsStore } from "@renderer/domains/preferences";
 import { useCodeTheme } from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
+import { getDiffCssVariablesForPalette } from "@renderer/ui/file/diffTheme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   LuDiff,
@@ -15,7 +16,6 @@ import {
   LuStretchVertical,
   LuWrapText,
 } from "react-icons/lu";
-import { getDiffCssVariablesForPalette } from "../../ui/diffTheme";
 import { DiffSearchPanel } from "./DiffSearchPanel";
 import { isBinaryPath } from "./binaryExtensions";
 import { findDiffMatches } from "./diffSearch";

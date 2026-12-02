@@ -1,3 +1,9 @@
+import {
+  DEFAULT_PROJECT_ICON_ID,
+  PROJECT_COLOR_PRESETS,
+  PROJECT_ICON_IDS,
+} from "@renderer/ui/project/projectIconPresets";
+
 /**
  * Project store — the project client preferences.
  *
@@ -11,7 +17,6 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
 import type { ExternalAppId } from "../../../../shared/contracts/externalApps";
 import type { WorkspaceStoreOrganizationPreference } from "../projectTypes";
-import { DEFAULT_PROJECT_ICON_ID, PROJECT_COLOR_PRESETS, PROJECT_ICON_IDS } from "../ui/projectIconPresets";
 
 /** Picks a random icon for a project being created. */
 export function pickRandomProjectIcon(): string {

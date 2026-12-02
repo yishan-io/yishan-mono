@@ -1,9 +1,9 @@
 import { Box, Button, Stack, Typography } from "@mui/material";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsPrimitives";
 import { useAppHotkeyList, useCustomHotkeys } from "@tanstack/react-hotkeys";
 import { useTranslation } from "react-i18next";
 import { appHotkeys } from "../../../../shortcuts/appHotkeys";
 import { formatHotkeyKeys, getHotkeyPlatform } from "../../../../shortcuts/hotkeys";
-import { SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
 import { HotkeyDisplay } from "./KeybindingDisplay";
 import { KEYBINDING_GRID_COLUMNS, KeybindingRow, KeybindingRowLayout } from "./KeybindingRow";
 

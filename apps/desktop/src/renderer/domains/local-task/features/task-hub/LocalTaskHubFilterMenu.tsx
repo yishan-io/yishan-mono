@@ -1,15 +1,15 @@
 import { Box, Checkbox, IconButton, MenuItem, MenuList, Popover, TextField, Typography } from "@mui/material";
-import { renderProjectIcon } from "@renderer/domains/workspace";
+import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
+import { LocalTaskPriorityIcon } from "@renderer/ui/task/LocalTaskPriorityIcon";
+import { LocalTaskStatusIcon } from "@renderer/ui/task/LocalTaskStatusIcon";
+import { LocalTaskTagOptionCheckbox } from "@renderer/ui/task/LocalTaskTagOptionCheckbox";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuBox, LuChartNoAxesColumnIncreasing, LuChevronRight, LuCircleDot, LuTag } from "react-icons/lu";
 import { useSetLocalTaskHubFilters } from "../../hooks/useLocalTaskMutations";
+import { sortLocalTaskTagsSelectedFirst } from "../../localTaskTags";
 import type { LocalTaskFilters, LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
-import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
-import { LocalTaskStatusIcon } from "../../ui/LocalTaskStatusIcon";
-import { LocalTaskTagOptionCheckbox } from "../../ui/LocalTaskTagOptionCheckbox";
-import { sortLocalTaskTagsSelectedFirst } from "../../ui/localTaskTagOptions";
 import { LocalTaskHubVirtualizedFilterValues } from "./LocalTaskHubVirtualizedFilterValues";
 
 type ProjectFilterOption = { id: string; name: string; icon?: string };

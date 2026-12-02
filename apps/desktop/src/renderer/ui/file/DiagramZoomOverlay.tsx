@@ -1,6 +1,6 @@
 import { Box, Dialog, IconButton, Tooltip, Typography } from "@mui/material";
 import { LuMinus, LuPlus, LuShrink, LuX } from "react-icons/lu";
-import { ZOOM_MAX, ZOOM_MIN, useDiagramPanZoom } from "../hooks/useDiagramPanZoom";
+import { ZOOM_MAX, ZOOM_MIN, useDiagramPanZoom } from "./useDiagramPanZoom";
 
 type DiagramZoomOverlayProps = {
   /** Rendered SVG markup string to display. */

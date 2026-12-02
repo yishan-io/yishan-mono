@@ -1,5 +1,5 @@
 import type { TabKindDefinition } from "@renderer/app/contracts/tabs";
-import { CliSpinner } from "@renderer/ui/components/CliSpinner";
+import { CliSpinner } from "@renderer/ui/common/CliSpinner";
 import { LuMessageCircle } from "react-icons/lu";
 import { closeAgentSession } from "./agentSessionFlows";
 import { AgentChatView } from "./features/agent-chat/chat/AgentChatView";

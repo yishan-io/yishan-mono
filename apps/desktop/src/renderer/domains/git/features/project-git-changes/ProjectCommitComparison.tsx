@@ -1,8 +1,8 @@
 import { Autocomplete, type AutocompleteRenderInputParams, Box, LinearProgress, TextField } from "@mui/material";
+import { BranchBadge } from "@renderer/ui/git/BranchBadge";
 import type { GitCommit, GitCommitComparison } from "@shared/contracts/generated/daemon";
 import { memo, useCallback, useMemo, useState } from "react";
 import { LuArrowRight } from "react-icons/lu";
-import { BranchBadge } from "../../ui/BranchBadge";
 
 export type ProjectCommitComparisonSelection = "uncommitted" | "all" | string;
 

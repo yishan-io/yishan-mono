@@ -63,6 +63,9 @@ const workspaceMocks = vi.hoisted(() => ({
     },
   ],
 }));
+vi.mock("@renderer/ui/project/projectIcons", () => ({
+  renderProjectIcon: (icon: string | undefined) => <span data-testid="project-icon" data-icon={icon} />,
+}));
 vi.mock("@renderer/domains/workspace", () => ({
   useProjects: () => [
     {
@@ -73,7 +76,6 @@ vi.mock("@renderer/domains/workspace", () => ({
       color: "error.main",
     },
   ],
-  renderProjectIcon: (icon: string | undefined) => <span data-testid="project-icon" data-icon={icon} />,
   workspaceStore: (selector: (state: { workspaces: typeof workspaceMocks.workspaces }) => unknown) =>
     selector({ workspaces: workspaceMocks.workspaces }),
   isFolderWorkspace: (workspace: { kind: string }) => workspace.kind === "folder",
@@ -81,7 +83,7 @@ vi.mock("@renderer/domains/workspace", () => ({
   useWorkspaces: () => workspaceMocks.workspaces,
   workspaceName: (workspace: { name?: string }) => workspace.name ?? "",
 }));
-vi.mock("@renderer/ui/components/VirtualizedListbox", () => ({
+vi.mock("@renderer/ui/common/VirtualizedListbox", () => ({
   VirtualizedListbox: ({ children, ...props }: React.HTMLAttributes<HTMLUListElement>) => (
     <ul {...props}>{children}</ul>
   ),

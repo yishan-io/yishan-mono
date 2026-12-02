@@ -1,10 +1,10 @@
 import { Box, useTheme } from "@mui/material";
-import { resolveWorkspaceNotificationColor } from "@renderer/domains/notification";
-import { renderProjectIcon } from "@renderer/domains/workspace";
+import { CliSpinner } from "@renderer/ui/common/CliSpinner";
+import { resolveWorkspaceNotificationColor } from "@renderer/ui/notification/workspaceNotificationTone";
+import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import { CgSpinner } from "react-icons/cg";
 import { HiCubeTransparent, HiOutlineCube } from "react-icons/hi2";
 import { LuFolder, LuFolderOpen } from "react-icons/lu";
-import { CliSpinner } from "../../../../ui/components/CliSpinner";
 import type { WorkspaceTreeRow } from "./types";
 
 type WorkspaceTreeRowIconProps = {

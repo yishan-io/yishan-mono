@@ -1,6 +1,6 @@
+import { StatusIndicator, type StatusIndicatorColor } from "@renderer/ui/common/StatusIndicator";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
-import { StatusIndicator, type StatusIndicatorColor } from "../../../ui/components/StatusIndicator";
 
 type ScheduledJobStatusIndicatorVariant = "detail" | "compact";
 

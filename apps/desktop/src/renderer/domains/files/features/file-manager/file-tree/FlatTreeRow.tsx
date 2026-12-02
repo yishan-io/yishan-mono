@@ -1,7 +1,7 @@
 import { Box, CircularProgress, TextField } from "@mui/material";
+import { getFileTreeIcon } from "@renderer/ui/file/fileTreeIcons";
 import type { DragEvent, KeyboardEvent, MouseEvent } from "react";
 import { MdOutlineKeyboardArrowRight } from "react-icons/md";
-import { getFileTreeIcon } from "../../../ui/fileTreeIcons";
 import type { FileTreeGitChangeKind, VisibleRow } from "./types";
 
 const ROW_HEIGHT = 28;

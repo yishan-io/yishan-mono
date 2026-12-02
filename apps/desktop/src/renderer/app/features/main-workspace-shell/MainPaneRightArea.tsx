@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
 import { RightPaneTabBar } from "@renderer/app/features/workspace-tabs/RightPaneTabBar";
 import { DEFAULT_RIGHT_PANE_TAB, layoutStore } from "@renderer/app/state/layoutStore";
-import { ColumnSeparator } from "@renderer/ui/components/ColumnSeparator";
+import { ColumnSeparator } from "@renderer/ui/common/ColumnSeparator";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { RightPaneView } from "./RightPaneView";

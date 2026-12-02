@@ -15,10 +15,10 @@ import { call } from "@renderer/rpc";
 import type { SessionSummary } from "@shared/contracts/generated/daemon";
 
 import { useWorkspaces, workspaceTitle } from "@renderer/domains/workspace";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { StatusIndicator } from "@renderer/ui/common/StatusIndicator";
+import { SettingsCard, SettingsSectionHeader } from "@renderer/ui/settings/SettingsPrimitives";
 import { MONOSPACE_SX } from "@renderer/ui/typography";
-import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
-import { SettingsCard, SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
-import { StatusIndicator } from "../../../../ui/components/StatusIndicator";
 import type { TerminalSessionLifecycleEvent } from "../../daemon/terminalWireTypes";
 
 /** Builds one stable map key for in-flight close action tracking. */

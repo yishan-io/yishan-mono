@@ -1,14 +1,14 @@
 import { Alert, Box, Stack } from "@mui/material";
-import { CenteredSpinner } from "@renderer/ui/components/CenteredSpinner";
-import type { NotificationSoundId } from "@shared/notifications/notificationPreferences";
-import { useTranslation } from "react-i18next";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import {
   SettingsCard,
   SettingsCheckboxRow,
   SettingsRows,
   SettingsSectionHeader,
   SettingsToggleRow,
-} from "../../../../ui/components/SettingsPrimitives";
+} from "@renderer/ui/settings/SettingsPrimitives";
+import type { NotificationSoundId } from "@shared/notifications/notificationPreferences";
+import { useTranslation } from "react-i18next";
 import { FocusableSettingsRow } from "./FocusableSettingsRow";
 import { NotificationPreviewControls, type NotificationPreviewIndicatorState } from "./NotificationPreviewControls";
 import { SettingsSoundSelectRow } from "./SettingsSoundSelectRow";

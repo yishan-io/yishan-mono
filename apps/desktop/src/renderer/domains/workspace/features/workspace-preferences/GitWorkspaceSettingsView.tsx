@@ -1,10 +1,10 @@
 import { Box, MenuItem, Stack, Typography } from "@mui/material";
 import { useGitAuthorName } from "../../naming/gitAuthorName";
 
+import { SettingsCompactTextField } from "@renderer/ui/settings/SettingsCompactControls";
+import { SettingsCard, SettingsControlRow, SettingsRows } from "@renderer/ui/settings/SettingsPrimitives";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { SettingsCompactTextField } from "../../../../ui/components/SettingsCompactControls";
-import { SettingsCard, SettingsControlRow, SettingsRows } from "../../../../ui/components/SettingsPrimitives";
 import { projectPath } from "../../projectRules";
 import { useProjects } from "../../state/projectLookups";
 import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";

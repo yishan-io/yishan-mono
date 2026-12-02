@@ -8,8 +8,10 @@ import { AgentCLISettingsCard } from "./AgentCLISettingsCard";
 
 vi.mock("@renderer/domains/agent", () => ({
   AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION: new Set(["pi"]),
-  AGENT_SETTINGS_LABEL_KEY_BY_KIND: { opencode: "settings.agents.items.opencode" },
   AGENT_KINDS: ["opencode", "pi"],
+}));
+
+vi.mock("@renderer/ui/agent/AgentIcon", () => ({
   AgentIcon: () => <span data-testid="agent-icon" />,
 }));
 

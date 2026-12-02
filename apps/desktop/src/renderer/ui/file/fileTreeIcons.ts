@@ -7,7 +7,7 @@ import {
   MATERIAL_FOLDER_NAMES,
   MATERIAL_FOLDER_NAMES_EXPANDED,
   MATERIAL_ICON_FILES,
-} from "../../../generated/materialIconThemeMap";
+} from "../../generated/materialIconThemeMap";
 
 const MATERIAL_ICON_BASE_PATH = `${import.meta.env.BASE_URL}material-icons`;
 

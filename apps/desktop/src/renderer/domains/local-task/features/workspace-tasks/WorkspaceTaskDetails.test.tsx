@@ -35,7 +35,7 @@ vi.mock("@renderer/domains/files", () => ({
     </button>
   ),
 }));
-vi.mock("@renderer/domains/workspace", () => ({
+vi.mock("@renderer/ui/project/projectIcons", () => ({
   renderProjectIcon: (iconId: string | undefined) => `project-icon-${iconId}`,
 }));
 

@@ -14,9 +14,7 @@ export { gitProjectionStore } from "./state/gitProjectionStore";
 export { useAllWorkspacesGitSync } from "./hooks/useAllWorkspacesGitSync";
 
 // Stable UI entry points for cross-feature composition.
-export { GitChangeTotals } from "./ui/GitChangeTotals";
 
-export { PullRequestIcon } from "./ui/PullRequestIcon";
 export { WorkspaceGitInfo } from "./features/workspace-git-info/WorkspaceGitInfo";
 
 export { livePrStatus } from "./pull-request";

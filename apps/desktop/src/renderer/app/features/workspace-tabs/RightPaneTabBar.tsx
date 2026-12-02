@@ -1,6 +1,6 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
 import { getRendererPlatform } from "@renderer/platform/platform";
-import { PANE_HEADER_MIN_HEIGHT } from "@renderer/ui/components/PaneHeader";
+import { PANE_HEADER_MIN_HEIGHT } from "@renderer/ui/common/PaneHeader";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";

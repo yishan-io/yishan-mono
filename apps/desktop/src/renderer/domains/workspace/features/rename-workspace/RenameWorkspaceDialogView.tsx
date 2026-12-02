@@ -5,9 +5,9 @@ import { useTranslation } from "react-i18next";
 
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { sessionStore } from "@renderer/domains/session";
+import { WorkspaceDetailsSection } from "@renderer/ui/workspace/WorkspaceDetailsSection";
+import { WorkspaceDialogSubmitButton } from "@renderer/ui/workspace/WorkspaceDialogSubmitButton";
 import { useWorkspaces } from "../../state/workspaceLookups";
-import { WorkspaceDetailsSection } from "../../ui/WorkspaceDetailsSection";
-import { WorkspaceDialogSubmitButton } from "../../ui/WorkspaceDialogSubmitButton";
 import { useRenameWorkspaceDialogState } from "./useRenameWorkspaceDialogState";
 
 type RenameWorkspaceDialogViewProps = {

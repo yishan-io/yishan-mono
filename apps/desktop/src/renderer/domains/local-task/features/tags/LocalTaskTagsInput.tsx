@@ -1,12 +1,12 @@
 import { Alert, Autocomplete, Box, TextField } from "@mui/material";
-import { VirtualizedListbox } from "@renderer/ui/components/VirtualizedListbox";
+import { VirtualizedListbox } from "@renderer/ui/common/VirtualizedListbox";
+import { LocalTaskTagChip } from "@renderer/ui/task/LocalTaskTagChip";
+import { LocalTaskTagOptionCheckbox } from "@renderer/ui/task/LocalTaskTagOptionCheckbox";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LocalTaskTagChip } from "../../ui/LocalTaskTagChip";
-import { LocalTaskTagOptionCheckbox } from "../../ui/LocalTaskTagOptionCheckbox";
-import { sortLocalTaskTagsSelectedFirst } from "../../ui/localTaskTagOptions";
+import { sortLocalTaskTagsSelectedFirst } from "../../localTaskTags";
 
 type LocalTaskTagsInputProps = {
   tagIds?: string[];

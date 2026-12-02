@@ -13,13 +13,13 @@ import {
   Typography,
 } from "@mui/material";
 import { call } from "@renderer/rpc";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { SettingsCard } from "@renderer/ui/settings/SettingsPrimitives";
 import type { PiAgentInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBadgeCheck, LuUser } from "react-icons/lu";
-import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
-import { SettingsCard } from "../../../../ui/components/SettingsPrimitives";
 import { AgentDetailDialog } from "./AgentDefinitionDialogs";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { CreateAgentDialog } from "./CreateAgentDialog";

@@ -1,10 +1,10 @@
 import { Box, Chip, Link, Stack, Typography } from "@mui/material";
 import { openLink } from "@renderer/domains/browser";
+import { BranchBadge } from "@renderer/ui/git/BranchBadge";
+import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
 import { useTranslation } from "react-i18next";
 import { LuArrowRight } from "react-icons/lu";
 import type { WorkspacePullRequestRecord } from "../../api/types";
-import { BranchBadge } from "../../ui/BranchBadge";
-import { PullRequestIcon } from "../../ui/PullRequestIcon";
 
 interface PullRequestHistoryRowProps {
   pr: WorkspacePullRequestRecord;

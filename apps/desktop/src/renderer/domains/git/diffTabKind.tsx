@@ -1,5 +1,5 @@
 import type { TabKindDefinition } from "@renderer/app/contracts/tabs";
-import { FileTabIcon } from "@renderer/domains/files";
+import { FileTabIcon } from "@renderer/ui/file/FileTabIcon";
 import { DiffTabView } from "./features/diff-tab/DiffTabView";
 import { diffSessionStore } from "./state/diffSessionStore";
 

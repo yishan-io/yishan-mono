@@ -1,16 +1,16 @@
 import { Alert, Box, Stack } from "@mui/material";
 import { call } from "@renderer/rpc";
-import type { MemoryConfigResult } from "@shared/contracts/generated/daemon";
-import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
 import {
   SettingsCard,
   SettingsControlRow,
   SettingsRows,
   SettingsSectionHeader,
   SettingsToggleRow,
-} from "../../../../ui/components/SettingsPrimitives";
+} from "@renderer/ui/settings/SettingsPrimitives";
+import type { MemoryConfigResult } from "@shared/contracts/generated/daemon";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { MemoryModelPicker } from "./MemoryModelPicker";
 
 /** The memory summarizer always runs on Pi, so the model picker lists Pi models. */

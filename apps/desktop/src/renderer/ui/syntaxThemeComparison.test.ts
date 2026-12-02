@@ -78,6 +78,8 @@ import { language as shellDef } from "monaco-editor/esm/vs/basic-languages/shell
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as typescriptDef } from "monaco-editor/esm/vs/basic-languages/typescript/typescript.js";
 
+import { buildOverriddenRules } from "@renderer/ui/file/diffTheme";
+
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as yamlDef } from "monaco-editor/esm/vs/basic-languages/yaml/yaml.js";
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";
@@ -86,7 +88,6 @@ import {
   buildMonacoThemeRules,
   resolveMonacoTokenColor,
 } from "../domains/files/features/file-editor/monaco/monacoThemeRules";
-import { buildOverriddenRules } from "../domains/files/ui/diffTheme";
 import { type CodeThemePalette, resolveCodeTheme } from "./codeThemes";
 
 // Register the Monarch grammars directly (their lazy contribution loaders need

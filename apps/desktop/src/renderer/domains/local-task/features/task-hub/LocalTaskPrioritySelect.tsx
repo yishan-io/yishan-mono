@@ -1,8 +1,8 @@
 import { Box, FormControl, MenuItem, Select, type SelectChangeEvent } from "@mui/material";
+import { LocalTaskPriorityIcon } from "@renderer/ui/task/LocalTaskPriorityIcon";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { LocalTaskPriority } from "../../localTaskTypes";
-import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
 
 type LocalTaskPrioritySelectProps = {
   value: LocalTaskPriority;

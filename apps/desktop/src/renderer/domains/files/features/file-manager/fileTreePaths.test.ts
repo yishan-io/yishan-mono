@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildMoveUndoEntries,
-  normalizeRelativePath,
-  resolvePreferredImportedPath,
-} from "../features/file-manager/fileTreePaths";
+import { buildMoveUndoEntries, normalizeRelativePath, resolvePreferredImportedPath } from "./fileTreePaths";
 
 describe("normalizeRelativePath", () => {
   it("normalizes separators and surrounding slashes", () => {

@@ -3,7 +3,7 @@
 import { Box } from "@mui/material";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { MAX_LOCAL_TASK_TAG_CODE_POINTS } from "../localTaskTags";
+import { MAX_LOCAL_TASK_TAG_CODE_POINTS } from "../../domains/local-task/localTaskTags";
 import { LocalTaskTagsDisplay } from "./LocalTaskTagsDisplay";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));

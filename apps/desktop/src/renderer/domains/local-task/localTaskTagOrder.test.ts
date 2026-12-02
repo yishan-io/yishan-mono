@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sortLocalTaskTagsSelectedFirst } from "./localTaskTagOptions";
+import { sortLocalTaskTagsSelectedFirst } from "./localTaskTags";
 
 describe("sortLocalTaskTagsSelectedFirst", () => {
   it("places selected options first while preserving each group's order", () => {

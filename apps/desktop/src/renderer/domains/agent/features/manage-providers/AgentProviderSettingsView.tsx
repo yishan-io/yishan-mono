@@ -1,18 +1,18 @@
 import { Alert, Box, Button, Chip, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { useRefreshableLoader } from "@renderer/hooks/useRefreshableLoader";
 import { call } from "@renderer/rpc";
-import type { Entry } from "@shared/contracts/generated/daemon";
-import { useCallback, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { LuPencil, LuPin, LuPlus, LuTrash2 } from "react-icons/lu";
+import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import {
   SettingsCard,
   SettingsControlRow,
   SettingsRows,
   SettingsSectionHeader,
-} from "../../../../ui/components/SettingsPrimitives";
+} from "@renderer/ui/settings/SettingsPrimitives";
+import type { Entry } from "@shared/contracts/generated/daemon";
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { LuPencil, LuPin, LuPlus, LuTrash2 } from "react-icons/lu";
 import { getPiProviderDisplayName, getPiProviderPinEnv } from "../../providers/piProviders";
-import { ProviderMark } from "../../ui/ProviderMark";
 import { ProviderCredentialDialog } from "../provider-credentials/ProviderCredentialDialog";
 import { RemoveProviderDialog } from "./RemoveProviderDialog";
 

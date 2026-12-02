@@ -1,8 +1,8 @@
 import { Box, Collapse } from "@mui/material";
 import { FileDiff } from "@pierre/diffs/react";
-import { getDiffCssVariablesForPalette } from "@renderer/domains/files";
 import { editorSettingsStore } from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
+import { getDiffCssVariablesForPalette } from "@renderer/ui/file/diffTheme";
 import { useMemo, useState } from "react";
 import { LuFilePlus2, LuPencil } from "react-icons/lu";
 import { useCodeTheme } from "../../../../../domains/preferences";

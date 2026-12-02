@@ -1,5 +1,5 @@
 import { Alert, Box, Chip, Dialog, DialogContent, DialogTitle, IconButton, Tab, Tabs, Typography } from "@mui/material";
-import { CenteredSpinner } from "@renderer/ui/components/CenteredSpinner";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import type { DaemonLogSource } from "@shared/contracts/desktopBridge/daemon";
 import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";

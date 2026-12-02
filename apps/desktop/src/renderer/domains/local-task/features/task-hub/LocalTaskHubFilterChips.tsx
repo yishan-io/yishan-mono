@@ -1,12 +1,12 @@
 import { Box, Button, IconButton, Typography } from "@mui/material";
-import { renderProjectIcon } from "@renderer/domains/workspace";
+import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
+import { LocalTaskPriorityIcon } from "@renderer/ui/task/LocalTaskPriorityIcon";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBox, LuCircleDot, LuTag, LuX } from "react-icons/lu";
 import { useSetLocalTaskHubFilters } from "../../hooks/useLocalTaskMutations";
 import type { LocalTaskFilters } from "../../localTaskTypes";
-import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
 
 type ProjectFilterOption = { id: string; name: string; icon?: string };
 type FilterChip = {

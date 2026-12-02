@@ -1,11 +1,12 @@
 import { Alert, Box, Typography } from "@mui/material";
-import { AgentIcon } from "@renderer/domains/agent";
-import { AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION, AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "@renderer/domains/agent";
+import { AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION } from "@renderer/domains/agent";
+import { AgentIcon } from "@renderer/ui/agent/AgentIcon";
+import { AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "@renderer/ui/agent/agentIconPresentation";
+import { SettingsCard, SettingsRows, SettingsSectionHeader } from "@renderer/ui/settings/SettingsPrimitives";
 import type { Status } from "@shared/contracts/generated/daemon";
 import { AGENT_KINDS, type AgentKind } from "@yishan-io/core";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { SettingsCard, SettingsRows, SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
 
 type AgentCLISettingsCardProps = {
   statuses: Status[];

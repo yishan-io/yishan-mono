@@ -1,7 +1,7 @@
 import { ClickAwayListener, Popper } from "@mui/material";
+import { FloatingSurface } from "@renderer/ui/common/FloatingSurface";
 import type { ReactNode, RefObject } from "react";
 import { useEffect } from "react";
-import { FloatingSurface } from "../../../../../../ui/components/FloatingSurface";
 
 type ComposerSuggestionMenuShellProps = {
   anchorEl: HTMLElement | null;

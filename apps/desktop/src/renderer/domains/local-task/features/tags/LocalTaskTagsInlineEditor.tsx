@@ -1,11 +1,11 @@
 import { Box, IconButton, Popover, Tooltip } from "@mui/material";
+import { LocalTaskTagChip } from "@renderer/ui/task/LocalTaskTagChip";
 import type { Tag, TagRef } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPlus } from "react-icons/lu";
 import { useUpdateLocalTaskTagColor } from "../../hooks/useLocalTaskMutations";
-import { LocalTaskTagChip } from "../../ui/LocalTaskTagChip";
 import { LocalTaskTagSelector } from "./LocalTaskTagSelector";
 
 type LocalTaskTagsInlineEditorProps = {

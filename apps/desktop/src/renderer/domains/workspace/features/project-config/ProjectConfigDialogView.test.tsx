@@ -22,7 +22,6 @@ vi.mock("@renderer/domains/workspace", async () => {
   // mock avoids importOriginal recursing project -> workspace -> project (D8);
   // the real values come from the deep ui/projectIcons module inside the
   // async factory (vi.mock factories are hoisted, so no module-scope refs).
-  const projectIcons = await import("../../ui/projectIcons");
   // The project readers the workspace lookups use, built from modules with
   // no domain imports: importing state/projectLookups here would load the
   // session -> organization -> workspace chain, which waits on
@@ -38,12 +37,6 @@ vi.mock("@renderer/domains/workspace", async () => {
     useProjects: () => useQueryCacheData(projectKeys.listWithWorkspaces(useQueryScope())) ?? EMPTY_PROJECTS,
     isProjectsLoaded: () =>
       rendererQueryClient.getQueryData(projectKeys.listWithWorkspaces(getQueryScope())) !== undefined,
-    DEFAULT_PROJECT_ICON_ID: projectIcons.DEFAULT_PROJECT_ICON_ID,
-    PROJECT_COLOR_PRESETS: projectIcons.PROJECT_COLOR_PRESETS,
-    PROJECT_ICON_OPTIONS: projectIcons.PROJECT_ICON_OPTIONS,
-    REPO_ICON_OPTIONS: projectIcons.REPO_ICON_OPTIONS,
-    findProjectIconOption: projectIcons.findProjectIconOption,
-    renderProjectIcon: projectIcons.renderProjectIcon,
     updateProjectConfig: mocked.updateProjectConfig,
     ensureProjectTaskPrefix: mocked.ensureProjectTaskPrefix,
     getDefaultWorktreeLocation: mocked.getDefaultWorktreeLocation,

@@ -25,7 +25,7 @@ import {
 } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { call } from "@renderer/rpc";
-import { SplitPaneLayout } from "@renderer/ui/components/SplitPaneLayout";
+import { SplitPaneLayout } from "@renderer/ui/common/SplitPaneLayout";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
