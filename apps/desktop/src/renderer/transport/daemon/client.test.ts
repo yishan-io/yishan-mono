@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DaemonRpcClient, type RpcClientOptions } from "./client";
+import { DaemonClient, type RpcClientOptions } from "./client";
 
 /**
  * Characterization tests for the desktop8 Phase 31 transport client
@@ -48,15 +48,15 @@ function createFakeSocket(): { socket: FakeSocket; handlers: FakeSocketHandlers 
 }
 
 function createClient(openSocketImpl: () => Promise<FakeSocket> = async () => createFakeSocket().socket): {
-  client: DaemonRpcClient;
+  client: DaemonClient;
   openSocket: () => Promise<FakeSocket>;
 } {
   const openSocket = vi.fn(openSocketImpl);
-  const client = new DaemonRpcClient({ openSocket: openSocket as unknown as RpcClientOptions["openSocket"] });
+  const client = new DaemonClient({ openSocket: openSocket as unknown as RpcClientOptions["openSocket"] });
   return { client, openSocket };
 }
 
-describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
+describe("DaemonClient (desktop8 Phase 31 transport)", () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });
@@ -69,13 +69,13 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
     const { socket, handlers } = createFakeSocket();
     const { client } = createClient(async () => socket);
 
-    const pending = client.request("file.list", { path: "/x" });
+    const pending = client.call("file.list", { workspaceId: "w" });
     // Let the async ensureSocket settle.
     await vi.advanceTimersByTimeAsync(0);
 
     const sent = JSON.parse(socket.send.mock.calls[0]?.[0] as string);
     expect(sent.method).toBe("file.list");
-    expect(sent.params).toEqual({ path: "/x" });
+    expect(sent.params).toEqual({ workspaceId: "w" });
 
     handlers.message({
       data: JSON.stringify({ jsonrpc: "2.0", id: sent.id, result: { ok: true } }),
@@ -88,7 +88,7 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
     const { socket } = createFakeSocket();
     const { client } = createClient(async () => socket);
 
-    const pending = client.request("file.list", undefined, 5_000);
+    const pending = client.call("file.list", { workspaceId: "w" }, 5_000);
     await vi.advanceTimersByTimeAsync(0);
 
     vi.advanceTimersByTime(5_001);
@@ -99,7 +99,7 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
     const { socket, handlers } = createFakeSocket();
     const { client } = createClient(async () => socket);
 
-    const pending = client.request("git.listChanges", {});
+    const pending = client.call("git.listChanges", { workspaceId: "w" });
     await vi.advanceTimersByTimeAsync(0);
 
     handlers.close();
@@ -116,7 +116,7 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
     });
 
     // First connection: send a request and answer it so the await settles.
-    const firstRequest = client.request("app.getVersion", {});
+    const firstRequest = client.call("daemon.ping");
     await vi.advanceTimersByTimeAsync(0);
     const firstSent = JSON.parse(first.socket.send.mock.calls[0]?.[0] as string);
     first.handlers.message({
@@ -131,7 +131,7 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
     expect(opened).toBe(2);
     expect(second.handlers.message).toBeTypeOf("function");
 
-    const pending = client.request("app.getVersion", {});
+    const pending = client.call("daemon.ping");
     await vi.advanceTimersByTimeAsync(0);
     const sent = JSON.parse(second.socket.send.mock.calls[0]?.[0] as string);
     second.handlers.message({
@@ -184,11 +184,11 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
     });
 
     client.subscribe("events.frontendStream", undefined, vi.fn());
-    const otherOldSocketCall = client.request("workspace.list", {});
+    const otherOldSocketCall = client.call("list");
     const otherOldSocketCallRejection = expect(otherOldSocketCall).rejects.toThrow(
-      'daemon websocket closed while calling method "workspace.list"',
+      'daemon websocket closed while calling method "list"',
     );
-    const timedOutCall = client.request("git.listChanges", {}, 5_000);
+    const timedOutCall = client.call("git.listChanges", { workspaceId: "w" }, 5_000);
     await vi.advanceTimersByTimeAsync(0);
 
     vi.advanceTimersByTime(5_001);
@@ -202,7 +202,7 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
       expect.objectContaining({ method: "events.frontendStream" }),
     );
 
-    const replacementCall = client.request("git.listChanges", {});
+    const replacementCall = client.call("git.listChanges", { workspaceId: "w" });
     await vi.advanceTimersByTimeAsync(0);
     const replacementRequest = JSON.parse(second.socket.send.mock.calls.at(-1)?.[0] as string);
     second.handlers.message({
@@ -223,7 +223,7 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
       return opened === 1 ? first.socket : second.socket;
     });
 
-    const failedCall = client.request("file.list", {});
+    const failedCall = client.call("file.list", { workspaceId: "w" });
     const failedCallRejection = expect(failedCall).rejects.toThrow("socket is broken");
     await vi.advanceTimersByTimeAsync(0);
     await failedCallRejection;
@@ -232,7 +232,7 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
     expect(first.socket.close).toHaveBeenCalledTimes(1);
     expect(opened).toBe(2);
 
-    const replacementCall = client.request("file.list", {});
+    const replacementCall = client.call("file.list", { workspaceId: "w" });
     await vi.advanceTimersByTimeAsync(0);
     const replacementRequest = JSON.parse(second.socket.send.mock.calls[0]?.[0] as string);
     second.handlers.message({
@@ -256,7 +256,7 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
     client.subscribe("workspace.changed", undefined, notificationListener, { registerWithDaemon: false });
     client.subscribeBinary(binaryListener);
 
-    const firstCall = client.request("app.getVersion", {});
+    const firstCall = client.call("daemon.ping");
     await vi.advanceTimersByTimeAsync(0);
     const firstRequest = JSON.parse(first.socket.send.mock.calls[0]?.[0] as string);
     first.handlers.message({ data: JSON.stringify({ jsonrpc: "2.0", id: firstRequest.id, result: "1.0.0" }) });
@@ -266,7 +266,7 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(opened).toBe(2);
 
-    const replacementCall = client.request("app.getVersion", {});
+    const replacementCall = client.call("daemon.ping");
     const replacementOutcome = replacementCall.then(
       (version) => version,
       (error: unknown) => error,
@@ -347,7 +347,7 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
     client.subscribeConnectionStatus((status) => statuses.push(status));
     expect(statuses).toEqual(["connecting"]); // immediate current-status emit
 
-    void client.request("app.getVersion", {}).catch(() => undefined);
+    void client.call("daemon.ping").catch(() => undefined);
     await vi.advanceTimersByTimeAsync(0);
     expect(statuses).toEqual(["connecting", "connecting", "connected"]);
 
@@ -362,7 +362,7 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
 
     // Open the socket first (registerWithDaemon: false subscriptions do not
     // open it themselves, matching the legacy local-only registration).
-    const opener = client.request("app.getVersion", {});
+    const opener = client.call("daemon.ping");
     await vi.advanceTimersByTimeAsync(0);
     const openerSent = JSON.parse(socket.send.mock.calls[0]?.[0] as string);
     handlers.message({ data: JSON.stringify({ jsonrpc: "2.0", id: openerSent.id, result: {} }) });
@@ -386,7 +386,7 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
     const { client } = createClient(async () => socket);
 
     // Open the socket first so sendBinary has a live socket to write to.
-    const opener = client.request("app.getVersion", {});
+    const opener = client.call("daemon.ping");
     await vi.advanceTimersByTimeAsync(0);
     const openerSent = JSON.parse(socket.send.mock.calls[0]?.[0] as string);
     handlers.message({ data: JSON.stringify({ jsonrpc: "2.0", id: openerSent.id, result: {} }) });
@@ -414,7 +414,7 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
       }
     });
 
-    const requestOutcome = client.request("file.list", {}, 5).then(
+    const requestOutcome = client.call("file.list", { workspaceId: "w" }, 5).then(
       () => null,
       (error: unknown) => error,
     );
@@ -437,7 +437,7 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
         }),
     );
 
-    const requestOutcome = client.request("file.list", {}, 5).then(
+    const requestOutcome = client.call("file.list", { workspaceId: "w" }, 5).then(
       () => null,
       (error: unknown) => error,
     );
@@ -467,7 +467,7 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
     });
     await Promise.resolve();
 
-    const pending = client.request("file.list", {});
+    const pending = client.call("file.list", { workspaceId: "w" });
     await vi.advanceTimersByTimeAsync(0);
 
     client.dispose();
@@ -476,6 +476,6 @@ describe("DaemonRpcClient (desktop8 Phase 31 transport)", () => {
     expect(subscriptionListener).not.toHaveBeenCalled();
 
     // A request after disposal rejects without opening a new socket.
-    await expect(client.request("file.list", {})).rejects.toThrow("disposed");
+    await expect(client.call("file.list", { workspaceId: "w" })).rejects.toThrow("disposed");
   });
 });

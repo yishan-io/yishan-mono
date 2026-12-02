@@ -1,4 +1,4 @@
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { ComposerAttachment } from "@renderer/ui/agent/AttachmentBlock";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
@@ -113,7 +113,12 @@ export function useComposerDraft(input: Input) {
   const handleMentionFileSearch = useCallback(
     async (query: string) =>
       query
-        ? call("file.search", { workspaceId, query, limit: MAX_FILE_MENTION_RESULTS, includeDirectories: true })
+        ? daemonClient.call("file.search", {
+            workspaceId,
+            query,
+            limit: MAX_FILE_MENTION_RESULTS,
+            includeDirectories: true,
+          })
         : [],
     [workspaceId],
   );

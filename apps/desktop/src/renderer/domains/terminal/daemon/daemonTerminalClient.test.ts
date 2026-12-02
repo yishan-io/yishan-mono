@@ -12,7 +12,7 @@ const transport = vi.hoisted(() => ({
   subscribeConnectionStatus: vi.fn(),
 }));
 
-vi.mock("@renderer/transport/daemon", () => transport);
+vi.mock("@renderer/transport/daemon", () => ({ daemonClient: transport }));
 
 /**
  * Regression coverage for the desktop8 refactor bug where terminal output

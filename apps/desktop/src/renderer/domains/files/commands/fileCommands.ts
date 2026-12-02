@@ -1,4 +1,4 @@
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { isFileNotFoundError } from "@shared/errors/getErrorMessage";
 
 /**
@@ -24,7 +24,10 @@ export async function resolveChatFilePath(params: {
   relativePath: string;
 }): Promise<ChatFileResolution> {
   try {
-    const response = await call("file.read", { workspaceId: params.workspaceId, path: params.relativePath });
+    const response = await daemonClient.call("file.read", {
+      workspaceId: params.workspaceId,
+      path: params.relativePath,
+    });
     return { status: "found", path: params.relativePath, content: response.content };
   } catch (error) {
     if (!isFileNotFoundError(error)) {
@@ -33,7 +36,7 @@ export async function resolveChatFilePath(params: {
   }
 
   try {
-    const results = await call("file.search", {
+    const results = await daemonClient.call("file.search", {
       workspaceId: params.workspaceId,
       query: params.relativePath,
       limit: 100,
@@ -49,7 +52,7 @@ export async function resolveChatFilePath(params: {
     if (!candidate) {
       return { status: "not-found" };
     }
-    const response = await call("file.read", { workspaceId: params.workspaceId, path: candidate.path });
+    const response = await daemonClient.call("file.read", { workspaceId: params.workspaceId, path: candidate.path });
     return { status: "found", path: candidate.path, content: response.content };
   } catch {
     return { status: "unavailable" };

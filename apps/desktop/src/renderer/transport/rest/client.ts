@@ -1,4 +1,4 @@
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 
 const DEFAULT_REMOTE_API_BASE_URL = "https://api.yishan.io";
 const DEFAULT_DEV_REMOTE_API_BASE_URL = "http://localhost:8787";
@@ -45,7 +45,7 @@ export function resetAuthExpiredState(): void {
 
 async function resolveAccessToken(): Promise<string | undefined> {
   try {
-    const result = await call("app.getAccessToken");
+    const result = await daemonClient.call("app.getAccessToken");
     return result?.accessToken || undefined;
   } catch {
     return undefined;
@@ -121,7 +121,7 @@ async function readJson<T>(response: Response): Promise<T> {
 /** Returns a token to retry a 401 with, or undefined when the daemon is signed out or unreachable. */
 async function resolveRetryToken(): Promise<string | undefined> {
   try {
-    const { authenticated } = await call("app.checkAuthStatus");
+    const { authenticated } = await daemonClient.call("app.checkAuthStatus");
     return authenticated ? await resolveAccessToken() : undefined;
   } catch {
     return undefined;

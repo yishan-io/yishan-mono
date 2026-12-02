@@ -10,7 +10,7 @@ import {
 } from "./terminalSessionListModel";
 
 import { useProjects } from "@renderer/domains/workspace";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { SessionSummary } from "@shared/contracts/generated/daemon";
 
 import { useWorkspaces, workspaceTitle } from "@renderer/domains/workspace";
@@ -37,7 +37,7 @@ export function TerminalSettingsView() {
     const initializeSessions = async () => {
       try {
         setHasLoadError(false);
-        const initialSessions = await call("terminal.listSessions", {});
+        const initialSessions = await daemonClient.call("terminal.listSessions", {});
         if (!cancelled) {
           setSessions(sortTerminalSessions(initialSessions));
         }

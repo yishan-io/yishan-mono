@@ -1,4 +1,4 @@
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { Task } from "@shared/contracts/generated/daemon";
 import type { CreateLocalTaskInput, UpdateLocalTaskInput } from "../localTaskTypes";
 
@@ -13,10 +13,10 @@ function mapTagIDsToRefs<Input extends { tagIds?: string[] }>(
 
 /** Creates one Local Task. */
 export function createLocalTask(input: CreateLocalTaskInput): Promise<Task> {
-  return call("localTask.create", mapTagIDsToRefs(input));
+  return daemonClient.call("localTask.create", mapTagIDsToRefs(input));
 }
 
 /** Updates mutable Local Task metadata. */
 export function updateLocalTask(taskId: string, input: UpdateLocalTaskInput): Promise<Task> {
-  return call("localTask.update", { id: taskId, ...mapTagIDsToRefs(input) });
+  return daemonClient.call("localTask.update", { id: taskId, ...mapTagIDsToRefs(input) });
 }

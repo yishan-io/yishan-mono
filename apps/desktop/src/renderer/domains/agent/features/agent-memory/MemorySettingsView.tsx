@@ -1,5 +1,5 @@
 import { Alert, Box, Stack } from "@mui/material";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
@@ -34,7 +34,7 @@ export function MemorySettingsView() {
     setModelsLoading(true);
     setModelsError(null);
     try {
-      const result = await call(
+      const result = await daemonClient.call(
         "agent.listModels",
         forceRefresh
           ? { agentKind: MEMORY_SUMMARIZER_AGENT_KIND, forceRefresh: true }
@@ -59,7 +59,7 @@ export function MemorySettingsView() {
 
   const fetchConfig = useCallback(async () => {
     try {
-      const { enabled, model } = await call("memory.getConfig");
+      const { enabled, model } = await daemonClient.call("memory.getConfig");
       setConfig({ enabled, model });
       setSaveError(null);
       fetchModels();
@@ -77,7 +77,7 @@ export function MemorySettingsView() {
   const persistConfig = useCallback(async (next: MemoryConfig) => {
     setConfig(next);
     try {
-      await call("memory.updateConfig", next);
+      await daemonClient.call("memory.updateConfig", next);
       setSaveError(null);
     } catch (error) {
       setSaveError(getErrorMessage(error));

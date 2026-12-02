@@ -1,5 +1,5 @@
 import { Alert, Button, ButtonGroup, Checkbox, FormControlLabel, Menu, MenuItem, Stack } from "@mui/material";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
@@ -50,7 +50,7 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
     setIsMerging(true);
     setError(null);
     try {
-      await call("git.prMerge", { workspaceId, prNumber, method: mergeMethod, deleteBranch });
+      await daemonClient.call("git.prMerge", { workspaceId, prNumber, method: mergeMethod, deleteBranch });
       complete("merged");
     } catch (cause: unknown) {
       console.error("[PullRequestTabView] merge failed", cause);
@@ -64,7 +64,7 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
     setIsClosing(true);
     setError(null);
     try {
-      await call("git.prClose", { workspaceId, prNumber });
+      await daemonClient.call("git.prClose", { workspaceId, prNumber });
       complete("closed");
     } catch (cause: unknown) {
       console.error("[PullRequestTabView] close failed", cause);

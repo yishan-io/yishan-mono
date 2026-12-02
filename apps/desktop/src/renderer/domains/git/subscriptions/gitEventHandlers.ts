@@ -4,7 +4,7 @@
  * version or update the git projection.
  */
 import { getWorkspaces, subscribeWorkspaceViewInvalidation } from "@renderer/domains/workspace";
-import { subscribeConnectionStatus } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { inspectGitRepository } from "../commands/gitCommands";
 import { gitProjectionStore } from "../state/gitProjectionStore";
@@ -68,7 +68,7 @@ export function startGitEventHandlers(subscribe: SubscribeDaemonEvent = subscrib
 
   // Changes made while the daemon was unreachable sent no events: refresh every worktree on reconnect.
   let wasDisconnected = false;
-  const stopConnectionStatus = subscribeConnectionStatus((status) => {
+  const stopConnectionStatus = daemonClient.subscribeConnectionStatus((status) => {
     if (status === "disconnected") {
       wasDisconnected = true;
       return;

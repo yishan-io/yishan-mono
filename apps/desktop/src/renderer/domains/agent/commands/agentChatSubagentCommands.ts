@@ -1,4 +1,4 @@
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { isAgentSessionBusy } from "../chat/agentChatTypes";
 import { agentChatStore } from "../state/agentChatStore";
 
@@ -45,7 +45,7 @@ export async function cancelSubagentRun(opts: {
   try {
     const sessionState = agentChatStore.getState().sessionsByTabId[opts.tabId]?.state;
     const streamingBehavior = isAgentSessionBusy(sessionState) ? "steer" : undefined;
-    await call("pi.send", {
+    await daemonClient.call("pi.send", {
       sessionId: opts.sessionId,
       command: {
         type: "prompt",
@@ -57,7 +57,7 @@ export async function cancelSubagentRun(opts: {
     if (streamingBehavior === "steer") {
       const cancelledAgentLabel =
         opts.agentName?.trim() || opts.childSessionId?.trim() || opts.agentId?.trim() || stopTarget;
-      await call("pi.send", {
+      await daemonClient.call("pi.send", {
         sessionId: opts.sessionId,
         command: {
           type: "prompt",

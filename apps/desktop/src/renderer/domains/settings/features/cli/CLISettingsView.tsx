@@ -1,6 +1,6 @@
 import { Alert, Box, Button, Chip, CircularProgress, Typography } from "@mui/material";
 import { useRefreshableLoader } from "@renderer/hooks/useRefreshableLoader";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
@@ -35,7 +35,7 @@ export function CLISettingsView() {
   const [toolErrorByToolId, setToolErrorByToolId] = useState<Record<string, string | undefined>>({});
 
   const fetchStatuses = useCallback(
-    (isManualRefresh: boolean) => call("cliTools.listStatuses", isManualRefresh ? { refresh: true } : {}),
+    (isManualRefresh: boolean) => daemonClient.call("cliTools.listStatuses", isManualRefresh ? { refresh: true } : {}),
     [],
   );
   const {
@@ -80,7 +80,7 @@ export function CLISettingsView() {
       setInstallingToolId(toolId);
       setToolErrorByToolId((prev) => ({ ...prev, [toolId]: undefined }));
       try {
-        const { status } = await call("cliTools.install", { toolId }, CLI_TOOL_INSTALL_RPC_TIMEOUT_MS);
+        const { status } = await daemonClient.call("cliTools.install", { toolId }, CLI_TOOL_INSTALL_RPC_TIMEOUT_MS);
         if (!isMountedRef.current) {
           return;
         }
@@ -105,7 +105,7 @@ export function CLISettingsView() {
       setUninstallingToolId(toolId);
       setToolErrorByToolId((prev) => ({ ...prev, [toolId]: undefined }));
       try {
-        const { status } = await call("cliTools.uninstall", { toolId }, CLI_TOOL_INSTALL_RPC_TIMEOUT_MS);
+        const { status } = await daemonClient.call("cliTools.uninstall", { toolId }, CLI_TOOL_INSTALL_RPC_TIMEOUT_MS);
         if (!isMountedRef.current) {
           return;
         }

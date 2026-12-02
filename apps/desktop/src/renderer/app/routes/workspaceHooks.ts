@@ -13,7 +13,7 @@ import {
   resolveWorkspaceProjectId,
   workspaceSelectionStore,
 } from "@renderer/domains/workspace";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { ACTIONS } from "@renderer/transport/host/events";
 import { subscribeHostEvent } from "@renderer/transport/host/events";
 import type { DesktopHostBridge } from "@shared/contracts/desktopBridge/desktopBridge";
@@ -193,7 +193,7 @@ export function useWorkspaceBootstrap(input: {
       }
 
       await restoreTerminalSessionsFromDaemon(() => cmd.listTerminalSessions({ includeExited: false }));
-      await restoreAgentChatSessionsFromDaemon(() => call("pi.listActiveSessions"));
+      await restoreAgentChatSessionsFromDaemon(() => daemonClient.call("pi.listActiveSessions"));
     };
 
     void loadWorkspaceData();

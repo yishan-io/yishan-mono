@@ -1,5 +1,5 @@
 import { Box, TextField } from "@mui/material";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { FieldLabel } from "@renderer/ui/common/FieldLabel";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
@@ -38,7 +38,7 @@ export function CreateAgentDialog({ onClose, onCreated }: CreateAgentDialogProps
     setError(null);
     try {
       const createdName = name.trim();
-      await call("customize.agents.create", {
+      await daemonClient.call("customize.agents.create", {
         name: createdName,
         description: description.trim(),
         content,

@@ -1,4 +1,4 @@
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { SkillInfo } from "@shared/contracts/generated/daemon";
 import type { RichComposerSlashCommand } from "./composer/RichComposer";
 import { buildSubagentSlashCommands } from "./slashCommandCatalog";
@@ -35,7 +35,8 @@ export async function loadAgentChatSlashCommands(): Promise<RichComposerSlashCom
     return slashCommandsLoadPromise;
   }
 
-  slashCommandsLoadPromise = call("skill.list")
+  slashCommandsLoadPromise = daemonClient
+    .call("skill.list")
     .then(({ skills }) => skills)
     .catch(() => [])
     .then((skills) => {

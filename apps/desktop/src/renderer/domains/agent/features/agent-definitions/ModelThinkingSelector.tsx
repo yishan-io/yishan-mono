@@ -1,5 +1,5 @@
 import { Box, Typography } from "@mui/material";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentModel } from "../../chat/agentChatTypes";
@@ -77,7 +77,8 @@ export function ModelThinkingSelector({
 
   useEffect(() => {
     let cancelled = false;
-    call("agent.listModels", { agentKind: AGENT_MODEL_KIND })
+    daemonClient
+      .call("agent.listModels", { agentKind: AGENT_MODEL_KIND })
       .then((result) => {
         if (cancelled) return;
         setModels(

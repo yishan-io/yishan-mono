@@ -1,6 +1,6 @@
 import { Alert, Box, Dialog, DialogContent, DialogTitle, IconButton, Typography } from "@mui/material";
 import { MarkdownPreview } from "@renderer/domains/files";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import type { SkillDetail, SkillInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -22,7 +22,8 @@ export function SkillDetailDialog({ skill, onClose }: SkillDetailDialogProps) {
 
   useEffect(() => {
     let cancelled = false;
-    call("skill.detail", { name: skill.name })
+    daemonClient
+      .call("skill.detail", { name: skill.name })
       .then((result) => {
         if (!cancelled) {
           setDetail(result);

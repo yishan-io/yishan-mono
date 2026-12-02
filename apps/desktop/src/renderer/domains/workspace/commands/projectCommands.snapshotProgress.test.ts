@@ -21,16 +21,21 @@ const rpcMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@renderer/transport/daemon", () => ({
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
-  call: async (method: string, params?: { organizationId?: string; scope?: string; key?: string; value?: unknown }) => {
-    if (params?.key === "project.filter")
-      return method === "preferences.get" ? { found: false } : { found: true, value: params.value };
-    if (method === "project.listWithWorkspaces") {
-      return rpcMocks.listProjects(params);
-    }
-    if (method === "workspace.listLocalFolders") return rpcMocks.listLocalFolders(params);
-    if (method === "workspace.adoptLocalFolders") return rpcMocks.workspaceAdoptLocalFolders(params);
-    return undefined;
+  daemonClient: {
+    subscribeConnectionStatus: vi.fn(() => vi.fn()),
+    call: async (
+      method: string,
+      params?: { organizationId?: string; scope?: string; key?: string; value?: unknown },
+    ) => {
+      if (params?.key === "project.filter")
+        return method === "preferences.get" ? { found: false } : { found: true, value: params.value };
+      if (method === "project.listWithWorkspaces") {
+        return rpcMocks.listProjects(params);
+      }
+      if (method === "workspace.listLocalFolders") return rpcMocks.listLocalFolders(params);
+      if (method === "workspace.adoptLocalFolders") return rpcMocks.workspaceAdoptLocalFolders(params);
+      return undefined;
+    },
   },
 }));
 

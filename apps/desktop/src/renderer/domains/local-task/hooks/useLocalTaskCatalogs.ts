@@ -1,5 +1,5 @@
 import { useQueryScope } from "@renderer/domains/session";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { LocalTaskSetTemplatesParams, Tag } from "@shared/contracts/generated/daemon";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { localTaskKeys, localTaskQueries } from "../queries/localTaskQueries";
@@ -22,7 +22,7 @@ export function useSaveLocalTaskTemplates() {
   const scope = useQueryScope();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: LocalTaskSetTemplatesParams) => call("localTask.setTemplates", input),
+    mutationFn: (input: LocalTaskSetTemplatesParams) => daemonClient.call("localTask.setTemplates", input),
     onSuccess: (result) => queryClient.setQueryData(localTaskKeys.templates(scope), result),
   });
 }

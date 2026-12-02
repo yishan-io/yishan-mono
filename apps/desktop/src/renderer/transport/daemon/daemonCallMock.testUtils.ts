@@ -6,7 +6,7 @@ type DaemonCallHandlers = {
 };
 
 /**
- * Builds a `@renderer/transport/daemon` module mock whose `call` answers daemon methods from `handlers`, keyed
+ * Builds a `@renderer/transport/daemon` module mock whose `daemonClient.call` answers daemon methods from `handlers`, keyed
  * by method name; an unhandled method rejects so a test never silently hits an unexpected call.
  *
  *   vi.mock("@renderer/transport/daemon", () => mockDaemonCalls({ "pi.start": mocks.startPiSession }));
@@ -23,10 +23,12 @@ export function mockDaemonCalls(handlers: DaemonCallHandlers | (() => DaemonCall
     return await handler(params);
   });
   return {
-    call,
-    subscribe: vi.fn(() => () => {}),
-    sendBinary: vi.fn(),
-    subscribeBinary: vi.fn(() => () => {}),
-    subscribeConnectionStatus: vi.fn(() => () => {}),
+    daemonClient: {
+      call,
+      subscribe: vi.fn(() => () => {}),
+      sendBinary: vi.fn(),
+      subscribeBinary: vi.fn(() => () => {}),
+      subscribeConnectionStatus: vi.fn(() => () => {}),
+    },
   };
 }

@@ -1,8 +1,8 @@
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadTaskHubPreference, saveTaskHubPreference } from "./taskHubPreferences";
 
-vi.mock("@renderer/transport/daemon", () => ({ call: vi.fn() }));
+vi.mock("@renderer/transport/daemon", () => ({ daemonClient: { call: vi.fn() } }));
 beforeEach(() => vi.resetAllMocks());
 describe("Task Hub preference boundary", () => {
   it("roundtrips only filters over an independent scope and preserves empty arrays", async () => {
@@ -14,7 +14,7 @@ describe("Task Hub preference boundary", () => {
       tags: [],
       tagIds: [],
     };
-    vi.mocked(call).mockResolvedValue({
+    vi.mocked(daemonClient.call).mockResolvedValue({
       found: true,
       value: { isInitialized: true, filters },
     });
@@ -23,26 +23,26 @@ describe("Task Hub preference boundary", () => {
       isInitialized: true,
       filters,
     });
-    expect(call).toHaveBeenCalledExactlyOnceWith("preferences.set", {
+    expect(daemonClient.call).toHaveBeenCalledExactlyOnceWith("preferences.set", {
       scope: "org",
       key: "task.filter",
       value: { isInitialized: true, filters },
     });
     await expect(loadTaskHubPreference("org")).resolves.toEqual({ isInitialized: true, filters });
-    expect(call).toHaveBeenLastCalledWith("preferences.get", {
+    expect(daemonClient.call).toHaveBeenLastCalledWith("preferences.get", {
       scope: "org",
       key: "task.filter",
     });
   });
 
   it("distinguishes missing from saved defaults", async () => {
-    vi.mocked(call).mockResolvedValue({ found: false });
+    vi.mocked(daemonClient.call).mockResolvedValue({ found: false });
     await expect(loadTaskHubPreference("org")).resolves.toEqual({ isInitialized: false, filters: {} });
   });
   it.each([null, {}, { isInitialized: true }, { filters: "bad" }])(
     "treats a stored value of another shape (%j) as no stored filters",
     async (value) => {
-      vi.mocked(call).mockResolvedValue({ found: true, value });
+      vi.mocked(daemonClient.call).mockResolvedValue({ found: true, value });
       await expect(loadTaskHubPreference("org")).resolves.toEqual({ isInitialized: false, filters: {} });
     },
   );

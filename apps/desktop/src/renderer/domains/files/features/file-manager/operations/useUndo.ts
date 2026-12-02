@@ -1,4 +1,4 @@
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { useCallback, useRef } from "react";
 import { applyEntryDeleted, applyEntryRenamed } from "../../../fileSessionFlows";
 
@@ -63,7 +63,7 @@ export function useUndo({
 
       switch (latestUndoAction.kind) {
         case "create-file": {
-          await call("file.delete", {
+          await daemonClient.call("file.delete", {
             workspaceId: selectedWorkspaceId ?? "",
             path: latestUndoAction.path,
             recursive: true,
@@ -74,7 +74,7 @@ export function useUndo({
           break;
         }
         case "create-folder": {
-          await call("file.delete", {
+          await daemonClient.call("file.delete", {
             workspaceId: selectedWorkspaceId ?? "",
             path: latestUndoAction.path,
             recursive: true,
@@ -85,7 +85,7 @@ export function useUndo({
           break;
         }
         case "rename": {
-          await call("file.move", {
+          await daemonClient.call("file.move", {
             workspaceId: selectedWorkspaceId ?? "",
             fromPath: latestUndoAction.toPath,
             toPath: latestUndoAction.fromPath,
@@ -100,7 +100,7 @@ export function useUndo({
           );
 
           for (const reverseEntry of reverseEntries) {
-            await call("file.move", {
+            await daemonClient.call("file.move", {
               workspaceId: selectedWorkspaceId ?? "",
               fromPath: reverseEntry.toPath,
               toPath: reverseEntry.fromPath,
@@ -110,7 +110,7 @@ export function useUndo({
           break;
         }
         case "delete-file": {
-          await call("file.write", {
+          await daemonClient.call("file.write", {
             workspaceId: selectedWorkspaceId ?? "",
             path: latestUndoAction.path,
             content: latestUndoAction.content,

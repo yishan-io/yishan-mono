@@ -1,5 +1,5 @@
 import type { QueryScope } from "@renderer/domains/session";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { queryOptions } from "@tanstack/react-query";
 
 export const customizeKeys = {
@@ -14,19 +14,19 @@ export const customizeQueries = {
   agents: (scope: QueryScope) =>
     queryOptions({
       queryKey: customizeKeys.agents(scope),
-      queryFn: async () => (await call("customize.agents.list")).agents,
+      queryFn: async () => (await daemonClient.call("customize.agents.list")).agents,
       staleTime: 0,
     }),
   extensions: (scope: QueryScope) =>
     queryOptions({
       queryKey: customizeKeys.extensions(scope),
-      queryFn: async () => (await call("customize.extensions.list")).extensions,
+      queryFn: async () => (await daemonClient.call("customize.extensions.list")).extensions,
       staleTime: 0,
     }),
   skills: (scope: QueryScope) =>
     queryOptions({
       queryKey: customizeKeys.skills(scope),
-      queryFn: async () => (await call("skill.list")).skills,
+      queryFn: async () => (await daemonClient.call("skill.list")).skills,
       staleTime: 0,
     }),
 };

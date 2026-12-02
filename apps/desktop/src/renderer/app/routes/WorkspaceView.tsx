@@ -18,7 +18,7 @@ import { tabStore } from "@renderer/app/state/tabStore";
 import { ScheduledJobView } from "@renderer/domains/scheduled-job";
 import { sessionStore } from "@renderer/domains/session";
 import { getWorkspaces, refreshWorkspaceLists, workspaceSelectionStore } from "@renderer/domains/workspace";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { SplitPaneLayout } from "@renderer/ui/common/SplitPaneLayout";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -85,8 +85,8 @@ export function WorkspaceView() {
       undoFileTreeOperation: () => fileTreeStore.getState().requestUndo(),
       selectTab: (tabId) => tabStore.getState().selectTab(tabId),
       closeTab: closeTabWithCleanup,
-      listTerminalSessions: (params) => call("terminal.listSessions", params ?? {}),
-      setActiveWorkspace: (params) => call("workspace.setActive", params),
+      listTerminalSessions: (params) => daemonClient.call("terminal.listSessions", params ?? {}),
+      setActiveWorkspace: (params) => daemonClient.call("workspace.setActive", params),
       openEntryInExternalApp: (input) => getDesktopHostBridge().apps.openEntry(input),
       refreshWorkspaceGitChanges,
       refreshProgressingLocalTaskCount,

@@ -16,7 +16,7 @@
    adapter forwarding or mirror Command contracts.
 7. Use `subscriptions/` for asynchronous facts and `runtime/` only for
    long-lived resources with explicit cleanup.
-8. Call the daemon with the typed `call("x.y", params)` and use the generated
+8. Call the daemon with the typed `daemonClient.call("x.y", params)` and use the generated
    contract types; do not add one-line forwarding wrappers or alias types.
    Keep real transport work (caching, framing, DTO mapping) in the concrete
    `daemon/`, `api/`, `host/` or `persistence/` boundary.

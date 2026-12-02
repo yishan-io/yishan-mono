@@ -8,7 +8,7 @@ import { showToast } from "@renderer/toast/toastStore";
  */
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 
-import { subscribeConnectionStatus } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 
 import { sessionStore } from "@renderer/domains/session";
@@ -47,7 +47,7 @@ export type WorkspaceEventDependencies = {
 export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
   subscribe: subscribeDaemonEvent,
   refreshWorkspaceLists,
-  subscribeConnectionStatus,
+  subscribeConnectionStatus: (listener) => daemonClient.subscribeConnectionStatus(listener),
 
   applyWorkspaceCreateStartedEvent: (payload) => {
     workspaceCreateProgressStore.getState().startWorkspaceCreateProgress(payload.workspaceId);

@@ -1,6 +1,6 @@
 import { Box, Button } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsTable } from "@renderer/ui/settings/SettingsTable";
@@ -56,7 +56,7 @@ export function ExtensionsSettingsView() {
                 runAction({
                   id: extension.source,
                   operation: "update",
-                  run: () => call("customize.extensions.update", { source: extension.source }),
+                  run: () => daemonClient.call("customize.extensions.update", { source: extension.source }),
                   successKey: "settings.customize.extensions.messages.updated",
                 })
               }
@@ -86,7 +86,7 @@ export function ExtensionsSettingsView() {
             runAction({
               id: removing.source,
               operation: "remove",
-              run: () => call("customize.extensions.remove", { source: removing.source }),
+              run: () => daemonClient.call("customize.extensions.remove", { source: removing.source }),
               successKey: "settings.customize.extensions.messages.removed",
             });
           }}

@@ -1,7 +1,6 @@
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
-import { call } from "@renderer/transport/daemon";
-import { subscribeConnectionStatus } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import {
   closeDaemonTerminalSession,
@@ -62,7 +61,7 @@ setTerminalReattachHandler(handleReattach);
 
 let daemonReconnectSeen = false;
 
-subscribeConnectionStatus((status) => {
+daemonClient.subscribeConnectionStatus((status) => {
   if (status === "disconnected") {
     daemonReconnectSeen = true;
     return;
@@ -268,8 +267,8 @@ function setupTitleTracking(entry: TerminalRuntimeEntry, tabId: string): void {
 async function resolveAndSubscribeSession(entry: TerminalRuntimeEntry, tabId: string): Promise<void> {
   const orchestrator = new TerminalSessionOrchestrator(
     {
-      createTerminalSession: (params) => call("terminal.start", { ...params, command: "" }),
-      listTerminalSessions: (params) => call("terminal.listSessions", params ?? {}),
+      createTerminalSession: (params) => daemonClient.call("terminal.start", { ...params, command: "" }),
+      listTerminalSessions: (params) => daemonClient.call("terminal.listSessions", params ?? {}),
       readTerminalOutput,
       resizeTerminal,
       writeTerminalInput,

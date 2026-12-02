@@ -1,5 +1,4 @@
-import { call } from "@renderer/transport/daemon";
-import { subscribeConnectionStatus } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { isFileNotFoundError } from "@shared/errors/getErrorMessage";
 import { isExcalidrawFile } from "../features/file-editor/monaco/editorLanguage";
@@ -35,7 +34,7 @@ async function readSession(key: string): Promise<void> {
   const session = fileSessionStore.getState().sessions[key];
   if (!isReadable(session)) return;
   try {
-    const response = await call("file.read", { workspaceId: session.workspaceId, path: session.path });
+    const response = await daemonClient.call("file.read", { workspaceId: session.workspaceId, path: session.path });
     const current = fileSessionStore.getState().sessions[key];
     if (!current) return;
     const isTooLarge =
@@ -93,7 +92,7 @@ export function startFileSessionRefresh(): () => void {
   );
   const stopGit = subscribeDaemonEvent("git.changed", (payload) => refreshMatching(payload.workspaceId));
   let wasDisconnected = false;
-  const stopConnection = subscribeConnectionStatus((status) => {
+  const stopConnection = daemonClient.subscribeConnectionStatus((status) => {
     if (status === "disconnected") {
       wasDisconnected = true;
     } else if (status === "connected" && wasDisconnected) {

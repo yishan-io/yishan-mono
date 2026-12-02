@@ -11,7 +11,7 @@ import { getWorkspace, isFolderWorkspace } from "@renderer/domains/workspace";
  * through the Workspace public API (`workspaceStore`) and writes the
  * projections to its own Store.
  */
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import type { WorkspacePullRequestRecord } from "../api/types";
 import {
@@ -85,8 +85,8 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
 
     // Fetch uncommitted changes and (optionally) branch diff summary in parallel.
     const [sections, branchSummary] = await Promise.all([
-      call("git.listChanges", { workspaceId }),
-      targetBranch ? call("git.branchDiffSummary", { workspaceId, targetBranch }) : Promise.resolve(null),
+      daemonClient.call("git.listChanges", { workspaceId }),
+      targetBranch ? daemonClient.call("git.branchDiffSummary", { workspaceId, targetBranch }) : Promise.resolve(null),
     ]);
 
     const changes = processGitChangeSections(sections);
@@ -133,7 +133,7 @@ export async function refreshWorkspacePullRequest(workspaceId: string): Promise<
   }
 
   try {
-    const refreshedWorkspace = await call("workspace.refreshPullRequest", { workspaceId });
+    const refreshedWorkspace = await daemonClient.call("workspace.refreshPullRequest", { workspaceId });
 
     gitProjectionStore.getState().setWorkspacePullRequest(workspaceId, refreshedWorkspace.pullRequest);
   } catch (error) {

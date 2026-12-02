@@ -5,7 +5,7 @@ import { workspaceName } from "../naming";
 import { getProjects } from "../state/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { getWorkspace } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
@@ -42,7 +42,7 @@ async function removeWorkspaceInBackground(input: {
   removeBranch?: boolean;
   postHook?: string;
 }): Promise<void> {
-  const closed = await call("workspace.close", {
+  const closed = await daemonClient.call("workspace.close", {
     workspaceId: input.workspaceId,
     organizationId: input.organizationId,
     projectId: input.projectId,

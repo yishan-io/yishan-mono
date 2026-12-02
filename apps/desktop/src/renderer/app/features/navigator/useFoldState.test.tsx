@@ -43,16 +43,18 @@ vi.mock("../../../domains/workspace/state/projectStore", () => {
 });
 
 vi.mock("@renderer/transport/daemon", () => ({
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
-  call: async (method: string, params?: { scope?: string; value?: unknown }) => {
-    if (method === "preferences.get") {
-      return { found: true, value: await mocked.getPreference(params) };
-    }
-    if (method === "preferences.set") {
-      await mocked.setPreference(params);
-      return { found: true, value: params?.value };
-    }
-    return undefined;
+  daemonClient: {
+    subscribeConnectionStatus: vi.fn(() => vi.fn()),
+    call: async (method: string, params?: { scope?: string; value?: unknown }) => {
+      if (method === "preferences.get") {
+        return { found: true, value: await mocked.getPreference(params) };
+      }
+      if (method === "preferences.set") {
+        await mocked.setPreference(params);
+        return { found: true, value: params?.value };
+      }
+      return undefined;
+    },
   },
 }));
 

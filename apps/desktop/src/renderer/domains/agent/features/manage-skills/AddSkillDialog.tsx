@@ -1,5 +1,5 @@
 import { TextField, Typography } from "@mui/material";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
@@ -25,7 +25,7 @@ export function AddSkillDialog({ onClose, onAdded }: AddSkillDialogProps) {
     setIsSubmitting(true);
     setError(null);
     try {
-      await call("skill.add", { source: trimmed });
+      await daemonClient.call("skill.add", { source: trimmed });
       onAdded();
       onClose();
     } catch (addError) {

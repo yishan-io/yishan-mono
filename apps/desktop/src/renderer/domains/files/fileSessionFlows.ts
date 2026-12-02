@@ -1,5 +1,5 @@
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import {
   isAudioFile,
   isImageFile,
@@ -50,7 +50,7 @@ export async function saveFileSession(key: string, content: string): Promise<voi
   const session: FileSession | undefined = fileSessionStore.getState().sessions[key];
   if (!session) return;
   try {
-    await call("file.write", { workspaceId: session.workspaceId, path: session.path, content });
+    await daemonClient.call("file.write", { workspaceId: session.workspaceId, path: session.path, content });
     fileSessionStore.getState().setContent(key, content);
     fileSessionStore.getState().markSaved(key);
   } catch (error) {

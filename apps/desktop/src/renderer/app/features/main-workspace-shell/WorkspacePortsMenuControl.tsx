@@ -3,7 +3,7 @@ import { terminalSessionStore, useTerminalSessionsByDaemonId } from "@renderer/d
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import type { DetectedPort } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -36,7 +36,7 @@ export function WorkspacePortsMenuControl() {
     /** Refreshes one latest terminal port snapshot for workspace badge rendering. */
     const refreshDetectedPorts = async () => {
       try {
-        const nextPorts = await call("terminal.listDetectedPorts");
+        const nextPorts = await daemonClient.call("terminal.listDetectedPorts");
         if (!cancelled) {
           setDetectedPorts(nextPorts);
         }
@@ -76,8 +76,8 @@ export function WorkspacePortsMenuControl() {
   const closePort = async ({ pid }: DetectedPort) => {
     setClosingPids((current) => new Set(current).add(pid));
     try {
-      await call("terminal.killProcess", { pid });
-      setDetectedPorts(await call("terminal.listDetectedPorts"));
+      await daemonClient.call("terminal.killProcess", { pid });
+      setDetectedPorts(await daemonClient.call("terminal.listDetectedPorts"));
     } catch (error) {
       showToast({
         severity: "error",

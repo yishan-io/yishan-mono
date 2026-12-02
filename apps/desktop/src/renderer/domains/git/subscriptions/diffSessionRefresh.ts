@@ -1,5 +1,4 @@
-import { call } from "@renderer/transport/daemon";
-import { subscribeConnectionStatus } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { type DiffSession, diffSessionStore } from "../state/diffSessionStore";
 
@@ -32,13 +31,13 @@ function isRefreshable(session: DiffSession | undefined): session is DiffSession
 function readSessionDiff(session: DiffSession): Promise<{ oldContent: string; newContent: string }> {
   const { workspaceId, path, source } = session;
   if (source.kind === "commit") {
-    return call("git.commitDiff", { workspaceId, commitHash: source.commitHash, path });
+    return daemonClient.call("git.commitDiff", { workspaceId, commitHash: source.commitHash, path });
   }
 
   if (source.kind === "branch") {
-    return call("git.branchDiff", { workspaceId, targetBranch: source.targetBranch, path });
+    return daemonClient.call("git.branchDiff", { workspaceId, targetBranch: source.targetBranch, path });
   }
-  return call("file.diff", { workspaceId, path });
+  return daemonClient.call("file.diff", { workspaceId, path });
 }
 
 /** Reads one session's diff again; a failed read leaves the content as it is. */
@@ -101,7 +100,7 @@ export function startDiffSessionRefresh(): () => void {
   );
   const stopGit = subscribeDaemonEvent("git.changed", (payload) => refreshMatching(payload.workspaceId));
   let wasDisconnected = false;
-  const stopConnection = subscribeConnectionStatus((status) => {
+  const stopConnection = daemonClient.subscribeConnectionStatus((status) => {
     if (status === "disconnected") {
       wasDisconnected = true;
     } else if (status === "connected" && wasDisconnected) {

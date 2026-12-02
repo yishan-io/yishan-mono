@@ -4,7 +4,7 @@ import {
   isFolderWorkspace,
   supportsGitFeatures,
 } from "@renderer/domains/workspace";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef, useState } from "react";
 import type { FileTreeGitChangeKind } from "../file-tree/types";
@@ -90,7 +90,7 @@ async function loadGitChanges(workspaceId: string) {
   if (isFolderWorkspace(workspace) || !supportsGitFeatures(getProjectOfWorkspace(workspace)?.sourceType)) {
     return { staged: [], unstaged: [], untracked: [] };
   }
-  return await call("git.listChanges", { workspaceId });
+  return await daemonClient.call("git.listChanges", { workspaceId });
 }
 
 type UseGitChangesInput = {

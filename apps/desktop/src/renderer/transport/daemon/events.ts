@@ -1,4 +1,4 @@
-import { subscribe } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { DaemonEventPayload, DaemonEventTopic } from "@shared/contracts/daemonEvents";
 
 /**
@@ -20,7 +20,7 @@ function dispatch(topic: string, payload: unknown): void {
 }
 
 function startStream(): void {
-  stopStream = subscribe(
+  stopStream = daemonClient.subscribe(
     "events.frontendStream",
     undefined,
     (notification) => {

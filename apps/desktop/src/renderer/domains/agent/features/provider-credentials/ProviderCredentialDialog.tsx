@@ -12,7 +12,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";
@@ -82,24 +82,22 @@ export function ProviderCredentialDialog({
   const storedEnvNames = isEdit && storedEnvVars && storedEnvVars.length > 0 ? storedEnvVars : undefined;
 
   const handleSave = async () => {
-    if (!providerId || isSaving) {
-      return;
-    }
-    if (!trimmedKey && !hasEnvValue) {
+    if (!providerId || isSaving || (!trimmedKey && !hasEnvValue)) {
       return;
     }
     setIsSaving(true);
     setError(null);
     try {
-      const env = envVars.reduce<Record<string, string>>((acc, name) => {
+      const env: Record<string, string> = {};
+      for (const name of envVars) {
         const value = envValues[name]?.trim();
-        if (value) {
-          acc[name] = value;
-        }
-        return acc;
-      }, {});
-      const hasEnv = Object.keys(env).length > 0;
-      await call("pi.saveProvider", { provider: providerId, key: trimmedKey, env: hasEnv ? env : undefined });
+        if (value) env[name] = value;
+      }
+      await daemonClient.call("pi.saveProvider", {
+        provider: providerId,
+        key: trimmedKey,
+        env: hasEnvValue ? env : undefined,
+      });
       onSaved(providerId);
     } catch (err) {
       setError(getErrorMessage(err));

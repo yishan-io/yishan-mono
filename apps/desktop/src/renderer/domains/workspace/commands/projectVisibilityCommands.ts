@@ -1,5 +1,5 @@
 import { sessionStore } from "@renderer/domains/session";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
 import { updateCachedProjects } from "./projectCache";
 
@@ -28,7 +28,7 @@ export async function setVisibleProjectIds(projectIds: string[] | ((currentIds: 
   try {
     await Promise.all(
       changed.map((project) =>
-        call("project.update", { organizationId, projectId: project.id, hidden: hiddenById[project.id] }),
+        daemonClient.call("project.update", { organizationId, projectId: project.id, hidden: hiddenById[project.id] }),
       ),
     );
   } catch (error) {

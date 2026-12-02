@@ -1,5 +1,5 @@
 import { rendererQueryClient } from "@renderer/queryClient";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import type { AuthStatusResult } from "@shared/contracts/desktopBridge/auth";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -14,7 +14,7 @@ const FINISH_LOGIN_TIMEOUT_MS = 150_000;
 /** Clears renderer and daemon auth state for one desktop logout flow. */
 export async function logout(): Promise<void> {
   try {
-    await call("app.logout");
+    await daemonClient.call("app.logout");
   } catch (error) {
     console.warn("Failed to clear daemon auth state during logout", error);
   }
@@ -28,7 +28,7 @@ export async function logout(): Promise<void> {
 /** Reads current desktop authentication status from the daemon; unknown counts as signed out. */
 export async function getAuthStatus(): Promise<AuthStatusResult> {
   try {
-    const result = await call("app.checkAuthStatus");
+    const result = await daemonClient.call("app.checkAuthStatus");
     return {
       authenticated: result.authenticated,
       expiresAt: result.accessTokenExpiresAt,
@@ -48,12 +48,12 @@ export type LoginResult = { authenticated: boolean; error?: string };
 export async function login(): Promise<LoginResult> {
   const host = getDesktopHostBridge();
   try {
-    const { authorizationUrl } = await call("app.startLogin", {});
+    const { authorizationUrl } = await daemonClient.call("app.startLogin", {});
     const opened = await host.apps.openUrl({ url: authorizationUrl });
     if (!opened.opened) {
       return { authenticated: false, error: `Could not open the browser for login (${opened.reason}).` };
     }
-    const { accountChanged } = await call("app.finishLogin", undefined, FINISH_LOGIN_TIMEOUT_MS);
+    const { accountChanged } = await daemonClient.call("app.finishLogin", undefined, FINISH_LOGIN_TIMEOUT_MS);
     void host.window.focus();
     if (accountChanged) {
       const restarted = await host.daemon.restart();

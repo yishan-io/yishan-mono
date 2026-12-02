@@ -152,10 +152,12 @@ vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
 }));
 
 vi.mock("@renderer/transport/daemon", () => ({
-  subscribeConnectionStatus: vi.fn(() => () => {}),
-  request: vi.fn(async (method: string) => {
-    throw new Error(`Unexpected daemon RPC: ${method}`);
-  }),
+  daemonClient: {
+    subscribeConnectionStatus: vi.fn(() => () => {}),
+    call: vi.fn(async (method: string) => {
+      throw new Error(`Unexpected daemon RPC: ${method}`);
+    }),
+  },
 }));
 
 vi.mock("react-i18next", () => ({

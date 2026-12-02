@@ -1,5 +1,5 @@
 import type { QueryScope } from "@renderer/domains/session";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type {
   Task as LocalTask,
   Tag as LocalTaskTagCatalogEntry,
@@ -39,28 +39,37 @@ export const localTaskKeys = {
 
 export const localTaskQueries = {
   tagCatalog: (scope: QueryScope) =>
-    queryOptions({ queryKey: localTaskKeys.tagCatalog(scope), queryFn: () => call("localTask.listTagCatalog", {}) }),
+    queryOptions({
+      queryKey: localTaskKeys.tagCatalog(scope),
+      queryFn: () => daemonClient.call("localTask.listTagCatalog", {}),
+    }),
   templates: (scope: QueryScope) =>
-    queryOptions({ queryKey: localTaskKeys.templates(scope), queryFn: () => call("localTask.getTemplates", {}) }),
+    queryOptions({
+      queryKey: localTaskKeys.templates(scope),
+      queryFn: () => daemonClient.call("localTask.getTemplates", {}),
+    }),
   task: (scope: QueryScope, taskId: string) =>
-    queryOptions({ queryKey: localTaskKeys.task(scope, taskId), queryFn: () => call("localTask.get", { id: taskId }) }),
+    queryOptions({
+      queryKey: localTaskKeys.task(scope, taskId),
+      queryFn: () => daemonClient.call("localTask.get", { id: taskId }),
+    }),
   /** The task with daemon-resolved project and workspace display metadata. */
   details: (scope: QueryScope, taskId: string) =>
     queryOptions({
       queryKey: localTaskKeys.details(scope, taskId),
-      queryFn: () => call("localTask.getDetails", { id: taskId }),
+      queryFn: () => daemonClient.call("localTask.getDetails", { id: taskId }),
     }),
   /** The task's derived Task Context paths and documents. */
   context: (scope: QueryScope, taskId: string) =>
     queryOptions({
       queryKey: localTaskKeys.context(scope, taskId),
-      queryFn: () => call("localTask.getContextDetails", { id: taskId }),
+      queryFn: () => daemonClient.call("localTask.getContextDetails", { id: taskId }),
     }),
   /** How many tasks are in progress, for app-level indicators. */
   progressingCount: (scope: QueryScope) =>
     queryOptions({
       queryKey: localTaskKeys.progressingCount(scope),
-      queryFn: async () => (await call("localTask.list", { status: ["progressing"] })).length,
+      queryFn: async () => (await daemonClient.call("localTask.list", { status: ["progressing"] })).length,
     }),
   /**
    * The saved Task Hub filters of the organization. Without an organization
@@ -80,10 +89,10 @@ export const localTaskQueries = {
       queryFn: async (): Promise<TaskHubProjection> => {
         // Tag filters are conjunctive. One unavailable ID makes the saved intent
         // unsatisfiable; never send an empty replacement that would match all tasks.
-        const catalog = filters.tagIds?.length ? await call("localTask.listTagCatalog", {}) : [];
+        const catalog = filters.tagIds?.length ? await daemonClient.call("localTask.listTagCatalog", {}) : [];
         const hasMissingTag = filters.tagIds?.some((id) => !catalog.some((tag) => tag.id === id));
         if (hasMissingTag) return { tasks: [], projectsById: {} };
-        const { tasks, projectsById } = await call("localTask.listProjection", {
+        const { tasks, projectsById } = await daemonClient.call("localTask.listProjection", {
           ...filters,
           ...(searchQuery ? { query: searchQuery } : {}),
         });
@@ -96,8 +105,8 @@ export const localTaskQueries = {
       queryKey: localTaskKeys.workspace(scope, workspaceId),
       queryFn: async (): Promise<WorkspaceLocalTasks> => {
         const [tasks, links] = await Promise.all([
-          call("localTask.list", { workspaceId }),
-          call("localTask.listWorkspaceLinks", { workspaceId }),
+          daemonClient.call("localTask.list", { workspaceId }),
+          daemonClient.call("localTask.listWorkspaceLinks", { workspaceId }),
         ]);
         return { tasks, links };
       },
@@ -108,8 +117,8 @@ export const localTaskQueries = {
       queryKey: localTaskKeys.linkCandidates(scope, workspaceId),
       queryFn: async () => {
         const [tasks, links] = await Promise.all([
-          call("localTask.list", {}),
-          call("localTask.listWorkspaceLinks", { workspaceId }),
+          daemonClient.call("localTask.list", {}),
+          daemonClient.call("localTask.listWorkspaceLinks", { workspaceId }),
         ]);
         return excludeLinkedTasks(tasks, links, workspaceId);
       },

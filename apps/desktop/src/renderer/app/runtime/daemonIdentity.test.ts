@@ -10,9 +10,11 @@ const mocked = vi.hoisted(() => ({
 }));
 
 vi.mock("@renderer/transport/daemon", () => ({
-  subscribeConnectionStatus: (listener: StatusListener) => {
-    mocked.statusListeners.add(listener);
-    return () => mocked.statusListeners.delete(listener);
+  daemonClient: {
+    subscribeConnectionStatus: (listener: StatusListener) => {
+      mocked.statusListeners.add(listener);
+      return () => mocked.statusListeners.delete(listener);
+    },
   },
 }));
 vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({

@@ -23,13 +23,15 @@ vi.mock("../../../runtime/agentSessionRuntime", () => ({
 }));
 
 vi.mock("@renderer/transport/daemon", () => ({
-  subscribeConnectionStatus: (listener: (status: ConnectionStatus) => void) => {
-    mocks.statusListener = listener;
-    return () => {
-      if (mocks.statusListener === listener) {
-        mocks.statusListener = null;
-      }
-    };
+  daemonClient: {
+    subscribeConnectionStatus: (listener: (status: ConnectionStatus) => void) => {
+      mocks.statusListener = listener;
+      return () => {
+        if (mocks.statusListener === listener) {
+          mocks.statusListener = null;
+        }
+      };
+    },
   },
 }));
 

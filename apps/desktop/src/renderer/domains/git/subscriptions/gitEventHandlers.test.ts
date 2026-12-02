@@ -2,10 +2,10 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@renderer/transport/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/transport/daemon")>()),
-  subscribeConnectionStatus: vi.fn(() => () => {}),
-}));
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
+  return mockDaemonCalls({});
+});
 
 import { invalidateWorkspaceViews } from "@renderer/domains/workspace";
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";

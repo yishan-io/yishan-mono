@@ -1,7 +1,7 @@
 import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/workspace";
 
 import { getWorkspace, isFolderWorkspace } from "@renderer/domains/workspace";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { GitChangesBySection } from "@shared/contracts/generated/daemon";
 
 const inFlightListGitChangesByWorkspaceId = new Map<string, Promise<GitChangesBySection>>();
@@ -24,7 +24,7 @@ export async function listGitChanges(params: { workspaceId: string }) {
     return await inFlightRequest;
   }
 
-  const request = call("git.listChanges", { workspaceId });
+  const request = daemonClient.call("git.listChanges", { workspaceId });
 
   inFlightListGitChangesByWorkspaceId.set(workspaceId, request);
   try {
@@ -48,7 +48,7 @@ export async function inspectGitRepository(params: { workspaceId: string }): Pro
     return { isGitRepository: false };
   }
 
-  return call("git.inspect", { workspaceId: params.workspaceId });
+  return daemonClient.call("git.inspect", { workspaceId: params.workspaceId });
 }
 
 /** Lists available branch names for one workspace. */

@@ -1,5 +1,5 @@
 import { getQueryScope } from "@renderer/domains/session";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { WorkspaceImportLocalPathFolder, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
@@ -60,7 +60,7 @@ export async function deleteLocalFolder(id: string): Promise<void> {
   }
 
   try {
-    await call("workspace.deleteLocalFolder", { id: folderId });
+    await daemonClient.call("workspace.deleteLocalFolder", { id: folderId });
   } catch (error) {
     console.error("Failed to delete local folder", error);
     throw new Error(getErrorMessage(error));

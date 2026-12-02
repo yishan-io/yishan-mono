@@ -66,10 +66,12 @@ vi.mock("../../components/SplitPaneLayout", () => ({
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return {
-    ...mockDaemonCalls({
-      "terminal.listSessions": commandMocks.listTerminalSessions,
-      "workspace.setActive": commandMocks.setActiveWorkspace,
-    }),
+    daemonClient: {
+      ...mockDaemonCalls({
+        "terminal.listSessions": commandMocks.listTerminalSessions,
+        "workspace.setActive": commandMocks.setActiveWorkspace,
+      }).daemonClient,
+    },
   };
 });
 

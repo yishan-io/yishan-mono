@@ -21,13 +21,15 @@ let capturedConnectionStatusListener: ((status: string) => void) | null = null;
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return {
-    ...mockDaemonCalls({
-      "terminal.start": (...args: unknown[]) => mockCreateTerminalSession(...args),
-      "terminal.listSessions": (...args: unknown[]) => mockListTerminalSessions(...args),
-    }),
-    subscribeConnectionStatus: (listener: (status: string) => void) => {
-      capturedConnectionStatusListener = listener;
-      return () => {};
+    daemonClient: {
+      ...mockDaemonCalls({
+        "terminal.start": (...args: unknown[]) => mockCreateTerminalSession(...args),
+        "terminal.listSessions": (...args: unknown[]) => mockListTerminalSessions(...args),
+      }).daemonClient,
+      subscribeConnectionStatus: (listener: (status: string) => void) => {
+        capturedConnectionStatusListener = listener;
+        return () => {};
+      },
     },
   };
 });

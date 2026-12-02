@@ -1,4 +1,4 @@
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { PullRequestHistory } from "@shared/contracts/generated/daemon";
 
 /** One pull request the daemon recorded for a workspace (PR history), with its metadata parsed. */
@@ -18,6 +18,6 @@ function toPullRequestRecord(row: PullRequestHistory): WorkspacePullRequestRecor
 
 /** Lists the pull requests the daemon recorded for one workspace, newest detection first. */
 export async function listWorkspacePullRequests(workspaceId: string): Promise<WorkspacePullRequestRecord[]> {
-  const { pullRequests } = await call("workspace.listPullRequests", { workspaceId });
+  const { pullRequests } = await daemonClient.call("workspace.listPullRequests", { workspaceId });
   return pullRequests.map(toPullRequestRecord);
 }

@@ -1,5 +1,5 @@
 import { writeClipboardText } from "@renderer/platform/clipboard";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 
@@ -39,7 +39,7 @@ export async function createProject(input: {
   let inferredDefaultBranch: string | undefined;
 
   if (isLocalSource) {
-    const localPathImport = await call("workspace.importLocalPath", {
+    const localPathImport = await daemonClient.call("workspace.importLocalPath", {
       path: normalizedPath,
       name: normalizedName,
       organizationId: sessionStore.getState().selectedOrganizationId || undefined,
@@ -73,7 +73,7 @@ export async function createProject(input: {
   });
 
   try {
-    project = await call("project.create", {
+    project = await daemonClient.call("project.create", {
       organizationId: selectedOrganizationId,
       name: normalizedName,
       taskPrefix,
@@ -152,7 +152,7 @@ export async function promoteGitLocalProject(projectId: string, remoteUrl: strin
   }
 
   try {
-    const updatedProject = await call("project.promoteGit", {
+    const updatedProject = await daemonClient.call("project.promoteGit", {
       organizationId: selectedOrganizationId,
       projectId,
       remoteUrl: remoteUrl.trim(),
@@ -176,7 +176,7 @@ export async function ensureProjectTaskPrefix(projectId: string): Promise<void> 
   }
 
   try {
-    const updatedProject = await call("project.ensureTaskPrefix", {
+    const updatedProject = await daemonClient.call("project.ensureTaskPrefix", {
       organizationId: selectedOrganizationId,
       projectId,
     });
@@ -217,7 +217,7 @@ export async function deleteProject(projectId: string): Promise<void> {
   try {
     const selectedOrganizationId = scope.organizationId;
     if (!selectedOrganizationId) throw new Error("An organization is required to delete a project");
-    await call("project.delete", { organizationId: selectedOrganizationId, projectId });
+    await daemonClient.call("project.delete", { organizationId: selectedOrganizationId, projectId });
     if (!scope.isCurrent()) return;
 
     // Clear the selection first, so the cleanup that follows the removal sees it.
@@ -267,7 +267,7 @@ export async function updateProjectConfig(
     if (!scope.isCurrent()) return;
     if (selectedOrganizationId) {
       try {
-        const updatedProject = await call("project.update", {
+        const updatedProject = await daemonClient.call("project.update", {
           organizationId: selectedOrganizationId,
           projectId,
           localPath: pathChange?.localPath,
@@ -366,7 +366,7 @@ async function syncProjectContextLinks(
 
   try {
     if (!isCurrentScope()) return;
-    await call("workspace.syncContextLink", {
+    await daemonClient.call("workspace.syncContextLink", {
       repoKey,
       projectId: input.projectId,
       nonGit: isNonGit,

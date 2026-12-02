@@ -1,4 +1,4 @@
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -234,7 +234,7 @@ export function useFileClipboard({
             }
 
             const toRelativePath = destinationPath ? `${destinationPath}/${fileName}` : fileName;
-            await call("file.move", {
+            await daemonClient.call("file.move", {
               workspaceId: selectedWorkspaceId,
               fromPath: sourcePath,
               toPath: toRelativePath,
@@ -390,7 +390,7 @@ export function useFileClipboard({
           }
 
           const toRelativePath = destinationPath ? `${destinationPath}/${fileName}` : fileName;
-          await call("file.move", {
+          await daemonClient.call("file.move", {
             workspaceId: selectedWorkspaceId,
             fromPath: sourcePath,
             toPath: toRelativePath,

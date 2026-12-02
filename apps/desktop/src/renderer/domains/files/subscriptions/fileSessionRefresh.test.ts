@@ -16,14 +16,16 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return {
-    ...mockDaemonCalls({
-      "file.read": mocks.readFile,
-    }),
-    subscribeConnectionStatus: (listener: (status: string) => void) => {
-      mocks.statusListener = listener;
-      return () => {
-        mocks.statusListener = undefined;
-      };
+    daemonClient: {
+      ...mockDaemonCalls({
+        "file.read": mocks.readFile,
+      }).daemonClient,
+      subscribeConnectionStatus: (listener: (status: string) => void) => {
+        mocks.statusListener = listener;
+        return () => {
+          mocks.statusListener = undefined;
+        };
+      },
     },
   };
 });

@@ -18,7 +18,7 @@ The detailed Domain specification is
 |---|---|---|
 | `app/` | Assembly and the workspace shell (tabs, panes, layout), no business logic (see [What belongs in app](#what-belongs-in-app)) | `RendererApplication.tsx`, `routes/`, `features/` (screens that lay out several Domains: the shell, tab bar and split panes, the project/workspace navigator), `state/` (tab, split-pane, layout and popup Stores), `commands/` (tab and pane commands), `events/` (starters of store-following syncs), `registry/` (the tab kind and right panel lists), `runtime/`, `contracts/`, `selectors.ts` |
 | `domains/` | Product behavior, split by Domain | see the list below |
-| `transport/` | The three outside connections, one directory each | `daemon/` (`call` and raw subscriptions from its index, `subscribeDaemonEvent` from `events`), `rest/` (`client`), `host/` (`bridge`, `subscribeHostEvent` from `events`); event payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
+| `transport/` | The three outside connections, one directory each | `daemon/` (`daemonClient` from its index, `subscribeDaemonEvent` from `events`), `rest/` (`client`), `host/` (`bridge`, `subscribeHostEvent` from `events`); event payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
 | `hooks/` | Domain-free React behavior | request guards, refresh behavior, context-menu state |
 | `ui/` | Reusable stateless presentation shared by all Domains, grouped by business (see [Root ui](#root-ui)) | `common/` (primitive controls, layout), `settings/`, `task/`, `git/`, `file/`, `agent/`, `project/`, `scheduled-job/`, `notification/`, `workspace/`; typography, code themes, `runtimeLayer/` (fixed layers that keep DOM such as webviews and terminals alive outside the React tree) |
 | `platform/` | Host facilities | clipboard, platform detection |
@@ -101,7 +101,7 @@ Daemon and REST request/response data lives in react-query
   `queries/<domain>Queries.ts`. Every daemon key starts with the session
   `QueryScope` (`useQueryScope()` / `getQueryScope()`: user, daemon,
   organization), so a switch never serves another scope's rows.
-- `queryFn` calls the daemon with `call("x.y", params)` from `@renderer/transport/daemon`
+- `queryFn` calls the daemon with `daemonClient.call("x.y", params)` from `@renderer/transport/daemon`
   (typed by the generated contract), or a Domain `api/` procedure for REST.
 - Views read through hooks in the Domain's `hooks/` (`useQuery(...)`); code
   outside React uses `queryClient.fetchQuery` or `ensureQueryData`.
@@ -155,7 +155,7 @@ event name:
   update, webview key presses and new-window requests.
 
 The daemon connection status is part of the daemon source:
-`subscribeConnectionStatus(listener)`, from the `transport/daemon` index.
+`daemonClient.subscribeConnectionStatus(listener)`, from the `transport/daemon` index.
 
 Payloads arrive as sent: no field checks, no second name, no wrapper. Event
 names follow the dot-namespace convention (`docs/coding-guide.md`, section 8);
@@ -189,7 +189,7 @@ output) are RPC subscriptions owned by the Domain's `daemon/` module.
 
 ## Daemon Calls
 
-Daemon RPC is typed end to end: `call("git.listChanges", params)` takes its
+Daemon RPC is typed end to end: `daemonClient.call("git.listChanges", params)` takes its
 params and result types from `shared/contracts/generated/daemon.ts`, generated
 from the Go method table. Call it directly from commands, queries, hooks,
 features, subscriptions, runtime and app, and use the generated types instead
@@ -205,7 +205,7 @@ transport with `mockDaemonCalls` from
 app -> Domain public APIs
 Feature -> own Domain modules -> other Domain public APIs
 root ui -> React + props + shared contract types
-Command -> own State + daemon call() + own boundary adapters + other Domain public APIs
+Command -> own State + daemonClient.call() + own boundary adapters + other Domain public APIs
 Subscription -> subscribeDaemonEvent / subscribeHostEvent + own State or Command
 boundary adapter (daemon/, api/, host/, persistence/) -> transport + real mapping
 ```

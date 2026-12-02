@@ -2,7 +2,7 @@
  * The repository's git `user.name`, used by the "Git author" branch prefix. Cached per workspace
  * (it rarely changes within a session) and fetched once when several views ask at the same time.
  */
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { useEffect, useState } from "react";
 import { getWorkspaceByWorktreePath } from "../state/workspaceLookups";
 
@@ -18,7 +18,7 @@ export async function getGitAuthorName(workspaceId: string): Promise<string | nu
   if (inFlight) {
     return await inFlight;
   }
-  const request = call("git.authorName", { workspaceId });
+  const request = daemonClient.call("git.authorName", { workspaceId });
   inFlightByWorkspaceId.set(workspaceId, request);
   try {
     const authorName = (await request) ?? null;

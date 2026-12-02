@@ -1,5 +1,5 @@
 import { Box, Button, CircularProgress, Typography } from "@mui/material";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { PiSessionSummary } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useState } from "react";
@@ -44,7 +44,7 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
     try {
       setIsLoading(true);
       setError(null);
-      setSessions((await call("pi.listSessions", { cwd })).slice(0, RECENT_SESSION_LIMIT));
+      setSessions((await daemonClient.call("pi.listSessions", { cwd })).slice(0, RECENT_SESSION_LIMIT));
     } catch (loadError) {
       setError(getErrorMessage(loadError));
     } finally {

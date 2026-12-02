@@ -18,16 +18,18 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return {
-    ...mockDaemonCalls({
-      "file.diff": mocks.readDiff,
-      "git.commitDiff": mocks.readCommitDiff,
-      "git.branchDiff": mocks.readBranchComparisonDiff,
-    }),
-    subscribeConnectionStatus: (listener: (status: string) => void) => {
-      mocks.statusListener = listener;
-      return () => {
-        mocks.statusListener = undefined;
-      };
+    daemonClient: {
+      ...mockDaemonCalls({
+        "file.diff": mocks.readDiff,
+        "git.commitDiff": mocks.readCommitDiff,
+        "git.branchDiff": mocks.readBranchComparisonDiff,
+      }).daemonClient,
+      subscribeConnectionStatus: (listener: (status: string) => void) => {
+        mocks.statusListener = listener;
+        return () => {
+          mocks.statusListener = undefined;
+        };
+      },
     },
   };
 });

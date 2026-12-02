@@ -1,5 +1,5 @@
 import { Alert, Box, TextField } from "@mui/material";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
@@ -53,7 +53,8 @@ export function AgentDetailDialog({ agent, onClose, onChanged }: AgentDetailDial
 
   useEffect(() => {
     let cancelled = false;
-    call("customize.agents.detail", { name: agent.name })
+    daemonClient
+      .call("customize.agents.detail", { name: agent.name })
       .then((result) => {
         if (cancelled) return;
         setDetail(result);
@@ -110,7 +111,11 @@ export function AgentDetailDialog({ agent, onClose, onChanged }: AgentDetailDial
       if (body !== initialBody) {
         content = replaceAgentBody(content, body);
       }
-      await call("customize.agents.update", { name: agent.name, content, expectedOriginalContent: detail.content });
+      await daemonClient.call("customize.agents.update", {
+        name: agent.name,
+        content,
+        expectedOriginalContent: detail.content,
+      });
       onChanged("settings.customize.agents.messages.updated");
       onClose();
     } catch (error) {

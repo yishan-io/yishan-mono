@@ -31,19 +31,21 @@ vi.mock("@renderer/domains/organization/api/orgApi", () => ({
 }));
 
 vi.mock("@renderer/transport/daemon", () => ({
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
-  call: async (method: string, params?: { organizationId?: string; scope?: string; key?: string }) => {
-    if (params?.key === "project.filter") return rpcMocks.filter(method, params);
-    if (method === "project.listWithWorkspaces") {
-      return rpcMocks.listProjects(params);
-    }
-    if (method === "project.create") return apiMocks.createProject(params);
-    if (method === "workspace.importLocalPath") return rpcMocks.workspaceImportLocalPath(params);
-    if (method === "workspace.listLocalFolders") return rpcMocks.workspaceListLocalFolders(params);
-    if (method === "workspace.adoptLocalFolders") return rpcMocks.workspaceAdoptLocalFolders(params);
-    if (method === "workspace.openProject") return rpcMocks.workspaceOpenProject(params);
-    if (method === "workspace.syncContextLink") return rpcMocks.workspaceSyncContextLink(params);
-    return undefined;
+  daemonClient: {
+    subscribeConnectionStatus: vi.fn(() => vi.fn()),
+    call: async (method: string, params?: { organizationId?: string; scope?: string; key?: string }) => {
+      if (params?.key === "project.filter") return rpcMocks.filter(method, params);
+      if (method === "project.listWithWorkspaces") {
+        return rpcMocks.listProjects(params);
+      }
+      if (method === "project.create") return apiMocks.createProject(params);
+      if (method === "workspace.importLocalPath") return rpcMocks.workspaceImportLocalPath(params);
+      if (method === "workspace.listLocalFolders") return rpcMocks.workspaceListLocalFolders(params);
+      if (method === "workspace.adoptLocalFolders") return rpcMocks.workspaceAdoptLocalFolders(params);
+      if (method === "workspace.openProject") return rpcMocks.workspaceOpenProject(params);
+      if (method === "workspace.syncContextLink") return rpcMocks.workspaceSyncContextLink(params);
+      return undefined;
+    },
   },
 }));
 

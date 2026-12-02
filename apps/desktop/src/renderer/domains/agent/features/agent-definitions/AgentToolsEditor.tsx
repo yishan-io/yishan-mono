@@ -1,5 +1,5 @@
 import { Autocomplete, TextField } from "@mui/material";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -73,7 +73,7 @@ export function AgentToolsEditor({ tools, onChange }: AgentToolsEditorProps) {
 
     const loadAvailableTools = async () => {
       try {
-        const { tools: discoveredTools } = await call("customize.tools.list");
+        const { tools: discoveredTools } = await daemonClient.call("customize.tools.list");
         if (!isCancelled) {
           setOptions(mergeToolNames(discoveredTools, PI_BUILTIN_TOOLS));
         }

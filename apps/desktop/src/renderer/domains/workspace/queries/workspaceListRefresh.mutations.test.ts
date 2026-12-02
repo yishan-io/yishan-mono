@@ -20,13 +20,15 @@ const mocks = vi.hoisted(() => ({
   listFolders: vi.fn(),
 }));
 vi.mock("@renderer/transport/daemon", () => ({
-  // Project mutations go to the daemon; route them to their own mock so the
-  // other daemon calls keep their exact call lists.
-  call: (method: string, ...args: unknown[]) =>
-    method.startsWith("project.") && method !== "project.listWithWorkspaces"
-      ? mocks.projectRpc(method, ...args)
-      : mocks.request(method, ...args),
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
+  daemonClient: {
+    // Project mutations go to the daemon; route them to their own mock so the
+    // other daemon calls keep their exact call lists.
+    call: (method: string, ...args: unknown[]) =>
+      method.startsWith("project.") && method !== "project.listWithWorkspaces"
+        ? mocks.projectRpc(method, ...args)
+        : mocks.request(method, ...args),
+    subscribeConnectionStatus: vi.fn(() => vi.fn()),
+  },
 }));
 
 const initialProjectState = projectStore.getState();

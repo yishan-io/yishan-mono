@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -104,7 +104,7 @@ describe("createWorkspace", () => {
 
     await createWorkspace({ projectId: "project-1", name: "task-one", sourceBranch: "main", localTaskId: "task-1" });
 
-    expect(call).toHaveBeenCalledWith(
+    expect(daemonClient.call).toHaveBeenCalledWith(
       "workspace.create",
       expect.objectContaining({ localTaskId: "task-1" }),
       2_400_000,

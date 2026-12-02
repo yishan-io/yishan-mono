@@ -1,4 +1,4 @@
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { FileSearchResult } from "@shared/contracts/generated/daemon";
 import { useDeferredValue, useEffect, useState } from "react";
 
@@ -19,7 +19,9 @@ export function useFileSearch(workspaceId: string, query: string): FileSearchRes
     const apply = (nextResults: FileSearchResult[]) => {
       if (!isStale) setResults(nextResults);
     };
-    call("file.search", { workspaceId, query: deferredQuery, limit: MAX_RESULTS }).then(apply, () => apply([]));
+    daemonClient
+      .call("file.search", { workspaceId, query: deferredQuery, limit: MAX_RESULTS })
+      .then(apply, () => apply([]));
     return () => {
       isStale = true;
     };

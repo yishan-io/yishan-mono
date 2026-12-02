@@ -1,5 +1,5 @@
 import { TextField, Typography } from "@mui/material";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
@@ -25,7 +25,7 @@ export function AddExtensionDialog({ onClose, onInstalled }: AddExtensionDialogP
     setIsSubmitting(true);
     setError(null);
     try {
-      await call("customize.extensions.install", { source: trimmed });
+      await daemonClient.call("customize.extensions.install", { source: trimmed });
       onInstalled();
       onClose();
     } catch (installError) {

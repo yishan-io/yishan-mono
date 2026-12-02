@@ -16,7 +16,9 @@ const mocked = vi.hoisted(() => ({
 }));
 
 vi.mock("@renderer/transport/daemon", () => ({
-  subscribeConnectionStatus: mocked.subscribeConnectionStatus,
+  daemonClient: {
+    subscribeConnectionStatus: mocked.subscribeConnectionStatus,
+  },
 }));
 
 describe("useDaemonConnectionMonitor", () => {

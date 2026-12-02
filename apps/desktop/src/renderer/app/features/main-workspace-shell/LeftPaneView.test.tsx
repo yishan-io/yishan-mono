@@ -72,21 +72,23 @@ const mocked = vi.hoisted(() => {
 
 // Keep filter commands real; only daemon IO is replaced.
 vi.mock("@renderer/transport/daemon", () => ({
-  subscribeConnectionStatus: vi.fn(() => () => {}),
-  call: vi.fn(async (method: string, params?: { value?: unknown }) => {
-    if (method === "preferences.get") {
-      return {
-        found: true,
-        value: { isInitialized: true, displayProjectIds: [...mocked.stateRef.current.displayProjectIds] },
-      };
-    }
-    if (method === "preferences.set") {
-      return { found: true, value: params?.value };
-    }
-    if (method === "workspace.closeProject" || method === "workspace.openProject") return {};
-    if (method === "project.update") return {};
-    throw new Error(`Unexpected daemon RPC: ${method}`);
-  }),
+  daemonClient: {
+    subscribeConnectionStatus: vi.fn(() => () => {}),
+    call: vi.fn(async (method: string, params?: { value?: unknown }) => {
+      if (method === "preferences.get") {
+        return {
+          found: true,
+          value: { isInitialized: true, displayProjectIds: [...mocked.stateRef.current.displayProjectIds] },
+        };
+      }
+      if (method === "preferences.set") {
+        return { found: true, value: params?.value };
+      }
+      if (method === "workspace.closeProject" || method === "workspace.openProject") return {};
+      if (method === "project.update") return {};
+      throw new Error(`Unexpected daemon RPC: ${method}`);
+    }),
+  },
 }));
 
 vi.mock("react-i18next", () => ({

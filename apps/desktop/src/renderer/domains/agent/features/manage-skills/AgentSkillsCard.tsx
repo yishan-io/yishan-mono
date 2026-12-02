@@ -1,6 +1,6 @@
 import { Box, Button, TableRow } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
@@ -56,7 +56,7 @@ export function AgentSkillsCard() {
               runAction({
                 id: ALL_SKILLS,
                 operation: "updateAll",
-                run: () => call("skill.updateAll"),
+                run: () => daemonClient.call("skill.updateAll"),
                 successKey: "settings.skills.messages.updatedAll",
               })
             }
@@ -101,7 +101,7 @@ export function AgentSkillsCard() {
                           runAction({
                             id: skill.name,
                             operation: "update",
-                            run: () => call("skill.update", { name: skill.name }),
+                            run: () => daemonClient.call("skill.update", { name: skill.name }),
                             successKey: "settings.skills.messages.updated",
                           })
                         }
@@ -142,7 +142,7 @@ export function AgentSkillsCard() {
             runAction({
               id: removing.name,
               operation: "remove",
-              run: () => call("skill.remove", { name: removing.name }),
+              run: () => daemonClient.call("skill.remove", { name: removing.name }),
               successKey: "settings.skills.messages.removed",
             });
           }}

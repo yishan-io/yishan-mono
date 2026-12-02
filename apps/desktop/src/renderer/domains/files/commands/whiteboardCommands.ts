@@ -1,4 +1,4 @@
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { listFiles } from "../daemon/daemonFileClient";
 import { openWorkspaceFile } from "../fileSessionFlows";
 
@@ -45,7 +45,7 @@ export async function createNewWhiteboard(workspaceId: string): Promise<string |
     const existingPaths = response.files.map((entry) => entry.path);
     const relativePath = resolveNextWhiteboardPath(existingPaths);
 
-    await call("file.write", {
+    await daemonClient.call("file.write", {
       workspaceId,
       path: relativePath,
       content: EMPTY_WHITEBOARD_CONTENT,

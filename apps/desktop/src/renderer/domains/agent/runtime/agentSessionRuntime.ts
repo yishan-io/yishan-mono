@@ -1,4 +1,4 @@
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { delay } from "@shared/async/delay";
 
 /**
@@ -128,7 +128,7 @@ export async function ensurePiSession(opts: {
       await agentSettingsStore.persist.rehydrate();
     }
     const defaultModel = opts.fresh ? agentSettingsStore.getState().defaultModel : undefined;
-    return await call("pi.start", {
+    return await daemonClient.call("pi.start", {
       ...defaultModel,
       sessionId,
       tabId: sessionId,
@@ -138,7 +138,7 @@ export async function ensurePiSession(opts: {
     });
   };
   const attachSession = () =>
-    call("pi.attach", { sessionId, tabId: sessionId, workspaceId: opts.workspaceId, cwd: opts.cwd });
+    daemonClient.call("pi.attach", { sessionId, tabId: sessionId, workspaceId: opts.workspaceId, cwd: opts.cwd });
 
   const attachOrStart = async (): Promise<unknown> => {
     if (opts.fresh) return await startPiSession();
@@ -208,7 +208,7 @@ export async function reattachPiSession(tabId: string): Promise<void> {
   }
 
   const chat = agentSessionStore.getState().sessions[tabId];
-  await call("pi.attach", {
+  await daemonClient.call("pi.attach", {
     sessionId: tabId,
     tabId,
     workspaceId: chat?.workspaceId,
@@ -232,7 +232,7 @@ export async function stopPiSession(tabId: string): Promise<void> {
   const session = activePiSessions.get(tabId);
   if (!session) {
     if (!isReadOnlySubagentView) {
-      const stopPromise = Promise.resolve(call("pi.stop", { sessionId: tabId })).catch(() => {});
+      const stopPromise = Promise.resolve(daemonClient.call("pi.stop", { sessionId: tabId })).catch(() => {});
       trackClosingSession(tabId, stopPromise);
       await stopPromise;
     }
@@ -292,7 +292,7 @@ export async function fetchAgentModels(opts: {
   tabId: string;
   sessionId: string;
 }): Promise<void> {
-  await call("pi.send", {
+  await daemonClient.call("pi.send", {
     sessionId: opts.sessionId,
     command: { type: "get_available_models" },
   });
@@ -303,7 +303,7 @@ export async function fetchAgentState(opts: {
   tabId: string;
   sessionId: string;
 }): Promise<void> {
-  await call("pi.send", {
+  await daemonClient.call("pi.send", {
     sessionId: opts.sessionId,
     command: { type: "get_state" },
   });
@@ -317,7 +317,7 @@ export async function fetchAgentMessages(opts: {
   const requestId = generateId();
   if (!agentChatStore.getState().recordHistoryRequest(opts.tabId, opts.sessionId, requestId)) return;
   try {
-    await call("pi.send", {
+    await daemonClient.call("pi.send", {
       sessionId: opts.sessionId,
       command: { type: "get_messages", id: requestId },
     });
@@ -413,7 +413,7 @@ async function closePiSessionHandle(tabId: string, session: PiSessionHandle): Pr
 
   session.state = "closing";
 
-  const stopPromise = Promise.resolve(call("pi.stop", { sessionId: tabId })).catch(() => {});
+  const stopPromise = Promise.resolve(daemonClient.call("pi.stop", { sessionId: tabId })).catch(() => {});
   trackClosingSession(tabId, stopPromise);
   await stopPromise;
 

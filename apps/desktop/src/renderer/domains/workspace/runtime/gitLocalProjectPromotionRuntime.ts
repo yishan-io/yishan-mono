@@ -1,4 +1,4 @@
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { isFolderWorkspace } from "../local-folder";
 import { getWorkspaces } from "../state/workspaceLookups";
@@ -45,7 +45,7 @@ export function createGitLocalProjectPromotionRuntime() {
           }
           promotionProjectIds.add(project.id);
           try {
-            const inspection = await call("git.inspectPath", { path: matchingWorktreePath });
+            const inspection = await daemonClient.call("git.inspectPath", { path: matchingWorktreePath });
             const remoteUrl = inspection.remoteUrl?.trim();
             if (inspection.isGitRepository && remoteUrl) {
               await promoteGitLocalProject(project.id, remoteUrl);

@@ -28,8 +28,13 @@ export type RpcClientOptions = {
   openSocket: () => Promise<WebSocket>;
 };
 
+/** Arguments of `call`: params may be left out only for a method that takes none. */
+type CallArguments<M extends keyof DaemonMethods> = undefined extends DaemonMethods[M]["params"]
+  ? [params?: DaemonMethods[M]["params"], timeoutMs?: number]
+  : [params: DaemonMethods[M]["params"], timeoutMs?: number];
+
 /**
- * One daemon JSON-RPC transport client (desktop8 Phase 31).
+ * One daemon JSON-RPC transport client.
  *
  * Owns transport semantics only: request correlation/timeouts, generic
  * method subscriptions, raw binary frames, and connection-status listeners.
@@ -37,7 +42,7 @@ export type RpcClientOptions = {
  * their caches, payload validation, and frame codecs and never reach into
  * this client's internals.
  */
-export class DaemonRpcClient {
+export class DaemonClient {
   private readonly socketSession: SocketSession;
   private readonly pendingRequestsById = new Map<string, PendingRequest>();
   private readonly subscriptionsById = new Map<string, ActiveSubscription>();
@@ -60,43 +65,14 @@ export class DaemonRpcClient {
     });
   }
 
-  /** Correlates one JSON-RPC request and resolves/rejects on response or timeout. */
-  async request(method: string, params?: unknown, timeoutMs?: number): Promise<unknown> {
-    const socket = await this.socketSession.ensureSocket();
-    const request = buildRequest(method, params);
-    const requestTimeoutMs = timeoutMs ?? RPC_REQUEST_TIMEOUT_MS;
-
-    return await new Promise<unknown>((resolvePromise, rejectPromise) => {
-      const timeout = setTimeout(() => {
-        if (!this.pendingRequestsById.has(request.id)) {
-          return;
-        }
-
-        this.pendingRequestsById.delete(request.id);
-        rejectPromise(new Error(`daemon RPC request timed out for method "${method}"`));
-        this.socketSession.invalidateSocket(socket);
-      }, requestTimeoutMs);
-
-      this.pendingRequestsById.set(request.id, {
-        method,
-        socket,
-        timeout,
-        resolve: resolvePromise,
-        reject: rejectPromise,
-      });
-
-      try {
-        socket.send(JSON.stringify(request));
-      } catch (error) {
-        const pending = this.pendingRequestsById.get(request.id);
-        if (pending) {
-          clearTimeout(pending.timeout);
-          this.pendingRequestsById.delete(request.id);
-        }
-        rejectPromise(new Error(getErrorMessage(error)));
-        this.socketSession.invalidateSocket(socket);
-      }
-    });
+  /**
+   * Calls one daemon method with an optional timeout override. Params and result
+   * come from the Go types (see `apps/cli/tools/tsgen`); the daemon is our own
+   * code, so its result is trusted and callers do not check it.
+   */
+  call<M extends keyof DaemonMethods>(method: M, ...args: CallArguments<M>): Promise<DaemonMethods[M]["result"]> {
+    const [params, timeoutMs] = args;
+    return this.request(method, params, timeoutMs) as Promise<DaemonMethods[M]["result"]>;
   }
 
   /**
@@ -179,6 +155,45 @@ export class DaemonRpcClient {
   }
 
   // ─── Internal wiring ────────────────────────────────────────────────────────
+
+  /** Correlates one JSON-RPC request and resolves/rejects on response or timeout. */
+  private async request(method: string, params?: unknown, timeoutMs?: number): Promise<unknown> {
+    const socket = await this.socketSession.ensureSocket();
+    const request = buildRequest(method, params);
+    const requestTimeoutMs = timeoutMs ?? RPC_REQUEST_TIMEOUT_MS;
+
+    return await new Promise<unknown>((resolvePromise, rejectPromise) => {
+      const timeout = setTimeout(() => {
+        if (!this.pendingRequestsById.has(request.id)) {
+          return;
+        }
+
+        this.pendingRequestsById.delete(request.id);
+        rejectPromise(new Error(`daemon RPC request timed out for method "${method}"`));
+        this.socketSession.invalidateSocket(socket);
+      }, requestTimeoutMs);
+
+      this.pendingRequestsById.set(request.id, {
+        method,
+        socket,
+        timeout,
+        resolve: resolvePromise,
+        reject: rejectPromise,
+      });
+
+      try {
+        socket.send(JSON.stringify(request));
+      } catch (error) {
+        const pending = this.pendingRequestsById.get(request.id);
+        if (pending) {
+          clearTimeout(pending.timeout);
+          this.pendingRequestsById.delete(request.id);
+        }
+        rejectPromise(new Error(getErrorMessage(error)));
+        this.socketSession.invalidateSocket(socket);
+      }
+    });
+  }
 
   private async sendSubscriptionRequest(method: string, params?: unknown): Promise<void> {
     try {
@@ -280,51 +295,8 @@ export class DaemonRpcClient {
   }
 }
 
-// The client is constructed eagerly but opens its socket lazily on the first
-// request/subscription, so module evaluation has no side effects.
-const rpcClient = new DaemonRpcClient({
-  openSocket: openDaemonSocket,
-} satisfies RpcClientOptions);
-
-/** Arguments of `call`: params may be left out only for a method that takes none. */
-type CallArguments<M extends keyof DaemonMethods> = undefined extends DaemonMethods[M]["params"]
-  ? [params?: DaemonMethods[M]["params"], timeoutMs?: number]
-  : [params: DaemonMethods[M]["params"], timeoutMs?: number];
-
 /**
- * Calls one daemon method with an optional timeout override. Params and result
- * come from the Go types (see `apps/cli/tools/tsgen`); the daemon is our own
- * code, so its result is trusted and callers do not check it.
+ * The one connection to the daemon. It opens its socket on the first call or
+ * subscription, so module evaluation has no side effects.
  */
-export function call<M extends keyof DaemonMethods>(
-  method: M,
-  ...args: CallArguments<M>
-): Promise<DaemonMethods[M]["result"]> {
-  const [params, timeoutMs] = args;
-  return rpcClient.request(method, params, timeoutMs) as Promise<DaemonMethods[M]["result"]>;
-}
-
-/** Subscribes one listener to daemon notifications matching one method. */
-export function subscribe(
-  method: string,
-  params: unknown,
-  listener: (event: DaemonNotification) => void,
-  options?: { registerWithDaemon?: boolean },
-): () => void {
-  return rpcClient.subscribe(method, params, listener, options);
-}
-
-/** Sends one raw binary frame (the Terminal Domain owns the frame codec). */
-export function sendBinary(frame: Uint8Array): void {
-  rpcClient.sendBinary(frame);
-}
-
-/** Subscribes one listener to raw incoming binary frames. */
-export function subscribeBinary(listener: (frame: ArrayBuffer) => void): () => void {
-  return rpcClient.subscribeBinary(listener);
-}
-
-/** Subscribes one connection-status listener; the current status is emitted immediately. */
-export function subscribeConnectionStatus(listener: (status: ConnectionStatus) => void): () => void {
-  return rpcClient.subscribeConnectionStatus(listener);
-}
+export const daemonClient = new DaemonClient({ openSocket: openDaemonSocket });

@@ -1,5 +1,5 @@
 import { Box, Stack, TextField, Typography } from "@mui/material";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { useTranslation } from "react-i18next";
 import { LuSparkles } from "react-icons/lu";
 import { ModelSelect } from "../select-model";
@@ -24,7 +24,7 @@ export function TaskRunSection({
   const { t } = useTranslation();
   const { agentModels, loadingAgentModels } = useAgentModels({
     taskAgentKind: "pi",
-    listAgentModels: (input) => call("agent.listModels", input),
+    listAgentModels: (input) => daemonClient.call("agent.listModels", input),
   });
 
   return (

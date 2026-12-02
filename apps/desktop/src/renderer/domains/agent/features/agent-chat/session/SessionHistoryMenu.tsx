@@ -1,5 +1,5 @@
 import { Box, Menu, MenuItem, Typography } from "@mui/material";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { PiSessionSummary } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { TFunction } from "i18next";
@@ -42,7 +42,7 @@ export function SessionHistoryMenu({ cwd, anchorEl, onClose, onSelectSession }: 
   const loadSessions = useCallback(async () => {
     try {
       setError(null);
-      const summaries = await call("pi.listSessions", { cwd });
+      const summaries = await daemonClient.call("pi.listSessions", { cwd });
       if (!mountedRef.current) return;
       setSessions(summaries);
     } catch (err) {

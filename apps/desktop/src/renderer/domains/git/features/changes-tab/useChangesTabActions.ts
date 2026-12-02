@@ -1,5 +1,5 @@
 import type { DiffFileChangeKind, FileDiffEntry } from "@renderer/domains/files";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { useCallback } from "react";
 import { normalizeGitChangePath } from "../../changes/gitChangeSections";
 import type { GitChangeFile } from "../../changes/gitChangeSections";
@@ -21,7 +21,7 @@ export function useChangesTabActions({
       if (!selectedWorkspaceWorktreePath || relativePaths.length === 0) {
         return;
       }
-      await call("git.track", { workspaceId: selectedWorkspaceId, paths: relativePaths });
+      await daemonClient.call("git.track", { workspaceId: selectedWorkspaceId, paths: relativePaths });
       await refreshChanges();
     },
     [refreshChanges, selectedWorkspaceId, selectedWorkspaceWorktreePath],
@@ -32,7 +32,7 @@ export function useChangesTabActions({
       if (!selectedWorkspaceWorktreePath || relativePaths.length === 0) {
         return;
       }
-      await call("git.revert", { workspaceId: selectedWorkspaceId, paths: relativePaths });
+      await daemonClient.call("git.revert", { workspaceId: selectedWorkspaceId, paths: relativePaths });
       await refreshChanges();
     },
     [refreshChanges, selectedWorkspaceId, selectedWorkspaceWorktreePath],
@@ -43,7 +43,7 @@ export function useChangesTabActions({
       if (!selectedWorkspaceWorktreePath || relativePaths.length === 0) {
         return;
       }
-      await call("git.unstage", { workspaceId: selectedWorkspaceId, paths: relativePaths });
+      await daemonClient.call("git.unstage", { workspaceId: selectedWorkspaceId, paths: relativePaths });
       await refreshChanges();
     },
     [refreshChanges, selectedWorkspaceId, selectedWorkspaceWorktreePath],
@@ -61,18 +61,18 @@ export function useChangesTabActions({
 
       try {
         const response = commitHash
-          ? await call("git.commitDiff", {
+          ? await daemonClient.call("git.commitDiff", {
               workspaceId: selectedWorkspaceId,
               commitHash,
               path: normalizedRelativePath,
             })
           : targetBranch
-            ? await call("git.branchDiff", {
+            ? await daemonClient.call("git.branchDiff", {
                 workspaceId: selectedWorkspaceId,
                 targetBranch,
                 path: normalizedRelativePath,
               })
-            : await call("file.diff", {
+            : await daemonClient.call("file.diff", {
                 workspaceId: selectedWorkspaceId,
                 path: normalizedRelativePath,
               });
@@ -83,9 +83,9 @@ export function useChangesTabActions({
         // the workspace diff so the user sees the actual modifications.
         const effectiveResponse =
           targetBranch && response.oldContent === response.newContent
-            ? await call("file.diff", { workspaceId: selectedWorkspaceId, path: normalizedRelativePath }).catch(
-                () => response,
-              )
+            ? await daemonClient
+                .call("file.diff", { workspaceId: selectedWorkspaceId, path: normalizedRelativePath })
+                .catch(() => response)
             : response;
 
         openDiff({
@@ -108,7 +108,7 @@ export function useChangesTabActions({
 
         if (targetBranch) {
           try {
-            const fallbackResponse = await call("file.diff", {
+            const fallbackResponse = await daemonClient.call("file.diff", {
               workspaceId: selectedWorkspaceId,
               path: normalizedRelativePath,
             });
@@ -159,7 +159,7 @@ export function useChangesTabActions({
       }
       const changeKind: DiffFileChangeKind = file.kind === "untracked" ? "added" : file.kind;
       try {
-        const response = await call("file.diff", {
+        const response = await daemonClient.call("file.diff", {
           workspaceId: selectedWorkspaceId,
           path: normalizedPath,
         });
@@ -206,19 +206,19 @@ export function useChangesTabActions({
         try {
           let response: { oldContent: string; newContent: string };
           if (isCommitMode && commitHash) {
-            response = await call("git.commitDiff", {
+            response = await daemonClient.call("git.commitDiff", {
               workspaceId: selectedWorkspaceId,
               commitHash,
               path: normalizedPath,
             });
           } else if (isCommitMode && targetBranch) {
-            response = await call("git.branchDiff", {
+            response = await daemonClient.call("git.branchDiff", {
               workspaceId: selectedWorkspaceId,
               targetBranch,
               path: normalizedPath,
             });
           } else {
-            response = await call("file.diff", {
+            response = await daemonClient.call("file.diff", {
               workspaceId: selectedWorkspaceId,
               path: normalizedPath,
             });
@@ -235,7 +235,7 @@ export function useChangesTabActions({
         } catch (error) {
           if (targetBranch) {
             try {
-              const fallbackResponse = await call("file.diff", {
+              const fallbackResponse = await daemonClient.call("file.diff", {
                 workspaceId: selectedWorkspaceId,
                 path: normalizedPath,
               });

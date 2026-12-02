@@ -1,6 +1,6 @@
 import { Alert, Box, Button, Chip, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { useRefreshableLoader } from "@renderer/hooks/useRefreshableLoader";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
@@ -111,7 +111,7 @@ export function AgentProviderSettingsView() {
   const [credentialTarget, setCredentialTarget] = useState<ProviderCredentialDialogTarget | null>(null);
   const [removeTarget, setRemoveTarget] = useState<Entry | null>(null);
 
-  const fetchProviders = useCallback(async () => (await call("pi.listProviders")).providers, []);
+  const fetchProviders = useCallback(async () => (await daemonClient.call("pi.listProviders")).providers, []);
   const {
     data: providers,
     isLoading,

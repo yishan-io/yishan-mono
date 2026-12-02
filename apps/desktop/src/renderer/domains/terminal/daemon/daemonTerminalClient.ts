@@ -1,4 +1,4 @@
-import { call, sendBinary, subscribe, subscribeBinary, subscribeConnectionStatus } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { TerminalStreamEvent } from "./terminalWireTypes";
 
 /** The restored output of one session; `nextIndex` is where live output frames continue. */
@@ -31,11 +31,11 @@ function ensureTransportListeners(): void {
   }
 
   transportListenersRegistered = true;
-  subscribeConnectionStatus((status) => {
+  daemonClient.subscribeConnectionStatus((status) => {
     socketOpen = status === "connected";
   });
 
-  subscribeBinary(handleBinaryFrame);
+  daemonClient.subscribeBinary(handleBinaryFrame);
 }
 
 /** Writes input to a session, as a binary frame while the socket is open and as an RPC otherwise. */
@@ -51,7 +51,7 @@ export async function writeTerminalInput({
   }
 
   // Fallback: socket is not open yet (rare — e.g. reconnection in progress).
-  await call("terminal.send", {
+  await daemonClient.call("terminal.send", {
     sessionId,
     input: typeof data === "string" ? data : terminalFrameTextDecoder.decode(data),
   });
@@ -64,7 +64,7 @@ export async function resizeTerminal({
   rows,
 }: { sessionId: string; cols: number; rows: number }): Promise<void> {
   // A hidden terminal measures 0×0; the PTY needs at least one cell.
-  await call("terminal.resize", {
+  await daemonClient.call("terminal.resize", {
     sessionId,
     cols: Math.max(1, Math.floor(cols)),
     rows: Math.max(1, Math.floor(rows)),
@@ -73,7 +73,7 @@ export async function resizeTerminal({
 
 /** Stops a session and forgets its local subscriptions and frame index. */
 export async function closeDaemonTerminalSession({ sessionId }: { sessionId: string }): Promise<void> {
-  await call("terminal.stop", { sessionId });
+  await daemonClient.call("terminal.stop", { sessionId });
   listenersBySessionId.delete(sessionId);
   nextIndexBySessionId.delete(sessionId);
 }
@@ -83,7 +83,7 @@ export async function readTerminalOutput({
   sessionId,
   fromIndex = 0,
 }: { sessionId: string; fromIndex?: number }): Promise<TerminalOutputSnapshot> {
-  const { output, running } = await call("terminal.read", { sessionId });
+  const { output, running } = await daemonClient.call("terminal.read", { sessionId });
   const currentIndex = Math.max(nextIndexBySessionId.get(sessionId) ?? 0, fromIndex);
   const nextIndex = currentIndex + (output ? 1 : 0);
   nextIndexBySessionId.set(sessionId, nextIndex);
@@ -102,8 +102,8 @@ export function subscribeTerminalOutput(
 
   // `terminal.subscribe` starts the stream on the daemon. Output arrives as binary frames
   // (handleBinaryFrame); only the exit arrives as a notification, under its own method.
-  const stopStream = subscribe("terminal.subscribe", { sessionId }, () => {});
-  const stopExit = subscribe(
+  const stopStream = daemonClient.subscribe("terminal.subscribe", { sessionId }, () => {});
+  const stopExit = daemonClient.subscribe(
     "terminal.exit",
     undefined,
     (event) => {
@@ -129,7 +129,7 @@ export function subscribeTerminalOutput(
         nextIndexBySessionId.delete(sessionId);
       }
       // fire-and-forget: the stream also ends with the connection.
-      void call("terminal.unsubscribe", { sessionId, subscriptionId: 0 }).catch(() => undefined);
+      void daemonClient.call("terminal.unsubscribe", { sessionId, subscriptionId: 0 }).catch(() => undefined);
     },
   };
 }
@@ -146,7 +146,7 @@ function sendTerminalInputBinary(sessionId: string, data: string | Uint8Array): 
     frame.set(sessionIdBytes, 1);
     frame[1 + sessionIdBytes.length] = 0;
     frame.set(inputBytes, 1 + sessionIdBytes.length + 1);
-    sendBinary(frame);
+    daemonClient.sendBinary(frame);
   } catch {
     // Best-effort: silently drop if the transport socket is in a bad state.
   }

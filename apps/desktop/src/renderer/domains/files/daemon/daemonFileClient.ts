@@ -1,4 +1,4 @@
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { FileEntry, FileListResult } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 
@@ -52,7 +52,7 @@ export async function listFiles({
 }: FileListInput): Promise<FileListResult> {
   const params = { workspaceId, path: relativePath, recursive };
   // The daemon fills `isFresh` only when freshness was asked for.
-  const response = await call("file.list", includeFreshness ? { ...params, includeFreshness } : params);
+  const response = await daemonClient.call("file.list", includeFreshness ? { ...params, includeFreshness } : params);
   return { files: normalizeDaemonFileEntries(response.files), isFresh: response.isFresh };
 }
 

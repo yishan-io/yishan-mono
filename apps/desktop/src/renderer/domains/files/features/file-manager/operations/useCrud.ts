@@ -1,7 +1,7 @@
 import { sessionStore } from "@renderer/domains/session";
 import { projectStore } from "@renderer/domains/workspace";
 import { writeClipboardText } from "@renderer/platform/clipboard";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { useCallback, useRef } from "react";
 import { type ExternalAppId, SYSTEM_FILE_MANAGER_APP_ID, type WorkspaceFileEntry } from "../../../externalApps";
@@ -62,7 +62,7 @@ export function useCrud({
         let deleteUndoAction: FileTreeUndoAction | null = null;
         if (!targetIsDirectory) {
           try {
-            const response = await call("file.read", {
+            const response = await daemonClient.call("file.read", {
               workspaceId: selectedWorkspaceId ?? "",
               path: targetPath,
             });
@@ -78,7 +78,7 @@ export function useCrud({
           }
         }
 
-        await call("file.delete", {
+        await daemonClient.call("file.delete", {
           workspaceId: selectedWorkspaceId ?? "",
           path: targetPath,
           recursive: true,
@@ -108,7 +108,7 @@ export function useCrud({
       }
 
       try {
-        await call("file.write", {
+        await daemonClient.call("file.write", {
           workspaceId: selectedWorkspaceId ?? "",
           path,
           content: "",
@@ -137,7 +137,7 @@ export function useCrud({
       }
 
       try {
-        await call("file.mkdir", {
+        await daemonClient.call("file.mkdir", {
           workspaceId: selectedWorkspaceId ?? "",
           path,
           parents: true,
@@ -171,7 +171,7 @@ export function useCrud({
       const targetPath = parentPath ? `${parentPath}/${nextName}` : nextName;
 
       try {
-        await call("file.move", {
+        await daemonClient.call("file.move", {
           workspaceId: selectedWorkspaceId ?? "",
           fromPath: path,
           toPath: targetPath,

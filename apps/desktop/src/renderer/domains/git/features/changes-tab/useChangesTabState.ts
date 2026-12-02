@@ -1,7 +1,7 @@
 import { projectDefaultBranch, supportsGitFeatures, useProject } from "@renderer/domains/workspace";
 import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { CommitComparisonSelection } from "@renderer/ui/git/CommitComparison";
 import type { GitCommit, GitCommitComparison, GitCommitFile } from "@shared/contracts/generated/daemon";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
@@ -90,7 +90,7 @@ export function useChangesTabState() {
       const requestId = commitComparisonRequestIdRef.current + 1;
       commitComparisonRequestIdRef.current = requestId;
       try {
-        const commitComparison = await call("git.commitsToTarget", {
+        const commitComparison = await daemonClient.call("git.commitsToTarget", {
           workspaceId: selectedWorkspaceId,
           targetBranch,
         });

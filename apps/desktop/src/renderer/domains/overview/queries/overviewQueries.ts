@@ -1,5 +1,5 @@
 import type { QueryScope } from "@renderer/domains/session";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { OverviewQueryParams, OverviewWorkspaceInsightsResult } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
 import type { OverviewTimeRange } from "../overviewTypes";
@@ -41,17 +41,20 @@ export const overviewQueries = {
     queryOptions({
       queryKey: overviewKeys.tokenUsage(scope, filters),
       queryFn: () =>
-        call("overview.tokenUsage", { ...toDaemonQuery(scope, filters), granularity: TOKEN_USAGE_GRANULARITY }),
+        daemonClient.call("overview.tokenUsage", {
+          ...toDaemonQuery(scope, filters),
+          granularity: TOKEN_USAGE_GRANULARITY,
+        }),
     }),
   modelBreakdown: (scope: QueryScope, filters: OverviewFilters) =>
     queryOptions({
       queryKey: overviewKeys.modelBreakdown(scope, filters),
-      queryFn: () => call("overview.modelBreakdown", toDaemonQuery(scope, filters)),
+      queryFn: () => daemonClient.call("overview.modelBreakdown", toDaemonQuery(scope, filters)),
     }),
   workspaceInsights: (scope: QueryScope, filters: OverviewFilters) =>
     queryOptions({
       queryKey: overviewKeys.workspaceInsights(scope, filters),
-      queryFn: () => call("overview.workspaceInsights", toDaemonQuery(scope, filters)),
+      queryFn: () => daemonClient.call("overview.workspaceInsights", toDaemonQuery(scope, filters)),
     }),
 };
 

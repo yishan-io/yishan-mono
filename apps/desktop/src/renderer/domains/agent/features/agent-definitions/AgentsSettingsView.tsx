@@ -1,6 +1,6 @@
 import { Box, Button, Chip, TableRow } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
@@ -37,7 +37,9 @@ export function AgentsSettingsView() {
       id: name,
       operation: kind,
       run: () =>
-        kind === "remove" ? call("customize.agents.remove", { name }) : call("customize.agents.restore", { name }),
+        kind === "remove"
+          ? daemonClient.call("customize.agents.remove", { name })
+          : daemonClient.call("customize.agents.restore", { name }),
       successKey: `settings.customize.agents.messages.${kind}d`,
     });
   };

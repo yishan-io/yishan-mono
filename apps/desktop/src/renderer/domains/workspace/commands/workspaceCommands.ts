@@ -9,7 +9,7 @@ import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 
 export { createWorkspace } from "./workspaceCreateCommand";
 export { closeWorkspace } from "./workspaceCloseCommand";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { updateWorkspace, updateWorkspaceGroup } from "./workspaceCaches";
 
@@ -98,7 +98,7 @@ export async function renameWorkspace(input: {
     });
   showName(input.name.trim());
   try {
-    await call("workspace.rename", { workspaceId: input.workspaceId, name: input.name.trim() });
+    await daemonClient.call("workspace.rename", { workspaceId: input.workspaceId, name: input.name.trim() });
   } catch (error) {
     if (previous) showName(workspaceName(previous));
     throw error;
@@ -138,7 +138,7 @@ export async function reorderWorkspace(input: {
     .filter((workspace) => workspace.projectId === dragged.projectId && workspace.nodeId === dragged.nodeId)
     .map((workspace) => workspace.id);
   try {
-    await call("project.reorderWorkspaces", { workspaceIds: groupIds });
+    await daemonClient.call("project.reorderWorkspaces", { workspaceIds: groupIds });
   } catch (error) {
     updateWorkspaceGroup(dragged.id, (draft) => {
       draft.sort((left, right) => previousOrder.indexOf(left.id) - previousOrder.indexOf(right.id));
@@ -172,7 +172,7 @@ export async function renameWorkspaceBranch(input: {
   }
 
   try {
-    await call("git.renameBranch", {
+    await daemonClient.call("git.renameBranch", {
       workspaceId: input.workspaceId,
       nextBranch: normalizedBranch,
     });

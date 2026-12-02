@@ -1,4 +1,4 @@
-import { subscribeConnectionStatus } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { useEffect } from "react";
 import { startAgentChatSession } from "../../../commands/agentChatCommands";
 import { recoverAgentSessionAfterReconnect } from "../../../runtime/agentSessionRuntime";
@@ -19,7 +19,7 @@ export function useSessionLifecycle(sessionId: string): void {
     let hasObservedConnectedState = false;
     let shouldReattach = false;
 
-    return subscribeConnectionStatus((status) => {
+    return daemonClient.subscribeConnectionStatus((status) => {
       if (status === "disconnected") {
         shouldReattach = true;
       } else if (status === "connected") {

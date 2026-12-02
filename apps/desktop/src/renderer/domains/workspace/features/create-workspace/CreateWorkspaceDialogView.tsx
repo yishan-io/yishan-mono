@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogTitle, Stack } from "@mui/material";
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { supportsGitFeatures } from "../../projectRules";
 import { filterVisibleProjects } from "../../projectRules";
 import { useProjects, useVisibleProjectIds } from "../../state/projectLookups";
@@ -29,7 +29,7 @@ function listGitBranches({
   workspaceId,
   workspaceWorktreePath,
 }: { workspaceId?: string; workspaceWorktreePath?: string }) {
-  return call("git.branches", {
+  return daemonClient.call("git.branches", {
     workspaceId: workspaceId ?? getWorkspaceByWorktreePath(workspaceWorktreePath)?.id ?? "",
   });
 }

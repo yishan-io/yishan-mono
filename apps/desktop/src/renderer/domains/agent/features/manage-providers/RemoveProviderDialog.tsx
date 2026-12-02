@@ -1,4 +1,4 @@
-import { call } from "@renderer/transport/daemon";
+import { daemonClient } from "@renderer/transport/daemon";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import type { Entry } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -22,7 +22,7 @@ export function RemoveProviderDialog({ provider, onClose, onRemoved }: Props) {
     setIsRemoving(true);
     setError(null);
     try {
-      await call("pi.removeProvider", { provider: provider.provider });
+      await daemonClient.call("pi.removeProvider", { provider: provider.provider });
       onRemoved();
     } catch (removeError) {
       setError(getErrorMessage(removeError));
