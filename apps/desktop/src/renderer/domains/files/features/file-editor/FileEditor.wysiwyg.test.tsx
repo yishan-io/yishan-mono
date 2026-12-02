@@ -18,7 +18,6 @@ vi.mock("@mui/material", async () => {
 
 const mockEditorState: {
   editorValue: string;
-  editorFocus: () => void;
   editorFindAction: { run: () => void };
   contentChangeListener: null | (() => void);
   disposeCount: number;
@@ -39,7 +38,6 @@ const mockEditorState: {
   setThemeCalls: string[];
 } = {
   editorValue: "",
-  editorFocus: vi.fn(),
   editorFindAction: { run: vi.fn() },
   contentChangeListener: null,
   disposeCount: 0,
@@ -89,7 +87,6 @@ vi.mock("./monaco/monacoSetup", () => ({
             mockEditorState.editorScrollPosition = position;
           },
           getDomNode: () => mockEditorState.editorDomNode,
-          focus: () => mockEditorState.editorFocus(),
           layout: vi.fn(),
           getAction: (id: string) => (id === "actions.find" ? mockEditorState.editorFindAction : null),
           onDidChangeModelContent: (listener: () => void) => {
@@ -186,7 +183,6 @@ afterEach(() => {
   mockFlushNowReturn = "";
   mockFlushNowCalled = false;
   mockEditorState.editorValue = "";
-  mockEditorState.editorFocus = vi.fn();
   mockEditorState.editorFindAction = { run: vi.fn() };
   mockEditorState.contentChangeListener = null;
   mockEditorState.disposeCount = 0;

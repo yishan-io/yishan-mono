@@ -44,7 +44,7 @@ function TabSurfaceContent({ tab, placement, isWorkspaceActive }: Props) {
         if (placement && !placement.activePane) focusPane(tab.workspaceId, placement.paneId);
       }}
     >
-      {kind?.render(tab.id, { focusRequestKey: 0, active: kind.keepMounted ? visible : isSelected })}
+      {kind?.render(tab.id, { active: kind.keepMounted ? visible : isSelected })}
     </Box>
   );
 }

@@ -119,7 +119,7 @@ describe("fileTabKind and mediaTabKind", () => {
   });
 
   describe("render", () => {
-    const shown = { focusRequestKey: 0, active: true };
+    const shown = { active: true };
 
     it("renders the editor from the session, with the session's workspace paths", () => {
       const key = open("src/a.ts", "w2", { content: "hello" });

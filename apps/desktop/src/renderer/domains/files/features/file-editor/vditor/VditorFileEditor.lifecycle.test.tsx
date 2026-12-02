@@ -14,7 +14,6 @@ const mockGetValue = vi.fn().mockReturnValue("# test");
 const mockSetValue = vi.fn();
 const mockDestroyImpl = vi.fn();
 const mockSetReadOnly = vi.fn();
-const mockFocus = vi.fn();
 
 function createFakeHandle() {
   return {
@@ -24,7 +23,6 @@ function createFakeHandle() {
     flush: mockGetValue,
     destroy: mockDestroyImpl,
     setReadOnly: mockSetReadOnly,
-    focus: mockFocus,
   };
 }
 
@@ -232,52 +230,6 @@ describe("VditorFileEditor lifecycle", () => {
 
     await waitFor(() => {
       expect(handle.destroy).toHaveBeenCalled();
-    });
-  });
-
-  // ── Pending-focus retry (F2: handle-ready path) ──
-
-  it("retries focus when handle is not ready at focusRequestKey change", async () => {
-    delayHandleCreation = true;
-
-    const onContentChange = vi.fn();
-
-    const { rerender } = render(
-      <VditorFileEditor
-        path="/test.md"
-        content={HELLO}
-        isDeleted={false}
-        isDark={false}
-        onContentChange={onContentChange}
-        focusRequestKey={0}
-      />,
-    );
-
-    await waitFor(() => {
-      expect(handleResolver).not.toBeNull();
-    });
-
-    // Request focus before handle is ready
-    rerender(
-      <VditorFileEditor
-        path="/test.md"
-        content={HELLO}
-        isDeleted={false}
-        isDark={false}
-        onContentChange={onContentChange}
-        focusRequestKey={1}
-      />,
-    );
-
-    // Focus should not have been called yet (handle not ready)
-    expect(mockFocus).not.toHaveBeenCalled();
-
-    // Resolve the handle — should retry focus in onHandleReady
-    const handle = createFakeHandle();
-    handleResolver?.(handle);
-
-    await waitFor(() => {
-      expect(mockFocus).toHaveBeenCalled();
     });
   });
 

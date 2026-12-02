@@ -104,7 +104,7 @@ describe("diffTabKind", () => {
   });
 
   describe("render", () => {
-    const shown = { focusRequestKey: 0, active: true };
+    const shown = { active: true };
 
     it("renders the viewer from the session's path and content, and opens a file in the session's workspace", () => {
       const key = open("src/a.ts", { workspaceId: "w2", oldContent: "O", newContent: "N" });

@@ -16,7 +16,6 @@ import { MediaPreview } from "./MediaPreview";
 type FileTabViewProps = {
   sessionKey: string;
   active: boolean;
-  focusRequestKey: number;
 };
 
 /**
@@ -24,7 +23,7 @@ type FileTabViewProps = {
  * "cannot show this file" view) for a file, the player for media. It stays
  * mounted while the tab is hidden so editor state survives tab switches.
  */
-export function FileTabView({ sessionKey, active, focusRequestKey }: FileTabViewProps) {
+export function FileTabView({ sessionKey, active }: FileTabViewProps) {
   const { t } = useTranslation();
   const session = fileSessionStore((state) => state.sessions[sessionKey]);
   const worktreePath = useWorkspace(session?.workspaceId ?? "")?.localPath;
@@ -79,7 +78,6 @@ export function FileTabView({ sessionKey, active, focusRequestKey }: FileTabView
         worktreePath={worktreePath}
         isDeleted={session.isDeleted}
         isIgnored={session.isIgnored}
-        focusRequestKey={focusRequestKey}
         onContentChange={(next) => fileSessionStore.getState().setContent(sessionKey, next)}
         onSave={(next) => saveFileSession(sessionKey, next)}
         {...shared}

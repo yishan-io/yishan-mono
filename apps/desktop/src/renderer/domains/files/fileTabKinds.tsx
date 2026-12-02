@@ -19,9 +19,7 @@ function sessionTabKind(kind: string, view: FileSession["view"]): TabKindDefinit
           preview: session.preview,
           modified: isFileSessionModified(session),
         })),
-    render: (key, shown) => (
-      <FileTabView sessionKey={key} active={shown.active} focusRequestKey={shown.focusRequestKey} />
-    ),
+    render: (key, shown) => <FileTabView sessionKey={key} active={shown.active} />,
     // A file tab's title is the file name, which is all the icon needs.
     renderIcon: (tab) => <FileIcon path={tab.title} />,
     onClose: (key) => fileSessionStore.getState().remove(key),

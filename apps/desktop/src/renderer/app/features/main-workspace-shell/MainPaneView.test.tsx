@@ -271,9 +271,7 @@ vi.mock("../launch/LaunchView", () => ({
 }));
 
 vi.mock("@renderer/domains/terminal/features/terminal-tab/TerminalView", () => ({
-  TerminalView: ({ tabId, focusRequestKey = 0 }: { tabId: string; focusRequestKey?: number }) => (
-    <div data-testid="terminal-view" data-tab-id={tabId} data-focus-request-key={focusRequestKey} />
-  ),
+  TerminalView: ({ tabId }: { tabId: string }) => <div data-testid="terminal-view" data-tab-id={tabId} />,
 }));
 
 vi.mock("@renderer/domains/terminal", async (importOriginal) => {
@@ -547,77 +545,6 @@ describe("MainPaneView", () => {
     expect(screen.getAllByTestId("terminal-view")).toHaveLength(2);
     expect(document.querySelector('[data-tab-id="terminal-tab-1"]')).toBeTruthy();
     expect(document.querySelector('[data-tab-id="terminal-tab-2"]')).toBeTruthy();
-  });
-
-  it("does not auto-focus content when selected tab changes programmatically", () => {
-    mocked.stateRef.current = {
-      workspaces: [
-        {
-          id: "workspace-1",
-          projectId: "repo-1",
-          branch: "origin/main",
-          title: "Workspace 1",
-          name: "Workspace 1",
-          localPath: "/tmp/workspace-1",
-        },
-      ],
-      projects: [{ id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] }],
-      selectedProjectId: "repo-1",
-      selectedWorkspaceId: "workspace-1",
-      tabs: [
-        {
-          id: "terminal-tab-1",
-          workspaceId: "workspace-1",
-          title: "Terminal A",
-          pinned: false,
-          kind: "terminal",
-          data: {
-            title: "Terminal A",
-          },
-        },
-        {
-          id: "terminal-tab-2",
-          workspaceId: "workspace-1",
-          title: "Terminal B",
-          pinned: false,
-          kind: "terminal",
-          data: {
-            title: "Terminal B",
-          },
-        },
-      ],
-      selectedTabId: "terminal-tab-1",
-      listDetectedPorts: vi.fn().mockResolvedValue([]),
-      activateProject: vi.fn(),
-      activateWorkspace: vi.fn(),
-      selectTab: vi.fn(),
-      createTab: vi.fn(),
-      openTab: vi.fn(),
-      closeTab: vi.fn(),
-      closeOtherTabs: vi.fn(),
-      closeAllTabs: vi.fn(),
-      toggleTabPinned: vi.fn(),
-      reorderTab: vi.fn(),
-      renameTab: vi.fn(),
-      readFile: vi.fn(),
-      readDiff: vi.fn(),
-      readCommitDiff: vi.fn(),
-      readBranchComparisonDiff: vi.fn(),
-      refreshDiffTabContent: vi.fn(),
-    };
-
-    const view = render(<MainPaneView />);
-    expect(document.querySelector('[data-tab-id="terminal-tab-1"]')?.getAttribute("data-focus-request-key")).toBe("0");
-
-    mocked.stateRef.current = {
-      ...mocked.stateRef.current,
-      selectedTabId: "terminal-tab-2",
-    };
-    view.rerender(<MainPaneView />);
-
-    // Auto-focus on programmatic tab change was removed — the editor only
-    // gets focus when the user explicitly clicks into it.
-    expect(document.querySelector('[data-tab-id="terminal-tab-2"]')?.getAttribute("data-focus-request-key")).toBe("0");
   });
 
   it("shows launch view when selected workspace has no tabs", () => {

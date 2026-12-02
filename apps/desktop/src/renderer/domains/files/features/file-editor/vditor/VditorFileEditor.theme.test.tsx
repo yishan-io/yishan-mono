@@ -19,7 +19,6 @@ const mockGetValue = vi.fn().mockReturnValue("# test");
 const mockSetValue = vi.fn();
 const mockDestroyImpl = vi.fn();
 const mockSetReadOnly = vi.fn();
-const mockFocus = vi.fn();
 const mockSetTheme = vi.fn();
 
 function createFakeHandle() {
@@ -30,7 +29,6 @@ function createFakeHandle() {
     flush: mockGetValue,
     destroy: mockDestroyImpl,
     setReadOnly: mockSetReadOnly,
-    focus: mockFocus,
   };
 }
 

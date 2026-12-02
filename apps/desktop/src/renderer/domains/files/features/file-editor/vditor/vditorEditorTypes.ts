@@ -30,8 +30,6 @@ export interface VditorEditorHandle {
   destroy(): void;
   /** Enables or disables read-only mode. */
   setReadOnly(readOnly: boolean): void;
-  /** Focuses the editor. */
-  focus(): void;
 }
 
 /** Configuration used to create one Vditor editor instance. */

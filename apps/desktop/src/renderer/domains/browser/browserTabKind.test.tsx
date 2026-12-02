@@ -71,18 +71,18 @@ describe("browserTabKind", () => {
     it("renders the page for the session, shown while active and hidden otherwise", () => {
       const id = open("https://a.example");
 
-      const { rerender } = render(element(browserTabKind.render(id, { focusRequestKey: 0, active: true })));
+      const { rerender } = render(element(browserTabKind.render(id, { active: true })));
       expect(screen.getByTestId("browser-view").textContent).toBe(id);
       expect(screen.getByTestId("browser-view").parentElement?.style.display).toBe("");
 
-      rerender(element(browserTabKind.render(id, { focusRequestKey: 0, active: false })));
+      rerender(element(browserTabKind.render(id, { active: false })));
       expect(screen.getByTestId("browser-view")).toBeTruthy();
       expect(getComputedStyle(screen.getByTestId("browser-view").parentElement as HTMLElement).display).toBe("none");
     });
 
     it("renders nothing once the session is gone", async () => {
       const id = open("https://a.example");
-      const { container } = render(element(browserTabKind.render(id, { focusRequestKey: 0, active: true })));
+      const { container } = render(element(browserTabKind.render(id, { active: true })));
       expect(screen.getByTestId("browser-view")).toBeTruthy();
 
       browserSessionStore.getState().remove(id);

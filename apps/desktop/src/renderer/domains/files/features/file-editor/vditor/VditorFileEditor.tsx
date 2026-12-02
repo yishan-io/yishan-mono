@@ -18,7 +18,6 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import { i18n } from "../../../../../i18n";
 import { normalizeMarkdown, shouldApplyExternalContent } from "./editorContentSync";
 import { useVditorContentSync } from "./useVditorContentSync";
-import { useVditorFocusRequest } from "./useVditorFocusRequest";
 import { useVditorTheme } from "./useVditorTheme";
 import { useVditorWindowInteractions } from "./useVditorWindowInteractions";
 import { type VditorEditorHandle, loadVditorEditor, resolveVditorLang } from "./vditorEditorFacade";
@@ -48,7 +47,7 @@ export type { VditorFileEditorHandle, VditorFileEditorProps };
  */
 
 export const VditorFileEditor = forwardRef<VditorFileEditorHandle, VditorFileEditorProps>(function VditorFileEditor(
-  { path, content, isDeleted, readOnly = false, focusRequestKey = 0, isDark, onContentChange },
+  { path, content, isDeleted, readOnly = false, isDark, onContentChange },
   ref,
 ) {
   // Content width mirrors the preview's readable/full setting so the editor
@@ -76,7 +75,6 @@ export const VditorFileEditor = forwardRef<VditorFileEditorHandle, VditorFileEdi
   const isDeletedRef = useRef(isDeleted);
   const readOnlyRef = useRef(readOnly);
   const mountPathRef = useRef(path);
-  const pendingFocusRef = useRef(0);
 
   // ── CRLF detection for EOL preservation ──
 
@@ -104,10 +102,6 @@ export const VditorFileEditor = forwardRef<VditorFileEditorHandle, VditorFileEdi
     }
   }, [path]);
 
-  // ── Focus request ref ──
-
-  const lastFocusKeyRef = useRef(0);
-
   // ── Handle-ready helper ──
 
   function onHandleReady(handle: VditorEditorHandle) {
@@ -118,21 +112,6 @@ export const VditorFileEditor = forwardRef<VditorFileEditorHandle, VditorFileEdi
       handle.setReadOnly(isDeletedRef.current || readOnlyRef.current);
     } catch (error: unknown) {
       console.error("[VditorFileEditor] setReadOnly on mount failed:", getErrorMessage(error));
-    }
-
-    // Retry pending focus request
-    if (pendingFocusRef.current > 0) {
-      const key = pendingFocusRef.current;
-      pendingFocusRef.current = 0;
-      requestAnimationFrame(() => {
-        try {
-          handle.focus();
-        } catch (error: unknown) {
-          console.error("[VditorFileEditor] pending focus retry failed:", getErrorMessage(error));
-        }
-      });
-      // Prevent the focusRequestKey effect from also firing for the same key
-      lastFocusKeyRef.current = key;
     }
 
     // Retry pending external content apply
@@ -226,8 +205,6 @@ export const VditorFileEditor = forwardRef<VditorFileEditorHandle, VditorFileEdi
       console.error("[VditorFileEditor] setReadOnly failed:", getErrorMessage(error));
     }
   }, [isDeleted, readOnly]);
-
-  useVditorFocusRequest({ focusRequestKey, handleRef, pendingFocusRef, lastFocusKeyRef });
 
   // ── Imperative handle for parent ──
 

@@ -23,7 +23,6 @@ import { useTerminalWakeRecovery } from "./useTerminalWakeRecovery";
 type TerminalViewProps = {
   /** The terminal session's id (also its tab's id). */
   tabId: string;
-  focusRequestKey?: number;
 };
 
 /**
@@ -35,7 +34,7 @@ type TerminalViewProps = {
  * 3. Detaches on unmount (terminal stays alive in offscreen parking area).
  * 4. Manages UI-only concerns: search panel, drag/drop overlay, focus, keyboard shortcuts.
  */
-export const TerminalView = memo(function TerminalView({ tabId, focusRequestKey = 0 }: TerminalViewProps) {
+export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewProps) {
   const session = terminalSessionStore((state) => state.sessions[tabId]);
   const worktreePath = useWorkspace(session?.workspaceId)?.localPath;
   // Seeds a runtime that does not exist yet; the session keeps the live values.
@@ -111,13 +110,6 @@ export const TerminalView = memo(function TerminalView({ tabId, focusRequestKey 
       requestTerminalRuntimeFocus(tabId);
     }
   }, [hasPendingAutoFocus, tabId]);
-
-  useEffect(() => {
-    if (focusRequestKey <= 0) {
-      return;
-    }
-    requestTerminalRuntimeFocus(tabId);
-  }, [focusRequestKey, tabId]);
 
   useEffect(() => {
     const hostElement = getTerminalRuntime(tabId)?.hostElement;

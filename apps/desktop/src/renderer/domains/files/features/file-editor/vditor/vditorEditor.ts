@@ -101,9 +101,6 @@ export function createVditorEditor(root: HTMLElement, options: VditorEditorOptio
                 vditor.enable();
               }
             },
-            focus(): void {
-              vditor.focus();
-            },
           });
         },
       });

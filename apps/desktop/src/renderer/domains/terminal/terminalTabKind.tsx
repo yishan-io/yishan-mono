@@ -22,7 +22,7 @@ export const terminalTabKind: TabKindDefinition = {
   render: (key, view) =>
     view.active ? (
       <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
-        <TerminalView tabId={key} focusRequestKey={view.focusRequestKey} />
+        <TerminalView tabId={key} />
       </Box>
     ) : null,
   renderIcon: () => <LuSquareTerminal size={14} />,

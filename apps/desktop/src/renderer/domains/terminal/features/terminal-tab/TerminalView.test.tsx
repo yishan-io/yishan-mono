@@ -825,42 +825,6 @@ describe("TerminalView", () => {
     expect(screen.queryByLabelText("common.find.label")).toBeNull();
   });
 
-  it("focuses xterm when requested", async () => {
-    seedTerminalSessions();
-    mocked.createTerminalSession.mockResolvedValueOnce({
-      sessionId: "session-focus",
-      cols: 120,
-      rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
-    mocked.resizeTerminal.mockResolvedValue(undefined);
-
-    class MockResizeObserver {
-      observe() {}
-      disconnect() {}
-    }
-
-    vi.stubGlobal("ResizeObserver", MockResizeObserver);
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-      callback(0);
-      return 1;
-    });
-    vi.stubGlobal("cancelAnimationFrame", vi.fn());
-
-    const view = render(<TerminalView tabId="terminal-tab-1" focusRequestKey={0} />);
-    expect(mocked.xtermFocus).not.toHaveBeenCalled();
-
-    view.rerender(<TerminalView tabId="terminal-tab-1" focusRequestKey={1} />);
-
-    expect(mocked.xtermFocus).toHaveBeenCalledTimes(1);
-  });
-
   it("retries wake recovery after a narrow-but-sane focus rect", async () => {
     seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({

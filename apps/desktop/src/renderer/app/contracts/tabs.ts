@@ -31,7 +31,6 @@ export type TabSession = {
 
 /** What the shell tells a tab's content about how it is shown. */
 export type TabView = {
-  focusRequestKey: number;
   /** The tab is selected, its workspace and window are shown, and no drag is going on. */
   active: boolean;
 };
@@ -42,7 +41,7 @@ export type TabKindDefinition = {
   subscribe: (listener: () => void) => () => void;
   /** The sessions to show now. */
   getSessions: () => readonly TabSession[];
-  /** The tab's content; `focusRequestKey` grows when the shell asks the content to take focus. */
+  /** The tab's content. */
   render: (key: string, view: TabView) => ReactNode;
   /**
    * Keep the content mounted while the tab is not shown, so the session keeps

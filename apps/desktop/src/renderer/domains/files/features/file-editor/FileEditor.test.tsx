@@ -17,7 +17,6 @@ vi.mock("@mui/material", async () => {
 
 const mockEditorState: {
   editorValue: string;
-  editorFocus: () => void;
   editorFindAction: { run: () => void };
   contentChangeListener: null | (() => void);
   disposeCount: number;
@@ -38,7 +37,6 @@ const mockEditorState: {
   setThemeCalls: string[];
 } = {
   editorValue: "",
-  editorFocus: vi.fn(),
   editorFindAction: { run: vi.fn() },
   contentChangeListener: null,
   disposeCount: 0,
@@ -88,7 +86,6 @@ vi.mock("./monaco/monacoSetup", () => ({
             mockEditorState.editorScrollPosition = position;
           },
           getDomNode: () => mockEditorState.editorDomNode,
-          focus: () => mockEditorState.editorFocus(),
           layout: vi.fn(),
           getAction: (id: string) => (id === "actions.find" ? mockEditorState.editorFindAction : null),
           onDidChangeModelContent: (listener: () => void) => {
@@ -186,7 +183,6 @@ afterEach(() => {
   mockFlushNowReturn = "";
   mockFlushNowCalled = false;
   mockEditorState.editorValue = "";
-  mockEditorState.editorFocus = vi.fn();
   mockEditorState.editorFindAction = { run: vi.fn() };
   mockEditorState.contentChangeListener = null;
   mockEditorState.disposeCount = 0;
@@ -334,25 +330,6 @@ describe("FileEditor", () => {
     // Restore stores so later tests see defaults.
     displaySettingsStore.setState({ themePreference: "system" });
     editorSettingsStore.setState({ editorFontSize: 13, wordWrap: true });
-  });
-
-  it("focuses the editor when requested", async () => {
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-      callback(0);
-      return 1;
-    });
-    vi.stubGlobal("cancelAnimationFrame", vi.fn());
-
-    const { rerender } = renderWithAppTheme(<FileEditor path="src/a.ts" content="initial" focusRequestKey={0} />);
-    await waitFor(() => {
-      expect(mockEditorState.createCount).toBe(1);
-    });
-
-    expect(mockEditorState.editorFocus).not.toHaveBeenCalled();
-
-    rerender(<FileEditor path="src/a.ts" content="initial" focusRequestKey={1} />);
-
-    expect(mockEditorState.editorFocus).toHaveBeenCalledTimes(1);
   });
 
   it("recreates editor when path changes", async () => {

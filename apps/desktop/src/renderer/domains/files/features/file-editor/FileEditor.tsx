@@ -16,7 +16,6 @@ export type FileEditorProps = {
   isDeleted?: boolean;
   /** When true, diff gutter decorations are suppressed (file is git-ignored). */
   isIgnored?: boolean;
-  focusRequestKey?: number;
   onContentChange?: (content: string) => void;
   onSave?: (content: string) => void | Promise<void>;
   onCopyPath?: (path: string) => void | Promise<void>;
@@ -36,7 +35,6 @@ function MonacoFileEditor({
   worktreePath,
   isDeleted = false,
   isIgnored = false,
-  focusRequestKey = 0,
   onContentChange,
   onSave,
   onCopyPath,
@@ -63,7 +61,6 @@ function MonacoFileEditor({
     path,
     content,
     isDeleted,
-    focusRequestKey,
     onContentChange,
     onSave,
   });
@@ -189,7 +186,6 @@ function MonacoFileEditor({
               content={content}
               isDeleted={isDeleted}
               readOnly={markdownViewOnly}
-              focusRequestKey={focusRequestKey}
               isDark={isDark}
               onContentChange={handleMarkdownPreviewContentChange}
             />

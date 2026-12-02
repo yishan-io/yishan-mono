@@ -13,11 +13,6 @@ export interface VditorFileEditorProps {
    * content changes still apply so the view stays current.
    */
   readOnly?: boolean;
-  /**
-   * Incremented by the parent to request focus on the editor.
-   * Initial value must be 0 to avoid focusing on mount.
-   */
-  focusRequestKey?: number;
   /** Whether the editor should use dark theme styling. */
   isDark: boolean;
   /** Called on every user-initiated content change. */

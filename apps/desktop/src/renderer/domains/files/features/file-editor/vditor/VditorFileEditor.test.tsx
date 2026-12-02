@@ -15,7 +15,6 @@ const mockGetValue = vi.fn().mockReturnValue("# test");
 const mockSetValue = vi.fn();
 const mockDestroyImpl = vi.fn();
 const mockSetReadOnly = vi.fn();
-const mockFocus = vi.fn();
 const mockSetTheme = vi.fn();
 
 function createFakeHandle() {
@@ -26,7 +25,6 @@ function createFakeHandle() {
     flush: mockGetValue,
     destroy: mockDestroyImpl,
     setReadOnly: mockSetReadOnly,
-    focus: mockFocus,
   };
 }
 
@@ -370,65 +368,5 @@ describe("VditorFileEditor", () => {
     await waitFor(() => {
       expect(mockSetReadOnly).toHaveBeenCalled();
     });
-  });
-
-  // ── focusRequestKey ──
-
-  it("calls handle.focus() when focusRequestKey changes", async () => {
-    const onContentChange = vi.fn();
-
-    const { rerender } = render(
-      <VditorFileEditor
-        path="/test.md"
-        content={HELLO}
-        isDeleted={false}
-        isDark={false}
-        onContentChange={onContentChange}
-        focusRequestKey={0}
-      />,
-    );
-
-    await waitFor(() => {
-      expect(onMarkdownChangeFromFactory).not.toBeNull();
-    });
-
-    mockFocus.mockClear();
-
-    rerender(
-      <VditorFileEditor
-        path="/test.md"
-        content={HELLO}
-        isDeleted={false}
-        isDark={false}
-        onContentChange={onContentChange}
-        focusRequestKey={1}
-      />,
-    );
-
-    // Wait for requestAnimationFrame
-    await waitFor(() => {
-      expect(mockFocus).toHaveBeenCalled();
-    });
-  });
-
-  it("does NOT call focus when focusRequestKey is 0 (initial value)", async () => {
-    const onContentChange = vi.fn();
-
-    render(
-      <VditorFileEditor
-        path="/test.md"
-        content={HELLO}
-        isDeleted={false}
-        isDark={false}
-        onContentChange={onContentChange}
-        focusRequestKey={0}
-      />,
-    );
-
-    await waitFor(() => {
-      expect(onMarkdownChangeFromFactory).not.toBeNull();
-    });
-
-    expect(mockFocus).not.toHaveBeenCalled();
   });
 });
