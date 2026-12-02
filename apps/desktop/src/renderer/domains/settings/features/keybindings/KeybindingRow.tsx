@@ -1,9 +1,7 @@
 import { Box, Button, Stack, SvgIcon, Tooltip, Typography } from "@mui/material";
 import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { normalizeKeysString } from "../../../../shortcuts/customKeybindings";
 import { HotkeyDisplay } from "./KeybindingDisplay";
-import { toComboFromKeyboardEvent, toDisplayKeysForCombo } from "./keyComboParsing";
 
 type KeybindingRowProps = {
   id: string;
@@ -21,7 +19,6 @@ type KeybindingRowProps = {
   pendingConflictTooltip: string;
   captureConflictTooltip: string;
   captureBoxRef: RefObject<HTMLDivElement | null>;
-  onEditKey: (combo: string) => void;
   onSave: () => void;
   onCancel: () => void;
   onRemap: () => void;
@@ -53,7 +50,6 @@ export function KeybindingRow({
   pendingConflictTooltip,
   captureConflictTooltip,
   captureBoxRef,
-  onEditKey,
   onSave,
   onCancel,
   onRemap,
@@ -140,16 +136,6 @@ export function KeybindingRow({
               py: 0.75,
               bgcolor: "background.paper",
               outline: "none",
-            }}
-            onKeyDown={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              const combo = toComboFromKeyboardEvent(event);
-              if (!combo) {
-                return;
-              }
-
-              onEditKey(combo);
             }}
           >
             {capturedKeys ? (

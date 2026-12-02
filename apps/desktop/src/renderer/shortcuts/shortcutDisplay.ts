@@ -1,22 +1,8 @@
-import type { ExternalAppPlatform } from "../../shared/contracts/externalApps";
-import { getSupportedKeyBindingById } from "./keybindings";
+import { formatShortcutLabel, toHotkeyPlatform } from "./hotkeys";
+import { getShortcutKeys } from "./keybindings";
 
-/** Formats one key-token sequence into one UI-facing hotkey string. */
-export function formatShortcutDisplay(keys: readonly string[]): string {
-  return keys.join("+");
-}
-
-/** Returns one platform-specific hotkey label for one shortcut id when available. */
-export function getShortcutDisplayLabelById(shortcutId: string, platform: ExternalAppPlatform): string | null {
-  const keyBinding = getSupportedKeyBindingById(shortcutId);
-  if (!keyBinding) {
-    return null;
-  }
-
-  const displayKeys = platform === "darwin" ? keyBinding.macKeys : keyBinding.windowsKeys;
-  if (displayKeys.length === 0) {
-    return null;
-  }
-
-  return formatShortcutDisplay(displayKeys);
+/** Returns the platform-specific label of one shortcut's default hotkeys ("⇧⌘B", "Ctrl+Shift+B"). */
+export function getShortcutDisplayLabelById(shortcutId: string, platform: string): string | null {
+  const keys = getShortcutKeys(shortcutId);
+  return keys?.length ? formatShortcutLabel(keys, toHotkeyPlatform(platform)) : null;
 }

@@ -23,10 +23,11 @@ function invokeMenuItemClick(item: MenuItemConstructorOptions | undefined): void
 }
 
 describe("toElectronAccelerator", () => {
-  it("converts centralized shortcut strings into Electron accelerator syntax", () => {
-    expect(toElectronAccelerator("ctrl+shift+p, command+shift+p")).toBe("CmdOrCtrl+Shift+P");
-    expect(toElectronAccelerator("ctrl+backspace")).toBe("CmdOrCtrl+Backspace");
-    expect(toElectronAccelerator("delete")).toBe("Delete");
+  it("converts hotkeys into Electron accelerator syntax", () => {
+    expect(toElectronAccelerator("Mod+Shift+P")).toBe("CmdOrCtrl+Shift+P");
+    expect(toElectronAccelerator("Mod+Backspace")).toBe("CmdOrCtrl+Backspace");
+    expect(toElectronAccelerator("Control+Meta+K")).toBe("Ctrl+Command+K");
+    expect(toElectronAccelerator("Delete")).toBe("Delete");
   });
 });
 

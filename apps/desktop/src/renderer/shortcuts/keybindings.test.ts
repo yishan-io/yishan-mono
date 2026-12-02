@@ -12,7 +12,8 @@ afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
 });
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
-import { SUPPORTED_KEY_BINDINGS, type ShortContext, getShortcutDefinitions } from "./keybindings";
+import { formatShortcutKeys } from "./hotkeys";
+import { type ShortContext, getShortcutDefinitions, getShortcutKeys } from "./keybindings";
 
 const browserMocks = vi.hoisted(() => ({ openBrowser: vi.fn() }));
 
@@ -132,87 +133,25 @@ function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext 
   };
 }
 
-describe("SUPPORTED_KEY_BINDINGS", () => {
-  it("documents delete-selected-file-tree-entry as delete/backspace on both platforms", () => {
-    const deleteBinding = SUPPORTED_KEY_BINDINGS.find((binding) => binding.id === ACTIONS.FILE_DELETE);
-    expect(deleteBinding).toBeTruthy();
-
-    expect(deleteBinding?.macKeys).toEqual(["⌘", "DELETE/BACKSPACE"]);
-    expect(deleteBinding?.windowsKeys).toEqual(["CTRL", "DELETE/BACKSPACE"]);
-  });
-
-  it("documents undo-file-tree-operation as mod+z on both platforms", () => {
-    const undoBinding = SUPPORTED_KEY_BINDINGS.find((binding) => binding.id === ACTIONS.FILE_UNDO);
-    expect(undoBinding).toBeTruthy();
-
-    expect(undoBinding?.macKeys).toEqual(["⌘", "Z"]);
-    expect(undoBinding?.windowsKeys).toEqual(["CTRL", "Z"]);
-  });
-
-  it("documents select-tab-by-index as 1-9 range on both platforms", () => {
-    const selectByIndexBinding = SUPPORTED_KEY_BINDINGS.find((binding) => binding.id === "select-tab-by-index");
-    expect(selectByIndexBinding).toBeTruthy();
-
-    expect(selectByIndexBinding?.macKeys).toEqual(["⌘", "1-9"]);
-    expect(selectByIndexBinding?.windowsKeys).toEqual(["CTRL", "1-9"]);
-  });
-
-  it("documents left pane toggle as mod+b", () => {
-    const leftPaneBinding = SUPPORTED_KEY_BINDINGS.find((binding) => binding.id === "toggle-left-pane");
-
-    expect(leftPaneBinding?.macKeys).toEqual(["⌘", "B"]);
-    expect(leftPaneBinding?.windowsKeys).toEqual(["CTRL", "B"]);
-  });
-
-  it("documents chat, agent-chat, and terminal tabs", () => {
-    const chatBinding = SUPPORTED_KEY_BINDINGS.find((binding) => binding.id === "new-tab");
-    const agentChatBinding = SUPPORTED_KEY_BINDINGS.find((binding) => binding.id === "open-agent-chat");
-    const terminalBinding = SUPPORTED_KEY_BINDINGS.find((binding) => binding.id === "open-terminal");
-    const browserBinding = SUPPORTED_KEY_BINDINGS.find((binding) => binding.id === "open-browser");
-    const focusAgentChatComposerBinding = SUPPORTED_KEY_BINDINGS.find(
-      (binding) => binding.id === "focus-agent-chat-composer",
-    );
-
-    expect(chatBinding?.macKeys).toEqual(["⌘", "Y"]);
-    expect(chatBinding?.windowsKeys).toEqual(["CTRL", "Y"]);
-    expect(agentChatBinding?.macKeys).toEqual(["⌘", "⇧", "A"]);
-    expect(agentChatBinding?.windowsKeys).toEqual(["CTRL", "⇧", "A"]);
-    expect(terminalBinding?.macKeys).toEqual(["⌘", "T"]);
-    expect(terminalBinding?.windowsKeys).toEqual(["CTRL", "T"]);
-    expect(browserBinding?.macKeys).toEqual(["⌘", "⇧", "B"]);
-    expect(browserBinding?.windowsKeys).toEqual(["CTRL", "⇧", "B"]);
-    expect(focusAgentChatComposerBinding?.macKeys).toEqual(["⌘", "L"]);
-    expect(focusAgentChatComposerBinding?.windowsKeys).toEqual(["CTRL", "L"]);
-  });
-
-  it("documents close-selected-workspace as mod+shift+w", () => {
-    const closeWorkspaceBinding = SUPPORTED_KEY_BINDINGS.find((binding) => binding.id === "close-selected-workspace");
-
-    expect(closeWorkspaceBinding?.macKeys).toEqual(["⌘", "⇧", "W"]);
-    expect(closeWorkspaceBinding?.windowsKeys).toEqual(["CTRL", "⇧", "W"]);
-  });
-
-  it("documents create-workspace as mod+n", () => {
-    const createWorkspaceBinding = SUPPORTED_KEY_BINDINGS.find((binding) => binding.id === "create-workspace");
-
-    expect(createWorkspaceBinding?.macKeys).toEqual(["⌘", "N"]);
-    expect(createWorkspaceBinding?.windowsKeys).toEqual(["CTRL", "N"]);
-  });
-
-  it("documents open-selected-file-in-external-app as mod+o", () => {
-    const openFileBinding = SUPPORTED_KEY_BINDINGS.find(
-      (binding) => binding.id === ACTIONS.WORKSPACE_OPEN_SELECTED_IN_EXTERNAL_APP,
-    );
-
-    expect(openFileBinding?.macKeys).toEqual(["⌘", "O"]);
-    expect(openFileBinding?.windowsKeys).toEqual(["CTRL", "O"]);
-  });
-
-  it("documents reload-browser-tab as mod+r", () => {
-    const reloadBinding = SUPPORTED_KEY_BINDINGS.find((binding) => binding.id === "reload-browser-tab");
-
-    expect(reloadBinding?.macKeys).toEqual(["⌘", "R"]);
-    expect(reloadBinding?.windowsKeys).toEqual(["CTRL", "R"]);
+describe("default shortcut labels", () => {
+  it.each([
+    [ACTIONS.FILE_DELETE, ["⌘", "⌫/⌦"], ["Ctrl", "⌫/⌦"]],
+    [ACTIONS.FILE_UNDO, ["⌘", "Z"], ["Ctrl", "Z"]],
+    ["select-tab-by-index", ["⌘", "1-9"], ["Ctrl", "1-9"]],
+    ["toggle-left-pane", ["⌘", "B"], ["Ctrl", "B"]],
+    ["new-tab", ["⌘", "Y"], ["Ctrl", "Y"]],
+    ["open-agent-chat", ["⇧", "⌘", "A"], ["Ctrl", "Shift", "A"]],
+    ["open-terminal", ["⌘", "T"], ["Ctrl", "T"]],
+    ["open-browser", ["⇧", "⌘", "B"], ["Ctrl", "Shift", "B"]],
+    ["focus-agent-chat-composer", ["⌘", "L"], ["Ctrl", "L"]],
+    ["close-selected-workspace", ["⇧", "⌘", "W"], ["Ctrl", "Shift", "W"]],
+    ["create-workspace", ["⌘", "N"], ["Ctrl", "N"]],
+    [ACTIONS.WORKSPACE_OPEN_SELECTED_IN_EXTERNAL_APP, ["⌘", "O"], ["Ctrl", "O"]],
+    ["reload-browser-tab", ["⌘", "R"], ["Ctrl", "R"]],
+  ])("labels %s", (id, macKeys, windowsKeys) => {
+    const keys = getShortcutKeys(id) ?? [];
+    expect(formatShortcutKeys(keys, "mac")).toEqual(macKeys);
+    expect(formatShortcutKeys(keys, "windows")).toEqual(windowsKeys);
   });
 });
 
@@ -223,21 +162,21 @@ describe("getShortcutDefinitions", () => {
 
     const openKeybindings = runtimeDefinitions.find((definition) => definition.id === "open-keybindings");
     expect(openKeybindings).toBeTruthy();
-    expect(openKeybindings?.keys).toBe("ctrl+/,command+/");
+    expect(openKeybindings?.keys).toEqual(["Mod+/"]);
     expect(typeof openKeybindings?.run).toBe("function");
   });
 
   it("applies valid key overrides and ignores invalid overrides", () => {
     const runtimeDefinitions = getShortcutDefinitions({
-      "open-keybindings": "command+k",
-      "open-file-search": "mod+p",
+      "open-keybindings": "Mod+K",
+      "open-file-search": "ctrl+p,command+p",
     });
 
     const openKeybindings = runtimeDefinitions.find((definition) => definition.id === "open-keybindings");
     const openFileSearch = runtimeDefinitions.find((definition) => definition.id === "open-file-search");
 
-    expect(openKeybindings?.keys).toBe("command+k");
-    expect(openFileSearch?.keys).toBe("ctrl+p,command+p");
+    expect(openKeybindings?.keys).toEqual(["Mod+K"]);
+    expect(openFileSearch?.keys).toEqual(["Mod+P"]);
   });
 
   it("dispatches open file search from the central definition", () => {

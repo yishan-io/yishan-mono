@@ -4,7 +4,8 @@ import { displaySettingsStore, keybindingSettingsStore } from "@renderer/domains
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
-import { getSupportedKeyBindings } from "../../../../../shortcuts/keybindings";
+import { formatShortcutLabel, getHotkeyPlatform } from "../../../../../shortcuts/hotkeys";
+import { getShortcutKeys } from "../../../../../shortcuts/keybindings";
 import { isAgentSessionBusy } from "../../../chat/agentChatTypes";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { ProviderCredentialDialog } from "../../provider-credentials/ProviderCredentialDialog";
@@ -67,12 +68,8 @@ function AgentChatComposerPaneComponent({
     useAgentChatSubagentActions({ tabId, sessionId });
   const shortcutOverrides = keybindingSettingsStore((state) => state.overridesById);
   const focusShortcutHint = useMemo(() => {
-    const focusShortcutBinding = getSupportedKeyBindings(shortcutOverrides).find(
-      (binding) => binding.id === "focus-agent-chat-composer",
-    );
-    const shortcutKeys =
-      window.desktop?.platform === "darwin" ? focusShortcutBinding?.macKeys : focusShortcutBinding?.windowsKeys;
-    const shortcutLabel = shortcutKeys?.join(" + ");
+    const shortcutKeys = getShortcutKeys("focus-agent-chat-composer", shortcutOverrides);
+    const shortcutLabel = shortcutKeys ? formatShortcutLabel(shortcutKeys, getHotkeyPlatform()) : undefined;
     return shortcutLabel ? t("agentChat.composer.focusShortcut", { shortcut: shortcutLabel }) : undefined;
   }, [shortcutOverrides, t]);
   const isSessionBusy = isAgentSessionBusy(sessionState);

@@ -6,18 +6,14 @@ import { getNavigatorWorkspaceIds, getWorkspaces, workspaceSelectionStore } from
 import { ACTIONS } from "../../shared/contracts/actions";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "../../shared/contracts/externalApps";
 import { isEditableTarget } from "../ui/editableTarget";
-import { normalizeKeysString } from "./customKeybindings";
 import { isWithinRepoFileTree, isWithinRepoWorkspaceList } from "./editableTarget";
-import type { KeyBindingScope, ShortContext, ShortcutDefinition, SupportedKeyBinding } from "./types";
+import type { KeyBindingScope, ShortContext, ShortcutDefinition } from "./types";
 
 /**
  * Shortcut execution layer (desktop8 Phase 33: split from keybindings.ts).
  * Key definitions live in keybindings.ts; key matching lives in shortcutRunner.
  */
 
-export const TAB_INDEX_HOTKEYS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-  .flatMap((index) => [`ctrl+${index}`, `command+${index}`])
-  .join(",");
 export type ShortcutTarget =
   | { command: typeof ACTIONS.NAVIGATE; payload: { path: string } }
   | { command: typeof ACTIONS.FILE_DELETE | typeof ACTIONS.FILE_UNDO }
@@ -45,7 +41,7 @@ export type ShortcutRegistryItem = {
   id: string;
   descriptionKey: string;
   scope: KeyBindingScope;
-  keys: string;
+  keys: readonly string[];
   target?: ShortcutTarget;
   shouldRun?: (context: ShortContext, event: KeyboardEvent) => boolean;
   run?: (context: ShortContext, event: KeyboardEvent) => void;

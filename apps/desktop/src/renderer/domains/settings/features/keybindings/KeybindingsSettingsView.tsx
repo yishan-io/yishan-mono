@@ -1,13 +1,18 @@
 import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 import { keybindingSettingsStore } from "@renderer/domains/preferences";
-import { getRendererPlatform } from "@renderer/platform/platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { detectShortcutConflicts, normalizeKeysString } from "../../../../shortcuts/customKeybindings";
-import { getShortcutDefinitions, getSupportedKeyBindings } from "../../../../shortcuts/keybindings";
+import { detectShortcutConflicts, findShortcutsUsingHotkey } from "../../../../shortcuts/customKeybindings";
+import {
+  formatShortcutKeys,
+  formatShortcutLabel,
+  getHotkeyPlatform,
+  hotkeyFromKeyPress,
+  normalizeShortcutHotkey,
+} from "../../../../shortcuts/hotkeys";
+import { getShortcutDefinitions } from "../../../../shortcuts/keybindings";
 import { SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
 import { KeybindingRow } from "./KeybindingRow";
-import { toComboFromNativeKeyboardEvent, toDisplayKeysForCombo } from "./keyComboParsing";
 
 type EditingState = {
   shortcutId: string;
@@ -16,7 +21,7 @@ type EditingState = {
 
 export function KeybindingsSettingsView() {
   const { t } = useTranslation();
-  const platform = getRendererPlatform();
+  const platform = getHotkeyPlatform();
   const overridesById = keybindingSettingsStore((state) => state.overridesById);
   const setOverride = keybindingSettingsStore((state) => state.setOverride);
   const resetOverride = keybindingSettingsStore((state) => state.resetOverride);
@@ -51,7 +56,7 @@ export function KeybindingsSettingsView() {
       event.preventDefault();
       event.stopPropagation();
 
-      const combo = toComboFromNativeKeyboardEvent(event);
+      const combo = hotkeyFromKeyPress(event, platform);
       if (!combo) {
         return;
       }
@@ -72,21 +77,20 @@ export function KeybindingsSettingsView() {
     return () => {
       window.removeEventListener("keydown", handleGlobalKeyCapture, true);
     };
-  }, [editingState]);
+  }, [editingState, platform]);
 
   const definitions = useMemo(() => getShortcutDefinitions(overridesById), [overridesById]);
-  const supportedBindings = useMemo(() => getSupportedKeyBindings(overridesById), [overridesById]);
-  const conflicts = useMemo(() => detectShortcutConflicts(definitions), [definitions]);
+  const conflicts = useMemo(() => detectShortcutConflicts(definitions, platform), [definitions, platform]);
   const conflictByShortcutId = useMemo(() => {
     const next = new Map<string, string>();
     for (const conflict of conflicts) {
       for (const shortcutId of conflict.shortcutIds) {
-        next.set(shortcutId, conflict.keys);
+        next.set(shortcutId, formatShortcutLabel([conflict.hotkey], platform));
       }
     }
 
     return next;
-  }, [conflicts]);
+  }, [conflicts, platform]);
 
   // Maps conflicting shortcut id → descriptionKey of the action whose captured key collides
   const pendingConflictMap = useMemo(() => {
@@ -94,36 +98,18 @@ export function KeybindingsSettingsView() {
       return new Map<string, string>();
     }
 
-    const normalized = normalizeKeysString(editingState.keys);
-    if (!normalized) {
-      return new Map<string, string>();
-    }
-
-    const pendingCombos = new Set(normalized.split(","));
     // descriptionKey of the action being edited (the "source")
     const editingDescKey =
       definitions.find((d) => d.id === editingState.shortcutId)?.descriptionKey ?? editingState.shortcutId;
 
+    // The other rows get the editing action's name as the conflict source
     const result = new Map<string, string>();
-    for (const definition of definitions) {
-      if (definition.id === editingState.shortcutId) {
-        continue;
-      }
-
-      const existingCombos = normalizeKeysString(definition.keys);
-      if (!existingCombos) {
-        continue;
-      }
-
-      const hasOverlap = existingCombos.split(",").some((combo) => pendingCombos.has(combo));
-      if (hasOverlap) {
-        // The other row gets the editing action's name as the conflict source
-        result.set(definition.id, editingDescKey);
-      }
+    for (const id of findShortcutsUsingHotkey(editingState.keys, definitions, platform, editingState.shortcutId)) {
+      result.set(id, editingDescKey);
     }
 
     return result;
-  }, [editingState, definitions]);
+  }, [editingState, definitions, platform]);
 
   // Flat set for quick existence checks
   const pendingConflictIds = useMemo(() => new Set(pendingConflictMap.keys()), [pendingConflictMap]);
@@ -139,7 +125,7 @@ export function KeybindingsSettingsView() {
       .filter((key): key is string => Boolean(key));
   }, [editingState, pendingConflictMap, definitions]);
 
-  const isEditingInvalid = editingState ? !normalizeKeysString(editingState.keys) : false;
+  const isEditingInvalid = editingState ? !normalizeShortcutHotkey(editingState.keys, platform) : false;
 
   return (
     <Stack spacing={2.5}>
@@ -196,16 +182,17 @@ export function KeybindingsSettingsView() {
           </Typography>
         </Box>
 
-        {supportedBindings.map((binding) => {
-          const displayKeys = platform === "darwin" ? binding.macKeys : binding.windowsKeys;
+        {definitions.map((binding) => {
+          const displayKeys = formatShortcutKeys(binding.keys, platform);
           const hasOverride = Boolean(overridesById[binding.id]);
           const hasCommittedConflict = conflictByShortcutId.has(binding.id);
           const hasPendingConflict = pendingConflictIds.has(binding.id);
           const isEditing = editingState?.shortcutId === binding.id;
-          const capturedKeys = isEditing && editingState.keys ? toDisplayKeysForCombo(editingState.keys) : null;
+          const capturedKeys =
+            isEditing && editingState.keys ? formatShortcutKeys([editingState.keys], platform) : null;
           const isCapturedConflict =
             isEditing && editingState.keys
-              ? Boolean(normalizeKeysString(editingState.keys)) && pendingConflictIds.size > 0
+              ? Boolean(normalizeShortcutHotkey(editingState.keys, platform)) && pendingConflictIds.size > 0
               : false;
 
           // Tooltip for the row icon: "Conflicts with: <editing action name>"
@@ -238,12 +225,11 @@ export function KeybindingsSettingsView() {
               pendingConflictTooltip={pendingConflictTooltip}
               captureConflictTooltip={captureConflictTooltip}
               captureBoxRef={captureBoxRef}
-              onEditKey={(combo) => setEditingState({ shortcutId: binding.id, keys: combo })}
               onSave={() => {
                 if (!editingState) {
                   return;
                 }
-                const normalized = normalizeKeysString(editingState.keys);
+                const normalized = normalizeShortcutHotkey(editingState.keys, platform);
                 if (!normalized) {
                   return;
                 }

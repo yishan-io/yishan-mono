@@ -1,22 +1,20 @@
 import { SHORTCUT_KEYS } from "@shared/shortcuts/shortcutKeyCatalog";
 import { ACTIONS } from "../../shared/contracts/actions";
 import { isEditableTarget } from "../ui/editableTarget";
-import { normalizeKeysString } from "./customKeybindings";
 import { isWithinRepoWorkspaceList } from "./editableTarget";
+import { getHotkeyPlatform, normalizeShortcutHotkey } from "./hotkeys";
 import {
   type ShortcutRegistryItem,
   type ShortcutTarget,
-  TAB_INDEX_HOTKEYS,
   executeShortcutTarget,
   isTabIndexKey,
   isWithinTerminalSurface,
   shouldRunFileTreeShortcut,
   shouldRunTerminalCloseTabShortcut,
 } from "./shortcutActions";
-import { toSupportedKeyBinding } from "./shortcutMetadata";
-import type { KeyBindingScope, ShortContext, ShortcutDefinition, SupportedKeyBinding } from "./types";
+import type { ShortContext, ShortcutDefinition } from "./types";
 
-export type { KeyBindingScope, ShortContext, ShortcutDefinition, SupportedKeyBinding } from "./types";
+export type { KeyBindingScope, ShortContext, ShortcutDefinition } from "./types";
 
 export type ShortcutOverrideMap = Record<string, string>;
 
@@ -219,19 +217,21 @@ const SHORTCUT_REGISTRY: readonly ShortcutRegistryItem[] = [
     id: "select-tab-by-index",
     descriptionKey: "keybindings.actions.selectTabByIndex",
     scope: "workspace",
-    keys: TAB_INDEX_HOTKEYS,
+    keys: SHORTCUT_KEYS["select-tab-by-index"],
     target: { command: "tabs.selectByIndex" },
     shouldRun: (_context, event) => isTabIndexKey(event.key),
   },
 ] as const;
 
-function resolveShortcutKeys(shortcutId: string, defaultKeys: string, overrides: ShortcutOverrideMap = {}): string {
+/** A valid user override replaces all of a shortcut's default hotkeys. */
+function resolveShortcutKeys(
+  shortcutId: string,
+  defaultKeys: readonly string[],
+  overrides: ShortcutOverrideMap = {},
+): readonly string[] {
   const override = overrides[shortcutId];
-  if (!override) {
-    return defaultKeys;
-  }
-
-  return normalizeKeysString(override) ?? defaultKeys;
+  const hotkey = override ? normalizeShortcutHotkey(override, getHotkeyPlatform()) : undefined;
+  return hotkey ? [hotkey] : defaultKeys;
 }
 
 /**
@@ -268,26 +268,8 @@ export function getShortcutDefinitions(overrides: ShortcutOverrideMap = {}): rea
   });
 }
 
-/** Returns one key string for one shortcut id when the id exists in the shortcut registry. */
-export function getShortcutKeysById(id: string, overrides: ShortcutOverrideMap = {}): string | undefined {
+/** Returns the hotkeys of one shortcut, with a user override applied, when the id exists. */
+export function getShortcutKeys(id: string, overrides: ShortcutOverrideMap = {}): readonly string[] | undefined {
   const shortcut = SHORTCUT_REGISTRY.find((binding) => binding.id === id);
-  if (!shortcut) {
-    return undefined;
-  }
-
-  return resolveShortcutKeys(shortcut.id, shortcut.keys, overrides);
+  return shortcut ? resolveShortcutKeys(shortcut.id, shortcut.keys, overrides) : undefined;
 }
-
-/** Returns one supported keybinding metadata entry for one shortcut id when present. */
-export function getSupportedKeyBindingById(id: string): SupportedKeyBinding | undefined {
-  return SUPPORTED_KEY_BINDINGS.find((binding) => binding.id === id);
-}
-
-/** Returns supported keybindings with optional user overrides applied. */
-export function getSupportedKeyBindings(overrides: ShortcutOverrideMap = {}): readonly SupportedKeyBinding[] {
-  return getShortcutDefinitions(overrides).map(toSupportedKeyBinding);
-}
-
-/** Keyboard shortcut metadata used for shortcut map rendering. */
-export const SUPPORTED_KEY_BINDINGS: readonly SupportedKeyBinding[] =
-  getShortcutDefinitions().map(toSupportedKeyBinding);

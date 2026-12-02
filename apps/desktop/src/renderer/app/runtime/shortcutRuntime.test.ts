@@ -64,14 +64,14 @@ describe("startShortcutRuntime", () => {
   it("processes Escape from ordinary window events with the latest definitions and context", () => {
     const definitions = [] as never[];
     const stop = startRuntime({
-      getCompiledDefinitions: () => definitions,
+      getDefinitions: () => definitions,
       getContext: () => CONTEXT,
       isCaptureActive: () => false,
     });
 
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
 
-    expect(mocked.processShortcuts).toHaveBeenCalledWith(definitions, CONTEXT, expect.any(KeyboardEvent));
+    expect(mocked.processShortcuts).toHaveBeenCalledWith(definitions, CONTEXT, expect.any(KeyboardEvent), "mac");
     stop();
   });
 
@@ -80,7 +80,7 @@ describe("startShortcutRuntime", () => {
     renameInput.setAttribute("aria-label", "Rename tag");
     document.body.append(renameInput);
     const stop = startRuntime({
-      getCompiledDefinitions: () => [] as never[],
+      getDefinitions: () => [] as never[],
       getContext: () => CONTEXT,
       isCaptureActive: () => false,
     });
@@ -97,14 +97,14 @@ describe("startShortcutRuntime", () => {
     document.body.append(renameInput);
     const definitions = [] as never[];
     const stop = startRuntime({
-      getCompiledDefinitions: () => definitions,
+      getDefinitions: () => definitions,
       getContext: () => CONTEXT,
       isCaptureActive: () => false,
     });
 
     renameInput.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "w", metaKey: true }));
 
-    expect(mocked.processShortcuts).toHaveBeenCalledWith(definitions, CONTEXT, expect.any(KeyboardEvent));
+    expect(mocked.processShortcuts).toHaveBeenCalledWith(definitions, CONTEXT, expect.any(KeyboardEvent), "mac");
     stop();
     renameInput.remove();
   });
@@ -116,7 +116,7 @@ describe("startShortcutRuntime", () => {
     editable.append(editableChild);
     document.body.append(editable);
     const stop = startRuntime({
-      getCompiledDefinitions: () => [] as never[],
+      getDefinitions: () => [] as never[],
       getContext: () => CONTEXT,
       isCaptureActive: () => false,
     });
@@ -130,7 +130,7 @@ describe("startShortcutRuntime", () => {
 
   it("skips processing while keybinding capture is active", () => {
     const stop = startRuntime({
-      getCompiledDefinitions: () => [] as never[],
+      getDefinitions: () => [] as never[],
       getContext: () => CONTEXT,
       isCaptureActive: () => true,
     });
@@ -143,7 +143,7 @@ describe("startShortcutRuntime", () => {
 
   it("processes webview keydown RPC events as synthetic keydown events", () => {
     const stop = startRuntime({
-      getCompiledDefinitions: () => [] as never[],
+      getDefinitions: () => [] as never[],
       getContext: () => CONTEXT,
       isCaptureActive: () => false,
     });
@@ -152,7 +152,7 @@ describe("startShortcutRuntime", () => {
       listener({ key: "k", code: "KeyK", ctrlKey: true, metaKey: false, shiftKey: false, altKey: false });
     }
 
-    expect(mocked.processShortcuts).toHaveBeenCalledWith([], CONTEXT, expect.any(KeyboardEvent));
+    expect(mocked.processShortcuts).toHaveBeenCalledWith([], CONTEXT, expect.any(KeyboardEvent), "mac");
     const syntheticEvent = mocked.processShortcuts.mock.calls[0]?.[2];
     expect(syntheticEvent).toBeInstanceOf(KeyboardEvent);
     if (syntheticEvent instanceof KeyboardEvent) {
@@ -164,7 +164,7 @@ describe("startShortcutRuntime", () => {
 
   it("removes the keydown listener and webview subscription on stop", () => {
     const stop = startRuntime({
-      getCompiledDefinitions: () => [] as never[],
+      getDefinitions: () => [] as never[],
       getContext: () => CONTEXT,
       isCaptureActive: () => false,
     });

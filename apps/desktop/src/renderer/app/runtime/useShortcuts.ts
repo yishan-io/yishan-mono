@@ -11,7 +11,6 @@ import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getShortcutDefinitions } from "../../shortcuts/keybindings";
-import { compileShortcutDefinitions } from "../../shortcuts/shortcutRunner";
 import type { ShortcutActionRegistry } from "../../shortcuts/types";
 import {
   activateWorkspacePane,
@@ -91,9 +90,7 @@ export function useShortcuts(): void {
   );
 
   const contextRef = useRef(context);
-  const isMac = window.desktop?.platform === "darwin";
   const definitions = useMemo(() => getShortcutDefinitions(overridesById), [overridesById]);
-  const compiledDefinitions = useMemo(() => compileShortcutDefinitions(definitions, isMac), [definitions, isMac]);
 
   useEffect(() => {
     contextRef.current = context;
@@ -101,9 +98,9 @@ export function useShortcuts(): void {
 
   useEffect(() => {
     return startShortcutRuntime({
-      getCompiledDefinitions: () => compiledDefinitions,
+      getDefinitions: () => definitions,
       getContext: () => contextRef.current,
       isCaptureActive: () => isCaptureActive,
     });
-  }, [compiledDefinitions, isCaptureActive]);
+  }, [definitions, isCaptureActive]);
 }

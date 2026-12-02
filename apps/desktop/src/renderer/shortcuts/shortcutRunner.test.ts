@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { getShortcutDefinitions } from "./keybindings";
-import { compileShortcutDefinitions, processShortcuts } from "./shortcutRunner";
+import { processShortcuts } from "./shortcutRunner";
 import type { ShortContext } from "./types";
 
 function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext {
@@ -104,7 +104,6 @@ function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext 
 
 describe("processShortcuts", () => {
   it("does not consume escape when the matched shortcut is not eligible to run", () => {
-    const compiledDefinitions = compileShortcutDefinitions(getShortcutDefinitions(), true);
     const context = createShortcutContext({
       pathname: "/",
     });
@@ -117,14 +116,13 @@ describe("processShortcuts", () => {
     Object.defineProperty(event, "preventDefault", { value: preventDefault });
     Object.defineProperty(event, "stopPropagation", { value: stopPropagation });
 
-    processShortcuts(compiledDefinitions, context, event);
+    processShortcuts(getShortcutDefinitions(), context, event, "mac");
 
     expect(preventDefault).not.toHaveBeenCalled();
     expect(stopPropagation).not.toHaveBeenCalled();
   });
 
   it("consumes escape when the close-keybindings shortcut is eligible", () => {
-    const compiledDefinitions = compileShortcutDefinitions(getShortcutDefinitions(), true);
     const navigate = vi.fn();
     const context = createShortcutContext({
       pathname: "/settings",
@@ -138,10 +136,29 @@ describe("processShortcuts", () => {
     Object.defineProperty(event, "preventDefault", { value: preventDefault });
     Object.defineProperty(event, "stopPropagation", { value: stopPropagation });
 
-    processShortcuts(compiledDefinitions, context, event);
+    processShortcuts(getShortcutDefinitions(), context, event, "mac");
 
     expect(navigate).toHaveBeenCalledWith("/");
     expect(preventDefault).toHaveBeenCalledTimes(1);
     expect(stopPropagation).toHaveBeenCalledTimes(1);
+  });
+
+  it("matches Mod to Command on macOS and to Control elsewhere", () => {
+    const toggleLeftPaneVisibility = vi.fn();
+    const context = createShortcutContext();
+    context.commands.toggleLeftPaneVisibility = toggleLeftPaneVisibility;
+    const press = (init: KeyboardEventInit, platform: "mac" | "windows") =>
+      processShortcuts(
+        getShortcutDefinitions(),
+        context,
+        new KeyboardEvent("keydown", { key: "b", ...init }),
+        platform,
+      );
+
+    press({ ctrlKey: true }, "mac");
+    expect(toggleLeftPaneVisibility).not.toHaveBeenCalled();
+    press({ metaKey: true }, "mac");
+    press({ ctrlKey: true }, "windows");
+    expect(toggleLeftPaneVisibility).toHaveBeenCalledTimes(2);
   });
 });

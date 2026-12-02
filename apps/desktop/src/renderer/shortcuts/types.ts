@@ -43,14 +43,6 @@ export type ShortcutActionRegistry = {
 
 export type KeyBindingScope = "global" | "workspace";
 
-export type SupportedKeyBinding = {
-  id: string;
-  descriptionKey: string;
-  scope: KeyBindingScope;
-  macKeys: readonly string[];
-  windowsKeys: readonly string[];
-};
-
 export type ShortContext = {
   pathname: string;
   isWorkspaceRoute: boolean;
@@ -67,13 +59,7 @@ export type ShortcutDefinition = {
   id: string;
   descriptionKey: string;
   scope: KeyBindingScope;
-  keys: string;
+  /** TanStack Hotkeys strings, e.g. "Mod+Shift+B"; any of them triggers the shortcut. */
+  keys: readonly string[];
   run: (context: ShortContext, event: KeyboardEvent) => boolean;
-};
-
-export type ShortcutCatalogItem = {
-  id: string;
-  descriptionKey: string;
-  scope: KeyBindingScope;
-  keys: string;
 };

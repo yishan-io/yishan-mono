@@ -85,7 +85,7 @@ describe("useShortcuts", () => {
         id: "open-keybindings",
         descriptionKey: "keybindingOpenKeybindings",
         scope: "global",
-        keys: "ctrl+/,command+/",
+        keys: ["Mod+/"],
         run: vi.fn(),
       },
     ]);
@@ -103,7 +103,7 @@ describe("useShortcuts", () => {
         id: "open-keybindings",
         descriptionKey: "keybindingOpenKeybindings",
         scope: "global",
-        keys: "ctrl+/,command+/",
+        keys: ["Mod+/"],
         run,
       },
     ]);
@@ -126,7 +126,7 @@ describe("useShortcuts", () => {
         id: "open-keybindings",
         descriptionKey: "keybindingOpenKeybindings",
         scope: "global",
-        keys: "ctrl+/,command+/",
+        keys: ["Mod+/"],
         run,
       },
     ]);
@@ -163,7 +163,7 @@ describe("useShortcuts", () => {
         id: "open-keybindings",
         descriptionKey: "keybindingOpenKeybindings",
         scope: "global",
-        keys: "ctrl+/,command+/",
+        keys: ["Mod+/"],
         run,
       },
     ]);
