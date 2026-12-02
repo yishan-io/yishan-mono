@@ -26,25 +26,22 @@ describe("daemon terminal client", () => {
   let subscribeTransportMock: Mock<
     (method: string, params: unknown, listener: (event: DaemonNotification) => void) => () => void
   >;
-  let notifySubscription: ((event: DaemonNotification) => void) | undefined;
   let binaryListener: ((frame: ArrayBuffer) => void) | undefined;
   let statusListener: ((status: "connected" | "connecting" | "disconnected") => void) | undefined;
 
+  /** Delivers one binary output frame: [0x02] [sessionId + '\0'] [bytes]. */
+  function emitOutput(sessionId: string, text: string) {
+    const encoder = new TextEncoder();
+    binaryListener?.(new Uint8Array([0x02, ...encoder.encode(sessionId), 0, ...encoder.encode(text)]).buffer);
+  }
+
   beforeEach(async () => {
     vi.resetModules();
-    notifySubscription = undefined;
     binaryListener = undefined;
     statusListener = undefined;
     transport.call.mockReset().mockResolvedValue({});
     transport.sendBinary.mockReset();
-    subscribeTransportMock = transport.subscribe
-      .mockReset()
-      .mockImplementation((_method: string, _params: unknown, listener: (event: DaemonNotification) => void) => {
-        notifySubscription = listener;
-        return () => {
-          notifySubscription = undefined;
-        };
-      });
+    subscribeTransportMock = transport.subscribe.mockReset().mockImplementation(() => () => {});
     transport.subscribeBinary.mockReset().mockImplementation((listener: (frame: ArrayBuffer) => void) => {
       binaryListener = listener;
       return () => {
@@ -60,16 +57,9 @@ describe("daemon terminal client", () => {
 
   it("includes type:output when routing binary terminal output frames", async () => {
     const onData = vi.fn();
-    await client.subscribeTerminalOutput({ sessionId: "session-1" }, { onData });
+    client.subscribeTerminalOutput({ sessionId: "session-1" }, { onData });
 
-    // Binary frame: [0x02] 'session-1' \0 'ls output'
-    const frame = new Uint8Array([
-      0x02,
-      ...new TextEncoder().encode("session-1"),
-      0,
-      ...new TextEncoder().encode("hello"),
-    ]);
-    binaryListener?.(frame.buffer.slice(frame.byteOffset, frame.byteOffset + frame.byteLength));
+    emitOutput("session-1", "hello");
 
     const event = onData.mock.calls[0]?.[0] as {
       type?: string;
@@ -84,26 +74,9 @@ describe("daemon terminal client", () => {
     expect(Array.from(event?.chunk ?? [])).toEqual(Array.from(new TextEncoder().encode("hello")));
   });
 
-  it("includes type:output when routing JSON terminal.output notifications", async () => {
-    const onData = vi.fn();
-    await client.subscribeTerminalOutput({ sessionId: "session-1" }, { onData });
-
-    notifySubscription?.({
-      method: "terminal.output",
-      payload: { sessionId: "session-1", chunk: "hello" },
-    });
-
-    expect(onData).toHaveBeenCalledWith({
-      type: "output",
-      sessionId: "session-1",
-      chunk: "hello",
-      nextIndex: 1,
-    });
-  });
-
   it("normalizes terminal.exit notifications with type:exit", async () => {
     const onData = vi.fn();
-    await client.subscribeTerminalOutput({ sessionId: "session-1" }, { onData });
+    client.subscribeTerminalOutput({ sessionId: "session-1" }, { onData });
 
     // The terminal.exit transport subscription must be registered so the
     // exact-method-match transport can route exit notifications to the
@@ -136,10 +109,34 @@ describe("daemon terminal client", () => {
       output: "restored",
       exited: false,
     });
-    await client.subscribeTerminalOutput({ sessionId: "session-1" }, { onData });
-    notifySubscription?.({ method: "terminal.output", payload: { sessionId: "session-1", chunk: "live" } });
+    client.subscribeTerminalOutput({ sessionId: "session-1" }, { onData });
+    emitOutput("session-1", "live");
 
     expect(onData).toHaveBeenCalledWith(expect.objectContaining({ type: "output", nextIndex: 2 }));
+  });
+
+  it("stops delivering after unsubscribe and tells the daemon", () => {
+    const onData = vi.fn();
+    const subscription = client.subscribeTerminalOutput({ sessionId: "session-1" }, { onData });
+
+    emitOutput("session-2", "other");
+    subscription.unsubscribe();
+    emitOutput("session-1", "late");
+
+    expect(onData).not.toHaveBeenCalled();
+    expect(transport.call).toHaveBeenCalledWith("terminal.unsubscribe", { sessionId: "session-1", subscriptionId: 0 });
+  });
+
+  it("does not report the exit of another session or of one closed from here", async () => {
+    const onData = vi.fn();
+    client.subscribeTerminalOutput({ sessionId: "session-1" }, { onData });
+    const exitListener = subscribeTransportMock.mock.calls.find((entry) => entry[0] === "terminal.exit")?.[2];
+
+    exitListener?.({ method: "terminal.exit", payload: { sessionId: "session-2", exitCode: 0 } });
+    await client.closeDaemonTerminalSession({ sessionId: "session-1" });
+    exitListener?.({ method: "terminal.exit", payload: { sessionId: "session-1", exitCode: 0 } });
+
+    expect(onData).not.toHaveBeenCalled();
   });
 
   it("sends input as a binary frame while the socket is open and as an RPC otherwise", async () => {

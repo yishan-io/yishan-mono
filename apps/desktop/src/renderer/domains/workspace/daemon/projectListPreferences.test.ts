@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { getProjectListPreferences, setProjectListPreferences } from "./projectDaemonClient";
+import { getProjectListPreferences, setProjectListPreferences } from "./projectListPreferences";
 
 const preferences = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }));
 vi.mock("@renderer/transport/daemon", async () => {

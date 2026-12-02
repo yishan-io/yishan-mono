@@ -1,28 +1,11 @@
-import {
-  type DaemonNotification,
-  call,
-  sendBinary,
-  subscribeBinary,
-  subscribeConnectionStatus,
-  subscribe as subscribeTransport,
-} from "@renderer/transport/daemon";
+import { call, sendBinary, subscribe, subscribeBinary, subscribeConnectionStatus } from "@renderer/transport/daemon";
 import type { TerminalStreamEvent } from "./terminalWireTypes";
-
-/** The payload of a `terminal.output` or `terminal.exit` notification. */
-type TerminalStreamPayload = { sessionId?: string; chunk?: string | Uint8Array; exitCode?: number };
 
 /** The restored output of one session; `nextIndex` is where live output frames continue. */
 export type TerminalOutputSnapshot = {
   nextIndex: number;
   output: string;
   exited: boolean;
-};
-
-type TerminalSubscription = {
-  method: string;
-  /** The session a `terminal.subscribe` subscription follows. */
-  sessionId?: string;
-  onNotification: (event: DaemonNotification) => void;
 };
 
 const terminalFrameTextEncoder = new TextEncoder();
@@ -33,7 +16,7 @@ const TERMINAL_OUTPUT_OPCODE = 0x02;
 
 let socketOpen = false;
 let transportListenersRegistered = false;
-const subscriptionsById = new Map<string, TerminalSubscription>();
+const listenersBySessionId = new Map<string, Set<(event: TerminalStreamEvent) => void>>();
 
 /** Counts the output frames seen per session, so live output is not applied twice after a restore. */
 const nextIndexBySessionId = new Map<string, number>();
@@ -91,7 +74,7 @@ export async function resizeTerminal({
 /** Stops a session and forgets its local subscriptions and frame index. */
 export async function closeDaemonTerminalSession({ sessionId }: { sessionId: string }): Promise<void> {
   await call("terminal.stop", { sessionId });
-  dropSubscriptionsForSession(sessionId);
+  listenersBySessionId.delete(sessionId);
   nextIndexBySessionId.delete(sessionId);
 }
 
@@ -107,96 +90,48 @@ export async function readTerminalOutput({
   return { nextIndex, output, exited: !running };
 }
 
-/** Subscribes one listener to live output/exit frames for one session. */
+/** Subscribes one listener to live output and the exit of one session; returns its teardown. */
 export function subscribeTerminalOutput(
-  input: { sessionId: string },
-  handlers: { onData: (event: TerminalStreamEvent) => void; onError?: (error: unknown) => void },
-): Promise<{ unsubscribe: () => void }> {
+  { sessionId }: { sessionId: string },
+  { onData }: { onData: (event: TerminalStreamEvent) => void },
+): { unsubscribe: () => void } {
   ensureTransportListeners();
-  const { sessionId } = input;
-  const unsubscribeTerminal = subscribeTerminal({
-    method: "terminal.subscribe",
-    params: { sessionId },
-    sessionId,
-    registerWithDaemon: true,
-    onNotification: (event) => {
-      const payload = event.payload as TerminalStreamPayload;
-      if (event.method === "terminal.output") {
-        const eventSessionId = payload.sessionId || sessionId;
-        const chunk = payload.chunk ?? "";
-        const nextIndex = (nextIndexBySessionId.get(eventSessionId) ?? 0) + 1;
-        nextIndexBySessionId.set(eventSessionId, nextIndex);
-        handlers.onData({ type: "output", sessionId: eventSessionId, chunk, nextIndex });
-        return;
+  const listeners = listenersBySessionId.get(sessionId) ?? new Set();
+  listeners.add(onData);
+  listenersBySessionId.set(sessionId, listeners);
+
+  // `terminal.subscribe` starts the stream on the daemon. Output arrives as binary frames
+  // (handleBinaryFrame); only the exit arrives as a notification, under its own method.
+  const stopStream = subscribe("terminal.subscribe", { sessionId }, () => {});
+  const stopExit = subscribe(
+    "terminal.exit",
+    undefined,
+    (event) => {
+      const payload = event.payload as { sessionId: string; exitCode?: number };
+      // A session closed from here drops its listeners, so its exit is not reported.
+      if (payload.sessionId === sessionId && listenersBySessionId.get(sessionId)?.has(onData)) {
+        onData({ type: "exit", sessionId, exitCode: payload.exitCode });
       }
-      if (event.method === "terminal.exit") {
-        handlers.onData({ type: "exit", sessionId: payload.sessionId || sessionId, exitCode: payload.exitCode });
-        return;
-      }
-      handlers.onData(event as unknown as TerminalStreamEvent);
     },
-  });
-  return Promise.resolve({
-    unsubscribe: () => {
-      unsubscribeTerminal();
-      teardownTerminalSubscription(sessionId);
-    },
-  });
-}
-
-/** Registers one terminal subscription locally and with the transport. */
-function subscribeTerminal(options: {
-  method: string;
-  params?: unknown;
-  sessionId?: string;
-  onNotification: (event: DaemonNotification) => void;
-  registerWithDaemon: boolean;
-}): () => void {
-  const subscriptionId = `terminal-sub-${Math.random().toString(36).slice(2)}`;
-  subscriptionsById.set(subscriptionId, {
-    method: options.method,
-    sessionId: options.sessionId,
-    onNotification: options.onNotification,
-  });
-  const dispatch = (event: DaemonNotification) => {
-    subscriptionsById.get(subscriptionId)?.onNotification(event);
-  };
-  const unsubscribeTransport = subscribeTransport(options.method, options.params, dispatch, {
-    registerWithDaemon: options.registerWithDaemon,
-  });
-
-  // The daemon pushes terminal.exit notifications on the same subscription
-  // stream as terminal.subscribe, but the transport dispatches notifications
-  // by exact method match. Register a shadow terminal.exit transport
-  // subscription so exit events reach the same handler.
-  const unsubscribeExitTransport =
-    options.method === "terminal.subscribe"
-      ? subscribeTransport("terminal.exit", options.params, dispatch, { registerWithDaemon: false })
-      : undefined;
-  return () => {
-    subscriptionsById.delete(subscriptionId);
-    unsubscribeTransport();
-    unsubscribeExitTransport?.();
-  };
-}
-
-/** Tears down terminal state for one session: frame index and daemon side. */
-function teardownTerminalSubscription(sessionId: string): void {
-  const hasRemainingSubscription = [...subscriptionsById.values()].some(
-    (candidate) => candidate.method === "terminal.subscribe" && candidate.sessionId === sessionId,
+    { registerWithDaemon: false },
   );
-  if (!hasRemainingSubscription) {
-    nextIndexBySessionId.delete(sessionId);
-  }
-  void call("terminal.unsubscribe", { sessionId, subscriptionId: 0 }).catch(() => undefined);
-}
 
-function dropSubscriptionsForSession(sessionId: string): void {
-  for (const [subscriptionId, subscription] of subscriptionsById.entries()) {
-    if (subscription.method === "terminal.subscribe" && subscription.sessionId === sessionId) {
-      subscriptionsById.delete(subscriptionId);
-    }
-  }
+  return {
+    unsubscribe: () => {
+      stopStream();
+      stopExit();
+      listeners.delete(onData);
+      if (listeners.size === 0 && listenersBySessionId.get(sessionId) === listeners) {
+        listenersBySessionId.delete(sessionId);
+      }
+
+      if (!listenersBySessionId.has(sessionId)) {
+        nextIndexBySessionId.delete(sessionId);
+      }
+      // fire-and-forget: the stream also ends with the connection.
+      void call("terminal.unsubscribe", { sessionId, subscriptionId: 0 }).catch(() => undefined);
+    },
+  };
 }
 
 // ─── Binary frame codec ───────────────────────────────────────────────────────
@@ -235,14 +170,14 @@ function handleBinaryFrame(buffer: ArrayBuffer): void {
     return;
   }
 
-  // Dispatch as a terminal output event to matching terminal.subscribe subscriptions.
-  for (const subscription of subscriptionsById.values()) {
-    if (subscription.method !== "terminal.subscribe") {
-      continue;
-    }
-    if (subscription.sessionId && subscription.sessionId !== sessionId) {
-      continue;
-    }
-    subscription.onNotification({ method: "terminal.output", payload: { type: "output", sessionId, chunk } });
+  const listeners = listenersBySessionId.get(sessionId);
+  if (!listeners) {
+    return;
+  }
+
+  const nextIndex = (nextIndexBySessionId.get(sessionId) ?? 0) + 1;
+  nextIndexBySessionId.set(sessionId, nextIndex);
+  for (const listener of listeners) {
+    listener({ type: "output", sessionId, chunk, nextIndex });
   }
 }

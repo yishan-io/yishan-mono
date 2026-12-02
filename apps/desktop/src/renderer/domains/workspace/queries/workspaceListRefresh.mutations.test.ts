@@ -1,6 +1,5 @@
 import { sessionStore } from "@renderer/domains/session";
 import * as workspaceWarmup from "@renderer/domains/workspace/commands/workspaceWarmupCommand";
-import * as workspaceClient from "@renderer/domains/workspace/daemon/daemonWorkspaceClient";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { rendererQueryClient } from "@renderer/queryClient";

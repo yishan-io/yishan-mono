@@ -210,7 +210,7 @@ describe("terminal session reconnect after daemon restart", () => {
     mockCreateTerminalSession.mockResolvedValue({ sessionId: "new-session-1" });
     mockReadTerminalOutput.mockResolvedValue(buildNewSessionSnapshot());
     mockResizeTerminal.mockResolvedValue(undefined);
-    mockSubscribeTerminalOutput.mockResolvedValue(buildOutputSubscription());
+    mockSubscribeTerminalOutput.mockReturnValue(buildOutputSubscription());
 
     const entry = buildStubRuntime("tab-reconnect-1", {
       sessionId: "old-session-1",
@@ -274,7 +274,7 @@ describe("terminal session reconnect after daemon restart", () => {
       .mockResolvedValueOnce({ sessionId: "new-session-b" });
     mockReadTerminalOutput.mockResolvedValue(buildNewSessionSnapshot());
     mockResizeTerminal.mockResolvedValue(undefined);
-    mockSubscribeTerminalOutput.mockResolvedValue(buildOutputSubscription());
+    mockSubscribeTerminalOutput.mockReturnValue(buildOutputSubscription());
 
     stubActiveRuntimes = [
       buildStubRuntime("tab-multi-a", { sessionId: "old-a", outputSubscription: sub1 }),
@@ -297,7 +297,7 @@ describe("terminal session reconnect after daemon restart", () => {
     mockCreateTerminalSession.mockResolvedValue({ sessionId: "session-after-reconnect" });
     mockReadTerminalOutput.mockResolvedValue(buildNewSessionSnapshot());
     mockResizeTerminal.mockResolvedValue(undefined);
-    mockSubscribeTerminalOutput.mockResolvedValue(buildOutputSubscription());
+    mockSubscribeTerminalOutput.mockReturnValue(buildOutputSubscription());
 
     const entry = buildStubRuntime("tab-double-connected", {
       sessionId: "old-session",

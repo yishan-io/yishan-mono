@@ -1,13 +1,8 @@
 import type { QueryScope } from "@renderer/domains/session";
-import type { OverviewWorkspaceInsightsResult } from "@shared/contracts/generated/daemon";
+import { call } from "@renderer/transport/daemon";
+import type { OverviewQueryParams, OverviewWorkspaceInsightsResult } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
-import {
-  type OverviewQuery,
-  getOverviewModelBreakdown,
-  getOverviewTokenUsage,
-  getOverviewWorkspaceInsights,
-} from "../daemon/overviewDaemonProcedures";
-import type { OverviewTimeRange } from "../daemon/overviewDaemonTypes";
+import type { OverviewTimeRange } from "../overviewTypes";
 
 /** The Overview filters the user picks; they and the scope key every query. */
 export type OverviewFilters = {
@@ -30,13 +25,14 @@ export const overviewKeys = {
 
 /**
  * Overview reads this device's daemon database, so no organization is
- * required; when one is selected the aggregates are limited to it.
+ * required; when one is selected the aggregates are limited to it. An omitted
+ * field means no restriction.
  */
-function toDaemonQuery(scope: QueryScope, filters: OverviewFilters): OverviewQuery {
+function toDaemonQuery(scope: QueryScope, filters: OverviewFilters): OverviewQueryParams {
   return {
     range: filters.range,
-    projectId: filters.projectId,
-    organizationId: scope.organizationId ?? undefined,
+    ...(filters.projectId ? { projectId: filters.projectId } : {}),
+    ...(scope.organizationId ? { organizationId: scope.organizationId } : {}),
   };
 }
 
@@ -44,17 +40,18 @@ export const overviewQueries = {
   tokenUsage: (scope: QueryScope, filters: OverviewFilters) =>
     queryOptions({
       queryKey: overviewKeys.tokenUsage(scope, filters),
-      queryFn: () => getOverviewTokenUsage({ ...toDaemonQuery(scope, filters), granularity: TOKEN_USAGE_GRANULARITY }),
+      queryFn: () =>
+        call("overview.tokenUsage", { ...toDaemonQuery(scope, filters), granularity: TOKEN_USAGE_GRANULARITY }),
     }),
   modelBreakdown: (scope: QueryScope, filters: OverviewFilters) =>
     queryOptions({
       queryKey: overviewKeys.modelBreakdown(scope, filters),
-      queryFn: () => getOverviewModelBreakdown(toDaemonQuery(scope, filters)),
+      queryFn: () => call("overview.modelBreakdown", toDaemonQuery(scope, filters)),
     }),
   workspaceInsights: (scope: QueryScope, filters: OverviewFilters) =>
     queryOptions({
       queryKey: overviewKeys.workspaceInsights(scope, filters),
-      queryFn: () => getOverviewWorkspaceInsights(toDaemonQuery(scope, filters)),
+      queryFn: () => call("overview.workspaceInsights", toDaemonQuery(scope, filters)),
     }),
 };
 

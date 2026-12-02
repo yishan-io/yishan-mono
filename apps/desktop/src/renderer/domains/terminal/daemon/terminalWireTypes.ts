@@ -3,7 +3,7 @@ export type TerminalStreamEvent =
   | {
       type: "output";
       sessionId: string;
-      chunk: string | Uint8Array;
+      chunk: Uint8Array;
       nextIndex: number;
     }
   | {

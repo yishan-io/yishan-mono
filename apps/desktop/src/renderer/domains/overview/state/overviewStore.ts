@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
-import type { OverviewTimeRange } from "../daemon/overviewDaemonTypes";
+import type { OverviewTimeRange } from "../overviewTypes";
 
 /** The Overview filters. The data itself lives in react-query (queries/). */
 type OverviewStoreState = {

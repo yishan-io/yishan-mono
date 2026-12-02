@@ -314,7 +314,7 @@ async function resolveAndSubscribeSession(entry: TerminalRuntimeEntry, tabId: st
   }
 
   // Subscribe to live output — this subscription survives detach/attach.
-  const subscription = await subscribeTerminalOutput(
+  const subscription = subscribeTerminalOutput(
     { sessionId: restored.sessionId },
     {
       onData: (payload) => {
@@ -334,15 +334,8 @@ async function resolveAndSubscribeSession(entry: TerminalRuntimeEntry, tabId: st
           entry.readIndex = payload.nextIndex;
           updateTerminalReadIndex(tabId, payload.nextIndex);
 
-          const { chunk } = payload;
-          reportTerminalOutputPerf(tabId, chunk instanceof Uint8Array ? chunk.byteLength : chunk.length);
-          if (chunk instanceof Uint8Array) {
-            if (chunk.byteLength > 0) {
-              entry.writeQueue.enqueue(chunk);
-            }
-          } else if (typeof chunk === "string" && chunk.length > 0) {
-            entry.writeQueue.enqueue(chunk);
-          }
+          reportTerminalOutputPerf(tabId, payload.chunk.byteLength);
+          entry.writeQueue.enqueue(payload.chunk);
           return;
         }
 
@@ -356,17 +349,8 @@ async function resolveAndSubscribeSession(entry: TerminalRuntimeEntry, tabId: st
         // The shell is gone: the session ends, and its tab with it.
         endTerminalSession(tabId);
       },
-      onError: (error) => {
-        reportTerminalAsyncError("subscribe terminal output", error);
-      },
     },
   );
-
-  // Guard: reject stale subscription if runtime was disposed during async subscribe.
-  if (getTerminalRuntime(tabId) !== entry) {
-    subscription.unsubscribe();
-    return;
-  }
 
   setTerminalOutputSubscription(tabId, subscription);
 

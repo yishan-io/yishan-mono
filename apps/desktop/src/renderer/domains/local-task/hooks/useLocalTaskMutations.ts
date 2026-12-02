@@ -7,7 +7,7 @@ import { generateId } from "@shared/ids/generateId";
 import { mutationOptions, useMutation } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { createLocalTask, updateLocalTask } from "../daemon/localTaskDaemonClient";
-import { taskHubPreferenceClient } from "../daemon/taskHubPreferenceClient";
+import { saveTaskHubPreference } from "../daemon/taskHubPreferences";
 import type { CreateLocalTaskInput, LocalTaskFilters, LocalTaskStatus, UpdateLocalTaskInput } from "../localTaskTypes";
 import {
   localTaskKeys,
@@ -195,7 +195,7 @@ export const localTaskMutations = {
           rendererQueryClient.setQueryData(filtersKey, normalizeHubFilters(next));
           return;
         }
-        const saved = await taskHubPreferenceClient.save(scope.organizationId, normalizeHubFilters(next));
+        const saved = await saveTaskHubPreference(scope.organizationId, normalizeHubFilters(next));
         rendererQueryClient.setQueryData(filtersKey, normalizeHubFilters(saved.filters));
       },
     });

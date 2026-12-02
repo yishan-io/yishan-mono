@@ -77,11 +77,7 @@ export {
 
 export { isFolderWorkspace } from "./local-folder";
 
-export {
-  listWorkspacePullRequests,
-  fetchRefreshedWorkspace,
-  resolveWorkspaceId,
-} from "./daemon/daemonWorkspaceClient";
+export { listWorkspacePullRequests } from "./daemon/workspacePullRequests";
 
 export { workspaceQueries } from "./queries/workspaceQueries";
 
@@ -99,9 +95,9 @@ export { deleteProject, updateProjectConfig } from "./commands/projectCommands";
 export {
   getProjectListPreferences,
   setProjectListPreferences,
-} from "./daemon/projectDaemonClient";
+} from "./daemon/projectListPreferences";
 
-export type { ProjectListPreference } from "./daemon/projectDaemonClient";
+export type { ProjectListPreference } from "./daemon/projectListPreferences";
 export { projectStore } from "./state/projectStore";
 export {
   getProject,

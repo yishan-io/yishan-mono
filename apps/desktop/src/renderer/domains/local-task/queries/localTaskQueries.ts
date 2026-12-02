@@ -8,7 +8,7 @@ import type {
 } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
-import { taskHubPreferenceClient } from "../daemon/taskHubPreferenceClient";
+import { loadTaskHubPreference } from "../daemon/taskHubPreferences";
 import type { LocalTaskFilters, LocalTaskLoadState } from "../localTaskTypes";
 
 export const localTaskKeys = {
@@ -70,9 +70,7 @@ export const localTaskQueries = {
     queryOptions({
       queryKey: localTaskKeys.hubFilters(scope),
       queryFn: async (): Promise<LocalTaskFilters> =>
-        scope.organizationId
-          ? normalizeHubFilters((await taskHubPreferenceClient.load(scope.organizationId)).filters)
-          : {},
+        scope.organizationId ? normalizeHubFilters((await loadTaskHubPreference(scope.organizationId)).filters) : {},
       staleTime: Number.POSITIVE_INFINITY,
     }),
   /** The Task Hub list for the given filters and search text. */

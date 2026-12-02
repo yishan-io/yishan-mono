@@ -18,8 +18,10 @@ import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalView } from "./TerminalView";
 
 type TerminalOutputEvent =
-  | { type: "output"; sessionId: string; chunk: string | Uint8Array; nextIndex: number }
+  | { type: "output"; sessionId: string; chunk: Uint8Array; nextIndex: number }
   | { type: "exit"; sessionId: string; exitCode: number | null; signalCode: string | number | null };
+
+const bytes = (text: string) => new TextEncoder().encode(text);
 
 const mocked = vi.hoisted(() => {
   const subscriptions = new Map<string, { onData: (event: TerminalOutputEvent) => void }>();
@@ -28,7 +30,7 @@ const mocked = vi.hoisted(() => {
   const readTerminalOutput = vi.fn();
   const resizeTerminal = vi.fn();
   const subscribeTerminalOutput = vi.fn(
-    async (input: {
+    (input: {
       sessionId: string;
       onData: (event: TerminalOutputEvent) => void;
     }) => {
@@ -556,7 +558,7 @@ describe("TerminalView", () => {
     mocked.emitTerminalEvent("session-osc-title", {
       type: "output",
       sessionId: "session-osc-title",
-      chunk: "\u001b]0;zhex@mac:/Users/zhex/code/work/vestin/yishan\u0007",
+      chunk: bytes("\u001b]0;zhex@mac:/Users/zhex/code/work/vestin/yishan\u0007"),
       nextIndex: 1,
     });
 
@@ -593,13 +595,13 @@ describe("TerminalView", () => {
     mocked.emitTerminalEvent("session-output", {
       type: "output",
       sessionId: "session-output",
-      chunk: "hel",
+      chunk: bytes("hel"),
       nextIndex: 1,
     });
     mocked.emitTerminalEvent("session-output", {
       type: "output",
       sessionId: "session-output",
-      chunk: "lo",
+      chunk: bytes("lo"),
       nextIndex: 2,
     });
 
@@ -608,8 +610,8 @@ describe("TerminalView", () => {
     }
 
     expect(mocked.xtermWrite).toHaveBeenCalledTimes(2);
-    expect(mocked.xtermWrite).toHaveBeenNthCalledWith(1, "hel", expect.any(Function));
-    expect(mocked.xtermWrite).toHaveBeenNthCalledWith(2, "lo", expect.any(Function));
+    expect(mocked.xtermWrite).toHaveBeenNthCalledWith(1, bytes("hel"), expect.any(Function));
+    expect(mocked.xtermWrite).toHaveBeenNthCalledWith(2, bytes("lo"), expect.any(Function));
     expect(animationFrames).toHaveLength(0);
     expect(mocked.xtermClearTextureAtlas).not.toHaveBeenCalled();
   });
@@ -648,23 +650,23 @@ describe("TerminalView", () => {
     mocked.emitTerminalEvent("session-output-queued", {
       type: "output",
       sessionId: "session-output-queued",
-      chunk: "h",
+      chunk: bytes("h"),
       nextIndex: 1,
     });
     mocked.emitTerminalEvent("session-output-queued", {
       type: "output",
       sessionId: "session-output-queued",
-      chunk: "i",
+      chunk: bytes("i"),
       nextIndex: 2,
     });
 
     expect(mocked.xtermWrite).toHaveBeenCalledTimes(1);
-    expect(mocked.xtermWrite).toHaveBeenNthCalledWith(1, "h", expect.any(Function));
+    expect(mocked.xtermWrite).toHaveBeenNthCalledWith(1, bytes("h"), expect.any(Function));
 
     completeFirstWrite?.();
 
     expect(mocked.xtermWrite).toHaveBeenCalledTimes(2);
-    expect(mocked.xtermWrite).toHaveBeenNthCalledWith(2, "i", expect.any(Function));
+    expect(mocked.xtermWrite).toHaveBeenNthCalledWith(2, bytes("i"), expect.any(Function));
     expect(animationFrames).toHaveLength(0);
     expect(mocked.xtermClearTextureAtlas).not.toHaveBeenCalled();
   });

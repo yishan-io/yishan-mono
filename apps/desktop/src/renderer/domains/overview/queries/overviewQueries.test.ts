@@ -1,21 +1,22 @@
 import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../daemon/overviewDaemonProcedures", () => ({
-  getOverviewTokenUsage: vi.fn(),
-  getOverviewModelBreakdown: vi.fn(),
-  getOverviewWorkspaceInsights: vi.fn(),
+const daemon = vi.hoisted(() => ({
+  getTokenUsage: vi.fn(),
+  getModelBreakdown: vi.fn(),
+  getWorkspaceInsights: vi.fn(),
 }));
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "overview.tokenUsage": daemon.getTokenUsage,
+    "overview.modelBreakdown": daemon.getModelBreakdown,
+    "overview.workspaceInsights": daemon.getWorkspaceInsights,
+  });
+});
 
 import type { QueryScope } from "@renderer/domains/session";
-import * as procedures from "../daemon/overviewDaemonProcedures";
 import { type OverviewFilters, overviewKeys, overviewQueries, withProjectNames } from "./overviewQueries";
-
-const daemon = {
-  getTokenUsage: vi.mocked(procedures.getOverviewTokenUsage),
-  getModelBreakdown: vi.mocked(procedures.getOverviewModelBreakdown),
-  getWorkspaceInsights: vi.mocked(procedures.getOverviewWorkspaceInsights),
-};
 
 const tokenUsage = {
   series: [],
@@ -66,15 +67,13 @@ describe("overviewQueries", () => {
 
     expect(daemon.getTokenUsage).toHaveBeenCalledWith({
       range: "7d",
-      projectId: undefined,
-      organizationId: undefined,
       granularity: "day",
     });
     expect(result.grandTotal).toBe(10);
     expect(result.totalCostUsd).toBe(1.25);
   });
 
-  it("forwards range, project and the scope's organization", async () => {
+  it("sends range, project and the scope's organization", async () => {
     await client.fetchQuery(
       overviewQueries.modelBreakdown({ ...scope, organizationId: "org-1" }, { range: "90d", projectId: "p1" }),
     );
