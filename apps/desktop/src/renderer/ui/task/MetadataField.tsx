@@ -12,7 +12,7 @@ const SIDEBAR_SECTION_TITLE_SX = { display: "block", mb: 0.5 };
 export function MetadataField({ label, children }: Props) {
   return (
     <Box>
-      <Typography variant="caption" color="text.secondary" sx={SIDEBAR_SECTION_TITLE_SX}>
+      <Typography variant="caption" color="textSecondary" sx={SIDEBAR_SECTION_TITLE_SX}>
         {label}
       </Typography>
       {children}

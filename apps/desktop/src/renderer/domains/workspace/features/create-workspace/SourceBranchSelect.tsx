@@ -19,7 +19,7 @@ export function SourceBranchSelect({ groups, value, isLoading, disabled, onChang
 
   return (
     <Box sx={{ flex: 1 }}>
-      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
+      <Typography variant="caption" color="textSecondary" sx={{ display: "block", mb: 0.5 }}>
         Source branch
       </Typography>
       <TextField
@@ -74,7 +74,7 @@ export function SourceBranchSelect({ groups, value, isLoading, disabled, onChang
         {isLoading ? (
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", py: 3, px: 2, gap: 1 }}>
             <CircularProgress size={14} />
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="textSecondary">
               Loading branches…
             </Typography>
           </Box>

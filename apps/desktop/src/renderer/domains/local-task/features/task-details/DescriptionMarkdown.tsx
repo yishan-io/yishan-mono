@@ -35,7 +35,7 @@ export function DescriptionMarkdown({ content }: Props) {
 
   if (!html) {
     return (
-      <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: "pre-wrap" }}>
+      <Typography variant="body2" color="textSecondary" sx={{ whiteSpace: "pre-wrap" }}>
         {content}
       </Typography>
     );

@@ -91,7 +91,7 @@ export function LinkTaskDialog({ open, workspaceId, onClose }: Props) {
       {isCandidateLoading ? (
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <CircularProgress size={18} aria-label={t("localTask.link.loadingCandidates")} />
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {t("localTask.link.loadingCandidates")}
           </Typography>
         </Box>

@@ -43,7 +43,7 @@ export function ContextFiles({ taskId, onOpen }: Props) {
               />
             </Box>
           ) : (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {t("localTask.states.noValue")}
             </Typography>
           )}

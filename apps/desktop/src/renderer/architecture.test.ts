@@ -459,4 +459,12 @@ describe("renderer architecture", () => {
     ).toEqual([]);
     expect(resolved, `now reused; remove them from SINGLE_USE_UI_DEBT:\n${resolved.join("\n")}`).toEqual([]);
   });
+
+  it("R38: Typography color names a variant (textSecondary), not a palette path (text.secondary has no effect)", () => {
+    const ignored = walkFiles(RENDERER_ROOT)
+      .filter((file) => /<Typography\b[^<>]*\scolor="\w+\.\w+"/.test(readFileSync(file, "utf8")))
+      .map((file) => toPosix(relative(RENDERER_ROOT, file)))
+      .filter((file) => !file.startsWith("architecture."));
+    expect(ignored, ignored.join("\n")).toEqual([]);
+  });
 });

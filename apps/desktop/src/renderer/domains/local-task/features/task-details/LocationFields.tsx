@@ -50,7 +50,7 @@ export function LocationFields({ task }: Props) {
         ) : folderName ? (
           <Typography variant="body2">{folderName}</Typography>
         ) : (
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {task.projectId === null && details?.workspaces.length === 0
               ? t("localTask.states.globalTask")
               : t("localTask.states.noValue")}
@@ -90,7 +90,7 @@ export function LocationFields({ task }: Props) {
                       <Typography variant="body2">{workspaceDisplay.name}</Typography>
                     </>
                   )}
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" color="textSecondary">
                     {t(`localTask.workspaceStatus.${workspaceDisplay.status}`)}
                   </Typography>
                 </Box>
@@ -98,7 +98,7 @@ export function LocationFields({ task }: Props) {
             })}
           </Stack>
         ) : (
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {t("localTask.states.noValue")}
           </Typography>
         )}

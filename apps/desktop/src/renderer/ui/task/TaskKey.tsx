@@ -11,7 +11,7 @@ export function TaskKey({ task }: TaskKeyProps) {
   const { t } = useTranslation();
   if (task.key) {
     return (
-      <Typography component="span" variant="caption" color="text.secondary" sx={{ flexShrink: 0, fontWeight: 700 }}>
+      <Typography component="span" variant="caption" color="textSecondary" sx={{ flexShrink: 0, fontWeight: 700 }}>
         {task.key}
       </Typography>
     );
@@ -20,7 +20,7 @@ export function TaskKey({ task }: TaskKeyProps) {
   const fallback = t("localTask.states.uuidKeyPending", { taskId: task.id });
   return (
     <Tooltip title={fallback}>
-      <Typography component="span" variant="caption" color="warning.main" sx={{ flexShrink: 0 }} noWrap>
+      <Typography component="span" variant="caption" color="warning" sx={{ flexShrink: 0 }} noWrap>
         {fallback}
       </Typography>
     </Tooltip>

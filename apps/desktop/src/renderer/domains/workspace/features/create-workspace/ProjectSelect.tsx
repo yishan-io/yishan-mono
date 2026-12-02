@@ -16,7 +16,7 @@ export function ProjectSelect({ projects, projectId, onChange }: Props) {
 
   return (
     <Box sx={{ flex: 1 }}>
-      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
+      <Typography variant="caption" color="textSecondary" sx={{ display: "block", mb: 0.5 }}>
         Project
       </Typography>
       <TextField

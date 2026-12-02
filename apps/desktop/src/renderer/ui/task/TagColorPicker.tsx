@@ -195,7 +195,7 @@ export function TagColorPicker({
                   width: 44,
                 }}
               />
-              <Typography color="text.secondary" variant="body2">
+              <Typography color="textSecondary" variant="body2">
                 {t("localTask.tags.customColorHex")}
               </Typography>
               <InputBase

@@ -23,7 +23,7 @@ export function WorkspaceFields({
   return (
     <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
       <Box sx={{ flex: 1 }}>
-        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
+        <Typography variant="caption" color="textSecondary" sx={{ display: "block", mb: 0.5 }}>
           {t("workspace.create.nameLabel")}
         </Typography>
         <TextField
@@ -34,7 +34,7 @@ export function WorkspaceFields({
         />
       </Box>
       <Box sx={{ flex: 1 }}>
-        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
+        <Typography variant="caption" color="textSecondary" sx={{ display: "block", mb: 0.5 }}>
           {t("workspace.create.branchLabel")}
         </Typography>
         <TextField

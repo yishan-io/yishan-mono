@@ -164,7 +164,7 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
               onSelect={handleSelectTask}
             />
           ) : (
-            <Typography color="text.secondary" sx={{ py: 2 }}>
+            <Typography color="textSecondary" sx={{ py: 2 }}>
               {t("localTask.workspace.noLinks")}
             </Typography>
           )}

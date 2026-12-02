@@ -179,7 +179,7 @@ export function TaskTagsSettingsView() {
           <ErrorRetryAlert message={tagCatalogError} onRetry={() => void tagCatalogQuery.refetch()} sx={{ mt: 2 }} />
         ) : null}
         {tagCatalogLoadState === "loaded" && filteredTagCatalog.length === 0 ? (
-          <Typography color="text.secondary" sx={{ py: 3 }}>
+          <Typography color="textSecondary" sx={{ py: 3 }}>
             {t("localTask.tags.settings.empty")}
           </Typography>
         ) : null}

@@ -32,9 +32,10 @@ export function BlankView({ historyGroups, onNavigateTo }: BlankViewProps) {
           height: 56,
           borderRadius: "50%",
           bgcolor: "action.hover",
+          color: "text.secondary",
         }}
       >
-        <LuGlobe size={24} color="text.secondary" />
+        <LuGlobe size={24} />
       </Box>
       <Box sx={{ textAlign: "center" }}>
         <Box sx={{ fontSize: 15, fontWeight: 600, mb: 0.5, color: "text.primary" }}>{t("common.browser.title")}</Box>

@@ -197,7 +197,7 @@ export function TaskHubView() {
             </Box>
           ) : tasks.length === 0 ? (
             <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Typography color="text.secondary">{t("localTask.states.empty")}</Typography>
+              <Typography color="textSecondary">{t("localTask.states.empty")}</Typography>
             </Box>
           ) : (
             <>
