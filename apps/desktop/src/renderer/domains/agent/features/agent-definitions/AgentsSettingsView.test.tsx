@@ -2,8 +2,9 @@ import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
 import { AgentsSettingsView } from "./AgentsSettingsView";
 
 const mocked = {
@@ -87,7 +88,7 @@ describe("AgentsSettingsView", () => {
   it("renders official and user agents with their badges", async () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL, USER]);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     expect(await screen.findByText("general")).toBeTruthy();
     expect(screen.getByText("my-helper")).toBeTruthy();
@@ -97,7 +98,7 @@ describe("AgentsSettingsView", () => {
   it("shows Restore for official agents and Remove for user agents", async () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL, USER]);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     const officialRow = screen.getByTestId("agent-row-general");
@@ -115,7 +116,7 @@ describe("AgentsSettingsView", () => {
     mocked.listAgentDefinitions.mockResolvedValue([USER]);
     mocked.removeAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.remove"));
@@ -130,7 +131,7 @@ describe("AgentsSettingsView", () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
     mocked.restoreAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.restore"));

@@ -1,26 +1,17 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  Snackbar,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-  Tooltip,
-  Typography,
-} from "@mui/material";
+import { Box, Button, Snackbar, TableRow } from "@mui/material";
+import { useQueryScope } from "@renderer/domains/session";
 import { call } from "@renderer/rpc";
-import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsActionsCell, SettingsItemCell, SettingsTable } from "@renderer/ui/settings/SettingsTable";
 import type { SkillInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuBadgeCheck } from "react-icons/lu";
+import { useCustomizeActions } from "../../hooks/useCustomizeActions";
+import { customizeKeys, customizeQueries } from "../../queries/customizeQueries";
+import { OriginBadge } from "../agent-definitions/OriginBadge";
 import { AddSkillDialog } from "./AddSkillDialog";
 import { SkillDetailDialog } from "./SkillDetailDialog";
 
@@ -39,75 +30,20 @@ function isUserGlobalSkill(skill: SkillInfo): boolean {
   return skill.sourceKind === "global" && !skill.official;
 }
 
-const SKILL_TABLE_SX = {
-  "& th": {
-    fontWeight: 600,
-    borderBottomColor: "divider",
-  },
-  "& th, & td": {
-    borderBottomColor: "divider",
-  },
-  "& tbody tr:last-of-type td": {
-    borderBottom: "none",
-  },
-  "& .MuiTableCell-body": {
-    py: 1.25,
-  },
-};
+/** Action id of "update all", which keeps every row busy. */
+const ALL_SKILLS = "all";
 
+/** Lists installed skills; the user's own global skills can be updated and removed. */
 export function AgentSkillsCard() {
   const { t } = useTranslation();
-  const isMountedRef = useRef(true);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [skills, setSkills] = useState<SkillInfo[]>([]);
-  const [selectedSkill, setSelectedSkill] = useState<SkillInfo | null>(null);
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [operatingName, setOperatingName] = useState<string | null>(null);
-  const [isUpdatingAll, setIsUpdatingAll] = useState(false);
-  const [removeCandidate, setRemoveCandidate] = useState<SkillInfo | null>(null);
-  const [snackbar, setSnackbar] = useState<string | null>(null);
-
-  const loadSkills = useCallback(async () => {
-    setIsLoading(true);
-    setLoadError(null);
-    try {
-      const { skills: result } = await call("skill.list");
-      if (!isMountedRef.current) return;
-      setSkills(result);
-    } catch (error) {
-      if (!isMountedRef.current) return;
-      setLoadError(getErrorMessage(error));
-    } finally {
-      if (isMountedRef.current) {
-        setIsLoading(false);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    isMountedRef.current = true;
-    void loadSkills();
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, [loadSkills]);
-
-  const runOperation = useCallback(
-    async (name: string, operation: () => Promise<unknown>, successKey: string) => {
-      setOperatingName(name);
-      try {
-        await operation();
-        setSnackbar(t(successKey));
-      } catch (error) {
-        setSnackbar(getErrorMessage(error));
-      } finally {
-        setOperatingName(null);
-      }
-      void loadSkills();
-    },
-    [loadSkills, t],
-  );
+  const scope = useQueryScope();
+  const query = useQuery(customizeQueries.skills(scope));
+  const skills = query.data ?? [];
+  const { runAction, running, notice, clearNotice, reportChange } = useCustomizeActions(customizeKeys.skills(scope));
+  const [viewing, setViewing] = useState<SkillInfo | null>(null);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [removing, setRemoving] = useState<SkillInfo | null>(null);
+  const isUpdatingAll = running?.operation === "updateAll";
 
   return (
     <Box>
@@ -116,181 +52,104 @@ export function AgentSkillsCard() {
           <Button
             size="small"
             disabled={isUpdatingAll}
-            onClick={() => {
-              setIsUpdatingAll(true);
-              void runOperation("all", () => call("skill.updateAll"), "settings.skills.messages.updatedAll").finally(
-                () => {
-                  setIsUpdatingAll(false);
-                },
-              );
-            }}
+            onClick={() =>
+              runAction({
+                id: ALL_SKILLS,
+                operation: "updateAll",
+                run: () => call("skill.updateAll"),
+                successKey: "settings.skills.messages.updatedAll",
+              })
+            }
           >
             {t("settings.skills.actions.updateAll")}
           </Button>
-          <Button
-            onClick={() => {
-              setIsAddDialogOpen(true);
-            }}
-            data-testid="add-skill-button"
-          >
+          <Button onClick={() => setIsAddOpen(true)} data-testid="add-skill-button">
             {t("settings.skills.actions.add")}
           </Button>
         </Box>
-        {isLoading ? (
-          <CenteredSpinner />
-        ) : (
-          <>
-            {loadError ? (
-              <Alert severity="error" sx={{ mb: 2 }}>
-                {loadError}
-              </Alert>
-            ) : null}
-            <Table size="small" sx={SKILL_TABLE_SX}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>{t("settings.skills.columns.name")}</TableCell>
-                  <TableCell align="right" />
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {skills.length === 0 && !loadError ? (
-                  <TableRow>
-                    <TableCell colSpan={2}>
-                      <Typography variant="body2" sx={{ color: "text.secondary", py: 1 }}>
-                        {t("settings.skills.empty")}
-                      </Typography>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  skills.map((skill) => {
-                    const canManage = isUserGlobalSkill(skill);
-                    const isOperating = operatingName === skill.name || isUpdatingAll;
-                    return (
-                      <TableRow key={skill.name} data-testid={`skill-row-${skill.name}`}>
-                        <TableCell>
-                          <Box>
-                            <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-                              <Box component="span" sx={{ fontWeight: 600 }}>
-                                {skill.name}
-                              </Box>
-                              {skill.official ? (
-                                <Tooltip title={t("settings.skills.official")}>
-                                  <Box component="span" sx={{ display: "inline-flex", color: "primary.main" }}>
-                                    <LuBadgeCheck size={16} />
-                                  </Box>
-                                </Tooltip>
-                              ) : null}
-                            </Box>
-                            {!isRegistryManagedSkill(skill.sourceKind) ? (
-                              <Typography
-                                variant="caption"
-                                sx={{ color: "text.secondary", display: "block", wordBreak: "break-all" }}
-                              >
-                                {`${t(`settings.skills.sourceKinds.${skill.sourceKind}`)}: ${skill.source}`}
-                              </Typography>
-                            ) : null}
-                            {skill.description ? (
-                              <Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>
-                                {skill.description}
-                              </Typography>
-                            ) : null}
-                          </Box>
-                        </TableCell>
-                        <TableCell align="right">
-                          <Box sx={{ display: "inline-flex", gap: 0.5 }}>
-                            <Button
-                              size="small"
-                              onClick={() => {
-                                setSelectedSkill(skill);
-                              }}
-                            >
-                              {t("settings.skills.actions.view")}
-                            </Button>
-                            {canManage ? (
-                              <>
-                                <Button
-                                  size="small"
-                                  disabled={isOperating}
-                                  onClick={() =>
-                                    void runOperation(
-                                      skill.name,
-                                      () => call("skill.update", { name: skill.name }),
-                                      "settings.skills.messages.updated",
-                                    )
-                                  }
-                                >
-                                  {t("settings.skills.actions.update")}
-                                </Button>
-                                <Button
-                                  size="small"
-                                  color="error"
-                                  disabled={isOperating}
-                                  onClick={() => {
-                                    setRemoveCandidate(skill);
-                                  }}
-                                >
-                                  {t("settings.skills.actions.remove")}
-                                </Button>
-                              </>
-                            ) : null}
-                          </Box>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </>
-        )}
+        <SettingsTable
+          columns={[t("settings.skills.columns.name"), ""]}
+          isLoading={query.isPending}
+          error={query.error ? getErrorMessage(query.error) : null}
+          isEmpty={skills.length === 0}
+          emptyLabel={t("settings.skills.empty")}
+        >
+          {skills.map((skill) => {
+            const isBusy = running?.id === skill.name || isUpdatingAll;
+            return (
+              <TableRow key={skill.name} data-testid={`skill-row-${skill.name}`}>
+                <SettingsItemCell
+                  name={skill.name}
+                  badges={skill.official ? <OriginBadge official label={t("settings.skills.official")} /> : null}
+                  details={[
+                    isRegistryManagedSkill(skill.sourceKind)
+                      ? null
+                      : `${t(`settings.skills.sourceKinds.${skill.sourceKind}`)}: ${skill.source}`,
+                    skill.description,
+                  ]}
+                />
+                <SettingsActionsCell>
+                  <Button size="small" onClick={() => setViewing(skill)}>
+                    {t("settings.skills.actions.view")}
+                  </Button>
+                  {isUserGlobalSkill(skill) ? (
+                    <>
+                      <Button
+                        size="small"
+                        disabled={isBusy}
+                        onClick={() =>
+                          runAction({
+                            id: skill.name,
+                            operation: "update",
+                            run: () => call("skill.update", { name: skill.name }),
+                            successKey: "settings.skills.messages.updated",
+                          })
+                        }
+                      >
+                        {t("settings.skills.actions.update")}
+                      </Button>
+                      <Button size="small" color="error" disabled={isBusy} onClick={() => setRemoving(skill)}>
+                        {t("settings.skills.actions.remove")}
+                      </Button>
+                    </>
+                  ) : null}
+                </SettingsActionsCell>
+              </TableRow>
+            );
+          })}
+        </SettingsTable>
       </SettingsCard>
-      {selectedSkill ? (
-        <SkillDetailDialog
-          skill={selectedSkill}
-          onClose={() => {
-            setSelectedSkill(null);
-          }}
-        />
-      ) : null}
-      {isAddDialogOpen ? (
+
+      {viewing ? <SkillDetailDialog skill={viewing} onClose={() => setViewing(null)} /> : null}
+
+      {isAddOpen ? (
         <AddSkillDialog
-          onClose={() => {
-            setIsAddDialogOpen(false);
-          }}
-          onAdded={() => {
-            setSnackbar(t("settings.skills.messages.added"));
-          }}
+          onClose={() => setIsAddOpen(false)}
+          onAdded={() => reportChange("settings.skills.messages.added")}
         />
       ) : null}
-      {removeCandidate ? (
+
+      {removing ? (
         <ConfirmDialog
           open
           title={t("settings.skills.dialogs.remove.title")}
-          description={t("settings.skills.dialogs.remove.description", { name: removeCandidate.name })}
+          description={t("settings.skills.dialogs.remove.description", { name: removing.name })}
           confirmLabel={t("settings.skills.dialogs.remove.confirm")}
           confirmColor="error"
-          onCancel={() => {
-            setRemoveCandidate(null);
-          }}
+          onCancel={() => setRemoving(null)}
           onConfirm={() => {
-            const candidate = removeCandidate;
-            setRemoveCandidate(null);
-            void runOperation(
-              candidate.name,
-              () => call("skill.remove", { name: candidate.name }),
-              "settings.skills.messages.removed",
-            );
+            setRemoving(null);
+            runAction({
+              id: removing.name,
+              operation: "remove",
+              run: () => call("skill.remove", { name: removing.name }),
+              successKey: "settings.skills.messages.removed",
+            });
           }}
         />
       ) : null}
-      <Snackbar
-        open={snackbar !== null}
-        autoHideDuration={4000}
-        onClose={() => {
-          setSnackbar(null);
-        }}
-        message={snackbar ?? ""}
-      />
+
+      <Snackbar open={notice !== null} autoHideDuration={4000} onClose={clearNotice} message={notice ?? ""} />
     </Box>
   );
 }

@@ -2,8 +2,9 @@ import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
 import { ExtensionsSettingsView } from "./ExtensionsSettingsView";
 
 const mocked = {
@@ -67,7 +68,7 @@ describe("ExtensionsSettingsView", () => {
   it("renders official and user extensions with their badges", async () => {
     mocked.listExtensions.mockResolvedValue([OFFICIAL, USER]);
 
-    render(<ExtensionsSettingsView />);
+    renderWithQueryClient(<ExtensionsSettingsView />);
 
     expect(await screen.findByText("@yishan-io/pi-notify")).toBeTruthy();
     expect(screen.getByText("pi-web-fetch")).toBeTruthy();
@@ -77,7 +78,7 @@ describe("ExtensionsSettingsView", () => {
   it("shows no remove button for official extensions (update stays)", async () => {
     mocked.listExtensions.mockResolvedValue([OFFICIAL, USER]);
 
-    render(<ExtensionsSettingsView />);
+    renderWithQueryClient(<ExtensionsSettingsView />);
 
     await screen.findByText("@yishan-io/pi-notify");
     const officialRow = screen.getByTestId("extension-row-@yishan-io/pi-notify");
@@ -91,7 +92,7 @@ describe("ExtensionsSettingsView", () => {
   it("shows no remove button for local-file extension entries", async () => {
     mocked.listExtensions.mockResolvedValue([LOCAL_FILE]);
 
-    render(<ExtensionsSettingsView />);
+    renderWithQueryClient(<ExtensionsSettingsView />);
 
     expect(await screen.findByText("local-ext.ts")).toBeTruthy();
     const row = screen.getByTestId("extension-row-local-ext.ts");
@@ -104,7 +105,7 @@ describe("ExtensionsSettingsView", () => {
     mocked.listExtensions.mockResolvedValue([OFFICIAL]);
     mocked.installExtension.mockResolvedValueOnce(undefined);
 
-    render(<ExtensionsSettingsView />);
+    renderWithQueryClient(<ExtensionsSettingsView />);
 
     await screen.findByText("@yishan-io/pi-notify");
     fireEvent.click(screen.getByTestId("add-extension-button"));
@@ -118,7 +119,7 @@ describe("ExtensionsSettingsView", () => {
   it("remove requires confirmation before calling the command", async () => {
     mocked.listExtensions.mockResolvedValue([USER]);
 
-    render(<ExtensionsSettingsView />);
+    renderWithQueryClient(<ExtensionsSettingsView />);
 
     await screen.findByText("pi-web-fetch");
     fireEvent.click(screen.getByText("settings.customize.extensions.actions.remove"));
@@ -133,7 +134,7 @@ describe("ExtensionsSettingsView", () => {
     mocked.listExtensions.mockResolvedValue([OFFICIAL]);
     mocked.updateExtension.mockResolvedValueOnce(undefined);
 
-    render(<ExtensionsSettingsView />);
+    renderWithQueryClient(<ExtensionsSettingsView />);
 
     await screen.findByText("@yishan-io/pi-notify");
     fireEvent.click(screen.getByText("settings.customize.extensions.actions.update"));
@@ -151,7 +152,7 @@ describe("ExtensionsSettingsView", () => {
         }),
     );
 
-    render(<ExtensionsSettingsView />);
+    renderWithQueryClient(<ExtensionsSettingsView />);
 
     await screen.findByText("@yishan-io/pi-notify");
     const row = screen.getByTestId("extension-row-@yishan-io/pi-notify");
@@ -172,7 +173,7 @@ describe("ExtensionsSettingsView", () => {
   it("shows the latest version and update only when a new version is available", async () => {
     mocked.listExtensions.mockResolvedValue([OFFICIAL, USER]);
 
-    render(<ExtensionsSettingsView />);
+    renderWithQueryClient(<ExtensionsSettingsView />);
 
     await screen.findByText("@yishan-io/pi-notify");
     // Official has a newer version: latest shown, update button present.

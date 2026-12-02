@@ -1,47 +1,18 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Snackbar,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-  Typography,
-} from "@mui/material";
+import { Box, Button, Snackbar } from "@mui/material";
+import { useQueryScope } from "@renderer/domains/session";
 import { call } from "@renderer/rpc";
-import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsTable } from "@renderer/ui/settings/SettingsTable";
 import type { PiExtensionInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuBadgeCheck, LuUser } from "react-icons/lu";
+import { useCustomizeActions } from "../../hooks/useCustomizeActions";
+import { customizeKeys, customizeQueries } from "../../queries/customizeQueries";
 import { AddExtensionDialog } from "./AddExtensionDialog";
-import { type ExtensionOperation, ExtensionRow } from "./ExtensionRow";
-
-type OperatingExtension = {
-  source: string;
-  operation: ExtensionOperation;
-};
-
-const EXTENSION_TABLE_SX = {
-  "& th": {
-    fontWeight: 600,
-    borderBottomColor: "divider",
-  },
-  "& th, & td": {
-    borderBottomColor: "divider",
-  },
-  "& tbody tr:last-of-type td": {
-    borderBottom: "none",
-  },
-  "& .MuiTableCell-body": {
-    py: 1.25,
-  },
-};
+import { ExtensionRow } from "./ExtensionRow";
 
 /**
  * Lists installed pi extensions with official-vs-user classification and
@@ -49,171 +20,82 @@ const EXTENSION_TABLE_SX = {
  */
 export function ExtensionsSettingsView() {
   const { t } = useTranslation();
-  const isMountedRef = useRef(true);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [extensions, setExtensions] = useState<PiExtensionInfo[]>([]);
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [operatingExtension, setOperatingExtension] = useState<OperatingExtension | null>(null);
-  const [removeCandidate, setRemoveCandidate] = useState<PiExtensionInfo | null>(null);
-  const [snackbar, setSnackbar] = useState<string | null>(null);
-
-  const loadExtensions = useCallback(async () => {
-    setIsLoading(true);
-    setLoadError(null);
-    try {
-      const { extensions: result } = await call("customize.extensions.list");
-      if (!isMountedRef.current) return;
-      setExtensions(result);
-    } catch (error) {
-      if (!isMountedRef.current) return;
-      setLoadError(getErrorMessage(error));
-    } finally {
-      if (isMountedRef.current) {
-        setIsLoading(false);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    isMountedRef.current = true;
-    void loadExtensions();
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, [loadExtensions]);
-
-  const runOperation = useCallback(
-    async (
-      source: string,
-      operation: ExtensionOperation,
-      executeOperation: () => Promise<unknown>,
-      successKey: string,
-    ) => {
-      setOperatingExtension({ source, operation });
-      try {
-        await executeOperation();
-        setSnackbar(t(successKey));
-      } catch (error) {
-        setSnackbar(getErrorMessage(error));
-      } finally {
-        setOperatingExtension(null);
-      }
-      void loadExtensions();
-    },
-    [loadExtensions, t],
+  const scope = useQueryScope();
+  const query = useQuery(customizeQueries.extensions(scope));
+  const extensions = query.data ?? [];
+  const { runAction, running, notice, clearNotice, reportChange } = useCustomizeActions(
+    customizeKeys.extensions(scope),
   );
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [removing, setRemoving] = useState<PiExtensionInfo | null>(null);
 
   return (
     <Box data-testid="extensions-settings-panel">
       <SettingsCard>
         <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1.5 }}>
-          <Button
-            onClick={() => {
-              setIsAddDialogOpen(true);
-            }}
-            data-testid="add-extension-button"
-          >
+          <Button onClick={() => setIsAddOpen(true)} data-testid="add-extension-button">
             {t("settings.customize.extensions.actions.add")}
           </Button>
         </Box>
-        {isLoading ? (
-          <CenteredSpinner />
-        ) : (
-          <>
-            {loadError ? (
-              <Alert severity="error" sx={{ mb: 2 }}>
-                {loadError}
-              </Alert>
-            ) : null}
-            <Table size="small" sx={EXTENSION_TABLE_SX}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>{t("settings.customize.extensions.columns.name")}</TableCell>
-                  <TableCell>{t("settings.customize.extensions.columns.version")}</TableCell>
-                  <TableCell align="right" />
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {extensions.length === 0 && !loadError ? (
-                  <TableRow>
-                    <TableCell colSpan={3}>
-                      <Typography variant="body2" sx={{ color: "text.secondary", py: 1 }}>
-                        {t("settings.customize.extensions.empty")}
-                      </Typography>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  extensions.map((extension) => {
-                    return (
-                      <ExtensionRow
-                        key={extension.source}
-                        extension={extension}
-                        operation={
-                          operatingExtension?.source === extension.source ? operatingExtension.operation : null
-                        }
-                        onUpdate={() =>
-                          void runOperation(
-                            extension.source,
-                            "update",
-                            () => call("customize.extensions.update", { source: extension.source }),
-                            "settings.customize.extensions.messages.updated",
-                          )
-                        }
-                        onRemove={() => {
-                          setRemoveCandidate(extension);
-                        }}
-                      />
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </>
-        )}
+        <SettingsTable
+          columns={[
+            t("settings.customize.extensions.columns.name"),
+            t("settings.customize.extensions.columns.version"),
+            "",
+          ]}
+          isLoading={query.isPending}
+          error={query.error ? getErrorMessage(query.error) : null}
+          isEmpty={extensions.length === 0}
+          emptyLabel={t("settings.customize.extensions.empty")}
+        >
+          {extensions.map((extension) => (
+            <ExtensionRow
+              key={extension.source}
+              extension={extension}
+              isBusy={running?.id === extension.source}
+              isUpdating={running?.id === extension.source && running.operation === "update"}
+              onUpdate={() =>
+                runAction({
+                  id: extension.source,
+                  operation: "update",
+                  run: () => call("customize.extensions.update", { source: extension.source }),
+                  successKey: "settings.customize.extensions.messages.updated",
+                })
+              }
+              onRemove={() => setRemoving(extension)}
+            />
+          ))}
+        </SettingsTable>
       </SettingsCard>
 
-      {isAddDialogOpen ? (
+      {isAddOpen ? (
         <AddExtensionDialog
-          onClose={() => {
-            setIsAddDialogOpen(false);
-          }}
-          onInstalled={() => {
-            setSnackbar(t("settings.customize.extensions.messages.installed"));
-            void loadExtensions();
-          }}
+          onClose={() => setIsAddOpen(false)}
+          onInstalled={() => reportChange("settings.customize.extensions.messages.installed")}
         />
       ) : null}
 
-      {removeCandidate ? (
+      {removing ? (
         <ConfirmDialog
           open
           title={t("settings.customize.extensions.dialogs.remove.title")}
-          description={t("settings.customize.extensions.dialogs.remove.description", { name: removeCandidate.name })}
+          description={t("settings.customize.extensions.dialogs.remove.description", { name: removing.name })}
           confirmLabel={t("settings.customize.extensions.dialogs.remove.confirm")}
           confirmColor="error"
-          onCancel={() => setRemoveCandidate(null)}
+          onCancel={() => setRemoving(null)}
           onConfirm={() => {
-            const candidate = removeCandidate;
-            setRemoveCandidate(null);
-            void runOperation(
-              candidate.source,
-              "remove",
-              () => call("customize.extensions.remove", { source: candidate.source }),
-              "settings.customize.extensions.messages.removed",
-            );
+            setRemoving(null);
+            runAction({
+              id: removing.source,
+              operation: "remove",
+              run: () => call("customize.extensions.remove", { source: removing.source }),
+              successKey: "settings.customize.extensions.messages.removed",
+            });
           }}
         />
       ) : null}
 
-      <Snackbar
-        open={snackbar !== null}
-        autoHideDuration={4000}
-        onClose={() => {
-          setSnackbar(null);
-        }}
-        message={snackbar ?? ""}
-      />
+      <Snackbar open={notice !== null} autoHideDuration={4000} onClose={clearNotice} message={notice ?? ""} />
     </Box>
   );
 }

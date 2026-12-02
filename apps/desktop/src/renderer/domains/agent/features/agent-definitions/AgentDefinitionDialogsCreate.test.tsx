@@ -2,8 +2,9 @@ import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
 import { AgentsSettingsView } from "./AgentsSettingsView";
 
 const mocked = {
@@ -82,7 +83,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
     mocked.listAvailableAgentTools.mockResolvedValue(["runtime_extension_tool"]);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
@@ -106,7 +107,7 @@ describe("AgentDefinitionDialogsCreate", () => {
       .mockResolvedValueOnce(["first_extension_tool"])
       .mockResolvedValueOnce(["updated_extension_tool"]);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
@@ -131,7 +132,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
     mocked.listAvailableAgentTools.mockRejectedValue(new Error("catalog unavailable"));
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
@@ -150,7 +151,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
     mocked.createAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
@@ -181,7 +182,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
     mocked.createAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
@@ -216,7 +217,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
     mocked.createAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
@@ -262,7 +263,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     });
     mocked.createAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));
@@ -289,7 +290,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     });
     mocked.createAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getByTestId("create-agent-button"));

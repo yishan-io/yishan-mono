@@ -2,8 +2,9 @@ import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
 import { AgentsSettingsView } from "./AgentsSettingsView";
 
 const mocked = {
@@ -93,7 +94,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     mocked.listAgentDefinitions.mockResolvedValue([USER]);
     mocked.getAgentDefinitionDetail.mockResolvedValue({ ...USER, content: USER_CONTENT });
     mocked.updateAgentDefinition.mockRejectedValue(new Error("File changed; reopen the editor"));
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
     const body = await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
@@ -112,7 +113,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     mocked.getAgentDefinitionDetail.mockResolvedValue({ ...USER, content: USER_CONTENT });
     mocked.listAvailableAgentTools.mockResolvedValue(["runtime_extension_tool"]);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
@@ -131,7 +132,7 @@ describe("AgentDefinitionDialogsEdit", () => {
       .mockResolvedValueOnce(["first_extension_tool"])
       .mockResolvedValueOnce(["updated_extension_tool"]);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
@@ -170,7 +171,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     });
     mocked.updateAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
 
@@ -216,7 +217,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     });
     mocked.updateAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
 
@@ -248,7 +249,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     });
     mocked.updateAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
 
@@ -283,7 +284,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     });
     mocked.updateAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
 
@@ -312,7 +313,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     });
     mocked.updateAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
@@ -344,7 +345,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     });
     mocked.updateAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
@@ -369,7 +370,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     });
     mocked.updateAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
@@ -403,7 +404,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     });
     mocked.updateAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
@@ -431,7 +432,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     });
     mocked.updateAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getAllByText("settings.customize.agents.actions.edit")[0] as HTMLElement);
@@ -460,7 +461,7 @@ describe("AgentDefinitionDialogsEdit", () => {
       content: "---\nname: general\n---\n# shipped\n",
     });
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
     fireEvent.click(screen.getAllByText("settings.customize.agents.actions.edit")[0] as HTMLElement);
@@ -478,7 +479,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     mocked.getAgentDefinitionDetail.mockResolvedValue({ ...USER, content: USER_CONTENT });
     mocked.updateAgentDefinition.mockResolvedValue(undefined);
 
-    render(<AgentsSettingsView />);
+    renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));

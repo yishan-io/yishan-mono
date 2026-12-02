@@ -1,55 +1,40 @@
-import { Box, Button, CircularProgress, TableCell, TableRow, Tooltip, Typography } from "@mui/material";
+import { Box, Button, CircularProgress, TableCell, TableRow, Typography } from "@mui/material";
+import { SettingsActionsCell, SettingsItemCell } from "@renderer/ui/settings/SettingsTable";
 import type { PiExtensionInfo } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
-import { LuBadgeCheck, LuUser } from "react-icons/lu";
+import { OriginBadge } from "./OriginBadge";
 
 const LOCAL_FILE_SOURCE = "local file";
 
-export type ExtensionOperation = "remove" | "update";
-
 type ExtensionRowProps = {
   extension: PiExtensionInfo;
-  /** The operation currently running on this extension, if any. */
-  operation: ExtensionOperation | null;
+  /** An action on this extension is running. */
+  isBusy: boolean;
+  isUpdating: boolean;
   onUpdate: () => void;
   onRemove: () => void;
 };
 
-export function ExtensionRow({ extension, operation, onUpdate, onRemove }: ExtensionRowProps) {
+export function ExtensionRow({ extension, isBusy, isUpdating, onUpdate, onRemove }: ExtensionRowProps) {
   const { t } = useTranslation();
   const isLocalFile = extension.source === LOCAL_FILE_SOURCE;
-  const isOperating = operation !== null;
-  const isUpdating = operation === "update";
 
   return (
     <TableRow data-testid={`extension-row-${extension.name}`}>
-      <TableCell>
-        <Box>
-          <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-            <Box component="span" sx={{ fontWeight: 600, wordBreak: "break-all" }}>
-              {extension.name}
-            </Box>
-            {extension.official ? (
-              <Tooltip title={t("settings.customize.extensions.official")}>
-                <Box component="span" sx={{ display: "inline-flex", color: "primary.main" }}>
-                  <LuBadgeCheck size={16} />
-                </Box>
-              </Tooltip>
-            ) : (
-              <Tooltip title={t("settings.customize.extensions.userInstalled")}>
-                <Box component="span" sx={{ display: "inline-flex", color: "text.secondary" }}>
-                  <LuUser size={16} />
-                </Box>
-              </Tooltip>
+      <SettingsItemCell
+        name={extension.name}
+        badges={
+          <OriginBadge
+            official={extension.official}
+            label={t(
+              extension.official
+                ? "settings.customize.extensions.official"
+                : "settings.customize.extensions.userInstalled",
             )}
-          </Box>
-          {extension.description ? (
-            <Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>
-              {extension.description}
-            </Typography>
-          ) : null}
-        </Box>
-      </TableCell>
+          />
+        }
+        details={[extension.description]}
+      />
       <TableCell>
         {extension.version ? (
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
@@ -67,13 +52,13 @@ export function ExtensionRow({ extension, operation, onUpdate, onRemove }: Exten
           </Box>
         ) : null}
       </TableCell>
-      <TableCell align="right">
+      <SettingsActionsCell>
         {!isLocalFile ? (
-          <Box sx={{ display: "inline-flex", gap: 0.5 }}>
+          <>
             {extension.hasUpdate ? (
               <Button
                 size="small"
-                disabled={isOperating}
+                disabled={isBusy}
                 onClick={onUpdate}
                 startIcon={isUpdating ? <CircularProgress size={14} color="inherit" /> : undefined}
               >
@@ -85,13 +70,13 @@ export function ExtensionRow({ extension, operation, onUpdate, onRemove }: Exten
               </Button>
             ) : null}
             {!extension.official ? (
-              <Button size="small" color="error" disabled={isOperating || !extension.installed} onClick={onRemove}>
+              <Button size="small" color="error" disabled={isBusy || !extension.installed} onClick={onRemove}>
                 {t("settings.customize.extensions.actions.remove")}
               </Button>
             ) : null}
-          </Box>
+          </>
         ) : null}
-      </TableCell>
+      </SettingsActionsCell>
     </TableRow>
   );
 }
