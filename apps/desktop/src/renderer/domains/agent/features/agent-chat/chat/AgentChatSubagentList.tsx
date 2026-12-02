@@ -1,26 +1,20 @@
 import { Box, Typography } from "@mui/material";
-import type { RunningSubagentSummary } from "../../../chat/agentChatSubagents";
-import type { AgentSubagentCancelState } from "../../../chat/agentChatTypes";
 import { AgentChatSubagentRow } from "../session/AgentChatSubagentRow";
+import { useAgentChatSubagentActions } from "./useAgentChatSubagentActions";
 
-export type AgentChatSubagentListProps = {
-  runningSubagents: RunningSubagentSummary[];
-  subagentSessionEndedAtMs: number | null;
-  subagentProgressTargets: Array<{ agentName: string }>;
-  subagentCancelStates: Record<string, AgentSubagentCancelState | undefined>;
-  onOpenSubagent: (subagent: RunningSubagentSummary) => void | Promise<void>;
-  onCancelSubagent?: (subagent: RunningSubagentSummary) => void | Promise<void>;
-};
+type Props = { tabId: string };
 
 /** Renders the running sub-agent rows above the composer input. */
-export function AgentChatSubagentList({
-  runningSubagents,
-  subagentSessionEndedAtMs,
-  subagentProgressTargets,
-  subagentCancelStates,
-  onOpenSubagent,
-  onCancelSubagent,
-}: AgentChatSubagentListProps) {
+export function AgentChatSubagentList({ tabId }: Props) {
+  const {
+    runningSubagents,
+    subagentSessionEndedAtMs,
+    subagentProgressTargets,
+    subagentCancelStates,
+    handleOpenSubagent,
+    handleCancelSubagent,
+  } = useAgentChatSubagentActions(tabId);
+
   if (runningSubagents.length === 0) {
     return null;
   }
@@ -65,8 +59,8 @@ export function AgentChatSubagentList({
             isInterrupted={isInterrupted}
             canCancel={canCancel}
             cancelState={subagentCancelStates[subagent.childSessionId ?? subagent.rowId]}
-            onOpen={onOpenSubagent}
-            onCancel={onCancelSubagent}
+            onOpen={handleOpenSubagent}
+            onCancel={handleCancelSubagent}
           />
         );
       })}

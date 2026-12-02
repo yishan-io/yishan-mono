@@ -2,7 +2,7 @@ import { AttachmentBlock } from "@renderer/ui/agent/AttachmentBlock";
 
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { sendAgentPrompt } from "../../../commands/agentChatCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { useAgentChatComposerDraft } from "./useAgentChatComposerDraft";
@@ -20,13 +20,20 @@ afterEach(() => {
 const input = {
   tabId: "image-tab",
   workspaceId: "workspace",
-  sessionId: "session",
-  sessionState: "idle",
-  messageCount: 1,
-  hasStreamingMessage: false,
-  userRenamed: false,
   slashCommands: [],
 };
+
+beforeEach(() => {
+  agentChatStore.getState().removeSession("image-tab");
+  agentChatStore.getState().initSession("image-tab", "session");
+  // Not the first prompt, so sending does not title the chat.
+  agentChatStore.setState((state) => ({
+    sessionsByTabId: {
+      ...state.sessionsByTabId,
+      "image-tab": { ...state.sessionsByTabId["image-tab"], messages: [{ role: "user", content: "earlier" }] } as never,
+    },
+  }));
+});
 
 it("blocks pending reads, previews/removes images, sends image-only raw data and retains failed sends", async () => {
   const { result } = renderHook(() => useAgentChatComposerDraft(input));
@@ -66,7 +73,6 @@ it("blocks pending reads, previews/removes images, sends image-only raw data and
 });
 
 it("surfaces read errors and blocks sending instead of dropping the image", async () => {
-  agentChatStore.getState().initSession("image-tab", "session");
   vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(function (this: FileReader) {
     this.dispatchEvent(new ProgressEvent("error"));
   });
@@ -85,7 +91,6 @@ it("surfaces read errors and blocks sending instead of dropping the image", asyn
 });
 
 it("cancels a removed pending image and allows text submit without stale read errors", async () => {
-  agentChatStore.getState().initSession("image-tab", "session");
   let pending: FileReader | undefined;
   vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(function (this: FileReader) {
     pending = this;
@@ -115,7 +120,6 @@ it("cancels a removed pending image and allows text submit without stale read er
 });
 
 it("aborts pending readers on unmount and ignores late callbacks", () => {
-  agentChatStore.getState().initSession("image-tab", "session");
   const readers: FileReader[] = [];
   vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(function (this: FileReader) {
     readers.push(this);

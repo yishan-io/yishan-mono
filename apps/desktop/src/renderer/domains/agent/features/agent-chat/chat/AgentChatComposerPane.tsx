@@ -5,19 +5,14 @@ import { getRendererPlatform } from "@renderer/platform/platform";
 import { AttachmentBlock } from "@renderer/ui/agent/AttachmentBlock";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useShallow } from "zustand/react/shallow";
 import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
-import { isAgentSessionBusy } from "../../../chat/agentChatTypes";
 import { agentChatStore } from "../../../state/agentChatStore";
-import { ProviderCredentialDialog } from "../../provider-credentials/ProviderCredentialDialog";
 import { AgentChatComposerFooter } from "./AgentChatComposerFooter";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./AgentChatContentLayout";
 import { AgentChatSubagentList } from "./AgentChatSubagentList";
 import { RichComposer, type RichComposerHandle } from "./composer/RichComposer";
 import { useAgentChatComposerDraft } from "./useAgentChatComposerDraft";
-import { useAgentChatProviderAdd } from "./useAgentChatProviderAdd";
 import { useAgentChatSlashCommands } from "./useAgentChatSlashCommands";
-import { useAgentChatSubagentActions } from "./useAgentChatSubagentActions";
 
 type AgentChatComposerPaneProps = {
   tabId: string;
@@ -38,34 +33,8 @@ function AgentChatComposerPaneComponent({
   const slashCommands = useAgentChatSlashCommands();
   const agentChatWidth = displaySettingsStore((state) => state.agentChatWidth);
   const isFixedWidth = agentChatWidth === "fixed";
-  const {
-    sessionId,
-    sessionState,
-    subagentSessionEndedAtMs,
-    compactionReason,
-    availableModels,
-    currentModel,
-    thinkingLevel,
-    messageCount,
-    hasStreamingMessage,
-  } = agentChatStore(
-    useShallow((state) => {
-      const session = state.sessionsByTabId[tabId];
-      return {
-        sessionId: session?.sessionId ?? null,
-        sessionState: session?.state ?? "starting",
-        subagentSessionEndedAtMs: session?.subagentSessionEndedAtMs ?? null,
-        compactionReason: session?.compactionReason ?? null,
-        availableModels: session?.availableModels ?? [],
-        currentModel: session?.currentModel ?? null,
-        thinkingLevel: session?.thinkingLevel ?? "medium",
-        messageCount: session?.messages.length ?? 0,
-        hasStreamingMessage: Boolean(session?.streamingMessage),
-      };
-    }),
-  );
-  const { runningSubagents, subagentProgressTargets, subagentCancelStates, handleOpenSubagent, handleCancelSubagent } =
-    useAgentChatSubagentActions({ tabId, sessionId });
+  const sessionState = agentChatStore((state) => state.sessionsByTabId[tabId]?.state ?? "starting");
+  const compactionReason = agentChatStore((state) => state.sessionsByTabId[tabId]?.compactionReason ?? null);
   const customHotkeys = keybindingSettingsStore((state) => state.customHotkeys);
   const focusShortcutHint = useMemo(() => {
     const shortcutLabel = getShortcutDisplayLabelById(
@@ -75,8 +44,6 @@ function AgentChatComposerPaneComponent({
     );
     return shortcutLabel ? t("agentChat.composer.focusShortcut", { shortcut: shortcutLabel }) : undefined;
   }, [customHotkeys, t]);
-  const isSessionBusy = isAgentSessionBusy(sessionState);
-  const canManuallyCompact = Boolean(sessionId);
   const composerRef = useRef<RichComposerHandle | null>(null);
 
   const {
@@ -91,19 +58,12 @@ function AgentChatComposerPaneComponent({
     handleImagesPaste,
     handleAddFile,
     handleRemoveAttachment,
-    handleAbort,
     handleCompact,
     handleSubmitButtonClick,
     handleVoiceText,
-    handleModelChange,
-    handleThinkingSelect,
   } = useAgentChatComposerDraft({
     tabId,
     workspaceId,
-    sessionId,
-    sessionState,
-    messageCount,
-    hasStreamingMessage,
     slashCommands,
   });
 
@@ -144,14 +104,6 @@ function AgentChatComposerPaneComponent({
     tabFocus.consume(tabId);
   }, [focusComposer, isActive, isReadyForAutoFocus, sessionState, tabFocus, tabId]);
 
-  const { openAddProviderDialog, providerCredentialDialogProps } = useAgentChatProviderAdd({
-    tabId,
-    workspaceId,
-    cwd,
-    sessionId,
-    sessionState,
-  });
-
   return (
     <Box
       sx={{
@@ -172,14 +124,7 @@ function AgentChatComposerPaneComponent({
           : { borderTop: 1, width: "100%" }),
       }}
     >
-      <AgentChatSubagentList
-        runningSubagents={runningSubagents}
-        subagentSessionEndedAtMs={subagentSessionEndedAtMs}
-        subagentProgressTargets={subagentProgressTargets}
-        subagentCancelStates={subagentCancelStates}
-        onOpenSubagent={handleOpenSubagent}
-        onCancelSubagent={handleCancelSubagent}
-      />
+      <AgentChatSubagentList tabId={tabId} />
       <RichComposer
         ref={composerRef}
         placeholder="Type a message…"
@@ -209,24 +154,14 @@ function AgentChatComposerPaneComponent({
       )}
       <AgentChatComposerFooter
         tabId={tabId}
-        availableModels={availableModels}
-        currentModel={currentModel}
-        thinkingLevel={thinkingLevel}
-        onModelChange={handleModelChange}
-        onThinkingLevelSelect={handleThinkingSelect}
-        onAddProvider={openAddProviderDialog}
-        sessionState={sessionState}
-        canManuallyCompact={canManuallyCompact}
+        workspaceId={workspaceId}
+        cwd={cwd}
+        hasContent={draft.trim().length > 0 || attachments.length > 0}
         isManualCompactPending={isManualCompactPending}
-        isSessionBusy={isSessionBusy}
-        draft={draft}
-        attachmentCount={attachments.length}
         onCompact={handleCompact}
-        onAbort={handleAbort}
-        onSubmitButtonClick={handleSubmitButtonClick}
+        onSubmit={() => void handleSubmitButtonClick()}
         onVoiceText={handleVoiceText}
       />
-      <ProviderCredentialDialog {...providerCredentialDialogProps} />
     </Box>
   );
 }

@@ -1,76 +1,75 @@
-import { Box, Divider, Menu, MenuItem, Typography } from "@mui/material";
+import { Box, Divider, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
 import { terminalSessionStore } from "@renderer/domains/terminal";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPlay } from "react-icons/lu";
+import { AddProjectCommandDialog } from "./AddProjectCommandDialog";
+import { TitleBarButton } from "./TitleBarButton";
+import { useTitleBarSelection } from "./useTitleBarSelection";
 
-type ProjectCommand = { name: string; command: string };
-
-type ProjectCommandsMenuProps = {
-  open: boolean;
-  anchorEl: HTMLElement | null;
-  onClose: () => void;
-  projectCommands: ProjectCommand[];
-  selectedWorkspaceId: string;
-  terminalTitle: string;
-  onOpenAddDialog: () => void;
-};
-
-export function ProjectCommandsMenu({
-  open,
-  anchorEl,
-  onClose,
-  projectCommands,
-  selectedWorkspaceId,
-  terminalTitle,
-  onOpenAddDialog,
-}: ProjectCommandsMenuProps) {
+/** Button and menu that run or add the active project's commands. */
+export function ProjectCommandsMenu() {
   const { t } = useTranslation();
+  const { project, workspaceId } = useTitleBarSelection();
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [isAdding, setIsAdding] = useState(false);
+  const commands = (project?.commands ?? []).filter((item) => item.name.trim() && item.command.trim());
+  const close = () => setAnchorEl(null);
+  const run = (launchCommand: string) => {
+    close();
+    if (!workspaceId) return;
+    terminalSessionStore.getState().open({ workspaceId, title: t("terminal.title"), launchCommand });
+  };
+
   return (
-    <Menu
-      open={open}
-      anchorEl={anchorEl}
-      onClose={onClose}
-      slotProps={{ paper: { sx: { border: 1, borderColor: "divider" } } }}
-    >
-      {projectCommands.length === 0 ? (
-        <MenuItem disabled>
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-            }}
+    <>
+      <Tooltip title={t("project.commands.title")}>
+        <span>
+          <TitleBarButton
+            aria-label={t("project.commands.runAria")}
+            disabled={!project}
+            onClick={(event) => setAnchorEl(event.currentTarget)}
+            sx={{ minWidth: 32, px: 0.75 }}
           >
-            {t("project.commands.empty")}
-          </Typography>
-        </MenuItem>
-      ) : null}
-      {projectCommands.map((projectCommand) => (
+            <LuPlay size={14} />
+          </TitleBarButton>
+        </span>
+      </Tooltip>
+      <Menu
+        open={Boolean(anchorEl)}
+        anchorEl={anchorEl}
+        onClose={close}
+        slotProps={{ paper: { sx: { border: 1, borderColor: "divider" } } }}
+      >
+        {commands.length === 0 ? (
+          <MenuItem disabled>
+            <Typography variant="body2" sx={{ color: "text.secondary" }}>
+              {t("project.commands.empty")}
+            </Typography>
+          </MenuItem>
+        ) : null}
+        {commands.map(({ name, command }) => (
+          <MenuItem key={`${name}:${command}`} onClick={() => run(command)}>
+            <Box component="span" sx={{ display: "inline-flex", mr: 1, color: "text.secondary" }}>
+              <LuPlay size={13} />
+            </Box>
+            <Typography variant="body2" noWrap sx={{ maxWidth: 280 }}>
+              {name}
+            </Typography>
+          </MenuItem>
+        ))}
+        <Divider />
         <MenuItem
-          key={`${projectCommand.name}:${projectCommand.command}`}
-          sx={{ color: "text.primary", "&:hover": { bgcolor: "action.hover" } }}
+          sx={{ color: "text.secondary" }}
           onClick={() => {
-            if (selectedWorkspaceId) {
-              terminalSessionStore.getState().open({
-                workspaceId: selectedWorkspaceId,
-                title: terminalTitle,
-                launchCommand: projectCommand.command,
-              });
-            }
-            onClose();
+            close();
+            setIsAdding(true);
           }}
         >
-          <Box component="span" sx={{ display: "inline-flex", alignItems: "center", mr: 1, color: "text.secondary" }}>
-            <LuPlay size={13} />
-          </Box>
-          <Typography variant="body2" noWrap sx={{ maxWidth: 280 }}>
-            {projectCommand.name}
-          </Typography>
+          <Typography variant="body2">{t("project.commands.add")}</Typography>
         </MenuItem>
-      ))}
-      <Divider />
-      <MenuItem sx={{ color: "text.secondary", "&:hover": { bgcolor: "action.hover" } }} onClick={onOpenAddDialog}>
-        <Typography variant="body2">{t("project.commands.add")}</Typography>
-      </MenuItem>
-    </Menu>
+      </Menu>
+      {isAdding && project ? <AddProjectCommandDialog project={project} onClose={() => setIsAdding(false)} /> : null}
+    </>
   );
 }

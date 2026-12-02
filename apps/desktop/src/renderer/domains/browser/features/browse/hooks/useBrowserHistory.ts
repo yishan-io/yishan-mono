@@ -1,6 +1,6 @@
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import type { BrowserHistoryGroup } from "@shared/contracts/desktopBridge/browser";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export function useBrowserHistory() {
   const [historyGroups, setHistoryGroups] = useState<BrowserHistoryGroup[]>([]);
@@ -43,19 +43,5 @@ export function useBrowserHistory() {
     });
   }, []);
 
-  const filterHistory = useCallback(
-    (urlInput: string, urlFocused: boolean) => {
-      const allEntries = historyGroups.flatMap((g) => g.entries);
-      if (!urlFocused || !urlInput.trim()) {
-        return allEntries.slice().reverse();
-      }
-      const lower = urlInput.toLowerCase();
-      return allEntries
-        .filter((entry) => entry.url.toLowerCase().includes(lower) || entry.title.toLowerCase().includes(lower))
-        .reverse();
-    },
-    [historyGroups],
-  );
-
-  return { historyGroups, addHistoryEntry, filterHistory };
+  return { historyGroups, addHistoryEntry };
 }

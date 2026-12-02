@@ -7,9 +7,6 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MainPaneTitleBarView } from "./MainPaneTitleBarView";
 import { renderWorkspaceKindIcon } from "./mainPaneTitleBar";
-import { RepoSelectorMenu } from "./mainPaneTitleBarMenus";
-
-const t = (key: string) => key;
 
 const remoteProject: ProjectWithWorkspaces = {
   id: "repo-1",
@@ -73,7 +70,7 @@ const mocked = vi.hoisted(() => {
       displayProjectIds: ["repo-1"],
     },
   };
-  return { stateRef };
+  return { stateRef, activateProject: vi.fn() };
 });
 
 vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
@@ -119,18 +116,14 @@ vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
   ),
 );
 vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
-  workspaceSelectionStore: (
-    selector: (state: {
-      activeProjectId: string;
-      activeWorkspaceId: string;
-      overlayPanel: unknown;
-    }) => unknown,
-  ) =>
-    selector({
-      activeProjectId: mocked.stateRef.current.selectedProjectId,
-      activeWorkspaceId: mocked.stateRef.current.selectedWorkspaceId,
-      overlayPanel: null,
-    }),
+  workspaceSelectionStore: Object.assign(
+    (selector: (state: { activeProjectId: string; activeWorkspaceId: string }) => unknown) =>
+      selector({
+        activeProjectId: mocked.stateRef.current.selectedProjectId,
+        activeWorkspaceId: mocked.stateRef.current.selectedWorkspaceId,
+      }),
+    { getState: () => ({ activateProject: mocked.activateProject }) },
+  ),
 }));
 
 vi.mock("../../../domains/workspace/state/projectLookups", async () =>
@@ -215,40 +208,27 @@ describe("MainPaneTitleBarView", () => {
   });
 });
 
-describe("mainPaneTitleBarMenus RepoSelectorMenu", () => {
-  it("renders the Local Folders entry when folder workspaces exist", () => {
-    const activateProject = vi.fn();
-    render(
-      <RepoSelectorMenu
-        anchorEl={document.createElement("button")}
-        projects={[remoteProject]}
-        localFolderWorkspaces={[folderWorkspace]}
-        isLocalFolderSelected
-        selectedProjectId={LOCAL_FOLDER_PROJECT_ID}
-        onSelect={activateProject}
-        onClose={vi.fn()}
-      />,
-    );
+describe("ProjectSelector", () => {
+  const openMenu = () => {
+    render(<MainPaneTitleBarView />);
+    fireEvent.click(screen.getByRole("button", { name: "project.selected" }));
+  };
 
-    const entry = screen.getByRole("menuitem", { name: "project.list.localFolders" });
-    expect(entry).toBeTruthy();
-    fireEvent.click(entry);
-    expect(activateProject).toHaveBeenCalledWith(LOCAL_FOLDER_PROJECT_ID);
+  it("activates Local Folders when folder workspaces exist", () => {
+    openMenu();
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "project.list.localFolders" }));
+
+    expect(mocked.activateProject).toHaveBeenCalledWith(
+      expect.objectContaining({ projectId: LOCAL_FOLDER_PROJECT_ID }),
+    );
   });
 
   it("does not render the Local Folders entry when there are no folder workspaces", () => {
-    render(
-      <RepoSelectorMenu
-        anchorEl={document.createElement("button")}
-        projects={[remoteProject]}
-        localFolderWorkspaces={[]}
-        isLocalFolderSelected={false}
-        selectedProjectId=""
-        onSelect={vi.fn()}
-        onClose={vi.fn()}
-      />,
-    );
+    mocked.stateRef.current.workspaces = [];
+    openMenu();
 
+    expect(screen.getByRole("menuitem", { name: "Repo 1" })).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "project.list.localFolders" })).toBeNull();
   });
 });

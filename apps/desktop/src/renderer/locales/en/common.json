@@ -44,6 +44,26 @@
       "reset": "Reset zoom"
     },
     "browser": {
+      "address": "Address",
+      "addressPlaceholder": "Search or enter URL",
+      "back": "Go back",
+      "forward": "Go forward",
+      "reload": "Reload page",
+      "selectElement": "Select element on page",
+      "openExternal": "Open in system default browser",
+      "toolsMenu": "Browser tools",
+      "loadFailed": "This page can't be loaded",
+      "toolSucceeded": "{{tool}} succeeded.",
+      "toolFailed": "{{tool}} failed: {{error}}",
+      "tools": {
+        "openDevTools": "Open DevTools",
+        "forceReload": "Force reload",
+        "takeSnapshot": "Take snapshot",
+        "clearCache": "Clear cache",
+        "clearCookies": "Clear cookies",
+        "clearHistory": "Clear history",
+        "clearAllData": "Clear all data"
+      },
       "title": "Browse the web",
       "hint": "Enter a URL or search term in the address bar above",
       "recent": "Recent"

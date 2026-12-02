@@ -113,27 +113,27 @@ describe("Compact in usage details", () => {
     ["compacting", false, false, true],
     ["idle", true, false, true],
     ["idle", false, false, false],
-  ])("is eligible in %s with pending=%s: %s", async (sessionState, pending, enabled, hasSession) => {
+  ] as const)("is eligible in %s with pending=%s: %s", async (sessionState, pending, enabled, hasSession) => {
     seedUsage(1);
+    agentChatStore.getState().setSessionState("usage-tab", sessionState);
+    if (!hasSession) {
+      agentChatStore.setState((state) => ({
+        sessionsByTabId: {
+          ...state.sessionsByTabId,
+          "usage-tab": { ...state.sessionsByTabId["usage-tab"], sessionId: "" } as never,
+        },
+      }));
+    }
     const onCompact = vi.fn();
     render(
       <AgentChatComposerFooter
         tabId="usage-tab"
-        availableModels={[]}
-        currentModel={null}
-        thinkingLevel="medium"
-        onModelChange={vi.fn()}
-        onThinkingLevelSelect={vi.fn()}
-        onAddProvider={vi.fn()}
-        sessionState={sessionState}
-        canManuallyCompact={hasSession}
+        workspaceId="workspace"
+        cwd="/workspace"
+        hasContent={false}
         isManualCompactPending={pending}
-        isSessionBusy={sessionState !== "idle"}
-        draft=""
-        attachmentCount={0}
         onCompact={onCompact}
-        onAbort={vi.fn()}
-        onSubmitButtonClick={vi.fn()}
+        onSubmit={vi.fn()}
         onVoiceText={vi.fn()}
       />,
     );

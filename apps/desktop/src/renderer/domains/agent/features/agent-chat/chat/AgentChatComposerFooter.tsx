@@ -1,72 +1,55 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
 import { LuArrowUp } from "react-icons/lu";
-import type { AgentModel } from "../../../chat/agentChatTypes";
-import { agentSettingsStore } from "../../../state/agentSettingsStore";
-import { AgentModelSelector } from "../../select-model/AgentModelSelector";
+import { isAgentSessionBusy } from "../../../chat/agentChatTypes";
+import { abortAgent } from "../../../commands/agentChatCommands";
+import { agentChatStore } from "../../../state/agentChatStore";
 import { AgentChatUsageSummaryLabel } from "../session/AgentChatUsageSummaryLabel";
 import { AgentChatVoiceButton } from "./AgentChatVoiceButton";
+import { SessionModelSelector } from "./SessionModelSelector";
 
-export type AgentChatComposerFooterProps = {
+type Props = {
   tabId: string;
-  availableModels: AgentModel[];
-  currentModel: AgentModel | null;
-  thinkingLevel: string;
-  onModelChange: (model: AgentModel) => void;
-  onThinkingLevelSelect: (level: string) => void;
-  onAddProvider: () => void;
-  sessionState: string;
-  canManuallyCompact: boolean;
+  workspaceId: string;
+  cwd: string;
+  /** Whether there is a draft or an attachment to send. */
+  hasContent: boolean;
   isManualCompactPending: boolean;
-  isSessionBusy: boolean;
-  draft: string;
-  attachmentCount: number;
   onCompact: () => void;
-  onAbort: () => void;
-  onSubmitButtonClick: () => void;
+  onSubmit: () => void;
   onVoiceText: (text: string) => void;
 };
 
 /** The composer action bar: model selector, usage details, voice, stop/submit. */
 export function AgentChatComposerFooter({
   tabId,
-  availableModels,
-  currentModel,
-  thinkingLevel,
-  onModelChange,
-  onThinkingLevelSelect,
-  onAddProvider,
-  sessionState,
-  canManuallyCompact,
+  workspaceId,
+  cwd,
+  hasContent,
   isManualCompactPending,
-  isSessionBusy,
-  draft,
-  attachmentCount,
   onCompact,
-  onAbort,
-  onSubmitButtonClick,
+  onSubmit,
   onVoiceText,
-}: AgentChatComposerFooterProps) {
+}: Props) {
   const { t } = useTranslation();
-  const defaultModel = agentSettingsStore((state) => state.defaultModel);
+  const sessionId = agentChatStore((state) => state.sessionsByTabId[tabId]?.sessionId ?? null);
+  const sessionState = agentChatStore((state) => state.sessionsByTabId[tabId]?.state ?? "starting");
+  const handleAbort = async () => {
+    if (!sessionId) return;
+    try {
+      await abortAgent({ tabId, sessionId });
+    } catch (error) {
+      agentChatStore.getState().setTurnError(tabId, getErrorMessage(error));
+    }
+  };
 
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 4, px: 1, minHeight: 18 }}>
-      {availableModels.length > 0 && (
-        <AgentModelSelector
-          models={availableModels}
-          currentModel={currentModel}
-          thinkingLevel={thinkingLevel}
-          onModelChange={onModelChange}
-          onThinkingLevelSelect={onThinkingLevelSelect}
-          onAddProvider={onAddProvider}
-          defaultModel={defaultModel}
-          onSetDefaultModel={agentSettingsStore.getState().setDefaultModel}
-        />
-      )}
+      <SessionModelSelector tabId={tabId} workspaceId={workspaceId} cwd={cwd} />
       <AgentChatUsageSummaryLabel
         tabId={tabId}
-        compactDisabled={sessionState !== "idle" || !canManuallyCompact || isManualCompactPending || isSessionBusy}
+        compactDisabled={sessionState !== "idle" || !sessionId || isManualCompactPending}
         onCompact={onCompact}
       />
       <Box sx={{ flex: 1 }} />
@@ -76,11 +59,11 @@ export function AgentChatComposerFooter({
           disabled={sessionState === "starting"}
           disabledMessage={t("agentChat.voice.unavailableStarting")}
         />
-        {isSessionBusy ? (
+        {isAgentSessionBusy(sessionState) ? (
           <Tooltip title={t("agentChat.composer.stop")} placement="top">
             <span>
               <IconButton
-                onClick={onAbort}
+                onClick={() => void handleAbort()}
                 aria-label={t("agentChat.composer.stop")}
                 sx={{
                   width: 34,
@@ -114,14 +97,8 @@ export function AgentChatComposerFooter({
           <Tooltip title={t("agentChat.composer.submit")} placement="top">
             <span>
               <IconButton
-                onClick={() => {
-                  void onSubmitButtonClick();
-                }}
-                disabled={
-                  sessionState === "starting" ||
-                  isManualCompactPending ||
-                  (draft.trim().length === 0 && attachmentCount === 0)
-                }
+                onClick={onSubmit}
+                disabled={sessionState === "starting" || isManualCompactPending || !hasContent}
                 aria-label={t("agentChat.composer.submit")}
                 sx={{
                   width: 34,

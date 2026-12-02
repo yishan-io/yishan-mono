@@ -6,24 +6,22 @@ import { fetchAgentMessages } from "../../../runtime/agentSessionRuntime";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { useOpenSubagentSession } from "./useOpenSubagentSession";
 
-type UseAgentChatSubagentActionsOptions = {
-  tabId: string;
-  sessionId: string | null;
-};
-
 /** Provides subagent rows plus their open and cancellation command handlers. */
-export function useAgentChatSubagentActions({ tabId, sessionId }: UseAgentChatSubagentActionsOptions) {
+export function useAgentChatSubagentActions(tabId: string) {
   const openSubagentSession = useOpenSubagentSession(tabId);
-  const { runningSubagents, subagentProgressTargets, subagentCancelStates } = agentChatStore(
-    useShallow((state) => {
-      const session = state.sessionsByTabId[tabId];
-      return {
-        runningSubagents: session?.runningSubagents ?? [],
-        subagentProgressTargets: session?.subagentProgressTargets ?? [],
-        subagentCancelStates: session?.subagentCancelStates ?? {},
-      };
-    }),
-  );
+  const { sessionId, runningSubagents, subagentSessionEndedAtMs, subagentProgressTargets, subagentCancelStates } =
+    agentChatStore(
+      useShallow((state) => {
+        const session = state.sessionsByTabId[tabId];
+        return {
+          sessionId: session?.sessionId ?? null,
+          subagentSessionEndedAtMs: session?.subagentSessionEndedAtMs ?? null,
+          runningSubagents: session?.runningSubagents ?? [],
+          subagentProgressTargets: session?.subagentProgressTargets ?? [],
+          subagentCancelStates: session?.subagentCancelStates ?? {},
+        };
+      }),
+    );
   const handleOpenSubagent = useCallback(
     async (subagent: RunningSubagentSummary) => {
       console.debug("[AgentChatView] subagent open requested", {
@@ -102,6 +100,7 @@ export function useAgentChatSubagentActions({ tabId, sessionId }: UseAgentChatSu
 
   return {
     runningSubagents,
+    subagentSessionEndedAtMs,
     subagentProgressTargets,
     subagentCancelStates,
     handleOpenSubagent,

@@ -1,5 +1,6 @@
-import { Alert, Box, Button, Snackbar, Typography } from "@mui/material";
+import { Box, Button, Typography } from "@mui/material";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LuRefreshCcw, LuTriangle } from "react-icons/lu";
 import {
   attachWebviewPlaceholder,
@@ -9,40 +10,24 @@ import {
   syncWebviewUrl,
 } from "../../runtime/webviewRegistry";
 
-type WebviewPaneProps = {
+type Props = {
   tabId: string;
-  resolvedUrl: string;
-  errorMessage: string;
-  snackbarMessage: string;
-  onSetErrorMessage: (msg: string) => void;
-  onSetSnackbarMessage: (msg: string) => void;
+  /** The address to load; empty shows `blankContent`. */
+  url: string;
   setWebviewRef: (element: Electron.WebviewTag | null) => void;
   blankContent: ReactNode;
 };
 
-export function WebviewPane({
-  tabId,
-  resolvedUrl,
-  errorMessage,
-  snackbarMessage,
-  onSetErrorMessage,
-  onSetSnackbarMessage,
-  setWebviewRef,
-  blankContent,
-}: WebviewPaneProps) {
+/** The page itself, or what to show while it is blank or failed to load. */
+export function WebviewPane({ tabId, url, setWebviewRef, blankContent }: Props) {
+  const { t } = useTranslation();
   const webviewHostRef = useRef<HTMLDivElement | null>(null);
   const webviewElRef = useRef<Electron.WebviewTag | null>(null);
-  const [hasError, setHasError] = useState(false);
-
-  // Keep mutable refs so the event listeners always see the latest values
-  // without needing to re-attach on every render.
-  const resolvedUrlRef = useRef(resolvedUrl);
-  resolvedUrlRef.current = resolvedUrl;
-  const onSetErrorMessageRef = useRef(onSetErrorMessage);
-  onSetErrorMessageRef.current = onSetErrorMessage;
+  const [loadError, setLoadError] = useState("");
+  const hasError = Boolean(loadError);
 
   useEffect(() => {
-    if (!resolvedUrl) {
+    if (!url) {
       parkWebview(tabId);
       webviewElRef.current = null;
       setWebviewRef(null);
@@ -54,8 +39,8 @@ export function WebviewPane({
       return;
     }
 
-    const webview = getOrCreateWebview(tabId, resolvedUrl);
-    syncWebviewUrl(tabId, resolvedUrl);
+    const webview = getOrCreateWebview(tabId, url);
+    syncWebviewUrl(tabId, url);
 
     attachWebviewPlaceholder(tabId, placeholder);
     webview.style.opacity = hasError ? "0" : "1";
@@ -72,10 +57,9 @@ export function WebviewPane({
         setWebviewRef(null);
       }
     };
-  }, [tabId, resolvedUrl, hasError, setWebviewRef]);
+  }, [tabId, url, hasError, setWebviewRef]);
 
   useEffect(() => {
-    void resolvedUrl;
     const webview = webviewElRef.current;
     if (!webview) {
       return;
@@ -87,14 +71,12 @@ export function WebviewPane({
         return;
       }
       const desc = detail.errorDescription?.trim() || "Navigation failed.";
-      const target = detail.validatedURL?.trim() || resolvedUrlRef.current;
-      onSetErrorMessageRef.current(`${desc}: ${target}`);
-      setHasError(true);
+      const target = detail.validatedURL?.trim() || url;
+      setLoadError(`${desc}: ${target}`);
     };
 
     const handleDidStartLoading = () => {
-      onSetErrorMessageRef.current("");
-      setHasError(false);
+      setLoadError("");
     };
 
     webview.addEventListener("did-fail-load", handleDidFailLoad);
@@ -104,86 +86,72 @@ export function WebviewPane({
       webview.removeEventListener("did-fail-load", handleDidFailLoad);
       webview.removeEventListener("did-start-loading", handleDidStartLoading);
     };
-  }, [resolvedUrl]);
+  }, [url]);
 
   const handleReload = useCallback(() => {
-    onSetErrorMessage("");
-    setHasError(false);
+    setLoadError("");
     webviewElRef.current?.reload();
-  }, [onSetErrorMessage]);
+  }, []);
 
   return (
-    <>
-      <Snackbar
-        open={Boolean(snackbarMessage)}
-        autoHideDuration={1800}
-        onClose={() => onSetSnackbarMessage("")}
-        anchorOrigin={{ vertical: "top", horizontal: "center" }}
-        sx={{ mt: 10 }}
-      >
-        <Alert severity="success" onClose={() => onSetSnackbarMessage("")}>
-          {snackbarMessage}
-        </Alert>
-      </Snackbar>
-      <Box
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          border: "1px solid",
-          borderColor: "divider",
-          borderRadius: 1,
-          overflow: "hidden",
-          position: "relative",
-        }}
-      >
-        {resolvedUrl ? (
-          <>
-            <Box ref={webviewHostRef} sx={{ width: "100%", height: "100%" }} />
-            {hasError ? (
+    <Box
+      sx={{
+        flex: 1,
+        minHeight: 0,
+        border: "1px solid",
+        borderColor: "divider",
+        borderRadius: 1,
+        overflow: "hidden",
+        position: "relative",
+      }}
+    >
+      {url ? (
+        <>
+          <Box ref={webviewHostRef} sx={{ width: "100%", height: "100%" }} />
+          {hasError ? (
+            <Box
+              sx={{
+                position: "absolute",
+                inset: 0,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 2,
+                p: 4,
+                bgcolor: "background.paper",
+              }}
+            >
               <Box
                 sx={{
-                  position: "absolute",
-                  inset: 0,
                   display: "flex",
-                  flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: 2,
-                  p: 4,
-                  bgcolor: "background.paper",
+                  width: 56,
+                  height: 56,
+                  borderRadius: "50%",
+                  bgcolor: "error.lighter",
                 }}
               >
-                <Box
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: 56,
-                    height: 56,
-                    borderRadius: "50%",
-                    bgcolor: "error.lighter",
-                  }}
-                >
-                  <LuTriangle size={24} color="#f44336" />
-                </Box>
-                <Typography sx={{ fontSize: 16, fontWeight: 600, color: "text.primary" }}>
-                  This page can't be loaded
-                </Typography>
-                <Typography sx={{ fontSize: 13, color: "text.secondary", textAlign: "center", maxWidth: 400 }}>
-                  {errorMessage}
-                </Typography>
-                <Box sx={{ display: "flex", gap: 1, mt: 1 }}>
-                  <Button size="small" variant="outlined" startIcon={<LuRefreshCcw size={14} />} onClick={handleReload}>
-                    Retry
-                  </Button>
-                </Box>
+                <LuTriangle size={24} color="#f44336" />
               </Box>
-            ) : null}
-          </>
-        ) : (
-          blankContent
-        )}
-      </Box>
-    </>
+              <Typography sx={{ fontSize: 16, fontWeight: 600, color: "text.primary" }}>
+                {t("common.browser.loadFailed")}
+              </Typography>
+              <Typography sx={{ fontSize: 13, color: "text.secondary", textAlign: "center", maxWidth: 400 }}>
+                {loadError}
+              </Typography>
+              <Box sx={{ display: "flex", gap: 1, mt: 1 }}>
+                <Button size="small" variant="outlined" startIcon={<LuRefreshCcw size={14} />} onClick={handleReload}>
+                  {t("common.actions.retry")}
+                </Button>
+              </Box>
+            </Box>
+          ) : null}
+        </>
+      ) : (
+        blankContent
+      )}
+    </Box>
   );
 }
