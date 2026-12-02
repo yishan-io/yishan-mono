@@ -16,7 +16,8 @@ import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
 import { createWorkspace } from "../../commands/workspaceCommands";
 import { useWorkspaceBranchPrefixSettings } from "../../hooks/useWorkspaceBranchPrefixSettings";
 import { getWorkspaceByWorktreePath, useWorkspaces } from "../../state/workspaceLookups";
-import { ProjectAndSourceBranchSection } from "./createWorkspaceDialog/ProjectAndSourceBranchSection";
+import { ProjectSelect } from "./createWorkspaceDialog/ProjectSelect";
+import { SourceBranchSelect } from "./createWorkspaceDialog/SourceBranchSelect";
 import { useCreateWorkspaceDialogState } from "./useCreateWorkspaceDialogState";
 import { resolveTargetBranchForCreate } from "./workspaceBranchNaming";
 
@@ -87,8 +88,6 @@ export function CreateWorkspaceDialogView({
     sourceBranchGroups,
     sourceBranch,
     setSourceBranch,
-    sourceBranchMenuAnchorEl,
-    setSourceBranchMenuAnchorEl,
     isLoadingSourceBranches,
     name,
     setName,
@@ -122,7 +121,6 @@ export function CreateWorkspaceDialogView({
     Boolean(targetBranch.trim());
   const submitShortcutLabel = getRendererPlatform() === "darwin" ? "⌘↵" : "Ctrl+↵";
   const sourceBranchSelectValue = sourceBranchOptions.includes(sourceBranch) ? sourceBranch : "";
-  const isSelectedSourceBranchWorktree = sourceBranchGroups.worktreeBranches.includes(sourceBranchSelectValue);
 
   const handleCreateWorkspace = async () => {
     if (isCreatingWorkspace) {
@@ -188,23 +186,20 @@ export function CreateWorkspaceDialogView({
       <DialogTitle sx={{ pb: 1 }}>{t("workspace.create.title")}</DialogTitle>
       <DialogContent sx={{ p: 2.5 }}>
         <Stack spacing={2}>
-          <ProjectAndSourceBranchSection
-            selectableProjects={selectableProjects}
-            selectedProjectId={selectedProjectId}
-            onProjectChange={setSelectedProjectId}
-            sourceBranchOptions={sourceBranchOptions}
-            sourceBranchGroups={sourceBranchGroups}
-            sourceBranchSelectValue={sourceBranchSelectValue}
-            onSourceBranchChange={(branch) => {
-              setSourceBranch(branch);
-              setSourceBranchMenuAnchorEl(null);
-            }}
-            sourceBranchMenuAnchorEl={sourceBranchMenuAnchorEl}
-            onSourceBranchMenuOpen={setSourceBranchMenuAnchorEl}
-            onSourceBranchMenuClose={() => setSourceBranchMenuAnchorEl(null)}
-            isLoadingSourceBranches={isLoadingSourceBranches}
-            isSelectedSourceBranchWorktree={isSelectedSourceBranchWorktree}
-          />
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+            <ProjectSelect
+              projects={selectableProjects}
+              projectId={selectedProjectId}
+              onChange={setSelectedProjectId}
+            />
+            <SourceBranchSelect
+              groups={sourceBranchGroups}
+              value={sourceBranchSelectValue}
+              isLoading={isLoadingSourceBranches}
+              disabled={!selectedProjectId || sourceBranchOptions.length === 0}
+              onChange={setSourceBranch}
+            />
+          </Stack>
           <WorkspaceFields
             name={name}
             onNameChange={setName}

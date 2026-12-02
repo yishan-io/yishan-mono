@@ -1,57 +1,23 @@
-import {
-  Alert,
-  Box,
-  Button,
-  FormControlLabel,
-  IconButton,
-  Stack,
-  Switch,
-  TextField,
-  Tooltip,
-  Typography,
-} from "@mui/material";
-import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
+import { Box, FormControlLabel, IconButton, Stack, Switch, TextField, Tooltip, Typography } from "@mui/material";
+import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import type { Dispatch, SetStateAction } from "react";
 import { LuCircleHelp } from "react-icons/lu";
+import { projectPath } from "../../../projectRules";
 import type { ProjectConfigDraft } from "../useProjectConfigFormState";
+import { ColorField } from "./ColorField";
+import { IconField } from "./IconField";
 import { ProjectConfigPathSection } from "./ProjectConfigPathSection";
-import { PROJECT_CONFIG_ICON_BG_COLOR_PRESETS } from "./projectConfigDialogConstants";
+import { ReadOnlyField } from "./ReadOnlyField";
+import { TaskPrefixField } from "./TaskPrefixField";
 
-type ProjectConfigGeneralSectionProps = {
+type Props = {
+  project?: ProjectWithWorkspaces;
   draft: ProjectConfigDraft;
-  isSaving: boolean;
-  repoGitUrl: string;
-  repoKey: string;
-  taskPrefix: string | null;
-  taskPrefixError: string | null;
-  isEnsuringTaskPrefix: boolean;
   setDraft: Dispatch<SetStateAction<ProjectConfigDraft>>;
-  setIconAnchorEl: Dispatch<SetStateAction<HTMLElement | null>>;
-  trimmedRepoLocalPath: string;
-  onOpenRepoLocalPath: () => Promise<void>;
-  onPickLocalFolder: () => Promise<void>;
-  onPickWorktreeFolder: () => Promise<void>;
-  onEnsureTaskPrefix: () => Promise<void>;
-  onCopyTaskPrefix: () => Promise<void>;
+  isSaving: boolean;
 };
 
-export function ProjectConfigGeneralSection({
-  draft,
-  isSaving,
-  repoGitUrl,
-  repoKey,
-  taskPrefix,
-  taskPrefixError,
-  isEnsuringTaskPrefix,
-  setDraft,
-  setIconAnchorEl,
-  trimmedRepoLocalPath,
-  onOpenRepoLocalPath,
-  onPickLocalFolder,
-  onPickWorktreeFolder,
-  onEnsureTaskPrefix,
-  onCopyTaskPrefix,
-}: ProjectConfigGeneralSectionProps) {
+export function ProjectConfigGeneralSection({ project, draft, setDraft, isSaving }: Props) {
   return (
     <Stack spacing={2}>
       <Box>
@@ -71,92 +37,17 @@ export function ProjectConfigGeneralSection({
           placeholder="-"
         />
       </Box>
-      <Box>
-        <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
-          Git URL
-        </Typography>
-        <Stack
-          direction="row"
-          spacing={0.5}
-          sx={{
-            alignItems: "center",
-            justifyContent: "space-between",
-            minHeight: 40,
-            px: 1.5,
-            border: 1,
-            borderColor: "divider",
-            borderRadius: 1,
-          }}
-        >
-          <Typography variant="body2" sx={{ color: repoGitUrl ? "text.primary" : "text.disabled" }}>
-            {repoGitUrl || "-"}
-          </Typography>
-        </Stack>
-      </Box>
-      <Box>
-        <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
-          Repo key
-        </Typography>
-        <Stack
-          direction="row"
-          spacing={0.5}
-          sx={{
-            alignItems: "center",
-            justifyContent: "space-between",
-            minHeight: 40,
-            px: 1.5,
-            border: 1,
-            borderColor: "divider",
-            borderRadius: 1,
-          }}
-        >
-          <Typography variant="body2" sx={{ color: repoKey ? "text.primary" : "text.disabled" }}>
-            {repoKey || "-"}
-          </Typography>
-        </Stack>
-      </Box>
-      <Box>
-        <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
-          Task prefix
-        </Typography>
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-          <Typography variant="body2" sx={{ color: taskPrefix ? "text.primary" : "text.disabled", flex: 1 }}>
-            {taskPrefix ?? "Not generated"}
-          </Typography>
-          {taskPrefix ? (
-            <Button
-              aria-label="Copy task prefix"
-              disabled={isSaving}
-              onClick={() => void onCopyTaskPrefix()}
-              size="small"
-            >
-              Copy
-            </Button>
-          ) : (
-            <Button
-              disabled={isSaving || isEnsuringTaskPrefix}
-              onClick={() => void onEnsureTaskPrefix()}
-              size="small"
-              variant="outlined"
-            >
-              {isEnsuringTaskPrefix ? "Generating..." : "Generate Task Prefix"}
-            </Button>
-          )}
-        </Stack>
-        {taskPrefixError ? (
-          <Alert role="alert" severity="error" sx={{ mt: 1 }}>
-            {taskPrefixError}
-          </Alert>
-        ) : null}
-      </Box>
+      <ReadOnlyField label="Git URL" value={project?.repoUrl ?? ""} />
+      <ReadOnlyField label="Repo key" value={project?.repoKey ?? project?.id ?? ""} />
+      {project ? (
+        <TaskPrefixField projectId={project.id} taskPrefix={project.taskPrefix ?? null} disabled={isSaving} />
+      ) : null}
       <ProjectConfigPathSection
         kind="local"
         draft={draft}
         isSaving={isSaving}
         setDraft={setDraft}
-        trimmedRepoLocalPath={trimmedRepoLocalPath}
-        onOpenRepoLocalPath={onOpenRepoLocalPath}
-        onPickFolder={onPickLocalFolder}
+        savedPath={project ? projectPath(project).trim() : ""}
       />
       <Box>
         <Stack
@@ -208,88 +99,18 @@ export function ProjectConfigGeneralSection({
           Toggling applies to all current workspaces and future ones.
         </Typography>
       </Box>
-      <ProjectConfigPathSection
-        kind="worktree"
-        draft={draft}
-        isSaving={isSaving}
-        setDraft={setDraft}
-        onPickFolder={onPickWorktreeFolder}
-      />
+      <ProjectConfigPathSection kind="worktree" draft={draft} isSaving={isSaving} setDraft={setDraft} />
       <Stack direction="row" spacing={2}>
-        <Box sx={{ flex: 1 }}>
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-              mb: 1,
-            }}
-          >
-            Project icon
-          </Typography>
-          <IconButton
-            size="medium"
-            aria-label="Choose project icon"
-            onClick={(event) => setIconAnchorEl(event.currentTarget)}
-            disabled={isSaving}
-            sx={{
-              width: 40,
-              height: 40,
-              border: 1,
-              borderColor: "divider",
-              borderRadius: 1.5,
-            }}
-          >
-            {renderProjectIcon(draft.icon, 18)}
-          </IconButton>
-        </Box>
-        <Box sx={{ width: 220 }}>
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-              mb: 1,
-            }}
-          >
-            Icon bg color
-          </Typography>
-          <Stack direction="row" spacing={1} sx={{ pt: 0.75 }}>
-            {PROJECT_CONFIG_ICON_BG_COLOR_PRESETS.map((color) => {
-              const selected = draft.color.toLowerCase() === color.toLowerCase();
-              return (
-                <Tooltip key={color} title={color}>
-                  <IconButton
-                    aria-label={`Select ${color}`}
-                    disabled={isSaving}
-                    onClick={() =>
-                      setDraft((previous) => ({
-                        ...previous,
-                        color,
-                      }))
-                    }
-                    sx={{
-                      width: 24,
-                      height: 24,
-                      p: 0,
-                      borderRadius: "50%",
-                      overflow: "hidden",
-                      border: 1,
-                      borderColor: selected ? "text.primary" : "divider",
-                    }}
-                  >
-                    <Box
-                      sx={{
-                        width: 18,
-                        height: 18,
-                        borderRadius: "50%",
-                        bgcolor: color,
-                      }}
-                    />
-                  </IconButton>
-                </Tooltip>
-              );
-            })}
-          </Stack>
-        </Box>
+        <IconField
+          icon={draft.icon}
+          disabled={isSaving}
+          onChange={(icon) => setDraft((previous) => ({ ...previous, icon }))}
+        />
+        <ColorField
+          color={draft.color}
+          disabled={isSaving}
+          onChange={(color) => setDraft((previous) => ({ ...previous, color }))}
+        />
       </Stack>
     </Stack>
   );

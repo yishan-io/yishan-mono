@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+
 export type BranchDropdownGroups = {
   localBranches: string[];
   worktreeBranches: string[];
@@ -42,11 +44,7 @@ export function buildFlatRows(
   activeSection: "local" | "remote",
   groups: BranchDropdownGroups,
   query: string,
-  branchesLabel: string,
-  worktreesLabel: string,
-  emptyLocalLabel: string,
-  emptyWorktreeLabel: string,
-  emptyRemoteLabel: string,
+  t: TFunction,
 ): FlatRow[] {
   const rows: FlatRow[] = [];
   const trimmedQuery = query.trim().toLowerCase();
@@ -55,14 +53,21 @@ export function buildFlatRows(
     const localRows = buildSectionRows(groups.localBranches, "local", 4, "branch", trimmedQuery);
     const worktreeRows = buildSectionRows(groups.worktreeBranches, "worktree", 4, "worktree", trimmedQuery);
 
-    rows.push({ type: "header", key: "local-header", label: branchesLabel });
+    rows.push({ type: "header", key: "local-header", label: t("workspace.branches.branches") });
     if (localRows.length > 0) {
       rows.push(...localRows);
     } else {
-      rows.push({ type: "option", key: "local-empty", value: "", label: emptyLocalLabel, indent: 4, kind: "branch" });
+      rows.push({
+        type: "option",
+        key: "local-empty",
+        value: "",
+        label: t("workspace.branches.emptyLocal"),
+        indent: 4,
+        kind: "branch",
+      });
     }
 
-    rows.push({ type: "header", key: "worktree-header", label: worktreesLabel });
+    rows.push({ type: "header", key: "worktree-header", label: t("workspace.branches.worktrees") });
     if (worktreeRows.length > 0) {
       rows.push(...worktreeRows);
     } else {
@@ -70,7 +75,7 @@ export function buildFlatRows(
         type: "option",
         key: "worktree-empty",
         value: "",
-        label: emptyWorktreeLabel,
+        label: t("workspace.branches.emptyWorktrees"),
         indent: 4,
         kind: "worktree",
       });
@@ -80,7 +85,14 @@ export function buildFlatRows(
     if (remoteRows.length > 0) {
       rows.push(...remoteRows);
     } else {
-      rows.push({ type: "option", key: "remote-empty", value: "", label: emptyRemoteLabel, indent: 2, kind: "branch" });
+      rows.push({
+        type: "option",
+        key: "remote-empty",
+        value: "",
+        label: t("workspace.branches.emptyRemote"),
+        indent: 2,
+        kind: "branch",
+      });
     }
   }
 

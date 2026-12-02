@@ -78,6 +78,15 @@
       "merging": "正在合并…",
       "closing": "正在关闭…"
     },
+    "branches": {
+      "local": "本地",
+      "remote": "远程",
+      "branches": "分支",
+      "worktrees": "工作树",
+      "emptyLocal": "没有本地分支",
+      "emptyWorktrees": "没有工作树分支",
+      "emptyRemote": "没有远程分支"
+    },
     "branchFilter": "筛选分支…"
   }
 }

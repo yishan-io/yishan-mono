@@ -78,6 +78,15 @@
       "merging": "Merging…",
       "closing": "Closing…"
     },
+    "branches": {
+      "local": "Local",
+      "remote": "Remote",
+      "branches": "Branches",
+      "worktrees": "Worktrees",
+      "emptyLocal": "No local branches",
+      "emptyWorktrees": "No worktree branches",
+      "emptyRemote": "No remote branches"
+    },
     "branchFilter": "Filter branches…"
   }
 }

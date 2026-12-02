@@ -12,31 +12,13 @@ type BranchDropdownProps = {
   groups: BranchDropdownGroups;
   selectedValue: string;
   onSelect: (value: string) => void;
-  localLabel: string;
-  branchesLabel: string;
-  worktreesLabel: string;
-  remoteLabel: string;
-  emptyLocalLabel: string;
-  emptyWorktreeLabel: string;
-  emptyRemoteLabel: string;
 };
 
 const HEADER_HEIGHT = 28;
 const MAX_LIST_HEIGHT = 320;
 const OVERSCAN = 10;
 
-export function BranchDropdown({
-  groups,
-  selectedValue,
-  onSelect,
-  localLabel,
-  branchesLabel,
-  worktreesLabel,
-  remoteLabel,
-  emptyLocalLabel,
-  emptyWorktreeLabel,
-  emptyRemoteLabel,
-}: BranchDropdownProps) {
+export function BranchDropdown({ groups, selectedValue, onSelect }: BranchDropdownProps) {
   const { t } = useTranslation();
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -56,27 +38,8 @@ export function BranchDropdown({
   }, [selectedValue]);
 
   const flatRows = useMemo(
-    () =>
-      buildFlatRows(
-        activeSection,
-        groups,
-        searchQuery,
-        branchesLabel,
-        worktreesLabel,
-        emptyLocalLabel,
-        emptyWorktreeLabel,
-        emptyRemoteLabel,
-      ),
-    [
-      activeSection,
-      branchesLabel,
-      emptyLocalLabel,
-      emptyRemoteLabel,
-      emptyWorktreeLabel,
-      groups,
-      searchQuery,
-      worktreesLabel,
-    ],
+    () => buildFlatRows(activeSection, groups, searchQuery, t),
+    [activeSection, groups, searchQuery, t],
   );
 
   const virtualizer = useVirtualizer({
@@ -124,8 +87,8 @@ export function BranchDropdown({
             "& .MuiTabs-indicator": { transition: "none" },
           }}
         >
-          <Tab value="local" label={localLabel} />
-          <Tab value="remote" label={remoteLabel} />
+          <Tab value="local" label={t("workspace.branches.local")} />
+          <Tab value="remote" label={t("workspace.branches.remote")} />
         </Tabs>
       </Box>
 

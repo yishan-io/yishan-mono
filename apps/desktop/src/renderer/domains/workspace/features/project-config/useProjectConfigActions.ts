@@ -1,9 +1,8 @@
-import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { DEFAULT_PROJECT_ICON_ID } from "@renderer/ui/project/projectIconPresets";
 import { findProjectIconOption } from "@renderer/ui/project/projectIcons";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
-import { type Dispatch, type SetStateAction, useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { updateProjectConfig } from "../../commands/projectCommands";
 import { DEFAULT_ICON_BG_COLOR, type ProjectConfigDraft } from "./useProjectConfigFormState";
 
@@ -16,19 +15,10 @@ type UseProjectConfigActionsInput = {
   open: boolean;
   repo?: ProjectLike;
   draft: ProjectConfigDraft;
-  setDraft: Dispatch<SetStateAction<ProjectConfigDraft>>;
-  trimmedRepoLocalPath: string;
   onClose: () => void;
 };
 
-export function useProjectConfigActions({
-  open,
-  repo,
-  draft,
-  setDraft,
-  trimmedRepoLocalPath,
-  onClose,
-}: UseProjectConfigActionsInput) {
+export function useProjectConfigActions({ open, repo, draft, onClose }: UseProjectConfigActionsInput) {
   const updateProjectConfigMutation = useMutation({
     mutationFn: async (payload: {
       projectId: string;
@@ -66,39 +56,6 @@ export function useProjectConfigActions({
     dismissSaveError();
   }, [open, repo?.id]);
 
-  const handlePickLocalFolder = async () => {
-    const selectedPath = await getDesktopHostBridge().window.pickFolder({
-      startingFolder: draft.localPath || undefined,
-    });
-    if (selectedPath) {
-      setDraft((previous) => ({ ...previous, localPath: selectedPath }));
-    }
-  };
-
-  const handlePickWorktreeFolder = async () => {
-    const selectedPath = await getDesktopHostBridge().window.pickFolder({
-      startingFolder: draft.worktreePath || undefined,
-    });
-    if (selectedPath) {
-      setDraft((previous) => ({ ...previous, worktreePath: selectedPath }));
-    }
-  };
-
-  const handleOpenRepoLocalPath = async () => {
-    if (!trimmedRepoLocalPath) {
-      return;
-    }
-
-    try {
-      await getDesktopHostBridge().apps.openEntry({
-        workspaceWorktreePath: trimmedRepoLocalPath,
-        appId: "system-file-manager",
-      });
-    } catch (error) {
-      console.error("Failed to open repository local path in file manager", error);
-    }
-  };
-
   const handleSave = () => {
     if (!repo || updateProjectConfigMutation.isPending) {
       return;
@@ -128,9 +85,6 @@ export function useProjectConfigActions({
   return {
     isSaving: updateProjectConfigMutation.isPending,
     saveError: updateProjectConfigMutation.isError ? getErrorMessage(updateProjectConfigMutation.error) : null,
-    handlePickLocalFolder,
-    handlePickWorktreeFolder,
-    handleOpenRepoLocalPath,
     handleSave,
   };
 }

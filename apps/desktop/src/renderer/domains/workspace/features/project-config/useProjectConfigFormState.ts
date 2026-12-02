@@ -62,12 +62,6 @@ export function useProjectConfigFormState({
 }: UseProjectConfigFormStateInput) {
   const repo = projects.find((item) => item.id === repoId);
   const [draft, setDraft] = useState<ProjectConfigDraft>(getDefaultDraft);
-  const [iconAnchorEl, setIconAnchorEl] = useState<HTMLElement | null>(null);
-
-  const repoLocalPath = repo ? projectPath(repo) : "";
-  const repoGitUrl = repo?.repoUrl ?? "";
-  const repoKey = repo?.repoKey ?? repo?.id ?? "";
-  const trimmedRepoLocalPath = repoLocalPath.trim();
 
   const initializeDraft = useEffectEvent(() => {
     if (!repo) {
@@ -114,15 +108,5 @@ export function useProjectConfigFormState({
     }
   }, [open, repo?.id]);
 
-  return {
-    repo,
-    draft,
-    setDraft,
-    iconAnchorEl,
-    setIconAnchorEl,
-    repoLocalPath,
-    repoGitUrl,
-    repoKey,
-    trimmedRepoLocalPath,
-  };
+  return { repo, draft, setDraft };
 }

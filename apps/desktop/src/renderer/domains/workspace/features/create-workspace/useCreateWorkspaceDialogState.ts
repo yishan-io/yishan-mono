@@ -34,8 +34,6 @@ export type UseCreateWorkspaceDialogStateResult = {
   sourceBranchGroups: BranchDropdownGroups;
   sourceBranch: string;
   setSourceBranch: React.Dispatch<React.SetStateAction<string>>;
-  sourceBranchMenuAnchorEl: HTMLElement | null;
-  setSourceBranchMenuAnchorEl: React.Dispatch<React.SetStateAction<HTMLElement | null>>;
   isLoadingSourceBranches: boolean;
   name: string;
   setName: React.Dispatch<React.SetStateAction<string>>;
@@ -74,7 +72,6 @@ export function useCreateWorkspaceDialogState({
     remoteBranches: [],
   });
   const [sourceBranch, setSourceBranch] = useState("");
-  const [sourceBranchMenuAnchorEl, setSourceBranchMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [isLoadingSourceBranches, setIsLoadingSourceBranches] = useState(false);
   const [name, setName] = useState("");
   const [targetBranch, setTargetBranch] = useState("");
@@ -217,8 +214,6 @@ export function useCreateWorkspaceDialogState({
     sourceBranchGroups,
     sourceBranch,
     setSourceBranch,
-    sourceBranchMenuAnchorEl,
-    setSourceBranchMenuAnchorEl,
     isLoadingSourceBranches,
     name,
     setName,

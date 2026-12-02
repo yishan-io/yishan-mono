@@ -10,10 +10,8 @@ import {
   Stack,
 } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copyProjectTaskPrefix, ensureProjectTaskPrefix } from "../../commands/projectCommands";
 import { getDefaultWorktreeLocation } from "../../daemon/projectDaemonClient";
 import { isFolderWorkspace } from "../../local-folder";
 import { useProjects } from "../../state/projectLookups";
@@ -21,7 +19,6 @@ import { useWorkspaces } from "../../state/workspaceLookups";
 import { resolveWorkspaceProjectId } from "../../workspaceTypes";
 import { ProjectConfigCommandsSection } from "./projectConfigDialog/ProjectConfigCommandsSection";
 import { ProjectConfigGeneralSection } from "./projectConfigDialog/ProjectConfigGeneralSection";
-import { ProjectConfigIconPickerPopover } from "./projectConfigDialog/ProjectConfigIconPickerPopover";
 import { ProjectConfigScriptsSection } from "./projectConfigDialog/ProjectConfigScriptsSection";
 import { ProjectConfigSectionNav } from "./projectConfigDialog/ProjectConfigSectionNav";
 import {
@@ -41,49 +38,9 @@ export function ProjectConfigDialogView({ open, repoId, onClose }: ProjectConfig
   const { t } = useTranslation();
   const projects = useProjects();
   const workspaces = useWorkspaces();
-  const { repo, draft, setDraft, iconAnchorEl, setIconAnchorEl, repoGitUrl, repoKey, trimmedRepoLocalPath } =
-    useProjectConfigFormState({ open, repoId, projects, getDefaultWorktreeLocation });
-  const { isSaving, saveError, handlePickLocalFolder, handlePickWorktreeFolder, handleOpenRepoLocalPath, handleSave } =
-    useProjectConfigActions({
-      open,
-      repo,
-      draft,
-      setDraft,
-      trimmedRepoLocalPath,
-      onClose,
-    });
+  const { repo, draft, setDraft } = useProjectConfigFormState({ open, repoId, projects, getDefaultWorktreeLocation });
+  const { isSaving, saveError, handleSave } = useProjectConfigActions({ open, repo, draft, onClose });
   const [activeSection, setActiveSection] = useState<ProjectConfigSectionId>("general");
-  const [isEnsuringTaskPrefix, setIsEnsuringTaskPrefix] = useState(false);
-  const [taskPrefixError, setTaskPrefixError] = useState<string | null>(null);
-
-  const handleEnsureTaskPrefix = async () => {
-    if (!repo) {
-      return;
-    }
-
-    setIsEnsuringTaskPrefix(true);
-    setTaskPrefixError(null);
-    try {
-      await ensureProjectTaskPrefix(repo.id);
-    } catch (error) {
-      setTaskPrefixError(getErrorMessage(error));
-    } finally {
-      setIsEnsuringTaskPrefix(false);
-    }
-  };
-
-  const handleCopyTaskPrefix = async () => {
-    if (!repo?.taskPrefix) {
-      return;
-    }
-
-    setTaskPrefixError(null);
-    try {
-      await copyProjectTaskPrefix(repo.id);
-    } catch (error) {
-      setTaskPrefixError(getErrorMessage(error));
-    }
-  };
   const isFolderWorkspaceConfig = workspaces.some(
     (workspace) =>
       (resolveWorkspaceProjectId(workspace) === repoId || workspace.id === repoId) && isFolderWorkspace(workspace),
@@ -115,23 +72,7 @@ export function ProjectConfigDialogView({ open, repoId, onClose }: ProjectConfig
           <ProjectConfigSectionNav activeSection={displayedSection} items={sectionItems} onSelect={setActiveSection} />
           <Box sx={{ flex: 1, overflow: "auto", p: 2.5 }}>
             {displayedSection === "general" && (
-              <ProjectConfigGeneralSection
-                draft={draft}
-                isSaving={isSaving}
-                repoGitUrl={repoGitUrl}
-                repoKey={repoKey}
-                taskPrefix={repo?.taskPrefix ?? null}
-                taskPrefixError={taskPrefixError}
-                isEnsuringTaskPrefix={isEnsuringTaskPrefix}
-                setDraft={setDraft}
-                setIconAnchorEl={setIconAnchorEl}
-                trimmedRepoLocalPath={trimmedRepoLocalPath}
-                onOpenRepoLocalPath={handleOpenRepoLocalPath}
-                onPickLocalFolder={handlePickLocalFolder}
-                onPickWorktreeFolder={handlePickWorktreeFolder}
-                onEnsureTaskPrefix={handleEnsureTaskPrefix}
-                onCopyTaskPrefix={handleCopyTaskPrefix}
-              />
+              <ProjectConfigGeneralSection project={repo} draft={draft} setDraft={setDraft} isSaving={isSaving} />
             )}
             {displayedSection === "scripts" && !isFolderWorkspaceConfig && (
               <ProjectConfigScriptsSection draft={draft} isSaving={isSaving} setDraft={setDraft} />
@@ -142,12 +83,6 @@ export function ProjectConfigDialogView({ open, repoId, onClose }: ProjectConfig
           </Box>
         </Stack>
       </DialogContent>
-      <ProjectConfigIconPickerPopover
-        anchorEl={iconAnchorEl}
-        icon={draft.icon}
-        setDraft={setDraft}
-        setIconAnchorEl={setIconAnchorEl}
-      />
       {saveError !== null && (
         <Alert severity="error" sx={{ mx: 2.5, mt: 1 }}>
           {t("project.config.saveFailed", { message: saveError })}

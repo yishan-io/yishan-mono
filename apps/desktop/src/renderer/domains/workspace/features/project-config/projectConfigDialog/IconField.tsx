@@ -1,0 +1,82 @@
+import { Box, IconButton, Popover, Typography } from "@mui/material";
+import { PROJECT_ICON_OPTIONS, renderProjectIcon } from "@renderer/ui/project/projectIcons";
+import { useState } from "react";
+
+type Props = {
+  icon: string;
+  disabled: boolean;
+  onChange: (icon: string) => void;
+};
+
+/** Shows the project icon and opens the icon picker. */
+export function IconField({ icon, disabled, onChange }: Props) {
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+
+  return (
+    <Box sx={{ flex: 1 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 1,
+        }}
+      >
+        Project icon
+      </Typography>
+      <IconButton
+        size="medium"
+        aria-label="Choose project icon"
+        onClick={(event) => setAnchorEl(event.currentTarget)}
+        disabled={disabled}
+        sx={{
+          width: 40,
+          height: 40,
+          border: 1,
+          borderColor: "divider",
+          borderRadius: 1.5,
+        }}
+      >
+        {renderProjectIcon(icon, 18)}
+      </IconButton>
+      <Popover
+        open={Boolean(anchorEl)}
+        anchorEl={anchorEl}
+        onClose={() => setAnchorEl(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+        transformOrigin={{ vertical: "top", horizontal: "left" }}
+      >
+        <Box
+          sx={{
+            p: 1.25,
+            display: "grid",
+            gridTemplateColumns: "repeat(8, minmax(0, 1fr))",
+            gap: 1,
+          }}
+        >
+          {PROJECT_ICON_OPTIONS.map((option) => {
+            const selected = option.id === icon;
+            return (
+              <IconButton
+                key={option.id}
+                aria-label="Choose icon"
+                onClick={() => {
+                  onChange(option.id);
+                  setAnchorEl(null);
+                }}
+                sx={{
+                  width: 32,
+                  height: 32,
+                  border: 1,
+                  borderColor: selected ? "primary.main" : "divider",
+                  bgcolor: selected ? "action.selected" : undefined,
+                }}
+              >
+                <option.Icon size={16} />
+              </IconButton>
+            );
+          })}
+        </Box>
+      </Popover>
+    </Box>
+  );
+}
