@@ -63,6 +63,14 @@ const workspaceMocks = vi.hoisted(() => ({
     },
   ],
 }));
+vi.mock("@tanstack/react-virtual", () => ({
+  useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * 36,
+    getVirtualItems: () => Array.from({ length: count }, (_, index) => ({ index, start: index * 36, size: 36 })),
+    scrollToIndex: vi.fn(),
+    measureElement: vi.fn(),
+  }),
+}));
 vi.mock("@renderer/ui/project/projectIcons", () => ({
   renderProjectIcon: (icon: string | undefined) => <span data-testid="project-icon" data-icon={icon} />,
 }));
@@ -194,9 +202,7 @@ describe("CreateLocalTaskDialog", () => {
     expect(screen.getByRole("textbox", { name: "localTask.fields.description" }).getAttribute("placeholder")).toBe(
       "localTask.fields.description",
     );
-    expect(screen.getByRole("combobox", { name: "localTask.fields.tags" }).getAttribute("placeholder")).toBe(
-      "localTask.fields.tags",
-    );
+    expect(screen.getByRole("button", { name: "localTask.tags.add" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "localTask.fields.priority" })).toBeTruthy();
     expect(dialog.querySelector(".MuiInputLabel-root")).toBeNull();
 
@@ -245,7 +251,7 @@ describe("CreateLocalTaskDialog", () => {
     renderDialog();
 
     const dialog = screen.getByRole("dialog");
-    fireEvent.mouseDown(screen.getByRole("combobox", { name: "localTask.fields.tags" }));
+    fireEvent.click(screen.getByRole("button", { name: "localTask.tags.add" }));
 
     expect(dialog.contains(screen.getByRole("option", { name: "Backend" }))).toBe(false);
   });
@@ -284,10 +290,13 @@ describe("CreateLocalTaskDialog", () => {
     fireEvent.click(screen.getByRole("option", { name: "Renderer Project" }));
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "localTask.fields.priority" }));
     fireEvent.click(screen.getByRole("option", { name: "localTask.priority.high" }));
-    const tagsInput = screen.getByRole("combobox", { name: "localTask.fields.tags" });
+    fireEvent.click(screen.getByRole("button", { name: "localTask.tags.add" }));
+    const tagsInput = screen.getByRole("textbox", { name: "localTask.fields.tags" });
     fireEvent.change(tagsInput, { target: { value: "Café" } });
     fireEvent.keyDown(tagsInput, { key: "Enter" });
     await waitFor(() => expect(commands.createLocalTaskTag).toHaveBeenCalledWith("Café"));
+    for (const backdrop of document.querySelectorAll(".MuiPopover-root > .MuiBackdrop-root")) fireEvent.click(backdrop);
+    await screen.findByRole("textbox", { name: "localTask.fields.title" });
 
     submitDialog();
 
@@ -335,7 +344,7 @@ describe("CreateLocalTaskDialog", () => {
       true,
     );
     expect((screen.getByTestId("local-task-description-editor") as HTMLTextAreaElement).disabled).toBe(true);
-    expect((screen.getByRole("combobox", { name: "localTask.fields.tags" }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "localTask.tags.add" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole("combobox", { name: "localTask.fields.priority" }).getAttribute("aria-disabled")).toBe(
       "true",
     );

@@ -113,8 +113,6 @@
       "add": "Add tags",
       "addInput": "New tags",
       "delete": "Remove {{tag}}",
-      "creationUnavailable": "Tag creation is unavailable.",
-      "unresolvedLegacy": "This task has an unresolved legacy tag. Refresh tag data before editing.",
       "colorPicker": "Set color for {{tag}}",
       "clearColor": "Clear color",
       "color": {

@@ -8,13 +8,13 @@ import { LuPlus } from "react-icons/lu";
 import { useUpdateLocalTaskTagColor } from "../../hooks/useLocalTaskMutations";
 import { LocalTaskTagSelector } from "./LocalTaskTagSelector";
 
-type LocalTaskTagsInlineEditorProps = {
+const NO_TAGS: TagRef[] = [];
+
+type Props = {
   tagRefs?: TagRef[];
-  /** @deprecated Compatibility input for pre-ID task records. */
-  tags?: string[];
-  tagCatalog?: Tag[];
-  onTagIdsChange?: (tagIds: string[]) => Promise<unknown>;
-  onCreateTag?: (name: string) => Promise<Tag>;
+  tagCatalog: Tag[];
+  onTagIdsChange?: (tagIds: string[]) => unknown;
+  onCreateTag: (name: string) => Promise<Tag>;
   isMutationLoading?: boolean;
 };
 
@@ -23,51 +23,38 @@ type LocalTaskTagsInlineEditorProps = {
  * Clicking any chip or the add button opens the tag selector popover.
  */
 export function LocalTaskTagsInlineEditor({
-  tagRefs,
-  tags,
-  tagCatalog = [],
+  tagRefs = NO_TAGS,
+  tagCatalog,
   onTagIdsChange,
   onCreateTag,
   isMutationLoading = false,
-}: LocalTaskTagsInlineEditorProps) {
+}: Props) {
   const { mutateAsync: updateLocalTaskTagColor } = useUpdateLocalTaskTagColor();
   const { t } = useTranslation();
-  const [anchorPosition, setAnchorPosition] = useState<{ top: number; left: number } | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
   const [selectorRevision, setSelectorRevision] = useState(0);
-  const isOpen = anchorPosition !== null;
-  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
 
-  // Resolve the display tags from tagRefs (ID-based) or legacy names.
-  const displayTagRefs: TagRef[] = useMemo(() => {
-    if (tagRefs && tagRefs.length > 0) return tagRefs;
-    return (tags ?? []).map((name) => {
-      const entry = tagCatalog.find((e) => e.aliases.includes(name));
-      return entry ? { id: entry.id, name: entry.name } : { id: name, name };
-    });
-  }, [tagRefs, tags, tagCatalog]);
-
-  // Convert tagRefs to tag names for LocalTaskTagSelector (which works with names).
-  const selectedTagNames = useMemo(
+  // The selector works with names; keep each name next to its ID to map the selection back.
+  const selectedTags = useMemo(
     () =>
-      displayTagRefs.map((ref) => {
-        const entry = tagCatalog.find((e) => e.id === ref.id);
-        return entry?.name ?? ref.name ?? ref.id;
-      }),
-    [displayTagRefs, tagCatalog],
+      tagRefs.map((ref) => ({
+        id: ref.id,
+        name: tagCatalog.find((entry) => entry.id === ref.id)?.name ?? ref.name ?? ref.id,
+      })),
+    [tagRefs, tagCatalog],
   );
+  const selectedTagNames = useMemo(() => selectedTags.map((tag) => tag.name), [selectedTags]);
 
   const suggestions = useMemo(() => tagCatalog.map((e) => e.name), [tagCatalog]);
 
-  const handleOpen = useCallback(
-    (event: React.MouseEvent) => {
-      if (isMutationLoading) return;
-      setAnchorPosition({ top: event.clientY, left: event.clientX });
-      setSelectorRevision((r) => r + 1);
-    },
-    [isMutationLoading],
-  );
+  const handleOpen = useCallback(() => {
+    if (isMutationLoading) return;
+    setIsOpen(true);
+    setSelectorRevision((r) => r + 1);
+  }, [isMutationLoading]);
 
-  const handleClose = useCallback(() => setAnchorPosition(null), []);
+  const handleClose = useCallback(() => setIsOpen(false), []);
 
   // Convert names → IDs, creating new tags as needed, then call onTagIdsChange.
   const handleSelectorChange = useCallback(
@@ -76,13 +63,10 @@ export function LocalTaskTagsInlineEditor({
         try {
           const nextIds = await Promise.all(
             nextNames.map(async (name) => {
-              const entry = tagCatalog.find((e) => e.name === name || e.aliases.includes(name));
-              if (entry) return entry.id;
-              if (onCreateTag) {
-                const created = await onCreateTag(name);
-                return created.id;
-              }
-              return name;
+              const known =
+                selectedTags.find((tag) => tag.name === name) ??
+                tagCatalog.find((entry) => entry.name === name || entry.aliases.includes(name));
+              return known?.id ?? (await onCreateTag(name)).id;
             }),
           );
           await onTagIdsChange?.(nextIds);
@@ -91,7 +75,7 @@ export function LocalTaskTagsInlineEditor({
         }
       })();
     },
-    [tagCatalog, onCreateTag, onTagIdsChange],
+    [selectedTags, tagCatalog, onCreateTag, onTagIdsChange],
   );
 
   // Bridge for TagColorPicker: first arg is a catalog ID (resolved inside the picker).
@@ -103,8 +87,8 @@ export function LocalTaskTagsInlineEditor({
   );
 
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap", minWidth: 0 }}>
-      {displayTagRefs.map((ref) => (
+    <Box ref={anchorRef} sx={{ display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap", minWidth: 0 }}>
+      {selectedTags.map((ref) => (
         <TaskTagChip
           key={ref.id}
           tag={ref}
@@ -119,7 +103,6 @@ export function LocalTaskTagsInlineEditor({
       <Tooltip title={t("localTask.tags.add")}>
         <Box component="span">
           <IconButton
-            ref={addButtonRef}
             size="small"
             disabled={isMutationLoading}
             aria-label={t("localTask.tags.add")}
@@ -133,8 +116,8 @@ export function LocalTaskTagsInlineEditor({
 
       <Popover
         open={isOpen}
-        anchorReference="anchorPosition"
-        anchorPosition={anchorPosition ?? { top: 0, left: 0 }}
+        anchorEl={() => anchorRef.current}
+        anchorOrigin={{ horizontal: "left", vertical: "bottom" }}
         transformOrigin={{ horizontal: "left", vertical: "top" }}
         onClose={handleClose}
         slotProps={{ paper: { sx: { width: 240, height: 300, display: "flex", flexDirection: "column", p: 1 } } }}

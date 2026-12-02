@@ -1,4 +1,4 @@
-import { Alert, TextField } from "@mui/material";
+import { Alert, Stack, TextField, Typography } from "@mui/material";
 import { getQueryScope } from "@renderer/domains/session";
 import { useProjects } from "@renderer/domains/workspace";
 import { getWorkspace, isFolderWorkspace, useWorkspaces, workspaceName } from "@renderer/domains/workspace";
@@ -21,7 +21,7 @@ import {
 import type { LocalTaskPriority } from "../../localTaskTypes";
 import { localTaskQueries } from "../../queries/localTaskQueries";
 import { localTaskTemplateStore } from "../../state/localTaskTemplateStore";
-import { LocalTaskTagsInput } from "../tags/LocalTaskTagsInput";
+import { LocalTaskTagsInlineEditor } from "../tags/LocalTaskTagsInlineEditor";
 import { LocalTaskDescriptionEditor } from "./LocalTaskDescriptionEditor";
 import { LocalTaskProjectPicker } from "./LocalTaskProjectPicker";
 import { LocalTaskTemplateControls } from "./LocalTaskTemplateControls";
@@ -78,6 +78,19 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
       isCancelled = true;
     };
   }, [open]);
+  const tagRefs = useMemo(() => tagIds.map((id) => ({ id })), [tagIds]);
+  const createTag = useCallback(
+    async (name: string) => {
+      setSubmitError(null);
+      try {
+        return await createLocalTaskTag(name);
+      } catch (error) {
+        setSubmitError(getErrorMessage(error));
+        throw error;
+      }
+    },
+    [createLocalTaskTag],
+  );
   const resetAndClose = useCallback(() => {
     createAttemptIdRef.current = null;
     setProject(null);
@@ -199,14 +212,18 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
         ariaLabel={t("localTask.fields.description")}
         placeholder={t("localTask.fields.description")}
       />
-      <LocalTaskTagsInput
-        tagIds={tagIds}
-        tagCatalog={tagCatalog}
-        onChange={setTagIds}
-        onCreateTag={createLocalTaskTag}
-        disabled={isMutationLoading || Boolean(createdTask)}
-        disablePortal={false}
-      />
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+        <Typography variant="body2" sx={{ color: "text.secondary", flexShrink: 0 }}>
+          {t("localTask.fields.tags")}
+        </Typography>
+        <LocalTaskTagsInlineEditor
+          tagRefs={tagRefs}
+          tagCatalog={tagCatalog}
+          onTagIdsChange={setTagIds}
+          onCreateTag={createTag}
+          isMutationLoading={isMutationLoading || Boolean(createdTask)}
+        />
+      </Stack>
       <TaskPrioritySelect
         value={priority}
         onChange={setPriority}
