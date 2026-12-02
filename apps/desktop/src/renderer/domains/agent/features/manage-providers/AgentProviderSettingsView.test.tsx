@@ -1,4 +1,4 @@
-import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
@@ -13,7 +13,7 @@ const mocked = {
   openPiProviderLogin: vi.fn(),
 };
 
-vi.mock("@renderer/rpc", () =>
+vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
     "pi.listProviders": async () => ({ providers: await mocked.listPiProviders() }),
     "pi.removeProvider": ({ provider }: { provider: string }) => mocked.removePiProvider(provider),

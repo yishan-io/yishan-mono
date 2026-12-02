@@ -1,5 +1,5 @@
 import { getQueryScope } from "@renderer/domains/session";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { WorkspaceImportLocalPathFolder, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";

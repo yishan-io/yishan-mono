@@ -7,8 +7,8 @@ import { AppUpdateSnackbar } from "./AppUpdateSnackbar";
 const getPendingUpdate = vi.hoisted(() => vi.fn());
 const dismissUpdate = vi.hoisted(() => vi.fn().mockResolvedValue({ ok: true }));
 
-vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+vi.mock("@renderer/transport/host/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/hostBridge")>()),
   getDesktopHostBridge: () => ({
     updates: {
       getPending: getPendingUpdate,
@@ -25,8 +25,8 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@renderer/events", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/events")>()),
+vi.mock("@renderer/transport/host/hostEvents", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/hostEvents")>()),
   subscribeHostEvent: vi.fn(() => () => undefined),
 }));
 

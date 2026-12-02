@@ -1,4 +1,4 @@
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { ComposerAttachment } from "@renderer/ui/agent/AttachmentBlock";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";

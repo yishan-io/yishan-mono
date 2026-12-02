@@ -1,6 +1,6 @@
 import type * as MonacoNs from "monaco-editor";
 import "./gitInlineDiff.css";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { useEffect, useRef, useState } from "react";
 import {
   type GitLineChange,

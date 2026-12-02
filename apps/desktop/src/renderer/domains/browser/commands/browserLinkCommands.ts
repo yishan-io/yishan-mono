@@ -1,5 +1,5 @@
 import { displaySettingsStore } from "@renderer/domains/preferences";
-import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
 import { openBrowser } from "./browserOpenCommands";
 
 /**

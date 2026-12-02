@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { DaemonNotification } from "@renderer/rpc";
+import type { DaemonNotification } from "@renderer/transport/daemon";
 import { type Mock, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Client = typeof import("./daemonTerminalClient");
@@ -12,7 +12,7 @@ const transport = vi.hoisted(() => ({
   subscribeConnectionStatus: vi.fn(),
 }));
 
-vi.mock("@renderer/rpc", () => transport);
+vi.mock("@renderer/transport/daemon", () => transport);
 
 /**
  * Regression coverage for the desktop8 refactor bug where terminal output

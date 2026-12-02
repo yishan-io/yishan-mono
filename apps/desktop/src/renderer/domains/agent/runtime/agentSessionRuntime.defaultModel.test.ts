@@ -1,4 +1,4 @@
-import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
@@ -38,7 +38,7 @@ vi.mock("../subscriptions/agentChatEventRouter", () => ({
   registerAgentChatEventRouter: vi.fn(() => () => {}),
 }));
 
-vi.mock("@renderer/rpc", () =>
+vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
     "pi.attach": mocks.attach,
     "pi.getSessionFile": mocks.getSessionFile,

@@ -1,6 +1,6 @@
 import { i18n } from "@renderer/i18n";
-import { call } from "@renderer/rpc";
 import { showToast } from "@renderer/toast/toastStore";
+import { call } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { startAgentChatSession } from "./commands/agentChatCommands";
 import { clearAgentStatusForSession } from "./commands/agentSessionLifecycle";

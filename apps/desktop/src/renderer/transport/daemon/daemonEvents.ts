@@ -1,5 +1,5 @@
-import type { DaemonEventPayload, DaemonEventTopic } from "../../shared/contracts/daemonEvents";
-import { subscribe, subscribeConnectionStatus } from "../rpc";
+import { subscribe, subscribeConnectionStatus } from "@renderer/transport/daemon";
+import type { DaemonEventPayload, DaemonEventTopic } from "@shared/contracts/daemonEvents";
 
 /**
  * Daemon events, by topic. The daemon pushes every event on one
@@ -30,6 +30,8 @@ function startStream(): void {
     { registerWithDaemon: true },
   );
 }
+
+export type { DaemonEventPayload, DaemonEventTopic };
 
 /** Subscribes one listener to one daemon event topic; returns its teardown. */
 export function subscribeDaemonEvent<Topic extends DaemonEventTopic>(

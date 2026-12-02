@@ -1,7 +1,7 @@
-import { subscribeDaemonConnectionStatus } from "@renderer/events";
 import { i18n } from "@renderer/i18n";
-import { call } from "@renderer/rpc";
 import { showToast } from "@renderer/toast/toastStore";
+import { call } from "@renderer/transport/daemon";
+import { subscribeDaemonConnectionStatus } from "@renderer/transport/daemon/daemonEvents";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import {
   closeDaemonTerminalSession,

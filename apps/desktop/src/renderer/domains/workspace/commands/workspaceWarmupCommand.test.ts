@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./workspaceWarmupCommand";
 
 const rpc = vi.hoisted(() => ({ "workspace.openProject": vi.fn() }));
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls(() => rpc);
 });
 

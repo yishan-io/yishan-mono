@@ -90,8 +90,8 @@ function asEntries(paths: string[]) {
   return paths.map((path) => ({ path, isIgnored: false }));
 }
 
-vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+vi.mock("@renderer/transport/host/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/hostBridge")>()),
   getDesktopHostBridge: () => ({
     apps: {
       openEntry: (...args: unknown[]) => openEntryInExternalApp(...args),
@@ -132,8 +132,8 @@ vi.mock("@renderer/platform/clipboard", () => ({
   writeClipboardText: (...args: unknown[]) => writeClipboardText(...args),
 }));
 
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "file.search": vi.fn(async () => ({ files: [] })),
     "file.read": (...args: unknown[]) => readFile(...args),

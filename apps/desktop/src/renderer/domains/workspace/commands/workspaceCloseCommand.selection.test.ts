@@ -18,8 +18,8 @@ vi.mock("@renderer/toast/toastStore", () => ({
   showToast: rpcMocks.showToast,
 }));
 
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "workspace.close": rpcMocks.closeWorkspace,
     "workspace.deleteLocalFolder": rpcMocks.deleteLocalFolder,

@@ -1,5 +1,5 @@
-import { subscribeDaemonConnectionStatus, subscribeDaemonEvent } from "@renderer/events";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
+import { subscribeDaemonConnectionStatus, subscribeDaemonEvent } from "@renderer/transport/daemon/daemonEvents";
 import { type DiffSession, diffSessionStore } from "../state/diffSessionStore";
 
 function normalize(path: string): string {

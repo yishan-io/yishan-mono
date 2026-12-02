@@ -13,13 +13,13 @@ import {
   resolveWorkspaceProjectId,
   workspaceSelectionStore,
 } from "@renderer/domains/workspace";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
+import { ACTIONS } from "@renderer/transport/host/hostEvents";
+import { subscribeHostEvent } from "@renderer/transport/host/hostEvents";
 import type { DesktopHostBridge } from "@shared/contracts/desktopBridge/desktopBridge";
 import type { SessionSummary } from "@shared/contracts/generated/daemon";
 import { type RefObject, useEffect, useRef } from "react";
 import { useLocation, type useNavigate } from "react-router-dom";
-import { ACTIONS } from "../../events";
-import { subscribeHostEvent } from "../../events";
 import { isEditableActiveElement } from "../../ui/editableTarget";
 import { parseWorkspaceSessionNavigationPath } from "./workspaceNavigation";
 

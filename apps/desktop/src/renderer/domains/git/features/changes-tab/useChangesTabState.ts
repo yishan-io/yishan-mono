@@ -1,7 +1,7 @@
 import { projectDefaultBranch, supportsGitFeatures, useProject } from "@renderer/domains/workspace";
 import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { CommitComparisonSelection } from "@renderer/ui/git/CommitComparison";
 import type { GitCommit, GitCommitComparison, GitCommitFile } from "@shared/contracts/generated/daemon";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";

@@ -10,7 +10,7 @@ import {
 } from "./terminalSessionListModel";
 
 import { useProjects } from "@renderer/domains/workspace";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { SessionSummary } from "@shared/contracts/generated/daemon";
 
 import { useWorkspaces, workspaceTitle } from "@renderer/domains/workspace";

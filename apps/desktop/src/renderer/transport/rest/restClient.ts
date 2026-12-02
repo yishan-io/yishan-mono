@@ -1,4 +1,4 @@
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 
 const DEFAULT_REMOTE_API_BASE_URL = "https://api.yishan.io";
 const DEFAULT_DEV_REMOTE_API_BASE_URL = "http://localhost:8787";

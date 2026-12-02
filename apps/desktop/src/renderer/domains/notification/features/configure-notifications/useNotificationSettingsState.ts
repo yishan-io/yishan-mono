@@ -1,4 +1,4 @@
-import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
 import { useState } from "react";
 import { getNotificationPreferences, updateNotificationPreferences } from "../../commands/notificationCommands";
 import { previewNotification } from "../../host/notificationHost";

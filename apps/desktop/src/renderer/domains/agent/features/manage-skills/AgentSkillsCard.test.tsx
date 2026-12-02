@@ -1,4 +1,4 @@
-import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
@@ -25,7 +25,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@renderer/rpc", () =>
+vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
     "skill.list": async () => ({ skills: await mocked.listSkills() }),
     "skill.add": ({ source }: { source: string }) => mocked.addSkill(source),

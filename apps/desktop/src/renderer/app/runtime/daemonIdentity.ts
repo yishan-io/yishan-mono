@@ -1,6 +1,6 @@
 import { sessionStore } from "@renderer/domains/session";
 import { daemonInfoQueries } from "@renderer/domains/settings";
-import { subscribeDaemonConnectionStatus } from "../../events";
+import { subscribeDaemonConnectionStatus } from "@renderer/transport/daemon/daemonEvents";
 import { fetchLatestQuery } from "../../queryClient";
 
 /**

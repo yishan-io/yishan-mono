@@ -1,8 +1,8 @@
 import { sessionStore } from "@renderer/domains/session";
+import { requestJson } from "@renderer/transport/rest/restClient";
 import { NOTIFICATION_PREFERENCES_STORAGE_KEY } from "../../../../shared/notifications/notificationConstants";
 import type { NotificationPreferences } from "../../../../shared/notifications/notificationPreferences";
 import { DEFAULT_NOTIFICATION_PREFERENCES } from "../../../../shared/notifications/notificationPreferences";
-import { requestJson } from "../../../api/restClient";
 
 /**
  * Loads notification preferences from the current session user, then falls back to the local cache.

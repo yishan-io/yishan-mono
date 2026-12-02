@@ -5,7 +5,7 @@ import {
   subscribeBinary,
   subscribeConnectionStatus,
   subscribe as subscribeTransport,
-} from "@renderer/rpc";
+} from "@renderer/transport/daemon";
 import type { TerminalStreamEvent } from "./terminalWireTypes";
 
 /** The payload of a `terminal.output` or `terminal.exit` notification. */

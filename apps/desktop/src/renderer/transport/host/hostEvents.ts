@@ -1,5 +1,7 @@
-import type { HostEventEnvelope, HostEventName, HostEvents } from "../../shared/contracts/hostEvents";
-import { getDesktopEventBridge } from "../platform/hostBridge";
+import type { HostEventEnvelope, HostEventName, HostEvents } from "@shared/contracts/hostEvents";
+import { getDesktopEventBridge } from "./hostBridge";
+
+export { ACTIONS, type AppAction, type AppActionPayload } from "@shared/contracts/actions";
 
 /**
  * Main-process events, by name. Holds one subscription to the preload event

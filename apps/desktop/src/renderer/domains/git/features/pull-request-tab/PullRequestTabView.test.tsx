@@ -76,8 +76,8 @@ vi.mock("../../../../domains/git/commands/gitProjectionCommands", () => ({
   refreshWorkspacePullRequest: mocked.refreshWorkspacePullRequest,
 }));
 
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "git.prMerge": (options: GitPrMergeParams) => mocked.mergePullRequest(options),
     "git.prClose": (options: { workspaceId: string; prNumber: number }) => mocked.closePullRequest(options),

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -26,8 +26,8 @@ vi.mock("../../../domains/workspace/state/workspaceCreateProgressStore", () => (
 vi.mock("@renderer/toast/toastStore", () => ({
   showToast: mocks.showToast,
 }));
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls(() => ({ "workspace.create": mocks.createWorkspace }));
 });
 vi.mock("../state/workspaceSettingsStore", () => ({

@@ -1,4 +1,4 @@
-import { requestJson } from "@renderer/api/restClient";
+import { requestJson } from "@renderer/transport/rest/restClient";
 import type { VoiceTranscriptionResponse, VoiceTranscriptionUsageRecord } from "./types";
 
 function getAudioFormat(audio: Blob): "webm" | "wav" | "mp4" | "ogg" | "m4a" {

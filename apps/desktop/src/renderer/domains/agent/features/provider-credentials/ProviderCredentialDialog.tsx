@@ -12,7 +12,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";

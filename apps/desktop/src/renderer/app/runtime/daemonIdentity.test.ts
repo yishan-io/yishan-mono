@@ -9,14 +9,14 @@ const mocked = vi.hoisted(() => ({
   getDaemonInfo: vi.fn(),
 }));
 
-vi.mock("../../rpc", () => ({
+vi.mock("@renderer/transport/daemon", () => ({
   subscribeConnectionStatus: (listener: StatusListener) => {
     mocked.statusListeners.add(listener);
     return () => mocked.statusListeners.delete(listener);
   },
 }));
-vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+vi.mock("@renderer/transport/host/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/hostBridge")>()),
   getDesktopHostBridge: () => ({
     daemon: {
       getInfo: mocked.getDaemonInfo,

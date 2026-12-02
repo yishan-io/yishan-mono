@@ -141,8 +141,8 @@ const mocked = vi.hoisted(() => {
 
 // The imported terminal runtime subscribes at module load. Do not start a
 // real socket/reconnect loop while hover tests drain fake timers.
-vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+vi.mock("@renderer/transport/host/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/hostBridge")>()),
   getDesktopHostBridge: () => ({
     apps: {
       openEntry: (...args: unknown[]) => mocked.openEntryInExternalApp(...args),
@@ -151,7 +151,7 @@ vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   }),
 }));
 
-vi.mock("@renderer/rpc", () => ({
+vi.mock("@renderer/transport/daemon", () => ({
   subscribeConnectionStatus: vi.fn(() => () => {}),
   request: vi.fn(async (method: string) => {
     throw new Error(`Unexpected daemon RPC: ${method}`);

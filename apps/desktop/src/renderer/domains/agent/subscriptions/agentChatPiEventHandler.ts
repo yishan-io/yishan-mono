@@ -1,4 +1,4 @@
-import type { DaemonEventPayload } from "@renderer/events";
+import type { DaemonEventPayload } from "@renderer/transport/daemon/daemonEvents";
 import { generateId } from "@shared/ids/generateId";
 import type { AgentQueueState } from "../chat/agentChatTypes";
 import { clearAgentStatusForSession } from "../commands/agentSessionLifecycle";

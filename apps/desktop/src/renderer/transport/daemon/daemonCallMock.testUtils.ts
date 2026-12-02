@@ -6,10 +6,10 @@ type DaemonCallHandlers = {
 };
 
 /**
- * Builds a `@renderer/rpc` module mock whose `call` answers daemon methods from `handlers`, keyed
+ * Builds a `@renderer/transport/daemon` module mock whose `call` answers daemon methods from `handlers`, keyed
  * by method name; an unhandled method rejects so a test never silently hits an unexpected call.
  *
- *   vi.mock("@renderer/rpc", () => mockDaemonCalls({ "pi.start": mocks.startPiSession }));
+ *   vi.mock("@renderer/transport/daemon", () => mockDaemonCalls({ "pi.start": mocks.startPiSession }));
  *
  * `handlers` may be a getter so hoisted `vi.mock` factories can read mocks defined later.
  */

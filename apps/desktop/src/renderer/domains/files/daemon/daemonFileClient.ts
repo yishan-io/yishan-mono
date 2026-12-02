@@ -1,4 +1,4 @@
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { FileEntry, FileListResult } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 

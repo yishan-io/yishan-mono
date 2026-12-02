@@ -1,4 +1,4 @@
-import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/events";
+import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/daemonEvents";
 import { openBrowser } from "../commands/browserOpenCommands";
 
 /** The daemon asking to open a URL opens a browser tab; returns one teardown. `subscribe` is faked in tests. */

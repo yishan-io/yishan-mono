@@ -1,4 +1,4 @@
-import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
@@ -13,7 +13,7 @@ vi.mock("../../commands/piProviderCommands", () => ({
   openPiProviderLogin: mocked.openPiProviderLogin,
 }));
 
-vi.mock("@renderer/rpc", () => mockDaemonCalls(() => ({ "pi.saveProvider": vi.fn() })));
+vi.mock("@renderer/transport/daemon", () => mockDaemonCalls(() => ({ "pi.saveProvider": vi.fn() })));
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),

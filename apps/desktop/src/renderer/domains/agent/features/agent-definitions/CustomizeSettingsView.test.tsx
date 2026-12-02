@@ -1,4 +1,4 @@
-import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
@@ -17,7 +17,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@renderer/rpc", () =>
+vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
     "customize.extensions.list": () => Promise.resolve({ extensions: [] }),
     "customize.extensions.install": () => Promise.resolve({ installed: true }),

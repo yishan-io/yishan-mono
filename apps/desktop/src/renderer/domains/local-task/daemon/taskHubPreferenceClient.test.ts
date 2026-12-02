@@ -1,8 +1,8 @@
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { taskHubPreferenceClient } from "./taskHubPreferenceClient";
 
-vi.mock("@renderer/rpc", () => ({ call: vi.fn() }));
+vi.mock("@renderer/transport/daemon", () => ({ call: vi.fn() }));
 beforeEach(() => vi.resetAllMocks());
 describe("Task Hub preference boundary", () => {
   it("roundtrips only filters over an independent scope and preserves empty arrays", async () => {

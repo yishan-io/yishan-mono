@@ -1,4 +1,4 @@
-import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
@@ -47,7 +47,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@renderer/rpc", () => mockDaemonCalls(() => ({ "pi.listSessions": mocks.fetchSessionHistory })));
+vi.mock("@renderer/transport/daemon", () => mockDaemonCalls(() => ({ "pi.listSessions": mocks.fetchSessionHistory })));
 
 vi.mock("@renderer/domains/files", () => ({
   createNewWhiteboard: mocks.createNewWhiteboard,

@@ -54,7 +54,7 @@ const rpcMocks = vi.hoisted(() => ({
   ),
 }));
 
-vi.mock("@renderer/rpc", () => ({
+vi.mock("@renderer/transport/daemon", () => ({
   subscribeConnectionStatus: vi.fn(() => vi.fn()),
   call: async (method: string, params?: { organizationId?: string; scope?: string; key?: string; value?: unknown }) => {
     if (params?.key === "project.filter")

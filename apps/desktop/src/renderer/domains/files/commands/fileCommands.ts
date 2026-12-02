@@ -1,4 +1,4 @@
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { isFileNotFoundError } from "@shared/errors/getErrorMessage";
 
 /**

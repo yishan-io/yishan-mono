@@ -1,4 +1,4 @@
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { SkillInfo } from "@shared/contracts/generated/daemon";
 import type { RichComposerSlashCommand } from "./composer/RichComposer";
 import { buildSubagentSlashCommands } from "./slashCommandCatalog";

@@ -1,4 +1,4 @@
-import { subscribeDaemonEvent } from "@renderer/events";
+import { subscribeDaemonEvent } from "@renderer/transport/daemon/daemonEvents";
 import type { PiEventPayload } from "./agentChatPiEventHandler";
 
 type RouterEntry = {

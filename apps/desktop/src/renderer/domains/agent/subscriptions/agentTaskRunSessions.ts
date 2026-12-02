@@ -2,7 +2,7 @@
  * Opens the agent chat of a task run: a workspace created to run a task reports the run's pi
  * session in `workspace.create.completed`, and the chat for it opens in that workspace.
  */
-import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/events";
+import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/daemonEvents";
 import { agentSessionStore } from "../state/agentSessionStore";
 
 /** Starts opening task-run chats; `subscribe` is the daemon event source (tests pass a fake). */

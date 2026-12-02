@@ -1,5 +1,5 @@
 import { Autocomplete, TextField } from "@mui/material";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";

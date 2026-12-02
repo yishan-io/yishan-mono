@@ -1,4 +1,4 @@
-import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,7 @@ import { handlePiResponse } from "../subscriptions/agentChatPiEventShared";
 import { fetchAgentMessages } from "./agentSessionRuntime";
 
 const transport = vi.hoisted(() => ({ send: vi.fn() }));
-vi.mock("@renderer/rpc", () => mockDaemonCalls(() => ({ "pi.send": transport.send })));
+vi.mock("@renderer/transport/daemon", () => mockDaemonCalls(() => ({ "pi.send": transport.send })));
 const tabId = "ordering-tab";
 const sessionId = "ordering-session";
 const message = (id: string): AgentMessage => ({ id, role: "user", content: id, timestamp: 1 });

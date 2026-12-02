@@ -50,19 +50,22 @@ const REMOVED_ROOT_DIRECTORIES = [
   "helpers",
   "stores",
   "runtime",
+  "api",
+  "events",
+  "rpc",
   "ui/hooks",
   "ui/components",
 ];
 
 const RULES = {
   "R1-ui-transport":
-    "UI (ui/, app/routes/, features/, hooks/) must not value-import api/; pure UI (ui/, hooks/) must not value-import rpc/",
+    "UI (ui/, app/routes/, features/, hooks/) must not value-import transport/rest; pure UI (ui/, hooks/) must not value-import transport/daemon",
   "R1-ui-main": "UI must not import electron or main-process code",
   "R1b-ui-shared-contracts": "UI may type-import @shared/contracts but must not import its runtime code",
   "R4-commands-views": "Commands must not import views (ui/)",
   "R6-state-layer": "State files must not import transport, electron, Commands, Runtime or another Domain's State",
-  "R8-infra-ui": "api/ and rpc/ must not import app routes or shared ui",
-  "R9-shared-ui": "Shared ui/ must not import Domains, app, api, rpc, stores or main-process code",
+  "R8-transport-leaf": "transport/ must not import app, Domains, ui, hooks, platform or toast",
+  "R9-shared-ui": "Shared ui/ must not import Domains, app, daemon or REST transport, stores or main-process code",
   "R12-store-action-async": "Store actions must stay synchronous",
   "R13-getter-file": "Domain State must not add *Getter(s) files",
   "R14-cross-domain-deep": "Domains import other Domains only through their root index.ts",
@@ -71,9 +74,10 @@ const RULES = {
     "app/contracts holds types, contexts and hooks only: it imports no Domain and no other app code",
   "R16-app-deep-import": "app imports Domains only through their root index.ts",
   "R17-domain-self-index": "Domain code must not value-import its own root index",
-  "R19-rpc-whitelist": "rpc is imported only through rpc/index, and never by pure UI or Domain state/",
-  "R20-layer-transport": "Domain state/, hooks/ and features/ must not import api/",
-  "R21-events-leaf": "events/ must not import app or Domains",
+  "R19-daemon-entries":
+    "transport/daemon is imported only through its index or daemonEvents, and never by pure UI or Domain state/",
+  "R20-layer-transport": "Domain state/, hooks/ and features/ must not import transport/rest",
+  "R21-transport-order": "Transport connections depend only in the order rest -> daemon -> host",
   "R22-shared-leaf": "src/shared must not import Renderer, Main or Domains",
   "R23-removed-root-dirs": "Removed root directories must not be imported",
   "R24-platform-leaf": "platform/ and toast/ must not import app or Domains",
@@ -160,7 +164,7 @@ const isUnder = (rel: string, dir: string) => rel === dir || rel.startsWith(`${d
 
 /**
  * The top-level unit a renderer path belongs to: `domains/<name>` for Domain
- * code, otherwise the first path segment (app, api, rpc, events, shortcuts...).
+ * code, otherwise the first path segment (app, transport, shortcuts...).
  */
 function unitOf(rel: string): string | null {
   if (rel.startsWith("..")) return null;
@@ -175,7 +179,7 @@ function unitOf(rel: string): string | null {
 /** Applies the per-import rules for one import of one file. */
 function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, push: (rule: RuleName) => void): void {
   const isUi = isUnder(rel, "ui") || isUnder(rel, "app/routes") || /^domains\/[^/]+\/(features|hooks)\//.test(rel);
-  const isTransport = isUnder(relT, "api") || isUnder(relT, "rpc");
+  const isTransport = isUnder(relT, "transport/rest") || isUnder(relT, "transport/daemon");
   // Daemon RPC is typed end to end by the generated contract, so any layer above State and pure UI may call it.
   const isPureUi = isUnder(rel, "ui") || isUnder(rel, "hooks");
   const isMain = relT.startsWith("../main/") || imp.spec === "electron";
@@ -184,7 +188,10 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
   const isPublicStateSurface = /\/state\/[^/]+(Selectors|Actions)(\.ts)?$/.test(relT);
   const tgtRest = relT.replace(/^domains\/[^/]+\/?/, "");
 
-  if (!imp.isTypeOnly && ((isUi && isUnder(relT, "api")) || (isPureUi && isUnder(relT, "rpc")))) {
+  if (
+    !imp.isTypeOnly &&
+    ((isUi && isUnder(relT, "transport/rest")) || (isPureUi && isUnder(relT, "transport/daemon")))
+  ) {
     push("R1-ui-transport");
   }
 
@@ -201,8 +208,14 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
     }
   }
 
-  if ((isUnder(rel, "api") || isUnder(rel, "rpc")) && (isUnder(relT, "app/routes") || isUnder(relT, "ui"))) {
-    push("R8-infra-ui");
+  if (isUnder(rel, "transport")) {
+    if (["app", "domains", "ui", "hooks", "platform", "toast"].some((dir) => isUnder(relT, dir))) {
+      push("R8-transport-leaf");
+    }
+
+    const order = ["transport/rest", "transport/daemon", "transport/host"];
+    const targetRank = order.findIndex((dir) => isUnder(relT, dir));
+    if (targetRank >= 0 && targetRank < order.findIndex((dir) => isUnder(rel, dir))) push("R21-transport-order");
   }
 
   if (isUnder(rel, "ui")) {
@@ -229,13 +242,14 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
     push("R17-domain-self-index");
   }
 
-  if (isUnder(relT, "rpc") && !isUnder(rel, "rpc")) {
+  if (isUnder(relT, "transport/daemon") && !isUnder(rel, "transport/daemon")) {
     const forbiddenImporter = isPureUi || /^domains\/[^/]+\/state\//.test(rel);
-    if (forbiddenImporter || !(relT === "rpc" || relT.startsWith("rpc/index"))) push("R19-rpc-whitelist");
+    const isEntry = ["", "/index", "/daemonEvents"].some((entry) => relT === `transport/daemon${entry}`);
+    if (forbiddenImporter || !isEntry) push("R19-daemon-entries");
   }
 
-  if (isUnder(relT, "api") && /^domains\/[^/]+\/(state|hooks|features)\//.test(rel)) push("R20-layer-transport");
-  if (isUnder(rel, "events") && (isUnder(relT, "app") || isUnder(relT, "domains"))) push("R21-events-leaf");
+  if (isUnder(relT, "transport/rest") && /^domains\/[^/]+\/(state|hooks|features)\//.test(rel))
+    push("R20-layer-transport");
   if (rel.startsWith("../shared/") && relT !== "" && !relT.startsWith("../shared/")) push("R22-shared-leaf");
   if (REMOVED_ROOT_DIRECTORIES.some((dir) => isUnder(relT, dir))) push("R23-removed-root-dirs");
   if ((isUnder(rel, "platform") || isUnder(rel, "toast")) && (isUnder(relT, "app") || isUnder(relT, "domains")))

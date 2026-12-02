@@ -1,4 +1,4 @@
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 
 /** Left-pane project order/fold state (order hints; missing ids are last). */
 export type ProjectListModePreference = {

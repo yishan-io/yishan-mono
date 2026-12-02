@@ -1,6 +1,6 @@
 import { popupStore } from "@renderer/app/state/popupStore";
 import { keybindingSettingsStore } from "@renderer/domains/preferences";
-import { subscribeHostEvent } from "@renderer/events";
+import { subscribeHostEvent } from "@renderer/transport/host/hostEvents";
 import { HotkeysProvider, type HotkeysProviderOptions, useHotkey } from "@tanstack/react-hotkeys";
 import { type ReactNode, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";

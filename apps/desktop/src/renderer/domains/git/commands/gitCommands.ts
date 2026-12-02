@@ -1,7 +1,7 @@
 import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/workspace";
 
 import { getWorkspace, isFolderWorkspace } from "@renderer/domains/workspace";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { GitChangesBySection } from "@shared/contracts/generated/daemon";
 
 const inFlightListGitChangesByWorkspaceId = new Map<string, Promise<GitChangesBySection>>();

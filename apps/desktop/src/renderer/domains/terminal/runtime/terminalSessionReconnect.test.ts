@@ -18,8 +18,8 @@ import type { TerminalRuntimeEntry } from "./terminalRuntimeRegistry";
 // Capture the daemon connection status listener registered by terminalSessionService.
 let capturedConnectionStatusListener: ((status: string) => void) | null = null;
 
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return {
     ...mockDaemonCalls({
       "terminal.start": (...args: unknown[]) => mockCreateTerminalSession(...args),

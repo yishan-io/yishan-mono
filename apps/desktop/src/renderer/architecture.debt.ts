@@ -6,7 +6,7 @@
  */
 
 /**
- * Top-level units (a Domain, or a root directory such as api/ or shortcuts/)
+ * Top-level units (a Domain, or a root directory such as transport/ or shortcuts/)
  * that import each other, counting static and dynamic imports. Fixes are
  * listed in the desktop cleanup inventory (structure decisions 3 and 4).
  */

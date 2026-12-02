@@ -1,5 +1,5 @@
 import { sessionStore } from "@renderer/domains/session";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { moveId } from "../projectRules";
 import { getProjects } from "../state/projectLookups";
 import { updateCachedProjects } from "./projectCache";

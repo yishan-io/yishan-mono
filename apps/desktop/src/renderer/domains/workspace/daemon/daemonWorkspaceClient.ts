@@ -1,4 +1,4 @@
-import { call, subscribeConnectionStatus } from "@renderer/rpc";
+import { call, subscribeConnectionStatus } from "@renderer/transport/daemon";
 import type { CloseCommand, Workspace, WorkspaceCloseResult } from "@shared/contracts/generated/daemon";
 import {
   type DaemonWorkspacePullRequestRecord,

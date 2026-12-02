@@ -4,7 +4,11 @@
  * worktrees.
  */
 import { getWorkspaces, subscribeWorkspaceViewInvalidation } from "@renderer/domains/workspace";
-import { type SubscribeDaemonEvent, subscribeDaemonConnectionStatus, subscribeDaemonEvent } from "@renderer/events";
+import {
+  type SubscribeDaemonEvent,
+  subscribeDaemonConnectionStatus,
+  subscribeDaemonEvent,
+} from "@renderer/transport/daemon/daemonEvents";
 import { fileTreeStore } from "../state/fileTreeStore";
 
 /** Bursts of git and file events for one worktree become one badge reload. */

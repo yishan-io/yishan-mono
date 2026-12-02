@@ -1,4 +1,4 @@
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { FileSearchResult } from "@shared/contracts/generated/daemon";
 import { useDeferredValue, useEffect, useState } from "react";
 

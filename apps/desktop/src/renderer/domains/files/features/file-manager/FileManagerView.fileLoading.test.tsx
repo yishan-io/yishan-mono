@@ -167,8 +167,8 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+vi.mock("@renderer/transport/host/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/hostBridge")>()),
   getDesktopHostBridge: () => ({
     apps: {
       openEntry: (input: unknown) => mocks.openEntryInExternalApp(input),
@@ -184,8 +184,8 @@ vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   }),
 }));
 
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "file.search": (input: { workspaceId: string; query: string }) => mocks.searchFiles(input),
     "file.read": (input: unknown) => mocks.readFile(input),

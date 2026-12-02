@@ -63,8 +63,8 @@ vi.mock("../../components/SplitPaneLayout", () => ({
   SplitPaneLayout: ({ children }: { children: ReactNode }) => <div data-testid="split-pane-layout">{children}</div>,
 }));
 
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return {
     ...mockDaemonCalls({
       "terminal.listSessions": commandMocks.listTerminalSessions,
@@ -74,10 +74,13 @@ vi.mock("@renderer/rpc", async () => {
   };
 });
 
-vi.mock("../../events", () => ({
-  ACTIONS: { NAVIGATE: "navigate", CLOSE_TAB: "tab.close" },
+vi.mock("@renderer/transport/daemon/daemonEvents", () => ({
   subscribeDaemonEvent: vi.fn(() => () => undefined),
   subscribeDaemonConnectionStatus: vi.fn(() => () => undefined),
+}));
+
+vi.mock("@renderer/transport/host/hostEvents", () => ({
+  ACTIONS: { NAVIGATE: "navigate", CLOSE_TAB: "tab.close" },
   subscribeHostEvent: vi.fn((name: string, listener: never) => {
     if (name === "app.action") eventMocks.listener = listener;
     return () => undefined;

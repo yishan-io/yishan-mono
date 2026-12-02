@@ -1,5 +1,5 @@
-import { subscribeDaemonConnectionStatus, subscribeDaemonEvent } from "@renderer/events";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
+import { subscribeDaemonConnectionStatus, subscribeDaemonEvent } from "@renderer/transport/daemon/daemonEvents";
 import { isFileNotFoundError } from "@shared/errors/getErrorMessage";
 import { isExcalidrawFile } from "../features/file-editor/monaco/editorLanguage";
 import { LARGE_FILE_OPEN_THRESHOLD_BYTES, getUtf8ByteLength } from "../features/file-manager/fileTreeEntries";

@@ -1,5 +1,5 @@
 import { Alert, Button, ButtonGroup, Checkbox, FormControlLabel, Menu, MenuItem, Stack } from "@mui/material";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";

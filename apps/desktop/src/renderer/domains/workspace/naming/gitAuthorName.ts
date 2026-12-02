@@ -2,7 +2,7 @@
  * The repository's git `user.name`, used by the "Git author" branch prefix. Cached per workspace
  * (it rarely changes within a session) and fetched once when several views ask at the same time.
  */
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { useEffect, useState } from "react";
 import { getWorkspaceByWorktreePath } from "../state/workspaceLookups";
 

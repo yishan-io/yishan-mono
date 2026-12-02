@@ -1,5 +1,5 @@
 import type { DiffFileChangeKind, FileDiffEntry } from "@renderer/domains/files";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { useCallback } from "react";
 import { normalizeGitChangePath } from "../../changes/gitChangeSections";
 import type { GitChangeFile } from "../../changes/gitChangeSections";

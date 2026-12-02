@@ -15,7 +15,7 @@ const rpc = vi.hoisted(() => ({
   "localTask.listTagCatalog": vi.fn(),
   "localTask.deleteTag": vi.fn(),
 }));
-vi.mock("@renderer/rpc", () => ({
+vi.mock("@renderer/transport/daemon", () => ({
   call: async (method: string, params: { scope: string; value?: { filters: LocalTaskFilters } }) => {
     if (method.startsWith("localTask.")) return await rpc[method as keyof typeof rpc](params);
     const preference =

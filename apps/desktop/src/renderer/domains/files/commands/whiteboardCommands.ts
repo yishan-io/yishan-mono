@@ -1,4 +1,4 @@
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { listFiles } from "../daemon/daemonFileClient";
 import { openWorkspaceFile } from "../fileSessionFlows";
 

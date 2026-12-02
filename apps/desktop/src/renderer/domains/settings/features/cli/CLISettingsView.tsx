@@ -1,6 +1,6 @@
 import { Alert, Box, Button, Chip, CircularProgress, Typography } from "@mui/material";
 import { useRefreshableLoader } from "@renderer/hooks/useRefreshableLoader";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";

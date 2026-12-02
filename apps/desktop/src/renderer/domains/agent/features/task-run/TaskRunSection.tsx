@@ -1,5 +1,5 @@
 import { Box, Stack, TextField, Typography } from "@mui/material";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { useTranslation } from "react-i18next";
 import { LuSparkles } from "react-icons/lu";
 import { ModelSelect } from "../select-model";

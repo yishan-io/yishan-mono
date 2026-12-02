@@ -1,5 +1,5 @@
 import { Box, TextField } from "@mui/material";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { FieldLabel } from "@renderer/ui/common/FieldLabel";
 import { FormDialog } from "@renderer/ui/common/FormDialog";

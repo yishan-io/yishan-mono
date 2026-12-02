@@ -28,8 +28,8 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "terminal.killProcess": mocked.killTerminalProcess,
     "terminal.listDetectedPorts": mocked.listDetectedPorts,
@@ -37,8 +37,8 @@ vi.mock("@renderer/rpc", async () => {
 });
 
 // Port changes arrive as a daemon event; route them to the test's port subscription.
-vi.mock("@renderer/events", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/events")>()),
+vi.mock("@renderer/transport/daemon/daemonEvents", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/daemon/daemonEvents")>()),
   subscribeDaemonEvent: (topic: string, listener: (payload: { ports: unknown[] }) => void) =>
     topic === "terminal.detectedPorts.changed"
       ? (mocked.subscribeDetectedPorts as (onPorts: (ports: unknown[]) => void) => () => void)((ports) =>

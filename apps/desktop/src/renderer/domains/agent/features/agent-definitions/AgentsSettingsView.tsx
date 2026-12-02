@@ -1,6 +1,6 @@
 import { Box, Button, Chip, TableRow } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";

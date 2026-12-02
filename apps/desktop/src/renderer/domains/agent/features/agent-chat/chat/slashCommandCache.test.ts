@@ -1,9 +1,9 @@
-import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const listSkillsMock = vi.fn();
 
-vi.mock("@renderer/rpc", () =>
+vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({ "skill.list": async () => ({ skills: await listSkillsMock() }) })),
 );
 

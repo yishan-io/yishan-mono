@@ -1,4 +1,4 @@
-import { subscribeDaemonConnectionStatus } from "@renderer/events";
+import { subscribeDaemonConnectionStatus } from "@renderer/transport/daemon/daemonEvents";
 import { useEffect } from "react";
 import { startAgentChatSession } from "../../../commands/agentChatCommands";
 import { recoverAgentSessionAfterReconnect } from "../../../runtime/agentSessionRuntime";

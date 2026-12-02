@@ -119,8 +119,8 @@ const mocked = vi.hoisted(() => {
   };
 });
 
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "terminal.start": mocked.createTerminalSession,
     "terminal.listSessions": mocked.listTerminalSessions,

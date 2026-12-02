@@ -1,4 +1,4 @@
-import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,7 @@ import { agentSessionStore } from "../state/agentSessionStore";
 import { applySubagentLiveTranscripts } from "./agentChatSubagentEvents";
 
 const rpc = vi.hoisted(() => ({ start: vi.fn(), attach: vi.fn(), send: vi.fn() }));
-vi.mock("@renderer/rpc", () =>
+vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
     "pi.start": rpc.start,
     "pi.attach": rpc.attach,

@@ -42,7 +42,7 @@ vi.mock("../../../domains/workspace/state/projectStore", () => {
   return { projectStore };
 });
 
-vi.mock("@renderer/rpc", () => ({
+vi.mock("@renderer/transport/daemon", () => ({
   subscribeConnectionStatus: vi.fn(() => vi.fn()),
   call: async (method: string, params?: { scope?: string; value?: unknown }) => {
     if (method === "preferences.get") {

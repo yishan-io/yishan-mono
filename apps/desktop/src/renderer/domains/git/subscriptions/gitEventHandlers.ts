@@ -4,7 +4,11 @@
  * version or update the git projection.
  */
 import { getWorkspaces, subscribeWorkspaceViewInvalidation } from "@renderer/domains/workspace";
-import { type SubscribeDaemonEvent, subscribeDaemonConnectionStatus, subscribeDaemonEvent } from "@renderer/events";
+import {
+  type SubscribeDaemonEvent,
+  subscribeDaemonConnectionStatus,
+  subscribeDaemonEvent,
+} from "@renderer/transport/daemon/daemonEvents";
 import { inspectGitRepository } from "../commands/gitCommands";
 import { gitProjectionStore } from "../state/gitProjectionStore";
 

@@ -1,8 +1,8 @@
 import { sessionStore } from "@renderer/domains/session";
 import { projectStore } from "@renderer/domains/workspace";
 import { writeClipboardText } from "@renderer/platform/clipboard";
-import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
+import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
 import { useCallback, useRef } from "react";
 import { type ExternalAppId, SYSTEM_FILE_MANAGER_APP_ID, type WorkspaceFileEntry } from "../../../externalApps";
 import { applyEntryDeleted, applyEntryRenamed, openWorkspaceFile as openFileSession } from "../../../fileSessionFlows";

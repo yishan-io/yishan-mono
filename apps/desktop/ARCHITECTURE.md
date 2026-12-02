@@ -18,11 +18,10 @@ The detailed Domain specification is
 |---|---|---|
 | `app/` | Assembly and the workspace shell (tabs, panes, layout), no business logic (see [What belongs in app](#what-belongs-in-app)) | `RendererApplication.tsx`, `routes/`, `features/` (screens that lay out several Domains: the shell, tab bar and split panes, the project/workspace navigator), `state/` (tab, split-pane, layout and popup Stores), `commands/` (tab and pane commands), `events/` (starters of store-following syncs), `registry/` (the tab kind and right panel lists), `runtime/`, `contracts/`, `selectors.ts` |
 | `domains/` | Product behavior, split by Domain | see the list below |
-| `api/`, `rpc/` | Transport | REST transport (`restClient`), daemon JSON-RPC transport core |
-| `events/` | The two event sources | `subscribeDaemonEvent` (daemon WebSocket), `subscribeHostEvent` (main process); payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
+| `transport/` | The three outside connections, one directory each | `daemon/` (`call` and raw subscriptions from its index, `subscribeDaemonEvent` from `daemonEvents`), `rest/` (`restClient`), `host/` (`hostBridge`, `subscribeHostEvent` from `hostEvents`); event payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
 | `hooks/` | Domain-free React behavior | request guards, refresh behavior, context-menu state |
 | `ui/` | Reusable stateless presentation shared by all Domains, grouped by business (see [Root ui](#root-ui)) | `common/` (primitive controls, layout), `settings/`, `task/`, `git/`, `file/`, `agent/`, `project/`, `scheduled-job/`, `notification/`, `workspace/`; typography, code themes, `runtimeLayer/` (fixed layers that keep DOM such as webviews and terminals alive outside the React tree) |
-| `platform/` | Host facilities | clipboard, platform detection, host bridge |
+| `platform/` | Host facilities | clipboard, platform detection |
 | `toast/` | App-wide short messages | `showToast` (callable anywhere, also outside React); shown by `app/features/launch/Toaster.tsx` |
 | `shortcuts/` | Keybinding framework | metadata, runner, display, overrides |
 
@@ -102,7 +101,7 @@ Daemon and REST request/response data lives in react-query
   `queries/<domain>Queries.ts`. Every daemon key starts with the session
   `QueryScope` (`useQueryScope()` / `getQueryScope()`: user, daemon,
   organization), so a switch never serves another scope's rows.
-- `queryFn` calls the daemon with `call("x.y", params)` from `@renderer/rpc`
+- `queryFn` calls the daemon with `call("x.y", params)` from `@renderer/transport/daemon`
   (typed by the generated contract), or a Domain `api/` procedure for REST.
 - Views read through hooks in the Domain's `hooks/` (`useQuery(...)`); code
   outside React uses `queryClient.fetchQuery` or `ensureQueryData`.
@@ -156,7 +155,7 @@ event name:
   update, webview key presses and new-window requests.
 
 The daemon connection status is part of the daemon source:
-`subscribeDaemonConnectionStatus(listener)`, also from `events/`.
+`subscribeDaemonConnectionStatus(listener)`, also from `transport/daemon/daemonEvents`.
 
 Payloads arrive as sent: no field checks, no second name, no wrapper. Event
 names follow the dot-namespace convention (`docs/coding-guide.md`, section 8);
@@ -197,7 +196,8 @@ features, subscriptions, runtime and app, and use the generated types instead
 of local aliases or copies. Do not wrap a method in a one-line function. A
 Domain `daemon/` module exists only for real work around the transport (a
 cache, binary frames, mapping a wire shape the UI cannot use). Tests mock the
-transport with `mockDaemonCalls` from `rpc/daemonCallMock.testUtils.ts`.
+transport with `mockDaemonCalls` from
+`transport/daemon/daemonCallMock.testUtils.ts`.
 
 ## Composition and Dependency Direction
 
@@ -292,9 +292,10 @@ Root capabilities and their dependency rules:
 
 | Capability | Rule |
 |---|---|
-| `rpc/` | Imported only through `rpc/index`; never by pure UI (`ui/`, `hooks/`) or Domain `state/` |
-| `events/` | Imports `rpc` and `shared` only; never App or Domains |
-| `api/` | Per-resource REST clients live in Domain `api/` directories |
+| `transport/` | Connections depend only as `rest -> daemon -> host`; never imports App, Domains, `ui/`, `hooks/`, `platform/` or `toast/`. Product mapping stays in Domain boundaries. It has no common index |
+| `transport/daemon/` | Imported only through its index or `daemonEvents`; never by pure UI (`ui/`, `hooks/`) or Domain `state/` |
+| `transport/rest/` | Never imported by views, Domain `state/` or Domain `hooks/`; per-resource REST clients live in Domain `api/` directories |
+| `transport/host/` | Main-process commands and events |
 | `platform/` | Never imports App or Domains |
 | `toast/` | Never imports App or Domains; never used by `ui/` |
 | `hooks/`, `ui/` | Never import App, Domains, transport or main-process code |
@@ -316,7 +317,7 @@ listed in the architecture test.
 - explicit exports in Domain indexes, and removed root directories staying
   deleted;
 - **R29, no reciprocal imports between top-level units** (a Domain or a root
-  directory such as `api/` or `shortcuts/`), counting static and dynamic
+  directory such as `transport/` or `shortcuts/`), counting static and dynamic
   imports;
 - **R30, file size**: 300 lines for `.tsx` files and 500 for other files;
 - **R31, query keys** are defined only in Domain `queries/` files;

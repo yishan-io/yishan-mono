@@ -1,11 +1,7 @@
 import type { DesktopBridge, DesktopHostBridge } from "@shared/contracts/desktopBridge/desktopBridge";
 
 /**
- * Desktop host bridge access (desktop7 Phase 27).
- *
- * The Electron preload bridge (main-process IPC surface) is not daemon RPC;
- * it lives here so root RPC keeps only connection/wire/subscription code and
- * callers never import transport just for the bridge. The bridge contract
+ * The connection to the main process: the Electron preload bridge. Its contract
  * (methods, payloads, channel names) lives in @shared/contracts/desktopBridge.
  */
 

@@ -1,5 +1,5 @@
+import type { DaemonEventPayload, DaemonEventTopic } from "@shared/contracts/daemonEvents";
 import { type Mock, vi } from "vitest";
-import type { DaemonEventPayload, DaemonEventTopic } from "../../shared/contracts/daemonEvents";
 import type { SubscribeDaemonEvent } from "./daemonEvents";
 
 /**

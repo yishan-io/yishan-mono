@@ -1,5 +1,5 @@
 import { useQueryScope } from "@renderer/domains/session";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { LocalTaskSetTemplatesParams, Tag } from "@shared/contracts/generated/daemon";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { localTaskKeys, localTaskQueries } from "../queries/localTaskQueries";

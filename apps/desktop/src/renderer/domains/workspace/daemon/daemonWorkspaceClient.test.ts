@@ -13,8 +13,8 @@ const rpc = vi.hoisted(() => ({
   "workspace.listPullRequests": vi.fn(),
   "workspace.refreshPullRequest": vi.fn(),
 }));
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls(() => rpc);
 });
 

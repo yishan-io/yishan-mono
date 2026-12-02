@@ -1,6 +1,6 @@
 import { Alert, Box, Button, Chip, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { useRefreshableLoader } from "@renderer/hooks/useRefreshableLoader";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";

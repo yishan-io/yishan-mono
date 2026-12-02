@@ -12,7 +12,7 @@ import {
 
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { toastStore } from "@renderer/toast/toastStore";
-import { createDaemonEventTestBus } from "../../../events/daemonEvents.testUtils";
+import { createDaemonEventTestBus } from "@renderer/transport/daemon/daemonEvents.testUtils";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { createWorkspaceEventHandlers } from "./workspaceEventHandlers";

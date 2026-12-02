@@ -1,4 +1,4 @@
-import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
 import type { BrowserHistoryGroup } from "@shared/contracts/desktopBridge/browser";
 import { useCallback, useEffect, useState } from "react";
 

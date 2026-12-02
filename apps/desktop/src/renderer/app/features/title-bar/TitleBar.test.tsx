@@ -73,8 +73,8 @@ const mocked = vi.hoisted(() => {
   return { stateRef, activateProject: vi.fn() };
 });
 
-vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+vi.mock("@renderer/transport/host/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/hostBridge")>()),
   getDesktopHostBridge: () => ({
     window: {
       isFullscreen: () => Promise.resolve(false),

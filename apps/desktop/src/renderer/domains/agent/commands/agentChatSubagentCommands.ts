@@ -1,4 +1,4 @@
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { isAgentSessionBusy } from "../chat/agentChatTypes";
 import { agentChatStore } from "../state/agentChatStore";
 

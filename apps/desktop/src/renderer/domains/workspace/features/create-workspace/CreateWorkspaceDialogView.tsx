@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogTitle, Stack } from "@mui/material";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { supportsGitFeatures } from "../../projectRules";
 import { filterVisibleProjects } from "../../projectRules";
 import { useProjects, useVisibleProjectIds } from "../../state/projectLookups";

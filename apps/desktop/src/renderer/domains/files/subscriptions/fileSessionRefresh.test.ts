@@ -13,13 +13,13 @@ const mocks = vi.hoisted(() => ({
   statusListener: undefined as undefined | ((status: string) => void),
 }));
 
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "file.read": mocks.readFile,
   });
 });
-vi.mock("@renderer/events", () => ({
+vi.mock("@renderer/transport/daemon/daemonEvents", () => ({
   subscribeDaemonEvent: (topic: string, listener: (payload: unknown) => void) => {
     const set = mocks.listeners.get(topic) ?? new Set();
     set.add(listener);

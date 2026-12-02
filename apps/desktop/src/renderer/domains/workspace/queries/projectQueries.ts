@@ -1,5 +1,5 @@
 import type { QueryScope } from "@renderer/domains/session";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
 import { EMPTY_PROJECTS, projectKeys } from "./projectKeys";

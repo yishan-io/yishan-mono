@@ -1,4 +1,4 @@
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { useCallback, useRef } from "react";
 import { applyEntryDeleted, applyEntryRenamed } from "../../../fileSessionFlows";
 

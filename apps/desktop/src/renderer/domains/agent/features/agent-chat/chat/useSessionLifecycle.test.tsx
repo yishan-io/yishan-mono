@@ -22,7 +22,7 @@ vi.mock("../../../runtime/agentSessionRuntime", () => ({
   recoverAgentSessionAfterReconnect: mocks.recoverAgentSessionAfterReconnect,
 }));
 
-vi.mock("@renderer/rpc", () => ({
+vi.mock("@renderer/transport/daemon", () => ({
   subscribeConnectionStatus: (listener: (status: ConnectionStatus) => void) => {
     mocks.statusListener = listener;
     return () => {

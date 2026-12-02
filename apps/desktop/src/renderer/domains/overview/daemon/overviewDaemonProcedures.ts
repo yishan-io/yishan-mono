@@ -1,4 +1,4 @@
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { OverviewQueryParams } from "@shared/contracts/generated/daemon";
 import type { OverviewGranularity, OverviewTimeRange } from "./overviewDaemonTypes";
 

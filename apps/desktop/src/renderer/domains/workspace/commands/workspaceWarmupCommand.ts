@@ -1,5 +1,5 @@
 import { sessionStore } from "@renderer/domains/session";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { resolveWorkspaceProjectId } from "../workspaceTypes";
 

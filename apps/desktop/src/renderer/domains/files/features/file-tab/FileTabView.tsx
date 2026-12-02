@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import { useLastUsedExternalAppId } from "@renderer/domains/workspace";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { copyToClipboard } from "@renderer/platform/clipboard";
-import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
 import { UnsupportedFileView } from "@renderer/ui/file/UnsupportedFileView";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";

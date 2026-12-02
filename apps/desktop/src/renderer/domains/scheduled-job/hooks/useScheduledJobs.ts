@@ -1,5 +1,5 @@
 import { useQueryScope } from "@renderer/domains/session";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { ScheduledJobCreateParams, ScheduledJobUpdateParams } from "@shared/contracts/generated/daemon";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 import { type Mock, vi } from "vitest";
 import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 
@@ -84,7 +84,7 @@ vi.mock("@renderer/domains/workspace", async () => {
   };
 });
 
-vi.mock("@renderer/rpc", () =>
+vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
     "agent.listModels": (params) => getMockedCommands().listAgentModels(params),
     "git.branches": (params) => getMockedCommands().listGitBranches(params),

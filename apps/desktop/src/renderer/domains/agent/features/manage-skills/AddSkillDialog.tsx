@@ -1,5 +1,5 @@
 import { TextField, Typography } from "@mui/material";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";

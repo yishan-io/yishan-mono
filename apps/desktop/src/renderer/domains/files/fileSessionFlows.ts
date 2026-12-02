@@ -1,5 +1,5 @@
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import {
   isAudioFile,
   isImageFile,

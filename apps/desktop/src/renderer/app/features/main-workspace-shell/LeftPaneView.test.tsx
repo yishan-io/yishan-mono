@@ -71,7 +71,7 @@ const mocked = vi.hoisted(() => {
 });
 
 // Keep filter commands real; only daemon IO is replaced.
-vi.mock("@renderer/rpc", () => ({
+vi.mock("@renderer/transport/daemon", () => ({
   subscribeConnectionStatus: vi.fn(() => () => {}),
   call: vi.fn(async (method: string, params?: { value?: unknown }) => {
     if (method === "preferences.get") {

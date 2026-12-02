@@ -1,5 +1,5 @@
 import { writeClipboardText } from "@renderer/platform/clipboard";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 

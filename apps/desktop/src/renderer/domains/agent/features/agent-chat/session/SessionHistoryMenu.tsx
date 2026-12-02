@@ -1,5 +1,5 @@
 import { Box, Menu, MenuItem, Typography } from "@mui/material";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { PiSessionSummary } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { TFunction } from "i18next";

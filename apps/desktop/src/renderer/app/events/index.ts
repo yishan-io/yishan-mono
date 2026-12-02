@@ -22,7 +22,7 @@ import {
   startWorkspaceListReloadOnIdentityChange,
   startWorkspaceListSync,
 } from "@renderer/domains/workspace";
-import { subscribeHostEvent } from "@renderer/events";
+import { subscribeHostEvent } from "@renderer/transport/host/hostEvents";
 import { tabKinds } from "../registry/tabKinds";
 import { startActivationSync } from "./activationSync";
 import { startQueryBindings } from "./queryBindings";

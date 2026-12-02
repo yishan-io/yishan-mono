@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
+import { createDaemonEventTestBus } from "@renderer/transport/daemon/daemonEvents.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
-import { createDaemonEventTestBus } from "../../../events/daemonEvents.testUtils";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
   recordExplicitlyClosedTerminalTabId,

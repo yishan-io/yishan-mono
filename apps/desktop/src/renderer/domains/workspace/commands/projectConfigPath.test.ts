@@ -11,7 +11,7 @@ import { getWorkspaces } from "../state/workspaceLookups";
 import { updateProjectConfig } from "./projectCommands";
 
 const mocks = vi.hoisted(() => ({ projectRpc: vi.fn(), request: vi.fn() }));
-vi.mock("@renderer/rpc", () => ({
+vi.mock("@renderer/transport/daemon", () => ({
   // Project mutations go to the daemon; route them to their own mock so the
   // other daemon calls keep their exact call lists.
   call: (method: string, ...args: unknown[]) =>

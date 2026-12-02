@@ -1,6 +1,6 @@
 import { type QueryScope, useQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { Tag, Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";

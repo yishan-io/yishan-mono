@@ -6,8 +6,8 @@ import { projectStore } from "../state/projectStore";
 import { moveProject } from "./projectOrderCommands";
 
 const daemon = vi.hoisted(() => ({ saveProjectOrder: vi.fn() }));
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls(() => ({ "project.reorder": daemon.saveProjectOrder }));
 });
 

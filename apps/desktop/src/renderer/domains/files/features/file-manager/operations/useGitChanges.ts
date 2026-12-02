@@ -4,7 +4,7 @@ import {
   isFolderWorkspace,
   supportsGitFeatures,
 } from "@renderer/domains/workspace";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef, useState } from "react";
 import type { FileTreeGitChangeKind } from "../file-tree/types";

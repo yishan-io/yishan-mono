@@ -1,10 +1,10 @@
 import { tabStore } from "@renderer/app/state/tabStore";
 import { terminalSessionStore, useTerminalSessionsByDaemonId } from "@renderer/domains/terminal";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
-import { subscribeDaemonEvent } from "@renderer/events";
 import { i18n } from "@renderer/i18n";
-import { call } from "@renderer/rpc";
 import { showToast } from "@renderer/toast/toastStore";
+import { call } from "@renderer/transport/daemon";
+import { subscribeDaemonEvent } from "@renderer/transport/daemon/daemonEvents";
 import type { DetectedPort } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useMemo, useState } from "react";

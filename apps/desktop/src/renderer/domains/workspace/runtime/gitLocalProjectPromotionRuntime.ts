@@ -1,5 +1,5 @@
-import { subscribeDaemonEvent } from "@renderer/events";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
+import { subscribeDaemonEvent } from "@renderer/transport/daemon/daemonEvents";
 import { isFolderWorkspace } from "../local-folder";
 import { getWorkspaces } from "../state/workspaceLookups";
 

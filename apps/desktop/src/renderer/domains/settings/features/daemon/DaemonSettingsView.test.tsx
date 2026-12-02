@@ -29,8 +29,8 @@ vi.mock("./daemonSettings/closeTerminalTabsForDaemonRestart", () => ({
   closeTerminalTabsForDaemonRestart: mocked.closeTerminalTabsForDaemonRestart,
 }));
 
-vi.mock("@renderer/platform/hostBridge", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/platform/hostBridge")>();
+vi.mock("@renderer/transport/host/hostBridge", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@renderer/transport/host/hostBridge")>();
   return {
     ...actual,
     getDesktopHostBridge: () => ({

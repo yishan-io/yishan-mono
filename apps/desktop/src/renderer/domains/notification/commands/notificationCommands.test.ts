@@ -36,12 +36,12 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../../../api/restClient", () => ({
+vi.mock("@renderer/transport/rest/restClient", () => ({
   requestJson: (...args: unknown[]) => mocks.requestJson(...args),
 }));
 
-vi.mock("@renderer/platform/hostBridge", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/platform/hostBridge")>();
+vi.mock("@renderer/transport/host/hostBridge", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@renderer/transport/host/hostBridge")>();
   return {
     ...actual,
     getDesktopHostBridge: vi.fn(() => ({

@@ -30,7 +30,7 @@ vi.mock("@renderer/domains/organization/api/orgApi", () => ({
   listOrganizations: apiMocks.listOrganizations,
 }));
 
-vi.mock("@renderer/rpc", () => ({
+vi.mock("@renderer/transport/daemon", () => ({
   subscribeConnectionStatus: vi.fn(() => vi.fn()),
   call: async (method: string, params?: { organizationId?: string; scope?: string; key?: string }) => {
     if (params?.key === "project.filter") return rpcMocks.filter(method, params);

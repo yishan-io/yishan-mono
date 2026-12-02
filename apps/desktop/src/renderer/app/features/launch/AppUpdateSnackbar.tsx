@@ -1,7 +1,7 @@
 import { Box, Button, IconButton, LinearProgress, Paper, Slide, Snackbar, Stack, Typography } from "@mui/material";
 import type { SlideProps } from "@mui/material";
-import { subscribeHostEvent } from "@renderer/events";
-import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { subscribeHostEvent } from "@renderer/transport/host/hostEvents";
 import type { DesktopUpdateEventPayload } from "@shared/contracts/hostEvents";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";

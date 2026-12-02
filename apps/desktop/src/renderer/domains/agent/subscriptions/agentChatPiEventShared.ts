@@ -1,4 +1,4 @@
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { generateId } from "@shared/ids/generateId";
 import type {
   AgentMessage,

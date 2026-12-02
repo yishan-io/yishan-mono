@@ -9,7 +9,7 @@ import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 
 export { createWorkspace } from "./workspaceCreateCommand";
 export { closeWorkspace } from "./workspaceCloseCommand";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { updateWorkspace, updateWorkspaceGroup } from "./workspaceCaches";
 

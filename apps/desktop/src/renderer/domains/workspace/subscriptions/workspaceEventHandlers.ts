@@ -8,7 +8,11 @@ import { showToast } from "@renderer/toast/toastStore";
  */
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 
-import { type SubscribeDaemonEvent, subscribeDaemonConnectionStatus, subscribeDaemonEvent } from "@renderer/events";
+import {
+  type SubscribeDaemonEvent,
+  subscribeDaemonConnectionStatus,
+  subscribeDaemonEvent,
+} from "@renderer/transport/daemon/daemonEvents";
 
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";

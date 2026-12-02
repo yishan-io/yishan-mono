@@ -15,7 +15,7 @@ const mocked = vi.hoisted(() => ({
   }),
 }));
 
-vi.mock("@renderer/rpc", () => ({
+vi.mock("@renderer/transport/daemon", () => ({
   subscribeConnectionStatus: mocked.subscribeDaemonConnectionStatus,
 }));
 

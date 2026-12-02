@@ -1,4 +1,4 @@
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import type { LocalTaskFilters } from "../localTaskTypes";
 
 const FILTER_KEY = "task.filter";

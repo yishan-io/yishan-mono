@@ -1,5 +1,5 @@
 import type { QueryScope } from "@renderer/domains/session";
-import { call } from "@renderer/rpc";
+import { call } from "@renderer/transport/daemon";
 import { queryOptions } from "@tanstack/react-query";
 
 export const customizeKeys = {
