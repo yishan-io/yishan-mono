@@ -60,3 +60,4 @@ export { AgentProviderSettingsView } from "./features/manage-providers/AgentProv
 export { CustomizeSettingsView } from "./features/agent-definitions/CustomizeSettingsView";
 export { MemorySettingsView } from "./features/agent-memory/MemorySettingsView";
 export { type CustomizeFocusItemId, isCustomizeFocusItemId } from "./features/agent-definitions/customizeFocus";
+export { TaskRunSection, type TaskRunSectionProps } from "./features/task-run/TaskRunSection";

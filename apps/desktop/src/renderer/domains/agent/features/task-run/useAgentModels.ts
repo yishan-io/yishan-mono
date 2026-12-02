@@ -1,6 +1,6 @@
-import type { DesktopAgentKind } from "@renderer/domains/agent";
 import type { ModelInfo } from "@shared/contracts/generated/daemon";
 import { useEffect, useState } from "react";
+import type { DesktopAgentKind } from "../../providers";
 
 type UseAgentModelsInput = {
   taskAgentKind: DesktopAgentKind | "";

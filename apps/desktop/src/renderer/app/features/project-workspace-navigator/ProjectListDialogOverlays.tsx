@@ -1,3 +1,4 @@
+import { TaskRunSection } from "@renderer/domains/agent";
 import { WorkspaceGitInfo } from "@renderer/domains/git";
 import { ProjectConfigDialogView, ProjectDeleteDialogView } from "@renderer/domains/workspace";
 import {
@@ -76,6 +77,7 @@ export function ProjectListDialogOverlays({
           setIsCreateWorkspaceOpen(false);
           setCreateWorkspaceProjectId("");
         }}
+        renderTaskRunSection={(draft) => <TaskRunSection {...draft} />}
       />
       <RenameWorkspaceDialogView
         open={Boolean(renameWorkspaceContext)}

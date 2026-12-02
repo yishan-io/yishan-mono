@@ -1,24 +1,23 @@
 import { Box, Button, Stack, TextField, Typography } from "@mui/material";
-import { ModelPickerMenu } from "@renderer/domains/agent";
-import { ProviderMark } from "@renderer/domains/agent";
-import {
-  buildModelPickerOption,
-  groupModelPickerOptionsByProvider,
-  stripProviderPrefix,
-} from "@renderer/domains/agent";
-import type { DesktopAgentKind } from "@renderer/domains/agent";
+import { call } from "@renderer/rpc";
 import type { ModelInfo } from "@shared/contracts/generated/daemon";
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LuChevronDown, LuSparkles } from "react-icons/lu";
+import { ProviderMark } from "../../ui/ProviderMark";
+import {
+  ModelPickerMenu,
+  buildModelPickerOption,
+  groupModelPickerOptionsByProvider,
+  stripProviderPrefix,
+} from "../select-model";
 import { useAgentModels } from "./useAgentModels";
 
-type TaskRunSectionProps = {
+export type TaskRunSectionProps = {
   taskPrompt: string;
   onTaskPromptChange: (prompt: string) => void;
   taskModel: string;
   onTaskModelChange: (model: string) => void;
   isCreatingWorkspace: boolean;
-  listAgentModels: (input: { agentKind: DesktopAgentKind }) => Promise<{ models?: ModelInfo[] }>;
 };
 
 function buildTaskRunModelOptions(
@@ -69,9 +68,11 @@ export function TaskRunSection({
   taskModel,
   onTaskModelChange,
   isCreatingWorkspace,
-  listAgentModels,
 }: TaskRunSectionProps) {
-  const { agentModels, loadingAgentModels } = useAgentModels({ taskAgentKind: "pi", listAgentModels });
+  const { agentModels, loadingAgentModels } = useAgentModels({
+    taskAgentKind: "pi",
+    listAgentModels: (input) => call("agent.listModels", input),
+  });
   const modelOptions = useMemo(() => buildTaskRunModelOptions(agentModels, taskModel), [agentModels, taskModel]);
   const providerGroups = useMemo(() => groupModelPickerOptionsByProvider(modelOptions), [modelOptions]);
   const selectedOption = useMemo(
