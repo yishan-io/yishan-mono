@@ -108,7 +108,7 @@ Daemon and REST request/response data lives in react-query
   outside React uses `queryClient.fetchQuery` or `ensureQueryData`.
 - Mutations use `useMutation` and invalidate the affected keys.
 - Daemon events that change server data are mapped to `invalidateQueries` or
-  `setQueryData` in `app/events/queryBindings.ts`, never in views.
+  `setQueryData` in the owning Domain's `subscriptions/`, never in views.
 - Do not copy query data into a Store or hand-roll loading flags, request ids
   or stale-response guards.
 

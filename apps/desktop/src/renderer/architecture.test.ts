@@ -87,8 +87,8 @@ const RULES = {
   "R27-utils-suffix": "Files must not end in Utils or Helpers",
   "R28-no-domain-ui": "Reusable presentation lives in the root ui/ groups; Domains have no ui/ directory",
   "R35-ui-common-leaf": "ui/common must not import other ui/ groups",
-  "R36-query-leaf": "query/ must not import any other Renderer code",
-  "R37-testing-only-tests": "Production code must not import testing/",
+  "R40-query-leaf": "query/ must not import any other Renderer code",
+  "R41-testing-only-tests": "Production code must not import testing/",
   "R32-queries-react-free": "Domain queries/ must not import React or Domain views and hooks",
   "R33-subscriptions-runtime-tabs": "Domain subscriptions/ and runtime/ must not import anything tab-related",
   "R34-tab-store-in-app": "The tab store is imported only inside app (never by Domains or other root units)",
@@ -211,9 +211,9 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
     }
   }
 
-  if (isUnder(relT, "testing") && !isUnder(rel, "testing")) push("R37-testing-only-tests");
+  if (isUnder(relT, "testing") && !isUnder(rel, "testing")) push("R41-testing-only-tests");
 
-  if (isUnder(rel, "query") && relT !== "" && !isUnder(relT, "query")) push("R36-query-leaf");
+  if (isUnder(rel, "query") && relT !== "" && !isUnder(relT, "query")) push("R40-query-leaf");
 
   if (isUnder(rel, "transport")) {
     if (["app", "domains", "query", "ui", "platform", "toast"].some((dir) => isUnder(relT, dir))) {

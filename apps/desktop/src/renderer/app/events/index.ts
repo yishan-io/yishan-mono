@@ -11,10 +11,10 @@ import {
   startAgentTerminalSessionSync,
   startAgentWorkspaceSync,
 } from "@renderer/domains/agent";
-import { openLink, startBrowserSessionSync } from "@renderer/domains/browser";
+import { startBrowserSessionSync } from "@renderer/domains/browser";
 import { startFileSessionSync, startFileTreeEventHandlers } from "@renderer/domains/files";
 import { startDiffSessionSync, startGitEventHandlers } from "@renderer/domains/git";
-import { startProgressingCountSync } from "@renderer/domains/local-task";
+import { startLocalTaskEventHandlers, startProgressingCountSync } from "@renderer/domains/local-task";
 import { createNotificationEventHandlers } from "@renderer/domains/notification";
 import { createTerminalEventHandlers } from "@renderer/domains/terminal";
 import {
@@ -22,10 +22,8 @@ import {
   startWorkspaceListReloadOnIdentityChange,
   startWorkspaceListSync,
 } from "@renderer/domains/workspace";
-import { subscribeHostEvent } from "@renderer/transport/host/events";
 import { tabKinds } from "../registry/tabKinds";
 import { startActivationSync } from "./activationSync";
-import { startQueryBindings } from "./queryBindings";
 import { startTabSessionSync } from "./tabSessionSync";
 import { startFileTreeRevealSync, startWorkspaceTabSync } from "./workspaceTabSync";
 
@@ -43,7 +41,7 @@ export function startBackendEventHandlers() {
   const stopDiffSessionSync = startDiffSessionSync();
   const stopBrowserSessionSync = startBrowserSessionSync();
 
-  const stopQueryBindings = startQueryBindings();
+  const stopLocalTaskEventHandlers = startLocalTaskEventHandlers();
   const stopWorkspaceListSync = startWorkspaceListSync();
   const stopWorkspaceTabSync = startWorkspaceTabSync();
   const stopFileTreeRevealSync = startFileTreeRevealSync();
@@ -52,14 +50,8 @@ export function startBackendEventHandlers() {
   const stopScopeReload = startWorkspaceListReloadOnIdentityChange();
   const stopProgressingCountSync = startProgressingCountSync();
 
-  // A webview asking for a new window opens the link in the app instead.
-  const stopWebviewOpenUrl = subscribeHostEvent("webview.url.open", ({ url }) => {
-    void openLink({ url });
-  });
-
   return () => {
-    stopWebviewOpenUrl();
-    stopQueryBindings();
+    stopLocalTaskEventHandlers();
     stopWorkspaceListSync();
     stopWorkspaceTabSync();
     stopFileTreeRevealSync();

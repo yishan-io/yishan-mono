@@ -1,18 +1,16 @@
-import { getAuthStatus } from "@renderer/domains/session";
+import { setAppLanguage } from "@renderer/i18n";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { useEffect, useState } from "react";
-import { isAuthExpiredError, sessionQueries } from "../../domains/session";
-import { sessionStore } from "../../domains/session";
-import { setAppLanguage } from "../../i18n";
-import { rendererQueryClient } from "../../query/queryClient";
+import { isAuthExpiredError } from "../api/authExpiry";
+import { getAuthStatus } from "../authFlows";
+import { sessionQueries } from "../queries/sessionQueries";
+import { sessionStore } from "../state/sessionStore";
 
 /**
- * Application session bootstrap — the single owner for daemon identity, auth
- * status resolution, and session bootstrap (Phase 11, desktop5.md).
- *
- * The route view calls this hook and renders against the returned gate state.
- * Startup order and recovery behavior mirror the former inline effects in
- * ApplicationRouterView exactly.
+ * Starts the session: reads the app version and daemon identity, resolves the
+ * auth status, then loads the user and organizations. The route view renders
+ * against the returned gate state.
  */
 export function useSessionBootstrap() {
   const [appBootstrapReady, setAppBootstrapReady] = useState(false);

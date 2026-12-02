@@ -7,8 +7,8 @@ import { RouteOverlay } from "./RouteOverlay";
 /**
  * Application route tree — the single owner of route composition (Phase 11,
  * desktop5.md). Route files own route parameters, layout, and page-local
- * display state only; session and daemon bootstrap live in
- * `app/runtime/sessionBootstrap.ts`.
+ * display state only; session bootstrap lives in
+ * `useSessionBootstrap` (session Domain).
  */
 export function AppRoutes() {
   return (

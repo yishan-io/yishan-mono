@@ -1,10 +1,9 @@
 import { Box, Button, Stack, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Outlet, useNavigate } from "react-router-dom";
-import { sessionStore } from "../../domains/session";
+import { sessionStore, useSessionBootstrap } from "../../domains/session";
 import { AppBootstrapLoadingView } from "../features/launch/AppBootstrapLoadingView";
 import { WorkspaceShortcutsScope } from "../runtime/AppShortcutsProvider";
-import { useSessionBootstrap } from "../runtime/sessionBootstrap";
 import { LoginView } from "./LoginView";
 import { OnboardOrgView } from "./OnboardOrgView";
 import { WorkspaceView } from "./WorkspaceView";
@@ -54,7 +53,7 @@ export function NotFoundRouteView() {
 /**
  * Renders the workspace view with an outlet slot for route overlays.
  *
- * Session and daemon bootstrap live in `app/runtime/sessionBootstrap.ts`;
+ * Session bootstrap lives in `useSessionBootstrap` (session Domain);
  * this route view only selects the page for the current bootstrap gate state.
  */
 export function ApplicationRouterView() {

@@ -6,10 +6,11 @@
  * hooks. Cross-Domain code imports session through this file only.
  */
 export type { SessionUser } from "./sessionTypes";
-export { isAuthExpiredError, resetAuthExpiredState, subscribeAuthExpired } from "./api/authExpiry";
+export { resetAuthExpiredState, subscribeAuthExpired } from "./api/authExpiry";
 export { sessionQueries } from "./queries/sessionQueries";
 export { updateLanguagePreference } from "./api/sessionApi";
 export { sessionStore } from "./state/sessionStore";
-export { getAuthStatus, login, logout } from "./authFlows";
+export { login, logout } from "./authFlows";
 export { getQueryScope, type QueryScope } from "./queryScope";
+export { useSessionBootstrap } from "./hooks/useSessionBootstrap";
 export { useQueryScope } from "./hooks/useQueryScope";

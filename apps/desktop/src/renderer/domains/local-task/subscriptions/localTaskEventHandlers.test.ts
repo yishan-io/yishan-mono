@@ -15,27 +15,27 @@ vi.mock("@renderer/transport/daemon/events", () => ({
     return mocked.unsubscribe;
   },
 }));
-vi.mock("@renderer/domains/local-task", () => ({
+vi.mock("../commands/localTaskCommands", () => ({
   invalidateLocalTaskQueries: mocked.invalidateLocalTaskQueries,
   refreshLocalTaskContextsForFileChanges: mocked.refreshLocalTaskContextsForFileChanges,
 }));
 
-import { startQueryBindings } from "./queryBindings";
+import { startLocalTaskEventHandlers } from "./localTaskEventHandlers";
 
 afterEach(() => {
   mocked.listeners.clear();
   vi.clearAllMocks();
 });
 
-describe("startQueryBindings", () => {
+describe("startLocalTaskEventHandlers", () => {
   it("invalidates Local Task queries on localTaskChanged", () => {
-    startQueryBindings();
+    startLocalTaskEventHandlers();
     mocked.listeners.get("localTask.changed")?.({});
     expect(mocked.invalidateLocalTaskQueries).toHaveBeenCalledOnce();
   });
 
   it("refreshes Task Contexts for workspace file changes", () => {
-    startQueryBindings();
+    startLocalTaskEventHandlers();
     const paths = [".my-context/task-context/task-1/notes.md"];
 
     mocked.listeners.get("workspace.files.changed")?.({ changedRelativePaths: paths });
@@ -44,7 +44,7 @@ describe("startQueryBindings", () => {
   });
 
   it("unsubscribes every binding on teardown", () => {
-    const stop = startQueryBindings();
+    const stop = startLocalTaskEventHandlers();
     stop();
     expect(mocked.unsubscribe).toHaveBeenCalledTimes(mocked.listeners.size);
   });
