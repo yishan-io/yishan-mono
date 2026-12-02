@@ -1,11 +1,11 @@
 import { Box, Typography } from "@mui/material";
+import { ToolSummaryBadge } from "@renderer/ui/agent/ToolBadges";
+import { ToolCard } from "@renderer/ui/agent/ToolCard";
+import { ToolPathSummary } from "@renderer/ui/agent/ToolPathSummary";
+import { ToolOutput } from "@renderer/ui/agent/ToolSection";
 import { useMemo } from "react";
 import { LuSearch } from "react-icons/lu";
 import { DefaultToolCard } from "./DefaultToolCard";
-import { ToolSummaryBadge } from "./ToolBadges";
-import { ToolCard } from "./ToolCard";
-import { ToolPathSummary } from "./ToolPathSummary";
-import { ToolOutput } from "./ToolSection";
 import { extractResultText } from "./diff";
 import { parseMemorySearchMatches } from "./memorySearch";
 import type { AgentToolCallCardProps } from "./summary";

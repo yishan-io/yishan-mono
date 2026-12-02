@@ -1,7 +1,7 @@
 import { Box, Collapse, Typography } from "@mui/material";
+import { ToolCardShell, ToolDefaultHeader, ToolSummaryPanel } from "@renderer/ui/agent/ToolCardShell";
+import { ToolOutput, ToolText } from "@renderer/ui/agent/ToolSection";
 import { useState } from "react";
-import { ToolCardShell, ToolDefaultHeader, ToolSummaryPanel } from "./ToolCardShell";
-import { ToolOutput, ToolText } from "./ToolSection";
 import { extractResultText } from "./diff";
 import type { AgentToolCallCardProps } from "./summary";
 

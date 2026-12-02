@@ -1,9 +1,9 @@
+import { ToolSummaryBadge } from "@renderer/ui/agent/ToolBadges";
+import { ToolCard } from "@renderer/ui/agent/ToolCard";
+import { ToolPathSummary } from "@renderer/ui/agent/ToolPathSummary";
+import { ToolRequestTabs } from "@renderer/ui/agent/ToolRequestTabs";
+import { ToolArguments, ToolOutput, ToolSection } from "@renderer/ui/agent/ToolSection";
 import { LuFolderPlus } from "react-icons/lu";
-import { ToolSummaryBadge } from "./ToolBadges";
-import { ToolCard } from "./ToolCard";
-import { ToolPathSummary } from "./ToolPathSummary";
-import { ToolRequestTabs } from "./ToolRequestTabs";
-import { ToolArguments, ToolOutput, ToolSection } from "./ToolSection";
 import { extractResultText } from "./diff";
 import type { AgentToolCallCardProps } from "./summary";
 

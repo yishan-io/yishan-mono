@@ -1,9 +1,9 @@
+import { ToolSummaryBadge } from "@renderer/ui/agent/ToolBadges";
+import { ToolCard } from "@renderer/ui/agent/ToolCard";
+import { ToolPathSummary } from "@renderer/ui/agent/ToolPathSummary";
+import { ToolOutput } from "@renderer/ui/agent/ToolSection";
 import { useMemo } from "react";
 import { LuBug, LuHammer } from "react-icons/lu";
-import { ToolSummaryBadge } from "./ToolBadges";
-import { ToolCard } from "./ToolCard";
-import { ToolPathSummary } from "./ToolPathSummary";
-import { ToolOutput } from "./ToolSection";
 import { extractResultText } from "./diff";
 import { getLspFixStatusColor, parseLspDiagnosticsSummary, parseLspFixSummary } from "./lsp";
 import type { AgentToolCallCardProps } from "./summary";

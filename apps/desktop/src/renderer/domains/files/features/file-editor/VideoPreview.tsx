@@ -1,8 +1,8 @@
 import { Box } from "@mui/material";
+import { FilePreview, FilePreviewMessage, type FilePreviewProps } from "@renderer/ui/file/FilePreview";
 import { getFileName } from "@shared/path/paths";
 import { useState } from "react";
 import { PiWarningThin } from "react-icons/pi";
-import { FilePreview, FilePreviewMessage, type FilePreviewProps } from "./FilePreview";
 
 /** Renders a centered video player with standard playback controls. */
 export function VideoPreview({ dataUrl, ...toolbar }: FilePreviewProps & { dataUrl: string }) {

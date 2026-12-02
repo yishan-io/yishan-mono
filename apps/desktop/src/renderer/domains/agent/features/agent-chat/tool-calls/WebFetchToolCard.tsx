@@ -1,9 +1,9 @@
 import { Box, Typography } from "@mui/material";
+import { ToolCard } from "@renderer/ui/agent/ToolCard";
+import { ToolOutput } from "@renderer/ui/agent/ToolSection";
 import { TbWorldSearch } from "react-icons/tb";
 import { AgentMarkdownContent } from "../transcript/AgentMarkdownContent";
 import { DefaultToolCard } from "./DefaultToolCard";
-import { ToolCard } from "./ToolCard";
-import { ToolOutput } from "./ToolSection";
 import { extractResultText } from "./diff";
 import type { AgentToolCallCardProps } from "./summary";
 

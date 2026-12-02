@@ -1,10 +1,10 @@
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
+import { ToolSummaryBadge } from "@renderer/ui/agent/ToolBadges";
+import { ToolCard } from "@renderer/ui/agent/ToolCard";
+import { ToolRequestTabs } from "@renderer/ui/agent/ToolRequestTabs";
+import { ToolOutput, ToolSection, ToolText } from "@renderer/ui/agent/ToolSection";
 import { LuBot, LuPanelRightOpen } from "react-icons/lu";
 import { DefaultToolCard } from "./DefaultToolCard";
-import { ToolSummaryBadge } from "./ToolBadges";
-import { ToolCard } from "./ToolCard";
-import { ToolRequestTabs } from "./ToolRequestTabs";
-import { ToolOutput, ToolSection, ToolText } from "./ToolSection";
 import { extractResultText } from "./diff";
 import { getAgentStatusBadgeColor } from "./statusColors";
 import type { AgentToolCallCardProps } from "./summary";

@@ -1,8 +1,7 @@
 import { Box, Typography } from "@mui/material";
-import type { DiffStats } from "./diff";
 
 /** Compact diff-stat badge used by edit and write tools. */
-export function ToolDiffStats({ stats, highlight }: { stats: DiffStats; highlight: boolean }) {
+export function ToolDiffStats({ stats, highlight }: { stats: { added: number; removed: number }; highlight: boolean }) {
   return (
     <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, flexShrink: 0 }}>
       <Typography

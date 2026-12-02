@@ -1,8 +1,8 @@
 import { Box, Button, CircularProgress, TableCell, TableRow, Typography } from "@mui/material";
+import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
 import { SettingsActionsCell, SettingsItemCell } from "@renderer/ui/settings/SettingsTable";
 import type { PiExtensionInfo } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
-import { OriginBadge } from "./OriginBadge";
 
 const LOCAL_FILE_SOURCE = "local file";
 

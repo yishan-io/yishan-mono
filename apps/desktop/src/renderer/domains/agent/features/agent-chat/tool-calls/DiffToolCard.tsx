@@ -1,16 +1,16 @@
 import { Box } from "@mui/material";
 import { FileDiff } from "@pierre/diffs/react";
 import { editorSettingsStore } from "@renderer/domains/preferences";
+import { ToolDiffStats } from "@renderer/ui/agent/ToolBadges";
+import { ToolCard } from "@renderer/ui/agent/ToolCard";
+import { ToolPathSummary } from "@renderer/ui/agent/ToolPathSummary";
+import { ToolOutput } from "@renderer/ui/agent/ToolSection";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { getDiffCssVariablesForPalette } from "@renderer/ui/file/diffTheme";
 import { useMemo } from "react";
 import { LuFilePlus2, LuPencil } from "react-icons/lu";
 import { useCodeTheme } from "../../../../../domains/preferences";
 import { DefaultToolCard } from "./DefaultToolCard";
-import { ToolDiffStats } from "./ToolBadges";
-import { ToolCard } from "./ToolCard";
-import { ToolPathSummary } from "./ToolPathSummary";
-import { ToolOutput } from "./ToolSection";
 import { buildWriteToolNewFileDiff, extractResultText, getDiffStats, getToolDisplayPath, parseToolDiff } from "./diff";
 import type { AgentToolCallCardProps } from "./summary";
 

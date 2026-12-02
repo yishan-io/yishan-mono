@@ -1,6 +1,7 @@
 import { Box, Button, Snackbar, TableRow } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { call } from "@renderer/rpc";
+import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsActionsCell, SettingsItemCell, SettingsTable } from "@renderer/ui/settings/SettingsTable";
@@ -11,7 +12,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCustomizeActions } from "../../hooks/useCustomizeActions";
 import { customizeKeys, customizeQueries } from "../../queries/customizeQueries";
-import { OriginBadge } from "../agent-definitions/OriginBadge";
 import { AddSkillDialog } from "./AddSkillDialog";
 import { SkillDetailDialog } from "./SkillDetailDialog";
 

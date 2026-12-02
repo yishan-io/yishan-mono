@@ -1,9 +1,9 @@
 import { Box } from "@mui/material";
+import { ToolSummaryBadge } from "@renderer/ui/agent/ToolBadges";
+import { ToolCard } from "@renderer/ui/agent/ToolCard";
+import { ToolPathSummary } from "@renderer/ui/agent/ToolPathSummary";
+import { ToolOutput } from "@renderer/ui/agent/ToolSection";
 import { PiGraphLight } from "react-icons/pi";
-import { ToolSummaryBadge } from "./ToolBadges";
-import { ToolCard } from "./ToolCard";
-import { ToolPathSummary } from "./ToolPathSummary";
-import { ToolOutput } from "./ToolSection";
 import { extractResultText } from "./diff";
 import type { AgentToolCallCardProps } from "./summary";
 

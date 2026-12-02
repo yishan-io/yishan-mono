@@ -1,5 +1,5 @@
+import { FilePreview, FilePreviewMessage, type FilePreviewProps } from "@renderer/ui/file/FilePreview";
 import { PiCubeThin } from "react-icons/pi";
-import { FilePreview, FilePreviewMessage, type FilePreviewProps } from "./FilePreview";
 
 type Props = FilePreviewProps & {
   title: string;

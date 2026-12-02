@@ -1,8 +1,8 @@
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
-import { getFileIcon } from "@renderer/ui/file/fileIcons";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { LuCopy, LuExternalLink } from "react-icons/lu";
+import { getFileIcon } from "./fileIcons";
 
 export type FileViewerToolbarProps = {
   /** Relative file path displayed as a caption in the toolbar. */

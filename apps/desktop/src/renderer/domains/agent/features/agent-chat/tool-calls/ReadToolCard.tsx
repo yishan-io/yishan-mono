@@ -1,11 +1,11 @@
 import { Box } from "@mui/material";
+import { ToolLineRange } from "@renderer/ui/agent/ToolBadges";
+import { ToolCard } from "@renderer/ui/agent/ToolCard";
+import { ToolPathSummary } from "@renderer/ui/agent/ToolPathSummary";
+import { ToolOutput } from "@renderer/ui/agent/ToolSection";
 import { LuBookOpen } from "react-icons/lu";
 import { SkillUsageMarker } from "../SkillUsageMarker";
 import { DefaultToolCard } from "./DefaultToolCard";
-import { ToolLineRange } from "./ToolBadges";
-import { ToolCard } from "./ToolCard";
-import { ToolPathSummary } from "./ToolPathSummary";
-import { ToolOutput } from "./ToolSection";
 import { buildReadSummary, extractResultText } from "./diff";
 import type { AgentToolCallCardProps } from "./summary";
 

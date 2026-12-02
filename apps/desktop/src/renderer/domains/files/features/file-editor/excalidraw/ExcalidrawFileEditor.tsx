@@ -1,7 +1,7 @@
 import { Box, Typography } from "@mui/material";
+import { FileViewerToolbar } from "@renderer/ui/file/FileViewerToolbar";
 import { useEffect, useRef } from "react";
 import { useCodeTheme } from "../../../../../domains/preferences";
-import { FileViewerToolbar } from "../FileViewerToolbar";
 import { ExcalidrawFilePane } from "./ExcalidrawFilePane";
 import { useExcalidrawSceneSync } from "./useExcalidrawSceneSync";
 

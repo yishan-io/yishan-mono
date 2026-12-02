@@ -1,7 +1,7 @@
 import { Typography } from "@mui/material";
+import { ToolCardShell, ToolSummaryPanel } from "@renderer/ui/agent/ToolCardShell";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { ToolCardShell, ToolSummaryPanel } from "./ToolCardShell";
 import type { AgentToolCallCardProps } from "./summary";
 
 type AskUserOption = {
