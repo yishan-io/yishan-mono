@@ -1,12 +1,12 @@
+import type { Job } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { StatusIndicator, type StatusIndicatorColor } from "../../../ui/components/StatusIndicator";
-import type { ScheduledJobStatus } from "../schedule/scheduledJobTypes";
 
 type ScheduledJobStatusIndicatorVariant = "detail" | "compact";
 
 type ScheduledJobStatusIndicatorProps = {
   /** The scheduled job lifecycle status to present. */
-  status: ScheduledJobStatus;
+  status: Job["status"];
   /** The layout density for the status indicator. Defaults to detail. */
   variant?: ScheduledJobStatusIndicatorVariant;
 };
@@ -17,7 +17,7 @@ type StatusIndicatorPresentation = {
   labelColor: "text.primary" | "text.secondary";
 };
 
-const STATUS_COLOR_BY_SCHEDULED_JOB_STATUS: Record<ScheduledJobStatus, StatusIndicatorColor> = {
+const STATUS_COLOR_BY_SCHEDULED_JOB_STATUS: Record<Job["status"], StatusIndicatorColor> = {
   active: "success",
   paused: "disabled",
   disabled: "disabled",

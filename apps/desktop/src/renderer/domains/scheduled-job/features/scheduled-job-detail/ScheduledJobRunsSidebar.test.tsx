@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
+import type { Job, Run } from "@shared/contracts/generated/daemon";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
 import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
-import type { ScheduledJobRecord, ScheduledJobRunRecord } from "../../schedule/scheduledJobTypes";
 import { ScheduledJobRunsSidebar } from "./ScheduledJobRunsSidebar";
 
 const initialSessionState = sessionStore.getState();
@@ -30,9 +30,10 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock("../../../../domains/scheduled-job/daemon/scheduledJobDaemonClient", () => ({
-  listScheduledJobRuns: mocked.listRuns,
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "scheduledJob.listRuns": mocked.listRuns });
+});
 
 vi.mock("../../ui/ScheduledJobRunStatusIcon", () => ({
   ScheduledJobRunStatusIcon: ({ status, size }: { status: string; size: number }) => (
@@ -40,7 +41,7 @@ vi.mock("../../ui/ScheduledJobRunStatusIcon", () => ({
   ),
 }));
 
-const job: ScheduledJobRecord = {
+const job: Job = {
   id: "job-1",
   organizationId: "org-1",
   projectId: "project-1",
@@ -64,7 +65,7 @@ const job: ScheduledJobRecord = {
   updatedAt: "2026-07-01T00:00:00.000Z",
 };
 
-const run: ScheduledJobRunRecord = {
+const run: Run = {
   id: "run-1",
   jobId: "job-1",
   organizationId: "org-1",
@@ -98,6 +99,6 @@ describe("ScheduledJobRunsSidebar", () => {
     const icon = screen.getByTestId("scheduled-job-run-status-icon");
     expect(icon.getAttribute("data-size")).toBe("13");
     expect(icon.closest("[data-testid='tooltip']")).toBeNull();
-    expect(mocked.listRuns).toHaveBeenCalledWith("org-1", "job-1", 20);
+    expect(mocked.listRuns).toHaveBeenCalledWith({ organizationId: "org-1", jobId: "job-1", limit: 20 });
   });
 });

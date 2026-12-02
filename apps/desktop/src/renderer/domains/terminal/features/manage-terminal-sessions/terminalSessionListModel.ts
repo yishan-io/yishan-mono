@@ -1,5 +1,5 @@
+import type { SessionSummary } from "@shared/contracts/generated/daemon";
 import type { TerminalSessionLifecycleEvent } from "../../daemon/terminalWireTypes";
-import type { TerminalSessionSummary } from "../../daemon/terminalWireTypes";
 import { findSessionByDaemonId } from "../../state/terminalSessionStore";
 import { endTerminalSession } from "../../terminalSessionFlows";
 
@@ -10,9 +10,9 @@ export function buildSessionActionKey(sessionId: string): string {
 
 /** Applies one lifecycle event to session state while preserving deterministic session ordering. */
 export function applyLifecycleEvent(
-  previousSessions: TerminalSessionSummary[],
+  previousSessions: SessionSummary[],
   event: TerminalSessionLifecycleEvent,
-): TerminalSessionSummary[] {
+): SessionSummary[] {
   const sessionById = new Map(previousSessions.map((session) => [session.sessionId, session]));
   if (event.type === "session.exited" || event.session.status === "exited") {
     sessionById.delete(event.session.sessionId);
@@ -23,7 +23,7 @@ export function applyLifecycleEvent(
 }
 
 /** Sorts terminal sessions by session id for stable rendering. */
-export function sortTerminalSessions(sessions: TerminalSessionSummary[]): TerminalSessionSummary[] {
+export function sortTerminalSessions(sessions: SessionSummary[]): SessionSummary[] {
   return [...sessions].sort((left, right) => left.sessionId.localeCompare(right.sessionId));
 }
 
@@ -35,7 +35,7 @@ export function closeTerminalTabsForSession(sessionId: string): void {
 
 /** Resolves one display pair of workspace and repo names for one terminal session. */
 export function resolveSessionLocationLabel(input: {
-  session: TerminalSessionSummary;
+  session: SessionSummary;
   workspaceNameById: Map<string, string>;
   workspaceRepoIdByWorkspaceId: Map<string, string>;
   repoNameById: Map<string, string>;

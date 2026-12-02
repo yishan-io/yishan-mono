@@ -50,7 +50,7 @@ A Domain uses only the directories its responsibilities require:
 | `commands/` | Business operations that add coordination or policy |
 | `subscriptions/` | Reactions to asynchronous facts owned by the Domain |
 | `runtime/` | Long-lived resources with explicit start, stop or cleanup |
-| `daemon/`, `api/`, `host/`, `persistence/` | Concrete external boundaries and DTO mapping |
+| `daemon/`, `api/`, `host/`, `persistence/` | External boundaries that do real work: DTO mapping, caching, binary framing. Not for one-line forwards |
 | `<named-concept>/` | Optional cohesive internal module named in business vocabulary (`chat/`, `tabs/`, `pull-request/`) |
 
 Do not create `model/`, `services/`, `rules/` or `infrastructure/` buckets,
@@ -87,8 +87,8 @@ Daemon and REST request/response data lives in react-query
   `queries/<domain>Queries.ts`. Every daemon key starts with the session
   `QueryScope` (`useQueryScope()` / `getQueryScope()`: user, daemon,
   organization), so a switch never serves another scope's rows.
-- `queryFn` is the typed procedure from the Domain's `daemon/` or `api/`
-  boundary, so responses are decoded once.
+- `queryFn` calls the daemon with `call("x.y", params)` from `@renderer/rpc`
+  (typed by the generated contract), or a Domain `api/` procedure for REST.
 - Views read through hooks in the Domain's `hooks/` (`useQuery(...)`); code
   outside React uses `queryClient.fetchQuery` or `ensureQueryData`.
 - Mutations use `useMutation` and invalidate the affected keys.
@@ -149,7 +149,7 @@ the sender owns them. A Domain subscribes to the events it owns in its own
 `subscriptions/`; `app/events/index.ts` only starts and stops them. The
 renderer never sends itself messages through either source — request/response
 data such as the daemon identity is a query. Per-session streams (terminal
-output) are RPC subscriptions in the Domain's `daemon/` client.
+output) are RPC subscriptions owned by the Domain's `daemon/` module.
 
 ## Stores and Selectors
 
@@ -173,15 +173,26 @@ output) are RPC subscriptions in the Domain's `daemon/` client.
   start and stop.
 - Pure transforms are functions, not Hooks.
 
+## Daemon Calls
+
+Daemon RPC is typed end to end: `call("git.listChanges", params)` takes its
+params and result types from `shared/contracts/generated/daemon.ts`, generated
+from the Go method table. Call it directly from commands, queries, hooks,
+features, subscriptions, runtime and app, and use the generated types instead
+of local aliases or copies. Do not wrap a method in a one-line function. A
+Domain `daemon/` module exists only for real work around the transport (a
+cache, binary frames, mapping a wire shape the UI cannot use). Tests mock the
+transport with `mockDaemonCalls` from `rpc/daemonCallMock.testUtils.ts`.
+
 ## Composition and Dependency Direction
 
 ```text
 app -> Domain public APIs
 Feature -> own Domain modules -> other Domain public APIs
 Domain ui -> React + props + root ui
-Command -> own State + own boundary adapters + other Domain public APIs
+Command -> own State + daemon call() + own boundary adapters + other Domain public APIs
 Subscription -> subscribeDaemonEvent / subscribeHostEvent + own State or Command
-boundary adapter (daemon/, api/, host/, persistence/) -> transport + DTO mapping
+boundary adapter (daemon/, api/, host/, persistence/) -> transport + real mapping
 ```
 
 Domains never import `app`, except `app/contracts/`: the interfaces App
@@ -266,7 +277,7 @@ Root capabilities and their dependency rules:
 
 | Capability | Rule |
 |---|---|
-| `rpc/` | Imported only by `app/events`, `app/runtime`, `events/` and Domain boundary directories, and only through `rpc/index` |
+| `rpc/` | Imported only through `rpc/index`; never by pure UI (`ui/`, `hooks/`, Domain `ui/`) or Domain `state/` |
 | `events/` | Imports `rpc` and `shared` only; never App or Domains |
 | `api/` | Per-resource REST clients live in Domain `api/` directories |
 | `platform/` | Never imports App or Domains |

@@ -1,13 +1,13 @@
 import { Box, CircularProgress, IconButton, Tooltip, Typography } from "@mui/material";
+import type { Job, Run } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
 import { LuRefreshCw } from "react-icons/lu";
 import { useScheduledJobRunsQuery } from "../../hooks/useScheduledJobs";
-import type { ScheduledJobRecord, ScheduledJobRunRecord } from "../../schedule/scheduledJobTypes";
 import { ScheduledJobRunStatusIcon } from "../../ui/ScheduledJobRunStatusIcon";
 
 type ScheduledJobRunsSidebarProps = {
-  job: ScheduledJobRecord;
+  job: Job;
 };
 
 /** Returns a formatted date string or a dash when the value is absent. */
@@ -41,7 +41,7 @@ function formatShortTime(isoDate: string | null): string {
 }
 
 /** Renders one run entry in the runs sidebar. */
-function RunSidebarItem({ run }: { run: ScheduledJobRunRecord }) {
+function RunSidebarItem({ run }: { run: Run }) {
   const { t } = useTranslation();
   return (
     <Box

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import type { Job } from "@shared/contracts/generated/daemon";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
 import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
-import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 import { ScheduledJobListItemView } from "./ScheduledJobListItemView";
 
 vi.mock("@mui/material", async (importOriginal) => {
@@ -42,7 +42,7 @@ vi.mock("../../ui/ScheduledJobRunStatusIcon", () => ({
   ),
 }));
 
-const job: ScheduledJobRecord = {
+const job: Job = {
   id: "job-1",
   organizationId: "org-1",
   projectId: "project-1",

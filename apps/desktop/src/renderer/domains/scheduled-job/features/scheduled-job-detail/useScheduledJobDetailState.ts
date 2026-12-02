@@ -1,12 +1,12 @@
+import type { Job } from "@shared/contracts/generated/daemon";
 import { useCallback, useRef, useState } from "react";
 import { useScheduledJobActions } from "../../hooks/useScheduledJobs";
-import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 
 const RUNS_PANE_MIN_WIDTH = 160;
 const RUNS_PANE_DEFAULT_WIDTH = 220;
 
 type UseScheduledJobDetailStateParams = {
-  job: ScheduledJobRecord;
+  job: Job;
   onBack: () => void;
 };
 

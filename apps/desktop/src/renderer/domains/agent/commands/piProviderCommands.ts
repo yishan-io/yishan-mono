@@ -23,7 +23,7 @@ export async function openPiProviderLogin(params: { providerId: string; tabTitle
 
   // Lazy import: the terminal index pulls the session runtime, which would
   // re-enter mid-eval when the agent module graph loads it eagerly.
-  const { terminalRpc, terminalSessionStore } = await import("@renderer/domains/terminal");
+  const { terminalSessionStore, writeTerminalInput } = await import("@renderer/domains/terminal");
   const terminalId = terminalSessionStore.getState().open({
     workspaceId,
     title: params.tabTitle,
@@ -38,7 +38,7 @@ export async function openPiProviderLogin(params: { providerId: string; tabTitle
   }
 
   await delay(PI_LOGIN_INPUT_DELAY_MS);
-  await terminalRpc().writeInput({ sessionId, data: `/login ${params.providerId}\r` });
+  await writeTerminalInput({ sessionId, data: `/login ${params.providerId}\r` });
 }
 
 type TerminalSessionsSource = {

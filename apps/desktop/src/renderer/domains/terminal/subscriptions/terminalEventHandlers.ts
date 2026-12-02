@@ -4,7 +4,7 @@ import { isDesktopAgentKind } from "@renderer/domains/agent";
  * the terminal sessions (terminalSessionStore); tabs follow the sessions.
  */
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/events";
-import { terminalRpc } from "../daemon/daemonTerminalClient";
+import { closeDaemonTerminalSession } from "../daemon/daemonTerminalClient";
 import { terminalSessionStore } from "../state/terminalSessionStore";
 import { reconcileTerminalSessionChanged } from "./terminalSessionTabReconciler";
 import { startTerminalWorkspaceSync } from "./terminalWorkspaceSync";
@@ -18,7 +18,7 @@ export type TerminalEventDependencies = {
 export const DEFAULT_TERMINAL_EVENT_DEPENDENCIES: TerminalEventDependencies = {
   subscribe: subscribeDaemonEvent,
   closeTerminalSession: async (sessionId) => {
-    await terminalRpc().closeSession({ sessionId });
+    await closeDaemonTerminalSession({ sessionId });
   },
 };
 

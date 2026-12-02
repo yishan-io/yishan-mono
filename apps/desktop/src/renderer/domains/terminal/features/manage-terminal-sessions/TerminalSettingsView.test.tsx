@@ -34,15 +34,17 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "terminal.listSessions": mocked.listTerminalSessions });
+});
+
 vi.mock("../../daemon/daemonTerminalClient", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../daemon/daemonTerminalClient")>();
   return {
     ...actual,
-    terminalRpc: () => ({
-      closeSession: mocked.closeTerminalSession,
-      listSessions: mocked.listTerminalSessions,
-      subscribeSessions: (_input: undefined, handlers: object) => mocked.subscribeTerminalSessions(handlers as never),
-    }),
+    closeDaemonTerminalSession: mocked.closeTerminalSession,
+    subscribeTerminalSessions: (handlers: object) => mocked.subscribeTerminalSessions(handlers as never),
   };
 });
 
@@ -82,7 +84,7 @@ describe("TerminalSettingsView", () => {
         signalCode: null,
       },
     ]);
-    mocked.closeTerminalSession.mockResolvedValue({ ok: true });
+    mocked.closeTerminalSession.mockResolvedValue(undefined);
 
     render(<TerminalSettingsView />);
 
@@ -118,7 +120,7 @@ describe("TerminalSettingsView", () => {
     render(<TerminalSettingsView />);
 
     await waitFor(() => {
-      expect(mocked.listTerminalSessions).toHaveBeenCalledWith();
+      expect(mocked.listTerminalSessions).toHaveBeenCalledWith({});
       expect(screen.getByText("term_1")).toBeTruthy();
     });
 

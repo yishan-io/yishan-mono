@@ -1,11 +1,11 @@
 import { Box } from "@mui/material";
+import type { Job, Run } from "@shared/contracts/generated/daemon";
 import type { IconType } from "react-icons";
 import { LuCircleCheck, LuCircleX, LuClock, LuRefreshCw } from "react-icons/lu";
-import type { ScheduledJobLastRunStatus, ScheduledJobRunStatus } from "../schedule/scheduledJobTypes";
 
 type ScheduledJobRunStatusIconProps = {
   /** The run status to present, or null when the job has not run yet. */
-  status: ScheduledJobRunStatus | ScheduledJobLastRunStatus;
+  status: Run["status"] | Job["lastRunStatus"];
   /** The icon size in pixels, selected by the calling view. */
   size: number;
 };
@@ -15,7 +15,7 @@ type RunStatusIconConfig = {
   Icon: IconType;
 };
 
-const ICON_CONFIG_BY_RUN_STATUS: Record<ScheduledJobRunStatus, RunStatusIconConfig> = {
+const ICON_CONFIG_BY_RUN_STATUS: Record<Run["status"], RunStatusIconConfig> = {
   succeeded: { color: "success.main", Icon: LuCircleCheck },
   failed: { color: "error.main", Icon: LuCircleX },
   running: { color: "warning.main", Icon: LuRefreshCw },

@@ -1,8 +1,8 @@
 import { Box, Tab, Tabs, Typography } from "@mui/material";
+import type { OverviewWorkspaceInsightsResult } from "@shared/contracts/generated/daemon";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArchive, LuClock, LuHistory } from "react-icons/lu";
-import type { WorkspaceInsightsResult } from "../../daemon/overviewDaemonTypes";
 import { useOverviewWorkspaceInsights } from "../../hooks/useOverviewData";
 import { formatTokens } from "./tokenFormatting";
 
@@ -131,7 +131,7 @@ function ClosedTabContent({
   insights,
   t,
 }: {
-  insights: WorkspaceInsightsResult;
+  insights: OverviewWorkspaceInsightsResult;
   t: (key: string) => string;
 }) {
   return (
@@ -283,7 +283,7 @@ function PrimaryTabContent({
   insights,
   t,
 }: {
-  insights: WorkspaceInsightsResult;
+  insights: OverviewWorkspaceInsightsResult;
   t: (key: string) => string;
 }) {
   return (

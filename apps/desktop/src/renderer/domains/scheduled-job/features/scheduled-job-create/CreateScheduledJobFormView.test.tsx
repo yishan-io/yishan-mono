@@ -22,9 +22,10 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../daemon/scheduledJobDaemonClient", () => ({
-  createScheduledJob: mocked.createScheduledJob,
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "scheduledJob.create": mocked.createScheduledJob });
+});
 
 const initialSessionState = sessionStore.getState();
 
@@ -65,7 +66,8 @@ describe("CreateScheduledJobFormView", () => {
     fireEvent.click(screen.getByRole("button", { name: "scheduledJob.form.submit" }));
 
     await waitFor(() => {
-      expect(mocked.createScheduledJob).toHaveBeenCalledWith("org-1", {
+      expect(mocked.createScheduledJob).toHaveBeenCalledWith({
+        organizationId: "org-1",
         name: "Morning summary",
         projectId: "project-2",
         nodeId: "node-daemon",

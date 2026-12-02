@@ -16,8 +16,10 @@
    adapter forwarding or mirror Command contracts.
 7. Use `subscriptions/` for asynchronous facts and `runtime/` only for
    long-lived resources with explicit cleanup.
-8. Keep transport and DTO mapping in the concrete `daemon/`, `api/`, `host/`,
-   or `persistence/` boundary.
+8. Call the daemon with the typed `call("x.y", params)` and use the generated
+   contract types; do not add one-line forwarding wrappers or alias types.
+   Keep real transport work (caching, framing, DTO mapping) in the concrete
+   `daemon/`, `api/`, `host/` or `persistence/` boundary.
 9. Other Domains and App import only a Domain's root `index.ts`. Domain code
    must not import its own root index.
 10. Use explicit exports. Add a Feature or internal-module `index.ts` only for

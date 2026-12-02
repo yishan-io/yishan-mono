@@ -3,13 +3,13 @@ import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneV
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { PaneHeader } from "@renderer/ui/components/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
+import type { Job } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPanelLeft, LuPlus, LuZap } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 import { useScheduledJobsQuery } from "../../hooks/useScheduledJobs";
-import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 import { CreateScheduledJobDialogView } from "../scheduled-job-create/CreateScheduledJobDialogView";
 import { ScheduledJobDetailView } from "../scheduled-job-detail/ScheduledJobDetailView";
 import { ScheduledJobListItemView } from "./ScheduledJobListItemView";
@@ -34,7 +34,7 @@ type ScheduledJobViewProps = {
   onClose?: () => void;
 };
 
-const EMPTY_JOBS: ScheduledJobRecord[] = [];
+const EMPTY_JOBS: Job[] = [];
 
 /** Renders the scheduled job management panel with list and detail views. */
 export function ScheduledJobView({ onClose: _onClose }: ScheduledJobViewProps = {}) {

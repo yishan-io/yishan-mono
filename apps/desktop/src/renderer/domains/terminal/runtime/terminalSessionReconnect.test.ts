@@ -18,12 +18,19 @@ import type { TerminalRuntimeEntry } from "./terminalRuntimeRegistry";
 // Capture the daemon connection status listener registered by terminalSessionService.
 let capturedConnectionStatusListener: ((status: string) => void) | null = null;
 
-vi.mock("@renderer/rpc", () => ({
-  subscribeConnectionStatus: (listener: (status: string) => void) => {
-    capturedConnectionStatusListener = listener;
-    return () => {};
-  },
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return {
+    ...mockDaemonCalls({
+      "terminal.start": (...args: unknown[]) => mockCreateTerminalSession(...args),
+      "terminal.listSessions": (...args: unknown[]) => mockListTerminalSessions(...args),
+    }),
+    subscribeConnectionStatus: (listener: (status: string) => void) => {
+      capturedConnectionStatusListener = listener;
+      return () => {};
+    },
+  };
+});
 
 // Stub active runtimes list returned to reconnectAllTerminalSessions.
 let stubActiveRuntimes: TerminalRuntimeEntry[] = [];
@@ -61,16 +68,12 @@ const mockWriteTerminalInput = vi.fn();
 const mockCloseTerminalSession = vi.fn();
 
 vi.mock("../daemon/daemonTerminalClient", () => ({
-  terminalRpc: () => ({
-    createSession: (...args: unknown[]) => mockCreateTerminalSession(...args),
-    listSessions: (...args: unknown[]) => mockListTerminalSessions(...args),
-    readOutput: (...args: unknown[]) => mockReadTerminalOutput(...args),
-    resize: (...args: unknown[]) => mockResizeTerminal(...args),
-    subscribeOutput: (input: { sessionId: string }, handlers: object) =>
-      mockSubscribeTerminalOutput({ sessionId: input.sessionId, ...handlers }),
-    writeInput: (...args: unknown[]) => mockWriteTerminalInput(...args),
-    closeSession: (...args: unknown[]) => mockCloseTerminalSession(...args),
-  }),
+  readTerminalOutput: (...args: unknown[]) => mockReadTerminalOutput(...args),
+  resizeTerminal: (...args: unknown[]) => mockResizeTerminal(...args),
+  subscribeTerminalOutput: (input: { sessionId: string }, handlers: object) =>
+    mockSubscribeTerminalOutput({ sessionId: input.sessionId, ...handlers }),
+  writeTerminalInput: (...args: unknown[]) => mockWriteTerminalInput(...args),
+  closeDaemonTerminalSession: (...args: unknown[]) => mockCloseTerminalSession(...args),
 }));
 
 const mockEnqueueWorkspaceErrorNotice = vi.fn();
@@ -107,7 +110,7 @@ function seedStaleSessions(daemonSessionIdByTabId: Record<string, string>) {
 }
 
 function buildNewSessionSnapshot() {
-  return { nextIndex: 0, chunks: [], exited: false };
+  return { nextIndex: 0, output: "", exited: false };
 }
 
 function buildOutputSubscription() {
@@ -200,7 +203,7 @@ describe("terminal session reconnect after daemon restart", () => {
     mockListTerminalSessions.mockResolvedValue([]);
     mockCreateTerminalSession.mockResolvedValue({ sessionId: "new-session-1" });
     mockReadTerminalOutput.mockResolvedValue(buildNewSessionSnapshot());
-    mockResizeTerminal.mockResolvedValue({ ok: true });
+    mockResizeTerminal.mockResolvedValue(undefined);
     mockSubscribeTerminalOutput.mockResolvedValue(buildOutputSubscription());
 
     const entry = buildStubRuntime("tab-reconnect-1", {
@@ -264,7 +267,7 @@ describe("terminal session reconnect after daemon restart", () => {
       .mockResolvedValueOnce({ sessionId: "new-session-a" })
       .mockResolvedValueOnce({ sessionId: "new-session-b" });
     mockReadTerminalOutput.mockResolvedValue(buildNewSessionSnapshot());
-    mockResizeTerminal.mockResolvedValue({ ok: true });
+    mockResizeTerminal.mockResolvedValue(undefined);
     mockSubscribeTerminalOutput.mockResolvedValue(buildOutputSubscription());
 
     stubActiveRuntimes = [
@@ -287,7 +290,7 @@ describe("terminal session reconnect after daemon restart", () => {
     mockListTerminalSessions.mockResolvedValue([]);
     mockCreateTerminalSession.mockResolvedValue({ sessionId: "session-after-reconnect" });
     mockReadTerminalOutput.mockResolvedValue(buildNewSessionSnapshot());
-    mockResizeTerminal.mockResolvedValue({ ok: true });
+    mockResizeTerminal.mockResolvedValue(undefined);
     mockSubscribeTerminalOutput.mockResolvedValue(buildOutputSubscription());
 
     const entry = buildStubRuntime("tab-double-connected", {

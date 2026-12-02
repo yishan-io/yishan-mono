@@ -11,7 +11,6 @@
  * listed in the desktop cleanup inventory (structure decisions 3 and 4).
  */
 export const DOMAIN_CYCLE_DEBT: readonly string[] = [
-  "api <-> domains/session",
   "domains/agent <-> domains/settings",
   "domains/agent <-> domains/terminal",
   "domains/agent <-> domains/workspace",

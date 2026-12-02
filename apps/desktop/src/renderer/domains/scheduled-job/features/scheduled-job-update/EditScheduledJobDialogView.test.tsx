@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { Job } from "@shared/contracts/generated/daemon";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
-import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 import { EditScheduledJobDialogView } from "./EditScheduledJobDialogView";
 
 const mocked = vi.hoisted(() => ({
@@ -23,13 +23,14 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../daemon/scheduledJobDaemonClient", () => ({
-  updateScheduledJob: mocked.updateScheduledJob,
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "scheduledJob.update": mocked.updateScheduledJob });
+});
 
 const initialSessionState = sessionStore.getState();
 
-const baseJob: ScheduledJobRecord = {
+const baseJob: Job = {
   id: "job-1",
   organizationId: "org-1",
   projectId: "project-1",
@@ -53,7 +54,7 @@ const baseJob: ScheduledJobRecord = {
   updatedAt: "2024-01-01T00:00:00.000Z",
 };
 
-function renderEditScheduledJobDialogView(job: ScheduledJobRecord = baseJob) {
+function renderEditScheduledJobDialogView(job: Job = baseJob) {
   const queryClient = new QueryClient();
 
   return render(
@@ -83,7 +84,9 @@ describe("EditScheduledJobDialogView", () => {
     fireEvent.click(screen.getByRole("button", { name: "scheduledJob.edit.save" }));
 
     await waitFor(() => {
-      expect(mocked.updateScheduledJob).toHaveBeenCalledWith("org-1", "job-1", {
+      expect(mocked.updateScheduledJob).toHaveBeenCalledWith({
+        organizationId: "org-1",
+        jobId: "job-1",
         name: "Tuesday digest",
         agentKind: "pi",
         cronExpression: "30 14 * * 2",

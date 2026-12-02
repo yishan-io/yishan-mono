@@ -5,12 +5,12 @@ import { useTranslation } from "react-i18next";
 import { LuPause, LuPlay } from "react-icons/lu";
 import { useIsScheduledJobBusy, useScheduledJobActions } from "../../hooks/useScheduledJobs";
 
-import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
+import type { Job } from "@shared/contracts/generated/daemon";
 import { ScheduledJobRunStatusIcon } from "../../ui/ScheduledJobRunStatusIcon";
 import { ScheduledJobStatusIndicator } from "../../ui/ScheduledJobStatusIndicator";
 
 type ScheduledJobListItemViewProps = {
-  job: ScheduledJobRecord;
+  job: Job;
   onOpenDetails?: (jobId: string) => void;
 };
 

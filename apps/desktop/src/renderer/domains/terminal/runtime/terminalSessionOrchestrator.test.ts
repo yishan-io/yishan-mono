@@ -65,11 +65,11 @@ describe("TerminalSessionOrchestrator", () => {
       createTerminalSession: vi.fn(),
       readTerminalOutput: vi.fn().mockResolvedValue({
         nextIndex: 3,
-        chunks: ["hello ", "world"],
+        output: "hello world",
         exited: false,
       }),
       writeTerminalInput: vi.fn(),
-      resizeTerminal: vi.fn().mockResolvedValue({ ok: true }),
+      resizeTerminal: vi.fn().mockResolvedValue(undefined),
     };
 
     const orchestrator = new TerminalSessionOrchestrator(commands, tabData, onSessionBoundSpy);
@@ -107,9 +107,9 @@ describe("TerminalSessionOrchestrator", () => {
       .add({ id: "tab-restored", workspaceId: "workspace-1", title: "zsh", daemonSessionId: "daemon-restored" });
     const commands = {
       createTerminalSession: vi.fn(),
-      readTerminalOutput: vi.fn().mockResolvedValue({ nextIndex: 1, chunks: ["x"], exited: false }),
+      readTerminalOutput: vi.fn().mockResolvedValue({ nextIndex: 1, output: "x", exited: false }),
       writeTerminalInput: vi.fn(),
-      resizeTerminal: vi.fn().mockResolvedValue({ ok: true }),
+      resizeTerminal: vi.fn().mockResolvedValue(undefined),
     };
     const orchestrator = new TerminalSessionOrchestrator(commands, { workspaceId: "workspace-1" }, vi.fn());
 
@@ -137,11 +137,11 @@ describe("TerminalSessionOrchestrator", () => {
       createTerminalSession: vi.fn().mockResolvedValue({ sessionId: "new-session" }),
       readTerminalOutput: vi.fn().mockRejectedValueOnce(new Error("Terminal session not found")).mockResolvedValueOnce({
         nextIndex: 0,
-        chunks: [],
+        output: "",
         exited: false,
       }),
-      writeTerminalInput: vi.fn().mockResolvedValue({ ok: true }),
-      resizeTerminal: vi.fn().mockResolvedValue({ ok: true }),
+      writeTerminalInput: vi.fn().mockResolvedValue(undefined),
+      resizeTerminal: vi.fn().mockResolvedValue(undefined),
     };
 
     const orchestrator = new TerminalSessionOrchestrator(commands, tabData, onSessionBoundSpy);
@@ -183,11 +183,11 @@ describe("TerminalSessionOrchestrator", () => {
       listTerminalSessions: vi.fn().mockResolvedValue([]),
       readTerminalOutput: vi.fn().mockResolvedValue({
         nextIndex: 0,
-        chunks: [],
+        output: "",
         exited: false,
       }),
-      writeTerminalInput: vi.fn().mockResolvedValue({ ok: true }),
-      resizeTerminal: vi.fn().mockResolvedValue({ ok: true }),
+      writeTerminalInput: vi.fn().mockResolvedValue(undefined),
+      resizeTerminal: vi.fn().mockResolvedValue(undefined),
     };
 
     const orchestrator = new TerminalSessionOrchestrator(commands, tabData, onSessionBoundSpy);
@@ -223,11 +223,11 @@ describe("TerminalSessionOrchestrator", () => {
       listTerminalSessions: vi.fn().mockResolvedValue([{ sessionId: "exited-session" }]),
       readTerminalOutput: vi.fn().mockResolvedValue({
         nextIndex: 2,
-        chunks: ["done"],
+        output: "done",
         exited: true,
       }),
-      writeTerminalInput: vi.fn().mockResolvedValue({ ok: true }),
-      resizeTerminal: vi.fn().mockResolvedValue({ ok: true }),
+      writeTerminalInput: vi.fn().mockResolvedValue(undefined),
+      resizeTerminal: vi.fn().mockResolvedValue(undefined),
     };
 
     const orchestrator = new TerminalSessionOrchestrator(commands, tabData, onSessionBoundSpy);
@@ -286,11 +286,11 @@ describe("TerminalSessionOrchestrator", () => {
       createTerminalSession: vi.fn().mockImplementation(() => deferredCreatedSession.promise),
       readTerminalOutput: vi.fn().mockResolvedValue({
         nextIndex: 0,
-        chunks: [],
+        output: "",
         exited: false,
       }),
-      writeTerminalInput: vi.fn().mockResolvedValue({ ok: true }),
-      resizeTerminal: vi.fn().mockResolvedValue({ ok: true }),
+      writeTerminalInput: vi.fn().mockResolvedValue(undefined),
+      resizeTerminal: vi.fn().mockResolvedValue(undefined),
     };
 
     const orchestratorA = new TerminalSessionOrchestrator(commands, tabData, onSessionBoundSpy);
@@ -345,11 +345,11 @@ describe("TerminalSessionOrchestrator", () => {
       createTerminalSession: vi.fn().mockReturnValue(deferredCreated.promise),
       readTerminalOutput: vi.fn().mockResolvedValue({
         nextIndex: 0,
-        chunks: [],
+        output: "",
         exited: false,
       }),
-      writeTerminalInput: vi.fn().mockResolvedValue({ ok: true }),
-      resizeTerminal: vi.fn().mockResolvedValue({ ok: true }),
+      writeTerminalInput: vi.fn().mockResolvedValue(undefined),
+      resizeTerminal: vi.fn().mockResolvedValue(undefined),
       closeTerminalSession,
     };
 

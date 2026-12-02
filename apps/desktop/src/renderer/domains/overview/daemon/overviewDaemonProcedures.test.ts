@@ -1,7 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const request = vi.hoisted(() => vi.fn<(method: string, params?: unknown) => Promise<unknown>>());
-vi.mock("@renderer/rpc", () => ({ call: request }));
+const rpc = vi.hoisted(() => ({
+  tokenUsage: vi.fn(),
+  modelBreakdown: vi.fn(),
+  workspaceInsights: vi.fn(),
+}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "overview.tokenUsage": rpc.tokenUsage,
+    "overview.modelBreakdown": rpc.modelBreakdown,
+    "overview.workspaceInsights": rpc.workspaceInsights,
+  });
+});
 
 import {
   getOverviewModelBreakdown,
@@ -54,15 +65,19 @@ const insights = {
 };
 
 describe("overview daemon procedures", () => {
-  beforeEach(() => request.mockReset());
+  beforeEach(() => {
+    rpc.tokenUsage.mockReset();
+    rpc.modelBreakdown.mockReset();
+    rpc.workspaceInsights.mockReset();
+  });
 
   it("sends the overview scope and omits empty project/organization ids", async () => {
-    request.mockResolvedValue(tokenUsage);
+    rpc.tokenUsage.mockResolvedValue(tokenUsage);
 
     await expect(
       getOverviewTokenUsage({ range: "30d", projectId: "", organizationId: "org-1", granularity: "hour" }),
     ).resolves.toEqual(tokenUsage);
-    expect(request).toHaveBeenCalledWith("overview.tokenUsage", {
+    expect(rpc.tokenUsage).toHaveBeenCalledWith({
       range: "30d",
       organizationId: "org-1",
       granularity: "hour",
@@ -79,12 +94,11 @@ describe("overview daemon procedures", () => {
       totalCostUsd: 0,
       percentage: 100,
     };
-    request.mockImplementation(async (method: string) =>
-      method === "overview.modelBreakdown" ? { models: [model] } : insights,
-    );
+    rpc.modelBreakdown.mockResolvedValue({ models: [model] });
+    rpc.workspaceInsights.mockResolvedValue(insights);
 
     await expect(getOverviewModelBreakdown({ range: "7d" })).resolves.toEqual({ models: [model] });
     await expect(getOverviewWorkspaceInsights({ range: "7d", projectId: "p1" })).resolves.toEqual(insights);
-    expect(request).toHaveBeenLastCalledWith("overview.workspaceInsights", { range: "7d", projectId: "p1" });
+    expect(rpc.workspaceInsights).toHaveBeenLastCalledWith({ range: "7d", projectId: "p1" });
   });
 });

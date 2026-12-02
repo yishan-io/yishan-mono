@@ -1,9 +1,9 @@
 import { Box, Button, IconButton, Tooltip, Typography } from "@mui/material";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { SplitPaneLayout } from "@renderer/ui/components/SplitPaneLayout";
+import type { Job } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuPanelLeft, LuPause, LuPencil, LuPlay, LuTrash2, LuZap } from "react-icons/lu";
-import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
@@ -18,7 +18,7 @@ import { ScheduledJobRunsSidebar } from "./ScheduledJobRunsSidebar";
 import { useScheduledJobDetailState } from "./useScheduledJobDetailState";
 
 type ScheduledJobDetailViewProps = {
-  job: ScheduledJobRecord;
+  job: Job;
   onBack: () => void;
 };
 

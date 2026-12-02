@@ -1,15 +1,8 @@
 import { useQueryScope } from "@renderer/domains/session";
+import { call } from "@renderer/rpc";
+import type { ScheduledJobCreateParams, ScheduledJobUpdateParams } from "@shared/contracts/generated/daemon";
+import type { Job } from "@shared/contracts/generated/daemon";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  type CreateScheduledJobInput,
-  type UpdateScheduledJobInput,
-  createScheduledJob,
-  deleteScheduledJob,
-  pauseScheduledJob,
-  resumeScheduledJob,
-  runScheduledJobNow,
-  updateScheduledJob,
-} from "../daemon/scheduledJobDaemonClient";
 import {
   prependRun,
   removeJob,
@@ -18,7 +11,6 @@ import {
   scheduledJobQueries,
   upsertJob,
 } from "../queries/scheduledJobQueries";
-import type { ScheduledJobRecord } from "../schedule/scheduledJobTypes";
 
 /** The selected organization's scheduled jobs. */
 export function useScheduledJobsQuery() {
@@ -33,10 +25,8 @@ export function useScheduledJobRunsQuery(jobId: string) {
 function useUpsertJob() {
   const scope = useQueryScope();
   const queryClient = useQueryClient();
-  return (job: ScheduledJobRecord) => {
-    queryClient.setQueryData(scheduledJobKeys.list(scope), (jobs: ScheduledJobRecord[] | undefined) =>
-      upsertJob(jobs, job),
-    );
+  return (job: Job) => {
+    queryClient.setQueryData(scheduledJobKeys.list(scope), (jobs: Job[] | undefined) => upsertJob(jobs, job));
   };
 }
 
@@ -44,7 +34,8 @@ export function useCreateScheduledJob() {
   const scope = useQueryScope();
   const upsert = useUpsertJob();
   return useMutation({
-    mutationFn: (input: CreateScheduledJobInput) => createScheduledJob(requireOrganization(scope), input),
+    mutationFn: (input: Omit<ScheduledJobCreateParams, "organizationId">) =>
+      call("scheduledJob.create", { organizationId: requireOrganization(scope), ...input }),
     onSuccess: upsert,
   });
 }
@@ -53,7 +44,8 @@ export function useUpdateScheduledJob(jobId: string) {
   const scope = useQueryScope();
   const upsert = useUpsertJob();
   return useMutation({
-    mutationFn: (input: UpdateScheduledJobInput) => updateScheduledJob(requireOrganization(scope), jobId, input),
+    mutationFn: (input: Omit<ScheduledJobUpdateParams, "organizationId" | "jobId">) =>
+      call("scheduledJob.update", { organizationId: requireOrganization(scope), jobId, ...input }),
     onSuccess: upsert,
   });
 }
@@ -71,27 +63,25 @@ export function useScheduledJobActions(jobId: string) {
   const mutationKey = scheduledJobKeys.action(scope, jobId);
   const pause = useMutation({
     mutationKey,
-    mutationFn: () => pauseScheduledJob(requireOrganization(scope), jobId),
+    mutationFn: () => call("scheduledJob.pause", { organizationId: requireOrganization(scope), jobId }),
     onSuccess: upsert,
   });
   const resume = useMutation({
     mutationKey,
-    mutationFn: () => resumeScheduledJob(requireOrganization(scope), jobId),
+    mutationFn: () => call("scheduledJob.resume", { organizationId: requireOrganization(scope), jobId }),
     onSuccess: upsert,
   });
   const remove = useMutation({
     mutationKey,
-    mutationFn: () => deleteScheduledJob(requireOrganization(scope), jobId),
+    mutationFn: () => call("scheduledJob.delete", { organizationId: requireOrganization(scope), jobId }),
     onSuccess: () => {
-      queryClient.setQueryData(scheduledJobKeys.list(scope), (jobs: ScheduledJobRecord[] | undefined) =>
-        removeJob(jobs, jobId),
-      );
+      queryClient.setQueryData(scheduledJobKeys.list(scope), (jobs: Job[] | undefined) => removeJob(jobs, jobId));
     },
   });
   const runNow = useMutation({
     mutationKey,
-    mutationFn: () => runScheduledJobNow(requireOrganization(scope), jobId),
-    onSuccess: (run) => {
+    mutationFn: () => call("scheduledJob.runNow", { organizationId: requireOrganization(scope), jobId }),
+    onSuccess: ({ run }) => {
       queryClient.setQueryData(scheduledJobKeys.runs(scope, jobId), (runs: Parameters<typeof prependRun>[0]) =>
         prependRun(runs, run),
       );

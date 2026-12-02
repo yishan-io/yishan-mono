@@ -186,6 +186,10 @@ vi.mock("@renderer/rpc", async () => {
   const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "file.write": vi.fn(),
+    "terminal.listDetectedPorts": (...args: unknown[]) => {
+      const stateFn = mocked.stateRef.current.listDetectedPorts as ((...a: unknown[]) => unknown) | undefined;
+      return stateFn ? stateFn.apply(null, args) : Promise.resolve([]);
+    },
   });
 });
 
@@ -346,12 +350,6 @@ vi.mock("@renderer/domains/terminal", async (importOriginal) => {
   return {
     ...actual,
     disposeTerminalRuntimesForClosedTabs: vi.fn(),
-    terminalRpc: () => ({
-      listDetectedPorts: (...args: unknown[]) => {
-        const stateFn = mocked.stateRef.current.listDetectedPorts as ((...a: unknown[]) => unknown) | undefined;
-        return stateFn ? stateFn.apply(null, args) : Promise.resolve([]);
-      },
-    }),
   };
 });
 

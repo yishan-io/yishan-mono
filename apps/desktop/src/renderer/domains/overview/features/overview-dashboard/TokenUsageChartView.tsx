@@ -1,8 +1,9 @@
 import { Box, Typography } from "@mui/material";
 import { BarChart } from "@mui/x-charts/BarChart";
+import type { OverviewTokenUsageSeriesItem } from "@shared/contracts/generated/daemon";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { OverviewTimeRange, TokenUsageSeriesItem } from "../../daemon/overviewDaemonTypes";
+import type { OverviewTimeRange } from "../../daemon/overviewDaemonTypes";
 import { useOverviewTokenUsage } from "../../hooks/useOverviewData";
 import { overviewStore } from "../../state/overviewStore";
 import { formatTokens } from "./tokenFormatting";
@@ -48,7 +49,7 @@ function generateDateRange(days: number): string[] {
   return dates;
 }
 
-const EMPTY_SERIES: TokenUsageSeriesItem[] = [];
+const EMPTY_SERIES: OverviewTokenUsageSeriesItem[] = [];
 
 export function TokenUsageChartView() {
   const { t } = useTranslation();

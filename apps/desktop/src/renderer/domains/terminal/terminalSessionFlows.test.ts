@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("./daemon/daemonTerminalClient", () => ({
-  terminalRpc: () => ({ closeSession: mocks.closeSession }),
+  closeDaemonTerminalSession: mocks.closeSession,
 }));
 vi.mock("@renderer/domains/agent", () => ({ clearAgentStatusForSession: mocks.clearAgentStatusForSession }));
 vi.mock("@renderer/domains/workspace", () => ({ enqueueWorkspaceErrorNotice: mocks.enqueueWorkspaceErrorNotice }));

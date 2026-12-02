@@ -1,17 +1,20 @@
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { rendererQueryClient } from "@renderer/queryClient";
+import { call } from "@renderer/rpc";
 import type { AuthStatusResult } from "@shared/contracts/desktopBridge/auth";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { resetAuthExpiredState } from "./api/authExpiry";
-import { checkAuthStatus, finishLogin, logoutFromDaemon, startLogin } from "./daemon/daemonSessionProcedures";
 import { sessionStore } from "./state/sessionStore";
 
 /** Desktop auth flows: login, logout and the auth status read. */
 
+/** The daemon gives up waiting for the OAuth callback after two minutes. */
+const FINISH_LOGIN_TIMEOUT_MS = 150_000;
+
 /** Clears renderer and daemon auth state for one desktop logout flow. */
 export async function logout(): Promise<void> {
   try {
-    await logoutFromDaemon();
+    await call("app.logout");
   } catch (error) {
     console.warn("Failed to clear daemon auth state during logout", error);
   }
@@ -25,7 +28,7 @@ export async function logout(): Promise<void> {
 /** Reads current desktop authentication status from the daemon; unknown counts as signed out. */
 export async function getAuthStatus(): Promise<AuthStatusResult> {
   try {
-    const result = await checkAuthStatus();
+    const result = await call("app.checkAuthStatus");
     return {
       authenticated: result.authenticated,
       expiresAt: result.accessTokenExpiresAt,
@@ -45,12 +48,12 @@ export type LoginResult = { authenticated: boolean; error?: string };
 export async function login(): Promise<LoginResult> {
   const host = getDesktopHostBridge();
   try {
-    const { authorizationUrl } = await startLogin();
+    const { authorizationUrl } = await call("app.startLogin", {});
     const opened = await host.apps.openUrl({ url: authorizationUrl });
     if (!opened.opened) {
       return { authenticated: false, error: `Could not open the browser for login (${opened.reason}).` };
     }
-    const { accountChanged } = await finishLogin();
+    const { accountChanged } = await call("app.finishLogin", undefined, FINISH_LOGIN_TIMEOUT_MS);
     void host.window.focus();
     if (accountChanged) {
       const restarted = await host.daemon.restart();

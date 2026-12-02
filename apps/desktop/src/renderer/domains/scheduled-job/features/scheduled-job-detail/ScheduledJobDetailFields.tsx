@@ -1,13 +1,13 @@
 import { Box, Divider, Stack, Typography } from "@mui/material";
 import { renderProjectIcon, useProjects } from "@renderer/domains/project";
 
+import type { Job } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { describeCronExpression } from "../../schedule/scheduledJobScheduleDisplay";
-import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 import { ScheduledJobStatusIndicator } from "../../ui/ScheduledJobStatusIndicator";
 
 type ScheduledJobDetailFieldsProps = {
-  job: ScheduledJobRecord;
+  job: Job;
 };
 
 type FieldRowProps = { label: string; children: React.ReactNode };

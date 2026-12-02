@@ -6,7 +6,6 @@ import { SYSTEM_FILE_MANAGER_APP_ID } from "@renderer/domains/files";
 import type { refreshWorkspaceGitChanges } from "@renderer/domains/git";
 import type { refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
-import type { TerminalSessionSummary } from "@renderer/domains/terminal";
 import { restoreTerminalSessionsFromDaemon, terminalSessionStore } from "@renderer/domains/terminal";
 import {
   type WorkspaceSelectionState,
@@ -16,6 +15,7 @@ import {
 } from "@renderer/domains/workspace";
 import { call } from "@renderer/rpc";
 import type { DesktopHostBridge } from "@shared/contracts/desktopBridge/desktopBridge";
+import type { SessionSummary } from "@shared/contracts/generated/daemon";
 import { type RefObject, useEffect, useRef } from "react";
 import { useLocation, type useNavigate } from "react-router-dom";
 import { ACTIONS } from "../../events";
@@ -32,7 +32,7 @@ export type WorkspaceViewCommands = {
   undoFileTreeOperation: () => void;
   selectTab: (tabId: string) => void;
   closeTab: (tabId: string) => void;
-  listTerminalSessions: (params?: { includeExited?: boolean }) => Promise<TerminalSessionSummary[]>;
+  listTerminalSessions: (params?: { includeExited?: boolean }) => Promise<SessionSummary[]>;
   setActiveWorkspace: (params: { workspaceId?: string }) => Promise<unknown>;
   openEntryInExternalApp: DesktopHostBridge["apps"]["openEntry"];
   refreshWorkspaceGitChanges: typeof refreshWorkspaceGitChanges;

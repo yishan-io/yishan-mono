@@ -63,10 +63,16 @@ vi.mock("../../components/SplitPaneLayout", () => ({
   SplitPaneLayout: ({ children }: { children: ReactNode }) => <div data-testid="split-pane-layout">{children}</div>,
 }));
 
-vi.mock("@renderer/rpc", () => ({
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
-  request: vi.fn(async () => ({})),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return {
+    ...mockDaemonCalls({
+      "terminal.listSessions": commandMocks.listTerminalSessions,
+      "workspace.setActive": commandMocks.setActiveWorkspace,
+    }),
+    request: vi.fn(async () => ({})),
+  };
+});
 
 vi.mock("../../events", () => ({
   ACTIONS: { NAVIGATE: "navigate", CLOSE_TAB: "tab.close" },
@@ -116,17 +122,6 @@ vi.mock("@renderer/domains/files", async (importOriginal) => {
   return {
     ...actual,
     openEntryInExternalApp: commandMocks.openEntryInExternalApp,
-  };
-});
-
-vi.mock("@renderer/domains/terminal", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/terminal")>();
-  return {
-    ...actual,
-    terminalRpc: () => ({
-      listSessions: commandMocks.listTerminalSessions,
-      setActiveWorkspace: commandMocks.setActiveWorkspace,
-    }),
   };
 });
 

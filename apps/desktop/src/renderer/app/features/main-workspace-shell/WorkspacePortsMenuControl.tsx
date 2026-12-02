@@ -1,8 +1,9 @@
 import { tabStore } from "@renderer/app/state/tabStore";
-import { terminalRpc, terminalSessionStore, useTerminalSessionsByDaemonId } from "@renderer/domains/terminal";
-import type { TerminalDetectedPort } from "@renderer/domains/terminal";
+import { terminalSessionStore, useTerminalSessionsByDaemonId } from "@renderer/domains/terminal";
 import { enqueueWorkspaceErrorNotice, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { subscribeDaemonEvent } from "@renderer/events";
+import { call } from "@renderer/rpc";
+import type { DetectedPort } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,7 +12,7 @@ import { RouteCloseWatcher } from "../../../hooks/RouteCloseWatcher";
 import { PortsTableMenu, type PortsTableMenuRow } from "./PortsTableMenu";
 
 /** Builds one stable row id for port-menu rendering and selection mapping. */
-function buildPortRowId(entry: TerminalDetectedPort): string {
+function buildPortRowId(entry: DetectedPort): string {
   return `${entry.sessionId}\u0000${entry.pid}\u0000${entry.port}\u0000${entry.address}`;
 }
 
@@ -22,7 +23,7 @@ export function WorkspacePortsMenuControl() {
   const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const tabs = tabStore((state) => state.tabs);
   const [portsMenuAnchorEl, setPortsMenuAnchorEl] = useState<null | HTMLElement>(null);
-  const [detectedPorts, setDetectedPorts] = useState<TerminalDetectedPort[]>([]);
+  const [detectedPorts, setDetectedPorts] = useState<DetectedPort[]>([]);
   const [isKillingByRowId, setIsKillingByRowId] = useState<Record<string, boolean>>({});
   const closePortsMenu = useCallback(() => {
     setPortsMenuAnchorEl(null);
@@ -76,7 +77,7 @@ export function WorkspacePortsMenuControl() {
     /** Refreshes one latest terminal port snapshot for workspace badge rendering. */
     const refreshDetectedPorts = async () => {
       try {
-        const nextPorts = await terminalRpc().listDetectedPorts();
+        const nextPorts = await call("terminal.listDetectedPorts");
         if (!cancelled) {
           setDetectedPorts(nextPorts);
         }
@@ -141,10 +142,9 @@ export function WorkspacePortsMenuControl() {
             ...state,
             [rowId]: true,
           }));
-          void terminalRpc()
-            .killProcess({ pid })
+          void call("terminal.killProcess", { pid })
             .then(async () => {
-              const nextPorts = await terminalRpc().listDetectedPorts();
+              const nextPorts = await call("terminal.listDetectedPorts");
               setDetectedPorts(nextPorts);
             })
             .catch((error) => {

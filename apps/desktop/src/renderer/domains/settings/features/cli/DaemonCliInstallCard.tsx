@@ -1,13 +1,13 @@
 import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
 import { MONOSPACE_SX } from "@renderer/ui/typography";
+import type { Status } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { BiTerminal } from "react-icons/bi";
 import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
 import { SettingsCard, SettingsControlRow, SettingsRows } from "../../../../ui/components/SettingsPrimitives";
-import type { CLIToolStatus } from "../../daemon/daemonCliToolsProcedures";
 
 type DaemonCliInstallCardProps = {
-  status: CLIToolStatus | null;
+  status: Status | null;
   isLoading: boolean;
   isInstalling: boolean;
   isUninstalling: boolean;

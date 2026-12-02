@@ -16,12 +16,10 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("./daemon/daemonSessionProcedures", () => ({
-  startLogin: mocks.startLogin,
-  finishLogin: mocks.finishLogin,
-  checkAuthStatus: vi.fn(),
-  logoutFromDaemon: vi.fn(),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "app.startLogin": mocks.startLogin, "app.finishLogin": mocks.finishLogin });
+});
 vi.mock("@renderer/platform/hostBridge", () => ({ getDesktopHostBridge: () => mocks.host }));
 vi.mock("@renderer/queryClient", () => ({ rendererQueryClient: { clear: vi.fn() } }));
 

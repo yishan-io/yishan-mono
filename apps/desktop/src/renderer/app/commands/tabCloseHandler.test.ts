@@ -53,7 +53,7 @@ vi.mock("@renderer/domains/workspace/state/workspaceLifecycleNoticeStore", async
 });
 
 vi.mock("@renderer/domains/terminal/daemon/daemonTerminalClient", () => ({
-  terminalRpc: () => ({ closeSession: rpcMocks.closeSession }),
+  closeDaemonTerminalSession: rpcMocks.closeSession,
 }));
 
 const initialTabStoreState = tabStore.getState();

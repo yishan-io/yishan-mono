@@ -1,4 +1,4 @@
-import { checkAuthStatus, getAccessToken } from "@renderer/domains/session";
+import { call } from "@renderer/rpc";
 
 export const DEFAULT_REMOTE_API_BASE_URL = "https://api.yishan.io";
 export const DEFAULT_DEV_REMOTE_API_BASE_URL = "http://localhost:8787";
@@ -44,7 +44,7 @@ export function resetAuthExpiredState(): void {
 
 async function resolveAccessToken(): Promise<string | undefined> {
   try {
-    const result = await getAccessToken();
+    const result = await call("app.getAccessToken");
     return result?.accessToken || undefined;
   } catch {
     return undefined;
@@ -147,9 +147,9 @@ export async function requestJson<T>(
 
   if (response.status === 401) {
     try {
-      const status = await checkAuthStatus();
+      const status = await call("app.checkAuthStatus");
       if (status.authenticated) {
-        const retryToken = await getAccessToken();
+        const retryToken = await call("app.getAccessToken");
         if (retryToken?.accessToken) {
           const retryHeaders = buildHeaders(retryToken.accessToken, hasBody);
           const retryResponse = await executeFetch(url, method, retryHeaders, input?.body);
@@ -191,9 +191,9 @@ export async function requestFormJson<T>(path: string, formData: FormData): Prom
 
   if (response.status === 401) {
     try {
-      const status = await checkAuthStatus();
+      const status = await call("app.checkAuthStatus");
       if (status.authenticated) {
-        const retryToken = await getAccessToken();
+        const retryToken = await call("app.getAccessToken");
         if (retryToken?.accessToken) {
           const retryHeaders = buildHeaders(retryToken.accessToken, true, "form");
           const retryResponse = await executeFetch(url, "POST", retryHeaders, formData, "form");

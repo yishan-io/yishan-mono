@@ -1,4 +1,5 @@
 import type { QueryScope } from "@renderer/domains/session";
+import type { OverviewWorkspaceInsightsResult } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
 import {
   type OverviewQuery,
@@ -6,7 +7,7 @@ import {
   getOverviewTokenUsage,
   getOverviewWorkspaceInsights,
 } from "../daemon/overviewDaemonProcedures";
-import type { OverviewTimeRange, WorkspaceInsightsResult } from "../daemon/overviewDaemonTypes";
+import type { OverviewTimeRange } from "../daemon/overviewDaemonTypes";
 
 /** The Overview filters the user picks; they and the scope key every query. */
 export type OverviewFilters = {
@@ -59,9 +60,9 @@ export const overviewQueries = {
 
 /** The daemon only knows project IDs; display names come from the loaded project list. */
 export function withProjectNames(
-  insights: WorkspaceInsightsResult,
+  insights: OverviewWorkspaceInsightsResult,
   projects: ReadonlyArray<{ id: string; name: string }>,
-): WorkspaceInsightsResult {
+): OverviewWorkspaceInsightsResult {
   const namesById = new Map(projects.map((project) => [project.id, project.name]));
   const resolve = <T extends { projectId: string; projectName: string }>(item: T): T => ({
     ...item,

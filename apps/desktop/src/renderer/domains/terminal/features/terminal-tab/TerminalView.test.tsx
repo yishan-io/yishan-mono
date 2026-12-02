@@ -40,7 +40,7 @@ const mocked = vi.hoisted(() => {
       };
     },
   );
-  const writeTerminalInput = vi.fn().mockResolvedValue({ ok: true });
+  const writeTerminalInput = vi.fn().mockResolvedValue(undefined);
   const xtermFocus = vi.fn();
   const xtermClear = vi.fn();
   const xtermReset = vi.fn();
@@ -119,21 +119,25 @@ const mocked = vi.hoisted(() => {
   };
 });
 
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "terminal.start": mocked.createTerminalSession,
+    "terminal.listSessions": mocked.listTerminalSessions,
+  });
+});
+
 vi.mock("../../../../domains/terminal/daemon/daemonTerminalClient", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../../domains/terminal/daemon/daemonTerminalClient")>();
   const closeSession = vi.fn().mockResolvedValue(undefined);
   return {
     ...actual,
-    terminalRpc: () => ({
-      createSession: mocked.createTerminalSession,
-      listSessions: mocked.listTerminalSessions,
-      readOutput: mocked.readTerminalOutput,
-      resize: mocked.resizeTerminal,
-      subscribeOutput: (input: { sessionId: string }, handlers: object) =>
-        mocked.subscribeTerminalOutput({ sessionId: input.sessionId, ...handlers } as never),
-      writeInput: mocked.writeTerminalInput,
-      closeSession,
-    }),
+    readTerminalOutput: mocked.readTerminalOutput,
+    resizeTerminal: mocked.resizeTerminal,
+    subscribeTerminalOutput: (input: { sessionId: string }, handlers: object) =>
+      mocked.subscribeTerminalOutput({ sessionId: input.sessionId, ...handlers } as never),
+    writeTerminalInput: mocked.writeTerminalInput,
+    closeDaemonTerminalSession: closeSession,
   };
 });
 
@@ -313,12 +317,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
 
@@ -350,12 +354,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
 
@@ -363,6 +367,7 @@ describe("TerminalView", () => {
     await waitFor(() => {
       expect(mocked.createTerminalSession).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
+        command: "",
         tabId: "terminal-tab-1",
         paneId: "pane-terminal-tab-1",
       });
@@ -390,12 +395,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
 
@@ -414,12 +419,12 @@ describe("TerminalView", () => {
     mocked.createTerminalSession.mockResolvedValueOnce({ sessionId: "session-viewed", cols: 120, rows: 30 });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
     stubTerminalBrowserApis();
     const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
 
@@ -451,12 +456,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
 
@@ -479,12 +484,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
 
@@ -507,12 +512,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
 
@@ -534,12 +539,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
 
@@ -567,12 +572,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     const animationFrames = stubAsyncTerminalBrowserApis();
 
@@ -618,12 +623,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     const animationFrames = stubAsyncTerminalBrowserApis();
     let completeFirstWrite: (() => void) | undefined;
@@ -670,9 +675,9 @@ describe("TerminalView", () => {
       .mockResolvedValueOnce({ sessionId: "session-title-1", cols: 120, rows: 30 })
       .mockResolvedValueOnce({ sessionId: "session-title-2", cols: 120, rows: 30 });
     mocked.readTerminalOutput
-      .mockResolvedValueOnce({ nextIndex: 0, chunks: [], exited: false, exitCode: null, signalCode: null })
-      .mockResolvedValueOnce({ nextIndex: 0, chunks: [], exited: false, exitCode: null, signalCode: null });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+      .mockResolvedValueOnce({ nextIndex: 0, output: "", exited: false, exitCode: null, signalCode: null })
+      .mockResolvedValueOnce({ nextIndex: 0, output: "", exited: false, exitCode: null, signalCode: null });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
 
@@ -703,12 +708,12 @@ describe("TerminalView", () => {
     mocked.createTerminalSession.mockReturnValueOnce(createPromise);
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: true,
       exitCode: 0,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     class MockResizeObserver {
       observe() {}
@@ -767,12 +772,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     class MockResizeObserver {
       observe() {}
@@ -829,12 +834,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     class MockResizeObserver {
       observe() {}
@@ -865,12 +870,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     const animationFrames = stubAsyncTerminalBrowserApis();
 
@@ -946,12 +951,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     const animationFrames = stubAsyncTerminalBrowserApis();
 
@@ -1004,12 +1009,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     class MockResizeObserver {
       observe() {}
@@ -1037,12 +1042,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     class MockResizeObserver {
       observe() {}
@@ -1069,12 +1074,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     class MockResizeObserver {
       observe() {}
@@ -1106,12 +1111,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     class MockResizeObserver {
       observe() {}
@@ -1157,12 +1162,12 @@ describe("TerminalView", () => {
     });
     mocked.readTerminalOutput.mockResolvedValueOnce({
       nextIndex: 0,
-      chunks: [],
+      output: "",
       exited: false,
       exitCode: null,
       signalCode: null,
     });
-    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
 

@@ -1,7 +1,14 @@
 import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
 import { subscribeDaemonConnectionStatus } from "@renderer/events";
+import { call } from "@renderer/rpc";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { terminalRpc } from "../daemon/daemonTerminalClient";
+import {
+  closeDaemonTerminalSession,
+  readTerminalOutput,
+  resizeTerminal,
+  subscribeTerminalOutput,
+  writeTerminalInput,
+} from "../daemon/daemonTerminalClient";
 import { terminalFocusStore } from "../state/terminalFocusStore";
 import { terminalSessionStore } from "../state/terminalSessionStore";
 import { endTerminalSession } from "../terminalSessionFlows";
@@ -132,15 +139,13 @@ export function sendTerminalResize(tabId: string): void {
     return;
   }
 
-  void terminalRpc()
-    .resize({
-      sessionId: entry.sessionId,
-      cols: entry.terminal.cols,
-      rows: entry.terminal.rows,
-    })
-    .catch((error) => {
-      reportTerminalAsyncError("resize terminal", error);
-    });
+  void resizeTerminal({
+    sessionId: entry.sessionId,
+    cols: entry.terminal.cols,
+    rows: entry.terminal.rows,
+  }).catch((error) => {
+    reportTerminalAsyncError("resize terminal", error);
+  });
 }
 
 /**
@@ -248,11 +253,9 @@ function setupInputForwarding(entry: TerminalRuntimeEntry): void {
       return;
     }
 
-    void terminalRpc()
-      .writeInput({ sessionId, data })
-      .catch((error) => {
-        reportTerminalAsyncError("write terminal input", error);
-      });
+    void writeTerminalInput({ sessionId, data }).catch((error) => {
+      reportTerminalAsyncError("write terminal input", error);
+    });
   });
 }
 
@@ -265,12 +268,12 @@ function setupTitleTracking(entry: TerminalRuntimeEntry, tabId: string): void {
 async function resolveAndSubscribeSession(entry: TerminalRuntimeEntry, tabId: string): Promise<void> {
   const orchestrator = new TerminalSessionOrchestrator(
     {
-      createTerminalSession: (params) => terminalRpc().createSession(params),
-      listTerminalSessions: (params) => terminalRpc().listSessions(params),
-      readTerminalOutput: (params) => terminalRpc().readOutput(params),
-      resizeTerminal: (params) => terminalRpc().resize(params),
-      writeTerminalInput: (params) => terminalRpc().writeInput(params),
-      closeTerminalSession: (params) => terminalRpc().closeSession(params),
+      createTerminalSession: (params) => call("terminal.start", { ...params, command: "" }),
+      listTerminalSessions: (params) => call("terminal.listSessions", params ?? {}),
+      readTerminalOutput,
+      resizeTerminal,
+      writeTerminalInput,
+      closeTerminalSession: closeDaemonTerminalSession,
     },
     entry.tabData,
     (boundTabId, sessionId) => {
@@ -311,7 +314,7 @@ async function resolveAndSubscribeSession(entry: TerminalRuntimeEntry, tabId: st
   }
 
   // Subscribe to live output — this subscription survives detach/attach.
-  const subscription = await terminalRpc().subscribeOutput(
+  const subscription = await subscribeTerminalOutput(
     { sessionId: restored.sessionId },
     {
       onData: (payload) => {

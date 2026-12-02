@@ -1,10 +1,10 @@
 import { Box, Button, CircularProgress, Dialog, DialogContent, DialogTitle, Stack, Typography } from "@mui/material";
 
 import { useProjects } from "@renderer/domains/project";
+import type { Job } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { useScheduledJobFormState } from "../../hooks/useScheduledJobFormState";
@@ -13,7 +13,7 @@ import { SCHEDULED_JOB_AGENT_KIND, inferScheduleFromCron } from "../../schedule/
 import { ScheduledJobFormFields } from "../../ui/ScheduledJobFormFields";
 
 type EditScheduledJobDialogViewProps = {
-  job: ScheduledJobRecord;
+  job: Job;
   open: boolean;
   onClose: () => void;
 };

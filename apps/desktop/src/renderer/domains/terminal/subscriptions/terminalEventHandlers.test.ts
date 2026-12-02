@@ -12,7 +12,7 @@ import { terminalSessionStore } from "../state/terminalSessionStore";
 import { createTerminalEventHandlers } from "./terminalEventHandlers";
 
 vi.mock("../daemon/daemonTerminalClient", () => ({
-  terminalRpc: () => ({ closeSession: vi.fn(async () => undefined) }),
+  closeDaemonTerminalSession: vi.fn(async () => undefined),
 }));
 
 type SessionChanged = DaemonEventPayload<"terminal.session.changed">;

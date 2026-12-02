@@ -6,13 +6,13 @@ import {
   type DesktopAgentKind,
   SUPPORTED_DESKTOP_AGENT_KINDS,
 } from "@renderer/domains/agent";
+import type { Status } from "@shared/contracts/generated/daemon";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { SettingsCard, SettingsRows, SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
-import type { CLIToolStatus } from "../../daemon/daemonCliToolsProcedures";
 
 type AgentCLISettingsCardProps = {
-  statuses: CLIToolStatus[];
+  statuses: Status[];
   isLoading: boolean;
   isRefreshing: boolean;
   hasLoadError: boolean;
@@ -23,7 +23,7 @@ export function AgentCLISettingsCard({ statuses, isLoading, isRefreshing, hasLoa
   const { t } = useTranslation();
 
   const statusByToolID = useMemo(() => {
-    const nextMap = new Map<string, CLIToolStatus>();
+    const nextMap = new Map<string, Status>();
     for (const status of statuses) {
       nextMap.set(status.toolId, status);
     }
