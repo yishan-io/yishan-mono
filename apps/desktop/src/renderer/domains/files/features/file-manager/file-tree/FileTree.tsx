@@ -1,8 +1,9 @@
 import { Box } from "@mui/material";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { FileTreeContext, type FileTreeContextValue } from "./FileTreeContext";
 import { FileTreeRows } from "./FileTreeRows";
-import { ROW_HEIGHT } from "./FlatTreeRow";
+import { ROW_HEIGHT } from "./TreeRow";
 import { collectAncestorDirectoryPaths } from "./treeRows";
 import type { FileTreeGitChangeKind, FileTreeProps, VisibleRow } from "./types";
 import { useFileTreeDragDrop } from "./useFileTreeDragDrop";
@@ -10,11 +11,13 @@ import { useFileTreeEditing } from "./useFileTreeEditing";
 import { useFileTreeExternalPaste } from "./useFileTreeExternalPaste";
 import { useFileTreeKeyboard } from "./useFileTreeKeyboard";
 import { useFileTreeSelection } from "./useFileTreeSelection";
+import { useLoadDirectory } from "./useLoadDirectory";
 import { useVisibleFileTree } from "./useVisibleFileTree";
 
 const EMPTY_IGNORED_PATHS: string[] = [];
 const EMPTY_GIT_CHANGES_BY_PATH: Record<string, FileTreeGitChangeKind> = {};
 
+/** A file tree with selection, inline rename, drag and drop and keyboard control. */
 export function FileTree({
   files,
   gitChangesByPath,
@@ -39,10 +42,9 @@ export function FileTree({
   onDropExternalEntries,
   onMoveEntries,
   onItemContextMenu,
-  onSelectionChange,
 }: FileTreeProps) {
   const gitChangesByPathResolved = gitChangesByPath ?? EMPTY_GIT_CHANGES_BY_PATH;
-  const ancestorOfGitChangePaths = useMemo(() => {
+  const changedDirectories = useMemo(() => {
     const set = new Set<string>();
     for (const path of Object.keys(gitChangesByPathResolved)) {
       const parts = path.split("/");
@@ -57,21 +59,8 @@ export function FileTree({
     [ignoredPaths],
   );
 
-  const {
-    editingEntry,
-    editingName,
-    setEditingName,
-    editingInputRef,
-    didApplyInitialSelectionRef,
-    startCreate,
-    startRename,
-    handleRenameInputKeyDown,
-    handleRenameInputBlur,
-  } = useFileTreeEditing({
-    files,
-    onCreateEntry,
-    onRenameEntry,
-  });
+  const editing = useFileTreeEditing({ files, onCreateEntry, onRenameEntry });
+  const { editingEntry, editingName, editingInputRef, didApplyInitialSelectionRef, startCreate } = editing;
 
   const { visibleRows, directoryPaths, expandedItems, setExpandedItems } = useVisibleFileTree({
     files,
@@ -92,18 +81,18 @@ export function FileTree({
     return map;
   }, [visibleRows]);
 
-  const { selectedPaths, focusedPath, handleRowClick, clearToSingle, scrollRef, selectFirstTreeEntryOnFocus } =
-    useFileTreeSelection({
-      rowByPath,
-      selectionRequest,
-      visibleRows,
-      onEnsurePathLoaded,
-      onSelectEntry,
-      onSelectionChange,
-      directoryPaths,
-      setExpandedItems,
-    });
+  const selection = useFileTreeSelection({
+    rowByPath,
+    selectionRequest,
+    visibleRows,
+    onEnsurePathLoaded,
+    onSelectEntry,
+    directoryPaths,
+    setExpandedItems,
+  });
 
+  const { selectedPaths, focusedPath, clearToSingle, scrollRef, selectFirstTreeEntryOnFocus } = selection;
+  const { loadingPaths, loadDirectory } = useLoadDirectory(onEnsurePathLoaded);
   const lastAppliedCreateRequestIdRef = useRef<number | null>(null);
   const expandedPathSet = useMemo(() => new Set(expandedItems), [expandedItems]);
   const virtualizer = useVirtualizer({
@@ -126,15 +115,13 @@ export function FileTree({
     [setExpandedItems, startCreate],
   );
 
-  const {
-    dropTargetPath,
-    handleRowDragStart,
-    handleExternalDragOver,
-    handleRowDragEnter,
-    handleRowDragLeave,
-    handleExternalDrop,
-    clearDropTarget,
-  } = useFileTreeDragDrop({ worktreePath, onDropExternalEntries, onMoveEntries, selectedPaths, rowByPath });
+  const dragDrop = useFileTreeDragDrop({
+    worktreePath,
+    onDropExternalEntries,
+    onMoveEntries,
+    selectedPaths,
+    rowByPath,
+  });
 
   const { handleExternalPaste } = useFileTreeExternalPaste({
     focusedPath,
@@ -196,6 +183,31 @@ export function FileTree({
     onUndoLastEntryOperation,
   });
 
+  const expand = (path: string) => {
+    loadDirectory(path);
+    setExpandedItems((items) => [...new Set([...items, path])]);
+  };
+  const contextValue: FileTreeContextValue = {
+    editing,
+    selection,
+    dragDrop,
+    expandedPaths: expandedPathSet,
+    ignoredPaths: ignoredPathSet,
+    loadingPaths,
+    gitChangesByPath: gitChangesByPathResolved,
+    changedDirectories,
+    isDraggable: Boolean(worktreePath),
+    canRename: Boolean(onRenameEntry),
+    expand,
+    toggle: (path) => {
+      if (!expandedPathSet.has(path)) loadDirectory(path);
+      setExpandedItems((items) => (items.includes(path) ? items.filter((item) => item !== path) : [...items, path]));
+    },
+    openFile: (path) => onOpenEntry?.({ path, isDirectory: false }),
+    openMenu: (request) => onItemContextMenu?.(request),
+    startCreate: handleStartCreate,
+  };
+
   return (
     <Box
       ref={scrollRef}
@@ -207,7 +219,7 @@ export function FileTree({
         py: 1,
         overflowY: "auto",
         overflowX: "auto",
-        ...(dropTargetPath === "" && {
+        ...(dragDrop.dropTargetPath === "" && {
           outline: "1.5px dashed",
           outlineColor: "primary.main",
           outlineOffset: "-1.5px",
@@ -229,15 +241,15 @@ export function FileTree({
       onKeyDown={(event) => {
         void handleTreeKeyDown(event);
       }}
-      onDragOver={handleExternalDragOver}
+      onDragOver={dragDrop.handleExternalDragOver}
       onDragLeave={(event) => {
         const relatedTarget = event.relatedTarget as Node | null;
         if (!scrollRef.current?.contains(relatedTarget)) {
-          clearDropTarget();
+          dragDrop.clearDropTarget();
         }
       }}
       onDrop={(event) => {
-        void handleExternalDrop(event, "", true);
+        void dragDrop.handleExternalDrop(event, "", true);
       }}
       onPaste={(event) => {
         void handleExternalPaste(event);
@@ -245,37 +257,9 @@ export function FileTree({
       onFocus={selectFirstTreeEntryOnFocus}
       tabIndex={0}
     >
-      <FileTreeRows
-        visibleRows={visibleRows}
-        virtualizer={virtualizer}
-        expandedPathSet={expandedPathSet}
-        selectedPaths={selectedPaths}
-        focusedPath={focusedPath}
-        ignoredPathSet={ignoredPathSet}
-        gitChangesByPath={gitChangesByPathResolved}
-        ancestorOfGitChangePaths={ancestorOfGitChangePaths}
-        editingEntry={editingEntry}
-        editingName={editingName}
-        editingInputRef={editingInputRef}
-        worktreePath={worktreePath}
-        dropTargetPath={dropTargetPath}
-        setExpandedItems={setExpandedItems}
-        handleRowClick={handleRowClick}
-        handleRowDragStart={handleRowDragStart}
-        onOpenEntry={onOpenEntry}
-        onEnsurePathLoaded={onEnsurePathLoaded}
-        onItemContextMenu={onItemContextMenu}
-        onRenameEntry={onRenameEntry}
-        startCreate={handleStartCreate}
-        startRename={startRename}
-        setEditingName={setEditingName}
-        handleRenameInputKeyDown={handleRenameInputKeyDown}
-        handleRenameInputBlur={handleRenameInputBlur}
-        handleExternalDragOver={handleExternalDragOver}
-        handleRowDragEnter={handleRowDragEnter}
-        handleRowDragLeave={handleRowDragLeave}
-        handleExternalDrop={handleExternalDrop}
-      />
+      <FileTreeContext.Provider value={contextValue}>
+        <FileTreeRows rows={visibleRows} virtualizer={virtualizer} />
+      </FileTreeContext.Provider>
     </Box>
   );
 }

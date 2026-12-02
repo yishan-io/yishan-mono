@@ -1,48 +1,72 @@
 import { Box, Dialog, DialogContent, InputAdornment, TextField, Typography } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
+import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { FileResult } from "@renderer/ui/file/FileResult";
-import type { FileSearchResult } from "@shared/contracts/generated/daemon";
-import { type KeyboardEvent as ReactKeyboardEvent, useRef } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { BiSearch } from "react-icons/bi";
+import { openWorkspaceFile } from "../../fileSessionFlows";
+import { fileTreeStore } from "../../state/fileTreeStore";
+import { useFileSearch } from "./useFileSearch";
 
-type FileQuickOpenDialogProps = {
-  open: boolean;
-  query: string;
-  selectedResultIndex: number;
-  results: FileSearchResult[];
-  placeholder: string;
-  emptyText: string;
-  onClose: () => void;
-  onQueryChange: (nextQuery: string) => void;
-  onInputKeyDown: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
-  onSelectResultIndex: (index: number) => void;
-  onOpenResult: (path: string, index: number) => void;
-};
+type Props = { onClose: () => void };
 
-/**
- * Renders the workspace quick-open dialog with fuzzy file results and highlighted path segments.
- */
-export function FileQuickOpenDialog({
-  open,
-  query,
-  selectedResultIndex,
-  results,
-  placeholder,
-  emptyText,
-  onClose,
-  onQueryChange,
-  onInputKeyDown,
-  onSelectResultIndex,
-  onOpenResult,
-}: FileQuickOpenDialogProps) {
+/** Finds a workspace file by name and opens it. */
+export function QuickOpenDialog({ onClose }: Props) {
+  const { t } = useTranslation();
+  const workspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
+  const worktreePath = useWorkspace(workspaceId)?.localPath;
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const hasQuery = query.trim().length > 0;
-  const hasResults = results.length > 0;
-  useDialogRegistration(open);
+  const [query, setQuery] = useState("");
+  const [highlightIndex, setHighlightIndex] = useState(0);
+  const results = useFileSearch(workspaceId, query);
+  const selectedIndex = Math.max(0, Math.min(highlightIndex, results.length - 1));
+  const placeholder = t("files.search.placeholder");
+  useDialogRegistration(true);
+
+  const open = (path: string) => {
+    onClose();
+    if (!workspaceId) return;
+    const tree = fileTreeStore.getState();
+    if (path.endsWith("/")) {
+      const directoryPath = path.replace(/\/+$/, "");
+      const expanded = tree.expandedFileTreeItemsByWorkspaceId[workspaceId] ?? [];
+      if (!expanded.includes(directoryPath)) {
+        tree.setExpandedFileTreeItems(workspaceId, [...expanded, directoryPath]);
+      }
+      tree.setSelectedEntryPath(directoryPath);
+      return;
+    }
+    if (!worktreePath) return;
+    openWorkspaceFile({ workspaceId, path, preview: true });
+    tree.setSelectedEntryPath(path);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    const selected = results[selectedIndex];
+    switch (event.key) {
+      case "ArrowDown":
+        event.preventDefault();
+        setHighlightIndex(Math.min(selectedIndex + 1, results.length - 1));
+        return;
+      case "ArrowUp":
+        event.preventDefault();
+        setHighlightIndex(Math.max(selectedIndex - 1, 0));
+        return;
+      case "Enter":
+        event.preventDefault();
+        if (selected) open(selected.path);
+        return;
+      case "Escape":
+        event.preventDefault();
+        onClose();
+        return;
+    }
+  };
 
   return (
     <Dialog
-      open={open}
+      open
       onClose={onClose}
       sx={{
         "& .MuiDialog-container": {
@@ -94,7 +118,7 @@ export function FileQuickOpenDialog({
             },
             htmlInput: {
               "aria-label": placeholder,
-              onKeyDown: onInputKeyDown,
+              onKeyDown: handleKeyDown,
               style: {
                 fontSize: "14px",
                 paddingLeft: "4px",
@@ -105,10 +129,11 @@ export function FileQuickOpenDialog({
             },
           }}
           onChange={(event) => {
-            onQueryChange(event.target.value);
+            setQuery(event.target.value);
+            setHighlightIndex(0);
           }}
         />
-        {!hasQuery ? null : !hasResults ? (
+        {!query.trim() ? null : results.length === 0 ? (
           <Typography
             variant="body2"
             sx={{
@@ -118,7 +143,7 @@ export function FileQuickOpenDialog({
               py: 1.5,
             }}
           >
-            {emptyText}
+            {t("files.search.empty")}
           </Typography>
         ) : (
           <Box
@@ -137,10 +162,8 @@ export function FileQuickOpenDialog({
                   component="button"
                   type="button"
                   aria-label={result.path}
-                  onMouseEnter={() => onSelectResultIndex(index)}
-                  onClick={() => {
-                    onOpenResult(result.path, index);
-                  }}
+                  onMouseEnter={() => setHighlightIndex(index)}
+                  onClick={() => open(result.path)}
                   sx={{
                     width: "100%",
                     textAlign: "left",
@@ -149,7 +172,7 @@ export function FileQuickOpenDialog({
                     py: 0.5,
                     border: 0,
                     cursor: "pointer",
-                    bgcolor: selectedResultIndex === index ? "action.hover" : "transparent",
+                    bgcolor: selectedIndex === index ? "action.hover" : "transparent",
                     display: "flex",
                     alignItems: "center",
                     gap: 1,

@@ -1,7 +1,6 @@
 import type { Virtualizer } from "@tanstack/react-virtual";
 import type { KeyboardEvent } from "react";
 import { isEditableTarget } from "../../../../../ui/editableTarget";
-import { handleFileTreeShortcutFromRegistry } from "../menus/fileTreeActionRegistry";
 import { resolveDestinationDirectoryPath } from "./treeRows";
 import type { EditingEntry, FileTreeProps, VisibleRow } from "./types";
 
@@ -149,23 +148,36 @@ export function useFileTreeKeyboard({
       return;
     }
 
-    await handleFileTreeShortcutFromRegistry(
-      {
-        event,
-        selectedEntryPath,
-        canPasteEntries: Boolean(canPasteEntries),
-        canUndoLastEntryOperation: Boolean(canUndoLastEntryOperation),
-        onCopyEntry,
-        onCutEntry,
-        onPasteEntries,
-        onDeleteEntry,
-        // Note: keyboard Delete operates on focusedPath only, not the full
-        // multi-selection. Bulk keyboard delete is intentionally out of scope.
-        resolveSelectedPasteDestination: () =>
-          resolveDestinationDirectoryPath(selectedEntryPath, directoryPaths.has(selectedEntryPath)),
-      },
-      [],
-    );
+    if (!(event.metaKey || event.ctrlKey) || event.altKey || event.repeat) return;
+
+    // Shortcuts act on the focused entry only, not on the whole multi-selection.
+    const run = async (operation: (() => void | Promise<void>) | undefined) => {
+      if (!operation) return;
+      event.preventDefault();
+      await operation();
+    };
+    const path = selectedEntryPath;
+    switch (event.key.toLowerCase()) {
+      case "z":
+        if (!event.shiftKey && canUndoLastEntryOperation) await run(onUndoLastEntryOperation);
+        return;
+      case "c":
+        if (path) await run(onCopyEntry && (() => onCopyEntry(path)));
+        return;
+      case "x":
+        if (path) await run(onCutEntry && (() => onCutEntry(path)));
+        return;
+      case "v":
+        if (path && canPasteEntries) {
+          const destination = resolveDestinationDirectoryPath(path, directoryPaths.has(path));
+          await run(onPasteEntries && (() => onPasteEntries(destination)));
+        }
+        return;
+      case "backspace":
+      case "delete":
+        if (path) await run(onDeleteEntry && (() => onDeleteEntry(path)));
+        return;
+    }
   };
 
   return { handleTreeKeyDown };

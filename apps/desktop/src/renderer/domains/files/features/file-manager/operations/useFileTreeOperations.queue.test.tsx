@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/react";
-import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fileTreeStore } from "../../../state/fileTreeStore";
-import { FileTreeRows } from "../file-tree/FileTreeRows";
+import { FileTree } from "../file-tree";
 import { FileTreeRefreshRuntime, type FileTreeSnapshot } from "./fileTreeRefreshRuntime";
 import { useFileTreeOperations } from "./useFileTreeOperations";
 
@@ -53,6 +52,14 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
 vi.mock("../../../fileSessionFlows", async (original) => ({
   ...(await original<typeof import("../../../fileSessionFlows")>()),
   openWorkspaceFile: (...args: unknown[]) => mocks.open(...args),
+}));
+
+vi.mock("@tanstack/react-virtual", () => ({
+  useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * 28,
+    getVirtualItems: () => Array.from({ length: count }, (_, index) => ({ index, key: index, start: index * 28 })),
+    measureElement: () => undefined,
+  }),
 }));
 
 type Batch = {
@@ -215,41 +222,7 @@ describe("ordinary file-tree queue through operations", () => {
     await flush();
     const blocked = deferred<{ files: ReturnType<typeof entries> }>();
     mocks.lazy.mockReturnValueOnce(blocked.promise);
-    const noop = () => undefined;
-    const props: ComponentProps<typeof FileTreeRows> = {
-      visibleRows: [{ path: "src", name: "src", isDirectory: true, depth: 0, hasChildren: true }],
-      virtualizer: {
-        getTotalSize: () => 24,
-        getVirtualItems: Object.assign(() => [{ index: 0, key: "src", start: 0, end: 24, size: 24, lane: 0 }], {
-          updateDeps: noop,
-        }),
-        measureElement: noop,
-      },
-      expandedPathSet: new Set(),
-      selectedPaths: new Set(),
-      focusedPath: "",
-      ignoredPathSet: new Set(),
-      gitChangesByPath: {},
-      ancestorOfGitChangePaths: new Set(),
-      editingEntry: null,
-      editingName: "",
-      editingInputRef: { current: null },
-      dropTargetPath: null,
-      setExpandedItems: noop,
-      handleRowClick: noop,
-      handleRowDragStart: noop,
-      onEnsurePathLoaded: hook.result.current.ensurePathLoaded,
-      startCreate: noop,
-      startRename: noop,
-      setEditingName: noop,
-      handleRenameInputKeyDown: noop,
-      handleRenameInputBlur: noop,
-      handleExternalDragOver: noop,
-      handleRowDragEnter: noop,
-      handleRowDragLeave: noop,
-      handleExternalDrop: async () => undefined,
-    };
-    const row = render(<FileTreeRows {...props} />);
+    const row = render(<FileTree files={["src/"]} onEnsurePathLoaded={hook.result.current.ensurePathLoaded} />);
     fireEvent.doubleClick(row.getByText("src"));
     await flush();
     expect(mocks.lazy).toHaveBeenCalledTimes(1);

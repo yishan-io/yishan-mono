@@ -180,7 +180,7 @@ vi.mock("../../../domains/files/features/file-manager/FileManagerView", async ()
     "../../../domains/files/features/file-manager/FileManagerView",
   );
 
-  function TrackedFileManagerView(props: Parameters<typeof actual.FileManagerView>[0]) {
+  function TrackedFileManagerView() {
     useEffect(() => {
       fileManagerMountTracker();
       return () => {
@@ -190,7 +190,7 @@ vi.mock("../../../domains/files/features/file-manager/FileManagerView", async ()
 
     return (
       <div data-testid="mock-file-manager">
-        <actual.FileManagerView {...props} />
+        <actual.FileManagerView />
       </div>
     );
   }

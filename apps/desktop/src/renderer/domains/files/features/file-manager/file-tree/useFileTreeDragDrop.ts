@@ -21,10 +21,9 @@ type UseFileTreeDragDropInput = {
 
 export type UseFileTreeDragDropResult = {
   dropTargetPath: string | null;
-  handleRowDragStart: (event: DragEvent<HTMLElement>, row: VisibleRow, absolutePath: string) => void;
+  handleRowDragStart: (event: DragEvent<HTMLElement>, row: VisibleRow) => void;
   handleExternalDragOver: (event: DragEvent<HTMLElement>) => void;
   handleRowDragEnter: (event: DragEvent<HTMLElement>, targetPath: string, targetIsDirectory: boolean) => void;
-  handleRowDragLeave: (event: DragEvent<HTMLElement>) => void;
   handleExternalDrop: (event: DragEvent<HTMLElement>, targetPath: string, targetIsDirectory: boolean) => Promise<void>;
   clearDropTarget: () => void;
 };
@@ -43,7 +42,8 @@ export function useFileTreeDragDrop({
   const [dropTargetPath, setDropTargetPath] = useState<string | null>(null);
 
   const handleRowDragStart = useCallback(
-    (event: DragEvent<HTMLElement>, row: VisibleRow, absolutePath: string) => {
+    (event: DragEvent<HTMLElement>, row: VisibleRow) => {
+      const absolutePath = worktreePath ? `${worktreePath}/${row.path}` : row.path;
       event.dataTransfer.effectAllowed = "copyMove";
       const isRowInMultiSelect = Boolean(selectedPaths?.has(row.path)) && (selectedPaths?.size ?? 0) > 1;
 
@@ -99,10 +99,6 @@ export function useFileTreeDragDrop({
     [onDropExternalEntries, onMoveEntries],
   );
 
-  const handleRowDragLeave = useCallback((_event: DragEvent<HTMLElement>) => {
-    // Drop target is updated by next dragEnter or cleared on drop/container-dragLeave.
-  }, []);
-
   const handleExternalDrop = useCallback(
     async (event: DragEvent<HTMLElement>, targetPath: string, targetIsDirectory: boolean) => {
       setDropTargetPath(null);
@@ -155,7 +151,6 @@ export function useFileTreeDragDrop({
     handleRowDragStart,
     handleExternalDragOver,
     handleRowDragEnter,
-    handleRowDragLeave,
     handleExternalDrop,
     clearDropTarget,
   };

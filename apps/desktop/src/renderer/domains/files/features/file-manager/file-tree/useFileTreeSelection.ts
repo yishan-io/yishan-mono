@@ -10,7 +10,6 @@ type UseFileTreeSelectionInput = {
   visibleRows: VisibleRow[];
   onEnsurePathLoaded?: FileTreeProps["onEnsurePathLoaded"];
   onSelectEntry?: FileTreeProps["onSelectEntry"];
-  onSelectionChange?: (paths: string[]) => void;
   directoryPaths: Set<string>;
   setExpandedItems: (updater: (currentItems: string[]) => string[]) => void;
 };
@@ -31,7 +30,6 @@ export function useFileTreeSelection({
   visibleRows,
   onEnsurePathLoaded,
   onSelectEntry,
-  onSelectionChange,
   directoryPaths,
   setExpandedItems,
 }: UseFileTreeSelectionInput): UseFileTreeSelectionResult {
@@ -88,7 +86,6 @@ export function useFileTreeSelection({
         setSelectedPaths(new Set([path]));
         setFocusedPath(path);
         onSelectEntry?.({ path, isDirectory: row.isDirectory });
-        onSelectionChange?.([path]);
       } else {
         const nextSet = new Set(selectedPaths);
         if (nextSet.has(path)) {
@@ -99,10 +96,9 @@ export function useFileTreeSelection({
         setSelectedPaths(nextSet);
         setFocusedPath(path);
         onSelectEntry?.({ path, isDirectory: row.isDirectory, isMultiSelectOperation: true });
-        onSelectionChange?.([...nextSet]);
       }
     },
-    [onSelectEntry, onSelectionChange, selectedPaths],
+    [onSelectEntry, selectedPaths],
   );
 
   const clearToSingle = useCallback(
@@ -110,9 +106,8 @@ export function useFileTreeSelection({
       setSelectedPaths(new Set([path]));
       setFocusedPath(path);
       onSelectEntry?.({ path, isDirectory: directoryPaths.has(path) });
-      onSelectionChange?.([path]);
     },
-    [directoryPaths, onSelectEntry, onSelectionChange],
+    [directoryPaths, onSelectEntry],
   );
 
   const selectFirstTreeEntryOnFocus = useCallback(() => {

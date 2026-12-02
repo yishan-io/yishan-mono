@@ -1,13 +1,13 @@
 import { Box } from "@mui/material";
+import { useExternalAppMenu } from "@renderer/domains/files";
 import { deleteLocalFolder, useWorkspaces } from "@renderer/domains/workspace";
 import { useSuppressNativeContextMenuWhileOpen } from "@renderer/hooks/useSuppressNativeContextMenuWhileOpen";
+import { getRendererPlatform } from "@renderer/platform/platform";
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import { useTranslation } from "react-i18next";
-import { type ExternalAppId, findExternalAppPreset } from "../../../../shared/contracts/externalApps";
 import { isLocalCheckout } from "./isLocalCheckout";
 import { openWorkspaceInExternalApp, openWorkspaceInFileManager } from "./openWorkspaceRoot";
 import { closeNavigatorOverlay, openNavigatorOverlay, useNavigatorOverlay } from "./overlayStore";
-import { useExternalAppMenu } from "./useExternalAppMenu";
 
 /** The context menu of one workspace row. */
 export function WorkspaceMenu() {
@@ -20,11 +20,12 @@ export function WorkspaceMenu() {
 
   useSuppressNativeContextMenuWhileOpen(Boolean(menu));
 
-  const { openWorkspaceInFileManagerActionLabel } = useExternalAppMenu();
   const items: ContextMenuEntry[] = [
     {
       id: "workspace-open-in-file-manager",
-      label: openWorkspaceInFileManagerActionLabel,
+      label: t(
+        getRendererPlatform() === "win32" ? "workspace.actions.openInExplorer" : "workspace.actions.openInFinder",
+      ),
       onSelect: () => openWorkspaceInFileManager(workspaceId),
     },
   ];
@@ -65,57 +66,24 @@ export function WorkspaceMenu() {
 /** The entries that open the workspace in an external app; empty when no app is available. */
 function useExternalAppItems(workspaceId: string): ContextMenuEntry[] {
   const { t } = useTranslation();
-  const {
-    canOpenWorkspaceInExternalApp,
-    externalAppMenuEntries,
-    lastUsedWorkspaceExternalAppPreset: lastUsed,
-    openWorkspaceInLastUsedExternalAppActionLabel,
-  } = useExternalAppMenu();
-
-  const toAppItems = (appId: ExternalAppId): ContextMenuEntry[] => {
-    const preset = findExternalAppPreset(appId);
-    if (!preset) return [];
-    return [
-      {
-        id: preset.id,
-        label: preset.label,
-        icon: <AppIcon src={preset.iconSrc} />,
-        onSelect: () => openWorkspaceInExternalApp(workspaceId, preset.id),
-      },
-    ];
-  };
-  const appItems = externalAppMenuEntries.flatMap((entry): ContextMenuEntry[] =>
-    entry.kind === "app"
-      ? toAppItems(entry.appId)
-      : [
-          {
-            id: `group-${entry.id}`,
-            label: entry.label,
-            icon: <AppIcon src={entry.iconSrc} />,
-            items: entry.appIds.flatMap(toAppItems),
-          },
-        ],
-  );
-  if (!canOpenWorkspaceInExternalApp || appItems.length === 0) return [];
+  const { items, lastUsed } = useExternalAppMenu((appId) => openWorkspaceInExternalApp(workspaceId, appId));
+  if (items.length === 0) return [];
 
   const submenu: ContextMenuEntry = {
     id: "workspace-open-external-app-submenu",
     label: t("workspace.actions.openInExternalApp"),
-    items: appItems,
+    items,
   };
 
   if (!lastUsed) return [submenu];
+
   return [
     {
       id: "workspace-open-last-used-external-app",
-      label: openWorkspaceInLastUsedExternalAppActionLabel,
-      endAdornment: <AppIcon src={lastUsed.iconSrc} ml={1} />,
+      label: t("workspace.actions.openInExternalAppQuick", { app: lastUsed.label }),
+      endAdornment: <Box component="img" src={lastUsed.iconSrc} alt="" sx={{ width: 16, height: 16, ml: 1 }} />,
       onSelect: () => openWorkspaceInExternalApp(workspaceId, lastUsed.id),
     },
     submenu,
   ];
-}
-
-function AppIcon({ src, ml }: { src: string; ml?: number }) {
-  return <Box component="img" src={src} alt="" sx={{ width: 16, height: 16, ml }} />;
 }
