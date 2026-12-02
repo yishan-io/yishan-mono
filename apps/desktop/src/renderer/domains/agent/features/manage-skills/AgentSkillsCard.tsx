@@ -14,13 +14,15 @@ import {
 } from "@mui/material";
 import { call } from "@renderer/rpc";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import type { SkillInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBadgeCheck } from "react-icons/lu";
-import { AddSkillDialog, RemoveSkillDialog, SkillDetailDialog } from "./AgentSkillsCardDialogs";
+import { AddSkillDialog } from "./AddSkillDialog";
+import { SkillDetailDialog } from "./SkillDetailDialog";
 
 // Skills are installed/updated via the pi ecosystem (npm packages, `npx skill
 // add`), so the settings card only displays them. Discovered-only kinds
@@ -261,9 +263,13 @@ export function AgentSkillsCard() {
         />
       ) : null}
       {removeCandidate ? (
-        <RemoveSkillDialog
-          skill={removeCandidate}
-          onClose={() => {
+        <ConfirmDialog
+          open
+          title={t("settings.skills.dialogs.remove.title")}
+          description={t("settings.skills.dialogs.remove.description", { name: removeCandidate.name })}
+          confirmLabel={t("settings.skills.dialogs.remove.confirm")}
+          confirmColor="error"
+          onCancel={() => {
             setRemoveCandidate(null);
           }}
           onConfirm={() => {

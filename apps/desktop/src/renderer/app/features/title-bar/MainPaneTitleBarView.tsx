@@ -30,7 +30,6 @@ import { AddProjectCommandDialog } from "./AddProjectCommandDialog";
 import { ProjectCommandsMenu } from "./ProjectCommandsMenu";
 import { renderWorkspaceKindIcon, resolvePrimaryWorkspaceId } from "./mainPaneTitleBar";
 import { RepoSelectorMenu, WorkspaceSelectorMenu } from "./mainPaneTitleBarMenus";
-import { useAddProjectCommand } from "./useAddProjectCommand";
 import { useFullscreenDisplayMode } from "./useFullscreenDisplayMode";
 
 /** Renders the main pane title bar with repo/workspace selectors and pane toggle controls. */
@@ -66,19 +65,7 @@ export function MainPaneTitleBarView() {
   const [repoMenuAnchorEl, setRepoMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [workspaceMenuAnchorEl, setWorkspaceMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [commandMenuAnchorEl, setCommandMenuAnchorEl] = useState<null | HTMLElement>(null);
-  const {
-    isAddCommandDialogOpen,
-    newCommandNameValue,
-    newCommandLineValue,
-    isSavingCommand,
-    addCommandError,
-    isAddCommandDisabled,
-    setNewCommandNameValue,
-    setNewCommandLineValue,
-    openDialog: openAddCommandDialog,
-    closeDialog: closeAddCommandDialog,
-    handleSaveNewCommand,
-  } = useAddProjectCommand(selectedRepo);
+  const [isAddCommandOpen, setIsAddCommandOpen] = useState(false);
   const [repoSearchValue, setRepoSearchValue] = useState("");
   const [workspaceSearchValue, setWorkspaceSearchValue] = useState("");
   const isRepoMenuOpen = Boolean(repoMenuAnchorEl);
@@ -228,7 +215,7 @@ export function MainPaneTitleBarView() {
         terminalTitle={t("terminal.title")}
         onOpenAddDialog={() => {
           setCommandMenuAnchorEl(null);
-          openAddCommandDialog();
+          setIsAddCommandOpen(true);
         }}
       />
       <WorkspaceSelectorMenu
@@ -248,19 +235,9 @@ export function MainPaneTitleBarView() {
         primaryWorkspaceId={primaryWorkspaceId}
         t={t}
       />
-      <AddProjectCommandDialog
-        open={isAddCommandDialogOpen}
-        isSaving={isSavingCommand}
-        commandNameValue={newCommandNameValue}
-        commandLineValue={newCommandLineValue}
-        errorMessage={addCommandError}
-        onClose={closeAddCommandDialog}
-        onNameChange={setNewCommandNameValue}
-        onCommandChange={setNewCommandLineValue}
-        onSubmit={() => void handleSaveNewCommand()}
-        isSubmitDisabled={isAddCommandDisabled}
-        cancelLabel={t("common.actions.cancel")}
-      />
+      {isAddCommandOpen && selectedRepo ? (
+        <AddProjectCommandDialog project={selectedRepo} onClose={() => setIsAddCommandOpen(false)} />
+      ) : null}
     </>
   );
 }

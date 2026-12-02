@@ -12,13 +12,9 @@ export function useTabRename({
   onSelectTab: (tabId: string) => void;
   onRenameTab?: (tabId: string, title: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<RenameTab | null>(null);
 
-  const close = () => {
-    setOpen(false);
-    setTab(null);
-  };
+  const cancelRename = () => setTab(null);
 
   const beginRename = (target: RenameTab) => {
     // Only agent-chat tabs support rename for now.
@@ -29,15 +25,14 @@ export function useTabRename({
       onSelectTab(target.id);
     }
     setTab(target);
-    setOpen(true);
   };
 
-  const save = (title: string) => {
+  const saveRename = (title: string) => {
     if (tab && onRenameTab) {
       onRenameTab(tab.id, title);
     }
-    close();
+    cancelRename();
   };
 
-  return { beginRename, dialogProps: { open, currentTitle: tab?.title ?? "", onSave: save, onClose: close } };
+  return { renamingTab: tab, beginRename, saveRename, cancelRename };
 }

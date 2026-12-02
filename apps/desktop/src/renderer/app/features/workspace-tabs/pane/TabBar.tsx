@@ -116,7 +116,12 @@ export function TabBar({
     handleTabsContainerDrop,
   } = useTabDragDrop({ tabs, canDragTabs, onReorderTab, onTabDragStart, onTabDragEnd });
 
-  const { dialogProps: renameDialogProps, beginRename: handleBeginRename } = useTabRename({
+  const {
+    renamingTab,
+    beginRename: handleBeginRename,
+    saveRename,
+    cancelRename,
+  } = useTabRename({
     selectedTabId,
     onSelectTab,
     onRenameTab,
@@ -278,7 +283,9 @@ export function TabBar({
         fetchAgentSessionFilePath={fetchAgentSessionFilePath}
       />
 
-      <TabRenameDialog {...renameDialogProps} untitledLabel={untitledLabel} />
+      {renamingTab ? (
+        <TabRenameDialog title={renamingTab.title || untitledLabel} onSave={saveRename} onClose={cancelRename} />
+      ) : null}
     </Box>
   );
 }

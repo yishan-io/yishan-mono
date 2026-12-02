@@ -151,9 +151,8 @@ export function ScheduledJobDetailView({ job, onBack }: ScheduledJobDetailViewPr
         title={t("scheduledJob.delete.title")}
         description={t("scheduledJob.delete.description", { name: job.name })}
         confirmLabel={t("scheduledJob.delete.confirm")}
-        cancelLabel={t("common.actions.cancel")}
         confirmColor="error"
-        isSubmitting={isDeleting}
+        busy={isDeleting}
         onCancel={() => setIsDeleteOpen(false)}
         onConfirm={() => void handleConfirmDelete()}
       />

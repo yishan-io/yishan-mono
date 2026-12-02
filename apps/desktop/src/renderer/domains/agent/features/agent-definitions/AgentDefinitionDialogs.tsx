@@ -1,16 +1,8 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  TextField,
-  Typography,
-} from "@mui/material";
+import { Alert, Box, TextField } from "@mui/material";
 import { call } from "@renderer/rpc";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { FormDialog } from "@renderer/ui/common/FormDialog";
 import type { PiAgentDetail, PiAgentInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";
@@ -128,122 +120,101 @@ export function AgentDetailDialog({ agent, onClose, onChanged }: AgentDetailDial
   };
 
   return (
-    <Dialog open onClose={isSaving ? undefined : onClose} maxWidth="md" fullWidth>
-      <DialogTitle>
+    <FormDialog
+      open
+      title={
         <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
           {agent.official ? <LuBadgeCheck size={16} /> : <LuUser size={16} />}
           <Box component="span">{agent.name}</Box>
         </Box>
-      </DialogTitle>
-      <DialogContent dividers>
-        {loadError ? <Alert severity="error">{loadError}</Alert> : null}
-        {detail ? (
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            {agent.official ? (
-              <Alert severity="info">{t("settings.customize.agents.dialogs.edit.officialHint")}</Alert>
-            ) : null}
-            <Box>
-              <FieldLabel>{t("settings.customize.agents.dialogs.edit.descriptionLabel")}</FieldLabel>
-              <TextField
-                multiline
-                minRows={2}
-                maxRows={4}
-                fullWidth
-                value={description}
-                onChange={(event) => {
-                  setDescription(event.target.value);
-                }}
-                slotProps={{
-                  htmlInput: {
-                    "aria-label": t("settings.customize.agents.dialogs.edit.descriptionLabel"),
-                  },
-                }}
-              />
-            </Box>
-            <ModelThinkingSelector
-              model={model}
-              thinking={thinking}
-              onModelChange={setModel}
-              onThinkingChange={setThinking}
-            />
-            <Box>
-              <FieldLabel>{t("settings.customize.agents.dialogs.toolsLabel")}</FieldLabel>
-              <AgentToolsEditor
-                tools={tools}
-                onChange={(nextTools) => {
-                  setTools(nextTools);
-                }}
-              />
-            </Box>
-            <Box>
-              <FieldLabel>{t("settings.customize.agents.dialogs.edit.contentLabel")}</FieldLabel>
-              <TextField
-                multiline
-                minRows={8}
-                maxRows={16}
-                fullWidth
-                value={body}
-                onChange={(event) => {
-                  setBody(event.target.value);
-                }}
-                sx={{ fontFamily: "monospace" }}
-                slotProps={{
-                  htmlInput: {
-                    "aria-label": t("settings.customize.agents.dialogs.edit.contentLabel"),
-                  },
-                }}
-              />
-            </Box>
-            {saveError ? <Alert severity="error">{saveError}</Alert> : null}
-          </Box>
-        ) : loadError ? null : (
-          <CenteredSpinner />
-        )}
-      </DialogContent>
-      <DialogActions>
-        <Button color="inherit" onClick={onClose} disabled={isSaving}>
-          {t("common.actions.cancel")}
-        </Button>
-        <Button
-          disabled={isSaving || !detail}
-          data-testid="agent-detail-save"
-          onClick={() => {
-            if (agent.official) {
-              setShowOverwriteConfirm(true);
-              return;
-            }
-            void handleSave();
-          }}
-        >
-          {t("common.actions.save")}
-        </Button>
-      </DialogActions>
-      {showOverwriteConfirm ? (
-        <Dialog open onClose={isSaving ? undefined : () => setShowOverwriteConfirm(false)} maxWidth="xs" fullWidth>
-          <DialogTitle>{t("settings.customize.agents.dialogs.overwrite.title")}</DialogTitle>
-          <DialogContent dividers>
-            <Typography variant="body2">
-              {t("settings.customize.agents.dialogs.overwrite.description", { name: agent.name })}
-            </Typography>
-          </DialogContent>
-          <DialogActions>
-            <Button color="inherit" onClick={() => setShowOverwriteConfirm(false)} disabled={isSaving}>
-              {t("common.actions.cancel")}
-            </Button>
-            <Button
-              color="warning"
-              variant="contained"
-              disabled={isSaving}
-              onClick={() => {
-                setShowOverwriteConfirm(false);
-                void handleSave();
+      }
+      error={loadError ?? saveError}
+      submitLabel={t("common.actions.save")}
+      canSubmit={Boolean(detail)}
+      busy={isSaving}
+      maxWidth="md"
+      onSubmit={() => {
+        if (agent.official) {
+          setShowOverwriteConfirm(true);
+          return;
+        }
+        void handleSave();
+      }}
+      onClose={onClose}
+    >
+      {detail ? (
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          {agent.official ? (
+            <Alert severity="info">{t("settings.customize.agents.dialogs.edit.officialHint")}</Alert>
+          ) : null}
+          <Box>
+            <FieldLabel>{t("settings.customize.agents.dialogs.edit.descriptionLabel")}</FieldLabel>
+            <TextField
+              multiline
+              minRows={2}
+              maxRows={4}
+              fullWidth
+              value={description}
+              onChange={(event) => {
+                setDescription(event.target.value);
               }}
-            >
-              {t("settings.customize.agents.dialogs.overwrite.confirm")}
-            </Button>
-          </DialogActions>
-        </Dialog>
-      ) : null}
-    </Dialog>
+              slotProps={{
+                htmlInput: {
+                  "aria-label": t("settings.customize.agents.dialogs.edit.descriptionLabel"),
+                },
+              }}
+            />
+          </Box>
+          <ModelThinkingSelector
+            model={model}
+            thinking={thinking}
+            onModelChange={setModel}
+            onThinkingChange={setThinking}
+          />
+          <Box>
+            <FieldLabel>{t("settings.customize.agents.dialogs.toolsLabel")}</FieldLabel>
+            <AgentToolsEditor
+              tools={tools}
+              onChange={(nextTools) => {
+                setTools(nextTools);
+              }}
+            />
+          </Box>
+          <Box>
+            <FieldLabel>{t("settings.customize.agents.dialogs.edit.contentLabel")}</FieldLabel>
+            <TextField
+              multiline
+              minRows={8}
+              maxRows={16}
+              fullWidth
+              value={body}
+              onChange={(event) => {
+                setBody(event.target.value);
+              }}
+              sx={{ fontFamily: "monospace" }}
+              slotProps={{
+                htmlInput: {
+                  "aria-label": t("settings.customize.agents.dialogs.edit.contentLabel"),
+                },
+              }}
+            />
+          </Box>
+        </Box>
+      ) : loadError ? null : (
+        <CenteredSpinner />
+      )}
+      <ConfirmDialog
+        open={showOverwriteConfirm}
+        title={t("settings.customize.agents.dialogs.overwrite.title")}
+        description={t("settings.customize.agents.dialogs.overwrite.description", { name: agent.name })}
+        confirmLabel={t("settings.customize.agents.dialogs.overwrite.confirm")}
+        confirmColor="warning"
+        onCancel={() => setShowOverwriteConfirm(false)}
+        onConfirm={() => {
+          setShowOverwriteConfirm(false);
+          void handleSave();
+        }}
+      />
+    </FormDialog>
   );
 }

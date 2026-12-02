@@ -288,8 +288,7 @@ export function LocalTaskTagsSettingsView() {
         description={t("localTask.tags.settings.deleteDescription", { tag: deletingTag?.name })}
         confirmColor="error"
         confirmLabel={t("localTask.tags.settings.confirmDelete")}
-        cancelLabel={t("common.actions.cancel")}
-        isSubmitting={isDeleting}
+        busy={isDeleting}
         onCancel={() => !isDeleting && setDeletingTag(null)}
         onConfirm={() => void handleConfirmDelete()}
       />

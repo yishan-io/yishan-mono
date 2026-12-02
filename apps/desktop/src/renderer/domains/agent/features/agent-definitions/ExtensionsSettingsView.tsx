@@ -2,23 +2,17 @@ import {
   Alert,
   Box,
   Button,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   Snackbar,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableRow,
-  TextField,
-  Tooltip,
   Typography,
 } from "@mui/material";
 import { call } from "@renderer/rpc";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import type { PiExtensionInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -192,47 +186,24 @@ export function ExtensionsSettingsView() {
       ) : null}
 
       {removeCandidate ? (
-        <Dialog
+        <ConfirmDialog
           open
-          onClose={() => {
+          title={t("settings.customize.extensions.dialogs.remove.title")}
+          description={t("settings.customize.extensions.dialogs.remove.description", { name: removeCandidate.name })}
+          confirmLabel={t("settings.customize.extensions.dialogs.remove.confirm")}
+          confirmColor="error"
+          onCancel={() => setRemoveCandidate(null)}
+          onConfirm={() => {
+            const candidate = removeCandidate;
             setRemoveCandidate(null);
+            void runOperation(
+              candidate.source,
+              "remove",
+              () => call("customize.extensions.remove", { source: candidate.source }),
+              "settings.customize.extensions.messages.removed",
+            );
           }}
-          maxWidth="xs"
-          fullWidth
-        >
-          <DialogTitle>{t("settings.customize.extensions.dialogs.remove.title")}</DialogTitle>
-          <DialogContent dividers>
-            <Typography variant="body2">
-              {t("settings.customize.extensions.dialogs.remove.description", { name: removeCandidate.name })}
-            </Typography>
-          </DialogContent>
-          <DialogActions>
-            <Button
-              color="inherit"
-              onClick={() => {
-                setRemoveCandidate(null);
-              }}
-            >
-              {t("common.actions.cancel")}
-            </Button>
-            <Button
-              color="error"
-              variant="contained"
-              onClick={() => {
-                const candidate = removeCandidate;
-                setRemoveCandidate(null);
-                void runOperation(
-                  candidate.source,
-                  "remove",
-                  () => call("customize.extensions.remove", { source: candidate.source }),
-                  "settings.customize.extensions.messages.removed",
-                );
-              }}
-            >
-              {t("settings.customize.extensions.dialogs.remove.confirm")}
-            </Button>
-          </DialogActions>
-        </Dialog>
+        />
       ) : null}
 
       <Snackbar

@@ -14,6 +14,7 @@ import {
 } from "@mui/material";
 import { call } from "@renderer/rpc";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import type { PiAgentInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -21,7 +22,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBadgeCheck, LuUser } from "react-icons/lu";
 import { AgentDetailDialog } from "./AgentDefinitionDialogs";
-import { ConfirmDialog } from "./ConfirmDialog";
 import { CreateAgentDialog } from "./CreateAgentDialog";
 
 const AGENT_TABLE_SX = {
@@ -238,11 +238,12 @@ export function AgentsSettingsView() {
 
       {removeCandidate ? (
         <ConfirmDialog
-          titleKey="settings.customize.agents.dialogs.remove.title"
-          descriptionKey="settings.customize.agents.dialogs.remove.description"
-          confirmKey="settings.customize.agents.dialogs.remove.confirm"
-          name={removeCandidate.name}
-          onClose={() => {
+          open
+          title={t("settings.customize.agents.dialogs.remove.title")}
+          description={t("settings.customize.agents.dialogs.remove.description", { name: removeCandidate.name })}
+          confirmLabel={t("settings.customize.agents.dialogs.remove.confirm")}
+          confirmColor="error"
+          onCancel={() => {
             setRemoveCandidate(null);
           }}
           onConfirm={() => {
@@ -258,12 +259,12 @@ export function AgentsSettingsView() {
 
       {restoreCandidate ? (
         <ConfirmDialog
-          titleKey="settings.customize.agents.dialogs.restore.title"
-          descriptionKey="settings.customize.agents.dialogs.restore.description"
-          confirmKey="settings.customize.agents.dialogs.restore.confirm"
+          open
+          title={t("settings.customize.agents.dialogs.restore.title")}
+          description={t("settings.customize.agents.dialogs.restore.description", { name: restoreCandidate.name })}
+          confirmLabel={t("settings.customize.agents.dialogs.restore.confirm")}
           confirmColor="warning"
-          name={restoreCandidate.name}
-          onClose={() => {
+          onCancel={() => {
             setRestoreCandidate(null);
           }}
           onConfirm={() => {

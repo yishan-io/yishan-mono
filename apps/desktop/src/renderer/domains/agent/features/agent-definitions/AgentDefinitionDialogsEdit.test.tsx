@@ -98,7 +98,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
     const body = await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
     fireEvent.change(body, { target: { value: "New prompt" } });
-    fireEvent.click(screen.getByTestId("agent-detail-save"));
+    fireEvent.click(screen.getByTestId("dialog-submit"));
     expect(await screen.findByText("File changed; reopen the editor")).toBeTruthy();
     expect(mocked.updateAgentDefinition).toHaveBeenCalledWith({
       name: "my-helper",
@@ -117,7 +117,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
     const toolsInput = await screen.findByLabelText("settings.customize.agents.dialogs.toolsLabel");
-    expect(screen.getByTestId("agent-detail-save").textContent).toBe("common.actions.save");
+    expect(screen.getByTestId("dialog-submit").textContent).toBe("common.actions.save");
     await waitFor(() => expect(mocked.listAvailableAgentTools).toHaveBeenCalled());
     fireEvent.change(toolsInput, { target: { value: "runtime" } });
 
@@ -188,7 +188,7 @@ describe("AgentDefinitionDialogsEdit", () => {
 
     // Saving without touching the selector keeps the bare frontmatter value
     // verbatim (the picker match is display-only).
-    fireEvent.click(screen.getByTestId("agent-detail-save"));
+    fireEvent.click(screen.getByTestId("dialog-submit"));
     await waitFor(() =>
       expect(mocked.updateAgentDefinition).toHaveBeenCalledWith({
         name: "my-helper",
@@ -321,7 +321,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     // Change the thinking level (high -> xhigh) so the override must be written.
     fireEvent.click(screen.getByLabelText("Thinking level: High"));
     fireEvent.click(await screen.findByText("Extra high"));
-    fireEvent.click(screen.getByTestId("agent-detail-save"));
+    fireEvent.click(screen.getByTestId("dialog-submit"));
 
     // Only the changed selector value is folded in — the untouched model stays
     // out of the frontmatter (the file remains authoritative for it).
@@ -350,7 +350,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
 
     await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
-    fireEvent.click(screen.getByTestId("agent-detail-save"));
+    fireEvent.click(screen.getByTestId("dialog-submit"));
 
     await waitFor(() =>
       expect(mocked.updateAgentDefinition).toHaveBeenCalledWith({
@@ -384,7 +384,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.edit.contentLabel"), {
       target: { value: "# new body\n" },
     });
-    fireEvent.click(screen.getByTestId("agent-detail-save"));
+    fireEvent.click(screen.getByTestId("dialog-submit"));
 
     await waitFor(() =>
       expect(mocked.updateAgentDefinition).toHaveBeenCalledWith({
@@ -412,7 +412,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.edit.contentLabel"), {
       target: { value: "# new body\n" },
     });
-    fireEvent.click(screen.getByTestId("agent-detail-save"));
+    fireEvent.click(screen.getByTestId("dialog-submit"));
 
     await waitFor(() =>
       expect(mocked.updateAgentDefinition).toHaveBeenCalledWith({
@@ -439,7 +439,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     // The markdown editor shows only the prompt body — never the frontmatter.
     const officialTextarea = await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
     expect((officialTextarea as HTMLTextAreaElement).value).toBe("# shipped\n");
-    fireEvent.click(screen.getByTestId("agent-detail-save"));
+    fireEvent.click(screen.getByTestId("dialog-submit"));
 
     expect(mocked.updateAgentDefinition).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("settings.customize.agents.dialogs.overwrite.confirm"));
@@ -465,7 +465,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     await screen.findByText("general");
     fireEvent.click(screen.getAllByText("settings.customize.agents.actions.edit")[0] as HTMLElement);
     await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
-    fireEvent.click(screen.getByTestId("agent-detail-save"));
+    fireEvent.click(screen.getByTestId("dialog-submit"));
 
     fireEvent.click(screen.getAllByText("common.actions.cancel")[0] as HTMLElement);
 
@@ -485,7 +485,7 @@ describe("AgentDefinitionDialogsEdit", () => {
 
     const userTextarea = await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
     expect((userTextarea as HTMLTextAreaElement).value).toBe("# body\n");
-    fireEvent.click(screen.getByTestId("agent-detail-save"));
+    fireEvent.click(screen.getByTestId("dialog-submit"));
 
     await waitFor(() =>
       expect(mocked.updateAgentDefinition).toHaveBeenCalledWith({

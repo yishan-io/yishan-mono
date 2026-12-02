@@ -1,86 +1,50 @@
-import {
-  Alert,
-  Button,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Typography,
-} from "@mui/material";
+import { Typography } from "@mui/material";
+import type { ReactNode } from "react";
+import { FormDialog } from "./FormDialog";
 
-export type ConfirmDialogProps = {
+type Props = {
   open: boolean;
   title: string;
   description: string;
-  errorMessage?: string;
+  /** Extra choices below the description. */
+  children?: ReactNode;
+  error?: string | null;
   confirmLabel: string;
-  cancelLabel: string;
-  confirmColor?: "error" | "warning" | "primary" | "secondary";
-  isSubmitting?: boolean;
+  confirmColor?: "error" | "warning" | "primary";
+  busy?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 };
 
-/**
- * Renders a generic two-button confirmation dialog.
- *
- * Business-neutral root UI: dialogs that need popup registration (for example
- * popup tracking) apply it at the Consumer with their own hook.
- */
+/** Asks the user to confirm one action. */
 export function ConfirmDialog({
   open,
   title,
   description,
-  errorMessage,
+  children,
+  error,
   confirmLabel,
-  cancelLabel,
-  confirmColor = "primary",
-  isSubmitting = false,
+  confirmColor,
+  busy,
   onCancel,
   onConfirm,
-}: ConfirmDialogProps) {
+}: Props) {
   return (
-    <Dialog
+    <FormDialog
       open={open}
-      onClose={() => {
-        if (isSubmitting) {
-          return;
-        }
-        onCancel();
-      }}
-      fullWidth
+      title={title}
+      error={error}
+      submitLabel={confirmLabel}
+      submitColor={confirmColor}
+      busy={busy}
       maxWidth="xs"
+      onSubmit={onConfirm}
+      onClose={onCancel}
     >
-      <DialogTitle>{title}</DialogTitle>
-      <DialogContent>
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
-          {description}
-        </Typography>
-        {errorMessage && (
-          <Alert severity="error" sx={{ mt: 2 }}>
-            {errorMessage}
-          </Alert>
-        )}
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onCancel} disabled={isSubmitting}>
-          {cancelLabel}
-        </Button>
-        <Button
-          color={confirmColor}
-          onClick={onConfirm}
-          disabled={isSubmitting}
-          startIcon={isSubmitting ? <CircularProgress size={14} color="inherit" /> : undefined}
-        >
-          {confirmLabel}
-        </Button>
-      </DialogActions>
-    </Dialog>
+      <Typography variant="body2" sx={{ color: "text.secondary" }}>
+        {description}
+      </Typography>
+      {children}
+    </FormDialog>
   );
 }

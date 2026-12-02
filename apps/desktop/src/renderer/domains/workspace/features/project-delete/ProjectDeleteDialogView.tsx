@@ -26,15 +26,14 @@ export function ProjectDeleteDialogView({
   return (
     <ConfirmDialog
       open={open}
-      errorMessage={errorMessage}
+      error={errorMessage}
       title={t("project.actions.delete")}
       description={t("project.delete.confirm", { name: repoName })}
       confirmLabel={
         isDeleting ? t("common.actions.deleting", { defaultValue: "Deleting..." }) : t("project.actions.delete")
       }
-      cancelLabel={t("common.actions.cancel")}
       confirmColor="error"
-      isSubmitting={isDeleting}
+      busy={isDeleting}
       onCancel={onCancel}
       onConfirm={onConfirm}
     />

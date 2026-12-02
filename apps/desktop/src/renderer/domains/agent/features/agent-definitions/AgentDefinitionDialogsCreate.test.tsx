@@ -163,7 +163,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.create.contentLabel"), {
       target: { value: "## Steps\n1. Do\n" },
     });
-    fireEvent.click(screen.getByTestId("create-agent-submit"));
+    fireEvent.click(screen.getByTestId("dialog-submit"));
 
     await waitFor(() =>
       expect(mocked.createAgentDefinition).toHaveBeenCalledWith({
@@ -198,7 +198,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     fireEvent.click(screen.getByLabelText(/Thinking level:/));
     fireEvent.click(await screen.findByText("High"));
 
-    fireEvent.click(screen.getByTestId("create-agent-submit"));
+    fireEvent.click(screen.getByTestId("dialog-submit"));
 
     await waitFor(() =>
       expect(mocked.createAgentDefinition).toHaveBeenCalledWith({
@@ -234,7 +234,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     fireEvent.change(toolsInput, { target: { value: "custom_tool" } });
     fireEvent.keyDown(toolsInput, { key: "Enter", code: "Enter" });
 
-    fireEvent.click(screen.getByTestId("create-agent-submit"));
+    fireEvent.click(screen.getByTestId("dialog-submit"));
 
     await waitFor(() =>
       expect(mocked.createAgentDefinition).toHaveBeenCalledWith({

@@ -56,9 +56,8 @@ export function FileDeletionFeedback({
         confirmLabel={
           isDeletingEntry ? t("common.actions.deleting", { defaultValue: "Deleting..." }) : t("files.actions.delete")
         }
-        cancelLabel={t("common.actions.cancel")}
         confirmColor="error"
-        isSubmitting={isDeletingEntry}
+        busy={isDeletingEntry}
         onCancel={onCancel}
         onConfirm={onConfirm}
       />

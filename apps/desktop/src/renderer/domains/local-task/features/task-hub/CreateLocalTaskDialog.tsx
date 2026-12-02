@@ -1,22 +1,12 @@
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  TextField,
-} from "@mui/material";
+import { Alert, TextField } from "@mui/material";
 import { getQueryScope } from "@renderer/domains/session";
 import { useProjects } from "@renderer/domains/workspace";
 import { getWorkspace, isFolderWorkspace, useWorkspaces, workspaceName } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
+import { FormDialog } from "@renderer/ui/common/FormDialog";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
-import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
@@ -42,8 +32,6 @@ type CreateLocalTaskDialogProps = {
   onClose: () => void;
   workspaceId?: string;
 };
-
-type SubmitHandler = NonNullable<React.ComponentProps<"form">["onSubmit"]>;
 
 /** Collects metadata and creates one Local Task through the command layer. */
 export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLocalTaskDialogProps) {
@@ -102,145 +90,128 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
     setPartialLinkError(null);
     onClose();
   }, [onClose]);
-  const handleSubmit = useCallback<SubmitHandler>(
-    async (event) => {
-      event.preventDefault();
-      const trimmedTitle = title.trim();
-      if (!trimmedTitle || isMutationLoading) return;
-      setSubmitError(null);
-      setPartialLinkError(null);
-      try {
-        if (workspaceId && createdTask) {
-          await linkLocalTaskWorkspace({ taskId: createdTask.id, workspaceId });
-          resetAndClose();
-          return;
-        }
-        const createAttemptId = createAttemptIdRef.current ?? generateId();
-        createAttemptIdRef.current = createAttemptId;
-        const projectWorkspace = getWorkspace(project?.id);
-        const folderWorkspace = projectWorkspace && isFolderWorkspace(projectWorkspace) ? projectWorkspace : undefined;
-        const input = {
-          id: createAttemptId,
-          projectId: project?.id,
-          ...(folderWorkspace ? { projectKind: "folder" as const, projectName: workspaceName(folderWorkspace) } : {}),
-          organizationId: project?.organizationId,
-          title: trimmedTitle,
-          description: description.trim(),
-          priority,
-          tagIds,
-        };
-        if (!workspaceId) {
-          await createLocalTask(input);
-          createAttemptIdRef.current = null;
-          resetAndClose();
-          return;
-        }
-        const result = await createAndLinkLocalTask(input, workspaceId);
-        createAttemptIdRef.current = null;
-        if (result.status === "created") {
-          setCreatedTask(result.task);
-          setPartialLinkError(result.linkError);
-          return;
-        }
+  const handleSubmit = useCallback(async () => {
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle || isMutationLoading) return;
+    setSubmitError(null);
+    setPartialLinkError(null);
+    try {
+      if (workspaceId && createdTask) {
+        await linkLocalTaskWorkspace({ taskId: createdTask.id, workspaceId });
         resetAndClose();
-      } catch (error) {
-        const errorMessage = getErrorMessage(error);
-        if (createdTask) setPartialLinkError(errorMessage);
-        else setSubmitError(errorMessage);
+        return;
       }
-    },
-    [
-      createAndLinkLocalTask,
-      createLocalTask,
-      createdTask,
-      description,
-      isMutationLoading,
-      linkLocalTaskWorkspace,
-      priority,
-      project?.id,
-      project?.organizationId,
-      resetAndClose,
-      tagIds,
-      title,
-      workspaceId,
-    ],
-  );
-  const handleDialogClose = useCallback(() => {
-    if (!isMutationLoading) resetAndClose();
-  }, [isMutationLoading, resetAndClose]);
+      const createAttemptId = createAttemptIdRef.current ?? generateId();
+      createAttemptIdRef.current = createAttemptId;
+      const projectWorkspace = getWorkspace(project?.id);
+      const folderWorkspace = projectWorkspace && isFolderWorkspace(projectWorkspace) ? projectWorkspace : undefined;
+      const input = {
+        id: createAttemptId,
+        projectId: project?.id,
+        ...(folderWorkspace ? { projectKind: "folder" as const, projectName: workspaceName(folderWorkspace) } : {}),
+        organizationId: project?.organizationId,
+        title: trimmedTitle,
+        description: description.trim(),
+        priority,
+        tagIds,
+      };
+      if (!workspaceId) {
+        await createLocalTask(input);
+        createAttemptIdRef.current = null;
+        resetAndClose();
+        return;
+      }
+      const result = await createAndLinkLocalTask(input, workspaceId);
+      createAttemptIdRef.current = null;
+      if (result.status === "created") {
+        setCreatedTask(result.task);
+        setPartialLinkError(result.linkError);
+        return;
+      }
+      resetAndClose();
+    } catch (error) {
+      const errorMessage = getErrorMessage(error);
+      if (createdTask) setPartialLinkError(errorMessage);
+      else setSubmitError(errorMessage);
+    }
+  }, [
+    createAndLinkLocalTask,
+    createLocalTask,
+    createdTask,
+    description,
+    isMutationLoading,
+    linkLocalTaskWorkspace,
+    priority,
+    project?.id,
+    project?.organizationId,
+    resetAndClose,
+    tagIds,
+    title,
+    workspaceId,
+  ]);
 
   return (
-    <Dialog open={open} onClose={handleDialogClose} fullWidth maxWidth="md">
-      <Box component="form" onSubmit={handleSubmit}>
-        <DialogTitle>{t("localTask.create.title")}</DialogTitle>
-        <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: "12px !important" }}>
-          {submitError ? <Alert severity="error">{submitError}</Alert> : null}
-          {createdTask && partialLinkError ? (
-            <Alert severity="warning">
-              {t("localTask.create.linkFailed", {
-                title: createdTask.title,
-                taskId: createdTask.key ?? t("localTask.states.uuidKeyPending", { taskId: createdTask.id }),
-                error: partialLinkError,
-              })}
-            </Alert>
-          ) : null}
-          <LocalTaskProjectPicker
-            options={projectOptions}
-            value={project}
-            onChange={setProject}
-            disabled={isMutationLoading || Boolean(createdTask)}
-          />
-          <TextField
-            autoFocus
-            required
-            size="small"
-            disabled={isMutationLoading || Boolean(createdTask)}
-            placeholder={t("localTask.fields.title")}
-            slotProps={{ htmlInput: { "aria-label": t("localTask.fields.title") } }}
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-          />
-          <LocalTaskTemplateControls
-            description={description}
-            onDescriptionChange={setDescription}
-            disabled={isMutationLoading || Boolean(createdTask)}
-          />
-          <LocalTaskDescriptionEditor
-            value={description}
-            onChange={setDescription}
-            disabled={isMutationLoading || Boolean(createdTask)}
-            ariaLabel={t("localTask.fields.description")}
-            placeholder={t("localTask.fields.description")}
-          />
-          <LocalTaskTagsInput
-            tagIds={tagIds}
-            tagCatalog={tagCatalog}
-            onChange={setTagIds}
-            onCreateTag={createLocalTaskTag}
-            disabled={isMutationLoading || Boolean(createdTask)}
-            disablePortal={false}
-          />
-          <LocalTaskPrioritySelect
-            value={priority}
-            onChange={setPriority}
-            disabled={isMutationLoading || Boolean(createdTask)}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button disabled={isMutationLoading} onClick={handleDialogClose}>
-            {t("common.actions.cancel")}
-          </Button>
-          <Button type="submit" variant="contained" disabled={!title.trim() || isMutationLoading}>
-            {isMutationLoading ? (
-              <CircularProgress size={16} color="inherit" />
-            ) : createdTask ? (
-              t("localTask.actions.retryLink")
-            ) : (
-              t("localTask.actions.create")
-            )}
-          </Button>
-        </DialogActions>
-      </Box>
-    </Dialog>
+    <FormDialog
+      open={open}
+      title={t("localTask.create.title")}
+      error={submitError}
+      submitLabel={createdTask ? t("localTask.actions.retryLink") : t("localTask.actions.create")}
+      canSubmit={Boolean(title.trim())}
+      busy={isMutationLoading}
+      maxWidth="md"
+      onSubmit={() => void handleSubmit()}
+      onClose={resetAndClose}
+    >
+      {createdTask && partialLinkError ? (
+        <Alert severity="warning">
+          {t("localTask.create.linkFailed", {
+            title: createdTask.title,
+            taskId: createdTask.key ?? t("localTask.states.uuidKeyPending", { taskId: createdTask.id }),
+            error: partialLinkError,
+          })}
+        </Alert>
+      ) : null}
+      <LocalTaskProjectPicker
+        options={projectOptions}
+        value={project}
+        onChange={setProject}
+        disabled={isMutationLoading || Boolean(createdTask)}
+      />
+      <TextField
+        autoFocus
+        required
+        size="small"
+        disabled={isMutationLoading || Boolean(createdTask)}
+        placeholder={t("localTask.fields.title")}
+        slotProps={{ htmlInput: { "aria-label": t("localTask.fields.title") } }}
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+      />
+      <LocalTaskTemplateControls
+        description={description}
+        onDescriptionChange={setDescription}
+        disabled={isMutationLoading || Boolean(createdTask)}
+      />
+      <LocalTaskDescriptionEditor
+        value={description}
+        onChange={setDescription}
+        disabled={isMutationLoading || Boolean(createdTask)}
+        ariaLabel={t("localTask.fields.description")}
+        placeholder={t("localTask.fields.description")}
+      />
+      <LocalTaskTagsInput
+        tagIds={tagIds}
+        tagCatalog={tagCatalog}
+        onChange={setTagIds}
+        onCreateTag={createLocalTaskTag}
+        disabled={isMutationLoading || Boolean(createdTask)}
+        disablePortal={false}
+      />
+      <LocalTaskPrioritySelect
+        value={priority}
+        onChange={setPriority}
+        disabled={isMutationLoading || Boolean(createdTask)}
+      />
+    </FormDialog>
   );
 }

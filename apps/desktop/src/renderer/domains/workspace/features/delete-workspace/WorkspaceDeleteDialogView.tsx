@@ -1,14 +1,6 @@
-import {
-  Button,
-  Checkbox,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControlLabel,
-  Typography,
-} from "@mui/material";
+import { Checkbox, FormControlLabel } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { useTranslation } from "react-i18next";
 
 type WorkspaceDeleteDialogViewProps = {
@@ -35,40 +27,27 @@ export function WorkspaceDeleteDialogView({
   useDialogRegistration(open);
 
   return (
-    <Dialog open={open} onClose={onCancel} fullWidth maxWidth="xs">
-      <DialogTitle>{t("workspace.actions.delete")}</DialogTitle>
-      <DialogContent>
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
-          {t("workspace.delete.confirm", {
-            name: workspaceName,
-          })}
-        </Typography>
-        <FormControlLabel
-          sx={{ mt: 1 }}
-          control={
-            <Checkbox
-              checked={allowRemoveBranch}
-              onChange={(event) => {
-                onAllowRemoveBranchChange(event.target.checked);
-              }}
-            />
-          }
-          label={t("workspace.delete.removeBranch")}
-        />
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onCancel} disabled={isDeleting}>
-          {t("common.actions.cancel")}
-        </Button>
-        <Button color="error" onClick={onConfirm} disabled={isDeleting}>
-          {t("workspace.actions.delete")}
-        </Button>
-      </DialogActions>
-    </Dialog>
+    <ConfirmDialog
+      open={open}
+      title={t("workspace.actions.delete")}
+      description={t("workspace.delete.confirm", { name: workspaceName })}
+      confirmLabel={t("workspace.actions.delete")}
+      confirmColor="error"
+      busy={isDeleting}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    >
+      <FormControlLabel
+        control={
+          <Checkbox
+            checked={allowRemoveBranch}
+            onChange={(event) => {
+              onAllowRemoveBranchChange(event.target.checked);
+            }}
+          />
+        }
+        label={t("workspace.delete.removeBranch")}
+      />
+    </ConfirmDialog>
   );
 }

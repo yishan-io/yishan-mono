@@ -199,12 +199,9 @@ export function AgentProviderSettingsView() {
         onClose={() => setCredentialTarget(null)}
         onSaved={handleSaved}
       />
-      <RemoveProviderDialog
-        open={removeTarget !== null}
-        provider={removeTarget}
-        onClose={() => setRemoveTarget(null)}
-        onRemoved={handleRemoved}
-      />
+      {removeTarget ? (
+        <RemoveProviderDialog provider={removeTarget} onClose={() => setRemoveTarget(null)} onRemoved={handleRemoved} />
+      ) : null}
     </Box>
   );
 }

@@ -1,71 +1,81 @@
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from "@mui/material";
+import { TextField } from "@mui/material";
+import { updateProjectConfig } from "@renderer/domains/workspace";
+import { FormDialog } from "@renderer/ui/common/FormDialog";
+import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-type AddProjectCommandDialogProps = {
-  open: boolean;
-  isSaving: boolean;
-  commandNameValue: string;
-  commandLineValue: string;
-  errorMessage: string;
+type Props = {
+  project: ProjectWithWorkspaces;
   onClose: () => void;
-  onNameChange: (value: string) => void;
-  onCommandChange: (value: string) => void;
-  onSubmit: () => void;
-  isSubmitDisabled: boolean;
-  cancelLabel: string;
 };
 
-export function AddProjectCommandDialog({
-  open,
-  isSaving,
-  commandNameValue,
-  commandLineValue,
-  errorMessage,
-  onClose,
-  onNameChange,
-  onCommandChange,
-  onSubmit,
-  isSubmitDisabled,
-  cancelLabel,
-}: AddProjectCommandDialogProps) {
+/** Adds one command to a project's config; a command that already exists just closes the dialog. */
+export function AddProjectCommandDialog({ project, onClose }: Props) {
   const { t } = useTranslation();
+  const [name, setName] = useState("");
+  const [command, setCommand] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const added = { name: name.trim(), command: command.trim() };
+
+  const save = async () => {
+    const existing = (project.commands ?? []).filter((item) => item.name.trim() && item.command.trim());
+    if (existing.some((item) => item.name.trim() === added.name || item.command.trim() === added.command)) {
+      onClose();
+      return;
+    }
+
+    setIsSaving(true);
+    setError(null);
+    try {
+      await updateProjectConfig(project.id, {
+        name: project.name,
+        contextEnabled: project.contextEnabled,
+        icon: project.icon ?? undefined,
+        color: project.color ?? undefined,
+        setupScript: project.setupScript ?? "",
+        postScript: project.postScript ?? "",
+        commands: [...existing, added],
+      });
+      onClose();
+    } catch (saveError) {
+      console.error("Failed to add project command", saveError);
+      setError(getErrorMessage(saveError));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
-    <Dialog open={open} onClose={isSaving ? undefined : onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{t("project.commands.dialogTitle")}</DialogTitle>
-      <DialogContent>
-        <TextField
-          autoFocus
-          fullWidth
-          label={t("project.commands.nameLabel")}
-          value={commandNameValue}
-          disabled={isSaving}
-          onChange={(event) => onNameChange(event.target.value)}
-          placeholder={t("project.commands.namePlaceholder")}
-          sx={{ mt: 0.5 }}
-        />
-        <TextField
-          fullWidth
-          label={t("project.commands.commandLabel")}
-          value={commandLineValue}
-          disabled={isSaving}
-          onChange={(event) => onCommandChange(event.target.value)}
-          placeholder={t("project.commands.commandPlaceholder")}
-          sx={{ mt: 1.5 }}
-        />
-        {errorMessage ? (
-          <Typography variant="caption" color="error" sx={{ display: "block", mt: 1 }}>
-            {errorMessage}
-          </Typography>
-        ) : null}
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} disabled={isSaving}>
-          {cancelLabel}
-        </Button>
-        <Button variant="contained" onClick={onSubmit} disabled={isSubmitDisabled}>
-          {t("project.commands.submit")}
-        </Button>
-      </DialogActions>
-    </Dialog>
+    <FormDialog
+      open
+      title={t("project.commands.dialogTitle")}
+      error={error}
+      submitLabel={t("project.commands.submit")}
+      canSubmit={Boolean(added.name && added.command)}
+      busy={isSaving}
+      onSubmit={() => void save()}
+      onClose={onClose}
+    >
+      <TextField
+        autoFocus
+        fullWidth
+        label={t("project.commands.nameLabel")}
+        value={name}
+        disabled={isSaving}
+        onChange={(event) => setName(event.target.value)}
+        placeholder={t("project.commands.namePlaceholder")}
+      />
+      <TextField
+        fullWidth
+        label={t("project.commands.commandLabel")}
+        value={command}
+        disabled={isSaving}
+        onChange={(event) => setCommand(event.target.value)}
+        placeholder={t("project.commands.commandPlaceholder")}
+      />
+    </FormDialog>
   );
 }

@@ -123,9 +123,8 @@ export function WorkspaceTaskLinkRow({
         title={t("localTask.unlink.title")}
         description={t("localTask.unlink.description", { title: task?.title ?? link.localTaskId })}
         confirmLabel={t("localTask.actions.unlink")}
-        cancelLabel={t("common.actions.cancel")}
         confirmColor="error"
-        isSubmitting={isMutationLoading}
+        busy={isMutationLoading}
         onCancel={() => setIsConfirmingUnlink(false)}
         onConfirm={handleConfirmUnlink}
       />

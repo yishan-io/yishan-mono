@@ -247,9 +247,8 @@ export function LocalTaskTemplateControls({
           templateError ?? t("localTask.templates.deleteDescription", { name: templatePendingDeletion?.name })
         }
         confirmLabel={t("localTask.templates.confirmDelete")}
-        cancelLabel={t("common.actions.cancel")}
         confirmColor="error"
-        isSubmitting={isTemplatesLoading}
+        busy={isTemplatesLoading}
         onCancel={() => setTemplatePendingDeletion(null)}
         onConfirm={() => void handleConfirmDelete()}
       />

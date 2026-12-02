@@ -62,9 +62,8 @@ export function DaemonSettingsView() {
         title={t("settings.daemon.restart.confirmTitle")}
         description={t("settings.daemon.restart.confirmMessage")}
         confirmLabel={t("settings.daemon.restart.action")}
-        cancelLabel={t("common.actions.cancel")}
         confirmColor="warning"
-        isSubmitting={daemonState.isRestarting}
+        busy={daemonState.isRestarting}
         onCancel={() => setIsConfirmOpen(false)}
         onConfirm={() => {
           setIsConfirmOpen(false);

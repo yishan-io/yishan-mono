@@ -5,13 +5,10 @@ import {
   Box,
   Button,
   CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   TextField,
   Typography,
 } from "@mui/material";
+import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { VirtualizedListbox } from "@renderer/ui/common/VirtualizedListbox";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -65,9 +62,6 @@ export function LinkLocalTaskDialog({ open, workspaceId, onClose }: LinkLocalTas
     setSubmitError(null);
     onClose();
   }, [onClose]);
-  const handleClose = useCallback(() => {
-    if (!busy) resetAndClose();
-  }, [busy, resetAndClose]);
   const handleLink = useCallback(async () => {
     if (!task || busy || submissionLockRef.current) return;
     submissionLockRef.current = true;
@@ -85,50 +79,47 @@ export function LinkLocalTaskDialog({ open, workspaceId, onClose }: LinkLocalTas
   }, [busy, linkLocalTaskWorkspace, resetAndClose, task, workspaceId]);
 
   return (
-    <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
-      <DialogTitle>{t("localTask.link.title")}</DialogTitle>
-      <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: "12px !important" }}>
-        {submitError ? <Alert severity="error">{submitError}</Alert> : null}
-        {isCandidateLoading ? (
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <CircularProgress size={18} aria-label={t("localTask.link.loadingCandidates")} />
-            <Typography variant="body2" color="text.secondary">
-              {t("localTask.link.loadingCandidates")}
-            </Typography>
-          </Box>
-        ) : candidatesQuery.isError ? (
-          <Alert
-            severity="error"
-            action={
-              <Button color="inherit" onClick={retryCandidates}>
-                {t("localTask.actions.retry")}
-              </Button>
-            }
-          >
-            {getErrorMessage(candidatesQuery.error)}
-          </Alert>
-        ) : (
-          <Autocomplete
-            size="small"
-            disabled={busy}
-            options={candidates}
-            value={task}
-            onChange={handleTaskChange}
-            getOptionLabel={getTaskLabel}
-            noOptionsText={t("localTask.link.noCandidates")}
-            renderInput={renderTaskInput}
-            slotProps={{ listbox: { component: VirtualizedListbox } }}
-          />
-        )}
-      </DialogContent>
-      <DialogActions>
-        <Button disabled={busy} onClick={handleClose}>
-          {t("common.actions.cancel")}
-        </Button>
-        <Button variant="contained" disabled={!task || busy} onClick={handleLink}>
-          {busy ? <CircularProgress size={16} color="inherit" /> : t("localTask.actions.link")}
-        </Button>
-      </DialogActions>
-    </Dialog>
+    <FormDialog
+      open={open}
+      title={t("localTask.link.title")}
+      error={submitError}
+      submitLabel={t("localTask.actions.link")}
+      canSubmit={Boolean(task)}
+      busy={busy}
+      onSubmit={() => void handleLink()}
+      onClose={resetAndClose}
+    >
+      {isCandidateLoading ? (
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          <CircularProgress size={18} aria-label={t("localTask.link.loadingCandidates")} />
+          <Typography variant="body2" color="text.secondary">
+            {t("localTask.link.loadingCandidates")}
+          </Typography>
+        </Box>
+      ) : candidatesQuery.isError ? (
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" onClick={retryCandidates}>
+              {t("localTask.actions.retry")}
+            </Button>
+          }
+        >
+          {getErrorMessage(candidatesQuery.error)}
+        </Alert>
+      ) : (
+        <Autocomplete
+          size="small"
+          disabled={busy}
+          options={candidates}
+          value={task}
+          onChange={handleTaskChange}
+          getOptionLabel={getTaskLabel}
+          noOptionsText={t("localTask.link.noCandidates")}
+          renderInput={renderTaskInput}
+          slotProps={{ listbox: { component: VirtualizedListbox } }}
+        />
+      )}
+    </FormDialog>
   );
 }
