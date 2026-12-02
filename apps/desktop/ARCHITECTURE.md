@@ -16,7 +16,7 @@ The detailed Domain specification is
 
 | Path | Owner | Examples |
 |---|---|---|
-| `app/` | Assembly and the workspace shell (tabs, panes, layout), no business logic (see [What belongs in app](#what-belongs-in-app)) | `RendererApplication.tsx`, `routes/`, `features/` (screens that lay out several Domains: the shell, the project/workspace navigator), `tabs/` (the whole tab system), `state/` (layout and popup Stores), `events/` (starts every event handler), `contracts/`, `selectors.ts` |
+| `app/` | Assembly and the workspace shell (tabs, panes, layout), no business logic (see [What belongs in app](#what-belongs-in-app)) | `RendererApplication.tsx`, `routes/`, `features/` (screens that lay out several Domains: the shell, the project/workspace navigator), `tabs/` (the whole tab system), `state/` (layout and popup Stores), `events/` (starts every event handler), `contracts/` |
 | `domains/` | Product behavior, split by Domain | see the list below |
 | `transport/` | The three outside connections, one directory each | `daemon/` (`daemonClient` from its index, `subscribeDaemonEvent` from `events`), `rest/` (`client`), `host/` (`bridge`, `subscribeHostEvent` from `events`); event payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
 | `query/` | The shared react-query client and reading its cache; imports no other root unit. Query keys and options stay in Domains | `queryClient.ts` (`rendererQueryClient`, `fetchLatestQuery`), `useQueryCacheData.ts` |
@@ -177,16 +177,19 @@ output) are RPC subscriptions owned by the Domain's `daemon/` module.
   subscriptions or cross-Domain coordination.
 - Keep a selector only for reused or complex pure derivation. Do not add
   getter, Hook or action wrappers that only forward Store access.
-- Cross-Domain projections belong in `app/selectors.ts`.
+- A projection of one Domain's data belongs to that Domain; one that joins
+  several Domains belongs to the feature that shows it.
 
-## Hooks
+## Where actions and Hooks live
 
-- A Hook used by one Feature stays in that Feature; one shared by several
-  Features of a Domain lives in that Domain's `hooks/`. There is
+- Place code by who uses it, not by its kind: an action or Hook used by one
+  Feature stays in that Feature; one shared by several Features of a Domain
+  lives in that Domain's `commands/` or `hooks/`. There is
   no root `hooks/`; interaction Hooks shared across Domains live in `ui/common/`.
 - Hooks that own timers or subscriptions move to a Runtime with explicit
   start and stop.
 - Pure transforms are functions, not Hooks.
+- A name does not repeat what its directory or types already say.
 
 ## Daemon Calls
 

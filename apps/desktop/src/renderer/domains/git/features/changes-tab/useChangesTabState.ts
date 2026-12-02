@@ -42,8 +42,6 @@ export function useChangesTabState() {
   const retryRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const consecutiveRefreshRetriesRef = useRef(0);
   const loadedWorkspaceRequestKeyRef = useRef<string | null>(null);
-  // Selected workspace/project context: the workspace selection + entity stores
-  // (replaces the former app/selectors hook; Domains plan D10).
   const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const selectedWorkspace = useWorkspace(selectedWorkspaceId);
   const selectedProject = useProject(selectedWorkspace?.projectId);

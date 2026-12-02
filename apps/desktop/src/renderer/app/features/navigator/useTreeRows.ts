@@ -1,5 +1,3 @@
-import { resolveWorkspaceNotificationTone } from "@renderer/app/selectors";
-
 import {
   filterVisibleProjects,
   supportsGitFeatures,
@@ -7,7 +5,7 @@ import {
   useVisibleProjectIds,
 } from "@renderer/domains/workspace";
 
-import { chatStore } from "@renderer/domains/agent";
+import { agentTone, chatStore } from "@renderer/domains/agent";
 import { gitProjectionStore } from "@renderer/domains/git";
 import { orderNavigatorWorkspaces, useWorkspaces } from "@renderer/domains/workspace";
 import { resolveWorkspaceListDisplayName } from "@renderer/domains/workspace";
@@ -57,10 +55,7 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
             additions: gitChangeTotalsByWorkspaceId[workspace.id]?.additions ?? 0,
             deletions: gitChangeTotalsByWorkspaceId[workspace.id]?.deletions ?? 0,
             runtimeStatus,
-            notificationTone: resolveWorkspaceNotificationTone({
-              runtimeStatus,
-              unreadTone: workspaceUnreadToneByWorkspaceId[workspace.id],
-            }),
+            notificationTone: agentTone(runtimeStatus, workspaceUnreadToneByWorkspaceId[workspace.id]),
             isCreating: workspace.status === "provisioning",
             lifecycleState: workspace.state,
             health: workspace.health,

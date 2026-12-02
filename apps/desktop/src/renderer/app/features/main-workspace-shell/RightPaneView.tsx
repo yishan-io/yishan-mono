@@ -1,8 +1,7 @@
 import { Box } from "@mui/material";
 import { layoutStore, selectRightPaneTab } from "@renderer/app/state/layoutStore";
 import { supportsGitFeatures } from "@renderer/domains/workspace";
-import { isFolderWorkspace } from "@renderer/domains/workspace";
-import { useSelectedWorkspaceWithProject } from "../../selectors";
+import { isFolderWorkspace, useSelectedWorkspace } from "@renderer/domains/workspace";
 import { resolveActiveRightPanelId, rightPanels } from "./rightPanels";
 
 export type RightPaneViewProps = {
@@ -16,14 +15,14 @@ export type RightPaneViewProps = {
  * MainPaneView; this view only serves healthy workspaces.
  */
 export function RightPaneView({ onToggleRightPane: _onToggleRightPane }: RightPaneViewProps = {}) {
-  const { selectedWorkspaceId, selectedWorkspace, selectedProject } = useSelectedWorkspaceWithProject();
-  const activeRightPaneTab = layoutStore((state) => selectRightPaneTab(state, selectedWorkspaceId));
+  const { workspaceId, workspace, project } = useSelectedWorkspace();
+  const activeRightPaneTab = layoutStore((state) => selectRightPaneTab(state, workspaceId));
 
   // Non-git projects only have the panels that do not need git: fall back
   // when the persisted selection points at a git-only panel.
   // Folder workspaces have no real project (undefined). Derive git capability
   // from the workspace first so folders never resolve to git-capable.
-  const gitCapable = !isFolderWorkspace(selectedWorkspace) && supportsGitFeatures(selectedProject?.sourceType);
+  const gitCapable = !isFolderWorkspace(workspace) && supportsGitFeatures(project?.sourceType);
   const activePanelId = resolveActiveRightPanelId(rightPanels, activeRightPaneTab, gitCapable);
 
   return (
@@ -56,7 +55,7 @@ export function RightPaneView({ onToggleRightPane: _onToggleRightPane }: RightPa
               overflow: "hidden",
             }}
           >
-            {panel.render({ workspaceId: selectedWorkspaceId, active })}
+            {panel.render({ workspaceId, active })}
           </Box>
         );
       })}

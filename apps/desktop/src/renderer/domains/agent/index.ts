@@ -24,6 +24,7 @@ export {
 export { formatAgentSessionTitle } from "./skills/agentSkillText";
 
 export { agentChatStore } from "./state/agentChatStore";
+export { agentTone } from "./agentTone";
 export { chatStore, type WorkspaceAgentStatus, type WorkspaceUnreadTone } from "./state/chatStore";
 // Stable UI entry points for cross-feature composition.
 export { RecentAgentSessions } from "./features/agent-chat/chat/RecentAgentSessions";

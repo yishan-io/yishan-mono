@@ -9,12 +9,9 @@ import {
   forceFitTerminalRuntimes,
   terminalFocusStore,
 } from "@renderer/domains/terminal";
-import { supportsGitFeatures } from "@renderer/domains/workspace";
-import { useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
-import { isFolderWorkspace } from "@renderer/domains/workspace";
+import { isFolderWorkspace, supportsGitFeatures, useSelectedWorkspace } from "@renderer/domains/workspace";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
 import { useEffect, useMemo } from "react";
-import { useSelectedWorkspaceWithProject } from "../../selectors";
 import { LaunchView } from "../launch/LaunchView";
 import { TitleBar } from "../title-bar/TitleBar";
 import { MainPaneRightArea } from "./MainPaneRightArea";
@@ -22,10 +19,11 @@ import { WorkspaceErrorPaneView } from "./WorkspaceErrorPaneView";
 
 /** Renders the primary workspace pane with split-pane tabbed content, per-tab views, and pane visibility controls. */
 export function MainPaneView() {
-  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
-  const workspaces = useWorkspaces() ?? [];
-  const selectedWorkspace = workspaces.find((workspace) => workspace.id === selectedWorkspaceId);
-  const { selectedProject } = useSelectedWorkspaceWithProject();
+  const {
+    workspaceId: selectedWorkspaceId,
+    workspace: selectedWorkspace,
+    project: selectedProject,
+  } = useSelectedWorkspace();
   const isErrorWorkspace = selectedWorkspace?.state === "error";
   const tabs = tabStore((state) => state.tabs);
   const selectedTabId = tabStore((state) => state.selectedTabId);

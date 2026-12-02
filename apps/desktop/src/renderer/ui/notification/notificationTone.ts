@@ -1,9 +1,3 @@
-/**
- * Workspace notification tone + color mapping (desktop8 Phase 30: moved to
- * the Notification UI layer). The cross-Domain tone DECISION lives in
- * `app/selectors.ts`; this module owns the tone/color vocabulary.
- */
-
 /** The display state selected from a workspace's runtime and unread notification state. */
 export type NotificationTone = "none" | "waiting_input" | "done" | "failed";
 

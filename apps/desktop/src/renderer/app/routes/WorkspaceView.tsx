@@ -17,14 +17,18 @@ import { layoutStore } from "@renderer/app/state/layoutStore";
 import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { ScheduledJobView } from "@renderer/domains/scheduled-job";
 import { sessionStore } from "@renderer/domains/session";
-import { getWorkspaces, refreshWorkspaceLists, workspaceSelectionStore } from "@renderer/domains/workspace";
+import {
+  getWorkspaces,
+  refreshWorkspaceLists,
+  useSelectedWorkspace,
+  workspaceSelectionStore,
+} from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { SplitPaneLayout } from "@renderer/ui/common/SplitPaneLayout";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { useSelectedWorkspaceWithProject } from "../../app/selectors";
 import { LeftPaneView } from "../features/main-workspace-shell/LeftPaneView";
 import { MainPaneView } from "../features/main-workspace-shell/MainPaneView";
 import { toggleLeftPaneVisibility, toggleRightPaneVisibility } from "../features/main-workspace-shell/sidePanes";
@@ -67,7 +71,7 @@ export function WorkspaceView() {
   const leftWidth = layoutStore((state) => state.leftWidth);
   const projects = useProjects();
   const isProjectsLoaded = useIsProjectsLoaded();
-  const { selectedWorkspaceId, selectedWorkspace } = useSelectedWorkspaceWithProject();
+  const { workspaceId: selectedWorkspaceId, workspace: selectedWorkspace } = useSelectedWorkspace();
   const selectedWorkspaceWorktreePath = selectedWorkspace?.localPath;
   const workspaceGitRefreshVersion = gitProjectionStore((state) =>
     selectedWorkspaceWorktreePath ? (state.gitRefreshVersionByWorktreePath?.[selectedWorkspaceWorktreePath] ?? 0) : 0,

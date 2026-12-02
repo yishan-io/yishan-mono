@@ -1,6 +1,5 @@
 import { Box, Typography } from "@mui/material";
-import { resolveWorkspaceNotificationTone } from "@renderer/app/selectors";
-import { chatStore } from "@renderer/domains/agent";
+import { agentTone, chatStore } from "@renderer/domains/agent";
 import {
   isFolderWorkspace,
   resolveWorkspaceProjectId,
@@ -32,12 +31,7 @@ export function WorkspaceSelector() {
     id: candidate.id,
     label: workspaceName(candidate),
     icon: renderWorkspaceKindIcon(candidate, candidate.id === primaryWorkspaceId, 14),
-    iconColor: getNotificationColor(
-      resolveWorkspaceNotificationTone({
-        runtimeStatus: agentStatusById[candidate.id] ?? "idle",
-        unreadTone: unreadToneById[candidate.id],
-      }),
-    ),
+    iconColor: getNotificationColor(agentTone(agentStatusById[candidate.id] ?? "idle", unreadToneById[candidate.id])),
     selected: candidate.id === workspaceId,
     onSelect: () =>
       workspaceSelectionStore
