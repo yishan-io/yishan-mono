@@ -96,7 +96,6 @@ export function WorkspaceTaskDetails({
           {showTagsAboveDescription ? (
             <LocalTaskTagsInlineEditor
               tagRefs={task.tagRefs}
-              tags={task.tagRefs.length === 0 ? task.tags : undefined}
               tagCatalog={tagCatalog}
               onTagIdsChange={onTagIdsChange}
               onCreateTag={onCreateTag}

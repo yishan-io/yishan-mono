@@ -3,9 +3,7 @@ import type { LocalTaskTagCatalogEntry, LocalTaskTagRef } from "../localTaskType
 import { LocalTaskTagChip } from "./LocalTaskTagChip";
 
 type LocalTaskTagsDisplayProps = {
-  tagRefs?: LocalTaskTagRef[];
-  /** @deprecated Compatibility input for pre-ID callers. */
-  tags?: string[];
+  tagRefs: LocalTaskTagRef[];
   maxVisible?: number;
   dense?: boolean;
   tagCatalog?: LocalTaskTagCatalogEntry[];
@@ -14,12 +12,11 @@ type LocalTaskTagsDisplayProps = {
 /** Renders Local Task tags as outlined chips, optionally with an overflow count. */
 export function LocalTaskTagsDisplay({
   tagRefs,
-  tags,
   maxVisible,
   dense = false,
   tagCatalog = [],
 }: LocalTaskTagsDisplayProps) {
-  const displayTagRefs = tagRefs ?? (tags ?? []).map((name) => ({ id: name, name }));
+  const displayTagRefs = tagRefs;
   const isCompact = maxVisible !== undefined;
   const visibleTags = isCompact ? displayTagRefs.slice(0, maxVisible) : displayTagRefs;
   const remainingCount = isCompact ? Math.max(0, displayTagRefs.length - maxVisible) : 0;

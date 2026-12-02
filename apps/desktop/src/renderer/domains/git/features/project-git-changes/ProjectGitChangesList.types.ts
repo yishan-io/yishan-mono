@@ -1,11 +1,8 @@
-export type ProjectGitChangeKind = "added" | "modified" | "deleted" | "renamed" | "untracked";
+import type { GitChangeFile, GitChangeKind } from "../../changes/gitChangeSections";
 
-export type ProjectGitChangeItem = {
-  path: string;
-  kind: ProjectGitChangeKind;
-  additions: number;
-  deletions: number;
-};
+export type ProjectGitChangeKind = GitChangeKind;
+
+export type ProjectGitChangeItem = GitChangeFile;
 
 export type ProjectGitChangesSection = {
   id: string;

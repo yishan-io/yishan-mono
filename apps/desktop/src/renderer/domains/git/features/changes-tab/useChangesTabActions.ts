@@ -2,10 +2,10 @@ import { fileRpc, resolveWorkspaceAbsolutePath } from "@renderer/domains/files";
 import type { DiffFileChangeKind, FileDiffEntry } from "@renderer/domains/files";
 import { writeClipboardText } from "@renderer/platform/clipboard";
 import { useCallback } from "react";
+import { normalizeGitChangePath } from "../../changes/gitChangeSections";
 import { openDiff } from "../../commands/diffSessionFlows";
 import { gitRpc } from "../../daemon/daemonGitClient";
 import type { ProjectGitChangeItem } from "../project-git-changes/ProjectGitChangesList";
-import { normalizeWorkspaceRelativePath } from "./useChangesTabState";
 
 type UseChangesTabActionsInput = {
   selectedWorkspaceId: string;
@@ -56,7 +56,7 @@ export function useChangesTabActions({
       if (!selectedWorkspaceWorktreePath) {
         return;
       }
-      const normalizedRelativePath = normalizeWorkspaceRelativePath(relativePath);
+      const normalizedRelativePath = normalizeGitChangePath(relativePath);
       if (!normalizedRelativePath) {
         return;
       }
@@ -155,7 +155,7 @@ export function useChangesTabActions({
       if (!selectedWorkspaceWorktreePath) {
         return;
       }
-      const normalizedPath = normalizeWorkspaceRelativePath(file.path);
+      const normalizedPath = normalizeGitChangePath(file.path);
       if (!normalizedPath) {
         return;
       }
@@ -222,7 +222,7 @@ export function useChangesTabActions({
 
       const diffFiles: FileDiffEntry[] = [];
       for (const file of files) {
-        const normalizedPath = normalizeWorkspaceRelativePath(file.path);
+        const normalizedPath = normalizeGitChangePath(file.path);
         if (!normalizedPath) continue;
 
         const changeKind: DiffFileChangeKind = file.kind === "untracked" ? "added" : (file.kind as DiffFileChangeKind);

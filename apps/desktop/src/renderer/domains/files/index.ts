@@ -34,6 +34,7 @@ export {
   extractSourcePathsFromDataTransfer,
   hasExternalFileDragIntent,
   hasInternalFileTreeDragIntent,
+  parseFileTreeDragEntries,
   resolveInternalFileTreeDragEntries,
   resolveInternalFileTreeDragPaths,
   type FileTreeDragEntry,

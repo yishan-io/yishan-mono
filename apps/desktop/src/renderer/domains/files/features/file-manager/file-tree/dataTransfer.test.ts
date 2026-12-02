@@ -25,7 +25,9 @@ describe("resolveInternalFileTreeDragPaths", () => {
     });
 
     await expect(
-      resolveInternalFileTreeDragPaths(createDataTransfer(JSON.stringify(["/repo/.my-context/marketing"]))),
+      resolveInternalFileTreeDragPaths(
+        createDataTransfer(JSON.stringify([{ path: "/repo/.my-context/marketing", isDirectory: true }])),
+      ),
     ).resolves.toEqual(["/repo/marketing"]);
 
     expect(resolveRealPath).toHaveBeenCalledWith("/repo/.my-context/marketing");
@@ -44,7 +46,9 @@ describe("resolveInternalFileTreeDragPaths", () => {
     });
 
     await expect(
-      resolveInternalFileTreeDragPaths(createDataTransfer(JSON.stringify(["/repo/.my-context/marketing"]))),
+      resolveInternalFileTreeDragPaths(
+        createDataTransfer(JSON.stringify([{ path: "/repo/.my-context/marketing", isDirectory: true }])),
+      ),
     ).resolves.toEqual(["/repo/.my-context/marketing"]);
   });
 });
@@ -56,15 +60,6 @@ describe("resolveInternalFileTreeDragEntries", () => {
     const payload = JSON.stringify([{ path: "/repo/src", isDirectory: true }]);
     await expect(resolveInternalFileTreeDragEntries(createDataTransfer(payload))).resolves.toEqual([
       { path: "/repo/src", isDirectory: true },
-    ]);
-  });
-
-  it("falls back gracefully for legacy string[] payload format", async () => {
-    vi.stubGlobal("window", { __YISHAN__: undefined });
-
-    const payload = JSON.stringify(["/repo/src/index.ts"]);
-    await expect(resolveInternalFileTreeDragEntries(createDataTransfer(payload))).resolves.toEqual([
-      { path: "/repo/src/index.ts", isDirectory: false },
     ]);
   });
 });

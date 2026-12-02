@@ -14,7 +14,11 @@ describe("LocalTaskTagsDisplay", () => {
     render(
       <Box sx={{ width: 80 }}>
         <LocalTaskTagsDisplay
-          tags={[maximumLengthTag, maximumLengthTag.replace("a", "b"), "third"]}
+          tagRefs={[
+            { id: "tag-fixture", name: maximumLengthTag },
+            { id: "tag-second", name: maximumLengthTag.replace("a", "b") },
+            { id: "tag-third", name: "third" },
+          ]}
           maxVisible={2}
           tagCatalog={[
             {
@@ -42,7 +46,13 @@ describe("LocalTaskTagsDisplay", () => {
   it("wraps every tag in the detail display instead of clipping them", () => {
     const { container } = render(
       <Box sx={{ width: 80 }}>
-        <LocalTaskTagsDisplay tags={["first", "second", "third"]} />
+        <LocalTaskTagsDisplay
+          tagRefs={[
+            { id: "first", name: "first" },
+            { id: "second", name: "second" },
+            { id: "third", name: "third" },
+          ]}
+        />
       </Box>,
     );
 

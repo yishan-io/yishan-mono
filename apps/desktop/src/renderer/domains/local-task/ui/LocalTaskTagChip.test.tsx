@@ -51,7 +51,7 @@ describe("LocalTaskTagChip", () => {
   it("renders a color dot and label without an icon svg", () => {
     render(
       <LocalTaskTagChip
-        tag="A complete tag name"
+        tag={{ id: "tag-fixture", name: "A complete tag name" }}
         tagCatalog={[
           {
             id: "tag-fixture",

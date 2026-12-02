@@ -4,10 +4,11 @@ import { getWorkspace, getWorkspaceRpc, isFolderWorkspace } from "@renderer/doma
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import type { WorkspacePullRequestRecord } from "../api/types";
 import {
-  computeUniqueGitChangeFileCount,
-  countWorkspaceGitChanges,
-  summarizeReconciledWorkspaceGitChangeTotals,
-} from "../changes/gitChangeSummary";
+  countGitChangeFiles,
+  countUniqueChangedPaths,
+  processGitChangeSections,
+  sumGitChangeLines,
+} from "../changes/gitChangeSections";
 /**
  * Git feature projection Commands (desktop6-adjust.md W4).
  *
@@ -86,8 +87,9 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
       targetBranch ? gitRpc().getBranchDiffSummary({ workspaceId, targetBranch }) : Promise.resolve(null),
     ]);
 
-    const uncommittedCount = countWorkspaceGitChanges(sections);
-    const uncommittedTotals = summarizeReconciledWorkspaceGitChangeTotals(sections);
+    const changes = processGitChangeSections(sections);
+    const uncommittedCount = countGitChangeFiles(changes);
+    const uncommittedTotals = sumGitChangeLines(changes);
 
     if (!branchSummary) {
       // No source branch configured — fall back to uncommitted-only count.
@@ -96,7 +98,7 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
       return;
     }
 
-    const combinedCount = computeUniqueGitChangeFileCount(branchSummary.files ?? [], sections);
+    const combinedCount = countUniqueChangedPaths(branchSummary.files, changes);
     const combinedTotals = {
       additions: branchSummary.additions + uncommittedTotals.additions,
       deletions: branchSummary.deletions + uncommittedTotals.deletions,

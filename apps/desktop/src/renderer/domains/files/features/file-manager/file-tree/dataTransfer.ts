@@ -15,69 +15,22 @@ export function hasInternalFileTreeDragIntent(event: DragEvent<HTMLElement>): bo
   return Boolean(event.dataTransfer?.types.includes(FILETREE_DRAG_MIME));
 }
 
-/**
- * Parses the FILETREE_DRAG_MIME payload into typed entries.
- * Accepts both the legacy string[] format and the current { path, isDirectory }[] format
- * so that in-flight drags from an older payload are handled gracefully.
- */
-function parseInternalFileTreeDragEntries(dataTransfer: DataTransfer): FileTreeDragEntry[] {
+/** Parses the {@link FILETREE_DRAG_MIME} payload the file tree writes; empty when absent or malformed. */
+export function parseFileTreeDragEntries(dataTransfer: DataTransfer): FileTreeDragEntry[] {
   const raw = dataTransfer.getData(FILETREE_DRAG_MIME);
   if (!raw) {
     return [];
   }
-
   try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-
-    return parsed
-      .map((item): FileTreeDragEntry | null => {
-        if (typeof item === "string" && item.length > 0) {
-          return { path: item, isDirectory: false };
-        }
-        if (item && typeof item === "object") {
-          const entry = item as Record<string, unknown>;
-          const path = typeof entry.path === "string" ? entry.path : "";
-          return path.length > 0 ? { path, isDirectory: Boolean(entry.isDirectory) } : null;
-        }
-        return null;
-      })
-      .filter((e): e is FileTreeDragEntry => e !== null);
+    return JSON.parse(raw) as FileTreeDragEntry[];
   } catch {
     return [];
   }
 }
 
-function parseInternalFileTreeDragPaths(dataTransfer: DataTransfer): string[] {
-  return parseInternalFileTreeDragEntries(dataTransfer).map((e) => e.path);
-}
-
 /** Resolves internal file-tree drag paths to their canonical filesystem paths. */
 export async function resolveInternalFileTreeDragPaths(dataTransfer: DataTransfer): Promise<string[]> {
-  const sourcePaths = parseInternalFileTreeDragPaths(dataTransfer);
-  if (sourcePaths.length === 0) {
-    return [];
-  }
-
-  const resolveRealPath = window.__YISHAN__?.host.files.realPath;
-  if (!resolveRealPath) {
-    return sourcePaths;
-  }
-
-  const resolvedPaths = await Promise.all(
-    sourcePaths.map(async (sourcePath) => {
-      try {
-        const result = await resolveRealPath(sourcePath);
-        return result.path.trim() || sourcePath;
-      } catch {
-        return sourcePath;
-      }
-    }),
-  );
-
-  return [...new Set(resolvedPaths.filter(Boolean))];
+  return (await resolveInternalFileTreeDragEntries(dataTransfer)).map((entry) => entry.path);
 }
 
 /**
@@ -85,7 +38,7 @@ export async function resolveInternalFileTreeDragPaths(dataTransfer: DataTransfe
  * preserving the {@link FileTreeDragEntry.isDirectory} flag from the payload.
  */
 export async function resolveInternalFileTreeDragEntries(dataTransfer: DataTransfer): Promise<FileTreeDragEntry[]> {
-  const sourceEntries = parseInternalFileTreeDragEntries(dataTransfer);
+  const sourceEntries = parseFileTreeDragEntries(dataTransfer);
   if (sourceEntries.length === 0) {
     return [];
   }
@@ -121,7 +74,8 @@ export async function resolveInternalFileTreeDragEntries(dataTransfer: DataTrans
  */
 export function extractInternalDragRelativePaths(dataTransfer: DataTransfer, worktreePath: string): string[] {
   const prefix = worktreePath.endsWith("/") ? worktreePath : `${worktreePath}/`;
-  return parseInternalFileTreeDragPaths(dataTransfer)
+  return parseFileTreeDragEntries(dataTransfer)
+    .map((entry) => entry.path)
     .map((absolutePath) => (absolutePath.startsWith(prefix) ? absolutePath.slice(prefix.length) : absolutePath))
     .filter(Boolean);
 }

@@ -96,12 +96,7 @@ export function WorkspaceTaskLinkRow({
         </Box>
         {task ? (
           <Box data-testid="workspace-task-card-tags" sx={{ mt: 1.5, minWidth: 0 }}>
-            <LocalTaskTagsDisplay
-              tagRefs={task.tagRefs}
-              tags={task.tagRefs.length === 0 ? task.tags : undefined}
-              dense
-              tagCatalog={tagCatalog}
-            />
+            <LocalTaskTagsDisplay tagRefs={task.tagRefs} dense tagCatalog={tagCatalog} />
           </Box>
         ) : null}
       </ButtonBase>

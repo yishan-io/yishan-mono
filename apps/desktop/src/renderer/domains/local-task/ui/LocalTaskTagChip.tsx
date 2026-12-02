@@ -33,7 +33,7 @@ export function getLocalTaskTagChipSx(dense: boolean) {
 }
 
 type LocalTaskTagChipProps = {
-  tag: string | LocalTaskTagRef;
+  tag: LocalTaskTagRef;
   tagCatalog: LocalTaskTagCatalogEntry[];
   dense?: boolean;
   disabled?: boolean;
@@ -52,8 +52,8 @@ export function LocalTaskTagChip({
   onDotMouseDown,
   chipProps,
 }: LocalTaskTagChipProps) {
-  const tagID = typeof tag === "string" ? undefined : tag.id;
-  const tagName = typeof tag === "string" ? tag : (tag.name ?? tag.id);
+  const tagID = tag.id;
+  const tagName = tag.name ?? tag.id;
   const catalogEntry = tagID
     ? tagCatalog.find((entry) => entry.id === tagID)
     : getLocalTaskTagCatalogEntry(tagName, tagCatalog);

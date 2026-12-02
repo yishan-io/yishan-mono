@@ -1,22 +1,6 @@
+import type { GitCommitFile } from "@shared/contracts/generated/daemon";
 import { describe, expect, it } from "vitest";
-import type { ProjectCommitComparisonFile } from "../project-git-changes/ProjectCommitComparison";
-import { buildAllCommitChangesSection, buildCommitChangesSection, toCommitFile } from "./changesTabPaths";
-
-describe("toCommitFile", () => {
-  it("passes through a typed file object unchanged", () => {
-    const f: ProjectCommitComparisonFile = { path: "src/a.ts", status: "A" };
-    expect(toCommitFile(f)).toEqual({ path: "src/a.ts", status: "A" });
-  });
-
-  it("coerces a plain string (old daemon) to a file with status M", () => {
-    expect(toCommitFile("src/a.ts")).toEqual({ path: "src/a.ts", status: "M" });
-  });
-
-  it("returns empty path for unexpected input", () => {
-    expect(toCommitFile(null)).toEqual({ path: "", status: "M" });
-    expect(toCommitFile(42)).toEqual({ path: "", status: "M" });
-  });
-});
+import { buildAllCommitChangesSection, buildCommitChangesSection } from "./changesTabPaths";
 
 describe("buildCommitChangesSection", () => {
   it("maps A→added, D→deleted, R→renamed, M→modified", () => {

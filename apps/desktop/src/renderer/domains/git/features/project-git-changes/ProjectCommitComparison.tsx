@@ -1,29 +1,8 @@
 import { Autocomplete, type AutocompleteRenderInputParams, Box, LinearProgress, TextField } from "@mui/material";
+import type { GitCommit, GitCommitComparison } from "@shared/contracts/generated/daemon";
 import { memo, useCallback, useMemo, useState } from "react";
 import { LuArrowRight } from "react-icons/lu";
 import { BranchBadge } from "../../ui/BranchBadge";
-
-export type ProjectCommitComparisonFile = {
-  path: string;
-  oldPath?: string;
-  status: string;
-};
-
-export type ProjectCommitComparisonCommit = {
-  hash: string;
-  shortHash: string;
-  authorName: string;
-  committedAt: string;
-  subject: string;
-  changedFiles: ProjectCommitComparisonFile[];
-};
-
-export type ProjectCommitComparisonData = {
-  currentBranch: string;
-  targetBranch: string;
-  allChangedFiles: ProjectCommitComparisonFile[];
-  commits: ProjectCommitComparisonCommit[];
-};
 
 export type ProjectCommitComparisonSelection = "uncommitted" | "all" | string;
 
@@ -33,12 +12,12 @@ type ProjectComparisonScopeOption = {
 };
 
 type ProjectCommitComparisonProps = {
-  comparison: ProjectCommitComparisonData;
+  comparison: GitCommitComparison;
   targetBranch: string;
   selectedComparison?: ProjectCommitComparisonSelection;
   onSelectUncommitted?: () => void;
   onSelectAll?: () => void;
-  onSelectCommit?: (commit: ProjectCommitComparisonCommit) => void;
+  onSelectCommit?: (commit: GitCommit) => void;
   isTargetBranchLoading?: boolean;
   comparisonScopeAriaLabel?: string;
 };
@@ -82,7 +61,7 @@ export function formatRelativeCommitTime(committedAt: string, nowMs = Date.now()
 }
 
 /** Builds compact scope options with uncommitted, aggregate, and per-commit entries. */
-function buildComparisonScopeOptions(comparison: ProjectCommitComparisonData): ProjectComparisonScopeOption[] {
+function buildComparisonScopeOptions(comparison: GitCommitComparison): ProjectComparisonScopeOption[] {
   const dedupedAllChangedFileCount = new Set(
     comparison.allChangedFiles.map((f) => f.path.trim().replace(/\\/g, "/")).filter((path) => path.length > 0),
   ).size;

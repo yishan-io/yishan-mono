@@ -195,12 +195,7 @@ export function LocalTaskList({
                         sx={{ "& .MuiChip-label": { px: 1.25 } }}
                       />
                     ) : null}
-                    <LocalTaskTagsDisplay
-                      tagRefs={task.tagRefs}
-                      tags={task.tagRefs.length === 0 ? task.tags : undefined}
-                      maxVisible={2}
-                      tagCatalog={tagCatalog}
-                    />
+                    <LocalTaskTagsDisplay tagRefs={task.tagRefs} maxVisible={2} tagCatalog={tagCatalog} />
                   </Box>
                 </Box>
                 <Box component="td" sx={{ p: 0 }}>
