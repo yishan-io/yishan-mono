@@ -20,6 +20,19 @@ import { ProjectAndSourceBranchSection } from "./createWorkspaceDialog/ProjectAn
 import { useCreateWorkspaceDialogState } from "./useCreateWorkspaceDialogState";
 import { resolveTargetBranchForCreate } from "./workspaceBranchNaming";
 
+/**
+ * Lists a repository's branches. Module-level so its identity is stable: the dialog state lists it
+ * in the dependencies of the branch-loading effect.
+ */
+function listGitBranches({
+  workspaceId,
+  workspaceWorktreePath,
+}: { workspaceId?: string; workspaceWorktreePath?: string }) {
+  return call("git.branches", {
+    workspaceId: workspaceId ?? getWorkspaceByWorktreePath(workspaceWorktreePath)?.id ?? "",
+  });
+}
+
 /** The task-run draft the dialog owns and submits; the section that edits it comes from the caller. */
 export type CreateWorkspaceTaskRunDraft = {
   taskPrompt: string;
@@ -97,10 +110,7 @@ export function CreateWorkspaceDialogView({
     workspaces,
     prefixMode,
     customPrefix,
-    listGitBranches: ({ workspaceId, workspaceWorktreePath }) =>
-      call("git.branches", {
-        workspaceId: workspaceId ?? getWorkspaceByWorktreePath(workspaceWorktreePath)?.id ?? "",
-      }),
+    listGitBranches,
   });
 
   const canCreateWorkspace =

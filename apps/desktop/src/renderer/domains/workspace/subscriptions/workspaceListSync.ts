@@ -27,8 +27,7 @@ function reconcileNavigationSelection(projects: ProjectWithWorkspaces[], workspa
 /**
  * Follows the loaded workspace list, whatever changed it (a refetch, a close,
  * a deletion, a daemon event): the navigation selection moves off projects
- * and workspaces that are no longer shown, the task counts of workspaces that
- * are gone are cleaned up, and the create progress of
+ * and workspaces that are no longer shown, and the create progress of
  * workspaces that are now ready is cleared. Nothing runs until the list is
  * loaded, so tabs restored at start survive until the first load.
  */
