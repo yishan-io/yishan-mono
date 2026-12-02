@@ -1,7 +1,8 @@
 import { SHORTCUT_KEYS } from "@shared/shortcuts/shortcutKeyCatalog";
 import { ACTIONS } from "../../shared/contracts/actions";
+import { isEditableTarget } from "../ui/editableTarget";
 import { normalizeKeysString } from "./customKeybindings";
-import { isEditableTarget, isWithinRepoWorkspaceList } from "./editableTarget";
+import { isWithinRepoWorkspaceList } from "./editableTarget";
 import {
   type ShortcutRegistryItem,
   type ShortcutTarget,

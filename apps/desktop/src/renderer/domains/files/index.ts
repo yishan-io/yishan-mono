@@ -23,6 +23,7 @@ export { type FileEntryChange, subscribeFileEntryChanges } from "./fileEntryEven
 export { fileTabKind, mediaTabKind } from "./fileTabKinds";
 export { filesRightPanel } from "./rightPanel";
 export { startFileSessionSync } from "./subscriptions/fileSessionSync";
+export { startFileTreeEventHandlers } from "./subscriptions/fileTreeEventHandlers";
 export { createNewWhiteboard } from "./commands/whiteboardCommands";
 
 // Stable UI entry points for cross-feature composition.

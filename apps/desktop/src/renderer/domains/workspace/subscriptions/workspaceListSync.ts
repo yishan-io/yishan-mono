@@ -1,4 +1,3 @@
-import { chatStore } from "@renderer/domains/agent";
 import { getProjects, getVisibleProjectIds } from "@renderer/domains/project";
 import { rendererQueryClient } from "@renderer/queryClient";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
@@ -43,16 +42,11 @@ export function startWorkspaceListSync(): () => void {
     const projects = getProjects();
     const workspacesChanged = workspaces !== previous;
     if (!workspacesChanged && projects === previousProjects) return;
-    const removedFrom = previous ?? [];
     previous = workspaces;
     previousProjects = projects;
     // Select a replacement before removing the tabs of a closed workspace.
     reconcileNavigationSelection(projects, workspaces);
     if (!workspacesChanged) return;
     workspaceCreateProgressStore.getState().reconcileHydratedWorkspaceCreateProgress(workspaces);
-    const removedWorkspaceIds = removedFrom
-      .filter((workspace) => !workspaces.some((next) => next.id === workspace.id))
-      .map((workspace) => workspace.id);
-    if (removedWorkspaceIds.length > 0) chatStore.getState().removeWorkspaceTaskCounts(removedWorkspaceIds);
   });
 }

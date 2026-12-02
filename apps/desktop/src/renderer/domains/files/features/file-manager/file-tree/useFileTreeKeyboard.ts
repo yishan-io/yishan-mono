@@ -1,6 +1,6 @@
 import type { Virtualizer } from "@tanstack/react-virtual";
 import type { KeyboardEvent } from "react";
-import { isEditableTarget } from "../../../../../shortcuts/editableTarget";
+import { isEditableTarget } from "../../../../../ui/editableTarget";
 import { handleFileTreeShortcutFromRegistry } from "../menus/fileTreeActionRegistry";
 import { resolveDestinationDirectoryPath } from "./treeRows";
 import type { EditingEntry, FileTreeProps, VisibleRow } from "./types";

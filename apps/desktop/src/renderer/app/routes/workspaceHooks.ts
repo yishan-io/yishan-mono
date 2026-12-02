@@ -20,7 +20,7 @@ import { type RefObject, useEffect, useRef } from "react";
 import { useLocation, type useNavigate } from "react-router-dom";
 import { ACTIONS } from "../../events";
 import { subscribeHostEvent } from "../../events";
-import { isEditableActiveElement } from "../../shortcuts/editableTarget";
+import { isEditableActiveElement } from "../../ui/editableTarget";
 import { parseWorkspaceSessionNavigationPath } from "./workspaceNavigation";
 
 /** The command surface the workspace route needs to compose (Desktop 11 Phase 46). */

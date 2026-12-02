@@ -3,6 +3,7 @@ import { getWorkspaces, isWorkspaceListLoaded } from "@renderer/domains/workspac
 import { rendererQueryClient } from "@renderer/queryClient";
 import { releaseAgentSession } from "../agentSessionFlows";
 import { agentSessionStore } from "../state/agentSessionStore";
+import { chatStore } from "../state/chatStore";
 
 const scopeKey = () => {
   const scope = getQueryScope();
@@ -10,7 +11,7 @@ const scopeKey = () => {
 };
 
 /**
- * Drops the agent chats of workspaces that were closed. A workspace that leaves
+ * Drops the agent chats and task counts of workspaces that were closed. A workspace that leaves
  * the list within one scope was closed or deleted (workspaces do not vanish
  * otherwise); a scope change (organization switch) only shows another list, so
  * its chats stay. The daemon stops the Pi processes itself.
@@ -26,6 +27,7 @@ export function startAgentWorkspaceSync(): () => void {
     if (!previous || previous.scope !== scope) return;
     const closed = new Set([...previous.ids].filter((id) => !ids.has(id)));
     if (closed.size === 0) return;
+    chatStore.getState().removeWorkspaceTaskCounts([...closed]);
     for (const session of Object.values(agentSessionStore.getState().sessions)) {
       if (closed.has(session.workspaceId)) releaseAgentSession(session.id);
     }

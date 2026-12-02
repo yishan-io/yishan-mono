@@ -1,4 +1,3 @@
-import { fileTreeStore } from "@renderer/domains/files";
 import { getQueryScope } from "@renderer/domains/session";
 import { call } from "@renderer/rpc";
 import type { WorkspaceImportLocalPathFolder, WorkspaceRecord } from "@shared/contracts/generated/daemon";
@@ -7,6 +6,7 @@ import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId"
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { invalidateWorkspaceViews } from "../viewInvalidation";
 import { selectAfterClose } from "./selectAfterClose";
 import { removeWorkspace, updateLocalFolders } from "./workspaceCaches";
 import { resolveWorkspaceAfterClose } from "./workspaceCloseSelection";
@@ -48,9 +48,7 @@ export async function applyLocalFolderImport(folder: WorkspaceImportLocalPathFol
   const folderWorkspace = getWorkspaces().find((workspace) => workspace.id === folder.id);
   const openEntries = buildWorkspaceOpenProjectEntries(folderWorkspace ? [folderWorkspace] : [], "");
   await openWorkspaceEntries(openEntries);
-  for (const entry of openEntries) {
-    fileTreeStore.getState().incrementFileTreeRefreshVersion(entry.worktreePath, []);
-  }
+  invalidateWorkspaceViews(openEntries.map((entry) => entry.worktreePath));
   workspaceSelectionStore.getState().activateWorkspace({ workspaceId: folder.id, projectId: LOCAL_FOLDER_PROJECT_ID });
 }
 

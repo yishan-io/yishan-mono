@@ -47,6 +47,7 @@ export { ProviderMark } from "./ui/ProviderMark";
 export { agentChatTabKind, agentSubagentTabKind } from "./agentTabKinds";
 export { agentSessionStore, type AgentSession } from "./state/agentSessionStore";
 export { fetchAgentSessionFilePath, renameAgentSession } from "./agentSessionFlows";
+export { startAgentTaskRunSessions } from "./subscriptions/agentTaskRunSessions";
 export { startAgentWorkspaceSync } from "./subscriptions/agentWorkspaceSync";
 
 export { restoreAgentChatSessionsFromDaemon } from "./runtime/agentChatRestore";

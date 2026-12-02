@@ -8,7 +8,6 @@ import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 
 export { createWorkspace } from "./workspaceCreateCommand";
 export { closeWorkspace } from "./workspaceCloseCommand";
-import { fileTreeStore } from "@renderer/domains/files";
 import { call } from "@renderer/rpc";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { updateWorkspace, updateWorkspaceGroup } from "./workspaceCaches";

@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import type React from "react";
-import { isEditableTarget } from "../../../../../shortcuts/editableTarget";
+import { isEditableTarget } from "../../../../../ui/editableTarget";
 import { extractSourcePathsFromDataTransferAsync } from "./dataTransfer";
 import { resolveDestinationDirectoryPath } from "./treeRows";
 import type { EditingEntry, FileTreeProps } from "./types";

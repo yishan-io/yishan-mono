@@ -6,6 +6,7 @@ export type { DiffSource } from "./state/diffSessionStore";
 export { diffTabKind } from "./diffTabKind";
 export { changesRightPanel, pullRequestRightPanel } from "./rightPanels";
 export { startDiffSessionSync } from "./subscriptions/diffSessionSync";
+export { startGitEventHandlers } from "./subscriptions/gitEventHandlers";
 export { inspectGitRepository, listGitBranches, listGitChanges } from "./commands/gitCommands";
 export { useGitAuthorName } from "./hooks/useGitAuthorName";
 export { refreshWorkspaceGitChanges } from "./commands/gitProjectionCommands";

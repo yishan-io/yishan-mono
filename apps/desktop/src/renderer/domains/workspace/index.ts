@@ -30,6 +30,7 @@ export {
   openWorkspaceEntries,
 } from "./commands/workspaceWarmupCommand";
 export { startWorkspaceListSync } from "./subscriptions/workspaceListSync";
+export { invalidateWorkspaceViews, subscribeWorkspaceViewInvalidation } from "./viewInvalidation";
 export { type WorkspaceSelectionState, workspaceSelectionStore } from "./state/workspaceSelectionStore";
 export { startWorkspaceListReloadOnIdentityChange } from "./subscriptions/workspaceScopeReload";
 export { refreshWorkspaceLists } from "./queries/workspaceListRefresh";

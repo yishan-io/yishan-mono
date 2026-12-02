@@ -1,12 +1,13 @@
 import { openBrowser, reloadWebview } from "@renderer/domains/browser";
 
+import { createNewWhiteboard } from "@renderer/domains/files";
 import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
 import { getNavigatorWorkspaceIds, getWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { ACTIONS } from "../../shared/contracts/actions";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "../../shared/contracts/externalApps";
-import { createNewWhiteboard } from "../domains/files/commands/whiteboardCommands";
+import { isEditableTarget } from "../ui/editableTarget";
 import { normalizeKeysString } from "./customKeybindings";
-import { isEditableTarget, isWithinRepoFileTree, isWithinRepoWorkspaceList } from "./editableTarget";
+import { isWithinRepoFileTree, isWithinRepoWorkspaceList } from "./editableTarget";
 import type { KeyBindingScope, ShortContext, ShortcutDefinition, SupportedKeyBinding } from "./types";
 
 /**

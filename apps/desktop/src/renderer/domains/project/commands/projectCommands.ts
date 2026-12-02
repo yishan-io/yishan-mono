@@ -3,14 +3,13 @@ import { call } from "@renderer/rpc";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 
-import { fileTreeStore } from "@renderer/domains/files";
-import { gitProjectionStore } from "@renderer/domains/git";
 import { sessionStore } from "@renderer/domains/session";
 import {
   applyLocalFolderImport,
   buildWorkspaceOpenProjectEntries,
   getWorkspace,
   getWorkspaces,
+  invalidateWorkspaceViews,
   openWorkspaceEntries,
   workspaceSelectionStore,
   workspaceSettingsStore,
@@ -132,10 +131,7 @@ export async function createProject(input: {
       );
       const openEntries = buildWorkspaceOpenProjectEntries(importedPrimaryWorkspaces, selectedOrganizationId);
       await openWorkspaceEntries(openEntries);
-      for (const entry of openEntries) {
-        fileTreeStore.getState().incrementFileTreeRefreshVersion(entry.worktreePath, []);
-        gitProjectionStore.getState().incrementGitRefreshVersion(entry.worktreePath);
-      }
+      invalidateWorkspaceViews(openEntries.map((entry) => entry.worktreePath));
     }
   }
 
@@ -304,7 +300,6 @@ export async function updateProjectConfig(
         };
 
         updateCachedProjects((draft) => applyProjectConfig(draft, projectId, persistedConfig));
-        fileTreeStore.getState().incrementFileTreeRefreshVersion();
 
         if (config.contextEnabled !== undefined && updatedProject.contextEnabled !== previousContextEnabled) {
           await syncProjectContextLinks(

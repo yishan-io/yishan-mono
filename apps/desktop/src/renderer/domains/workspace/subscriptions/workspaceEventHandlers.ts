@@ -1,16 +1,12 @@
 /**
- * Workspace event handlers — owns all workspace-family daemon events: git
- * changes, workspace file changes, workspace creation, PR updates, snapshot
- * invalidation and daemon-reconnect recovery, plus the refresh deduplication
- * and snapshot refresh policy. It subscribes to the daemon events itself.
+ * Workspace event handlers: workspace creation progress, snapshot and state
+ * invalidation, and reloading the lists after a daemon reconnect. Git, file
+ * tree and task-run chat reactions live in their own Domains.
  */
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 
-import { agentSessionStore } from "@renderer/domains/agent";
-import { gitProjectionStore, inspectGitRepository } from "@renderer/domains/git";
 import { type SubscribeDaemonEvent, subscribeDaemonConnectionStatus, subscribeDaemonEvent } from "@renderer/events";
 
-import { fileTreeStore } from "@renderer/domains/files";
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
@@ -19,14 +15,12 @@ import { notifyLifecycleScriptWarnings } from "../commands/workspaceCreateComman
 import { refreshWorkspaceLists } from "../queries/workspaceListRefresh";
 import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 
-const GIT_REFRESH_COALESCE_MS = 2_000;
 const WORKSPACE_SNAPSHOT_REFRESH_DEBOUNCE_MS = 300;
 
 type WorkspaceCreateStartedPayload = DaemonEventPayload<"workspace.create.started">;
 type WorkspaceCreateProgressPayload = DaemonEventPayload<"workspace.create.progress">;
 type WorkspaceCreateCompletedPayload = DaemonEventPayload<"workspace.create.completed">;
 type WorkspaceCreateFailedPayload = DaemonEventPayload<"workspace.create.failed">;
-type WorkspacePullRequestUpdatedPayload = DaemonEventPayload<"workspace.pullRequest.updated">;
 type WorkspaceSnapshotChangedPayload = DaemonEventPayload<"workspace.snapshot.changed">;
 type WorkspaceStateChangedPayload = DaemonEventPayload<"workspace.state.changed">;
 
@@ -36,19 +30,10 @@ export type WorkspaceEventDependencies = {
   ) => () => void;
   /** The daemon event source; tests pass a fake one. */
   subscribe?: SubscribeDaemonEvent;
-  listWorkspaceWorktreePaths?: () => string[];
-  resolveWorkspaceIdByWorktreePath?: (worktreePath: string) => string | undefined;
-  refreshWorkspaceCurrentBranch?: (workspaceId: string, currentBranch?: string) => Promise<void>;
-  incrementFileTreeRefreshVersion?: (workspaceWorktreePath?: string, changedRelativePaths?: string[]) => void;
-  incrementGitRefreshVersion?: (workspaceWorktreePath: string) => void;
   applyWorkspaceCreateStartedEvent?: (payload: WorkspaceCreateStartedPayload) => void;
   applyWorkspaceCreateProgressEvent?: (payload: WorkspaceCreateProgressPayload) => void;
   applyWorkspaceCreateCompletedEvent?: (payload: WorkspaceCreateCompletedPayload) => boolean;
   applyWorkspaceCreateFailedEvent?: (payload: WorkspaceCreateFailedPayload) => void;
-  setWorkspacePullRequest?: (
-    workspaceId: string,
-    pullRequest: WorkspacePullRequestUpdatedPayload["pullRequest"],
-  ) => void;
   /** Refetches the workspace lists; tests pass a fake. */
   refreshWorkspaceLists?: () => Promise<void>;
   getSelectedOrganizationId?: () => string | undefined;
@@ -63,29 +48,6 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
   refreshWorkspaceLists,
   subscribeDaemonConnectionStatus,
 
-  listWorkspaceWorktreePaths: () =>
-    getWorkspaces()
-      .map((workspace) => workspace.localPath)
-      .filter((workspaceWorktreePath) => workspaceWorktreePath.length > 0),
-  resolveWorkspaceIdByWorktreePath: (worktreePath) => getWorkspaces().find((ws) => ws.localPath === worktreePath)?.id,
-  refreshWorkspaceCurrentBranch: async (workspaceId, currentBranch) => {
-    if (currentBranch !== undefined) {
-      gitProjectionStore.getState().setWorkspaceCurrentBranch(workspaceId, currentBranch);
-      return;
-    }
-    try {
-      const result = await inspectGitRepository({ workspaceId });
-      gitProjectionStore.getState().setWorkspaceCurrentBranch(workspaceId, result.currentBranch ?? "");
-    } catch {
-      // Non-fatal: cache stays stale until the next gitChanged event.
-    }
-  },
-  incrementFileTreeRefreshVersion: (workspaceWorktreePath, changedRelativePaths) => {
-    fileTreeStore.getState().incrementFileTreeRefreshVersion(workspaceWorktreePath, changedRelativePaths);
-  },
-  incrementGitRefreshVersion: (workspaceWorktreePath) => {
-    gitProjectionStore.getState().incrementGitRefreshVersion(workspaceWorktreePath);
-  },
   applyWorkspaceCreateStartedEvent: (payload) => {
     workspaceCreateProgressStore.getState().startWorkspaceCreateProgress(payload.workspaceId);
   },
@@ -95,17 +57,6 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
   applyWorkspaceCreateCompletedEvent: (payload) => {
     workspaceCreateProgressStore.getState().clearWorkspaceCreateProgress(payload.workspaceId);
     notifyLifecycleScriptWarnings(getWorkspace(payload.workspaceId)?.name ?? "", payload.lifecycleScriptWarnings);
-
-    const taskRunSessionId = payload.taskRunSessionId;
-    if (taskRunSessionId && payload.worktreePath) {
-      agentSessionStore.getState().open({
-        workspaceId: payload.workspaceId,
-        title: payload.taskRunTitle,
-        cwd: payload.worktreePath,
-        sessionId: taskRunSessionId,
-      });
-    }
-
     return false;
   },
   applyWorkspaceCreateFailedEvent: (payload) => {
@@ -115,9 +66,6 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
       title: "Failed to create workspace",
       message: payload.message,
     });
-  },
-  setWorkspacePullRequest: (workspaceId, pullRequest) => {
-    gitProjectionStore.getState().setWorkspacePullRequest(workspaceId, pullRequest);
   },
   getSelectedOrganizationId: () => sessionStore.getState().selectedOrganizationId,
   workspaceExistsLocally: (workspaceId) => getWorkspaces().some((workspace) => workspace.id === workspaceId),
@@ -143,7 +91,6 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
   /** Starts workspace backend event listeners; returns one teardown function. */
   return function startWorkspaceEventHandlers() {
     const subscribe = resolvedDependencies.subscribe;
-    const gitRefreshTimersByWorktreePath = new Map<string, ReturnType<typeof setTimeout>>();
     let workspaceSnapshotRefreshTimer: ReturnType<typeof setTimeout> | undefined;
 
     // A burst of invalidations becomes one load: the pending load starts after
@@ -159,32 +106,6 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
       }, WORKSPACE_SNAPSHOT_REFRESH_DEBOUNCE_MS);
     };
 
-    const scheduleGitRefresh = (workspaceWorktreePath: string) => {
-      if (gitRefreshTimersByWorktreePath.has(workspaceWorktreePath)) {
-        return;
-      }
-
-      const timeoutId = setTimeout(() => {
-        gitRefreshTimersByWorktreePath.delete(workspaceWorktreePath);
-        resolvedDependencies.incrementGitRefreshVersion(workspaceWorktreePath);
-      }, GIT_REFRESH_COALESCE_MS);
-      gitRefreshTimersByWorktreePath.set(workspaceWorktreePath, timeoutId);
-    };
-
-    const unsubscribeGitChanged = subscribe(
-      "git.changed",
-      ({ workspaceId, workspaceWorktreePath, affectsBranch = true, currentBranch }) => {
-        scheduleGitRefresh(workspaceWorktreePath);
-
-        if (affectsBranch) {
-          const resolvedId =
-            workspaceId ?? resolvedDependencies.resolveWorkspaceIdByWorktreePath(workspaceWorktreePath);
-          if (resolvedId) {
-            void resolvedDependencies.refreshWorkspaceCurrentBranch(resolvedId, currentBranch);
-          }
-        }
-      },
-    );
     let hasObservedConnectedState = false;
     let shouldRecoverWorkspaceViewsOnReconnect = false;
     const unsubscribeDaemonConnectionStatus = resolvedDependencies.subscribeDaemonConnectionStatus((status) => {
@@ -211,24 +132,11 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
       void (async () => {
         try {
           await resolvedDependencies.refreshWorkspaceLists();
-
-          const workspaceWorktreePaths = resolvedDependencies.listWorkspaceWorktreePaths();
-          for (const workspaceWorktreePath of workspaceWorktreePaths) {
-            resolvedDependencies.incrementFileTreeRefreshVersion(workspaceWorktreePath, []);
-            scheduleGitRefresh(workspaceWorktreePath);
-          }
         } catch (error) {
           console.error("[backendEventStoreBindings] Failed to recover workspace views after daemon reconnect", error);
         }
       })();
     });
-    const unsubscribeWorkspaceFilesChanged = subscribe(
-      "workspace.files.changed",
-      ({ workspaceWorktreePath, changedRelativePaths }) => {
-        resolvedDependencies.incrementFileTreeRefreshVersion(workspaceWorktreePath, changedRelativePaths);
-        scheduleGitRefresh(workspaceWorktreePath);
-      },
-    );
     const unsubscribeWorkspaceCreateStarted = subscribe("workspace.create.started", (payload) => {
       resolvedDependencies.applyWorkspaceCreateStartedEvent(payload);
     });
@@ -250,9 +158,6 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
     });
     const unsubscribeWorkspaceCreateFailed = subscribe("workspace.create.failed", (payload) => {
       resolvedDependencies.applyWorkspaceCreateFailedEvent(payload);
-    });
-    const unsubscribeWorkspacePullRequestUpdated = subscribe("workspace.pullRequest.updated", (payload) => {
-      resolvedDependencies.setWorkspacePullRequest(payload.workspaceId, payload.pullRequest);
     });
     const unsubscribeWorkspaceSnapshotChanged = subscribe("workspace.snapshot.changed", (payload) => {
       const selectedOrganizationId = resolvedDependencies.getSelectedOrganizationId();
@@ -311,23 +216,16 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
     });
 
     return () => {
-      unsubscribeGitChanged();
       unsubscribeDaemonConnectionStatus();
-      unsubscribeWorkspaceFilesChanged();
       unsubscribeWorkspaceCreateStarted();
       unsubscribeWorkspaceCreateProgress();
       unsubscribeWorkspaceCreateCompleted();
       unsubscribeWorkspaceCreateFailed();
-      unsubscribeWorkspacePullRequestUpdated();
       unsubscribeWorkspaceSnapshotChanged();
       unsubscribeWorkspaceStateChanged();
       if (workspaceSnapshotRefreshTimer) {
         clearTimeout(workspaceSnapshotRefreshTimer);
       }
-      for (const timeoutId of gitRefreshTimersByWorktreePath.values()) {
-        clearTimeout(timeoutId);
-      }
-      gitRefreshTimersByWorktreePath.clear();
     };
   };
 }
