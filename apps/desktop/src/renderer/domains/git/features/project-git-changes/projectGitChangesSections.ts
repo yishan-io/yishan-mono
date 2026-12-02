@@ -47,28 +47,14 @@ export function getFolderCollapseKey(sectionId: string, folder: string) {
   return `${sectionId}::${folder}`;
 }
 
-/** Resolves label and icon used for track/unstage actions per section. */
-export function getTrackActionMeta(sectionId: string) {
-  if (sectionId === "staged") {
-    return {
-      verb: "Unstage",
-      FileIcon: LuMinus,
-    };
-  }
-
-  return {
-    verb: "Stage",
-    FileIcon: LuPlus,
-  };
+/** The stage or unstage action of one section. */
+export function getTrackAction(sectionId: string) {
+  return sectionId === "staged" ? { verb: "Unstage", Icon: LuMinus } : { verb: "Stage", Icon: LuPlus };
 }
 
-/** Returns whether one section should render revert actions. */
-export function shouldShowRevertAction(sectionId: string) {
-  return sectionId !== "staged";
-}
-
-/** Resolves section-specific wording for destructive restore actions. */
-export function getRestoreActionVerb(sectionId: string) {
+/** The name of one section's destructive restore action; null when it has none. */
+export function getRestoreVerb(sectionId: string) {
+  if (sectionId === "staged") return null;
   return sectionId === "untracked" ? "Discard" : "Revert";
 }
 

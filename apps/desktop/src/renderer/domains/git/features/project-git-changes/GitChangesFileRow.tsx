@@ -1,29 +1,17 @@
 import { Box, ButtonBase, IconButton, Tooltip, Typography } from "@mui/material";
 import { GitChangeTotals } from "@renderer/ui/git/GitChangeTotals";
-import type { DragEvent as ReactDragEvent, MouseEvent as ReactMouseEvent } from "react";
-import { LuCornerUpLeft, LuMinus, LuPlus } from "react-icons/lu";
+import { LuCornerUpLeft } from "react-icons/lu";
+import { useChangesList } from "./ChangesListContext";
 import type {
   ProjectGitChangeItem,
   ProjectGitChangeKind,
   ProjectGitChangesSection,
 } from "./ProjectGitChangesList.types";
+import { getFileSelectionKey, getRestoreVerb, getTrackAction } from "./projectGitChangesSections";
 
-type GitChangesFileRowProps = {
+type Props = {
   file: ProjectGitChangeItem;
   section: ProjectGitChangesSection;
-  isSelected: boolean;
-  readOnly: boolean;
-  showContextMenu: boolean;
-  showRevertAction: boolean;
-  trackVerb: string;
-  restoreVerb: string;
-  TrackIcon: React.ComponentType<{ size: number }>;
-  onFileClick: (event: ReactMouseEvent, file: ProjectGitChangeItem, section: ProjectGitChangesSection) => void;
-  onContextMenu?: (event: ReactMouseEvent, file: ProjectGitChangeItem, sectionId: string) => void;
-  onRevertFile?: (file: ProjectGitChangeItem) => void;
-  onTrackFile?: (file: ProjectGitChangeItem, sectionId: string) => void;
-  onDragStart?: (event: ReactDragEvent, file: ProjectGitChangeItem, sectionId: string) => void;
-  onDragEnd?: () => void;
 };
 
 /** Returns one icon/color pair for one git change kind badge. */
@@ -52,33 +40,24 @@ function getChangeColors(kind: ProjectGitChangeKind, sectionId: string) {
 }
 
 /** Renders a single file row in a git changes section with indicator badge, name, stats and action buttons. */
-export function GitChangesFileRow({
-  file,
-  section,
-  isSelected,
-  readOnly,
-  showContextMenu,
-  showRevertAction,
-  trackVerb,
-  restoreVerb,
-  TrackIcon,
-  onFileClick,
-  onContextMenu,
-  onRevertFile,
-  onTrackFile,
-  onDragStart,
-  onDragEnd,
-}: GitChangesFileRowProps) {
+export function GitChangesFileRow({ file, section }: Props) {
+  const { readOnly, interactions, toggleStaged, revert, openMenu } = useChangesList();
+  const { verb: trackVerb, Icon: TrackIcon } = getTrackAction(section.id);
+  const restoreVerb = getRestoreVerb(section.id);
+  const isSelected = interactions.selectedFileKeys.has(getFileSelectionKey(section.id, file.path));
   const fileName = file.path.split("/").pop() ?? file.path;
   const indicator = getChangeColors(file.kind, section.id);
 
   return (
     <Box
       data-testid={`changes-file-${section.id}-${file.path}`}
-      onContextMenu={showContextMenu ? (event) => onContextMenu?.(event, file, section.id) : undefined}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        openMenu({ file, sectionId: section.id, top: event.clientY, left: event.clientX });
+      }}
       draggable={!readOnly}
-      onDragStart={readOnly ? undefined : (event) => onDragStart?.(event, file, section.id)}
-      onDragEnd={readOnly ? undefined : onDragEnd}
+      onDragStart={readOnly ? undefined : (event) => interactions.handleFileDragStart(event, file, section.id)}
+      onDragEnd={readOnly ? undefined : interactions.handleFileDragEnd}
       sx={{
         minHeight: 30,
         minWidth: 0,
@@ -94,7 +73,7 @@ export function GitChangesFileRow({
       }}
     >
       <ButtonBase
-        onClick={(event) => onFileClick(event, file, section)}
+        onClick={(event) => interactions.handleFileClick(event, file, section)}
         sx={{
           minHeight: 30,
           flex: 1,
@@ -168,15 +147,15 @@ export function GitChangesFileRow({
             transition: "opacity 0.15s ease",
           }}
         >
-          {showRevertAction ? (
+          {restoreVerb ? (
             <Tooltip title={`${restoreVerb} file`} placement="top">
-              <IconButton aria-label={`${restoreVerb} ${file.path}`} onClick={() => onRevertFile?.(file)}>
+              <IconButton aria-label={`${restoreVerb} ${file.path}`} onClick={() => revert([file.path])}>
                 <LuCornerUpLeft size={12} />
               </IconButton>
             </Tooltip>
           ) : null}
           <Tooltip title={`${trackVerb} file`} placement="top">
-            <IconButton aria-label={`${trackVerb} ${file.path}`} onClick={() => onTrackFile?.(file, section.id)}>
+            <IconButton aria-label={`${trackVerb} ${file.path}`} onClick={() => toggleStaged(section.id, [file.path])}>
               <TrackIcon size={12} />
             </IconButton>
           </Tooltip>

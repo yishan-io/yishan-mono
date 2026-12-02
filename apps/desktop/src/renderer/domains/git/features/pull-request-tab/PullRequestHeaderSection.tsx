@@ -1,26 +1,14 @@
-import {
-  Alert,
-  Box,
-  Button,
-  ButtonGroup,
-  Checkbox,
-  Chip,
-  FormControlLabel,
-  IconButton,
-  Link,
-  Menu,
-  MenuItem,
-  Stack,
-  Tooltip,
-  Typography,
-} from "@mui/material";
+import { Alert, Box, Chip, IconButton, Link, Stack, Tooltip, Typography } from "@mui/material";
 import { openLink } from "@renderer/domains/browser";
+import { useWorkspace } from "@renderer/domains/workspace";
 import { BranchBadge } from "@renderer/ui/git/BranchBadge";
 import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
+import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
-import { LuArrowRight, LuChevronDown, LuRefreshCw } from "react-icons/lu";
-import type { MergeMethod } from "./pullRequestTabState";
-import type { PullRequestTabActionsState } from "./usePullRequestTabActions";
+import { LuArrowRight, LuRefreshCw } from "react-icons/lu";
+import { MergeControls } from "./MergeControls";
+import type { PullRequestTabDerivedState } from "./pullRequestTabState";
+import { useRefreshPullRequest } from "./useRefreshPullRequest";
 
 const refreshIconSx = {
   display: "inline-flex",
@@ -34,48 +22,19 @@ const refreshIconSx = {
   },
 };
 
-type PullRequestHeaderSectionActions = PullRequestTabActionsState & {
-  setMergeMethod: (method: MergeMethod) => void;
+type Props = {
+  workspaceId: string;
+  /** The live pull request; undefined when only its recorded history is known. */
+  pullRequest: WorkspacePullRequest | undefined;
+  state: PullRequestTabDerivedState;
 };
 
-interface PullRequestHeaderSectionProps {
-  actionError: string | null;
-  actions: PullRequestHeaderSectionActions;
-  hasLivePr: boolean;
-  liveStatus: string | undefined;
-  mergeEnabled: boolean;
-  mergeMethod: MergeMethod;
-  prBaseBranch: string | undefined;
-  prBranch: string | undefined;
-  prNumber: number | undefined;
-  prOpen: boolean;
-  prTitle: string | undefined;
-  prUrl: string | undefined;
-  worktreePath: string | undefined;
-}
-
 /** Renders the current pull request header and action controls. */
-export default function PullRequestHeaderSection({
-  actionError,
-  actions,
-  hasLivePr,
-  liveStatus,
-  mergeEnabled,
-  mergeMethod,
-  prBaseBranch,
-  prBranch,
-  prNumber,
-  prOpen,
-  prTitle,
-  prUrl,
-  worktreePath,
-}: PullRequestHeaderSectionProps) {
+export function PullRequestHeaderSection({ workspaceId, pullRequest, state }: Props) {
   const { t } = useTranslation();
-
-  const handleSelectMergeMethod = (method: MergeMethod) => {
-    actions.setMergeMethod(method);
-    actions.handleCloseMergeMenu();
-  };
+  const hasWorktree = Boolean(useWorkspace(workspaceId)?.localPath);
+  const { isRefreshing, error, refresh, clearError } = useRefreshPullRequest(workspaceId);
+  const { hasLivePr, liveStatus, prNumber, prTitle, prUrl, prBranch, prBaseBranch } = state;
 
   return (
     <>
@@ -95,14 +54,14 @@ export default function PullRequestHeaderSection({
           {liveStatus === "approved" ? (
             <Chip size="small" color="success" variant="outlined" label={t("workspace.pr.approved")} />
           ) : null}
-          <Tooltip title={actions.isRefreshing ? t("workspace.pr.refreshing") : t("workspace.pr.refresh")}>
+          <Tooltip title={isRefreshing ? t("workspace.pr.refreshing") : t("workspace.pr.refresh")}>
             <span>
               <IconButton
                 aria-label={t("workspace.pr.refresh")}
-                onClick={() => void actions.handleRefresh()}
-                disabled={actions.isRefreshing || !worktreePath}
+                onClick={() => void refresh()}
+                disabled={isRefreshing || !hasWorktree}
               >
-                <Box component="span" sx={actions.isRefreshing ? refreshIconSx : undefined}>
+                <Box component="span" sx={isRefreshing ? refreshIconSx : undefined}>
                   <LuRefreshCw size={16} />
                 </Box>
               </IconButton>
@@ -129,75 +88,12 @@ export default function PullRequestHeaderSection({
           </Link>
         ) : null}
       </Stack>
-      {prOpen ? (
-        <Stack spacing={0.75}>
-          <Stack
-            direction="row"
-            spacing={0.75}
-            sx={{
-              alignItems: "center",
-            }}
-          >
-            <ButtonGroup variant="contained" size="small" sx={{ fontSize: 13 }}>
-              <Button
-                onClick={() => void actions.handleMerge()}
-                disabled={!mergeEnabled || actions.isMerging}
-                sx={{ fontSize: 13, px: 1.5, py: 0.25, lineHeight: 1.5 }}
-              >
-                {actions.isMerging ? t("workspace.pr.merging") : t(`workspace.pr.${mergeMethod}`)}
-              </Button>
-              <Button
-                onClick={actions.handleOpenMergeMenu}
-                disabled={!mergeEnabled || actions.isMerging}
-                sx={{ minWidth: 24, px: 0.5, py: 0.25 }}
-              >
-                <LuChevronDown size={14} />
-              </Button>
-            </ButtonGroup>
-            <Menu
-              anchorEl={actions.mergeAnchorEl}
-              open={actions.mergeMenuOpen}
-              onClose={actions.handleCloseMergeMenu}
-              anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-              transformOrigin={{ vertical: "top", horizontal: "left" }}
-            >
-              <MenuItem selected={mergeMethod === "merge"} onClick={() => handleSelectMergeMethod("merge")}>
-                {t("workspace.pr.mergeCommit")}
-              </MenuItem>
-              <MenuItem selected={mergeMethod === "squash"} onClick={() => handleSelectMergeMethod("squash")}>
-                {t("workspace.pr.squashMerge")}
-              </MenuItem>
-              <MenuItem selected={mergeMethod === "rebase"} onClick={() => handleSelectMergeMethod("rebase")}>
-                {t("workspace.pr.rebaseMerge")}
-              </MenuItem>
-            </Menu>
-            <Button
-              size="small"
-              onClick={() => void actions.handleClose()}
-              disabled={actions.isClosing}
-              sx={{ fontSize: 13, px: 1.5, py: 0.25, lineHeight: 1.5, minWidth: 0 }}
-            >
-              {actions.isClosing ? t("workspace.pr.closing") : t("workspace.pr.close")}
-            </Button>
-          </Stack>
-          <FormControlLabel
-            control={
-              <Checkbox
-                size="small"
-                checked={actions.deleteBranch}
-                onChange={(_, checked) => actions.setDeleteBranch(checked)}
-                disabled={!mergeEnabled || actions.isMerging}
-                sx={{ py: 0 }}
-              />
-            }
-            label={t("workspace.pr.deleteBranch")}
-            sx={{ mx: 0, "& .MuiFormControlLabel-label": { fontSize: 12 } }}
-          />
-        </Stack>
+      {state.prOpen && hasWorktree ? (
+        <MergeControls workspaceId={workspaceId} pullRequest={pullRequest} state={state} />
       ) : null}
-      {actionError ? (
-        <Alert severity="error" variant="outlined" onClose={() => actions.setActionError(null)} sx={{ fontSize: 12 }}>
-          {actionError}
+      {error ? (
+        <Alert severity="error" variant="outlined" onClose={clearError} sx={{ fontSize: 12 }}>
+          {error}
         </Alert>
       ) : null}
     </>

@@ -7,11 +7,20 @@ import { useCodeTheme } from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { FindBar } from "@renderer/ui/common/FindBar";
 import { DiffFileHeader } from "@renderer/ui/file/DiffFileHeader";
-import { DiffToolbar } from "@renderer/ui/file/DiffToolbar";
+import { DiffToolbar, DiffToolbarButton } from "@renderer/ui/file/DiffToolbar";
 import { getDiffCssVariablesForPalette } from "@renderer/ui/file/diffTheme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { findDiffMatches } from "./diffSearch";
-import type { DiffMatch } from "./diffSearch";
+import { useTranslation } from "react-i18next";
+import {
+  LuChevronsDownUp,
+  LuChevronsUpDown,
+  LuDiff,
+  LuFileText,
+  LuSearch,
+  LuStretchHorizontal,
+  LuStretchVertical,
+  LuWrapText,
+} from "react-icons/lu";
 import type { FileDiffEntry } from "./diffTypes";
 import {
   createCodeViewItems,
@@ -19,6 +28,7 @@ import {
   createInitialCollapsedKeys,
   getDiffTotals,
 } from "./multiFileDiffState";
+import { useDiffSearch } from "./useDiffSearch";
 import { useResponsiveDiffViewMode } from "./useResponsiveDiffViewMode";
 
 type MultiFileDiffViewerProps = {
@@ -35,6 +45,7 @@ type CustomHeaderItem = {
 };
 
 export function MultiFileDiffViewer({ files, onOpenFile }: MultiFileDiffViewerProps) {
+  const { t } = useTranslation();
   const { palette, themeName, mode } = useCodeTheme();
   const editorFontSize = editorSettingsStore((s) => s.editorFontSize);
   const wordWrap = editorSettingsStore((s) => s.wordWrap);
@@ -44,9 +55,7 @@ export function MultiFileDiffViewer({ files, onOpenFile }: MultiFileDiffViewerPr
   const [collapsedKeys, setCollapsedKeys] = useState<Set<string>>(() => createInitialCollapsedKeys(files));
   const { rootRef, isSplitView, toggleDiffViewMode } = useResponsiveDiffViewMode();
   const [changesOnly, setChangesOnly] = useState(true);
-  const [searchActive, setSearchActive] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [currentMatchIndex, setCurrentMatchIndex] = useState(0);
+  const search = useDiffSearch(files, isSplitView, codeViewRef);
 
   const collapsedKeysRef = useRef(collapsedKeys);
   collapsedKeysRef.current = collapsedKeys;
@@ -69,84 +78,6 @@ export function MultiFileDiffViewer({ files, onOpenFile }: MultiFileDiffViewerPr
     }),
     [themeName, isSplitView, changesOnly, wordWrap],
   );
-
-  const searchFiles = useMemo(
-    () =>
-      files.map((file) => ({
-        oldContent: file.oldContent,
-        newContent: file.newContent,
-        fileId: file.path,
-      })),
-    [files],
-  );
-
-  const searchMatches = useMemo(
-    () => findDiffMatches(searchFiles, searchQuery, false, isSplitView),
-    [searchFiles, searchQuery, isSplitView],
-  );
-
-  const currentMatch: DiffMatch | undefined = searchMatches[currentMatchIndex];
-
-  useEffect(() => {
-    const handle = codeViewRef.current;
-    if (!handle || !currentMatch) return;
-
-    handle.scrollTo({
-      type: "line",
-      id: currentMatch.fileId,
-      lineNumber: currentMatch.visualLineNumber,
-      side: currentMatch.side,
-      align: "center",
-    });
-
-    handle.setSelectedLines({
-      id: currentMatch.fileId,
-      range: {
-        start: currentMatch.visualLineNumber,
-        side: currentMatch.side,
-        end: currentMatch.visualLineNumber,
-      },
-    });
-  }, [currentMatch]);
-
-  useEffect(() => {
-    const handleKeyboard = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key === "f") {
-        event.preventDefault();
-        setSearchActive(true);
-      }
-      if (event.key === "Escape" && searchActive) {
-        setSearchActive(false);
-        setSearchQuery("");
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyboard);
-    return () => window.removeEventListener("keydown", handleKeyboard);
-  }, [searchActive]);
-
-  const handleSearchClose = useCallback(() => {
-    setSearchActive(false);
-    setSearchQuery("");
-    codeViewRef.current?.clearSelectedLines();
-  }, []);
-
-  const handleSearchPrevious = useCallback(() => {
-    setCurrentMatchIndex((previousMatchIndex) =>
-      previousMatchIndex <= 0 ? searchMatches.length - 1 : previousMatchIndex - 1,
-    );
-  }, [searchMatches.length]);
-
-  const handleSearchNext = useCallback(() => {
-    setCurrentMatchIndex((previousMatchIndex) =>
-      previousMatchIndex >= searchMatches.length - 1 ? 0 : previousMatchIndex + 1,
-    );
-  }, [searchMatches.length]);
-
-  const handleSearchQueryChange = useCallback((value: string) => {
-    setSearchQuery(value);
-    setCurrentMatchIndex(0);
-  }, []);
 
   const initialItems: CodeViewDiffItem[] = useMemo(() => createCodeViewItems(files), [files]);
 
@@ -176,18 +107,6 @@ export function MultiFileDiffViewer({ files, onOpenFile }: MultiFileDiffViewerPr
       }
       return nextCollapsedKeys;
     });
-  }, []);
-
-  const handleFoldAll = useCallback(() => {
-    setCollapsedKeys(new Set(files.map((file) => file.path)));
-  }, [files]);
-
-  const handleUnfoldAll = useCallback(() => {
-    setCollapsedKeys(new Set());
-  }, []);
-
-  const handleToggleChangesOnly = useCallback(() => {
-    setChangesOnly((previousValue) => !previousValue);
   }, []);
 
   const fileMetaByPath = useMemo(() => createFileMetaByPath(files), [files]);
@@ -226,24 +145,54 @@ export function MultiFileDiffViewer({ files, onOpenFile }: MultiFileDiffViewerPr
         overflow: "hidden",
       }}
     >
-      <DiffToolbar
-        fileCount={files.length}
-        totalAdditions={totals.additions}
-        totalDeletions={totals.deletions}
-        allExpanded={allExpanded}
-        allCollapsed={allCollapsed}
-        changesOnly={changesOnly}
-        sideBySide={isSplitView}
-        wrapLines={wordWrap}
-        onFoldAll={handleFoldAll}
-        onUnfoldAll={handleUnfoldAll}
-        onToggleChangesOnly={handleToggleChangesOnly}
-        onToggleSideBySide={toggleDiffViewMode}
-        onToggleWrapLines={() => editorSettingsStore.getState().setWordWrap(!wordWrap)}
-        onToggleSearch={() => setSearchActive((previousValue) => !previousValue)}
-      />
+      <DiffToolbar fileCount={files.length} additions={totals.additions} deletions={totals.deletions}>
+        <DiffToolbarButton
+          label={t("files.diffToolbar.fold")}
+          hint={allExpanded ? t("files.diffToolbar.allExpanded") : undefined}
+          disabled={allCollapsed}
+          onClick={() => setCollapsedKeys(new Set(files.map((file) => file.path)))}
+        >
+          <LuChevronsDownUp size={14} />
+        </DiffToolbarButton>
+        <DiffToolbarButton
+          label={t("files.diffToolbar.unfold")}
+          hint={allCollapsed ? t("files.diffToolbar.allCollapsed") : undefined}
+          disabled={allExpanded}
+          onClick={() => setCollapsedKeys(new Set())}
+        >
+          <LuChevronsUpDown size={14} />
+        </DiffToolbarButton>
+        <DiffToolbarButton
+          label={t("files.diffToolbar.toggleChanges")}
+          hint={t(changesOnly ? "files.diffToolbar.showAll" : "files.diffToolbar.showChanges")}
+          onClick={() => setChangesOnly(!changesOnly)}
+        >
+          {changesOnly ? <LuFileText size={14} /> : <LuDiff size={14} />}
+        </DiffToolbarButton>
+        <DiffToolbarButton
+          label={t("files.diffToolbar.toggleSideBySide")}
+          hint={t(isSplitView ? "files.diffToolbar.inline" : "files.diffToolbar.sideBySide")}
+          onClick={toggleDiffViewMode}
+        >
+          {isSplitView ? <LuStretchVertical size={14} /> : <LuStretchHorizontal size={14} />}
+        </DiffToolbarButton>
+        <DiffToolbarButton
+          label={t("files.diffToolbar.toggleWrap")}
+          hint={t(wordWrap ? "files.diffToolbar.noWrap" : "files.diffToolbar.wrap")}
+          onClick={() => editorSettingsStore.getState().setWordWrap(!wordWrap)}
+        >
+          <LuWrapText size={14} />
+        </DiffToolbarButton>
+        <DiffToolbarButton
+          label={t("files.diffToolbar.toggleSearch")}
+          hint={t("files.diffToolbar.find")}
+          onClick={search.toggle}
+        >
+          <LuSearch size={14} />
+        </DiffToolbarButton>
+      </DiffToolbar>
 
-      {searchActive && (
+      {search.isOpen && (
         <Box
           sx={{
             display: "flex",
@@ -254,14 +203,7 @@ export function MultiFileDiffViewer({ files, onOpenFile }: MultiFileDiffViewerPr
             flexShrink: 0,
           }}
         >
-          <FindBar
-            query={searchQuery}
-            matches={{ count: searchMatches.length, index: currentMatchIndex }}
-            onQueryChange={handleSearchQueryChange}
-            onNext={handleSearchNext}
-            onPrevious={handleSearchPrevious}
-            onClose={handleSearchClose}
-          />
+          <FindBar {...search.bar} />
         </Box>
       )}
 

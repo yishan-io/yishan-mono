@@ -1,53 +1,21 @@
 import { Box, ButtonBase, Tooltip, Typography } from "@mui/material";
-import { LuChevronDown, LuChevronRight, LuCornerUpLeft, LuMinus, LuPlus } from "react-icons/lu";
+import { LuChevronDown, LuChevronRight, LuCornerUpLeft } from "react-icons/lu";
+import { useChangesList } from "./ChangesListContext";
 import type { ProjectGitChangesSection } from "./ProjectGitChangesList.types";
+import { getRestoreVerb, getTrackAction } from "./projectGitChangesSections";
 
-type GitChangesSectionHeaderProps = {
+type Props = {
   section: ProjectGitChangesSection;
   isCollapsed: boolean;
-  readOnly: boolean;
   onToggle: () => void;
-  onTrackSection?: (section: ProjectGitChangesSection) => void;
-  onRevertSection?: (section: ProjectGitChangesSection) => void;
 };
 
-/** Resolves label and icon used for track/unstage actions per section. */
-function getTrackActionMeta(sectionId: string) {
-  if (sectionId === "staged") {
-    return {
-      verb: "Unstage",
-      SectionIcon: LuMinus,
-    };
-  }
-
-  return {
-    verb: "Stage",
-    SectionIcon: LuPlus,
-  };
-}
-
-/** Returns whether one section should render revert actions. */
-function shouldShowRevertAction(sectionId: string) {
-  return sectionId !== "staged";
-}
-
-/** Resolves section-specific wording for destructive restore actions. */
-function getRestoreActionVerb(sectionId: string) {
-  return sectionId === "untracked" ? "Discard" : "Revert";
-}
-
 /** Renders the section header row with collapse toggle, label, and stage/revert all action buttons. */
-export function GitChangesSectionHeader({
-  section,
-  isCollapsed,
-  readOnly,
-  onToggle,
-  onTrackSection,
-  onRevertSection,
-}: GitChangesSectionHeaderProps) {
-  const trackActionMeta = getTrackActionMeta(section.id);
-  const showRevertAction = shouldShowRevertAction(section.id);
-  const restoreActionVerb = getRestoreActionVerb(section.id);
+export function GitChangesSectionHeader({ section, isCollapsed, onToggle }: Props) {
+  const { readOnly, toggleStaged, revert } = useChangesList();
+  const { verb: trackVerb, Icon: TrackIcon } = getTrackAction(section.id);
+  const restoreVerb = getRestoreVerb(section.id);
+  const paths = section.files.map((file) => file.path);
 
   return (
     <Box
@@ -98,24 +66,24 @@ export function GitChangesSectionHeader({
             transition: "opacity 0.15s ease",
           }}
         >
-          {showRevertAction ? (
-            <Tooltip title={`${restoreActionVerb} all`} placement="top">
+          {restoreVerb ? (
+            <Tooltip title={`${restoreVerb} all`} placement="top">
               <ButtonBase
-                aria-label={`${restoreActionVerb} ${section.label}`}
+                aria-label={`${restoreVerb} ${section.label}`}
                 sx={{ width: 18, height: 18, borderRadius: 0.5 }}
-                onClick={() => onRevertSection?.(section)}
+                onClick={() => revert(paths)}
               >
                 <LuCornerUpLeft size={12} />
               </ButtonBase>
             </Tooltip>
           ) : null}
-          <Tooltip title={`${trackActionMeta.verb} all`} placement="top">
+          <Tooltip title={`${trackVerb} all`} placement="top">
             <ButtonBase
-              aria-label={`${trackActionMeta.verb} ${section.label}`}
+              aria-label={`${trackVerb} ${section.label}`}
               sx={{ width: 18, height: 18, borderRadius: 0.5 }}
-              onClick={() => onTrackSection?.(section)}
+              onClick={() => toggleStaged(section.id, paths)}
             >
-              <trackActionMeta.SectionIcon size={13} />
+              <TrackIcon size={13} />
             </ButtonBase>
           </Tooltip>
         </Box>

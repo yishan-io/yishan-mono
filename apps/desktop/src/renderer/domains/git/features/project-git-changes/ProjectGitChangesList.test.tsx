@@ -1,18 +1,32 @@
 // @vitest-environment jsdom
 
 import { FILETREE_DRAG_MIME } from "@renderer/domains/files";
+import { writeClipboardText } from "@renderer/platform/clipboard";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProjectGitChangesList } from "./ProjectGitChangesList";
 
+const actions = { onSelectFile: vi.fn(), onStage: vi.fn(), onUnstage: vi.fn(), onRevert: vi.fn() };
+
+function ChangesList(props: Omit<ComponentProps<typeof ProjectGitChangesList>, keyof typeof actions>) {
+  return <ProjectGitChangesList {...props} {...actions} />;
+}
+
+vi.mock("@renderer/platform/clipboard", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/platform/clipboard")>()),
+  writeClipboardText: vi.fn(async () => undefined),
+}));
+
 afterEach(() => {
   cleanup();
+  vi.clearAllMocks();
 });
 
 describe("ProjectGitChangesList", () => {
   it("shows unstage actions for files in the staged section", () => {
     const view = render(
-      <ProjectGitChangesList
+      <ChangesList
         sections={[
           {
             id: "staged",
@@ -31,7 +45,7 @@ describe("ProjectGitChangesList", () => {
 
   it("keeps stage actions for files in unstaged sections", () => {
     const view = render(
-      <ProjectGitChangesList
+      <ChangesList
         sections={[
           {
             id: "unstaged",
@@ -50,7 +64,7 @@ describe("ProjectGitChangesList", () => {
 
   it("uses discard wording for untracked section restore actions", () => {
     render(
-      <ProjectGitChangesList
+      <ChangesList
         sections={[
           {
             id: "untracked",
@@ -68,7 +82,7 @@ describe("ProjectGitChangesList", () => {
 
   it("shows char badges for untracked and added files", () => {
     render(
-      <ProjectGitChangesList
+      <ChangesList
         sections={[
           {
             id: "untracked",
@@ -90,7 +104,7 @@ describe("ProjectGitChangesList", () => {
 
   it("shows char badges for modified and deleted files", () => {
     render(
-      <ProjectGitChangesList
+      <ChangesList
         sections={[
           {
             id: "unstaged",
@@ -110,7 +124,7 @@ describe("ProjectGitChangesList", () => {
 
   it("shows rename badge for renamed files", () => {
     render(
-      <ProjectGitChangesList
+      <ChangesList
         sections={[
           {
             id: "unstaged",
@@ -128,7 +142,7 @@ describe("ProjectGitChangesList", () => {
     const renamedPath = "src/new-name.ts";
 
     render(
-      <ProjectGitChangesList
+      <ChangesList
         sections={[
           {
             id: "unstaged",
@@ -144,7 +158,7 @@ describe("ProjectGitChangesList", () => {
 
   it("hides stage and revert actions in read-only mode", () => {
     render(
-      <ProjectGitChangesList
+      <ChangesList
         readOnly
         sections={[
           {
@@ -167,7 +181,7 @@ describe("ProjectGitChangesList", () => {
       "docs/guides/really/deep/path/with/a-very-very-very-very-very-very-long-filename-for-overflow-check.ts";
 
     render(
-      <ProjectGitChangesList
+      <ChangesList
         sections={[
           {
             id: "unstaged",
@@ -194,7 +208,7 @@ describe("ProjectGitChangesList", () => {
     const longFolder = "docs/guides/really/deep/path/that-should-not-push-the-panel-layout-horizontally";
 
     render(
-      <ProjectGitChangesList
+      <ChangesList
         sections={[
           {
             id: "unstaged",
@@ -216,13 +230,9 @@ describe("ProjectGitChangesList", () => {
   });
 
   it("opens context menu and runs unstage/copy actions for staged files", () => {
-    const onTrackFile = vi.fn();
-    const onRevertFile = vi.fn();
-    const onCopyFilePath = vi.fn();
-    const onCopyRelativeFilePath = vi.fn();
-
     const view = render(
-      <ProjectGitChangesList
+      <ChangesList
+        worktreePath="/workspace/repo"
         sections={[
           {
             id: "staged",
@@ -230,10 +240,6 @@ describe("ProjectGitChangesList", () => {
             files: [{ path: "src/app.ts", kind: "modified", additions: 3, deletions: 1 }],
           },
         ]}
-        onTrackFile={onTrackFile}
-        onRevertFile={onRevertFile}
-        onCopyFilePath={onCopyFilePath}
-        onCopyRelativeFilePath={onCopyRelativeFilePath}
       />,
     );
 
@@ -247,24 +253,22 @@ describe("ProjectGitChangesList", () => {
     expect(screen.getByRole("separator")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Unstage" }));
-    expect(onTrackFile).toHaveBeenCalledWith(expect.objectContaining({ path: "src/app.ts" }), "staged");
+    expect(actions.onUnstage).toHaveBeenCalledWith(["src/app.ts"]);
 
-    expect(onRevertFile).not.toHaveBeenCalled();
+    expect(actions.onRevert).not.toHaveBeenCalled();
 
     fireEvent.contextMenu(view.getByText("app.ts"));
     fireEvent.click(screen.getByRole("menuitem", { name: "Copy File Path" }));
-    expect(onCopyFilePath).toHaveBeenCalledWith(expect.objectContaining({ path: "src/app.ts" }));
+    expect(writeClipboardText).toHaveBeenLastCalledWith("/workspace/repo/src/app.ts");
 
     fireEvent.contextMenu(view.getByText("app.ts"));
     fireEvent.click(screen.getByRole("menuitem", { name: "Copy Relative Path" }));
-    expect(onCopyRelativeFilePath).toHaveBeenCalledWith(expect.objectContaining({ path: "src/app.ts" }));
+    expect(writeClipboardText).toHaveBeenLastCalledWith("src/app.ts");
   });
 
   it("opens context menu and stages unstaged files", () => {
-    const onTrackFile = vi.fn();
-
     const view = render(
-      <ProjectGitChangesList
+      <ChangesList
         sections={[
           {
             id: "unstaged",
@@ -272,7 +276,6 @@ describe("ProjectGitChangesList", () => {
             files: [{ path: "src/app.ts", kind: "modified", additions: 3, deletions: 1 }],
           },
         ]}
-        onTrackFile={onTrackFile}
       />,
     );
 
@@ -281,14 +284,12 @@ describe("ProjectGitChangesList", () => {
     expect(screen.getByRole("menuitem", { name: "Discard" })).toBeTruthy();
     fireEvent.click(screen.getByRole("menuitem", { name: "Stage" }));
 
-    expect(onTrackFile).toHaveBeenCalledWith(expect.objectContaining({ path: "src/app.ts" }), "unstaged");
+    expect(actions.onStage).toHaveBeenCalledWith(["src/app.ts"]);
   });
 
   it("supports dragging files to staged section to stage them", () => {
-    const onMoveFile = vi.fn();
-
     render(
-      <ProjectGitChangesList
+      <ChangesList
         sections={[
           {
             id: "staged",
@@ -301,7 +302,6 @@ describe("ProjectGitChangesList", () => {
             files: [{ path: "src/app.ts", kind: "modified", additions: 3, deletions: 1 }],
           },
         ]}
-        onMoveFile={onMoveFile}
       />,
     );
 
@@ -309,14 +309,12 @@ describe("ProjectGitChangesList", () => {
     fireEvent.dragOver(screen.getByTestId("changes-section-staged"));
     fireEvent.drop(screen.getByTestId("changes-section-staged"));
 
-    expect(onMoveFile).toHaveBeenCalledWith(expect.objectContaining({ path: "src/app.ts" }), "unstaged", "staged");
+    expect(actions.onStage).toHaveBeenCalledWith(["src/app.ts"]);
   });
 
   it("ignores dragging between non-staged sections", () => {
-    const onMoveFile = vi.fn();
-
     render(
-      <ProjectGitChangesList
+      <ChangesList
         sections={[
           {
             id: "unstaged",
@@ -329,7 +327,6 @@ describe("ProjectGitChangesList", () => {
             files: [{ path: "src/new.ts", kind: "added", additions: 2, deletions: 0 }],
           },
         ]}
-        onMoveFile={onMoveFile}
       />,
     );
 
@@ -337,14 +334,13 @@ describe("ProjectGitChangesList", () => {
     fireEvent.dragOver(screen.getByTestId("changes-section-untracked"));
     fireEvent.drop(screen.getByTestId("changes-section-untracked"));
 
-    expect(onMoveFile).not.toHaveBeenCalled();
+    expect(actions.onStage).not.toHaveBeenCalled();
+    expect(actions.onUnstage).not.toHaveBeenCalled();
   });
 
   it("supports shift-range select and drags selected files together", () => {
-    const onMoveFiles = vi.fn();
-
     render(
-      <ProjectGitChangesList
+      <ChangesList
         sections={[
           {
             id: "staged",
@@ -361,7 +357,6 @@ describe("ProjectGitChangesList", () => {
             ],
           },
         ]}
-        onMoveFiles={onMoveFiles}
       />,
     );
 
@@ -371,15 +366,7 @@ describe("ProjectGitChangesList", () => {
     fireEvent.dragOver(screen.getByTestId("changes-section-staged"));
     fireEvent.drop(screen.getByTestId("changes-section-staged"));
 
-    expect(onMoveFiles).toHaveBeenCalledWith(
-      [
-        expect.objectContaining({ path: "src/a.ts" }),
-        expect.objectContaining({ path: "src/b.ts" }),
-        expect.objectContaining({ path: "src/c.ts" }),
-      ],
-      "unstaged",
-      "staged",
-    );
+    expect(actions.onStage).toHaveBeenCalledWith(["src/a.ts", "src/b.ts", "src/c.ts"]);
   });
 
   it("sets FILETREE_DRAG_MIME with absolute paths when worktreePath is provided", () => {
@@ -387,7 +374,7 @@ describe("ProjectGitChangesList", () => {
     const dataTransfer = { effectAllowed: "", setData: setDataMock };
 
     render(
-      <ProjectGitChangesList
+      <ChangesList
         worktreePath="/workspace/repo"
         sections={[
           {
@@ -423,7 +410,7 @@ describe("ProjectGitChangesList", () => {
     const setDataMock = vi.fn();
 
     render(
-      <ProjectGitChangesList
+      <ChangesList
         worktreePath="/workspace/repo"
         sections={[
           {
@@ -452,7 +439,7 @@ describe("ProjectGitChangesList", () => {
     const setDataMock = vi.fn();
 
     render(
-      <ProjectGitChangesList
+      <ChangesList
         sections={[
           {
             id: "unstaged",
@@ -474,7 +461,7 @@ describe("ProjectGitChangesList", () => {
     const setDataMock = vi.fn();
 
     render(
-      <ProjectGitChangesList
+      <ChangesList
         worktreePath="/workspace/repo"
         sections={[
           {
@@ -512,7 +499,7 @@ describe("ProjectGitChangesList", () => {
     const setDataMock = vi.fn();
 
     render(
-      <ProjectGitChangesList
+      <ChangesList
         worktreePath="/workspace/repo"
         sections={[
           {
@@ -534,7 +521,7 @@ describe("ProjectGitChangesList", () => {
 
   it("allows folding and expanding folders in untracked section", () => {
     render(
-      <ProjectGitChangesList
+      <ChangesList
         sections={[
           {
             id: "untracked",

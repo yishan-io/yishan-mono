@@ -1,117 +1,67 @@
 import { Divider, ListItemIcon, ListItemText, Menu, MenuItem } from "@mui/material";
-import { LuCopy, LuCornerUpLeft, LuMinus, LuPlus } from "react-icons/lu";
-import type { ProjectGitChangeItem, ProjectGitChangesSection } from "./ProjectGitChangesList.types";
+import { resolveWorkspaceAbsolutePath } from "@renderer/domains/files";
+import { writeClipboardText } from "@renderer/platform/clipboard";
+import { LuCopy, LuCornerUpLeft } from "react-icons/lu";
+import { type ChangesMenuState, useChangesList } from "./ChangesListContext";
+import { getTrackAction } from "./projectGitChangesSections";
 
-type GitChangesContextMenuState = {
-  file: ProjectGitChangeItem;
-  sectionId: ProjectGitChangesSection["id"];
-  top: number;
-  left: number;
-};
-
-type GitChangesContextMenuProps = {
-  menuState: GitChangesContextMenuState | null;
-  readOnly: boolean;
+type Props = {
+  /** What was right-clicked; null while closed. */
+  menu: ChangesMenuState | null;
   onClose: () => void;
-  onTrackFile?: (file: ProjectGitChangeItem, sectionId: string) => void;
-  onRevertFile?: (file: ProjectGitChangeItem) => void;
-  onCopyFilePath?: (file: ProjectGitChangeItem) => void;
-  onCopyRelativeFilePath?: (file: ProjectGitChangeItem) => void;
 };
 
-/** Renders the right-click context menu for a git changes file row. */
-export function GitChangesContextMenu({
-  menuState,
-  readOnly,
-  onClose,
-  onTrackFile,
-  onRevertFile,
-  onCopyFilePath,
-  onCopyRelativeFilePath,
-}: GitChangesContextMenuProps) {
-  const isVisible = Boolean(menuState);
-  const isStaged = menuState?.sectionId === "staged";
+/** The context menu of one changed file. */
+export function GitChangesContextMenu({ menu, onClose }: Props) {
+  const { readOnly, worktreePath, toggleStaged, revert } = useChangesList();
+  const sectionId = menu?.sectionId ?? "";
+  const path = menu?.file.path ?? "";
+  const { verb, Icon } = getTrackAction(sectionId);
+  const select = (run: () => void) => () => {
+    if (menu) run();
+    onClose();
+  };
+  const copy = async (text: string) => {
+    try {
+      await writeClipboardText(text);
+    } catch (error) {
+      console.error("Failed to copy changed file path", error);
+    }
+  };
 
   return (
     <Menu
-      open={isVisible}
+      open={Boolean(menu)}
       onClose={onClose}
       anchorReference="anchorPosition"
-      anchorPosition={
-        menuState
-          ? {
-              top: menuState.top,
-              left: menuState.left,
-            }
-          : undefined
-      }
+      anchorPosition={menu ? { top: menu.top, left: menu.left } : undefined}
     >
-      {!readOnly && !isStaged ? (
-        <MenuItem
-          onClick={() => {
-            if (menuState) {
-              onRevertFile?.(menuState.file);
-            }
-            onClose();
-          }}
-        >
+      {!readOnly && sectionId !== "staged" ? (
+        <MenuItem onClick={select(() => revert([path]))}>
           <ListItemIcon>
             <LuCornerUpLeft size={14} />
           </ListItemIcon>
           <ListItemText>Discard</ListItemText>
         </MenuItem>
       ) : null}
-      {!readOnly && isStaged ? (
-        <MenuItem
-          onClick={() => {
-            if (menuState) {
-              onTrackFile?.(menuState.file, "staged");
-            }
-            onClose();
-          }}
-        >
+      {readOnly ? null : (
+        <MenuItem onClick={select(() => toggleStaged(sectionId, [path]))}>
           <ListItemIcon>
-            <LuMinus size={14} />
+            <Icon size={14} />
           </ListItemIcon>
-          <ListItemText>Unstage</ListItemText>
+          <ListItemText>{verb}</ListItemText>
         </MenuItem>
-      ) : !readOnly ? (
-        <MenuItem
-          onClick={() => {
-            if (menuState) {
-              onTrackFile?.(menuState.file, menuState.sectionId);
-            }
-            onClose();
-          }}
-        >
+      )}
+      {readOnly ? null : <Divider component="li" />}
+      {worktreePath ? (
+        <MenuItem onClick={select(() => void copy(resolveWorkspaceAbsolutePath(worktreePath, path)))}>
           <ListItemIcon>
-            <LuPlus size={14} />
+            <LuCopy size={14} />
           </ListItemIcon>
-          <ListItemText>Stage</ListItemText>
+          <ListItemText>Copy File Path</ListItemText>
         </MenuItem>
       ) : null}
-      {onCopyFilePath || onCopyRelativeFilePath ? <Divider component="li" /> : null}
-      <MenuItem
-        onClick={() => {
-          if (menuState) {
-            onCopyFilePath?.(menuState.file);
-          }
-          onClose();
-        }}
-      >
-        <ListItemIcon>
-          <LuCopy size={14} />
-        </ListItemIcon>
-        <ListItemText>Copy File Path</ListItemText>
-      </MenuItem>
-      <MenuItem
-        onClick={() => {
-          if (menuState) {
-            onCopyRelativeFilePath?.(menuState.file);
-          }
-          onClose();
-        }}
-      >
+      <MenuItem onClick={select(() => void copy(path))}>
         <ListItemIcon>
           <LuCopy size={14} />
         </ListItemIcon>
@@ -120,5 +70,3 @@ export function GitChangesContextMenu({
     </Menu>
   );
 }
-
-export type { GitChangesContextMenuState };

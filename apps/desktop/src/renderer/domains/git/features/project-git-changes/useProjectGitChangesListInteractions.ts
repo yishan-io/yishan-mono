@@ -7,17 +7,9 @@ type UseProjectGitChangesListInteractionsParams = {
   sections: ProjectGitChangesSection[];
   /** Absolute worktree root. When present, drag payloads also carry attachable absolute paths (for the chat composer). */
   worktreePath?: string;
-  onSelectFile?: (file: ProjectGitChangeItem) => void;
-  onMoveFile?: (
-    file: ProjectGitChangeItem,
-    sourceSectionId: ProjectGitChangesSection["id"],
-    targetSectionId: ProjectGitChangesSection["id"],
-  ) => void;
-  onMoveFiles?: (
-    files: ProjectGitChangeItem[],
-    sourceSectionId: ProjectGitChangesSection["id"],
-    targetSectionId: ProjectGitChangesSection["id"],
-  ) => void;
+  onSelectFile: (file: ProjectGitChangeItem) => void;
+  onStage: (paths: string[]) => void;
+  onUnstage: (paths: string[]) => void;
 };
 
 /**
@@ -36,8 +28,8 @@ export function useProjectGitChangesListInteractions({
   sections,
   worktreePath,
   onSelectFile,
-  onMoveFile,
-  onMoveFiles,
+  onStage,
+  onUnstage,
 }: UseProjectGitChangesListInteractionsParams) {
   const [draggedFileState, setDraggedFileState] = useState<{
     files: ProjectGitChangeItem[];
@@ -136,14 +128,15 @@ export function useProjectGitChangesListInteractions({
         return;
       }
 
-      if (onMoveFiles) {
-        onMoveFiles(draggedFileState.files, draggedFileState.sectionId, targetSectionId);
-      } else if (draggedFileState.files[0]) {
-        onMoveFile?.(draggedFileState.files[0], draggedFileState.sectionId, targetSectionId);
+      const paths = draggedFileState.files.map((file) => file.path);
+      if (targetSectionId === "staged") {
+        onStage(paths);
+      } else {
+        onUnstage(paths);
       }
       handleFileDragEnd();
     },
-    [draggedFileState, handleFileDragEnd, onMoveFile, onMoveFiles],
+    [draggedFileState, handleFileDragEnd, onStage, onUnstage],
   );
 
   const handleFileClick = useCallback(
@@ -179,7 +172,7 @@ export function useProjectGitChangesListInteractions({
 
       setSelectedFileKeys(new Set([clickedFileKey]));
       setSelectionAnchor({ sectionId: section.id, path: file.path });
-      onSelectFile?.(file);
+      onSelectFile(file);
     },
     [onSelectFile, selectionAnchor],
   );

@@ -25,20 +25,12 @@ export function ChangesTabView() {
     selectAll,
     selectCommit,
   } = useChangesTabState();
-  const {
-    trackPaths,
-    revertPaths,
-    unstagePaths,
-    selectCommitChangedFile,
-    selectWorkspaceFile,
-    viewAllDiffs,
-    copyFilePath,
-    copyRelativeFilePath,
-  } = useChangesTabActions({
-    selectedWorkspaceId,
-    selectedWorkspaceWorktreePath,
-    refreshChanges,
-  });
+  const { trackPaths, revertPaths, unstagePaths, selectCommitChangedFile, selectWorkspaceFile, viewAllDiffs } =
+    useChangesTabActions({
+      selectedWorkspaceId,
+      selectedWorkspaceWorktreePath,
+      refreshChanges,
+    });
 
   const allFiles = visibleChanges.flatMap((section) => section.files);
   const hasFiles = allFiles.length > 0;
@@ -93,55 +85,9 @@ export function ChangesTabView() {
             sections={visibleChanges}
             worktreePath={selectedWorkspaceWorktreePath ?? undefined}
             readOnly={isCommitChangesMode}
-            onTrackSection={
-              isCommitChangesMode
-                ? undefined
-                : (section) =>
-                    void (section.id === "staged"
-                      ? unstagePaths(section.files.map((file) => file.path))
-                      : trackPaths(section.files.map((file) => file.path)))
-            }
-            onRevertSection={
-              isCommitChangesMode ? undefined : (section) => void revertPaths(section.files.map((file) => file.path))
-            }
-            onTrackFile={
-              isCommitChangesMode
-                ? undefined
-                : (file, sectionId) =>
-                    void (sectionId === "staged" ? unstagePaths([file.path]) : trackPaths([file.path]))
-            }
-            onMoveFile={(file, sourceSectionId, targetSectionId) => {
-              if (isCommitChangesMode || sourceSectionId === targetSectionId) {
-                return;
-              }
-
-              if (targetSectionId === "staged") {
-                void trackPaths([file.path]);
-                return;
-              }
-
-              if (sourceSectionId === "staged") {
-                void unstagePaths([file.path]);
-              }
-            }}
-            onMoveFiles={(files, sourceSectionId, targetSectionId) => {
-              if (isCommitChangesMode || sourceSectionId === targetSectionId || files.length === 0) {
-                return;
-              }
-
-              const relativePaths = files.map((file) => file.path);
-              if (targetSectionId === "staged") {
-                void trackPaths(relativePaths);
-                return;
-              }
-
-              if (sourceSectionId === "staged") {
-                void unstagePaths(relativePaths);
-              }
-            }}
-            onRevertFile={isCommitChangesMode ? undefined : (file) => void revertPaths([file.path])}
-            onCopyFilePath={(file) => copyFilePath(file.path)}
-            onCopyRelativeFilePath={(file) => copyRelativeFilePath(file.path)}
+            onStage={(paths) => void trackPaths(paths)}
+            onUnstage={(paths) => void unstagePaths(paths)}
+            onRevert={(paths) => void revertPaths(paths)}
             onSelectFile={async (file) => {
               if (isCommitChangesMode) {
                 const commitHashForSelection =

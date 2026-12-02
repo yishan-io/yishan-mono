@@ -1,6 +1,4 @@
-import { resolveWorkspaceAbsolutePath } from "@renderer/domains/files";
 import type { DiffFileChangeKind, FileDiffEntry } from "@renderer/domains/files";
-import { writeClipboardText } from "@renderer/platform/clipboard";
 import { call } from "@renderer/rpc";
 import { useCallback } from "react";
 import { normalizeGitChangePath } from "../../changes/gitChangeSections";
@@ -192,28 +190,6 @@ export function useChangesTabActions({
     [selectedWorkspaceId, selectedWorkspaceWorktreePath],
   );
 
-  const copyFilePath = useCallback(
-    async (relativePath: string) => {
-      if (!selectedWorkspaceWorktreePath) {
-        return;
-      }
-      try {
-        await writeClipboardText(resolveWorkspaceAbsolutePath(selectedWorkspaceWorktreePath, relativePath));
-      } catch (error) {
-        console.error("Failed to copy workspace file path", error);
-      }
-    },
-    [selectedWorkspaceWorktreePath],
-  );
-
-  const copyRelativeFilePath = useCallback(async (relativePath: string) => {
-    try {
-      await writeClipboardText(relativePath);
-    } catch (error) {
-      console.error("Failed to copy workspace relative file path", error);
-    }
-  }, []);
-
   const viewAllDiffs = useCallback(
     async (files: ProjectGitChangeItem[], isCommitMode: boolean, commitHash?: string, targetBranch?: string) => {
       if (!selectedWorkspaceWorktreePath || files.length === 0) {
@@ -312,7 +288,5 @@ export function useChangesTabActions({
     selectCommitChangedFile,
     selectWorkspaceFile,
     viewAllDiffs,
-    copyFilePath,
-    copyRelativeFilePath,
   };
 }
