@@ -1,7 +1,7 @@
 import { Box, Typography } from "@mui/material";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { StatusIndicator } from "@renderer/ui/common/StatusIndicator";
-import { MONOSPACE_SX } from "@renderer/ui/typography";
 import type { DaemonInfoResult } from "@shared/contracts/desktopBridge/daemon";
 import { useTranslation } from "react-i18next";
 import { SettingsCard } from "./SettingsCard";
@@ -44,7 +44,7 @@ export function DaemonRelaySection(props: DaemonRelaySectionProps) {
             <SettingsControlRow
               title={t("settings.daemon.relay.rows.url")}
               control={
-                <Typography variant="body2" sx={MONOSPACE_SX}>
+                <Typography variant="body2" sx={{ fontFamily: MONO_FONT_FAMILY }}>
                   {relay?.url || t("settings.daemon.values.unknown")}
                 </Typography>
               }

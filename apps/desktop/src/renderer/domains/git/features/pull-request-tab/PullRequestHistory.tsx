@@ -20,7 +20,7 @@ export default function PullRequestHistory({ pastPullRequests, showTopDivider }:
     <>
       {showTopDivider ? <Divider /> : null}
       <Stack spacing={0.5}>
-        <Typography variant="subtitle2" sx={{ color: "text.secondary" }}>
+        <Typography variant="subtitle2" color="textSecondary">
           {t("workspace.pr.history")}
         </Typography>
       </Stack>

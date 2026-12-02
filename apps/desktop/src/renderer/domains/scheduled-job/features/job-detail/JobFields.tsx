@@ -1,5 +1,6 @@
 import { Box, Divider, Stack, Typography } from "@mui/material";
 import { useProjects } from "@renderer/domains/workspace";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 
 import { JobStatusIndicator } from "@renderer/ui/scheduled-job/JobStatusIndicator";
@@ -69,12 +70,7 @@ export function JobFields({ job }: Props) {
               <Typography variant="body2">{project.name}</Typography>
             </Box>
           ) : (
-            <Typography
-              variant="body2"
-              sx={{
-                color: "text.disabled",
-              }}
-            >
+            <Typography variant="body2" color="textDisabled">
               —
             </Typography>
           )}
@@ -82,15 +78,10 @@ export function JobFields({ job }: Props) {
 
         <FieldRow label={t("scheduledJob.detail.fields.cronExpression")}>
           <Box>
-            <Typography variant="body2" sx={{ fontFamily: "monospace" }}>
+            <Typography variant="body2" sx={{ fontFamily: MONO_FONT_FAMILY }}>
               {job.cronExpression}
             </Typography>
-            <Typography
-              variant="caption"
-              sx={{
-                color: "text.secondary",
-              }}
-            >
+            <Typography variant="caption" color="textSecondary">
               {describeCronExpression(job.cronExpression)}
             </Typography>
           </Box>
@@ -108,30 +99,20 @@ export function JobFields({ job }: Props) {
 
         {job.command ? (
           <FieldRow label={t("scheduledJob.detail.fields.command")}>
-            <Typography variant="body2" sx={{ fontFamily: "monospace" }}>
+            <Typography variant="body2" sx={{ fontFamily: MONO_FONT_FAMILY }}>
               {job.command}
             </Typography>
           </FieldRow>
         ) : null}
 
         <FieldRow label={t("scheduledJob.detail.fields.createdAt")}>
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-            }}
-          >
+          <Typography variant="body2" color="textSecondary">
             {formatOptionalDate(job.createdAt)}
           </Typography>
         </FieldRow>
 
         <FieldRow label={t("scheduledJob.detail.fields.updatedAt")}>
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-            }}
-          >
+          <Typography variant="body2" color="textSecondary">
             {formatOptionalDate(job.updatedAt)}
           </Typography>
         </FieldRow>

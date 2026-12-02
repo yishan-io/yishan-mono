@@ -36,12 +36,7 @@ export function TaskRunSection({
         }}
       >
         <LuSparkles size={14} />
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
+        <Typography variant="caption" color="textSecondary">
           Task run (optional)
         </Typography>
       </Stack>

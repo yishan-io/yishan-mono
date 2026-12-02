@@ -1,5 +1,6 @@
 import { Alert, Box, TextField } from "@mui/material";
 import { call } from "@renderer/rpc";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { FieldLabel } from "@renderer/ui/common/FieldLabel";
@@ -191,7 +192,7 @@ export function AgentDetailDialog({ agent, onClose, onChanged }: AgentDetailDial
               onChange={(event) => {
                 setBody(event.target.value);
               }}
-              sx={{ fontFamily: "monospace" }}
+              sx={{ fontFamily: MONO_FONT_FAMILY }}
               slotProps={{
                 htmlInput: {
                   "aria-label": t("settings.customize.agents.dialogs.edit.contentLabel"),

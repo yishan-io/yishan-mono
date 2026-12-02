@@ -50,11 +50,9 @@ export function MemorySearchToolCard({ query, count, matches, output, isError }:
                 }}
               >
                 <Typography
-                  variant="body2"
+                  variant="mono"
                   component="pre"
                   sx={{
-                    fontFamily: "monospace",
-                    fontSize: "0.75rem",
                     whiteSpace: "pre-wrap",
                     m: 0,
                     color: "text.primary",
@@ -62,12 +60,7 @@ export function MemorySearchToolCard({ query, count, matches, output, isError }:
                 >
                   {match.path}
                 </Typography>
-                <Typography
-                  variant="caption"
-                  sx={{
-                    color: "text.secondary",
-                  }}
-                >
+                <Typography variant="caption" color="textSecondary">
                   {t("agentChat.toolCard.rank")} {match.score.toFixed(3)}
                 </Typography>
                 <Typography

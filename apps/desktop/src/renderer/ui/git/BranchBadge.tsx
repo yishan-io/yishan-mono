@@ -28,11 +28,7 @@ export function BranchBadge({ name, testId }: BranchBadgeProps) {
       }}
     >
       <LuGitBranch size={12} color="currentColor" />
-      <Typography
-        variant="caption"
-        component="span"
-        sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-      >
+      <Typography noWrap variant="caption" component="span" sx={{ minWidth: 0 }}>
         {name}
       </Typography>
     </Box>

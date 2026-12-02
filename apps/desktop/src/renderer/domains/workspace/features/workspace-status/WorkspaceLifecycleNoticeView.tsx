@@ -10,7 +10,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { MONOSPACE_SX } from "@renderer/ui/typography";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { workspaceLifecycleNoticeStore } from "../../../../domains/workspace/state/workspaceLifecycleNoticeStore";
 
 /** Renders in-app snackbar and detail dialog for lifecycle script warnings. */
@@ -110,7 +110,7 @@ export function WorkspaceLifecycleNoticeView() {
                 bgcolor: "action.hover",
                 whiteSpace: "pre-wrap",
                 wordBreak: "break-word",
-                ...MONOSPACE_SX,
+                fontFamily: MONO_FONT_FAMILY,
               }}
             >
               {detailNotice?.warning.stderrExcerpt || "(empty)"}
@@ -126,7 +126,7 @@ export function WorkspaceLifecycleNoticeView() {
                 bgcolor: "action.hover",
                 whiteSpace: "pre-wrap",
                 wordBreak: "break-word",
-                ...MONOSPACE_SX,
+                fontFamily: MONO_FONT_FAMILY,
               }}
             >
               {detailNotice?.warning.stdoutExcerpt || "(empty)"}

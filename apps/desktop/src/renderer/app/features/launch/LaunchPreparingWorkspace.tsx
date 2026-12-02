@@ -21,7 +21,7 @@ function LaunchPreparingWorkspace({ progress }: LaunchPreparingWorkspaceProps) {
       }}
     >
       <Typography variant="h6">Preparing workspace</Typography>
-      <Typography variant="body2" sx={{ color: "text.secondary" }}>
+      <Typography variant="body2" color="textSecondary">
         You can follow setup progress here while the daemon finishes provisioning.
       </Typography>
       <Box
@@ -59,7 +59,7 @@ function LaunchPreparingWorkspace({ progress }: LaunchPreparingWorkspaceProps) {
             <Box sx={{ minWidth: 0 }}>
               <Typography variant="body2">{step.label}</Typography>
               {step.message ? (
-                <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                <Typography variant="caption" color="textSecondary">
                   {step.message}
                 </Typography>
               ) : null}

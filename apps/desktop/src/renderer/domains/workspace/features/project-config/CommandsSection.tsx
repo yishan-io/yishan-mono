@@ -12,12 +12,7 @@ type Props = {
 export function CommandsSection({ draft, isSaving, setDraft }: Props) {
   return (
     <Stack spacing={2}>
-      <Typography
-        variant="body2"
-        sx={{
-          color: "text.secondary",
-        }}
-      >
+      <Typography variant="body2" color="textSecondary">
         Project commands
       </Typography>
       <Stack spacing={1}>

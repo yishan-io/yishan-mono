@@ -140,12 +140,7 @@ export function AppUpdateSnackbar() {
               <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                 {title}
               </Typography>
-              <Typography
-                variant="body2"
-                sx={{
-                  color: "text.secondary",
-                }}
-              >
+              <Typography variant="body2" color="textSecondary">
                 {description}
               </Typography>
             </Box>

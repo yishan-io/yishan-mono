@@ -95,7 +95,7 @@ function ToolDiff({ diff, patch }: { diff: FileDiffMetadata | null; patch: strin
       ) : (
         <Box
           component="pre"
-          sx={{ fontFamily: "monospace", fontSize: "0.7rem", whiteSpace: "pre", m: 0, p: 1, lineHeight: 1.4 }}
+          sx={{ fontFamily: MONO_FONT_FAMILY, fontSize: "0.7rem", whiteSpace: "pre", m: 0, p: 1, lineHeight: 1.4 }}
         >
           {rawLines.map(({ key, line }) => {
             const isAdd = line.startsWith("+") && !line.startsWith("+++");

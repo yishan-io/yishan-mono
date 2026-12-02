@@ -44,11 +44,11 @@ export function FilePreviewMessage({ icon: Icon, title, description, hint }: Mes
     >
       <Icon size={88} color="currentColor" style={{ opacity: 0.32 }} />
       <Typography variant="h6">{title}</Typography>
-      <Typography variant="body2" sx={{ color: "text.secondary" }}>
+      <Typography variant="body2" color="textSecondary">
         {description}
       </Typography>
       {hint ? (
-        <Typography variant="caption" sx={{ color: "text.secondary" }}>
+        <Typography variant="caption" color="textSecondary">
           {hint}
         </Typography>
       ) : null}

@@ -54,7 +54,7 @@ export function KeybindingsSettingsView() {
         >
           {[t("keybindings.columns.action"), t("keybindings.columns.current"), t("keybindings.columns.override")].map(
             (label) => (
-              <Typography key={label} variant="caption" sx={{ color: "text.secondary" }}>
+              <Typography key={label} variant="caption" color="textSecondary">
                 {label}
               </Typography>
             ),

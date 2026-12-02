@@ -45,7 +45,7 @@ export function AddSkillDialog({ onClose, onAdded }: AddSkillDialogProps) {
       onSubmit={() => void handleAdd()}
       onClose={onClose}
     >
-      <Typography variant="body2" sx={{ color: "text.secondary" }}>
+      <Typography variant="body2" color="textSecondary">
         {t("settings.skills.dialogs.add.description")}
       </Typography>
       <TextField

@@ -35,13 +35,7 @@ export default function PullRequestDeployments({ deployments }: Props) {
                 {deployment.environment || t("workspace.info.unavailable")}
               </Typography>
               {deployment.description ? (
-                <Typography
-                  variant="caption"
-                  noWrap
-                  sx={{
-                    color: "text.secondary",
-                  }}
-                >
+                <Typography variant="caption" noWrap color="textSecondary">
                   {deployment.description}
                 </Typography>
               ) : null}

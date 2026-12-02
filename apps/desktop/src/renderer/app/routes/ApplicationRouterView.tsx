@@ -35,12 +35,7 @@ export function NotFoundRouteView() {
         }}
       >
         <Typography variant="h6">{t("routing.notFound.title")}</Typography>
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
+        <Typography variant="body2" color="textSecondary">
           {t("routing.notFound.description")}
         </Typography>
         <Button

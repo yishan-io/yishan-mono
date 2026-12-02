@@ -182,13 +182,7 @@ function AgentChatBody({
     return (
       <ContentLayout>
         <Box sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
-          <Typography
-            sx={{
-              color: "text.secondary",
-            }}
-          >
-            Starting agent session…
-          </Typography>
+          <Typography color="textSecondary">Starting agent session…</Typography>
         </Box>
       </ContentLayout>
     );

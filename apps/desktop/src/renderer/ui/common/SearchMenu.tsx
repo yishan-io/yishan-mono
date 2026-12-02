@@ -34,15 +34,12 @@ export function SearchMenu({ anchorEl, placeholder, items, onClose }: Props) {
       <MenuItem disableGutters sx={{ px: 1, py: 0.5, cursor: "default" }}>
         <TextField
           autoFocus
+          size="xs"
           fullWidth
           placeholder={placeholder}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           slotProps={{ htmlInput: { "aria-label": placeholder } }}
-          sx={{
-            "& .MuiInputBase-root": { minHeight: 28 },
-            "& .MuiInputBase-input": { py: 0.5, fontSize: 13 },
-          }}
         />
       </MenuItem>
       {items

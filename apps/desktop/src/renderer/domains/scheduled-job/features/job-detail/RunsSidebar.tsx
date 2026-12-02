@@ -167,12 +167,7 @@ export function RunsSidebar({ job }: Props) {
           </Box>
         ) : runsQuery.data?.length === 0 ? (
           <Box sx={{ p: 1.5 }}>
-            <Typography
-              variant="caption"
-              sx={{
-                color: "text.secondary",
-              }}
-            >
+            <Typography variant="caption" color="textSecondary">
               {t("scheduledJob.runs.empty")}
             </Typography>
           </Box>

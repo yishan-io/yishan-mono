@@ -1,4 +1,5 @@
 import { Box, MenuItem, Stack, Typography } from "@mui/material";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { useGitAuthorName } from "../../naming/gitAuthorName";
 
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
@@ -103,12 +104,10 @@ export function GitWorkspaceSettingsView() {
                   }}
                 >
                   <Typography
+                    noWrap
                     variant="caption"
                     sx={{
-                      fontFamily: "monospace",
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
+                      fontFamily: MONO_FONT_FAMILY,
                     }}
                   >
                     {previewValue}

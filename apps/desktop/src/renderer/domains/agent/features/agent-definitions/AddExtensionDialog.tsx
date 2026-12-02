@@ -45,7 +45,7 @@ export function AddExtensionDialog({ onClose, onInstalled }: AddExtensionDialogP
       onSubmit={() => void handleInstall()}
       onClose={onClose}
     >
-      <Typography variant="body2" sx={{ color: "text.secondary" }}>
+      <Typography variant="body2" color="textSecondary">
         {t("settings.customize.extensions.dialogs.add.description")}
       </Typography>
       <TextField

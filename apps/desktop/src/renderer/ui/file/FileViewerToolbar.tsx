@@ -85,22 +85,24 @@ export function FileViewerToolbar({
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.25, ml: 0.75, flexShrink: 0 }}>
         {actions}
         <TooltipIconButton
+          size="xs"
           label={t("files.preview.copyPath")}
           onClick={() => {
             void onCopyPath?.(path);
           }}
           disabled={!onCopyPath}
-          sx={{ p: 0.375, color: "text.secondary" }}
+          sx={{ color: "text.secondary" }}
         >
           <LuCopy size={14} />
         </TooltipIconButton>
         <TooltipIconButton
+          size="xs"
           label={openExternalAppLabel}
           onClick={() => {
             void onOpenExternalApp?.(path);
           }}
           disabled={!onOpenExternalApp}
-          sx={{ p: 0.375, color: "text.secondary" }}
+          sx={{ color: "text.secondary" }}
         >
           <LuExternalLink size={14} />
         </TooltipIconButton>

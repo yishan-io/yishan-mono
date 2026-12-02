@@ -103,6 +103,7 @@ export function ChangeRow({ file, section }: Props) {
           </Box>
 
           <Typography
+            noWrap
             variant="body2"
             data-testid={`changes-file-name-${section.id}-${file.path}`}
             title={file.path}
@@ -110,9 +111,6 @@ export function ChangeRow({ file, section }: Props) {
               flex: 1,
               fontSize: 12,
               minWidth: 0,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
               textAlign: "left",
             }}
           >

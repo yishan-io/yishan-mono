@@ -20,12 +20,7 @@ export function SettingsSectionHeader({ title, description, action }: SettingsSe
         {action ? <Box className="electron-webkit-app-region-no-drag">{action}</Box> : null}
       </Box>
       {description ? (
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
+        <Typography variant="caption" color="textSecondary">
           {description}
         </Typography>
       ) : null}

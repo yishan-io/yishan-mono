@@ -15,11 +15,11 @@ import { call } from "@renderer/rpc";
 import type { SessionSummary } from "@shared/contracts/generated/daemon";
 
 import { useWorkspaces, workspaceTitle } from "@renderer/domains/workspace";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { StatusIndicator } from "@renderer/ui/common/StatusIndicator";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
-import { MONOSPACE_SX } from "@renderer/ui/typography";
 import type { TerminalSessionLifecycleEvent } from "../../daemon/terminalWireTypes";
 
 /** Builds one stable map key for in-flight close action tracking. */
@@ -200,9 +200,9 @@ export function TerminalSettingsView() {
                     </TableRow>,
                     ...group.sessions.map(({ session, workspaceName, actionKey, isClosing, isRunning }) => (
                       <TableRow key={session.sessionId}>
-                        <TableCell sx={MONOSPACE_SX}>{session.sessionId}</TableCell>
+                        <TableCell sx={{ fontFamily: MONO_FONT_FAMILY }}>{session.sessionId}</TableCell>
                         <TableCell>{workspaceName}</TableCell>
-                        <TableCell sx={MONOSPACE_SX}>{session.pid}</TableCell>
+                        <TableCell sx={{ fontFamily: MONO_FONT_FAMILY }}>{session.pid}</TableCell>
                         <TableCell>
                           <StatusIndicator
                             label={

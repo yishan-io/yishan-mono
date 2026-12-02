@@ -1,4 +1,6 @@
-import { Box, Typography } from "@mui/material";
+import { Box } from "@mui/material";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
+import type { ReactNode } from "react";
 
 const thSx = {
   px: 1.5,
@@ -24,28 +26,28 @@ const tdSx = {
   whiteSpace: "nowrap" as const,
 };
 
-const tdNumericSx = { ...tdSx, textAlign: "right" as const, fontFamily: "monospace" };
+const tdMonoSx = { ...tdSx, fontFamily: MONO_FONT_FAMILY };
+
+const tdNumericSx = { ...tdMonoSx, textAlign: "right" as const };
 
 const thNumericSx = { ...thSx, textAlign: "right" as const };
 
-export type InsightsTableRow = {
-  id: string;
-  projectName: string;
-  branch: string | null;
-  numericValues: string[];
+type Column<Row> = {
+  label: string;
+  /** Right-aligned monospace figures. */
+  numeric?: boolean;
+  mono?: boolean;
+  render: (row: Row) => ReactNode;
 };
 
-type InsightsTableProps = {
-  projectLabel: string;
-  branchLabel: string;
-  numericLabels: string[];
-  rows: InsightsTableRow[];
+type Props<Row> = {
+  columns: Column<Row>[];
+  rows: Row[];
+  getRowId: (row: Row) => string;
 };
 
-/**
- * Renders project and branch columns followed by right-aligned numeric columns for workspace rows.
- */
-export function InsightsTable({ projectLabel, branchLabel, numericLabels, rows }: InsightsTableProps) {
+/** Table of usage figures. */
+export function InsightsTable<Row>({ columns, rows, getRowId }: Props<Row>) {
   return (
     <Box
       component="table"
@@ -61,33 +63,19 @@ export function InsightsTable({ projectLabel, branchLabel, numericLabels, rows }
     >
       <Box component="thead">
         <Box component="tr">
-          <Box component="th" sx={thSx}>
-            {projectLabel}
-          </Box>
-          <Box component="th" sx={thSx}>
-            {branchLabel}
-          </Box>
-          {numericLabels.map((label) => (
-            <Box component="th" key={label} sx={thNumericSx}>
-              {label}
+          {columns.map((column) => (
+            <Box component="th" key={column.label} sx={column.numeric ? thNumericSx : thSx}>
+              {column.label}
             </Box>
           ))}
         </Box>
       </Box>
       <Box component="tbody">
         {rows.map((row) => (
-          <Box component="tr" key={row.id}>
-            <Box component="td" sx={tdSx}>
-              <Typography variant="body2" sx={{ fontSize: 12 }}>
-                {row.projectName}
-              </Typography>
-            </Box>
-            <Box component="td" sx={{ ...tdSx, fontFamily: "monospace" }}>
-              {row.branch || "-"}
-            </Box>
-            {row.numericValues.map((value, index) => (
-              <Box component="td" key={numericLabels[index]} sx={tdNumericSx}>
-                {value}
+          <Box component="tr" key={getRowId(row)}>
+            {columns.map((column) => (
+              <Box component="td" key={column.label} sx={column.numeric ? tdNumericSx : column.mono ? tdMonoSx : tdSx}>
+                {column.render(row)}
               </Box>
             ))}
           </Box>

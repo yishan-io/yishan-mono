@@ -107,7 +107,7 @@ export function ScheduleFields({ form, disabled }: Props) {
         />
       ) : null}
       {scheduleType === "custom" ? (
-        <Typography variant="caption" sx={{ color: "text.secondary" }}>
+        <Typography variant="caption" color="textSecondary">
           {cronDescription}
         </Typography>
       ) : null}

@@ -1,4 +1,5 @@
 import { Alert, Box, Button, InputBase, Popover, Typography } from "@mui/material";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -204,7 +205,7 @@ export function TagColorPicker({
                 error={isCustomColorInvalid}
                 placeholder={t("localTask.tags.customColorPlaceholder")}
                 slotProps={{ input: { "aria-label": t("localTask.tags.customColorInput") } }}
-                sx={{ flex: 1, fontFamily: "monospace", fontSize: "1.1rem" }}
+                sx={{ flex: 1, fontFamily: MONO_FONT_FAMILY, fontSize: "1.1rem" }}
                 value={customColorDraft}
                 onChange={(event) => handleCustomColorHexChange(event.target.value)}
               />

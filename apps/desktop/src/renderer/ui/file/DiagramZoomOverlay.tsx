@@ -89,10 +89,11 @@ export function DiagramZoomOverlay({ svgContent, onClose }: DiagramZoomOverlayPr
           </Typography>
 
           <TooltipIconButton
+            size="xs"
             label={t("common.zoom.out")}
             onClick={handleZoomOut}
             disabled={scale <= ZOOM_MIN}
-            sx={{ p: 0.375, color: "text.secondary" }}
+            sx={{ color: "text.secondary" }}
           >
             <LuMinus size={14} />
           </TooltipIconButton>
@@ -110,19 +111,21 @@ export function DiagramZoomOverlay({ svgContent, onClose }: DiagramZoomOverlayPr
           </Typography>
 
           <TooltipIconButton
+            size="xs"
             label={t("common.zoom.in")}
             onClick={handleZoomIn}
             disabled={scale >= ZOOM_MAX}
-            sx={{ p: 0.375, color: "text.secondary" }}
+            sx={{ color: "text.secondary" }}
           >
             <LuPlus size={14} />
           </TooltipIconButton>
 
           <TooltipIconButton
+            size="xs"
             label={t("common.zoom.reset")}
             onClick={handleReset}
             disabled={scale === 1 && translate.x === 0 && translate.y === 0}
-            sx={{ p: 0.375, color: "text.secondary" }}
+            sx={{ color: "text.secondary" }}
           >
             <LuShrink size={14} />
           </TooltipIconButton>
@@ -130,7 +133,7 @@ export function DiagramZoomOverlay({ svgContent, onClose }: DiagramZoomOverlayPr
           <Box sx={{ width: "1px", height: 14, bgcolor: "divider", mx: 0.5 }} />
 
           <Tooltip title={t("common.actions.close")}>
-            <IconButton onClick={onClose} sx={{ p: 0.375, color: "text.secondary" }}>
+            <IconButton size="xs" onClick={onClose} sx={{ color: "text.secondary" }}>
               <LuX size={14} />
             </IconButton>
           </Tooltip>

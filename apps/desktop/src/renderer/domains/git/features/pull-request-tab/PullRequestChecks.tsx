@@ -94,13 +94,7 @@ export default function PullRequestChecks({ checks }: Props) {
               </Typography>
             )}
             {check.description ? (
-              <Typography
-                variant="caption"
-                noWrap
-                sx={{
-                  color: "text.secondary",
-                }}
-              >
+              <Typography variant="caption" noWrap color="textSecondary">
                 {check.description}
               </Typography>
             ) : null}

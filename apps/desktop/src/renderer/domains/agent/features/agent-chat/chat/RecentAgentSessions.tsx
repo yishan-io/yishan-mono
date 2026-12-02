@@ -84,12 +84,7 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
         </Typography>
       ) : null}
       {!isLoading && !error && sessions.length === 0 ? (
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.disabled",
-          }}
-        >
+        <Typography variant="caption" color="textDisabled">
           {t("launch.recent.empty")}
         </Typography>
       ) : null}

@@ -1,5 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import type { Theme } from "@mui/material/styles";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { COLOR_PRIMITIVES } from "@yishan-io/design-tokens";
 import type { ReactNode } from "react";
 import { LuChevronDown, LuChevronRight } from "react-icons/lu";
@@ -68,7 +69,7 @@ export function ToolDefaultHeader({
         color: isError ? "error.contrastText" : "primary.contrastText",
       }}
     >
-      <Typography variant="caption" sx={{ fontWeight: 600, fontFamily: "monospace" }}>
+      <Typography variant="caption" sx={{ fontWeight: 600, fontFamily: MONO_FONT_FAMILY }}>
         {toolName}
       </Typography>
       <Box component="span" sx={{ ml: "auto", display: "inline-flex", color: "inherit", width: 20, height: 20 }}>

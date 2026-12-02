@@ -24,7 +24,7 @@ export function PromptFields({ form: { draft, update }, disabled }: Props) {
       <Typography variant="caption" sx={[{ color: "text.secondary" }, runbookLabelSx]}>
         {t("scheduledJob.form.runbook")}
       </Typography>
-      <Typography variant="body2" sx={{ color: "text.secondary" }}>
+      <Typography variant="body2" color="textSecondary">
         {t("scheduledJob.form.runbookHint")}
       </Typography>
       <TextField

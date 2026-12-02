@@ -49,13 +49,11 @@ export function DiffFileHeader({
       <Box component="img" src={getFileIcon(fileName, false)} alt="" sx={{ width: 14, height: 14, flexShrink: 0 }} />
 
       <Typography
+        noWrap
         component="span"
         sx={{
           flex: 1,
           minWidth: 0,
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
           fontSize: 13,
           fontWeight: 500,
         }}

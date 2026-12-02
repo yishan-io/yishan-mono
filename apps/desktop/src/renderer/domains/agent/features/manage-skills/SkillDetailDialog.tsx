@@ -55,12 +55,7 @@ export function SkillDetailDialog({ skill, onClose }: SkillDetailDialogProps) {
         {loadError ? <Alert severity="error">{loadError}</Alert> : null}
         {detail ? (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <Typography
-              variant="body2"
-              sx={{
-                color: "text.secondary",
-              }}
-            >
+            <Typography variant="body2" color="textSecondary">
               {skill.description}
             </Typography>
 

@@ -1,6 +1,7 @@
 import { Box, Typography } from "@mui/material";
 import { openLink } from "@renderer/domains/browser";
 import { isAbsoluteUrl, markdownService } from "@renderer/domains/files";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef, useState } from "react";
 
@@ -61,7 +62,7 @@ export function DescriptionMarkdown({ content }: Props) {
         "& > :last-child": { mb: 0 },
         "& p, & ul, & ol, & blockquote, & pre": { my: 0.75 },
         "& ul, & ol": { pl: 2.5 },
-        "& code": { fontFamily: "monospace", fontSize: "0.8125rem" },
+        "& code": { fontFamily: MONO_FONT_FAMILY, fontSize: "0.8125rem" },
         "& a": { color: "primary.main" },
       }}
     />

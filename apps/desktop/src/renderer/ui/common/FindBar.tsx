@@ -80,7 +80,7 @@ export function FindBar({ query, matches, inputRef, onQueryChange, onNext, onPre
       {buttons.map(({ label, icon, onClick, disabled }) => (
         <Tooltip key={label} title={label}>
           <span>
-            <IconButton aria-label={label} onClick={onClick} disabled={disabled} sx={{ p: 0.375 }}>
+            <IconButton size="xs" aria-label={label} onClick={onClick} disabled={disabled}>
               {icon}
             </IconButton>
           </span>

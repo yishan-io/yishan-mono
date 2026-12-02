@@ -1,4 +1,5 @@
 import { Box, Typography } from "@mui/material";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -33,7 +34,7 @@ export function ChartCard({ title, isLoading, loadingLabel, isEmpty, emptyLabel,
 function ChartMessage({ height, children }: { height: number | string; children: ReactNode }) {
   return (
     <Box sx={{ height, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <Typography variant="body2" sx={{ color: "text.secondary" }}>
+      <Typography variant="body2" color="textSecondary">
         {children}
       </Typography>
     </Box>
@@ -50,10 +51,10 @@ type StatProps = {
 export function Stat({ label, value, color }: StatProps) {
   return (
     <Box>
-      <Typography variant="caption" sx={{ color: "text.secondary" }}>
+      <Typography variant="caption" color="textSecondary">
         {label}
       </Typography>
-      <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: "monospace", color }}>
+      <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: MONO_FONT_FAMILY, color }}>
         {value}
       </Typography>
     </Box>

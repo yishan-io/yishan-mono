@@ -39,11 +39,9 @@ export function WebFetchToolCard({ label, output, isError, children }: Props) {
             {t("agentChat.toolCard.webFetch")}
           </Typography>
           <Typography
-            variant="body2"
+            variant="mono"
             component="pre"
             sx={{
-              fontFamily: "monospace",
-              fontSize: "0.75rem",
               whiteSpace: "pre-wrap",
               m: 0,
               minWidth: 0,

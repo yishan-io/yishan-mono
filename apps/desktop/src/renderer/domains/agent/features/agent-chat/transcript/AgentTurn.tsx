@@ -78,7 +78,7 @@ export function AgentTurn({ turn, workspacePath, onOpenCompletedSubagent }: Agen
         }}
       >
         {turn.isWorking ? <CircularProgress size={14} thickness={5} aria-hidden /> : null}
-        <Typography variant="body2" sx={{ color: "text.disabled" }}>
+        <Typography variant="body2" color="textDisabled">
           {turn.isWorking
             ? liveElapsedMs !== null
               ? t("agentChat.turn.workingDuration", { duration: formatTurnDuration(liveElapsedMs) })

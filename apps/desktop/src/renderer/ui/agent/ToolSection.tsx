@@ -20,7 +20,7 @@ export function ToolSection({ label, testId, children }: SectionProps) {
   );
 }
 
-const CODE_TEXT_SX = { fontFamily: "monospace", fontSize: "0.75rem", whiteSpace: "pre-wrap", m: 0 } as const;
+const CODE_TEXT_SX = { whiteSpace: "pre-wrap", m: 0 } as const;
 
 type TextProps = {
   children: ReactNode;
@@ -33,7 +33,7 @@ type TextProps = {
 export function ToolText({ children, isError = false, maxHeight }: TextProps) {
   return (
     <Typography
-      variant="body2"
+      variant="mono"
       component="pre"
       sx={{
         ...CODE_TEXT_SX,
@@ -82,10 +82,10 @@ export function ToolArguments({ entries }: { entries: [string, string][] }) {
     <Box component="dl" sx={{ m: 0, display: "grid", gridTemplateColumns: "auto 1fr", gap: 0.5 }}>
       {entries.map(([name, value]) => (
         <Box key={name} sx={{ display: "contents" }}>
-          <Typography component="dt" variant="body2" sx={{ ...CODE_TEXT_SX, color: "text.secondary", pr: 1 }}>
+          <Typography component="dt" variant="mono" sx={{ ...CODE_TEXT_SX, color: "text.secondary", pr: 1 }}>
             {name}
           </Typography>
-          <Typography component="dd" variant="body2" sx={{ ...CODE_TEXT_SX, wordBreak: "break-word" }}>
+          <Typography component="dd" variant="mono" sx={{ ...CODE_TEXT_SX, wordBreak: "break-word" }}>
             {value}
           </Typography>
         </Box>

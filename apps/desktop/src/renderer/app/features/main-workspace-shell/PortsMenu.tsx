@@ -1,4 +1,5 @@
 import { Button, IconButton, Menu, MenuItem, Typography } from "@mui/material";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import type { DetectedPort } from "@shared/contracts/generated/daemon";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,7 +22,7 @@ const GRID_SX = {
 
 const HEADER_SX = { color: "text.secondary", fontSize: 11, lineHeight: 1.2 } as const;
 const CELL_SX = { display: "block", width: "100%", fontSize: 12, lineHeight: 1.2 } as const;
-const MONO_CELL_SX = { ...CELL_SX, fontFamily: "monospace" } as const;
+const MONO_CELL_SX = { ...CELL_SX, fontFamily: MONO_FONT_FAMILY } as const;
 
 /** Ports button and dropdown: one row per detected port with process, port, pid and a close action. */
 export function PortsMenu({ ports, closingPids, onSelect, onClosePort }: Props) {

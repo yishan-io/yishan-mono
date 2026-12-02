@@ -39,13 +39,7 @@ export function FileOperationStatus({ operationState, operationError }: FileOper
             flexShrink: 0,
           }}
         >
-          <Typography
-            variant="caption"
-            data-testid="file-operation-progress-label"
-            sx={{
-              color: "text.secondary",
-            }}
-          >
+          <Typography variant="caption" data-testid="file-operation-progress-label" color="textSecondary">
             {t(operationState.currentPath ? "files.operations.progressWithPath" : "files.operations.progress", {
               mode: t(`files.operations.modes.${operationState.mode}`),
               processed: operationState.processed,

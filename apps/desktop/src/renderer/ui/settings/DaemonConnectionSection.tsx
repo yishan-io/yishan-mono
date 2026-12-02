@@ -1,7 +1,7 @@
 import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { StatusIndicator } from "@renderer/ui/common/StatusIndicator";
-import { MONOSPACE_SX } from "@renderer/ui/typography";
 import type { DaemonInfoResult } from "@shared/contracts/desktopBridge/daemon";
 import { useTranslation } from "react-i18next";
 import { LuRefreshCw } from "react-icons/lu";
@@ -64,7 +64,7 @@ export function DaemonConnectionSection(props: DaemonConnectionSectionProps) {
               <SettingsControlRow
                 title={t("settings.daemon.rows.id")}
                 control={
-                  <Typography variant="body2" sx={MONOSPACE_SX}>
+                  <Typography variant="body2" sx={{ fontFamily: MONO_FONT_FAMILY }}>
                     {daemonInfo?.daemonId || t("settings.daemon.values.unknown")}
                   </Typography>
                 }
@@ -72,7 +72,7 @@ export function DaemonConnectionSection(props: DaemonConnectionSectionProps) {
               <SettingsControlRow
                 title={t("settings.daemon.rows.websocket")}
                 control={
-                  <Typography variant="body2" sx={MONOSPACE_SX}>
+                  <Typography variant="body2" sx={{ fontFamily: MONO_FONT_FAMILY }}>
                     {daemonInfo?.wsUrl || t("settings.daemon.values.unknown")}
                   </Typography>
                 }

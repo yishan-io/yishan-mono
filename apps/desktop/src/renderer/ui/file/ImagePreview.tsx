@@ -48,9 +48,10 @@ export function ImagePreview({ dataUrl, ...toolbar }: FilePreviewProps & { dataU
           <Tooltip title={t("common.zoom.out")}>
             <span>
               <IconButton
+                size="xs"
                 onClick={handleZoomOut}
                 disabled={!isFitToView && zoom <= ZOOM_MIN}
-                sx={{ p: 0.375, color: "text.secondary" }}
+                sx={{ color: "text.secondary" }}
               >
                 <LuMinus size={14} />
               </IconButton>
@@ -69,14 +70,14 @@ export function ImagePreview({ dataUrl, ...toolbar }: FilePreviewProps & { dataU
           </Typography>
           <Tooltip title={t("common.zoom.in")}>
             <span>
-              <IconButton onClick={handleZoomIn} disabled={zoom >= ZOOM_MAX} sx={{ p: 0.375, color: "text.secondary" }}>
+              <IconButton size="xs" onClick={handleZoomIn} disabled={zoom >= ZOOM_MAX} sx={{ color: "text.secondary" }}>
                 <LuPlus size={14} />
               </IconButton>
             </span>
           </Tooltip>
           <Tooltip title={t("common.zoom.fit")}>
             <span>
-              <IconButton onClick={handleZoomFit} disabled={isFitToView} sx={{ p: 0.375, color: "text.secondary" }}>
+              <IconButton size="xs" onClick={handleZoomFit} disabled={isFitToView} sx={{ color: "text.secondary" }}>
                 <LuMaximize2 size={14} />
               </IconButton>
             </span>

@@ -32,7 +32,7 @@ export function ExtensionRow({ extension, isBusy, isUpdating, onUpdate, onRemove
             <Typography variant="body2">{`v${extension.version}`}</Typography>
             {extension.hasUpdate && extension.latestVersion ? (
               <>
-                <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                <Typography variant="caption" color="textSecondary">
                   →
                 </Typography>
                 <Typography variant="body2" sx={{ color: "primary.main" }}>

@@ -80,42 +80,22 @@ export function JobRow({ job, onOpenDetails }: Props) {
         {project ? (
           <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
             <ProjectIcon icon={project.icon} color={project.color} />
-            <Typography
-              variant="body2"
-              sx={{
-                color: "text.secondary",
-              }}
-            >
+            <Typography variant="body2" color="textSecondary">
               {project.name}
             </Typography>
           </Box>
         ) : (
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.disabled",
-            }}
-          >
+          <Typography variant="body2" color="textDisabled">
             —
           </Typography>
         )}
       </Box>
       {/* Schedule */}
       <Box component="td" sx={tdSx}>
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
+        <Typography variant="body2" color="textSecondary">
           {job.cronExpression}
         </Typography>
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.disabled",
-          }}
-        >
+        <Typography variant="caption" color="textDisabled">
           {job.timezone}
         </Typography>
       </Box>
@@ -133,24 +113,14 @@ export function JobRow({ job, onOpenDetails }: Props) {
               </Box>
             </Tooltip>
           ) : null}
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-            }}
-          >
+          <Typography variant="body2" color="textSecondary">
             {formatOptionalDate(job.lastRunAt)}
           </Typography>
         </Box>
       </Box>
       {/* Next run */}
       <Box component="td" sx={tdSx}>
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
+        <Typography variant="body2" color="textSecondary">
           {job.status === "active" ? formatOptionalDate(job.nextRunAt) : "—"}
         </Typography>
       </Box>

@@ -128,16 +128,10 @@ export function TagSelector({ tags, disabled, onChange }: Props) {
           id={inputId}
           inputRef={inputRef}
           placeholder={label}
-          size="small"
+          size="xs"
           sx={{ flexShrink: 0 }}
           value={query}
           slotProps={{
-            input: {
-              sx: {
-                minHeight: 28,
-                "& .MuiInputBase-input": { py: 0.5, fontSize: 13 },
-              },
-            },
             htmlInput: {
               "aria-activedescendant": activeIndex === null ? undefined : `${listboxId}-option-${activeIndex}`,
               "aria-label": label,

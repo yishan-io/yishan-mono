@@ -155,13 +155,7 @@ export function AccountSettingsView() {
                   <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.25 }} noWrap>
                     {displayName}
                   </Typography>
-                  <Typography
-                    variant="body2"
-                    noWrap
-                    sx={{
-                      color: "text.secondary",
-                    }}
-                  >
+                  <Typography variant="body2" noWrap color="textSecondary">
                     {currentUser.email || missingValue}
                   </Typography>
                 </Box>

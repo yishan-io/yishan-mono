@@ -41,7 +41,7 @@ export function ConfirmDialog({
       onSubmit={onConfirm}
       onClose={onCancel}
     >
-      <Typography variant="body2" sx={{ color: "text.secondary" }}>
+      <Typography variant="body2" color="textSecondary">
         {description}
       </Typography>
       {children}

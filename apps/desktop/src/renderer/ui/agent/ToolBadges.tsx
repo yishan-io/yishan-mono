@@ -5,22 +5,18 @@ export function ToolDiffStats({ stats, highlight }: { stats: { added: number; re
   return (
     <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, flexShrink: 0 }}>
       <Typography
-        variant="body2"
+        variant="mono"
         component="span"
         sx={{
-          fontFamily: "monospace",
-          fontSize: "0.75rem",
           color: highlight ? "success.main" : "text.primary",
         }}
       >
         +{stats.added}
       </Typography>
       <Typography
-        variant="body2"
+        variant="mono"
         component="span"
         sx={{
-          fontFamily: "monospace",
-          fontSize: "0.75rem",
           color: highlight ? "error.main" : "text.primary",
         }}
       >
@@ -34,12 +30,10 @@ export function ToolDiffStats({ stats, highlight }: { stats: { added: number; re
 export function ToolLineRange({ lineRange }: { lineRange: string }) {
   return (
     <Typography
-      variant="body2"
+      variant="mono"
       component="span"
       data-testid="read-tool-line-range"
       sx={{
-        fontFamily: "monospace",
-        fontSize: "0.75rem",
         color: "info.main",
         fontWeight: 700,
         flexShrink: 0,
@@ -54,11 +48,9 @@ export function ToolLineRange({ lineRange }: { lineRange: string }) {
 export function ToolSummaryBadge({ label, color }: { label: string; color: string }) {
   return (
     <Typography
-      variant="body2"
+      variant="mono"
       component="span"
       sx={{
-        fontFamily: "monospace",
-        fontSize: "0.75rem",
         color,
         fontWeight: 700,
         flexShrink: 0,

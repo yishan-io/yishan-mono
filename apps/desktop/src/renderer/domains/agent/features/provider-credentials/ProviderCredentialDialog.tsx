@@ -234,7 +234,7 @@ export function ProviderCredentialDialog({
             </Box>
           ) : null}
           {selectedEntry?.envVar ? (
-            <Typography variant="caption" sx={{ color: "text.secondary" }}>
+            <Typography variant="caption" color="textSecondary">
               {t("settings.providers.dialog.envVarHint", { envVar: selectedEntry.envVar })}
             </Typography>
           ) : null}

@@ -92,12 +92,7 @@ export function ProjectFilterPopover() {
               mb: 1,
             }}
           >
-            <Typography
-              variant="caption"
-              sx={{
-                color: "text.secondary",
-              }}
-            >
+            <Typography variant="caption" color="textSecondary">
               {t("project.pin.sections.projects")}
             </Typography>
             <Button size="small" sx={{ minWidth: 0, px: 0.75, py: 0.25, fontSize: 11 }} onClick={handleSelectAll}>
@@ -110,15 +105,7 @@ export function ProjectFilterPopover() {
             autoFocus
             placeholder={t("project.pin.searchPlaceholder")}
             onChange={(event) => setRepoQuickSearch(event.target.value)}
-            sx={{
-              "& .MuiInputBase-root": {
-                minHeight: 28,
-              },
-              "& .MuiInputBase-input": {
-                fontSize: 12,
-                py: 0.5,
-              },
-            }}
+            size="xs"
             slotProps={{
               htmlInput: {
                 "aria-label": t("project.pin.searchAriaLabel"),

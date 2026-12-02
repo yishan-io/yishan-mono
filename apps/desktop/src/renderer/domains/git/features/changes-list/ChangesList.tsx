@@ -152,15 +152,13 @@ export function ChangesList({
                                 </ButtonBase>
                               ) : null}
                               <Typography
+                                noWrap
                                 variant="body2"
                                 title={group.folder}
                                 sx={{
                                   fontSize: 12,
                                   flex: 1,
                                   minWidth: 0,
-                                  overflow: "hidden",
-                                  textOverflow: "ellipsis",
-                                  whiteSpace: "nowrap",
                                 }}
                               >
                                 {group.folder}

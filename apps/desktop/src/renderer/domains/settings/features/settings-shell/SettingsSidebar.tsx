@@ -92,7 +92,7 @@ export function SettingsSidebar({ selectedTab, onBack }: Props) {
                     <ListItemText
                       primary={renderSidebarLabel(result.label)}
                       secondary={
-                        <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                        <Typography variant="caption" color="textSecondary">
                           {result.sectionLabel}
                         </Typography>
                       }

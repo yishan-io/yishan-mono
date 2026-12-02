@@ -145,12 +145,11 @@ export function FilterMenu({ anchorEl, filters, projects, tagCatalog, onClose }:
           <TextField
             autoFocus
             fullWidth
-            size="small"
+            size="xs"
             placeholder={t("localTask.filters.searchTags")}
             value={tagSearchQuery}
             onChange={(event) => setTagSearchQuery(event.target.value)}
             slotProps={{ htmlInput: { "aria-label": t("localTask.filters.searchTags") } }}
-            sx={{ "& .MuiInputBase-root": { minHeight: 30 }, "& .MuiInputBase-input": { py: 0.5 } }}
           />
         </Box>
         <VirtualizedMenuValues

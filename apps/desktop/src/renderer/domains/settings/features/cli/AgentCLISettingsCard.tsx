@@ -45,7 +45,7 @@ export function AgentCLISettingsCard({ statuses, isLoading, isRefreshing, hasLoa
         {hasLoadError ? <Alert severity="error">{t("settings.agents.loadError")}</Alert> : null}
         <SettingsRows>
           {visibleAgentKinds.length === 0 ? (
-            <Typography variant="body2" sx={{ color: "text.secondary" }}>
+            <Typography variant="body2" color="textSecondary">
               {isStatusPending ? t("settings.agents.status.checking") : t("settings.agents.noneDetected")}
             </Typography>
           ) : (

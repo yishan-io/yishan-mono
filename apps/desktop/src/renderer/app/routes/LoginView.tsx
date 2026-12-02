@@ -60,12 +60,7 @@ export function LoginView() {
               {t("auth.login.title")}
             </Typography>
             <Box component="img" src={logo} alt="" sx={{ width: 160, height: 124, alignSelf: "center" }} />
-            <Typography
-              variant="body2"
-              sx={{
-                color: "text.secondary",
-              }}
-            >
+            <Typography variant="body2" color="textSecondary">
               {t("auth.login.description")}
             </Typography>
 

@@ -34,7 +34,7 @@ export function KeybindingRowLayout({ descriptionKey, areaLabel, keys, controls,
         <Typography variant="body2" sx={{ color: "text.primary" }}>
           {t(descriptionKey)}
         </Typography>
-        <Typography variant="caption" sx={{ color: "text.secondary" }}>
+        <Typography variant="caption" color="textSecondary">
           {areaLabel}
         </Typography>
       </Box>

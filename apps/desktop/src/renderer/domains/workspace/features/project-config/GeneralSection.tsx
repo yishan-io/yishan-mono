@@ -58,12 +58,7 @@ export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
             mb: 1,
           }}
         >
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-            }}
-          >
+          <Typography variant="body2" color="textSecondary">
             Context
           </Typography>
           <Tooltip title="Context stores repo-specific notes and guidance (briefs, decisions, references) outside the git repo so agents can reuse it across workspaces. This switch controls whether Yishan maintains the .my-context link in this project's workspaces.">

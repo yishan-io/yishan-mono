@@ -1,5 +1,6 @@
 import { Box, TextField } from "@mui/material";
 import { call } from "@renderer/rpc";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { FieldLabel } from "@renderer/ui/common/FieldLabel";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -124,7 +125,7 @@ export function CreateAgentDialog({ onClose, onCreated }: CreateAgentDialogProps
             setContent(event.target.value);
           }}
           placeholder={t("settings.customize.agents.dialogs.create.contentPlaceholder")}
-          sx={{ fontFamily: "monospace" }}
+          sx={{ fontFamily: MONO_FONT_FAMILY }}
           slotProps={{
             htmlInput: {
               "aria-label": t("settings.customize.agents.dialogs.create.contentLabel"),

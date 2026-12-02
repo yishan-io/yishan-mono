@@ -61,12 +61,7 @@ function InsightsListHeading({ label }: { label: string }) {
  */
 function InsightsEmptyMessage({ message }: { message: string }) {
   return (
-    <Typography
-      variant="body2"
-      sx={{
-        color: "text.secondary",
-      }}
-    >
+    <Typography variant="body2" color="textSecondary">
       {message}
     </Typography>
   );
@@ -102,19 +97,23 @@ export function ClosedTabContent({ insights }: WorkspaceInsightsTabContentProps)
         <InsightsEmptyMessage message={t("overview.workspaceInsights.noClosed")} />
       ) : (
         <InsightsTable
-          projectLabel={t("overview.workspaceInsights.project")}
-          branchLabel={t("overview.workspaceInsights.branch")}
-          numericLabels={[
-            t("overview.workspaceInsights.lifetime"),
-            t("overview.workspaceInsights.tokens"),
-            t("overview.workspaceInsights.cost"),
+          rows={insights.lastClosedWorkspaces}
+          getRowId={(ws) => ws.id}
+          columns={[
+            { label: t("overview.workspaceInsights.project"), render: (ws) => ws.projectName },
+            { label: t("overview.workspaceInsights.branch"), mono: true, render: (ws) => ws.branch || "-" },
+            {
+              label: t("overview.workspaceInsights.lifetime"),
+              numeric: true,
+              render: (ws) => formatHours(ws.lifetimeHours),
+            },
+            {
+              label: t("overview.workspaceInsights.tokens"),
+              numeric: true,
+              render: (ws) => formatTokens(ws.totalTokens),
+            },
+            { label: t("overview.workspaceInsights.cost"), numeric: true, render: (ws) => formatUsd(ws.totalCostUsd) },
           ]}
-          rows={insights.lastClosedWorkspaces.map((ws) => ({
-            id: ws.id,
-            projectName: ws.projectName,
-            branch: ws.branch,
-            numericValues: [formatHours(ws.lifetimeHours), formatTokens(ws.totalTokens), formatUsd(ws.totalCostUsd)],
-          }))}
         />
       )}
     </>
@@ -147,15 +146,18 @@ export function PrimaryTabContent({ insights }: WorkspaceInsightsTabContentProps
         <InsightsEmptyMessage message={t("overview.workspaceInsights.noPrimary")} />
       ) : (
         <InsightsTable
-          projectLabel={t("overview.workspaceInsights.project")}
-          branchLabel={t("overview.workspaceInsights.branch")}
-          numericLabels={[t("overview.workspaceInsights.tokens"), t("overview.workspaceInsights.cost")]}
-          rows={insights.topPrimaryWorkspaces.map((ws) => ({
-            id: ws.id,
-            projectName: ws.projectName,
-            branch: ws.branch,
-            numericValues: [formatTokens(ws.totalTokens), formatUsd(ws.totalCostUsd)],
-          }))}
+          rows={insights.topPrimaryWorkspaces}
+          getRowId={(ws) => ws.id}
+          columns={[
+            { label: t("overview.workspaceInsights.project"), render: (ws) => ws.projectName },
+            { label: t("overview.workspaceInsights.branch"), mono: true, render: (ws) => ws.branch || "-" },
+            {
+              label: t("overview.workspaceInsights.tokens"),
+              numeric: true,
+              render: (ws) => formatTokens(ws.totalTokens),
+            },
+            { label: t("overview.workspaceInsights.cost"), numeric: true, render: (ws) => formatUsd(ws.totalCostUsd) },
+          ]}
         />
       )}
     </>

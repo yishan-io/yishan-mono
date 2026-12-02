@@ -16,12 +16,7 @@ export function WorkspaceInsightsView() {
         <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
           {t("overview.workspaceInsights.title")}
         </Typography>
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
+        <Typography variant="body2" color="textSecondary">
           {t("overview.workspaceInsights.loading")}
         </Typography>
       </Box>
@@ -34,12 +29,7 @@ export function WorkspaceInsightsView() {
         <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
           {t("overview.workspaceInsights.title")}
         </Typography>
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
+        <Typography variant="body2" color="textSecondary">
           {t("overview.workspaceInsights.noData")}
         </Typography>
       </Box>

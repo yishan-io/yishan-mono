@@ -43,7 +43,7 @@ export function CommandsMenu() {
       >
         {commands.length === 0 ? (
           <MenuItem disabled>
-            <Typography variant="body2" sx={{ color: "text.secondary" }}>
+            <Typography variant="body2" color="textSecondary">
               {t("project.commands.empty")}
             </Typography>
           </MenuItem>

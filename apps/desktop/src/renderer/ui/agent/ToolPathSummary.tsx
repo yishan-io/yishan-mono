@@ -33,11 +33,9 @@ export function ToolPathSummary({
         {icon}
       </Box>
       <Typography
-        variant="body2"
+        variant="mono"
         component="pre"
         sx={{
-          fontFamily: "monospace",
-          fontSize: "0.75rem",
           whiteSpace: wrap ? "pre-wrap" : "nowrap",
           overflow: wrap ? undefined : "hidden",
           textOverflow: wrap ? undefined : "ellipsis",

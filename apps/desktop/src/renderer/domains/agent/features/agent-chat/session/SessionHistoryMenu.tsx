@@ -70,24 +70,14 @@ export function SessionHistoryMenu({ cwd, anchorEl, onClose, onSelectSession }: 
     >
       {error && (
         <MenuItem disabled>
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-            }}
-          >
+          <Typography variant="body2" color="textSecondary">
             Failed to load history
           </Typography>
         </MenuItem>
       )}
       {!error && sessions.length === 0 && (
         <MenuItem disabled sx={{ flexDirection: "column", alignItems: "flex-start" }}>
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-            }}
-          >
+          <Typography variant="body2" color="textSecondary">
             No past sessions
           </Typography>
           <Typography
@@ -120,21 +110,11 @@ export function SessionHistoryMenu({ cwd, anchorEl, onClose, onSelectSession }: 
                 {formattedTitle || "(empty)"}
               </Typography>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <Typography
-                  variant="caption"
-                  sx={{
-                    color: "text.secondary",
-                  }}
-                >
+                <Typography variant="caption" color="textSecondary">
                   {relativeTime(session.timestamp)}
                 </Typography>
                 {session.model && (
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: "text.disabled",
-                    }}
-                  >
+                  <Typography variant="caption" color="textDisabled">
                     {session.model}
                   </Typography>
                 )}

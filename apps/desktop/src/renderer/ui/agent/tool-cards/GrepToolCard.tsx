@@ -1,4 +1,5 @@
 import { Box, Typography } from "@mui/material";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { LuSearch } from "react-icons/lu";
 import { ToolSummaryBadge } from "../ToolBadges";
 import { ToolCard } from "../ToolCard";
@@ -51,7 +52,7 @@ export function GrepToolCard({ pattern, scope, matches, output, isError, onOpenM
                     textAlign: "left",
                     color: "info.main",
                     cursor: "pointer",
-                    fontFamily: "monospace",
+                    fontFamily: MONO_FONT_FAMILY,
                     fontSize: "0.75rem",
                   }}
                 >
@@ -60,11 +61,9 @@ export function GrepToolCard({ pattern, scope, matches, output, isError, onOpenM
               ) : (
                 <Typography
                   key={`${match.filePath}:${match.lineNumber}:${match.preview}`}
-                  variant="body2"
+                  variant="mono"
                   component="pre"
                   sx={{
-                    fontFamily: "monospace",
-                    fontSize: "0.75rem",
                     whiteSpace: "pre-wrap",
                     m: 0,
                   }}

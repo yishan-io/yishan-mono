@@ -180,6 +180,9 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
   virtualised row positions).
 - Use `Box` for layout. Use `Typography` for text. Do not use raw `<div>` / `<p>` / `<span>`.
 - Theme tokens come from `packages/design-tokens`. Do not hardcode hex values.
+- Use theme variants before `sx`: `Typography variant="mono"` for small code text, `size="xs"` on `IconButton` and
+  `TextField` for dense controls, `noWrap` for ellipsis, `color="textSecondary"` for hints. A palette path such as
+  `color="text.secondary"` has no effect on `Typography` in MUI 9 (it works in `sx`).
 
 ### Rendering performance
 - Wrap callbacks in `useCallback` when passed as props to child components.

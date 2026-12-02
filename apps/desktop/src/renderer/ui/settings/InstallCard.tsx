@@ -1,8 +1,8 @@
 import { Alert, Box, Button, Typography } from "@mui/material";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import type { ReactNode } from "react";
 import { BiTerminal } from "react-icons/bi";
 import { CenteredSpinner } from "../common/CenteredSpinner";
-import { MONOSPACE_SX } from "../typography";
 import { SettingsCard } from "./SettingsCard";
 import { SettingsControlRow } from "./SettingsControlRow";
 import { SettingsRows } from "./SettingsRows";
@@ -49,7 +49,7 @@ export function InstallCard({ title, description, isLoading, error, isInstalled,
             />
             <SettingsControlRow
               title={
-                <Typography variant="body2" sx={isInstalled ? MONOSPACE_SX : undefined}>
+                <Typography variant="body2" sx={isInstalled ? { fontFamily: MONO_FONT_FAMILY } : undefined}>
                   {status}
                 </Typography>
               }

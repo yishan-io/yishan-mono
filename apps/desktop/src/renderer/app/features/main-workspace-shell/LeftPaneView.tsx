@@ -140,12 +140,7 @@ export function LeftPaneView({ onCreateRepository, onToggleLeftPane }: LeftPaneV
         </Box>
       ) : filteredRepos.length === 0 ? (
         <Box sx={{ px: 2, pb: 1.5 }}>
-          <Typography
-            variant="caption"
-            sx={{
-              color: "text.secondary",
-            }}
-          >
+          <Typography variant="caption" color="textSecondary">
             {t("project.filter.empty")}
           </Typography>
         </Box>

@@ -1,4 +1,5 @@
 import { Box, Stack, Typography } from "@mui/material";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 
 const LARGE_SYMBOL_KEYS = new Set(["⌘", "⇧", "⌃", "⌥", "↵"]);
 
@@ -53,7 +54,7 @@ export function HotkeyDisplay({ keys }: { keys: readonly string[] }) {
               borderColor: "divider",
               bgcolor: "background.paper",
               typography: "caption",
-              fontFamily: "monospace",
+              fontFamily: MONO_FONT_FAMILY,
               lineHeight: 1.2,
               display: "inline-flex",
               alignItems: "center",

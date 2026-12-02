@@ -1,11 +1,11 @@
 import { Alert, Box, Button, Chip, CircularProgress, Typography } from "@mui/material";
 import { useRefreshableLoader } from "@renderer/hooks/useRefreshableLoader";
 import { call } from "@renderer/rpc";
+import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
-import { MONOSPACE_SX } from "@renderer/ui/typography";
 import type { Status } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -218,7 +218,7 @@ export function CLISettingsView() {
                     variant={githubStatusVariant}
                   />
                   {githubVersionLabel ? (
-                    <Typography variant="body2" component="span" sx={MONOSPACE_SX}>
+                    <Typography variant="body2" component="span" sx={{ fontFamily: MONO_FONT_FAMILY }}>
                       {githubVersionLabel}
                     </Typography>
                   ) : null}
