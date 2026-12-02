@@ -1,6 +1,8 @@
 import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
-import { SettingsCard, SettingsControlRow, SettingsRows } from "@renderer/ui/settings/SettingsPrimitives";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
+import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { MONOSPACE_SX } from "@renderer/ui/typography";
 import type { Status } from "@shared/contracts/generated/daemon";
 import { isNewerVersion } from "@shared/version/version";

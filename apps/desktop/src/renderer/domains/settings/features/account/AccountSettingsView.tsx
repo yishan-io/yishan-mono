@@ -5,12 +5,10 @@ import type { SessionUser } from "../../../../domains/session";
 
 import { getVoiceTranscriptionUsage } from "@renderer/domains/agent";
 import { sessionStore } from "@renderer/domains/session";
-import {
-  SettingsCard,
-  SettingsControlRow,
-  SettingsRows,
-  SettingsSectionHeader,
-} from "@renderer/ui/settings/SettingsPrimitives";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
+import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 
 const PLAN_LABELS = {
   free: "Free",

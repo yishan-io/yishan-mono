@@ -3,7 +3,7 @@ import { isCustomizeFocusItemId } from "@renderer/domains/agent";
 import { isNotificationSettingsFocusItemId } from "@renderer/domains/notification";
 import { useThemePreference } from "@renderer/domains/preferences";
 import { getRendererPlatform } from "@renderer/platform/platform";
-import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsPrimitives";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { type ReactNode, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";

@@ -19,7 +19,7 @@ import {
 } from "@mui/material";
 import { call } from "@renderer/rpc";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
-import { SettingsCard } from "@renderer/ui/settings/SettingsPrimitives";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import type { PiExtensionInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";

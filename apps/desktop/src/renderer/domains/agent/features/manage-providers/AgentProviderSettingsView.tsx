@@ -2,12 +2,10 @@ import { Alert, Box, Button, Chip, IconButton, Stack, Tooltip, Typography } from
 import { useRefreshableLoader } from "@renderer/hooks/useRefreshableLoader";
 import { call } from "@renderer/rpc";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
-import {
-  SettingsCard,
-  SettingsControlRow,
-  SettingsRows,
-  SettingsSectionHeader,
-} from "@renderer/ui/settings/SettingsPrimitives";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
+import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import type { Entry } from "@shared/contracts/generated/daemon";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";

@@ -1,12 +1,10 @@
 import { Alert, Box, Stack } from "@mui/material";
 import { call } from "@renderer/rpc";
-import {
-  SettingsCard,
-  SettingsControlRow,
-  SettingsRows,
-  SettingsSectionHeader,
-  SettingsToggleRow,
-} from "@renderer/ui/settings/SettingsPrimitives";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
+import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
+import { SettingsToggleRow } from "@renderer/ui/settings/SettingsToggleRow";
 import type { MemoryConfigResult } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";

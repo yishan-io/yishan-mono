@@ -17,7 +17,8 @@ import type { SessionSummary } from "@shared/contracts/generated/daemon";
 import { useWorkspaces, workspaceTitle } from "@renderer/domains/workspace";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { StatusIndicator } from "@renderer/ui/common/StatusIndicator";
-import { SettingsCard, SettingsSectionHeader } from "@renderer/ui/settings/SettingsPrimitives";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { MONOSPACE_SX } from "@renderer/ui/typography";
 import type { TerminalSessionLifecycleEvent } from "../../daemon/terminalWireTypes";
 

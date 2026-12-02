@@ -4,8 +4,10 @@ import { useTranslation } from "react-i18next";
 
 import { sessionStore } from "@renderer/domains/session";
 import { updateLanguagePreference } from "@renderer/domains/session";
-import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactControls";
-import { SettingsCard, SettingsControlRow, SettingsSectionHeader } from "@renderer/ui/settings/SettingsPrimitives";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
+import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { SUPPORTED_LANGUAGE_CODES, type SupportedLanguageCode, i18n, setAppLanguage } from "../../../../i18n";
 
 /**

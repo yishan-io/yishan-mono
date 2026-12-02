@@ -1,5 +1,5 @@
 import { Box, Button, Stack, Typography } from "@mui/material";
-import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsPrimitives";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useAppHotkeyList, useCustomHotkeys } from "@tanstack/react-hotkeys";
 import { useTranslation } from "react-i18next";
 import { appHotkeys } from "../../../../shortcuts/appHotkeys";

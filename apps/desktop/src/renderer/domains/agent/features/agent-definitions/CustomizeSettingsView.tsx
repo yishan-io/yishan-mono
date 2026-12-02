@@ -1,5 +1,5 @@
 import { Box, Tab, Tabs } from "@mui/material";
-import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsPrimitives";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SkillsSettingsView } from "../manage-skills/SkillsSettingsView";

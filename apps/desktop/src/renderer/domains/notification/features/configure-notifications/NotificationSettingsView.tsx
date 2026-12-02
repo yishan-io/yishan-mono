@@ -1,12 +1,10 @@
 import { Alert, Box, Stack } from "@mui/material";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
-import {
-  SettingsCard,
-  SettingsCheckboxRow,
-  SettingsRows,
-  SettingsSectionHeader,
-  SettingsToggleRow,
-} from "@renderer/ui/settings/SettingsPrimitives";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsCheckboxRow } from "@renderer/ui/settings/SettingsCheckboxRow";
+import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
+import { SettingsToggleRow } from "@renderer/ui/settings/SettingsToggleRow";
 import type { NotificationSoundId } from "@shared/notifications/notificationPreferences";
 import { useTranslation } from "react-i18next";
 import { FocusableSettingsRow } from "./FocusableSettingsRow";

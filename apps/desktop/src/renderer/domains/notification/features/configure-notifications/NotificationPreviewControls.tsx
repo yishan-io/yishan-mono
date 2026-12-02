@@ -1,5 +1,5 @@
 import { Box, Button, MenuItem, Stack } from "@mui/material";
-import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactControls";
+import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
 import type { NotificationEventType } from "@shared/notifications/notificationPreferences";
 import { useTranslation } from "react-i18next";
 import { BiCheckCircle, BiLoaderAlt, BiXCircle } from "react-icons/bi";

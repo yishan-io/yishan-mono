@@ -1,6 +1,7 @@
 import { Alert, Box, Button, CircularProgress, TextField, Typography } from "@mui/material";
 import { ConfirmationDialog } from "@renderer/ui/common/ConfirmationDialog";
-import { SettingsCard, SettingsSectionHeader } from "@renderer/ui/settings/SettingsPrimitives";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -287,6 +288,7 @@ export function LocalTaskTagsSettingsView() {
         description={t("localTask.tags.settings.deleteDescription", { tag: deletingTag?.name })}
         confirmColor="error"
         confirmLabel={t("localTask.tags.settings.confirmDelete")}
+        cancelLabel={t("common.actions.cancel")}
         isSubmitting={isDeleting}
         onCancel={() => !isDeleting && setDeletingTag(null)}
         onConfirm={() => void handleConfirmDelete()}
