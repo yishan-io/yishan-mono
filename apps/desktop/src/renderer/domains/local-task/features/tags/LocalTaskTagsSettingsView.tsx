@@ -264,7 +264,6 @@ export function LocalTaskTagsSettingsView() {
                     onOpenColorPicker={(anchor) => handleOpenColorPicker(anchor, tag)}
                     onRename={() => void handleRename()}
                     onStartRename={() => handleStartRename(tag)}
-                    t={t}
                   />
                 );
               })}

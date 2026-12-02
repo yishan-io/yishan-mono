@@ -48,7 +48,6 @@ describe("CommitComparison", () => {
           ],
         }}
         targetBranch="main"
-        comparisonScopeAriaLabel="Change scope"
         selectedComparison="uncommitted"
         onSelectUncommitted={onSelectUncommitted}
         onSelectAll={onSelectAll}
@@ -58,10 +57,10 @@ describe("CommitComparison", () => {
 
     expect(screen.getByText("feature/work")).toBeTruthy();
     expect(screen.getByTestId("commit-comparison-target-branch").textContent).toBe("main");
-    expect(screen.getByRole("combobox", { name: "Change scope" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "files.git.changeScope" })).toBeTruthy();
     expect(screen.queryByTestId("commit-comparison-list")).toBeNull();
 
-    const scopeInput = screen.getByRole("combobox", { name: "Change scope" });
+    const scopeInput = screen.getByRole("combobox", { name: "files.git.changeScope" });
 
     fireEvent.mouseDown(scopeInput);
     expect(screen.getByRole("option", { name: "Uncommitted" })).toBeTruthy();
@@ -91,7 +90,6 @@ describe("CommitComparison", () => {
           commits: [],
         }}
         targetBranch="main"
-        comparisonScopeAriaLabel="Change scope"
         isTargetBranchLoading
       />,
     );
@@ -109,11 +107,10 @@ describe("CommitComparison", () => {
           commits: [],
         }}
         targetBranch="main"
-        comparisonScopeAriaLabel="Change scope"
       />,
     );
 
-    expect(screen.getByRole("combobox", { name: "Change scope" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "files.git.changeScope" })).toBeTruthy();
     expect(screen.queryByText(/No commits ahead of/i)).toBeNull();
   });
 
@@ -139,12 +136,11 @@ describe("CommitComparison", () => {
           ],
         }}
         targetBranch="main"
-        comparisonScopeAriaLabel="Change scope"
         selectedComparison="all"
       />,
     );
 
-    const scopeInput = screen.getByRole("combobox", { name: "Change scope" });
+    const scopeInput = screen.getByRole("combobox", { name: "files.git.changeScope" });
     fireEvent.mouseDown(scopeInput);
 
     const allOption = screen.getByRole("option", { name: "All changes (2)" });
@@ -184,12 +180,11 @@ describe("CommitComparison", () => {
           ],
         }}
         targetBranch="main"
-        comparisonScopeAriaLabel="Change scope"
         selectedComparison="def789012"
       />,
     );
 
-    const scopeInput = screen.getByRole("combobox", { name: "Change scope" });
+    const scopeInput = screen.getByRole("combobox", { name: "files.git.changeScope" });
     fireEvent.mouseDown(scopeInput);
 
     const commitOption = screen.getByRole("option", { name: "def7890 fix: resolve issue" });
@@ -220,12 +215,11 @@ describe("CommitComparison", () => {
           ],
         }}
         targetBranch="main"
-        comparisonScopeAriaLabel="Change scope"
         selectedComparison="uncommitted"
       />,
     );
 
-    const scopeInput = screen.getByRole("combobox", { name: "Change scope" });
+    const scopeInput = screen.getByRole("combobox", { name: "files.git.changeScope" });
     fireEvent.mouseDown(scopeInput);
 
     const uncommittedOption = screen.getByRole("option", { name: "Uncommitted" });
@@ -257,12 +251,11 @@ describe("CommitComparison", () => {
           ],
         }}
         targetBranch="main"
-        comparisonScopeAriaLabel="Change scope"
         selectedComparison="all"
       />,
     );
 
-    const scopeInput = screen.getByRole("combobox", { name: "Change scope" });
+    const scopeInput = screen.getByRole("combobox", { name: "files.git.changeScope" });
 
     // Open via keyboard (ArrowDown opens the popup)
     fireEvent.keyDown(scopeInput, { key: "ArrowDown" });
@@ -291,7 +284,6 @@ describe("CommitComparison", () => {
           commits: [],
         }}
         targetBranch="main"
-        comparisonScopeAriaLabel="Change scope"
       />,
     );
 

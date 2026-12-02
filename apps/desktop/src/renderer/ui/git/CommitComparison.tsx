@@ -1,6 +1,7 @@
 import { Autocomplete, type AutocompleteRenderInputParams, Box, LinearProgress, TextField } from "@mui/material";
 import type { GitCommit, GitCommitComparison } from "@shared/contracts/generated/daemon";
 import { memo, useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LuArrowRight } from "react-icons/lu";
 import { BranchBadge } from "./BranchBadge";
 
@@ -19,7 +20,6 @@ type Props = {
   onSelectAll?: () => void;
   onSelectCommit?: (commit: GitCommit) => void;
   isTargetBranchLoading?: boolean;
-  comparisonScopeAriaLabel?: string;
 };
 
 /** Formats one commit timestamp as a short relative label like "5m ago". */
@@ -122,8 +122,9 @@ export const CommitComparison = memo(function CommitComparison({
   onSelectAll,
   onSelectCommit,
   isTargetBranchLoading = false,
-  comparisonScopeAriaLabel = "Change scope",
 }: Props) {
+  const { t } = useTranslation();
+  const scopeLabel = t("files.git.changeScope");
   const normalizedTargetBranch = targetBranch.trim();
 
   const comparisonScopeOptions = useMemo(() => buildComparisonScopeOptions(comparison), [comparison]);
@@ -176,17 +177,17 @@ export const CommitComparison = memo(function CommitComparison({
     (params: AutocompleteRenderInputParams) => (
       <TextField
         {...params}
-        placeholder={comparisonScopeAriaLabel}
+        placeholder={scopeLabel}
         slotProps={{
           ...params.slotProps,
           htmlInput: {
             ...params.slotProps.htmlInput,
-            "aria-label": comparisonScopeAriaLabel,
+            "aria-label": scopeLabel,
           },
         }}
       />
     ),
-    [comparisonScopeAriaLabel],
+    [scopeLabel],
   );
 
   return (

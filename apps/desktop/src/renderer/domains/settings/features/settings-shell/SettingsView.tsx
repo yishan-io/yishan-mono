@@ -243,7 +243,6 @@ export function SettingsView() {
           searchQuery={searchQuery}
           searchResults={searchResults}
           selectedTab={selectedTab}
-          t={t}
           onNavigateBack={handleNavigateBack}
           onSearchQueryChange={handleSearchQueryChange}
           onSelectSearchResult={handleSelectSearchResult}

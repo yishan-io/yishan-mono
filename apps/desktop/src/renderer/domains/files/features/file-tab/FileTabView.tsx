@@ -67,15 +67,8 @@ export function FileTabView({ sessionKey, active, focusRequestKey }: FileTabView
       />
     );
   } else if (session.unsupported) {
-    const isSize = session.unsupported === "size";
     content = (
-      <UnsupportedFileView
-        path={session.path}
-        title={t("files.unsupported.title")}
-        description={isSize ? t("files.unsupported.descriptionLarge") : t("files.unsupported.description")}
-        hint={isSize ? t("files.unsupported.hintLarge") : t("files.unsupported.hint")}
-        {...shared}
-      />
+      <UnsupportedFileView path={session.path} reason={session.unsupported === "size" ? "size" : "type"} {...shared} />
     );
   } else {
     content = (

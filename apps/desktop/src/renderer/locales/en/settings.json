@@ -164,7 +164,6 @@
       "loadError": "Failed to load skill statuses.",
       "installed": "Installed",
       "notInstalled": "Not installed",
-      "official": "Official",
       "sourceLabel": "Install from source",
       "instruction": "Instruction",
       "sourceKinds": {
@@ -506,8 +505,6 @@
       "extensions": {
         "title": "Extensions",
         "description": "Browse, install, update, and remove pi extensions (official and user-installed).",
-        "official": "Official",
-        "userInstalled": "User installed",
         "installed": "Installed",
         "empty": "No extensions installed.",
         "actions": {
@@ -545,10 +542,8 @@
       "agents": {
         "title": "Agent definitions",
         "description": "Create new agents or overwrite official ones.",
-        "official": "Official",
         "managed": "Managed",
         "empty": "No agent definitions yet.",
-        "userInstalled": "User created",
         "actions": {
           "create": "Create agent",
           "edit": "Edit",

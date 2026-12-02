@@ -63,14 +63,7 @@ export function AgentsSettingsView() {
                 name={agent.name}
                 badges={
                   <>
-                    <OriginBadge
-                      official={agent.official}
-                      label={t(
-                        agent.official
-                          ? "settings.customize.agents.official"
-                          : "settings.customize.agents.userInstalled",
-                      )}
-                    />
+                    <OriginBadge official={agent.official} />
                     {agent.official ? (
                       <Chip
                         size="small"

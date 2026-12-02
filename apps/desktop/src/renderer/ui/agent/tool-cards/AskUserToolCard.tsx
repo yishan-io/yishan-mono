@@ -2,9 +2,15 @@ import { Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { ToolCardShell, ToolSummaryPanel } from "../ToolCardShell";
 
+/** What came back: the user's own words, or only what happened. */
+export type AskUserAnswer =
+  | { kind: "text"; text: string }
+  | { kind: "unavailable"; reason: string }
+  | { kind: "pending" | "cancelled" | "answered" };
+
 type Props = {
   question: string;
-  answer: string;
+  answer: AskUserAnswer;
   isError: boolean;
 };
 
@@ -25,7 +31,12 @@ export function AskUserToolCard({ question, answer, isError }: Props) {
           <Typography component="span" variant="caption" sx={{ color: "text.secondary", mr: 0.75 }}>
             {t("agentChat.askUser.card.answer")}
           </Typography>
-          {answer}
+          {answer.kind === "text"
+            ? answer.text
+            : t(
+                `agentChat.askUser.card.${answer.kind}`,
+                answer.kind === "unavailable" ? { reason: answer.reason } : undefined,
+              )}
         </Typography>
       </ToolSummaryPanel>
     </ToolCardShell>

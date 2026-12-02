@@ -2,6 +2,7 @@ import { Box, ButtonBase, Stack, Typography } from "@mui/material";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import { MetadataField } from "@renderer/ui/task/MetadataField";
 import type { Details, Task } from "@shared/contracts/generated/daemon";
+import { useTranslation } from "react-i18next";
 import { HiCubeTransparent, HiOutlineCube } from "react-icons/hi2";
 import { LuFolder } from "react-icons/lu";
 
@@ -10,7 +11,6 @@ type WorkspaceTaskLocationMetadataProps = {
   details?: Details;
   onProjectNavigate?: (projectId: string) => void;
   onWorkspaceNavigate?: (workspaceId: string, projectId: string) => void;
-  t: (key: string) => string;
 };
 
 const NAVIGATION_ITEM_SX = {
@@ -30,8 +30,9 @@ export function WorkspaceTaskLocationMetadata({
   details,
   onProjectNavigate,
   onWorkspaceNavigate,
-  t,
 }: WorkspaceTaskLocationMetadataProps) {
+  const { t } = useTranslation();
+
   const project = details?.project;
   const folderName = task.projectKind === "folder" ? task.projectName : undefined;
 

@@ -164,7 +164,6 @@
       "loadError": "加载技能状态失败。",
       "installed": "已安装",
       "notInstalled": "未安装",
-      "official": "官方",
       "sourceLabel": "从来源安装",
       "instruction": "使用说明",
       "sourceKinds": {
@@ -491,8 +490,6 @@
       "extensions": {
         "title": "扩展",
         "description": "浏览、安装、更新和移除 pi 扩展（官方与用户安装）。",
-        "official": "官方",
-        "userInstalled": "用户安装",
         "installed": "已安装",
         "empty": "尚未安装扩展。",
         "actions": {
@@ -530,10 +527,8 @@
       "agents": {
         "title": "智能体定义",
         "description": "创建新智能体或覆盖官方智能体。",
-        "official": "官方",
         "managed": "托管",
         "empty": "尚无智能体定义。",
-        "userInstalled": "用户创建",
         "actions": {
           "create": "创建智能体",
           "edit": "编辑",

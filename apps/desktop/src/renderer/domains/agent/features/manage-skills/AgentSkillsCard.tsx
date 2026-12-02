@@ -80,7 +80,7 @@ export function AgentSkillsCard() {
               <TableRow key={skill.name} data-testid={`skill-row-${skill.name}`}>
                 <SettingsItemCell
                   name={skill.name}
-                  badges={skill.official ? <OriginBadge official label={t("settings.skills.official")} /> : null}
+                  badges={skill.official ? <OriginBadge official /> : null}
                   details={[
                     isRegistryManagedSkill(skill.sourceKind)
                       ? null

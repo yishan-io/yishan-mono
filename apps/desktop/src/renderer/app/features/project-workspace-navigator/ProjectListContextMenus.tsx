@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import { resolveWorkspaceProjectId } from "@renderer/domains/workspace";
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { LuSettings, LuTrash2 } from "react-icons/lu";
 import {
   type ExternalAppId,
@@ -11,7 +11,6 @@ import {
 } from "../../../../shared/contracts/externalApps";
 
 type ProjectListContextMenusProps = {
-  t: TFunction;
   projectContextMenu: { repoId: string } | null;
   workspaceContextMenu: { repoId: string; workspaceId: string } | null;
   workspaces: WorkspaceRecord[];
@@ -35,7 +34,6 @@ type ProjectListContextMenusProps = {
 };
 
 export function ProjectListContextMenus({
-  t,
   projectContextMenu,
   workspaceContextMenu,
   workspaces,
@@ -57,6 +55,7 @@ export function ProjectListContextMenus({
   projectContextMenuAnchorPosition,
   workspaceContextMenuAnchorPosition,
 }: ProjectListContextMenusProps) {
+  const { t } = useTranslation();
   const projectContextMenuItems: ContextMenuEntry[] = [
     {
       id: "repo-config",

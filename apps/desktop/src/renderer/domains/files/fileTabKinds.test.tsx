@@ -31,8 +31,8 @@ vi.mock("./features/file-editor/FileEditor", () => ({
   ),
 }));
 vi.mock("@renderer/ui/file/UnsupportedFileView", () => ({
-  UnsupportedFileView: (props: { path: string; hint?: string }) => (
-    <div data-testid="unsupported" data-hint={props.hint}>
+  UnsupportedFileView: (props: { path: string; reason: string }) => (
+    <div data-testid="unsupported" data-reason={props.reason}>
       {props.path}
     </div>
   ),
@@ -141,11 +141,11 @@ describe("fileTabKind and mediaTabKind", () => {
       const bySize = open("big.log", "w1", { content: "", unsupported: "size" });
 
       const { rerender } = render(element(fileTabKind.render(byType, shown)));
-      expect(screen.getByTestId("unsupported").dataset.hint).toBe("files.unsupported.hint");
+      expect(screen.getByTestId("unsupported").dataset.reason).toBe("type");
       expect(screen.queryByTestId("file-editor")).toBeNull();
 
       rerender(element(fileTabKind.render(bySize, shown)));
-      expect(screen.getByTestId("unsupported").dataset.hint).toBe("files.unsupported.hintLarge");
+      expect(screen.getByTestId("unsupported").dataset.reason).toBe("size");
     });
 
     it.each([

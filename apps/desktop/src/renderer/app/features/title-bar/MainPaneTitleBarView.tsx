@@ -204,7 +204,6 @@ export function MainPaneTitleBarView() {
         setRepoMenuAnchorEl={setRepoMenuAnchorEl}
         setWorkspaceMenuAnchorEl={setWorkspaceMenuAnchorEl}
         setWorkspaceSearchValue={setWorkspaceSearchValue}
-        t={t}
       />
       <ProjectCommandsMenu
         open={isCommandMenuOpen}
@@ -233,7 +232,6 @@ export function MainPaneTitleBarView() {
         setWorkspaceMenuAnchorEl={setWorkspaceMenuAnchorEl}
         resolveWorkspaceIconColor={resolveWorkspaceIconColor}
         primaryWorkspaceId={primaryWorkspaceId}
-        t={t}
       />
       {isAddCommandOpen && selectedRepo ? (
         <AddProjectCommandDialog project={selectedRepo} onClose={() => setIsAddCommandOpen(false)} />

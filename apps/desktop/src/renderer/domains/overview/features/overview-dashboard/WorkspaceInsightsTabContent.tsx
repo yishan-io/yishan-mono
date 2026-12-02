@@ -1,6 +1,7 @@
 import { Box, Typography } from "@mui/material";
 import { StatCard } from "@renderer/ui/common/StatCard";
 import type { OverviewWorkspaceInsightsResult } from "@shared/contracts/generated/daemon";
+import { useTranslation } from "react-i18next";
 import { LuArchive, LuClock, LuHistory } from "react-icons/lu";
 import { WorkspaceInsightsTable } from "./WorkspaceInsightsTable";
 import { formatTokens } from "./tokenFormatting";
@@ -9,7 +10,6 @@ type TranslateKey = (key: string) => string;
 
 type WorkspaceInsightsTabContentProps = {
   insights: OverviewWorkspaceInsightsResult;
-  t: TranslateKey;
 };
 
 const usdFormatter = new Intl.NumberFormat("en-US", {
@@ -75,7 +75,9 @@ function InsightsEmptyMessage({ message }: { message: string }) {
 /**
  * Renders the closed workspaces summary tiles and the most recently closed workspaces table.
  */
-export function ClosedTabContent({ insights, t }: WorkspaceInsightsTabContentProps) {
+export function ClosedTabContent({ insights }: WorkspaceInsightsTabContentProps) {
+  const { t } = useTranslation();
+
   return (
     <>
       <Box sx={{ display: "flex", gap: 2, mb: 2, flexWrap: "wrap" }}>
@@ -122,7 +124,9 @@ export function ClosedTabContent({ insights, t }: WorkspaceInsightsTabContentPro
 /**
  * Renders the primary workspaces summary tiles and the top primary workspaces table.
  */
-export function PrimaryTabContent({ insights, t }: WorkspaceInsightsTabContentProps) {
+export function PrimaryTabContent({ insights }: WorkspaceInsightsTabContentProps) {
+  const { t } = useTranslation();
+
   return (
     <>
       <Box sx={{ display: "flex", gap: 2, mb: 2, flexWrap: "wrap" }}>

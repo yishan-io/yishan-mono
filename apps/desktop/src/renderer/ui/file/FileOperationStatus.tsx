@@ -1,7 +1,9 @@
 import { Alert, Box, LinearProgress, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
 
 type FileOperationState = {
   status: string;
+  mode: string;
   processed: number;
   total: number;
   currentPath?: string;
@@ -10,7 +12,6 @@ type FileOperationState = {
 type FileOperationStatusProps = {
   operationState: FileOperationState | null | undefined;
   operationError: string | null | undefined;
-  progressText: string;
 };
 
 function getProgressValue(operation: FileOperationState): number {
@@ -21,7 +22,9 @@ function getProgressValue(operation: FileOperationState): number {
 }
 
 /** Renders the file-operation progress bar and any persistent error banner. */
-export function FileOperationStatus({ operationState, operationError, progressText }: FileOperationStatusProps) {
+export function FileOperationStatus({ operationState, operationError }: FileOperationStatusProps) {
+  const { t } = useTranslation();
+
   return (
     <>
       {operationState?.status === "running" ? (
@@ -43,7 +46,12 @@ export function FileOperationStatus({ operationState, operationError, progressTe
               color: "text.secondary",
             }}
           >
-            {progressText}
+            {t(operationState.currentPath ? "files.operations.progressWithPath" : "files.operations.progress", {
+              mode: t(`files.operations.modes.${operationState.mode}`),
+              processed: operationState.processed,
+              total: operationState.total,
+              path: operationState.currentPath,
+            })}
           </Typography>
           <LinearProgress
             variant="determinate"

@@ -236,7 +236,6 @@ export function WorkspaceNavigatorView() {
         />
       </Box>
       <ProjectListMenus
-        t={t}
         projectContextMenu={projectContextMenu}
         workspaceContextMenu={workspaceContextMenu}
         workspaces={workspaces}

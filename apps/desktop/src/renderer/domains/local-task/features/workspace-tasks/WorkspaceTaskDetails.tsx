@@ -139,7 +139,6 @@ export function WorkspaceTaskDetails({
           onProjectNavigate={onProjectNavigate}
           onWorkspaceNavigate={onWorkspaceNavigate}
           onContextFileOpen={onContextFileOpen}
-          t={t}
         />
       </Box>
     </Box>

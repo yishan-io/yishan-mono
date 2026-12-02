@@ -1,4 +1,5 @@
 import { AgentToolCard } from "@renderer/ui/agent/tool-cards/AgentToolCard";
+import { AskUserToolCard } from "@renderer/ui/agent/tool-cards/AskUserToolCard";
 import { BashToolCard } from "@renderer/ui/agent/tool-cards/BashToolCard";
 import { CodeGraphToolCard } from "@renderer/ui/agent/tool-cards/CodeGraphToolCard";
 import { DefaultToolCard } from "@renderer/ui/agent/tool-cards/DefaultToolCard";
@@ -12,10 +13,10 @@ import { WorkspaceCreateToolCard } from "@renderer/ui/agent/tool-cards/Workspace
 import { WorkspaceListToolCard } from "@renderer/ui/agent/tool-cards/WorkspaceListToolCard";
 import { WorkspaceToolCard } from "@renderer/ui/agent/tool-cards/WorkspaceToolCard";
 import { AgentMarkdownContent } from "../transcript/AgentMarkdownContent";
-import { AskUserToolCall } from "./AskUserToolCall";
 import { DiffToolCall } from "./DiffToolCall";
 import { GrepToolCall } from "./GrepToolCall";
 import { MemorySearchToolCall } from "./MemorySearchToolCall";
+import { parseAskUserCall } from "./askUser";
 import { parseCodeGraphCall } from "./codeGraph";
 import { buildReadSummary, extractResultText, getSkillName } from "./diff";
 import { parseLspCall } from "./lsp";
@@ -68,7 +69,7 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
     case "memoryStore":
       return <MemoryStoreToolCard {...parseMemoryStore(args, result)} {...outcome} />;
     case "askUser":
-      return <AskUserToolCall {...props} />;
+      return <AskUserToolCard {...parseAskUserCall(args, result)} isError={isError} />;
     case "lsp":
       return <LspToolCard {...parseLspCall(name, output)} {...outcome} />;
     case "workspace":

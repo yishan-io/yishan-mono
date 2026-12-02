@@ -10,7 +10,7 @@ import {
   Typography,
 } from "@mui/material";
 import { SearchInput } from "@renderer/ui/common/SearchInput";
-import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { RxExit } from "react-icons/rx";
 import { type SettingsSearchResult, renderSidebarLabel } from "./settingsSearch";
 import type { SettingsTab } from "./settingsSearchCatalog";
@@ -31,7 +31,6 @@ interface SettingsSidebarProps {
   readonly searchQuery: string;
   readonly searchResults: readonly SettingsSearchResult[];
   readonly selectedTab: SettingsTab;
-  readonly t: TFunction;
   readonly onNavigateBack: () => void;
   readonly onSearchQueryChange: (value: string) => void;
   readonly onSelectSearchResult: (result: SettingsSearchResult) => void;
@@ -45,12 +44,13 @@ export function SettingsSidebar({
   searchQuery,
   searchResults,
   selectedTab,
-  t,
   onNavigateBack,
   onSearchQueryChange,
   onSelectSearchResult,
   onSelectTab,
 }: SettingsSidebarProps) {
+  const { t } = useTranslation();
+
   return (
     <>
       <Box sx={{ px: 1.25, pt: 1.5, pb: 0, flexShrink: 0 }}>

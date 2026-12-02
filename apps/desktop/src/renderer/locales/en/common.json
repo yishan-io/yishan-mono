@@ -29,6 +29,10 @@
       "close": "Close (Escape)",
       "noResults": "No results",
       "position": "{{index}} of {{count}}"
+    },
+    "origin": {
+      "official": "Official",
+      "user": "Added by you"
     }
   }
 }

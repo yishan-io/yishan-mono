@@ -328,8 +328,8 @@ vi.mock("@renderer/domains/files/features/file-editor/FileEditor", () => ({
   ),
 }));
 vi.mock("@renderer/ui/file/UnsupportedFileView", () => ({
-  UnsupportedFileView: ({ path, hint }: { path: string; hint?: string }) => (
-    <div data-testid="unsupported-file-view" data-hint={hint ?? ""}>
+  UnsupportedFileView: ({ path, reason }: { path: string; reason: string }) => (
+    <div data-testid="unsupported-file-view" data-reason={reason}>
       {path}
     </div>
   ),
@@ -485,7 +485,7 @@ describe("MainPaneView", () => {
 
     render(<MainPaneView />);
 
-    expect(screen.getByTestId("unsupported-file-view").getAttribute("data-hint")).toBe("files.unsupported.hintLarge");
+    expect(screen.getByTestId("unsupported-file-view").getAttribute("data-reason")).toBe("size");
   });
 
   it("passes terminal tab id to terminal view", () => {

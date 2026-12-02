@@ -1,5 +1,6 @@
 import { Alert, Box, IconButton, TextField, Tooltip, Typography } from "@mui/material";
 import type { Tag } from "@shared/contracts/generated/daemon";
+import { useTranslation } from "react-i18next";
 import { LuTrash2 } from "react-icons/lu";
 
 type TagSettingsRowProps = {
@@ -18,7 +19,6 @@ type TagSettingsRowProps = {
   readonly onOpenColorPicker: (anchor: HTMLElement) => void;
   readonly onRename: () => void;
   readonly onStartRename: () => void;
-  readonly t: (key: string, options?: { tag?: string }) => string;
 };
 
 /** Renders one neutral, virtualized Local Task tag management row. */
@@ -38,8 +38,9 @@ export function TagSettingsRow({
   onOpenColorPicker,
   onRename,
   onStartRename,
-  t,
 }: TagSettingsRowProps) {
+  const { t } = useTranslation();
+
   return (
     <Box
       aria-label={tag.name}

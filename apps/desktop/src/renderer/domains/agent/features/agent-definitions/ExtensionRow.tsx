@@ -23,16 +23,7 @@ export function ExtensionRow({ extension, isBusy, isUpdating, onUpdate, onRemove
     <TableRow data-testid={`extension-row-${extension.name}`}>
       <SettingsItemCell
         name={extension.name}
-        badges={
-          <OriginBadge
-            official={extension.official}
-            label={t(
-              extension.official
-                ? "settings.customize.extensions.official"
-                : "settings.customize.extensions.userInstalled",
-            )}
-          />
-        }
+        badges={<OriginBadge official={extension.official} />}
         details={[extension.description]}
       />
       <TableCell>

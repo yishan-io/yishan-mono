@@ -4,6 +4,7 @@ import { MetadataField } from "@renderer/ui/task/MetadataField";
 import { TaskKey } from "@renderer/ui/task/TaskKey";
 import type { ContextDetails, Details, Tag, Task } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import type { LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
 import { LocalTaskTagsInlineEditor } from "../tags/LocalTaskTagsInlineEditor";
 import { WorkspaceTaskLocationMetadata } from "./WorkspaceTaskLocationMetadata";
@@ -27,7 +28,6 @@ type WorkspaceTaskMetadataSidebarProps = {
   onProjectNavigate?: (projectId: string) => void;
   onWorkspaceNavigate?: (workspaceId: string, projectId: string) => void;
   onContextFileOpen?: (fileName: ContextDetails["files"][number]["name"]) => void;
-  t: (key: string) => string;
 };
 
 /** Renders editable Local Task metadata beside its description. */
@@ -49,8 +49,9 @@ export function WorkspaceTaskMetadataSidebar({
   onProjectNavigate,
   onWorkspaceNavigate,
   onContextFileOpen,
-  t,
 }: WorkspaceTaskMetadataSidebarProps) {
+  const { t } = useTranslation();
+
   const handleContextFileSelect = useCallback(
     (path: string, isDirectory: boolean) => {
       if (isDirectory) return;
@@ -76,7 +77,6 @@ export function WorkspaceTaskMetadataSidebar({
             isMutationLoading={isMutationLoading}
             onStatusChange={onStatusChange}
             onPriorityChange={onPriorityChange}
-            t={t}
           />
         </>
       ) : null}
@@ -98,7 +98,6 @@ export function WorkspaceTaskMetadataSidebar({
             details={details}
             onProjectNavigate={onProjectNavigate}
             onWorkspaceNavigate={onWorkspaceNavigate}
-            t={t}
           />
         </>
       ) : null}

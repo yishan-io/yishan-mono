@@ -4,6 +4,7 @@ import type { NotificationColor } from "@renderer/ui/notification/notificationTo
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
+import { useTranslation } from "react-i18next";
 import { LuFolder } from "react-icons/lu";
 import { MenuSearchField, renderWorkspaceKindIcon } from "./mainPaneTitleBar";
 
@@ -22,7 +23,6 @@ type RepoSelectorMenuProps = {
   setRepoMenuAnchorEl: (value: HTMLElement | null) => void;
   setWorkspaceMenuAnchorEl: (value: HTMLElement | null) => void;
   setWorkspaceSearchValue: (value: string) => void;
-  t: (key: string) => string;
 };
 
 export function RepoSelectorMenu({
@@ -38,8 +38,9 @@ export function RepoSelectorMenu({
   setRepoMenuAnchorEl,
   setWorkspaceMenuAnchorEl,
   setWorkspaceSearchValue,
-  t,
 }: RepoSelectorMenuProps) {
+  const { t } = useTranslation();
+
   const visibleLocalFolderWorkspaces = localFolderWorkspaces.filter((workspace) =>
     workspaceName(workspace).toLowerCase().includes(repoSearchValue.trim().toLowerCase()),
   );
@@ -108,7 +109,6 @@ type WorkspaceSelectorMenuProps = {
   setWorkspaceMenuAnchorEl: (value: HTMLElement | null) => void;
   resolveWorkspaceIconColor: (workspaceId: string) => NotificationColor;
   primaryWorkspaceId: string | undefined;
-  t: (key: string) => string;
 };
 
 export function WorkspaceSelectorMenu({
@@ -122,8 +122,9 @@ export function WorkspaceSelectorMenu({
   setWorkspaceMenuAnchorEl,
   resolveWorkspaceIconColor,
   primaryWorkspaceId,
-  t,
 }: WorkspaceSelectorMenuProps) {
+  const { t } = useTranslation();
+
   return (
     <Menu
       open={open}

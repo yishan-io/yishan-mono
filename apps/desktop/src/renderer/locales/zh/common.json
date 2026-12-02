@@ -29,6 +29,10 @@
       "close": "关闭 (Escape)",
       "noResults": "无结果",
       "position": "{{index}} / {{count}}"
+    },
+    "origin": {
+      "official": "官方",
+      "user": "由你添加"
     }
   }
 }

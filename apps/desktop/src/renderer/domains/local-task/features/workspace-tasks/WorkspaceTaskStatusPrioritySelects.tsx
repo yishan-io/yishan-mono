@@ -4,6 +4,7 @@ import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
 import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import type { LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
 
 type WorkspaceTaskStatusPrioritySelectsProps = {
@@ -11,7 +12,6 @@ type WorkspaceTaskStatusPrioritySelectsProps = {
   isMutationLoading: boolean;
   onStatusChange: (status: LocalTaskStatus) => void;
   onPriorityChange: (priority: LocalTaskPriority) => void;
-  t: (key: string) => string;
 };
 
 const STATUS_OPTIONS: LocalTaskStatus[] = ["new", "progressing", "done", "cancelled"];
@@ -24,8 +24,9 @@ export function WorkspaceTaskStatusPrioritySelects({
   isMutationLoading,
   onStatusChange,
   onPriorityChange,
-  t,
 }: WorkspaceTaskStatusPrioritySelectsProps) {
+  const { t } = useTranslation();
+
   const handleStatusChange = useCallback(
     (event: SelectChangeEvent<LocalTaskStatus>) => onStatusChange(event.target.value),
     [onStatusChange],

@@ -1,8 +1,8 @@
 import { ListItemIcon, Menu, MenuItem } from "@mui/material";
 import type { PendingWorkspaceDeletion } from "@renderer/domains/workspace";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import type { TFunction } from "i18next";
 import type { Dispatch, SetStateAction } from "react";
+import { useTranslation } from "react-i18next";
 import { LuSettings, LuTrash2 } from "react-icons/lu";
 import type { ExternalAppId, ExternalAppMenuEntry } from "../../../../shared/contracts/externalApps";
 import { ProjectListContextMenus } from "./ProjectListContextMenus";
@@ -31,7 +31,6 @@ type WorkspaceContextMenuState = {
 } | null;
 
 type ProjectListMenusProps = {
-  t: TFunction;
   projectContextMenu: ProjectContextMenuState;
   workspaceContextMenu: WorkspaceContextMenuState;
   workspaces: WorkspaceRecord[];
@@ -85,6 +84,8 @@ type ProjectListMenusProps = {
 };
 
 export function ProjectListMenus(props: ProjectListMenusProps) {
+  const { t } = useTranslation();
+
   const closeProjectActionsMenu = () => {
     props.setProjectActionsAnchorEl(null);
     props.setProjectActionsProjectId("");
@@ -110,7 +111,7 @@ export function ProjectListMenus(props: ProjectListMenusProps) {
           <ListItemIcon>
             <LuSettings size={14} />
           </ListItemIcon>
-          {props.t("project.actions.config")}
+          {t("project.actions.config")}
         </MenuItem>
         <MenuItem
           onClick={() => {
@@ -125,11 +126,10 @@ export function ProjectListMenus(props: ProjectListMenusProps) {
           <ListItemIcon>
             <LuTrash2 size={14} />
           </ListItemIcon>
-          {props.t("project.actions.delete")}
+          {t("project.actions.delete")}
         </MenuItem>
       </Menu>
       <ProjectListContextMenus
-        t={props.t}
         projectContextMenu={props.projectContextMenu}
         workspaceContextMenu={props.workspaceContextMenu}
         workspaces={props.workspaces}

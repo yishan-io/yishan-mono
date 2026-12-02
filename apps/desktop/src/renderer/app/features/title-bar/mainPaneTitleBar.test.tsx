@@ -232,7 +232,6 @@ describe("mainPaneTitleBarMenus RepoSelectorMenu", () => {
         setRepoMenuAnchorEl={vi.fn()}
         setWorkspaceMenuAnchorEl={vi.fn()}
         setWorkspaceSearchValue={vi.fn()}
-        t={t}
       />,
     );
 
@@ -257,7 +256,6 @@ describe("mainPaneTitleBarMenus RepoSelectorMenu", () => {
         setRepoMenuAnchorEl={vi.fn()}
         setWorkspaceMenuAnchorEl={vi.fn()}
         setWorkspaceSearchValue={vi.fn()}
-        t={t}
       />,
     );
 

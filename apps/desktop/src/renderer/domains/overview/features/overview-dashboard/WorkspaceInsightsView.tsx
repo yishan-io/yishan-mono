@@ -65,11 +65,7 @@ export function WorkspaceInsightsView() {
         />
       </Tabs>
 
-      {tab === "closed" ? (
-        <ClosedTabContent insights={insights} t={t} />
-      ) : (
-        <PrimaryTabContent insights={insights} t={t} />
-      )}
+      {tab === "closed" ? <ClosedTabContent insights={insights} /> : <PrimaryTabContent insights={insights} />}
     </Box>
   );
 }

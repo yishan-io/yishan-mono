@@ -136,10 +136,6 @@ export function FileManagerView(_props: FileManagerViewProps) {
     await handleConfirmFileDeletion();
   }, [handleConfirmFileDeletion]);
 
-  const fileOperationModeLabel = ops.fileOperationState
-    ? t(`files.operations.modes.${ops.fileOperationState.mode}`)
-    : "";
-
   const { items: contextMenuItems, anchorPosition: contextMenuAnchorPosition } = useFileTreeContextMenuItems({
     t,
     rendererPlatform,
@@ -165,21 +161,6 @@ export function FileManagerView(_props: FileManagerViewProps) {
     },
   });
 
-  const fileOperationProgressText = ops.fileOperationState
-    ? ops.fileOperationState.currentPath
-      ? t("files.operations.progressWithPath", {
-          mode: fileOperationModeLabel,
-          processed: ops.fileOperationState.processed,
-          total: ops.fileOperationState.total,
-          path: ops.fileOperationState.currentPath,
-        })
-      : t("files.operations.progress", {
-          mode: fileOperationModeLabel,
-          processed: ops.fileOperationState.processed,
-          total: ops.fileOperationState.total,
-        })
-    : "";
-
   return (
     <Box
       sx={{
@@ -189,11 +170,7 @@ export function FileManagerView(_props: FileManagerViewProps) {
         flexDirection: "column",
       }}
     >
-      <FileOperationStatus
-        operationState={ops.fileOperationState}
-        operationError={ops.fileOperationError}
-        progressText={fileOperationProgressText}
-      />
+      <FileOperationStatus operationState={ops.fileOperationState} operationError={ops.fileOperationError} />
       <FileTreeToolbar
         createFileActionLabel={t("files.actions.createFile")}
         createFolderActionLabel={t("files.actions.createFolder")}

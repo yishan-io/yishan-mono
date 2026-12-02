@@ -73,7 +73,6 @@ export function ChangesTabView() {
               onSelectAll={selectAll}
               onSelectCommit={selectCommit}
               isTargetBranchLoading={isCommitComparisonLoading}
-              comparisonScopeAriaLabel={t("files.git.changeScope")}
             />
           </Box>
 
