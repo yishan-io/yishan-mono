@@ -1,5 +1,5 @@
 import { Box, Button, Typography } from "@mui/material";
-import { ComposerSuggestionMenuShell } from "@renderer/ui/agent/ComposerSuggestionMenuShell";
+import { SuggestionMenu } from "@renderer/ui/agent/SuggestionMenu";
 import { useRef } from "react";
 import type { RichComposerSlashCommand } from "./richComposerTypes";
 
@@ -27,7 +27,7 @@ export function RichComposerSlashCommandMenu({
   const selectedCommandRef = useRef<HTMLButtonElement | null>(null);
 
   return (
-    <ComposerSuggestionMenuShell
+    <SuggestionMenu
       anchorEl={anchorEl}
       open={open}
       widthPx={SLASH_COMMAND_MENU_WIDTH_PX}
@@ -123,6 +123,6 @@ export function RichComposerSlashCommandMenu({
           );
         })
       )}
-    </ComposerSuggestionMenuShell>
+    </SuggestionMenu>
   );
 }

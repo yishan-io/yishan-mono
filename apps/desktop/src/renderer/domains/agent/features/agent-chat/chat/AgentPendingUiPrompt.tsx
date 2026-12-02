@@ -11,7 +11,7 @@ import {
   Typography,
 } from "@mui/material";
 import { displaySettingsStore } from "@renderer/domains/preferences";
-import { PendingCustomResponseInput } from "@renderer/ui/agent/PendingCustomResponseInput";
+import { CustomResponseInput } from "@renderer/ui/agent/CustomResponseInput";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentPendingUiRequest } from "../../../chat/agentChatTypes";
@@ -126,7 +126,7 @@ export function AgentPendingUiPrompt({
 
           {request.method === "select" ? (
             isSelectingCustomResponse ? (
-              <PendingCustomResponseInput
+              <CustomResponseInput
                 placeholder={request.placeholder}
                 draft={draft}
                 onDraftChange={setDraft}
@@ -196,7 +196,7 @@ export function AgentPendingUiPrompt({
 
           {parsedMultiSelectPrompt ? (
             isSelectingCustomResponse ? (
-              <PendingCustomResponseInput
+              <CustomResponseInput
                 placeholder={request.placeholder}
                 draft={draft}
                 onDraftChange={setDraft}

@@ -1,7 +1,7 @@
 import { Box, Typography } from "@mui/material";
 import type { ReactNode } from "react";
 
-type WorkspaceInsightsStatCardProps = {
+type Props = {
   icon: ReactNode;
   label: string;
   value: ReactNode;
@@ -10,7 +10,7 @@ type WorkspaceInsightsStatCardProps = {
 /**
  * Renders one bordered icon, caption and monospace value tile of the workspace insights summary row.
  */
-export function WorkspaceInsightsStatCard({ icon, label, value }: WorkspaceInsightsStatCardProps) {
+export function StatCard({ icon, label, value }: Props) {
   return (
     <Box
       sx={{

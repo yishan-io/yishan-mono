@@ -1,6 +1,6 @@
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
-import { WorkspaceTaskMetadataField } from "@renderer/ui/task/WorkspaceTaskMetadataField";
+import { MetadataField } from "@renderer/ui/task/MetadataField";
 import type { Details, Task } from "@shared/contracts/generated/daemon";
 import { HiCubeTransparent, HiOutlineCube } from "react-icons/hi2";
 import { LuFolder } from "react-icons/lu";
@@ -37,7 +37,7 @@ export function WorkspaceTaskLocationMetadata({
 
   return (
     <>
-      <WorkspaceTaskMetadataField label={t("localTask.fields.project")}>
+      <MetadataField label={t("localTask.fields.project")}>
         {project ? (
           <ButtonBase
             data-testid="local-task-project-navigation"
@@ -73,8 +73,8 @@ export function WorkspaceTaskLocationMetadata({
               : t("localTask.states.noValue")}
           </Typography>
         )}
-      </WorkspaceTaskMetadataField>
-      <WorkspaceTaskMetadataField label={t("localTask.fields.workspace")}>
+      </MetadataField>
+      <MetadataField label={t("localTask.fields.workspace")}>
         {(details?.workspaces.length ?? 0) > 0 ? (
           <Stack component="ul" spacing={0.25} sx={{ my: 0, p: 0, listStyle: "none" }}>
             {details?.workspaces.map((workspaceDisplay) => {
@@ -114,7 +114,7 @@ export function WorkspaceTaskLocationMetadata({
             {t("localTask.states.noValue")}
           </Typography>
         )}
-      </WorkspaceTaskMetadataField>
+      </MetadataField>
     </>
   );
 }

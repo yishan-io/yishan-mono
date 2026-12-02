@@ -2,7 +2,7 @@ import { Box, Typography, useTheme } from "@mui/material";
 import { displaySettingsStore } from "@renderer/domains/preferences";
 import { editorSettingsStore } from "@renderer/domains/preferences";
 import { useCodeTheme } from "@renderer/domains/preferences";
-import { MarkdownPreviewMetadataTable } from "@renderer/ui/file/MarkdownPreviewMetadataTable";
+import { MetadataTable } from "@renderer/ui/file/MetadataTable";
 import { memo, useMemo, useRef } from "react";
 import { MarkdownOutline } from "./MarkdownOutline";
 import type { MarkdownPreviewProps } from "./MarkdownPreview";
@@ -123,9 +123,7 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
           pr: scrollContainerPaddingRight,
         }}
       >
-        {metadata ? (
-          <MarkdownPreviewMetadataTable metadata={metadata} fullWidth={markdownPreviewWidth === "full"} />
-        ) : null}
+        {metadata ? <MetadataTable metadata={metadata} fullWidth={markdownPreviewWidth === "full"} /> : null}
         <Box
           ref={containerRef}
           sx={{

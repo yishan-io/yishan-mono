@@ -1,5 +1,5 @@
 import { Box, Typography } from "@mui/material";
-import { WorkspaceInsightsStatCard } from "@renderer/ui/common/WorkspaceInsightsStatCard";
+import { StatCard } from "@renderer/ui/common/StatCard";
 import type { OverviewWorkspaceInsightsResult } from "@shared/contracts/generated/daemon";
 import { LuArchive, LuClock, LuHistory } from "react-icons/lu";
 import { WorkspaceInsightsTable } from "./WorkspaceInsightsTable";
@@ -79,13 +79,13 @@ export function ClosedTabContent({ insights, t }: WorkspaceInsightsTabContentPro
   return (
     <>
       <Box sx={{ display: "flex", gap: 2, mb: 2, flexWrap: "wrap" }}>
-        <WorkspaceInsightsStatCard
+        <StatCard
           icon={<LuArchive size={18} style={{ opacity: 0.6 }} />}
           label={t("overview.workspaceInsights.closed")}
           value={insights.closedWorkspaceCount}
         />
 
-        <WorkspaceInsightsStatCard
+        <StatCard
           icon={<LuClock size={18} style={{ opacity: 0.6 }} />}
           label={t("overview.workspaceInsights.avgLifetime")}
           value={
@@ -126,13 +126,13 @@ export function PrimaryTabContent({ insights, t }: WorkspaceInsightsTabContentPr
   return (
     <>
       <Box sx={{ display: "flex", gap: 2, mb: 2, flexWrap: "wrap" }}>
-        <WorkspaceInsightsStatCard
+        <StatCard
           icon={<LuArchive size={18} style={{ opacity: 0.6 }} />}
           label={t("overview.workspaceInsights.primaryCount")}
           value={insights.primaryWorkspaceCount}
         />
 
-        <WorkspaceInsightsStatCard
+        <StatCard
           icon={<LuClock size={18} style={{ opacity: 0.6 }} />}
           label={t("overview.workspaceInsights.tokenUsage")}
           value={formatTokens(insights.primaryWorkspaceTokens)}

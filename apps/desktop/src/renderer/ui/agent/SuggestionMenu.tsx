@@ -3,7 +3,7 @@ import { FloatingSurface } from "@renderer/ui/common/FloatingSurface";
 import type { ReactNode, RefObject } from "react";
 import { useEffect } from "react";
 
-type ComposerSuggestionMenuShellProps = {
+type Props = {
   anchorEl: HTMLElement | null;
   open: boolean;
   widthPx: number;
@@ -16,7 +16,7 @@ type ComposerSuggestionMenuShellProps = {
 };
 
 /** Shared dropdown shell for composer suggestion menus (slash commands, file mentions). */
-export function ComposerSuggestionMenuShell({
+export function SuggestionMenu({
   anchorEl,
   open,
   widthPx,
@@ -25,7 +25,7 @@ export function ComposerSuggestionMenuShell({
   selectedItemKey,
   onClose,
   children,
-}: ComposerSuggestionMenuShellProps) {
+}: Props) {
   useEffect(() => {
     if (!open || selectedItemKey === undefined) {
       return;

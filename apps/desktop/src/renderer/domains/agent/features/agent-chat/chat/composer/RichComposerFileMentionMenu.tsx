@@ -1,5 +1,5 @@
 import { Box, Button, Typography } from "@mui/material";
-import { ComposerSuggestionMenuShell } from "@renderer/ui/agent/ComposerSuggestionMenuShell";
+import { SuggestionMenu } from "@renderer/ui/agent/SuggestionMenu";
 import { getFileIcon } from "@renderer/ui/file/fileIcons";
 import { buildHighlightedPathSegments, splitFilePathForDisplay } from "@renderer/ui/file/filePathDisplay";
 import { useRef } from "react";
@@ -35,7 +35,7 @@ export function RichComposerFileMentionMenu({
   const emptyStateText = isSearching ? "Searching files…" : hasSearchError ? "Search failed" : "No matching files";
 
   return (
-    <ComposerSuggestionMenuShell
+    <SuggestionMenu
       anchorEl={anchorEl}
       open={open}
       widthPx={FILE_MENTION_MENU_WIDTH_PX}
@@ -152,6 +152,6 @@ export function RichComposerFileMentionMenu({
           );
         })
       )}
-    </ComposerSuggestionMenuShell>
+    </SuggestionMenu>
   );
 }

@@ -1,6 +1,6 @@
 import { Box, Button } from "@mui/material";
 import { PaneLoadingBar } from "@renderer/ui/common/PaneLoadingBar";
-import { ProjectCommitComparison } from "@renderer/ui/git/ProjectCommitComparison";
+import { CommitComparison } from "@renderer/ui/git/CommitComparison";
 import { useTranslation } from "react-i18next";
 import { LuEye } from "react-icons/lu";
 import { ProjectGitChangesList } from "../project-git-changes/ProjectGitChangesList";
@@ -65,7 +65,7 @@ export function ChangesTabView() {
               pb: 1,
             }}
           >
-            <ProjectCommitComparison
+            <CommitComparison
               comparison={repoCommitComparison}
               targetBranch={selectedWorkspaceSourceBranch ?? ""}
               selectedComparison={selectedComparison}

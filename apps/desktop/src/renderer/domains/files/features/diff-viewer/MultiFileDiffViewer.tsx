@@ -6,7 +6,7 @@ import { editorSettingsStore } from "@renderer/domains/preferences";
 import { useCodeTheme } from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { FindBar } from "@renderer/ui/common/FindBar";
-import { MultiFileDiffViewerToolbar } from "@renderer/ui/file/MultiFileDiffViewerToolbar";
+import { DiffToolbar } from "@renderer/ui/file/DiffToolbar";
 import { getDiffCssVariablesForPalette } from "@renderer/ui/file/diffTheme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MultiFileDiffViewerHeader } from "./MultiFileDiffViewerHeader";
@@ -226,7 +226,7 @@ export function MultiFileDiffViewer({ files, onOpenFile }: MultiFileDiffViewerPr
         overflow: "hidden",
       }}
     >
-      <MultiFileDiffViewerToolbar
+      <DiffToolbar
         fileCount={files.length}
         totalAdditions={totals.additions}
         totalDeletions={totals.deletions}

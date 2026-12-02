@@ -1,7 +1,7 @@
 import { Box, Stack, Typography } from "@mui/material";
 import { FileTree } from "@renderer/domains/files";
+import { MetadataField } from "@renderer/ui/task/MetadataField";
 import { TaskKey } from "@renderer/ui/task/TaskKey";
-import { WorkspaceTaskMetadataField } from "@renderer/ui/task/WorkspaceTaskMetadataField";
 import type { ContextDetails, Details, Tag, Task } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
 import type { LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
@@ -66,9 +66,9 @@ export function WorkspaceTaskMetadataSidebar({
       spacing={3}
       sx={{ minWidth: 0, position: isSticky ? "sticky" : "static", top: 0, alignSelf: "start" }}
     >
-      <WorkspaceTaskMetadataField label={t("localTask.fields.key")}>
+      <MetadataField label={t("localTask.fields.key")}>
         <TaskKey task={task} />
-      </WorkspaceTaskMetadataField>
+      </MetadataField>
       {showStatusAndPriority ? (
         <>
           <WorkspaceTaskStatusPrioritySelects
@@ -81,7 +81,7 @@ export function WorkspaceTaskMetadataSidebar({
         </>
       ) : null}
       {showTags ? (
-        <WorkspaceTaskMetadataField label={t("localTask.fields.tags")}>
+        <MetadataField label={t("localTask.fields.tags")}>
           <LocalTaskTagsInlineEditor
             tagRefs={task.tagRefs}
             tagCatalog={tagCatalog}
@@ -89,7 +89,7 @@ export function WorkspaceTaskMetadataSidebar({
             onCreateTag={onCreateTag}
             isMutationLoading={isMutationLoading}
           />
-        </WorkspaceTaskMetadataField>
+        </MetadataField>
       ) : null}
       {showLocationMetadata ? (
         <>
@@ -102,11 +102,11 @@ export function WorkspaceTaskMetadataSidebar({
           />
         </>
       ) : null}
-      <WorkspaceTaskMetadataField label={t("localTask.fields.updatedAt")}>
+      <MetadataField label={t("localTask.fields.updatedAt")}>
         <Typography variant="body2">{updatedAt}</Typography>
-      </WorkspaceTaskMetadataField>
+      </MetadataField>
       {context ? (
-        <WorkspaceTaskMetadataField label={t("localTask.context.files")}>
+        <MetadataField label={t("localTask.context.files")}>
           {context.files.length > 0 ? (
             <Box data-testid="task-context-file-tree" sx={{ height: 120 }}>
               <FileTree
@@ -119,7 +119,7 @@ export function WorkspaceTaskMetadataSidebar({
               {t("localTask.states.noValue")}
             </Typography>
           )}
-        </WorkspaceTaskMetadataField>
+        </MetadataField>
       ) : null}
     </Stack>
   );

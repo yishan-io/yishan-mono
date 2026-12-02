@@ -1,7 +1,7 @@
 import { Box, FormControl, MenuItem, Select, type SelectChangeEvent } from "@mui/material";
+import { MetadataField } from "@renderer/ui/task/MetadataField";
 import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
 import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
-import { WorkspaceTaskMetadataField } from "@renderer/ui/task/WorkspaceTaskMetadataField";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
 import type { LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
@@ -37,7 +37,7 @@ export function WorkspaceTaskStatusPrioritySelects({
 
   return (
     <>
-      <WorkspaceTaskMetadataField label={t("localTask.fields.status")}>
+      <MetadataField label={t("localTask.fields.status")}>
         <FormControl size="small" sx={{ minWidth: 132 }}>
           <Select
             size="small"
@@ -63,8 +63,8 @@ export function WorkspaceTaskStatusPrioritySelects({
             ))}
           </Select>
         </FormControl>
-      </WorkspaceTaskMetadataField>
-      <WorkspaceTaskMetadataField label={t("localTask.fields.priority")}>
+      </MetadataField>
+      <MetadataField label={t("localTask.fields.priority")}>
         <FormControl size="small" sx={{ minWidth: 132 }}>
           <Select
             size="small"
@@ -90,7 +90,7 @@ export function WorkspaceTaskStatusPrioritySelects({
             ))}
           </Select>
         </FormControl>
-      </WorkspaceTaskMetadataField>
+      </MetadataField>
     </>
   );
 }

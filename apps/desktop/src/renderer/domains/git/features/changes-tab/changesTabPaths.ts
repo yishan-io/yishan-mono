@@ -1,4 +1,4 @@
-import type { ProjectCommitComparisonSelection } from "@renderer/ui/git/ProjectCommitComparison";
+import type { CommitComparisonSelection } from "@renderer/ui/git/CommitComparison";
 import type { GitCommit, GitCommitComparison, GitCommitFile } from "@shared/contracts/generated/daemon";
 import { normalizeGitChangePath } from "../../changes/gitChangeSections";
 import type { ProjectGitChangeKind, ProjectGitChangesSection } from "../project-git-changes/ProjectGitChangesList";

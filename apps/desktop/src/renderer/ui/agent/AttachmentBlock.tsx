@@ -7,7 +7,7 @@ export type ComposerAttachment =
   | { kind: "image"; id: string; name: string; mimeType: string; data?: string; error?: string }
   | { kind: "paste"; id: string; content: string; lineCount: number };
 
-type ComposerAttachmentBlockProps = {
+type Props = {
   attachment: ComposerAttachment;
   onRemove: (id: string) => void;
 };
@@ -32,7 +32,7 @@ function truncate(text: string, maxLen: number): string {
 }
 
 /** A removable chip showing a file reference, pasted image, or text block. */
-export function ComposerAttachmentBlock({ attachment, onRemove }: ComposerAttachmentBlockProps) {
+export function AttachmentBlock({ attachment, onRemove }: Props) {
   if (attachment.kind === "file") {
     const icon = getFileIcon(attachment.path, attachment.isDirectory);
     return (

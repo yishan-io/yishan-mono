@@ -1,7 +1,7 @@
 import { Button, Stack, TextField } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
-type PendingCustomResponseInputProps = {
+type Props = {
   placeholder: string | undefined;
   draft: string;
   onDraftChange: (value: string) => void;
@@ -11,14 +11,7 @@ type PendingCustomResponseInputProps = {
 };
 
 /** Multiline free-form input for custom responses (shared by select + multi-select prompts). */
-export function PendingCustomResponseInput({
-  placeholder,
-  draft,
-  onDraftChange,
-  onSubmit,
-  onBack,
-  onCancel,
-}: PendingCustomResponseInputProps) {
+export function CustomResponseInput({ placeholder, draft, onDraftChange, onSubmit, onBack, onCancel }: Props) {
   const { t } = useTranslation();
 
   return (

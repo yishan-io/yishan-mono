@@ -10,7 +10,7 @@ import {
   LuWrapText,
 } from "react-icons/lu";
 
-type MultiFileDiffViewerToolbarProps = {
+type Props = {
   fileCount: number;
   totalAdditions: number;
   totalDeletions: number;
@@ -27,7 +27,7 @@ type MultiFileDiffViewerToolbarProps = {
   onToggleSearch: () => void;
 };
 
-export function MultiFileDiffViewerToolbar({
+export function DiffToolbar({
   fileCount,
   totalAdditions,
   totalDeletions,
@@ -42,7 +42,7 @@ export function MultiFileDiffViewerToolbar({
   onToggleSideBySide,
   onToggleWrapLines,
   onToggleSearch,
-}: MultiFileDiffViewerToolbarProps) {
+}: Props) {
   return (
     <Box
       sx={{

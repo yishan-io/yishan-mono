@@ -4,17 +4,17 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { LuArrowRight } from "react-icons/lu";
 import { BranchBadge } from "./BranchBadge";
 
-export type ProjectCommitComparisonSelection = "uncommitted" | "all" | string;
+export type CommitComparisonSelection = "uncommitted" | "all" | string;
 
 type ProjectComparisonScopeOption = {
-  value: ProjectCommitComparisonSelection;
+  value: CommitComparisonSelection;
   label: string;
 };
 
-type ProjectCommitComparisonProps = {
+type Props = {
   comparison: GitCommitComparison;
   targetBranch: string;
-  selectedComparison?: ProjectCommitComparisonSelection;
+  selectedComparison?: CommitComparisonSelection;
   onSelectUncommitted?: () => void;
   onSelectAll?: () => void;
   onSelectCommit?: (commit: GitCommit) => void;
@@ -114,7 +114,7 @@ const autocompleteSx = {
 } as const;
 
 /** Renders one compact current-to-target branch comparison control group in the Changes tab. */
-export const ProjectCommitComparison = memo(function ProjectCommitComparison({
+export const CommitComparison = memo(function CommitComparison({
   comparison,
   targetBranch,
   selectedComparison,
@@ -123,7 +123,7 @@ export const ProjectCommitComparison = memo(function ProjectCommitComparison({
   onSelectCommit,
   isTargetBranchLoading = false,
   comparisonScopeAriaLabel = "Change scope",
-}: ProjectCommitComparisonProps) {
+}: Props) {
   const normalizedTargetBranch = targetBranch.trim();
 
   const comparisonScopeOptions = useMemo(() => buildComparisonScopeOptions(comparison), [comparison]);

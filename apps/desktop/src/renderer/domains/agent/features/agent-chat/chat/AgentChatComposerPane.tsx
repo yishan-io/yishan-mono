@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import { type TabFocusRequest, useTabs } from "@renderer/app/contracts/tabs";
 import { displaySettingsStore, keybindingSettingsStore } from "@renderer/domains/preferences";
 import { getRendererPlatform } from "@renderer/platform/platform";
-import { ComposerAttachmentBlock } from "@renderer/ui/agent/ComposerAttachmentBlock";
+import { AttachmentBlock } from "@renderer/ui/agent/AttachmentBlock";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
@@ -203,7 +203,7 @@ function AgentChatComposerPaneComponent({
       {attachments.length > 0 && (
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, px: 0.5 }}>
           {attachments.map((a) => (
-            <ComposerAttachmentBlock key={a.id} attachment={a} onRemove={handleRemoveAttachment} />
+            <AttachmentBlock key={a.id} attachment={a} onRemove={handleRemoveAttachment} />
           ))}
         </Box>
       )}

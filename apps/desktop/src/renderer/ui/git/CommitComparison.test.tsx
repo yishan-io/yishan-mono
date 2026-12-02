@@ -2,13 +2,13 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ProjectCommitComparison, formatRelativeCommitTime } from "./ProjectCommitComparison";
+import { CommitComparison, formatRelativeCommitTime } from "./CommitComparison";
 
 afterEach(() => {
   cleanup();
 });
 
-describe("ProjectCommitComparison", () => {
+describe("CommitComparison", () => {
   it("formats short relative commit times", () => {
     const now = Date.parse("2026-03-23T12:00:00.000Z");
 
@@ -25,7 +25,7 @@ describe("ProjectCommitComparison", () => {
     const onSelectCommit = vi.fn();
 
     render(
-      <ProjectCommitComparison
+      <CommitComparison
         comparison={{
           currentBranch: "feature/work",
           targetBranch: "main",
@@ -83,7 +83,7 @@ describe("ProjectCommitComparison", () => {
 
   it("shows target-branch loading indicator when comparison is refreshing", () => {
     render(
-      <ProjectCommitComparison
+      <CommitComparison
         comparison={{
           currentBranch: "feature/work",
           targetBranch: "main",
@@ -101,7 +101,7 @@ describe("ProjectCommitComparison", () => {
 
   it("does not render an empty-state message when no commits are ahead", () => {
     render(
-      <ProjectCommitComparison
+      <CommitComparison
         comparison={{
           currentBranch: "feature/work",
           targetBranch: "main",
@@ -119,7 +119,7 @@ describe("ProjectCommitComparison", () => {
 
   it("highlights the selected 'all' option when dropdown opens with selectedComparison='all'", () => {
     render(
-      <ProjectCommitComparison
+      <CommitComparison
         comparison={{
           currentBranch: "feature/work",
           targetBranch: "main",
@@ -156,7 +156,7 @@ describe("ProjectCommitComparison", () => {
 
   it("highlights a specific commit option when dropdown opens with that commit selected", () => {
     render(
-      <ProjectCommitComparison
+      <CommitComparison
         comparison={{
           currentBranch: "feature/work",
           targetBranch: "main",
@@ -203,7 +203,7 @@ describe("ProjectCommitComparison", () => {
 
   it("highlights 'uncommitted' only when it is actually the selected comparison", () => {
     render(
-      <ProjectCommitComparison
+      <CommitComparison
         comparison={{
           currentBranch: "feature/work",
           targetBranch: "main",
@@ -237,7 +237,7 @@ describe("ProjectCommitComparison", () => {
 
   it("maintains correct focus after keyboard open (focus then arrow keys)", () => {
     render(
-      <ProjectCommitComparison
+      <CommitComparison
         comparison={{
           currentBranch: "feature/work",
           targetBranch: "main",
@@ -283,7 +283,7 @@ describe("ProjectCommitComparison", () => {
       "feature/super-long-branch-name-that-should-be-truncated-in-commit-comparison-header-to-keep-layout-stable";
 
     render(
-      <ProjectCommitComparison
+      <CommitComparison
         comparison={{
           currentBranch: longBranch,
           targetBranch: "main",

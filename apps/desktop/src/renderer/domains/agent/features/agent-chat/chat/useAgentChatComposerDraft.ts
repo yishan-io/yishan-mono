@@ -1,5 +1,5 @@
 import { call } from "@renderer/rpc";
-import type { ComposerAttachment } from "@renderer/ui/agent/ComposerAttachmentBlock";
+import type { ComposerAttachment } from "@renderer/ui/agent/AttachmentBlock";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { useCallback, useEffect, useRef, useState } from "react";

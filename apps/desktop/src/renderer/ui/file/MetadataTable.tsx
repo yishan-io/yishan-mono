@@ -1,12 +1,12 @@
 import { Box, Table, TableBody, TableCell, TableRow } from "@mui/material";
 
-type MarkdownPreviewMetadataTableProps = {
+type Props = {
   metadata: Record<string, string>;
   fullWidth: boolean;
 };
 
 /** Renders parsed markdown frontmatter above the preview body. */
-export function MarkdownPreviewMetadataTable({ metadata, fullWidth }: MarkdownPreviewMetadataTableProps) {
+export function MetadataTable({ metadata, fullWidth }: Props) {
   return (
     <Box
       sx={{

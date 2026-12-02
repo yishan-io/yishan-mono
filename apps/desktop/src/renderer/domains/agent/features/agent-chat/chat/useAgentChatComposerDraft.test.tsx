@@ -1,4 +1,4 @@
-import { ComposerAttachmentBlock } from "@renderer/ui/agent/ComposerAttachmentBlock";
+import { AttachmentBlock } from "@renderer/ui/agent/AttachmentBlock";
 
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -40,7 +40,7 @@ it("blocks pending reads, previews/removes images, sends image-only raw data and
   const attachment = result.current.attachments[0];
   if (!attachment) throw new Error("Missing image attachment");
   const onRemove = vi.fn();
-  render(<ComposerAttachmentBlock attachment={attachment} onRemove={onRemove} />);
+  render(<AttachmentBlock attachment={attachment} onRemove={onRemove} />);
   expect(screen.getByRole("img").getAttribute("src")).toBe("data:image/png;base64,aW1hZ2U=");
   fireEvent.click(screen.getByRole("button", { name: "Remove image attachment" }));
   expect(onRemove).toHaveBeenCalledWith(attachment.id);

@@ -2,7 +2,7 @@ import { projectDefaultBranch, supportsGitFeatures, useProject } from "@renderer
 import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { call } from "@renderer/rpc";
-import type { ProjectCommitComparisonSelection } from "@renderer/ui/git/ProjectCommitComparison";
+import type { CommitComparisonSelection } from "@renderer/ui/git/CommitComparison";
 import type { GitCommit, GitCommitComparison, GitCommitFile } from "@shared/contracts/generated/daemon";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -34,7 +34,7 @@ export function useChangesTabState() {
   );
   const [isRepoChangesLoading, setIsRepoChangesLoading] = useState(false);
   const [isCommitComparisonLoading, setIsCommitComparisonLoading] = useState(false);
-  const [selectedComparison, setSelectedComparison] = useState<ProjectCommitComparisonSelection>("uncommitted");
+  const [selectedComparison, setSelectedComparison] = useState<CommitComparisonSelection>("uncommitted");
   const commitComparisonRequestIdRef = useRef(0);
   const repoChangesLoadRequestIdRef = useRef(0);
   const pendingWorkspaceSwitchLoadPathRef = useRef<string | null>(null);
