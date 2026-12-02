@@ -21,6 +21,14 @@
       "noModels": "No models",
       "noMatchingModels": "No matching models",
       "addProvider": "Add Provider"
+    },
+    "find": {
+      "label": "Find",
+      "previous": "Previous match (Shift+Enter)",
+      "next": "Next match (Enter)",
+      "close": "Close (Escape)",
+      "noResults": "No results",
+      "position": "{{index}} of {{count}}"
     }
   }
 }

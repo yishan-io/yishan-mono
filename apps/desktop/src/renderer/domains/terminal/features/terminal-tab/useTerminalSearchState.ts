@@ -69,22 +69,6 @@ export function useTerminalSearchState({ searchInputRef, xtermRef, searchAddonRe
         }
         event.preventDefault();
         setIsSearchOpen(true);
-        return;
-      }
-
-      if (!isSearchOpen) {
-        return;
-      }
-
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeSearchPanel();
-        return;
-      }
-
-      if (event.key === "Enter") {
-        event.preventDefault();
-        runTerminalSearch(event.shiftKey ? "previous" : "next");
       }
     };
 
@@ -92,20 +76,7 @@ export function useTerminalSearchState({ searchInputRef, xtermRef, searchAddonRe
     return () => {
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [closeSearchPanel, isSearchOpen, runTerminalSearch, searchInputRef, xtermRef]);
-
-  useEffect(() => {
-    if (!isSearchOpen) {
-      return;
-    }
-    const frame = window.requestAnimationFrame(() => {
-      searchInputRef.current?.focus();
-      searchInputRef.current?.select();
-    });
-    return () => {
-      window.cancelAnimationFrame(frame);
-    };
-  }, [isSearchOpen, searchInputRef]);
+  }, [searchInputRef, xtermRef]);
 
   useEffect(() => {
     if (!isSearchOpen) {

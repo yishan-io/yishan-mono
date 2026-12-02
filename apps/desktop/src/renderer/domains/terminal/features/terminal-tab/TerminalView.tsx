@@ -212,13 +212,13 @@ export const TerminalView = memo(function TerminalView({ tabId, focusRequestKey 
       {isSearchPanelOpen ? (
         <TerminalSearchPanel
           anchorRef={containerRef}
-          searchInputRef={searchInputRef}
-          searchQuery={terminalSearchQuery}
-          onSearchQueryChange={setTerminalSearchQuery}
-          onSearchPrevious={() => {
+          inputRef={searchInputRef}
+          query={terminalSearchQuery}
+          onQueryChange={setTerminalSearchQuery}
+          onPrevious={() => {
             runTerminalSearch("previous");
           }}
-          onSearchNext={() => {
+          onNext={() => {
             runTerminalSearch("next");
           }}
           onClose={closeSearchPanel}

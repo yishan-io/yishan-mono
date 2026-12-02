@@ -163,13 +163,13 @@ describe("MultiFileDiffViewer", () => {
   it("toggles the diff search panel from the toolbar", () => {
     renderWithAppTheme(<MultiFileDiffViewer files={files} />);
 
-    expect(screen.queryByLabelText("Find in diff")).toBeNull();
+    expect(screen.queryByLabelText("common.find.label")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle diff search" }));
-    expect(screen.getByLabelText("Find in diff")).toBeTruthy();
+    expect(screen.getByLabelText("common.find.label")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle diff search" }));
-    expect(screen.queryByLabelText("Find in diff")).toBeNull();
+    expect(screen.queryByLabelText("common.find.label")).toBeNull();
   });
 
   it("opens a file without collapsing its diff row", () => {

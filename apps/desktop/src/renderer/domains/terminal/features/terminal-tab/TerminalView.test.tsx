@@ -791,7 +791,7 @@ describe("TerminalView", () => {
     terminalInput?.focus();
     fireEvent.keyDown(document, { key: "f", ctrlKey: true });
 
-    const searchInput = await screen.findByLabelText("Search terminal output");
+    const searchInput = await screen.findByLabelText("common.find.label");
     fireEvent.change(searchInput, { target: { value: "error" } });
 
     await waitFor(() => {
@@ -822,7 +822,7 @@ describe("TerminalView", () => {
     fireEvent.keyDown(searchInput, { key: "Escape" });
     expect(mocked.searchAddon.clearDecorations).toHaveBeenCalled();
     expect(mocked.searchAddon.clearActiveDecoration).toHaveBeenCalled();
-    expect(screen.queryByLabelText("Search terminal output")).toBeNull();
+    expect(screen.queryByLabelText("common.find.label")).toBeNull();
   });
 
   it("focuses xterm when requested", async () => {

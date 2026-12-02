@@ -5,9 +5,9 @@ import type { CodeViewHandle } from "@pierre/diffs/react";
 import { editorSettingsStore } from "@renderer/domains/preferences";
 import { useCodeTheme } from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
+import { FindBar } from "@renderer/ui/common/FindBar";
 import { getDiffCssVariablesForPalette } from "@renderer/ui/file/diffTheme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DiffSearchPanel } from "./DiffSearchPanel";
 import { MultiFileDiffViewerHeader } from "./MultiFileDiffViewerHeader";
 import { MultiFileDiffViewerToolbar } from "./MultiFileDiffViewerToolbar";
 import { findDiffMatches } from "./diffSearch";
@@ -244,16 +244,25 @@ export function MultiFileDiffViewer({ files, onOpenFile }: MultiFileDiffViewerPr
       />
 
       {searchActive && (
-        <DiffSearchPanel
-          query={searchQuery}
-          onQueryChange={handleSearchQueryChange}
-          onPrevious={handleSearchPrevious}
-          onNext={handleSearchNext}
-          onClose={handleSearchClose}
-          matchCount={searchMatches.length}
-          currentMatchIndex={currentMatchIndex}
-          autoFocus
-        />
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "flex-end",
+            p: 0.5,
+            borderBottom: 1,
+            borderColor: "divider",
+            flexShrink: 0,
+          }}
+        >
+          <FindBar
+            query={searchQuery}
+            matches={{ count: searchMatches.length, index: currentMatchIndex }}
+            onQueryChange={handleSearchQueryChange}
+            onNext={handleSearchNext}
+            onPrevious={handleSearchPrevious}
+            onClose={handleSearchClose}
+          />
+        </Box>
       )}
 
       <Box sx={{ flex: 1, minHeight: 0, position: "relative", overflow: "hidden" }}>
