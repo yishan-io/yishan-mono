@@ -5,8 +5,8 @@ import { resolveWorkspaceNotificationColor } from "@renderer/domains/notificatio
 
 import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
 import { chatStore } from "@renderer/domains/agent";
-import { renderProjectIcon, updateProjectConfig, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
-import { filterVisibleProjects } from "@renderer/domains/project";
+import { renderProjectIcon, updateProjectConfig, useProjects, useVisibleProjectIds } from "@renderer/domains/workspace";
+import { filterVisibleProjects } from "@renderer/domains/workspace";
 import {
   resolveWorkspaceIdForProject,
   resolveWorkspaceProjectId,

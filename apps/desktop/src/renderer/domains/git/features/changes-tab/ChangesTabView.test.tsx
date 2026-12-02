@@ -81,7 +81,7 @@ vi.mock("../../../../domains/git/state/gitProjectionStore", () => ({
     }),
 }));
 
-vi.mock("../../../../domains/project/state/projectStore", () => {
+vi.mock("../../../../domains/workspace/state/projectStore", () => {
   const projectStore = (selector: (state: { projects: unknown[] }) => unknown) =>
     selector({ projects: (mocks.workspaceState as { projects?: unknown[] }).projects ?? [] });
   (projectStore as unknown as { getState: () => { projects: unknown[] } }).getState = () => ({

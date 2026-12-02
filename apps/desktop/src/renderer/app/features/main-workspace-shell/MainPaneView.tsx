@@ -4,12 +4,12 @@ import { retainOpenTabFocus } from "@renderer/app/runtime/tabFocusIntent";
 import { tabStore } from "@renderer/app/state/tabStore";
 import type { Tab } from "@renderer/app/state/tabs";
 import { FileSearchOverlay } from "@renderer/domains/files";
-import { supportsGitFeatures } from "@renderer/domains/project";
 import {
   disposeTerminalRuntimesForClosedTabs,
   forceFitTerminalRuntimes,
   terminalFocusStore,
 } from "@renderer/domains/terminal";
+import { supportsGitFeatures } from "@renderer/domains/workspace";
 import { useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { TabPanel } from "@renderer/ui/components/TabPanel";

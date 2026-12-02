@@ -1,4 +1,4 @@
-import { projectDefaultBranch, supportsGitFeatures, useProject } from "@renderer/domains/project";
+import { projectDefaultBranch, supportsGitFeatures, useProject } from "@renderer/domains/workspace";
 import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { call } from "@renderer/rpc";

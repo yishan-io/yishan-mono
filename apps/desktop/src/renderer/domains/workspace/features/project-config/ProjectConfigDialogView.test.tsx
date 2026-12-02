@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { projectStore } from "../../../../domains/project/state/projectStore";
+import { projectStore } from "../../../../domains/workspace/state/projectStore";
 import { ProjectConfigDialogView } from "./ProjectConfigDialogView";
 
 const mocked = vi.hoisted(() => ({
@@ -17,7 +17,7 @@ const mocked = vi.hoisted(() => ({
   openLocalFolderDialog: vi.fn(),
 }));
 
-vi.mock("@renderer/domains/project", async () => {
+vi.mock("@renderer/domains/workspace", async () => {
   // The dialog graph needs the real stateless presentation values. A full
   // mock avoids importOriginal recursing project -> workspace -> project (D8);
   // the real values come from the deep ui/projectIcons module inside the

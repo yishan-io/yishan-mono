@@ -1,5 +1,5 @@
 import { Box, Button, Chip, IconButton, Menu, MenuItem, Paper, Tooltip, Typography } from "@mui/material";
-import { renderProjectIcon } from "@renderer/domains/project";
+import { renderProjectIcon } from "@renderer/domains/workspace";
 import type { Tag, Task } from "@shared/contracts/generated/daemon";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useRef, useState } from "react";

@@ -8,7 +8,7 @@ import {
   useGitLocalProjectPromotion,
   useIsProjectsLoaded,
   useProjects,
-} from "@renderer/domains/project";
+} from "@renderer/domains/workspace";
 
 import { WorkspacePaneVisibilityProvider } from "@renderer/app/contracts/paneVisibility";
 import { TabsProvider } from "@renderer/app/contracts/tabs";

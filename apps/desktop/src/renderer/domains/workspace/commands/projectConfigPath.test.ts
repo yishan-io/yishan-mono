@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { getProjects, projectPath } from "@renderer/domains/project";
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { getProjects } from "../state/projectLookups";
+import { projectPath } from "../projectRules";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
-import { getWorkspaces } from "@renderer/domains/workspace";
+import { getWorkspaces } from "../state/workspaceLookups";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../state/projectStore";

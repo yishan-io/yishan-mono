@@ -1,4 +1,4 @@
-import { ProjectConfigDialogView, ProjectDeleteDialogView } from "@renderer/domains/project";
+import { ProjectConfigDialogView, ProjectDeleteDialogView } from "@renderer/domains/workspace";
 import {
   CreateWorkspaceDialogView,
   RenameWorkspaceDialogView,

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { getProjects } from "@renderer/domains/project";
-import { buildProject, seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { getProjects } from "../../state/projectLookups";
+import { buildProject, seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { initI18n } from "@renderer/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

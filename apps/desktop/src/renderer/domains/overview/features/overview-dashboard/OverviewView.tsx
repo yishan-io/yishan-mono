@@ -1,8 +1,8 @@
 import { Alert, Box, Button, CircularProgress, Paper, Typography } from "@mui/material";
 
 import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
-import { useProjects } from "@renderer/domains/project";
 import { useQueryScope } from "@renderer/domains/session";
+import { useProjects } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { PaneHeader } from "@renderer/ui/components/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";

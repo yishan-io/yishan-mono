@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { projectStore } from "../../../../domains/project/state/projectStore";
+import { projectStore } from "../../../../domains/workspace/state/projectStore";
 import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
 import { ScheduledJobListItemView } from "./ScheduledJobListItemView";
 

@@ -1,6 +1,6 @@
 import { Button, CircularProgress, Stack, Typography } from "@mui/material";
 
-import { useProjects } from "@renderer/domains/project";
+import { useProjects } from "@renderer/domains/workspace";
 
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useMemo } from "react";

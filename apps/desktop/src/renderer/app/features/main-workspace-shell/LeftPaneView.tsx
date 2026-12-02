@@ -1,7 +1,7 @@
 import { Alert, Box, Button, CircularProgress, IconButton, Snackbar, Stack, Tooltip, Typography } from "@mui/material";
 
 import { useProgressingLocalTaskCount } from "@renderer/domains/local-task";
-import { useIsProjectsLoaded, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
+import { useIsProjectsLoaded, useProjects, useVisibleProjectIds } from "@renderer/domains/workspace";
 import { refreshWorkspaceLists, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { PaneHeader } from "@renderer/ui/components/PaneHeader";

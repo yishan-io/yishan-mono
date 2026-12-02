@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 
 import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
-import { getProjects, getVisibleProjectIds } from "@renderer/domains/project";
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
-import { getWorkspaces, workspaceSelectionStore, workspaceSettingsStore } from "@renderer/domains/workspace";
+import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
+import { getWorkspaces } from "../state/workspaceLookups";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceSettingsStore } from "../state/workspaceSettingsStore";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "@renderer/domains/workspace/queries/workspaceListRefresh";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";

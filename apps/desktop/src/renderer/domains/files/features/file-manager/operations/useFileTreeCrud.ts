@@ -1,5 +1,5 @@
-import { projectStore } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
+import { projectStore } from "@renderer/domains/workspace";
 import { writeClipboardText } from "@renderer/platform/clipboard";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { call } from "@renderer/rpc";

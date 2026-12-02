@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { buildProject } from "@renderer/domains/project/state/projectStore.testUtils";
+import { buildProject } from "@renderer/domains/workspace/state/projectStore.testUtils";
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -88,8 +88,8 @@ vi.mock("react-i18next", () => ({
     i18n: { language: "en-US" },
   }),
 }));
-vi.mock("@renderer/domains/project", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/domains/project")>()),
+vi.mock("@renderer/domains/workspace", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/workspace")>()),
   projectStore: (
     selector: (state: { projects: Array<{ id: string; name: string; icon: string; color: string }> }) => unknown,
   ) => selector({ projects: projectMocks.projects }),

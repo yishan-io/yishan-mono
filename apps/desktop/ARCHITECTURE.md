@@ -31,8 +31,8 @@ Business-neutral primitives used by both processes live in `src/shared`
 Do not create root `helpers/`, `utils/`, `common/`, `services/`, `stores/`,
 `commands/`, `runtime/`, `components/` or generic `shared/` buckets.
 
-The Renderer has 14 Domains: `agent`, `browser`, `files`, `git`, `local-task`,
-`notification`, `organization`, `overview`, `project`, `scheduled-job`,
+The Renderer has 13 Domains: `agent`, `browser`, `files`, `git`, `local-task`,
+`notification`, `organization`, `overview`, `scheduled-job`,
 `session`, `settings`, `terminal`, `workspace`. The tab system is not a Domain: it
 is part of `app/` (see [Tabs](#tabs)).
 
@@ -101,8 +101,8 @@ Daemon and REST request/response data lives in react-query
 
 ### Shared cached data (projects, workspaces)
 
-Data that many Domains read outside React follows `domains/project` and
-`domains/workspace`:
+Data that many Domains read outside React follows `domains/workspace`
+(projects and workspaces):
 
 - **Reads** go through lookups in `state/<domain>Lookups.ts`: `getX()` for
   commands and `useX()` for views, both reading the current scope's cache

@@ -2,12 +2,12 @@
 
 import "./CreateWorkspaceDialogView.testSetup";
 
-import { createWorkspace } from "@renderer/domains/workspace";
-import { workspaceSettingsStore } from "@renderer/domains/workspace";
+import { createWorkspace } from "../../commands/workspaceCommands";
+import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { projectStore } from "../../../../domains/project/state/projectStore";
+import { projectStore } from "../../../../domains/workspace/state/projectStore";
 import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
 import {
   getMockedCommands,

@@ -1,5 +1,5 @@
 import { Box, Checkbox, IconButton, MenuItem, MenuList, Popover, TextField, Typography } from "@mui/material";
-import { renderProjectIcon } from "@renderer/domains/project";
+import { renderProjectIcon } from "@renderer/domains/workspace";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";

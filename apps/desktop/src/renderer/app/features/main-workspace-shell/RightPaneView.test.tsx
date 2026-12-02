@@ -243,7 +243,7 @@ vi.mock("../../state/layoutStore", () => ({
   ),
 }));
 
-vi.mock("../../../domains/project/state/projectStore", () => ({
+vi.mock("../../../domains/workspace/state/projectStore", () => ({
   projectStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({ projects: workspaceStoreState.current.projects ?? [] }),
 }));

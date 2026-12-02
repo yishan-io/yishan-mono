@@ -10,7 +10,7 @@ import {
   recordExplicitlyClosedTerminalTabId,
 } from "../../terminal/runtime/terminalCloseTombstones";
 
-import { getWorkspaces } from "@renderer/domains/workspace";
+import { getWorkspaces } from "../state/workspaceLookups";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { createDaemonEventTestBus } from "../../../events/daemonEvents.testUtils";
 import { workspaceLifecycleNoticeStore } from "../state/workspaceLifecycleNoticeStore";

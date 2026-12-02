@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
 
 import { agentSettingsStore } from "@renderer/domains/agent/state/agentSettingsStore";
-import { workspaceSettingsStore } from "@renderer/domains/workspace";
+import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { cleanup, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, vi } from "vitest";
-import { projectStore } from "../../../../domains/project/state/projectStore";
+import { projectStore } from "../../../../domains/workspace/state/projectStore";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
 
-import { getProjects } from "@renderer/domains/project";
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { getProjects } from "../../state/projectLookups";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { getMockedCommands, resetMockedCommands } from "./CreateWorkspaceDialogView.testSetup";
 

@@ -1,4 +1,4 @@
-import { projectPath, supportsGitFeatures } from "@renderer/domains/project";
+import { projectPath, supportsGitFeatures } from "@renderer/domains/workspace";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { useCallback, useEffect, useMemo, useState } from "react";

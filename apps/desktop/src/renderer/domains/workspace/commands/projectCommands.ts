@@ -4,21 +4,17 @@ import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 
 import { sessionStore } from "@renderer/domains/session";
-import {
-  applyLocalFolderImport,
-  buildWorkspaceOpenProjectEntries,
-  getWorkspace,
-  getWorkspaces,
-  invalidateWorkspaceViews,
-  openWorkspaceEntries,
-  workspaceSelectionStore,
-  workspaceSettingsStore,
-} from "@renderer/domains/workspace";
 import { projectPath } from "../projectRules";
 import { getProjects } from "../state/projectLookups";
 import { pickRandomProjectColor, pickRandomProjectIcon, projectStore } from "../state/projectStore";
+import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceSettingsStore } from "../state/workspaceSettingsStore";
+import { invalidateWorkspaceViews } from "../viewInvalidation";
+import { applyLocalFolderImport } from "./localFolderCommands";
 import { refreshProjects, updateCachedProjects } from "./projectCache";
 import { createProjectConfigScope, prepareProjectPathChange, syncProjectPathChange } from "./projectConfigPath";
+import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./workspaceWarmupCommand";
 
 /** Creates one project in the local daemon, then applies it into the local legacy store shape. */
 export async function createProject(input: {

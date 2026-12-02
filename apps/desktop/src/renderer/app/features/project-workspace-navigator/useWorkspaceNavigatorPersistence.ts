@@ -1,5 +1,5 @@
-import { getProjectListPreferences, setProjectListPreferences } from "@renderer/domains/project";
-import type { ProjectListPreference } from "@renderer/domains/project";
+import { getProjectListPreferences, setProjectListPreferences } from "@renderer/domains/workspace";
+import type { ProjectListPreference } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef } from "react";
 import {

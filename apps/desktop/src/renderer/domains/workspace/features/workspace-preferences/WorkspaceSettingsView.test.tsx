@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { workspaceSettingsStore } from "@renderer/domains/workspace";
+import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { WORKSPACE_SETTINGS_STORE_STORAGE_KEY } from "@renderer/domains/workspace/state/workspaceSettingsStore";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";

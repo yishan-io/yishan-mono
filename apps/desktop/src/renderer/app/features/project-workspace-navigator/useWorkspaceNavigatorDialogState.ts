@@ -1,4 +1,4 @@
-import { getProject, supportsGitFeatures } from "@renderer/domains/project";
+import { getProject, supportsGitFeatures } from "@renderer/domains/workspace";
 import { useCallback, useState } from "react";
 
 export function useWorkspaceNavigatorDialogState() {

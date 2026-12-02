@@ -130,13 +130,13 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../../domains/project/state/projectLookups", async () =>
-  (await import("../../../domains/project/state/projectLookups.testUtils")).createProjectLookupsMock(
+vi.mock("../../../domains/workspace/state/projectLookups", async () =>
+  (await import("../../../domains/workspace/state/projectLookups.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as never,
     () => mocked.stateRef.current.displayProjectIds as string[] | undefined,
   ),
 );
-vi.mock("../../../domains/project/commands/projectCache", () => ({
+vi.mock("../../../domains/workspace/commands/projectCache", () => ({
   refreshProjects: vi.fn(),
   updateCachedProjects: (recipe: (draft: Array<{ id: string; hidden?: boolean }>) => void) => {
     const draft = mocked.stateRef.current.projects.map((project) => ({ ...project }));
@@ -145,7 +145,7 @@ vi.mock("../../../domains/project/commands/projectCache", () => ({
     mocked.stateRef.current.displayProjectIds = draft.filter((project) => !project.hidden).map((project) => project.id);
   },
 }));
-vi.mock("../../../domains/project/state/projectStore", () => {
+vi.mock("../../../domains/workspace/state/projectStore", () => {
   const projectStore = (
     selector: (state: {
       projects: unknown[];
@@ -199,8 +199,8 @@ vi.mock("../app-menu/AppMenuView", () => ({
   AppMenuView: () => <div data-testid="app-menu-view" />,
 }));
 
-vi.mock("@renderer/domains/project", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/project")>();
+vi.mock("@renderer/domains/workspace", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
   return {
     ...actual,
     CreateProjectDialogView: () => null,

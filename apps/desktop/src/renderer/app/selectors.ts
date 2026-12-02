@@ -12,7 +12,7 @@ import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/g
  */
 
 import { layoutStore } from "@renderer/app/state/layoutStore";
-import { getProjectOfWorkspace, getProjects, getVisibleProjectIds, useProject } from "@renderer/domains/project";
+import { getProjectOfWorkspace, getProjects, getVisibleProjectIds, useProject } from "@renderer/domains/workspace";
 import {
   getWorkspace,
   getWorkspaces,

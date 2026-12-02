@@ -1,6 +1,7 @@
 import { Box } from "@mui/material";
 import { chatStore } from "@renderer/domains/agent";
 import { useDetectedExternalAppIds } from "@renderer/domains/files";
+import { sessionStore } from "@renderer/domains/session";
 import {
   deleteProject,
   moveProject,
@@ -8,8 +9,7 @@ import {
   useLastUsedExternalAppId,
   useProjectDeletionFlow,
   useProjects,
-} from "@renderer/domains/project";
-import { sessionStore } from "@renderer/domains/session";
+} from "@renderer/domains/workspace";
 
 import {
   WorkspaceDeleteDialogView,

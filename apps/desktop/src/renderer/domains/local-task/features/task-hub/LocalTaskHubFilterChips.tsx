@@ -1,5 +1,5 @@
 import { Box, Button, IconButton, Typography } from "@mui/material";
-import { renderProjectIcon } from "@renderer/domains/project";
+import { renderProjectIcon } from "@renderer/domains/workspace";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";

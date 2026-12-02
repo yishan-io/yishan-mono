@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { layoutStore } from "../../../app/state/layoutStore";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
-import { projectStore } from "../../project/state/projectStore";
+import { projectStore } from "../state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { closeWorkspace, deleteLocalFolder } from "./workspaceCommands";

@@ -55,7 +55,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../../domains/project/state/projectStore", () => {
+vi.mock("../../../domains/workspace/state/projectStore", () => {
   const projectStore = (
     selector: (state: {
       projects: unknown[];

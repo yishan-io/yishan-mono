@@ -1,8 +1,9 @@
 import { Dialog, DialogContent, DialogTitle, Stack } from "@mui/material";
 import { listGitBranches } from "@renderer/domains/git";
-import { supportsGitFeatures, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
-import { filterVisibleProjects } from "@renderer/domains/project";
 import { call } from "@renderer/rpc";
+import { supportsGitFeatures } from "../../projectRules";
+import { filterVisibleProjects } from "../../projectRules";
+import { useProjects, useVisibleProjectIds } from "../../state/projectLookups";
 
 import { getRendererPlatform } from "@renderer/platform/platform";
 import type { KeyboardEvent } from "react";

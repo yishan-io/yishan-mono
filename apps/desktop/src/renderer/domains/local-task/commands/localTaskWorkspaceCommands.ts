@@ -1,5 +1,5 @@
-import { getProject, projectDefaultBranch, supportsGitFeatures } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
+import { getProject, projectDefaultBranch, supportsGitFeatures } from "@renderer/domains/workspace";
 import { createWorkspace } from "@renderer/domains/workspace";
 import type { Task } from "@shared/contracts/generated/daemon";
 

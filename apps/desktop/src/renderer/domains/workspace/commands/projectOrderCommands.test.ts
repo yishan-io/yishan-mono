@@ -1,5 +1,5 @@
-import { getProjects, getVisibleProjectIds } from "@renderer/domains/project";
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../state/projectStore";

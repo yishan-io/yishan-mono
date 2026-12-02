@@ -1,6 +1,7 @@
-import { getProjects, projectPath } from "@renderer/domains/project";
 import { call } from "@renderer/rpc";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { projectPath } from "../projectRules";
+import { getProjects } from "../state/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";

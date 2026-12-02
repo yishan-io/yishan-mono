@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { getProjects, getVisibleProjectIds } from "@renderer/domains/project";
-import { createProject } from "@renderer/domains/project/commands/projectCommands";
-import { projectStore } from "@renderer/domains/project/state/projectStore";
+import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
+import { createProject } from "@renderer/domains/workspace/commands/projectCommands";
+import { projectStore } from "@renderer/domains/workspace/state/projectStore";
 import { sessionStore } from "@renderer/domains/session/state/sessionStore";
-import { getWorkspaces, workspaceSettingsStore } from "@renderer/domains/workspace";
+import { getWorkspaces } from "../state/workspaceLookups";
+import { workspaceSettingsStore } from "../state/workspaceSettingsStore";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";

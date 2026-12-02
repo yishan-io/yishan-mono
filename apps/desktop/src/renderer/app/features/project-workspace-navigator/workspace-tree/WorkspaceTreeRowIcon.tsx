@@ -1,6 +1,6 @@
 import { Box, useTheme } from "@mui/material";
 import { resolveWorkspaceNotificationColor } from "@renderer/domains/notification";
-import { renderProjectIcon } from "@renderer/domains/project";
+import { renderProjectIcon } from "@renderer/domains/workspace";
 import { CgSpinner } from "react-icons/cg";
 import { HiCubeTransparent, HiOutlineCube } from "react-icons/hi2";
 import { LuFolder, LuFolderOpen } from "react-icons/lu";

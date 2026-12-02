@@ -1,5 +1,5 @@
-import { getProjects } from "@renderer/domains/project";
 import { workspaceName } from "../naming";
+import { getProjects } from "../state/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";
 import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";

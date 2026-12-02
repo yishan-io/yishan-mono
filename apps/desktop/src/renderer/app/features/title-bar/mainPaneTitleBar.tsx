@@ -1,5 +1,5 @@
 import { MenuItem, TextField } from "@mui/material";
-import { projectPath } from "@renderer/domains/project";
+import { projectPath } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { HiCubeTransparent, HiOutlineCube } from "react-icons/hi2";

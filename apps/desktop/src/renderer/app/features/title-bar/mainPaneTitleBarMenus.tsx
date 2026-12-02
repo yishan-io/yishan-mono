@@ -12,8 +12,8 @@ import {
   Typography,
 } from "@mui/material";
 import type { WorkspaceNotificationColor } from "@renderer/domains/notification";
-import { renderProjectIcon } from "@renderer/domains/project";
 import { terminalSessionStore } from "@renderer/domains/terminal";
+import { renderProjectIcon } from "@renderer/domains/workspace";
 import { workspaceName } from "@renderer/domains/workspace";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";

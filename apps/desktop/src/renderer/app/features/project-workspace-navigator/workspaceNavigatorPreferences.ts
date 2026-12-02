@@ -1,4 +1,4 @@
-import type { ProjectListPreference } from "@renderer/domains/project";
+import type { ProjectListPreference } from "@renderer/domains/workspace";
 
 export type FoldState = {
   foldedProjectIds: string[];

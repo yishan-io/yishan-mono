@@ -1,9 +1,9 @@
-import { updateCachedProjects } from "@renderer/domains/project";
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { produce } from "immer";
 import { workspaceKeys } from "../queries/workspaceQueries";
+import { updateCachedProjects } from "./projectCache";
 
 /**
  * Writes to the cached workspace data. Project workspaces live in the cached

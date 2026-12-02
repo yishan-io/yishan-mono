@@ -1,4 +1,4 @@
-import { getProjects, supportsGitFeatures } from "@renderer/domains/project";
+import { getProjects, supportsGitFeatures } from "@renderer/domains/workspace";
 
 /**
  * All-workspaces git sync runtime (desktop6-adjust.md W4).

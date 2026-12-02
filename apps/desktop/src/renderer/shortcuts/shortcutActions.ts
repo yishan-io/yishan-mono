@@ -1,7 +1,7 @@
 import { openBrowser, reloadWebview } from "@renderer/domains/browser";
 
 import { createNewWhiteboard } from "@renderer/domains/files";
-import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
+import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/workspace";
 import { getNavigatorWorkspaceIds, getWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { ACTIONS } from "../../shared/contracts/actions";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "../../shared/contracts/externalApps";

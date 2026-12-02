@@ -1,9 +1,9 @@
-import { getProjects, isProjectsLoaded, useProjects } from "@renderer/domains/project";
 import { getQueryScope, useQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { useQueryCacheData } from "@renderer/useQueryCacheData";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { workspaceKeys } from "../queries/workspaceQueries";
+import { getProjects, isProjectsLoaded, useProjects } from "./projectLookups";
 
 /**
  * Reads of workspace data for other Domains and App: the workspaces of the

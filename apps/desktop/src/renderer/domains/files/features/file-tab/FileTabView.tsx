@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import { useLastUsedExternalAppId } from "@renderer/domains/project";
+import { useLastUsedExternalAppId } from "@renderer/domains/workspace";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { copyToClipboard } from "@renderer/platform/clipboard";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";

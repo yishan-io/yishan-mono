@@ -20,8 +20,8 @@ import type { WorkspaceAgentStatus, WorkspaceUnreadTone } from "../../../domains
 import { getNotificationPreferences } from "../commands/notificationCommands";
 
 import { parseObserverSessionKey, recordAgentObserverStatus } from "@renderer/domains/agent";
-import { getProjectOfWorkspace } from "@renderer/domains/project";
 import { terminalSessionStore } from "@renderer/domains/terminal";
+import { getProjectOfWorkspace } from "@renderer/domains/workspace";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/events";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 

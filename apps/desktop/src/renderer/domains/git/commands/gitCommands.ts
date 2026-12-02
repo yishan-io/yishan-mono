@@ -1,4 +1,4 @@
-import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/project";
+import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/workspace";
 
 import { getWorkspace, getWorkspaceByWorktreePath, isFolderWorkspace } from "@renderer/domains/workspace";
 import { call } from "@renderer/rpc";

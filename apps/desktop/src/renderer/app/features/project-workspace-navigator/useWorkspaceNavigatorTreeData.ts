@@ -7,7 +7,7 @@ import {
   supportsGitFeatures,
   useProjects,
   useVisibleProjectIds,
-} from "@renderer/domains/project";
+} from "@renderer/domains/workspace";
 
 import { chatStore } from "@renderer/domains/agent";
 import { gitProjectionStore } from "@renderer/domains/git";

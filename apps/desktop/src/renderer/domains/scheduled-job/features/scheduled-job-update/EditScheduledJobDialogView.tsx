@@ -1,6 +1,6 @@
 import { Box, Button, CircularProgress, Dialog, DialogContent, DialogTitle, Stack, Typography } from "@mui/material";
 
-import { useProjects } from "@renderer/domains/project";
+import { useProjects } from "@renderer/domains/workspace";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useMemo } from "react";

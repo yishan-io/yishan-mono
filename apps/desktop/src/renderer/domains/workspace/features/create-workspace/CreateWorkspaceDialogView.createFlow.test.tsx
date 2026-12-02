@@ -3,12 +3,12 @@
 import "./CreateWorkspaceDialogView.testSetup";
 
 import { agentSettingsStore } from "@renderer/domains/agent/state/agentSettingsStore";
-import { getProjects } from "@renderer/domains/project";
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
-import { workspaceSettingsStore } from "@renderer/domains/workspace";
+import { getProjects } from "../../state/projectLookups";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
+import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { projectStore } from "../../../../domains/project/state/projectStore";
+import { projectStore } from "../../../../domains/workspace/state/projectStore";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
 import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
 import {

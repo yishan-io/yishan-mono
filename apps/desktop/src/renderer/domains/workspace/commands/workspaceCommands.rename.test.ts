@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { getWorkspaces, workspaceName } from "@renderer/domains/workspace";
+import { getWorkspaces } from "../state/workspaceLookups";
+import { workspaceName } from "../naming";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

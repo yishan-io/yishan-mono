@@ -5,8 +5,8 @@ import { openBrowser } from "@renderer/domains/browser";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "@renderer/domains/files";
 import type { refreshWorkspaceGitChanges } from "@renderer/domains/git";
 import type { refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
-import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
 import { restoreTerminalSessionsFromDaemon, terminalSessionStore } from "@renderer/domains/terminal";
+import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/workspace";
 import {
   type WorkspaceSelectionState,
   getWorkspace,

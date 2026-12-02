@@ -1,7 +1,7 @@
-import { getProjects, getVisibleProjectIds } from "@renderer/domains/project";
 import { rendererQueryClient } from "@renderer/queryClient";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { resolveNavigationSelection } from "../navigationSelection";
+import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { getWorkspaces, isWorkspaceListLoaded } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";

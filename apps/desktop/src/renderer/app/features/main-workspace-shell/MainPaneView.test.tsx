@@ -132,14 +132,14 @@ vi.mock("@renderer/app/features/workspace-tabs/RightPaneTabBar", () => {
   };
 });
 
-vi.mock("../../../domains/project/state/projectLookups", async () =>
-  (await import("../../../domains/project/state/projectLookups.testUtils")).createProjectLookupsMock(
+vi.mock("../../../domains/workspace/state/projectLookups", async () =>
+  (await import("../../../domains/workspace/state/projectLookups.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as never,
     () => mocked.stateRef.current.displayProjectIds as string[] | undefined,
     () => mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
   ),
 );
-vi.mock("../../../domains/project/state/projectStore", () => {
+vi.mock("../../../domains/workspace/state/projectStore", () => {
   const projectStore = (selector: (state: { projects: unknown[]; displayProjectIds: string[] }) => unknown) =>
     selector({
       projects: (mocked.stateRef.current.projects as unknown[] | undefined) ?? [],

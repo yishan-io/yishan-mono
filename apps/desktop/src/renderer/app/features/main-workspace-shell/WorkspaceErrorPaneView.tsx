@@ -1,4 +1,9 @@
-import { ProjectDeleteDialogView, deleteProject, useProjectDeletionFlow, useProjects } from "@renderer/domains/project";
+import {
+  ProjectDeleteDialogView,
+  deleteProject,
+  useProjectDeletionFlow,
+  useProjects,
+} from "@renderer/domains/workspace";
 import { WorkspaceErrorStateView, resolveWorkspaceProjectId } from "@renderer/domains/workspace";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";

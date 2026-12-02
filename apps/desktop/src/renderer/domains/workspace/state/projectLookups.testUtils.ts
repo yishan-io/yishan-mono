@@ -3,8 +3,8 @@ import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 /**
  * Builds a stand-in for state/projectLookups over test-owned data, for tests
  * that mock the project store with their own state. Register it with
- *   vi.mock("<path>/domains/project/state/projectLookups", async () =>
- *     (await import("<path>/domains/project/state/projectLookups.testUtils"))
+ *   vi.mock("<path>/domains/workspace/state/projectLookups", async () =>
+ *     (await import("<path>/domains/workspace/state/projectLookups.testUtils"))
  *       .createProjectLookupsMock(() => state.projects, () => state.displayProjectIds));
  * Without visible ids, every project that is not hidden is shown.
  */

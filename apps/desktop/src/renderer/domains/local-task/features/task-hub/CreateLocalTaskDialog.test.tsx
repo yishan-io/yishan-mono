@@ -50,7 +50,7 @@ vi.mock("react-i18next", () => ({
     i18n: { language: "en-US" },
   }),
 }));
-vi.mock("@renderer/domains/project", () => ({
+vi.mock("@renderer/domains/workspace", () => ({
   useProjects: () => [
     {
       id: "project-1",

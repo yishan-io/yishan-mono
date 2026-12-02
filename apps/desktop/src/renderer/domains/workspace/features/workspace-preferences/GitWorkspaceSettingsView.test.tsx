@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
-import { workspaceSettingsStore } from "@renderer/domains/workspace";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
+import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { projectStore } from "../../../../domains/project/state/projectStore";
+import { projectStore } from "../../../../domains/workspace/state/projectStore";
 import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
 import { GitWorkspaceSettingsView } from "./GitWorkspaceSettingsView";
 

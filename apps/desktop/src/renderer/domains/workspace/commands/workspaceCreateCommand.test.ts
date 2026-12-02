@@ -14,10 +14,10 @@ const mocks = vi.hoisted(() => ({
   startWorkspaceCreateProgress: vi.fn(),
 }));
 
-vi.mock("@renderer/domains/project", async () => ({
+vi.mock("@renderer/domains/workspace", async () => ({
   projectStore: { getState: () => mocks.projectState },
   getProjects: () => mocks.projectState.projects,
-  projectPath: (await import("../../project/projectRules")).projectPath,
+  projectPath: (await import("../projectRules")).projectPath,
 }));
 vi.mock("@renderer/domains/session", () => ({ sessionStore: { getState: () => mocks.sessionState } }));
 vi.mock("../../../domains/workspace/state/workspaceCreateProgressStore", () => ({

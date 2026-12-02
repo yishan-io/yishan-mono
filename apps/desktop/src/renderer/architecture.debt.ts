@@ -15,10 +15,7 @@ export const DOMAIN_CYCLE_DEBT: readonly string[] = [
   "domains/agent <-> domains/terminal",
   "domains/agent <-> domains/workspace",
   "domains/files <-> domains/git",
-  "domains/files <-> domains/project",
-  "domains/git <-> domains/project",
   "domains/git <-> domains/workspace",
-  "domains/project <-> domains/workspace",
 ];
 
 /** Files over the limit: 300 lines for .tsx, 500 lines for other files. */
@@ -40,7 +37,7 @@ export const OVERSIZED_FILE_DEBT: readonly string[] = [
   "domains/local-task/features/workspace-tasks/WorkspaceTaskMetadataSidebar.tsx",
   "domains/notification/features/configure-notifications/NotificationSettingsView.tsx",
   "domains/overview/features/overview-dashboard/WorkspaceInsightsView.tsx",
-  "domains/project/features/create-project/CreateProjectFormView.tsx",
+  "domains/workspace/features/create-project/CreateProjectFormView.tsx",
   "domains/settings/features/settings-shell/ThemePreferencePicker.tsx",
   "domains/workspace/features/create-workspace/BranchDropdown.tsx",
 ];

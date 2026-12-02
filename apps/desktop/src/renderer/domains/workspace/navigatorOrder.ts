@@ -1,7 +1,7 @@
-import { projectPath } from "@renderer/domains/project";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { isFolderWorkspace } from "./local-folder/localFolder";
+import { projectPath } from "./projectRules";
 
 type NavigatorProject = Pick<ProjectWithWorkspaces, "id" | "workspaces">;
 

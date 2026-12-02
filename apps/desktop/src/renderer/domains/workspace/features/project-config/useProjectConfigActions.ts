@@ -1,4 +1,3 @@
-import { SYSTEM_FILE_MANAGER_APP_ID } from "@renderer/domains/files";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
@@ -91,7 +90,7 @@ export function useProjectConfigActions({
     try {
       await getDesktopHostBridge().apps.openEntry({
         workspaceWorktreePath: trimmedRepoLocalPath,
-        appId: SYSTEM_FILE_MANAGER_APP_ID,
+        appId: "system-file-manager",
       });
     } catch (error) {
       console.error("Failed to open repository local path in file manager", error);

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { projectStore } from "../../project/state/projectStore";
+import { projectStore } from "../state/projectStore";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { OPEN_CREATE_WORKSPACE_DIALOG_EVENT, openCreateWorkspaceDialog } from "./workspaceCommands";
 

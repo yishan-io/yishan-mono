@@ -10,13 +10,15 @@ import {
   Stack,
 } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { isFolderWorkspace, resolveWorkspaceProjectId, useWorkspaces } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { copyProjectTaskPrefix, ensureProjectTaskPrefix } from "../../commands/projectCommands";
 import { getDefaultWorktreeLocation } from "../../daemon/projectDaemonClient";
+import { isFolderWorkspace } from "../../local-folder";
 import { useProjects } from "../../state/projectLookups";
+import { useWorkspaces } from "../../state/workspaceLookups";
+import { resolveWorkspaceProjectId } from "../../workspaceTypes";
 import { ProjectConfigCommandsSection } from "./projectConfigDialog/ProjectConfigCommandsSection";
 import { ProjectConfigGeneralSection } from "./projectConfigDialog/ProjectConfigGeneralSection";
 import { ProjectConfigIconPickerPopover } from "./projectConfigDialog/ProjectConfigIconPickerPopover";

@@ -15,8 +15,8 @@ import {
   type SelectChangeEvent,
   TextField,
 } from "@mui/material";
-import { renderProjectIcon, useProjects } from "@renderer/domains/project";
 import { getQueryScope } from "@renderer/domains/session";
+import { renderProjectIcon, useProjects } from "@renderer/domains/workspace";
 import { getWorkspace, isFolderWorkspace, useWorkspaces, workspaceName } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { VirtualizedListbox } from "@renderer/ui/components/VirtualizedListbox";

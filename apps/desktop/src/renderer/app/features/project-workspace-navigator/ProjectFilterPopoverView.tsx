@@ -13,7 +13,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { projectPath, setVisibleProjectIds, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
+import { projectPath, setVisibleProjectIds, useProjects, useVisibleProjectIds } from "@renderer/domains/workspace";
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

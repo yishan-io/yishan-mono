@@ -1,8 +1,8 @@
 import { sessionStore } from "@renderer/domains/session";
-import { getWorkspaces } from "@renderer/domains/workspace";
 import { call } from "@renderer/rpc";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { projectPath } from "../projectRules";
+import { getWorkspaces } from "../state/workspaceLookups";
 import { updateCachedProjects } from "./projectCache";
 
 type ProjectPathChange = { localPath: string; workspaceId: string; nodeId: string };

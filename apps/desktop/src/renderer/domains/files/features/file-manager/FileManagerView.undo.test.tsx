@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
-import { projectStore } from "@renderer/domains/project/state/projectStore";
+import { projectStore } from "@renderer/domains/workspace/state/projectStore";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FileManagerView } from "./FileManagerView";
@@ -223,7 +223,7 @@ vi.mock("@renderer/domains/workspace/state/workspaceLookups", async () =>
     () => mocks.workspaceStore.getState().workspaces as never,
   ),
 );
-vi.mock("@renderer/domains/project/state/projectStore", () => {
+vi.mock("@renderer/domains/workspace/state/projectStore", () => {
   const projectStore = (
     selector: (state: { lastUsedExternalAppId?: string; setLastUsedExternalAppId: (id: string) => void }) => unknown,
   ) =>

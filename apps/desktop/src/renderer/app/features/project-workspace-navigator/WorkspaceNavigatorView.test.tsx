@@ -198,7 +198,7 @@ vi.mock("../../../domains/workspace/features/rename-workspace/RenameWorkspaceDia
 // resulting module cycle, so stub it here: render the confirm button and
 // forward onConfirm (the one project-deletion test only asserts deleteProject
 // is called; the i18n mock returns the key as-is).
-vi.mock("../../../domains/project/features/project-delete/ProjectDeleteDialogView", () => ({
+vi.mock("../../../domains/workspace/features/project-delete/ProjectDeleteDialogView", () => ({
   ProjectDeleteDialogView: ({ open, onConfirm }: { open: boolean; onConfirm: () => void }) =>
     open ? (
       <button type="button" onClick={onConfirm}>
@@ -225,14 +225,14 @@ vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   };
 });
 
-vi.mock("@renderer/domains/project", async () => {
+vi.mock("@renderer/domains/workspace", async () => {
   // The workspace feature graph (reached through @renderer/domains/workspace)
   // imports project public-API members; load the stateless ones from deep
   // paths (async factory avoids the project<->workspace index cycle).
   const sharedWorkspace = await import("@shared/workspace/localFolderProjectId");
-  const projectRules = await import("../../../domains/project/projectRules");
-  const projectDeletionFlow = await import("../../../domains/project/features/project-delete/useProjectDeletionFlow");
-  const projectDeleteDialog = await import("../../../domains/project/features/project-delete/ProjectDeleteDialogView");
+  const projectRules = await import("../../../domains/workspace/projectRules");
+  const projectDeletionFlow = await import("../../../domains/workspace/features/project-delete/useProjectDeletionFlow");
+  const projectDeleteDialog = await import("../../../domains/workspace/features/project-delete/ProjectDeleteDialogView");
   const projectStore = (
     selector: (state: {
       projects: unknown[];
@@ -349,7 +349,7 @@ vi.mock("../../../domains/git/state/gitProjectionStore", () => {
   return { gitProjectionStore: project };
 });
 
-vi.mock("../../../domains/project/state/projectStore", () => {
+vi.mock("../../../domains/workspace/state/projectStore", () => {
   const projectStore = (
     selector: (state: { projects: unknown[]; displayProjectIds: string[]; lastUsedExternalAppId?: string }) => unknown,
   ) =>

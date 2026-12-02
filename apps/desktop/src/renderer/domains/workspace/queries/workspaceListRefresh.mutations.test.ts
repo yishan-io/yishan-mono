@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
-import { deleteProject, getProjects, projectPath, projectStore, updateProjectConfig } from "@renderer/domains/project";
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { deleteProject, updateProjectConfig } from "../commands/projectCommands";
+import { getProjects } from "../state/projectLookups";
+import { projectPath } from "../projectRules";
+import { projectStore } from "../state/projectStore";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
-import { getWorkspaces } from "@renderer/domains/workspace";
+import { getWorkspaces } from "../state/workspaceLookups";
 import * as workspaceWarmup from "@renderer/domains/workspace/commands/workspaceWarmupCommand";
 import * as workspaceClient from "@renderer/domains/workspace/daemon/daemonWorkspaceClient";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";

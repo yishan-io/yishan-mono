@@ -1,5 +1,5 @@
 import { Box, Paper, Stack, Typography } from "@mui/material";
-import { CreateProjectFormView } from "@renderer/domains/project";
+import { CreateProjectFormView } from "@renderer/domains/workspace";
 import { useTranslation } from "react-i18next";
 import { LuFolderGit2 } from "react-icons/lu";
 

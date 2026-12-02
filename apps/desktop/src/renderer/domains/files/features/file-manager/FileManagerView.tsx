@@ -11,7 +11,7 @@ import { FileTree } from "./file-tree";
 import { FileTreeToolbar } from "./file-tree/FileTreeToolbar";
 import type { FileTreeContextMenuRequest } from "./file-tree/types";
 
-import { projectStore, useLastUsedExternalAppId } from "@renderer/domains/project";
+import { projectStore, useLastUsedExternalAppId } from "@renderer/domains/workspace";
 
 import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

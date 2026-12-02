@@ -219,7 +219,7 @@ vi.mock("@renderer/domains/workspace/state/workspaceLookups", async () =>
     () => mocks.workspaceStore.getState().workspaces as never,
   ),
 );
-vi.mock("@renderer/domains/project/state/projectStore", () => {
+vi.mock("@renderer/domains/workspace/state/projectStore", () => {
   const projectStore = (
     selector: (state: { lastUsedExternalAppId?: string; setLastUsedExternalAppId: (id: string) => void }) => unknown,
   ) =>

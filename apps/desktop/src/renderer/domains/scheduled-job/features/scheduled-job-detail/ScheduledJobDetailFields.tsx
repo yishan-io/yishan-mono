@@ -1,5 +1,5 @@
 import { Box, Divider, Stack, Typography } from "@mui/material";
-import { renderProjectIcon, useProjects } from "@renderer/domains/project";
+import { renderProjectIcon, useProjects } from "@renderer/domains/workspace";
 
 import type { Job } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";

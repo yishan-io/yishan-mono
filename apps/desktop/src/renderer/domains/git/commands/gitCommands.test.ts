@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { projectStore } from "../../../domains/project/state/projectStore";
+import { projectStore } from "../../../domains/workspace/state/projectStore";
 import { getGitAuthorName, inspectGitRepository, listGitBranches, listGitChanges } from "./gitCommands";
 
 const mocks = vi.hoisted(() => ({

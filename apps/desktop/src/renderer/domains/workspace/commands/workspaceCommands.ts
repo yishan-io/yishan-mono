@@ -1,6 +1,7 @@
-import { getProjects, getVisibleProjectIds, supportsGitFeatures } from "@renderer/domains/project";
-import { filterVisibleProjects } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
+import { supportsGitFeatures } from "../projectRules";
+import { filterVisibleProjects } from "../projectRules";
+import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
 
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { workspaceName } from "../naming";

@@ -1,5 +1,5 @@
 import { Box, CircularProgress, IconButton, Tooltip, Typography } from "@mui/material";
-import { renderProjectIcon, useProjects } from "@renderer/domains/project";
+import { renderProjectIcon, useProjects } from "@renderer/domains/workspace";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPause, LuPlay } from "react-icons/lu";

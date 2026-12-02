@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { tabStore } from "@renderer/app/state/tabStore";
-import { projectStore } from "@renderer/domains/project";
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { projectStore } from "@renderer/domains/workspace";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
@@ -17,7 +17,7 @@ const commands = vi.hoisted(() => ({
   closeWorkspace: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("../../../domains/project/commands/projectCommands", () => ({
+vi.mock("../../../domains/workspace/commands/projectCommands", () => ({
   deleteProject: commands.deleteProject,
 }));
 vi.mock("../../../domains/workspace/commands/workspaceCloseCommand", () => ({

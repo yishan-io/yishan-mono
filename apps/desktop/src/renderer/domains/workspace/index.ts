@@ -1,8 +1,9 @@
 /**
- * Workspace feature public API.
+ * Workspace Domain public API: projects and the workspaces they group.
  *
- * Exports the stable command surface, workspace models, and the public State
- * surfaces (selectors + actions). The Workspace Stores are internal.
+ * Exports the stable command surface, models, and the public State surfaces
+ * (selectors + actions). External code reads `projectStore` with
+ * `projectStore.getState()` or `projectStore(selector)`; other Stores are internal.
  */
 export type { WorkspaceGitChangeTotals } from "./workspaceTypes";
 
@@ -78,3 +79,53 @@ export {
   resolveWorkspaceId,
 } from "./daemon/daemonWorkspaceClient";
 export { workspaceQueries } from "./queries/workspaceQueries";
+
+// Projects: a project groups its workspaces (the daemon returns ProjectWithWorkspaces).
+export {
+  filterVisibleProjects,
+  projectDefaultBranch,
+  projectPath,
+  projectPrimaryWorkspace,
+  supportsGitFeatures,
+} from "./projectRules";
+export type { WorkspaceStoreOrganizationPreference } from "./projectTypes";
+export { deleteProject, updateProjectConfig } from "./commands/projectCommands";
+export {
+  getProjectListPreferences,
+  setProjectListPreferences,
+} from "./daemon/projectDaemonClient";
+export type { ProjectListPreference } from "./daemon/projectDaemonClient";
+export { projectStore } from "./state/projectStore";
+export {
+  getProject,
+  getProjectOfWorkspace,
+  isProjectsLoaded,
+  getProjects,
+  getLastUsedExternalAppId,
+  getVisibleProjectIds,
+  useIsProjectsLoaded,
+  useLastUsedExternalAppId,
+  useProject,
+  useProjects,
+  useVisibleProjectIds,
+} from "./state/projectLookups";
+
+// Stable UI entry points for cross-feature composition.
+// The combined Project/Node/Workspace navigator moved to
+// `app/features/project-workspace-navigator`; Project keeps its
+// list rules, read surface, and the project-config/delete dialogs.
+export { CreateProjectDialogView } from "./features/create-project/CreateProjectDialogView";
+export { CreateProjectFormView } from "./features/create-project/CreateProjectFormView";
+
+export { ProjectConfigDialogView } from "./features/project-config/ProjectConfigDialogView";
+export { ProjectDeleteDialogView } from "./features/project-delete/ProjectDeleteDialogView";
+export { useProjectDeletionFlow } from "./features/project-delete/useProjectDeletionFlow";
+export { renderProjectIcon } from "./ui/projectIcons";
+
+export { useGitLocalProjectPromotion } from "./hooks/useGitLocalProjectPromotion";
+
+export { setVisibleProjectIds } from "./commands/projectVisibilityCommands";
+export { moveProject } from "./commands/projectOrderCommands";
+
+export { projectQueries } from "./queries/projectQueries";
+export { refreshProjects, updateCachedProjects } from "./commands/projectCache";

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTIONS } from "../../shared/contracts/actions";
 import type { SplitPaneStoreState } from "../app/state/splitPaneStore";
 import type { TabStoreState } from "../app/state/tabStore";
-import { projectStore } from "../domains/project/state/projectStore";
+import { projectStore } from "../domains/workspace/state/projectStore";
 
 const initialProjectStoreState = projectStore.getState();
 

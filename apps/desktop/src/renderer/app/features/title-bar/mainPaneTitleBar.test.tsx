@@ -133,13 +133,13 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
     }),
 }));
 
-vi.mock("../../../domains/project/state/projectLookups", async () =>
-  (await import("../../../domains/project/state/projectLookups.testUtils")).createProjectLookupsMock(
+vi.mock("../../../domains/workspace/state/projectLookups", async () =>
+  (await import("../../../domains/workspace/state/projectLookups.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as never,
     () => mocked.stateRef.current.displayProjectIds,
   ),
 );
-vi.mock("../../../domains/project/state/projectStore", () => {
+vi.mock("../../../domains/workspace/state/projectStore", () => {
   const projectStore = (selector: (state: { projects: unknown[] }) => unknown) =>
     selector({ projects: mocked.stateRef.current.projects ?? [] });
   (projectStore as unknown as { getState: () => { projects: unknown[] } }).getState = () => ({
@@ -165,8 +165,8 @@ vi.mock("../../../components/PaneToggleButton", () => ({
   PaneToggleButton: () => null,
 }));
 
-vi.mock("@renderer/domains/project", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/project")>();
+vi.mock("@renderer/domains/workspace", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
   return {
     ...actual,
     renderProjectIcon: (iconId: string | undefined, size: number) => {

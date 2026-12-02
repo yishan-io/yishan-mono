@@ -9,7 +9,7 @@ import {
   Typography,
 } from "@mui/material";
 import { FileTree } from "@renderer/domains/files";
-import { renderProjectIcon } from "@renderer/domains/project";
+import { renderProjectIcon } from "@renderer/domains/workspace";
 import type { ContextDetails, Details, Tag, Task } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
 import { HiCubeTransparent, HiOutlineCube } from "react-icons/hi2";
