@@ -1,8 +1,8 @@
 import { Alert, Box, Button, Stack, Typography } from "@mui/material";
+import { keybindingSettingsStore } from "@renderer/domains/preferences";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { keybindingSettingsStore } from "../../../../domains/settings/state/keybindingSettingsStore";
 import { detectShortcutConflicts, normalizeKeysString } from "../../../../shortcuts/customKeybindings";
 import { getShortcutDefinitions, getSupportedKeyBindings } from "../../../../shortcuts/keybindings";
 import { SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
@@ -225,9 +225,7 @@ export function KeybindingsSettingsView() {
               key={binding.id}
               id={binding.id}
               descriptionKey={binding.descriptionKey}
-              scopeLabel={
-                binding.scope === "global" ? t("keybindings.scope.global") : t("keybindings.scope.workspace")
-              }
+              scopeLabel={binding.scope === "global" ? t("keybindings.scope.global") : t("keybindings.scope.workspace")}
               displayKeys={displayKeys}
               hasOverride={hasOverride}
               hasCommittedConflict={hasCommittedConflict}

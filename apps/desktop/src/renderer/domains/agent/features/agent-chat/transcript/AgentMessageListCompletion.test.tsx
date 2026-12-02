@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { AppThemePreferenceProvider } from "@renderer/domains/settings";
+import { AppThemePreferenceProvider } from "@renderer/domains/preferences";
 import en from "@renderer/locales/en/agentChat.json";
 import zh from "@renderer/locales/zh/agentChat.json";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";

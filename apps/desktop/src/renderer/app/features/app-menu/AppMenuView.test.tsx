@@ -23,7 +23,7 @@ const { setThemePreference, openExternalUrl, logout } = vi.hoisted(() => ({
   logout: vi.fn(async () => undefined),
 }));
 
-vi.mock("../../../domains/settings/hooks/useThemePreference", () => ({
+vi.mock("../../../domains/preferences/hooks/useThemePreference", () => ({
   useThemePreference: () => ({
     themePreference: "system",
     setThemePreference,

@@ -1,7 +1,7 @@
 import { Box, Typography, useTheme } from "@mui/material";
-import { displaySettingsStore } from "@renderer/domains/settings";
-import { editorSettingsStore } from "@renderer/domains/settings";
-import { useCodeTheme } from "@renderer/domains/settings";
+import { displaySettingsStore } from "@renderer/domains/preferences";
+import { editorSettingsStore } from "@renderer/domains/preferences";
+import { useCodeTheme } from "@renderer/domains/preferences";
 import { memo, useMemo, useRef } from "react";
 import { MarkdownFindBar } from "./MarkdownFindBar";
 import { MarkdownOutline } from "./MarkdownOutline";

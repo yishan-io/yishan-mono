@@ -3,8 +3,8 @@
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { createElement, forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { displaySettingsStore } from "../../../../domains/settings/state/displaySettingsStore";
-import { editorSettingsStore } from "../../../../domains/settings/state/editorSettingsStore";
+import { displaySettingsStore } from "../../../../domains/preferences/state/displaySettingsStore";
+import { editorSettingsStore } from "../../../../domains/preferences/state/editorSettingsStore";
 import { i18n, initI18n } from "../../../../i18n";
 import { renderWithAppTheme } from "../../../../testUtils/renderWithAppTheme";
 import { FileEditor } from "./FileEditor";

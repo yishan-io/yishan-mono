@@ -31,8 +31,8 @@ Business-neutral primitives used by both processes live in `src/shared`
 Do not create root `helpers/`, `utils/`, `common/`, `services/`, `stores/`,
 `commands/`, `runtime/`, `components/` or generic `shared/` buckets.
 
-The Renderer has 13 Domains: `agent`, `browser`, `files`, `git`, `local-task`,
-`notification`, `organization`, `overview`, `scheduled-job`,
+The Renderer has 14 Domains: `agent`, `browser`, `files`, `git`, `local-task`,
+`notification`, `organization`, `overview`, `preferences`, `scheduled-job`,
 `session`, `settings`, `terminal`, `workspace`. The tab system is not a Domain: it
 is part of `app/` (see [Tabs](#tabs)).
 

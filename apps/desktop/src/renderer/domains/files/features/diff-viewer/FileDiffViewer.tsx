@@ -2,8 +2,8 @@ import { Box, IconButton, Tooltip } from "@mui/material";
 import { parseDiffFromFile } from "@pierre/diffs";
 import type { SelectedLineRange } from "@pierre/diffs";
 import { FileDiff } from "@pierre/diffs/react";
-import { editorSettingsStore } from "@renderer/domains/settings";
-import { useCodeTheme } from "@renderer/domains/settings";
+import { editorSettingsStore } from "@renderer/domains/preferences";
+import { useCodeTheme } from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {

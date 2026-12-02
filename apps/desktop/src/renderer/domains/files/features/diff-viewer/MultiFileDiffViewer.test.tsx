@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { editorSettingsStore } from "@renderer/domains/settings";
+import { editorSettingsStore } from "@renderer/domains/preferences";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { useImperativeHandle, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

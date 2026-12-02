@@ -1,8 +1,8 @@
 import { Typography } from "@mui/material";
+import type { CustomizeFocusItemId } from "@renderer/domains/agent";
 import type { NotificationSettingsFocusItemId } from "@renderer/domains/notification";
 import type { ReactNode } from "react";
 import type { BiCog } from "react-icons/bi";
-import type { CustomizeFocusItemId } from "./settingsSearchCatalog";
 import type { SettingsTab } from "./settingsSearchCatalog";
 
 /**

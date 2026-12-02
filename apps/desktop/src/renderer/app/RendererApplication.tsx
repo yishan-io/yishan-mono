@@ -5,7 +5,7 @@ import { useEffect, useMemo } from "react";
 import { I18nextProvider } from "react-i18next";
 import { startBackendEventHandlers } from "../app/events";
 import { startDaemonIdentityRuntime } from "../app/runtime/daemonIdentity";
-import { AppThemePreferenceProvider, useThemePreference } from "../domains/settings";
+import { AppThemePreferenceProvider, useThemePreference } from "../domains/preferences";
 import { i18n, initI18n } from "../i18n";
 import { rendererQueryClient } from "../queryClient";
 import { createAppTheme } from "../ui/theme";

@@ -8,11 +8,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // default 5s per-test timeout is too tight for the first load.
 vi.setConfig({ testTimeout: 30000 });
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
-import { AppThemePreferenceProvider } from "../../../../domains/settings";
+import { AppThemePreferenceProvider } from "../../../../domains/preferences";
 import {
   DISPLAY_SETTINGS_STORE_STORAGE_KEY,
   displaySettingsStore,
-} from "../../../../domains/settings/state/displaySettingsStore";
+} from "../../../../domains/preferences/state/displaySettingsStore";
 import { SettingsView } from "./SettingsView";
 
 vi.mock("react-i18next", () => ({

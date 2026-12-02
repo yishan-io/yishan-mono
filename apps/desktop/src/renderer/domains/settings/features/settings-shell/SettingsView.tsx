@@ -1,11 +1,12 @@
 import { Box, Stack } from "@mui/material";
+import { isCustomizeFocusItemId } from "@renderer/domains/agent";
 import { isNotificationSettingsFocusItemId } from "@renderer/domains/notification";
+import { useThemePreference } from "@renderer/domains/preferences";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { type ReactNode, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
-import { useThemePreference } from "../../hooks/useThemePreference";
 import { SettingsErrorBoundary } from "./SettingsErrorBoundary";
 import { SettingsPageLayout } from "./SettingsPageLayout";
 import { SettingsSidebar } from "./SettingsSidebar";
@@ -29,12 +30,7 @@ import {
   WorkspaceSettingsView,
 } from "./settingsLazyPages";
 import { type SettingsSearchResult, normalizeSettingsSearchQuery, rankSettingsSearchResult } from "./settingsSearch";
-import {
-  SETTINGS_SEARCH_CATALOG,
-  type SettingsSearchCatalogItem,
-  type SettingsTab,
-  isCustomizeFocusItemId,
-} from "./settingsSearchCatalog";
+import { SETTINGS_SEARCH_CATALOG, type SettingsSearchCatalogItem, type SettingsTab } from "./settingsSearchCatalog";
 
 export function SettingsView() {
   const { themePreference, setThemePreference } = useThemePreference();

@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import { displaySettingsStore } from "@renderer/domains/settings";
+import { displaySettingsStore } from "@renderer/domains/preferences";
 import type { ReactNode } from "react";
 
 export const AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX = 960;

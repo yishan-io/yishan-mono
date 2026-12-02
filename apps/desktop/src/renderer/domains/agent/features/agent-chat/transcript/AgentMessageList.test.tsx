@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { displaySettingsStore } from "@renderer/domains/settings";
+import { displaySettingsStore } from "@renderer/domains/preferences";
 import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";

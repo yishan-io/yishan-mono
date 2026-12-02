@@ -11,7 +11,7 @@
  * lands in the lazy chunk alongside the factory.
  */
 
-import { displaySettingsStore } from "@renderer/domains/settings";
+import { displaySettingsStore } from "@renderer/domains/preferences";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { i18n } from "../../../../../i18n";

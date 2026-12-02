@@ -3,7 +3,7 @@ import { splitPaneStore } from "@renderer/app/state/splitPaneStore";
 import { tabStore } from "@renderer/app/state/tabStore";
 import { agentSessionStore } from "@renderer/domains/agent";
 import { fileTreeStore } from "@renderer/domains/files";
-import { keybindingSettingsStore } from "@renderer/domains/settings";
+import { keybindingSettingsStore } from "@renderer/domains/preferences";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { closeWorkspace, openCreateWorkspaceDialog, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";

@@ -58,3 +58,4 @@ export type { VoiceTranscriptionUsageRecord } from "./api/types";
 export { AgentProviderSettingsView } from "./features/manage-providers/AgentProviderSettingsView";
 export { CustomizeSettingsView } from "./features/agent-definitions/CustomizeSettingsView";
 export { MemorySettingsView } from "./features/agent-memory/MemorySettingsView";
+export { type CustomizeFocusItemId, isCustomizeFocusItemId } from "./features/agent-definitions/customizeFocus";

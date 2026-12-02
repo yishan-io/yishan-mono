@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AppThemePreferenceProvider } from "../../hooks/useThemePreference";
+import { AppThemePreferenceProvider } from "@renderer/domains/preferences";
 import { SettingsView } from "./SettingsView";
 
 // Lazy settings tabs load real feature modules under full-suite load; the

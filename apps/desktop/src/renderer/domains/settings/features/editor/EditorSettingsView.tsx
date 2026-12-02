@@ -1,8 +1,8 @@
 import { MenuItem, Stack, Switch } from "@mui/material";
+import { editorSettingsStore } from "@renderer/domains/preferences";
 import { CODE_THEME_FAMILIES, type CodeThemeFamilyId } from "@renderer/ui/codeThemes";
 import { TYPOGRAPHY_TOKENS } from "@yishan-io/design-tokens";
 import { useTranslation } from "react-i18next";
-import { editorSettingsStore } from "../../../../domains/settings/state/editorSettingsStore";
 import { SettingsCompactSelect } from "../../../../ui/components/SettingsCompactControls";
 import { SettingsCard, SettingsControlRow, SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
 

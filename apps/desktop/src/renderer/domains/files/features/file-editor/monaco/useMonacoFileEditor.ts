@@ -1,7 +1,7 @@
-import { editorSettingsStore } from "@renderer/domains/settings";
+import { editorSettingsStore } from "@renderer/domains/preferences";
 import type * as MonacoNs from "monaco-editor";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useCodeTheme } from "../../../../../domains/settings";
+import { useCodeTheme } from "../../../../../domains/preferences";
 import { createMonacoFileEditor, replaceEditorContentPreservingViewState } from "./createMonacoFileEditor";
 import { isMarkdownFile } from "./editorLanguage";
 import { loadMonacoSetup } from "./monacoLoader";

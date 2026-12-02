@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
 import { type TabFocusRequest, useTabs } from "@renderer/app/contracts/tabs";
-import { displaySettingsStore, keybindingSettingsStore } from "@renderer/domains/settings";
+import { displaySettingsStore, keybindingSettingsStore } from "@renderer/domains/preferences";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";

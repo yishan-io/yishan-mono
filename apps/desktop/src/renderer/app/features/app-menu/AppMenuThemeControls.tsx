@@ -1,5 +1,5 @@
 import { Button, ButtonGroup, Tooltip } from "@mui/material";
-import type { AppThemePreference } from "@renderer/domains/settings";
+import type { AppThemePreference } from "@renderer/domains/preferences";
 import type { IconType } from "react-icons";
 import { LuLaptop, LuMoon, LuSun } from "react-icons/lu";
 import { themeButtonSx } from "./appMenuStyles";
