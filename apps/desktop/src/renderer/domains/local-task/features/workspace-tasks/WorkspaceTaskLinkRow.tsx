@@ -1,5 +1,5 @@
 import { Box, ButtonBase, Card, IconButton, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
-import { ConfirmationDialog } from "@renderer/ui/common/ConfirmationDialog";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { TaskKey } from "@renderer/ui/task/TaskKey";
 import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
 import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
@@ -118,7 +118,7 @@ export function WorkspaceTaskLinkRow({
           </Menu>
         </>
       ) : null}
-      <ConfirmationDialog
+      <ConfirmDialog
         open={isConfirmingUnlink}
         title={t("localTask.unlink.title")}
         description={t("localTask.unlink.description", { title: task?.title ?? link.localTaskId })}

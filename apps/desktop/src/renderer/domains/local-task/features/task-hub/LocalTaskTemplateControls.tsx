@@ -1,5 +1,5 @@
 import { Alert, Box, Button, CircularProgress, FormControl, MenuItem, Select, TextField, Tooltip } from "@mui/material";
-import { ConfirmationDialog } from "@renderer/ui/common/ConfirmationDialog";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import type { Template } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
@@ -240,7 +240,7 @@ export function LocalTaskTemplateControls({
           ) : null}
         </Box>
       </Box>
-      <ConfirmationDialog
+      <ConfirmDialog
         open={Boolean(templatePendingDeletion)}
         title={t("localTask.templates.deleteTitle")}
         description={

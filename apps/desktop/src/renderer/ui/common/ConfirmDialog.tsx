@@ -9,7 +9,7 @@ import {
   Typography,
 } from "@mui/material";
 
-export type ConfirmationDialogProps = {
+export type ConfirmDialogProps = {
   open: boolean;
   title: string;
   description: string;
@@ -28,7 +28,7 @@ export type ConfirmationDialogProps = {
  * Business-neutral root UI: dialogs that need popup registration (for example
  * popup tracking) apply it at the Consumer with their own hook.
  */
-export function ConfirmationDialog({
+export function ConfirmDialog({
   open,
   title,
   description,
@@ -39,7 +39,7 @@ export function ConfirmationDialog({
   isSubmitting = false,
   onCancel,
   onConfirm,
-}: ConfirmationDialogProps) {
+}: ConfirmDialogProps) {
   return (
     <Dialog
       open={open}

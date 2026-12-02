@@ -277,8 +277,8 @@ vi.mock("@renderer/ui/runtimeLayer/createFixedRuntimeLayer", () => ({
   })),
 }));
 
-vi.mock("@renderer/ui/common/ConfirmationDialog", () => ({
-  ConfirmationDialog: ({
+vi.mock("@renderer/ui/common/ConfirmDialog", () => ({
+  ConfirmDialog: ({
     open,
     title,
     description,

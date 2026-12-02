@@ -7,7 +7,7 @@ import { LuArrowLeft, LuPanelLeft, LuPause, LuPencil, LuPlay, LuTrash2, LuZap } 
 
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
-import { ConfirmationDialog } from "@renderer/ui/common/ConfirmationDialog";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
@@ -146,7 +146,7 @@ export function ScheduledJobDetailView({ job, onBack }: ScheduledJobDetailViewPr
 
       <EditScheduledJobDialogView job={job} open={isEditOpen} onClose={() => setIsEditOpen(false)} />
 
-      <ConfirmationDialog
+      <ConfirmDialog
         open={isDeleteOpen}
         title={t("scheduledJob.delete.title")}
         description={t("scheduledJob.delete.description", { name: job.name })}

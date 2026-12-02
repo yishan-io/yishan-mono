@@ -1,5 +1,5 @@
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { ConfirmationDialog } from "@renderer/ui/common/ConfirmationDialog";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { useTranslation } from "react-i18next";
 
 type ProjectDeleteDialogViewProps = {
@@ -24,7 +24,7 @@ export function ProjectDeleteDialogView({
   useDialogRegistration(open);
 
   return (
-    <ConfirmationDialog
+    <ConfirmDialog
       open={open}
       errorMessage={errorMessage}
       title={t("project.actions.delete")}

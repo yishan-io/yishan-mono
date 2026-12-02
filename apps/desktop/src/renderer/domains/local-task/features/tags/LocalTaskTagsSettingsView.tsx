@@ -1,5 +1,5 @@
 import { Alert, Box, Button, CircularProgress, TextField, Typography } from "@mui/material";
-import { ConfirmationDialog } from "@renderer/ui/common/ConfirmationDialog";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import type { Tag } from "@shared/contracts/generated/daemon";
@@ -282,7 +282,7 @@ export function LocalTaskTagsSettingsView() {
         onClose={handleCloseColorPicker}
         onTagColorChange={handleTagColorChange}
       />
-      <ConfirmationDialog
+      <ConfirmDialog
         open={Boolean(deletingTag)}
         title={t("localTask.tags.settings.deleteTitle")}
         description={t("localTask.tags.settings.deleteDescription", { tag: deletingTag?.name })}

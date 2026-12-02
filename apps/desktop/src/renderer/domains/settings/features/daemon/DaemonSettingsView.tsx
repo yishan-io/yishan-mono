@@ -1,6 +1,6 @@
 import { Alert, Box, Snackbar } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { ConfirmationDialog } from "@renderer/ui/common/ConfirmationDialog";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DaemonConnectionSection } from "./daemonSettings/DaemonConnectionSection";
@@ -57,7 +57,7 @@ export function DaemonSettingsView() {
         </Alert>
       </Snackbar>
 
-      <ConfirmationDialog
+      <ConfirmDialog
         open={isConfirmOpen}
         title={t("settings.daemon.restart.confirmTitle")}
         description={t("settings.daemon.restart.confirmMessage")}
