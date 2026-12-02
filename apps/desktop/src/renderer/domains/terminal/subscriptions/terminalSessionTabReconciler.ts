@@ -1,7 +1,7 @@
-import { type DesktopAgentKind, isDesktopAgentKind } from "@renderer/domains/agent";
 import { getWorkspaces } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
+import { type AgentKind, isAgentKind } from "@yishan-io/core";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import { consumeExplicitlyClosedTerminalTabId } from "../runtime/terminalCloseTombstones";
 import { DEFAULT_TERMINAL_TITLE, findSessionByDaemonId, terminalSessionStore } from "../state/terminalSessionStore";
@@ -83,7 +83,7 @@ function normalizeOptionalText(value: string | undefined): string | undefined {
   return normalized ? normalized : undefined;
 }
 
-function resolveDesktopAgentKind(value: string | undefined): DesktopAgentKind | undefined {
+function resolveDesktopAgentKind(value: string | undefined): AgentKind | undefined {
   const normalized = normalizeOptionalText(value);
-  return normalized && isDesktopAgentKind(normalized) ? normalized : undefined;
+  return normalized && isAgentKind(normalized) ? normalized : undefined;
 }

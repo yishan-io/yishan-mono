@@ -1,7 +1,7 @@
-import { type DesktopAgentKind, isDesktopAgentKind } from "@renderer/domains/agent";
 import { getWorkspaces } from "@renderer/domains/workspace";
 import type { SessionSummary } from "@shared/contracts/generated/daemon";
 import { generateId } from "@shared/ids/generateId";
+import { type AgentKind, isAgentKind } from "@yishan-io/core";
 import { DEFAULT_TERMINAL_TITLE, findSessionByDaemonId, terminalSessionStore } from "../state/terminalSessionStore";
 
 /**
@@ -41,7 +41,7 @@ export async function restoreTerminalSessionsFromDaemon(
   }
 }
 
-function toAgentKind(value: string | undefined): DesktopAgentKind | undefined {
+function toAgentKind(value: string | undefined): AgentKind | undefined {
   const kind = value?.trim();
-  return kind && isDesktopAgentKind(kind) ? kind : undefined;
+  return kind && isAgentKind(kind) ? kind : undefined;
 }

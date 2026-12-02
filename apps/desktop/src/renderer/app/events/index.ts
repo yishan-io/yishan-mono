@@ -6,7 +6,11 @@
  * starts and stops them.
  */
 import { resetAgentLifecycleState } from "@renderer/domains/agent";
-import { startAgentTaskRunSessions, startAgentWorkspaceSync } from "@renderer/domains/agent";
+import {
+  startAgentTaskRunSessions,
+  startAgentTerminalSessionSync,
+  startAgentWorkspaceSync,
+} from "@renderer/domains/agent";
 import { openLink, startBrowserSessionSync } from "@renderer/domains/browser";
 import { startFileSessionSync, startFileTreeEventHandlers } from "@renderer/domains/files";
 import { startDiffSessionSync, startGitEventHandlers } from "@renderer/domains/git";
@@ -31,6 +35,7 @@ export function startBackendEventHandlers() {
   const stopGitEventHandlers = startGitEventHandlers();
   const stopFileTreeEventHandlers = startFileTreeEventHandlers();
   const stopAgentTaskRunSessions = startAgentTaskRunSessions();
+  const stopAgentTerminalSessionSync = startAgentTerminalSessionSync();
   const stopNotificationEventHandlers = createNotificationEventHandlers({})();
   const stopTerminalEventHandlers = createTerminalEventHandlers({})();
   const stopAgentWorkspaceSync = startAgentWorkspaceSync();
@@ -66,6 +71,7 @@ export function startBackendEventHandlers() {
     stopGitEventHandlers();
     stopFileTreeEventHandlers();
     stopAgentTaskRunSessions();
+    stopAgentTerminalSessionSync();
     stopNotificationEventHandlers();
     stopTerminalEventHandlers();
     stopAgentWorkspaceSync();

@@ -1,3 +1,4 @@
+import { terminalSessionStore, writeTerminalInput } from "@renderer/domains/terminal";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { delay } from "@shared/async/delay";
 import { DEFAULT_AGENT_COMMANDS } from "../providers/agentSettings";
@@ -21,9 +22,6 @@ export async function openPiProviderLogin(params: { providerId: string; tabTitle
     throw new Error(NO_ACTIVE_WORKSPACE_LOGIN_ERROR);
   }
 
-  // Lazy import: the terminal index pulls the session runtime, which would
-  // re-enter mid-eval when the agent module graph loads it eagerly.
-  const { terminalSessionStore, writeTerminalInput } = await import("@renderer/domains/terminal");
   const terminalId = terminalSessionStore.getState().open({
     workspaceId,
     title: params.tabTitle,

@@ -1,4 +1,3 @@
-import { clearAgentStatusForSession } from "@renderer/domains/agent";
 import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { closeDaemonTerminalSession } from "./daemon/daemonTerminalClient";
@@ -8,7 +7,6 @@ import { terminalSessionStore } from "./state/terminalSessionStore";
 /** A session that already ended (its shell exited, the daemon destroyed it, its workspace closed). */
 export function endTerminalSession(id: string): void {
   terminalSessionStore.getState().remove(id);
-  clearAgentStatusForSession(id);
 }
 
 /** The user closed the session's tab: the daemon closes the shell, and the session ends. */

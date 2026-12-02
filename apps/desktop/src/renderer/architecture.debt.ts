@@ -10,10 +10,7 @@
  * that import each other, counting static and dynamic imports. Fixes are
  * listed in the desktop cleanup inventory (structure decisions 3 and 4).
  */
-export const DOMAIN_CYCLE_DEBT: readonly string[] = [
-  "domains/agent <-> domains/terminal",
-  "domains/agent <-> domains/workspace",
-];
+export const DOMAIN_CYCLE_DEBT: readonly string[] = ["domains/agent <-> domains/workspace"];
 
 /** Files over the limit: 300 lines for .tsx, 500 lines for other files. */
 export const OVERSIZED_FILE_DEBT: readonly string[] = [

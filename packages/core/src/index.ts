@@ -1,1 +1,1 @@
-export { AGENT_KINDS, type AgentKind } from "./agentKinds";
+export { AGENT_KINDS, type AgentKind, isAgentKind } from "./agentKinds";
