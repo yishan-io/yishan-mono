@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { inspectGitRepository } from "../../../domains/git/commands/gitCommands";
@@ -721,23 +721,6 @@ describe("NavigatorView", () => {
     expect(screen.getByTestId("repo-config-dialog")).toBeTruthy();
   });
 
-  it("suppresses native context menu while repo context menu is open", () => {
-    renderRepoList();
-
-    fireEvent.contextMenu(screen.getByText("Repo 1"));
-    expect(screen.getByRole("menuitem", { name: "project.actions.config" })).toBeTruthy();
-
-    const whileMenuOpenContextMenuEvent = createEvent.contextMenu(document.body, { cancelable: true });
-    document.body.dispatchEvent(whileMenuOpenContextMenuEvent);
-    expect(whileMenuOpenContextMenuEvent.defaultPrevented).toBe(true);
-
-    cleanup();
-
-    const afterUnmountContextMenuEvent = createEvent.contextMenu(document.body, { cancelable: true });
-    document.body.dispatchEvent(afterUnmountContextMenuEvent);
-    expect(afterUnmountContextMenuEvent.defaultPrevented).toBe(false);
-  });
-
   it("opens workspace context menu on right click and deletes workspace from menu action", async () => {
     renderRepoList();
 
@@ -985,23 +968,6 @@ describe("NavigatorView", () => {
     fireEvent.contextMenu(screen.getByTestId("workspace-row-workspace-1"));
     expect(screen.getByRole("menuitem", { name: "workspace.actions.openInExplorer" })).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "workspace.actions.openInExternalApp" })).toBeNull();
-  });
-
-  it("suppresses native context menu while workspace context menu is open", () => {
-    renderRepoList();
-
-    fireEvent.contextMenu(screen.getByTestId("workspace-row-workspace-1"));
-    expect(screen.getByRole("menuitem", { name: "workspace.actions.delete" })).toBeTruthy();
-
-    const whileMenuOpenContextMenuEvent = createEvent.contextMenu(document.body, { cancelable: true });
-    document.body.dispatchEvent(whileMenuOpenContextMenuEvent);
-    expect(whileMenuOpenContextMenuEvent.defaultPrevented).toBe(true);
-
-    cleanup();
-
-    const afterUnmountContextMenuEvent = createEvent.contextMenu(document.body, { cancelable: true });
-    document.body.dispatchEvent(afterUnmountContextMenuEvent);
-    expect(afterUnmountContextMenuEvent.defaultPrevented).toBe(false);
   });
 
   it("opens create workspace dialog from repo action", () => {

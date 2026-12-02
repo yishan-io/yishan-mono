@@ -1,4 +1,3 @@
-import { useSuppressNativeContextMenuWhileOpen } from "@renderer/hooks/useSuppressNativeContextMenuWhileOpen";
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import { useTranslation } from "react-i18next";
 import { LuSettings, LuTrash2 } from "react-icons/lu";
@@ -9,8 +8,6 @@ export function ProjectMenu() {
   const { t } = useTranslation();
   const menu = useNavigatorOverlay("projectMenu");
   const projectId = menu?.projectId ?? "";
-
-  useSuppressNativeContextMenuWhileOpen(Boolean(menu));
 
   const items: ContextMenuEntry[] = [
     {

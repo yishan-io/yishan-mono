@@ -1,12 +1,11 @@
 import { Box } from "@mui/material";
-import { useContextMenuState } from "@renderer/hooks/useContextMenuState";
 import { FileTreeToolbar } from "./FileTreeToolbar";
 import { FileTree } from "./file-tree";
 import type { FileTreeContextMenuRequest } from "./file-tree/types";
 
 import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { FileOperationStatus } from "@renderer/ui/file/FileOperationStatus";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { fileTreeStore } from "../../state/fileTreeStore";
 import { FileDeletionFeedback } from "./FileDeletionFeedback";
 import { FileMenu } from "./FileMenu";
@@ -28,11 +27,7 @@ export function FileManagerView() {
     selectedWorkspaceWorktreePath ? (state.gitStatusVersionByWorktreePath[selectedWorkspaceWorktreePath] ?? 0) : 0,
   );
   const { createEntryRequest, requestCreateFile, requestCreateFolder } = useCreateEntryRequest();
-  const {
-    menu: contextMenu,
-    openMenu: openContextMenu,
-    closeMenu: closeContextMenu,
-  } = useContextMenuState<FileTreeContextMenuRequest>();
+  const [contextMenu, setContextMenu] = useState<FileTreeContextMenuRequest | null>(null);
 
   const selectedEntryPath = fileTreeStore((state) => state.selectedEntryPath);
   const selectedEntryIsDirectory = selectedEntryPath ? ops.repoFiles.some((p) => p === `${selectedEntryPath}/`) : false;
@@ -172,7 +167,7 @@ export function FileManagerView() {
         onMoveEntries={ops.onMoveEntries}
         canUndoLastEntryOperation={ops.canUndoLastEntryOperation}
         onUndoLastEntryOperation={ops.onUndoLastEntryOperation}
-        onItemContextMenu={openContextMenu}
+        onItemContextMenu={setContextMenu}
       />
       <FileMenu
         request={contextMenu}
@@ -180,7 +175,7 @@ export function FileManagerView() {
         onDelete={(paths) =>
           paths.length > 1 ? handleRequestMultiFileDeletion(paths) : handleRequestFileDeletion(paths[0] ?? "")
         }
-        onClose={closeContextMenu}
+        onClose={() => setContextMenu(null)}
       />
       <FileDeletionFeedback
         pendingFileDeletion={pendingFileDeletion}

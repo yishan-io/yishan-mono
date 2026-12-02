@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuX } from "react-icons/lu";
 import { useInRouterContext } from "react-router-dom";
-import { RouteCloseWatcher } from "../../../hooks/RouteCloseWatcher";
+import { RouteCloseWatcher } from "./RouteCloseWatcher";
 
 type Props = {
   ports: DetectedPort[];

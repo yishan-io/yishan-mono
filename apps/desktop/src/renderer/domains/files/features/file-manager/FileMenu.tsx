@@ -1,5 +1,4 @@
 import { Box } from "@mui/material";
-import { useSuppressNativeContextMenuWhileOpen } from "@renderer/hooks/useSuppressNativeContextMenuWhileOpen";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import { useMemo } from "react";
@@ -19,7 +18,6 @@ type Props = {
 
 /** The context menu of the file tree. */
 export function FileMenu({ request, ops, onDelete, onClose }: Props) {
-  useSuppressNativeContextMenuWhileOpen(Boolean(request));
   const items = useFileMenuItems(request, ops, onDelete);
   // A stable position keeps an open submenu open when the tree rerenders.
   const x = request?.mouseX;

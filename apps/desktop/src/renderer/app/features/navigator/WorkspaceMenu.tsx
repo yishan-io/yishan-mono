@@ -1,7 +1,6 @@
 import { Box } from "@mui/material";
 import { useExternalAppMenu } from "@renderer/domains/files";
 import { deleteLocalFolder, useWorkspaces } from "@renderer/domains/workspace";
-import { useSuppressNativeContextMenuWhileOpen } from "@renderer/hooks/useSuppressNativeContextMenuWhileOpen";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import { useTranslation } from "react-i18next";
@@ -17,8 +16,6 @@ export function WorkspaceMenu() {
   const workspace = useWorkspaces()?.find((item) => item.id === workspaceId);
   const isFolder = workspace?.kind === "folder";
   const externalAppItems = useExternalAppItems(workspaceId);
-
-  useSuppressNativeContextMenuWhileOpen(Boolean(menu));
 
   const items: ContextMenuEntry[] = [
     {
