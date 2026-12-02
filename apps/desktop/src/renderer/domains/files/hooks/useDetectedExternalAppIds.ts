@@ -1,4 +1,4 @@
-import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { useEffect, useState } from "react";
 import type { ExternalAppId } from "../externalApps";
 

@@ -1,5 +1,5 @@
 import type { HostEventEnvelope, HostEventName, HostEvents } from "@shared/contracts/hostEvents";
-import { getDesktopEventBridge } from "./hostBridge";
+import { getDesktopEventBridge } from "./bridge";
 
 export { ACTIONS, type AppAction, type AppActionPayload } from "@shared/contracts/actions";
 

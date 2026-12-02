@@ -1,5 +1,5 @@
 import { delay } from "@shared/async/delay";
-import { getDesktopHostBridge } from "../host/hostBridge";
+import { getDesktopHostBridge } from "../host/bridge";
 
 const SOCKET_CONNECT_RETRY_COUNT = 30;
 const SOCKET_CONNECT_RETRY_DELAY_MS = 500;

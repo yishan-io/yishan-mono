@@ -8,11 +8,8 @@ import { showToast } from "@renderer/toast/toastStore";
  */
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 
-import {
-  type SubscribeDaemonEvent,
-  subscribeDaemonConnectionStatus,
-  subscribeDaemonEvent,
-} from "@renderer/transport/daemon/daemonEvents";
+import { subscribeConnectionStatus } from "@renderer/transport/daemon";
+import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
@@ -31,9 +28,7 @@ type WorkspaceSnapshotChangedPayload = DaemonEventPayload<"workspace.snapshot.ch
 type WorkspaceStateChangedPayload = DaemonEventPayload<"workspace.state.changed">;
 
 export type WorkspaceEventDependencies = {
-  subscribeDaemonConnectionStatus?: (
-    listener: (status: "connected" | "connecting" | "disconnected") => void,
-  ) => () => void;
+  subscribeConnectionStatus?: (listener: (status: "connected" | "connecting" | "disconnected") => void) => () => void;
   /** The daemon event source; tests pass a fake one. */
   subscribe?: SubscribeDaemonEvent;
   applyWorkspaceCreateStartedEvent?: (payload: WorkspaceCreateStartedPayload) => void;
@@ -52,7 +47,7 @@ export type WorkspaceEventDependencies = {
 export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
   subscribe: subscribeDaemonEvent,
   refreshWorkspaceLists,
-  subscribeDaemonConnectionStatus,
+  subscribeConnectionStatus,
 
   applyWorkspaceCreateStartedEvent: (payload) => {
     workspaceCreateProgressStore.getState().startWorkspaceCreateProgress(payload.workspaceId);
@@ -111,7 +106,7 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
 
     let hasObservedConnectedState = false;
     let shouldRecoverWorkspaceViewsOnReconnect = false;
-    const unsubscribeDaemonConnectionStatus = resolvedDependencies.subscribeDaemonConnectionStatus((status) => {
+    const unsubscribeConnectionStatus = resolvedDependencies.subscribeConnectionStatus((status) => {
       if (status === "disconnected") {
         shouldRecoverWorkspaceViewsOnReconnect = true;
         return;
@@ -219,7 +214,7 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
     });
 
     return () => {
-      unsubscribeDaemonConnectionStatus();
+      unsubscribeConnectionStatus();
       unsubscribeWorkspaceCreateStarted();
       unsubscribeWorkspaceCreateProgress();
       unsubscribeWorkspaceCreateCompleted();

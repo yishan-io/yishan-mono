@@ -14,8 +14,8 @@ import {
   workspaceSelectionStore,
 } from "@renderer/domains/workspace";
 import { call } from "@renderer/transport/daemon";
-import { ACTIONS } from "@renderer/transport/host/hostEvents";
-import { subscribeHostEvent } from "@renderer/transport/host/hostEvents";
+import { ACTIONS } from "@renderer/transport/host/events";
+import { subscribeHostEvent } from "@renderer/transport/host/events";
 import type { DesktopHostBridge } from "@shared/contracts/desktopBridge/desktopBridge";
 import type { SessionSummary } from "@shared/contracts/generated/daemon";
 import { type RefObject, useEffect, useRef } from "react";

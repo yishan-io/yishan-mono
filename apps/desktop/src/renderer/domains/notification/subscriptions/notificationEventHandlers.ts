@@ -23,8 +23,8 @@ import { getNotificationPreferences } from "../commands/notificationCommands";
 import { parseObserverSessionKey, recordAgentObserverStatus } from "@renderer/domains/agent";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { getProjectOfWorkspace } from "@renderer/domains/workspace";
-import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/daemonEvents";
-import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 
 const NOTIFICATION_EFFECT_DEDUPE_WINDOW_MS = 1_500;
 

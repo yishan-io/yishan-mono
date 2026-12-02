@@ -1,4 +1,4 @@
-import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { queryOptions } from "@tanstack/react-query";
 
 /** Daemon identity (id, version, WebSocket address) as the main process reports it. */

@@ -2,13 +2,13 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@renderer/transport/daemon/daemonEvents", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/transport/daemon/daemonEvents")>()),
-  subscribeDaemonConnectionStatus: vi.fn(() => () => {}),
+vi.mock("@renderer/transport/daemon", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/daemon")>()),
+  subscribeConnectionStatus: vi.fn(() => () => {}),
 }));
 
 import { invalidateWorkspaceViews } from "@renderer/domains/workspace";
-import { createDaemonEventTestBus } from "@renderer/transport/daemon/daemonEvents.testUtils";
+import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { fileTreeStore } from "../state/fileTreeStore";
 import { startFileTreeEventHandlers } from "./fileTreeEventHandlers";
 

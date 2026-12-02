@@ -19,7 +19,7 @@ import { ScheduledJobView } from "@renderer/domains/scheduled-job";
 import { sessionStore } from "@renderer/domains/session";
 import { getWorkspaces, refreshWorkspaceLists, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { call } from "@renderer/transport/daemon";
-import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { SplitPaneLayout } from "@renderer/ui/common/SplitPaneLayout";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";

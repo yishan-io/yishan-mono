@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   rawListeners: new Set<(payload: PiPayload) => void>(),
 }));
 
-vi.mock("@renderer/transport/daemon/daemonEvents", () => ({
+vi.mock("@renderer/transport/daemon/events", () => ({
   subscribeDaemonEvent: mocks.subscribeDaemonEvent,
 }));
 

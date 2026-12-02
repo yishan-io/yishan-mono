@@ -12,7 +12,7 @@ import {
 
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { toastStore } from "@renderer/toast/toastStore";
-import { createDaemonEventTestBus } from "@renderer/transport/daemon/daemonEvents.testUtils";
+import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { createWorkspaceEventHandlers } from "./workspaceEventHandlers";
@@ -61,7 +61,7 @@ function createInAppNotificationHarness() {
 function createDaemonConnectionStatusHarness() {
   let listener: ((status: "connected" | "connecting" | "disconnected") => void) | null = null;
   const unsubscribe = vi.fn();
-  const subscribeDaemonConnectionStatus = vi.fn(
+  const subscribeConnectionStatus = vi.fn(
     (nextListener: (status: "connected" | "connecting" | "disconnected") => void) => {
       listener = nextListener;
       return () => {
@@ -72,7 +72,7 @@ function createDaemonConnectionStatusHarness() {
   );
 
   return {
-    subscribeDaemonConnectionStatus,
+    subscribeConnectionStatus,
     unsubscribe,
     emit(status: "connected" | "connecting" | "disconnected") {
       listener?.(status);
@@ -161,7 +161,7 @@ describe("createWorkspaceEventHandlers", () => {
     const refreshWorkspaceLists = vi.fn(async () => undefined);
     const stopBindings = createWorkspaceEventHandlers({
       subscribe: testBus.subscribe,
-      subscribeDaemonConnectionStatus: daemonConnectionHarness.subscribeDaemonConnectionStatus,
+      subscribeConnectionStatus: daemonConnectionHarness.subscribeConnectionStatus,
       refreshWorkspaceLists,
     })();
 
@@ -182,7 +182,7 @@ describe("createWorkspaceEventHandlers", () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const stopBindings = createWorkspaceEventHandlers({
       subscribe: testBus.subscribe,
-      subscribeDaemonConnectionStatus: daemonConnectionHarness.subscribeDaemonConnectionStatus,
+      subscribeConnectionStatus: daemonConnectionHarness.subscribeConnectionStatus,
       refreshWorkspaceLists: vi.fn(async () => {
         throw new Error("failed to load workspaces");
       }),

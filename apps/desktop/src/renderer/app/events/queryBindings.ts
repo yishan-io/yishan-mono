@@ -1,5 +1,5 @@
 import { invalidateLocalTaskQueries, refreshLocalTaskContextsForFileChanges } from "@renderer/domains/local-task";
-import { subscribeDaemonEvent } from "@renderer/transport/daemon/daemonEvents";
+import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 
 /**
  * The one place that maps daemon events to react-query cache updates

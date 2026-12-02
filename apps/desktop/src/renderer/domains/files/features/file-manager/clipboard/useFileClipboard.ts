@@ -1,5 +1,5 @@
 import { call } from "@renderer/transport/daemon";
-import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkspaceFileEntry } from "../../../externalApps";

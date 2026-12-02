@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   webviewKeydown: undefined as ((payload: KeyboardEventInit) => void) | undefined,
 }));
 
-vi.mock("@renderer/transport/host/hostEvents", () => ({
+vi.mock("@renderer/transport/host/events", () => ({
   subscribeHostEvent: (_event: string, handler: (payload: KeyboardEventInit) => void) => {
     mocks.webviewKeydown = handler;
     return () => {

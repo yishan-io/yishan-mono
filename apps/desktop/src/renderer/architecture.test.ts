@@ -75,7 +75,7 @@ const RULES = {
   "R16-app-deep-import": "app imports Domains only through their root index.ts",
   "R17-domain-self-index": "Domain code must not value-import its own root index",
   "R19-daemon-entries":
-    "transport/daemon is imported only through its index or daemonEvents, and never by pure UI or Domain state/",
+    "transport/daemon is imported only through its index or events, and never by pure UI or Domain state/",
   "R20-layer-transport": "Domain state/, hooks/ and features/ must not import transport/rest",
   "R21-transport-order": "Transport connections depend only in the order rest -> daemon -> host",
   "R22-shared-leaf": "src/shared must not import Renderer, Main or Domains",
@@ -244,7 +244,7 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
 
   if (isUnder(relT, "transport/daemon") && !isUnder(rel, "transport/daemon")) {
     const forbiddenImporter = isPureUi || /^domains\/[^/]+\/state\//.test(rel);
-    const isEntry = ["", "/index", "/daemonEvents"].some((entry) => relT === `transport/daemon${entry}`);
+    const isEntry = ["", "/index", "/events"].some((entry) => relT === `transport/daemon${entry}`);
     if (forbiddenImporter || !isEntry) push("R19-daemon-entries");
   }
 

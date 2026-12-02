@@ -1,5 +1,5 @@
 import { sessionStore } from "@renderer/domains/session";
-import { requestJson } from "@renderer/transport/rest/restClient";
+import { requestJson } from "@renderer/transport/rest/client";
 import { NOTIFICATION_PREFERENCES_STORAGE_KEY } from "../../../../shared/notifications/notificationConstants";
 import type { NotificationPreferences } from "../../../../shared/notifications/notificationPreferences";
 import { DEFAULT_NOTIFICATION_PREFERENCES } from "../../../../shared/notifications/notificationPreferences";

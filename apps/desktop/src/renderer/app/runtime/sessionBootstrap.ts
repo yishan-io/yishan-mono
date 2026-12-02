@@ -1,5 +1,5 @@
 import { getAuthStatus } from "@renderer/domains/session";
-import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { useEffect, useState } from "react";
 import { isAuthExpiredError, sessionQueries } from "../../domains/session";
 import { sessionStore } from "../../domains/session";

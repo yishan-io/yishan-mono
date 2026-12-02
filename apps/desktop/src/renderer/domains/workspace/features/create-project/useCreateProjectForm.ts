@@ -1,4 +1,4 @@
-import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { createProject } from "../../commands/projectCommands";

@@ -1,6 +1,6 @@
 import { sessionStore } from "@renderer/domains/session";
 import { daemonInfoQueries } from "@renderer/domains/settings";
-import { subscribeDaemonConnectionStatus } from "@renderer/transport/daemon/daemonEvents";
+import { subscribeConnectionStatus } from "@renderer/transport/daemon";
 import { fetchLatestQuery } from "../../queryClient";
 
 /**
@@ -23,7 +23,7 @@ async function refreshDaemonIdentity(): Promise<void> {
  * connection. Returns one teardown.
  */
 export function startDaemonIdentityRuntime(): () => void {
-  return subscribeDaemonConnectionStatus((status) => {
+  return subscribeConnectionStatus((status) => {
     if (status === "connected") {
       void refreshDaemonIdentity();
     }

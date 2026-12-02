@@ -1,4 +1,4 @@
-import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { useEffect, useState } from "react";
 
 /** Tracks whether the host window is fullscreen, re-checking on window resize. */

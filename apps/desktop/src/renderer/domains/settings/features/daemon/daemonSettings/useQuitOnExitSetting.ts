@@ -1,4 +1,4 @@
-import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** Manages loading and saving the daemon quit-on-exit setting. */

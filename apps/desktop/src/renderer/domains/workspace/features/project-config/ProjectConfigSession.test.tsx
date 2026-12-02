@@ -18,8 +18,8 @@ const mocked = vi.hoisted(() => ({
 }));
 
 // Isolate command and host I/O; render the real form, hooks and sections.
-vi.mock("@renderer/transport/host/hostBridge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/transport/host/hostBridge")>()),
+vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/bridge")>()),
   getDesktopHostBridge: () => ({
     window: {
       pickFolder: (input?: { startingFolder?: unknown }) => mocked.openLocalFolderDialog(input?.startingFolder),

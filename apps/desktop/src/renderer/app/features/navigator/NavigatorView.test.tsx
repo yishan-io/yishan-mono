@@ -141,8 +141,8 @@ const mocked = vi.hoisted(() => {
 
 // The imported terminal runtime subscribes at module load. Do not start a
 // real socket/reconnect loop while hover tests drain fake timers.
-vi.mock("@renderer/transport/host/hostBridge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/transport/host/hostBridge")>()),
+vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/bridge")>()),
   getDesktopHostBridge: () => ({
     apps: {
       openEntry: (...args: unknown[]) => mocked.openEntryInExternalApp(...args),

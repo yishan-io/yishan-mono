@@ -8,7 +8,7 @@ type StatusListener = (status: "connected" | "connecting" | "disconnected") => v
 
 const mocked = vi.hoisted(() => ({
   statusListeners: new Set<StatusListener>(),
-  subscribeDaemonConnectionStatus: vi.fn((listener: StatusListener) => {
+  subscribeConnectionStatus: vi.fn((listener: StatusListener) => {
     mocked.statusListeners.add(listener);
     listener("connecting");
     return () => mocked.statusListeners.delete(listener);
@@ -16,7 +16,7 @@ const mocked = vi.hoisted(() => ({
 }));
 
 vi.mock("@renderer/transport/daemon", () => ({
-  subscribeConnectionStatus: mocked.subscribeDaemonConnectionStatus,
+  subscribeConnectionStatus: mocked.subscribeConnectionStatus,
 }));
 
 describe("useDaemonConnectionMonitor", () => {

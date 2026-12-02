@@ -1,5 +1,5 @@
 import type { SupportedLanguageCode } from "@renderer/i18n";
-import { requestJson } from "@renderer/transport/rest/restClient";
+import { requestJson } from "@renderer/transport/rest/client";
 import type { NotificationPreferences } from "@shared/notifications/notificationPreferences";
 
 export type CurrentUserRecord = {

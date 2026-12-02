@@ -15,22 +15,24 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
-  return mockDaemonCalls({
-    "file.read": mocks.readFile,
-  });
+  return {
+    ...mockDaemonCalls({
+      "file.read": mocks.readFile,
+    }),
+    subscribeConnectionStatus: (listener: (status: string) => void) => {
+      mocks.statusListener = listener;
+      return () => {
+        mocks.statusListener = undefined;
+      };
+    },
+  };
 });
-vi.mock("@renderer/transport/daemon/daemonEvents", () => ({
+vi.mock("@renderer/transport/daemon/events", () => ({
   subscribeDaemonEvent: (topic: string, listener: (payload: unknown) => void) => {
     const set = mocks.listeners.get(topic) ?? new Set();
     set.add(listener);
     mocks.listeners.set(topic, set);
     return () => set.delete(listener);
-  },
-  subscribeDaemonConnectionStatus: (listener: (status: string) => void) => {
-    mocks.statusListener = listener;
-    return () => {
-      mocks.statusListener = undefined;
-    };
   },
 }));
 

@@ -1,4 +1,4 @@
-import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { extractPathsFromClipboardText } from "@shared/fileClipboardPaths";
 import type { ExternalClipboardReadOutcome } from "../../../externalApps";
 import { reportNativeExternalClipboardOutcome } from "../fileTreeEntries";

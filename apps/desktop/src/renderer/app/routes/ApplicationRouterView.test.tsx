@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getAuthStatus } from "@renderer/domains/session/authFlows";
-import { RestApiError } from "@renderer/transport/rest/restClient";
+import { RestApiError } from "@renderer/transport/rest/client";
 import { createOrganization } from "../../domains/organization/api/orgApi";
 import { sessionStore } from "../../domains/session/state/sessionStore";
 import { rendererQueryClient } from "../../queryClient";
@@ -17,8 +17,8 @@ const hostBridge = vi.hoisted(() => ({
   daemon: { getInfo: vi.fn(async () => ({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" })) },
 }));
 
-vi.mock("@renderer/transport/host/hostBridge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/transport/host/hostBridge")>()),
+vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/bridge")>()),
   getDesktopHostBridge: () => hostBridge,
 }));
 

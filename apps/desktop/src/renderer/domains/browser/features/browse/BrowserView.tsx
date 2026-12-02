@@ -1,5 +1,5 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
-import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { BlankView } from "@renderer/ui/browser/BlankView";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";

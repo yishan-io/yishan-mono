@@ -1,10 +1,10 @@
-import { type DaemonConnectionStatus, subscribeDaemonConnectionStatus } from "@renderer/transport/daemon/daemonEvents";
+import { type ConnectionStatus, subscribeConnectionStatus } from "@renderer/transport/daemon";
 import { useEffect, useState } from "react";
 
-export function useDaemonConnectionMonitor(): DaemonConnectionStatus {
-  const [status, setStatus] = useState<DaemonConnectionStatus>("connecting");
+export function useDaemonConnectionMonitor(): ConnectionStatus {
+  const [status, setStatus] = useState<ConnectionStatus>("connecting");
 
-  useEffect(() => subscribeDaemonConnectionStatus(setStatus), []);
+  useEffect(() => subscribeConnectionStatus(setStatus), []);
 
   return status;
 }

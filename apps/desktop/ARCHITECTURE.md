@@ -18,7 +18,7 @@ The detailed Domain specification is
 |---|---|---|
 | `app/` | Assembly and the workspace shell (tabs, panes, layout), no business logic (see [What belongs in app](#what-belongs-in-app)) | `RendererApplication.tsx`, `routes/`, `features/` (screens that lay out several Domains: the shell, tab bar and split panes, the project/workspace navigator), `state/` (tab, split-pane, layout and popup Stores), `commands/` (tab and pane commands), `events/` (starters of store-following syncs), `registry/` (the tab kind and right panel lists), `runtime/`, `contracts/`, `selectors.ts` |
 | `domains/` | Product behavior, split by Domain | see the list below |
-| `transport/` | The three outside connections, one directory each | `daemon/` (`call` and raw subscriptions from its index, `subscribeDaemonEvent` from `daemonEvents`), `rest/` (`restClient`), `host/` (`hostBridge`, `subscribeHostEvent` from `hostEvents`); event payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
+| `transport/` | The three outside connections, one directory each | `daemon/` (`call` and raw subscriptions from its index, `subscribeDaemonEvent` from `events`), `rest/` (`client`), `host/` (`bridge`, `subscribeHostEvent` from `events`); event payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
 | `hooks/` | Domain-free React behavior | request guards, refresh behavior, context-menu state |
 | `ui/` | Reusable stateless presentation shared by all Domains, grouped by business (see [Root ui](#root-ui)) | `common/` (primitive controls, layout), `settings/`, `task/`, `git/`, `file/`, `agent/`, `project/`, `scheduled-job/`, `notification/`, `workspace/`; typography, code themes, `runtimeLayer/` (fixed layers that keep DOM such as webviews and terminals alive outside the React tree) |
 | `platform/` | Host facilities | clipboard, platform detection |
@@ -155,7 +155,7 @@ event name:
   update, webview key presses and new-window requests.
 
 The daemon connection status is part of the daemon source:
-`subscribeDaemonConnectionStatus(listener)`, also from `transport/daemon/daemonEvents`.
+`subscribeConnectionStatus(listener)`, from the `transport/daemon` index.
 
 Payloads arrive as sent: no field checks, no second name, no wrapper. Event
 names follow the dot-namespace convention (`docs/coding-guide.md`, section 8);
@@ -293,7 +293,7 @@ Root capabilities and their dependency rules:
 | Capability | Rule |
 |---|---|
 | `transport/` | Connections depend only as `rest -> daemon -> host`; never imports App, Domains, `ui/`, `hooks/`, `platform/` or `toast/`. Product mapping stays in Domain boundaries. It has no common index |
-| `transport/daemon/` | Imported only through its index or `daemonEvents`; never by pure UI (`ui/`, `hooks/`) or Domain `state/` |
+| `transport/daemon/` | Imported only through its index or `events`; never by pure UI (`ui/`, `hooks/`) or Domain `state/` |
 | `transport/rest/` | Never imported by views, Domain `state/` or Domain `hooks/`; per-resource REST clients live in Domain `api/` directories |
 | `transport/host/` | Main-process commands and events |
 | `platform/` | Never imports App or Domains |

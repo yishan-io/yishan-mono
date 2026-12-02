@@ -40,8 +40,8 @@ const mocked = vi.hoisted(() => {
   };
 });
 
-vi.mock("@renderer/transport/host/hostBridge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/transport/host/hostBridge")>()),
+vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/bridge")>()),
   getDesktopHostBridge: () => ({
     window: {
       isFullscreen: () => mocked.getMainWindowFullscreenState(),
@@ -283,8 +283,8 @@ vi.mock("@renderer/domains/terminal", async (importOriginal) => {
 });
 
 // Port changes arrive as a daemon event; route them to the test's port subscription.
-vi.mock("@renderer/transport/daemon/daemonEvents", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/transport/daemon/daemonEvents")>()),
+vi.mock("@renderer/transport/daemon/events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/daemon/events")>()),
   subscribeDaemonEvent: (topic: string, listener: (payload: { ports: unknown[] }) => void) => {
     if (topic !== "terminal.detectedPorts.changed") return () => undefined;
     const stateFn = mocked.stateRef.current.subscribeDetectedPorts as ((...a: unknown[]) => unknown) | undefined;

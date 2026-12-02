@@ -1,6 +1,6 @@
 import { sessionStore } from "@renderer/domains/session";
 import { getWorkspace, projectStore } from "@renderer/domains/workspace";
-import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { type ExternalAppId, SYSTEM_FILE_MANAGER_APP_ID } from "../../../../shared/contracts/externalApps";
 
 /** Opens a workspace's folder in an external app, and remembers that app for the quick-open action. */

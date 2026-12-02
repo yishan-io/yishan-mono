@@ -20,7 +20,7 @@ vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({ "app.startLogin": mocks.startLogin, "app.finishLogin": mocks.finishLogin });
 });
-vi.mock("@renderer/transport/host/hostBridge", () => ({ getDesktopHostBridge: () => mocks.host }));
+vi.mock("@renderer/transport/host/bridge", () => ({ getDesktopHostBridge: () => mocks.host }));
 vi.mock("@renderer/queryClient", () => ({ rendererQueryClient: { clear: vi.fn() } }));
 
 import { login } from "./authFlows";

@@ -9,7 +9,7 @@ const mocked = vi.hoisted(() => ({
   refreshLocalTaskContextsForFileChanges: vi.fn(async () => undefined),
 }));
 
-vi.mock("@renderer/transport/daemon/daemonEvents", () => ({
+vi.mock("@renderer/transport/daemon/events", () => ({
   subscribeDaemonEvent: (topic: string, listener: (payload: TestPayload) => void) => {
     mocked.listeners.set(topic, listener);
     return mocked.unsubscribe;

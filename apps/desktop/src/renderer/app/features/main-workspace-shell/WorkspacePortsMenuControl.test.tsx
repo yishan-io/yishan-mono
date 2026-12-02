@@ -37,8 +37,8 @@ vi.mock("@renderer/transport/daemon", async () => {
 });
 
 // Port changes arrive as a daemon event; route them to the test's port subscription.
-vi.mock("@renderer/transport/daemon/daemonEvents", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/transport/daemon/daemonEvents")>()),
+vi.mock("@renderer/transport/daemon/events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/daemon/events")>()),
   subscribeDaemonEvent: (topic: string, listener: (payload: { ports: unknown[] }) => void) =>
     topic === "terminal.detectedPorts.changed"
       ? (mocked.subscribeDetectedPorts as (onPorts: (ports: unknown[]) => void) => () => void)((ports) =>

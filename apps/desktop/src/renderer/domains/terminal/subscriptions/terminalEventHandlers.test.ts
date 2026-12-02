@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
-import { createDaemonEventTestBus } from "@renderer/transport/daemon/daemonEvents.testUtils";
+import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import {

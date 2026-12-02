@@ -6,7 +6,7 @@ import {
   openCreateWorkspaceDialog,
   workspaceSelectionStore,
 } from "@renderer/domains/workspace";
-import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { ACTIONS } from "@shared/contracts/actions";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "@shared/contracts/externalApps";
 import { useHotkey } from "@tanstack/react-hotkeys";

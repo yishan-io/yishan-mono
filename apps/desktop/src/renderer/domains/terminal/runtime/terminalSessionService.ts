@@ -1,7 +1,7 @@
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import { call } from "@renderer/transport/daemon";
-import { subscribeDaemonConnectionStatus } from "@renderer/transport/daemon/daemonEvents";
+import { subscribeConnectionStatus } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import {
   closeDaemonTerminalSession,
@@ -62,7 +62,7 @@ setTerminalReattachHandler(handleReattach);
 
 let daemonReconnectSeen = false;
 
-subscribeDaemonConnectionStatus((status) => {
+subscribeConnectionStatus((status) => {
   if (status === "disconnected") {
     daemonReconnectSeen = true;
     return;

@@ -1,5 +1,5 @@
 import { i18n } from "@renderer/i18n";
-import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import type {
   NotificationEventType,
   NotificationSoundId,

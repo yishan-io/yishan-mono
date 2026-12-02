@@ -1,5 +1,5 @@
 import { Box, IconButton, InputAdornment, Stack, TextField, Tooltip, Typography } from "@mui/material";
-import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { LuExternalLink, LuFolderOpen } from "react-icons/lu";

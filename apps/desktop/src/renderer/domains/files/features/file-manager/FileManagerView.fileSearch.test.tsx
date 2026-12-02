@@ -171,8 +171,8 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("@renderer/transport/host/hostBridge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/transport/host/hostBridge")>()),
+vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/bridge")>()),
   getDesktopHostBridge: () => ({
     apps: {
       openEntry: (input: unknown) => mocks.openEntryInExternalApp(input),

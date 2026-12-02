@@ -1,6 +1,6 @@
 import { rendererQueryClient } from "@renderer/queryClient";
 import { call } from "@renderer/transport/daemon";
-import { getDesktopHostBridge } from "@renderer/transport/host/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import type { AuthStatusResult } from "@shared/contracts/desktopBridge/auth";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { resetAuthExpiredState } from "./api/authExpiry";

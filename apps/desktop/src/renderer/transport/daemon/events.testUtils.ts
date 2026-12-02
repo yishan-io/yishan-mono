@@ -1,6 +1,6 @@
 import type { DaemonEventPayload, DaemonEventTopic } from "@shared/contracts/daemonEvents";
 import { type Mock, vi } from "vitest";
-import type { SubscribeDaemonEvent } from "./daemonEvents";
+import type { SubscribeDaemonEvent } from "./events";
 
 /**
  * An in-memory stand-in for the daemon event stream: pass `subscribe` where a

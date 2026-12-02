@@ -4,11 +4,8 @@
  * worktrees.
  */
 import { getWorkspaces, subscribeWorkspaceViewInvalidation } from "@renderer/domains/workspace";
-import {
-  type SubscribeDaemonEvent,
-  subscribeDaemonConnectionStatus,
-  subscribeDaemonEvent,
-} from "@renderer/transport/daemon/daemonEvents";
+import { subscribeConnectionStatus } from "@renderer/transport/daemon";
+import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { fileTreeStore } from "../state/fileTreeStore";
 
 /** Bursts of git and file events for one worktree become one badge reload. */
@@ -48,7 +45,7 @@ export function startFileTreeEventHandlers(subscribe: SubscribeDaemonEvent = sub
 
   // Changes made while the daemon was unreachable sent no events: reload every tree on reconnect.
   let wasDisconnected = false;
-  const stopConnectionStatus = subscribeDaemonConnectionStatus((status) => {
+  const stopConnectionStatus = subscribeConnectionStatus((status) => {
     if (status === "disconnected") {
       wasDisconnected = true;
       return;

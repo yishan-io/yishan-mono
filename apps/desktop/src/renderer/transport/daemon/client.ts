@@ -22,7 +22,7 @@ type ActiveSubscription = {
   registerWithDaemon: boolean;
 };
 
-type ConnectionStatus = "connected" | "connecting" | "disconnected";
+export type ConnectionStatus = "connected" | "connecting" | "disconnected";
 
 export type RpcClientOptions = {
   openSocket: () => Promise<WebSocket>;
@@ -325,8 +325,6 @@ export function subscribeBinary(listener: (frame: ArrayBuffer) => void): () => v
 }
 
 /** Subscribes one connection-status listener; the current status is emitted immediately. */
-export function subscribeConnectionStatus(
-  listener: (status: "connected" | "connecting" | "disconnected") => void,
-): () => void {
+export function subscribeConnectionStatus(listener: (status: ConnectionStatus) => void): () => void {
   return rpcClient.subscribeConnectionStatus(listener);
 }

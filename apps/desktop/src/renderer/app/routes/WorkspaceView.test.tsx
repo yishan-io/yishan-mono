@@ -70,16 +70,14 @@ vi.mock("@renderer/transport/daemon", async () => {
       "terminal.listSessions": commandMocks.listTerminalSessions,
       "workspace.setActive": commandMocks.setActiveWorkspace,
     }),
-    request: vi.fn(async () => ({})),
   };
 });
 
-vi.mock("@renderer/transport/daemon/daemonEvents", () => ({
+vi.mock("@renderer/transport/daemon/events", () => ({
   subscribeDaemonEvent: vi.fn(() => () => undefined),
-  subscribeDaemonConnectionStatus: vi.fn(() => () => undefined),
 }));
 
-vi.mock("@renderer/transport/host/hostEvents", () => ({
+vi.mock("@renderer/transport/host/events", () => ({
   ACTIONS: { NAVIGATE: "navigate", CLOSE_TAB: "tab.close" },
   subscribeHostEvent: vi.fn((name: string, listener: never) => {
     if (name === "app.action") eventMocks.listener = listener;

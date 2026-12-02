@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { createDaemonEventTestBus } from "@renderer/transport/daemon/daemonEvents.testUtils";
+import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import { tabStore } from "../../../app/state/tabStore";
@@ -58,7 +58,7 @@ function createInAppNotificationHarness() {
 function createDaemonConnectionStatusHarness() {
   let listener: ((status: "connected" | "connecting" | "disconnected") => void) | null = null;
   const unsubscribe = vi.fn();
-  const subscribeDaemonConnectionStatus = vi.fn(
+  const subscribeConnectionStatus = vi.fn(
     (nextListener: (status: "connected" | "connecting" | "disconnected") => void) => {
       listener = nextListener;
       return () => {
@@ -69,7 +69,7 @@ function createDaemonConnectionStatusHarness() {
   );
 
   return {
-    subscribeDaemonConnectionStatus,
+    subscribeConnectionStatus,
     unsubscribe,
     emit(status: "connected" | "connecting" | "disconnected") {
       listener?.(status);

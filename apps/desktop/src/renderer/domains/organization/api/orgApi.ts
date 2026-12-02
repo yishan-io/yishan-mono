@@ -1,7 +1,7 @@
 import type { OrganizationMemberRecord, OrganizationRecord } from "./types";
 
 export type { OrganizationMemberRecord, OrganizationRecord };
-import { requestJson } from "@renderer/transport/rest/restClient";
+import { requestJson } from "@renderer/transport/rest/client";
 
 /** Lists organizations visible to the signed-in user. */
 export async function listOrganizations(): Promise<OrganizationRecord[]> {

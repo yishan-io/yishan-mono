@@ -1,4 +1,4 @@
-import { createDaemonEventTestBus } from "@renderer/transport/daemon/daemonEvents.testUtils";
+import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { afterEach, describe, expect, it } from "vitest";
 import { browserSessionStore } from "../state/browserSessionStore";
 import { startBrowserEventHandlers } from "./browserEventHandlers";
