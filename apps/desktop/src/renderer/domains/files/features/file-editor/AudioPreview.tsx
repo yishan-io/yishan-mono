@@ -1,70 +1,23 @@
 import { Box, Typography } from "@mui/material";
 import { getFileName } from "@shared/path/paths";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { PiMusicNotesThin, PiWarningThin } from "react-icons/pi";
-import { FileViewerToolbar } from "./FileViewerToolbar";
-
-type AudioPreviewProps = {
-  path: string;
-  dataUrl: string;
-  onCopyPath?: (path: string) => void | Promise<void>;
-  onOpenExternalApp?: (path: string) => void | Promise<void>;
-  openExternalAppLabel?: string;
-};
+import { FilePreview, FilePreviewMessage, type FilePreviewProps } from "./FilePreview";
 
 /** Renders an audio player with a waveform placeholder and standard playback controls. */
-export function AudioPreview({
-  path,
-  dataUrl,
-  onCopyPath,
-  onOpenExternalApp,
-  openExternalAppLabel = "Open in external app",
-}: AudioPreviewProps) {
-  const fileName = getFileName(path);
+export function AudioPreview({ dataUrl, ...toolbar }: FilePreviewProps & { dataUrl: string }) {
+  const fileName = getFileName(toolbar.path);
   const [hasError, setHasError] = useState(false);
 
-  const handleError = useCallback(() => {
-    setHasError(true);
-  }, []);
-
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100%",
-        width: "100%",
-        overflow: "hidden",
-      }}
-    >
-      <FileViewerToolbar
-        path={path}
-        onCopyPath={onCopyPath}
-        onOpenExternalApp={onOpenExternalApp}
-        openExternalAppLabel={openExternalAppLabel}
-      />
+    <FilePreview {...toolbar}>
       {hasError ? (
-        <Box
-          sx={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 1.5,
-            px: 3,
-            textAlign: "center",
-          }}
-        >
-          <PiWarningThin size={88} color="currentColor" style={{ opacity: 0.32 }} />
-          <Typography variant="h6">Unable to play audio</Typography>
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            {fileName}
-          </Typography>
-          <Typography variant="caption" sx={{ color: "text.secondary" }}>
-            The file may use an unsupported codec or be corrupted.
-          </Typography>
-        </Box>
+        <FilePreviewMessage
+          icon={PiWarningThin}
+          title="Unable to play audio"
+          description={fileName}
+          hint="The file may use an unsupported codec or be corrupted."
+        />
       ) : (
         <Box
           sx={{
@@ -87,7 +40,7 @@ export function AudioPreview({
             controls
             preload="metadata"
             aria-label={fileName}
-            onError={handleError}
+            onError={() => setHasError(true)}
             sx={{
               width: "100%",
               maxWidth: 480,
@@ -95,6 +48,6 @@ export function AudioPreview({
           />
         </Box>
       )}
-    </Box>
+    </FilePreview>
   );
 }

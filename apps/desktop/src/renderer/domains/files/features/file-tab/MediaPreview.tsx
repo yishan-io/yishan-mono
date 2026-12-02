@@ -1,15 +1,10 @@
 import { AudioPreview } from "../file-editor/AudioPreview";
+import type { FilePreviewProps } from "../file-editor/FilePreview";
 import { ImagePreview } from "../file-editor/ImagePreview";
 import { VideoPreview } from "../file-editor/VideoPreview";
 import { isAudioFile, isVideoFile } from "../file-editor/monaco/editorLanguage";
 
-type MediaPreviewProps = {
-  path: string;
-  url: string;
-  onCopyPath?: (path: string) => void | Promise<void>;
-  onOpenExternalApp?: (path: string) => void | Promise<void>;
-  openExternalAppLabel?: string;
-};
+type MediaPreviewProps = FilePreviewProps & { url: string };
 
 /** Shows a media file with the preview its extension calls for. */
 export function MediaPreview({ path, url, ...actions }: MediaPreviewProps) {
