@@ -1,20 +1,23 @@
-import { Box, ButtonBase, IconButton } from "@mui/material";
+import { Box, type BoxProps, ButtonBase, IconButton } from "@mui/material";
+import type { Theme } from "@mui/material/styles";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { LuPin, LuX } from "react-icons/lu";
 
-type Tab = {
-  id: string;
-  title: string;
-  pinned: boolean;
-  kind?: string;
-  isDirty?: boolean;
-  isTemporary?: boolean;
+type Props = Omit<BoxProps, "onDoubleClick" | "onSelect"> & {
+  tab: { id: string; title: string; pinned: boolean; modified?: boolean; preview?: boolean };
+  icon?: ReactNode;
+  active: boolean;
+  /** The pane of the tab is the active one: the active tab gets a primary left edge. */
+  focused: boolean;
+  /** The side of the tab a dragged tab would land on. */
+  dropPosition?: "before" | "after";
+  dragged?: boolean;
+  onSelect: () => void;
+  onDoubleClick: () => void;
+  onClose: () => void;
+  onUnpin: () => void;
 };
-
-type DropTarget = {
-  tabId: string;
-  position: "before" | "after";
-} | null;
 
 const dirtyDotSx = {
   width: 6,
@@ -24,66 +27,21 @@ const dirtyDotSx = {
   flexShrink: 0,
 } as const;
 
-/** Renders one small colored dot indicating unsaved changes on a tab. */
-function TabDirtyDot({ tabId, isDirty }: { tabId: string; isDirty?: boolean }) {
-  if (!isDirty) {
-    return null;
-  }
-
-  return <Box component="span" data-testid={`tab-dirty-dot-${tabId}`} aria-hidden sx={dirtyDotSx} />;
-}
-
-type TabBarItemProps = {
-  tab: Tab;
-  active: boolean;
-  canDrag: boolean;
-  draggedTabId: string | null;
-  dropTarget: DropTarget | null;
-  focused: boolean;
-  untitledLabel: string;
-  unpinTabActionLabel: string;
-  closeTabActionLabel: string;
-  getTabIcon?: (tab: Tab) => ReactNode;
-  onSelectTab: (tabId: string) => void;
-  onCloseTab: (tabId: string) => void;
-  onTogglePinTab?: (tabId: string) => void;
-  onPromoteTemporaryTab?: (tabId: string) => void;
-  /** Called when the user double-clicks a non-temporary tab to rename it. */
-  onBeginRename?: (tab: Tab) => void;
-  onContextMenu: (event: React.MouseEvent<HTMLDivElement>, tab: Tab) => void;
-  onDragStart: (event: React.DragEvent<HTMLDivElement>, tab: Tab, paneId: string) => void;
-  onDragOver: (event: React.DragEvent<HTMLDivElement>, tab: Tab) => void;
-  onDrop: (event: React.DragEvent<HTMLDivElement>, tab: Tab) => void;
-  onDragEnd: () => void;
-  itemRef: (element: HTMLDivElement | null) => void;
-};
-
-/** Renders a single tab item with icon, label, dirty dot, and close/pin button. */
+/** One tab of a tab bar: icon, unsaved dot, title, and a close or unpin button. Other props go to its box. */
 export function TabBarItem({
   tab,
+  icon,
   active,
-  canDrag,
-  draggedTabId,
-  dropTarget,
   focused,
-  untitledLabel,
-  unpinTabActionLabel,
-  closeTabActionLabel,
-  getTabIcon,
-  onSelectTab,
-  onCloseTab,
-  onTogglePinTab,
-  onPromoteTemporaryTab,
-  onBeginRename,
-  onContextMenu,
-  onDragStart,
-  onDragOver,
-  onDrop,
-  onDragEnd,
-  itemRef,
-}: TabBarItemProps) {
-  const pinned = tab.pinned;
-  const icon = getTabIcon?.(tab);
+  dropPosition,
+  dragged = false,
+  onSelect,
+  onDoubleClick,
+  onClose,
+  onUnpin,
+  ...boxProps
+}: Props) {
+  const { t } = useTranslation();
 
   const containerSx = {
     display: "flex",
@@ -129,42 +87,20 @@ export function TabBarItem({
       flexGrow: 1,
       minWidth: 0,
     },
-    cursor: canDrag ? "grab" : "default",
-    ...(dropTarget?.tabId === tab.id && {
-      ...(dropTarget.position === "before"
-        ? {
-            boxShadow: (theme: { palette: { primary: { main: string } } }) =>
-              `inset 2px 0 0 ${theme.palette.primary.main}`,
-          }
-        : {
-            boxShadow: (theme: { palette: { primary: { main: string } } }) =>
-              `inset -2px 0 0 ${theme.palette.primary.main}`,
-          }),
+    cursor: boxProps.draggable ? "grab" : "default",
+    ...(dropPosition && {
+      boxShadow: (theme: Theme) =>
+        `inset ${dropPosition === "before" ? "2px" : "-2px"} 0 0 ${theme.palette.primary.main}`,
     }),
-    opacity: draggedTabId === tab.id ? 0.9 : 1,
+    opacity: dragged ? 0.9 : 1,
   };
 
   return (
-    <Box
-      ref={itemRef}
-      draggable={canDrag}
-      onContextMenu={(event) => onContextMenu(event, tab)}
-      onDragStart={(event) => onDragStart(event, tab, "")}
-      onDragOver={(event) => onDragOver(event, tab)}
-      onDrop={(event) => onDrop(event, tab)}
-      onDragEnd={onDragEnd}
-      sx={containerSx}
-    >
+    <Box {...boxProps} sx={containerSx}>
       <ButtonBase
         className="tab-content"
-        onClick={() => onSelectTab(tab.id)}
-        onDoubleClick={() => {
-          if (tab.isTemporary) {
-            onPromoteTemporaryTab?.(tab.id);
-          } else {
-            onBeginRename?.(tab);
-          }
-        }}
+        onClick={onSelect}
+        onDoubleClick={onDoubleClick}
         sx={{
           typography: "body2",
           color: active ? "text.primary" : "text.secondary",
@@ -178,52 +114,28 @@ export function TabBarItem({
         }}
       >
         {icon ? <Box sx={{ flexShrink: 0, display: "inline-flex" }}>{icon}</Box> : null}
-        <TabDirtyDot tabId={tab.id} isDirty={tab.isDirty} />
+        {tab.modified ? (
+          <Box component="span" data-testid={`tab-dirty-dot-${tab.id}`} aria-hidden sx={dirtyDotSx} />
+        ) : null}
         <Box
           component="span"
-          style={{ fontStyle: tab.isTemporary ? "italic" : "normal" }}
+          style={{ fontStyle: tab.preview ? "italic" : "normal" }}
           sx={{ overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}
         >
-          {tab.title || untitledLabel}
+          {tab.title || t("tabs.untitled")}
         </Box>
       </ButtonBase>
-      {pinned ? (
-        <IconButton
-          className="tab-pin"
-          aria-label={unpinTabActionLabel}
-          onClick={(event) => {
-            event.stopPropagation();
-            onTogglePinTab?.(tab.id);
-          }}
-          disabled={!onTogglePinTab}
-          sx={{
-            color: active ? "text.primary" : "text.secondary",
-            p: 0.5,
-            mr: -2,
-            display: "inline-flex",
-          }}
-        >
-          <LuPin size={14} />
-        </IconButton>
-      ) : (
-        <IconButton
-          className="tab-close"
-          aria-label={closeTabActionLabel}
-          onClick={(event) => {
-            event.stopPropagation();
-            onCloseTab(tab.id);
-          }}
-          disabled={false}
-          sx={{
-            color: active ? "text.primary" : "text.secondary",
-            p: 0.5,
-            mr: -2,
-            display: "inline-flex",
-          }}
-        >
-          <LuX size={14} />
-        </IconButton>
-      )}
+      <IconButton
+        className={tab.pinned ? "tab-pin" : "tab-close"}
+        aria-label={t(tab.pinned ? "tabs.actions.unpin" : "tabs.actions.close")}
+        onClick={(event) => {
+          event.stopPropagation();
+          (tab.pinned ? onUnpin : onClose)();
+        }}
+        sx={{ color: active ? "text.primary" : "text.secondary", p: 0.5, mr: -2, display: "inline-flex" }}
+      >
+        {tab.pinned ? <LuPin size={14} /> : <LuX size={14} />}
+      </IconButton>
     </Box>
   );
 }

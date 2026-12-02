@@ -25,7 +25,6 @@ vi.mock("../../../domains/workspace/commands/workspaceCloseCommand", () => ({
 }));
 vi.mock("../title-bar/MainPaneTitleBarView", () => ({ MainPaneTitleBarView: () => null }));
 vi.mock("./MainPaneRightArea", () => ({ MainPaneRightArea: () => null }));
-vi.mock("../tab-content/useTabContentRenderer", () => ({ useTabContentRenderer: () => () => null }));
 vi.mock("@renderer/domains/files", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/files")>()),
   FileSearchOverlay: () => null,

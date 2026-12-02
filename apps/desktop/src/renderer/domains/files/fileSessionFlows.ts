@@ -58,24 +58,6 @@ export async function saveFileSession(key: string, content: string): Promise<voi
   }
 }
 
-/**
- * Renames the file a session shows, on disk first. The session takes the new
- * path; its tab follows in place (same pane, position and pin).
- */
-export async function renameFileSession(key: string, name: string): Promise<void> {
-  const session = fileSessionStore.getState().sessions[key];
-  if (!session) return;
-  const parent = session.path.split("/").slice(0, -1).join("/");
-  const target = parent ? `${parent}/${name}` : name;
-  if (target === session.path) return;
-  await call("file.move", {
-    workspaceId: session.workspaceId,
-    fromPath: session.path,
-    toPath: target,
-  });
-  fileSessionStore.getState().renamePath(session.workspaceId, session.path, target);
-}
-
 /** A file or directory was renamed or moved: its file sessions follow, and other Domains hear of it. */
 export function applyEntryRenamed(workspaceId: string, fromPath: string, toPath: string): void {
   fileSessionStore.getState().renamePath(workspaceId, fromPath, toPath);

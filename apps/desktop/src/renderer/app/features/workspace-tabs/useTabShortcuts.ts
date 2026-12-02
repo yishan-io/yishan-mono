@@ -9,8 +9,10 @@ import { TAB_INDEX_HOTKEYS, appHotkeys } from "../../../shortcuts/appHotkeys";
 import { getHotkeyPlatform } from "../../../shortcuts/hotkeys";
 import { closeTabWithCleanup } from "../../commands/tabCloseHandler";
 import { requestTabFocus } from "../../runtime/tabFocusIntent";
+import { selectPaneTabs } from "../../state/paneSelectors";
 import { splitPaneStore } from "../../state/splitPaneStore";
 import { tabStore } from "../../state/tabStore";
+import { selectPaneTab } from "./paneActions";
 
 function getActiveWorkspaceId(): string {
   return workspaceSelectionStore.getState().activeWorkspaceId;
@@ -38,23 +40,12 @@ function selectTabAtIndex(index: number): void {
     return;
   }
 
-  const tabsById = new Map(
-    tabStore
-      .getState()
-      .getWorkspaceTabs(workspaceId)
-      .map((tab) => [tab.id, tab]),
-  );
-  const paneTabs = activePane.tabIds.flatMap((tabId) => tabsById.get(tabId) ?? []);
-  const orderedTabs = [...paneTabs.filter((tab) => tab.pinned), ...paneTabs.filter((tab) => !tab.pinned)];
-  const tab = orderedTabs[index];
-  if (tab) {
-    splitPaneStore.getState().selectTab(workspaceId, activePane.id, tab.id);
-    tabStore.getState().selectTab(tab.id);
-  }
+  const tab = selectPaneTabs(tabStore.getState(), activePane)[index];
+  if (tab) selectPaneTab(workspaceId, activePane.id, tab.id);
 }
 
 /** Registers the shortcuts that open, close, select and act on the tabs of the active workspace. */
-export function useWorkspaceTabShortcuts(): void {
+export function useTabShortcuts(): void {
   const { t } = useTranslation();
   const openTerminal = () => {
     const workspaceId = getActiveWorkspaceId();

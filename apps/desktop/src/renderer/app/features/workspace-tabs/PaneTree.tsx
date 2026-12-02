@@ -1,26 +1,15 @@
 import { Box } from "@mui/material";
 import { ColumnSeparator } from "@renderer/ui/common/ColumnSeparator";
 import { useCallback, useRef } from "react";
-import type { PaneBranch, PaneLeaf, SplitPaneNode } from "../../../state/split-pane";
+import { useTranslation } from "react-i18next";
+import type { PaneBranch, SplitPaneNode } from "../../state/split-pane";
+import { splitPaneStore } from "../../state/splitPaneStore";
+import { Pane } from "./Pane";
 
-type SplitPaneContainerProps = {
-  node: SplitPaneNode;
-  /** Renders a leaf pane. Passed through from the top-level container. */
-  renderPane: (leaf: PaneLeaf) => React.ReactNode;
-  /** Called when a branch separator is resized. */
-  onSplitRatioChange: (branchId: string, ratio: number) => void;
-};
+type Props = { workspaceId: string; node: SplitPaneNode };
 
-/** Renders a branch node with a separator between two children. */
-function SplitBranch({
-  branch,
-  renderPane,
-  onSplitRatioChange,
-}: {
-  branch: PaneBranch;
-  renderPane: (leaf: PaneLeaf) => React.ReactNode;
-  onSplitRatioChange: (branchId: string, ratio: number) => void;
-}) {
+function Branch({ workspaceId, branch }: { workspaceId: string; branch: PaneBranch }) {
+  const { t } = useTranslation();
   const isVertical = branch.direction === "vertical";
   const containerRef = useRef<HTMLDivElement | null>(null);
   const dragStartRef = useRef<{ startPos: number; startRatio: number } | null>(null);
@@ -45,9 +34,9 @@ function SplitBranch({
       const delta = clientPos - dragStart.startPos;
       const ratioDelta = delta / totalSize;
       const nextRatio = Math.max(0.1, Math.min(0.9, dragStart.startRatio + ratioDelta));
-      onSplitRatioChange(branch.id, nextRatio);
+      splitPaneStore.getState().updateSplitRatio(workspaceId, branch.id, nextRatio);
     },
-    [branch.id, isVertical, onSplitRatioChange],
+    [workspaceId, branch.id, isVertical],
   );
 
   const handleResizeEnd = useCallback(() => {
@@ -70,41 +59,27 @@ function SplitBranch({
       }}
     >
       <Box sx={{ [isVertical ? "height" : "width"]: firstSize, minWidth: 0, minHeight: 0, overflow: "hidden" }}>
-        <SplitPaneContainerNode node={branch.first} renderPane={renderPane} onSplitRatioChange={onSplitRatioChange} />
+        <PaneTree workspaceId={workspaceId} node={branch.first} />
       </Box>
       <ColumnSeparator
         orientation={isVertical ? "vertical" : "horizontal"}
-        ariaLabel="Resize split pane"
+        ariaLabel={t("tabs.split.resize")}
         onResizeStart={handleResizeStart}
         onResizeMove={handleResizeMove}
         onResizeEnd={handleResizeEnd}
       />
       <Box sx={{ [isVertical ? "height" : "width"]: secondSize, minWidth: 0, minHeight: 0, overflow: "hidden" }}>
-        <SplitPaneContainerNode node={branch.second} renderPane={renderPane} onSplitRatioChange={onSplitRatioChange} />
+        <PaneTree workspaceId={workspaceId} node={branch.second} />
       </Box>
     </Box>
   );
 }
 
-/** Recursively renders split-pane layout tree nodes. */
-function SplitPaneContainerNode({ node, renderPane, onSplitRatioChange }: SplitPaneContainerProps) {
-  if (node.kind === "leaf") {
-    return <>{renderPane(node)}</>;
-  }
-
-  return <SplitBranch branch={node} renderPane={renderPane} onSplitRatioChange={onSplitRatioChange} />;
-}
-
-/**
- * Top-level container for the recursive split-pane layout.
- *
- * Walks the layout tree and renders each leaf as a SplitPaneGroup
- * with ColumnSeparators between split branches.
- */
-export function SplitPaneContainer({ node, renderPane, onSplitRatioChange }: SplitPaneContainerProps) {
-  return (
-    <Box sx={{ width: "100%", height: "100%", overflow: "hidden" }}>
-      <SplitPaneContainerNode node={node} renderPane={renderPane} onSplitRatioChange={onSplitRatioChange} />
-    </Box>
+/** The panes of one workspace layout, with separators between split branches. */
+export function PaneTree({ workspaceId, node }: Props) {
+  return node.kind === "leaf" ? (
+    <Pane key={node.id} workspaceId={workspaceId} pane={node} />
+  ) : (
+    <Branch workspaceId={workspaceId} branch={node} />
   );
 }

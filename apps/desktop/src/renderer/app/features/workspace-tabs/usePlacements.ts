@@ -1,10 +1,10 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { SplitPaneNode } from "../../state/split-pane";
-import { collectPaneLeaves } from "./workspaceSplitPane";
+import { type SplitPaneStateSlice, collectLeaves } from "../../state/split-pane";
+import type { RegisterPaneContent } from "./paneContent";
 
-type PaneRect = { left: number; top: number; width: number; height: number };
+export type PaneRect = { left: number; top: number; width: number; height: number };
 
-export type WorkspaceTabPlacement = {
+export type TabPlacement = {
   paneId: string;
   selected: boolean;
   activePane: boolean;
@@ -16,52 +16,48 @@ function getPaneRect(element: HTMLDivElement): PaneRect {
   return { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height };
 }
 
-function arePaneRectsEqual(left: PaneRect, right: PaneRect): boolean {
+export function arePaneRectsEqual(left: PaneRect | null, right: PaneRect | null): boolean {
+  if (!left || !right) return left === right;
   return (
     left.left === right.left && left.top === right.top && left.width === right.width && left.height === right.height
   );
 }
 
-/** Tracks pane content placeholders and derives tab placements for the portal overlay layer. */
-export function useWorkspaceTabPlacements(input: {
-  splitRoot: SplitPaneNode | null | undefined;
-  activePaneId: string;
-}) {
-  const { splitRoot, activePaneId } = input;
-  const [panePlaceholders, setPanePlaceholders] = useState<Record<string, HTMLDivElement | null>>({});
+/** Measures the content box of every pane and tells where each tab shows. */
+export function usePlacements(layout: SplitPaneStateSlice | undefined) {
+  const [panePlaceholders, setPanePlaceholders] = useState<Record<string, HTMLDivElement>>({});
   const [layoutVersion, setLayoutVersion] = useState(0);
   const observedRectByPaneIdRef = useRef<Record<string, PaneRect>>({});
 
-  const handleContentPlaceholderChange = useCallback((paneId: string, placeholder: HTMLDivElement | null) => {
-    setPanePlaceholders((prev) => (prev[paneId] === placeholder ? prev : { ...prev, [paneId]: placeholder }));
+  const registerContent = useCallback<RegisterPaneContent>((paneId, element) => {
+    setPanePlaceholders((previous) => {
+      if (previous[paneId] === (element ?? undefined)) return previous;
+      const { [paneId]: _replaced, ...others } = previous;
+      return element ? { ...others, [paneId]: element } : others;
+    });
   }, []);
 
-  const tabPlacements = useMemo(() => {
+  const placements = useMemo(() => {
     void layoutVersion;
-    const placements = new Map<string, WorkspaceTabPlacement>();
-    if (!splitRoot) {
-      return placements;
-    }
-    const leaves = collectPaneLeaves(splitRoot);
-    for (const pane of leaves) {
+    const result = new Map<string, TabPlacement>();
+    if (!layout) return result;
+    for (const pane of collectLeaves(layout.root)) {
       const placeholder = panePlaceholders[pane.id];
       const rect = placeholder ? getPaneRect(placeholder) : null;
       for (const tabId of pane.tabIds) {
-        placements.set(tabId, {
+        result.set(tabId, {
           paneId: pane.id,
           selected: tabId === pane.selectedTabId,
-          activePane: pane.id === activePaneId,
+          activePane: pane.id === layout.activePaneId,
           rect,
         });
       }
     }
-    return placements;
-  }, [splitRoot, panePlaceholders, layoutVersion, activePaneId]);
+    return result;
+  }, [layout, panePlaceholders, layoutVersion]);
 
   useLayoutEffect(() => {
-    const observedElements = Object.values(panePlaceholders).filter(
-      (element): element is HTMLDivElement => element != null,
-    );
+    const observedElements = Object.values(panePlaceholders);
     if (observedElements.length === 0 || typeof ResizeObserver !== "function") {
       return;
     }
@@ -69,9 +65,6 @@ export function useWorkspaceTabPlacements(input: {
     const paneIdByElement = new Map<HTMLDivElement, string>();
     const observedRectByPaneId: Record<string, PaneRect> = {};
     for (const [paneId, element] of Object.entries(panePlaceholders)) {
-      if (!element) {
-        continue;
-      }
       paneIdByElement.set(element, paneId);
       observedRectByPaneId[paneId] = getPaneRect(element);
     }
@@ -106,8 +99,5 @@ export function useWorkspaceTabPlacements(input: {
     };
   }, [panePlaceholders]);
 
-  return {
-    tabPlacements,
-    handleContentPlaceholderChange,
-  };
+  return { placements, registerContent };
 }

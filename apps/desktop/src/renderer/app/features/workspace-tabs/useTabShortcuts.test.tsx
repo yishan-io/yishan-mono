@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appHotkeys } from "../../../shortcuts/appHotkeys";
 import { splitPaneStore } from "../../state/splitPaneStore";
 import { tabStore } from "../../state/tabStore";
-import { useWorkspaceTabShortcuts } from "./useWorkspaceTabShortcuts";
+import { useTabShortcuts } from "./useTabShortcuts";
 
 const mocks = vi.hoisted(() => ({
   closeTab: vi.fn(),
@@ -17,7 +17,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../../commands/tabCloseHandler", () => ({ closeTabWithCleanup: mocks.closeTab }));
+vi.mock("../../commands/tabCloseHandler", () => ({
+  closeTabWithCleanup: mocks.closeTab,
+  promoteTabWithCleanup: vi.fn(),
+}));
 vi.mock("@renderer/domains/browser", () => ({ openBrowser: vi.fn(), reloadWebview: mocks.reloadWebview }));
 vi.mock("@renderer/domains/files", () => ({ createNewWhiteboard: vi.fn() }));
 vi.mock("@renderer/domains/terminal", () => ({ terminalSessionStore: { getState: () => ({ open: vi.fn() }) } }));
@@ -36,7 +39,7 @@ const TABS = [
 ];
 
 function Probe() {
-  useWorkspaceTabShortcuts();
+  useTabShortcuts();
   return null;
 }
 
@@ -58,13 +61,12 @@ function press(key: string, { ctrl = false, shift = false, target = document.bod
   return !fireEvent.keyDown(target, { key, code, metaKey: !ctrl, ctrlKey: ctrl, shiftKey: shift });
 }
 
-describe("useWorkspaceTabShortcuts", () => {
+describe("useTabShortcuts", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     tabStore.setState({
       tabs: TABS as never,
       selectedTabId: "terminal-1",
-      getWorkspaceTabs: () => TABS as never,
       selectTab: mocks.selectTab,
     });
     splitPaneStore.setState({

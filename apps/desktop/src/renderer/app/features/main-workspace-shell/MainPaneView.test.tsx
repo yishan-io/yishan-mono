@@ -111,27 +111,6 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
   });
   return { workspaceSelectionStore: navStore };
 });
-vi.mock("@renderer/app/features/workspace-tabs/RightPaneTabBar", () => {
-  return {
-    RightPaneTabBar: ({
-      tabs,
-      onSelectTab,
-    }: {
-      tabs: Array<{ value: "files" | "tasks" | "changes" | "pr"; label: string; icon: React.ReactNode }>;
-      onSelectTab: (tab: "files" | "tasks" | "changes" | "pr") => void;
-    }) => (
-      <div data-testid="mock-right-pane-tab-bar">
-        {tabs.map((tab) => (
-          <button key={tab.value} type="button" aria-label={tab.label} onClick={() => onSelectTab(tab.value)}>
-            {tab.icon}
-            {tab.value}
-          </button>
-        ))}
-      </div>
-    ),
-  };
-});
-
 vi.mock("../../../domains/workspace/state/projectLookups", async () =>
   (await import("../../../domains/workspace/state/projectLookups.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as never,
@@ -193,66 +172,18 @@ vi.mock("@renderer/rpc", async () => {
   });
 });
 
-vi.mock("../workspace-tabs/pane/TabBar", () => ({
-  TabBar: ({
-    tabs,
-    onCreateTab,
-  }: { tabs: Array<{ id: string; title: string }>; onCreateTab: (option: "terminal") => void }) => (
-    <div>
-      <div data-testid="tab-bar">{tabs.map((tab) => tab.title).join(",")}</div>
-      <button type="button" onClick={() => onCreateTab("terminal")}>
-        create-terminal
-      </button>
-    </div>
-  ),
-}));
-
-vi.mock("../workspace-tabs/pane/SplitPaneGroup", () => ({
-  SplitPaneGroup: ({
-    pane,
-    tabs,
-    renderContent,
-    onCreateTab,
-  }: {
-    pane: { id: string; tabIds: string[]; selectedTabId: string };
-    tabs: Array<{ id: string; title: string }>;
-    renderContent: (pane: { id: string; tabIds: string[]; selectedTabId: string }, _extra: unknown) => React.ReactNode;
-    onCreateTab: (option: "terminal") => void;
-  }) => (
-    <div data-testid={`editor-pane-${pane.id}`}>
-      <div data-testid="tab-bar">{tabs.map((tab) => tab.title).join(",")}</div>
-      <button type="button" onClick={() => onCreateTab("terminal")}>
-        create-terminal
-      </button>
-      <div data-testid="pane-content">{renderContent(pane, null)}</div>
-    </div>
-  ),
-}));
-
-vi.mock("../workspace-tabs/pane/SplitPaneContainer", () => ({
-  SplitPaneContainer: ({
-    node,
-    renderPane,
-  }: {
-    node: { kind: string; id: string; tabIds?: string[]; selectedTabId?: string };
-    renderPane: (pane: { id: string; tabIds: string[]; selectedTabId: string }) => React.ReactNode;
-  }) => {
-    // For a leaf, render the pane directly
-    if (node.kind === "leaf" && node.tabIds && typeof node.selectedTabId === "string") {
-      return (
-        <div data-testid="split-container">
-          {renderPane({ id: node.id, tabIds: node.tabIds, selectedTabId: node.selectedTabId })}
-        </div>
-      );
-    }
-    // For a branch, render both children
-    return <div data-testid="split-container">split-branch</div>;
+vi.mock("../workspace-tabs/tab-bar/TabBar", () => ({
+  TabBar: ({ pane }: { pane: { tabIds: string[] } }) => {
+    const tabs = mocked.stateRef.current.tabs as { id: string; title: string }[];
+    return (
+      <div data-testid="tab-bar">
+        {tabs
+          .filter((tab) => pane.tabIds.includes(tab.id))
+          .map((tab) => tab.title)
+          .join(",")}
+      </div>
+    );
   },
-}));
-
-vi.mock("../workspace-tabs/pane/SplitDropZone", () => ({
-  SplitDropZone: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  resolveDropResult: () => null,
 }));
 
 vi.mock("./RightPaneView", () => ({
@@ -749,23 +680,6 @@ describe("MainPaneView", () => {
     // Empty workspace shows the launch view; workspace-1's terminal stays mounted (hidden)
     expect(screen.getByTestId("launch-view")).toBeTruthy();
     expect(screen.queryAllByTestId("terminal-view")).toHaveLength(1);
-  });
-
-  it("opens a plain terminal session when terminal create option is selected", () => {
-    const openTab = vi.fn();
-    mocked.stateRef.current = {
-      ...buildStoreState(false),
-      openTab,
-    };
-
-    render(<MainPaneView />);
-
-    fireEvent.click(screen.getByRole("button", { name: "create-terminal" }));
-
-    expect(openTab).not.toHaveBeenCalled();
-    expect(Object.values(terminalSessionStore.getState().sessions)).toMatchObject([
-      { workspaceId: "workspace-1", title: "terminal.title", reveal: true },
-    ]);
   });
 
   it("registers a selectable Tasks tab without a count badge", () => {

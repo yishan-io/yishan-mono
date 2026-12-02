@@ -1,9 +1,8 @@
 import { Box } from "@mui/material";
-import { WorkspaceSplitPane } from "@renderer/app/features/workspace-tabs/WorkspaceSplitPaneView";
-import { useWorkspaceTabShortcuts } from "@renderer/app/features/workspace-tabs/useWorkspaceTabShortcuts";
+import { WorkspacePanes } from "@renderer/app/features/workspace-tabs/WorkspacePanes";
+import { useTabShortcuts } from "@renderer/app/features/workspace-tabs/useTabShortcuts";
 import { retainOpenTabFocus } from "@renderer/app/runtime/tabFocusIntent";
 import { tabStore } from "@renderer/app/state/tabStore";
-import type { Tab } from "@renderer/app/state/tabs";
 import { FileSearchOverlay } from "@renderer/domains/files";
 import {
   disposeTerminalRuntimesForClosedTabs,
@@ -31,7 +30,7 @@ export function MainPaneView() {
   const tabs = tabStore((state) => state.tabs);
   const selectedTabId = tabStore((state) => state.selectedTabId);
   const gitCapable = !isFolderWorkspace(selectedWorkspace) && supportsGitFeatures(selectedProject?.sourceType);
-  useWorkspaceTabShortcuts();
+  useTabShortcuts();
 
   useEffect(() => {
     const terminalTabIds = new Set(tabs.filter((tab) => tab.kind === "terminal").map((tab) => tab.id));
@@ -67,19 +66,6 @@ export function MainPaneView() {
     return ids;
   }, [tabs]);
 
-  const tabsByWorkspaceId = useMemo(() => {
-    const map = new Map<string, Tab[]>();
-    for (const tab of tabs) {
-      let list = map.get(tab.workspaceId);
-      if (!list) {
-        list = [];
-        map.set(tab.workspaceId, list);
-      }
-      list.push(tab);
-    }
-    return map;
-  }, [tabs]);
-
   const hasSelectedWorkspaceTabs = workspaceIdsWithTabs.has(selectedWorkspaceId);
 
   return (
@@ -112,11 +98,7 @@ export function MainPaneView() {
                     flexDirection: "column",
                   }}
                 >
-                  <WorkspaceSplitPane
-                    workspaceId={wsId}
-                    isActive={wsId === selectedWorkspaceId}
-                    workspaceTabs={tabsByWorkspaceId.get(wsId) ?? []}
-                  />
+                  <WorkspacePanes workspaceId={wsId} />
                 </Box>
               ))}
               {!hasSelectedWorkspaceTabs && (

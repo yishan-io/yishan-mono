@@ -18,7 +18,6 @@ export {
   applyEntryDeleted,
   applyEntryRenamed,
   openWorkspaceFile,
-  renameFileSession,
 } from "./fileSessionFlows";
 
 export { type FileEntryChange, subscribeFileEntryChanges } from "./fileEntryEvents";
