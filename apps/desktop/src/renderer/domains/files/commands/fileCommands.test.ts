@@ -8,9 +8,13 @@ const mocks = vi.hoisted(() => ({
   searchFiles: vi.fn(),
 }));
 
-vi.mock("../daemon/daemonFileClient", () => ({
-  fileRpc: () => ({ readFile: mocks.readFile, searchFiles: mocks.searchFiles }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.read": mocks.readFile,
+    "file.search": mocks.searchFiles,
+  });
+});
 
 describe("fileCommands", () => {
   beforeEach(() => {
@@ -39,6 +43,7 @@ describe("fileCommands", () => {
     expect(mocks.searchFiles).toHaveBeenCalledWith({
       workspaceId: "workspace-1",
       query: "db/index.ts",
+      limit: 100,
       includeDirectories: false,
     });
     expect(result).toEqual({ status: "found", path: "src/db/index.ts", content: "db content" });

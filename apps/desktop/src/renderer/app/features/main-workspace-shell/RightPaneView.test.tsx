@@ -131,33 +131,37 @@ vi.mock("@renderer/platform/clipboard", () => ({
   writeClipboardText: (...args: unknown[]) => writeClipboardText(...args),
 }));
 
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.search": vi.fn(async () => ({ files: [] })),
+    "file.read": (...args: unknown[]) => readFile(...args),
+    "file.write": (...args: unknown[]) => createFile(...args),
+    "file.mkdir": (...args: unknown[]) => createFolder(...args),
+    "file.move": (...args: unknown[]) => renameEntry(...args),
+    "file.delete": (...args: unknown[]) => deleteEntry(...args),
+  });
+});
+
 vi.mock("../../../domains/files/daemon/daemonFileClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../domains/files/daemon/daemonFileClient")>()),
-  fileRpc: () => ({
-    listFiles: (...args: unknown[]) => listFiles(...args),
-    listFilesBatch: async (input: {
-      workspaceId: string;
-      requests: Array<{ relativePath?: string; recursive?: boolean }>;
-    }) => {
-      const results = await Promise.all(
-        input.requests.map(async (request) => {
-          const response = await listFiles({
-            workspaceId: input.workspaceId,
-            relativePath: request.relativePath,
-            recursive: request.recursive,
-          });
-          return { request, files: (response as { files: unknown[] }).files };
-        }),
-      );
-      return { results };
-    },
-    searchFiles: vi.fn(async () => ({ files: [] })),
-    readFile: (...args: unknown[]) => readFile(...args),
-    writeFile: (...args: unknown[]) => createFile(...args),
-    createFolder: (...args: unknown[]) => createFolder(...args),
-    renameEntry: (...args: unknown[]) => renameEntry(...args),
-    deleteEntry: (...args: unknown[]) => deleteEntry(...args),
-  }),
+  listFiles: (...args: unknown[]) => listFiles(...args),
+  listFilesBatch: async (input: {
+    workspaceId: string;
+    requests: Array<{ relativePath?: string; recursive?: boolean }>;
+  }) => {
+    const results = await Promise.all(
+      input.requests.map(async (request) => {
+        const response = await listFiles({
+          workspaceId: input.workspaceId,
+          relativePath: request.relativePath,
+          recursive: request.recursive,
+        });
+        return { request, files: (response as { files: unknown[] }).files };
+      }),
+    );
+    return { results };
+  },
 }));
 
 vi.mock("../../../domains/git/commands/gitCommands", () => ({
@@ -347,7 +351,8 @@ describe("RightPaneView delete flow", () => {
     await waitFor(() => {
       expect(deleteEntry).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        relativePath: "a.ts",
+        path: "a.ts",
+        recursive: true,
       });
     });
   });

@@ -1,5 +1,5 @@
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { fileRpc } from "../../../daemon/daemonFileClient";
+import { listFiles, listFilesBatch } from "../../../daemon/daemonFileClient";
 import type { WorkspaceFileEntry } from "../../../externalApps";
 import { mergeWorkspaceEntries } from "../fileTreeMerge";
 import { normalizeRelativePath } from "../fileTreePaths";
@@ -118,7 +118,7 @@ export class FileTreeRefreshRuntime {
           !this.hasRoot || !changedPaths ? [""] : resolveRefreshDirectoryPaths(changedPaths, this.loadedPaths);
         if (directories.includes("")) directories = [""];
         try {
-          const response = await fileRpc().listFilesBatch({
+          const response = await listFilesBatch({
             workspaceId: this.options.workspaceId,
             includeFreshness: true,
             requests: directories.map((path) => ({ relativePath: path || undefined, recursive: !path })),
@@ -196,7 +196,7 @@ export class FileTreeRefreshRuntime {
     try {
       while (!this.isDisposed) {
         const revision = this.revision;
-        const response = await fileRpc().listFiles({
+        const response = await listFiles({
           workspaceId: this.options.workspaceId,
           relativePath: path,
           recursive: false,

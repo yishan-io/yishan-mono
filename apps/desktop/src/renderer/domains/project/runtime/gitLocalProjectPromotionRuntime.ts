@@ -1,5 +1,6 @@
-import { gitProjectionStore, gitRpc } from "@renderer/domains/git";
+import { gitProjectionStore } from "@renderer/domains/git";
 import { getWorkspaces, isFolderWorkspace } from "@renderer/domains/workspace";
+import { call } from "@renderer/rpc";
 
 import { promoteGitLocalProject } from "../commands/projectCommands";
 import { getProjects } from "../state/projectLookups";
@@ -44,7 +45,7 @@ export function createGitLocalProjectPromotionRuntime() {
           }
           promotionProjectIds.add(project.id);
           try {
-            const inspection = await gitRpc().inspectPath({ path: matchingWorktreePath });
+            const inspection = await call("git.inspectPath", { path: matchingWorktreePath });
             const remoteUrl = inspection.remoteUrl?.trim();
             if (inspection.isGitRepository && remoteUrl) {
               await promoteGitLocalProject(project.id, remoteUrl);

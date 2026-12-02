@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import type { DaemonRequest } from "@renderer/rpc";
 import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,20 +15,26 @@ const mocks = vi.hoisted(() => ({
   ],
   batch: vi.fn(),
   lazy: vi.fn(),
+  rawList: vi.fn(),
   create: vi.fn(),
   rename: vi.fn(),
   remove: vi.fn(),
   open: vi.fn(),
 }));
-vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (original) => ({
-  ...(await original<typeof import("../../../daemon/daemonFileClient")>()),
-  fileRpc: () => ({
-    writeFile: (...args: unknown[]) => mocks.create(...args),
-    renameEntry: (...args: unknown[]) => mocks.rename(...args),
-    deleteEntry: (...args: unknown[]) => mocks.remove(...args),
-    listFilesBatch: (...args: unknown[]) => mocks.batch(...args),
-    listFiles: (...args: unknown[]) => mocks.lazy(...args),
-  }),
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.write": (...args: unknown[]) => mocks.create(...args),
+    "file.move": (...args: unknown[]) => mocks.rename(...args),
+    "file.delete": (...args: unknown[]) => mocks.remove(...args),
+    "file.list": (...args: unknown[]) => mocks.rawList(...args),
+  });
+});
+
+vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/files/daemon/daemonFileClient")>()),
+  listFilesBatch: (...args: unknown[]) => mocks.batch(...args),
+  listFiles: (...args: unknown[]) => mocks.lazy(...args),
 }));
 vi.mock("@renderer/domains/workspace", async (original) => ({
   ...(await original<typeof import("@renderer/domains/workspace")>()),
@@ -693,26 +698,25 @@ describe("ordinary file-tree queue through operations", () => {
     const daemon = await vi.importActual<typeof import("../../../daemon/daemonFileClient")>(
       "../../../daemon/daemonFileClient",
     );
-    const invoke = vi.fn(async (_method: string, params: unknown) => {
+    mocks.rawList.mockImplementation(async (params: unknown) => {
       const request = params as { path: string; includeFreshness?: boolean };
       return request.includeFreshness
         ? { files: entries([request.path || "root.ts"]), isFresh: request.path !== "" }
         : { files: entries(["legacy.ts"]) };
     });
-    const client = new daemon.DaemonFileClient(invoke as DaemonRequest);
-    const snapshots = await client.listFilesBatch({
+    const snapshots = await daemon.listFilesBatch({
       workspaceId: "a",
       includeFreshness: true,
       requests: [{ recursive: true }, { relativePath: "src", recursive: false }],
     });
     expect(snapshots.results.map((listing) => listing.isFresh)).toEqual([false, true]);
-    expect(invoke).toHaveBeenCalledWith("file.list", {
+    expect(mocks.rawList).toHaveBeenCalledWith({
       workspaceId: "a",
       path: "src",
       recursive: false,
       includeFreshness: true,
     });
-    const legacy = await client.listFilesBatch({ workspaceId: "a", requests: [{ recursive: true }] });
+    const legacy = await daemon.listFilesBatch({ workspaceId: "a", requests: [{ recursive: true }] });
     expect(legacy.results[0]?.files[0]?.path).toBe("legacy.ts");
     expect(legacy.results[0]?.isFresh).toBeUndefined();
   });

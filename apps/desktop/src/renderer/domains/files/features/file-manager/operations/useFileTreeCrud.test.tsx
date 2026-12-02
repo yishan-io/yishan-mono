@@ -13,14 +13,15 @@ const mocks = vi.hoisted(() => ({
   writeFile: vi.fn(),
 }));
 
-vi.mock("../../../daemon/daemonFileClient", () => ({
-  fileRpc: () => ({
-    readFile: mocks.readFile,
-    renameEntry: mocks.renameEntry,
-    deleteEntry: mocks.deleteEntry,
-    writeFile: mocks.writeFile,
-  }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.read": mocks.readFile,
+    "file.move": mocks.renameEntry,
+    "file.delete": mocks.deleteEntry,
+    "file.write": mocks.writeFile,
+  });
+});
 
 const initial = fileSessionStore.getState();
 const open = (path: string, view: "file" | "media" = "file", workspaceId = "w1") =>

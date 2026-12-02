@@ -182,12 +182,12 @@ vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "darwin",
 }));
 
-vi.mock("../../../domains/files/daemon/daemonFileClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../domains/files/daemon/daemonFileClient")>()),
-  fileRpc: () => ({
-    writeFile: vi.fn(),
-  }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.write": vi.fn(),
+  });
+});
 
 vi.mock("../workspace-tabs/pane/TabBar", () => ({
   TabBar: ({

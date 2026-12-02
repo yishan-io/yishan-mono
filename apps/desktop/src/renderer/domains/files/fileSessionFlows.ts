@@ -1,5 +1,5 @@
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
-import { fileRpc } from "./daemon/daemonFileClient";
+import { call } from "@renderer/rpc";
 import {
   isAudioFile,
   isImageFile,
@@ -50,7 +50,7 @@ export async function saveFileSession(key: string, content: string): Promise<voi
   const session: FileSession | undefined = fileSessionStore.getState().sessions[key];
   if (!session) return;
   try {
-    await fileRpc().writeFile({ workspaceId: session.workspaceId, relativePath: session.path, content });
+    await call("file.write", { workspaceId: session.workspaceId, path: session.path, content });
     fileSessionStore.getState().setContent(key, content);
     fileSessionStore.getState().markSaved(key);
   } catch (error) {
@@ -68,10 +68,10 @@ export async function renameFileSession(key: string, name: string): Promise<void
   const parent = session.path.split("/").slice(0, -1).join("/");
   const target = parent ? `${parent}/${name}` : name;
   if (target === session.path) return;
-  await fileRpc().renameEntry({
+  await call("file.move", {
     workspaceId: session.workspaceId,
-    fromRelativePath: session.path,
-    toRelativePath: target,
+    fromPath: session.path,
+    toPath: target,
   });
   fileSessionStore.getState().renamePath(session.workspaceId, session.path, target);
 }

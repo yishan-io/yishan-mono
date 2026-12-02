@@ -1,4 +1,4 @@
-import { fileRpc } from "@renderer/domains/files";
+import { call } from "@renderer/rpc";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -112,8 +112,10 @@ export function useAgentChatComposerDraft(input: UseAgentChatComposerDraftInput)
   );
 
   const handleMentionFileSearch = useCallback(
-    (query: string) =>
-      fileRpc().searchFiles({ workspaceId, query, limit: MAX_FILE_MENTION_RESULTS, includeDirectories: true }),
+    async (query: string) =>
+      query
+        ? call("file.search", { workspaceId, query, limit: MAX_FILE_MENTION_RESULTS, includeDirectories: true })
+        : [],
     [workspaceId],
   );
 

@@ -1,6 +1,7 @@
 import { projectDefaultBranch, supportsGitFeatures, useProject } from "@renderer/domains/project";
 import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
+import { call } from "@renderer/rpc";
 import type { GitCommit, GitCommitComparison, GitCommitFile } from "@shared/contracts/generated/daemon";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -13,7 +14,6 @@ import {
   toGitChangeKind,
 } from "../../changes/gitChangeSections";
 import { listGitChanges } from "../../commands/gitCommands";
-import { gitRpc } from "../../daemon/daemonGitClient";
 import { gitProjectionStore } from "../../state/gitProjectionStore";
 import type { ProjectCommitComparisonSelection } from "../project-git-changes/ProjectCommitComparison";
 import type { ProjectGitChangeKind, ProjectGitChangesSection } from "../project-git-changes/ProjectGitChangesList";
@@ -89,7 +89,7 @@ export function useChangesTabState() {
       const requestId = commitComparisonRequestIdRef.current + 1;
       commitComparisonRequestIdRef.current = requestId;
       try {
-        const commitComparison = await gitRpc().listCommitsToTarget({
+        const commitComparison = await call("git.commitsToTarget", {
           workspaceId: selectedWorkspaceId,
           targetBranch,
         });

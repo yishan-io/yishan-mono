@@ -1,6 +1,6 @@
+import type { GitPullRequestCheck, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import type { WorkspacePullRequestRecord } from "../../api/types";
 import { livePrStatus } from "../../pull-request/gitPullRequestStatus";
-import type { GitPullRequest, GitPullRequestCheck } from "../../pull-request/gitPullRequestTypes";
 
 export type MergeMethod = "merge" | "squash" | "rebase";
 
@@ -8,7 +8,7 @@ export type PullRequestTabDerivedState = {
   hasLivePr: boolean;
   liveStatus: string | undefined;
   checks: GitPullRequestCheck[];
-  deployments: NonNullable<GitPullRequest["deployments"]>;
+  deployments: NonNullable<WorkspacePullRequest["deployments"]>;
   bestOpenHistoryPr: WorkspacePullRequestRecord | undefined;
   pastPullRequests: WorkspacePullRequestRecord[];
   hasHistory: boolean;
@@ -30,7 +30,7 @@ export function isFailingCheck(check: GitPullRequestCheck): boolean {
 }
 
 /** Returns whether a live pull request can be merged from the current view. */
-export function canMergePullRequest(pr: GitPullRequest): boolean {
+export function canMergePullRequest(pr: WorkspacePullRequest): boolean {
   if (livePrStatus(pr) !== "open") {
     return false;
   }
@@ -45,7 +45,7 @@ export function canMergePullRequest(pr: GitPullRequest): boolean {
 
 /** Derives the current pull request tab display state from live and historical data. */
 export function derivePullRequestTabState(
-  pullRequest: GitPullRequest | undefined,
+  pullRequest: WorkspacePullRequest | undefined,
   historicalPullRequests: WorkspacePullRequestRecord[] | undefined,
 ): PullRequestTabDerivedState {
   const hasLivePr = Boolean(pullRequest);

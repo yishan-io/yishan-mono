@@ -1,10 +1,10 @@
-import { fileRpc, resolveWorkspaceAbsolutePath } from "@renderer/domains/files";
+import { resolveWorkspaceAbsolutePath } from "@renderer/domains/files";
 import type { DiffFileChangeKind, FileDiffEntry } from "@renderer/domains/files";
 import { writeClipboardText } from "@renderer/platform/clipboard";
+import { call } from "@renderer/rpc";
 import { useCallback } from "react";
 import { normalizeGitChangePath } from "../../changes/gitChangeSections";
 import { openDiff } from "../../commands/diffSessionFlows";
-import { gitRpc } from "../../daemon/daemonGitClient";
 import type { ProjectGitChangeItem } from "../project-git-changes/ProjectGitChangesList";
 
 type UseChangesTabActionsInput = {
@@ -23,7 +23,7 @@ export function useChangesTabActions({
       if (!selectedWorkspaceWorktreePath || relativePaths.length === 0) {
         return;
       }
-      await gitRpc().trackChanges({ workspaceId: selectedWorkspaceId, paths: relativePaths });
+      await call("git.track", { workspaceId: selectedWorkspaceId, paths: relativePaths });
       await refreshChanges();
     },
     [refreshChanges, selectedWorkspaceId, selectedWorkspaceWorktreePath],
@@ -34,7 +34,7 @@ export function useChangesTabActions({
       if (!selectedWorkspaceWorktreePath || relativePaths.length === 0) {
         return;
       }
-      await gitRpc().revertChanges({ workspaceId: selectedWorkspaceId, paths: relativePaths });
+      await call("git.revert", { workspaceId: selectedWorkspaceId, paths: relativePaths });
       await refreshChanges();
     },
     [refreshChanges, selectedWorkspaceId, selectedWorkspaceWorktreePath],
@@ -45,7 +45,7 @@ export function useChangesTabActions({
       if (!selectedWorkspaceWorktreePath || relativePaths.length === 0) {
         return;
       }
-      await gitRpc().unstageChanges({ workspaceId: selectedWorkspaceId, paths: relativePaths });
+      await call("git.unstage", { workspaceId: selectedWorkspaceId, paths: relativePaths });
       await refreshChanges();
     },
     [refreshChanges, selectedWorkspaceId, selectedWorkspaceWorktreePath],
@@ -63,20 +63,20 @@ export function useChangesTabActions({
 
       try {
         const response = commitHash
-          ? await gitRpc().readCommitDiff({
+          ? await call("git.commitDiff", {
               workspaceId: selectedWorkspaceId,
               commitHash,
               path: normalizedRelativePath,
             })
           : targetBranch
-            ? await gitRpc().readBranchComparisonDiff({
+            ? await call("git.branchDiff", {
                 workspaceId: selectedWorkspaceId,
                 targetBranch,
                 path: normalizedRelativePath,
               })
-            : await fileRpc().readDiff({
+            : await call("file.diff", {
                 workspaceId: selectedWorkspaceId,
-                relativePath: normalizedRelativePath,
+                path: normalizedRelativePath,
               });
 
         // If the branch-comparison diff returned identical content on both sides
@@ -85,9 +85,9 @@ export function useChangesTabActions({
         // the workspace diff so the user sees the actual modifications.
         const effectiveResponse =
           targetBranch && response.oldContent === response.newContent
-            ? await fileRpc()
-                .readDiff({ workspaceId: selectedWorkspaceId, relativePath: normalizedRelativePath })
-                .catch(() => response)
+            ? await call("file.diff", { workspaceId: selectedWorkspaceId, path: normalizedRelativePath }).catch(
+                () => response,
+              )
             : response;
 
         openDiff({
@@ -110,9 +110,9 @@ export function useChangesTabActions({
 
         if (targetBranch) {
           try {
-            const fallbackResponse = await fileRpc().readDiff({
+            const fallbackResponse = await call("file.diff", {
               workspaceId: selectedWorkspaceId,
-              relativePath: normalizedRelativePath,
+              path: normalizedRelativePath,
             });
             openDiff({
               workspaceId: selectedWorkspaceId,
@@ -161,9 +161,9 @@ export function useChangesTabActions({
       }
       const changeKind: DiffFileChangeKind = file.kind === "untracked" ? "added" : file.kind;
       try {
-        const response = await fileRpc().readDiff({
+        const response = await call("file.diff", {
           workspaceId: selectedWorkspaceId,
-          relativePath: normalizedPath,
+          path: normalizedPath,
         });
         openDiff({
           workspaceId: selectedWorkspaceId,
@@ -230,21 +230,21 @@ export function useChangesTabActions({
         try {
           let response: { oldContent: string; newContent: string };
           if (isCommitMode && commitHash) {
-            response = await gitRpc().readCommitDiff({
+            response = await call("git.commitDiff", {
               workspaceId: selectedWorkspaceId,
               commitHash,
               path: normalizedPath,
             });
           } else if (isCommitMode && targetBranch) {
-            response = await gitRpc().readBranchComparisonDiff({
+            response = await call("git.branchDiff", {
               workspaceId: selectedWorkspaceId,
               targetBranch,
               path: normalizedPath,
             });
           } else {
-            response = await fileRpc().readDiff({
+            response = await call("file.diff", {
               workspaceId: selectedWorkspaceId,
-              relativePath: normalizedPath,
+              path: normalizedPath,
             });
           }
 
@@ -259,9 +259,9 @@ export function useChangesTabActions({
         } catch (error) {
           if (targetBranch) {
             try {
-              const fallbackResponse = await fileRpc().readDiff({
+              const fallbackResponse = await call("file.diff", {
                 workspaceId: selectedWorkspaceId,
-                relativePath: normalizedPath,
+                path: normalizedPath,
               });
               diffFiles.push({
                 path: normalizedPath,

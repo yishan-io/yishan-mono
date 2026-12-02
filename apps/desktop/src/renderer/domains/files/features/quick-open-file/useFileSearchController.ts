@@ -1,3 +1,4 @@
+import { call } from "@renderer/rpc";
 import type { FileSearchResult } from "@shared/contracts/generated/daemon";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -7,7 +8,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { fileRpc } from "../../daemon/daemonFileClient";
 
 const MAX_FILE_SEARCH_RESULTS = 100;
 
@@ -60,12 +60,11 @@ export function useFileSearchController({
 
     searchRequestIdRef.current += 1;
     const requestId = searchRequestIdRef.current;
-    void fileRpc()
-      .searchFiles({
-        workspaceId,
-        query: deferredFileSearchQuery,
-        limit: MAX_FILE_SEARCH_RESULTS,
-      })
+    void call("file.search", {
+      workspaceId,
+      query: deferredFileSearchQuery,
+      limit: MAX_FILE_SEARCH_RESULTS,
+    })
       .then((results) => {
         if (requestId !== searchRequestIdRef.current) {
           return;

@@ -1,14 +1,6 @@
 import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/project";
 
 import { getWorkspace, getWorkspaceRpc, isFolderWorkspace } from "@renderer/domains/workspace";
-import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
-import type { WorkspacePullRequestRecord } from "../api/types";
-import {
-  countGitChangeFiles,
-  countUniqueChangedPaths,
-  processGitChangeSections,
-  sumGitChangeLines,
-} from "../changes/gitChangeSections";
 /**
  * Git feature projection Commands (desktop6-adjust.md W4).
  *
@@ -18,7 +10,15 @@ import {
  * through the Workspace public API (`workspaceStore`) and writes the
  * projections to its own Store.
  */
-import { gitRpc } from "../daemon/daemonGitClient";
+import { call } from "@renderer/rpc";
+import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
+import type { WorkspacePullRequestRecord } from "../api/types";
+import {
+  countGitChangeFiles,
+  countUniqueChangedPaths,
+  processGitChangeSections,
+  sumGitChangeLines,
+} from "../changes/gitChangeSections";
 import { gitProjectionStore } from "../state/gitProjectionStore";
 
 /**
@@ -83,8 +83,8 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
 
     // Fetch uncommitted changes and (optionally) branch diff summary in parallel.
     const [sections, branchSummary] = await Promise.all([
-      gitRpc().listChanges({ workspaceId }),
-      targetBranch ? gitRpc().getBranchDiffSummary({ workspaceId, targetBranch }) : Promise.resolve(null),
+      call("git.listChanges", { workspaceId }),
+      targetBranch ? call("git.branchDiffSummary", { workspaceId, targetBranch }) : Promise.resolve(null),
     ]);
 
     const changes = processGitChangeSections(sections);

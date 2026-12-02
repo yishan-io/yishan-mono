@@ -11,7 +11,7 @@ import { normalizeCreateWorkspaceInput } from "../state/workspaceStoreMutations"
 export { createWorkspace } from "./workspaceCreateCommand";
 export { closeWorkspace } from "./workspaceCloseCommand";
 import { fileTreeStore } from "@renderer/domains/files";
-import { gitRpc } from "@renderer/domains/git";
+import { call } from "@renderer/rpc";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { updateWorkspace, updateWorkspaceGroup } from "./workspaceCaches";
 export { deleteLocalFolder } from "./localFolderCommands";
@@ -174,7 +174,7 @@ export async function renameWorkspaceBranch(input: {
   }
 
   try {
-    await gitRpc().renameBranch({
+    await call("git.renameBranch", {
       workspaceId: input.workspaceId,
       nextBranch: normalizedBranch,
     });

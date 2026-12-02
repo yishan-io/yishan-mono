@@ -15,13 +15,15 @@ const mocks = vi.hoisted(() => ({
   statusListener: undefined as undefined | ((status: string) => void),
 }));
 
-vi.mock("@renderer/domains/files", () => ({ fileRpc: () => ({ readDiff: mocks.readDiff }) }));
-vi.mock("../daemon/daemonGitClient", () => ({
-  gitRpc: () => ({
-    readCommitDiff: mocks.readCommitDiff,
-    readBranchComparisonDiff: mocks.readBranchComparisonDiff,
-  }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.diff": mocks.readDiff,
+    "git.commitDiff": mocks.readCommitDiff,
+    "git.branchDiff": mocks.readBranchComparisonDiff,
+  });
+});
+
 vi.mock("@renderer/events", () => ({
   subscribeDaemonEvent: (topic: string, listener: (payload: unknown) => void) => {
     const set = mocks.listeners.get(topic) ?? new Set();
@@ -60,9 +62,9 @@ describe("diffSessionRefresh", () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    mocks.readDiff.mockImplementation(async ({ relativePath }: { relativePath: string }) => ({
-      oldContent: `head:${relativePath}`,
-      newContent: `disk:${relativePath}`,
+    mocks.readDiff.mockImplementation(async ({ path }: { path: string }) => ({
+      oldContent: `head:${path}`,
+      newContent: `disk:${path}`,
     }));
     mocks.readCommitDiff.mockImplementation(async ({ commitHash }: { commitHash: string }) => ({
       oldContent: `before:${commitHash}`,
@@ -90,7 +92,7 @@ describe("diffSessionRefresh", () => {
       open("c.ts", { source: { kind: "branch", targetBranch: "main" } });
       await flush();
 
-      expect(mocks.readDiff).toHaveBeenCalledWith({ workspaceId: "w1", relativePath: "a.ts" });
+      expect(mocks.readDiff).toHaveBeenCalledWith({ workspaceId: "w1", path: "a.ts" });
       expect(mocks.readCommitDiff).toHaveBeenCalledWith({ workspaceId: "w1", commitHash: "abc", path: "b.ts" });
       expect(mocks.readBranchComparisonDiff).toHaveBeenCalledWith({
         workspaceId: "w1",
@@ -139,7 +141,7 @@ describe("diffSessionRefresh", () => {
       diffSessionStore.getState().renamePath("w1", "a.ts", "b.ts");
       await flush();
 
-      expect(mocks.readDiff).toHaveBeenCalledWith({ workspaceId: "w1", relativePath: "b.ts" });
+      expect(mocks.readDiff).toHaveBeenCalledWith({ workspaceId: "w1", path: "b.ts" });
     });
 
     it("keeps a multi-file diff as opened: its label is not a path", async () => {
@@ -169,7 +171,7 @@ describe("diffSessionRefresh", () => {
       await flush();
 
       expect(mocks.readDiff).toHaveBeenCalledTimes(1);
-      expect(mocks.readDiff).toHaveBeenCalledWith({ workspaceId: "w1", relativePath: "src/changed.ts" });
+      expect(mocks.readDiff).toHaveBeenCalledWith({ workspaceId: "w1", path: "src/changed.ts" });
     });
 
     it("re-reads diffs under a changed directory and everything when no paths are given", async () => {
@@ -188,7 +190,7 @@ describe("diffSessionRefresh", () => {
       await flush();
 
       expect(mocks.readDiff).toHaveBeenCalledTimes(2);
-      expect(mocks.readDiff).not.toHaveBeenCalledWith({ workspaceId: "w2", relativePath: "src/changed.ts" });
+      expect(mocks.readDiff).not.toHaveBeenCalledWith({ workspaceId: "w2", path: "src/changed.ts" });
     });
 
     it("re-reads every diff after the daemon reconnects, but not after a first connection", async () => {

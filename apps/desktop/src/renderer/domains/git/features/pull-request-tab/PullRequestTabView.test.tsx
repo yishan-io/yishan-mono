@@ -17,7 +17,7 @@ vi.mock("@renderer/domains/git", async () => {
   };
 });
 
-import type { GitPullRequest } from "@renderer/domains/git";
+import type { GitPrMergeParams, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WorkspacePullRequestRecord } from "../../api/types";
@@ -31,7 +31,7 @@ const mocked = vi.hoisted(() => ({
   refreshWorkspacePullRequest: vi.fn(),
   state: {
     selectedWorkspaceId: "workspace-1",
-    pullRequest: undefined as GitPullRequest | undefined,
+    pullRequest: undefined as WorkspacePullRequest | undefined,
     historicalPullRequests: [] as WorkspacePullRequestRecord[],
     isLoading: false,
   },
@@ -76,13 +76,13 @@ vi.mock("../../../../domains/git/commands/gitProjectionCommands", () => ({
   refreshWorkspacePullRequest: mocked.refreshWorkspacePullRequest,
 }));
 
-vi.mock("../../daemon/daemonGitClient", () => ({
-  gitRpc: () => ({
-    mergePullRequest: (options: { workspaceId: string; prNumber: number; method: string; deleteBranch: boolean }) =>
-      mocked.mergePullRequest(options),
-    closePullRequest: (options: { workspaceId: string; prNumber: number }) => mocked.closePullRequest(options),
-  }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "git.prMerge": (options: GitPrMergeParams) => mocked.mergePullRequest(options),
+    "git.prClose": (options: { workspaceId: string; prNumber: number }) => mocked.closePullRequest(options),
+  });
+});
 
 vi.mock("./useWorkspacePullRequestState", () => ({
   useWorkspacePullRequestState: () => mocked.state,

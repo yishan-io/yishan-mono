@@ -1,9 +1,8 @@
-import { fileRpc } from "@renderer/domains/files";
 import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/project";
 
 import { getWorkspace, getWorkspaceByWorktreePath, isFolderWorkspace } from "@renderer/domains/workspace";
+import { call } from "@renderer/rpc";
 import type { GitChangesBySection } from "@shared/contracts/generated/daemon";
-import { gitRpc } from "../daemon/daemonGitClient";
 
 const inFlightListGitChangesByWorkspaceId = new Map<string, Promise<GitChangesBySection>>();
 const inFlightGitAuthorNameByWorkspaceId = new Map<string, Promise<string | null>>();
@@ -37,7 +36,7 @@ export async function listGitChanges(params: { workspaceId: string }) {
   }
 
   const request = (async () => {
-    return await gitRpc().listChanges({ workspaceId });
+    return await call("git.listChanges", { workspaceId });
   })();
 
   inFlightListGitChangesByWorkspaceId.set(workspaceId, request);
@@ -62,7 +61,7 @@ export async function inspectGitRepository(params: { workspaceId: string }): Pro
     return { isGitRepository: false };
   }
 
-  return gitRpc().inspect({ workspaceId: params.workspaceId });
+  return call("git.inspect", { workspaceId: params.workspaceId });
 }
 
 /** Lists available branch names for one workspace. */
@@ -73,7 +72,7 @@ export async function listGitBranches(params: { workspaceId?: string; workspaceW
   if (!workspaceId) {
     throw new Error("workspaceId or workspaceWorktreePath is required");
   }
-  return gitRpc().listBranches({ workspaceId });
+  return call("git.branches", { workspaceId });
 }
 
 /** Reads one repository's resolved git `user.name` value for branch-prefix `Git author` usage. */
@@ -89,7 +88,7 @@ export async function getGitAuthorName(params: { workspaceId: string }) {
   }
 
   const request = (async () => {
-    return await gitRpc().getAuthorName({ workspaceId });
+    return await call("git.authorName", { workspaceId });
   })();
 
   inFlightGitAuthorNameByWorkspaceId.set(workspaceId, request);

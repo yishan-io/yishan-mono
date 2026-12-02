@@ -18,13 +18,14 @@ vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
     }),
 }));
 
-vi.mock("../../../domains/git/daemon/daemonGitClient", () => ({
-  gitRpc: () => ({
-    inspectPath: rpcMocks.gitInspect,
-    listChanges: rpcMocks.listGitChanges,
-    getBranchDiffSummary: rpcMocks.getBranchDiffSummary,
-  }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "git.inspectPath": rpcMocks.gitInspect,
+    "git.listChanges": rpcMocks.listGitChanges,
+    "git.branchDiffSummary": rpcMocks.getBranchDiffSummary,
+  });
+});
 
 const initialProjectionStoreState = gitProjectionStore.getState();
 const initialProjectStoreState = projectStore.getState();

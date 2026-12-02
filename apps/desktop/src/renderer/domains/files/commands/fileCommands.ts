@@ -1,5 +1,5 @@
+import { call } from "@renderer/rpc";
 import { isFileNotFoundError } from "@shared/errors/getErrorMessage";
-import { fileRpc } from "../daemon/daemonFileClient";
 
 /**
  * Resolves one path referenced in chat to a real workspace file.
@@ -24,7 +24,7 @@ export async function resolveChatFilePath(params: {
   relativePath: string;
 }): Promise<ChatFileResolution> {
   try {
-    const response = await fileRpc().readFile({ workspaceId: params.workspaceId, relativePath: params.relativePath });
+    const response = await call("file.read", { workspaceId: params.workspaceId, path: params.relativePath });
     return { status: "found", path: params.relativePath, content: response.content };
   } catch (error) {
     if (!isFileNotFoundError(error)) {
@@ -33,9 +33,10 @@ export async function resolveChatFilePath(params: {
   }
 
   try {
-    const results = await fileRpc().searchFiles({
+    const results = await call("file.search", {
       workspaceId: params.workspaceId,
       query: params.relativePath,
+      limit: 100,
       includeDirectories: false,
     });
     const normalizedRelativePath = params.relativePath.toLowerCase();
@@ -48,7 +49,7 @@ export async function resolveChatFilePath(params: {
     if (!candidate) {
       return { status: "not-found" };
     }
-    const response = await fileRpc().readFile({ workspaceId: params.workspaceId, relativePath: candidate.path });
+    const response = await call("file.read", { workspaceId: params.workspaceId, path: candidate.path });
     return { status: "found", path: candidate.path, content: response.content };
   } catch {
     return { status: "unavailable" };

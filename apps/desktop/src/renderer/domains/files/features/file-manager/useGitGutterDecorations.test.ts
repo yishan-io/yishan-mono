@@ -7,9 +7,12 @@ import { useGitGutterDecorations } from "./useGitGutterDecorations";
 
 // Mock the readDiff command
 const mockReadDiff = vi.fn();
-vi.mock("../../daemon/daemonFileClient", () => ({
-  fileRpc: () => ({ readDiff: (...args: unknown[]) => mockReadDiff(...args) }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.diff": (...args: unknown[]) => mockReadDiff(...args),
+  });
+});
 
 // Mock monaco-editor setup module; computeGitLineChanges stays real (pure diff logic).
 vi.mock("../file-editor/monaco/monacoSetup", () => ({
@@ -97,7 +100,7 @@ describe("useGitGutterDecorations", () => {
 
     expect(mockReadDiff).toHaveBeenCalledWith({
       workspaceId: "workspace-1",
-      relativePath: "src/a.ts",
+      path: "src/a.ts",
     });
   });
 
@@ -245,7 +248,7 @@ describe("useGitGutterDecorations", () => {
     expect(mockReadDiff).toHaveBeenCalledTimes(2);
     expect(mockReadDiff).toHaveBeenLastCalledWith({
       workspaceId: "workspace-1",
-      relativePath: "src/b.ts",
+      path: "src/b.ts",
     });
   });
 

@@ -1,7 +1,7 @@
+import { call } from "@renderer/rpc";
+import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { type MouseEvent, useCallback, useState } from "react";
-import { gitRpc } from "../../daemon/daemonGitClient";
-import type { GitPullRequest } from "../../pull-request/gitPullRequestTypes";
 import { gitProjectionStore } from "../../state/gitProjectionStore";
 import type { MergeMethod } from "./pullRequestTabState";
 
@@ -14,7 +14,7 @@ type UsePullRequestTabActionsParams = {
   prNumber: number | undefined;
   prTitle: string | undefined;
   prUrl: string | undefined;
-  pullRequest: GitPullRequest | undefined;
+  pullRequest: WorkspacePullRequest | undefined;
   refreshWorkspacePullRequest: (workspaceId: string) => Promise<unknown>;
   selectedWorkspaceId: string;
   worktreePath: string | undefined;
@@ -38,7 +38,7 @@ export type PullRequestTabActionsState = {
 function buildCompletedPullRequest(
   params: UsePullRequestTabActionsParams,
   status: PullRequestActionStatus,
-): GitPullRequest {
+): WorkspacePullRequest {
   return {
     number: params.prNumber ?? 0,
     title: params.prTitle ?? "",
@@ -86,7 +86,7 @@ export function usePullRequestTabActions(params: UsePullRequestTabActionsParams)
     setIsMerging(true);
     setActionError(null);
     try {
-      await gitRpc().mergePullRequest({
+      await call("git.prMerge", {
         workspaceId: params.selectedWorkspaceId,
         prNumber: params.prNumber,
         method: params.mergeMethod,
@@ -106,7 +106,7 @@ export function usePullRequestTabActions(params: UsePullRequestTabActionsParams)
     setIsClosing(true);
     setActionError(null);
     try {
-      await gitRpc().closePullRequest({ workspaceId: params.selectedWorkspaceId, prNumber: params.prNumber });
+      await call("git.prClose", { workspaceId: params.selectedWorkspaceId, prNumber: params.prNumber });
       updateWorkspacePullRequest("closed");
     } catch (error: unknown) {
       console.error("[PullRequestTabView] close failed", error);

@@ -17,9 +17,13 @@ const mocks = vi.hoisted(() => ({
   activeWorkspaceId: "w-active",
 }));
 
-vi.mock("./daemon/daemonFileClient", () => ({
-  fileRpc: () => ({ writeFile: mocks.writeFile, renameEntry: mocks.renameEntry }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.write": mocks.writeFile,
+    "file.move": mocks.renameEntry,
+  });
+});
 
 vi.mock("@renderer/domains/workspace", () => ({
   workspaceSelectionStore: { getState: () => ({ activeWorkspaceId: mocks.activeWorkspaceId }) },
@@ -88,7 +92,7 @@ describe("saveFileSession", () => {
 
     await saveFileSession(key, "b");
 
-    expect(mocks.writeFile).toHaveBeenCalledWith({ workspaceId: "w1", relativePath: "a.ts", content: "b" });
+    expect(mocks.writeFile).toHaveBeenCalledWith({ workspaceId: "w1", path: "a.ts", content: "b" });
     expect(sessions()[key]).toMatchObject({ content: "b", savedContent: "b" });
   });
 
@@ -113,8 +117,8 @@ describe("renameFileSession", () => {
 
     expect(mocks.renameEntry).toHaveBeenCalledWith({
       workspaceId: "w1",
-      fromRelativePath: "src/a.ts",
-      toRelativePath: "src/b.ts",
+      fromPath: "src/a.ts",
+      toPath: "src/b.ts",
     });
     expect(sessions()[key]).toBeUndefined();
     expect(sessions()[fileSessionKey("w1", "src/b.ts")]).toMatchObject({ path: "src/b.ts", replaces: key });

@@ -2,8 +2,8 @@ import { projectStore } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
 import { writeClipboardText } from "@renderer/platform/clipboard";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { call } from "@renderer/rpc";
 import { useCallback, useRef } from "react";
-import { fileRpc } from "../../../daemon/daemonFileClient";
 import { type ExternalAppId, SYSTEM_FILE_MANAGER_APP_ID, type WorkspaceFileEntry } from "../../../externalApps";
 import { applyEntryDeleted, applyEntryRenamed, openWorkspaceFile as openFileSession } from "../../../fileSessionFlows";
 import { resolveWorkspaceAbsolutePath } from "../fileTreeEntries";
@@ -62,9 +62,9 @@ export function useFileTreeCrud({
         let deleteUndoAction: FileTreeUndoAction | null = null;
         if (!targetIsDirectory) {
           try {
-            const response = await fileRpc().readFile({
+            const response = await call("file.read", {
               workspaceId: selectedWorkspaceId ?? "",
-              relativePath: targetPath,
+              path: targetPath,
             });
             if (!isCurrentListing()) return;
 
@@ -78,9 +78,10 @@ export function useFileTreeCrud({
           }
         }
 
-        await fileRpc().deleteEntry({
+        await call("file.delete", {
           workspaceId: selectedWorkspaceId ?? "",
-          relativePath: targetPath,
+          path: targetPath,
+          recursive: true,
         });
         if (!isCurrentListing()) return;
 
@@ -107,9 +108,9 @@ export function useFileTreeCrud({
       }
 
       try {
-        await fileRpc().writeFile({
+        await call("file.write", {
           workspaceId: selectedWorkspaceId ?? "",
-          relativePath: path,
+          path,
           content: "",
         });
         if (!isCurrentListing()) return;
@@ -136,9 +137,10 @@ export function useFileTreeCrud({
       }
 
       try {
-        await fileRpc().createFolder({
+        await call("file.mkdir", {
           workspaceId: selectedWorkspaceId ?? "",
-          relativePath: path,
+          path,
+          parents: true,
         });
         if (!isCurrentListing()) return;
 
@@ -169,10 +171,10 @@ export function useFileTreeCrud({
       const targetPath = parentPath ? `${parentPath}/${nextName}` : nextName;
 
       try {
-        await fileRpc().renameEntry({
+        await call("file.move", {
           workspaceId: selectedWorkspaceId ?? "",
-          fromRelativePath: path,
-          toRelativePath: targetPath,
+          fromPath: path,
+          toPath: targetPath,
         });
         if (!isCurrentListing()) return;
 

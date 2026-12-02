@@ -1,6 +1,6 @@
 import { subscribeDaemonConnectionStatus, subscribeDaemonEvent } from "@renderer/events";
+import { call } from "@renderer/rpc";
 import { isFileNotFoundError } from "@shared/errors/getErrorMessage";
-import { fileRpc } from "../daemon/daemonFileClient";
 import { isExcalidrawFile } from "../features/file-editor/monaco/editorLanguage";
 import { LARGE_FILE_OPEN_THRESHOLD_BYTES, getUtf8ByteLength } from "../features/file-manager/fileTreeEntries";
 import { type FileSession, fileSessionStore } from "../state/fileSessionStore";
@@ -34,7 +34,7 @@ async function readSession(key: string): Promise<void> {
   const session = fileSessionStore.getState().sessions[key];
   if (!isReadable(session)) return;
   try {
-    const response = await fileRpc().readFile({ workspaceId: session.workspaceId, relativePath: session.path });
+    const response = await call("file.read", { workspaceId: session.workspaceId, path: session.path });
     const current = fileSessionStore.getState().sessions[key];
     if (!current) return;
     const isTooLarge =

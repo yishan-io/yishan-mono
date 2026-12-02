@@ -187,18 +187,22 @@ vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   }),
 }));
 
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.search": (input: { workspaceId: string; query: string }) => mocks.searchFiles(input),
+    "file.read": (input: unknown) => mocks.readFile(input),
+    "file.write": (input: unknown) => mocks.createFile(input),
+    "file.mkdir": (input: unknown) => mocks.createFolder(input),
+    "file.move": (input: unknown) => mocks.renameEntry(input),
+    "file.delete": (input: unknown) => mocks.deleteEntry(input),
+  });
+});
+
 vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/files/daemon/daemonFileClient")>()),
-  fileRpc: () => ({
-    listFiles: (input: unknown) => mocks.listFiles(input),
-    listFilesBatch: (input: ListFilesBatchInput) => mocks.listFilesBatch(input),
-    searchFiles: (input: { workspaceId: string; query: string }) => mocks.searchFiles(input),
-    readFile: (input: unknown) => mocks.readFile(input),
-    writeFile: (input: unknown) => mocks.createFile(input),
-    createFolder: (input: unknown) => mocks.createFolder(input),
-    renameEntry: (input: unknown) => mocks.renameEntry(input),
-    deleteEntry: (input: unknown) => mocks.deleteEntry(input),
-  }),
+  listFiles: (input: unknown) => mocks.listFiles(input),
+  listFilesBatch: (input: ListFilesBatchInput) => mocks.listFilesBatch(input),
 }));
 
 vi.mock("@renderer/domains/git/commands/gitCommands", () => ({

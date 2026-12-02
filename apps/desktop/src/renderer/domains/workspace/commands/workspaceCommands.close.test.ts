@@ -26,9 +26,10 @@ vi.mock("../../../domains/workspace/state/workspaceLifecycleNoticeStore", () => 
   enqueueWorkspaceLifecycleWarnings: rpcMocks.enqueueWorkspaceLifecycleWarnings,
 }));
 
-vi.mock("@renderer/rpc", () => ({
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "git.renameBranch": rpcMocks.renameGitBranch });
+});
 
 vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
   getWorkspaceRpc: () =>
@@ -38,12 +39,6 @@ vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
       close: rpcMocks.closeWorkspace,
       deleteLocalFolder: rpcMocks.deleteLocalFolder,
     }),
-}));
-
-vi.mock("../../../domains/git/daemon/daemonGitClient", () => ({
-  gitRpc: () => ({
-    renameBranch: rpcMocks.renameGitBranch,
-  }),
 }));
 
 const initialProjectStoreState = projectStore.getState();

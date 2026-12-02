@@ -20,8 +20,11 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "git.inspectPath": mocks.inspectGitRepositoryPath });
+});
 vi.mock("@renderer/domains/git", () => ({
-  gitRpc: () => ({ inspectPath: mocks.inspectGitRepositoryPath }),
   gitProjectionStore: {
     subscribe: mocks.subscribe,
   },

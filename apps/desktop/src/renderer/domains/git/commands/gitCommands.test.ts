@@ -26,32 +26,28 @@ const mocks = vi.hoisted(() => ({
   unstageGitChanges: vi.fn(),
 }));
 
-vi.mock("../../../domains/files/daemon/daemonFileClient", () => ({
-  fileRpc: () => ({
-    readDiff: mocks.readDiff,
-  }),
-}));
-
-vi.mock("../../../domains/git/daemon/daemonGitClient", () => ({
-  gitRpc: () => ({
-    commitChanges: mocks.commitGitChanges,
-    getBranchStatus: mocks.getGitBranchStatus,
-    getAuthorName: mocks.getGitAuthorName,
-    inspect: mocks.gitInspect,
-    inspectPath: mocks.gitInspectPath,
-    listBranches: mocks.listGitBranches,
-    listChanges: mocks.listGitChanges,
-    listCommitsToTarget: mocks.listGitCommitsToTarget,
-    publishBranch: mocks.publishGitBranch,
-    pushBranch: mocks.pushGitBranch,
-    readBranchComparisonDiff: mocks.readBranchComparisonDiff,
-    readCommitDiff: mocks.readCommitDiff,
-    renameBranch: mocks.renameGitBranch,
-    revertChanges: mocks.revertGitChanges,
-    trackChanges: mocks.trackGitChanges,
-    unstageChanges: mocks.unstageGitChanges,
-  }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.diff": mocks.readDiff,
+    "git.commit": mocks.commitGitChanges,
+    "git.branchStatus": mocks.getGitBranchStatus,
+    "git.authorName": mocks.getGitAuthorName,
+    "git.inspect": mocks.gitInspect,
+    "git.inspectPath": mocks.gitInspectPath,
+    "git.branches": mocks.listGitBranches,
+    "git.listChanges": mocks.listGitChanges,
+    "git.commitsToTarget": mocks.listGitCommitsToTarget,
+    "git.publish": mocks.publishGitBranch,
+    "git.push": mocks.pushGitBranch,
+    "git.branchDiff": mocks.readBranchComparisonDiff,
+    "git.commitDiff": mocks.readCommitDiff,
+    "git.renameBranch": mocks.renameGitBranch,
+    "git.revert": mocks.revertGitChanges,
+    "git.track": mocks.trackGitChanges,
+    "git.unstage": mocks.unstageGitChanges,
+  });
+});
 
 describe("gitCommands", () => {
   beforeEach(() => {

@@ -1,5 +1,5 @@
+import { call } from "@renderer/rpc";
 import { useCallback, useRef } from "react";
-import { fileRpc } from "../../../daemon/daemonFileClient";
 import { applyEntryDeleted, applyEntryRenamed } from "../../../fileSessionFlows";
 
 type FileTreeUndoAction =
@@ -63,9 +63,10 @@ export function useFileTreeUndo({
 
       switch (latestUndoAction.kind) {
         case "create-file": {
-          await fileRpc().deleteEntry({
+          await call("file.delete", {
             workspaceId: selectedWorkspaceId ?? "",
-            relativePath: latestUndoAction.path,
+            path: latestUndoAction.path,
+            recursive: true,
           });
           if (!isCurrentListing()) return;
 
@@ -73,9 +74,10 @@ export function useFileTreeUndo({
           break;
         }
         case "create-folder": {
-          await fileRpc().deleteEntry({
+          await call("file.delete", {
             workspaceId: selectedWorkspaceId ?? "",
-            relativePath: latestUndoAction.path,
+            path: latestUndoAction.path,
+            recursive: true,
           });
           if (!isCurrentListing()) return;
 
@@ -83,10 +85,10 @@ export function useFileTreeUndo({
           break;
         }
         case "rename": {
-          await fileRpc().renameEntry({
+          await call("file.move", {
             workspaceId: selectedWorkspaceId ?? "",
-            fromRelativePath: latestUndoAction.toPath,
-            toRelativePath: latestUndoAction.fromPath,
+            fromPath: latestUndoAction.toPath,
+            toPath: latestUndoAction.fromPath,
           });
           if (!isCurrentListing()) return;
           applyEntryRenamed(selectedWorkspaceId ?? "", latestUndoAction.toPath, latestUndoAction.fromPath);
@@ -98,19 +100,19 @@ export function useFileTreeUndo({
           );
 
           for (const reverseEntry of reverseEntries) {
-            await fileRpc().renameEntry({
+            await call("file.move", {
               workspaceId: selectedWorkspaceId ?? "",
-              fromRelativePath: reverseEntry.toPath,
-              toRelativePath: reverseEntry.fromPath,
+              fromPath: reverseEntry.toPath,
+              toPath: reverseEntry.fromPath,
             });
             if (!isCurrentListing()) return;
           }
           break;
         }
         case "delete-file": {
-          await fileRpc().writeFile({
+          await call("file.write", {
             workspaceId: selectedWorkspaceId ?? "",
-            relativePath: latestUndoAction.path,
+            path: latestUndoAction.path,
             content: latestUndoAction.content,
           });
           if (!isCurrentListing()) return;

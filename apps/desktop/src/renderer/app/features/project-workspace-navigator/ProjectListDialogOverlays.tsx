@@ -1,4 +1,3 @@
-import type { GitPullRequest } from "@renderer/domains/git";
 import { ProjectConfigDialogView, ProjectDeleteDialogView } from "@renderer/domains/project";
 import {
   CreateWorkspaceDialogView,
@@ -7,6 +6,7 @@ import {
   WorkspaceInfoPopperView,
 } from "@renderer/domains/workspace";
 import type { PendingWorkspaceDeletion } from "@renderer/domains/workspace";
+import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { Dispatch, SetStateAction } from "react";
 
@@ -36,7 +36,7 @@ type ProjectListDialogOverlaysProps = {
   hoveredWorkspace: WorkspaceRecord | undefined;
   isHoveredWorkspacePrimary: boolean;
   hoveredWorkspaceCurrentBranch: string | undefined;
-  hoveredWorkspacePullRequest: GitPullRequest | undefined;
+  hoveredWorkspacePullRequest: WorkspacePullRequest | undefined;
   handleWorkspaceInfoPopoverMouseEnter: () => void;
   handleWorkspaceInfoPopoverMouseLeave: () => void;
 };

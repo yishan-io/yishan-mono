@@ -1,6 +1,6 @@
-import { gitRpc } from "@renderer/domains/git";
 import { sessionStore } from "@renderer/domains/session";
 import { getWorkspaceRpc, getWorkspaces } from "@renderer/domains/workspace";
+import { call } from "@renderer/rpc";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { projectPath } from "../projectRules";
 import { updateCachedProjects } from "./projectCache";
@@ -46,7 +46,7 @@ export async function prepareProjectPathChange(
   if (!nodeId || primary.nodeId !== nodeId) {
     throw new Error("The primary workspace must belong to the current daemon host");
   }
-  const inspection = await gitRpc().inspectPath({ path: targetPath });
+  const inspection = await call("git.inspectPath", { path: targetPath });
   if (!inspection.isGitRepository) throw new Error("The project path must be a Git repository");
   const repositoryRoot = inspection.repositoryRoot;
   if (!repositoryRoot?.trim()) {

@@ -1,7 +1,7 @@
 import { Box, Chip, Divider, Link, Stack, Typography } from "@mui/material";
 import { openLink } from "@renderer/domains/browser";
+import type { GitPullRequestDeployment } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
-import type { GitPullRequestDeployment } from "../../pull-request/gitPullRequestTypes";
 
 interface PullRequestDeploymentsSectionProps {
   deployments: GitPullRequestDeployment[];

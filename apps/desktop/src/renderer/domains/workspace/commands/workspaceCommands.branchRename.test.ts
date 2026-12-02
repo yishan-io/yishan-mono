@@ -7,9 +7,12 @@ import { renameWorkspaceBranch } from "./workspaceCommands";
 
 const rpcMocks = vi.hoisted(() => ({ renameGitBranch: vi.fn() }));
 
-vi.mock("../../../domains/git/daemon/daemonGitClient", () => ({
-  gitRpc: () => ({ renameBranch: rpcMocks.renameGitBranch }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "git.renameBranch": rpcMocks.renameGitBranch,
+  });
+});
 
 afterEach(() => {
   vi.clearAllMocks();

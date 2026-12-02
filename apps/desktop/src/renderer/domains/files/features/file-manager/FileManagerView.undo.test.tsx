@@ -184,18 +184,22 @@ vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   }),
 }));
 
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.search": (input: { workspaceId: string; query: string }) => mocks.searchFiles(input),
+    "file.read": (input: unknown) => mocks.readFile(input),
+    "file.write": (input: unknown) => mocks.createFile(input),
+    "file.mkdir": (input: unknown) => mocks.createFolder(input),
+    "file.move": (input: unknown) => mocks.renameEntry(input),
+    "file.delete": (input: unknown) => mocks.deleteEntry(input),
+  });
+});
+
 vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/files/daemon/daemonFileClient")>()),
-  fileRpc: () => ({
-    listFiles: (input: unknown) => mocks.listFiles(input),
-    listFilesBatch: (input: ListFilesBatchInput) => mocks.listFilesBatch(input),
-    searchFiles: (input: { workspaceId: string; query: string }) => mocks.searchFiles(input),
-    readFile: (input: unknown) => mocks.readFile(input),
-    writeFile: (input: unknown) => mocks.createFile(input),
-    createFolder: (input: unknown) => mocks.createFolder(input),
-    renameEntry: (input: unknown) => mocks.renameEntry(input),
-    deleteEntry: (input: unknown) => mocks.deleteEntry(input),
-  }),
+  listFiles: (input: unknown) => mocks.listFiles(input),
+  listFilesBatch: (input: ListFilesBatchInput) => mocks.listFilesBatch(input),
 }));
 
 vi.mock("@renderer/domains/git/commands/gitCommands", () => ({
@@ -425,7 +429,8 @@ describe("FileManagerView undo operations", () => {
     await waitFor(() => {
       expect(mocks.deleteEntry).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        relativePath: "src/new-file.ts",
+        path: "src/new-file.ts",
+        recursive: true,
       });
     });
   });
@@ -448,13 +453,13 @@ describe("FileManagerView undo operations", () => {
     await waitFor(() => {
       expect(mocks.renameEntry).toHaveBeenNthCalledWith(1, {
         workspaceId: "workspace-1",
-        fromRelativePath: "src/a.ts",
-        toRelativePath: "src/b.ts",
+        fromPath: "src/a.ts",
+        toPath: "src/b.ts",
       });
       expect(mocks.renameEntry).toHaveBeenNthCalledWith(2, {
         workspaceId: "workspace-1",
-        fromRelativePath: "src/b.ts",
-        toRelativePath: "src/a.ts",
+        fromPath: "src/b.ts",
+        toPath: "src/a.ts",
       });
     });
   });
@@ -480,7 +485,8 @@ describe("FileManagerView undo operations", () => {
     await waitFor(() => {
       expect(mocks.deleteEntry).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        relativePath: "src/a.ts",
+        path: "src/a.ts",
+        recursive: true,
       });
     });
     await waitFor(() => {
@@ -493,7 +499,7 @@ describe("FileManagerView undo operations", () => {
     await waitFor(() => {
       expect(mocks.createFile).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        relativePath: "src/a.ts",
+        path: "src/a.ts",
         content: "restored-file-content",
       });
     });
@@ -522,13 +528,13 @@ describe("FileManagerView undo operations", () => {
     await waitFor(() => {
       expect(mocks.renameEntry).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        fromRelativePath: "src/a.ts",
-        toRelativePath: "docs/a.ts",
+        fromPath: "src/a.ts",
+        toPath: "docs/a.ts",
       });
       expect(mocks.renameEntry).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        fromRelativePath: "docs/a.ts",
-        toRelativePath: "src/a.ts",
+        fromPath: "docs/a.ts",
+        toPath: "src/a.ts",
       });
     });
   });

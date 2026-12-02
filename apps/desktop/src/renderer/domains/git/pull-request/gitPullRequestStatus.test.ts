@@ -1,8 +1,8 @@
+import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { describe, expect, it } from "vitest";
 import { livePrStatus } from "./gitPullRequestStatus";
-import type { GitPullRequest } from "./gitPullRequestTypes";
 
-function buildPr(overrides: Partial<GitPullRequest> = {}): GitPullRequest {
+function buildPr(overrides: Partial<WorkspacePullRequest> = {}): WorkspacePullRequest {
   return {
     id: "pr-1",
     title: "Fix everything",
@@ -14,7 +14,7 @@ function buildPr(overrides: Partial<GitPullRequest> = {}): GitPullRequest {
     isDraft: false,
     complete: false,
     ...overrides,
-  } as GitPullRequest;
+  } as WorkspacePullRequest;
 }
 
 describe("livePrStatus (rename candidate after P30)", () => {

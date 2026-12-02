@@ -1,13 +1,11 @@
 /**
  * Git feature public API.
  */
-export type { GitPullRequest } from "./pull-request";
 export { type OpenDiffInput, openDiff } from "./commands/diffSessionFlows";
 export type { DiffSource } from "./state/diffSessionStore";
 export { diffTabKind } from "./diffTabKind";
 export { changesRightPanel, pullRequestRightPanel } from "./rightPanels";
 export { startDiffSessionSync } from "./subscriptions/diffSessionSync";
-export { type DaemonGitClient, gitRpc } from "./daemon/daemonGitClient";
 export { inspectGitRepository, listGitBranches, listGitChanges } from "./commands/gitCommands";
 export { useGitAuthorName } from "./hooks/useGitAuthorName";
 export { refreshWorkspaceGitChanges } from "./commands/gitProjectionCommands";

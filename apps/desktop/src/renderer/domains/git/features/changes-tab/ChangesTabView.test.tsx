@@ -54,20 +54,18 @@ vi.mock("../../../../domains/git/commands/gitCommands", () => ({
   getGitAuthorName: vi.fn(),
 }));
 
-vi.mock("../../daemon/daemonGitClient", () => ({
-  gitRpc: () => ({
-    readBranchComparisonDiff: (...args: unknown[]) => mocks.readBranchComparisonDiff(...args),
-    readCommitDiff: (...args: unknown[]) => mocks.readCommitDiff(...args),
-    listCommitsToTarget: (...args: unknown[]) => mocks.listGitCommitsToTarget(...args),
-    trackChanges: (...args: unknown[]) => mocks.trackGitChanges(...args),
-    revertChanges: (...args: unknown[]) => mocks.revertGitChanges(...args),
-    unstageChanges: (...args: unknown[]) => mocks.unstageGitChanges(...args),
-  }),
-}));
-
-vi.mock("../../../files/daemon/daemonFileClient", () => ({
-  fileRpc: () => ({ readDiff: (...args: unknown[]) => mocks.readDiff(...args) }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "git.branchDiff": (...args: unknown[]) => mocks.readBranchComparisonDiff(...args),
+    "git.commitDiff": (...args: unknown[]) => mocks.readCommitDiff(...args),
+    "git.commitsToTarget": (...args: unknown[]) => mocks.listGitCommitsToTarget(...args),
+    "git.track": (...args: unknown[]) => mocks.trackGitChanges(...args),
+    "git.revert": (...args: unknown[]) => mocks.revertGitChanges(...args),
+    "git.unstage": (...args: unknown[]) => mocks.unstageGitChanges(...args),
+    "file.diff": (...args: unknown[]) => mocks.readDiff(...args),
+  });
+});
 
 vi.mock("@renderer/domains/git", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/git")>();
@@ -611,7 +609,7 @@ describe("ChangesTabView", () => {
       expect(mocks.readBranchComparisonDiff).toHaveBeenCalled();
       expect(mocks.readDiff).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        relativePath: "apps/desktop/src/main/ipc.ts",
+        path: "apps/desktop/src/main/ipc.ts",
       });
       expect(mocks.openTab).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -655,7 +653,7 @@ describe("ChangesTabView", () => {
       expect(mocks.readBranchComparisonDiff).toHaveBeenCalled();
       expect(mocks.readDiff).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        relativePath: "src/new.ts",
+        path: "src/new.ts",
       });
       expect(mocks.openTab).toHaveBeenCalledWith(
         expect.objectContaining({

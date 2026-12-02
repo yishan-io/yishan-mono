@@ -1,6 +1,6 @@
 import { ListItemIcon, Menu, MenuItem } from "@mui/material";
-import type { GitPullRequest } from "@renderer/domains/git";
 import type { PendingWorkspaceDeletion } from "@renderer/domains/workspace";
+import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { TFunction } from "i18next";
 import type { Dispatch, SetStateAction } from "react";
@@ -82,7 +82,7 @@ type ProjectListMenusProps = {
   hoveredWorkspace: WorkspaceRecord | undefined;
   isHoveredWorkspacePrimary: boolean;
   hoveredWorkspaceCurrentBranch: string | undefined;
-  hoveredWorkspacePullRequest: GitPullRequest | undefined;
+  hoveredWorkspacePullRequest: WorkspacePullRequest | undefined;
   handleWorkspaceInfoPopoverMouseEnter: () => void;
   handleWorkspaceInfoPopoverMouseLeave: () => void;
 };
