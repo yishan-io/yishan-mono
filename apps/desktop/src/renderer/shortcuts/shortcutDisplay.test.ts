@@ -9,6 +9,11 @@ describe("getShortcutDisplayLabelById", () => {
     expect(getShortcutDisplayLabelById("open-browser", "win32")).toBe("Ctrl+Shift+B");
   });
 
+  it("prefers the user's custom hotkey, and has no label for an unbound one", () => {
+    expect(getShortcutDisplayLabelById("open-browser", "darwin", { "open-browser": "Mod+Shift+O" })).toBe("⇧⌘O");
+    expect(getShortcutDisplayLabelById("open-browser", "darwin", { "open-browser": null })).toBeNull();
+  });
+
   it("returns null when shortcut id is unknown", () => {
     expect(getShortcutDisplayLabelById("missing-shortcut", "darwin")).toBeNull();
   });

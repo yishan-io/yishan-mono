@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Outlet, useNavigate } from "react-router-dom";
 import { sessionStore } from "../../domains/session";
 import { AppBootstrapLoadingView } from "../features/launch/AppBootstrapLoadingView";
+import { WorkspaceShortcutsScope } from "../runtime/AppShortcutsProvider";
 import { useSessionBootstrap } from "../runtime/sessionBootstrap";
 import { LoginView } from "./LoginView";
 import { OnboardOrgView } from "./OnboardOrgView";
@@ -85,7 +86,9 @@ export function ApplicationRouterView() {
 
   return (
     <>
-      <WorkspaceView />
+      <WorkspaceShortcutsScope>
+        <WorkspaceView />
+      </WorkspaceShortcutsScope>
       <Outlet />
     </>
   );

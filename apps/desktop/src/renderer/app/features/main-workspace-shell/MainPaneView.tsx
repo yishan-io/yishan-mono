@@ -1,5 +1,6 @@
 import { Box } from "@mui/material";
 import { WorkspaceSplitPane } from "@renderer/app/features/workspace-tabs/WorkspaceSplitPaneView";
+import { useWorkspaceTabShortcuts } from "@renderer/app/features/workspace-tabs/useWorkspaceTabShortcuts";
 import { retainOpenTabFocus } from "@renderer/app/runtime/tabFocusIntent";
 import { tabStore } from "@renderer/app/state/tabStore";
 import type { Tab } from "@renderer/app/state/tabs";
@@ -31,6 +32,7 @@ export function MainPaneView() {
   const tabs = tabStore((state) => state.tabs);
   const selectedTabId = tabStore((state) => state.selectedTabId);
   const gitCapable = !isFolderWorkspace(selectedWorkspace) && supportsGitFeatures(selectedProject?.sourceType);
+  useWorkspaceTabShortcuts();
 
   useEffect(() => {
     const terminalTabIds = new Set(tabs.filter((tab) => tab.kind === "terminal").map((tab) => tab.id));

@@ -1,11 +1,11 @@
 import { Box } from "@mui/material";
 import { type TabFocusRequest, useTabs } from "@renderer/app/contracts/tabs";
 import { displaySettingsStore, keybindingSettingsStore } from "@renderer/domains/preferences";
+import { getRendererPlatform } from "@renderer/platform/platform";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
-import { formatShortcutLabel, getHotkeyPlatform } from "../../../../../shortcuts/hotkeys";
-import { getShortcutKeys } from "../../../../../shortcuts/keybindings";
+import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
 import { isAgentSessionBusy } from "../../../chat/agentChatTypes";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { ProviderCredentialDialog } from "../../provider-credentials/ProviderCredentialDialog";
@@ -66,12 +66,15 @@ function AgentChatComposerPaneComponent({
   );
   const { runningSubagents, subagentProgressTargets, subagentCancelStates, handleOpenSubagent, handleCancelSubagent } =
     useAgentChatSubagentActions({ tabId, sessionId });
-  const shortcutOverrides = keybindingSettingsStore((state) => state.overridesById);
+  const customHotkeys = keybindingSettingsStore((state) => state.customHotkeys);
   const focusShortcutHint = useMemo(() => {
-    const shortcutKeys = getShortcutKeys("focus-agent-chat-composer", shortcutOverrides);
-    const shortcutLabel = shortcutKeys ? formatShortcutLabel(shortcutKeys, getHotkeyPlatform()) : undefined;
+    const shortcutLabel = getShortcutDisplayLabelById(
+      "focus-agent-chat-composer",
+      getRendererPlatform(),
+      customHotkeys,
+    );
     return shortcutLabel ? t("agentChat.composer.focusShortcut", { shortcut: shortcutLabel }) : undefined;
-  }, [shortcutOverrides, t]);
+  }, [customHotkeys, t]);
   const isSessionBusy = isAgentSessionBusy(sessionState);
   const canManuallyCompact = Boolean(sessionId);
   const composerRef = useRef<RichComposerHandle | null>(null);

@@ -9,8 +9,10 @@ import { subscribeOpenCreateWorkspaceDialog } from "@renderer/domains/workspace"
 import { useContextMenuState } from "@renderer/hooks/useContextMenuState";
 import { useSuppressNativeContextMenuWhileOpen } from "@renderer/hooks/useSuppressNativeContextMenuWhileOpen";
 import { getRendererPlatform } from "@renderer/platform/platform";
-import { useEffect, useMemo, useState } from "react";
+import { useHotkey } from "@tanstack/react-hotkeys";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { appHotkeys } from "../../../shortcuts/appHotkeys";
 import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
 import { ProjectListMenus } from "./ProjectListMenus";
 import { useMarkFocusedWorkspaceNotificationsRead } from "./useMarkFocusedWorkspaceNotificationsRead";
@@ -35,6 +37,13 @@ export function WorkspaceNavigatorView() {
   const workspaces = useWorkspaces() ?? [];
   const selectedProjectId = workspaceSelectionStore((state) => state.activeProjectId);
   const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
+  const workspaceListRef = useRef<HTMLDivElement | null>(null);
+  // Closes the selected workspace only while focus is in the list, so the key means "this one".
+  useHotkey(
+    appHotkeys["close-selected-workspace"],
+    () => void closeWorkspace(workspaceSelectionStore.getState().activeWorkspaceId),
+    { target: workspaceListRef, ignoreInputs: true, enabled: Boolean(selectedWorkspaceId) },
+  );
   const {
     menu: projectContextMenu,
     openMenu: openProjectContextMenu,
@@ -203,7 +212,7 @@ export function WorkspaceNavigatorView() {
 
   return (
     <>
-      <Box data-testid="repo-workspace-list" sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+      <Box ref={workspaceListRef} data-testid="repo-workspace-list" sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
         <WorkspaceTree
           projects={treeProjects}
           workspaces={treeWorkspaces}

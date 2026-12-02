@@ -1,68 +1,27 @@
-import { Box, Button, Stack, SvgIcon, Tooltip, Typography } from "@mui/material";
-import type { RefObject } from "react";
+import { Box, Button, Stack, Typography } from "@mui/material";
+import { type AppHotkeyId, useCustomHotkeys, useHotkeyRecorder } from "@tanstack/react-hotkeys";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { HotkeyDisplay } from "./KeybindingDisplay";
+import { TAB_INDEX_HOTKEYS } from "../../../../shortcuts/appHotkeys";
 
-type KeybindingRowProps = {
-  id: string;
+export const KEYBINDING_GRID_COLUMNS = { xs: "1fr", md: "1.4fr 1fr 1fr" };
+
+type KeybindingRowLayoutProps = {
   descriptionKey: string;
-  scopeLabel: string;
-  displayKeys: readonly string[];
-  hasOverride: boolean;
-  hasCommittedConflict: boolean;
-  conflictKeys: string | undefined;
-  hasPendingConflict: boolean;
-  isEditing: boolean;
-  capturedKeys: readonly string[] | null;
-  isCapturedConflict: boolean;
-  isEditingInvalid: boolean;
-  pendingConflictTooltip: string;
-  captureConflictTooltip: string;
-  captureBoxRef: RefObject<HTMLDivElement | null>;
-  onSave: () => void;
-  onCancel: () => void;
-  onRemap: () => void;
-  onReset: () => void;
+  areaLabel: string;
+  keys: ReactNode;
+  controls?: ReactNode;
+  message?: string;
 };
 
-function WarningIcon({ fontSize = "small" }: { fontSize?: "small" | "inherit" }) {
-  return (
-    <SvgIcon fontSize={fontSize} sx={{ color: "warning.main" }} viewBox="0 0 24 24">
-      <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z" />
-    </SvgIcon>
-  );
-}
-
-/** One keybinding settings row: action, current keys, and override controls. */
-export function KeybindingRow({
-  id,
-  descriptionKey,
-  scopeLabel,
-  displayKeys,
-  hasOverride,
-  hasCommittedConflict,
-  conflictKeys,
-  hasPendingConflict,
-  isEditing,
-  capturedKeys,
-  isCapturedConflict,
-  isEditingInvalid,
-  pendingConflictTooltip,
-  captureConflictTooltip,
-  captureBoxRef,
-  onSave,
-  onCancel,
-  onRemap,
-  onReset,
-}: KeybindingRowProps) {
+/** One row of the shortcut table: the action and where it works, its keys, and the controls. */
+export function KeybindingRowLayout({ descriptionKey, areaLabel, keys, controls, message }: KeybindingRowLayoutProps) {
   const { t } = useTranslation();
-
   return (
     <Box
-      key={id}
       sx={{
         display: "grid",
-        gridTemplateColumns: { xs: "1fr", md: "1.4fr 1fr 1fr" },
+        gridTemplateColumns: KEYBINDING_GRID_COLUMNS,
         gap: 1,
         alignItems: "center",
         px: 1.5,
@@ -72,115 +31,97 @@ export function KeybindingRow({
       }}
     >
       <Box>
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.primary",
-          }}
-        >
+        <Typography variant="body2" sx={{ color: "text.primary" }}>
           {t(descriptionKey)}
         </Typography>
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
-          {scopeLabel}
+        <Typography variant="caption" sx={{ color: "text.secondary" }}>
+          {areaLabel}
         </Typography>
-        {hasCommittedConflict ? (
-          <Typography
-            variant="caption"
-            sx={{
-              color: "warning.main",
-              display: "block",
-            }}
-          >
-            {t("keybindings.conflictWith", { keys: conflictKeys })}
+      </Box>
+      <Box>
+        {keys}
+        {message ? (
+          <Typography variant="caption" sx={{ color: "warning.main", display: "block" }}>
+            {message}
           </Typography>
         ) : null}
       </Box>
-      <Stack
-        direction="row"
-        spacing={0.5}
-        sx={{
-          alignItems: "center",
-        }}
-      >
-        <HotkeyDisplay keys={displayKeys} />
-        {hasPendingConflict ? (
-          <Tooltip title={pendingConflictTooltip} placement="top">
-            <WarningIcon />
-          </Tooltip>
-        ) : null}
-      </Stack>
-      {isEditing ? (
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            alignItems: "center",
-          }}
-        >
-          <Box
-            component="button"
-            type="button"
-            ref={captureBoxRef}
-            aria-label={t("keybindings.inputHint")}
-            sx={{
-              minWidth: 180,
-              border: 1,
-              borderColor: isCapturedConflict ? "warning.main" : isEditingInvalid ? "error.main" : "divider",
-              borderRadius: 1,
-              px: 1,
-              py: 0.75,
-              bgcolor: "background.paper",
-              outline: "none",
-            }}
-          >
-            {capturedKeys ? (
-              <Stack
-                direction="row"
-                spacing={0.5}
-                sx={{
-                  alignItems: "center",
-                }}
-              >
-                <HotkeyDisplay keys={capturedKeys} />
-                {isCapturedConflict ? (
-                  <Tooltip title={captureConflictTooltip} placement="top">
-                    <WarningIcon />
-                  </Tooltip>
-                ) : null}
-              </Stack>
-            ) : (
-              <Typography
-                variant="caption"
-                sx={{
-                  color: "text.secondary",
-                }}
-              >
-                {t("keybindings.inputHint")}
-              </Typography>
-            )}
-          </Box>
-          <Button size="small" onClick={onSave}>
-            {t("common.actions.save")}
-          </Button>
-          <Button size="small" onClick={onCancel}>
-            {t("common.actions.cancel")}
-          </Button>
-        </Stack>
-      ) : (
-        <Stack direction="row" spacing={1}>
-          <Button size="small" onClick={onRemap}>
-            {t("keybindings.remap")}
-          </Button>
-          <Button size="small" disabled={!hasOverride} onClick={onReset}>
-            {t("keybindings.reset")}
-          </Button>
-        </Stack>
-      )}
+      {controls ?? <Box />}
     </Box>
+  );
+}
+
+type KeybindingRowProps = {
+  id: AppHotkeyId;
+  descriptionKey: string;
+  areaLabel: string;
+  keys: ReactNode;
+  isCustom: boolean;
+  /** Translates the ids of the shortcuts a recorded hotkey would collide with into their names. */
+  describeShortcuts: (ids: string[]) => string;
+};
+
+/**
+ * A shortcut the user can rebind: Remap records the next key press. A hotkey that another shortcut
+ * uses is refused, and recording goes on until a free one is pressed or Escape cancels.
+ */
+export function KeybindingRow({
+  id,
+  descriptionKey,
+  areaLabel,
+  keys,
+  isCustom,
+  describeShortcuts,
+}: KeybindingRowProps) {
+  const { t } = useTranslation();
+  const { findConflicts, setCustomHotkey, resetCustomHotkey } = useCustomHotkeys();
+  const [conflictMessage, setConflictMessage] = useState<string>();
+  const recorder = useHotkeyRecorder({
+    validate: (hotkey, context) => {
+      const isTabIndexHotkey = TAB_INDEX_HOTKEYS.some((tabHotkey) => tabHotkey === hotkey);
+      const conflictIds = findConflicts(id, hotkey, context).map((conflict) => conflict.id);
+      if (conflictIds.length === 0 && !isTabIndexHotkey) {
+        return true;
+      }
+
+      const actions = isTabIndexHotkey ? t("keybindings.actions.selectTabByIndex") : describeShortcuts(conflictIds);
+      return t("keybindings.captureConflict", { actions });
+    },
+    onReject: (rejection) => setConflictMessage(rejection.message),
+    onRecord: (hotkey, context) => {
+      setConflictMessage(undefined);
+      setCustomHotkey(id, hotkey, context);
+    },
+    onCancel: () => setConflictMessage(undefined),
+  });
+
+  const controls = recorder.isRecording ? (
+    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+      <Typography variant="caption" sx={{ color: "text.secondary", minWidth: 120 }}>
+        {t("keybindings.inputHint")}
+      </Typography>
+      <Button size="small" onClick={recorder.cancelRecording}>
+        {t("common.actions.cancel")}
+      </Button>
+    </Stack>
+  ) : (
+    <Stack direction="row" spacing={1}>
+      <Button size="small" onClick={recorder.startRecording}>
+        {t("keybindings.remap")}
+      </Button>
+      <Button size="small" disabled={!isCustom} onClick={() => resetCustomHotkey(id)}>
+        {t("keybindings.reset")}
+      </Button>
+    </Stack>
+  );
+
+  return (
+    <KeybindingRowLayout
+      descriptionKey={descriptionKey}
+      areaLabel={areaLabel}
+      keys={keys}
+      controls={controls}
+      message={recorder.isRecording ? conflictMessage : undefined}
+    />
   );
 }

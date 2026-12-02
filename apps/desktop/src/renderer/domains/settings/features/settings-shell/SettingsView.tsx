@@ -3,9 +3,11 @@ import { isCustomizeFocusItemId } from "@renderer/domains/agent";
 import { isNotificationSettingsFocusItemId } from "@renderer/domains/notification";
 import { useThemePreference } from "@renderer/domains/preferences";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { useHotkey } from "@tanstack/react-hotkeys";
 import { type ReactNode, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { appHotkeys } from "../../../../shortcuts/appHotkeys";
 import { SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
 import { SettingsErrorBoundary } from "./SettingsErrorBoundary";
 import { SettingsPageLayout } from "./SettingsPageLayout";
@@ -211,6 +213,11 @@ export function SettingsView() {
   );
 
   const handleNavigateBack = useCallback(() => navigate("/"), [navigate]);
+  // Escape leaves settings, unless a dialog is open (it closes the dialog) or a text field has focus.
+  useHotkey(appHotkeys["close-keybindings"], handleNavigateBack, {
+    ignoreInputs: true,
+    enabled: () => document.querySelector(".MuiDialog-root") === null,
+  });
   const handleSearchQueryChange = useCallback((value: string) => setSearchQuery(value), []);
 
   const handleSelectSearchResult = useCallback(

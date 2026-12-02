@@ -6,7 +6,7 @@ import zhKeybindings from "../../renderer/locales/zh/keybindings.json";
 import zhLayout from "../../renderer/locales/zh/layout.json";
 import zhNativeMenu from "../../renderer/locales/zh/nativeMenu.json";
 import { ACTIONS, type AppActionPayload } from "../../shared/contracts/actions";
-import { getShortcutKeysById } from "../../shared/shortcuts/shortcutKeyCatalog";
+import { getShortcutKeyById } from "../../shared/shortcuts/shortcutKeyCatalog";
 
 type DispatchAppActionOptions = {
   focusApp?: boolean;
@@ -48,7 +48,7 @@ export function toElectronAccelerator(hotkey: string): string {
 
 /** Resolves one Electron accelerator from shortcut id with one fallback value. */
 function resolveShortcutAccelerator(shortcutId: string, fallback: string): string {
-  const hotkey = getShortcutKeysById(shortcutId)?.[0];
+  const hotkey = getShortcutKeyById(shortcutId);
   return hotkey ? toElectronAccelerator(hotkey) : fallback;
 }
 

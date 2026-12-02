@@ -35,6 +35,7 @@ import { closeTabWithCleanup } from "../commands/tabCloseHandler";
 import { tabsApi } from "../commands/tabsApi";
 import { LeftPaneView } from "../features/main-workspace-shell/LeftPaneView";
 import { MainPaneView } from "../features/main-workspace-shell/MainPaneView";
+import { useWorkspaceShortcuts } from "../features/main-workspace-shell/useWorkspaceShortcuts";
 import { overlayPanelStore } from "../state/overlayPanelStore";
 import { OnboardingView } from "./OnboardingView";
 import { RouteOverlay } from "./RouteOverlay";
@@ -107,6 +108,7 @@ export function WorkspaceView() {
   }, [closeOverlayPanel]);
 
   useWorkspaceAppActions({ cmd, navigate });
+  useWorkspaceShortcuts();
   useWorkspaceBootstrap({ cmd, selectedOrganizationId });
   useCloseOverlayOnOrganizationChange(selectedOrganizationId, closeOverlayPanel);
   useElementWidthObserver({
