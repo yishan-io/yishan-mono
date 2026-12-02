@@ -1,5 +1,5 @@
 import { sessionStore } from "@renderer/domains/session";
-import { updateProject } from "../daemon/projectDaemonClient";
+import { call } from "@renderer/rpc";
 import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
 import { updateCachedProjects } from "./projectCache";
 
@@ -27,7 +27,9 @@ export async function setVisibleProjectIds(projectIds: string[] | ((currentIds: 
   applyHidden(hiddenById);
   try {
     await Promise.all(
-      changed.map((project) => updateProject(organizationId, project.id, { hidden: hiddenById[project.id] })),
+      changed.map((project) =>
+        call("project.update", { organizationId, projectId: project.id, hidden: hiddenById[project.id] }),
+      ),
     );
   } catch (error) {
     applyHidden(Object.fromEntries(changed.map((project) => [project.id, Boolean(project.hidden)])));

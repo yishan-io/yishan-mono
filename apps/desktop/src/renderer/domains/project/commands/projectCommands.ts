@@ -1,4 +1,5 @@
 import { writeClipboardText } from "@renderer/platform/clipboard";
+import { call } from "@renderer/rpc";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 
@@ -9,19 +10,11 @@ import {
   applyLocalFolderImport,
   buildWorkspaceOpenProjectEntries,
   getWorkspace,
-  getWorkspaceRpc,
   getWorkspaces,
   openWorkspaceEntries,
   workspaceSelectionStore,
   workspaceSettingsStore,
 } from "@renderer/domains/workspace";
-import {
-  createProject as createProjectFromApi,
-  deleteProject as deleteProjectFromApi,
-  ensureProjectTaskPrefix as ensureProjectTaskPrefixFromApi,
-  promoteGitLocalProject as promoteGitLocalProjectFromApi,
-  updateProject as updateProjectFromApi,
-} from "../daemon/projectDaemonClient";
 import { projectPath } from "../projectRules";
 import { getProjects } from "../state/projectLookups";
 import { pickRandomProjectColor, pickRandomProjectIcon, projectStore } from "../state/projectStore";
@@ -51,13 +44,12 @@ export async function createProject(input: {
   let inferredDefaultBranch: string | undefined;
 
   if (isLocalSource) {
-    const workspaceRpc = await getWorkspaceRpc();
-    const localPathImport = await workspaceRpc.importLocalPath({
+    const localPathImport = await call("workspace.importLocalPath", {
       path: normalizedPath,
       name: normalizedName,
       organizationId: sessionStore.getState().selectedOrganizationId?.trim() || undefined,
     });
-    if (localPathImport.kind === "folder") {
+    if (localPathImport.kind === "folder" && localPathImport.folder) {
       await applyLocalFolderImport(localPathImport.folder);
       return;
     }
@@ -86,7 +78,8 @@ export async function createProject(input: {
   });
 
   try {
-    project = await createProjectFromApi(selectedOrganizationId, {
+    project = await call("project.create", {
+      organizationId: selectedOrganizationId,
       name: normalizedName,
       taskPrefix,
       sourceTypeHint: inferredSourceTypeHint,
@@ -167,7 +160,11 @@ export async function promoteGitLocalProject(projectId: string, remoteUrl: strin
   }
 
   try {
-    const updatedProject = await promoteGitLocalProjectFromApi(selectedOrganizationId, projectId, remoteUrl.trim());
+    const updatedProject = await call("project.promoteGit", {
+      organizationId: selectedOrganizationId,
+      projectId,
+      remoteUrl: remoteUrl.trim(),
+    });
     if (sessionStore.getState().selectedOrganizationId?.trim() !== selectedOrganizationId) {
       return;
     }
@@ -187,7 +184,10 @@ export async function ensureProjectTaskPrefix(projectId: string): Promise<void> 
   }
 
   try {
-    const updatedProject = await ensureProjectTaskPrefixFromApi(selectedOrganizationId, projectId);
+    const updatedProject = await call("project.ensureTaskPrefix", {
+      organizationId: selectedOrganizationId,
+      projectId,
+    });
     if (!updatedProject.taskPrefix) {
       throw new Error("Backend project response is missing task prefix");
     }
@@ -225,7 +225,7 @@ export async function deleteProject(projectId: string): Promise<void> {
   try {
     const selectedOrganizationId = scope.organizationId;
     if (!selectedOrganizationId) throw new Error("An organization is required to delete a project");
-    await deleteProjectFromApi(selectedOrganizationId, projectId);
+    await call("project.delete", { organizationId: selectedOrganizationId, projectId });
     if (!scope.isCurrent()) return;
 
     // Clear the selection first, so the cleanup that follows the removal sees it.
@@ -275,7 +275,9 @@ export async function updateProjectConfig(
     if (!scope.isCurrent()) return;
     if (selectedOrganizationId) {
       try {
-        const updatedProject = await updateProjectFromApi(selectedOrganizationId, projectId, {
+        const updatedProject = await call("project.update", {
+          organizationId: selectedOrganizationId,
+          projectId,
           localPath: pathChange?.localPath,
           name: config.name,
           icon: config.icon,
@@ -373,9 +375,7 @@ async function syncProjectContextLinks(
 
   try {
     if (!isCurrentScope()) return;
-    const workspaceRpc = await getWorkspaceRpc();
-    if (!isCurrentScope()) return;
-    await workspaceRpc.syncContextLink({
+    await call("workspace.syncContextLink", {
       repoKey,
       projectId: input.projectId,
       nonGit: isNonGit,

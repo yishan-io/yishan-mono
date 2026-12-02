@@ -1,6 +1,7 @@
 import { Alert, Box, Button, CircularProgress, TextField, Typography } from "@mui/material";
 import { ConfirmationDialog } from "@renderer/ui/components/ConfirmationDialog";
 import { SettingsCard, SettingsSectionHeader } from "@renderer/ui/components/SettingsPrimitives";
+import type { Tag } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -12,17 +13,13 @@ import {
   useRenameLocalTaskTag,
   useUpdateLocalTaskTagColor,
 } from "../../hooks/useLocalTaskMutations";
-import type { LocalTaskTagCatalogEntry } from "../../localTaskTypes";
 import { toLoadState } from "../../queries/localTaskQueries";
 import { LocalTaskTagSettingsRow } from "../../ui/LocalTaskTagSettingsRow";
 import { LocalTaskTagColorPicker } from "./LocalTaskTagColorPicker";
 const TAG_ROW_HEIGHT = 40;
 const TAG_LIST_MAX_HEIGHT = 480;
 const TAG_LIST_PAGE_SIZE = 10;
-function getFilteredTagCatalog(
-  tagCatalog: LocalTaskTagCatalogEntry[],
-  searchQuery: string,
-): LocalTaskTagCatalogEntry[] {
+function getFilteredTagCatalog(tagCatalog: Tag[], searchQuery: string): Tag[] {
   const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
   if (!normalizedQuery) return tagCatalog;
   return tagCatalog.filter(
@@ -45,13 +42,13 @@ export function LocalTaskTagsSettingsView() {
   const scrollRef = useRef<HTMLElement>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [colorAnchorPosition, setColorAnchorPosition] = useState<{ left: number; top: number } | null>(null);
-  const [colorTag, setColorTag] = useState<LocalTaskTagCatalogEntry | null>(null);
+  const [colorTag, setColorTag] = useState<Tag | null>(null);
   const [focusedTagIndex, setFocusedTagIndex] = useState(0);
   const [editingTagId, setEditingTagId] = useState<string | null>(null);
   const [editedName, setEditedName] = useState("");
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [isRenaming, setIsRenaming] = useState(false);
-  const [deletingTag, setDeletingTag] = useState<LocalTaskTagCatalogEntry | null>(null);
+  const [deletingTag, setDeletingTag] = useState<Tag | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const filteredTagCatalog = useMemo(() => getFilteredTagCatalog(tagCatalog, searchQuery), [searchQuery, tagCatalog]);
   const virtualizer = useVirtualizer({
@@ -84,7 +81,7 @@ export function LocalTaskTagsSettingsView() {
     if (focusedTagIndex >= filteredTagCatalog.length) setFocusedTagIndex(0);
   }, [filteredTagCatalog.length, focusedTagIndex]);
 
-  const handleStartRename = useCallback((tag: LocalTaskTagCatalogEntry) => {
+  const handleStartRename = useCallback((tag: Tag) => {
     setColorAnchorPosition(null);
     setColorTag(null);
     setMutationError(null);
@@ -154,7 +151,7 @@ export function LocalTaskTagsSettingsView() {
   );
 
   const handleOpenColorPicker = useCallback(
-    (anchor: HTMLElement, tag: LocalTaskTagCatalogEntry) => {
+    (anchor: HTMLElement, tag: Tag) => {
       if (isEditDisabled) return;
       const anchorRect = anchor.getBoundingClientRect();
       setColorAnchorPosition({ left: anchorRect.left, top: anchorRect.bottom });

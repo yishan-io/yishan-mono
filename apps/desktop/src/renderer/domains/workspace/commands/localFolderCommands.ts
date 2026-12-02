@@ -1,9 +1,9 @@
 import { fileTreeStore } from "@renderer/domains/files";
 import { getQueryScope } from "@renderer/domains/session";
+import { call } from "@renderer/rpc";
 import type { WorkspaceImportLocalPathFolder, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
-import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
@@ -62,8 +62,7 @@ export async function deleteLocalFolder(id: string): Promise<void> {
   }
 
   try {
-    const workspaceRpc = await getWorkspaceRpc();
-    await workspaceRpc.deleteLocalFolder({ id: folderId });
+    await call("workspace.deleteLocalFolder", { id: folderId });
   } catch (error) {
     console.error("Failed to delete local folder", error);
     throw new Error(getErrorMessage(error));

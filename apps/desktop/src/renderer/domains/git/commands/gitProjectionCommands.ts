@@ -1,6 +1,6 @@
 import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/project";
 
-import { getWorkspace, getWorkspaceRpc, isFolderWorkspace } from "@renderer/domains/workspace";
+import { fetchRefreshedWorkspace, getWorkspace, isFolderWorkspace } from "@renderer/domains/workspace";
 /**
  * Git feature projection Commands (desktop6-adjust.md W4).
  *
@@ -131,9 +131,7 @@ export async function refreshWorkspacePullRequest(workspaceId: string): Promise<
   }
 
   try {
-    const refreshedWorkspace = await (await getWorkspaceRpc()).refreshPullRequest({
-      workspaceId,
-    });
+    const refreshedWorkspace = await fetchRefreshedWorkspace(workspaceId);
 
     gitProjectionStore.getState().setWorkspacePullRequest(workspaceId, refreshedWorkspace.pullRequest);
   } catch (error) {

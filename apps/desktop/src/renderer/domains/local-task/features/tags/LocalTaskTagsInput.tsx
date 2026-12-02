@@ -1,9 +1,9 @@
 import { Alert, Autocomplete, Box, TextField } from "@mui/material";
 import { VirtualizedListbox } from "@renderer/ui/components/VirtualizedListbox";
+import type { Tag } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { LocalTaskTagCatalogEntry } from "../../localTaskTypes";
 import { LocalTaskTagChip } from "../../ui/LocalTaskTagChip";
 import { LocalTaskTagOptionCheckbox } from "../../ui/LocalTaskTagOptionCheckbox";
 import { sortLocalTaskTagsSelectedFirst } from "../../ui/localTaskTagOptions";
@@ -12,9 +12,9 @@ type LocalTaskTagsInputProps = {
   tagIds?: string[];
   /** @deprecated Named compatibility input for task records created before catalog IDs. */
   tags?: string[];
-  tagCatalog?: LocalTaskTagCatalogEntry[];
+  tagCatalog?: Tag[];
   onChange: (tagIds: string[]) => void;
-  onCreateTag?: (name: string) => Promise<LocalTaskTagCatalogEntry>;
+  onCreateTag?: (name: string) => Promise<Tag>;
   disabled?: boolean;
   disablePortal?: boolean;
   label?: string;
@@ -23,17 +23,13 @@ type LocalTaskTagsInputProps = {
   onEscape?: () => void;
 };
 
-type SelectedTag = LocalTaskTagCatalogEntry | string;
+type SelectedTag = Tag | string;
 
-function resolveLegacyTag(name: string, tagCatalog: LocalTaskTagCatalogEntry[]): LocalTaskTagCatalogEntry | undefined {
+function resolveLegacyTag(name: string, tagCatalog: Tag[]): Tag | undefined {
   return tagCatalog.find((entry) => entry.aliases.includes(name));
 }
 
-function getSelectedTags(
-  tagIds: string[] | undefined,
-  tags: string[] | undefined,
-  tagCatalog: LocalTaskTagCatalogEntry[],
-) {
+function getSelectedTags(tagIds: string[] | undefined, tags: string[] | undefined, tagCatalog: Tag[]) {
   if (tagIds !== undefined) {
     return tagIds.map((id) => tagCatalog.find((entry) => entry.id === id) ?? id);
   }
@@ -88,7 +84,7 @@ export function LocalTaskTagsInput({
     [onChange, onCreateTag, t],
   );
   const renderOption = useCallback(
-    (optionProps: React.HTMLAttributes<HTMLLIElement>, option: LocalTaskTagCatalogEntry) => {
+    (optionProps: React.HTMLAttributes<HTMLLIElement>, option: Tag) => {
       const { key, ...listItemProps } = optionProps as React.HTMLAttributes<HTMLLIElement> & { key?: React.Key };
       return (
         <li key={key ?? option.id} {...listItemProps} data-local-task-tag-option>
@@ -117,7 +113,7 @@ export function LocalTaskTagsInput({
     <Box>
       {hasUnresolvedLegacyTag ? <Alert severity="warning">{t("localTask.tags.unresolvedLegacy")}</Alert> : null}
       {creationError ? <Alert severity="error">{creationError}</Alert> : null}
-      <Autocomplete<LocalTaskTagCatalogEntry, true, false, true>
+      <Autocomplete<Tag, true, false, true>
         multiple
         freeSolo
         size="small"

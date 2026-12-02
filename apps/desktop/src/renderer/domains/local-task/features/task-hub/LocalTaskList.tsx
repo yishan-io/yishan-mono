@@ -1,9 +1,10 @@
 import { Box, Button, Chip, IconButton, Menu, MenuItem, Paper, Tooltip, Typography } from "@mui/material";
 import { renderProjectIcon } from "@renderer/domains/project";
+import type { Tag, Task } from "@shared/contracts/generated/daemon";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { LocalTask, LocalTaskStatus, LocalTaskTagCatalogEntry } from "../../localTaskTypes";
+import type { LocalTaskStatus } from "../../localTaskTypes";
 import { LocalTaskKeyDisplay } from "../../ui/LocalTaskKeyDisplay";
 import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
 import { LocalTaskStatusIcon } from "../../ui/LocalTaskStatusIcon";
@@ -16,15 +17,15 @@ const STATUS_OPTIONS = ["new", "progressing", "done", "cancelled"] as const;
 type ProjectDisplay = { name: string; icon: string; color: string };
 
 type LocalTaskListProps = {
-  tasks: LocalTask[];
+  tasks: Task[];
   onSelect: (taskId: string) => void;
   projectDisplayById: Readonly<Record<string, ProjectDisplay>>;
   folderProjectIds: ReadonlySet<string>;
-  tagCatalog: LocalTaskTagCatalogEntry[];
+  tagCatalog: Tag[];
   unavailableTaskIds: ReadonlySet<string>;
   creatingTaskIds: ReadonlySet<string>;
   isMutationLoading?: boolean;
-  onCreateWorkspace: (task: LocalTask) => void;
+  onCreateWorkspace: (task: Task) => void;
   onStatusChange: (taskId: string, status: LocalTaskStatus) => void;
 };
 
@@ -44,12 +45,12 @@ export function LocalTaskList({
   const { t } = useTranslation();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [statusMenuAnchor, setStatusMenuAnchor] = useState<HTMLButtonElement | null>(null);
-  const [statusMenuTask, setStatusMenuTask] = useState<LocalTask | null>(null);
+  const [statusMenuTask, setStatusMenuTask] = useState<Task | null>(null);
   const handleCloseStatusMenu = useCallback(() => {
     setStatusMenuAnchor(null);
     setStatusMenuTask(null);
   }, []);
-  const handleOpenStatusMenu = useCallback((event: React.MouseEvent<HTMLButtonElement>, task: LocalTask) => {
+  const handleOpenStatusMenu = useCallback((event: React.MouseEvent<HTMLButtonElement>, task: Task) => {
     event.stopPropagation();
     setStatusMenuAnchor(event.currentTarget);
     setStatusMenuTask(task);

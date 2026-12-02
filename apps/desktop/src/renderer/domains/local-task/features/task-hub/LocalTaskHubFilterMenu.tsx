@@ -1,15 +1,11 @@
 import { Box, Checkbox, IconButton, MenuItem, MenuList, Popover, TextField, Typography } from "@mui/material";
 import { renderProjectIcon } from "@renderer/domains/project";
+import type { Tag } from "@shared/contracts/generated/daemon";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuBox, LuChartNoAxesColumnIncreasing, LuChevronRight, LuCircleDot, LuTag } from "react-icons/lu";
 import { useSetLocalTaskHubFilters } from "../../hooks/useLocalTaskMutations";
-import type {
-  LocalTaskFilters,
-  LocalTaskPriority,
-  LocalTaskStatus,
-  LocalTaskTagCatalogEntry,
-} from "../../localTaskTypes";
+import type { LocalTaskFilters, LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
 import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
 import { LocalTaskStatusIcon } from "../../ui/LocalTaskStatusIcon";
 import { LocalTaskTagOptionCheckbox } from "../../ui/LocalTaskTagOptionCheckbox";
@@ -23,7 +19,7 @@ type LocalTaskHubFilterMenuProps = {
   anchorEl: HTMLElement | null;
   filters: LocalTaskFilters;
   projects: ProjectFilterOption[];
-  tagCatalog: LocalTaskTagCatalogEntry[];
+  tagCatalog: Tag[];
   onClose: () => void;
 };
 

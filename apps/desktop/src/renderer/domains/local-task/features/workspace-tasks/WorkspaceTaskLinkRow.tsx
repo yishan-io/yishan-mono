@@ -1,22 +1,22 @@
 import { Box, ButtonBase, Card, IconButton, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
 import { ConfirmationDialog } from "@renderer/ui/components/ConfirmationDialog";
+import type { Tag, Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuEllipsis } from "react-icons/lu";
 import { useUnlinkLocalTaskWorkspace } from "../../hooks/useLocalTaskMutations";
-import type { LocalTask, LocalTaskTagCatalogEntry, LocalTaskWorkspaceLink } from "../../localTaskTypes";
 import { LocalTaskKeyDisplay } from "../../ui/LocalTaskKeyDisplay";
 import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
 import { LocalTaskStatusIcon } from "../../ui/LocalTaskStatusIcon";
 import { LocalTaskTagsDisplay } from "../../ui/LocalTaskTagsDisplay";
 
 type WorkspaceTaskLinkRowProps = {
-  link: LocalTaskWorkspaceLink;
-  task?: LocalTask;
+  link: WorkspaceLink;
+  task?: Task;
   selected: boolean;
   isMutationLoading: boolean;
   onSelect: (taskId: string) => void;
-  tagCatalog: LocalTaskTagCatalogEntry[];
+  tagCatalog: Tag[];
 };
 
 /** Renders one selectable current or historical workspace-task relationship and its supported actions. */

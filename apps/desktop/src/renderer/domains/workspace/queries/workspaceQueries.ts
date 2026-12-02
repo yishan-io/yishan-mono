@@ -1,7 +1,7 @@
 import type { QueryScope } from "@renderer/domains/session";
+import { call } from "@renderer/rpc";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
-import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 
 export const workspaceKeys = {
   all: (scope: QueryScope) => [scope, "workspace"] as const,
@@ -18,9 +18,8 @@ export const workspaceQueries = {
     queryOptions({
       queryKey: workspaceKeys.localFolders(scope),
       queryFn: async (): Promise<WorkspaceRecord[]> => {
-        const workspaceRpc = await getWorkspaceRpc();
-        if (scope.organizationId) await workspaceRpc.adoptLocalFolders(scope.organizationId);
-        return await workspaceRpc.listLocalFolders(scope.organizationId || undefined);
+        if (scope.organizationId) await call("workspace.adoptLocalFolders", { organizationId: scope.organizationId });
+        return await call("workspace.listLocalFolders", { organizationId: scope.organizationId || undefined });
       },
     }),
 };

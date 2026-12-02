@@ -1,74 +1,47 @@
-import { type DaemonCall, PreferencesClient } from "@renderer/rpc";
 import { describe, expect, it, vi } from "vitest";
-import { DaemonProjectClient } from "./projectDaemonClient";
+import { getProjectListPreferences, setProjectListPreferences } from "./projectDaemonClient";
 
-/** Test doubles answer whatever the daemon would; the client trusts the shape. */
-const asClient = (invoke: unknown) =>
-  new DaemonProjectClient(invoke as DaemonCall, new PreferencesClient(invoke as DaemonCall));
+const preferences = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }));
+vi.mock("@renderer/rpc", () => ({ preferencesClient: preferences, request: vi.fn() }));
 
-describe("DaemonProjectClient", () => {
+describe("project list preferences", () => {
   it("loads persisted list preferences", async () => {
-    const invoke = vi.fn(async () => ({
+    preferences.get.mockResolvedValueOnce({
       found: true,
-      value: {
-        version: 1,
-        by_project: { foldedProjectIds: ["project-2"] },
-      },
-    }));
+      value: { version: 1, by_project: { foldedProjectIds: ["project-2"] } },
+    });
 
-    const client = asClient(invoke);
-    const preferences = await client.getListPreferences("org-1");
+    const result = await getProjectListPreferences("org-1");
 
-    expect(invoke).toHaveBeenCalledWith("preferences.get", { scope: "org-1", key: "project.navigator" });
-    expect(preferences.by_project.foldedProjectIds).toEqual(["project-2"]);
+    expect(preferences.get).toHaveBeenCalledWith("org-1", "project.navigator");
+    expect(result.by_project.foldedProjectIds).toEqual(["project-2"]);
   });
 
   it("falls back to an empty fold state when nothing is stored", async () => {
-    const client = asClient(vi.fn(async () => ({ found: false })));
+    preferences.get.mockResolvedValueOnce({ found: false });
 
-    expect(await client.getListPreferences("org-1")).toEqual({ version: 1, by_project: { foldedProjectIds: [] } });
+    expect(await getProjectListPreferences("org-1")).toEqual({ version: 1, by_project: { foldedProjectIds: [] } });
   });
 
   it.each([null, {}, { version: 0 }, { by_project: {} }, { by_project: { foldedProjectIds: "p" } }])(
     "falls back to an empty fold state for a stored value of another shape (%j)",
     async (value) => {
-      const client = asClient(vi.fn(async () => ({ found: true, value })));
+      preferences.get.mockResolvedValueOnce({ found: true, value });
 
-      expect(await client.getListPreferences("org-1")).toEqual({ version: 1, by_project: { foldedProjectIds: [] } });
+      expect(await getProjectListPreferences("org-1")).toEqual({ version: 1, by_project: { foldedProjectIds: [] } });
     },
   );
 
   it("persists list preferences with the org id", async () => {
-    const invoke = vi.fn(async (_method: string, params?: unknown) => ({
+    preferences.set.mockImplementationOnce(async (_scope: string, _key: string, value: unknown) => ({
       found: true,
-      value: (params as { value: unknown }).value,
+      value,
     }));
-    const client = asClient(invoke);
+    const value = { version: 1, by_project: { foldedProjectIds: ["project-1"] } };
 
-    const result = await client.setListPreferences("org-1", {
-      version: 1,
-      by_project: { foldedProjectIds: ["project-1"] },
-    });
+    const result = await setProjectListPreferences("org-1", value);
 
-    expect(invoke).toHaveBeenCalledWith("preferences.set", {
-      scope: "org-1",
-      key: "project.navigator",
-      value: { version: 1, by_project: { foldedProjectIds: ["project-1"] } },
-    });
+    expect(preferences.set).toHaveBeenCalledWith("org-1", "project.navigator", value);
     expect(result.by_project.foldedProjectIds).toEqual(["project-1"]);
-  });
-
-  it("stores project and workspace order through the reorder RPCs", async () => {
-    const invoke = vi.fn(async () => ({ ok: true }));
-    const client = asClient(invoke);
-
-    await client.reorder("org-1", ["project-2", "project-1"]);
-    await client.reorderWorkspaces(["workspace-2", "workspace-1"]);
-
-    expect(invoke).toHaveBeenCalledWith("project.reorder", {
-      organizationId: "org-1",
-      projectIds: ["project-2", "project-1"],
-    });
-    expect(invoke).toHaveBeenCalledWith("project.reorderWorkspaces", { workspaceIds: ["workspace-2", "workspace-1"] });
   });
 });

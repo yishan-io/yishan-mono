@@ -1,11 +1,11 @@
 import { Alert, Box, Button, CircularProgress, FormControl, MenuItem, Select, TextField, Tooltip } from "@mui/material";
 import { ConfirmationDialog } from "@renderer/ui/components/ConfirmationDialog";
+import type { Template } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskTemplates, useSaveLocalTaskTemplates } from "../../hooks/useLocalTaskCatalogs";
-import type { LocalTaskTemplate } from "../../localTaskTypes";
 import { DEFAULT_LOCAL_TASK_TEMPLATE, localTaskTemplateStore } from "../../state/localTaskTemplateStore";
 
 export interface LocalTaskTemplateControlsProps {
@@ -33,7 +33,7 @@ export function LocalTaskTemplateControls({
   const setSelectedTemplateId = localTaskTemplateStore((state) => state.setSelectedTemplateId);
   const [templateName, setTemplateName] = useState("");
   const [templateError, setTemplateError] = useState<string | null>(null);
-  const [templatePendingDeletion, setTemplatePendingDeletion] = useState<LocalTaskTemplate | null>(null);
+  const [templatePendingDeletion, setTemplatePendingDeletion] = useState<Template | null>(null);
 
   const selectedTemplate = useMemo(() => {
     if (!templates) return DEFAULT_LOCAL_TASK_TEMPLATE;
@@ -65,7 +65,7 @@ export function LocalTaskTemplateControls({
     const content = description.trim();
     if (!name || !content) return;
     setTemplateError(null);
-    const savedTemplate: LocalTaskTemplate = isBuiltInTemplate
+    const savedTemplate: Template = isBuiltInTemplate
       ? { id: generateId(), name, content }
       : { id: selectedTemplate.id, name, content };
     const updatedTemplates = isBuiltInTemplate

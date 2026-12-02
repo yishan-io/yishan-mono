@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { call } from "@renderer/rpc";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -8,7 +9,6 @@ const mocks = vi.hoisted(() => ({
   createWorkspace: vi.fn(),
   enqueueWorkspaceErrorNotice: vi.fn(),
   enqueueWorkspaceLifecycleWarnings: vi.fn(),
-  getWorkspaceRpc: vi.fn(),
   projectState: { projects: [] as Array<Record<string, unknown>> },
   sessionState: { selectedOrganizationId: "org-1" },
   startWorkspaceCreateProgress: vi.fn(),
@@ -29,7 +29,10 @@ vi.mock("../../../domains/workspace/state/workspaceLifecycleNoticeStore", () => 
   enqueueWorkspaceErrorNotice: mocks.enqueueWorkspaceErrorNotice,
   enqueueWorkspaceLifecycleWarnings: mocks.enqueueWorkspaceLifecycleWarnings,
 }));
-vi.mock("../daemon/daemonWorkspaceClient", () => ({ getWorkspaceRpc: mocks.getWorkspaceRpc }));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls(() => ({ "workspace.create": mocks.createWorkspace }));
+});
 vi.mock("../state/workspaceSettingsStore", () => ({
   workspaceSettingsStore: { getState: () => ({ isDefaultContextEnabled: true }) },
 }));
@@ -75,14 +78,13 @@ describe("createWorkspace", () => {
     await createWorkspace({ projectId: "project-1", name: "new-workspace", sourceBranch: "main" });
 
     expect(mocks.enqueueWorkspaceErrorNotice).toHaveBeenCalledWith({ title: "Failed to create workspace", message });
-    expect(mocks.getWorkspaceRpc).not.toHaveBeenCalled();
+    expect(mocks.createWorkspace).not.toHaveBeenCalled();
   });
 
   it("accepts creation without adding or activating a renderer workspace row", async () => {
     mocks.projectState.projects = [
       { id: "project-1", repoKey: "repo-1", workspaces: [{ kind: "primary", localPath: "/projects/one" }] },
     ];
-    mocks.getWorkspaceRpc.mockResolvedValue({ createWorkspace: mocks.createWorkspace });
     mocks.createWorkspace.mockResolvedValue({ id: "workspace-created" });
 
     await expect(
@@ -94,11 +96,25 @@ describe("createWorkspace", () => {
     expect(mocks.activateWorkspace).not.toHaveBeenCalled();
   });
 
+  it("passes a Local Task ID to the daemon-owned create workflow with the long create timeout", async () => {
+    mocks.projectState.projects = [
+      { id: "project-1", repoKey: "repo-1", workspaces: [{ kind: "primary", localPath: "/projects/one" }] },
+    ];
+    mocks.createWorkspace.mockResolvedValue({ id: "workspace-created" });
+
+    await createWorkspace({ projectId: "project-1", name: "task-one", sourceBranch: "main", localTaskId: "task-1" });
+
+    expect(call).toHaveBeenCalledWith(
+      "workspace.create",
+      expect.objectContaining({ localTaskId: "task-1" }),
+      2_400_000,
+    );
+  });
+
   it("shows a visible error when a requested node cannot be used", async () => {
     mocks.projectState.projects = [
       { id: "project-1", repoKey: "repo-1", workspaces: [{ kind: "primary", localPath: "/projects/one" }] },
     ];
-    mocks.getWorkspaceRpc.mockResolvedValue({ createWorkspace: mocks.createWorkspace });
     mocks.createWorkspace.mockRejectedValue(new Error("Selected node is offline"));
 
     await createWorkspace({ projectId: "project-1", name: "new-workspace", sourceBranch: "main", nodeId: "node-1" });

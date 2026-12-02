@@ -1,12 +1,12 @@
 import { Box, Chip } from "@mui/material";
-import type { LocalTaskTagCatalogEntry, LocalTaskTagRef } from "../localTaskTypes";
+import type { Tag, TagRef } from "@shared/contracts/generated/daemon";
 import { LocalTaskTagChip } from "./LocalTaskTagChip";
 
 type LocalTaskTagsDisplayProps = {
-  tagRefs: LocalTaskTagRef[];
+  tagRefs: TagRef[];
   maxVisible?: number;
   dense?: boolean;
-  tagCatalog?: LocalTaskTagCatalogEntry[];
+  tagCatalog?: Tag[];
 };
 
 /** Renders Local Task tags as outlined chips, optionally with an overflow count. */

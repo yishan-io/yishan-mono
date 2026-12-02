@@ -1,18 +1,18 @@
 import { projectPath, supportsGitFeatures } from "@renderer/domains/project";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
+import type { Task } from "@shared/contracts/generated/daemon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createWorkspaceForLocalTask } from "../../commands/localTaskWorkspaceCommands";
-import type { LocalTask } from "../../localTaskTypes";
 
 type TaskHubWorkspaceCreation = {
   creatingTaskIds: ReadonlySet<string>;
   unavailableTaskIds: ReadonlySet<string>;
-  handleCreateWorkspace: (task: LocalTask) => Promise<void>;
+  handleCreateWorkspace: (task: Task) => Promise<void>;
 };
 
 /** Provides per-task creation state and availability for Task Hub workspace launches. */
 export function useTaskHubWorkspaceCreation(
-  tasks: LocalTask[],
+  tasks: Task[],
   projects: ProjectWithWorkspaces[],
 ): TaskHubWorkspaceCreation {
   const [creatingTaskIds, setCreatingTaskIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -23,7 +23,7 @@ export function useTaskHubWorkspaceCreation(
       return pendingTaskIds.size === taskIds.size ? taskIds : pendingTaskIds;
     });
   }, [tasks]);
-  const handleCreateWorkspace = useCallback(async (task: LocalTask) => {
+  const handleCreateWorkspace = useCallback(async (task: Task) => {
     setCreatingTaskIds((taskIds) => new Set(taskIds).add(task.id));
     try {
       const workspaceId = await createWorkspaceForLocalTask(task);

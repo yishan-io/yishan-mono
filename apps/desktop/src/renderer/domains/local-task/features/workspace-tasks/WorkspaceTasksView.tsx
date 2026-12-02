@@ -12,6 +12,7 @@ import {
   Typography,
 } from "@mui/material";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import type { WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,12 +23,7 @@ import { useLocalTask, useLocalTaskContext, useLocalTaskDetails } from "../../ho
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useCreateLocalTaskTag, useUpdateLocalTask } from "../../hooks/useLocalTaskMutations";
 import { useWorkspaceLocalTasks } from "../../hooks/useWorkspaceLocalTasks";
-import type {
-  LocalTaskContextFileName,
-  LocalTaskPriority,
-  LocalTaskStatus,
-  LocalTaskWorkspaceLink,
-} from "../../localTaskTypes";
+import type { LocalTaskContextFileName, LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
 import { toLoadState } from "../../queries/localTaskQueries";
 import { localTaskStore } from "../../state/localTaskStore";
 import { CreateLocalTaskDialog } from "../task-hub/CreateLocalTaskDialog";
@@ -38,7 +34,7 @@ import { WorkspaceTaskDetails } from "./WorkspaceTaskDetails";
 
 type WorkspaceTasksViewProps = { workspaceId: string };
 
-const NO_LINKS: LocalTaskWorkspaceLink[] = [];
+const NO_LINKS: WorkspaceLink[] = [];
 
 /** Renders workspace task navigation and the dedicated details pane. */
 export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {

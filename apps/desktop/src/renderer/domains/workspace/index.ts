@@ -71,5 +71,9 @@ export {
 } from "./naming";
 export { isFolderWorkspace } from "./local-folder";
 
-export { getWorkspaceRpc } from "./daemon/daemonWorkspaceClient";
+export {
+  listWorkspacePullRequests,
+  fetchRefreshedWorkspace,
+  resolveWorkspaceId,
+} from "./daemon/daemonWorkspaceClient";
 export { workspaceQueries } from "./queries/workspaceQueries";

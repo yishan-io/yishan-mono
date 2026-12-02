@@ -2,7 +2,6 @@
 import { getQueryScope, sessionStore } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { localTaskClient } from "../daemon/localTaskDaemonClient";
 import type { LocalTaskFilters } from "../localTaskTypes";
 import { localTaskKeys, localTaskQueries } from "../queries/localTaskQueries";
 import { localTaskWrites } from "./useLocalTaskMutations.testUtils";
@@ -10,9 +9,16 @@ import { localTaskWrites } from "./useLocalTaskMutations.testUtils";
 const { setLocalTaskHubFilters } = localTaskWrites;
 
 const preferenceIO = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn() }));
+const rpc = vi.hoisted(() => ({
+  "localTask.listProjection": vi.fn(),
+  "localTask.list": vi.fn(),
+  "localTask.listTagCatalog": vi.fn(),
+  "localTask.deleteTag": vi.fn(),
+}));
 vi.mock("@renderer/rpc/client", async () =>
   (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({
     request: async (method: string, params: { scope: string; value?: { filters: LocalTaskFilters } }) => {
+      if (method.startsWith("localTask.")) return await rpc[method as keyof typeof rpc](params);
       const preference =
         method === "preferences.get"
           ? await preferenceIO.load(params.scope)
@@ -21,9 +27,6 @@ vi.mock("@renderer/rpc/client", async () =>
     },
   }),
 );
-vi.mock("../daemon/localTaskDaemonClient", () => ({
-  localTaskClient: { listProjection: vi.fn(), list: vi.fn(), listTagCatalog: vi.fn(), deleteTag: vi.fn() },
-}));
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -50,8 +53,8 @@ beforeEach(() => {
   sessionStore.setState({ currentUser: null, daemonId: "daemon", selectedOrganizationId: "org-a" });
   vi.mocked(preferenceIO.load).mockResolvedValue({ isInitialized: false, filters: {} });
   vi.mocked(preferenceIO.save).mockImplementation(async (_org, filters) => ({ isInitialized: true, filters }));
-  vi.mocked(localTaskClient.listProjection).mockResolvedValue({ tasks: [], projectsById: {}, total: 0 });
-  vi.mocked(localTaskClient.listTagCatalog).mockResolvedValue([]);
+  vi.mocked(rpc["localTask.listProjection"]).mockResolvedValue({ tasks: [], projectsById: {}, total: 0 });
+  vi.mocked(rpc["localTask.listTagCatalog"]).mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -147,19 +150,19 @@ describe("Task Hub filters", () => {
 describe("Task Hub list", () => {
   it("lists with the filters and trimmed search text it is keyed by", async () => {
     await fetchHub({ tagIds: [] }, "desktop");
-    expect(localTaskClient.listProjection).toHaveBeenCalledWith({ tagIds: [] }, "desktop");
+    expect(rpc["localTask.listProjection"]).toHaveBeenCalledWith({ tagIds: [], query: "desktop" });
   });
 
   it("checks tag IDs against the catalog and lists nothing for a missing tag", async () => {
-    vi.mocked(localTaskClient.listTagCatalog).mockResolvedValue([
+    vi.mocked(rpc["localTask.listTagCatalog"]).mockResolvedValue([
       { id: "present", key: "renamed", name: "Renamed", aliases: ["Old"], color: null },
     ]);
 
     await fetchHub({ tagIds: ["present"] });
-    expect(localTaskClient.listProjection).toHaveBeenCalledWith({ tagIds: ["present"] }, "");
+    expect(rpc["localTask.listProjection"]).toHaveBeenCalledWith({ tagIds: ["present"] });
 
-    vi.mocked(localTaskClient.listProjection).mockClear();
+    vi.mocked(rpc["localTask.listProjection"]).mockClear();
     expect(await fetchHub({ tagIds: ["present", "deleted"] })).toEqual({ tasks: [], projectsById: {} });
-    expect(localTaskClient.listProjection).not.toHaveBeenCalled();
+    expect(rpc["localTask.listProjection"]).not.toHaveBeenCalled();
   });
 });

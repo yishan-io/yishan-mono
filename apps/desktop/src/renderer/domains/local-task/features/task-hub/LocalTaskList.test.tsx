@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
+import type { Task } from "@shared/contracts/generated/daemon";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LocalTask } from "../../localTaskTypes";
 import { LocalTaskList } from "./LocalTaskList";
 
 vi.mock("react-i18next", () => ({
@@ -20,7 +20,7 @@ vi.mock("@tanstack/react-virtual", () => ({
 
 const taskKey = "TASK-1";
 
-const task: LocalTask = {
+const task: Task = {
   id: "task-1",
   key: taskKey,
   projectId: null,

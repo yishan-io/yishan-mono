@@ -19,10 +19,10 @@ const rpcMocks = vi.hoisted(() => ({
   filter: vi.fn(),
   listProjects: vi.fn(),
   workspaceImportLocalPath: vi.fn(),
-  workspaceAdoptLocalFolders: vi.fn(async () => undefined),
-  workspaceListLocalFolders: vi.fn(async () => []),
-  workspaceOpenProject: vi.fn(async () => ({ opened: [], skipped: [], errors: [] })),
-  workspaceSyncContextLink: vi.fn(async () => ({ updated: [], skipped: [], errors: {} })),
+  workspaceAdoptLocalFolders: vi.fn(async (_params?: unknown) => undefined),
+  workspaceListLocalFolders: vi.fn(async (_params?: unknown) => []),
+  workspaceOpenProject: vi.fn(async (_params?: unknown) => ({ opened: [], skipped: [], errors: [] })),
+  workspaceSyncContextLink: vi.fn(async (_params?: unknown) => ({ updated: [], skipped: [], errors: {} })),
 }));
 
 vi.mock("@renderer/domains/organization/api/orgApi", () => ({
@@ -37,26 +37,16 @@ vi.mock("@renderer/rpc/client", async () =>
       if (method === "project.listWithWorkspaces") {
         return rpcMocks.listProjects(params);
       }
+      if (method === "project.create") return apiMocks.createProject(params);
+      if (method === "workspace.importLocalPath") return rpcMocks.workspaceImportLocalPath(params);
+      if (method === "workspace.listLocalFolders") return rpcMocks.workspaceListLocalFolders(params);
+      if (method === "workspace.adoptLocalFolders") return rpcMocks.workspaceAdoptLocalFolders(params);
+      if (method === "workspace.openProject") return rpcMocks.workspaceOpenProject(params);
+      if (method === "workspace.syncContextLink") return rpcMocks.workspaceSyncContextLink(params);
       return undefined;
     },
   }),
 );
-
-vi.mock("@renderer/domains/project/daemon/projectDaemonClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/domains/project/daemon/projectDaemonClient")>()),
-  createProject: apiMocks.createProject,
-}));
-
-vi.mock("@renderer/domains/workspace/daemon/daemonWorkspaceClient", () => ({
-  getWorkspaceRpc: () =>
-    Promise.resolve({
-      importLocalPath: rpcMocks.workspaceImportLocalPath,
-      listLocalFolders: rpcMocks.workspaceListLocalFolders,
-      adoptLocalFolders: rpcMocks.workspaceAdoptLocalFolders,
-      openProject: rpcMocks.workspaceOpenProject,
-      syncContextLink: rpcMocks.workspaceSyncContextLink,
-    }),
-}));
 
 const initialProjectStoreState = projectStore.getState();
 const initialSessionStoreState = sessionStore.getState();

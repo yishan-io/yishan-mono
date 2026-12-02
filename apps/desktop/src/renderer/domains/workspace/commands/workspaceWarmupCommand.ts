@@ -1,6 +1,6 @@
 import { sessionStore } from "@renderer/domains/session";
+import { call } from "@renderer/rpc";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { resolveWorkspaceProjectId } from "../workspaceTypes";
 
 type WorkspaceOpenProjectEntry = {
@@ -51,9 +51,8 @@ export async function openWorkspaceEntries(
   }
 
   try {
-    const workspaceRpc = await getWorkspaceRpc();
     if (!isCurrent()) return;
-    await workspaceRpc.openProject({ workspaces: entries });
+    await call("workspace.openProject", { workspaces: entries });
   } catch (error) {
     console.error("[warmup] workspace.openProject failed", error);
   }

@@ -13,15 +13,15 @@ import {
   Typography,
 } from "@mui/material";
 import { VirtualizedListbox } from "@renderer/ui/components/VirtualizedListbox";
+import type { Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useLinkLocalTaskWorkspace } from "../../hooks/useLocalTaskMutations";
 import { useLocalTaskLinkCandidates } from "../../hooks/useWorkspaceLocalTasks";
-import type { LocalTask } from "../../localTaskTypes";
 
-const NO_TASKS: LocalTask[] = [];
+const NO_TASKS: Task[] = [];
 
 type LinkLocalTaskDialogProps = {
   open: boolean;
@@ -36,7 +36,7 @@ export function LinkLocalTaskDialog({ open, workspaceId, onClose }: LinkLocalTas
   const { isMutationLoading } = useLocalTaskMutationState();
   const candidatesQuery = useLocalTaskLinkCandidates(workspaceId, open);
   const candidates = candidatesQuery.data ?? NO_TASKS;
-  const [task, setTask] = useState<LocalTask | null>(null);
+  const [task, setTask] = useState<Task | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const submissionLockRef = useRef(false);
@@ -53,11 +53,8 @@ export function LinkLocalTaskDialog({ open, workspaceId, onClose }: LinkLocalTas
     }
   }
 
-  const handleTaskChange = useCallback(
-    (_event: React.SyntheticEvent, nextTask: LocalTask | null) => setTask(nextTask),
-    [],
-  );
-  const getTaskLabel = useCallback((option: LocalTask) => option.title, []);
+  const handleTaskChange = useCallback((_event: React.SyntheticEvent, nextTask: Task | null) => setTask(nextTask), []);
+  const getTaskLabel = useCallback((option: Task) => option.title, []);
   const renderTaskInput = useCallback(
     (params: AutocompleteRenderInputParams) => <TextField {...params} size="small" label={t("localTask.link.task")} />,
     [t],

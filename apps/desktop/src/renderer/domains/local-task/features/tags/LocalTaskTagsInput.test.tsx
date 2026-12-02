@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
+import type { Tag } from "@shared/contracts/generated/daemon";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LocalTaskTagCatalogEntry } from "../../localTaskTypes";
 import { LocalTaskTagsInput } from "./LocalTaskTagsInput";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -14,7 +14,7 @@ vi.mock("@tanstack/react-virtual", () => ({
   }),
 }));
 
-const backendTag: LocalTaskTagCatalogEntry = {
+const backendTag: Tag = {
   id: "tag-backend",
   key: "backend",
   name: "Backend",
@@ -37,7 +37,7 @@ describe("LocalTaskTagsInput", () => {
   });
 
   it("sorts selected tags first and hides unchecked checkboxes until hover", () => {
-    const unselectedTag: LocalTaskTagCatalogEntry = {
+    const unselectedTag: Tag = {
       id: "tag-frontend",
       key: "frontend",
       name: "Frontend",
@@ -70,9 +70,7 @@ describe("LocalTaskTagsInput", () => {
 
   it("creates a free-solo tag before emitting its catalog ID", async () => {
     const onChange = vi.fn();
-    const onCreateTag = vi.fn(
-      async (): Promise<LocalTaskTagCatalogEntry> => ({ ...backendTag, id: "tag-new", key: "new", name: "New" }),
-    );
+    const onCreateTag = vi.fn(async (): Promise<Tag> => ({ ...backendTag, id: "tag-new", key: "new", name: "New" }));
     render(<LocalTaskTagsInput tagIds={[]} tagCatalog={catalog} onChange={onChange} onCreateTag={onCreateTag} />);
 
     const input = screen.getByRole("combobox", { name: "localTask.fields.tags" });

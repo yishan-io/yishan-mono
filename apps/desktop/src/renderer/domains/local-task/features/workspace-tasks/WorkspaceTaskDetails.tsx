@@ -1,16 +1,9 @@
 import { Alert, Box, Button, Stack, Typography } from "@mui/material";
+import type { ContextDetails, Details, Tag, Task } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { refreshLocalTaskContext } from "../../commands/localTaskCommands";
-import type {
-  LocalTask,
-  LocalTaskContextDetails,
-  LocalTaskDetails,
-  LocalTaskLoadState,
-  LocalTaskPriority,
-  LocalTaskStatus,
-  LocalTaskTagCatalogEntry,
-} from "../../localTaskTypes";
+import type { LocalTaskLoadState, LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
 import { LocalTaskTagsInlineEditor } from "../tags/LocalTaskTagsInlineEditor";
 import { TaskDescriptionMarkdown } from "./TaskDescriptionMarkdown";
 import { WorkspaceTaskMetadataSidebar } from "./WorkspaceTaskMetadataSidebar";
@@ -18,11 +11,11 @@ import { WorkspaceTaskMetadataSidebar } from "./WorkspaceTaskMetadataSidebar";
 type WorkspaceTaskDetailsLayout = "side-by-side" | "stacked";
 
 type WorkspaceTaskDetailsProps = {
-  task: LocalTask;
-  context?: LocalTaskContextDetails;
+  task: Task;
+  context?: ContextDetails;
   contextLoadState: LocalTaskLoadState;
   contextError: string | null;
-  details?: LocalTaskDetails;
+  details?: Details;
   detailsLoadState?: LocalTaskLoadState;
   detailsError?: string | null;
   showTitle?: boolean;
@@ -34,12 +27,12 @@ type WorkspaceTaskDetailsProps = {
   onStatusChange: (status: LocalTaskStatus) => void;
   onPriorityChange: (priority: LocalTaskPriority) => void;
   onTagIdsChange: (tagIds: string[]) => Promise<unknown>;
-  onCreateTag: (name: string) => Promise<LocalTaskTagCatalogEntry>;
+  onCreateTag: (name: string) => Promise<Tag>;
   onProjectNavigate?: (projectId: string) => void;
   onWorkspaceNavigate?: (workspaceId: string, projectId: string) => void;
-  onContextFileOpen?: (fileName: LocalTaskContextDetails["files"][number]["name"]) => void;
+  onContextFileOpen?: (fileName: ContextDetails["files"][number]["name"]) => void;
   onRetryDetails?: () => void;
-  tagCatalog?: LocalTaskTagCatalogEntry[];
+  tagCatalog?: Tag[];
 };
 
 /** Renders a Local Task's content and editable metadata in a responsive details layout. */

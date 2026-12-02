@@ -1,8 +1,8 @@
 import { Alert, Box, Button, InputBase, Popover, Typography } from "@mui/material";
+import type { Tag } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { LocalTaskTagCatalogEntry } from "../../localTaskTypes";
 import {
   LOCAL_TASK_TAG_PRESET_COLORS,
   type LocalTaskTagPresetName,
@@ -23,7 +23,7 @@ type LocalTaskTagColorPickerProps = {
   anchorPosition?: { left: number; top: number } | null;
   tagId?: string | null;
   tagName: string | null;
-  tagCatalog: LocalTaskTagCatalogEntry[];
+  tagCatalog: Tag[];
   disabled: boolean;
   onTagColorChange?: (tag: string, color: string | null) => Promise<unknown>;
   onClose: () => void;

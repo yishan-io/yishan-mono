@@ -14,16 +14,10 @@ const daemonMocks = vi.hoisted(() => ({
   createWorkspace: vi.fn(),
 }));
 
-vi.mock("@renderer/rpc", () => ({
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
-}));
-
-vi.mock("../daemon/daemonWorkspaceClient", () => ({
-  getWorkspaceRpc: () =>
-    Promise.resolve({
-      createWorkspace: daemonMocks.createWorkspace,
-    }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls(() => ({ "workspace.create": daemonMocks.createWorkspace }));
+});
 
 vi.mock("../state/workspaceLifecycleNoticeStore", () => ({
   enqueueWorkspaceErrorNotice: vi.fn(),

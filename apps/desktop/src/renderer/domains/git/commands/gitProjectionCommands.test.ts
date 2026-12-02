@@ -11,16 +11,10 @@ const rpcMocks = vi.hoisted(() => ({
   gitInspect: vi.fn(async () => ({ isGitRepository: true })),
 }));
 
-vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
-  getWorkspaceRpc: () =>
-    Promise.resolve({
-      refreshPullRequest: rpcMocks.refreshWorkspacePullRequest,
-    }),
-}));
-
 vi.mock("@renderer/rpc", async () => {
   const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
   return mockDaemonCalls({
+    "workspace.refreshPullRequest": rpcMocks.refreshWorkspacePullRequest,
     "git.inspectPath": rpcMocks.gitInspect,
     "git.listChanges": rpcMocks.listGitChanges,
     "git.branchDiffSummary": rpcMocks.getBranchDiffSummary,
@@ -59,6 +53,7 @@ describe("gitProjectionCommands", () => {
     ]);
     rpcMocks.refreshWorkspacePullRequest.mockResolvedValueOnce({
       id: "workspace-1",
+      path: "/tmp/workspace-1",
       pullRequest: {
         number: 42,
         title: "Add refresh button",

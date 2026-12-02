@@ -1,5 +1,5 @@
 import { Box, Chip, type ChipProps, type Theme } from "@mui/material";
-import type { LocalTaskTagCatalogEntry, LocalTaskTagRef } from "../localTaskTypes";
+import type { Tag, TagRef } from "@shared/contracts/generated/daemon";
 import { getLocalTaskTagCatalogEntry } from "./localTaskTagColorPresets";
 
 const tagChipLabelSx = {
@@ -33,8 +33,8 @@ export function getLocalTaskTagChipSx(dense: boolean) {
 }
 
 type LocalTaskTagChipProps = {
-  tag: LocalTaskTagRef;
-  tagCatalog: LocalTaskTagCatalogEntry[];
+  tag: TagRef;
+  tagCatalog: Tag[];
   dense?: boolean;
   disabled?: boolean;
   onDotClick?: (event: React.MouseEvent<HTMLElement>) => void;

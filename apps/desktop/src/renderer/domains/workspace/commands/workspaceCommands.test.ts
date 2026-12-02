@@ -14,7 +14,6 @@ import { closeWorkspace, createWorkspace } from "./workspaceCommands";
 const rpcMocks = vi.hoisted(() => ({
   createWorkspace: vi.fn(),
   list: vi.fn(),
-  openWorkspace: vi.fn(),
   openProject: vi.fn(async () => ({ opened: [], skipped: [], errors: [] })),
   closeProject: vi.fn(async () => ({ stopped: [] })),
   closeWorkspace: vi.fn(),
@@ -37,23 +36,16 @@ vi.mock("@renderer/rpc/client", async () =>
   }),
 );
 
-vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
-  getWorkspaceRpc: () =>
-    Promise.resolve({
-      createWorkspace: rpcMocks.createWorkspace,
-      list: rpcMocks.list,
-      open: rpcMocks.openWorkspace,
-      openProject: rpcMocks.openProject,
-      closeProject: rpcMocks.closeProject,
-      close: rpcMocks.closeWorkspace,
-      deleteLocalFolder: rpcMocks.deleteLocalFolder,
-    }),
-}));
-
 vi.mock("@renderer/rpc", async () => {
   const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "git.renameBranch": rpcMocks.renameGitBranch,
+    "workspace.create": rpcMocks.createWorkspace,
+    list: rpcMocks.list,
+    "workspace.openProject": rpcMocks.openProject,
+    "workspace.closeProject": rpcMocks.closeProject,
+    "workspace.close": rpcMocks.closeWorkspace,
+    "workspace.deleteLocalFolder": rpcMocks.deleteLocalFolder,
   });
 });
 
@@ -230,7 +222,10 @@ describe("workspaceCommands", () => {
         organizationId: "org-1",
         projectId: "repo-1",
         branch: "feature-a",
-        removeBranch: undefined,
+        removeBranch: false,
+        forceWorktree: true,
+        forceBranch: true,
+        postHook: "",
       });
     });
     expect(rpcMocks.enqueueWorkspaceLifecycleWarnings).not.toHaveBeenCalled();
@@ -256,6 +251,9 @@ describe("workspaceCommands", () => {
         projectId: "repo-1",
         branch: "feature-a",
         removeBranch: true,
+        forceWorktree: true,
+        forceBranch: true,
+        postHook: "",
       });
     });
     expect(getWorkspaces()).toEqual([]);

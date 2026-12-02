@@ -1,4 +1,5 @@
 import { getProjects, projectPath } from "@renderer/domains/project";
+import { call } from "@renderer/rpc";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 
 import { sessionStore } from "@renderer/domains/session";
@@ -8,7 +9,6 @@ import {
   enqueueWorkspaceErrorNotice,
   enqueueWorkspaceLifecycleWarnings,
 } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
-import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { workspaceSettingsStore } from "../state/workspaceSettingsStore";
 import { normalizeCreateWorkspaceInput } from "../state/workspaceStoreMutations";
 
@@ -29,6 +29,8 @@ type CreateWorkspaceInput = {
 /**
  * Enqueues in-app lifecycle script warning notices for one workspace.
  */
+const WORKSPACE_CREATE_TIMEOUT_MS = 40 * 60 * 1_000;
+
 export function notifyLifecycleScriptWarnings(
   workspaceName: string,
   warnings: WorkspaceLifecycleScriptWarning[] | undefined,
@@ -78,23 +80,26 @@ export async function createWorkspace(input: CreateWorkspaceInput): Promise<stri
 
   const normalizedNodeId = input.nodeId?.trim() || "";
 
-  const workspaceRpc = await getWorkspaceRpc();
   let workspaceId: string;
   try {
-    ({ id: workspaceId } = await workspaceRpc.createWorkspace({
-      organizationId,
-      nodeId: normalizedNodeId || undefined,
-      localTaskId: input.localTaskId?.trim() || undefined,
-      projectId,
-      repoKey,
-      workspaceName: normalizedName,
-      sourcePath,
-      sourceBranch,
-      targetBranch,
-      contextEnabled: project?.contextEnabled ?? workspaceSettingsStore.getState().isDefaultContextEnabled,
-      setupHook: project?.setupScript?.trim() || undefined,
-      taskRun: input.taskRun,
-    }));
+    ({ id: workspaceId } = await call(
+      "workspace.create",
+      {
+        organizationId,
+        nodeId: normalizedNodeId || undefined,
+        localTaskId: input.localTaskId?.trim() || undefined,
+        projectId,
+        repoKey,
+        workspaceName: normalizedName,
+        sourcePath,
+        sourceBranch,
+        targetBranch,
+        contextEnabled: project?.contextEnabled ?? workspaceSettingsStore.getState().isDefaultContextEnabled,
+        setupHook: project?.setupScript?.trim() || undefined,
+        taskRun: input.taskRun,
+      },
+      WORKSPACE_CREATE_TIMEOUT_MS,
+    ));
   } catch (error) {
     const message = getErrorMessage(error) || "Workspace creation failed.";
     const daemonPrefixMatch = message.match(/^daemon RPC error -?\d+:\s*(.*)$/s);

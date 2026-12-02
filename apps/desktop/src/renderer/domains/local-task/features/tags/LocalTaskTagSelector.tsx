@@ -1,8 +1,8 @@
 import { Box, TextField } from "@mui/material";
+import type { Tag } from "@shared/contracts/generated/daemon";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { getLocalTaskTagsValidationError, normalizeLocalTaskTag } from "../../localTaskTags";
-import type { LocalTaskTagCatalogEntry } from "../../localTaskTypes";
 import { LocalTaskTagOptionCheckbox } from "../../ui/LocalTaskTagOptionCheckbox";
 import {
   getLocalTaskTagCatalogEntry,
@@ -16,7 +16,7 @@ const TAG_OPTION_HEIGHT = 36;
 type LocalTaskTagSelectorProps = {
   tags: string[];
   suggestions: string[];
-  tagCatalog: LocalTaskTagCatalogEntry[];
+  tagCatalog: Tag[];
   onChange: (tags: string[]) => void;
   onTagColorChange?: (tag: string, color: string | null) => Promise<unknown>;
   disabled: boolean;

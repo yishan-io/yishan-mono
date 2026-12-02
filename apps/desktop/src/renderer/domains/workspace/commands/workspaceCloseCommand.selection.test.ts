@@ -21,17 +21,13 @@ vi.mock("../../../domains/workspace/state/workspaceLifecycleNoticeStore", () => 
   enqueueWorkspaceLifecycleWarnings: rpcMocks.enqueueWorkspaceLifecycleWarnings,
 }));
 
-vi.mock("@renderer/rpc", () => ({
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
-}));
-
-vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
-  getWorkspaceRpc: () =>
-    Promise.resolve({
-      close: rpcMocks.closeWorkspace,
-      deleteLocalFolder: rpcMocks.deleteLocalFolder,
-    }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "workspace.close": rpcMocks.closeWorkspace,
+    "workspace.deleteLocalFolder": rpcMocks.deleteLocalFolder,
+  });
+});
 
 const initialChatStoreState = chatStore.getState();
 const initialSelectionState = workspaceSelectionStore.getState();

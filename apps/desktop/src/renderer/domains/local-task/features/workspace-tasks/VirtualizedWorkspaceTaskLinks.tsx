@@ -1,17 +1,17 @@
 import { Box } from "@mui/material";
+import type { Tag, Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef } from "react";
-import type { LocalTask, LocalTaskTagCatalogEntry, LocalTaskWorkspaceLink } from "../../localTaskTypes";
 import { WorkspaceTaskLinkRow } from "./WorkspaceTaskLinkRow";
 
 const LINK_ROW_ESTIMATED_HEIGHT = 44;
 type VirtualizedWorkspaceTaskLinksProps = {
-  links: LocalTaskWorkspaceLink[];
-  taskById: Record<string, LocalTask>;
+  links: WorkspaceLink[];
+  taskById: Record<string, Task>;
   selectedTaskId: string | null;
   isMutationLoading: boolean;
   onSelect: (taskId: string) => void;
-  tagCatalog: LocalTaskTagCatalogEntry[];
+  tagCatalog: Tag[];
 };
 
 /** Renders workspace relationship history with bounded DOM usage while preserving row controls. */

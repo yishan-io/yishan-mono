@@ -1,5 +1,5 @@
 import { sessionStore } from "@renderer/domains/session";
-import { getWorkspaceRpc, getWorkspaces } from "@renderer/domains/workspace";
+import { getWorkspaces } from "@renderer/domains/workspace";
 import { call } from "@renderer/rpc";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { projectPath } from "../projectRules";
@@ -63,9 +63,7 @@ export async function syncProjectPathChange(
   isCurrentScope: () => boolean,
 ): Promise<void> {
   if (!isCurrentScope()) return;
-  const workspaceRpc = await getWorkspaceRpc();
-  if (!isCurrentScope()) return;
-  const opened = await workspaceRpc.openProject({
+  const opened = await call("workspace.openProject", {
     workspaces: [
       {
         workspaceId: change.workspaceId,

@@ -1,5 +1,5 @@
 import { sessionStore } from "@renderer/domains/session";
-import { saveProjectOrder } from "../daemon/projectDaemonClient";
+import { call } from "@renderer/rpc";
 import { moveId } from "../projectRules";
 import { getProjects } from "../state/projectLookups";
 import { updateCachedProjects } from "./projectCache";
@@ -24,7 +24,7 @@ export async function moveProject(draggedId: string, targetId: string, position:
 
   applyProjectOrder(nextIds);
   try {
-    await saveProjectOrder(organizationId, nextIds);
+    await call("project.reorder", { organizationId, projectIds: nextIds });
   } catch (error) {
     applyProjectOrder(previousIds);
     console.error("Failed to save project order", error);

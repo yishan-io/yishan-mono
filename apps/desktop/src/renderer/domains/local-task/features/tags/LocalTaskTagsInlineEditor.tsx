@@ -1,20 +1,20 @@
 import { Box, IconButton, Popover, Tooltip } from "@mui/material";
+import type { Tag, TagRef } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPlus } from "react-icons/lu";
 import { useUpdateLocalTaskTagColor } from "../../hooks/useLocalTaskMutations";
-import type { LocalTaskTagCatalogEntry, LocalTaskTagRef } from "../../localTaskTypes";
 import { LocalTaskTagChip } from "../../ui/LocalTaskTagChip";
 import { LocalTaskTagSelector } from "./LocalTaskTagSelector";
 
 type LocalTaskTagsInlineEditorProps = {
-  tagRefs?: LocalTaskTagRef[];
+  tagRefs?: TagRef[];
   /** @deprecated Compatibility input for pre-ID task records. */
   tags?: string[];
-  tagCatalog?: LocalTaskTagCatalogEntry[];
+  tagCatalog?: Tag[];
   onTagIdsChange?: (tagIds: string[]) => Promise<unknown>;
-  onCreateTag?: (name: string) => Promise<LocalTaskTagCatalogEntry>;
+  onCreateTag?: (name: string) => Promise<Tag>;
   isMutationLoading?: boolean;
 };
 
@@ -38,7 +38,7 @@ export function LocalTaskTagsInlineEditor({
   const addButtonRef = useRef<HTMLButtonElement>(null);
 
   // Resolve the display tags from tagRefs (ID-based) or legacy names.
-  const displayTagRefs: LocalTaskTagRef[] = useMemo(() => {
+  const displayTagRefs: TagRef[] = useMemo(() => {
     if (tagRefs && tagRefs.length > 0) return tagRefs;
     return (tags ?? []).map((name) => {
       const entry = tagCatalog.find((e) => e.aliases.includes(name));

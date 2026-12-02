@@ -1,7 +1,7 @@
 import type { QueryScope } from "@renderer/domains/session";
+import { call } from "@renderer/rpc";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
-import { listProjectsByOrg } from "../daemon/projectDaemonClient";
 import { EMPTY_PROJECTS, projectKeys } from "./projectKeys";
 
 export { projectKeys } from "./projectKeys";
@@ -15,6 +15,8 @@ export const projectQueries = {
     queryOptions({
       queryKey: projectKeys.listWithWorkspaces(scope),
       queryFn: async (): Promise<ProjectWithWorkspaces[]> =>
-        scope.organizationId ? await listProjectsByOrg(scope.organizationId) : EMPTY_PROJECTS,
+        scope.organizationId
+          ? await call("project.listWithWorkspaces", { organizationId: scope.organizationId })
+          : EMPTY_PROJECTS,
     }),
 };

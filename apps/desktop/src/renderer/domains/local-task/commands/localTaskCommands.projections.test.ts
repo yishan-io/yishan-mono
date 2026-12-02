@@ -1,41 +1,42 @@
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
+import type { Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import * as daemon from "../daemon/localTaskDaemonClient";
 import { localTaskWrites } from "../hooks/useLocalTaskMutations.testUtils";
-import type { LocalTask, LocalTaskWorkspaceLink } from "../localTaskTypes";
 import { localTaskKeys, localTaskQueries } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
 
 const { deleteLocalTaskTag, linkLocalTaskWorkspace, renameLocalTaskTag, unlinkLocalTaskWorkspace, updateLocalTask } =
   localTaskWrites;
 
-vi.mock("../daemon/localTaskDaemonClient", () => ({
-  localTaskClient: {
-    create: vi.fn(),
-    get: vi.fn(),
-    getDetails: vi.fn(),
-    list: vi.fn(),
-    listProjection: vi.fn(),
-    search: vi.fn(),
-    listTags: vi.fn(),
-    listTagCatalog: vi.fn(),
-    updateTagColor: vi.fn(),
-    createTag: vi.fn(),
-    renameTag: vi.fn(),
-    deleteTag: vi.fn(),
-    update: vi.fn(),
-    getContext: vi.fn(),
-    linkWorkspace: vi.fn(),
-    unlinkWorkspace: vi.fn(),
-    updateLinkStatus: vi.fn(),
-    listWorkspaceLinks: vi.fn(),
-    listTaskLinks: vi.fn(),
-  },
+const rpc = vi.hoisted(() => ({
+  "localTask.create": vi.fn(),
+  "localTask.get": vi.fn(),
+  "localTask.getDetails": vi.fn(),
+  "localTask.list": vi.fn(),
+  "localTask.listProjection": vi.fn(),
+  "localTask.search": vi.fn(),
+  "localTask.listTags": vi.fn(),
+  "localTask.listTagCatalog": vi.fn(),
+  "localTask.updateTagColor": vi.fn(),
+  "localTask.createTag": vi.fn(),
+  "localTask.renameTag": vi.fn(),
+  "localTask.deleteTag": vi.fn(),
+  "localTask.update": vi.fn(),
+  "localTask.getContextDetails": vi.fn(),
+  "localTask.linkWorkspace": vi.fn(),
+  "localTask.unlinkWorkspace": vi.fn(),
+  "localTask.updateWorkspaceLinkStatus": vi.fn(),
+  "localTask.listWorkspaceLinks": vi.fn(),
+  "localTask.listTaskLinks": vi.fn(),
 }));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls(() => rpc);
+});
 
 const initialState = localTaskStore.getState();
-const task: LocalTask = {
+const task: Task = {
   id: "task-1",
   key: "TASK-1",
   projectId: null,
@@ -50,7 +51,7 @@ const task: LocalTask = {
   tags: [],
   tagRefs: [],
 };
-const link: LocalTaskWorkspaceLink = {
+const link: WorkspaceLink = {
   id: "link-1",
   localTaskId: task.id,
   workspaceId: "workspace-1",
@@ -86,8 +87,8 @@ describe("localTaskCommands projections and detail loading", () => {
       { ...task, id: "current-and-historical", title: "Current and historical" },
       { ...task, id: "never-linked", title: "Never linked" },
     ];
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue(tasks);
-    vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([
+    vi.mocked(rpc["localTask.list"]).mockResolvedValue(tasks);
+    vi.mocked(rpc["localTask.listWorkspaceLinks"]).mockResolvedValue([
       { ...link, id: "progressing", localTaskId: "current-active", status: "progressing", unlinkedAt: null },
       { ...link, id: "new", localTaskId: "current-paused", status: "new", unlinkedAt: null },
       { ...link, id: "done", localTaskId: "current-completed", status: "done", unlinkedAt: null },
@@ -113,15 +114,15 @@ describe("localTaskCommands projections and detail loading", () => {
       localTaskQueries.linkCandidates(getQueryScope(), "workspace-1"),
     );
 
-    expect(daemon.localTaskClient.list).toHaveBeenCalledWith();
+    expect(rpc["localTask.list"]).toHaveBeenCalledWith({});
     expect(localTaskStore.getState().hubSearchQuery).toBe("unchanged");
     expect(candidates.map((candidate) => candidate.id)).toEqual(["historical", "never-linked"]);
   });
 
   it("surfaces link-candidate loading errors without changing hub results", async () => {
     rendererQueryClient.setQueryData(hubKey(), { tasks: [task], projectsById: {} });
-    vi.mocked(daemon.localTaskClient.list).mockRejectedValue(new Error("candidate list unavailable"));
-    vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([]);
+    vi.mocked(rpc["localTask.list"]).mockRejectedValue(new Error("candidate list unavailable"));
+    vi.mocked(rpc["localTask.listWorkspaceLinks"]).mockResolvedValue([]);
 
     await expect(
       rendererQueryClient.fetchQuery(localTaskQueries.linkCandidates(getQueryScope(), "workspace-1")),
@@ -132,10 +133,10 @@ describe("localTaskCommands projections and detail loading", () => {
 
   it("marks cached detail projections for refetch after link and unlink mutations", async () => {
     const detailsKey = localTaskKeys.details(getQueryScope(), task.id);
-    vi.mocked(daemon.localTaskClient.linkWorkspace).mockResolvedValue(link);
-    vi.mocked(daemon.localTaskClient.unlinkWorkspace).mockResolvedValue(undefined);
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([task]);
-    vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([link]);
+    vi.mocked(rpc["localTask.linkWorkspace"]).mockResolvedValue(link);
+    vi.mocked(rpc["localTask.unlinkWorkspace"]).mockResolvedValue(undefined);
+    vi.mocked(rpc["localTask.list"]).mockResolvedValue([task]);
+    vi.mocked(rpc["localTask.listWorkspaceLinks"]).mockResolvedValue([link]);
 
     rendererQueryClient.setQueryData(detailsKey, { task, project: null, workspaces: [] });
     await linkLocalTaskWorkspace(task.id, "workspace-1");
@@ -154,7 +155,7 @@ describe("localTaskCommands projections and detail loading", () => {
       aliases: ["Canonical"],
       color: null,
     };
-    vi.mocked(daemon.localTaskClient.renameTag).mockResolvedValue({ tag: canonicalTag, removedTagId: "tag-merged" });
+    vi.mocked(rpc["localTask.renameTag"]).mockResolvedValue({ tag: canonicalTag, removedTagId: "tag-merged" });
     rendererQueryClient.setQueryData(localTaskKeys.tagCatalog(getQueryScope()), [
       { id: "tag-merged", key: "merged", name: "Merged", aliases: ["Merged"], color: null },
       canonicalTag,
@@ -172,11 +173,11 @@ describe("localTaskCommands projections and detail loading", () => {
     expect(rendererQueryClient.getQueryState(hubKey())?.isInvalidated).toBe(true);
     expect(rendererQueryClient.getQueryState(workspaceKey())?.isInvalidated).toBe(true);
     expect(rendererQueryClient.getQueryState(localTaskKeys.tagCatalog(getQueryScope()))?.isInvalidated).toBe(false);
-    expect(daemon.localTaskClient.listTagCatalog).not.toHaveBeenCalled();
-    expect(daemon.localTaskClient.list).not.toHaveBeenCalled();
-    expect(daemon.localTaskClient.search).not.toHaveBeenCalled();
-    expect(daemon.localTaskClient.listWorkspaceLinks).not.toHaveBeenCalled();
-    expect(daemon.localTaskClient.get).not.toHaveBeenCalled();
+    expect(rpc["localTask.listTagCatalog"]).not.toHaveBeenCalled();
+    expect(rpc["localTask.list"]).not.toHaveBeenCalled();
+    expect(rpc["localTask.search"]).not.toHaveBeenCalled();
+    expect(rpc["localTask.listWorkspaceLinks"]).not.toHaveBeenCalled();
+    expect(rpc["localTask.get"]).not.toHaveBeenCalled();
   });
 
   it("reconciles a deleted tag across cached projections without reloading global task data", async () => {
@@ -187,7 +188,7 @@ describe("localTaskCommands projections and detail loading", () => {
       aliases: ["Deleted"],
       color: null,
     };
-    vi.mocked(daemon.localTaskClient.deleteTag).mockResolvedValue(undefined);
+    vi.mocked(rpc["localTask.deleteTag"]).mockResolvedValue(undefined);
     rendererQueryClient.setQueryData(localTaskKeys.tagCatalog(getQueryScope()), [deletedTag]);
     rendererQueryClient.setQueryData(workspaceKey(), { tasks: [task], links: [link] });
     rendererQueryClient.setQueryData(hubKey(), { tasks: [task], projectsById: {} });
@@ -202,10 +203,10 @@ describe("localTaskCommands projections and detail loading", () => {
     expect(rendererQueryClient.getQueryState(hubKey())?.isInvalidated).toBe(true);
     expect(rendererQueryClient.getQueryState(workspaceKey())?.isInvalidated).toBe(true);
     expect(rendererQueryClient.getQueryState(localTaskKeys.tagCatalog(getQueryScope()))?.isInvalidated).toBe(false);
-    expect(daemon.localTaskClient.listTagCatalog).not.toHaveBeenCalled();
-    expect(daemon.localTaskClient.list).not.toHaveBeenCalled();
-    expect(daemon.localTaskClient.search).not.toHaveBeenCalled();
-    expect(daemon.localTaskClient.listWorkspaceLinks).not.toHaveBeenCalled();
-    expect(daemon.localTaskClient.get).not.toHaveBeenCalled();
+    expect(rpc["localTask.listTagCatalog"]).not.toHaveBeenCalled();
+    expect(rpc["localTask.list"]).not.toHaveBeenCalled();
+    expect(rpc["localTask.search"]).not.toHaveBeenCalled();
+    expect(rpc["localTask.listWorkspaceLinks"]).not.toHaveBeenCalled();
+    expect(rpc["localTask.get"]).not.toHaveBeenCalled();
   });
 });

@@ -6,7 +6,10 @@ import { projectStore } from "../state/projectStore";
 import { setVisibleProjectIds } from "./projectVisibilityCommands";
 
 const daemon = vi.hoisted(() => ({ updateProject: vi.fn() }));
-vi.mock("../daemon/projectDaemonClient", () => ({ updateProject: daemon.updateProject }));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls(() => ({ "project.update": daemon.updateProject }));
+});
 
 const initialProjectState = projectStore.getState();
 const initialSessionState = sessionStore.getState();
@@ -36,8 +39,8 @@ describe("setVisibleProjectIds", () => {
 
     expect(getVisibleProjectIds()).toEqual(["a", "c"]);
     expect(daemon.updateProject.mock.calls).toEqual([
-      ["org-1", "b", { hidden: true }],
-      ["org-1", "c", { hidden: false }],
+      [{ organizationId: "org-1", projectId: "b", hidden: true }],
+      [{ organizationId: "org-1", projectId: "c", hidden: false }],
     ]);
   });
 

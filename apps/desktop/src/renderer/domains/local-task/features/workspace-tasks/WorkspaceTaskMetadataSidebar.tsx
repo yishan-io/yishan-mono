@@ -10,17 +10,11 @@ import {
 } from "@mui/material";
 import { FileTree } from "@renderer/domains/files";
 import { renderProjectIcon } from "@renderer/domains/project";
+import type { ContextDetails, Details, Tag, Task } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
 import { HiCubeTransparent, HiOutlineCube } from "react-icons/hi2";
 import { LuFolder } from "react-icons/lu";
-import type {
-  LocalTask,
-  LocalTaskContextDetails,
-  LocalTaskDetails,
-  LocalTaskPriority,
-  LocalTaskStatus,
-  LocalTaskTagCatalogEntry,
-} from "../../localTaskTypes";
+import type { LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
 import { LocalTaskKeyDisplay } from "../../ui/LocalTaskKeyDisplay";
 import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
 import { LocalTaskStatusIcon } from "../../ui/LocalTaskStatusIcon";
@@ -42,23 +36,23 @@ const NAVIGATION_ITEM_SX = {
 };
 
 type WorkspaceTaskMetadataSidebarProps = {
-  task: LocalTask;
-  context?: LocalTaskContextDetails;
-  details?: LocalTaskDetails;
+  task: Task;
+  context?: ContextDetails;
+  details?: Details;
   updatedAt: string;
   showLocationMetadata: boolean;
   showStatusAndPriority: boolean;
   showTags: boolean;
   isSticky: boolean;
   isMutationLoading: boolean;
-  tagCatalog: LocalTaskTagCatalogEntry[];
+  tagCatalog: Tag[];
   onStatusChange: (status: LocalTaskStatus) => void;
   onPriorityChange: (priority: LocalTaskPriority) => void;
   onTagIdsChange: (tagIds: string[]) => Promise<unknown>;
-  onCreateTag: (name: string) => Promise<LocalTaskTagCatalogEntry>;
+  onCreateTag: (name: string) => Promise<Tag>;
   onProjectNavigate?: (projectId: string) => void;
   onWorkspaceNavigate?: (workspaceId: string, projectId: string) => void;
-  onContextFileOpen?: (fileName: LocalTaskContextDetails["files"][number]["name"]) => void;
+  onContextFileOpen?: (fileName: ContextDetails["files"][number]["name"]) => void;
   t: (key: string) => string;
 };
 

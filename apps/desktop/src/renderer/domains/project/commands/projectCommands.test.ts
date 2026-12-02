@@ -42,6 +42,18 @@ vi.mock("@renderer/platform/clipboard", () => ({
   writeClipboardText: clipboardMocks.writeClipboardText,
 }));
 
+const rpcMocks = vi.hoisted(() => ({
+  listProjects: vi.fn(),
+  workspaceList: vi.fn(async () => []),
+  workspaceOpenProject: vi.fn(async (_params?: unknown) => ({ opened: [], skipped: [], errors: [] })),
+  workspaceSyncContextLink: vi.fn(async (_params?: unknown) => ({ updated: [], skipped: [], errors: {} })),
+  workspaceImportLocalPath: vi.fn(),
+  workspaceAdoptLocalFolders: vi.fn(async (_params?: unknown) => undefined),
+  workspaceListLocalFolders: vi.fn(
+    async () => [] as Array<Partial<import("@shared/contracts/generated/daemon").WorkspaceRecord> & { id: string }>,
+  ),
+}));
+
 vi.mock("@renderer/rpc/client", async () =>
   (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({
     subscribeConnectionStatus: vi.fn(() => vi.fn()),
@@ -51,46 +63,24 @@ vi.mock("@renderer/rpc/client", async () =>
     ) => {
       if (params?.key === "project.filter")
         return method === "preferences.get" ? { found: false } : { found: true, value: params.value };
-      if (method === "project.listWithWorkspaces") {
-        return rpcMocks.listProjects(params);
-      }
-      return undefined;
+      const handlers: Record<string, (params?: unknown) => unknown> = {
+        "project.listWithWorkspaces": rpcMocks.listProjects,
+        "project.create": apiMocks.createProject,
+        "project.delete": apiMocks.deleteProject,
+        "project.ensureTaskPrefix": apiMocks.ensureProjectTaskPrefix,
+        "project.promoteGit": apiMocks.promoteGitLocalProject,
+        "project.update": apiMocks.updateProject,
+        list: rpcMocks.workspaceList,
+        "workspace.openProject": rpcMocks.workspaceOpenProject,
+        "workspace.syncContextLink": rpcMocks.workspaceSyncContextLink,
+        "workspace.importLocalPath": rpcMocks.workspaceImportLocalPath,
+        "workspace.listLocalFolders": rpcMocks.workspaceListLocalFolders,
+        "workspace.adoptLocalFolders": rpcMocks.workspaceAdoptLocalFolders,
+      };
+      return await handlers[method]?.(params);
     },
   }),
 );
-
-vi.mock("../../../domains/project/daemon/projectDaemonClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../domains/project/daemon/projectDaemonClient")>()),
-  createProject: apiMocks.createProject,
-  deleteProject: apiMocks.deleteProject,
-  ensureProjectTaskPrefix: apiMocks.ensureProjectTaskPrefix,
-  promoteGitLocalProject: apiMocks.promoteGitLocalProject,
-  updateProject: apiMocks.updateProject,
-}));
-
-const rpcMocks = vi.hoisted(() => ({
-  listProjects: vi.fn(),
-  workspaceList: vi.fn(async () => []),
-  workspaceOpenProject: vi.fn(async () => ({ opened: [], skipped: [], errors: [] })),
-  workspaceSyncContextLink: vi.fn(async () => ({ updated: [], skipped: [], errors: {} })),
-  workspaceImportLocalPath: vi.fn(),
-  workspaceAdoptLocalFolders: vi.fn(async () => undefined),
-  workspaceListLocalFolders: vi.fn(
-    async () => [] as Array<Partial<import("@shared/contracts/generated/daemon").WorkspaceRecord> & { id: string }>,
-  ),
-}));
-
-vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
-  getWorkspaceRpc: () =>
-    Promise.resolve({
-      list: rpcMocks.workspaceList,
-      openProject: rpcMocks.workspaceOpenProject,
-      syncContextLink: rpcMocks.workspaceSyncContextLink,
-      importLocalPath: rpcMocks.workspaceImportLocalPath,
-      listLocalFolders: rpcMocks.workspaceListLocalFolders,
-      adoptLocalFolders: rpcMocks.workspaceAdoptLocalFolders,
-    }),
-}));
 
 const initialProjectStoreState = projectStore.getState();
 const initialChatStoreState = chatStore.getState();
@@ -261,9 +251,9 @@ describe("projectCommands", () => {
 
     await loadWorkspaceSnapshot();
 
-    expect(rpcMocks.workspaceAdoptLocalFolders).toHaveBeenCalledWith("org-1");
+    expect(rpcMocks.workspaceAdoptLocalFolders).toHaveBeenCalledWith({ organizationId: "org-1" });
     expect(rpcMocks.workspaceListLocalFolders).toHaveBeenCalledTimes(1);
-    expect(rpcMocks.workspaceListLocalFolders).toHaveBeenCalledWith("org-1");
+    expect(rpcMocks.workspaceListLocalFolders).toHaveBeenCalledWith({ organizationId: "org-1" });
     expect(getWorkspaces()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -656,7 +646,8 @@ describe("projectCommands", () => {
       randomSpy.mockRestore();
     }
 
-    expect(apiMocks.createProject).toHaveBeenCalledWith("org-1", {
+    expect(apiMocks.createProject).toHaveBeenCalledWith({
+      organizationId: "org-1",
       name: "Repo 1",
       taskPrefix: "TEST",
       sourceTypeHint: "git",
@@ -719,7 +710,8 @@ describe("projectCommands", () => {
       path: "/tmp/plain-folder",
     });
 
-    expect(apiMocks.createProject).toHaveBeenCalledWith("org-1", {
+    expect(apiMocks.createProject).toHaveBeenCalledWith({
+      organizationId: "org-1",
       name: "Plain Git Repo",
       taskPrefix: "TEST",
       sourceTypeHint: "git-local",
@@ -861,7 +853,8 @@ describe("projectCommands", () => {
       path: "/tmp/repo-1",
     });
 
-    expect(apiMocks.createProject).toHaveBeenCalledWith("org-1", {
+    expect(apiMocks.createProject).toHaveBeenCalledWith({
+      organizationId: "org-1",
       name: "Repo 1",
       taskPrefix: "TEST",
       sourceTypeHint: "git",
@@ -895,7 +888,9 @@ describe("projectCommands", () => {
       gitUrl: "https://github.com/test/remote-repo.git",
     });
 
-    expect(apiMocks.createProject).toHaveBeenCalledWith("org-1", expect.objectContaining({ contextEnabled: false }));
+    expect(apiMocks.createProject).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: "org-1", contextEnabled: false }),
+    );
   });
 
   it("adds created backend workspace entries for remote projects", async () => {
@@ -966,7 +961,7 @@ describe("projectCommands", () => {
 
     await deleteProject("repo-1");
 
-    expect(apiMocks.deleteProject).toHaveBeenCalledWith("org-1", "repo-1");
+    expect(apiMocks.deleteProject).toHaveBeenCalledWith({ organizationId: "org-1", projectId: "repo-1" });
     expect(getProjects().map((project) => project.id)).toEqual(["repo-2"]);
     expect(getWorkspaces()).toEqual([]);
     expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith(["workspace-1"]);
@@ -1013,7 +1008,9 @@ describe("projectCommands", () => {
       postScript: "rm -rf node_modules",
     });
 
-    expect(apiMocks.updateProject).toHaveBeenCalledWith("org-1", "repo-1", {
+    expect(apiMocks.updateProject).toHaveBeenCalledWith({
+      organizationId: "org-1",
+      projectId: "repo-1",
       name: "Repo 1",
       icon: "folder",
       color: "#1E66F5",
@@ -1144,7 +1141,9 @@ describe("projectCommands", () => {
       contextEnabled: true,
     });
 
-    expect(apiMocks.updateProject).toHaveBeenCalledWith("org-1", "repo-1", {
+    expect(apiMocks.updateProject).toHaveBeenCalledWith({
+      organizationId: "org-1",
+      projectId: "repo-1",
       name: "Repo 1 Renamed",
       contextEnabled: true,
     });
@@ -1193,7 +1192,7 @@ describe("projectCommands", () => {
 
     await ensureProjectTaskPrefix("repo-1");
 
-    expect(apiMocks.ensureProjectTaskPrefix).toHaveBeenCalledWith("org-1", "repo-1");
+    expect(apiMocks.ensureProjectTaskPrefix).toHaveBeenCalledWith({ organizationId: "org-1", projectId: "repo-1" });
     expect(getProjects()[0]?.taskPrefix).toBe("REPO");
   });
 
@@ -1232,11 +1231,11 @@ describe("projectCommands", () => {
 
     await promoteGitLocalProject("project-1", "https://github.com/acme/project-1.git");
 
-    expect(apiMocks.promoteGitLocalProject).toHaveBeenCalledWith(
-      "org-1",
-      "project-1",
-      "https://github.com/acme/project-1.git",
-    );
+    expect(apiMocks.promoteGitLocalProject).toHaveBeenCalledWith({
+      organizationId: "org-1",
+      projectId: "project-1",
+      remoteUrl: "https://github.com/acme/project-1.git",
+    });
     expect(getProjects()[0]).toMatchObject({
       sourceType: "git",
       repoProvider: "github",

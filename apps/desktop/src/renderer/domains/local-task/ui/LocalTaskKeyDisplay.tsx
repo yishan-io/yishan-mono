@@ -1,9 +1,9 @@
 import { Tooltip, Typography } from "@mui/material";
+import type { Task } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
-import type { LocalTask } from "../localTaskTypes";
 
 type LocalTaskKeyDisplayProps = {
-  task: Pick<LocalTask, "id" | "key">;
+  task: Pick<Task, "id" | "key">;
 };
 
 /** Renders a compact task key or an explicit legacy UUID backfill state. */

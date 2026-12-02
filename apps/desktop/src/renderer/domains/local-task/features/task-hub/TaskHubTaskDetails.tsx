@@ -1,12 +1,12 @@
 import { Alert, Box } from "@mui/material";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import type { Task } from "@shared/contracts/generated/daemon";
 import { navigateToLocalTaskProject } from "../../commands/localTaskCommands";
-import type { LocalTask } from "../../localTaskTypes";
 import { WorkspaceTaskDetails } from "../workspace-tasks/WorkspaceTaskDetails";
 import type { TaskHubDetailProjection } from "./useTaskHubDetailProjection";
 
 type TaskHubTaskDetailsProps = {
-  task: LocalTask;
+  task: Task;
   detailProjection: TaskHubDetailProjection;
 };
 

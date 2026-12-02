@@ -20,6 +20,7 @@ import { getQueryScope } from "@renderer/domains/session";
 import { getWorkspace, isFolderWorkspace, useWorkspaces, workspaceName } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { VirtualizedListbox } from "@renderer/ui/components/VirtualizedListbox";
+import type { Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import type React from "react";
@@ -33,7 +34,7 @@ import {
   useCreateLocalTaskTag,
   useLinkLocalTaskWorkspace,
 } from "../../hooks/useLocalTaskMutations";
-import type { LocalTask, LocalTaskPriority } from "../../localTaskTypes";
+import type { LocalTaskPriority } from "../../localTaskTypes";
 import { localTaskQueries } from "../../queries/localTaskQueries";
 import { localTaskTemplateStore } from "../../state/localTaskTemplateStore";
 import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
@@ -84,7 +85,7 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
   const [priority, setPriority] = useState<LocalTaskPriority>("medium");
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [createdTask, setCreatedTask] = useState<LocalTask | null>(null);
+  const [createdTask, setCreatedTask] = useState<Task | null>(null);
   const [partialLinkError, setPartialLinkError] = useState<string | null>(null);
   const createAttemptIdRef = useRef<string | null>(null);
   useEffect(() => {

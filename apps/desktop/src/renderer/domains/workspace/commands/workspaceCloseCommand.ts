@@ -3,7 +3,7 @@ import { workspaceName } from "../naming";
 
 import { sessionStore } from "@renderer/domains/session";
 import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
-import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
+import { closeWorkspaceOnDaemon } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { getWorkspace } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
@@ -36,9 +36,7 @@ async function removeWorkspaceInBackground(input: {
   removeBranch?: boolean;
   postHook?: string;
 }): Promise<void> {
-  const workspaceRpc = await getWorkspaceRpc();
-
-  const closed = await workspaceRpc.close({
+  const closed = await closeWorkspaceOnDaemon({
     workspaceId: input.workspaceId,
     organizationId: input.organizationId,
     projectId: input.projectId,

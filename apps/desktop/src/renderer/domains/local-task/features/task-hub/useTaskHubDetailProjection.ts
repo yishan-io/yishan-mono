@@ -1,17 +1,18 @@
+import type { Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback } from "react";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTaskContext, useLocalTaskDetails } from "../../hooks/useLocalTaskDetail";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useCreateLocalTaskTag, useUpdateLocalTask } from "../../hooks/useLocalTaskMutations";
-import type { LocalTask, LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
+import type { LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
 import { toLoadState } from "../../queries/localTaskQueries";
 
 /** Detail projection state and commands for a selected Task Hub task. */
 export type TaskHubDetailProjection = ReturnType<typeof useTaskHubDetailProjection>;
 
 /** Loads and mutates the selected Task Hub task's detail projection. */
-export function useTaskHubDetailProjection(selectedTask: LocalTask | undefined) {
+export function useTaskHubDetailProjection(selectedTask: Task | undefined) {
   const { mutateAsync: updateLocalTask } = useUpdateLocalTask();
   const { mutateAsync: createLocalTaskTag } = useCreateLocalTaskTag();
   const { catalog: tagCatalog } = useLocalTaskTagCatalog();

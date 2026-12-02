@@ -1,4 +1,4 @@
-import type { LocalTaskTagCatalogEntry } from "../localTaskTypes";
+import type { Tag } from "@shared/contracts/generated/daemon";
 
 /** Canonical hex values for the six named presets, keyed by their i18n slug. */
 export const LOCAL_TASK_TAG_PRESET_COLORS = {
@@ -25,19 +25,12 @@ export function isPresetHex(hex: string): boolean {
 }
 
 /** Looks up a catalog entry from an exact daemon-provided display alias. */
-export function getLocalTaskTagCatalogEntry(
-  tag: string,
-  catalog: LocalTaskTagCatalogEntry[],
-): LocalTaskTagCatalogEntry | undefined {
+export function getLocalTaskTagCatalogEntry(tag: string, catalog: Tag[]): Tag | undefined {
   return catalog.find((entry) => entry.aliases.includes(tag));
 }
 
 /** Returns whether a tag is selected using only exact daemon-provided aliases. */
-export function isLocalTaskTagSelected(
-  tag: string,
-  selectedTags: string[],
-  catalog: LocalTaskTagCatalogEntry[],
-): boolean {
+export function isLocalTaskTagSelected(tag: string, selectedTags: string[], catalog: Tag[]): boolean {
   const catalogEntry = getLocalTaskTagCatalogEntry(tag, catalog);
   if (!catalogEntry) return selectedTags.includes(tag);
 
@@ -47,11 +40,7 @@ export function isLocalTaskTagSelected(
 }
 
 /** Toggles a tag selection, resolving matching daemon aliases without client-side folding. */
-export function toggleLocalTaskTagSelection(
-  tag: string,
-  selectedTags: string[],
-  catalog: LocalTaskTagCatalogEntry[],
-): string[] {
+export function toggleLocalTaskTagSelection(tag: string, selectedTags: string[], catalog: Tag[]): string[] {
   const catalogEntry = getLocalTaskTagCatalogEntry(tag, catalog);
   if (!catalogEntry) {
     return selectedTags.includes(tag)

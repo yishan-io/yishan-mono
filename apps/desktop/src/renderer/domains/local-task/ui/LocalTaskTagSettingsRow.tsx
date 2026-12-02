@@ -1,6 +1,6 @@
 import { Alert, Box, IconButton, TextField, Tooltip, Typography } from "@mui/material";
+import type { Tag } from "@shared/contracts/generated/daemon";
 import { LuTrash2 } from "react-icons/lu";
-import type { LocalTaskTagCatalogEntry } from "../localTaskTypes";
 
 type LocalTaskTagSettingsRowProps = {
   readonly editedName: string;
@@ -8,7 +8,7 @@ type LocalTaskTagSettingsRowProps = {
   readonly isEditing: boolean;
   readonly isMergeTarget: boolean;
   readonly measureElement: (node: Element | null) => void;
-  readonly tag: LocalTaskTagCatalogEntry;
+  readonly tag: Tag;
   readonly virtualIndex: number;
   readonly virtualSize: number;
   readonly virtualStart: number;

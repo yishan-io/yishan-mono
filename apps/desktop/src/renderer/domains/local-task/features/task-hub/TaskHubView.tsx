@@ -17,13 +17,14 @@ import { useWorkspaces } from "@renderer/domains/workspace";
 import { PaneHeader } from "@renderer/ui/components/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { ProjectDisplay, Task } from "@shared/contracts/generated/daemon";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuListFilter, LuListTodo, LuPanelLeft, LuPlus, LuRefreshCw, LuSearch } from "react-icons/lu";
 import { useLocalTask } from "../../hooks/useLocalTaskDetail";
 import { useUpdateLocalTaskStatus } from "../../hooks/useLocalTaskMutations";
 import { useTaskHub } from "../../hooks/useTaskHub";
-import type { LocalTask, LocalTaskProjectDisplay, LocalTaskStatus } from "../../localTaskTypes";
+import type { LocalTaskStatus } from "../../localTaskTypes";
 import { localTaskStore } from "../../state/localTaskStore";
 import { CreateLocalTaskDialog } from "./CreateLocalTaskDialog";
 import { LocalTaskHubFilterChips } from "./LocalTaskHubFilterChips";
@@ -37,7 +38,7 @@ import { useTaskHubWorkspaceCreation } from "./useTaskHubWorkspaceCreation";
 const TASK_HUB_PAGE_SIZE = 20;
 
 type TaskHubProjectFilterOption = { id: string; name: string; icon?: string };
-type TaskHubProjectDisplay = LocalTaskProjectDisplay;
+type TaskHubProjectDisplay = ProjectDisplay;
 type TaskHubProjectDisplays = {
   projectDisplayById: Record<string, TaskHubProjectDisplay>;
   folderProjectIds: ReadonlySet<string>;
@@ -46,7 +47,7 @@ type TaskHubProjectDisplays = {
 /** Resolves Task Hub displays for daemon projects and synthetic folder projects. */
 export function resolveTaskHubProjectDisplays(
   projectDisplayById: Record<string, TaskHubProjectDisplay>,
-  tasks: LocalTask[],
+  tasks: Task[],
   workspaces: WorkspaceRecord[],
 ): TaskHubProjectDisplays {
   const folderProjectIds = new Set<string>();

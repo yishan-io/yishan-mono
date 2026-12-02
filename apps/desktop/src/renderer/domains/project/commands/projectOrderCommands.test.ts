@@ -6,7 +6,10 @@ import { projectStore } from "../state/projectStore";
 import { moveProject } from "./projectOrderCommands";
 
 const daemon = vi.hoisted(() => ({ saveProjectOrder: vi.fn() }));
-vi.mock("../daemon/projectDaemonClient", () => ({ saveProjectOrder: daemon.saveProjectOrder }));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls(() => ({ "project.reorder": daemon.saveProjectOrder }));
+});
 
 const initialProjectState = projectStore.getState();
 const initialSessionState = sessionStore.getState();
@@ -34,7 +37,7 @@ describe("moveProject", () => {
 
     expect(ids()).toEqual(["b", "a", "hidden"]);
     expect(getVisibleProjectIds()).toEqual(["b", "a"]);
-    expect(daemon.saveProjectOrder).toHaveBeenCalledWith("org-1", ["b", "a", "hidden"]);
+    expect(daemon.saveProjectOrder).toHaveBeenCalledWith({ organizationId: "org-1", projectIds: ["b", "a", "hidden"] });
   });
 
   it("restores the previous order when the write fails", async () => {

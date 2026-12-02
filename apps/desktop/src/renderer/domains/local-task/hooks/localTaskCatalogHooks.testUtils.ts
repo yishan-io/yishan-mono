@@ -1,6 +1,6 @@
+import type { LocalTaskSetTemplatesParams, LocalTaskTemplatesResult, Tag } from "@shared/contracts/generated/daemon";
 import { vi } from "vitest";
 import { create } from "zustand";
-import type { LocalTaskSetTemplatesInput, LocalTaskTagCatalogEntry, LocalTaskTemplatesResult } from "../localTaskTypes";
 
 /**
  * Test double for hooks/useLocalTaskCatalogs. Register it with
@@ -12,24 +12,20 @@ import type { LocalTaskSetTemplatesInput, LocalTaskTagCatalogEntry, LocalTaskTem
 type CatalogStatus = "pending" | "error" | "success";
 
 const mockState = create<{
-  catalog: LocalTaskTagCatalogEntry[];
+  catalog: Tag[];
   catalogStatus: CatalogStatus;
   catalogError: Error | null;
   templates: LocalTaskTemplatesResult | undefined;
 }>()(() => ({ catalog: [], catalogStatus: "success", catalogError: null, templates: undefined }));
 
 export const refetchTagCatalogMock = vi.fn();
-export const saveTemplatesMock = vi.fn(async (input: LocalTaskSetTemplatesInput) => {
+export const saveTemplatesMock = vi.fn(async (input: LocalTaskSetTemplatesParams) => {
   const saved = { templates: input.templates, agentDefaultId: input.agentDefaultId };
   mockState.setState({ templates: saved });
   return saved;
 });
 
-export function setMockTagCatalog(
-  catalog: LocalTaskTagCatalogEntry[],
-  status: CatalogStatus = "success",
-  error: Error | null = null,
-): void {
+export function setMockTagCatalog(catalog: Tag[], status: CatalogStatus = "success", error: Error | null = null): void {
   mockState.setState({ catalog, catalogStatus: status, catalogError: error });
 }
 

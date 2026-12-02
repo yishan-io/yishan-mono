@@ -1,16 +1,15 @@
 import type { QueryScope } from "@renderer/domains/session";
+import { call } from "@renderer/rpc";
+import type {
+  Task as LocalTask,
+  Tag as LocalTaskTagCatalogEntry,
+  ProjectDisplay,
+  WorkspaceLink,
+} from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
-import { localTaskClient } from "../daemon/localTaskDaemonClient";
 import { taskHubPreferenceClient } from "../daemon/taskHubPreferenceClient";
-import type {
-  LocalTask,
-  LocalTaskFilters,
-  LocalTaskLoadState,
-  LocalTaskProjectDisplay,
-  LocalTaskTagCatalogEntry,
-  LocalTaskWorkspaceLink,
-} from "../localTaskTypes";
+import type { LocalTaskFilters, LocalTaskLoadState } from "../localTaskTypes";
 
 export const localTaskKeys = {
   all: (scope: QueryScope) => [scope, "local-task"] as const,
@@ -40,22 +39,28 @@ export const localTaskKeys = {
 
 export const localTaskQueries = {
   tagCatalog: (scope: QueryScope) =>
-    queryOptions({ queryKey: localTaskKeys.tagCatalog(scope), queryFn: () => localTaskClient.listTagCatalog() }),
+    queryOptions({ queryKey: localTaskKeys.tagCatalog(scope), queryFn: () => call("localTask.listTagCatalog", {}) }),
   templates: (scope: QueryScope) =>
-    queryOptions({ queryKey: localTaskKeys.templates(scope), queryFn: () => localTaskClient.getTemplates() }),
+    queryOptions({ queryKey: localTaskKeys.templates(scope), queryFn: () => call("localTask.getTemplates", {}) }),
   task: (scope: QueryScope, taskId: string) =>
-    queryOptions({ queryKey: localTaskKeys.task(scope, taskId), queryFn: () => localTaskClient.get(taskId) }),
+    queryOptions({ queryKey: localTaskKeys.task(scope, taskId), queryFn: () => call("localTask.get", { id: taskId }) }),
   /** The task with daemon-resolved project and workspace display metadata. */
   details: (scope: QueryScope, taskId: string) =>
-    queryOptions({ queryKey: localTaskKeys.details(scope, taskId), queryFn: () => localTaskClient.getDetails(taskId) }),
+    queryOptions({
+      queryKey: localTaskKeys.details(scope, taskId),
+      queryFn: () => call("localTask.getDetails", { id: taskId }),
+    }),
   /** The task's derived Task Context paths and documents. */
   context: (scope: QueryScope, taskId: string) =>
-    queryOptions({ queryKey: localTaskKeys.context(scope, taskId), queryFn: () => localTaskClient.getContext(taskId) }),
+    queryOptions({
+      queryKey: localTaskKeys.context(scope, taskId),
+      queryFn: () => call("localTask.getContextDetails", { id: taskId }),
+    }),
   /** How many tasks are in progress, for app-level indicators. */
   progressingCount: (scope: QueryScope) =>
     queryOptions({
       queryKey: localTaskKeys.progressingCount(scope),
-      queryFn: async () => (await localTaskClient.list({ status: ["progressing"] })).length,
+      queryFn: async () => (await call("localTask.list", { status: ["progressing"] })).length,
     }),
   /**
    * The saved Task Hub filters of the organization. Without an organization
@@ -77,10 +82,13 @@ export const localTaskQueries = {
       queryFn: async (): Promise<TaskHubProjection> => {
         // Tag filters are conjunctive. One unavailable ID makes the saved intent
         // unsatisfiable; never send an empty replacement that would match all tasks.
-        const catalog = filters.tagIds?.length ? await localTaskClient.listTagCatalog() : [];
+        const catalog = filters.tagIds?.length ? await call("localTask.listTagCatalog", {}) : [];
         const hasMissingTag = filters.tagIds?.some((id) => !catalog.some((tag) => tag.id === id));
         if (hasMissingTag) return { tasks: [], projectsById: {} };
-        const { tasks, projectsById } = await localTaskClient.listProjection(filters, searchQuery);
+        const { tasks, projectsById } = await call("localTask.listProjection", {
+          ...filters,
+          ...(searchQuery ? { query: searchQuery } : {}),
+        });
         return { tasks, projectsById };
       },
     }),
@@ -90,8 +98,8 @@ export const localTaskQueries = {
       queryKey: localTaskKeys.workspace(scope, workspaceId),
       queryFn: async (): Promise<WorkspaceLocalTasks> => {
         const [tasks, links] = await Promise.all([
-          localTaskClient.list({ workspaceId }),
-          localTaskClient.listWorkspaceLinks(workspaceId),
+          call("localTask.list", { workspaceId }),
+          call("localTask.listWorkspaceLinks", { workspaceId }),
         ]);
         return { tasks, links };
       },
@@ -102,8 +110,8 @@ export const localTaskQueries = {
       queryKey: localTaskKeys.linkCandidates(scope, workspaceId),
       queryFn: async () => {
         const [tasks, links] = await Promise.all([
-          localTaskClient.list(),
-          localTaskClient.listWorkspaceLinks(workspaceId),
+          call("localTask.list", {}),
+          call("localTask.listWorkspaceLinks", { workspaceId }),
         ]);
         return excludeLinkedTasks(tasks, links, workspaceId);
       },
@@ -111,7 +119,7 @@ export const localTaskQueries = {
 };
 
 /** The Task Hub list with daemon-resolved project display metadata. */
-export type TaskHubProjection = { tasks: LocalTask[]; projectsById: Record<string, LocalTaskProjectDisplay> };
+export type TaskHubProjection = { tasks: LocalTask[]; projectsById: Record<string, ProjectDisplay> };
 
 /** A copy of the filters without an empty status list, so equal intents share one cache key. */
 export function normalizeHubFilters(filters: LocalTaskFilters): LocalTaskFilters {
@@ -123,14 +131,10 @@ export function normalizeHubFilters(filters: LocalTaskFilters): LocalTaskFilters
 }
 
 /** A workspace's linked tasks and link history. */
-export type WorkspaceLocalTasks = { tasks: LocalTask[]; links: LocalTaskWorkspaceLink[] };
+export type WorkspaceLocalTasks = { tasks: LocalTask[]; links: WorkspaceLink[] };
 
 /** The tasks not currently linked to the workspace; any past link status still counts as unlinked. */
-export function excludeLinkedTasks(
-  tasks: LocalTask[],
-  links: LocalTaskWorkspaceLink[],
-  workspaceId: string,
-): LocalTask[] {
+export function excludeLinkedTasks(tasks: LocalTask[], links: WorkspaceLink[], workspaceId: string): LocalTask[] {
   const linkedTaskIds = new Set(
     links
       .filter((link) => link.workspaceId === workspaceId && link.unlinkedAt === null)

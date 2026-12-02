@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type { Tag } from "@shared/contracts/generated/daemon";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,7 +12,6 @@ import {
 import { resetMockLocalTaskDetails } from "../../hooks/localTaskDetailHooks.testUtils";
 import { resetMockTaskHub } from "../../hooks/taskHubHooks.testUtils";
 import { resetMockWorkspaceLocalTasks } from "../../hooks/workspaceLocalTaskHooks.testUtils";
-import type { LocalTaskTagCatalogEntry } from "../../localTaskTypes";
 import { localTaskStore } from "../../state/localTaskStore";
 import { LocalTaskTagsSettingsView } from "./LocalTaskTagsSettingsView";
 
@@ -108,7 +108,7 @@ class ResizeObserverMock {
   }
 }
 
-function createCatalogEntry(index: number): LocalTaskTagCatalogEntry {
+function createCatalogEntry(index: number): Tag {
   return {
     id: `tag-${index}`,
     key: `tag-${index}`,

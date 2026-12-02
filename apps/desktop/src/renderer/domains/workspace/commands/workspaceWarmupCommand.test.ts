@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DaemonWorkspaceClient, getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./workspaceWarmupCommand";
 
-vi.mock("../daemon/daemonWorkspaceClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../daemon/daemonWorkspaceClient")>()),
-  getWorkspaceRpc: vi.fn(),
-}));
+const rpc = vi.hoisted(() => ({ "workspace.openProject": vi.fn() }));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls(() => rpc);
+});
 
 afterEach(() => {
   vi.resetAllMocks();
@@ -54,41 +53,19 @@ describe("buildWorkspaceOpenProjectEntries", () => {
   });
 });
 
-describe("open-entries RPC acquisition fence", () => {
-  it.each(["invalidated", "current", "default"] as const)("handles a %s fence after RPC acquisition", async (fence) => {
+describe("open-entries currency fence", () => {
+  it.each(["invalidated", "current", "default"] as const)("handles a %s fence", async (fence) => {
     const entries = [{ workspaceId: "ws", worktreePath: "/old", projectId: "project", orgId: "org" }];
-    seedWorkspaces([
-      {
-        id: "ws",
-        projectId: "project",
-        name: "Workspace",
-        branch: "main",
-        sourceBranch: "main",
-        localPath: "/old",
-        state: "active",
-      },
-    ]);
-    let resolveRpc!: (rpc: DaemonWorkspaceClient) => void;
-    const pendingRpc = new Promise<DaemonWorkspaceClient>((resolve) => {
-      resolveRpc = resolve;
-    });
-    vi.mocked(getWorkspaceRpc).mockReturnValueOnce(pendingRpc);
-    const invoke = vi.fn().mockResolvedValue({ opened: ["ws"], skipped: [], errors: [] });
-    let current = true;
-    const isCurrent = fence === "default" ? undefined : () => current;
-    const warming = openWorkspaceEntries(entries, isCurrent);
+    rpc["workspace.openProject"].mockResolvedValue({ opened: ["ws"], skipped: [], errors: [] });
+    const isCurrent = fence === "default" ? undefined : () => fence === "current";
 
-    expect(getWorkspaceRpc).toHaveBeenCalledTimes(1);
-    expect(invoke).not.toHaveBeenCalled();
-    if (fence === "invalidated") current = false;
-    resolveRpc(new DaemonWorkspaceClient(invoke, new Map()));
-    await warming;
+    await openWorkspaceEntries(entries, isCurrent);
 
     if (fence === "invalidated") {
-      expect(invoke).not.toHaveBeenCalled();
+      expect(rpc["workspace.openProject"]).not.toHaveBeenCalled();
     } else {
-      expect(invoke).toHaveBeenCalledTimes(1);
-      expect(invoke).toHaveBeenCalledWith("workspace.openProject", {
+      expect(rpc["workspace.openProject"]).toHaveBeenCalledTimes(1);
+      expect(rpc["workspace.openProject"]).toHaveBeenCalledWith({
         workspaces: [expect.objectContaining({ workspaceId: "ws", worktreePath: "/old", projectId: "project" })],
       });
     }

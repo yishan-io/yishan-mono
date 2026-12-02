@@ -17,7 +17,6 @@ export type { WorkspaceStoreOrganizationPreference } from "./projectTypes";
 export { deleteProject, updateProjectConfig } from "./commands/projectCommands";
 export {
   getProjectListPreferences,
-  saveWorkspaceOrder,
   setProjectListPreferences,
 } from "./daemon/projectDaemonClient";
 export type { ProjectListPreference } from "./daemon/projectDaemonClient";

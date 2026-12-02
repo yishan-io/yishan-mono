@@ -28,18 +28,14 @@ vi.mock("../../../domains/workspace/state/workspaceLifecycleNoticeStore", () => 
 
 vi.mock("@renderer/rpc", async () => {
   const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
-  return mockDaemonCalls({ "git.renameBranch": rpcMocks.renameGitBranch });
+  return mockDaemonCalls({
+    "git.renameBranch": rpcMocks.renameGitBranch,
+    "workspace.openProject": rpcMocks.openProject,
+    "workspace.closeProject": rpcMocks.closeProject,
+    "workspace.close": rpcMocks.closeWorkspace,
+    "workspace.deleteLocalFolder": rpcMocks.deleteLocalFolder,
+  });
 });
-
-vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
-  getWorkspaceRpc: () =>
-    Promise.resolve({
-      openProject: rpcMocks.openProject,
-      closeProject: rpcMocks.closeProject,
-      close: rpcMocks.closeWorkspace,
-      deleteLocalFolder: rpcMocks.deleteLocalFolder,
-    }),
-}));
 
 const initialProjectStoreState = projectStore.getState();
 const initialLayoutStoreState = layoutStore.getState();
@@ -150,9 +146,11 @@ describe("workspaceCommands close behavior", () => {
       workspaceId: "workspace-1",
       organizationId: "org-1",
       projectId: "repo-1",
-      workspaceWorktreePath: undefined,
       branch: "feature-a",
-      removeBranch: undefined,
+      removeBranch: false,
+      forceWorktree: true,
+      forceBranch: true,
+      postHook: "",
     });
 
     resolveClose?.();

@@ -4,7 +4,7 @@ import type { WorkspacePullRequestRecord } from "../../api/types";
 import { refreshWorkspacePullRequest } from "../../commands/gitProjectionCommands";
 import { gitProjectionStore } from "../../state/gitProjectionStore";
 
-import { getWorkspaceRpc, useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { listWorkspacePullRequests, useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 
 export type WorkspacePullRequestState = {
   selectedWorkspaceId: string;
@@ -39,8 +39,7 @@ export function useWorkspacePullRequestState(enabled = true): WorkspacePullReque
     let cancelled = false;
     setIsLoading(true);
 
-    getWorkspaceRpc()
-      .then((workspaceRpc) => workspaceRpc.listPullRequests(selectedWorkspaceId))
+    listWorkspacePullRequests(selectedWorkspaceId)
       .then((records) => {
         if (!cancelled) {
           setHistoricalPullRequests(records);

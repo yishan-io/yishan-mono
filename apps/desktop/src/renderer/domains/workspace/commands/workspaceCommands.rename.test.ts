@@ -6,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renameWorkspace } from "./workspaceCommands";
 
 const daemon = vi.hoisted(() => ({ rename: vi.fn() }));
-vi.mock("../daemon/daemonWorkspaceClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../daemon/daemonWorkspaceClient")>()),
-  getWorkspaceRpc: async () => ({ rename: daemon.rename }),
-}));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "workspace.rename": daemon.rename });
+});
 
 const workspace: WorkspaceRecord = buildWorkspace({
   id: "ws",
@@ -37,7 +37,7 @@ describe("renameWorkspace", () => {
     await renameWorkspace({ projectId: "project", workspaceId: "ws", name: " Checkout flow " });
 
     expect(shownName()).toBe("Checkout flow");
-    expect(daemon.rename).toHaveBeenCalledWith("ws", "Checkout flow");
+    expect(daemon.rename).toHaveBeenCalledWith({ workspaceId: "ws", name: "Checkout flow" });
   });
 
   it("restores the previous name when the write fails", async () => {

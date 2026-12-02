@@ -16,8 +16,8 @@ vi.mock("../../../domains/organization/api/orgApi", () => ({
 
 const rpcMocks = vi.hoisted(() => ({
   listProjects: vi.fn(),
-  workspaceAdoptLocalFolders: vi.fn(async () => undefined),
-  listLocalFolders: vi.fn(async () => []),
+  workspaceAdoptLocalFolders: vi.fn(async (_params?: unknown) => undefined),
+  listLocalFolders: vi.fn(async (_params?: unknown) => []),
 }));
 
 vi.mock("@renderer/rpc/client", async () =>
@@ -32,18 +32,12 @@ vi.mock("@renderer/rpc/client", async () =>
       if (method === "project.listWithWorkspaces") {
         return rpcMocks.listProjects(params);
       }
+      if (method === "workspace.listLocalFolders") return rpcMocks.listLocalFolders(params);
+      if (method === "workspace.adoptLocalFolders") return rpcMocks.workspaceAdoptLocalFolders(params);
       return undefined;
     },
   }),
 );
-
-vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
-  getWorkspaceRpc: () =>
-    Promise.resolve({
-      listLocalFolders: rpcMocks.listLocalFolders,
-      adoptLocalFolders: rpcMocks.workspaceAdoptLocalFolders,
-    }),
-}));
 
 const initialSessionStoreState = sessionStore.getState();
 const initialWorkspaceCreateProgressState = workspaceCreateProgressStore.getState();

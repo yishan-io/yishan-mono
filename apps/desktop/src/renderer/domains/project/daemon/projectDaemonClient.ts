@@ -1,10 +1,4 @@
-import { type DaemonCall, PreferencesClient, call, request } from "@renderer/rpc";
-import type {
-  Project,
-  ProjectCreateParams,
-  ProjectUpdateParams,
-  ProjectWithWorkspaces,
-} from "@shared/contracts/generated/daemon";
+import { preferencesClient, request } from "@renderer/rpc";
 
 /** Left-pane project order/fold state (order hints; missing ids are last). */
 export type ProjectListModePreference = {
@@ -22,141 +16,17 @@ export type ProjectListPreference = {
 
 const EMPTY_LIST_PREFERENCE: ProjectListPreference = { version: 1, by_project: { foldedProjectIds: [] } };
 
-/** Project namespace methods for the daemon RPC client. Inputs and results are trusted as typed. */
-export class DaemonProjectClient {
-  constructor(
-    private readonly invoke: DaemonCall,
-    private readonly preferences: PreferencesClient,
-  ) {}
-
-  listByOrg(organizationId: string): Promise<ProjectWithWorkspaces[]> {
-    return this.invoke("project.listWithWorkspaces", { organizationId });
-  }
-
-  async getListPreferences(organizationId: string): Promise<ProjectListPreference> {
-    // The daemon stores the value as opaque JSON, so its shape is not guaranteed: a value a
-    // previous version wrote, or null, falls back to the empty preference.
-    const response = await this.preferences.get<Partial<ProjectListPreference> | null>(
-      organizationId,
-      "project.navigator",
-    );
-    const foldedProjectIds = response.found ? response.value?.by_project?.foldedProjectIds : undefined;
-    if (!Array.isArray(foldedProjectIds)) return EMPTY_LIST_PREFERENCE;
-    return { version: 1, by_project: { foldedProjectIds: foldedProjectIds.filter((id) => typeof id === "string") } };
-  }
-
-  async setListPreferences(organizationId: string, preferences: ProjectListPreference): Promise<ProjectListPreference> {
-    const response = await this.preferences.set(organizationId, "project.navigator", preferences);
-    return response.value;
-  }
-
-  async reorder(organizationId: string, projectIds: string[]): Promise<void> {
-    await this.invoke("project.reorder", { organizationId, projectIds });
-  }
-
-  async reorderWorkspaces(workspaceIds: string[]): Promise<void> {
-    await this.invoke("project.reorderWorkspaces", { workspaceIds });
-  }
-
-  /** Creates one daemon-owned project; a local path also records this host's primary workspace. */
-  create(input: ProjectCreateParams): Promise<ProjectWithWorkspaces> {
-    return this.invoke("project.create", input);
-  }
-
-  /** Updates project configuration; `localPath` moves this host's primary workspace. */
-  update(input: ProjectUpdateParams): Promise<ProjectWithWorkspaces> {
-    return this.invoke("project.update", input);
-  }
-
-  async delete(organizationId: string, projectId: string): Promise<void> {
-    await this.invoke("project.delete", { organizationId, projectId });
-  }
-
-  promoteGit(organizationId: string, projectId: string, remoteUrl: string): Promise<Project> {
-    return this.invoke("project.promoteGit", { organizationId, projectId, remoteUrl });
-  }
-
-  ensureTaskPrefix(organizationId: string, projectId: string): Promise<Project> {
-    return this.invoke("project.ensureTaskPrefix", { organizationId, projectId });
-  }
-}
-
-let cachedProjectRpc: DaemonProjectClient | null = null;
-
-/**
- * Lazily resolves the project Domain RPC adapter over the root transport
- * (dependency direction: Domain RPC adapter → root RPC transport).
- */
-export async function getProjectRpc(): Promise<DaemonProjectClient> {
-  if (!cachedProjectRpc) {
-    cachedProjectRpc = new DaemonProjectClient(call, new PreferencesClient(call));
-  }
-  return cachedProjectRpc;
-}
-
-/** Loads one organization's projects with their workspaces from the daemon. */
-export async function listProjectsByOrg(organizationId: string): Promise<ProjectWithWorkspaces[]> {
-  const projectRpc = await getProjectRpc();
-  return await projectRpc.listByOrg(organizationId);
-}
-
-/** Creates one daemon-owned project (the daemon mirrors it to api-service). */
-export async function createProject(
-  organizationId: string,
-  input: Omit<ProjectCreateParams, "organizationId">,
-): Promise<ProjectWithWorkspaces> {
-  const projectRpc = await getProjectRpc();
-  return await projectRpc.create({ organizationId, ...input });
-}
-
-/** Ensures one legacy project's immutable task prefix. */
-export async function ensureProjectTaskPrefix(organizationId: string, projectId: string): Promise<Project> {
-  const projectRpc = await getProjectRpc();
-  return await projectRpc.ensureTaskPrefix(organizationId, projectId);
-}
-
-/** Promotes one git-local project with its origin remote. */
-export async function promoteGitLocalProject(
-  organizationId: string,
-  projectId: string,
-  remoteUrl: string,
-): Promise<Project> {
-  const projectRpc = await getProjectRpc();
-  return await projectRpc.promoteGit(organizationId, projectId, remoteUrl);
-}
-
-/** Deletes one project. */
-export async function deleteProject(organizationId: string, projectId: string): Promise<void> {
-  const projectRpc = await getProjectRpc();
-  await projectRpc.delete(organizationId, projectId);
-}
-
-/** Updates one project's configuration; `localPath` moves this host's primary workspace. */
-export async function updateProject(
-  organizationId: string,
-  projectId: string,
-  input: Omit<ProjectUpdateParams, "organizationId" | "projectId">,
-): Promise<Project> {
-  const projectRpc = await getProjectRpc();
-  return await projectRpc.update({ organizationId, projectId, ...input });
-}
-
-/** Stores the organization's project order on the daemon. */
-export async function saveProjectOrder(organizationId: string, projectIds: string[]): Promise<void> {
-  const projectRpc = await getProjectRpc();
-  await projectRpc.reorder(organizationId, projectIds);
-}
-
-/** Stores the order of one project's (or the folder group's) workspaces on the daemon. */
-export async function saveWorkspaceOrder(workspaceIds: string[]): Promise<void> {
-  const projectRpc = await getProjectRpc();
-  await projectRpc.reorderWorkspaces(workspaceIds);
-}
-
 /** Loads one organization's project-list fold preferences from the daemon. */
 export async function getProjectListPreferences(organizationId: string): Promise<ProjectListPreference> {
-  const projectRpc = await getProjectRpc();
-  return projectRpc.getListPreferences(organizationId);
+  // The daemon stores the value as opaque JSON, so its shape is not guaranteed: a value a
+  // previous version wrote, or null, falls back to the empty preference.
+  const response = await preferencesClient.get<Partial<ProjectListPreference> | null>(
+    organizationId,
+    "project.navigator",
+  );
+  const foldedProjectIds = response.found ? response.value?.by_project?.foldedProjectIds : undefined;
+  if (!Array.isArray(foldedProjectIds)) return EMPTY_LIST_PREFERENCE;
+  return { version: 1, by_project: { foldedProjectIds } };
 }
 
 /** Persists one organization's project-list order/fold preferences to the daemon. */
@@ -164,8 +34,8 @@ export async function setProjectListPreferences(
   organizationId: string,
   preferences: ProjectListPreference,
 ): Promise<ProjectListPreference> {
-  const projectRpc = await getProjectRpc();
-  return projectRpc.setListPreferences(organizationId, preferences);
+  const response = await preferencesClient.set(organizationId, "project.navigator", preferences);
+  return response.value;
 }
 
 /** Reads the default workspace worktree location from backend app settings. */
