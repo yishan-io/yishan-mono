@@ -97,7 +97,13 @@
       "toggleWrap": "切换自动换行",
       "find": "在 diff 中查找 (Ctrl+F)",
       "toggleSearch": "切换 diff 查找",
-      "changed": "{{count}} 个文件有改动"
+      "changed": "{{count}} 个文件有改动",
+      "openFile": "打开文件",
+      "kinds": {
+        "added": "新增",
+        "deleted": "删除",
+        "renamed": "重命名"
+      }
     },
     "preview": {
       "unableVideo": "无法播放视频",
@@ -105,7 +111,9 @@
       "unableAudio": "无法播放音频",
       "diagram": "图表",
       "copyPath": "复制文件路径",
-      "openExternal": "在外部应用中打开"
+      "openExternal": "在外部应用中打开",
+      "outline": "大纲",
+      "hideOutline": "隐藏大纲"
     }
   }
 }

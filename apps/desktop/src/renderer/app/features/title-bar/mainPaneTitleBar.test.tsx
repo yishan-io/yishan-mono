@@ -220,18 +220,13 @@ describe("mainPaneTitleBarMenus RepoSelectorMenu", () => {
     const activateProject = vi.fn();
     render(
       <RepoSelectorMenu
-        open
         anchorEl={document.createElement("button")}
-        repoSearchValue=""
-        setRepoSearchValue={vi.fn()}
-        filteredRepoOptions={[remoteProject]}
+        projects={[remoteProject]}
         localFolderWorkspaces={[folderWorkspace]}
         isLocalFolderSelected
         selectedProjectId={LOCAL_FOLDER_PROJECT_ID}
-        activateProject={activateProject}
-        setRepoMenuAnchorEl={vi.fn()}
-        setWorkspaceMenuAnchorEl={vi.fn()}
-        setWorkspaceSearchValue={vi.fn()}
+        onSelect={activateProject}
+        onClose={vi.fn()}
       />,
     );
 
@@ -244,18 +239,13 @@ describe("mainPaneTitleBarMenus RepoSelectorMenu", () => {
   it("does not render the Local Folders entry when there are no folder workspaces", () => {
     render(
       <RepoSelectorMenu
-        open
         anchorEl={document.createElement("button")}
-        repoSearchValue=""
-        setRepoSearchValue={vi.fn()}
-        filteredRepoOptions={[remoteProject]}
+        projects={[remoteProject]}
         localFolderWorkspaces={[]}
         isLocalFolderSelected={false}
         selectedProjectId=""
-        activateProject={vi.fn()}
-        setRepoMenuAnchorEl={vi.fn()}
-        setWorkspaceMenuAnchorEl={vi.fn()}
-        setWorkspaceSearchValue={vi.fn()}
+        onSelect={vi.fn()}
+        onClose={vi.fn()}
       />,
     );
 

@@ -1,6 +1,6 @@
-import { Avatar, Box, Divider, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { Box, Divider, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
-import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
+import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import type { ScheduledJobFormDraft } from "../../hooks/useScheduledJobFormState";
@@ -72,19 +72,7 @@ export function ScheduledJobFormFields(props: ScheduledJobFormFieldsProps) {
               {projects.map((project) => (
                 <MenuItem key={project.id} value={project.id}>
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    <Avatar
-                      variant="rounded"
-                      sx={{
-                        width: 16,
-                        height: 16,
-                        bgcolor: project.color ?? "primary.main",
-                        color: "common.white",
-                        fontSize: 10,
-                        fontWeight: 700,
-                      }}
-                    >
-                      {renderProjectIcon(project.icon ?? undefined, 10)}
-                    </Avatar>
+                    <ProjectIcon icon={project.icon} color={project.color} />
                     {project.name}
                   </Box>
                 </MenuItem>

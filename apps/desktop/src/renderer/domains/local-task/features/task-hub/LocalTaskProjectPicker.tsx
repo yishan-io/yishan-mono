@@ -1,6 +1,6 @@
 import { Autocomplete, type AutocompleteRenderInputParams, Box, TextField } from "@mui/material";
 import { VirtualizedListbox } from "@renderer/ui/common/VirtualizedListbox";
-import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
+import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 import type React from "react";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,19 +11,6 @@ type LocalTaskProjectPickerProps = {
   value: LocalTaskProjectOption | null;
   onChange: (project: LocalTaskProjectOption | null) => void;
   disabled: boolean;
-};
-
-const PROJECT_ICON_BADGE_SX = {
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  width: 18,
-  height: 18,
-  borderRadius: 0.5,
-  color: "common.white",
-  fontSize: 10,
-  fontWeight: 700,
-  flexShrink: 0,
 };
 
 const PROJECT_OPTION_SX = { display: "flex", alignItems: "center", gap: 1 };
@@ -48,8 +35,8 @@ export function LocalTaskProjectPicker({ options, value, onChange, disabled }: L
             ...params.slotProps.input,
             startAdornment: value ? (
               <>
-                <Box sx={{ ...PROJECT_ICON_BADGE_SX, bgcolor: value.color ?? "primary.main", ml: 0.5 }}>
-                  {renderProjectIcon(value.icon ?? undefined, 10)}
+                <Box sx={{ display: "inline-flex", ml: 0.5 }}>
+                  <ProjectIcon icon={value.icon} color={value.color} />
                 </Box>
                 {params.slotProps.input.startAdornment}
               </>
@@ -65,9 +52,7 @@ export function LocalTaskProjectPicker({ options, value, onChange, disabled }: L
   const renderProjectOption = useCallback(
     (optionProps: React.HTMLAttributes<HTMLLIElement>, option: LocalTaskProjectOption) => (
       <Box component="li" {...optionProps} sx={PROJECT_OPTION_SX}>
-        <Box sx={{ ...PROJECT_ICON_BADGE_SX, bgcolor: option.color ?? "primary.main" }}>
-          {renderProjectIcon(option.icon ?? undefined, 10)}
-        </Box>
+        <ProjectIcon icon={option.icon} color={option.color} />
         {option.name}
       </Box>
     ),

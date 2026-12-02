@@ -146,6 +146,11 @@
       "resultCount_one": "{{count}} result",
       "resultCount_other": "{{count}} results",
       "rank": "rank"
+    },
+    "thinking": {
+      "active": "Thinking",
+      "done": "Thought",
+      "toggle": "Toggle thought details"
     }
   }
 }

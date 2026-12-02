@@ -383,7 +383,7 @@ describe("WorkspaceTasksView", () => {
       setMockLinkCandidateError("candidate RPC failed exactly");
     });
     expect(screen.getByRole("alert").textContent).toContain("candidate RPC failed exactly");
-    fireEvent.click(screen.getByRole("button", { name: "localTask.actions.retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.retry" }));
     expect(refetchLinkCandidatesMock).toHaveBeenCalledWith("workspace-1");
   });
 
@@ -529,7 +529,7 @@ describe("WorkspaceTasksView", () => {
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
     fireEvent.click(screen.getByRole("button", { name: /Primary task/ }));
     expect(screen.getByRole("alert").textContent).toContain("context failed");
-    fireEvent.click(screen.getByRole("button", { name: "localTask.actions.retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.retry" }));
     expect(commands.refreshLocalTaskContext).toHaveBeenCalledWith("task-primary");
   });
 

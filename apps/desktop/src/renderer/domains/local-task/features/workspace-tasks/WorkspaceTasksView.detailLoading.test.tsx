@@ -178,7 +178,7 @@ describe("WorkspaceTasksView detail loading", () => {
     fireEvent.click(await screen.findByRole("button", { name: /historical-task/ }));
 
     expect((await screen.findByRole("alert")).textContent).toContain("transient detail failure");
-    fireEvent.click(screen.getByRole("button", { name: "localTask.actions.retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.retry" }));
 
     await waitFor(() => expect(screen.getAllByText("Delayed historical task").length).toBe(1));
     expect(rpc["localTask.get"]).toHaveBeenCalledTimes(2);

@@ -98,7 +98,13 @@
       "find": "Find in diff (Ctrl+F)",
       "toggleSearch": "Toggle diff search",
       "changed_one": "{{count}} file changed",
-      "changed_other": "{{count}} files changed"
+      "changed_other": "{{count}} files changed",
+      "openFile": "Open file",
+      "kinds": {
+        "added": "Added",
+        "deleted": "Deleted",
+        "renamed": "Renamed"
+      }
     },
     "preview": {
       "unableVideo": "Unable to play video",
@@ -106,7 +112,9 @@
       "unableAudio": "Unable to play audio",
       "diagram": "Diagram",
       "copyPath": "Copy file path",
-      "openExternal": "Open in external app"
+      "openExternal": "Open in external app",
+      "outline": "Outline",
+      "hideOutline": "Hide outline"
     }
   }
 }

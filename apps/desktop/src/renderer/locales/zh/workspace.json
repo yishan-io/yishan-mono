@@ -1,80 +1,81 @@
 {
   "workspace": {
-    "panelTitle": "\u7ec4\u7ec7",
-    "dashboardTitle": "\u5de5\u4f5c\u533a\u770b\u677f",
+    "panelTitle": "组织",
+    "dashboardTitle": "工作区看板",
     "notifications": {
-      "title": "\u901a\u77e5",
-      "empty": "\u6682\u65e0\u901a\u77e5\u3002",
-      "unreadIndicator": "\u672a\u8bfb\u901a\u77e5",
-      "runningIndicator": "\u4efb\u52a1\u8fdb\u884c\u4e2d",
-      "waitingInputIndicator": "\u7b49\u5f85\u4f60\u7684\u8f93\u5165",
-      "doneIndicator": "\u4efb\u52a1\u5df2\u5b8c\u6210",
-      "failedIndicator": "\u4efb\u52a1\u5931\u8d25"
+      "title": "通知",
+      "empty": "暂无通知。",
+      "unreadIndicator": "未读通知",
+      "runningIndicator": "任务进行中",
+      "waitingInputIndicator": "等待你的输入",
+      "doneIndicator": "任务已完成",
+      "failedIndicator": "任务失败"
     },
     "actions": {
-      "create": "\u521b\u5efa\u5de5\u4f5c\u533a",
-      "add": "\u6dfb\u52a0\u5de5\u4f5c\u533a",
-      "rename": "\u91cd\u547d\u540d",
-      "openInFinder": "\u5728 Finder \u4e2d\u6253\u5f00\u5de5\u4f5c\u533a",
-      "openInExplorer": "\u5728\u8d44\u6e90\u7ba1\u7406\u5668\u4e2d\u6253\u5f00\u5de5\u4f5c\u533a",
-      "openInExternalAppQuick": "\u5728 {{app}} \u4e2d\u6253\u5f00\u5de5\u4f5c\u533a",
-      "openInExternalApp": "\u5728\u5176\u4ed6\u5e94\u7528\u4e2d\u6253\u5f00\u5de5\u4f5c\u533a...",
-      "delete": "\u5173\u95ed\u5de5\u4f5c\u533a",
-      "close": "\u5173\u95ed",
-      "deleteFolder": "\u5220\u9664\u6587\u4ef6\u5939"
+      "create": "创建工作区",
+      "add": "添加工作区",
+      "rename": "重命名",
+      "openInFinder": "在 Finder 中打开工作区",
+      "openInExplorer": "在资源管理器中打开工作区",
+      "openInExternalAppQuick": "在 {{app}} 中打开工作区",
+      "openInExternalApp": "在其他应用中打开工作区...",
+      "delete": "关闭工作区",
+      "close": "关闭",
+      "deleteFolder": "删除文件夹"
     },
-    "title": "\u5de5\u4f5c\u533a\u6807\u9898",
-    "column": "\u5de5\u4f5c\u533a",
-    "emptySelection": "\u672a\u9009\u62e9\u5de5\u4f5c\u533a\u3002",
+    "title": "工作区标题",
+    "column": "工作区",
+    "emptySelection": "未选择工作区。",
     "error": {
-      "notWorktree": "\u6b64\u5de5\u4f5c\u533a\u8def\u5f84\u4e0d\u662f Git \u5de5\u4f5c\u6811\u3002\u5173\u95ed\u5de5\u4f5c\u533a\u4ee5\u5c06\u5176\u79fb\u9664\u3002",
-      "pathMissing": "\u6b64\u5de5\u4f5c\u533a\u7684\u5de5\u4f5c\u6811\u5df2\u4e22\u5931\u3002\u5173\u95ed\u5de5\u4f5c\u533a\u4ee5\u5c06\u5176\u79fb\u9664\u3002"
+      "notWorktree": "此工作区路径不是 Git 工作树。关闭工作区以将其移除。",
+      "pathMissing": "此工作区的工作树已丢失。关闭工作区以将其移除。"
     },
     "create": {
-      "title": "\u65b0\u5efa\u5de5\u4f5c\u533a",
-      "nameLabel": "\u5de5\u4f5c\u533a\u540d\u79f0",
-      "branchLabel": "\u5206\u652f\u540d\u79f0",
-      "namePlaceholder": "\u5de5\u4f5c\u533a\u540d\u79f0",
-      "branchNameLabel": "\u5206\u652f\u540d\uff08\u53ef\u9009\uff09"
+      "title": "新建工作区",
+      "nameLabel": "工作区名称",
+      "branchLabel": "分支名称",
+      "namePlaceholder": "工作区名称",
+      "branchNameLabel": "分支名（可选）"
     },
     "rename": {
-      "title": "\u91cd\u547d\u540d\u5de5\u4f5c\u533a",
-      "branchNameLabel": "\u5206\u652f\u540d\u79f0"
+      "title": "重命名工作区",
+      "branchNameLabel": "分支名称"
     },
     "delete": {
-      "confirm": "\u786e\u8ba4\u5173\u95ed\u5de5\u4f5c\u533a '{{name}}'\uff1f",
-      "removeBranch": "\u540c\u65f6\u5220\u9664\u5de5\u4f5c\u533a\u5206\u652f"
+      "confirm": "确认关闭工作区 '{{name}}'？",
+      "removeBranch": "同时删除工作区分支"
     },
     "info": {
-      "branch": "\u5206\u652f",
-      "sourceBranch": "\u6765\u6e90",
-      "path": "\u8def\u5f84",
-      "unavailable": "\u4e0d\u53ef\u7528"
+      "branch": "分支",
+      "sourceBranch": "来源",
+      "path": "路径",
+      "unavailable": "不可用"
     },
     "pr": {
       "tab": "PR",
-      "empty": "\u5f53\u524d\u5de5\u4f5c\u533a\u672a\u5173\u8054\u62c9\u53d6\u8bf7\u6c42\u3002",
-      "approved": "\u5df2\u6279\u51c6",
-      "refresh": "\u5237\u65b0",
-      "refreshing": "\u6b63\u5728\u5237\u65b0...",
-      "open": "\u6253\u5f00",
-      "viewDetails": "\u67e5\u770b\u8be6\u60c5",
-      "checks": "\u68c0\u67e5",
-      "noChecks": "\u6682\u65e0\u68c0\u67e5\u4fe1\u606f\u3002",
-      "deployments": "\u90e8\u7f72",
-      "noDeployments": "\u6682\u65e0\u90e8\u7f72\u4fe1\u606f\u3002",
-      "history": "\u5386\u53f2\u8bb0\u5f55",
-      "merge": "\u5408\u5e76",
-      "squash": "\u538b\u7f29\u5408\u5e76",
-      "rebase": "\u53d8\u57fa\u5408\u5e76",
-      "mergeCommit": "\u521b\u5efa\u5408\u5e76\u63d0\u4ea4",
-      "squashMerge": "\u538b\u7f29\u5e76\u5408\u5e76",
-      "rebaseMerge": "\u53d8\u57fa\u5e76\u5408\u5e76",
-      "deleteBranch": "\u5408\u5e76\u540e\u5220\u9664\u8fdc\u7a0b\u5206\u652f",
-      "close": "\u5173\u95ed",
-      "closeConfirm": "\u5173\u95ed\u800c\u4e0d\u5408\u5e76\u5c06\u4e22\u5f03\u6b64 PR \u4e2d\u7684\u66f4\u6539\u3002",
-      "merging": "\u6b63\u5728\u5408\u5e76\u2026",
-      "closing": "\u6b63\u5728\u5173\u95ed\u2026"
-    }
+      "empty": "当前工作区未关联拉取请求。",
+      "approved": "已批准",
+      "refresh": "刷新",
+      "refreshing": "正在刷新...",
+      "open": "打开",
+      "viewDetails": "查看详情",
+      "checks": "检查",
+      "noChecks": "暂无检查信息。",
+      "deployments": "部署",
+      "noDeployments": "暂无部署信息。",
+      "history": "历史记录",
+      "merge": "合并",
+      "squash": "压缩合并",
+      "rebase": "变基合并",
+      "mergeCommit": "创建合并提交",
+      "squashMerge": "压缩并合并",
+      "rebaseMerge": "变基并合并",
+      "deleteBranch": "合并后删除远程分支",
+      "close": "关闭",
+      "closeConfirm": "关闭而不合并将丢弃此 PR 中的更改。",
+      "merging": "正在合并…",
+      "closing": "正在关闭…"
+    },
+    "branchFilter": "筛选分支…"
   }
 }

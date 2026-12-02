@@ -1,5 +1,5 @@
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
-import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
+import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 import { MetadataField } from "@renderer/ui/task/MetadataField";
 import type { Details, Task } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
@@ -45,24 +45,7 @@ export function WorkspaceTaskLocationMetadata({
             onClick={() => onProjectNavigate?.(project.id)}
             sx={NAVIGATION_ITEM_SX}
           >
-            <Box
-              data-testid="local-task-project-icon"
-              sx={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: 16,
-                height: 16,
-                borderRadius: 0.5,
-                bgcolor: project.color,
-                color: "common.white",
-                fontSize: 10,
-                fontWeight: 700,
-                flexShrink: 0,
-              }}
-            >
-              {renderProjectIcon(project.icon, 10)}
-            </Box>
+            <ProjectIcon icon={project.icon} color={project.color} testId="local-task-project-icon" />
             <Typography variant="body2">{project.name}</Typography>
           </ButtonBase>
         ) : folderName ? (

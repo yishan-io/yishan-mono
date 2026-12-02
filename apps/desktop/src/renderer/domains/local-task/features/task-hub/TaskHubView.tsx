@@ -12,6 +12,7 @@ import {
 import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
 import { useProjects } from "@renderer/domains/workspace";
 import { useWorkspaces } from "@renderer/domains/workspace";
+import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
@@ -207,16 +208,7 @@ export function TaskHubView() {
             </Box>
           ) : loadState === "error" ? (
             <Box sx={{ p: 3 }}>
-              <Alert
-                severity="error"
-                action={
-                  <Button color="inherit" onClick={handleRetry}>
-                    {t("localTask.actions.retry")}
-                  </Button>
-                }
-              >
-                {error}
-              </Alert>
+              <ErrorRetryAlert message={error} onRetry={handleRetry} />
             </Box>
           ) : tasks.length === 0 ? (
             <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>

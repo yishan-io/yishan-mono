@@ -7,7 +7,8 @@
       "submit": "提交",
       "save": "保存",
       "saving": "保存中...",
-      "close": "关闭"
+      "close": "关闭",
+      "retry": "重试"
     },
     "modelPicker": {
       "default": "默认",
@@ -20,7 +21,8 @@
       "providerCount_other": "{{count}} 个模型",
       "noModels": "没有模型",
       "noMatchingModels": "没有匹配的模型",
-      "addProvider": "添加提供商"
+      "addProvider": "添加提供商",
+      "modelListLabel": "{{provider}} 模型"
     },
     "find": {
       "label": "查找",

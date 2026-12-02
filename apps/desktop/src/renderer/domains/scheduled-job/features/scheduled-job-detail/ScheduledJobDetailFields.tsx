@@ -1,6 +1,6 @@
 import { Box, Divider, Stack, Typography } from "@mui/material";
 import { useProjects } from "@renderer/domains/workspace";
-import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
+import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 
 import { JobStatusIndicator } from "@renderer/ui/scheduled-job/JobStatusIndicator";
 import type { Job } from "@shared/contracts/generated/daemon";
@@ -65,23 +65,7 @@ export function ScheduledJobDetailFields({ job }: ScheduledJobDetailFieldsProps)
         <FieldRow label={t("scheduledJob.detail.fields.project")}>
           {project ? (
             <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
-              <Box
-                sx={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: 16,
-                  height: 16,
-                  borderRadius: 0.5,
-                  bgcolor: project.color ?? "primary.main",
-                  color: "common.white",
-                  fontSize: 10,
-                  fontWeight: 700,
-                  flexShrink: 0,
-                }}
-              >
-                {renderProjectIcon(project.icon ?? undefined, 10)}
-              </Box>
+              <ProjectIcon icon={project.icon} color={project.color} />
               <Typography variant="body2">{project.name}</Typography>
             </Box>
           ) : (

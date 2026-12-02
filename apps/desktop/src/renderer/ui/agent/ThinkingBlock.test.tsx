@@ -8,8 +8,8 @@ describe("ThinkingBlock display", () => {
   it("uses explicit summary and disclosure, not signature parsing", () => {
     render(<ThinkingBlock text="private details" summary="Chosen summary" hasDetails={true} isStreaming={true} />);
     expect(screen.getByText("Chosen summary")).toBeTruthy();
-    expect(screen.getByText("Thinking")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Toggle thought details" }));
+    expect(screen.getByText("agentChat.thinking.active")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "agentChat.thinking.toggle" }));
     expect(screen.getByRole("button").getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText("private details")).toBeTruthy();
   });
@@ -18,6 +18,6 @@ describe("ThinkingBlock display", () => {
     render(<ThinkingBlock text="different" summary="Summary" hasDetails={false} isStreaming={false} />);
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByText("different")).toBeNull();
-    expect(screen.getByText("Thought")).toBeTruthy();
+    expect(screen.getByText("agentChat.thinking.done")).toBeTruthy();
   });
 });

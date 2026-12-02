@@ -66,21 +66,11 @@ export function MainPaneTitleBarView() {
   const [workspaceMenuAnchorEl, setWorkspaceMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [commandMenuAnchorEl, setCommandMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [isAddCommandOpen, setIsAddCommandOpen] = useState(false);
-  const [repoSearchValue, setRepoSearchValue] = useState("");
-  const [workspaceSearchValue, setWorkspaceSearchValue] = useState("");
-  const isRepoMenuOpen = Boolean(repoMenuAnchorEl);
-  const isWorkspaceMenuOpen = Boolean(workspaceMenuAnchorEl);
   const isCommandMenuOpen = Boolean(commandMenuAnchorEl);
   const projectCommands = (selectedRepo?.commands ?? []).filter(
     (item) => item.name.trim().length > 0 && item.command.trim().length > 0,
   );
   const visibleProjects = filterVisibleProjects(projects, displayProjectIds);
-  const filteredRepoOptions = visibleProjects.filter((project) =>
-    project.name.toLowerCase().includes(repoSearchValue.trim().toLowerCase()),
-  );
-  const filteredWorkspaceOptions = workspacesForSelectedRepo.filter((workspace) =>
-    workspaceName(workspace).toLowerCase().includes(workspaceSearchValue.trim().toLowerCase()),
-  );
   const resolveWorkspaceIconColor = (workspaceId: string) =>
     getNotificationColor(
       resolveWorkspaceNotificationTone({
@@ -110,7 +100,6 @@ export function MainPaneTitleBarView() {
             startIcon={renderProjectIcon(selectedRepo?.icon ?? undefined, 14)}
             onClick={(event) => {
               setRepoMenuAnchorEl(event.currentTarget);
-              setRepoSearchValue("");
             }}
             sx={{
               color: "text.secondary",
@@ -140,7 +129,6 @@ export function MainPaneTitleBarView() {
             }
             onClick={(event) => {
               setWorkspaceMenuAnchorEl(event.currentTarget);
-              setWorkspaceSearchValue("");
             }}
             sx={{
               color: "text.secondary",
@@ -188,22 +176,17 @@ export function MainPaneTitleBarView() {
         </Box>
       </PaneHeader>
       <RepoSelectorMenu
-        open={isRepoMenuOpen}
         anchorEl={repoMenuAnchorEl}
-        repoSearchValue={repoSearchValue}
-        setRepoSearchValue={setRepoSearchValue}
-        filteredRepoOptions={filteredRepoOptions}
+        projects={visibleProjects}
         localFolderWorkspaces={localFolderWorkspaces}
         isLocalFolderSelected={isLocalFolderSelected}
         selectedProjectId={selectedProjectId}
-        activateProject={(projectId) =>
+        onSelect={(projectId) =>
           workspaceSelectionStore
             .getState()
             .activateProject({ projectId, workspaceId: resolveWorkspaceIdForProject(workspaces, projectId) })
         }
-        setRepoMenuAnchorEl={setRepoMenuAnchorEl}
-        setWorkspaceMenuAnchorEl={setWorkspaceMenuAnchorEl}
-        setWorkspaceSearchValue={setWorkspaceSearchValue}
+        onClose={() => setRepoMenuAnchorEl(null)}
       />
       <ProjectCommandsMenu
         open={isCommandMenuOpen}
@@ -218,20 +201,17 @@ export function MainPaneTitleBarView() {
         }}
       />
       <WorkspaceSelectorMenu
-        open={isWorkspaceMenuOpen}
         anchorEl={workspaceMenuAnchorEl}
-        workspaceSearchValue={workspaceSearchValue}
-        setWorkspaceSearchValue={setWorkspaceSearchValue}
-        filteredWorkspaceOptions={filteredWorkspaceOptions}
+        workspaces={workspacesForSelectedRepo}
         selectedWorkspaceId={selectedWorkspaceId}
-        activateWorkspace={(workspace) =>
+        primaryWorkspaceId={primaryWorkspaceId}
+        resolveWorkspaceIconColor={resolveWorkspaceIconColor}
+        onSelect={(workspace) =>
           workspaceSelectionStore
             .getState()
             .activateWorkspace({ workspaceId: workspace.id, projectId: resolveWorkspaceProjectId(workspace) })
         }
-        setWorkspaceMenuAnchorEl={setWorkspaceMenuAnchorEl}
-        resolveWorkspaceIconColor={resolveWorkspaceIconColor}
-        primaryWorkspaceId={primaryWorkspaceId}
+        onClose={() => setWorkspaceMenuAnchorEl(null)}
       />
       {isAddCommandOpen && selectedRepo ? (
         <AddProjectCommandDialog project={selectedRepo} onClose={() => setIsAddCommandOpen(false)} />

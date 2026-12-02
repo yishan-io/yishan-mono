@@ -59,7 +59,7 @@ export function RenameWorkspaceDialogView({ open, projectId, workspaceId, onClos
           <WorkspaceDialogSubmitButton
             submitLabel={t("workspace.actions.rename")}
             submitShortcutLabel={submitShortcutLabel}
-            isCreatingWorkspace={isSaving}
+            busy={isSaving}
             disabled={!canRename}
             onClick={() => {
               void handleSubmit().catch((error) => {

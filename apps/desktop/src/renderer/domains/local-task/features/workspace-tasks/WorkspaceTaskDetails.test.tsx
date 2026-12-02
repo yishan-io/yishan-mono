@@ -96,7 +96,7 @@ describe("WorkspaceTaskDetails", () => {
     );
 
     expect(screen.getByRole("alert").textContent).toContain("detail projection unavailable");
-    fireEvent.click(screen.getByRole("button", { name: "localTask.actions.retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.retry" }));
     expect(onRetryDetails).toHaveBeenCalledOnce();
   });
 

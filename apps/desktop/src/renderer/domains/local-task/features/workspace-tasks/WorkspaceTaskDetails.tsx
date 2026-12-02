@@ -1,4 +1,5 @@
-import { Alert, Box, Button, Stack, Typography } from "@mui/material";
+import { Box, Stack, Typography } from "@mui/material";
+import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import type { ContextDetails, Details, Tag, Task } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -96,29 +97,9 @@ export function WorkspaceTaskDetails({
             />
           ) : null}
           <TaskDescriptionMarkdown content={task.description || t("localTask.states.noDescription")} />
-          {detailsLoadState === "error" ? (
-            <Alert
-              severity="error"
-              action={
-                <Button color="inherit" onClick={onRetryDetails}>
-                  {t("localTask.actions.retry")}
-                </Button>
-              }
-            >
-              {detailsError}
-            </Alert>
-          ) : null}
+          {detailsLoadState === "error" ? <ErrorRetryAlert message={detailsError} onRetry={onRetryDetails} /> : null}
           {contextLoadState === "error" ? (
-            <Alert
-              severity="error"
-              action={
-                <Button color="inherit" onClick={handleRetryContext}>
-                  {t("localTask.actions.retry")}
-                </Button>
-              }
-            >
-              {contextError}
-            </Alert>
+            <ErrorRetryAlert message={contextError} onRetry={handleRetryContext} />
           ) : null}
         </Stack>
         <WorkspaceTaskMetadataSidebar

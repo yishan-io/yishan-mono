@@ -1,4 +1,5 @@
 import { Box, IconButton, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight, LuExternalLink } from "react-icons/lu";
 import { getFileIcon } from "./fileIcons";
 
@@ -23,7 +24,9 @@ export function DiffFileHeader({
   onToggle,
   onOpenFile,
 }: DiffFileHeaderProps) {
-  const changeKindLabel = getChangeKindLabel(changeKind);
+  const { t } = useTranslation();
+
+  const changeKindLabel = isLabelled(changeKind) ? t(`files.diffToolbar.kinds.${changeKind}`) : "";
 
   return (
     <Box
@@ -93,7 +96,7 @@ export function DiffFileHeader({
 
       {onOpenFile && (
         <IconButton
-          title="Open file"
+          title={t("files.diffToolbar.openFile")}
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
@@ -108,10 +111,6 @@ export function DiffFileHeader({
   );
 }
 
-/** Converts a change kind into the label shown in the file header. */
-export function getChangeKindLabel(changeKind: string | undefined): string {
-  if (changeKind === "added") return "Added";
-  if (changeKind === "deleted") return "Deleted";
-  if (changeKind === "renamed") return "Renamed";
-  return "";
+function isLabelled(changeKind: string | undefined): boolean {
+  return changeKind === "added" || changeKind === "deleted" || changeKind === "renamed";
 }

@@ -7,7 +7,8 @@
       "submit": "Submit",
       "save": "Save",
       "saving": "Saving...",
-      "close": "Close"
+      "close": "Close",
+      "retry": "Retry"
     },
     "modelPicker": {
       "default": "Default",
@@ -20,7 +21,8 @@
       "providerCount_other": "{{count}} models",
       "noModels": "No models",
       "noMatchingModels": "No matching models",
-      "addProvider": "Add Provider"
+      "addProvider": "Add Provider",
+      "modelListLabel": "{{provider}} models"
     },
     "find": {
       "label": "Find",

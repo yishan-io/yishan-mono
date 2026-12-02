@@ -200,7 +200,7 @@ describe("TaskHubView", () => {
     if (!taskRow) throw new Error("Expected a task row button");
     fireEvent.click(taskRow);
     expect(screen.getByRole("alert").textContent).toContain("detail projection unavailable");
-    fireEvent.click(screen.getByRole("button", { name: "localTask.actions.retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.retry" }));
     expect(refetchDetailsMock).toHaveBeenCalledWith(task.id);
   });
 

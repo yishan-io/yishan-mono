@@ -170,7 +170,9 @@ export function ModelMenu({
               ) : filteredModels.length <= MAX_VISIBLE_MODEL_ROWS ? (
                 <Box
                   component="ul"
-                  aria-label={`${activeProviderGroup?.providerName ?? selectedProviderId} models`}
+                  aria-label={t("common.modelPicker.modelListLabel", {
+                    provider: activeProviderGroup?.providerName ?? selectedProviderId,
+                  })}
                   sx={{ m: 0, p: 0, listStyle: "none", height: MODEL_LIST_HEIGHT_PX, overflowY: "auto" }}
                 >
                   {onClearSelection && clearSelectionLabel ? (
@@ -208,7 +210,9 @@ export function ModelMenu({
                 >
                   <Box
                     component="ul"
-                    aria-label={`${activeProviderGroup?.providerName ?? selectedProviderId} models`}
+                    aria-label={t("common.modelPicker.modelListLabel", {
+                      provider: activeProviderGroup?.providerName ?? selectedProviderId,
+                    })}
                     sx={{
                       m: 0,
                       p: 0,

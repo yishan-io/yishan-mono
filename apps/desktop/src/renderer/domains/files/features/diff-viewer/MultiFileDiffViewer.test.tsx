@@ -184,7 +184,7 @@ describe("MultiFileDiffViewer", () => {
 
     expect(screen.getByText("content:src/alpha.ts")).toBeTruthy();
 
-    fireEvent.click(screen.getByTitle("Open file"));
+    fireEvent.click(screen.getByTitle("files.diffToolbar.openFile"));
 
     expect(onOpenFile).toHaveBeenCalledWith("src/alpha.ts");
     expect(screen.getByText("content:src/alpha.ts")).toBeTruthy();

@@ -73,8 +73,9 @@
       "deleteBranch": "Delete remote branch after merge",
       "close": "Close",
       "closeConfirm": "Closing without merging will discard changes in this PR.",
-      "merging": "Merging\u2026",
-      "closing": "Closing\u2026"
-    }
+      "merging": "Merging…",
+      "closing": "Closing…"
+    },
+    "branchFilter": "Filter branches…"
   }
 }

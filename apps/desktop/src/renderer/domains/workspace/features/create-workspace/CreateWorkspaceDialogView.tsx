@@ -225,7 +225,7 @@ export function CreateWorkspaceDialogView({
           <WorkspaceDialogSubmitButton
             submitLabel={t("workspace.actions.create")}
             submitShortcutLabel={submitShortcutLabel}
-            isCreatingWorkspace={isCreatingWorkspace}
+            busy={isCreatingWorkspace}
             disabled={!canCreateWorkspace}
             onClick={() => {
               void handleCreateWorkspace();

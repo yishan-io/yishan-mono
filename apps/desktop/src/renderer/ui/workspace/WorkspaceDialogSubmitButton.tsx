@@ -1,9 +1,9 @@
-import { Button, CircularProgress, Typography } from "@mui/material";
+import { Button, Typography } from "@mui/material";
 
 type WorkspaceDialogSubmitButtonProps = {
   submitLabel: string;
   submitShortcutLabel: string;
-  isCreatingWorkspace: boolean;
+  busy: boolean;
   disabled: boolean;
   onClick: () => void;
 };
@@ -12,7 +12,7 @@ type WorkspaceDialogSubmitButtonProps = {
 export function WorkspaceDialogSubmitButton({
   submitLabel,
   submitShortcutLabel,
-  isCreatingWorkspace,
+  busy,
   disabled,
   onClick,
 }: WorkspaceDialogSubmitButtonProps) {
@@ -22,9 +22,11 @@ export function WorkspaceDialogSubmitButton({
       variant="contained"
       onClick={onClick}
       disabled={disabled}
+      loading={busy}
+      loadingPosition="start"
+      startIcon={busy ? <span /> : undefined}
       sx={{ borderRadius: 2.5, py: 1, position: "relative", gap: 1 }}
     >
-      {isCreatingWorkspace ? <CircularProgress size={16} color="inherit" /> : null}
       <Typography component="span" sx={{ mx: "auto", fontWeight: 500 }}>
         {submitLabel}
       </Typography>

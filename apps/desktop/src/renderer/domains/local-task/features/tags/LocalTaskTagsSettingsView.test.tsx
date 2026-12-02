@@ -406,7 +406,7 @@ describe("LocalTaskTagsSettingsView", () => {
     expect(screen.getByRole("progressbar", { name: "localTask.tags.settings.loading" })).toBeTruthy();
     act(() => setMockTagCatalog([], "error", new Error("daemon unavailable")));
     expect(screen.getByRole("alert").textContent).toContain("daemon unavailable");
-    fireEvent.click(screen.getByRole("button", { name: "localTask.actions.retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.retry" }));
     expect(refetchTagCatalogMock).toHaveBeenCalledTimes(1);
     act(() => setMockTagCatalog([]));
     expect(screen.getByText("localTask.tags.settings.empty")).toBeTruthy();

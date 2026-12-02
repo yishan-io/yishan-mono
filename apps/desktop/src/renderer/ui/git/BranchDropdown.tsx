@@ -1,6 +1,7 @@
 import { Box, InputAdornment, ListSubheader, Tab, Tabs, TextField } from "@mui/material";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LuSearch } from "react-icons/lu";
 import { BranchDropdownOption } from "./BranchDropdownOption";
 import { type BranchDropdownGroups, ROW_HEIGHT, buildFlatRows } from "./branchDropdownRows";
@@ -36,6 +37,8 @@ export function BranchDropdown({
   emptyWorktreeLabel,
   emptyRemoteLabel,
 }: BranchDropdownProps) {
+  const { t } = useTranslation();
+
   const scrollRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -130,7 +133,7 @@ export function BranchDropdown({
         <TextField
           inputRef={searchInputRef}
           fullWidth
-          placeholder="Filter branches\u2026"
+          placeholder={t("workspace.branchFilter")}
           value={searchQuery}
           onChange={handleSearchChange}
           onKeyDown={(event) => {

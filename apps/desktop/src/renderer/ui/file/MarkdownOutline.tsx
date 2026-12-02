@@ -1,4 +1,5 @@
 import { Box } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight, LuX } from "react-icons/lu";
 
 export type MarkdownOutlineItem = {
@@ -28,6 +29,8 @@ export function MarkdownOutline({
   onToggleCollapse,
   onHide,
 }: MarkdownOutlineProps) {
+  const { t } = useTranslation();
+
   if (items.length === 0) {
     return null;
   }
@@ -61,14 +64,14 @@ export function MarkdownOutline({
         }}
       >
         <Box component="span" sx={{ fontSize: 14, fontWeight: 600, color: "text.primary" }}>
-          Outline
+          {t("files.preview.outline")}
         </Box>
         <Box
           component="button"
           type="button"
           onClick={onHide}
-          aria-label="Hide outline"
-          title="Hide outline"
+          aria-label={t("files.preview.hideOutline")}
+          title={t("files.preview.hideOutline")}
           sx={{
             width: 28,
             height: 28,

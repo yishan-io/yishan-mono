@@ -1,13 +1,12 @@
 import {
-  Alert,
   Autocomplete,
   type AutocompleteRenderInputParams,
   Box,
-  Button,
   CircularProgress,
   TextField,
   Typography,
 } from "@mui/material";
+import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { VirtualizedListbox } from "@renderer/ui/common/VirtualizedListbox";
 import type { Task } from "@shared/contracts/generated/daemon";
@@ -97,16 +96,7 @@ export function LinkLocalTaskDialog({ open, workspaceId, onClose }: LinkLocalTas
           </Typography>
         </Box>
       ) : candidatesQuery.isError ? (
-        <Alert
-          severity="error"
-          action={
-            <Button color="inherit" onClick={retryCandidates}>
-              {t("localTask.actions.retry")}
-            </Button>
-          }
-        >
-          {getErrorMessage(candidatesQuery.error)}
-        </Alert>
+        <ErrorRetryAlert message={getErrorMessage(candidatesQuery.error)} onRetry={retryCandidates} />
       ) : (
         <Autocomplete
           size="small"

@@ -1,6 +1,6 @@
 import { Box, CircularProgress, IconButton, Tooltip, Typography } from "@mui/material";
 import { useProjects } from "@renderer/domains/workspace";
-import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
+import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPause, LuPlay } from "react-icons/lu";
@@ -79,24 +79,7 @@ export function ScheduledJobListItemView({ job, onOpenDetails }: ScheduledJobLis
       <Box component="td" sx={tdSx}>
         {project ? (
           <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
-            <Box
-              component="span"
-              sx={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: 16,
-                height: 16,
-                borderRadius: 0.5,
-                bgcolor: project.color ?? "primary.main",
-                color: "common.white",
-                fontSize: 10,
-                fontWeight: 700,
-                flexShrink: 0,
-              }}
-            >
-              {renderProjectIcon(project.icon ?? undefined, 10)}
-            </Box>
+            <ProjectIcon icon={project.icon} color={project.color} />
             <Typography
               variant="body2"
               sx={{

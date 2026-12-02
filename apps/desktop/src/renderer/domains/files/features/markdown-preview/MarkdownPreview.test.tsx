@@ -86,9 +86,9 @@ describe("MarkdownPreview outline", () => {
   it("hides and shows the outline panel", async () => {
     renderWithAppTheme(<MarkdownPreview content="# placeholder" />);
 
-    expect(await screen.findByRole("button", { name: "Hide outline" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "files.preview.hideOutline" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Hide outline" }));
+    fireEvent.click(screen.getByRole("button", { name: "files.preview.hideOutline" }));
 
     await waitFor(() => {
       expect(screen.queryByRole("button", { name: "Intro" })).toBeNull();

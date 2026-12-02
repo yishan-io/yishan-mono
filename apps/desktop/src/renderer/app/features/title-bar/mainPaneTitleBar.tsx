@@ -1,4 +1,3 @@
-import { MenuItem, TextField } from "@mui/material";
 import { projectPath } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
@@ -35,30 +34,4 @@ export function renderWorkspaceKindIcon(
   }
 
   return <HiCubeTransparent size={size} />;
-}
-
-type MenuSearchFieldProps = {
-  placeholder: string;
-  value: string;
-  onChange: (value: string) => void;
-};
-
-/** Renders a compact search TextField used inside a Menu header row. */
-export function MenuSearchField({ placeholder, value, onChange }: MenuSearchFieldProps) {
-  return (
-    <MenuItem disableGutters sx={{ px: 1, py: 0.5, cursor: "default" }}>
-      <TextField
-        autoFocus
-        fullWidth
-        placeholder={placeholder}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        slotProps={{ htmlInput: { "aria-label": placeholder } }}
-        sx={{
-          "& .MuiInputBase-root": { minHeight: 28 },
-          "& .MuiInputBase-input": { py: 0.5, fontSize: 13 },
-        }}
-      />
-    </MenuItem>
-  );
 }

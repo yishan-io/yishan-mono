@@ -1,17 +1,6 @@
-import {
-  Avatar,
-  Box,
-  CircularProgress,
-  InputAdornment,
-  MenuItem,
-  Popover,
-  Stack,
-  TextField,
-  Typography,
-  useTheme,
-} from "@mui/material";
+import { Box, CircularProgress, InputAdornment, MenuItem, Popover, Stack, TextField, Typography } from "@mui/material";
 import { BranchDropdown, type BranchDropdownGroups } from "@renderer/ui/git/BranchDropdown";
-import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
+import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuFolderGit2, LuGitBranch } from "react-icons/lu";
@@ -47,7 +36,6 @@ export function ProjectAndSourceBranchSection({
   isLoadingSourceBranches,
   isSelectedSourceBranchWorktree,
 }: ProjectAndSourceBranchSectionProps) {
-  const theme = useTheme();
   const { t } = useTranslation();
   const isSourceBranchMenuOpen = Boolean(sourceBranchMenuAnchorEl);
 
@@ -87,21 +75,10 @@ export function ProjectAndSourceBranchSection({
               renderValue: (value) => {
                 const selectedValue = typeof value === "string" ? value : "";
                 const selectedProject = selectableProjects.find((project) => project.id === selectedValue);
-                const projectColor = selectedProject?.color ?? theme.palette.primary.main;
 
                 return (
                   <Stack sx={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 1 }}>
-                    <Avatar
-                      variant="rounded"
-                      sx={{
-                        width: 20,
-                        height: 20,
-                        bgcolor: projectColor,
-                        color: theme.palette.getContrastText(projectColor),
-                      }}
-                    >
-                      {renderProjectIcon(selectedProject?.icon ?? undefined, 12)}
-                    </Avatar>
+                    <ProjectIcon icon={selectedProject?.icon} color={selectedProject?.color} size={20} />
                     <Typography variant="body2" sx={{ fontWeight: 500 }}>
                       {selectedProject?.name ?? t("project.unknown")}
                     </Typography>
@@ -112,22 +89,10 @@ export function ProjectAndSourceBranchSection({
           }}
         >
           {selectableProjects.map((project) => {
-            const projectColor = project.color ?? theme.palette.primary.main;
-
             return (
               <MenuItem key={project.id} value={project.id}>
                 <Stack sx={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 1 }}>
-                  <Avatar
-                    variant="rounded"
-                    sx={{
-                      width: 20,
-                      height: 20,
-                      bgcolor: projectColor,
-                      color: theme.palette.getContrastText(projectColor),
-                    }}
-                  >
-                    {renderProjectIcon(project.icon ?? undefined, 12)}
-                  </Avatar>
+                  <ProjectIcon icon={project.icon} color={project.color} size={20} />
                   <Typography variant="body2">{project.name}</Typography>
                 </Stack>
               </MenuItem>

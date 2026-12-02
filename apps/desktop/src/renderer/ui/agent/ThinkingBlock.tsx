@@ -1,5 +1,6 @@
 import { Box, Collapse, IconButton, Typography } from "@mui/material";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight } from "react-icons/lu";
 
 type Props = {
@@ -17,6 +18,8 @@ export function ThinkingBlock({
   hasDetails: hasExpandableDetails,
   isStreaming,
 }: Props) {
+  const { t } = useTranslation();
+
   const [open, setOpen] = useState(false);
 
   return (
@@ -42,7 +45,7 @@ export function ThinkingBlock({
             flexShrink: 0,
           }}
         >
-          {isStreaming ? "Thinking" : "Thought"}
+          {t(isStreaming ? "agentChat.thinking.active" : "agentChat.thinking.done")}
         </Typography>
         {visibleText ? (
           <Typography
@@ -63,7 +66,7 @@ export function ThinkingBlock({
         {hasExpandableDetails ? (
           <IconButton
             aria-expanded={open}
-            aria-label="Toggle thought details"
+            aria-label={t("agentChat.thinking.toggle")}
             sx={{ width: 20, height: 20, flexShrink: 0, color: "text.secondary" }}
           >
             {open ? (

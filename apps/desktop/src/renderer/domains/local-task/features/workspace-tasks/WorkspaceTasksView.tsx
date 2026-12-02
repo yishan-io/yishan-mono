@@ -1,7 +1,6 @@
 import {
   Alert,
   Box,
-  Button,
   CircularProgress,
   IconButton,
   ListItemIcon,
@@ -12,6 +11,7 @@ import {
   Typography,
 } from "@mui/material";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import type { WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -140,9 +140,7 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
   if (workspaceQuery.isError) {
     return (
       <Box sx={{ p: 2 }}>
-        <Alert severity="error" action={<Button onClick={handleRetry}>{t("localTask.actions.retry")}</Button>}>
-          {getErrorMessage(workspaceQuery.error)}
-        </Alert>
+        <ErrorRetryAlert message={getErrorMessage(workspaceQuery.error)} onRetry={handleRetry} />
       </Box>
     );
   }
@@ -190,9 +188,7 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
               tagCatalog={tagCatalog}
             />
           ) : taskQuery.isError ? (
-            <Alert severity="error" action={<Button onClick={handleRetryTask}>{t("localTask.actions.retry")}</Button>}>
-              {getErrorMessage(taskQuery.error)}
-            </Alert>
+            <ErrorRetryAlert message={getErrorMessage(taskQuery.error)} onRetry={handleRetryTask} />
           ) : (
             <Box sx={{ display: "flex", justifyContent: "center", py: 2 }}>
               <CircularProgress size={24} aria-label={t("localTask.states.loading")} />

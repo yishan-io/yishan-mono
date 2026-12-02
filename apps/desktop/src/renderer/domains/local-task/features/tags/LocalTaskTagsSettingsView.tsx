@@ -1,5 +1,6 @@
-import { Alert, Box, Button, CircularProgress, TextField, Typography } from "@mui/material";
+import { Alert, Box, CircularProgress, TextField, Typography } from "@mui/material";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { TagColorPicker } from "@renderer/ui/task/TagColorPicker";
@@ -213,17 +214,7 @@ export function LocalTaskTagsSettingsView() {
           </Box>
         ) : null}
         {tagCatalogLoadState === "error" ? (
-          <Alert
-            action={
-              <Button color="inherit" size="small" onClick={() => void tagCatalogQuery.refetch()}>
-                {t("localTask.actions.retry")}
-              </Button>
-            }
-            severity="error"
-            sx={{ mt: 2 }}
-          >
-            {tagCatalogError}
-          </Alert>
+          <ErrorRetryAlert message={tagCatalogError} onRetry={() => void tagCatalogQuery.refetch()} sx={{ mt: 2 }} />
         ) : null}
         {tagCatalogLoadState === "loaded" && filteredTagCatalog.length === 0 ? (
           <Typography color="text.secondary" sx={{ py: 3 }}>

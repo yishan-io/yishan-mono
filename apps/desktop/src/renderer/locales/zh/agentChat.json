@@ -140,6 +140,11 @@
       "webFetch": "网页抓取：",
       "resultCount": "{{count}} 条结果",
       "rank": "排名"
+    },
+    "thinking": {
+      "active": "思考中",
+      "done": "已思考",
+      "toggle": "切换思考详情"
     }
   }
 }
