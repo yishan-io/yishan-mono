@@ -2,8 +2,8 @@ import { Box } from "@mui/material";
 import { ColumnSeparator } from "@renderer/ui/common/ColumnSeparator";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import type { PaneBranch, SplitPaneNode } from "../../state/split-pane";
-import { splitPaneStore } from "../../state/splitPaneStore";
+import type { PaneBranch, SplitPaneNode } from "../state/split-pane";
+import { splitPaneStore } from "../state/splitPaneStore";
 import { Pane } from "./Pane";
 
 type Props = { workspaceId: string; node: SplitPaneNode };

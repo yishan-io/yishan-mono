@@ -14,7 +14,7 @@ import { WorkspacePaneVisibilityProvider } from "@renderer/app/contracts/paneVis
 import { TabsProvider } from "@renderer/app/contracts/tabs";
 import { useWorkspacePaneVisibility } from "@renderer/app/features/main-workspace-shell/useWorkspacePaneVisibility";
 import { layoutStore } from "@renderer/app/state/layoutStore";
-import { tabStore } from "@renderer/app/state/tabStore";
+import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { ScheduledJobView } from "@renderer/domains/scheduled-job";
 import { sessionStore } from "@renderer/domains/session";
 import { getWorkspaces, refreshWorkspaceLists, workspaceSelectionStore } from "@renderer/domains/workspace";

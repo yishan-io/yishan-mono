@@ -1,7 +1,7 @@
 import type { TabKindDefinition, TabSession } from "@renderer/app/contracts/tabs";
-import { splitPaneStore } from "@renderer/app/state/splitPaneStore";
-import { tabStore } from "@renderer/app/state/tabStore";
-import type { Tab } from "@renderer/app/state/tabs";
+import { splitPaneStore } from "@renderer/app/tabs/state/splitPaneStore";
+import type { Tab } from "@renderer/app/tabs/state/tab-list";
+import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { removeTab } from "./removeTab";
 import { requestTabFocus } from "./tabFocus";
 

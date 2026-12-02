@@ -7,7 +7,7 @@ import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/stat
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { layoutStore } from "../state/layoutStore";
-import { tabStore } from "../state/tabStore";
+import { tabStore } from "../tabs/state/tabStore";
 import { startFileTreeRevealSync, startWorkspaceTabSync } from "./workspaceTabSync";
 
 const workspace = (id: string) =>

@@ -1,9 +1,9 @@
-import { selectPane } from "../../state/paneSelectors";
-import type { SplitDirection } from "../../state/split-pane";
-import { splitPaneStore } from "../../state/splitPaneStore";
-import { tabStore } from "../../state/tabStore";
-import { closeTab, promoteTab } from "../../tabs/tabActions";
-import { endTabDrag } from "./dragStore";
+import { endTabDrag } from "./state/dragStore";
+import { selectPane } from "./state/paneSelectors";
+import type { SplitDirection } from "./state/split-pane";
+import { splitPaneStore } from "./state/splitPaneStore";
+import { tabStore } from "./state/tabStore";
+import { closeTab, promoteTab } from "./tabActions";
 
 /** What the user does with the tabs and panes of one workspace. */
 

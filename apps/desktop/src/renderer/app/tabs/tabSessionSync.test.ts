@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import type { TabKindDefinition, TabSession } from "@renderer/app/contracts/tabs";
-import { splitPaneStore } from "@renderer/app/state/splitPaneStore";
-import { tabStore } from "@renderer/app/state/tabStore";
+import { splitPaneStore } from "@renderer/app/tabs/state/splitPaneStore";
+import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { __resetTabFocusIntentForTests, tabFocusApi } from "./tabFocus";
 import { startTabSessionSync } from "./tabSessionSync";

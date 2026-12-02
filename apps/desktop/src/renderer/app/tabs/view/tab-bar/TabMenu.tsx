@@ -4,10 +4,10 @@ import { copyToClipboard } from "@renderer/platform/clipboard";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { tabStore } from "../../../state/tabStore";
-import type { Tab } from "../../../state/tabs";
-import { closeAllTabs, closeOtherTabs, promoteTab } from "../../../tabs/tabActions";
-import { closePaneTab, toggleTabPinned } from "../paneActions";
+import { closePaneTab, toggleTabPinned } from "../../paneActions";
+import type { Tab } from "../../state/tab-list";
+import { tabStore } from "../../state/tabStore";
+import { closeAllTabs, closeOtherTabs, promoteTab } from "../../tabActions";
 
 type Props = {
   tab: Tab;

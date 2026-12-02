@@ -1,9 +1,9 @@
 import { Box } from "@mui/material";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { useShallow } from "zustand/react/shallow";
-import { selectLayoutByWorkspaceId } from "../../state/paneSelectors";
-import { splitPaneStore } from "../../state/splitPaneStore";
-import { tabStore } from "../../state/tabStore";
+import { selectLayoutByWorkspaceId } from "../state/paneSelectors";
+import { splitPaneStore } from "../state/splitPaneStore";
+import { tabStore } from "../state/tabStore";
 import { PaneTree } from "./PaneTree";
 import { TabSurfaces } from "./TabSurfaces";
 import { PaneContentProvider } from "./paneContent";

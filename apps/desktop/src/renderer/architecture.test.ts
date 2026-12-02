@@ -56,6 +56,7 @@ const REMOVED_ROOT_DIRECTORIES = [
   "hooks",
   "app/commands",
   "app/runtime",
+  "app/registry",
   "ui/hooks",
   "ui/components",
 ];
@@ -267,7 +268,7 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
     push("R33-subscriptions-runtime-tabs");
   }
 
-  if (isUnder(relT, "app/state/tabStore") && !(isUnder(rel, "app") && !isUnder(rel, "app/contracts"))) {
+  if (isUnder(relT, "app/tabs/state/tabStore") && !(isUnder(rel, "app") && !isUnder(rel, "app/contracts"))) {
     push("R34-tab-store-in-app");
   }
 

@@ -2,8 +2,8 @@ import { Box, IconButton, Menu, MenuItem } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuColumns2, LuRows2 } from "react-icons/lu";
-import type { PaneLeaf, SplitDirection } from "../../../state/split-pane";
-import { splitSelectedTab } from "../paneActions";
+import { splitSelectedTab } from "../../paneActions";
+import type { PaneLeaf, SplitDirection } from "../../state/split-pane";
 
 /** Moves the selected tab of the pane into a new pane to the right or below. */
 export function SplitButton({ workspaceId, pane }: { workspaceId: string; pane: PaneLeaf }) {

@@ -22,7 +22,7 @@ import {
   startWorkspaceListReloadOnIdentityChange,
   startWorkspaceListSync,
 } from "@renderer/domains/workspace";
-import { tabKinds } from "../registry/tabKinds";
+import { tabKinds } from "../tabs/tabKinds";
 import { startTabSessionSync } from "../tabs/tabSessionSync";
 import { startActivationSync } from "./activationSync";
 import { startDaemonIdentitySync } from "./daemonIdentitySync";

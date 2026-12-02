@@ -11,7 +11,7 @@ import { sessionStore } from "../../domains/session/state/sessionStore";
 import { projectStore } from "../../domains/workspace/state/projectStore";
 import { layoutStore } from "../state/layoutStore";
 import { overlayPanelStore } from "../state/overlayPanelStore";
-import { tabStore } from "../state/tabStore";
+import { tabStore } from "../tabs/state/tabStore";
 import { WorkspaceView } from "./WorkspaceView";
 
 const commandMocks = vi.hoisted(() => ({

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { splitPaneStore } from "@renderer/app/state/splitPaneStore";
-import { tabStore } from "@renderer/app/state/tabStore";
+import { splitPaneStore } from "@renderer/app/tabs/state/splitPaneStore";
+import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { afterEach, describe, expect, it } from "vitest";
 import { tabsApi } from "./tabsApi";
 

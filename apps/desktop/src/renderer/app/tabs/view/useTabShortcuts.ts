@@ -7,12 +7,12 @@ import { useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { useTranslation } from "react-i18next";
 import { TAB_INDEX_HOTKEYS, appHotkeys } from "../../../shortcuts/appHotkeys";
 import { getHotkeyPlatform } from "../../../shortcuts/hotkeys";
-import { selectPaneTabs } from "../../state/paneSelectors";
-import { splitPaneStore } from "../../state/splitPaneStore";
-import { tabStore } from "../../state/tabStore";
-import { closeTab } from "../../tabs/tabActions";
-import { requestTabFocus } from "../../tabs/tabFocus";
-import { selectPaneTab } from "./paneActions";
+import { selectPaneTab } from "../paneActions";
+import { selectPaneTabs } from "../state/paneSelectors";
+import { splitPaneStore } from "../state/splitPaneStore";
+import { tabStore } from "../state/tabStore";
+import { closeTab } from "../tabActions";
+import { requestTabFocus } from "../tabFocus";
 
 function getActiveWorkspaceId(): string {
   return workspaceSelectionStore.getState().activeWorkspaceId;

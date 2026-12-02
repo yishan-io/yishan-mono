@@ -1,9 +1,9 @@
 import { Box } from "@mui/material";
 import { memo, useRef } from "react";
-import { findTabKind } from "../../registry/tabKinds";
-import type { Tab } from "../../state/tabs";
-import { useIsDraggingTab } from "./dragStore";
-import { focusPane } from "./paneActions";
+import { focusPane } from "../paneActions";
+import { useIsDraggingTab } from "../state/dragStore";
+import type { Tab } from "../state/tab-list";
+import { findTabKind } from "../tabKinds";
 import { type PaneRect, type TabPlacement, arePaneRectsEqual } from "./usePlacements";
 
 type Props = {

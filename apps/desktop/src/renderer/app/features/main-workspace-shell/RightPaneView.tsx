@@ -2,8 +2,8 @@ import { Box } from "@mui/material";
 import { DEFAULT_RIGHT_PANE_TAB, layoutStore } from "@renderer/app/state/layoutStore";
 import { supportsGitFeatures } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
-import { resolveActiveRightPanelId, rightPanels } from "../../registry/rightPanels";
 import { useSelectedWorkspaceWithProject } from "../../selectors";
+import { resolveActiveRightPanelId, rightPanels } from "./rightPanels";
 
 export type RightPaneViewProps = {
   onToggleRightPane?: () => void;

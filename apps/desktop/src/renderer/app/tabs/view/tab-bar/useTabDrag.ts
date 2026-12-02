@@ -1,7 +1,7 @@
 import { type DragEvent, useState } from "react";
-import { splitPaneStore } from "../../../state/splitPaneStore";
-import type { Tab } from "../../../state/tabs";
-import { dragStore, endTabDrag, startTabDrag } from "../dragStore";
+import { dragStore, endTabDrag, startTabDrag } from "../../state/dragStore";
+import { splitPaneStore } from "../../state/splitPaneStore";
+import type { Tab } from "../../state/tab-list";
 
 type DropTarget = { tabId: string; position: "before" | "after" };
 

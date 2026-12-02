@@ -1,7 +1,7 @@
-import { findTabKind } from "../registry/tabKinds";
-import { tabStore } from "../state/tabStore";
-import type { Tab } from "../state/tabs";
 import { removeTab } from "./removeTab";
+import type { Tab } from "./state/tab-list";
+import { tabStore } from "./state/tabStore";
+import { findTabKind } from "./tabKinds";
 
 /**
  * What the user does with tabs. A tab follows a Domain session, so closing it

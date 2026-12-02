@@ -1,9 +1,9 @@
 import { Box } from "@mui/material";
 import { createPortal } from "react-dom";
 import { getOrCreateRuntimeRoot } from "../../../ui/runtimeLayer/runtimeRoot";
-import type { Tab } from "../../state/tabs";
+import { useIsDraggingTab } from "../state/dragStore";
+import type { Tab } from "../state/tab-list";
 import { TabSurface } from "./TabSurface";
-import { useIsDraggingTab } from "./dragStore";
 import type { TabPlacement } from "./usePlacements";
 
 type Props = {

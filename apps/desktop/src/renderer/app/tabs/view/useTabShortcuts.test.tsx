@@ -4,8 +4,8 @@ import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appHotkeys } from "../../../shortcuts/appHotkeys";
-import { splitPaneStore } from "../../state/splitPaneStore";
-import { tabStore } from "../../state/tabStore";
+import { splitPaneStore } from "../state/splitPaneStore";
+import { tabStore } from "../state/tabStore";
 import { useTabShortcuts } from "./useTabShortcuts";
 
 const mocks = vi.hoisted(() => ({
@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../../tabs/tabActions", () => ({
+vi.mock("../tabActions", () => ({
   closeTab: mocks.closeTab,
   promoteTab: vi.fn(),
 }));

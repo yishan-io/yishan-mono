@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from "vitest";
-import { createLeaf } from "../state/split-pane";
-import { splitPaneStore } from "../state/splitPaneStore";
-import { tabStore } from "../state/tabStore";
 import { removeTab } from "./removeTab";
+import { createLeaf } from "./state/split-pane";
+import { splitPaneStore } from "./state/splitPaneStore";
+import { tabStore } from "./state/tabStore";
 
 const initialTabStoreState = tabStore.getState();
 const initialSplitPaneStoreState = splitPaneStore.getState();

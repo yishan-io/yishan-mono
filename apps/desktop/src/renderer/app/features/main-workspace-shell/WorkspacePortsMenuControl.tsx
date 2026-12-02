@@ -1,4 +1,4 @@
-import { tabStore } from "@renderer/app/state/tabStore";
+import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { terminalSessionStore, useTerminalSessionsByDaemonId } from "@renderer/domains/terminal";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { i18n } from "@renderer/i18n";

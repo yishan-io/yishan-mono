@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { tabStore } from "@renderer/app/state/tabStore";
+import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { restoreAgentChatSessionsFromDaemon } from "@renderer/domains/agent";
 import { agentSessionStore } from "@renderer/domains/agent/state/agentSessionStore";
 import { chatStore } from "@renderer/domains/agent/state/chatStore";

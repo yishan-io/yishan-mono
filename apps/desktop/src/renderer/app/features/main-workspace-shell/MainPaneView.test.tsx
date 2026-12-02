@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fileSessionKey, fileSessionStore } from "../../../domains/files/state/fileSessionStore";
-import type { SplitPaneNode } from "../../state/split-pane";
+import type { SplitPaneNode } from "../../tabs/state/split-pane";
 import { MainPaneView } from "./MainPaneView";
 
 type MockLeafPane = {
@@ -135,7 +135,7 @@ vi.mock("../../../domains/workspace/state/projectStore", () => {
   return { projectStore };
 });
 
-vi.mock("../../state/tabStore", () => ({
+vi.mock("../../tabs/state/tabStore", () => ({
   tabStore: Object.assign(mocked.workspaceStore, { getState: () => mocked.stateRef.current }),
 }));
 
@@ -172,7 +172,7 @@ vi.mock("@renderer/transport/daemon", async () => {
   });
 });
 
-vi.mock("../panes/tab-bar/TabBar", () => ({
+vi.mock("../../tabs/view/tab-bar/TabBar", () => ({
   TabBar: ({ pane }: { pane: { tabIds: string[] } }) => {
     const tabs = mocked.stateRef.current.tabs as { id: string; title: string }[];
     return (
@@ -190,7 +190,7 @@ vi.mock("./RightPaneView", () => ({
   RightPaneView: () => <div data-testid="mock-right-pane-view" />,
 }));
 
-vi.mock("../../state/splitPaneStore", () => {
+vi.mock("../../tabs/state/splitPaneStore", () => {
   // Builds a root pane for a given workspace from the current test state.
   function buildRootPaneForWorkspace(workspaceId: string): MockLeafPane {
     const state = mocked.stateRef.current as Record<string, unknown>;

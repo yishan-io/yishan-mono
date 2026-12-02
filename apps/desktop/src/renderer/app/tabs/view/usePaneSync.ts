@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
-import { selectLayoutByWorkspaceId, selectPaneForTab } from "../../state/paneSelectors";
-import { splitPaneStore } from "../../state/splitPaneStore";
-import { tabStore } from "../../state/tabStore";
-import type { Tab } from "../../state/tabs";
+import { selectLayoutByWorkspaceId, selectPaneForTab } from "../state/paneSelectors";
+import { splitPaneStore } from "../state/splitPaneStore";
+import type { Tab } from "../state/tab-list";
+import { tabStore } from "../state/tabStore";
 
 /** Keeps the pane layout of a workspace in step with its tabs and with the selected tab. */
 export function usePaneSync(workspaceId: string, isActive: boolean, tabs: Tab[]): void {

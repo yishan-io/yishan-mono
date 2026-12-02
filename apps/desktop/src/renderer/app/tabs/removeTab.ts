@@ -1,6 +1,6 @@
-import { collectLeaves, removeTabFromPane } from "../state/split-pane";
-import { splitPaneStore } from "../state/splitPaneStore";
-import { tabStore } from "../state/tabStore";
+import { collectLeaves, removeTabFromPane } from "./state/split-pane";
+import { splitPaneStore } from "./state/splitPaneStore";
+import { tabStore } from "./state/tabStore";
 
 /**
  * Derives the tab that should remain selected after closing `tabId`, based on the

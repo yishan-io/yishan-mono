@@ -2,7 +2,7 @@ import { fileTreeStore } from "@renderer/domains/files";
 import { getWorkspaces, isWorkspaceListLoaded, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { layoutStore } from "../state/layoutStore";
-import { tabStore } from "../state/tabStore";
+import { tabStore } from "../tabs/state/tabStore";
 
 /**
  * Keeps the shell's per-workspace state in line with the loaded workspace

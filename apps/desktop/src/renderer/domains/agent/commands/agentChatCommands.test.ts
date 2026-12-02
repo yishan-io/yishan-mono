@@ -3,8 +3,8 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 // @vitest-environment jsdom
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { splitPaneStore } from "../../../app/state/splitPaneStore";
-import { tabStore } from "../../../app/state/tabStore";
+import { splitPaneStore } from "../../../app/tabs/state/splitPaneStore";
+import { tabStore } from "../../../app/tabs/state/tabStore";
 import { agentChatStore } from "../state/agentChatStore";
 import { type AgentSession, agentSessionStore } from "../state/agentSessionStore";
 import {

@@ -1,4 +1,4 @@
-import { tabStore } from "@renderer/app/state/tabStore";
+import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { overlayPanelStore } from "../state/overlayPanelStore";
 

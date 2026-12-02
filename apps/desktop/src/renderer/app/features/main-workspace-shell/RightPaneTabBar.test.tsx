@@ -8,9 +8,8 @@ import { RightPaneTabBar } from "./RightPaneTabBar";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("@renderer/platform/platform", () => ({ getRendererPlatform: () => "darwin" }));
-vi.mock("../../registry/rightPanels", async () => {
-  const { availableRightPanels } =
-    await vi.importActual<typeof import("../../registry/rightPanels")>("../../registry/rightPanels");
+vi.mock("./rightPanels", async () => {
+  const { availableRightPanels } = await vi.importActual<typeof import("./rightPanels")>("./rightPanels");
   const panel = (id: string, requiresGit: boolean) => ({ id, labelKey: id, requiresGit, icon: () => null });
   return { availableRightPanels, rightPanels: [panel("files", false), panel("changes", true)] };
 });

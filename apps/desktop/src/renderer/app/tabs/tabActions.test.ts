@@ -9,8 +9,8 @@ import {
 } from "@renderer/domains/terminal/runtime/terminalCloseTombstones";
 import { terminalSessionStore } from "@renderer/domains/terminal/state/terminalSessionStore";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { splitPaneStore } from "../state/splitPaneStore";
-import { tabStore } from "../state/tabStore";
+import { splitPaneStore } from "./state/splitPaneStore";
+import { tabStore } from "./state/tabStore";
 import { closeAllTabs, closeOtherTabs, closeTab, promoteTab } from "./tabActions";
 
 const rpcMocks = vi.hoisted(() => ({

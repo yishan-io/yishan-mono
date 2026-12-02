@@ -3,13 +3,13 @@
 import { copyToClipboard } from "@renderer/platform/clipboard";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { selectLayoutByWorkspaceId } from "../../../state/paneSelectors";
-import { createLeaf } from "../../../state/split-pane";
-import { splitPaneStore } from "../../../state/splitPaneStore";
-import { tabStore } from "../../../state/tabStore";
-import type { Tab } from "../../../state/tabs";
+import { dragStore } from "../../state/dragStore";
+import { selectLayoutByWorkspaceId } from "../../state/paneSelectors";
+import { createLeaf } from "../../state/split-pane";
+import { splitPaneStore } from "../../state/splitPaneStore";
+import type { Tab } from "../../state/tab-list";
+import { tabStore } from "../../state/tabStore";
 import { SplitDropZone } from "../SplitDropZone";
-import { dragStore } from "../dragStore";
 import { TabBar } from "./TabBar";
 
 const mocks = vi.hoisted(() => ({
@@ -29,8 +29,8 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock("@renderer/platform/platform", () => ({ getRendererPlatform: () => "darwin" }));
 vi.mock("@renderer/platform/clipboard", () => ({ copyToClipboard: vi.fn() }));
 vi.mock("../../../../shortcuts/shortcutDisplay", () => ({ getShortcutDisplayLabelById: (id: string) => `<${id}>` }));
-vi.mock("../../../tabs/tabActions", () => mocks);
-vi.mock("../../../registry/tabKinds", () => ({
+vi.mock("../../tabActions", () => mocks);
+vi.mock("../../tabKinds", () => ({
   findTabKind: (kind: string) =>
     kind === "agent-chat" ? { kind, renderIcon: () => <span data-testid="chat-icon" /> } : undefined,
 }));

@@ -3,7 +3,7 @@ import { renameAgentSession } from "@renderer/domains/agent";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Tab } from "../../../state/tabs";
+import type { Tab } from "../../state/tab-list";
 
 type Props = { tab: Tab; onClose: () => void };
 

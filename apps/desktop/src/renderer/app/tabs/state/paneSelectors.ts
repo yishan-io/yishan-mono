@@ -1,6 +1,6 @@
 import { findLeaf, findLeafByTabId } from "./split-pane/treeNavigation";
 import type { PaneLeaf, SplitPaneStateSlice } from "./split-pane/types";
-import type { Tab } from "./tabs";
+import type { Tab } from "./tab-list";
 
 /**
  * Tab and pane selectors — pure functions from State to values

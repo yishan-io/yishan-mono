@@ -1,5 +1,5 @@
 import { popupStore } from "@renderer/app/state/popupStore";
-import { tabStore } from "@renderer/app/state/tabStore";
+import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { agentSessionStore, restoreAgentChatSessionsFromDaemon } from "@renderer/domains/agent";
 import { openBrowser } from "@renderer/domains/browser";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "@renderer/domains/files";

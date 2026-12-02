@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { type SplitPaneStateSlice, collectLeaves } from "../../state/split-pane";
+import { type SplitPaneStateSlice, collectLeaves } from "../state/split-pane";
 import type { RegisterPaneContent } from "./paneContent";
 
 export type PaneRect = { left: number; top: number; width: number; height: number };

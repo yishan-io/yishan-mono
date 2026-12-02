@@ -1,14 +1,14 @@
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
-import type { Tab } from "./tabs";
+import type { Tab } from "./tab-list";
 import {
   closeAllTabsState,
   closeOtherTabsState,
   closeTabState,
   reorderTabState,
   toggleTabPinnedState,
-} from "./tabs/index";
-import { resolveSelectedTabIdForWorkspace } from "./tabs/selection";
+} from "./tab-list/index";
+import { resolveSelectedTabIdForWorkspace } from "./tab-list/selection";
 
 export type CloseTabOptions = {
   /** Tab to select when the closed tab was the selected one (e.g. the remaining pane's selection). */
