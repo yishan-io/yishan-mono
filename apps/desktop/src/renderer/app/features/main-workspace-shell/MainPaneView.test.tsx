@@ -172,7 +172,7 @@ vi.mock("@renderer/rpc", async () => {
   });
 });
 
-vi.mock("../workspace-tabs/tab-bar/TabBar", () => ({
+vi.mock("../panes/tab-bar/TabBar", () => ({
   TabBar: ({ pane }: { pane: { tabIds: string[] } }) => {
     const tabs = mocked.stateRef.current.tabs as { id: string; title: string }[];
     return (

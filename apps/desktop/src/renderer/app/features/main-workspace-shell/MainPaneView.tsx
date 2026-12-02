@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
-import { WorkspacePanes } from "@renderer/app/features/workspace-tabs/WorkspacePanes";
-import { useTabShortcuts } from "@renderer/app/features/workspace-tabs/useTabShortcuts";
+import { WorkspacePanes } from "@renderer/app/features/panes/WorkspacePanes";
+import { useTabShortcuts } from "@renderer/app/features/panes/useTabShortcuts";
 import { retainOpenTabFocus } from "@renderer/app/runtime/tabFocusIntent";
 import { tabStore } from "@renderer/app/state/tabStore";
 import { FileSearchOverlay } from "@renderer/domains/files";

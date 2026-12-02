@@ -67,7 +67,7 @@ describe("tabCommands", () => {
     });
 
     // Keyboard/menu-style close: the tab is still in the split layout because the
-    // pane unregister happens later via the WorkspaceSplitPane effect.
+    // pane unregister happens later via usePaneSync.
     closeTab("tab-d");
 
     expect(tabStore.getState().selectedTabId).toBe("tab-a");
