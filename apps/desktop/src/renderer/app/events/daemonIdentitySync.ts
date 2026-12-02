@@ -1,14 +1,9 @@
 import { sessionStore } from "@renderer/domains/session";
 import { daemonInfoQueries } from "@renderer/domains/settings";
+import { fetchLatestQuery } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
-import { fetchLatestQuery } from "../../query/queryClient";
 
-/**
- * Daemon identity refresh runtime: whenever the daemon WebSocket connects,
- * reads the daemon's identity again (through the daemon info query, so the
- * daemon settings view sees it too) and records its id and version in the
- * session.
- */
+/** Reads the daemon's identity through the daemon info query, so the daemon settings view sees it too. */
 async function refreshDaemonIdentity(): Promise<void> {
   try {
     const info = await fetchLatestQuery(daemonInfoQueries.info());
@@ -18,11 +13,8 @@ async function refreshDaemonIdentity(): Promise<void> {
   }
 }
 
-/**
- * Starts the daemon identity refresh runtime: refreshes on every daemon
- * connection. Returns one teardown.
- */
-export function startDaemonIdentityRuntime(): () => void {
+/** Records the daemon's id and version in the session on every daemon connection; returns one teardown. */
+export function startDaemonIdentitySync(): () => void {
   return daemonClient.subscribeConnectionStatus((status) => {
     if (status === "connected") {
       void refreshDaemonIdentity();

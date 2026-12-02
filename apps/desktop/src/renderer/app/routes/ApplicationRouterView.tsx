@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Outlet, useNavigate } from "react-router-dom";
 import { sessionStore, useSessionBootstrap } from "../../domains/session";
 import { AppBootstrapLoadingView } from "../features/launch/AppBootstrapLoadingView";
-import { WorkspaceShortcutsScope } from "../runtime/AppShortcutsProvider";
+import { WorkspaceShortcutsScope } from "../features/shortcuts/AppShortcutsProvider";
 import { LoginView } from "./LoginView";
 import { OnboardOrgView } from "./OnboardOrgView";
 import { WorkspaceView } from "./WorkspaceView";

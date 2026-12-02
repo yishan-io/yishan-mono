@@ -25,10 +25,12 @@ import {
 import { tabKinds } from "../registry/tabKinds";
 import { startTabSessionSync } from "../tabs/tabSessionSync";
 import { startActivationSync } from "./activationSync";
+import { startDaemonIdentitySync } from "./daemonIdentitySync";
 import { startFileTreeRevealSync, startWorkspaceTabSync } from "./workspaceTabSync";
 
 /** Starts all event handlers and returns one teardown function. */
 export function startBackendEventHandlers() {
+  const stopDaemonIdentitySync = startDaemonIdentitySync();
   const stopWorkspaceEventHandlers = startWorkspaceEventHandlers();
   const stopGitEventHandlers = startGitEventHandlers();
   const stopFileTreeEventHandlers = startFileTreeEventHandlers();
@@ -71,5 +73,6 @@ export function startBackendEventHandlers() {
     stopDiffSessionSync();
     stopBrowserSessionSync();
     resetAgentLifecycleState();
+    stopDaemonIdentitySync();
   };
 }

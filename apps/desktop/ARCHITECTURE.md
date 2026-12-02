@@ -16,7 +16,7 @@ The detailed Domain specification is
 
 | Path | Owner | Examples |
 |---|---|---|
-| `app/` | Assembly and the workspace shell (tabs, panes, layout), no business logic (see [What belongs in app](#what-belongs-in-app)) | `RendererApplication.tsx`, `routes/`, `features/` (screens that lay out several Domains: the shell, tab bar and split panes, the project/workspace navigator), `state/` (tab, split-pane, layout and popup Stores), `commands/` (tab and pane commands), `events/` (starters of store-following syncs), `registry/` (the tab kind and right panel lists), `runtime/`, `contracts/`, `selectors.ts` |
+| `app/` | Assembly and the workspace shell (tabs, panes, layout), no business logic (see [What belongs in app](#what-belongs-in-app)) | `RendererApplication.tsx`, `routes/`, `features/` (screens that lay out several Domains: the shell, tab bar and split panes, the project/workspace navigator), `state/` (tab, split-pane, layout and popup Stores), `tabs/` (keeping and changing tabs), `events/` (starts every event handler), `registry/` (the tab kind and right panel lists), `contracts/`, `selectors.ts` |
 | `domains/` | Product behavior, split by Domain | see the list below |
 | `transport/` | The three outside connections, one directory each | `daemon/` (`daemonClient` from its index, `subscribeDaemonEvent` from `events`), `rest/` (`client`), `host/` (`bridge`, `subscribeHostEvent` from `events`); event payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
 | `query/` | The shared react-query client and reading its cache; imports no other root unit. Query keys and options stay in Domains | `queryClient.ts` (`rendererQueryClient`, `fetchLatestQuery`), `useQueryCacheData.ts` |
@@ -254,11 +254,10 @@ The shell follows the same layers as the rest of `app`:
 | Layer | Holds |
 |---|---|
 | `state/` | `tabStore`, `splitPaneStore`, `layoutStore`, `overlayPanelStore`, `popupStore`, the pure state helpers in `state/tabs/` and `state/split-pane/`, and `paneSelectors` |
-| `commands/` | tab and pane commands (`tabCommands`, `tabCloseHandler`, `paneCommands`) and the `tabsApi` implementation |
-| `events/` | syncs started at startup that follow stores: `tabSessionSync`, `activationSync`, `workspaceTabSync` |
+| `tabs/` | keeping and changing tabs: `tabSessionSync`, `tabActions` (close, promote), `tabFocus`, and `tabsApi`, the implementation of `contracts/tabs` |
+| `events/` | starts every event handler (`index`), and the shell's own syncs: `daemonIdentitySync`, `activationSync`, `workspaceTabSync` |
 | `registry/` | `tabKinds` and `rightPanels`: the lists App assembles from the Domains |
-| `features/` | `workspace-tabs/` (split panes, tab bar), `tab-content/` (surfaces for tab content), `main-workspace-shell/` (pane layout, right pane) |
-| `runtime/` | `tabFocusIntent` and the other shell runtime |
+| `features/` | `panes/` (split panes, tab bar, tab surfaces), `main-workspace-shell/` (side panes), `navigator/`, `title-bar/`, `app-menu/`, `shortcuts/`, `launch/` |
 
 ## Tabs
 
@@ -274,7 +273,7 @@ selection and pinned state. The session it shows lives in the Domain.
 - Opening a session is the Domain adding it to its own Store; closing a tab
   asks the Domain to end the session. Subscriptions, runtimes and daemon
   events change only Domain state; they import nothing tab-related.
-- `app/registry/tabKinds.ts` lists the kinds; `app/events/tabSessionSync.ts`
+- `app/registry/tabKinds.tsx` lists the kinds; `app/tabs/tabSessionSync.ts`
   keeps one tab per session (adds, removes, projects title and icon, reveals
   and selects, requests focus).
 - Each workspace has one preview slot shared by the kinds that can preview

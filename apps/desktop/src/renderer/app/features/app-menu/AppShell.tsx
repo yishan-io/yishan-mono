@@ -1,14 +1,16 @@
 import { Alert, Box, LinearProgress, Snackbar } from "@mui/material";
+import { type ConnectionStatus, daemonClient } from "@renderer/transport/daemon";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router-dom";
-import { AppShortcutsProvider } from "../../runtime/AppShortcutsProvider";
-import { useDaemonConnectionMonitor } from "../../runtime/useDaemonConnectionMonitor";
+import { AppShortcutsProvider } from "../shortcuts/AppShortcutsProvider";
 
 /** Renders the app frame and route content. */
 export function AppShell() {
   const { t } = useTranslation();
-  const daemonConnectionStatus = useDaemonConnectionMonitor();
-  const isReconnecting = daemonConnectionStatus !== "connected";
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>("connecting");
+  useEffect(() => daemonClient.subscribeConnectionStatus(setConnectionStatus), []);
+  const isReconnecting = connectionStatus !== "connected";
 
   return (
     <Box

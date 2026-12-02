@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../domains/session/state/sessionStore";
-import { startDaemonIdentityRuntime } from "./daemonIdentity";
+import { startDaemonIdentitySync } from "./daemonIdentitySync";
 
 type StatusListener = (status: "connected" | "connecting" | "disconnected") => void;
 
@@ -36,10 +36,10 @@ afterEach(() => {
   sessionStore.setState({ daemonId: undefined, daemonVersion: undefined });
 });
 
-describe("startDaemonIdentityRuntime", () => {
+describe("startDaemonIdentitySync", () => {
   it("records the daemon identity each time the daemon connects", async () => {
     mocked.getDaemonInfo.mockResolvedValue({ daemonId: "daemon-2", version: "0.2.0", wsUrl: "ws://127.0.0.1:4243/ws" });
-    const stop = startDaemonIdentityRuntime();
+    const stop = startDaemonIdentitySync();
 
     connect();
 
@@ -51,7 +51,7 @@ describe("startDaemonIdentityRuntime", () => {
   it("logs a failed read instead of dropping it", async () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
     mocked.getDaemonInfo.mockRejectedValue(new Error("host unavailable"));
-    const stop = startDaemonIdentityRuntime();
+    const stop = startDaemonIdentitySync();
 
     connect();
 

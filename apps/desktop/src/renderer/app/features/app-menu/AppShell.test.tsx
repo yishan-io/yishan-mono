@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "./AppShell";
 
 const mocks = vi.hoisted(() => ({
-  useDaemonConnectionMonitor: vi.fn(() => "connected"),
+  listener: undefined as ((status: string) => void) | undefined,
 }));
 
 vi.mock("react-i18next", () => ({
@@ -16,13 +16,23 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../runtime/useDaemonConnectionMonitor", () => ({
-  useDaemonConnectionMonitor: mocks.useDaemonConnectionMonitor,
+vi.mock("@renderer/transport/daemon", () => ({
+  daemonClient: {
+    subscribeConnectionStatus: (listener: (status: string) => void) => {
+      mocks.listener = listener;
+      listener("connected");
+      return () => {
+        mocks.listener = undefined;
+      };
+    },
+  },
 }));
 
-vi.mock("../../runtime/AppShortcutsProvider", () => ({
+vi.mock("../shortcuts/AppShortcutsProvider", () => ({
   AppShortcutsProvider: ({ children }: { children: ReactNode }) => children,
 }));
+
+afterEach(cleanup);
 
 describe("AppShell", () => {
   it("renders outlet content", () => {
@@ -40,8 +50,6 @@ describe("AppShell", () => {
   });
 
   it("shows reconnect feedback while daemon is unavailable", () => {
-    mocks.useDaemonConnectionMonitor.mockReturnValueOnce("disconnected");
-
     render(
       <MemoryRouter initialEntries={["/"]}>
         <Routes>
@@ -52,6 +60,8 @@ describe("AppShell", () => {
       </MemoryRouter>,
     );
 
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    act(() => mocks.listener?.("disconnected"));
     expect(screen.getByText("daemon.connection.reconnecting")).toBeTruthy();
   });
 });

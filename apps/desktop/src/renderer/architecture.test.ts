@@ -54,6 +54,8 @@ const REMOVED_ROOT_DIRECTORIES = [
   "events",
   "rpc",
   "hooks",
+  "app/commands",
+  "app/runtime",
   "ui/hooks",
   "ui/components",
 ];
