@@ -13,7 +13,6 @@ import {
 import { supportsGitFeatures } from "@renderer/domains/workspace";
 import { useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
-import { TabPanel } from "@renderer/ui/common/TabPanel";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
 import { useEffect, useMemo } from "react";
 import { useSelectedWorkspaceWithProject } from "../../selectors";
@@ -121,9 +120,9 @@ export function MainPaneView() {
                 </Box>
               ))}
               {!hasSelectedWorkspaceTabs && (
-                <TabPanel active>
+                <Box sx={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}>
                   <LaunchView workspaceId={selectedWorkspaceId} />
-                </TabPanel>
+                </Box>
               )}
             </>
           )}

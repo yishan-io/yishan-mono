@@ -4,8 +4,8 @@ import { LuGlobe } from "react-icons/lu";
 
 /** A page's favicon, or a globe while it has none or fails to load. */
 export function FaviconIcon({ url, size }: { url?: string; size: number }) {
-  const [failed, setFailed] = useState(false);
-  if (!url || failed) {
+  const [failedUrl, setFailedUrl] = useState<string>();
+  if (!url || url === failedUrl) {
     return <LuGlobe size={size} />;
   }
 
@@ -15,7 +15,7 @@ export function FaviconIcon({ url, size }: { url?: string; size: number }) {
       src={url}
       alt=""
       sx={{ width: size, height: size, flexShrink: 0, objectFit: "contain" }}
-      onError={() => setFailed(true)}
+      onError={() => setFailedUrl(url)}
     />
   );
 }

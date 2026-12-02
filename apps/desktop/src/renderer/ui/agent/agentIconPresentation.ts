@@ -42,16 +42,6 @@ export const AGENT_SETTINGS_LABEL_KEY_BY_KIND: Record<AgentKind, string> = {
   cursor: "settings.agents.items.cursor",
 };
 
-export const AGENT_TAB_CREATE_MENU_LABEL_KEY_BY_KIND: Record<AgentKind, string> = {
-  opencode: "tabs.createMenu.opencode",
-  codex: "tabs.createMenu.codex",
-  claude: "tabs.createMenu.claude",
-  gemini: "tabs.createMenu.gemini",
-  pi: "tabs.createMenu.pi",
-  copilot: "tabs.createMenu.copilot",
-  cursor: "tabs.createMenu.cursor",
-};
-
 /**
  * The `copilot` agent maps to the GitHub Copilot mark (`GithubCopilot`);
  * the `Copilot` export is Microsoft Copilot's sparkle mark.

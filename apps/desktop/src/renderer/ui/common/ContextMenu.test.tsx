@@ -76,4 +76,17 @@ describe("ContextMenu", () => {
     expect(screen.getByRole("menuitem", { name: "Paste" })).toBeTruthy();
     expect(document.querySelectorAll("hr.MuiDivider-root").length).toBeGreaterThan(0);
   });
+
+  it("shows updated entries in a submenu that is already open", () => {
+    const submenu = (label: string): ContextMenuEntry[] => [
+      { id: "open-in", label: "Open in", items: [{ id: "app", label }] },
+    ];
+    const { rerender } = render(<ContextMenuHarness items={submenu("Loading")} />);
+    fireEvent.mouseEnter(screen.getByRole("menuitem", { name: "Open in" }));
+
+    rerender(<ContextMenuHarness items={submenu("WebStorm")} />);
+
+    expect(screen.getByRole("menuitem", { name: "WebStorm" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Loading" })).toBeNull();
+  });
 });

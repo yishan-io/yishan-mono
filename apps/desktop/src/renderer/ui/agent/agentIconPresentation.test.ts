@@ -1,10 +1,6 @@
 import { AGENT_KINDS } from "@yishan-io/core";
 import { describe, expect, it } from "vitest";
-import {
-  AGENT_SETTINGS_LABEL_KEY_BY_KIND,
-  AGENT_TAB_CREATE_MENU_LABEL_KEY_BY_KIND,
-  getAgentIconPresentation,
-} from "./agentIconPresentation";
+import { AGENT_SETTINGS_LABEL_KEY_BY_KIND, getAgentIconPresentation } from "./agentIconPresentation";
 import { GithubCopilot } from "./lobeIcons";
 
 describe("agentIconPresentation (desktop8 Phase 29: presentation moved to ui/)", () => {
@@ -44,7 +40,6 @@ describe("agentIconPresentation (desktop8 Phase 29: presentation moved to ui/)",
   it("keeps one settings label key per kind", () => {
     for (const kind of AGENT_KINDS) {
       expect(AGENT_SETTINGS_LABEL_KEY_BY_KIND[kind]).toMatch(/^settings\.agents\.items\./);
-      expect(AGENT_TAB_CREATE_MENU_LABEL_KEY_BY_KIND[kind]).toMatch(/^tabs\.createMenu\./);
     }
   });
 });

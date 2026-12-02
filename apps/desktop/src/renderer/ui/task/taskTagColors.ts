@@ -12,11 +12,6 @@ export const TASK_TAG_COLORS = {
 
 export type TaskTagColorName = keyof typeof TASK_TAG_COLORS;
 
-/** Returns the canonical hex for a preset name, or undefined when not a preset. */
-export function getPresetHex(name: TaskTagColorName): string {
-  return TASK_TAG_COLORS[name];
-}
-
 /** Returns true when hex matches one of the six canonical presets. */
 export function isPresetHex(hex: string): boolean {
   return Object.values(TASK_TAG_COLORS).includes(hex as (typeof TASK_TAG_COLORS)[TaskTagColorName]);

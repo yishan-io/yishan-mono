@@ -53,7 +53,6 @@ type ContextMenuProps = {
 type OpenSubmenu = {
   id: string;
   anchorEl: HTMLElement;
-  items: ContextMenuEntry[];
 };
 
 /** Prevents native menu fallback from one custom menu surface. */
@@ -70,6 +69,19 @@ function isDivider(item: ContextMenuEntry): item is ContextMenuDivider {
 /** Returns true when one menu entry owns one nested submenu list. */
 function hasSubmenu(item: ContextMenuEntry): item is ContextMenuParentItem {
   return !isDivider(item) && "items" in item && Array.isArray(item.items) && item.items.length > 0;
+}
+
+/** Finds the current entries of every open submenu level; stops at an entry that no longer exists. */
+function resolveOpenLevels(items: ContextMenuEntry[], openSubmenus: OpenSubmenu[]) {
+  const levels: (OpenSubmenu & { items: ContextMenuEntry[] })[] = [];
+  let levelItems = items;
+  for (const submenu of openSubmenus) {
+    const parent = levelItems.find((item) => item.id === submenu.id);
+    if (!parent || !hasSubmenu(parent)) break;
+    levels.push({ ...submenu, items: parent.items });
+    levelItems = parent.items;
+  }
+  return levels;
 }
 
 /**
@@ -89,21 +101,10 @@ export function ContextMenu({
 }: ContextMenuProps) {
   const [openSubmenus, setOpenSubmenus] = useState<OpenSubmenu[]>([]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: submenus close whenever the menu opens, closes or moves.
   useEffect(() => {
-    if (!open) {
-      setOpenSubmenus([]);
-    }
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    void anchorEl;
-    void anchorPosition;
     setOpenSubmenus([]);
-  }, [anchorEl, anchorPosition, open]);
+  }, [anchorEl, anchorPosition?.top, anchorPosition?.left, open]);
 
   const submenuAnchorOrigin = useMemo(
     () =>
@@ -121,12 +122,11 @@ export function ContextMenu({
   );
 
   /** Opens one submenu at one level and closes deeper levels. */
-  const openSubmenuAtLevel = (level: number, id: string, nextItems: ContextMenuEntry[], nextAnchorEl: HTMLElement) => {
+  const openSubmenuAtLevel = (level: number, id: string, nextAnchorEl: HTMLElement) => {
     setOpenSubmenus((current) => {
       const next = current.slice(0, level);
       next[level] = {
         id,
-        items: nextItems,
         anchorEl: nextAnchorEl,
       };
       return next;
@@ -171,7 +171,7 @@ export function ContextMenu({
               return;
             }
 
-            openSubmenuAtLevel(level, item.id, item.items, event.currentTarget);
+            openSubmenuAtLevel(level, item.id, event.currentTarget);
           }}
           onClick={(event) => {
             if (item.disabled) {
@@ -181,7 +181,7 @@ export function ContextMenu({
             if (itemHasSubmenu) {
               event.preventDefault();
               event.stopPropagation();
-              openSubmenuAtLevel(level, item.id, item.items, event.currentTarget);
+              openSubmenuAtLevel(level, item.id, event.currentTarget);
               return;
             }
 
@@ -223,7 +223,7 @@ export function ContextMenu({
       >
         {renderMenuItems(items, 0)}
       </Menu>
-      {openSubmenus.map((submenu, index) => (
+      {resolveOpenLevels(items, openSubmenus).map((submenu, index) => (
         <Menu
           key={`${submenu.id}-${index}`}
           open

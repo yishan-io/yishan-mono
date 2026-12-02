@@ -15,7 +15,7 @@ export type ConfirmationDialogProps = {
   description: string;
   errorMessage?: string;
   confirmLabel: string;
-  cancelLabel?: string;
+  cancelLabel: string;
   confirmColor?: "error" | "warning" | "primary" | "secondary";
   isSubmitting?: boolean;
   onCancel: () => void;
@@ -34,7 +34,7 @@ export function ConfirmationDialog({
   description,
   errorMessage,
   confirmLabel,
-  cancelLabel = "Cancel",
+  cancelLabel,
   confirmColor = "primary",
   isSubmitting = false,
   onCancel,
@@ -43,7 +43,7 @@ export function ConfirmationDialog({
   return (
     <Dialog
       open={open}
-      onClose={(_event, reason) => {
+      onClose={() => {
         if (isSubmitting) {
           return;
         }
