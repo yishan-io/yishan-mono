@@ -84,6 +84,7 @@ beforeEach(() => {
     currentUserId: "actor",
     organizations: [{ id: "org", name: "Org" }],
   });
+
   seedProjects([
     {
       id: "project",
@@ -127,6 +128,7 @@ const expectSavedPath = () => {
   expect(projectPath(getProjects()[0] ?? { workspaces: [] })).toBe("/new");
   expect(getWorkspaces()[0]?.localPath).toBe("/new");
 };
+
 const expectNoOldWarmup = () => {
   expect(mocks.request).not.toHaveBeenCalledWith("workspace.openProject", {
     workspaces: expect.arrayContaining([expect.objectContaining({ localPath: "/old" })]),

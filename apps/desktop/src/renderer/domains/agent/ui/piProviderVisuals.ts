@@ -131,6 +131,7 @@ export function getPiProviderIconColor(providerId: string, isDarkMode: boolean):
   if (!brandColor) {
     return undefined;
   }
+
   if (isDarkMode && isDarkBrandColor(brandColor)) {
     return "#FFFFFF";
   }

@@ -10,6 +10,7 @@ const session = () => {
   if (!current) throw new Error("Expected the test session to exist");
   return current;
 };
+
 const child = (id = "c") => session().transcript.childRuns?.get(id);
 const call = () => session().transcript.toolCalls.get("parent")?.get("one");
 const owner: AgentMessage = {
@@ -17,6 +18,7 @@ const owner: AgentMessage = {
   role: "assistant",
   content: [{ type: "toolCall", id: "one", name: "Agent", arguments: { agent: "reader", background: true } }],
 };
+
 const lifecycle = (
   id: string,
   extra: Record<string, unknown> = {},
@@ -97,6 +99,7 @@ describe("slice C: atomic store subagent projection", () => {
     expect(session().transcript.childRuns?.size).toBe(0);
     expect(call()?.children?.size ?? 0).toBe(0);
   });
+
   it("refreshes on parent end, honors createdAt before delivery timing, and leaves terminals intact", () => {
     store().appendMessage("tab", owner);
     store().appendMessage("tab", lifecycle("old", { createdAt: new Date(100).toISOString() }, { timestamp: 900 }));
@@ -127,6 +130,7 @@ describe("slice C: atomic store subagent projection", () => {
     store().replaceMessages("tab", [owner, lifecycle("start", details, timing)]);
     expect(child()?.state).toBe(state);
   });
+
   it("normal parent turn end does not kill a background child or change execution into child outcome", () => {
     store().setSessionState("tab", "running");
     store().setTurnActive("tab", true);
@@ -151,6 +155,7 @@ describe("slice C: atomic store subagent projection", () => {
       stateCounts: { running: 1, succeeded: 0 },
     });
   });
+
   it("counts completed lifecycle billing once across append, notice and history replay", () => {
     const completed = lifecycle("complete", {
       event: "completed",

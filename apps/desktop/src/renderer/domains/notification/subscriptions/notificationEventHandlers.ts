@@ -1,6 +1,7 @@
 import { agentSessionStore, chatStore } from "@renderer/domains/agent";
 
 import { getWorkspace, workspaceName } from "@renderer/domains/workspace";
+
 /**
  * Notification event handlers — owns notification.event effects: preference-
  * backed delivery, suppression policy, effect dedupe, system notification copy
@@ -66,6 +67,7 @@ function rewriteWorkspaceIdentifier(
   if (!value) {
     return value;
   }
+
   if (!workspaceId || !workspaceLabel || workspaceId === workspaceLabel) {
     return value;
   }

@@ -16,6 +16,7 @@ export function selectAfterClose(workspaceId: string): void {
     orderedWorkspaceIds: getNavigatorWorkspaceIds(),
     preCloseWorkspaces: getWorkspaces(),
   });
+
   if (replacement) {
     workspaceSelectionStore
       .getState()

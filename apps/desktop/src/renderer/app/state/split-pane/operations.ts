@@ -180,6 +180,7 @@ export function moveTabToPane(
     tabIds: [...currentTarget.tabIds, tabId],
     selectedTabId: tabId,
   };
+
   nextRoot = replaceNode(nextRoot, targetPaneId, updatedTarget);
 
   return {

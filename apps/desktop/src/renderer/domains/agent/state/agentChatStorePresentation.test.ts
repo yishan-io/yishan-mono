@@ -5,11 +5,13 @@ import { getTranscriptContextTokens, projectTranscript } from "../chat/transcrip
 import { agentChatStore } from "./agentChatStore";
 
 const store = () => agentChatStore.getState();
+
 function session(tab = "tab") {
   const current = store().sessionsByTabId[tab];
   if (!current) throw new Error("Expected test session");
   return current;
 }
+
 const owner: AgentMessage = {
   id: "owner",
   role: "assistant",
@@ -19,6 +21,7 @@ const owner: AgentMessage = {
     { type: "toolCall", id: "call", name: "read", arguments: { path: "a.ts" } },
   ],
 };
+
 function expectCanonical(tab = "tab") {
   const current = session(tab);
   expect(current.presentation).toEqual(
@@ -72,6 +75,7 @@ function snapshot() {
   if (!current) throw new Error("Expected child snapshot");
   return current;
 }
+
 function bindDetail() {
   store().initSession("detail", "child");
   store().setSubagentLiveTranscripts(
@@ -85,6 +89,7 @@ function bindDetail() {
   );
   store().applySubagentDetailSnapshot("detail", "tab", "child");
 }
+
 function expectSnapshot() {
   const current = snapshot();
   expect(current.presentation).toEqual(

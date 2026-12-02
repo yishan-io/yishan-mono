@@ -47,26 +47,37 @@ import rustGrammar from "@shikijs/langs/rust";
 import shellGrammar from "@shikijs/langs/shell";
 import typescriptGrammar from "@shikijs/langs/typescript";
 import yamlGrammar from "@shikijs/langs/yaml";
+
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as cssDef } from "monaco-editor/esm/vs/basic-languages/css/css.js";
+
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as goDef } from "monaco-editor/esm/vs/basic-languages/go/go.js";
+
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as htmlDef } from "monaco-editor/esm/vs/basic-languages/html/html.js";
+
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as javaDef } from "monaco-editor/esm/vs/basic-languages/java/java.js";
+
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as javascriptDef } from "monaco-editor/esm/vs/basic-languages/javascript/javascript.js";
+
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as markdownDef } from "monaco-editor/esm/vs/basic-languages/markdown/markdown.js";
+
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as pythonDef } from "monaco-editor/esm/vs/basic-languages/python/python.js";
+
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as rustDef } from "monaco-editor/esm/vs/basic-languages/rust/rust.js";
+
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as shellDef } from "monaco-editor/esm/vs/basic-languages/shell/shell.js";
+
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as typescriptDef } from "monaco-editor/esm/vs/basic-languages/typescript/typescript.js";
+
 // @ts-ignore monaco basic-language modules are untyped ESM
 import { language as yamlDef } from "monaco-editor/esm/vs/basic-languages/yaml/yaml.js";
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";

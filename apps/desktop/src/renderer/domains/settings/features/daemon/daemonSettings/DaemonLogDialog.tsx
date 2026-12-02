@@ -29,6 +29,7 @@ function getLogMessage(entry: LogEntry) {
   if (typeof entry.message === "string") {
     return entry.message;
   }
+
   if (entry._raw) {
     return String(entry._raw);
   }
@@ -46,9 +47,11 @@ function getLogLevelColor(level: string | undefined): "default" | "error" | "inf
   if (level === "error" || level === "fatal") {
     return "error";
   }
+
   if (level === "warn") {
     return "warning";
   }
+
   if (level === "debug" || level === "trace") {
     return "default";
   }

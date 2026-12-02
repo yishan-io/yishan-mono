@@ -1,9 +1,11 @@
 import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
+
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { TurnDisplay } from "../../../chat/transcript/presentation.types";
 import { AgentTurn } from "./AgentTurn";
+
 beforeAll(async () => {
   const { initI18n, i18n } = await import("@renderer/i18n");
   await initI18n();
@@ -13,6 +15,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
+
 const turn: TurnDisplay = {
   id: "turn",
   blocks: [{ kind: "text", text: "Body", isStreaming: false }],
@@ -54,6 +57,7 @@ describe("AgentTurn display", () => {
     );
     expect(screen.getByTestId("agent-turn-header").textContent).toBe("working 2s");
   });
+
   it("ticks only from explicit start and preserves absent timing", () => {
     vi.useFakeTimers();
     vi.setSystemTime(10000);

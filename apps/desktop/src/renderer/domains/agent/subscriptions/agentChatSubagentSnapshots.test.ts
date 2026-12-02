@@ -9,7 +9,9 @@ const owner = (...ids: string[]) => ({
   role: "assistant",
   content: ids.map((id) => ({ type: "toolCall", id, name: "tool", arguments: {} })),
 });
+
 const result = (id: string) => ({ id: "duplicate", role: "toolResult", toolCallId: id, content: "ok" });
+
 function parse(messages: unknown[], status?: unknown) {
   return parseSubagentLiveTranscripts({
     method: "setWidget",

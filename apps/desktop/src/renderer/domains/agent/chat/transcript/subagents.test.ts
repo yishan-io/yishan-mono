@@ -20,11 +20,13 @@ const input = (messages: AgentMessage[]): AgentMessagesInput => ({
     toolSource: { id: message.id, origin: "snapshot", isFinal: true, priority: index },
   })),
 });
+
 const owner = (id: string, agent = "reader"): AgentMessage => ({
   id: `owner-${id}`,
   role: "assistant",
   content: [{ type: "toolCall", id, name: "Agent", arguments: { agent } }],
 });
+
 const lifecycle = (id: string, childSessionId: string, extra: Record<string, unknown> = {}): AgentMessage => ({
   id,
   role: "custom",
@@ -131,6 +133,7 @@ describe("slice B: session child facts and presentation", () => {
     expect(projected.childRuns?.get("c")?.derivedFrom).toBeUndefined();
     expect(counts(projected)[0]).toMatchObject({ failed: 1, running: 0 });
   });
+
   it("preserves observed same-child metadata when a foreground completion wins", () => {
     const projected = compose([
       owner("one", "configured-reader"),
@@ -153,6 +156,7 @@ describe("slice B: session child facts and presentation", () => {
     expect(call(projected)?.children?.get("c")).toEqual(projected.childRuns?.get("c"));
     expect(counts(projected)[0]).toMatchObject({ succeeded: 1, running: 0 });
   });
+
   it("keeps accepted dispatch separate from running children and ordinary execution", () => {
     const messages = [owner("one"), result({ mode: "background", agentId: "a" })];
     const pending = compose(messages);
@@ -188,6 +192,7 @@ describe("slice B: session child facts and presentation", () => {
     expect(call(projected)?.children?.get("c")).toEqual(projected.childRuns?.get("c"));
     expect(counts(projected)[0]).toMatchObject({ [state ?? "unknown"]: 1 });
   });
+
   it("retains exact ownerless relationships then resolves them, and clears only raw-derived children", () => {
     const metadata = lifecycle("start", "c", { parentToolCallId: "one" });
     const orphan = compose([metadata, lifecycle("unmatched", "u", { agentName: "other" })]);
@@ -212,6 +217,7 @@ describe("slice B: session child facts and presentation", () => {
     expect(removed.childRuns?.size).toBe(0);
     expect([...(call(removed)?.children?.keys() ?? [])]).toEqual(["runtime"]);
   });
+
   it("identifies Agent only from known owner or explicit toolName and uses actual result source IDs", () => {
     const withoutName = { ...result({ mode: "background" }), toolName: undefined };
     const known = compose([owner("one"), withoutName]);
@@ -231,6 +237,7 @@ describe("slice B: session child facts and presentation", () => {
     const explicit = compose([result({ mode: "foreground", sessionId: "c", status: "failed" })]);
     expect(explicit.childRuns?.get("c")?.state).toBe("failed");
   });
+
   it("does not let visible completion override hidden lifecycle or count duplicate references", () => {
     const projected = compose([
       owner("one"),

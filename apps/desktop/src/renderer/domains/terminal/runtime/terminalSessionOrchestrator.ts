@@ -13,6 +13,7 @@ type TerminalResolvedSession = {
   sessionId: string;
   snapshot: TerminalOutputSnapshot;
 };
+
 const inFlightSessionResolutionByTabId = new Map<string, Promise<TerminalResolvedSession>>();
 
 /**

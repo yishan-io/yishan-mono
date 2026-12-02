@@ -41,6 +41,7 @@ export function replaceNode(root: SplitPaneNode, targetId: string, replacement: 
   if (root.id === targetId) {
     return replacement;
   }
+
   if (root.kind === "leaf") {
     return root;
   }
@@ -56,6 +57,7 @@ export function findParent(root: SplitPaneNode, targetId: string): PaneBranch | 
   if (root.kind === "leaf") {
     return null;
   }
+
   if (root.first.id === targetId || root.second.id === targetId) {
     return root;
   }

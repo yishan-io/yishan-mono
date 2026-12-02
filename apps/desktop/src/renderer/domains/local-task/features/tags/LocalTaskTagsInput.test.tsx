@@ -21,6 +21,7 @@ const backendTag: Tag = {
   aliases: ["Backend", "backend"],
   color: null,
 };
+
 const catalog = [backendTag];
 
 describe("LocalTaskTagsInput", () => {

@@ -59,6 +59,7 @@ export function useProjectConfigActions({
       reset();
     }
   });
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: Effect Events are non-reactive; reset only at dialog/project session boundaries.
   useEffect(() => {
     dismissSaveError();

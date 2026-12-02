@@ -50,6 +50,7 @@ vi.mock("react-i18next", () => ({
     i18n: { language: "en-US" },
   }),
 }));
+
 const workspaceMocks = vi.hoisted(() => ({
   workspaces: [
     {
@@ -125,6 +126,7 @@ const createdTask = {
   tags: [],
   tagRefs: [],
 };
+
 const initialState = localTaskStore.getState();
 
 function renderDialog(workspaceId?: string) {

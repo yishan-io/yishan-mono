@@ -31,6 +31,7 @@ export function updateWorkspaceGroup(workspaceId: string, recipe: (draft: Worksp
     const project = draft.find((candidate) => candidate.workspaces.some((workspace) => workspace.id === workspaceId));
     if (project) recipe(project.workspaces);
   });
+
   updateLocalFolders((draft) => {
     if (draft.some((workspace) => workspace.id === workspaceId)) recipe(draft);
   });

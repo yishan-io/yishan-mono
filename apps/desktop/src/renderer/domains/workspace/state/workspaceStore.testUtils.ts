@@ -39,6 +39,7 @@ export function seedWorkspaces(workspaces: Array<Partial<WorkspaceRecord> & { id
     ...project,
     workspaces: projectWorkspaces.filter((workspace) => workspace.projectId === project.id),
   }));
+
   for (const projectId of new Set(projectWorkspaces.map((workspace) => workspace.projectId))) {
     if (projects.some((project) => project.id === projectId)) continue;
     projects.push(

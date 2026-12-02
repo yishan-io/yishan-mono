@@ -84,9 +84,11 @@ export function applyToolCallOperation(state: ToolCallsState, operation: ToolCal
       }
       break;
   }
+
   if (next.result) {
     next = { ...next, dispatchState: next.dispatch?.state ?? "unknown" };
   }
+
   next = { ...next, executionState: next.execution?.state ?? "unknown" };
   const calls = new Map(state.get(operation.sessionId));
   calls.set(operation.callId, next);

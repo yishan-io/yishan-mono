@@ -21,6 +21,7 @@ type Entry<T> = { data?: T; loadState?: LocalTaskLoadState; error?: string | nul
 
 /** Seeded tasks, shared with the other Local Task hook doubles. */
 export const mockTaskById = create<Record<string, Task>>()(() => ({}));
+
 /** Makes list-seeded tasks findable, as the real hook finds tasks in cached lists. */
 export const addMockListTasks = (tasks: Task[]): void =>
   mockTaskById.setState(Object.fromEntries(tasks.map((task) => [task.id, task])));
@@ -32,6 +33,7 @@ const mockState = create<{
 }>()(() => ({ details: {}, context: {} }));
 
 export const refetchTaskMock = vi.fn();
+
 /** Records every task id a view asked useLocalTask for. */
 export const requestedTaskIdsMock = vi.fn();
 export const refetchDetailsMock = vi.fn();

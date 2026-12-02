@@ -9,6 +9,7 @@ import { useProjectDeletionFlow } from "./useProjectDeletionFlow";
 
 const deleteProject = vi.fn();
 const projects = [{ id: "project", name: "Missing project" }];
+
 function Harness() {
   const flow = useProjectDeletionFlow({ projects, deleteProject });
   return (

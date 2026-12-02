@@ -19,6 +19,7 @@ export function parseSubagentProgressTargets(
   if (widgetLines === undefined) {
     return [];
   }
+
   if (!Array.isArray(widgetLines)) {
     return null;
   }
@@ -60,6 +61,7 @@ export function parseSubagentLiveTranscripts(event: Record<string, unknown>): Su
   if (widgetLines === undefined) {
     return [];
   }
+
   if (!Array.isArray(widgetLines) || widgetLines.length !== 1 || typeof widgetLines[0] !== "string") {
     return null;
   }
@@ -150,6 +152,7 @@ function parseLiveTranscriptModel(value: unknown): AgentModel | undefined {
   if (typeof id !== "string" || id.trim().length === 0) {
     return undefined;
   }
+
   if (typeof name !== "string" || name.trim().length === 0) {
     return undefined;
   }
@@ -255,15 +258,19 @@ function parseLifecycleWidgetEntry(value: unknown): Record<string, unknown> | nu
   if (!isRecord(value)) {
     return null;
   }
+
   if (value.event !== "started" && value.event !== "completed") {
     return null;
   }
+
   if (typeof value.agentId !== "string" || value.agentId.trim().length === 0) {
     return null;
   }
+
   if (typeof value.agentName !== "string" || value.agentName.trim().length === 0) {
     return null;
   }
+
   if (typeof value.childSessionId !== "string" || value.childSessionId.trim().length === 0) {
     return null;
   }

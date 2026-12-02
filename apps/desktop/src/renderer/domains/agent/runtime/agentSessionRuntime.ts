@@ -1,5 +1,6 @@
 import { call } from "@renderer/rpc";
 import { delay } from "@shared/async/delay";
+
 /**
  * AgentSessionRuntime — one owner for Pi session handles and lifecycle races.
  *
@@ -100,6 +101,7 @@ export async function ensurePiSession(opts: {
     sessionId,
     onEvent: (payload) => handleAgentPiEvent(payload),
   });
+
   // Place a deferred startPromise on the handle before any await so that
   // stopPiSession can await it even while startup is still in flight.
   let resolveDeferredStart: (() => void) | null = null;
@@ -212,6 +214,7 @@ export async function reattachPiSession(tabId: string): Promise<void> {
     workspaceId: chat?.workspaceId,
     cwd: chat?.cwd,
   });
+
   // Events can be missed while disconnected. Let the immediately following
   // get_state response establish the current idle/running/compacting phase.
   agentChatStore.getState().setSessionState(tabId, "starting");
@@ -274,6 +277,7 @@ export function releasePiSession(tabId: string): void {
     agentChatStore.getState().removeSession(tabId);
     return;
   }
+
   // A start still in flight finishes by releasing, not stopping.
   session.ownsSessionOnClose = false;
   session.releaseRequested = true;

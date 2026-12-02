@@ -112,6 +112,7 @@ function reconcileKind(def: TabKindDefinition): Tab[] {
       def.onRevealed?.(session.key);
     }
   }
+
   for (const tab of tabs) {
     if (!sessions.has(tab.id)) closeTab(tab.id);
   }

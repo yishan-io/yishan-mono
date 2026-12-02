@@ -19,6 +19,7 @@ const workspace: WorkspaceRecord = buildWorkspace({
   sourceBranch: "main",
   branch: "feature",
 });
+
 const shownName = () => {
   const shown = getWorkspaces()[0];
   return shown ? workspaceName(shown) : undefined;

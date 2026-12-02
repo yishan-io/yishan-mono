@@ -7,6 +7,7 @@ type ProjectConfigSectionNavProps = {
     id: ProjectConfigSectionId;
     label: string;
   }>;
+
   onSelect: (sectionId: ProjectConfigSectionId) => void;
 };
 

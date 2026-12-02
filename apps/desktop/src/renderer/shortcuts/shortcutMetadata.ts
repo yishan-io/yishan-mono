@@ -5,15 +5,19 @@ function toDisplayKeyToken(token: string, platform: "mac" | "windows"): string {
   if (token === "command") {
     return "⌘";
   }
+
   if (token === "ctrl") {
     return "CTRL";
   }
+
   if (token === "shift") {
     return "⇧";
   }
+
   if (token === "alt") {
     return platform === "mac" ? "⌥" : "ALT";
   }
+
   if (token === "delete" || token === "backspace") {
     return "DELETE/BACKSPACE";
   }

@@ -56,6 +56,7 @@ const mocks = vi.hoisted(() => {
       results,
     };
   });
+
   // Simulates daemon search by filtering the cached file list for the query.
   const searchFiles = vi.fn(async (input: { workspaceId: string; query: string }) => {
     const query = input.query.toLowerCase();

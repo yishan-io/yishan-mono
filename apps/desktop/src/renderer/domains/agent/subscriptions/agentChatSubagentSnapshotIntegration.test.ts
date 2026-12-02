@@ -1,4 +1,5 @@
 import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startAgentChatSession } from "../commands/agentChatCommands";
@@ -22,6 +23,7 @@ vi.mock("./agentChatEventRouter", () => ({
 
 const initialSessions = agentSessionStore.getState();
 const store = () => agentChatStore.getState();
+
 /** A sub-agent view of `childId` (the view's id is the child's session id) in the session store. */
 function addSubagentView(childId: string, parentSessionId?: string) {
   agentSessionStore.getState().add({
@@ -34,6 +36,7 @@ function addSubagentView(childId: string, parentSessionId?: string) {
     status: "live",
   });
 }
+
 /** A sub-agent view that already has its transcript data in the chat store. */
 function seedDetail(childId: string, parentSessionId?: string) {
   addSubagentView(childId, parentSessionId);

@@ -1,4 +1,5 @@
 import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -341,6 +342,7 @@ describe("agentChatPiEventHandler.handleAgentPiEvent", () => {
       },
     ]);
   });
+
   it("normalizes malformed history messages before storing them", () => {
     agentChatStore.getState().initSession("tab-malformed-history", "session-malformed-history");
     agentChatStore
@@ -393,6 +395,7 @@ describe("agentChatPiEventHandler.handleAgentPiEvent", () => {
       },
     ]);
   });
+
   it("derives running subagents from full transcript history keyed by child session id", () => {
     agentChatStore.getState().initSession("tab-subagents-history", "session-subagents-history");
     agentChatStore

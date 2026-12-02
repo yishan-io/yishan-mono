@@ -5,6 +5,7 @@ export function collectPaneLeaves(node: SplitPaneNode | null | undefined): PaneL
   if (!node) {
     return [];
   }
+
   if (node.kind === "leaf") {
     return [node];
   }

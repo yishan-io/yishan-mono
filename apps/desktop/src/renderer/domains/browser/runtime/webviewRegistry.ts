@@ -49,6 +49,7 @@ export function syncWebviewUrl(tabId: string, resolvedUrl: string): void {
       return srcUrl;
     }
   })();
+
   if (requestedUrl === normalizedUrl && currentUrl === normalizedUrl) {
     return;
   }

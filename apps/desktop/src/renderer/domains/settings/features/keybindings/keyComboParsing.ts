@@ -30,12 +30,15 @@ export function toComboFromKeyboardEvent(event: ReactKeyboardEvent<HTMLElement>)
   if (event.ctrlKey) {
     modifiers.push("ctrl");
   }
+
   if (event.metaKey) {
     modifiers.push("command");
   }
+
   if (event.shiftKey) {
     modifiers.push("shift");
   }
+
   if (event.altKey) {
     modifiers.push("alt");
   }
@@ -63,18 +66,23 @@ export function toDisplayKeyToken(token: string): string {
   if (token === "command") {
     return "⌘";
   }
+
   if (token === "ctrl") {
     return "CTRL";
   }
+
   if (token === "shift") {
     return "⇧";
   }
+
   if (token === "alt") {
     return "ALT";
   }
+
   if (token === "esc") {
     return "ESC";
   }
+
   if (token === "backspace" || token === "delete") {
     return "DELETE/BACKSPACE";
   }

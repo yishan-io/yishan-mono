@@ -96,6 +96,7 @@ export function composeSessionTranscript(
       },
     });
   }
+
   for (const child of subagents.childRuns.values()) {
     if (!child.parentCallId || retained.has(child.parentCallId)) continue;
     observations.push({

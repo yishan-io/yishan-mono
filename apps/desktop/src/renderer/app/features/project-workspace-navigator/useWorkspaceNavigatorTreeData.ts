@@ -30,6 +30,7 @@ export type ProjectListTreeDataResult = {
     path?: string | null;
     worktreePath?: string | null;
   }>;
+
   treeProjects: TreeProject[];
   treeWorkspaces: WorkspaceTreeWorkspace[];
   expandedTreeItems: string[];

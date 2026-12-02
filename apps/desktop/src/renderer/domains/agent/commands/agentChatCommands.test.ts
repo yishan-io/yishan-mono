@@ -1,4 +1,5 @@
 import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -93,6 +94,7 @@ vi.mock("../../files/fileSessionFlows", async (importOriginal) => {
 vi.mock("../../workspace/state/workspaceLifecycleNoticeStore", () => ({
   enqueueWorkspaceErrorNotice: openChatMocks.enqueueWorkspaceErrorNotice,
 }));
+
 /** A chat shown by the agent session store that was opened before (it resumes its Pi session). */
 function seedChat(id: string, overrides: Partial<AgentSession> = {}) {
   agentSessionStore.getState().add({

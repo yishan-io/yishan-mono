@@ -16,9 +16,11 @@ function reconcileNavigationSelection(projects: ProjectWithWorkspaces[], workspa
     previousSelectedProjectId: navigation.activeProjectId,
     previousSelectedWorkspaceId: navigation.activeWorkspaceId,
   });
+
   if (selection.selectedProjectId !== navigation.activeProjectId) {
     navigation.setActiveProjectId(selection.selectedProjectId);
   }
+
   if (selection.selectedWorkspaceId !== navigation.activeWorkspaceId) {
     navigation.setActiveWorkspaceId(selection.selectedWorkspaceId);
   }

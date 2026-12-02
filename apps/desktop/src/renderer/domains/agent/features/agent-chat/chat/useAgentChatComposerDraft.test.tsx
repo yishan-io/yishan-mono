@@ -15,6 +15,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+
 const input = {
   tabId: "image-tab",
   workspaceId: "workspace",
@@ -32,6 +33,7 @@ it("blocks pending reads, previews/removes images, sends image-only raw data and
   await act(async () => {
     expect(await result.current.handleSubmit("")).toBe(false);
   });
+
   expect(sendAgentPrompt).not.toHaveBeenCalled();
   await waitFor(() => expect(result.current.attachments[0]).toMatchObject({ data: "aW1hZ2U=" }));
   const attachment = result.current.attachments[0];
@@ -45,17 +47,20 @@ it("blocks pending reads, previews/removes images, sends image-only raw data and
   await act(async () => {
     expect(await result.current.handleSubmit("")).toBe(false);
   });
+
   expect(result.current.attachments).toHaveLength(1);
   vi.mocked(sendAgentPrompt).mockResolvedValueOnce(undefined);
   await act(async () => {
     expect(await result.current.handleSubmit("")).toBe(true);
   });
+
   expect(sendAgentPrompt).toHaveBeenLastCalledWith({
     tabId: "image-tab",
     sessionId: "session",
     message: "",
     images: [{ type: "image", data: "aW1hZ2U=", mimeType: "image/png" }],
   });
+
   expect(result.current.attachments).toHaveLength(0);
 });
 
@@ -70,6 +75,7 @@ it("surfaces read errors and blocks sending instead of dropping the image", asyn
   await act(async () => {
     expect(await result.current.handleSubmit("hello")).toBe(false);
   });
+
   expect(agentChatStore.getState().sessionsByTabId["image-tab"]?.turnError).toBeTruthy();
   const failed = result.current.attachments[0];
   if (!failed) throw new Error("Missing failed attachment");

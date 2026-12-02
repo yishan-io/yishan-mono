@@ -17,6 +17,7 @@ const ACTIVE_BAR_COUNTS: Record<string, number> = {
   xhigh: 5,
   max: 6,
 };
+
 const BAR_COUNT = 6;
 const BAR_HEIGHTS = [4, 6, 8, 10, 12, 14];
 const appTheme = createAppTheme("dark");

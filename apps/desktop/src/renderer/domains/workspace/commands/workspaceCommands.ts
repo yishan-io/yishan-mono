@@ -12,6 +12,7 @@ export { closeWorkspace } from "./workspaceCloseCommand";
 import { call } from "@renderer/rpc";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { updateWorkspace, updateWorkspaceGroup } from "./workspaceCaches";
+
 export { deleteLocalFolder } from "./localFolderCommands";
 
 export const OPEN_CREATE_WORKSPACE_DIALOG_EVENT = "workspace:open-create-workspace-dialog";

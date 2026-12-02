@@ -54,9 +54,11 @@ function createDeferred<T>(): { promise: Promise<T>; resolve: (value: T) => void
     resolve = resolvePromise;
     reject = rejectPromise;
   });
+
   if (!resolve || !reject) throw new Error("deferred promise callbacks were not initialized");
   return { promise, resolve, reject };
 }
+
 const task: Task = {
   id: "task-1",
   key: "TASK-1",
@@ -72,6 +74,7 @@ const task: Task = {
   tags: [],
   tagRefs: [],
 };
+
 const link: WorkspaceLink = {
   id: "link-1",
   localTaskId: "task-1",
@@ -188,6 +191,7 @@ describe("localTaskCommands", () => {
 
     expect(latestMutationError()).toBe("update failed");
   });
+
   it("refreshes hub projections after creating a task", async () => {
     rendererQueryClient.setQueryData(hubKey(), { tasks: [], projectsById: {} });
     vi.mocked(rpc["localTask.create"]).mockResolvedValue(task);

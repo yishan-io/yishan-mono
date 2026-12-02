@@ -33,6 +33,7 @@ const cards = [
   { Card: WorkspaceFindToolCard, name: "workspace_find", args: { workspaceId: "workspace-id" } },
   { Card: WorkspaceListToolCard, name: "workspace_list", args: { projectId: "project-id" } },
 ];
+
 function model(
   name: string,
   args: Record<string, unknown>,

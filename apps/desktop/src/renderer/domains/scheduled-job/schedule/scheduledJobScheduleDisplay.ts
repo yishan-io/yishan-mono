@@ -95,14 +95,17 @@ export function describeCronExpression(cronExpression: string): string {
   if (minute === "0" && hour === "*" && dayOfMonth === "*" && month === "*" && dayOfWeek === "*") {
     return "Every hour";
   }
+
   if (dayOfMonth === "*" && month === "*" && dayOfWeek === "1-5") {
     return `Weekdays at ${hourText}:${minuteText}`;
   }
+
   if (dayOfMonth === "*" && month === "*" && /^\d$/.test(dayOfWeek)) {
     const weekdayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const weekdayName = weekdayNames[Number.parseInt(dayOfWeek, 10)] ?? `day ${dayOfWeek}`;
     return `Weekly on ${weekdayName} at ${hourText}:${minuteText}`;
   }
+
   if (dayOfMonth === "*" && month === "*" && dayOfWeek === "*") {
     return `Daily at ${hourText}:${minuteText}`;
   }

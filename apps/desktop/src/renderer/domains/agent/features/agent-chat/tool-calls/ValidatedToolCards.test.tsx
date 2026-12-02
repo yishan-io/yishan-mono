@@ -30,6 +30,7 @@ const cards = [
     label: "https://validated.example",
   },
 ];
+
 function model(name: string, args: Record<string, unknown>): AgentToolCallCardProps {
   return projectToolCard({
     sessionId: "session",

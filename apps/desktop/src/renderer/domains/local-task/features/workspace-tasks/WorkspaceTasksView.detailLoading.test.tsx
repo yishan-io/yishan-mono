@@ -20,6 +20,7 @@ function QueryWrapper({ children }: { children: ReactNode }) {
 vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
+
 const rpc = vi.hoisted(() => ({
   "localTask.create": vi.fn(),
   "localTask.get": vi.fn(),
@@ -71,6 +72,7 @@ const historicalTask: Task = {
   tags: [],
   tagRefs: [],
 };
+
 const historicalLink: WorkspaceLink = {
   id: "historical-link",
   localTaskId: historicalTask.id,
@@ -150,6 +152,7 @@ describe("WorkspaceTasksView detail loading", () => {
     await waitFor(() => expect(screen.getAllByText("Delayed historical task").length).toBe(1));
     expect(rpc["localTask.get"]).toHaveBeenCalledTimes(1);
   });
+
   it("shows a linked task detail failure and retries the same task", async () => {
     vi.mocked(rpc["localTask.get"])
       .mockRejectedValueOnce(new Error("transient detail failure"))

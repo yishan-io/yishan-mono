@@ -21,6 +21,7 @@ import {
 import { resetMockWorkspaceLocalTasks } from "../../hooks/workspaceLocalTaskHooks.testUtils";
 import { localTaskStore } from "../../state/localTaskStore";
 import { TaskHubView, resolveTaskHubProjectDisplays } from "./TaskHubView";
+
 const projectMocks = vi.hoisted(() => ({
   projects: Array.from({ length: 100 }, (_, index) => ({
     id: `project-${index + 1}`,
@@ -32,6 +33,7 @@ const projectMocks = vi.hoisted(() => ({
     workspaces: [{ kind: "primary", localPath: "/projects/renderer-project" }],
   })),
 }));
+
 const commands = vi.hoisted(() => ({
   createLocalTaskTag: vi.fn(),
   refreshLocalTaskContext: vi.fn(async () => undefined),
@@ -102,6 +104,7 @@ vi.mock("@tanstack/react-virtual", () => ({
       Array.from({ length: Math.min(count, 8) }, (_, index) => ({ index, key: index, start: index * 88, size: 88 })),
   }),
 }));
+
 const task = {
   id: "task-1",
   key: "TASK-1",
@@ -117,6 +120,7 @@ const task = {
   tags: [],
   tagRefs: [],
 };
+
 const initialState = localTaskStore.getState();
 const defaultProjects = projectMocks.projects;
 describe("resolveTaskHubProjectDisplays", () => {
@@ -170,6 +174,7 @@ describe("TaskHubView folder projects", () => {
       ...initialState,
     });
   });
+
   afterEach(() => {
     resetMockWorkspaceLocalTasks();
     resetMockTaskHub();
@@ -179,6 +184,7 @@ describe("TaskHubView folder projects", () => {
     localTaskStore.setState(initialState, true);
     seedWorkspaces([]);
   });
+
   it("keeps Start disabled after create acceptance until the Hub projection reports an active workspace", async () => {
     render(<TaskHubView />);
     const startButton = screen.getByRole("button", { name: "localTask.actions.startWorkspaceForTask: Ship Task Hub" });
@@ -190,6 +196,7 @@ describe("TaskHubView folder projects", () => {
     expect(workspaceCommands.createWorkspaceForLocalTask).toHaveBeenCalledOnce();
     expect(screen.queryByText("localTask.workspace.details")).toBeNull();
   });
+
   it("keeps each task's create action busy while concurrent launches are in progress", async () => {
     const secondTask = { ...task, id: "task-2", title: "Ship Workspace" };
     const resolveLaunches: Array<() => void> = [];
@@ -219,6 +226,7 @@ describe("TaskHubView folder projects", () => {
     });
     for (const resolveLaunch of resolveLaunches) resolveLaunch();
   });
+
   it("keeps a folder task resolved through a normal workspace reload, then removes it after the authoritative folder snapshot", () => {
     const folderWorkspace = {
       id: "folder-workspace-1",
@@ -251,6 +259,7 @@ describe("TaskHubView folder projects", () => {
     expect(screen.queryByText("folder-workspace-1")).toBeNull();
     expect(screen.queryByRole("button", { name: "localTask.actions.startWorkspaceForTask: Ship Task Hub" })).toBeNull();
   });
+
   it("renders the persisted folder name in the selected task sidebar when daemon details has no project", () => {
     const folderTask = { ...task, projectId: "folder-1", projectKind: "folder" as const, projectName: "My Folder" };
     setMockTaskDetailsMap({ [folderTask.id]: { task: folderTask, project: null, workspaces: [] } });
@@ -265,6 +274,7 @@ describe("TaskHubView folder projects", () => {
 
     expect(screen.getByText("My Folder")).toBeTruthy();
   });
+
   it("renders daemon project metadata when renderer project state differs and omits global task chips", () => {
     setMockHubTasks([task, { ...task, id: "global-task", projectId: null, title: "Global task" }]);
     setMockHubProjectDisplayById({
@@ -278,6 +288,7 @@ describe("TaskHubView folder projects", () => {
     expect(daemonProjectChip?.querySelector("[style*='background']")).toBeNull();
     expect(screen.getByText("Global task").closest("button")?.querySelector(".MuiChip-root")).toBeNull();
   });
+
   it("falls back to the project ID when legacy task project metadata is unresolved", () => {
     setMockHubTasks([{ ...task, id: "legacy-task", projectId: "legacy-project", title: "Historical task" }]);
     setMockHubProjectDisplayById({});
@@ -287,6 +298,7 @@ describe("TaskHubView folder projects", () => {
     expect(projectChip?.querySelector(".MuiChip-icon")).toBeNull();
     expect(screen.queryByText("localTask.states.noValue")).toBeNull();
   });
+
   it("propagates catalog color tokens to Task Hub row tag chips", () => {
     setMockTagCatalog([{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: "#3B82F6" }]);
     setMockHubTasks([{ ...task, tagRefs: [{ id: "tag-backend", name: "backend" }] }]);
@@ -295,6 +307,7 @@ describe("TaskHubView folder projects", () => {
     expect(chip?.querySelector("[data-tag-chip-dot]")).toBeTruthy();
     expect(chip?.querySelector(".MuiChip-icon")).toBeNull();
   });
+
   it("hides pagination when the Task Hub has one page", () => {
     render(<TaskHubView />);
     expect(screen.queryByRole("navigation", { name: "localTask.pagination.label" })).toBeNull();

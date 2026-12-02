@@ -34,6 +34,7 @@ function cancelScheduledFlush(entry: StreamBufferEntry): void {
     cancelAnimationFrame(entry.animationFrameId);
     entry.animationFrameId = null;
   }
+
   if (entry.timerId !== null) {
     clearTimeout(entry.timerId);
     entry.timerId = null;
@@ -120,6 +121,7 @@ export function flushAgentChatStreamBuffer(tabId: string): void {
   if (!entry) {
     return;
   }
+
   flushEntry(entry);
 }
 

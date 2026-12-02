@@ -1,6 +1,7 @@
 import { request } from "@renderer/rpc";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { taskHubPreferenceClient } from "./taskHubPreferenceClient";
+
 vi.mock("@renderer/rpc/client", async () =>
   (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({ request: vi.fn() }),
 );
@@ -35,6 +36,7 @@ describe("Task Hub preference boundary", () => {
       key: "task.filter",
     });
   });
+
   it("distinguishes missing from saved defaults", async () => {
     vi.mocked(request).mockResolvedValue({ found: false });
     await expect(taskHubPreferenceClient.load("org")).resolves.toEqual({ isInitialized: false, filters: {} });

@@ -27,6 +27,7 @@ export function closeTabWithCleanup(tabId: string): void {
     sessionKind.onClose(tab.id);
     return;
   }
+
   closeTab(tabId);
 }
 

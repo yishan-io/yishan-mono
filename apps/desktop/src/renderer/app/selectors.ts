@@ -2,6 +2,7 @@ import type { WorkspaceAgentStatus, WorkspaceUnreadTone } from "@renderer/domain
 import { gitProjectionStore } from "@renderer/domains/git";
 import type { WorkspaceNotificationTone } from "@renderer/domains/notification";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
+
 /**
  * Composed screen read models.
  *

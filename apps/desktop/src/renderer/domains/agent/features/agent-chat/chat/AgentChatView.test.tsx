@@ -327,15 +327,19 @@ function seedSession(input?: {
   for (const message of input?.messages ?? []) {
     store.appendMessage("tab-1", message);
   }
+
   if (input?.streamingMessage) {
     store.updateStreamingMessage("tab-1", input.streamingMessage);
   }
+
   if (input?.error) {
     store.setSessionError("tab-1", input.error);
   }
+
   if (input?.turnError) {
     store.setTurnError("tab-1", input.turnError);
   }
+
   if (input?.pendingUiRequest) {
     store.setPendingUiRequest("tab-1", input.pendingUiRequest);
   }
@@ -433,6 +437,7 @@ function AgentChatView(props: LegacyChatViewProps): ReactElement {
       fresh: props.sessionId ? undefined : true,
     });
   }
+
   return (
     <TabsProvider value={{ ...inertTabsApi, focus: tabFocusApi, openInOppositePane: mocked.openInOppositePane }}>
       <RealAgentChatView sessionId={props.tabId} isActive={props.isActive} />

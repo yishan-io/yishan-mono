@@ -29,6 +29,7 @@ function TabDirtyDot({ tabId, isDirty }: { tabId: string; isDirty?: boolean }) {
   if (!isDirty) {
     return null;
   }
+
   return <Box component="span" data-testid={`tab-dirty-dot-${tabId}`} aria-hidden sx={dirtyDotSx} />;
 }
 

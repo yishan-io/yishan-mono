@@ -10,6 +10,7 @@ import { projectToolCardFixture } from "./__tests__/toolCardFixtures";
 import { extractResultText } from "./diff";
 
 const source: ToolCallSource = { id: "fact", origin: "live", isFinal: true, priority: 1 };
+
 function entity(name: string, args: Record<string, unknown> = {}): ToolCallEntity {
   return { sessionId: "s", callId: "c", executionState: "unknown", owner: { name, arguments: args, source } };
 }

@@ -23,12 +23,15 @@ function isFocusableSettingsItemVisible(input: {
   if (input.focusItemId === "enabled") {
     return true;
   }
+
   if (input.focusItemId === "os-enabled") {
     return input.isAdvancedSettingsVisible;
   }
+
   if (!input.isAdvancedSettingsVisible) {
     return false;
   }
+
   if (
     input.focusItemId === "volume" ||
     input.focusItemId === "sound-run-finished" ||

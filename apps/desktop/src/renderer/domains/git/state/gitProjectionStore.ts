@@ -1,5 +1,6 @@
 import type { WorkspaceGitChangeTotals } from "@renderer/domains/workspace";
 import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+
 /**
  * Git feature projection Store (desktop6-adjust.md W4).
  *

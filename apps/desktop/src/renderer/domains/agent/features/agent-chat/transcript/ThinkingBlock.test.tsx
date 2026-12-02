@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ThinkingBlock } from "./ThinkingBlock";
+
 afterEach(cleanup);
 describe("ThinkingBlock display", () => {
   it("uses explicit summary and disclosure, not signature parsing", () => {
@@ -23,6 +24,7 @@ describe("ThinkingBlock display", () => {
     expect(screen.getByRole("button").getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText("private details")).toBeTruthy();
   });
+
   it("honors hasDetails false even with different text", () => {
     render(
       <ThinkingBlock

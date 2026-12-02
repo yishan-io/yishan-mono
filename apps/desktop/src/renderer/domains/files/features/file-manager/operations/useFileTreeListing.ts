@@ -7,6 +7,7 @@ import { mapIgnoredWorkspaceEntryPaths, mapWorkspaceEntryPaths } from "../fileTr
 import { FileTreeRefreshCancelledError, FileTreeRefreshRuntime, type FileTreeSnapshot } from "./fileTreeRefreshRuntime";
 
 const EMPTY_PATHS: string[] = [];
+
 function getIdentity(workspace: WorkspaceRecord | undefined) {
   return workspace?.localPath
     ? JSON.stringify([

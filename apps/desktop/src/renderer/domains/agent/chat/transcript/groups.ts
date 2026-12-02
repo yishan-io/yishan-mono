@@ -65,6 +65,7 @@ export function buildTurnContent(items: readonly AssistantObservation[]): {
     });
     if (isSummary) summary = { text: summaryText || null, thinking: summaryThinking, isStreaming: item.isStreaming };
   }
+
   flush();
   return { blocks, summary };
 }
@@ -80,6 +81,7 @@ export function summarizeToolGroup(group: ToolCallGroup, calls: ToolCallsState, 
     failed: 0,
     interrupted: 0,
   };
+
   for (const callId of callIds) stateCounts[getToolPresentationState(getToolCall(calls, { sessionId, callId }))]++;
   return { ...group, callCount: callIds.size, stateCounts };
 }

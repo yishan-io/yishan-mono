@@ -51,6 +51,7 @@ it("reports a failing directory without failing the batch", async () => {
     workspaceId: "ws",
     requests: [{ relativePath: "src" }, { relativePath: "bad" }],
   });
+
   expect(results[0]?.files).toHaveLength(1);
   expect(results[1]).toMatchObject({ request: { relativePath: "bad", recursive: false }, files: [], error: "denied" });
 });

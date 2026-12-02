@@ -73,6 +73,7 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
     setIsLinkOpen(false);
     setIsCreateOpen(false);
   }, [workspaceId]);
+
   useEffect(() => {
     if (detailTaskId && workspaceQuery.isSuccess && !linkedLinks.some((link) => link.localTaskId === detailTaskId)) {
       setDetailNavigation(null);
@@ -135,6 +136,7 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
       </Box>
     );
   }
+
   if (workspaceQuery.isError) {
     return (
       <Box sx={{ p: 2 }}>

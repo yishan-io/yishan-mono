@@ -22,6 +22,7 @@ type SessionStoreState = {
     organizations: SessionOrganization[];
     selectedOrganizationId?: string;
   }) => void;
+
   setSelectedOrganizationId: (organizationId: string) => void;
   setOrganizationVoiceUsage: (
     organizationId: string,

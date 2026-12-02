@@ -5,12 +5,15 @@ function getAudioFormat(audio: Blob): "webm" | "wav" | "mp4" | "ogg" | "m4a" {
   if (audio.type.includes("wav")) {
     return "wav";
   }
+
   if (audio.type.includes("m4a")) {
     return "m4a";
   }
+
   if (audio.type.includes("mp4")) {
     return "mp4";
   }
+
   if (audio.type.includes("ogg")) {
     return "ogg";
   }

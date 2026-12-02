@@ -1,4 +1,5 @@
 import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";

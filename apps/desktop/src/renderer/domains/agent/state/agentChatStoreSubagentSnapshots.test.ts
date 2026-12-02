@@ -9,6 +9,7 @@ const parent = () => {
   if (!session) throw new Error("Expected the parent test session");
   return session;
 };
+
 const childSnapshot = () => {
   const snapshot = parent().subagentSnapshots.child;
   if (!snapshot) throw new Error("Expected the child snapshot");
@@ -212,6 +213,7 @@ function lifecycle(event: "started" | "completed"): AgentMessage {
     },
   };
 }
+
 function bindRunningDetail() {
   const store = agentChatStore.getState();
   store.appendMessage("parent", lifecycle("started"));
@@ -223,6 +225,7 @@ function bindRunningDetail() {
   });
   store.applySubagentDetailSnapshot("detail", "parent", "child");
 }
+
 const detail = () => {
   const session = agentChatStore.getState().sessionsByTabId.detail;
   if (!session) throw new Error("Expected detail session");

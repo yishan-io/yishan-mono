@@ -9,6 +9,7 @@ export type LinkTarget = "built-in" | "external";
 export type MarkdownThemePreference = "inherit" | "light" | "dark";
 export type MarkdownPreviewFontSize = "small" | "medium" | "large";
 export type MarkdownPreviewWidth = "readable" | "full";
+
 /** Selects whether agent-chat content is constrained to a readable column or spans its pane. */
 export type AgentChatWidth = "fixed" | "full";
 

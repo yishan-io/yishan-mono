@@ -106,10 +106,12 @@ function handleTerminalSessionFailure(tabId: string, error: unknown): void {
   if (message.includes("Terminal tab was closed before session could be attached")) {
     return;
   }
+
   enqueueWorkspaceErrorNotice({
     title: "Failed to create terminal session",
     message,
   });
+
   endTerminalSession(tabId);
 }
 

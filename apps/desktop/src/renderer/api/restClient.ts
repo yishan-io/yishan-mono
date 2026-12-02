@@ -23,6 +23,7 @@ function emitAuthExpired(): void {
   if (authExpiredEmitted) {
     return;
   }
+
   authExpiredEmitted = true;
 
   for (const listener of authExpiredListeners) {
@@ -95,6 +96,7 @@ function buildHeaders(
   if (hasBody && contentType === "json") {
     headers["Content-Type"] = "application/json";
   }
+
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;
   }

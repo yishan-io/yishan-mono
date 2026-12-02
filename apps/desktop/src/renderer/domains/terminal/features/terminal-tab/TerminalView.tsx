@@ -46,6 +46,7 @@ export const TerminalView = memo(function TerminalView({ tabId, focusRequestKey 
     launchCommand: session?.launchCommand,
     agentKind: session?.agentKind,
   };
+
   useViewedWhileFocused(tabId);
   const { select: selectTab } = useTabs();
   const tabFocus = useTabs().focus;

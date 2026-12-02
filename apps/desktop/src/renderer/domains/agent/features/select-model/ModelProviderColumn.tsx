@@ -6,6 +6,7 @@ import { ProviderMark } from "../../ui/ProviderMark";
 import { DROPDOWN_HEIGHT_PX, MODEL_ROW_HEIGHT_PX } from "./modelPickerLayout";
 
 const PROVIDER_COLUMN_WIDTH_PX = 156;
+
 /** Fixed height of the pinned "Add Provider" footer button. */
 const FOOTER_HEIGHT_PX = 32;
 

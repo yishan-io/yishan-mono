@@ -17,6 +17,7 @@ export {
   useWorkspace,
   useWorkspaces,
 } from "./state/workspaceLookups";
+
 export {
   closeWorkspace,
   createWorkspace,
@@ -25,11 +26,13 @@ export {
   reorderWorkspace,
   subscribeOpenCreateWorkspaceDialog,
 } from "./commands/workspaceCommands";
+
 export { applyLocalFolderImport } from "./commands/localFolderCommands";
 export {
   buildWorkspaceOpenProjectEntries,
   openWorkspaceEntries,
 } from "./commands/workspaceWarmupCommand";
+
 export { startWorkspaceListSync } from "./subscriptions/workspaceListSync";
 export { invalidateWorkspaceViews, subscribeWorkspaceViewInvalidation } from "./viewInvalidation";
 export { type WorkspaceSelectionState, workspaceSelectionStore } from "./state/workspaceSelectionStore";
@@ -40,6 +43,7 @@ export {
   resolveWorkspaceIdForProject,
   resolveWorkspaceProjectId,
 } from "./workspaceTypes";
+
 export {
   workspaceCreateProgressStore,
   type WorkspaceCreateProgressEntry,
@@ -53,6 +57,7 @@ export {
   CreateWorkspaceDialogView,
   type CreateWorkspaceTaskRunDraft,
 } from "./features/create-workspace/CreateWorkspaceDialogView";
+
 export { RenameWorkspaceDialogView } from "./features/rename-workspace/RenameWorkspaceDialogView";
 export { WorkspaceDeleteDialogView } from "./features/delete-workspace/WorkspaceDeleteDialogView";
 export { WorkspaceInfoPopperView } from "./features/workspace-status/WorkspaceInfoPopperView";
@@ -60,6 +65,7 @@ export {
   type PendingWorkspaceDeletion,
   useWorkspaceDeletionFlow,
 } from "./features/delete-workspace/useWorkspaceDeletionFlow";
+
 export { useWorkspaceInfoHover } from "./features/workspace-status/useWorkspaceInfoHover";
 export { enqueueWorkspaceErrorNotice } from "./state/workspaceLifecycleNoticeStore";
 export { WorkspaceErrorStateView } from "./features/workspace-status/WorkspaceErrorStateView";
@@ -74,6 +80,7 @@ export {
   workspaceName,
   workspaceTitle,
 } from "./naming";
+
 export { isFolderWorkspace } from "./local-folder";
 
 export {
@@ -81,6 +88,7 @@ export {
   fetchRefreshedWorkspace,
   resolveWorkspaceId,
 } from "./daemon/daemonWorkspaceClient";
+
 export { workspaceQueries } from "./queries/workspaceQueries";
 
 // Projects: a project groups its workspaces (the daemon returns ProjectWithWorkspaces).
@@ -91,12 +99,14 @@ export {
   projectPrimaryWorkspace,
   supportsGitFeatures,
 } from "./projectRules";
+
 export type { WorkspaceStoreOrganizationPreference } from "./projectTypes";
 export { deleteProject, updateProjectConfig } from "./commands/projectCommands";
 export {
   getProjectListPreferences,
   setProjectListPreferences,
 } from "./daemon/projectDaemonClient";
+
 export type { ProjectListPreference } from "./daemon/projectDaemonClient";
 export { projectStore } from "./state/projectStore";
 export {

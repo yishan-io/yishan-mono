@@ -113,6 +113,7 @@ export function WorkspaceNavigatorView() {
     openWorkspaceInLastUsedExternalAppActionLabel,
     openWorkspaceInFileManagerActionLabel,
   } = useWorkspaceExternalAppMenu();
+
   useMarkFocusedWorkspaceNotificationsRead(selectedWorkspaceId);
   const rendererPlatform = getRendererPlatform();
   const createWorkspaceShortcutLabel = getShortcutDisplayLabelById("create-workspace", rendererPlatform);

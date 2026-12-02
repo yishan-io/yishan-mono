@@ -25,6 +25,7 @@ const PROJECT_ICON_BADGE_SX = {
   fontWeight: 700,
   flexShrink: 0,
 };
+
 const PROJECT_OPTION_SX = { display: "flex", alignItems: "center", gap: 1 };
 
 /** Autocomplete for choosing the project a new Local Task belongs to. */

@@ -56,6 +56,7 @@ export function LocalTaskTagSelector({
     const filteredTags = availableTags.filter((tag) => tag.toLocaleLowerCase().includes(queryText));
     return sortLocalTaskTagsSelectedFirst(filteredTags, (tag) => isLocalTaskTagSelected(tag, tags, tagCatalog));
   }, [query, suggestions, tagCatalog, tags]);
+
   useEffect(() => {
     if (previousRevisionRef.current !== selectorRevision) {
       previousRevisionRef.current = selectorRevision;
@@ -65,6 +66,7 @@ export function LocalTaskTagSelector({
       setColorTagName(null);
     }
   }, [selectorRevision]);
+
   useEffect(() => {
     setActiveIndex((previousIndex) => {
       if (candidateTags.length === 0) return null;

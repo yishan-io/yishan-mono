@@ -7,6 +7,7 @@ export {
   resolveVditorLang,
   type VditorEditorHandle,
 } from "./features/file-editor/vditor/vditorEditorFacade";
+
 export { resolveChatFilePath } from "./commands/fileCommands";
 export { resolveWorkspaceAbsolutePath } from "./features/file-manager/fileTreeEntries";
 export { useDetectedExternalAppIds } from "./hooks/useDetectedExternalAppIds";
@@ -19,6 +20,7 @@ export {
   openWorkspaceFile,
   renameFileSession,
 } from "./fileSessionFlows";
+
 export { type FileEntryChange, subscribeFileEntryChanges } from "./fileEntryEvents";
 export { fileTabKind, mediaTabKind } from "./fileTabKinds";
 export { filesRightPanel } from "./rightPanel";
@@ -39,6 +41,7 @@ export {
   resolveInternalFileTreeDragPaths,
   type FileTreeDragEntry,
 } from "./features/file-manager/file-tree/dataTransfer";
+
 export { getFileTreeIcon } from "./ui/fileTreeIcons";
 export { FileTabIcon } from "./ui/FileTabIcon";
 export { FileTree } from "./features/file-manager/file-tree";
@@ -58,6 +61,7 @@ export {
   resolveRelativePath,
   toWorkspaceRelativePath,
 } from "./features/markdown-preview/markdownTransform";
+
 export { markdownService } from "./features/markdown-preview/markdownService";
 export { useMarkdownStyles } from "./features/markdown-preview/markdownStyles";
 

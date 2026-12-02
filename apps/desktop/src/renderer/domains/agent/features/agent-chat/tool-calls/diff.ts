@@ -41,6 +41,7 @@ export function getDiffStats(patch: string): DiffStats | null {
       removed++;
     }
   }
+
   if (added === 0 && removed === 0) {
     return null;
   }

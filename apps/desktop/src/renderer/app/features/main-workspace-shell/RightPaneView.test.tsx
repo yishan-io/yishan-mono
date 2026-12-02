@@ -18,6 +18,7 @@ const openEntryInExternalApp = vi.fn();
 const listDetectedExternalAppIds = vi.fn(async () => {
   throw new Error("unavailable");
 });
+
 const readExternalClipboardSourcePaths = vi.fn();
 const copyFiles = vi.fn();
 const writeFileBase64 = vi.fn();
@@ -207,6 +208,7 @@ function TrackedChangesTabView() {
       changesUnmountTracker();
     };
   }, []);
+
   return <div data-testid="mock-changes-tab" />;
 }
 

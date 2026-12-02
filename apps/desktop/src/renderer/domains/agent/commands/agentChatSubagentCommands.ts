@@ -3,6 +3,7 @@ import { isAgentSessionBusy } from "../chat/agentChatTypes";
 import { agentChatStore } from "../state/agentChatStore";
 
 const SUBAGENT_CANCEL_STEER_MESSAGE_PREFIX = "The user cancelled sub-agent";
+
 /**
  * How long to wait after sending /agent-stop for the run's terminal entry to
  * remove the row before reporting the cancel as failed. The extension force-

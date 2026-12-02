@@ -44,6 +44,7 @@ async function removeWorkspaceInBackground(input: {
     removeBranch: input.removeBranch,
     postHook: input.postHook,
   });
+
   if (closed.terminalCleanupErrors && closed.terminalCleanupErrors.length > 0) {
     const details = closed.terminalCleanupErrors.join("; ");
     enqueueWorkspaceErrorNotice({

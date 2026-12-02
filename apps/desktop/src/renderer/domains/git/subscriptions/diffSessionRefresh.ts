@@ -33,6 +33,7 @@ function readSessionDiff(session: DiffSession): Promise<{ oldContent: string; ne
   if (source.kind === "commit") {
     return call("git.commitDiff", { workspaceId, commitHash: source.commitHash, path });
   }
+
   if (source.kind === "branch") {
     return call("git.branchDiff", { workspaceId, targetBranch: source.targetBranch, path });
   }
@@ -108,6 +109,7 @@ export function startDiffSessionRefresh(): () => void {
       refreshMatching(undefined);
     }
   });
+
   loadNewSessions();
 
   return () => {

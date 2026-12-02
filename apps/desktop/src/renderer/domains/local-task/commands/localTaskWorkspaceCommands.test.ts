@@ -28,6 +28,7 @@ const task: Task = {
   tags: [],
   tagRefs: [],
 };
+
 const initialProjectState = projectStore.getState();
 const initialSessionState = sessionStore.getState();
 

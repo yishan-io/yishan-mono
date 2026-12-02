@@ -8,12 +8,14 @@ import { applyDirectoryRefreshes, resolveRefreshDirectoryPaths } from "../fileTr
 type Entries = WorkspaceFileEntry[];
 type Waiter = { resolve: (entries: Entries) => void; reject: (error: unknown) => void };
 type Pending = { paths: Set<string> | null; waiters: Waiter[] };
+
 /** Only fresh, fully accepted trees may be restored by another lifecycle. */
 export type FileTreeSnapshot = { entries: Entries; loadedPaths: string[] };
 
 // The transport has no cancellation API. Retain the lease until the actual RPC
 // settles, including across switch-away/back and unmount/remount.
 const ordinaryLeases = new Map<string, Promise<void>>();
+
 async function withOrdinaryLease(identity: string, run: () => Promise<void>) {
   const previous = ordinaryLeases.get(identity);
   let release!: () => void;
@@ -55,6 +57,7 @@ export class FileTreeRefreshRuntime {
   private readonly cancellation = new Promise<never>((_, reject) => {
     this.cancel = reject;
   });
+
   private lazyLoads = new Map<string, Promise<void>>();
 
   constructor(

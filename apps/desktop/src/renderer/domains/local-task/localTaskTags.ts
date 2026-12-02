@@ -1,5 +1,6 @@
 /** Maximum number of tags accepted for a Local Task. */
 export const MAX_LOCAL_TASK_TAGS = 12;
+
 /** Maximum Unicode code points accepted in one Local Task tag. */
 export const MAX_LOCAL_TASK_TAG_CODE_POINTS = 32;
 

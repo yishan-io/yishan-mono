@@ -5,6 +5,7 @@ import { DEFAULT_AGENT_COMMANDS } from "../providers/agentSettings";
 
 /** How long to wait after the Pi TUI boots before typing /login. */
 const PI_LOGIN_INPUT_DELAY_MS = 2_000;
+
 /** How long to wait for the opened terminal tab to attach a session. */
 const PI_LOGIN_TAB_ATTACH_TIMEOUT_MS = 10_000;
 

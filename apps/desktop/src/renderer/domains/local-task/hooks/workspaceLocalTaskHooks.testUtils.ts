@@ -36,6 +36,7 @@ const initialMockState: MockState = {
   candidateLoadState: "loaded",
   candidateError: null,
 };
+
 const mockState = create<MockState>()(() => initialMockState);
 
 export const refetchWorkspaceTasksMock = vi.fn();

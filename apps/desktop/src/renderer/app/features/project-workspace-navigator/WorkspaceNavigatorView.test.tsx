@@ -460,6 +460,7 @@ function renderFolderList() {
     markWorkspaceNotificationsRead: mocked.markWorkspaceNotificationsRead,
     progressByWorkspaceId: {},
   };
+
   renderWorkspaceNavigatorView();
 }
 

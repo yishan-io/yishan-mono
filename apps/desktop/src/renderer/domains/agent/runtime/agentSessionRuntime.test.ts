@@ -1,4 +1,5 @@
 import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -65,6 +66,7 @@ afterEach(() => {
   mocks.stop.mockReset();
   vi.clearAllMocks();
 });
+
 const base = { workspaceId: "workspace-1", cwd: "/tmp/project" };
 
 describe("agentSessionRuntime.ensurePiSession", () => {

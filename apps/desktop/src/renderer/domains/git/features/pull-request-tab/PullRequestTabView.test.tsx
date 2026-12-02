@@ -94,6 +94,7 @@ function setupSelectedWorkspace() {
   navMock.navStore.setState({
     activeWorkspaceId: "workspace-1",
   });
+
   seedWorkspaces([{ id: "workspace-1", localPath: "/tmp/workspace-1" } as never]);
 }
 

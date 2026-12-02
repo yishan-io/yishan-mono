@@ -16,9 +16,11 @@ import {
 import { toLoadState } from "../../queries/localTaskQueries";
 import { LocalTaskTagSettingsRow } from "../../ui/LocalTaskTagSettingsRow";
 import { LocalTaskTagColorPicker } from "./LocalTaskTagColorPicker";
+
 const TAG_ROW_HEIGHT = 40;
 const TAG_LIST_MAX_HEIGHT = 480;
 const TAG_LIST_PAGE_SIZE = 10;
+
 function getFilteredTagCatalog(tagCatalog: Tag[], searchQuery: string): Tag[] {
   const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
   if (!normalizedQuery) return tagCatalog;
@@ -28,6 +30,7 @@ function getFilteredTagCatalog(tagCatalog: Tag[], searchQuery: string): Tag[] {
       entry.aliases.some((alias) => alias.toLocaleLowerCase().includes(normalizedQuery)),
   );
 }
+
 /** Renders searchable, virtualized Local Task tag management rows. */
 export function LocalTaskTagsSettingsView() {
   const { mutateAsync: renameLocalTaskTag } = useRenameLocalTaskTag();

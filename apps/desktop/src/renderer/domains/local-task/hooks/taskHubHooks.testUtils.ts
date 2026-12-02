@@ -39,6 +39,7 @@ const initialMockState: MockState = {
   isMutationLoading: false,
   mutationError: null,
 };
+
 const mockState = create<MockState>()(() => initialMockState);
 
 export const refetchHubMock = vi.fn();

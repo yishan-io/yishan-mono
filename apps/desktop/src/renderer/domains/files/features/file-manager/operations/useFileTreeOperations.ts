@@ -40,6 +40,7 @@ export type UseFileTreeOperationsResult = {
     path?: string;
     appId: ExternalAppId;
   }) => Promise<void>;
+
   onCopyEntry: (path: string) => Promise<void>;
   onCutEntry: (path: string) => Promise<void>;
   onPasteEntries: (destinationPath: string) => Promise<void>;
@@ -86,6 +87,7 @@ function useFileTreeEntryOperations({
     completeFileOperation,
     failFileOperation,
   } = useFileOperationState(selectedWorkspaceWorktreePath, isCurrentListing);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: the workspace and listing identity are the reset triggers
   useEffect(() => {
     resetFileOperationState();

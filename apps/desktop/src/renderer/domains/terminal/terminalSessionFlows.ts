@@ -23,5 +23,6 @@ export function closeTerminalSession(id: string): void {
       });
     });
   }
+
   endTerminalSession(id);
 }

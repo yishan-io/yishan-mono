@@ -64,6 +64,7 @@ const task: Task = {
   tags: [],
   tagRefs: [],
 };
+
 const link: WorkspaceLink = {
   id: "link-1",
   localTaskId: "task-1",
@@ -72,6 +73,7 @@ const link: WorkspaceLink = {
   linkedAt: "linked",
   unlinkedAt: null,
 };
+
 const initialState = localTaskStore.getState();
 
 afterEach(() => {

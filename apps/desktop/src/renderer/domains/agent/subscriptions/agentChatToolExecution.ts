@@ -3,6 +3,7 @@ import type { ToolExecutionObservation } from "../state/agentChatStoreExecution"
 
 /** Maximum accepted Pi call identifier length, in UTF-16 code units. */
 export const MAX_EXECUTION_CALL_ID_LENGTH = 1024;
+
 /** Maximum accepted Pi tool name length, in UTF-16 code units. */
 export const MAX_EXECUTION_TOOL_NAME_LENGTH = 256;
 

@@ -4,6 +4,7 @@ export {
   refreshProgressingLocalTaskCount,
   refreshLocalTaskContextsForFileChanges,
 } from "./commands/localTaskCommands";
+
 export { useProgressingLocalTaskCount } from "./hooks/useProgressingLocalTaskCount";
 export { startProgressingCountSync } from "./subscriptions/progressingCountSync";
 

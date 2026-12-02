@@ -804,6 +804,7 @@ describe("getShortcutDefinitions", () => {
     expect(selectTab).toHaveBeenCalledWith("workspace-1", "active-pane-1", "tab-1");
     expect(selectTabCmd).toHaveBeenCalledWith("tab-1");
   });
+
   it("ignores file-tree delete shortcut when editable target is focused", () => {
     const runtimeDefinitions = getShortcutDefinitions();
     const deleteAction = runtimeDefinitions.find((definition) => definition.id === ACTIONS.FILE_DELETE);

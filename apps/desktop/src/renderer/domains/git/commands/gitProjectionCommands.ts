@@ -1,6 +1,7 @@
 import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/workspace";
 
 import { fetchRefreshedWorkspace, getWorkspace, isFolderWorkspace } from "@renderer/domains/workspace";
+
 /**
  * Git feature projection Commands (desktop6-adjust.md W4).
  *
@@ -31,6 +32,7 @@ function resolveWorkspaceTargetBranch(workspaceId: string): string | undefined {
   if (!sourceBranch) {
     return undefined;
   }
+
   if (sourceBranch.startsWith("origin/") || sourceBranch.includes("/")) {
     return sourceBranch;
   }

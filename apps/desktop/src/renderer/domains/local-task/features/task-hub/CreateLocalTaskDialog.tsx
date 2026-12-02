@@ -69,6 +69,7 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
   useEffect(() => {
     if (!open) createAttemptIdRef.current = null;
   }, [open]);
+
   useEffect(() => {
     if (!open) return;
     let isCancelled = false;

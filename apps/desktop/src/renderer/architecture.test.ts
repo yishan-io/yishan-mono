@@ -124,6 +124,7 @@ function extractImports(sf: ts.SourceFile): ImportRef[] {
     }
     ts.forEachChild(node, visit);
   };
+
   visit(sf);
   return out;
 }
@@ -169,28 +170,33 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
   if (!imp.isTypeOnly && ((isUi && isUnder(relT, "api")) || (isPureUi && isUnder(relT, "rpc")))) {
     push("R1-ui-transport");
   }
+
   if (isUi && isMain) push("R1-ui-main");
   if (isUi && !imp.isTypeOnly && relS.startsWith("contracts/")) push("R1b-ui-shared-contracts");
   if (/^domains\/[^/]+\/commands\//.test(rel) && (isUnder(relT, "ui") || /^domains\/[^/]+\/ui\//.test(relT))) {
     push("R4-commands-views");
   }
+
   if (/^domains\/[^/]+\/state\//.test(rel) && !isPublicStateSurface) {
     const otherState = relT.includes("/state/") && tgtDomain !== srcDomain;
     if (isTransport || isMain || relT.includes("/commands/") || relT.includes("/runtime/") || otherState) {
       push("R6-state-layer");
     }
   }
+
   if (
     (isUnder(rel, "api") || isUnder(rel, "rpc")) &&
     (/^domains\/[^/]+\/ui\//.test(relT) || isUnder(relT, "app/routes") || isUnder(relT, "ui"))
   ) {
     push("R8-infra-ui");
   }
+
   if (isUnder(rel, "ui") && (isUnder(relT, "domains") || isUnder(relT, "app") || isTransport || isMain))
     push("R9-shared-ui");
   if (srcDomain && tgtDomain && srcDomain !== tgtDomain && tgtRest !== "" && tgtRest !== "index.ts") {
     push("R14-cross-domain-deep");
   }
+
   if (srcDomain && isUnder(relT, "app") && !isUnder(relT, "app/contracts")) push("R15-domain-imports-app");
   if (
     isUnder(rel, "app/contracts") &&
@@ -198,14 +204,17 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
   ) {
     push("R15b-app-contracts-leaf");
   }
+
   if (isUnder(rel, "app") && tgtDomain && tgtRest !== "" && tgtRest !== "index.ts") push("R16-app-deep-import");
   if (!imp.isTypeOnly && srcDomain && (relT === `domains/${srcDomain}` || relT === `domains/${srcDomain}/index`)) {
     push("R17-domain-self-index");
   }
+
   if (isUnder(relT, "rpc") && !isUnder(rel, "rpc")) {
     const forbiddenImporter = isPureUi || /^domains\/[^/]+\/state\//.test(rel);
     if (forbiddenImporter || !(relT === "rpc" || relT.startsWith("rpc/index"))) push("R19-rpc-whitelist");
   }
+
   if (isUnder(relT, "api") && /^domains\/[^/]+\/(state|hooks|ui|features)\//.test(rel)) push("R20-layer-transport");
   if (isUnder(rel, "events") && (isUnder(relT, "app") || isUnder(relT, "domains"))) push("R21-events-leaf");
   if (rel.startsWith("../shared/") && relT !== "" && !relT.startsWith("../shared/")) push("R22-shared-leaf");
@@ -214,13 +223,16 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
   if (/^domains\/[^/]+\/(subscriptions|runtime)\//.test(rel) && /^app\/contracts\/tab/.test(relT)) {
     push("R33-subscriptions-runtime-tabs");
   }
+
   if (isUnder(relT, "app/state/tabStore") && !(isUnder(rel, "app") && !isUnder(rel, "app/contracts"))) {
     push("R34-tab-store-in-app");
   }
+
   if (/^domains\/[^/]+\/queries\//.test(rel)) {
     const isReact = imp.spec === "react" || imp.spec === "react-dom" || imp.spec.startsWith("react/");
     if (isReact || /^domains\/[^/]+\/(ui|features|hooks)\//.test(relT)) push("R32-queries-react-free");
   }
+
   if (/^domains\/[^/]+\/ui\//.test(rel) && !imp.isTypeOnly) {
     const business = ["/state/", "/commands/", "/api/", "/daemon/", "/host/", "/rpc/", "/runtime/", "/subscriptions/"];
     if (business.some((part) => relT.includes(part)) || isTransport || imp.spec.startsWith("zustand")) {
@@ -237,6 +249,7 @@ function checkFile(rel: string, sf: ts.SourceFile, push: (rule: RuleName, target
   ) {
     push("R26-technical-index", "index.ts");
   }
+
   if (/\/[^/]+(?:Utils|Helpers)\.tsx?$/.test(rel)) push("R27-utils-suffix", "file name");
   if (!/^domains\/[^/]+\/state\//.test(rel)) return;
   if (/(?:Getter|Getters)\.ts$/.test(rel)) push("R13-getter-file", "file name");
@@ -254,6 +267,7 @@ function checkFile(rel: string, sf: ts.SourceFile, push: (rule: RuleName, target
     }
     ts.forEachChild(node, visit);
   };
+
   visit(sf);
 }
 
@@ -273,6 +287,7 @@ function scan(): Scan {
     oversized: [],
     literalQueryKeys: [],
   };
+
   for (const file of [...walkFiles(RENDERER_ROOT), ...walkFiles(SHARED_ROOT)]) {
     const rel = toPosix(relative(RENDERER_ROOT, file));
     if (rel.startsWith("architecture.")) continue;

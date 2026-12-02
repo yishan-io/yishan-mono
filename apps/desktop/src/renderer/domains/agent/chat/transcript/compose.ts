@@ -104,6 +104,7 @@ export function composeTranscript(previous: TranscriptState, snapshot: Transcrip
     previousTurnIndex = current.rowIndex;
     current = undefined;
   };
+
   for (const observation of snapshot.observations) {
     if (observation.kind === "assistant") {
       if (!current) {
@@ -152,6 +153,7 @@ export function composeTranscript(previous: TranscriptState, snapshot: Transcrip
         entity: getToolCall(toolCalls, { sessionId: previous.sessionId, callId: observation.callId }),
       });
   }
+
   finishTurn();
   if (snapshot.isWorking) {
     for (let index = rows.length - 1; index >= 0; index--) {

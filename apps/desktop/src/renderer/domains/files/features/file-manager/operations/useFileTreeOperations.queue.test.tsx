@@ -63,6 +63,7 @@ type Batch = {
     error?: string;
   }>;
 };
+
 function entries(paths: string[]) {
   return paths.map((path) => ({
     path,
@@ -74,9 +75,11 @@ function entries(paths: string[]) {
     modifiedAt: "",
   }));
 }
+
 function response(paths: string[], isFresh = true, relativePath = ""): Batch {
   return { results: [{ request: { relativePath }, files: entries(paths), isFresh }] };
 }
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (error: Error) => void;
@@ -86,11 +89,13 @@ function deferred<T>() {
   });
   return { promise, resolve, reject };
 }
+
 async function flush() {
   await act(async () => {
     await Promise.resolve();
   });
 }
+
 async function change(paths: string[] = []) {
   await act(async () => {
     fileTreeStore.setState((state) => ({
@@ -129,6 +134,7 @@ describe("ordinary file-tree queue through operations", () => {
       expandedFileTreeItemsByWorkspaceId: {},
     });
   });
+
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
@@ -622,6 +628,7 @@ describe("ordinary file-tree queue through operations", () => {
     await act(async () => back.resolve(response(["back.ts"])));
     expect(hook.result.current.repoFiles).toEqual(["back.ts"]);
   });
+
   it("evicts renamed/deleted subtrees, including unexpanded descendants and dirty interim names", async () => {
     mocks.batch.mockResolvedValueOnce(response(["src/", "src/deleted/", "src/deleted/deep.ts", "src/old.ts"]));
     const hook = renderHook(useFileTreeOperations);

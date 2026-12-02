@@ -28,6 +28,7 @@ const initial = {
   session: sessionStore.getState(),
   navigation: workspaceSelectionStore.getState(),
 };
+
 let stopListSync = () => {};
 beforeEach(() => {
   rendererQueryClient.clear();
@@ -83,6 +84,7 @@ it("deletes stable IDs without a directory/RPC prerequisite, then removes only o
   expect(getWorkspaces().map((workspace) => workspace.id)).toEqual(["unrelated"]);
   expect(mocks.request).not.toHaveBeenCalled();
 });
+
 // Whatever was selected, the selection moves to the first shown project and
 // its workspace once the deleted project's records are gone.
 it.each([

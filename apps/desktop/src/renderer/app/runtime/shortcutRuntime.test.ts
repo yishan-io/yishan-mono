@@ -12,6 +12,7 @@ type KeydownPayload = {
   shiftKey: boolean;
   altKey: boolean;
 };
+
 type RpcListener = (payload: KeydownPayload) => void;
 
 const mocked = vi.hoisted(() => ({

@@ -183,6 +183,7 @@ export function resolveTokenFontStyle(
   for (const part of (originalFontStyle ?? "").split(" ")) {
     if (part) parts.add(part);
   }
+
   if (bold) parts.add("bold");
   if (italic) parts.add("italic");
   if (parts.size === 0) return undefined;

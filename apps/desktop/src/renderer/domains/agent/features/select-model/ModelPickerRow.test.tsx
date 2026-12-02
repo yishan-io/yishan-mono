@@ -36,6 +36,7 @@ it("visibly focuses each sibling action with ripples disabled and reveals defaul
     expect(style.outlineColor).toBe(hexToRgb(theme.palette.primary.main));
     expect(style.outlineOffset).toBe("-2px");
   }
+
   // JSDOM does not evaluate :focus-within; verify the emitted visibility rule.
   const rules = Array.from(document.styleSheets).flatMap((sheet) => Array.from(sheet.cssRules));
   expect(

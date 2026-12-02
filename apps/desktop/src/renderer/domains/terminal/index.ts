@@ -9,6 +9,7 @@ export {
   closeDaemonTerminalSession,
   writeTerminalInput,
 } from "./daemon/daemonTerminalClient";
+
 export { terminalFocusStore } from "./state/terminalFocusStore";
 export {
   DEFAULT_TERMINAL_TITLE,
@@ -16,6 +17,7 @@ export {
   type TerminalSession,
   terminalSessionStore,
 } from "./state/terminalSessionStore";
+
 export { closeTerminalSession, endTerminalSession } from "./terminalSessionFlows";
 export { terminalTabKind } from "./terminalTabKind";
 export { useTerminalSessionsByDaemonId } from "./hooks/useTerminalSessionsByDaemonId";

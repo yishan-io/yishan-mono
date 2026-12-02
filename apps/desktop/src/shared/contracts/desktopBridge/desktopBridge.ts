@@ -27,34 +27,41 @@ export type DesktopHostBridge = {
   app: {
     getVersion: () => Promise<string>;
   };
+
   window: {
     pickFolder: (input?: OpenLocalFolderDialogInput) => Promise<string | null>;
     isFullscreen: () => Promise<boolean>;
     focus: () => Promise<{ ok: true }>;
   };
+
   apps: {
     list: () => Promise<ExternalAppId[]>;
     openEntry: (input: OpenEntryInExternalAppInput) => Promise<{ ok: true }>;
     openUrl: (input: OpenExternalUrlInput) => Promise<OpenExternalUrlResult>;
   };
+
   clipboard: {
     readFiles: () => Promise<ExternalClipboardReadOutcome>;
     writeText: (text: string) => Promise<{ ok: true }>;
   };
+
   files: {
     realPath: (path: string) => Promise<ResolveRealPathResult>;
     copy: (input: CopyFilesInput) => Promise<CopyFilesResult>;
     writeBase64: (input: WriteFileBase64Input) => Promise<WriteFileBase64Result>;
   };
+
   history: {
     load: () => Promise<LoadBrowserHistoryResult>;
     append: (input: AppendBrowserHistoryInput) => Promise<{ ok: true }>;
   };
+
   notifications: {
     show: (input: DispatchNotificationInput) => Promise<NotificationDispatchResult>;
     playSound: (input: PlayNotificationSoundInput) => Promise<NotificationSoundPreviewResult>;
     requestMicrophone: () => Promise<{ granted: boolean }>;
   };
+
   updates: {
     getPending: () => Promise<DesktopUpdateEventPayload | null>;
     dismiss: () => Promise<{ ok: true }>;
@@ -62,6 +69,7 @@ export type DesktopHostBridge = {
     download: () => Promise<{ ok: true } | { ok: false; error: string }>;
     install: () => Promise<{ ok: true }>;
   };
+
   daemon: {
     getInfo: () => Promise<DaemonInfoResult>;
     restart: () => Promise<DaemonRestartResult>;
@@ -88,6 +96,7 @@ export type {
   BrowserHistoryGroup,
   LoadBrowserHistoryResult,
 } from "./browser";
+
 export type { DaemonInfoResult, DaemonLogResult, DaemonLogSource, DaemonRestartResult } from "./daemon";
 export type {
   CopyFilesInput,
@@ -101,10 +110,12 @@ export type {
   WriteFileBase64Input,
   WriteFileBase64Result,
 } from "./files";
+
 export type {
   DispatchNotificationInput,
   NotificationDispatchResult,
   NotificationSoundPreviewResult,
   PlayNotificationSoundInput,
 } from "./notifications";
+
 export type { OpenLocalFolderDialogInput } from "./window";

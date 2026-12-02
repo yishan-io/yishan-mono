@@ -34,6 +34,7 @@ const TERMINAL_OUTPUT_OPCODE = 0x02;
 let socketOpen = false;
 let transportListenersRegistered = false;
 const subscriptionsById = new Map<string, TerminalSubscription>();
+
 /** Counts the output frames seen per session, so live output is not applied twice after a restore. */
 const nextIndexBySessionId = new Map<string, number>();
 
@@ -45,10 +46,12 @@ function ensureTransportListeners(): void {
   if (transportListenersRegistered) {
     return;
   }
+
   transportListenersRegistered = true;
   subscribeConnectionStatus((status) => {
     socketOpen = status === "connected";
   });
+
   subscribeBinary(handleBinaryFrame);
 }
 
@@ -175,6 +178,7 @@ function subscribeTerminal(options: {
   const unsubscribeTransport = subscribeTransport(options.method, options.params, dispatch, {
     registerWithDaemon: options.registerWithDaemon,
   });
+
   // The daemon pushes terminal.exit notifications on the same subscription
   // stream as terminal.subscribe, but the transport dispatches notifications
   // by exact method match. Register a shadow terminal.exit transport

@@ -8,6 +8,7 @@ export function FaviconIcon({ url, size }: { url?: string; size: number }) {
   if (!url || failed) {
     return <LuGlobe size={size} />;
   }
+
   return (
     <Box
       component="img"

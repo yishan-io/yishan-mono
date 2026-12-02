@@ -94,6 +94,7 @@ const primaryTask = {
   tags: [],
   tagRefs: [],
 };
+
 const relatedTask = {
   ...primaryTask,
   id: "task-related",
@@ -101,6 +102,7 @@ const relatedTask = {
   description: "Related details",
   priority: "medium" as const,
 };
+
 const primaryLink = {
   id: "link-primary",
   localTaskId: primaryTask.id,
@@ -109,6 +111,7 @@ const primaryLink = {
   linkedAt: "2026-01-01",
   unlinkedAt: null,
 };
+
 const relatedLink = {
   id: "link-related",
   localTaskId: relatedTask.id,
@@ -117,6 +120,7 @@ const relatedLink = {
   linkedAt: "2026-01-01",
   unlinkedAt: null,
 };
+
 const initialState = localTaskStore.getState();
 
 describe("WorkspaceTasksView tags", () => {
@@ -145,6 +149,7 @@ describe("WorkspaceTasksView tags", () => {
       selectedWorkspaceTaskId: primaryTask.id,
     });
   });
+
   afterEach(() => {
     resetMockTaskHub();
     resetMockWorkspaceLocalTasks();

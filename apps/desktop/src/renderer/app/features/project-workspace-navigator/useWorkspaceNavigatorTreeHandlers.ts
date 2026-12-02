@@ -13,6 +13,7 @@ type UseWorkspaceNavigatorTreeHandlersInput = {
     targetWorkspaceId: string;
     position: "before" | "after";
   }) => void;
+
   closeWorkspaceMenus: () => void;
   closeProjectContextMenu: () => void;
   closeAllContextMenus: () => void;

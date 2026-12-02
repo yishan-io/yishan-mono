@@ -19,6 +19,7 @@ export interface VditorEditorHandle {
   vditor: {
     setTheme(theme: "dark" | "classic", contentTheme?: undefined, codeTheme?: "github" | "github-dark"): void;
   };
+
   /** Returns the current markdown content. */
   getValue(): string;
   /** Replaces the editor content without re-firing the input callback. */

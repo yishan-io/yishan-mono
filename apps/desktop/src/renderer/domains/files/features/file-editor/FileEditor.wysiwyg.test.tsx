@@ -32,6 +32,7 @@ const mockEditorState: {
     endLineNumber: number;
     endColumn: number;
   }> | null;
+
   editorScrollPosition: { scrollTop: number; scrollLeft: number };
   editorDomNode: HTMLElement | null;
   updateOptionsCalls: Array<Record<string, unknown>>;

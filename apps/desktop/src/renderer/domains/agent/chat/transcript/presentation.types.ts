@@ -55,6 +55,7 @@ export type ToolCardModel = {
     readonly name: string;
     readonly arguments: Readonly<Record<string, unknown>>;
   };
+
   readonly rendererKind: ToolRendererPayload["kind"];
   readonly renderer: ToolRendererPayload;
   readonly result: ResultDisplay | null;

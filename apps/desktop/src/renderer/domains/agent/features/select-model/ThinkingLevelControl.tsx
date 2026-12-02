@@ -31,6 +31,7 @@ export const THINKING_LEVEL_LABELS: Record<string, string> = {
   xhigh: "Extra high",
   max: "Max",
 };
+
 const THINKING_LEVEL_BUTTON_LABEL_PREFIX = "Thinking level:";
 
 function normalizeThinkingLevel(thinkingLevel: string): string {

@@ -113,12 +113,14 @@ export function WorkspaceView() {
     elementRef: layoutRef,
     onWidthChange: setContainerWidth,
   });
+
   useWorkspaceGitRefreshQueue({
     cmd,
     selectedWorkspaceId,
     selectedWorkspaceWorktreePath,
     workspaceGitRefreshVersion,
   });
+
   useEffect(() => {
     // fire-and-forget: command state owns load failures and stale-request protection.
     void cmd.setActiveWorkspace({ workspaceId: selectedWorkspaceId || undefined });

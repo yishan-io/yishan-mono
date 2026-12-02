@@ -7,6 +7,7 @@ export {
   normalizeGitBranchPrefixSegment,
   resolveGitBranchPrefix,
 } from "./branchPrefix";
+
 export {
   LOCAL_WORKSPACE_DISPLAY_NAME,
   resolveHydratedWorkspaceDisplayMetadata,

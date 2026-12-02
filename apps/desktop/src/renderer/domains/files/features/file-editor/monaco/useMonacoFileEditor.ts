@@ -79,9 +79,11 @@ export function useMonacoFileEditor({
     contentRef.current = content;
     setCurrentContent(content);
   }, [content]);
+
   useEffect(() => {
     onContentChangeRef.current = onContentChange;
   }, [onContentChange]);
+
   useEffect(() => {
     onSaveRef.current = onSave;
   }, [onSave]);

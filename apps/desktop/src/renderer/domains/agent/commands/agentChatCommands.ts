@@ -283,6 +283,7 @@ export async function openChatFileTab(input: { workspaceId: string; relativePath
     });
     return null;
   }
+
   if (resolved.status === "not-found") {
     enqueueWorkspaceErrorNotice({
       title: "File not found",

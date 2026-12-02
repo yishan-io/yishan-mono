@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatTurnDuration } from "./turnDuration";
+
 describe("duration", () => {
   it.each([
     [0, "0ms"],

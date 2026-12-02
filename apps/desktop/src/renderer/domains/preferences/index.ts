@@ -10,6 +10,7 @@ export {
   type MarkdownThemePreference,
   displaySettingsStore,
 } from "./state/displaySettingsStore";
+
 export { editorSettingsStore } from "./state/editorSettingsStore";
 export { keybindingSettingsStore } from "./state/keybindingSettingsStore";
 export type { AppThemePreference } from "./state/themePreference";

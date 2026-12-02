@@ -14,6 +14,7 @@ const owner: ToolCallOperation = {
   type: "owner",
   owner: { name: "read", arguments: { path: "a.ts" }, source },
 };
+
 const result: ToolCallOperation = {
   ...identity,
   type: "result",

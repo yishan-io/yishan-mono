@@ -24,6 +24,7 @@ export function extractMermaidBlocks(container: HTMLElement): Array<{ id: string
   for (const pre of Array.from(container.querySelectorAll("pre.mermaid"))) {
     mermaidPres.add(pre as HTMLElement);
   }
+
   for (const codeEl of Array.from(container.querySelectorAll("pre code.language-mermaid"))) {
     const pre = codeEl.closest("pre");
     if (pre) {

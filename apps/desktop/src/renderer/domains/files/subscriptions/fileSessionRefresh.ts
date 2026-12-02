@@ -101,6 +101,7 @@ export function startFileSessionRefresh(): () => void {
       refreshMatching(undefined);
     }
   });
+
   loadNewSessions();
 
   return () => {

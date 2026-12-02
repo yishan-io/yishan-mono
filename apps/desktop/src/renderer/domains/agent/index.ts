@@ -18,6 +18,7 @@ export {
   isDesktopAgentKind,
   type DesktopAgentKind,
 } from "./providers";
+
 export { AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "./ui/agentIconPresentation";
 
 export {
@@ -26,6 +27,7 @@ export {
   recordAgentObserverStatus,
   resetAgentLifecycleState,
 } from "./commands/agentSessionLifecycle";
+
 export { formatAgentSessionTitle } from "./skills/agentSkillText";
 
 export { agentChatStore } from "./state/agentChatStore";
@@ -42,6 +44,7 @@ export {
   groupModelPickerOptionsByProvider,
   stripProviderPrefix,
 } from "./features/select-model";
+
 export { ProviderMark } from "./ui/ProviderMark";
 
 export { agentChatTabKind, agentSubagentTabKind } from "./agentTabKinds";

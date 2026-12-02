@@ -192,9 +192,11 @@ function isCancelUnavailable(cancelState: AgentSubagentCancelState | undefined, 
   if (cancelState?.status === "cancelling") {
     return true;
   }
+
   if (cancelState?.status === "failed" && cancelState.reason === "missing") {
     return true;
   }
+
   // A row without a live run id offers no target; keep it disabled until real
   // lifecycle metadata arrives instead of pretending a cancel could work.
   return !canCancel && cancelState === undefined;
@@ -204,9 +206,11 @@ function cancelFeedbackTooltip(cancelState: AgentSubagentCancelState | undefined
   if (cancelState?.status === "cancelling") {
     return "Cancelling sub-agent…";
   }
+
   if (cancelState?.status === "failed" && cancelState.reason === "missing") {
     return "No live run to cancel";
   }
+
   if (cancelState?.status === "failed") {
     return "Unable to interrupt sub-agent; click to retry";
   }

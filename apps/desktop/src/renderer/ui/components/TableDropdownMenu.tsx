@@ -36,6 +36,7 @@ type TableDropdownMenuProps = {
     onClick: (rowId: string) => void;
     disabled?: boolean;
   } | null;
+
   onClose: () => void;
   onOpen: (anchorEl: HTMLElement) => void;
   onSelectRow: (rowId: string) => void;

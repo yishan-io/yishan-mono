@@ -58,6 +58,7 @@ export function resolveTaskHubProjectDisplays(
       };
     }
   }
+
   for (const folderProject of getFolderWorkspaceProjectOptions(workspaces)) {
     folderProjectIds.add(folderProject.id);
     resolvedProjectDisplayById[folderProject.id] = folderProject;

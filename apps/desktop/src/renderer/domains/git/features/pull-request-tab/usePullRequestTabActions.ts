@@ -19,6 +19,7 @@ type UsePullRequestTabActionsParams = {
   selectedWorkspaceId: string;
   worktreePath: string | undefined;
 };
+
 export type PullRequestTabActionsState = {
   actionError: string | null;
   deleteBranch: boolean;
@@ -35,6 +36,7 @@ export type PullRequestTabActionsState = {
   handleOpenMergeMenu: (event: MouseEvent<HTMLElement>) => void;
   handleRefresh: () => Promise<void>;
 };
+
 function buildCompletedPullRequest(
   params: UsePullRequestTabActionsParams,
   status: PullRequestActionStatus,
@@ -50,6 +52,7 @@ function buildCompletedPullRequest(
     ...(status === "closed" ? { githubState: "CLOSED" } : {}),
   };
 }
+
 /** Manages merge, close, and refresh UI state for the pull request tab. */
 export function usePullRequestTabActions(params: UsePullRequestTabActionsParams): PullRequestTabActionsState {
   const [mergeAnchorEl, setMergeAnchorEl] = useState<HTMLElement | null>(null);

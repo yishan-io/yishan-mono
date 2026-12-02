@@ -43,6 +43,7 @@ const initial = diffSessionStore.getState();
 const emit = (topic: Topic, payload: Payload) => {
   for (const listener of mocks.listeners.get(topic) ?? []) listener(payload);
 };
+
 const flush = () => vi.advanceTimersByTimeAsync(0);
 const open = (path: string, overrides: Partial<OpenDiffSessionInput> = {}) =>
   diffSessionStore.getState().open({

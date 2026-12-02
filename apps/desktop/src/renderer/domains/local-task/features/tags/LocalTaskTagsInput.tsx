@@ -33,6 +33,7 @@ function getSelectedTags(tagIds: string[] | undefined, tags: string[] | undefine
   if (tagIds !== undefined) {
     return tagIds.map((id) => tagCatalog.find((entry) => entry.id === id) ?? id);
   }
+
   return (tags ?? []).map((name) => resolveLegacyTag(name, tagCatalog) ?? name);
 }
 

@@ -91,18 +91,22 @@ class ResizeObserverMock {
   observe(element: Element): void {
     this.observedElements.add(element);
   }
+
   disconnect(): void {
     this.observedElements.clear();
   }
+
   unobserve(element: Element): void {
     this.observedElements.delete(element);
   }
+
   trigger(element: Element): void {
     this.callback(
       [{ borderBoxSize: [{ blockSize: 480, inlineSize: 320 }], target: element } as unknown as ResizeObserverEntry],
       this as unknown as ResizeObserver,
     );
   }
+
   hasObserved(element: Element): boolean {
     return this.observedElements.has(element);
   }

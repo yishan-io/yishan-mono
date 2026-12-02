@@ -27,6 +27,7 @@ import { resetMockWorkspaceLocalTasks } from "../../hooks/workspaceLocalTaskHook
 import { MAX_LOCAL_TASK_TAGS, MAX_LOCAL_TASK_TAG_CODE_POINTS } from "../../localTaskTags";
 import { localTaskStore } from "../../state/localTaskStore";
 import { TaskHubView, getTaskHubProjectFilterOptions } from "./TaskHubView";
+
 const projectMocks = vi.hoisted(() => ({
   projects: Array.from({ length: 100 }, (_, index) => ({
     id: `project-${index + 1}`,
@@ -38,6 +39,7 @@ const projectMocks = vi.hoisted(() => ({
     workspaces: [{ kind: "primary", localPath: "/projects/renderer-project" }],
   })),
 }));
+
 const commands = vi.hoisted(() => ({
   createLocalTaskTag: vi.fn(),
   refreshLocalTaskContext: vi.fn(async () => undefined),
@@ -111,6 +113,7 @@ vi.mock("@tanstack/react-virtual", () => ({
       Array.from({ length: Math.min(count, 8) }, (_, index) => ({ index, key: index, start: index * 88, size: 88 })),
   }),
 }));
+
 const task = {
   id: "task-1",
   key: "TASK-1",
@@ -126,6 +129,7 @@ const task = {
   tags: [],
   tagRefs: [],
 };
+
 const initialState = localTaskStore.getState();
 const defaultProjects = projectMocks.projects;
 const defaultProject = defaultProjects[0];
@@ -175,6 +179,7 @@ describe("TaskHubView", () => {
       ...initialState,
     });
   });
+
   afterEach(() => {
     resetMockWorkspaceLocalTasks();
     resetMockTaskHub();
@@ -183,6 +188,7 @@ describe("TaskHubView", () => {
     cleanup();
     localTaskStore.setState(initialState, true);
   });
+
   it("renders and retries a detail projection error", () => {
     setMockTaskDetailsMap({});
     setMockTaskDetailsLoadStateMap({ [task.id]: "error" });
@@ -195,6 +201,7 @@ describe("TaskHubView", () => {
     fireEvent.click(screen.getByRole("button", { name: "localTask.actions.retry" }));
     expect(refetchDetailsMock).toHaveBeenCalledWith(task.id);
   });
+
   it("displays the daemon key and an explicit UUID backfill state", () => {
     render(<TaskHubView />);
     expect(screen.getByText("TASK-1")).toBeTruthy();
@@ -221,6 +228,7 @@ describe("TaskHubView", () => {
 
     expect(screen.queryByRole("button", { name: "localTask.actions.startWorkspaceForTask: Ship Task Hub" })).toBeNull();
   });
+
   it("disables workspace creation when the project has no local path", () => {
     projectMocks.projects = [{ ...defaultProject, workspaces: [] }];
     render(<TaskHubView />);
@@ -228,6 +236,7 @@ describe("TaskHubView", () => {
     const createButton = screen.getByRole("button", { name: "localTask.actions.startWorkspaceForTask: Ship Task Hub" });
     expect(createButton.getAttribute("disabled")).not.toBeNull();
   });
+
   it("searches and filters through Local Task commands", async () => {
     render(<TaskHubView />);
     const searchInput = screen.getByRole("textbox", { name: "localTask.search.label" }) as HTMLInputElement;
@@ -251,6 +260,7 @@ describe("TaskHubView", () => {
     expect(filterButton.getAttribute("aria-expanded")).toBe("false");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
+
   it("opens the filter menu and lets users select a filter type", () => {
     render(<TaskHubView />);
     fireEvent.click(screen.getByRole("button", { name: "localTask.actions.filter" }));
@@ -269,6 +279,7 @@ describe("TaskHubView", () => {
       expect(screen.getByRole("menuitemcheckbox", { name: `localTask.status.${status}` })).toBeTruthy();
     }
   });
+
   it("exposes status choices as keyboard-toggleable menu item checkboxes", async () => {
     setMockHubFilters({ status: ["new"] });
     const user = userEvent.setup();
@@ -288,6 +299,7 @@ describe("TaskHubView", () => {
 
     expect(getRequestedFilters()).toEqual({ status: ["new", "progressing"] });
   });
+
   it("renders value icons and searches only the Tag filter menu", () => {
     setMockTagCatalog([
       { id: "tag-backend", key: "backend", name: "Backend", aliases: [], color: "#3B82F6" },
@@ -322,6 +334,7 @@ describe("TaskHubView", () => {
     const tagDot = screen.getByRole("menuitem", { name: "Backend" }).querySelector("[data-tag-filter-dot]");
     expect(getComputedStyle(tagDot as Element).marginRight).not.toBe("0px");
   });
+
   it("virtualizes large Project and Tag filter catalogs", () => {
     setMockTagCatalog(
       Array.from({ length: 100 }, (_, index) => ({
@@ -340,6 +353,7 @@ describe("TaskHubView", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "localTask.fields.tags" }));
     expect(screen.getAllByRole("menuitem").length).toBeLessThan(20);
   });
+
   it("toggles multiple status filters through the Local Task command", () => {
     render(<TaskHubView />);
     fireEvent.click(screen.getByRole("button", { name: "localTask.actions.filter" }));
@@ -355,6 +369,7 @@ describe("TaskHubView", () => {
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "localTask.status.progressing" }));
     expect(getRequestedFilters()).toEqual({});
   });
+
   it("renders active multi-status filters as removable grouped chips", () => {
     setMockHubFilters({ status: ["new", "progressing"] });
     render(<TaskHubView />);
@@ -366,6 +381,7 @@ describe("TaskHubView", () => {
     fireEvent.click(screen.getByRole("button", { name: "localTask.filters.remove localTask.fields.status" }));
     expect(getRequestedFilters()).toEqual({});
   });
+
   it("removes an active filter with its keyboard-accessible button", async () => {
     setMockHubFilters({ priority: "high" });
     render(<TaskHubView />);
@@ -376,6 +392,7 @@ describe("TaskHubView", () => {
     await userEvent.keyboard("{Enter}");
     expect(getRequestedFilters()).toEqual({});
   });
+
   it("uses catalog IDs for tag filters", async () => {
     setMockTagCatalog([{ id: "tag-alpha", key: "alpha", name: "alpha", aliases: ["alpha"], color: "#3B82F6" }]);
     render(<TaskHubView />);
@@ -389,6 +406,7 @@ describe("TaskHubView", () => {
     expect(screen.getByRole("textbox", { name: "localTask.filters.searchTags" })).toBeTruthy();
     fireEvent.keyDown(screen.getByRole("textbox", { name: "localTask.filters.searchTags" }), { key: "Escape" });
   });
+
   it("shows full Task Hub tag labels without clipping and keeps the overflow count unadorned", () => {
     const longTag = "a".repeat(MAX_LOCAL_TASK_TAG_CODE_POINTS);
     setMockHubTasks([
@@ -408,6 +426,7 @@ describe("TaskHubView", () => {
     expect(visibleChip?.querySelector("[data-tag-chip-dot]")).toBeTruthy();
     expect(overflowChip?.querySelector("svg")).toBeNull();
   });
+
   it("allows a maximum tag row to grow instead of overlapping the next virtual row", () => {
     const maximumTags = Array.from(
       { length: MAX_LOCAL_TASK_TAGS },
@@ -419,6 +438,7 @@ describe("TaskHubView", () => {
     expect(getComputedStyle(taskRow).height).not.toBe("100%");
     expect(getComputedStyle(taskRow).minHeight).not.toBe("0px");
   });
+
   it("updates a task from its list status icon without opening the detail view", () => {
     render(<TaskHubView />);
 
@@ -454,6 +474,7 @@ describe("TaskHubView", () => {
     fireEvent.click(screen.getByRole("button", { name: "common.actions.back" }));
     expect(screen.getByRole("textbox", { name: "localTask.search.label" })).toBeTruthy();
   });
+
   it("renders daemon projection display metadata without renderer workspace state", () => {
     render(<TaskHubView />);
     fireEvent.click(screen.getByRole("button", { name: "Ship Task Hub" }));
@@ -463,6 +484,7 @@ describe("TaskHubView", () => {
     expect(screen.getByText("Workspace One")).toBeTruthy();
     expect(screen.getByText("Workspace Two")).toBeTruthy();
   });
+
   it("groups the header icon and title, keeps create in the header, and puts filter and refresh after search", () => {
     render(<TaskHubView />);
     const titleGroup = screen.getByTestId("local-task-hub-title");
@@ -499,12 +521,14 @@ describe("TaskHubView", () => {
     else if (role === "alert") expect(screen.getByRole("alert").textContent).toContain(expectedText);
     else expect(screen.getByText(expectedText)).toBeTruthy();
   });
+
   it("opens the create dialog from the Task Hub header", () => {
     render(<TaskHubView />);
     expect(screen.queryByTestId("create-local-task-dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "localTask.actions.create" }));
     expect(screen.getByTestId("create-local-task-dialog")).toBeTruthy();
   });
+
   it("paginates task lists and resets or clamps the page when results change", async () => {
     const tasks = Array.from({ length: 60 }, (_, index) => ({ ...task, id: `task-${index}`, title: `Task ${index}` }));
     setMockHubTasks(tasks);

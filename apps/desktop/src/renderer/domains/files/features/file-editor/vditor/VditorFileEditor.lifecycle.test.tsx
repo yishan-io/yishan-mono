@@ -8,6 +8,7 @@ import { render, waitFor } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VditorFileEditor } from "./VditorFileEditor";
+
 // Mock handle (duplicated from main test file — test-specific state)
 const mockGetValue = vi.fn().mockReturnValue("# test");
 const mockSetValue = vi.fn();

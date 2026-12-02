@@ -129,6 +129,7 @@ describe("AgentToolCallCard", () => {
 
     expect(screen.getByText("echo hi")).toBeTruthy();
   });
+
   it("shows a bash tool command with an icon instead of a text prefix", () => {
     const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
       type: "toolCall",

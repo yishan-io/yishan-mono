@@ -22,6 +22,7 @@ import { PiCliInstallCard } from "./PiCliInstallCard";
 type ManagedCliToolId = "yishan" | "pi";
 
 const CLI_STATUS_TIMEOUT_MS = 15_000;
+
 /** Installs run npm in the daemon and can take minutes; the default RPC timeout is 30s. */
 const CLI_TOOL_INSTALL_RPC_TIMEOUT_MS = 6 * 60_000;
 const RECHECK_MIN_DURATION_MS = 500;

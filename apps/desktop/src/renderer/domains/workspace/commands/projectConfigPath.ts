@@ -74,13 +74,16 @@ export async function syncProjectPathChange(
       },
     ],
   });
+
   if (!isCurrentScope()) return;
   if (opened.errors?.length) {
     throw new Error(`Project path saved, but daemon sync failed: ${opened.errors.join("; ")}`);
   }
+
   if (!opened.opened?.includes(change.workspaceId) && !opened.skipped?.includes(change.workspaceId)) {
     throw new Error("Project path saved, but daemon did not confirm the primary workspace; retry saving");
   }
+
   updateCachedProjects((draft) => {
     const workspace = draft.flatMap((project) => project.workspaces).find((item) => item.id === change.workspaceId);
     if (!workspace || workspace.kind !== "primary") return;

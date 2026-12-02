@@ -8,6 +8,7 @@ function ThrowingChild({ shouldThrow }: { shouldThrow: boolean }) {
   if (shouldThrow) {
     throw new Error("render boom");
   }
+
   return <div data-testid="healthy-content">OK</div>;
 }
 
