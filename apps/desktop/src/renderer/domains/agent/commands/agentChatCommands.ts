@@ -1,8 +1,8 @@
+import { call } from "@renderer/rpc";
 import { delay } from "@shared/async/delay";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { isAgentSessionBusy } from "../chat/agentChatTypes";
-import { sendPiCommand } from "../daemon/daemonAgentProcedures";
 import { flushAgentChatStreamBuffer } from "../runtime/agentChatStreamBuffer";
 import {
   clearPiSessionHandle,
@@ -111,7 +111,7 @@ export async function sendAgentPrompt(opts: {
   const tabSession = agentChatStore.getState().sessionsByTabId[opts.tabId];
 
   const isBusy = isAgentSessionBusy(tabSession?.state);
-  await sendPiCommand({
+  await call("pi.send", {
     sessionId: opts.sessionId,
     command: {
       type: "prompt",
@@ -141,7 +141,7 @@ export async function sendAgentPrompt(opts: {
 export async function abortAgent(opts: { tabId: string; sessionId: string }): Promise<void> {
   flushAgentChatStreamBuffer(opts.tabId);
 
-  await sendPiCommand({
+  await call("pi.send", {
     sessionId: opts.sessionId,
     command: { type: "abort" },
   });
@@ -149,7 +149,7 @@ export async function abortAgent(opts: { tabId: string; sessionId: string }): Pr
 
 /** Manually compacts the current Pi session context. */
 export async function compactAgent(opts: { sessionId: string }): Promise<void> {
-  await sendPiCommand({
+  await call("pi.send", {
     sessionId: opts.sessionId,
     command: { type: "compact" },
   });
@@ -177,7 +177,7 @@ export async function respondToAgentExtensionUiRequest(opts: {
     command.value = opts.value ?? "";
   }
 
-  await sendPiCommand({
+  await call("pi.send", {
     sessionId: opts.sessionId,
     command,
   });

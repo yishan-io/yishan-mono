@@ -1,15 +1,15 @@
 import { Box, Menu, MenuItem, Typography } from "@mui/material";
+import { call } from "@renderer/rpc";
+import type { PiSessionSummary } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { listPiSessions } from "../../../daemon/daemonAgentProcedures";
-import type * as Rpc from "../../../daemon/daemonAgentTypes";
 import { formatAgentSessionTitle } from "../../../skills/agentSkillText";
 
 type SessionHistoryMenuProps = {
   cwd: string;
   anchorEl: HTMLElement | null;
   onClose: () => void;
-  onSelectSession?: (session: Rpc.PiSessionSummary, title: string) => void;
+  onSelectSession?: (session: PiSessionSummary, title: string) => void;
 };
 
 /** Formats a timestamp as a relative label (e.g. "2h ago", "yesterday"). */
@@ -32,14 +32,14 @@ function relativeTime(timestamp: string): string {
 
 /** Popover menu listing past session summaries for one workspace. */
 export function SessionHistoryMenu({ cwd, anchorEl, onClose, onSelectSession }: SessionHistoryMenuProps) {
-  const [sessions, setSessions] = useState<Rpc.PiSessionSummary[]>([]);
+  const [sessions, setSessions] = useState<PiSessionSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const mountedRef = useRef(true);
 
   const loadSessions = useCallback(async () => {
     try {
       setError(null);
-      const summaries = await listPiSessions({ cwd });
+      const summaries = await call("pi.listSessions", { cwd });
       if (!mountedRef.current) return;
       setSessions(summaries);
     } catch (err) {

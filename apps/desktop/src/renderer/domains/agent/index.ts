@@ -20,8 +20,6 @@ export {
 } from "./providers";
 export { AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "./ui/agentIconPresentation";
 
-export type { AgentModelInfo } from "./daemon/daemonAgentTypes";
-export { listActivePiSessions, listAgentModels } from "./daemon/daemonAgentProcedures";
 export {
   clearAgentStatusForSession,
   parseObserverSessionKey,

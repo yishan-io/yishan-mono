@@ -1,3 +1,4 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -11,9 +12,7 @@ vi.mock("../../commands/piProviderCommands", () => ({
   openPiProviderLogin: mocked.openPiProviderLogin,
 }));
 
-vi.mock("../../daemon/daemonAgentProcedures", () => ({
-  savePiProvider: vi.fn(),
-}));
+vi.mock("@renderer/rpc", () => mockDaemonCalls(() => ({ "pi.saveProvider": vi.fn() })));
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),

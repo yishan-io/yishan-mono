@@ -1,3 +1,4 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -17,12 +18,14 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../daemon/daemonAgentProcedures", () => ({
-  listPiExtensions: async () => ({ extensions: await mocked.listExtensions() }),
-  installPiExtension: ({ source }: { source: string }) => mocked.installExtension(source),
-  removePiExtension: ({ source }: { source: string }) => mocked.removeExtension(source),
-  updatePiExtension: ({ source }: { source: string }) => mocked.updateExtension(source),
-}));
+vi.mock("@renderer/rpc", () =>
+  mockDaemonCalls(() => ({
+    "customize.extensions.list": async () => ({ extensions: await mocked.listExtensions() }),
+    "customize.extensions.install": ({ source }: { source: string }) => mocked.installExtension(source),
+    "customize.extensions.remove": ({ source }: { source: string }) => mocked.removeExtension(source),
+    "customize.extensions.update": ({ source }: { source: string }) => mocked.updateExtension(source),
+  })),
+);
 
 const OFFICIAL = {
   name: "@yishan-io/pi-notify",

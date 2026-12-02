@@ -1,8 +1,8 @@
 import { Dialog, DialogContent, DialogTitle, Stack } from "@mui/material";
-import { listAgentModels } from "@renderer/domains/agent";
 import { listGitBranches } from "@renderer/domains/git";
 import { supportsGitFeatures, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
 import { filterVisibleProjects } from "@renderer/domains/project";
+import { call } from "@renderer/rpc";
 
 import { getRendererPlatform } from "@renderer/platform/platform";
 import type { KeyboardEvent } from "react";
@@ -190,7 +190,7 @@ export function CreateWorkspaceDialogView({ open, projectId, onClose }: CreateWo
             taskModel={taskModel}
             onTaskModelChange={setTaskModel}
             isCreatingWorkspace={isCreatingWorkspace}
-            listAgentModels={listAgentModels}
+            listAgentModels={(input) => call("agent.listModels", input)}
           />
           <WorkspaceDialogSubmitButton
             submitLabel={t("workspace.actions.create")}

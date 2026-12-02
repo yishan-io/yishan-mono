@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { vi } from "vitest";
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+import { type Mock, vi } from "vitest";
 import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 
 type MockedCommands = {
@@ -9,7 +10,7 @@ type MockedCommands = {
   renameWorkspaceBranch: ReturnType<typeof vi.fn>;
   getGitAuthorName: ReturnType<typeof vi.fn>;
   listGitBranches: ReturnType<typeof vi.fn>;
-  listAgentModels: ReturnType<typeof vi.fn>;
+  listAgentModels: Mock<(params: unknown) => unknown>;
 };
 
 // biome-ignore lint/style/noVar: var hoisting is required for vi.mock factory
@@ -121,12 +122,6 @@ vi.mock("@renderer/domains/git", async () => {
   };
 });
 
-vi.mock("@renderer/domains/agent", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/agent")>();
-  return {
-    ...actual,
-    get listAgentModels() {
-      return getMockedCommands().listAgentModels;
-    },
-  };
-});
+vi.mock("@renderer/rpc", () =>
+  mockDaemonCalls(() => ({ "agent.listModels": (params) => getMockedCommands().listAgentModels(params) })),
+);

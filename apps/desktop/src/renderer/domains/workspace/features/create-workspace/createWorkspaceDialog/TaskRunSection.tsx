@@ -6,8 +6,8 @@ import {
   groupModelPickerOptionsByProvider,
   stripProviderPrefix,
 } from "@renderer/domains/agent";
-import type { AgentModelInfo } from "@renderer/domains/agent";
 import type { DesktopAgentKind } from "@renderer/domains/agent";
+import type { ModelInfo } from "@shared/contracts/generated/daemon";
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LuChevronDown, LuSparkles } from "react-icons/lu";
 import { useAgentModels } from "./useAgentModels";
@@ -18,11 +18,11 @@ type TaskRunSectionProps = {
   taskModel: string;
   onTaskModelChange: (model: string) => void;
   isCreatingWorkspace: boolean;
-  listAgentModels: (input: { agentKind: DesktopAgentKind }) => Promise<{ models?: AgentModelInfo[] }>;
+  listAgentModels: (input: { agentKind: DesktopAgentKind }) => Promise<{ models?: ModelInfo[] }>;
 };
 
 function buildTaskRunModelOptions(
-  models: AgentModelInfo[],
+  models: ModelInfo[],
   selectedModelId: string,
 ): ReturnType<typeof buildModelPickerOption>[] {
   const options = models.map((model) => {

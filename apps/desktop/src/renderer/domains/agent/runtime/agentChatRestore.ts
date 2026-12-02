@@ -1,5 +1,5 @@
 import { getWorkspaces } from "@renderer/domains/workspace";
-import type { PiActiveSessionSummary } from "../daemon/daemonAgentTypes";
+import type { PiActiveSessionSummary } from "@shared/contracts/generated/daemon";
 import { DEFAULT_AGENT_CHAT_TITLE, agentSessionStore } from "../state/agentSessionStore";
 
 /**

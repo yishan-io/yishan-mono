@@ -39,7 +39,8 @@ const REMOVED_ROOT_DIRECTORIES = [
 ];
 
 const RULES = {
-  "R1-ui-transport": "UI (ui/, app/routes/, Domain ui/, features/, hooks/) must not value-import api/ or rpc/",
+  "R1-ui-transport":
+    "UI (ui/, app/routes/, Domain ui/, features/, hooks/) must not value-import api/; pure UI (ui/, hooks/, Domain ui/) must not value-import rpc/",
   "R1-ui-main": "UI must not import electron or main-process code",
   "R1b-ui-shared-contracts": "UI may type-import @shared/contracts but must not import its runtime code",
   "R4-commands-views": "Commands must not import views (ui/)",
@@ -54,9 +55,8 @@ const RULES = {
     "app/contracts holds types, contexts and hooks only: it imports no Domain and no other app code",
   "R16-app-deep-import": "app imports Domains only through their root index.ts",
   "R17-domain-self-index": "Domain code must not value-import its own root index",
-  "R19-rpc-whitelist":
-    "Only app/events, app/runtime, events/ and Domain boundary directories import rpc, and only rpc/index",
-  "R20-layer-transport": "Domain state/, hooks/, ui/ and features/ must not import api/ or rpc/",
+  "R19-rpc-whitelist": "rpc is imported only through rpc/index, and never by pure UI or Domain state/",
+  "R20-layer-transport": "Domain state/, hooks/, ui/ and features/ must not import api/",
   "R21-events-leaf": "events/ must not import app or Domains",
   "R22-shared-leaf": "src/shared must not import Renderer, Main or Domains",
   "R23-removed-root-dirs": "Removed root directories must not be imported",
@@ -158,13 +158,17 @@ function unitOf(rel: string): string | null {
 function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, push: (rule: RuleName) => void): void {
   const isUi = isUnder(rel, "ui") || isUnder(rel, "app/routes") || /^domains\/[^/]+\/(ui|features|hooks)\//.test(rel);
   const isTransport = isUnder(relT, "api") || isUnder(relT, "rpc");
+  // Daemon RPC is typed end to end by the generated contract, so any layer above State and pure UI may call it.
+  const isPureUi = isUnder(rel, "ui") || isUnder(rel, "hooks") || /^domains\/[^/]+\/ui\//.test(rel);
   const isMain = relT.startsWith("../main/") || imp.spec === "electron";
   const srcDomain = domainOf(rel);
   const tgtDomain = domainOf(relT);
   const isPublicStateSurface = /\/state\/[^/]+(Selectors|Actions)(\.ts)?$/.test(relT);
   const tgtRest = relT.replace(/^domains\/[^/]+\/?/, "");
 
-  if (isUi && !imp.isTypeOnly && isTransport) push("R1-ui-transport");
+  if (!imp.isTypeOnly && ((isUi && isUnder(relT, "api")) || (isPureUi && isUnder(relT, "rpc")))) {
+    push("R1-ui-transport");
+  }
   if (isUi && isMain) push("R1-ui-main");
   if (isUi && !imp.isTypeOnly && relS.startsWith("contracts/")) push("R1b-ui-shared-contracts");
   if (/^domains\/[^/]+\/commands\//.test(rel) && (isUnder(relT, "ui") || /^domains\/[^/]+\/ui\//.test(relT))) {
@@ -199,14 +203,10 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
     push("R17-domain-self-index");
   }
   if (isUnder(relT, "rpc") && !isUnder(rel, "rpc")) {
-    const allowedImporter =
-      isUnder(rel, "app/events") ||
-      isUnder(rel, "app/runtime") ||
-      isUnder(rel, "events") ||
-      /^domains\/[^/]+\/(daemon|api|host|persistence)\//.test(rel);
-    if (!allowedImporter || !(relT === "rpc" || relT.startsWith("rpc/index"))) push("R19-rpc-whitelist");
+    const forbiddenImporter = isPureUi || /^domains\/[^/]+\/state\//.test(rel);
+    if (forbiddenImporter || !(relT === "rpc" || relT.startsWith("rpc/index"))) push("R19-rpc-whitelist");
   }
-  if (isTransport && /^domains\/[^/]+\/(state|hooks|ui|features)\//.test(rel)) push("R20-layer-transport");
+  if (isUnder(relT, "api") && /^domains\/[^/]+\/(state|hooks|ui|features)\//.test(rel)) push("R20-layer-transport");
   if (isUnder(rel, "events") && (isUnder(relT, "app") || isUnder(relT, "domains"))) push("R21-events-leaf");
   if (rel.startsWith("../shared/") && relT !== "" && !relT.startsWith("../shared/")) push("R22-shared-leaf");
   if (REMOVED_ROOT_DIRECTORIES.some((dir) => isUnder(relT, dir))) push("R23-removed-root-dirs");

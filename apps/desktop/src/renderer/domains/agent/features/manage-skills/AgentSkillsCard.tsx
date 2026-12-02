@@ -12,19 +12,14 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { call } from "@renderer/rpc";
+import type { SkillInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBadgeCheck } from "react-icons/lu";
 import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
 import { SettingsCard } from "../../../../ui/components/SettingsPrimitives";
-import {
-  listAgentSkills,
-  removeAgentSkill,
-  updateAgentSkill,
-  updateAllAgentSkills,
-} from "../../daemon/daemonAgentProcedures";
-import type { SkillInfo } from "../../daemon/daemonAgentTypes";
 import { AddSkillDialog, RemoveSkillDialog, SkillDetailDialog } from "./AgentSkillsCardDialogs";
 
 // Skills are installed/updated via the pi ecosystem (npm packages, `npx skill
@@ -75,7 +70,7 @@ export function AgentSkillsCard() {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const { skills: result } = await listAgentSkills();
+      const { skills: result } = await call("skill.list");
       if (!isMountedRef.current) return;
       setSkills(result);
     } catch (error) {
@@ -121,7 +116,7 @@ export function AgentSkillsCard() {
             disabled={isUpdatingAll}
             onClick={() => {
               setIsUpdatingAll(true);
-              void runOperation("all", () => updateAllAgentSkills(), "settings.skills.messages.updatedAll").finally(
+              void runOperation("all", () => call("skill.updateAll"), "settings.skills.messages.updatedAll").finally(
                 () => {
                   setIsUpdatingAll(false);
                 },
@@ -217,7 +212,7 @@ export function AgentSkillsCard() {
                                   onClick={() =>
                                     void runOperation(
                                       skill.name,
-                                      () => updateAgentSkill({ name: skill.name }),
+                                      () => call("skill.update", { name: skill.name }),
                                       "settings.skills.messages.updated",
                                     )
                                   }
@@ -276,7 +271,7 @@ export function AgentSkillsCard() {
             setRemoveCandidate(null);
             void runOperation(
               candidate.name,
-              () => removeAgentSkill({ name: candidate.name }),
+              () => call("skill.remove", { name: candidate.name }),
               "settings.skills.messages.removed",
             );
           }}

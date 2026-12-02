@@ -1,8 +1,8 @@
 import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
+import { call } from "@renderer/rpc";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { startAgentChatSession } from "./commands/agentChatCommands";
 import { clearAgentStatusForSession } from "./commands/agentSessionLifecycle";
-import { getPiSessionFile, renamePiSession } from "./daemon/daemonAgentProcedures";
 import { clearPiSessionHandle, releasePiSession, stopPiSession } from "./runtime/agentSessionRuntime";
 import { agentSessionStore } from "./state/agentSessionStore";
 
@@ -41,7 +41,7 @@ export async function renameAgentSession(id: string, title: string, options: { b
   if (!options.byUser && session.userRenamed) return;
   agentSessionStore.getState().update(id, options.byUser ? { title: trimmed, userRenamed: true } : { title: trimmed });
   try {
-    await renamePiSession({ sessionId: id, title: trimmed });
+    await call("pi.rename", { sessionId: id, title: trimmed });
   } catch (error) {
     // The local title still shows; only the daemon's copy (used after a restart) is behind.
     if (options.byUser) {
@@ -81,6 +81,6 @@ export function openSubagentSession(input: OpenSubagentSessionInput): string | u
 export async function fetchAgentSessionFilePath(sessionId: string): Promise<string> {
   const cwd = agentSessionStore.getState().sessions[sessionId]?.cwd;
   if (!cwd) return "";
-  const result = await getPiSessionFile({ sessionId, cwd });
+  const result = await call("pi.getSessionFile", { sessionId, cwd });
   return result.filePath;
 }

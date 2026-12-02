@@ -1,10 +1,11 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const listSkillsMock = vi.fn();
 
-vi.mock("../../../daemon/daemonAgentProcedures", () => ({
-  listAgentSkills: async () => ({ skills: await listSkillsMock() }),
-}));
+vi.mock("@renderer/rpc", () =>
+  mockDaemonCalls(() => ({ "skill.list": async () => ({ skills: await listSkillsMock() }) })),
+);
 
 describe("loadAgentChatSlashCommands", () => {
   beforeEach(() => {

@@ -1,3 +1,4 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -11,12 +12,14 @@ const mocked = {
   openPiProviderLogin: vi.fn(),
 };
 
-vi.mock("../../daemon/daemonAgentProcedures", () => ({
-  listPiProviders: async () => ({ providers: await mocked.listPiProviders() }),
-  removePiProvider: ({ provider }: { provider: string }) => mocked.removePiProvider(provider),
-  savePiProvider: ({ provider, key, env }: { provider: string; key: string; env?: Record<string, string> }) =>
-    mocked.savePiProvider(provider, key, env),
-}));
+vi.mock("@renderer/rpc", () =>
+  mockDaemonCalls(() => ({
+    "pi.listProviders": async () => ({ providers: await mocked.listPiProviders() }),
+    "pi.removeProvider": ({ provider }: { provider: string }) => mocked.removePiProvider(provider),
+    "pi.saveProvider": ({ provider, key, env }: { provider: string; key: string; env?: Record<string, string> }) =>
+      mocked.savePiProvider(provider, key, env),
+  })),
+);
 
 vi.mock("../../commands/piProviderCommands", () => ({
   NO_ACTIVE_WORKSPACE_LOGIN_ERROR: "no-active-workspace",

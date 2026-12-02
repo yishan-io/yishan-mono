@@ -1,20 +1,20 @@
-import type { AgentModelInfo } from "@renderer/domains/agent";
 import type { DesktopAgentKind } from "@renderer/domains/agent";
+import type { ModelInfo } from "@shared/contracts/generated/daemon";
 import { useEffect, useState } from "react";
 
 type UseAgentModelsInput = {
   taskAgentKind: DesktopAgentKind | "";
-  listAgentModels: (input: { agentKind: DesktopAgentKind }) => Promise<{ models?: AgentModelInfo[] }>;
+  listAgentModels: (input: { agentKind: DesktopAgentKind }) => Promise<{ models?: ModelInfo[] }>;
 };
 
 type UseAgentModelsResult = {
-  agentModels: AgentModelInfo[];
+  agentModels: ModelInfo[];
   loadingAgentModels: boolean;
 };
 
 /** Loads model options for the selected task-run agent kind. */
 export function useAgentModels({ taskAgentKind, listAgentModels }: UseAgentModelsInput): UseAgentModelsResult {
-  const [agentModels, setAgentModels] = useState<AgentModelInfo[]>([]);
+  const [agentModels, setAgentModels] = useState<ModelInfo[]>([]);
   const [loadingAgentModels, setLoadingAgentModels] = useState(false);
 
   useEffect(() => {

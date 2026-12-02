@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { PiActiveSessionSummary } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { PiActiveSessionSummary } from "../daemon/daemonAgentTypes";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { restoreAgentChatSessionsFromDaemon } from "./agentChatRestore";
 

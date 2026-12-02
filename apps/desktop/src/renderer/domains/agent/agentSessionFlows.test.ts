@@ -1,3 +1,4 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -26,7 +27,7 @@ vi.mock("./runtime/agentSessionRuntime", () => ({
   clearPiSessionHandle: mocks.clearPiSessionHandle,
 }));
 vi.mock("./commands/agentChatCommands", () => ({ startAgentChatSession: mocks.startAgentChatSession }));
-vi.mock("./daemon/daemonAgentProcedures", () => ({ renamePiSession: mocks.renamePiSession }));
+vi.mock("@renderer/rpc", () => mockDaemonCalls(() => ({ "pi.rename": mocks.renamePiSession })));
 vi.mock("./commands/agentSessionLifecycle", () => ({ clearAgentStatusForSession: mocks.clearAgentStatusForSession }));
 vi.mock("@renderer/domains/workspace", () => ({ enqueueWorkspaceErrorNotice: mocks.enqueueWorkspaceErrorNotice }));
 

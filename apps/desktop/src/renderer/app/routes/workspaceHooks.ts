@@ -1,10 +1,6 @@
 import { popupStore } from "@renderer/app/state/popupStore";
 import { tabStore } from "@renderer/app/state/tabStore";
-import {
-  agentSessionStore,
-  type listActivePiSessions,
-  restoreAgentChatSessionsFromDaemon,
-} from "@renderer/domains/agent";
+import { agentSessionStore, restoreAgentChatSessionsFromDaemon } from "@renderer/domains/agent";
 import { openBrowser } from "@renderer/domains/browser";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "@renderer/domains/files";
 import type { refreshWorkspaceGitChanges } from "@renderer/domains/git";
@@ -18,6 +14,7 @@ import {
   resolveWorkspaceProjectId,
   workspaceSelectionStore,
 } from "@renderer/domains/workspace";
+import { call } from "@renderer/rpc";
 import type { DesktopHostBridge } from "@shared/contracts/desktopBridge/desktopBridge";
 import { type RefObject, useEffect, useRef } from "react";
 import { useLocation, type useNavigate } from "react-router-dom";
@@ -35,7 +32,6 @@ export type WorkspaceViewCommands = {
   undoFileTreeOperation: () => void;
   selectTab: (tabId: string) => void;
   closeTab: (tabId: string) => void;
-  listActivePiSessions: typeof listActivePiSessions;
   listTerminalSessions: (params?: { includeExited?: boolean }) => Promise<TerminalSessionSummary[]>;
   setActiveWorkspace: (params: { workspaceId?: string }) => Promise<unknown>;
   openEntryInExternalApp: DesktopHostBridge["apps"]["openEntry"];
@@ -197,7 +193,7 @@ export function useWorkspaceBootstrap(input: {
       }
 
       await restoreTerminalSessionsFromDaemon(() => cmd.listTerminalSessions({ includeExited: false }));
-      await restoreAgentChatSessionsFromDaemon(() => cmd.listActivePiSessions());
+      await restoreAgentChatSessionsFromDaemon(() => call("pi.listActiveSessions"));
     };
 
     void loadWorkspaceData();

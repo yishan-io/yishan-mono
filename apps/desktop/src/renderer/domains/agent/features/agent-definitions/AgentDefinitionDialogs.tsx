@@ -9,17 +9,13 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import { call } from "@renderer/rpc";
+import type { PiAgentDetail, PiAgentInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBadgeCheck, LuUser } from "react-icons/lu";
 import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
-import {
-  createAgentDefinition,
-  getAgentDefinitionDetail,
-  updateAgentDefinition,
-} from "../../daemon/daemonAgentProcedures";
-import type { AgentDefinitionDetail, AgentDefinitionInfo } from "../../daemon/daemonAgentTypes";
 import { FieldLabel } from "./AgentDefinitionFieldLabel";
 import { AgentToolsEditor, sameToolList } from "./AgentToolsEditor";
 import { ModelThinkingSelector } from "./ModelThinkingSelector";
@@ -31,7 +27,7 @@ import {
 } from "./agentDefinitionFrontmatter";
 
 type AgentDetailDialogProps = {
-  agent: AgentDefinitionInfo;
+  agent: PiAgentInfo;
   onClose: () => void;
   onChanged: (messageKey: string) => void;
 };
@@ -46,7 +42,7 @@ type AgentDetailDialogProps = {
  */
 export function AgentDetailDialog({ agent, onClose, onChanged }: AgentDetailDialogProps) {
   const { t } = useTranslation();
-  const [detail, setDetail] = useState<AgentDefinitionDetail | null>(null);
+  const [detail, setDetail] = useState<PiAgentDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [body, setBody] = useState("");
   const [description, setDescription] = useState("");
@@ -64,7 +60,7 @@ export function AgentDetailDialog({ agent, onClose, onChanged }: AgentDetailDial
 
   useEffect(() => {
     let cancelled = false;
-    getAgentDefinitionDetail({ name: agent.name })
+    call("customize.agents.detail", { name: agent.name })
       .then((result) => {
         if (cancelled) return;
         setDetail(result);
@@ -121,7 +117,7 @@ export function AgentDetailDialog({ agent, onClose, onChanged }: AgentDetailDial
       if (body !== initialBody) {
         content = replaceAgentBody(content, body);
       }
-      await updateAgentDefinition({ name: agent.name, content, expectedOriginalContent: detail.content });
+      await call("customize.agents.update", { name: agent.name, content, expectedOriginalContent: detail.content });
       onChanged("settings.customize.agents.messages.updated");
       onClose();
     } catch (error) {
@@ -284,7 +280,7 @@ export function CreateAgentDialog({ onClose, onCreated }: CreateAgentDialogProps
     setError(null);
     try {
       const createdName = name.trim();
-      await createAgentDefinition({
+      await call("customize.agents.create", {
         name: createdName,
         description: description.trim(),
         content,

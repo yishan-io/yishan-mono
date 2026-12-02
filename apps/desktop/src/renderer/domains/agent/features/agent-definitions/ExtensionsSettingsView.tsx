@@ -17,19 +17,14 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { call } from "@renderer/rpc";
+import type { PiExtensionInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBadgeCheck, LuUser } from "react-icons/lu";
 import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
 import { SettingsCard } from "../../../../ui/components/SettingsPrimitives";
-import {
-  installPiExtension,
-  listPiExtensions,
-  removePiExtension,
-  updatePiExtension,
-} from "../../daemon/daemonAgentProcedures";
-import type { PiExtensionInfo } from "../../daemon/daemonAgentTypes";
 
 const LOCAL_FILE_SOURCE = "local file";
 
@@ -76,7 +71,7 @@ function AddExtensionDialog({ onClose, onInstalled }: AddExtensionDialogProps) {
     setIsSubmitting(true);
     setError(null);
     try {
-      await installPiExtension({ source: trimmed });
+      await call("customize.extensions.install", { source: trimmed });
       onInstalled();
       onClose();
     } catch (installError) {
@@ -144,7 +139,7 @@ export function ExtensionsSettingsView() {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const { extensions: result } = await listPiExtensions();
+      const { extensions: result } = await call("customize.extensions.list");
       if (!isMountedRef.current) return;
       setExtensions(result);
     } catch (error) {
@@ -288,7 +283,7 @@ export function ExtensionsSettingsView() {
                                     void runOperation(
                                       extension.source,
                                       "update",
-                                      () => updatePiExtension({ source: extension.source }),
+                                      () => call("customize.extensions.update", { source: extension.source }),
                                       "settings.customize.extensions.messages.updated",
                                     )
                                   }
@@ -371,7 +366,7 @@ export function ExtensionsSettingsView() {
                 void runOperation(
                   candidate.source,
                   "remove",
-                  () => removePiExtension({ source: candidate.source }),
+                  () => call("customize.extensions.remove", { source: candidate.source }),
                   "settings.customize.extensions.messages.removed",
                 );
               }}

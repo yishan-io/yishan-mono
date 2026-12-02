@@ -1,5 +1,5 @@
+import { call } from "@renderer/rpc";
 import { isAgentSessionBusy } from "../chat/agentChatTypes";
-import { sendPiCommand } from "../daemon/daemonAgentProcedures";
 import { agentChatStore } from "../state/agentChatStore";
 
 const SUBAGENT_CANCEL_STEER_MESSAGE_PREFIX = "The user cancelled sub-agent";
@@ -44,7 +44,7 @@ export async function cancelSubagentRun(opts: {
   try {
     const sessionState = agentChatStore.getState().sessionsByTabId[opts.tabId]?.state;
     const streamingBehavior = isAgentSessionBusy(sessionState) ? "steer" : undefined;
-    await sendPiCommand({
+    await call("pi.send", {
       sessionId: opts.sessionId,
       command: {
         type: "prompt",
@@ -56,7 +56,7 @@ export async function cancelSubagentRun(opts: {
     if (streamingBehavior === "steer") {
       const cancelledAgentLabel =
         opts.agentName?.trim() || opts.childSessionId?.trim() || opts.agentId?.trim() || stopTarget;
-      await sendPiCommand({
+      await call("pi.send", {
         sessionId: opts.sessionId,
         command: {
           type: "prompt",

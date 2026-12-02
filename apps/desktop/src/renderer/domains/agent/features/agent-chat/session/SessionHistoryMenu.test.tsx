@@ -1,3 +1,4 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -8,10 +9,7 @@ const mocks = vi.hoisted(() => ({
   fetchSessionHistory: vi.fn(),
 }));
 
-vi.mock("../../../daemon/daemonAgentProcedures", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  listPiSessions: mocks.fetchSessionHistory,
-}));
+vi.mock("@renderer/rpc", () => mockDaemonCalls(() => ({ "pi.listSessions": mocks.fetchSessionHistory })));
 
 describe("SessionHistoryMenu", () => {
   let anchorEl: HTMLButtonElement;

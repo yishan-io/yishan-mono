@@ -1,8 +1,8 @@
 import { Box, Typography } from "@mui/material";
+import { call } from "@renderer/rpc";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentModel } from "../../chat/agentChatTypes";
-import { listAgentModels } from "../../daemon/daemonAgentProcedures";
 import {
   clampThinkingLevel,
   formatSupportedThinkingLevels,
@@ -77,7 +77,7 @@ export function ModelThinkingSelector({
 
   useEffect(() => {
     let cancelled = false;
-    listAgentModels({ agentKind: AGENT_MODEL_KIND })
+    call("agent.listModels", { agentKind: AGENT_MODEL_KIND })
       .then((result) => {
         if (cancelled) return;
         setModels(

@@ -1,5 +1,4 @@
 import { Box } from "@mui/material";
-import { listActivePiSessions } from "@renderer/domains/agent";
 import { fileTreeStore } from "@renderer/domains/files";
 import { gitProjectionStore, refreshWorkspaceGitChanges, useAllWorkspacesGitSync } from "@renderer/domains/git";
 import { TaskHubView, refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
@@ -90,7 +89,6 @@ export function WorkspaceView() {
       undoFileTreeOperation: () => fileTreeStore.getState().requestUndo(),
       selectTab: (tabId) => tabStore.getState().selectTab(tabId),
       closeTab: closeTabWithCleanup,
-      listActivePiSessions,
       listTerminalSessions: (params) => terminalRpc().listSessions(params),
       setActiveWorkspace: (params) => terminalRpc().setActiveWorkspace(params),
       openEntryInExternalApp: (input) => getDesktopHostBridge().apps.openEntry(input),

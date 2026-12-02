@@ -12,18 +12,14 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { call } from "@renderer/rpc";
+import type { PiAgentInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBadgeCheck, LuUser } from "react-icons/lu";
 import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
 import { SettingsCard } from "../../../../ui/components/SettingsPrimitives";
-import {
-  listAgentDefinitions,
-  removeAgentDefinition,
-  restoreAgentDefinition,
-} from "../../daemon/daemonAgentProcedures";
-import type { AgentDefinitionInfo } from "../../daemon/daemonAgentTypes";
 import { AgentDetailDialog, ConfirmDialog, CreateAgentDialog } from "./AgentDefinitionDialogs";
 
 const AGENT_TABLE_SX = {
@@ -51,18 +47,18 @@ export function AgentsSettingsView() {
   const isMountedRef = useRef(true);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [agents, setAgents] = useState<AgentDefinitionInfo[]>([]);
-  const [selectedAgent, setSelectedAgent] = useState<AgentDefinitionInfo | null>(null);
+  const [agents, setAgents] = useState<PiAgentInfo[]>([]);
+  const [selectedAgent, setSelectedAgent] = useState<PiAgentInfo | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [removeCandidate, setRemoveCandidate] = useState<AgentDefinitionInfo | null>(null);
-  const [restoreCandidate, setRestoreCandidate] = useState<AgentDefinitionInfo | null>(null);
+  const [removeCandidate, setRemoveCandidate] = useState<PiAgentInfo | null>(null);
+  const [restoreCandidate, setRestoreCandidate] = useState<PiAgentInfo | null>(null);
   const [snackbar, setSnackbar] = useState<string | null>(null);
 
   const loadAgents = useCallback(async () => {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const { agents: result } = await listAgentDefinitions();
+      const { agents: result } = await call("customize.agents.list");
       if (!isMountedRef.current) return;
       setAgents(result);
     } catch (error) {
@@ -251,7 +247,7 @@ export function AgentsSettingsView() {
             const candidate = removeCandidate;
             setRemoveCandidate(null);
             void runMutation(
-              () => removeAgentDefinition({ name: candidate.name }),
+              () => call("customize.agents.remove", { name: candidate.name }),
               "settings.customize.agents.messages.removed",
             );
           }}
@@ -272,7 +268,7 @@ export function AgentsSettingsView() {
             const candidate = restoreCandidate;
             setRestoreCandidate(null);
             void runMutation(
-              () => restoreAgentDefinition({ name: candidate.name }),
+              () => call("customize.agents.restore", { name: candidate.name }),
               "settings.customize.agents.messages.restored",
             );
           }}

@@ -62,14 +62,9 @@ vi.mock("@renderer/domains/git", async (importOriginal) => {
   };
 });
 
-vi.mock("@renderer/domains/agent", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/agent")>();
-  return {
-    ...actual,
-    get listAgentModels() {
-      return listAgentModels;
-    },
-  };
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls(() => ({ "agent.listModels": listAgentModels }));
 });
 
 vi.mock("./useCreateWorkspaceDialogState", () => ({

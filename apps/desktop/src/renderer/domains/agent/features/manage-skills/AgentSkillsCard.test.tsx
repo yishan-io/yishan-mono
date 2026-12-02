@@ -1,3 +1,4 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -22,13 +23,15 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../daemon/daemonAgentProcedures", () => ({
-  listAgentSkills: async () => ({ skills: await mocked.listSkills() }),
-  addAgentSkill: ({ source }: { source: string }) => mocked.addSkill(source),
-  removeAgentSkill: ({ name }: { name: string }) => mocked.removeSkill(name),
-  updateAgentSkill: ({ name }: { name: string }) => mocked.updateSkill(name),
-  updateAllAgentSkills: () => mocked.updateAllSkills(),
-}));
+vi.mock("@renderer/rpc", () =>
+  mockDaemonCalls(() => ({
+    "skill.list": async () => ({ skills: await mocked.listSkills() }),
+    "skill.add": ({ source }: { source: string }) => mocked.addSkill(source),
+    "skill.remove": ({ name }: { name: string }) => mocked.removeSkill(name),
+    "skill.update": ({ name }: { name: string }) => mocked.updateSkill(name),
+    "skill.updateAll": () => mocked.updateAllSkills(),
+  })),
+);
 
 const OFFICIAL = {
   name: "starting-task",

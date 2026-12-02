@@ -1,11 +1,11 @@
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography } from "@mui/material";
+import { call } from "@renderer/rpc";
+import type { Entry } from "@shared/contracts/generated/daemon";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getPiProviderDisplayName } from "../../providers/piProviders";
 
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { removePiProvider } from "../../daemon/daemonAgentProcedures";
-import type { PiProviderStatus } from "../../daemon/daemonAgentTypes";
 
 export function RemoveProviderDialog({
   open,
@@ -14,7 +14,7 @@ export function RemoveProviderDialog({
   onRemoved,
 }: {
   open: boolean;
-  provider: PiProviderStatus | null;
+  provider: Entry | null;
   onClose: () => void;
   onRemoved: () => void;
 }) {
@@ -36,7 +36,7 @@ export function RemoveProviderDialog({
     setIsRemoving(true);
     setError(null);
     try {
-      await removePiProvider({ provider: provider.provider });
+      await call("pi.removeProvider", { provider: provider.provider });
       onRemoved();
     } catch (err) {
       setError(getErrorMessage(err));

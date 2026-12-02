@@ -1,5 +1,7 @@
 import { Alert, Box, Button, Chip, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { useRefreshableLoader } from "@renderer/hooks/useRefreshableLoader";
+import { call } from "@renderer/rpc";
+import type { Entry } from "@shared/contracts/generated/daemon";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPencil, LuPin, LuPlus, LuTrash2 } from "react-icons/lu";
@@ -9,8 +11,6 @@ import {
   SettingsRows,
   SettingsSectionHeader,
 } from "../../../../ui/components/SettingsPrimitives";
-import { listPiProviders } from "../../daemon/daemonAgentProcedures";
-import type { PiProviderStatus } from "../../daemon/daemonAgentTypes";
 import { getPiProviderDisplayName, getPiProviderPinEnv } from "../../providers/piProviders";
 import { ProviderMark } from "../../ui/ProviderMark";
 import { ProviderCredentialDialog } from "../provider-credentials/ProviderCredentialDialog";
@@ -31,7 +31,7 @@ function ProviderRow({
   onRemove,
   onPin,
 }: {
-  entry: PiProviderStatus;
+  entry: Entry;
   onEdit: () => void;
   onRemove: () => void;
   onPin: () => void;
@@ -111,9 +111,9 @@ function ProviderRow({
 export function AgentProviderSettingsView() {
   const { t } = useTranslation();
   const [credentialTarget, setCredentialTarget] = useState<ProviderCredentialDialogTarget | null>(null);
-  const [removeTarget, setRemoveTarget] = useState<PiProviderStatus | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<Entry | null>(null);
 
-  const fetchProviders = useCallback(async () => (await listPiProviders()).providers, []);
+  const fetchProviders = useCallback(async () => (await call("pi.listProviders")).providers, []);
   const {
     data: providers,
     isLoading,

@@ -11,13 +11,13 @@ import {
   Typography,
 } from "@mui/material";
 import { MarkdownPreview } from "@renderer/domains/files";
+import { call } from "@renderer/rpc";
+import type { SkillDetail, SkillInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PiFlowArrowBold, PiXBold } from "react-icons/pi";
 import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
-import { addAgentSkill, getAgentSkillDetail } from "../../daemon/daemonAgentProcedures";
-import type { SkillDetail, SkillInfo } from "../../daemon/daemonAgentTypes";
 
 const DIALOG_SIZE = { xs: "100%", sm: 800 };
 
@@ -33,7 +33,7 @@ export function SkillDetailDialog({ skill, onClose }: SkillDetailDialogProps) {
 
   useEffect(() => {
     let cancelled = false;
-    getAgentSkillDetail({ name: skill.name })
+    call("skill.detail", { name: skill.name })
       .then((result) => {
         if (!cancelled) {
           setDetail(result);
@@ -146,7 +146,7 @@ export function AddSkillDialog({ onClose, onAdded }: AddSkillDialogProps) {
     setIsSubmitting(true);
     setError(null);
     try {
-      await addAgentSkill({ source: trimmed });
+      await call("skill.add", { source: trimmed });
       onAdded();
       onClose();
     } catch (addError) {

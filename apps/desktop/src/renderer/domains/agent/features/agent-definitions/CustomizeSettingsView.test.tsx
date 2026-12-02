@@ -1,3 +1,4 @@
+import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from "@testing-library/react";
@@ -14,12 +15,14 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../daemon/daemonAgentProcedures", () => ({
-  listPiExtensions: () => Promise.resolve({ extensions: [] }),
-  installPiExtension: () => Promise.resolve({ installed: true }),
-  removePiExtension: () => Promise.resolve({ removed: true }),
-  updatePiExtension: () => Promise.resolve({ updated: true }),
-}));
+vi.mock("@renderer/rpc", () =>
+  mockDaemonCalls(() => ({
+    "customize.extensions.list": () => Promise.resolve({ extensions: [] }),
+    "customize.extensions.install": () => Promise.resolve({ installed: true }),
+    "customize.extensions.remove": () => Promise.resolve({ removed: true }),
+    "customize.extensions.update": () => Promise.resolve({ updated: true }),
+  })),
+);
 
 describe("CustomizeSettingsView", () => {
   afterEach(() => {
