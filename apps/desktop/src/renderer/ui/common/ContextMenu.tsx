@@ -104,7 +104,7 @@ export function ContextMenu({
   // biome-ignore lint/correctness/useExhaustiveDependencies: submenus close whenever the menu opens, closes or moves.
   useEffect(() => {
     setOpenSubmenus([]);
-  }, [anchorEl, anchorPosition?.top, anchorPosition?.left, open]);
+  }, [anchorEl, anchorPosition, open]);
 
   const submenuAnchorOrigin = useMemo(
     () =>

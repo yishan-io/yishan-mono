@@ -5,6 +5,9 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContextMenu, type ContextMenuEntry } from "./ContextMenu";
 
+/** Stable like the callers' anchor state: a new object means the menu was opened again. */
+const ANCHOR_POSITION = { top: 10, left: 10 };
+
 function ContextMenuHarness(input: { items: ContextMenuEntry[] }) {
   const [isOpen, setIsOpen] = useState(true);
 
@@ -14,7 +17,7 @@ function ContextMenuHarness(input: { items: ContextMenuEntry[] }) {
       onClose={() => {
         setIsOpen(false);
       }}
-      anchorPosition={{ top: 10, left: 10 }}
+      anchorPosition={ANCHOR_POSITION}
       items={input.items}
     />
   );
