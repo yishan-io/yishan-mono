@@ -2,25 +2,31 @@ import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { isDevMode } from "../os/env";
+
 const stateFileName = "daemon.state.json";
 const idFileName = "daemon.id";
 const systemLogFileName = "system.log";
 const runtimeLogFileName = "runtime.log";
 type DaemonState = { host: string; port: number };
+
 /** Resolves the CLI profile with development mode taking precedence over YISHAN_PROFILE. */
 export function profileName(): string {
   return isDevMode() ? "dev" : process.env.YISHAN_PROFILE?.trim() || "default";
 }
+
 /** Resolves a file in the current CLI profile. */
 export function profilePath(...segments: string[]): string {
   return resolve(homedir(), ".yishan", "profiles", profileName(), ...segments);
 }
+
 export function stateFilePath(): string {
   return profilePath(stateFileName);
 }
+
 export function idFilePath(): string {
   return profilePath(idFileName);
 }
+
 export function systemLogPath(): string {
   return profilePath("logs", systemLogFileName);
 }
@@ -68,6 +74,7 @@ function isSafeAccountUserId(userId: string): boolean {
     !userId.includes("\n")
   );
 }
+
 /** Reads the persisted daemon id, returning an empty value if unavailable. */
 export async function readDaemonId(): Promise<string> {
   try {
@@ -76,6 +83,7 @@ export async function readDaemonId(): Promise<string> {
     return "";
   }
 }
+
 async function readState(): Promise<DaemonState> {
   const path = stateFilePath();
   const raw = await readFile(path, "utf8");
@@ -85,6 +93,7 @@ async function readState(): Promise<DaemonState> {
   if (!host || port <= 0) throw new Error("daemon state is invalid");
   return { host, port };
 }
+
 /** Derives the WebSocket URL from a health URL, or returns empty for malformed input. */
 export function webSocketUrlFromHealthUrl(healthUrl: string): string {
   try {
@@ -94,6 +103,7 @@ export function webSocketUrlFromHealthUrl(healthUrl: string): string {
     return "";
   }
 }
+
 /** Resolves health URL from persisted state in development, otherwise explicit overrides then persisted state. */
 export async function healthUrl(): Promise<string> {
   if (!isDevMode()) {
@@ -109,6 +119,7 @@ export async function healthUrl(): Promise<string> {
   const state = await readState();
   return `http://${state.host}:${state.port}/healthz`;
 }
+
 /** Resolves WebSocket URL from persisted state in development, otherwise explicit overrides then persisted state. */
 export async function webSocketUrl(): Promise<string> {
   if (!isDevMode()) {

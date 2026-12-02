@@ -106,6 +106,7 @@ export async function openWithDefaultApp(path: string): Promise<void> {
 }
 
 const allowedProtocols = new Set(["http:", "https:", "mailto:"]);
+
 /** Opens one validated external URL. */
 export async function openExternalUrl(url: string): Promise<OpenExternalUrlResult> {
   let parsed: URL;
@@ -114,6 +115,7 @@ export async function openExternalUrl(url: string): Promise<OpenExternalUrlResul
   } catch {
     return { opened: false, reason: "invalid-url" };
   }
+
   if (!allowedProtocols.has(parsed.protocol)) return { opened: false, reason: "unsupported-protocol" };
   try {
     await shell.openExternal(parsed.toString());

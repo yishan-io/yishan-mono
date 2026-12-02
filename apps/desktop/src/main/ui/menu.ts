@@ -64,9 +64,11 @@ export function toElectronAccelerator(keys: string): string | undefined {
   if (modifiers.has("command") || modifiers.has("ctrl")) {
     acceleratorModifiers.push("CmdOrCtrl");
   }
+
   if (modifiers.has("shift")) {
     acceleratorModifiers.push("Shift");
   }
+
   if (modifiers.has("alt")) {
     acceleratorModifiers.push("Alt");
   }

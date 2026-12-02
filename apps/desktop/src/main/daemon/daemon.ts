@@ -5,9 +5,11 @@ import { delay } from "../os/process";
 import { type CliCommandResult, type CliCommandRunner, profileArgs, runCli } from "./cli";
 import { DevDaemon } from "./devProcess";
 import { type DaemonInfo, fetchInfo, waitUntilHealthy } from "./health";
+
 /** Health checks before starting: is a daemon already running? */
 const precheckRetryCount = 1;
 const precheckRetryDelayMs = 20;
+
 /** `go run` compiles first in development, so the dev daemon gets far longer to come up. */
 const devStartRetryCount = 200;
 type Logger = Pick<Console, "warn">;
@@ -18,12 +20,14 @@ type Options = {
   devProcess?: DevDaemon;
   preferCli?: boolean;
 };
+
 function formatFailure(action: "start" | "stop", result: CliCommandResult) {
   const details = [result.stderr, result.stdout].join("\n").trim();
   return details
     ? `Failed to ${action} daemon: ${details}`
     : `Failed to ${action} daemon: CLI command exited with code ${result.exitCode}`;
 }
+
 /**
  * The local daemon: starts it (CLI `daemon start`, or a foreground child in development),
  * stops and restarts it, and reads its info from the health endpoint.
@@ -42,9 +46,11 @@ export class Daemon {
     this.devProcess = options.devProcess ?? new DevDaemon();
     this.preferCli = options.preferCli ?? Boolean(options.run);
   }
+
   private async wait(options?: { retryCount?: number; retryDelayMs?: number }) {
     await waitUntilHealthy(this.fetchFn, delay, options);
   }
+
   private async stopProfileDaemon(): Promise<void> {
     const result = await this.run(["daemon", "stop", ...profileArgs()]);
     if (result.error) {
@@ -53,6 +59,7 @@ export class Daemon {
     }
     if (result.exitCode !== 0 && result.exitCode !== 6) this.logger.warn(formatFailure("stop", result));
   }
+
   async ensureStarted(): Promise<void> {
     if (this.startInFlight) return await this.startInFlight;
     const task = this.start();
@@ -63,6 +70,7 @@ export class Daemon {
       if (this.startInFlight === task) this.startInFlight = null;
     }
   }
+
   private async start(): Promise<void> {
     if (isDevMode() && !this.preferCli) {
       await this.devProcess.start(
@@ -87,6 +95,7 @@ export class Daemon {
       throw new Error(`Daemon did not become healthy after start: ${getErrorMessage(error)}`);
     }
   }
+
   /** Stops then starts the daemon; a failed stop is logged so the start still runs. */
   async restart(): Promise<DaemonRestartResult> {
     try {
@@ -106,6 +115,7 @@ export class Daemon {
     if (isDevMode() && (await this.devProcess.stop())) return;
     await this.stopProfileDaemon();
   }
+
   async getInfo(): Promise<DaemonInfo> {
     try {
       return await fetchInfo(this.fetchFn);

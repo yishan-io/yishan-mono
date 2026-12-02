@@ -1,6 +1,7 @@
 import { copyFile, cp, mkdir, realpath, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { getErrorMessage } from "../../shared/errors/getErrorMessage";
+
 /** Resolves a filesystem path, retaining the input when the path cannot be resolved. */
 export async function resolveRealPath(path: string) {
   const requestedPath = String(path ?? "").trim();
@@ -11,6 +12,7 @@ export async function resolveRealPath(path: string) {
     return { path: requestedPath };
   }
 }
+
 /** Copies files and directories into the destination directory. */
 export async function copyFiles(input: { sourcePaths?: string[]; destinationDirectory?: string }) {
   try {
@@ -31,6 +33,7 @@ export async function copyFiles(input: { sourcePaths?: string[]; destinationDire
     return { ok: false as const, error: getErrorMessage(error) };
   }
 }
+
 /** Writes a base64 payload to an absolute file path. */
 export async function writeFileBase64(input: { absolutePath?: string; contentBase64?: string }) {
   try {

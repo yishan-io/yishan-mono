@@ -1,8 +1,10 @@
 import type { DaemonInfoResult } from "../../shared/contracts/desktopBridge/daemon";
 import { healthUrl, readDaemonId, webSocketUrl } from "./endpoint";
+
 const defaultRetryCount = 24;
 const defaultRetryDelayMs = 50;
 export type DaemonInfo = DaemonInfoResult;
+
 /** Polls daemon health until it responds successfully. */
 export async function waitUntilHealthy(
   fetchFn: typeof fetch,
@@ -27,12 +29,14 @@ export async function waitUntilHealthy(
   }
   throw lastError ?? new Error("daemon failed health checks after start");
 }
+
 /** Fetches and validates daemon information from health. */
 export async function fetchInfo(fetchFn: typeof fetch): Promise<DaemonInfo> {
   const response = await fetchFn(await healthUrl(), {
     method: "GET",
     headers: { Accept: "application/json" },
   });
+
   if (!response.ok) throw new Error(`Failed to load daemon health: HTTP ${response.status}`);
   const body = (await response.json()) as { version?: unknown; daemonId?: unknown; relay?: unknown };
   const version = typeof body.version === "string" ? body.version.trim() : "";

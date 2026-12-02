@@ -3,6 +3,7 @@ import { terminateChildProcess } from "../os/process";
 import { profileArgs, resolveCli } from "./cli";
 
 const relayUrl = "http://127.0.0.1:8788";
+
 /** The dev daemon signs in against, and calls, the local api-service. */
 const devApiBaseUrl = () => process.env.VITE_API_BASE_URL?.trim() || "http://localhost:8787";
 const stopTimeoutMs = 5_000;

@@ -32,6 +32,7 @@ export class DesktopApp {
     focusWindow: () => this.window.focus(),
     shutdown: () => this.shutdown(),
   });
+
   /** True once a quit is under way; lets the macOS window close instead of hiding. */
   private quitting = false;
   private stopDaemonOnQuit = false;

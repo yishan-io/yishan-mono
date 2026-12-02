@@ -28,6 +28,7 @@ function writeCredential(userId?: string): void {
   if (userId) {
     lines.push(`user_id: ${userId}`);
   }
+
   writeFileSync(join(profileDir, "credential.yaml"), `${lines.join("\n")}\n`);
 }
 
