@@ -8,7 +8,7 @@ export type TabStoreStateSlice = {
  * Tab types.
  *
  * A tab is placement only: the session it shows lives in a Domain store and
- * the tab follows it (app/events/tabSessionSync). What the tab bar shows comes
+ * the tab follows it (app/tabs/tabSessionSync). What the tab bar shows comes
  * from the session's projection (title, icon, modified, preview).
  */
 

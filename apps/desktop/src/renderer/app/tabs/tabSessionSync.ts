@@ -1,9 +1,9 @@
 import type { TabKindDefinition, TabSession } from "@renderer/app/contracts/tabs";
-import { requestTabFocus } from "@renderer/app/runtime/tabFocusIntent";
 import { splitPaneStore } from "@renderer/app/state/splitPaneStore";
 import { tabStore } from "@renderer/app/state/tabStore";
 import type { Tab } from "@renderer/app/state/tabs";
-import { closeTab } from "../commands/tabCommands";
+import { removeTab } from "./removeTab";
+import { requestTabFocus } from "./tabFocus";
 
 /**
  * Keeps one tab per Domain session: a session that appears gets a tab, a tab
@@ -114,7 +114,7 @@ function reconcileKind(def: TabKindDefinition): Tab[] {
   }
 
   for (const tab of tabs) {
-    if (!sessions.has(tab.id)) closeTab(tab.id);
+    if (!sessions.has(tab.id)) removeTab(tab.id);
   }
   return replacedPreviews;
 }

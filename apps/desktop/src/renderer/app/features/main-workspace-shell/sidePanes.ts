@@ -1,5 +1,5 @@
 import { getWorkspaces, isFolderWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
-import { DEFAULT_RIGHT_PANE_TAB, layoutStore } from "../state/layoutStore";
+import { DEFAULT_RIGHT_PANE_TAB, layoutStore } from "../../state/layoutStore";
 
 /** Toggles left workspace pane manual visibility state. */
 export function toggleLeftPaneVisibility() {

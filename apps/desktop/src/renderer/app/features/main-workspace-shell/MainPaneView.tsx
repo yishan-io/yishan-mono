@@ -1,8 +1,8 @@
 import { Box } from "@mui/material";
 import { WorkspacePanes } from "@renderer/app/features/panes/WorkspacePanes";
 import { useTabShortcuts } from "@renderer/app/features/panes/useTabShortcuts";
-import { retainOpenTabFocus } from "@renderer/app/runtime/tabFocusIntent";
 import { tabStore } from "@renderer/app/state/tabStore";
+import { retainOpenTabFocus } from "@renderer/app/tabs/tabFocus";
 import { QuickOpen } from "@renderer/domains/files";
 import {
   disposeTerminalRuntimesForClosedTabs,

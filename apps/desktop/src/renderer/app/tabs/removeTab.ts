@@ -24,8 +24,8 @@ function resolvePreferredSelectionAfterClose(workspaceId: string, tabId: string)
   return nextActivePane?.selectedTabId || undefined;
 }
 
-/** Closes one tab, selecting the tab its pane (or workspace) shows next. */
-export function closeTab(tabId: string): void {
+/** Removes one tab from the tab bar, selecting the tab its pane (or workspace) shows next. */
+export function removeTab(tabId: string): void {
   const tab = tabStore.getState().tabs.find((candidate) => candidate.id === tabId);
   if (!tab) {
     return;
@@ -39,22 +39,4 @@ export function closeTab(tabId: string): void {
   } else {
     tabStore.getState().closeTab(tabId);
   }
-}
-
-/** Closes unpinned sibling tabs of one tab's workspace. */
-export function closeOtherTabs(tabId: string): void {
-  if (!tabStore.getState().tabs.some((tab) => tab.id === tabId)) {
-    return;
-  }
-
-  tabStore.getState().closeOtherTabs(tabId);
-}
-
-/** Closes all unpinned tabs of one tab's workspace. */
-export function closeAllTabs(tabId: string): void {
-  if (!tabStore.getState().tabs.some((tab) => tab.id === tabId)) {
-    return;
-  }
-
-  tabStore.getState().closeAllTabs(tabId);
 }

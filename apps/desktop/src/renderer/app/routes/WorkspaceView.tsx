@@ -25,13 +25,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useSelectedWorkspaceWithProject } from "../../app/selectors";
-import { toggleLeftPaneVisibility, toggleRightPaneVisibility } from "../commands/paneCommands";
-import { closeTabWithCleanup } from "../commands/tabCloseHandler";
-import { tabsApi } from "../commands/tabsApi";
 import { LeftPaneView } from "../features/main-workspace-shell/LeftPaneView";
 import { MainPaneView } from "../features/main-workspace-shell/MainPaneView";
+import { toggleLeftPaneVisibility, toggleRightPaneVisibility } from "../features/main-workspace-shell/sidePanes";
 import { useWorkspaceShortcuts } from "../features/main-workspace-shell/useWorkspaceShortcuts";
 import { overlayPanelStore } from "../state/overlayPanelStore";
+import { closeTab } from "../tabs/tabActions";
+import { tabsApi } from "../tabs/tabsApi";
 import { OnboardingView } from "./OnboardingView";
 import { RouteOverlay } from "./RouteOverlay";
 import {
@@ -84,7 +84,7 @@ export function WorkspaceView() {
       deleteSelectedFileTreeEntry: () => fileTreeStore.getState().requestDeleteSelection(),
       undoFileTreeOperation: () => fileTreeStore.getState().requestUndo(),
       selectTab: (tabId) => tabStore.getState().selectTab(tabId),
-      closeTab: closeTabWithCleanup,
+      closeTab,
       listTerminalSessions: (params) => daemonClient.call("terminal.listSessions", params ?? {}),
       setActiveWorkspace: (params) => daemonClient.call("workspace.setActive", params),
       openEntryInExternalApp: (input) => getDesktopHostBridge().apps.openEntry(input),

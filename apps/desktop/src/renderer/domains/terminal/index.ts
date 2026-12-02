@@ -27,7 +27,7 @@ export { disposeTerminalRuntimesForClosedTabs, forceFitTerminalRuntimes } from "
 
 export { restoreTerminalSessionsFromDaemon } from "./runtime/terminalRecovery";
 
-// Explicit tab-close tombstones: app tabCloseHandler
+// Explicit tab-close tombstones: app tabActions
 // records tombstones through the terminal public API; the terminal reconciler
 // consumes them via the domain model module.
 export { recordExplicitlyClosedTerminalTabId } from "./runtime/terminalCloseTombstones";

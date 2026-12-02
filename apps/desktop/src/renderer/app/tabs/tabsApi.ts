@@ -1,8 +1,8 @@
 import type { SelectedTab, TabsApi } from "@renderer/app/contracts/tabs";
-import { tabFocusApi } from "../runtime/tabFocusIntent";
 import { findOppositePaneId } from "../state/split-pane";
 import { splitPaneStore } from "../state/splitPaneStore";
 import { tabStore } from "../state/tabStore";
+import { tabFocusApi } from "./tabFocus";
 
 const SPLIT_DIRECTION = "horizontal";
 const SPLIT_PLACEMENT = "second";

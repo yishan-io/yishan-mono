@@ -1,8 +1,8 @@
-import { closeTabWithCleanup, promoteTabWithCleanup } from "../../commands/tabCloseHandler";
 import { selectPane } from "../../state/paneSelectors";
 import type { SplitDirection } from "../../state/split-pane";
 import { splitPaneStore } from "../../state/splitPaneStore";
 import { tabStore } from "../../state/tabStore";
+import { closeTab, promoteTab } from "../../tabs/tabActions";
 import { endTabDrag } from "./dragStore";
 
 /** What the user does with the tabs and panes of one workspace. */
@@ -25,13 +25,13 @@ export function selectPaneTab(workspaceId: string, paneId: string, tabId: string
 
 export function closePaneTab(workspaceId: string, tabId: string): void {
   splitPaneStore.getState().unregisterTabFromPane(workspaceId, tabId);
-  closeTabWithCleanup(tabId);
+  closeTab(tabId);
 }
 
 /** Pins or unpins a tab; pinning a preview makes it permanent. */
 export function toggleTabPinned(tabId: string): void {
   const { tabs, toggleTabPinned: toggle } = tabStore.getState();
-  if (tabs.find((tab) => tab.id === tabId)?.preview) promoteTabWithCleanup(tabId);
+  if (tabs.find((tab) => tab.id === tabId)?.preview) promoteTab(tabId);
   toggle(tabId);
 }
 

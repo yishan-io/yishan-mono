@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createLeaf } from "../state/split-pane";
 import { splitPaneStore } from "../state/splitPaneStore";
 import { tabStore } from "../state/tabStore";
-import { closeTab } from "./tabCommands";
+import { removeTab } from "./removeTab";
 
 const initialTabStoreState = tabStore.getState();
 const initialSplitPaneStoreState = splitPaneStore.getState();
@@ -14,7 +14,7 @@ afterEach(() => {
   splitPaneStore.setState(initialSplitPaneStoreState, true);
 });
 
-describe("tabCommands", () => {
+describe("removeTab", () => {
   it("keeps the remaining pane's selected tab when closing a selected subagent tab in a split layout", () => {
     splitPaneStore.setState({
       layoutByWorkspaceId: {
@@ -68,7 +68,7 @@ describe("tabCommands", () => {
 
     // Keyboard/menu-style close: the tab is still in the split layout because the
     // pane unregister happens later via usePaneSync.
-    closeTab("tab-d");
+    removeTab("tab-d");
 
     expect(tabStore.getState().selectedTabId).toBe("tab-a");
     expect(tabStore.getState().tabs.some((tab) => tab.id === "tab-d")).toBe(false);
@@ -128,7 +128,7 @@ describe("tabCommands", () => {
       selectedTabIdByWorkspaceId: { "workspace-1": "tab-c" },
     });
 
-    closeTab("tab-c");
+    removeTab("tab-c");
 
     expect(tabStore.getState().selectedTabId).toBe("tab-b");
     expect(tabStore.getState().tabs.some((tab) => tab.id === "tab-c")).toBe(false);

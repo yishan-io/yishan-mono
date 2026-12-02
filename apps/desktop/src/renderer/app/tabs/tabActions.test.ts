@@ -11,27 +11,18 @@ import { terminalSessionStore } from "@renderer/domains/terminal/state/terminalS
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { splitPaneStore } from "../state/splitPaneStore";
 import { tabStore } from "../state/tabStore";
-import {
-  closeAllTabsWithCleanup,
-  closeOtherTabsWithCleanup,
-  closeTabWithCleanup,
-  promoteTabWithCleanup,
-} from "./tabCloseHandler";
+import { closeAllTabs, closeOtherTabs, closeTab, promoteTab } from "./tabActions";
 
 const rpcMocks = vi.hoisted(() => ({
   closeSession: vi.fn(async () => undefined),
   showToast: vi.fn(),
   stopPiSession: vi.fn(async () => {}),
   clearAgentStatusForSession: vi.fn(),
-  closeTab: vi.fn(),
-  closeOtherTabs: vi.fn(),
-  closeAllTabs: vi.fn(),
+  removeTab: vi.fn(),
 }));
 
-vi.mock("./tabCommands", () => ({
-  closeTab: rpcMocks.closeTab,
-  closeOtherTabs: rpcMocks.closeOtherTabs,
-  closeAllTabs: rpcMocks.closeAllTabs,
+vi.mock("./removeTab", () => ({
+  removeTab: rpcMocks.removeTab,
 }));
 
 vi.mock("../../domains/agent/runtime/agentSessionRuntime", async (importOriginal) => ({
@@ -107,38 +98,38 @@ afterEach(() => {
   __resetExplicitlyClosedTerminalTabIdsForTests();
 });
 
-describe("tabCloseHandler", () => {
+describe("tabActions", () => {
   it("stops the pi session and ends the chat when an agent chat tab closes", async () => {
     tabStore.setState({ tabs: [seedAgentChat("chat-1")] });
 
-    closeTabWithCleanup("chat-1");
+    closeTab("chat-1");
     await Promise.resolve();
 
     expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("chat-1");
     expect(rpcMocks.clearAgentStatusForSession).toHaveBeenCalledWith("chat-1");
     expect(agentSessionStore.getState().sessions["chat-1"]).toBeUndefined();
-    // The tab closes through the tab-session sync, not through the close command.
-    expect(rpcMocks.closeTab).not.toHaveBeenCalled();
+    // The tab closes through the tab-session sync, not directly.
+    expect(rpcMocks.removeTab).not.toHaveBeenCalled();
   });
 
   it("ends the terminal session and closes its daemon session when a terminal tab is closed", async () => {
     const tab = seedTerminal("tab-terminal-1", { daemonSessionId: "terminal-session-1", title: "Codex" });
     tabStore.setState({ tabs: [tab] });
 
-    closeTabWithCleanup("tab-terminal-1");
+    closeTab("tab-terminal-1");
     await Promise.resolve();
 
     expect(rpcMocks.closeSession).toHaveBeenCalledWith({ sessionId: "terminal-session-1" });
     expect(terminalSessionStore.getState().sessions["tab-terminal-1"]).toBeUndefined();
-    // The tab closes through the tab-session sync, not through the close command.
-    expect(rpcMocks.closeTab).not.toHaveBeenCalled();
+    // The tab closes through the tab-session sync, not directly.
+    expect(rpcMocks.removeTab).not.toHaveBeenCalled();
   });
 
   it("ends the session without a daemon call when no daemon session id is bound yet", async () => {
     const tab = seedTerminal("tab-terminal-pending");
     tabStore.setState({ tabs: [tab] });
 
-    closeTabWithCleanup("tab-terminal-pending");
+    closeTab("tab-terminal-pending");
     await Promise.resolve();
 
     expect(rpcMocks.closeSession).not.toHaveBeenCalled();
@@ -155,7 +146,7 @@ describe("tabCloseHandler", () => {
       ],
     });
 
-    closeOtherTabsWithCleanup("chat-keep");
+    closeOtherTabs("chat-keep");
     await Promise.resolve();
 
     expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("chat-close");
@@ -166,7 +157,7 @@ describe("tabCloseHandler", () => {
       "chat-other",
       "chat-pinned",
     ]);
-    expect(rpcMocks.closeOtherTabs).toHaveBeenCalledWith("chat-keep");
+    expect(tabStore.getState().tabs.map((tab) => tab.id)).toEqual(["chat-keep", "chat-pinned", "chat-other"]);
   });
 
   it("closes sub-agent views with their sibling chats and leaves their process ownership to the runtime", async () => {
@@ -174,7 +165,7 @@ describe("tabCloseHandler", () => {
       tabs: [seedAgentChat("chat-keep"), seedAgentChat("chat-agent"), seedAgentChat("child-1", { view: "subagent" })],
     });
 
-    closeOtherTabsWithCleanup("chat-keep");
+    closeOtherTabs("chat-keep");
     await vi.waitFor(() => {
       expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("chat-agent");
       expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("child-1");
@@ -191,7 +182,7 @@ describe("tabCloseHandler", () => {
       ],
     });
 
-    closeOtherTabsWithCleanup("tab-terminal-keep");
+    closeOtherTabs("tab-terminal-keep");
     await Promise.resolve();
 
     expect(rpcMocks.closeSession).toHaveBeenCalledWith({ sessionId: "terminal-session-2" });
@@ -201,7 +192,7 @@ describe("tabCloseHandler", () => {
       "tab-terminal-keep",
       "tab-terminal-pinned",
     ]);
-    expect(rpcMocks.closeOtherTabs).toHaveBeenCalledWith("tab-terminal-keep");
+    expect(tabStore.getState().tabs.map((tab) => tab.id)).toEqual(["tab-terminal-keep", "tab-terminal-pinned"]);
   });
 
   it("records tombstones for terminal tabs closed via closeOtherTabs", async () => {
@@ -212,7 +203,7 @@ describe("tabCloseHandler", () => {
       ],
     });
 
-    closeOtherTabsWithCleanup("tab-terminal-keep");
+    closeOtherTabs("tab-terminal-keep");
     await Promise.resolve();
 
     expect(consumeExplicitlyClosedTerminalTabId("tab-terminal-close")).toBe(true);
@@ -223,7 +214,7 @@ describe("tabCloseHandler", () => {
     tabStore.setState({ tabs: [seedTerminal("tab-terminal-1", { daemonSessionId: "terminal-session-1" })] });
     rpcMocks.closeSession.mockRejectedValueOnce(new Error("permission denied"));
 
-    closeTabWithCleanup("tab-terminal-1");
+    closeTab("tab-terminal-1");
     await Promise.resolve();
     await Promise.resolve();
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -240,13 +231,13 @@ describe("tabCloseHandler", () => {
       tabs: [seedAgentChat("chat-1"), seedAgentChat("chat-2"), seedAgentChat("chat-pinned", { pinned: true })],
     });
 
-    closeAllTabsWithCleanup("chat-1");
+    closeAllTabs("chat-1");
     await Promise.resolve();
 
     expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("chat-1");
     expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("chat-2");
     expect(rpcMocks.stopPiSession).not.toHaveBeenCalledWith("chat-pinned");
-    expect(rpcMocks.closeAllTabs).toHaveBeenCalledWith("chat-1");
+    expect(tabStore.getState().tabs.map((tab) => tab.id)).toEqual(["chat-pinned"]);
   });
 
   it("ends terminal sessions for workspace tabs during close all", async () => {
@@ -258,14 +249,14 @@ describe("tabCloseHandler", () => {
       ],
     });
 
-    closeAllTabsWithCleanup("tab-terminal-1");
+    closeAllTabs("tab-terminal-1");
     await Promise.resolve();
 
     expect(rpcMocks.closeSession).toHaveBeenCalledWith({ sessionId: "terminal-session-3" });
     expect(rpcMocks.closeSession).toHaveBeenCalledWith({ sessionId: "terminal-session-4" });
     expect(rpcMocks.closeSession).not.toHaveBeenCalledWith({ sessionId: "terminal-session-pinned" });
     expect(Object.keys(terminalSessionStore.getState().sessions)).toEqual(["tab-terminal-pinned"]);
-    expect(rpcMocks.closeAllTabs).toHaveBeenCalledWith("tab-terminal-1");
+    expect(tabStore.getState().tabs.map((tab) => tab.id)).toEqual(["tab-terminal-pinned"]);
   });
 
   it("records tombstones for terminal tabs closed via closeAllTabs", async () => {
@@ -276,7 +267,7 @@ describe("tabCloseHandler", () => {
       ],
     });
 
-    closeAllTabsWithCleanup("tab-terminal-1");
+    closeAllTabs("tab-terminal-1");
     await Promise.resolve();
 
     expect(consumeExplicitlyClosedTerminalTabId("tab-terminal-1")).toBe(true);
@@ -291,10 +282,10 @@ describe("tabCloseHandler", () => {
       tabs: [{ id: key, workspaceId: "workspace-1", title: "a.ts", pinned: false, kind: "file" }],
     });
 
-    closeTabWithCleanup(key);
+    closeTab(key);
 
     expect(fileSessionStore.getState().sessions[key]).toBeUndefined();
-    expect(rpcMocks.closeTab).not.toHaveBeenCalled();
+    expect(rpcMocks.removeTab).not.toHaveBeenCalled();
   });
 
   it("promotes a preview tab through its Domain", () => {
@@ -316,8 +307,8 @@ describe("tabCloseHandler", () => {
       ],
     });
 
-    promoteTabWithCleanup(fileKey);
-    promoteTabWithCleanup(diffKey);
+    promoteTab(fileKey);
+    promoteTab(diffKey);
 
     expect(fileSessionStore.getState().sessions[fileKey]?.preview).toBe(false);
     expect(diffSessionStore.getState().sessions[diffKey]?.preview).toBe(false);

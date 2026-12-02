@@ -7,11 +7,11 @@ import { useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { useTranslation } from "react-i18next";
 import { TAB_INDEX_HOTKEYS, appHotkeys } from "../../../shortcuts/appHotkeys";
 import { getHotkeyPlatform } from "../../../shortcuts/hotkeys";
-import { closeTabWithCleanup } from "../../commands/tabCloseHandler";
-import { requestTabFocus } from "../../runtime/tabFocusIntent";
 import { selectPaneTabs } from "../../state/paneSelectors";
 import { splitPaneStore } from "../../state/splitPaneStore";
 import { tabStore } from "../../state/tabStore";
+import { closeTab } from "../../tabs/tabActions";
+import { requestTabFocus } from "../../tabs/tabFocus";
 import { selectPaneTab } from "./paneActions";
 
 function getActiveWorkspaceId(): string {
@@ -56,7 +56,7 @@ export function useTabShortcuts(): void {
 
   useHotkey(appHotkeys["new-tab"], openTerminal);
   useHotkey(appHotkeys["open-terminal"], openTerminal);
-  useHotkey(appHotkeys["close-tab"], () => closeTabWithCleanup(tabStore.getState().selectedTabId), {
+  useHotkey(appHotkeys["close-tab"], () => closeTab(tabStore.getState().selectedTabId), {
     enabled: () => Boolean(tabStore.getState().selectedTabId) && !isTerminalKeepingCloseKey(),
   });
 

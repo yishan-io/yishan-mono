@@ -13,10 +13,10 @@ import { dragStore } from "../dragStore";
 import { TabBar } from "./TabBar";
 
 const mocks = vi.hoisted(() => ({
-  closeTabWithCleanup: vi.fn(),
-  closeOtherTabsWithCleanup: vi.fn(),
-  closeAllTabsWithCleanup: vi.fn(),
-  promoteTabWithCleanup: vi.fn(),
+  closeTab: vi.fn(),
+  closeOtherTabs: vi.fn(),
+  closeAllTabs: vi.fn(),
+  promoteTab: vi.fn(),
   openAgentChat: vi.fn(),
   renameAgentSession: vi.fn(),
   fetchAgentSessionFilePath: vi.fn(async () => ""),
@@ -29,7 +29,7 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock("@renderer/platform/platform", () => ({ getRendererPlatform: () => "darwin" }));
 vi.mock("@renderer/platform/clipboard", () => ({ copyToClipboard: vi.fn() }));
 vi.mock("../../../../shortcuts/shortcutDisplay", () => ({ getShortcutDisplayLabelById: (id: string) => `<${id}>` }));
-vi.mock("../../../commands/tabCloseHandler", () => mocks);
+vi.mock("../../../tabs/tabActions", () => mocks);
 vi.mock("../../../registry/tabKinds", () => ({
   findTabKind: (kind: string) =>
     kind === "agent-chat" ? { kind, renderIcon: () => <span data-testid="chat-icon" /> } : undefined,
@@ -242,7 +242,7 @@ describe("TabBar tabs", () => {
 
     fireEvent.click(within(getDraggableByTabTitle("Tab B")).getByLabelText("tabs.actions.close"));
 
-    expect(mocks.closeTabWithCleanup).toHaveBeenCalledWith("b");
+    expect(mocks.closeTab).toHaveBeenCalledWith("b");
     expect(getPane().tabIds).toEqual(["a", "c"]);
   });
 
@@ -259,9 +259,9 @@ describe("TabBar tabs", () => {
 
     expect(screen.getByText("Tab A").style.fontStyle).toBe("italic");
     fireEvent.doubleClick(getTabButtonByTitle("Tab B"));
-    expect(mocks.promoteTabWithCleanup).not.toHaveBeenCalled();
+    expect(mocks.promoteTab).not.toHaveBeenCalled();
     fireEvent.doubleClick(getTabButtonByTitle("Tab A"));
-    expect(mocks.promoteTabWithCleanup).toHaveBeenCalledWith("a");
+    expect(mocks.promoteTab).toHaveBeenCalledWith("a");
   });
 
   it("renames a chat on double click, and no other tab", () => {
@@ -342,9 +342,9 @@ describe("TabBar context menu", () => {
   });
 
   it.each([
-    ["tabs.actions.close", mocks.closeTabWithCleanup],
-    ["tabs.actions.closeOthers", mocks.closeOtherTabsWithCleanup],
-    ["tabs.actions.closeAll", mocks.closeAllTabsWithCleanup],
+    ["tabs.actions.close", mocks.closeTab],
+    ["tabs.actions.closeOthers", mocks.closeOtherTabs],
+    ["tabs.actions.closeAll", mocks.closeAllTabs],
   ])("%s", (label, command) => {
     renderTabBar();
 
@@ -364,7 +364,7 @@ describe("TabBar context menu", () => {
     openTabMenu("Tab A");
     clickMenuItem("tabs.actions.pin");
 
-    expect(mocks.promoteTabWithCleanup.mock.calls).toEqual([["a"], ["a"]]);
+    expect(mocks.promoteTab.mock.calls).toEqual([["a"], ["a"]]);
     expect(tabStore.getState().tabs[0]?.pinned).toBe(true);
   });
 
@@ -374,7 +374,7 @@ describe("TabBar context menu", () => {
     openTabMenu("Tab A");
     clickMenuItem("tabs.actions.pin");
 
-    expect(mocks.promoteTabWithCleanup).not.toHaveBeenCalled();
+    expect(mocks.promoteTab).not.toHaveBeenCalled();
     expect(tabStore.getState().tabs[0]?.pinned).toBe(true);
   });
 

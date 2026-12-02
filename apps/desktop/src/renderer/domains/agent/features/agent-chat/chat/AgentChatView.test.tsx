@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
-import { requestTabFocus, tabFocusApi } from "@renderer/app/runtime/tabFocusIntent";
+import { requestTabFocus, tabFocusApi } from "@renderer/app/tabs/tabFocus";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";

@@ -17,9 +17,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../../commands/tabCloseHandler", () => ({
-  closeTabWithCleanup: mocks.closeTab,
-  promoteTabWithCleanup: vi.fn(),
+vi.mock("../../tabs/tabActions", () => ({
+  closeTab: mocks.closeTab,
+  promoteTab: vi.fn(),
 }));
 vi.mock("@renderer/domains/browser", () => ({ openBrowser: vi.fn(), reloadWebview: mocks.reloadWebview }));
 vi.mock("@renderer/domains/files", () => ({ createNewWhiteboard: vi.fn() }));

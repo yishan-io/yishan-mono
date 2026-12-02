@@ -23,8 +23,8 @@ import {
   startWorkspaceListSync,
 } from "@renderer/domains/workspace";
 import { tabKinds } from "../registry/tabKinds";
+import { startTabSessionSync } from "../tabs/tabSessionSync";
 import { startActivationSync } from "./activationSync";
-import { startTabSessionSync } from "./tabSessionSync";
 import { startFileTreeRevealSync, startWorkspaceTabSync } from "./workspaceTabSync";
 
 /** Starts all event handlers and returns one teardown function. */

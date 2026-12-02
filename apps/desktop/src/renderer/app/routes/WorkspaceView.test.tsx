@@ -15,7 +15,7 @@ import { tabStore } from "../state/tabStore";
 import { WorkspaceView } from "./WorkspaceView";
 
 const commandMocks = vi.hoisted(() => ({
-  closeTabWithCleanup: vi.fn(),
+  closeTab: vi.fn(),
   deleteSelectedFileTreeEntry: vi.fn(),
   listTerminalSessions: vi.fn(async () => []),
   loadWorkspaceSnapshot: vi.fn(async () => undefined),
@@ -87,8 +87,8 @@ vi.mock("@renderer/transport/host/events", () => ({
   }),
 }));
 
-vi.mock("../../app/commands/tabCloseHandler", () => ({
-  closeTabWithCleanup: commandMocks.closeTabWithCleanup,
+vi.mock("../../app/tabs/tabActions", () => ({
+  closeTab: commandMocks.closeTab,
 }));
 
 vi.mock("@renderer/domains/local-task", () => ({
@@ -438,7 +438,7 @@ describe("WorkspaceView", () => {
     });
     eventMocks.listener?.({ action: "tab.close" });
 
-    expect(commandMocks.closeTabWithCleanup).toHaveBeenCalledWith("tab-1");
+    expect(commandMocks.closeTab).toHaveBeenCalledWith("tab-1");
   });
 
   it("renders nothing while projects have not yet loaded", () => {

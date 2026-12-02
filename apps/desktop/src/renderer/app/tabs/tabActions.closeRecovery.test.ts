@@ -6,7 +6,7 @@ import { agentSessionStore } from "@renderer/domains/agent/state/agentSessionSto
 import { chatStore } from "@renderer/domains/agent/state/chatStore";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { closeTabWithCleanup } from "./tabCloseHandler";
+import { closeTab } from "./tabActions";
 
 const daemon = vi.hoisted(() => {
   const activeSessions = new Map<string, { sessionId: string; tabId: string; workspaceId: string; cwd: string }>();
@@ -57,7 +57,7 @@ describe("tab close recovery", () => {
       tabs: [{ id: "chat-1", workspaceId: "workspace-1", title: "Agent Chat", pinned: false, kind: "agent-chat" }],
     });
 
-    closeTabWithCleanup("chat-1");
+    closeTab("chat-1");
     await vi.waitFor(() => {
       expect(daemon.stopPiSession).toHaveBeenCalledWith("chat-1");
     });

@@ -2,12 +2,12 @@ import { Box } from "@mui/material";
 import { TabBarItem } from "@renderer/ui/common/TabBarItem";
 import { type MouseEvent, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { promoteTabWithCleanup } from "../../../commands/tabCloseHandler";
 import { findTabKind } from "../../../registry/tabKinds";
 import { selectPaneTabs } from "../../../state/paneSelectors";
 import type { PaneLeaf } from "../../../state/split-pane";
 import { tabStore } from "../../../state/tabStore";
 import type { Tab } from "../../../state/tabs";
+import { promoteTab } from "../../../tabs/tabActions";
 import { closePaneTab, selectPaneTab, toggleTabPinned } from "../paneActions";
 import { CreateTabButton } from "./CreateTabButton";
 import { HistoryButton } from "./HistoryButton";
@@ -44,7 +44,7 @@ export function TabBar({ workspaceId, pane, focused }: Props) {
   /** Keeps a preview open; renames a chat. */
   const handleDoubleClick = (tab: Tab) => {
     if (tab.preview) {
-      promoteTabWithCleanup(tab.id);
+      promoteTab(tab.id);
     } else if (tab.kind === "agent-chat") {
       if (tab.id !== selectedTabId) select(tab);
       setRenamingChat(tab);

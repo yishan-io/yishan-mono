@@ -26,7 +26,7 @@ export type TabStoreState = {
   selectTab: (tabId: string) => void;
   retainWorkspaceTabs: (workspaceIds: string[], activeWorkspaceId: string) => string[];
   /**
-   * Adds a tab that follows a Domain session (app/events/tabSessionSync); it becomes its
+   * Adds a tab that follows a Domain session (app/tabs/tabSessionSync); it becomes its
    * workspace's selected tab only when that workspace has none yet.
    */
   addTab: (tab: Tab) => void;

@@ -4,13 +4,9 @@ import { copyToClipboard } from "@renderer/platform/clipboard";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  closeAllTabsWithCleanup,
-  closeOtherTabsWithCleanup,
-  promoteTabWithCleanup,
-} from "../../../commands/tabCloseHandler";
 import { tabStore } from "../../../state/tabStore";
 import type { Tab } from "../../../state/tabs";
+import { closeAllTabs, closeOtherTabs, promoteTab } from "../../../tabs/tabActions";
 import { closePaneTab, toggleTabPinned } from "../paneActions";
 
 type Props = {
@@ -60,11 +56,11 @@ export function TabMenu({ tab, position, onClose }: Props) {
 
   return (
     <Menu open onClose={onClose} disableRestoreFocus anchorReference="anchorPosition" anchorPosition={position}>
-      {tab.preview ? item(t("tabs.actions.keepOpen"), () => promoteTabWithCleanup(tab.id)) : null}
+      {tab.preview ? item(t("tabs.actions.keepOpen"), () => promoteTab(tab.id)) : null}
       {item(t(tab.pinned ? "tabs.actions.unpin" : "tabs.actions.pin"), () => toggleTabPinned(tab.id))}
       {item(t("tabs.actions.close"), () => closePaneTab(tab.workspaceId, tab.id), tab.pinned)}
-      {item(t("tabs.actions.closeOthers"), () => closeOtherTabsWithCleanup(tab.id), isOnlyTab)}
-      {item(t("tabs.actions.closeAll"), () => closeAllTabsWithCleanup(tab.id))}
+      {item(t("tabs.actions.closeOthers"), () => closeOtherTabs(tab.id), isOnlyTab)}
+      {item(t("tabs.actions.closeAll"), () => closeAllTabs(tab.id))}
       {sessionId ? <Divider sx={{ my: 0.5 }} /> : null}
       {sessionId ? item(t("tabs.actions.copySessionId"), () => void copyToClipboard(sessionId)) : null}
       {sessionId

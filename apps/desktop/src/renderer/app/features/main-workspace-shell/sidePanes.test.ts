@@ -3,8 +3,8 @@
 import { fileTreeStore } from "@renderer/domains/files";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { afterEach, describe, expect, it } from "vitest";
-import { layoutStore } from "../state/layoutStore";
-import { focusWorkspaceFileTree } from "./paneCommands";
+import { layoutStore } from "../../state/layoutStore";
+import { focusWorkspaceFileTree } from "./sidePanes";
 
 const initialFileTreeStoreState = fileTreeStore.getState();
 const initialLayoutStoreState = layoutStore.getState();
