@@ -53,18 +53,19 @@ const REMOVED_ROOT_DIRECTORIES = [
   "api",
   "events",
   "rpc",
+  "hooks",
   "ui/hooks",
   "ui/components",
 ];
 
 const RULES = {
   "R1-ui-transport":
-    "UI (ui/, app/routes/, features/, hooks/) must not value-import transport/rest; pure UI (ui/, hooks/) must not value-import transport/daemon",
+    "UI (ui/, app/routes/, features/, hooks/) must not value-import transport/rest; pure UI (ui/) must not value-import transport/daemon",
   "R1-ui-main": "UI must not import electron or main-process code",
   "R1b-ui-shared-contracts": "UI may type-import @shared/contracts but must not import its runtime code",
   "R4-commands-views": "Commands must not import views (ui/)",
   "R6-state-layer": "State files must not import transport, electron, Commands, Runtime or another Domain's State",
-  "R8-transport-leaf": "transport/ must not import app, Domains, query, ui, hooks, platform or toast",
+  "R8-transport-leaf": "transport/ must not import app, Domains, query, ui, platform or toast",
   "R9-shared-ui": "Shared ui/ must not import Domains, app, daemon or REST transport, stores or main-process code",
   "R12-store-action-async": "Store actions must stay synchronous",
   "R13-getter-file": "Domain State must not add *Getter(s) files",
@@ -183,7 +184,7 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
   const isUi = isUnder(rel, "ui") || isUnder(rel, "app/routes") || /^domains\/[^/]+\/(features|hooks)\//.test(rel);
   const isTransport = isUnder(relT, "transport/rest") || isUnder(relT, "transport/daemon");
   // Daemon RPC is typed end to end by the generated contract, so any layer above State and pure UI may call it.
-  const isPureUi = isUnder(rel, "ui") || isUnder(rel, "hooks");
+  const isPureUi = isUnder(rel, "ui");
   const isMain = relT.startsWith("../main/") || imp.spec === "electron";
   const srcDomain = domainOf(rel);
   const tgtDomain = domainOf(relT);
@@ -215,7 +216,7 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
   if (isUnder(rel, "query") && relT !== "" && !isUnder(relT, "query")) push("R36-query-leaf");
 
   if (isUnder(rel, "transport")) {
-    if (["app", "domains", "query", "ui", "hooks", "platform", "toast"].some((dir) => isUnder(relT, dir))) {
+    if (["app", "domains", "query", "ui", "platform", "toast"].some((dir) => isUnder(relT, dir))) {
       push("R8-transport-leaf");
     }
 

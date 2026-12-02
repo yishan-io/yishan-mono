@@ -2,7 +2,8 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AgentProviderSettingsView } from "./AgentProviderSettingsView";
 
@@ -47,6 +48,12 @@ function mockListOnce(providers: Array<{ provider: string; type: string; envVars
   mocked.listPiProviders.mockResolvedValueOnce(providers);
 }
 
+/** The add button is disabled until the list has loaded. */
+async function openAddDialog() {
+  await screen.findByText("settings.providers.empty");
+  fireEvent.click(screen.getByText("settings.providers.actions.add"));
+}
+
 describe("AgentProviderSettingsView", () => {
   afterEach(() => {
     cleanup();
@@ -56,7 +63,7 @@ describe("AgentProviderSettingsView", () => {
   it("renders registered providers with name and credential-type badge", async () => {
     mockListOnce([apiKeyProvider, oauthProvider]);
 
-    render(<AgentProviderSettingsView />);
+    renderWithQueryClient(<AgentProviderSettingsView />);
 
     expect(await screen.findByText("DeepSeek")).toBeTruthy();
     expect(screen.getByText("OpenAI Codex")).toBeTruthy();
@@ -67,7 +74,7 @@ describe("AgentProviderSettingsView", () => {
   it("renders ambient providers with an Environment chip and a pin action", async () => {
     mockListOnce([ambientProvider]);
 
-    render(<AgentProviderSettingsView />);
+    renderWithQueryClient(<AgentProviderSettingsView />);
 
     expect(await screen.findByText("Amazon Bedrock")).toBeTruthy();
     expect(screen.getByText("settings.providers.credentialType.ambient")).toBeTruthy();
@@ -84,7 +91,7 @@ describe("AgentProviderSettingsView", () => {
   it("shows edit button only for api_key entries", async () => {
     mockListOnce([apiKeyProvider, oauthProvider]);
 
-    render(<AgentProviderSettingsView />);
+    renderWithQueryClient(<AgentProviderSettingsView />);
 
     await screen.findByText("DeepSeek");
     const editButtons = screen.getAllByLabelText(/settings.providers.actions.edit/);
@@ -97,7 +104,7 @@ describe("AgentProviderSettingsView", () => {
   it("renders empty state when no providers are registered", async () => {
     mockListOnce([]);
 
-    render(<AgentProviderSettingsView />);
+    renderWithQueryClient(<AgentProviderSettingsView />);
 
     expect(await screen.findByText("settings.providers.empty")).toBeTruthy();
   });
@@ -105,7 +112,7 @@ describe("AgentProviderSettingsView", () => {
   it("shows load error when listing fails", async () => {
     mocked.listPiProviders.mockRejectedValueOnce(new Error("boom"));
 
-    render(<AgentProviderSettingsView />);
+    renderWithQueryClient(<AgentProviderSettingsView />);
 
     expect(await screen.findByText("settings.providers.loadError")).toBeTruthy();
   });
@@ -113,9 +120,9 @@ describe("AgentProviderSettingsView", () => {
   it("adds a provider through the dialog and refreshes", async () => {
     mockListOnce([]);
 
-    render(<AgentProviderSettingsView />);
+    renderWithQueryClient(<AgentProviderSettingsView />);
 
-    fireEvent.click(await screen.findByText("settings.providers.actions.add"));
+    await openAddDialog();
 
     expect(await screen.findByText("settings.providers.dialog.addTitle")).toBeTruthy();
 
@@ -141,7 +148,7 @@ describe("AgentProviderSettingsView", () => {
   it("edits an existing provider by re-entering the key", async () => {
     mockListOnce([apiKeyProvider]);
 
-    render(<AgentProviderSettingsView />);
+    renderWithQueryClient(<AgentProviderSettingsView />);
 
     fireEvent.click(await screen.findByLabelText("settings.providers.actions.edit DeepSeek"));
 
@@ -163,7 +170,7 @@ describe("AgentProviderSettingsView", () => {
   it("warns that stored environment variables are removed on edit unless re-entered", async () => {
     mockListOnce([{ provider: "cloudflare-ai-gateway", type: "api_key", envVars: ["CLOUDFLARE_ACCOUNT_ID"] }]);
 
-    render(<AgentProviderSettingsView />);
+    renderWithQueryClient(<AgentProviderSettingsView />);
 
     fireEvent.click(await screen.findByLabelText("settings.providers.actions.edit Cloudflare AI Gateway"));
     expect(await screen.findByText("settings.providers.dialog.editTitle")).toBeTruthy();
@@ -173,7 +180,7 @@ describe("AgentProviderSettingsView", () => {
   it("removes a provider after confirmation", async () => {
     mockListOnce([apiKeyProvider]);
 
-    render(<AgentProviderSettingsView />);
+    renderWithQueryClient(<AgentProviderSettingsView />);
 
     fireEvent.click(await screen.findByLabelText("settings.providers.actions.remove DeepSeek"));
 
@@ -190,9 +197,9 @@ describe("AgentProviderSettingsView", () => {
     mocked.openPiProviderLogin.mockResolvedValueOnce(undefined);
     mockListOnce([]);
 
-    render(<AgentProviderSettingsView />);
+    renderWithQueryClient(<AgentProviderSettingsView />);
 
-    fireEvent.click(await screen.findByText("settings.providers.actions.add"));
+    await openAddDialog();
     await screen.findByText("settings.providers.dialog.addTitle");
 
     fireEvent.mouseDown(screen.getByRole("combobox"));
@@ -216,9 +223,9 @@ describe("AgentProviderSettingsView", () => {
   it("tags subscription-capable providers in the dropdown but not api-key-only or OAuth-gateway ones", async () => {
     mockListOnce([]);
 
-    render(<AgentProviderSettingsView />);
+    renderWithQueryClient(<AgentProviderSettingsView />);
 
-    fireEvent.click(await screen.findByText("settings.providers.actions.add"));
+    await openAddDialog();
     await screen.findByText("settings.providers.dialog.addTitle");
 
     fireEvent.mouseDown(screen.getByRole("combobox"));
@@ -237,9 +244,9 @@ describe("AgentProviderSettingsView", () => {
   it("labels the sign-in button by subscription vs account", async () => {
     mockListOnce([]);
 
-    render(<AgentProviderSettingsView />);
+    renderWithQueryClient(<AgentProviderSettingsView />);
 
-    fireEvent.click(await screen.findByText("settings.providers.actions.add"));
+    await openAddDialog();
     await screen.findByText("settings.providers.dialog.addTitle");
 
     fireEvent.mouseDown(screen.getByRole("combobox"));
@@ -256,9 +263,9 @@ describe("AgentProviderSettingsView", () => {
   it("saves an environment-only credential for cloud providers", async () => {
     mockListOnce([]);
 
-    render(<AgentProviderSettingsView />);
+    renderWithQueryClient(<AgentProviderSettingsView />);
 
-    fireEvent.click(await screen.findByText("settings.providers.actions.add"));
+    await openAddDialog();
     await screen.findByText("settings.providers.dialog.addTitle");
 
     fireEvent.mouseDown(screen.getByRole("combobox"));
@@ -278,9 +285,9 @@ describe("AgentProviderSettingsView", () => {
   it("shows the subscription sign-in action alongside the key field for both-mode providers", async () => {
     mockListOnce([]);
 
-    render(<AgentProviderSettingsView />);
+    renderWithQueryClient(<AgentProviderSettingsView />);
 
-    fireEvent.click(await screen.findByText("settings.providers.actions.add"));
+    await openAddDialog();
     await screen.findByText("settings.providers.dialog.addTitle");
 
     fireEvent.mouseDown(screen.getByRole("combobox"));
@@ -296,9 +303,9 @@ describe("AgentProviderSettingsView", () => {
     mocked.openPiProviderLogin.mockRejectedValueOnce(new Error("no-active-workspace"));
     mockListOnce([]);
 
-    render(<AgentProviderSettingsView />);
+    renderWithQueryClient(<AgentProviderSettingsView />);
 
-    fireEvent.click(await screen.findByText("settings.providers.actions.add"));
+    await openAddDialog();
     await screen.findByText("settings.providers.dialog.addTitle");
 
     fireEvent.mouseDown(screen.getByRole("combobox"));
@@ -312,7 +319,7 @@ describe("AgentProviderSettingsView", () => {
   it("never renders saved API keys in the list", async () => {
     mockListOnce([apiKeyProvider]);
 
-    render(<AgentProviderSettingsView />);
+    renderWithQueryClient(<AgentProviderSettingsView />);
 
     await screen.findByText("DeepSeek");
     expect(document.body.textContent).not.toContain("sk-");

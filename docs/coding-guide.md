@@ -164,8 +164,8 @@ the matching group of `apps/desktop/src/renderer/ui/`. Name the component after 
 not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
 
 ### Hooks
-- Custom hooks live in `apps/desktop/src/renderer/hooks/` (global) or co-located with
-  their view in the same directory if they are single-use.
+- Custom hooks are co-located with their view if they are single-use; ones shared by several
+  Features of a Domain live in that Domain's `hooks/`.
 - A hook that exceeds **150 lines** must be split.
 - Hooks must not call other hooks conditionally.
 - Side effects (`useEffect`) must always return a cleanup function if they start a

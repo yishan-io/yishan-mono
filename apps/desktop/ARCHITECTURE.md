@@ -20,7 +20,6 @@ The detailed Domain specification is
 | `domains/` | Product behavior, split by Domain | see the list below |
 | `transport/` | The three outside connections, one directory each | `daemon/` (`daemonClient` from its index, `subscribeDaemonEvent` from `events`), `rest/` (`client`), `host/` (`bridge`, `subscribeHostEvent` from `events`); event payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
 | `query/` | The shared react-query client and reading its cache; imports no other root unit. Query keys and options stay in Domains | `queryClient.ts` (`rendererQueryClient`, `fetchLatestQuery`), `useQueryCacheData.ts` |
-| `hooks/` | Domain-free React behavior | request guards, refresh behavior, context-menu state |
 | `ui/` | Reusable stateless presentation shared by all Domains, grouped by business (see [Root ui](#root-ui)) | `common/` (primitive controls, layout), `settings/`, `task/`, `git/`, `file/`, `agent/`, `project/`, `scheduled-job/`, `notification/`, `workspace/`; typography, code themes, `runtimeLayer/` (fixed layers that keep DOM such as webviews and terminals alive outside the React tree) |
 | `platform/` | Host facilities | clipboard, platform detection |
 | `toast/` | App-wide short messages | `showToast` (callable anywhere, also outside React); shown by `app/features/launch/Toaster.tsx` |
@@ -183,8 +182,8 @@ output) are RPC subscriptions owned by the Domain's `daemon/` module.
 ## Hooks
 
 - A Hook used by one Feature stays in that Feature; one shared by several
-  Features of a Domain lives in that Domain's `hooks/`; a Domain-free Hook
-  lives in root `hooks/`.
+  Features of a Domain lives in that Domain's `hooks/`. There is
+  no root `hooks/`; interaction Hooks shared across Domains live in `ui/common/`.
 - Hooks that own timers or subscriptions move to a Runtime with explicit
   start and stop.
 - Pure transforms are functions, not Hooks.
@@ -294,13 +293,13 @@ Root capabilities and their dependency rules:
 
 | Capability | Rule |
 |---|---|
-| `transport/` | Connections depend only as `rest -> daemon -> host`; never imports App, Domains, `ui/`, `hooks/`, `platform/` or `toast/`. Product mapping stays in Domain boundaries. It has no common index |
-| `transport/daemon/` | Imported only through its index or `events`; never by pure UI (`ui/`, `hooks/`) or Domain `state/` |
+| `transport/` | Connections depend only as `rest -> daemon -> host`; never imports App, Domains, `query/`, `ui/`, `platform/` or `toast/`. Product mapping stays in Domain boundaries. It has no common index |
+| `transport/daemon/` | Imported only through its index or `events`; never by pure UI (`ui/`) or Domain `state/` |
 | `transport/rest/` | Never imported by views, Domain `state/` or Domain `hooks/`; per-resource REST clients live in Domain `api/` directories |
 | `transport/host/` | Main-process commands and events |
 | `platform/` | Never imports App or Domains |
 | `toast/` | Never imports App or Domains; never used by `ui/` |
-| `hooks/`, `ui/` | Never import App, Domains, transport or main-process code |
+| `ui/` | Never import App, Domains, transport or main-process code |
 | `src/shared` | Never imports Renderer, Main or Domains |
 
 Renderer code may type-import main-process bridge contracts only from the files

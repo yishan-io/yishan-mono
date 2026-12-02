@@ -1,16 +1,17 @@
 import { Alert, Box, Button, Chip, IconButton, Stack, Tooltip, Typography } from "@mui/material";
-import { useRefreshableLoader } from "@renderer/hooks/useRefreshableLoader";
-import { daemonClient } from "@renderer/transport/daemon";
+import { useQueryScope } from "@renderer/domains/session";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import type { Entry } from "@shared/contracts/generated/daemon";
-import { useCallback, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPencil, LuPin, LuPlus, LuTrash2 } from "react-icons/lu";
 import { getPiProviderDisplayName, getPiProviderPinEnv } from "../../providers/piProviders";
+import { providerQueries } from "../../queries/providerQueries";
 import { ProviderCredentialDialog } from "../provider-credentials/ProviderCredentialDialog";
 import { RemoveProviderDialog } from "./RemoveProviderDialog";
 
@@ -20,8 +21,6 @@ type ProviderCredentialDialogTarget = {
   initialEnv?: Record<string, string>;
   storedEnvVars?: string[];
 };
-
-const PROVIDER_LIST_TIMEOUT_MS = 10_000;
 
 function ProviderRow({
   entry,
@@ -111,25 +110,16 @@ export function AgentProviderSettingsView() {
   const [credentialTarget, setCredentialTarget] = useState<ProviderCredentialDialogTarget | null>(null);
   const [removeTarget, setRemoveTarget] = useState<Entry | null>(null);
 
-  const fetchProviders = useCallback(async () => (await daemonClient.call("pi.listProviders")).providers, []);
-  const {
-    data: providers,
-    isLoading,
-    hasLoadError,
-    refresh,
-  } = useRefreshableLoader({
-    fetch: fetchProviders,
-    timeoutMs: PROVIDER_LIST_TIMEOUT_MS,
-  });
+  const { data: providers, isLoading, isError, refetch } = useQuery(providerQueries.list(useQueryScope()));
 
   const handleSaved = () => {
     setCredentialTarget(null);
-    refresh();
+    void refetch();
   };
 
   const handleRemoved = () => {
     setRemoveTarget(null);
-    refresh();
+    void refetch();
   };
 
   return (
@@ -150,7 +140,7 @@ export function AgentProviderSettingsView() {
         }
       />
       <SettingsCard>
-        {hasLoadError ? (
+        {isError ? (
           <Alert severity="error">{t("settings.providers.loadError")}</Alert>
         ) : providers && providers.length === 0 ? (
           <Typography variant="body2" sx={{ color: "text.secondary", py: 1 }}>
