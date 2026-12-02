@@ -47,16 +47,15 @@ function resolveWorkspaceCopyLabel(
   payload: NotificationEventPayload,
   dependencies: NotificationEventDependencies,
 ): string | undefined {
-  const workspaceId = payload.workspaceId?.trim();
+  const workspaceId = payload.workspaceId;
   if (workspaceId) {
-    const resolvedWorkspaceLabel = dependencies.resolveWorkspaceLabel?.(workspaceId)?.trim();
+    const resolvedWorkspaceLabel = dependencies.resolveWorkspaceLabel?.(workspaceId);
     if (resolvedWorkspaceLabel) {
       return resolvedWorkspaceLabel;
     }
   }
 
-  const workspaceName = payload.workspaceName?.trim();
-  return workspaceName || undefined;
+  return payload.workspaceName || undefined;
 }
 
 function rewriteWorkspaceIdentifier(
@@ -79,7 +78,7 @@ export function buildSystemNotificationCopy(
   dependencies: NotificationEventDependencies,
   silent?: boolean,
 ): SystemNotificationInput {
-  const workspaceId = payload.workspaceId?.trim();
+  const workspaceId = payload.workspaceId;
   const workspaceLabel = resolveWorkspaceCopyLabel(payload, dependencies);
   const title = rewriteWorkspaceIdentifier(payload.title, workspaceId, workspaceLabel) ?? payload.title;
   const body = rewriteWorkspaceIdentifier(payload.body, workspaceId, workspaceLabel);
@@ -129,7 +128,7 @@ export function isRelevantTerminalFocusedForNotification(payload: NotificationEv
     return false;
   }
 
-  const sessionParts = parseObserverSessionKey(observerStatus.sessionKey.trim());
+  const sessionParts = parseObserverSessionKey(observerStatus.sessionKey);
   if (!sessionParts) {
     return false;
   }
@@ -142,7 +141,7 @@ export function isRelevantTerminalFocusedForNotification(payload: NotificationEv
 
 export function isNormalAgentCliExit(payload: NotificationEventPayload): boolean {
   return (
-    payload.agent?.trim().toLowerCase() === "agent-cli" &&
+    payload.agent?.toLowerCase() === "agent-cli" &&
     payload.observerStatus?.normalizedEventType === "stop" &&
     payload.tone === "success" &&
     payload.notificationEventType === "run-finished"
@@ -203,10 +202,7 @@ export function handleInAppNotification(
   });
 
   const hasRecentlyHandledNotificationId = (): boolean => {
-    const notificationId = payload.id.trim();
-    if (!notificationId) {
-      return false;
-    }
+    const notificationId = payload.id;
 
     if (notificationEffectTimeoutsById.has(notificationId)) {
       return true;
@@ -246,7 +242,7 @@ export function handleInAppNotification(
     });
   }
 
-  const workspaceId = payload.workspaceId?.trim();
+  const workspaceId = payload.workspaceId;
   if (payload.silent === true || !workspaceId) {
     return;
   }

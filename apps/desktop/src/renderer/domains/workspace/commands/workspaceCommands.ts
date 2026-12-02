@@ -5,7 +5,6 @@ import { sessionStore } from "@renderer/domains/session";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { workspaceName } from "../naming";
 import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
-import { normalizeCreateWorkspaceInput } from "../state/workspaceStoreMutations";
 
 export { createWorkspace } from "./workspaceCreateCommand";
 export { closeWorkspace } from "./workspaceCloseCommand";
@@ -166,7 +165,7 @@ export async function renameWorkspaceBranch(input: {
     return;
   }
 
-  const workspaceWorktreePath = workspace.localPath.trim();
+  const workspaceWorktreePath = workspace.localPath;
   if (!workspaceWorktreePath || workspace.branch === normalizedBranch) {
     return;
   }

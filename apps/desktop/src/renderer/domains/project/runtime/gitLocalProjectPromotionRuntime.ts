@@ -17,7 +17,7 @@ export function createGitLocalProjectPromotionRuntime() {
         continue;
       }
       const projectId = workspace.projectId;
-      const worktreePath = workspace.localPath.trim();
+      const worktreePath = workspace.localPath;
       if (!projectId || !worktreePath) {
         continue;
       }

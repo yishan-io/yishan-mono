@@ -262,7 +262,7 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
     }
 
     const selectedWorkspace = getWorkspaces().find((workspace) => workspace.id === workspaceId);
-    const workspaceWorktreePath = selectedWorkspace?.localPath?.trim();
+    const workspaceWorktreePath = selectedWorkspace?.localPath;
     if (!workspaceWorktreePath) {
       return false;
     }

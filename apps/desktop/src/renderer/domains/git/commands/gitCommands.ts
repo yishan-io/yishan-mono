@@ -19,7 +19,7 @@ function resolveWorkspaceIdFromPath(workspaceWorktreePath: string): string {
 
 /** Lists git changes grouped by section for one workspace. */
 export async function listGitChanges(params: { workspaceId: string }) {
-  const workspaceId = params.workspaceId.trim();
+  const { workspaceId } = params;
 
   // Non-git projects have no git state: return empty sections instead of
   // hitting the daemon guard, which would surface a noisy RPC error from
@@ -35,9 +35,7 @@ export async function listGitChanges(params: { workspaceId: string }) {
     return await inFlightRequest;
   }
 
-  const request = (async () => {
-    return await call("git.listChanges", { workspaceId });
-  })();
+  const request = call("git.listChanges", { workspaceId });
 
   inFlightListGitChangesByWorkspaceId.set(workspaceId, request);
   try {
@@ -54,7 +52,7 @@ export async function inspectGitRepository(params: { workspaceId: string }): Pro
   remoteUrl?: string;
   currentBranch?: string;
 }> {
-  const workspace = getWorkspace(params.workspaceId.trim());
+  const workspace = getWorkspace(params.workspaceId);
 
   // Folder workspaces have no git repository: never fire git.inspect for them.
   if (isFolderWorkspace(workspace)) {
@@ -77,7 +75,7 @@ export async function listGitBranches(params: { workspaceId?: string; workspaceW
 
 /** Reads one repository's resolved git `user.name` value for branch-prefix `Git author` usage. */
 export async function getGitAuthorName(params: { workspaceId: string }) {
-  const workspaceId = params.workspaceId.trim();
+  const { workspaceId } = params;
   if (gitAuthorNameByWorkspaceId.has(workspaceId)) {
     return gitAuthorNameByWorkspaceId.get(workspaceId) ?? null;
   }
@@ -87,9 +85,7 @@ export async function getGitAuthorName(params: { workspaceId: string }) {
     return await inFlightRequest;
   }
 
-  const request = (async () => {
-    return await call("git.authorName", { workspaceId });
-  })();
+  const request = call("git.authorName", { workspaceId });
 
   inFlightGitAuthorNameByWorkspaceId.set(workspaceId, request);
   try {

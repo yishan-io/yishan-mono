@@ -10,7 +10,6 @@ import {
   enqueueWorkspaceLifecycleWarnings,
 } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
 import { workspaceSettingsStore } from "../state/workspaceSettingsStore";
-import { normalizeCreateWorkspaceInput } from "../state/workspaceStoreMutations";
 
 type CreateWorkspaceInput = {
   projectId: string;
@@ -48,7 +47,7 @@ function isReauthRequiredRemoteSyncWarning(message: string): boolean {
 
 /** Creates one workspace through the daemon and starts progress tracking after acceptance. */
 export async function createWorkspace(input: CreateWorkspaceInput): Promise<string | undefined> {
-  const { normalizedName } = normalizeCreateWorkspaceInput(input);
+  const normalizedName = input.name.trim();
   const projectId = input.projectId;
 
   if (!projectId || !normalizedName) {

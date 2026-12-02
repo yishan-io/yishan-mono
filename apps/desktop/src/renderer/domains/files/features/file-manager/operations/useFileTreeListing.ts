@@ -8,10 +8,10 @@ import { FileTreeRefreshCancelledError, FileTreeRefreshRuntime, type FileTreeSna
 
 const EMPTY_PATHS: string[] = [];
 function getIdentity(workspace: WorkspaceRecord | undefined) {
-  return workspace?.localPath?.trim()
+  return workspace?.localPath
     ? JSON.stringify([
         workspace.id,
-        workspace.localPath.trim(),
+        workspace.localPath,
         workspace.nodeId,
         workspace.organizationId,
         workspace.projectId,
@@ -25,7 +25,7 @@ export function useFileTreeListing() {
   const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const workspaces = useWorkspaces();
   const workspace = workspaces.find((candidate) => candidate.id === selectedWorkspaceId);
-  const selectedWorkspaceWorktreePath = workspace?.localPath?.trim() ?? "";
+  const selectedWorkspaceWorktreePath = workspace?.localPath ?? "";
   const identity = getIdentity(workspace);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new workspace identity gets a fresh runtime holder.
   const runtime = useMemo<{ current: FileTreeRefreshRuntime | null }>(() => ({ current: null }), [identity]);

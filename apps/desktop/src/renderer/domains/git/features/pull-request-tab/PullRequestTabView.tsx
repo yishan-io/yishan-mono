@@ -16,7 +16,7 @@ import { useWorkspacePullRequestState } from "./useWorkspacePullRequestState";
 /** Renders pull request, checks, and deployment details for the selected workspace. */
 export function PullRequestTabView({ active = true }: { active?: boolean }) {
   const { selectedWorkspaceId, pullRequest, historicalPullRequests, isLoading } = useWorkspacePullRequestState(active);
-  const worktreePath = useWorkspace(selectedWorkspaceId)?.localPath?.trim() || undefined;
+  const worktreePath = useWorkspace(selectedWorkspaceId)?.localPath || undefined;
 
   const [mergeMethod, setMergeMethod] = useState<MergeMethod>("merge");
   const derivedState = useMemo(

@@ -49,7 +49,7 @@ export function projectPrimaryWorkspace(
 
 /** The project's checkout path ("" when it has none, which is when the project is missing). */
 export function projectPath(project: Pick<ProjectWithWorkspaces, "workspaces">): string {
-  return projectPrimaryWorkspace(project)?.localPath?.trim() ?? "";
+  return projectPrimaryWorkspace(project)?.localPath ?? "";
 }
 
 /** The branch checked out in the project's primary workspace ("" when unknown). */

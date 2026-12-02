@@ -43,7 +43,7 @@ export function FileManagerView(_props: FileManagerViewProps) {
   const lastUsedExternalAppId = useLastUsedExternalAppId();
   const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const selectedWorkspace = useWorkspace(selectedWorkspaceId);
-  const selectedWorkspaceWorktreePath = selectedWorkspace?.localPath?.trim() ?? "";
+  const selectedWorkspaceWorktreePath = selectedWorkspace?.localPath ?? "";
   const isSelectedWorkspaceActive = selectedWorkspace?.state === undefined || selectedWorkspace.state === "active";
   const workspaceGitRefreshVersion = gitProjectionStore((state) => {
     if (!selectedWorkspaceWorktreePath) {

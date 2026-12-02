@@ -47,7 +47,7 @@ export async function createProject(input: {
     const localPathImport = await call("workspace.importLocalPath", {
       path: normalizedPath,
       name: normalizedName,
-      organizationId: sessionStore.getState().selectedOrganizationId?.trim() || undefined,
+      organizationId: sessionStore.getState().selectedOrganizationId || undefined,
     });
     if (localPathImport.kind === "folder" && localPathImport.folder) {
       await applyLocalFolderImport(localPathImport.folder);
@@ -59,7 +59,7 @@ export async function createProject(input: {
   }
 
   const creationSession = sessionStore.getState();
-  const selectedOrganizationId = creationSession.selectedOrganizationId?.trim();
+  const selectedOrganizationId = creationSession.selectedOrganizationId;
   if (!selectedOrganizationId) {
     return;
   }
@@ -103,7 +103,7 @@ export async function createProject(input: {
   const currentSession = sessionStore.getState();
   if (
     !isCurrentCreationScope ||
-    currentSession.selectedOrganizationId?.trim() !== selectedOrganizationId ||
+    currentSession.selectedOrganizationId !== selectedOrganizationId ||
     currentSession.currentUserId !== creationSession.currentUserId ||
     currentSession.daemonId !== creationSession.daemonId
   ) {
@@ -114,7 +114,7 @@ export async function createProject(input: {
   const primaryWorkspace = workspaces.find((workspace) => workspace.kind === "primary") ?? workspaces[0];
   const resolvedProjectLocalPath = isLocalSource
     ? normalizedPath || undefined
-    : primaryWorkspace?.localPath?.trim() || undefined;
+    : primaryWorkspace?.localPath || undefined;
   const resolvedProjectDefaultBranch = primaryWorkspace?.branch ?? inferredDefaultBranch ?? null;
 
   // The daemon has the project now; load it with its workspaces, then
@@ -154,7 +154,7 @@ export async function createProject(input: {
 /** Promotes one git-local project and applies the authoritative response to local state. */
 export async function promoteGitLocalProject(projectId: string, remoteUrl: string): Promise<void> {
   const project = getProjects().find((candidate) => candidate.id === projectId);
-  const selectedOrganizationId = sessionStore.getState().selectedOrganizationId?.trim();
+  const selectedOrganizationId = sessionStore.getState().selectedOrganizationId;
   if (project?.sourceType !== "git-local" || !selectedOrganizationId || !remoteUrl.trim()) {
     return;
   }
@@ -165,7 +165,7 @@ export async function promoteGitLocalProject(projectId: string, remoteUrl: strin
       projectId,
       remoteUrl: remoteUrl.trim(),
     });
-    if (sessionStore.getState().selectedOrganizationId?.trim() !== selectedOrganizationId) {
+    if (sessionStore.getState().selectedOrganizationId !== selectedOrganizationId) {
       return;
     }
     await refreshProjects();
@@ -178,7 +178,7 @@ export async function promoteGitLocalProject(projectId: string, remoteUrl: strin
 /** Ensures one project's immutable task prefix and applies it to local state. */
 export async function ensureProjectTaskPrefix(projectId: string): Promise<void> {
   const project = getProjects().find((candidate) => candidate.id === projectId);
-  const selectedOrganizationId = sessionStore.getState().selectedOrganizationId?.trim();
+  const selectedOrganizationId = sessionStore.getState().selectedOrganizationId;
   if (!project || !selectedOrganizationId) {
     return;
   }
@@ -359,7 +359,7 @@ async function syncProjectContextLinks(
     if (!ownsProject) {
       continue;
     }
-    const path = workspace.localPath?.trim();
+    const path = workspace.localPath;
     if (path) {
       candidatePaths.add(path);
     }

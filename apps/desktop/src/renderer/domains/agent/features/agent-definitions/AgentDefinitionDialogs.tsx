@@ -69,12 +69,12 @@ export function AgentDetailDialog({ agent, onClose, onChanged }: AgentDetailDial
         setDescription(result.description);
         setModel(result.model);
         setThinking(result.thinking);
-        setTools(result.tools ?? []);
+        setTools(result.tools);
         setInitialBody(nextBody);
         setInitialDescription(result.description);
         setInitialModel(result.model);
         setInitialThinking(result.thinking);
-        setInitialTools(result.tools ?? []);
+        setInitialTools(result.tools);
       })
       .catch((error) => {
         if (!cancelled) {

@@ -17,7 +17,7 @@ function applyProjectOrder(projectIds: string[]): void {
  * the daemon, and a failed write restores the previous order.
  */
 export async function moveProject(draggedId: string, targetId: string, position: "before" | "after"): Promise<void> {
-  const organizationId = sessionStore.getState().selectedOrganizationId?.trim() ?? "";
+  const organizationId = sessionStore.getState().selectedOrganizationId ?? "";
   const previousIds = getProjects().map((project) => project.id);
   const nextIds = moveId(previousIds, draggedId, targetId, position);
   if (!organizationId || nextIds === previousIds) return;

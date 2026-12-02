@@ -73,7 +73,7 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
     return;
   }
 
-  const workspaceWorktreePath = workspace.localPath?.trim();
+  const workspaceWorktreePath = workspace.localPath;
   if (!workspaceWorktreePath) {
     return;
   }

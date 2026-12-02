@@ -16,8 +16,8 @@ describe("buildWorkspaceOpenProjectEntries", () => {
   it("excludes error workspaces from open-project warmup so error state is not clobbered", () => {
     const entries = buildWorkspaceOpenProjectEntries(
       [
-        { id: "ws-ok", projectId: "project-1", localPath: "/tmp/ok" },
-        { id: "ws-broken", projectId: "project-1", localPath: "/tmp/broken", state: "error" },
+        { id: "ws-ok", projectId: "project-1", localPath: "/tmp/ok", kind: "worktree" },
+        { id: "ws-broken", projectId: "project-1", localPath: "/tmp/broken", kind: "worktree", state: "error" },
       ],
       "org-1",
     );

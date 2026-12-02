@@ -92,7 +92,7 @@ export function MemorySettingsView() {
       if (modelsRequestIdRef.current !== requestId) {
         return;
       }
-      setModels(result.models ?? []);
+      setModels(result.models);
     } catch (error) {
       if (modelsRequestIdRef.current !== requestId) {
         return;

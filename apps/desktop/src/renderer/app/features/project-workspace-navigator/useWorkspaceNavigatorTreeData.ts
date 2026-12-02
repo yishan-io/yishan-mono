@@ -79,7 +79,7 @@ export function useWorkspaceNavigatorTreeData(input: { foldedProjectIds: string[
     () =>
       orderNavigatorWorkspaces(filteredProjects, workspaces).map(
         ({ workspace, projectId, localDisplayWorkspaceId }) => {
-          const nodeId = workspace.nodeId?.trim() || "unknown";
+          const nodeId = workspace.nodeId || "unknown";
           if (projectId === LOCAL_FOLDER_PROJECT_ID) {
             // Folder rows render under the dedicated "Local Folders" group (useVisibleWorkspaceTree).
             return {
@@ -150,7 +150,7 @@ export function useWorkspaceNavigatorTreeData(input: { foldedProjectIds: string[
       }
 
       const primaryWorkspace = projectWorkspaces.find(
-        (workspace) => workspace.kind !== "primary" && workspace.localPath.trim() === preferredProjectPath,
+        (workspace) => workspace.kind !== "primary" && workspace.localPath === preferredProjectPath,
       );
       if (primaryWorkspace) {
         displayWorkspaceIdByProjectIdMap[project.id] = primaryWorkspace.id;

@@ -65,12 +65,9 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
 
   listWorkspaceWorktreePaths: () =>
     getWorkspaces()
-      .map((workspace) => workspace.localPath?.trim() ?? "")
+      .map((workspace) => workspace.localPath)
       .filter((workspaceWorktreePath) => workspaceWorktreePath.length > 0),
-  resolveWorkspaceIdByWorktreePath: (worktreePath) => {
-    const normalized = worktreePath.trim();
-    return getWorkspaces().find((ws) => ws.localPath?.trim() === normalized)?.id;
-  },
+  resolveWorkspaceIdByWorktreePath: (worktreePath) => getWorkspaces().find((ws) => ws.localPath === worktreePath)?.id,
   refreshWorkspaceCurrentBranch: async (workspaceId, currentBranch) => {
     if (currentBranch !== undefined) {
       gitProjectionStore.getState().setWorkspaceCurrentBranch(workspaceId, currentBranch);
@@ -99,11 +96,11 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
     workspaceCreateProgressStore.getState().clearWorkspaceCreateProgress(payload.workspaceId);
     notifyLifecycleScriptWarnings(getWorkspace(payload.workspaceId)?.name ?? "", payload.lifecycleScriptWarnings);
 
-    const taskRunSessionId = payload.taskRunSessionId?.trim();
+    const taskRunSessionId = payload.taskRunSessionId;
     if (taskRunSessionId && payload.worktreePath) {
       agentSessionStore.getState().open({
         workspaceId: payload.workspaceId,
-        title: payload.taskRunTitle?.trim(),
+        title: payload.taskRunTitle,
         cwd: payload.worktreePath,
         sessionId: taskRunSessionId,
       });
@@ -145,7 +142,7 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
 
   /** Starts workspace backend event listeners; returns one teardown function. */
   return function startWorkspaceEventHandlers() {
-    const subscribe = resolvedDependencies.subscribe ?? subscribeDaemonEvent;
+    const subscribe = resolvedDependencies.subscribe;
     const gitRefreshTimersByWorktreePath = new Map<string, ReturnType<typeof setTimeout>>();
     let workspaceSnapshotRefreshTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -163,19 +160,15 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
     };
 
     const scheduleGitRefresh = (workspaceWorktreePath: string) => {
-      const normalizedPath = workspaceWorktreePath.trim();
-      if (!normalizedPath) {
-        return;
-      }
-      if (gitRefreshTimersByWorktreePath.has(normalizedPath)) {
+      if (gitRefreshTimersByWorktreePath.has(workspaceWorktreePath)) {
         return;
       }
 
       const timeoutId = setTimeout(() => {
-        gitRefreshTimersByWorktreePath.delete(normalizedPath);
-        resolvedDependencies.incrementGitRefreshVersion(normalizedPath);
+        gitRefreshTimersByWorktreePath.delete(workspaceWorktreePath);
+        resolvedDependencies.incrementGitRefreshVersion(workspaceWorktreePath);
       }, GIT_REFRESH_COALESCE_MS);
-      gitRefreshTimersByWorktreePath.set(normalizedPath, timeoutId);
+      gitRefreshTimersByWorktreePath.set(workspaceWorktreePath, timeoutId);
     };
 
     const unsubscribeGitChanged = subscribe(
@@ -185,18 +178,16 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
 
         if (affectsBranch) {
           const resolvedId =
-            workspaceId ?? resolvedDependencies.resolveWorkspaceIdByWorktreePath?.(workspaceWorktreePath);
+            workspaceId ?? resolvedDependencies.resolveWorkspaceIdByWorktreePath(workspaceWorktreePath);
           if (resolvedId) {
-            void resolvedDependencies.refreshWorkspaceCurrentBranch?.(resolvedId, currentBranch);
+            void resolvedDependencies.refreshWorkspaceCurrentBranch(resolvedId, currentBranch);
           }
         }
       },
     );
     let hasObservedConnectedState = false;
     let shouldRecoverWorkspaceViewsOnReconnect = false;
-    const unsubscribeDaemonConnectionStatus = (
-      resolvedDependencies.subscribeDaemonConnectionStatus ?? (() => () => {})
-    )((status) => {
+    const unsubscribeDaemonConnectionStatus = resolvedDependencies.subscribeDaemonConnectionStatus((status) => {
       if (status === "disconnected") {
         shouldRecoverWorkspaceViewsOnReconnect = true;
         return;
@@ -221,7 +212,7 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
         try {
           await resolvedDependencies.refreshWorkspaceLists();
 
-          const workspaceWorktreePaths = resolvedDependencies.listWorkspaceWorktreePaths?.() ?? [];
+          const workspaceWorktreePaths = resolvedDependencies.listWorkspaceWorktreePaths();
           for (const workspaceWorktreePath of workspaceWorktreePaths) {
             resolvedDependencies.incrementFileTreeRefreshVersion(workspaceWorktreePath, []);
             scheduleGitRefresh(workspaceWorktreePath);
@@ -239,13 +230,13 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
       },
     );
     const unsubscribeWorkspaceCreateStarted = subscribe("workspace.create.started", (payload) => {
-      resolvedDependencies.applyWorkspaceCreateStartedEvent?.(payload);
+      resolvedDependencies.applyWorkspaceCreateStartedEvent(payload);
     });
     const unsubscribeWorkspaceCreateProgress = subscribe("workspace.create.progress", (payload) => {
-      resolvedDependencies.applyWorkspaceCreateProgressEvent?.(payload);
+      resolvedDependencies.applyWorkspaceCreateProgressEvent(payload);
     });
     const unsubscribeWorkspaceCreateCompleted = subscribe("workspace.create.completed", (payload) => {
-      resolvedDependencies.applyWorkspaceCreateCompletedEvent?.(payload);
+      resolvedDependencies.applyWorkspaceCreateCompletedEvent(payload);
 
       // Always reload the snapshot after completion so the desktop picks up
       // the authoritative API status (clears the provisioning spinner even
@@ -258,14 +249,14 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
       });
     });
     const unsubscribeWorkspaceCreateFailed = subscribe("workspace.create.failed", (payload) => {
-      resolvedDependencies.applyWorkspaceCreateFailedEvent?.(payload);
+      resolvedDependencies.applyWorkspaceCreateFailedEvent(payload);
     });
     const unsubscribeWorkspacePullRequestUpdated = subscribe("workspace.pullRequest.updated", (payload) => {
-      resolvedDependencies.setWorkspacePullRequest?.(payload.workspaceId, payload.pullRequest);
+      resolvedDependencies.setWorkspacePullRequest(payload.workspaceId, payload.pullRequest);
     });
     const unsubscribeWorkspaceSnapshotChanged = subscribe("workspace.snapshot.changed", (payload) => {
-      const selectedOrganizationId = resolvedDependencies.getSelectedOrganizationId?.()?.trim();
-      const payloadOrganizationId = payload.organizationId.trim();
+      const selectedOrganizationId = resolvedDependencies.getSelectedOrganizationId();
+      const payloadOrganizationId = payload.organizationId;
       if (selectedOrganizationId && selectedOrganizationId !== payloadOrganizationId) {
         if (import.meta.env.DEV) {
           console.debug("[backendEventStoreBindings] workspace snapshot invalidation ignored due to org mismatch", {
@@ -287,7 +278,7 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
       if (
         payload.change === "closed" &&
         payload.workspaceId &&
-        !resolvedDependencies.workspaceExistsLocally?.(payload.workspaceId)
+        !resolvedDependencies.workspaceExistsLocally(payload.workspaceId)
       ) {
         if (import.meta.env.DEV) {
           console.debug(

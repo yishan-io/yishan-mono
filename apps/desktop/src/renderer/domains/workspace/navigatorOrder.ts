@@ -37,9 +37,8 @@ export function orderNavigatorWorkspaces(
     const projectWorkspaces = workspacesByProjectId.get(project.id) ?? [];
     const checkoutPath = projectPath(project);
     const localDisplayWorkspaceId = checkoutPath
-      ? (projectWorkspaces.find(
-          (workspace) => workspace.kind !== "primary" && workspace.localPath.trim() === checkoutPath,
-        )?.id ?? "")
+      ? (projectWorkspaces.find((workspace) => workspace.kind !== "primary" && workspace.localPath === checkoutPath)
+          ?.id ?? "")
       : "";
     const shown = localDisplayWorkspaceId
       ? projectWorkspaces.filter((workspace) => workspace.kind !== "primary")
@@ -60,4 +59,4 @@ export function orderNavigatorWorkspaces(
   return entries;
 }
 
-const nodeOf = (workspace: WorkspaceRecord) => workspace.nodeId?.trim() || "unknown";
+const nodeOf = (workspace: WorkspaceRecord) => workspace.nodeId || "unknown";

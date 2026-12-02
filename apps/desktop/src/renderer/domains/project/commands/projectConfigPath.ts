@@ -39,7 +39,7 @@ export async function prepareProjectPathChange(
     (workspace) => workspace.projectId === project.id && workspace.kind === "primary" && workspace.nodeId === nodeId,
   );
   const currentPath = projectPath(project);
-  if (targetPath === currentPath && (!primary || primary.localPath.trim() === targetPath)) return undefined;
+  if (targetPath === currentPath && (!primary || primary.localPath === targetPath)) return undefined;
   if (!targetPath) throw new Error("Project local path must not be empty");
   if (!organizationId) throw new Error("An organization is required to update the project path");
   if (!primary?.id) throw new Error("The local primary workspace must be hydrated before updating its path");

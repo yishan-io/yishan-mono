@@ -1,4 +1,4 @@
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { generateId } from "@shared/ids/generateId";
 import { useEffect, useEffectEvent, useState } from "react";
 import { projectPath } from "../../projectRules";
@@ -20,21 +20,6 @@ export type ProjectConfigDraft = {
   setupScript: string;
   postScript: string;
   commands: ProjectConfigCommandDraft[];
-};
-
-type ProjectLike = {
-  id: string;
-  name: string;
-  workspaces: WorkspaceRecord[];
-  repoUrl?: string | null;
-  repoKey?: string | null;
-  contextEnabled?: boolean;
-  taskPrefix?: string | null;
-  icon?: string | null;
-  color?: string | null;
-  setupScript?: string | null;
-  postScript?: string | null;
-  commands?: Array<{ name?: string | null; command?: string | null } | string> | null;
 };
 
 export const DEFAULT_ICON_BG_COLOR = "#1E66F5";
@@ -64,7 +49,7 @@ function getDefaultDraft(): ProjectConfigDraft {
 type UseProjectConfigFormStateInput = {
   open: boolean;
   repoId: string;
-  projects: ProjectLike[];
+  projects: ProjectWithWorkspaces[];
   getDefaultWorktreeLocation: () => Promise<string>;
 };
 
@@ -94,30 +79,14 @@ export function useProjectConfigFormState({
       name: repo.name,
       localPath: checkoutPath,
       worktreePath: checkoutPath,
-      contextEnabled: repo.contextEnabled ?? true,
-      icon: findProjectIconOption(repo.icon ?? undefined)?.id ?? DEFAULT_PROJECT_ICON_ID,
-      color: repo.color ?? DEFAULT_ICON_BG_COLOR,
-      setupScript: repo.setupScript ?? "",
-      postScript: repo.postScript ?? "",
-      commands: Array.isArray(repo.commands)
-        ? repo.commands
-            .map((item) => {
-              if (typeof item === "string") {
-                const command = item.trim();
-                if (!command) {
-                  return null;
-                }
-                return createProjectConfigCommandDraft(command, command);
-              }
-              const command = item.command?.trim() || "";
-              const name = item.name?.trim() || command;
-              if (!command || !name) {
-                return null;
-              }
-              return createProjectConfigCommandDraft(name, command);
-            })
-            .filter((item): item is ProjectConfigCommandDraft => item !== null)
-        : [],
+      contextEnabled: repo.contextEnabled,
+      icon: findProjectIconOption(repo.icon)?.id ?? DEFAULT_PROJECT_ICON_ID,
+      color: repo.color,
+      setupScript: repo.setupScript,
+      postScript: repo.postScript,
+      commands: repo.commands
+        .filter((item) => item.command)
+        .map((item) => createProjectConfigCommandDraft(item.name || item.command, item.command)),
     });
     if (!checkoutPath) {
       // fire-and-forget: fill only the untouched default field for this open session.

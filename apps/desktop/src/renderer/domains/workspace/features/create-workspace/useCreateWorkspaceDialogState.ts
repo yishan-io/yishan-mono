@@ -91,7 +91,7 @@ export function useCreateWorkspaceDialogState({
       (workspace) =>
         workspace.projectId === selectedProjectId &&
         workspace.kind !== "primary" &&
-        workspace.localPath.trim() === selectedProjectBranchListPath,
+        workspace.localPath === selectedProjectBranchListPath,
     )?.id ?? "";
   const gitAuthorNamePath = open && prefixMode === "user" ? selectedProjectBranchListPath : "";
   const resolvedGitUserName = useGitAuthorName(gitAuthorNamePath);

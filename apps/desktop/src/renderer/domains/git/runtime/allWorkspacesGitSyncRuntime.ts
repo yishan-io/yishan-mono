@@ -115,7 +115,7 @@ export function createAllWorkspacesGitSyncRuntime() {
 
     const activeWorktreePaths = new Set(
       workspaces
-        .map((workspace) => workspace.localPath?.trim())
+        .map((workspace) => workspace.localPath)
         .filter((workspaceWorktreePath): workspaceWorktreePath is string => Boolean(workspaceWorktreePath)),
     );
     for (const worktreePath of Object.keys(lastSeen)) {
@@ -125,7 +125,7 @@ export function createAllWorkspacesGitSyncRuntime() {
     }
 
     for (const workspace of workspaces) {
-      const worktreePath = workspace.localPath?.trim();
+      const worktreePath = workspace.localPath;
       if (!worktreePath) {
         continue;
       }

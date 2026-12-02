@@ -18,7 +18,7 @@ function applyHidden(hiddenById: Record<string, boolean>): void {
  * visibility of the projects it changed.
  */
 export async function setVisibleProjectIds(projectIds: string[] | ((currentIds: string[]) => string[])): Promise<void> {
-  const organizationId = sessionStore.getState().selectedOrganizationId?.trim() ?? "";
+  const organizationId = sessionStore.getState().selectedOrganizationId ?? "";
   const visible = new Set(typeof projectIds === "function" ? projectIds(getVisibleProjectIds()) : projectIds);
   const changed = getProjects().filter((project) => Boolean(project.hidden) === visible.has(project.id));
   if (!organizationId || changed.length === 0) return;

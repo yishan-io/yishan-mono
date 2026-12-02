@@ -57,7 +57,7 @@ describe("restoreAgentChatSessionsFromDaemon", () => {
   });
 
   it("defaults the title and falls back to the workspace directory for the cwd", async () => {
-    await restoreAgentChatSessionsFromDaemon(async () => [summary({ title: " ", cwd: "" })]);
+    await restoreAgentChatSessionsFromDaemon(async () => [summary({ title: "", cwd: "" })]);
 
     expect(sessions()["pi-1"]).toMatchObject({ title: "Agent Chat", cwd: "/work/workspace-1" });
   });

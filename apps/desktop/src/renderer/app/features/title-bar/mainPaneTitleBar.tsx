@@ -16,7 +16,7 @@ export function resolvePrimaryWorkspaceId(project: ProjectWithWorkspaces | undef
     (workspace) =>
       workspace.projectId === project.id &&
       workspace.kind !== "primary" &&
-      workspace.localPath.trim() === preferredProjectPath,
+      workspace.localPath === preferredProjectPath,
   )?.id;
 }
 

@@ -83,12 +83,12 @@ export const sessionStore = create<SessionStoreState>()(
       },
       setDaemonInfo: ({ daemonId, daemonVersion }) => {
         set({
-          daemonId: daemonId.trim(),
-          daemonVersion: daemonVersion.trim(),
+          daemonId,
+          daemonVersion,
         });
       },
       setAppVersion: (appVersion) => {
-        set({ appVersion: appVersion.trim() });
+        set({ appVersion });
       },
       clearSessionData: () => {
         set({

@@ -14,8 +14,8 @@ export type WorkspaceGitChangeTotals = {
 };
 
 /** The project id a workspace shows under: its project's, or the local-folder group's for a folder. */
-export function resolveWorkspaceProjectId(workspace: { kind?: string; projectId?: string }): string {
-  return isFolderWorkspace(workspace) ? LOCAL_FOLDER_PROJECT_ID : (workspace.projectId ?? "");
+export function resolveWorkspaceProjectId(workspace: Pick<WorkspaceRecord, "kind" | "projectId">): string {
+  return isFolderWorkspace(workspace) ? LOCAL_FOLDER_PROJECT_ID : workspace.projectId;
 }
 
 /** Resolves a project's local primary workspace, or an empty ID when it is not hydrated. */

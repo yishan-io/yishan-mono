@@ -29,7 +29,7 @@ export function useGitAuthorName(worktreePath: string): string {
         }
         const authorName = await getGitAuthorName({ workspaceId });
         if (isCancelled) return;
-        setResolvedGitUserName(authorName?.trim() || "");
+        setResolvedGitUserName(authorName ?? "");
       } catch {
         if (!isCancelled) {
           setResolvedGitUserName("");

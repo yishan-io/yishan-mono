@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { getProjects } from "@renderer/domains/project";
-import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { buildProject, seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { initI18n } from "@renderer/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -45,11 +45,11 @@ function setProject(localPath = "/tmp/current") {
 }
 
 function projectAt(id: string, name: string, localPath: string) {
-  return {
+  return buildProject({
     id,
     name,
     workspaces: [buildWorkspace({ id: `${id}-primary`, projectId: id, kind: "primary", localPath })],
-  };
+  });
 }
 
 function renderDialog() {
@@ -97,7 +97,7 @@ describe("Project config sessions", () => {
     const getDefaultWorktreeLocation = vi.fn(async () => {
       throw new Error("No default-path RPC is available");
     });
-    const project = projectAt("project-1", "Core", " /tmp/checkout ");
+    const project = projectAt("project-1", "Core", "/tmp/checkout");
     project.workspaces.unshift(
       buildWorkspace({ id: "managed", projectId: project.id, kind: "worktree", localPath: "/tmp/feature" }),
     );

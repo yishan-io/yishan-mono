@@ -12,7 +12,7 @@ export function createWorkspaceLookupsMock(readWorkspaces: () => WorkspaceRecord
   const workspace = (id: string | null | undefined) => (id ? workspaces().find((item) => item.id === id) : undefined);
   const byPath = (path: string | null | undefined) => {
     const trimmed = path?.trim();
-    return trimmed ? workspaces().find((item) => item.localPath?.trim() === trimmed) : undefined;
+    return trimmed ? workspaces().find((item) => item.localPath === trimmed) : undefined;
   };
   return {
     getWorkspaces: workspaces,

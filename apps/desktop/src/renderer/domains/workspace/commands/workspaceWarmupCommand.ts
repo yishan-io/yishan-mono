@@ -11,8 +11,8 @@ type WorkspaceOpenProjectEntry = {
   kind?: "folder";
 };
 
-type WorkspaceOpenCandidate = Pick<WorkspaceRecord, "id" | "projectId" | "localPath"> &
-  Partial<Pick<WorkspaceRecord, "state" | "kind">>;
+type WorkspaceOpenCandidate = Pick<WorkspaceRecord, "id" | "projectId" | "localPath" | "kind"> &
+  Partial<Pick<WorkspaceRecord, "state">>;
 
 export function buildWorkspaceOpenProjectEntries(
   workspaces: WorkspaceOpenCandidate[],
@@ -20,7 +20,7 @@ export function buildWorkspaceOpenProjectEntries(
 ): WorkspaceOpenProjectEntry[] {
   return workspaces.flatMap((workspace) => {
     const projectId = resolveWorkspaceProjectId(workspace);
-    const worktreePath = workspace.localPath.trim();
+    const worktreePath = workspace.localPath;
     if (!projectId || !workspace.id || !worktreePath) {
       return [];
     }

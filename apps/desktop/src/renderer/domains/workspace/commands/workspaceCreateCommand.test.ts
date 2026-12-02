@@ -36,9 +36,6 @@ vi.mock("@renderer/rpc", async () => {
 vi.mock("../state/workspaceSettingsStore", () => ({
   workspaceSettingsStore: { getState: () => ({ isDefaultContextEnabled: true }) },
 }));
-vi.mock("../state/workspaceStoreMutations", () => ({
-  normalizeCreateWorkspaceInput: (input: { name: string }) => ({ normalizedName: input.name.trim() }),
-}));
 
 import { createWorkspace, notifyLifecycleScriptWarnings } from "./workspaceCreateCommand";
 

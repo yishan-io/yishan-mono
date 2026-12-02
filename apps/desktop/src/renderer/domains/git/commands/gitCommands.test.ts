@@ -67,11 +67,11 @@ describe("gitCommands", () => {
     expect(mocks.getGitAuthorName).toHaveBeenNthCalledWith(2, { workspaceId: "workspace-null-author" });
   });
 
-  it("caches git author name by worktree path", async () => {
+  it("caches git author name by workspace id", async () => {
     mocks.getGitAuthorName.mockResolvedValue("Alice Chen");
 
     await getGitAuthorName({ workspaceId: "workspace-1" });
-    await getGitAuthorName({ workspaceId: "workspace-1 " });
+    await getGitAuthorName({ workspaceId: "workspace-1" });
 
     expect(mocks.getGitAuthorName).toHaveBeenCalledTimes(1);
     expect(mocks.getGitAuthorName).toHaveBeenCalledWith({ workspaceId: "workspace-1" });

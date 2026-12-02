@@ -84,9 +84,9 @@ describe("../../../domains/session/state/sessionStore", () => {
     });
   });
 
-  it("trims daemon info and app version", () => {
-    sessionStore.getState().setDaemonInfo({ daemonId: "  daemon-1  ", daemonVersion: "1.2.3 " });
-    sessionStore.getState().setAppVersion(" 0.1.0 ");
+  it("stores daemon info and app version", () => {
+    sessionStore.getState().setDaemonInfo({ daemonId: "daemon-1", daemonVersion: "1.2.3" });
+    sessionStore.getState().setAppVersion("0.1.0");
 
     const state = sessionStore.getState();
     expect(state.daemonId).toBe("daemon-1");

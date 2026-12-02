@@ -81,24 +81,13 @@ export function ModelThinkingSelector({
       .then((result) => {
         if (cancelled) return;
         setModels(
-          result.models.map((entry) => {
-            const provider = splitModelId(entry.id).provider || undefined;
-            const name = modelDisplayName(entry.id, entry.name);
-            return provider
-              ? {
-                  id: entry.id,
-                  name,
-                  provider,
-                  reasoning: entry.reasoning,
-                  thinkingLevelMap: entry.thinkingLevelMap,
-                }
-              : {
-                  id: entry.id,
-                  name,
-                  reasoning: entry.reasoning,
-                  thinkingLevelMap: entry.thinkingLevelMap,
-                };
-          }),
+          result.models.map((entry) => ({
+            id: entry.id,
+            name: modelDisplayName(entry.id, entry.name),
+            provider: splitModelId(entry.id).provider || undefined,
+            reasoning: entry.reasoning,
+            thinkingLevelMap: entry.thinkingLevelMap,
+          })),
         );
       })
       .catch(() => {

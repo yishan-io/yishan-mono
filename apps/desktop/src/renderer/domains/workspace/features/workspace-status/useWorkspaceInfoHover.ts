@@ -74,7 +74,7 @@ export function useWorkspaceInfoHover({
     }
 
     const workspace = workspaces.find((ws) => ws.id === hoveredWorkspaceId);
-    if (!workspace?.localPath?.trim()) {
+    if (!workspace?.localPath) {
       return;
     }
     // Folder workspaces have no git state: never inspect git for them.
