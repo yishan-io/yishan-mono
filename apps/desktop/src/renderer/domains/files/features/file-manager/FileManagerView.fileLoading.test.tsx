@@ -169,11 +169,17 @@ const mocks = vi.hoisted(() => {
 vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
   getDesktopHostBridge: () => ({
-    openEntryInExternalApp: (input: unknown) => mocks.openEntryInExternalApp(input),
-    listDetectedExternalAppIds: () => mocks.listDetectedExternalAppIds(),
-    readExternalClipboardSourcePaths: () => mocks.readExternalClipboardSourcePaths(),
-    copyFiles: (input: unknown) => mocks.copyFiles(input),
-    writeFileBase64: (input: unknown) => mocks.writeFileBase64(input),
+    apps: {
+      openEntry: (input: unknown) => mocks.openEntryInExternalApp(input),
+      list: () => mocks.listDetectedExternalAppIds(),
+    },
+    clipboard: {
+      readFiles: () => mocks.readExternalClipboardSourcePaths(),
+    },
+    files: {
+      copy: (input: unknown) => mocks.copyFiles(input),
+      writeBase64: (input: unknown) => mocks.writeFileBase64(input),
+    },
   }),
 }));
 

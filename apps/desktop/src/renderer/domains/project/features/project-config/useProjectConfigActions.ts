@@ -66,7 +66,7 @@ export function useProjectConfigActions({
   }, [open, repo?.id]);
 
   const handlePickLocalFolder = async () => {
-    const selectedPath = await getDesktopHostBridge().openLocalFolderDialog({
+    const selectedPath = await getDesktopHostBridge().window.pickFolder({
       startingFolder: draft.localPath || undefined,
     });
     if (selectedPath) {
@@ -75,7 +75,7 @@ export function useProjectConfigActions({
   };
 
   const handlePickWorktreeFolder = async () => {
-    const selectedPath = await getDesktopHostBridge().openLocalFolderDialog({
+    const selectedPath = await getDesktopHostBridge().window.pickFolder({
       startingFolder: draft.worktreePath || undefined,
     });
     if (selectedPath) {
@@ -89,7 +89,7 @@ export function useProjectConfigActions({
     }
 
     try {
-      await getDesktopHostBridge().openEntryInExternalApp({
+      await getDesktopHostBridge().apps.openEntry({
         workspaceWorktreePath: trimmedRepoLocalPath,
         appId: SYSTEM_FILE_MANAGER_APP_ID,
       });

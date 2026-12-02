@@ -33,11 +33,13 @@ vi.mock("@renderer/platform/hostBridge", async (importOriginal) => {
   return {
     ...actual,
     getDesktopHostBridge: () => ({
-      getDaemonInfo: mocked.getDaemonInfo,
-      getDaemonQuitOnExit: mocked.getDaemonQuitOnExit,
-      readDaemonLog: mocked.readDaemonLog,
-      restartDaemon: mocked.restartDaemon,
-      setDaemonQuitOnExit: mocked.setDaemonQuitOnExit,
+      daemon: {
+        getInfo: mocked.getDaemonInfo,
+        getStopOnQuit: mocked.getDaemonQuitOnExit,
+        readLog: mocked.readDaemonLog,
+        restart: mocked.restartDaemon,
+        setStopOnQuit: mocked.setDaemonQuitOnExit,
+      },
     }),
   };
 });

@@ -10,10 +10,12 @@ const dismissUpdate = vi.hoisted(() => vi.fn().mockResolvedValue({ ok: true }));
 vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
   getDesktopHostBridge: () => ({
-    getPendingUpdate: getPendingUpdate,
-    dismissUpdate: dismissUpdate,
-    downloadUpdate: vi.fn(),
-    installUpdate: vi.fn(),
+    updates: {
+      getPending: getPendingUpdate,
+      dismiss: dismissUpdate,
+      download: vi.fn(),
+      install: vi.fn(),
+    },
   }),
 }));
 

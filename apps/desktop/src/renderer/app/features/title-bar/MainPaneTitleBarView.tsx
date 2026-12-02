@@ -106,9 +106,9 @@ export function MainPaneTitleBarView() {
     /** Syncs one fullscreen snapshot from the host window state. */
     const syncFullscreenState = async () => {
       try {
-        const fullscreenState = await getDesktopHostBridge().getMainWindowFullscreenState();
+        const isFullscreen = await getDesktopHostBridge().window.isFullscreen();
         if (!isDisposed) {
-          setIsFullscreenDisplayMode(fullscreenState.isFullscreen);
+          setIsFullscreenDisplayMode(isFullscreen);
         }
       } catch {
         if (!isDisposed) {

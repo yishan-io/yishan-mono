@@ -37,7 +37,7 @@ const shortcutActions: ShortcutActionRegistry = {
   deleteSelectedFileTreeEntry: () => fileTreeStore.getState().requestDeleteSelection(),
   focusWorkspaceFileTree,
   openCreateWorkspaceDialog,
-  openEntryInExternalApp: (input) => getDesktopHostBridge().openEntryInExternalApp(input),
+  openEntryInExternalApp: (input) => getDesktopHostBridge().apps.openEntry(input),
   openAgentChat: (input) => {
     agentSessionStore.getState().open(input);
   },

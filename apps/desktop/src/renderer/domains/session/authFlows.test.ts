@@ -4,9 +4,15 @@ const mocks = vi.hoisted(() => ({
   startLogin: vi.fn(),
   finishLogin: vi.fn(),
   host: {
-    openExternalUrl: vi.fn(),
-    focusMainWindow: vi.fn(),
-    restartDaemon: vi.fn(),
+    apps: {
+      openUrl: vi.fn(),
+    },
+    window: {
+      focus: vi.fn(),
+    },
+    daemon: {
+      restart: vi.fn(),
+    },
   },
 }));
 
@@ -25,8 +31,8 @@ describe("login", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.startLogin.mockResolvedValue({ authorizationUrl: "https://api.example.test/auth/google" });
-    mocks.host.openExternalUrl.mockResolvedValue({ opened: true });
-    mocks.host.restartDaemon.mockResolvedValue({ success: true });
+    mocks.host.apps.openUrl.mockResolvedValue({ opened: true });
+    mocks.host.daemon.restart.mockResolvedValue({ success: true });
   });
 
   it("opens the daemon's authorization URL and focuses the app when the login completes", async () => {
@@ -34,9 +40,9 @@ describe("login", () => {
 
     await expect(login()).resolves.toEqual({ authenticated: true });
 
-    expect(mocks.host.openExternalUrl).toHaveBeenCalledWith({ url: "https://api.example.test/auth/google" });
-    expect(mocks.host.focusMainWindow).toHaveBeenCalledOnce();
-    expect(mocks.host.restartDaemon).not.toHaveBeenCalled();
+    expect(mocks.host.apps.openUrl).toHaveBeenCalledWith({ url: "https://api.example.test/auth/google" });
+    expect(mocks.host.window.focus).toHaveBeenCalledOnce();
+    expect(mocks.host.daemon.restart).not.toHaveBeenCalled();
   });
 
   it("restarts the daemon when the signed-in account changed", async () => {
@@ -44,11 +50,11 @@ describe("login", () => {
 
     await expect(login()).resolves.toEqual({ authenticated: true });
 
-    expect(mocks.host.restartDaemon).toHaveBeenCalledOnce();
+    expect(mocks.host.daemon.restart).toHaveBeenCalledOnce();
   });
 
   it("fails without waiting when the browser cannot be opened", async () => {
-    mocks.host.openExternalUrl.mockResolvedValue({ opened: false, reason: "open-failed" });
+    mocks.host.apps.openUrl.mockResolvedValue({ opened: false, reason: "open-failed" });
 
     const result = await login();
 

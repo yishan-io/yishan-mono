@@ -22,7 +22,7 @@ export function useNotificationSettingsState() {
   });
   const previewState = useNotificationSettingsPreview({
     draft: persistenceState.draft,
-    playNotificationSound: (input) => getDesktopHostBridge().playNotificationSound(input),
+    playNotificationSound: (input) => getDesktopHostBridge().notifications.playSound(input),
     previewNotification,
     previewStatus,
     setErrorKey,

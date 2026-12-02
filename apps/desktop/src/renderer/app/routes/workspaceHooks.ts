@@ -38,7 +38,7 @@ export type WorkspaceViewCommands = {
   listActivePiSessions: typeof listActivePiSessions;
   listTerminalSessions: (params?: { includeExited?: boolean }) => Promise<TerminalSessionSummary[]>;
   setActiveWorkspace: (params: { workspaceId?: string }) => Promise<unknown>;
-  openEntryInExternalApp: DesktopHostBridge["openEntryInExternalApp"];
+  openEntryInExternalApp: DesktopHostBridge["apps"]["openEntry"];
   refreshWorkspaceGitChanges: typeof refreshWorkspaceGitChanges;
   refreshProgressingLocalTaskCount: typeof refreshProgressingLocalTaskCount;
   refreshWorkspaceLists: () => Promise<void>;

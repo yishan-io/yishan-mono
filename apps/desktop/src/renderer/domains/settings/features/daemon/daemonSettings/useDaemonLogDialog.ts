@@ -53,7 +53,7 @@ export function useDaemonLogDialog() {
     prevScrollHeightRef.current = 0;
 
     try {
-      const result = await getDesktopHostBridge().readDaemonLog(logSource);
+      const result = await getDesktopHostBridge().daemon.readLog(logSource);
       if (requestId !== loadRequestIdRef.current) return;
       if (result.ok) {
         setLogContent(result.content);

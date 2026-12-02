@@ -263,10 +263,10 @@ export const DEFAULT_NOTIFICATION_EVENT_DEPENDENCIES: NotificationEventDependenc
     chatStore.getState().recordWorkspaceUnreadNotification(workspaceId, tone);
   },
   dispatchSystemNotification: async (input) => {
-    await getDesktopHostBridge().dispatchNotification(input);
+    await getDesktopHostBridge().notifications.show(input);
   },
   playNotificationSound: async (input) => {
-    await getDesktopHostBridge().playNotificationSound(input);
+    await getDesktopHostBridge().notifications.playSound(input);
   },
   getNotificationPreferences,
   isRelevantTerminalFocused: isRelevantTerminalFocusedForNotification,

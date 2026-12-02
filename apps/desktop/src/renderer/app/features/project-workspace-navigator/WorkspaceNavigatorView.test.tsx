@@ -144,8 +144,10 @@ const mocked = vi.hoisted(() => {
 vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
   getDesktopHostBridge: () => ({
-    openEntryInExternalApp: (...args: unknown[]) => mocked.openEntryInExternalApp(...args),
-    listDetectedExternalAppIds: (...args: unknown[]) => mocked.listDetectedExternalAppIds(...args),
+    apps: {
+      openEntry: (...args: unknown[]) => mocked.openEntryInExternalApp(...args),
+      list: (...args: unknown[]) => mocked.listDetectedExternalAppIds(...args),
+    },
   }),
 }));
 

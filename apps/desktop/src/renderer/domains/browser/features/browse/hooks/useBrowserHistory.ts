@@ -6,7 +6,7 @@ export function useBrowserHistory() {
   const [historyGroups, setHistoryGroups] = useState<BrowserHistoryGroup[]>([]);
 
   useEffect(() => {
-    void getDesktopHostBridge().loadBrowserHistory().then(setHistoryGroups);
+    void getDesktopHostBridge().history.load().then(setHistoryGroups);
   }, []);
 
   const addHistoryEntry = useCallback((url: string, title: string, faviconUrl?: string) => {
@@ -14,7 +14,7 @@ export function useBrowserHistory() {
       return;
     }
     const entry = { url, title: title || url, faviconUrl, visitedAt: new Date().toISOString() };
-    void getDesktopHostBridge().appendBrowserHistory({ entry });
+    void getDesktopHostBridge().history.append({ entry });
     setHistoryGroups((prev) => {
       let host: string;
       try {

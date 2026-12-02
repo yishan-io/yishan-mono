@@ -17,7 +17,9 @@ describe("resolveInternalFileTreeDragPaths", () => {
     vi.stubGlobal("window", {
       __YISHAN__: {
         host: {
-          resolveRealPath,
+          files: {
+            realPath: resolveRealPath,
+          },
         },
       },
     });
@@ -34,7 +36,9 @@ describe("resolveInternalFileTreeDragPaths", () => {
     vi.stubGlobal("window", {
       __YISHAN__: {
         host: {
-          resolveRealPath,
+          files: {
+            realPath: resolveRealPath,
+          },
         },
       },
     });

@@ -10,7 +10,7 @@ export function useQuitOnExitSetting() {
 
   const loadQuitOnExit = useCallback(async () => {
     try {
-      const value = await getDesktopHostBridge().getDaemonQuitOnExit();
+      const value = await getDesktopHostBridge().daemon.getStopOnQuit();
       if (!isMountedRef.current) {
         return;
       }
@@ -37,7 +37,7 @@ export function useQuitOnExitSetting() {
     setQuitOnExitValue(nextChecked);
     setIsSaving(true);
     try {
-      await getDesktopHostBridge().setDaemonQuitOnExit(nextChecked);
+      await getDesktopHostBridge().daemon.setStopOnQuit(nextChecked);
     } catch (error) {
       console.error("[DaemonSettingsView] Failed to save quit-on-exit setting", error);
       if (isMountedRef.current) {

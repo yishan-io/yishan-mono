@@ -18,8 +18,9 @@ const mocked = vi.hoisted(() => {
 vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
   getDesktopHostBridge: () => ({
-    openLocalFolderDialog: (input?: { startingFolder?: unknown }) =>
-      mocked.openLocalFolderDialog(input?.startingFolder),
+    window: {
+      pickFolder: (input?: { startingFolder?: unknown }) => mocked.openLocalFolderDialog(input?.startingFolder),
+    },
   }),
 }));
 

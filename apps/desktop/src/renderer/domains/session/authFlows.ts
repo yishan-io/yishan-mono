@@ -46,14 +46,14 @@ export async function login(): Promise<LoginResult> {
   const host = getDesktopHostBridge();
   try {
     const { authorizationUrl } = await startLogin();
-    const opened = await host.openExternalUrl({ url: authorizationUrl });
+    const opened = await host.apps.openUrl({ url: authorizationUrl });
     if (!opened.opened) {
       return { authenticated: false, error: `Could not open the browser for login (${opened.reason}).` };
     }
     const { accountChanged } = await finishLogin();
-    void host.focusMainWindow();
+    void host.window.focus();
     if (accountChanged) {
-      const restarted = await host.restartDaemon();
+      const restarted = await host.daemon.restart();
       if (!restarted.success) console.warn("Daemon restart after account switch failed:", restarted.error);
     }
     return { authenticated: true };

@@ -45,8 +45,10 @@ vi.mock("@renderer/platform/hostBridge", async (importOriginal) => {
   return {
     ...actual,
     getDesktopHostBridge: vi.fn(() => ({
-      dispatchNotification: mocks.dispatchNotification,
-      playNotificationSound: mocks.playNotificationSoundBridge,
+      notifications: {
+        show: mocks.dispatchNotification,
+        playSound: mocks.playNotificationSoundBridge,
+      },
     })),
     subscribeDesktopRpcEvent: vi.fn(() => vi.fn()),
     subscribeDaemonConnectionStatus: vi.fn(() => vi.fn()),

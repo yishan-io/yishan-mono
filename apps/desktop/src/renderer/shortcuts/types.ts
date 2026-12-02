@@ -27,7 +27,7 @@ export type ShortcutActionRegistry = {
   deleteSelectedFileTreeEntry: () => void;
   focusWorkspaceFileTree: () => void;
   openCreateWorkspaceDialog: typeof openCreateWorkspaceDialog;
-  openEntryInExternalApp: DesktopHostBridge["openEntryInExternalApp"];
+  openEntryInExternalApp: DesktopHostBridge["apps"]["openEntry"];
   /** Opens a new agent chat in the workspace (its tab appears and is selected). */
   openAgentChat: (input: { workspaceId: string; cwd: string }) => void;
   /** Opens a new terminal session in the workspace (its tab appears and is selected). */

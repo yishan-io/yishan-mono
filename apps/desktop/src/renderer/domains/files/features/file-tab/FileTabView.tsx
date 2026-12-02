@@ -36,7 +36,7 @@ export function FileTabView({ sessionKey, active, focusRequestKey }: FileTabView
     async (filePath: string) => {
       if (!worktreePath) return;
       try {
-        await getDesktopHostBridge().openEntryInExternalApp({
+        await getDesktopHostBridge().apps.openEntry({
           workspaceWorktreePath: worktreePath,
           appId: lastUsedAppId ?? SYSTEM_FILE_MANAGER_APP_ID,
           relativePath: filePath,

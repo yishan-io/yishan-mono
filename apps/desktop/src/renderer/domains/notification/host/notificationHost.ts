@@ -16,7 +16,7 @@ export async function previewNotification(input: {
       : input.eventType === "run-failed"
         ? "Run needs attention"
         : "Run finished";
-  return await getDesktopHostBridge().dispatchNotification({
+  return await getDesktopHostBridge().notifications.show({
     title: previewTitle,
     body: "Notification preview",
     silent: true,

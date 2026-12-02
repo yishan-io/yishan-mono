@@ -222,7 +222,7 @@ export function useFileTreeCrud({
       }
 
       try {
-        await getDesktopHostBridge().openEntryInExternalApp({
+        await getDesktopHostBridge().apps.openEntry({
           workspaceWorktreePath: selectedWorkspaceWorktreePath,
           appId: SYSTEM_FILE_MANAGER_APP_ID,
           relativePath: path,
@@ -243,7 +243,7 @@ export function useFileTreeCrud({
       const selectedOrganizationId = sessionStore.getState().selectedOrganizationId ?? "";
 
       try {
-        await getDesktopHostBridge().openEntryInExternalApp({
+        await getDesktopHostBridge().apps.openEntry({
           workspaceWorktreePath: selectedWorkspaceWorktreePath,
           appId: input.appId,
           relativePath: input.path?.trim() || undefined,

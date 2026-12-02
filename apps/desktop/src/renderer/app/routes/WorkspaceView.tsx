@@ -93,7 +93,7 @@ export function WorkspaceView() {
       listActivePiSessions,
       listTerminalSessions: (params) => terminalRpc().listSessions(params),
       setActiveWorkspace: (params) => terminalRpc().setActiveWorkspace(params),
-      openEntryInExternalApp: (input) => getDesktopHostBridge().openEntryInExternalApp(input),
+      openEntryInExternalApp: (input) => getDesktopHostBridge().apps.openEntry(input),
       refreshWorkspaceGitChanges,
       refreshProgressingLocalTaskCount,
       refreshWorkspaceLists,

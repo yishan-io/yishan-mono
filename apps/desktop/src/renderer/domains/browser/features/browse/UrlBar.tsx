@@ -236,7 +236,7 @@ export function UrlBar({
           aria-label="Open in system default browser"
           disabled={!resolvedUrl}
           onClick={() => {
-            void getDesktopHostBridge().openExternalUrl({ url: resolvedUrl });
+            void getDesktopHostBridge().apps.openUrl({ url: resolvedUrl });
           }}
         >
           <RxExternalLink size={14} />

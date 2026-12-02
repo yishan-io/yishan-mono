@@ -100,7 +100,7 @@ export function CreateProjectFormView({
   }, [isCreating, onBusyChange]);
 
   const handlePickRepoFolder = async () => {
-    const selectedPath = await getDesktopHostBridge().openLocalFolderDialog({
+    const selectedPath = await getDesktopHostBridge().window.pickFolder({
       startingFolder: repoDraft.path.trim() || undefined,
     });
     if (selectedPath) {

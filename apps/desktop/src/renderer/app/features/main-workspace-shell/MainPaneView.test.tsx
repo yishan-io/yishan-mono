@@ -33,7 +33,7 @@ const mocked = vi.hoisted(() => {
   return {
     stateRef,
     workspaceStore,
-    getMainWindowFullscreenState: vi.fn(async () => ({ isFullscreen: false })),
+    getMainWindowFullscreenState: vi.fn(async () => false),
     activateProject: vi.fn(),
     activateWorkspace: vi.fn(),
     subscribeDetectedPorts: vi.fn(() => () => {}),
@@ -43,8 +43,12 @@ const mocked = vi.hoisted(() => {
 vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
   getDesktopHostBridge: () => ({
-    getMainWindowFullscreenState: () => mocked.getMainWindowFullscreenState(),
-    listDetectedExternalAppIds: vi.fn(async () => []),
+    window: {
+      isFullscreen: () => mocked.getMainWindowFullscreenState(),
+    },
+    apps: {
+      list: vi.fn(async () => []),
+    },
   }),
 }));
 
@@ -769,7 +773,7 @@ describe("MainPaneView", () => {
   it("registers a selectable Tasks tab without a count badge", () => {
     const onToggleLeftPane = vi.fn();
     mocked.stateRef.current = buildStoreState(false);
-    mocked.getMainWindowFullscreenState.mockResolvedValue({ isFullscreen: false });
+    mocked.getMainWindowFullscreenState.mockResolvedValue(false);
 
     render(
       <WorkspacePaneVisibilityProvider
@@ -817,7 +821,7 @@ describe("MainPaneView", () => {
     ] as unknown as typeof state.workspaces;
     state.tabs = [];
     mocked.stateRef.current = state;
-    mocked.getMainWindowFullscreenState.mockResolvedValue({ isFullscreen: false });
+    mocked.getMainWindowFullscreenState.mockResolvedValue(false);
 
     render(
       <WorkspacePaneVisibilityProvider
@@ -844,7 +848,7 @@ describe("MainPaneView", () => {
 
   it("does not reserve mac controls inset in fullscreen display mode", async () => {
     mocked.stateRef.current = buildStoreState(false);
-    mocked.getMainWindowFullscreenState.mockResolvedValue({ isFullscreen: true });
+    mocked.getMainWindowFullscreenState.mockResolvedValue(true);
 
     render(
       <WorkspacePaneVisibilityProvider

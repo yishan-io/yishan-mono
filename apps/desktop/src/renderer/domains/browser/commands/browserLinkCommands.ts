@@ -45,7 +45,7 @@ export async function openLink(options: OpenLinkOptions): Promise<OpenLinkResult
   }
 
   try {
-    const result = await getDesktopHostBridge().openExternalUrl({ url: url });
+    const result = await getDesktopHostBridge().apps.openUrl({ url: url });
     if (result.opened) {
       return { opened: true };
     }

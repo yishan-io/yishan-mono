@@ -61,7 +61,7 @@ export async function resolveInternalFileTreeDragPaths(dataTransfer: DataTransfe
     return [];
   }
 
-  const resolveRealPath = window.__YISHAN__?.host.resolveRealPath;
+  const resolveRealPath = window.__YISHAN__?.host.files.realPath;
   if (!resolveRealPath) {
     return sourcePaths;
   }
@@ -90,7 +90,7 @@ export async function resolveInternalFileTreeDragEntries(dataTransfer: DataTrans
     return [];
   }
 
-  const resolveRealPath = window.__YISHAN__?.host.resolveRealPath;
+  const resolveRealPath = window.__YISHAN__?.host.files.realPath;
   if (!resolveRealPath) {
     return sourceEntries;
   }

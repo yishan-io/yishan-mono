@@ -33,7 +33,7 @@ export function useDaemonConnectionState() {
         return;
       }
 
-      const result = await getDesktopHostBridge().restartDaemon();
+      const result = await getDesktopHostBridge().daemon.restart();
       if (result.success) {
         queryClient.setQueryData(daemonInfoKeys.info(), result.daemonInfo);
         setIsInfoHidden(false);

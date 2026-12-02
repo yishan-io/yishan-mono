@@ -19,7 +19,7 @@ export async function resolveExternalClipboardSourcePaths(): Promise<{
   let nativeOutcome: ExternalClipboardReadOutcome | null = null;
 
   try {
-    nativeOutcome = await getDesktopHostBridge().readExternalClipboardSourcePaths();
+    nativeOutcome = await getDesktopHostBridge().clipboard.readFiles();
     reportNativeExternalClipboardOutcome(nativeOutcome);
     if (nativeOutcome.kind === "success") {
       for (const sourcePath of nativeOutcome.sourcePaths) {
@@ -97,7 +97,7 @@ export async function resolveExternalClipboardSourcePaths(): Promise<{
  */
 export async function captureNativeExternalClipboardSourcePathsSnapshot(): Promise<string[] | null> {
   try {
-    const nativeClipboardResult = await getDesktopHostBridge().readExternalClipboardSourcePaths();
+    const nativeClipboardResult = await getDesktopHostBridge().clipboard.readFiles();
     reportNativeExternalClipboardOutcome(nativeClipboardResult);
     if (nativeClipboardResult.kind === "success") {
       return nativeClipboardResult.sourcePaths;

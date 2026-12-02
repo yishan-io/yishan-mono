@@ -45,7 +45,7 @@ export function useAppMenuViewState() {
   const handleOpenExternalUrl = useCallback((url: string) => {
     // fire-and-forget: external browser open should not block menu interaction.
     void getDesktopHostBridge()
-      .openExternalUrl({ url: url })
+      .apps.openUrl({ url: url })
       .catch((error) => {
         console.warn("Failed to open external URL", error);
       });

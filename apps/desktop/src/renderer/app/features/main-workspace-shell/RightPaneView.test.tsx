@@ -92,11 +92,17 @@ function asEntries(paths: string[]) {
 vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
   getDesktopHostBridge: () => ({
-    openEntryInExternalApp: (...args: unknown[]) => openEntryInExternalApp(...args),
-    listDetectedExternalAppIds: () => listDetectedExternalAppIds(),
-    readExternalClipboardSourcePaths: (...args: unknown[]) => readExternalClipboardSourcePaths(...args),
-    copyFiles: (...args: unknown[]) => copyFiles(...args),
-    writeFileBase64: (...args: unknown[]) => writeFileBase64(...args),
+    apps: {
+      openEntry: (...args: unknown[]) => openEntryInExternalApp(...args),
+      list: () => listDetectedExternalAppIds(),
+    },
+    clipboard: {
+      readFiles: (...args: unknown[]) => readExternalClipboardSourcePaths(...args),
+    },
+    files: {
+      copy: (...args: unknown[]) => copyFiles(...args),
+      writeBase64: (...args: unknown[]) => writeFileBase64(...args),
+    },
   }),
 }));
 

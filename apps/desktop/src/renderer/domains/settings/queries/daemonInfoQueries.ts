@@ -11,7 +11,7 @@ export const daemonInfoQueries = {
   info: () =>
     queryOptions({
       queryKey: daemonInfoKeys.info(),
-      queryFn: () => getDesktopHostBridge().getDaemonInfo(),
+      queryFn: () => getDesktopHostBridge().daemon.getInfo(),
       staleTime: 0,
     }),
 };

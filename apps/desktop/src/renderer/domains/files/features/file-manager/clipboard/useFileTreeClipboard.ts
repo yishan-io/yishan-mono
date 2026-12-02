@@ -145,7 +145,7 @@ export function useFileTreeClipboard({
             ? `${selectedWorkspaceWorktreePath}/${destinationPath}`
             : selectedWorkspaceWorktreePath;
 
-          const result = await getDesktopHostBridge().copyFiles({
+          const result = await getDesktopHostBridge().files.copy({
             sourcePaths: resolvedClipboardSource.sourcePaths,
             destinationDirectory,
           });
@@ -188,7 +188,7 @@ export function useFileTreeClipboard({
               ? `${destinationPath}/${filePayload.relativePath}`
               : filePayload.relativePath;
             const absolutePath = `${selectedWorkspaceWorktreePath}/${relPath}`;
-            const result = await getDesktopHostBridge().writeFileBase64({
+            const result = await getDesktopHostBridge().files.writeBase64({
               absolutePath,
               contentBase64: filePayload.contentBase64,
             });
@@ -249,7 +249,7 @@ export function useFileTreeClipboard({
             ? `${selectedWorkspaceWorktreePath}/${destinationPath}`
             : selectedWorkspaceWorktreePath;
 
-          const result = await getDesktopHostBridge().copyFiles({
+          const result = await getDesktopHostBridge().files.copy({
             sourcePaths: absoluteSourcePaths,
             destinationDirectory,
           });
@@ -337,7 +337,7 @@ export function useFileTreeClipboard({
         });
 
         // Copy files using the Electron host bridge (Node.js fs)
-        const result = await getDesktopHostBridge().copyFiles({ sourcePaths, destinationDirectory });
+        const result = await getDesktopHostBridge().files.copy({ sourcePaths, destinationDirectory });
         if (!result.ok) {
           throw new Error(result.error);
         }

@@ -17,7 +17,11 @@ vi.mock("../../rpc", () => ({
 }));
 vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
-  getDesktopHostBridge: () => ({ getDaemonInfo: mocked.getDaemonInfo }),
+  getDesktopHostBridge: () => ({
+    daemon: {
+      getInfo: mocked.getDaemonInfo,
+    },
+  }),
 }));
 
 const connect = () => {

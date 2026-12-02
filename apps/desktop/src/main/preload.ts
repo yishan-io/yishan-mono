@@ -3,11 +3,16 @@ import { desktopHostChannels, desktopHostEventChannels } from "../shared/contrac
 import type { DesktopBridge, DesktopHostBridge } from "../shared/contracts/desktopBridge/desktopBridge";
 import type { HostEventEnvelope } from "../shared/contracts/hostEvents";
 
-/** Every host method invokes the channel with the same name, passing its arguments through. */
+/** Every host method invokes the channel of the same area and name, passing its arguments through. */
 const host = Object.fromEntries(
-  Object.entries(desktopHostChannels).map(([method, channel]) => [
-    method,
-    (...args: unknown[]) => ipcRenderer.invoke(channel, ...args),
+  Object.entries(desktopHostChannels).map(([area, methods]) => [
+    area,
+    Object.fromEntries(
+      Object.entries(methods).map(([method, channel]) => [
+        method,
+        (...args: unknown[]) => ipcRenderer.invoke(channel, ...args),
+      ]),
+    ),
   ]),
 ) as DesktopHostBridge;
 

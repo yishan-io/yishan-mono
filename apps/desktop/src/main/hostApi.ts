@@ -11,11 +11,15 @@ import { copyFiles, resolveRealPath, writeFileBase64 } from "./os/fileSystem";
 import type { MainWindow } from "./ui/window";
 import type { Updater } from "./updates/updater";
 
+type Handler<Method> = Method extends (...args: infer Args) => infer Result
+  ? (...args: Args) => Result | Awaited<Result>
+  : never;
+
 /** Main-process implementation of every renderer-facing host method; sync or async results are both accepted. */
 export type HostApi = {
-  [Method in keyof DesktopHostBridge]: (
-    ...args: Parameters<DesktopHostBridge[Method]>
-  ) => ReturnType<DesktopHostBridge[Method]> | Awaited<ReturnType<DesktopHostBridge[Method]>>;
+  [Area in keyof DesktopHostBridge]: {
+    [Method in keyof DesktopHostBridge[Area]]: Handler<DesktopHostBridge[Area][Method]>;
+  };
 };
 
 export type HostApiDependencies = {
@@ -36,67 +40,83 @@ export function createHostApi({
 }: HostApiDependencies): HostApi {
   const ok = { ok: true as const };
   return {
-    getDesktopAppVersion: () => app.getVersion(),
-
-    openLocalFolderDialog: (input) => window.pickFolder(input),
-    getMainWindowFullscreenState: () => ({ isFullscreen: window.isFullscreen() }),
-    focusMainWindow: () => {
-      window.focus();
-      return ok;
+    app: {
+      getVersion: () => app.getVersion(),
     },
-
-    openEntryInExternalApp: openWorkspaceEntry,
-    listDetectedExternalAppIds: listInstalledApps,
-    openExternalUrl: ({ url }) => openExternalUrl(url),
-    readExternalClipboardSourcePaths: readClipboardFilePaths,
-    writeClipboardText: (text) => {
-      clipboard.writeText(String(text ?? ""));
-      return ok;
+    window: {
+      pickFolder: (input) => window.pickFolder(input),
+      isFullscreen: () => window.isFullscreen(),
+      focus: () => {
+        window.focus();
+        return ok;
+      },
     },
-    resolveRealPath,
-    copyFiles,
-    writeFileBase64,
-
-    loadBrowserHistory: loadHistory,
-    appendBrowserHistory: async ({ entry }) => {
-      await appendHistory(entry);
-      return ok;
+    apps: {
+      list: listInstalledApps,
+      openEntry: openWorkspaceEntry,
+      openUrl: ({ url }) => openExternalUrl(url),
     },
-
-    dispatchNotification: (input) => notifications.dispatch(input),
-    playNotificationSound: (input) => notifications.playSound(input),
-    requestMicrophoneAccess: () => notifications.requestMicrophoneAccess(),
-
-    getPendingUpdate: () => updater.getPendingUpdate(),
-    dismissUpdate: async () => {
-      await updater.dismiss();
-      return ok;
+    clipboard: {
+      readFiles: readClipboardFilePaths,
+      writeText: (text) => {
+        clipboard.writeText(String(text ?? ""));
+        return ok;
+      },
     },
-    checkForUpdates: async () => {
-      await updater.checkForUpdates();
-      return ok;
+    files: {
+      realPath: resolveRealPath,
+      copy: copyFiles,
+      writeBase64: writeFileBase64,
     },
-    downloadUpdate: () => updater.download(),
-    installUpdate: () => updater.install(),
-
-    getDaemonInfo: () => daemon.getInfo(),
-    restartDaemon: () => daemon.restart(),
-    readDaemonLog: (source) =>
-      source === "system" || source === "account"
-        ? readDaemonLog(source)
-        : { ok: false, error: "Unknown daemon log source." },
-    getDaemonQuitOnExit: () => stopDaemonOnQuit.get(),
-    setDaemonQuitOnExit: async (value) => {
-      await stopDaemonOnQuit.set(value);
-      return ok;
+    history: {
+      load: loadHistory,
+      append: async ({ entry }) => {
+        await appendHistory(entry);
+        return ok;
+      },
+    },
+    notifications: {
+      show: (input) => notifications.dispatch(input),
+      playSound: (input) => notifications.playSound(input),
+      requestMicrophone: () => notifications.requestMicrophoneAccess(),
+    },
+    updates: {
+      getPending: () => updater.getPendingUpdate(),
+      dismiss: async () => {
+        await updater.dismiss();
+        return ok;
+      },
+      check: async () => {
+        await updater.checkForUpdates();
+        return ok;
+      },
+      download: () => updater.download(),
+      install: () => updater.install(),
+    },
+    daemon: {
+      getInfo: () => daemon.getInfo(),
+      restart: () => daemon.restart(),
+      readLog: (source) =>
+        source === "system" || source === "account"
+          ? readDaemonLog(source)
+          : { ok: false, error: "Unknown daemon log source." },
+      getStopOnQuit: () => stopDaemonOnQuit.get(),
+      setStopOnQuit: async (value) => {
+        await stopDaemonOnQuit.set(value);
+        return ok;
+      },
     },
   };
 }
 
 /** Registers one `ipcMain.handle` per host channel, forwarding the renderer arguments unchanged. */
 export function registerHostApi(api: HostApi): void {
-  for (const method of Object.keys(desktopHostChannels) as Array<keyof DesktopHostBridge>) {
-    const handler = api[method] as (...args: unknown[]) => unknown;
-    ipcMain.handle(desktopHostChannels[method], (_event, ...args: unknown[]) => handler(...args));
+  for (const [area, methods] of Object.entries(desktopHostChannels)) {
+    const handlers = api[area as keyof HostApi] as Record<string, (...args: unknown[]) => unknown>;
+    for (const [method, channel] of Object.entries(methods)) {
+      const handler = handlers[method];
+      if (!handler) throw new Error(`Missing host API handler for ${channel}`);
+      ipcMain.handle(channel, (_event, ...args: unknown[]) => handler(...args));
+    }
   }
 }

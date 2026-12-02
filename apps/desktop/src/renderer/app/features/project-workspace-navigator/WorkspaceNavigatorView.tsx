@@ -264,7 +264,7 @@ export function WorkspaceNavigatorView() {
     const selectedOrganizationId = sessionStore.getState().selectedOrganizationId ?? "";
 
     try {
-      await getDesktopHostBridge().openEntryInExternalApp({
+      await getDesktopHostBridge().apps.openEntry({
         workspaceWorktreePath: targetWorktreePath,
         appId,
       });
@@ -291,7 +291,7 @@ export function WorkspaceNavigatorView() {
     }
 
     try {
-      await getDesktopHostBridge().openEntryInExternalApp({
+      await getDesktopHostBridge().apps.openEntry({
         workspaceWorktreePath: targetWorktreePath,
         appId: SYSTEM_FILE_MANAGER_APP_ID,
       });
