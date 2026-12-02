@@ -1,12 +1,13 @@
 import { Box, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import yishanLogo from "../../../../../../assets/images/yishan-transparent.png";
+import { AGENT_CHAT_TIP_KEYS, AGENT_CHAT_TIP_PREFIX_KEY } from "../chat/tipCatalog";
 
 const EMPTY_MIN_HEIGHT = 320;
 
 type Props = {
-  helpLines?: string[];
-  helpPrefix?: string;
+  showTip?: boolean;
 };
 
 /**
@@ -14,17 +15,9 @@ type Props = {
  * chosen help tip. The parent only mounts this while the transcript is empty,
  * so each empty-state entry picks a fresh tip.
  */
-export function EmptyState({ helpLines, helpPrefix }: Props) {
-  const [helpLine, setHelpLine] = useState<string | null>(null);
-
-  useEffect(() => {
-    const lines = helpLines ?? [];
-    if (lines.length > 0) {
-      setHelpLine(lines[Math.floor(Math.random() * lines.length)] ?? null);
-    } else {
-      setHelpLine(null);
-    }
-  }, [helpLines]);
+export function EmptyState({ showTip }: Props) {
+  const { t } = useTranslation();
+  const [tipKey] = useState(() => AGENT_CHAT_TIP_KEYS[Math.floor(Math.random() * AGENT_CHAT_TIP_KEYS.length)]);
 
   return (
     <Box
@@ -54,7 +47,7 @@ export function EmptyState({ helpLines, helpPrefix }: Props) {
           filter: "grayscale(1)",
         }}
       />
-      {helpLine ? (
+      {showTip && tipKey ? (
         <Typography
           data-testid="agent-chat-empty-help"
           variant="caption"
@@ -64,14 +57,10 @@ export function EmptyState({ helpLines, helpPrefix }: Props) {
             textAlign: "center",
           }}
         >
-          {helpPrefix ? (
-            <>
-              <Box component="span" sx={{ fontWeight: 600 }}>
-                {helpPrefix}
-              </Box>{" "}
-            </>
-          ) : null}
-          {helpLine}
+          <Box component="span" sx={{ fontWeight: 600 }}>
+            {t(AGENT_CHAT_TIP_PREFIX_KEY)}
+          </Box>{" "}
+          {t(tipKey)}
         </Typography>
       ) : null}
     </Box>

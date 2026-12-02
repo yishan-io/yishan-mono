@@ -2,11 +2,12 @@ import { Alert, Box, Stack } from "@mui/material";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsCheckboxRow } from "@renderer/ui/settings/SettingsCheckboxRow";
+import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
-import { SettingsSoundSelectRow } from "@renderer/ui/settings/SettingsSoundSelectRow";
 import { SettingsToggleRow } from "@renderer/ui/settings/SettingsToggleRow";
 import { SettingsVolumeRow } from "@renderer/ui/settings/SettingsVolumeRow";
+import { SoundSelect } from "@renderer/ui/settings/SoundSelect";
 import type { NotificationSoundId } from "@shared/notifications/notificationPreferences";
 import { useTranslation } from "react-i18next";
 import { FocusableSettingsRow } from "./FocusableSettingsRow";
@@ -164,26 +165,27 @@ export function NotificationSettingsView({ focusItemId }: NotificationSettingsVi
                       itemId={EVENT_SOUND_FOCUS_IDS[option.type]}
                       focusedItemId={highlightedFocusItemId}
                     >
-                      <SettingsSoundSelectRow
+                      <SettingsControlRow
                         title={t(option.labelKey)}
-                        value={draft.eventSounds[option.type]}
-                        options={soundSelectOptions}
-                        selectAriaLabel={`${t(option.labelKey)} ${t("org.settings.notifications.soundSelection")}`}
-                        previewButtonAriaLabel={(soundOption) =>
-                          `${soundOption.label} ${t("org.settings.notifications.preview.soundButton")}`
+                        control={
+                          <SoundSelect
+                            value={draft.eventSounds[option.type]}
+                            options={soundSelectOptions}
+                            ariaLabel={`${t(option.labelKey)} ${t("org.settings.notifications.soundSelection")}`}
+                            previewingValue={
+                              activeSoundPreview?.eventType === option.type ? activeSoundPreview.soundId : null
+                            }
+                            disabled={isSaving}
+                            onChange={(nextValue) => {
+                              const nextSoundId = nextValue as NotificationSoundId;
+                              handleSelectEventSound(option.type, nextSoundId);
+                              void handlePreviewEventSound(option.type, nextSoundId);
+                            }}
+                            onPreview={(nextValue) => {
+                              void handlePreviewEventSound(option.type, nextValue as NotificationSoundId);
+                            }}
+                          />
                         }
-                        activePreviewValue={
-                          activeSoundPreview?.eventType === option.type ? activeSoundPreview.soundId : null
-                        }
-                        disabled={isSaving}
-                        onChange={(nextValue) => {
-                          const nextSoundId = nextValue as NotificationSoundId;
-                          handleSelectEventSound(option.type, nextSoundId);
-                          void handlePreviewEventSound(option.type, nextSoundId);
-                        }}
-                        onPreview={(nextValue) => {
-                          void handlePreviewEventSound(option.type, nextValue as NotificationSoundId);
-                        }}
                       />
                     </FocusableSettingsRow>
                   ))}

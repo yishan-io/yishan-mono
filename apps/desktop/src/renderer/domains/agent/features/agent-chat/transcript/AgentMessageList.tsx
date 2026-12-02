@@ -12,19 +12,17 @@ import { EmptyState } from "./EmptyState";
 import { VirtualTranscriptRows } from "./VirtualTranscriptRows";
 import { useTranscriptScrollFollow } from "./useTranscriptScrollFollow";
 
-type AgentMessageListProps = {
+type Props = {
   tabId: string;
   isActive: boolean;
   presentation: TranscriptDisplay;
   workspacePath?: string;
-  isWorking?: boolean;
+  /** Progress text; set while the agent works. */
   workingLabel?: string;
   queuedMessages?: AgentQueueState;
   onOpenCompletedSubagent?: (target: CompletedSubagentOpenTarget) => void | Promise<void>;
-  /** Short hints shown below the empty-state logo to help users learn the system. */
-  emptyHelpLines?: string[];
-  /** Prefix label rendered before the empty-state hint (e.g. "Tip:"). */
-  emptyHelpPrefix?: string;
+  /** Shows a tip while the transcript is empty. */
+  showTip?: boolean;
 };
 
 function AgentMessageListComponent({
@@ -32,18 +30,16 @@ function AgentMessageListComponent({
   isActive,
   presentation,
   workspacePath,
-  isWorking = false,
   workingLabel,
   queuedMessages,
   onOpenCompletedSubagent,
-  emptyHelpLines,
-  emptyHelpPrefix,
-}: AgentMessageListProps) {
+  showTip,
+}: Props) {
   const agentChatWidth = displaySettingsStore((state) => state.agentChatWidth);
   const rows = presentation.rows;
   const queuedCount = (queuedMessages?.steering.length ?? 0) + (queuedMessages?.followUp.length ?? 0);
   const hasWorkingTurn = rows.some((row) => row.kind === "turn" && row.turn.isWorking);
-  const renderedItemCount = rows.length + (isWorking && !hasWorkingTurn ? 1 : 0) + queuedCount;
+  const renderedItemCount = rows.length + (workingLabel && !hasWorkingTurn ? 1 : 0) + queuedCount;
   const { t } = useTranslation();
   const {
     scrollRef,
@@ -57,7 +53,7 @@ function AgentMessageListComponent({
   } = useTranscriptScrollFollow({ tabId, isActive, presentation, renderedItemCount });
 
   if (rows.length === 0 && queuedCount === 0) {
-    return <EmptyState helpLines={emptyHelpLines} helpPrefix={emptyHelpPrefix} />;
+    return <EmptyState showTip={showTip} />;
   }
 
   return (
@@ -100,7 +96,7 @@ function AgentMessageListComponent({
             workspacePath={workspacePath}
             onOpenCompletedSubagent={onOpenCompletedSubagent}
           />
-          {isWorking && !hasWorkingTurn && (
+          {workingLabel && !hasWorkingTurn && (
             <Box
               data-testid="agent-turn-working-indicator"
               sx={{
@@ -119,7 +115,7 @@ function AgentMessageListComponent({
                   color: "inherit",
                 }}
               >
-                {workingLabel ?? "working…"}
+                {workingLabel}
               </Typography>
             </Box>
           )}

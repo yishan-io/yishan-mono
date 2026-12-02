@@ -150,8 +150,8 @@ const mocked = vi.hoisted(() => {
         },
       },
     }),
-    agentMessageList: vi.fn(({ isWorking }: { isWorking: boolean }) => (
-      <div data-testid="agent-message-list">{isWorking ? "working" : "idle"}</div>
+    agentMessageList: vi.fn(({ workingLabel }: { workingLabel?: string }) => (
+      <div data-testid="agent-message-list">{workingLabel ? "working" : "idle"}</div>
     )),
     delay: vi.fn(async () => {}),
   };

@@ -1,11 +1,9 @@
 import { Box, Stack } from "@mui/material";
 import { isCustomizeFocusItemId } from "@renderer/domains/agent";
 import { isNotificationSettingsFocusItemId } from "@renderer/domains/notification";
-import { useThemePreference } from "@renderer/domains/preferences";
-import { getRendererPlatform } from "@renderer/platform/platform";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { type ReactNode, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, Suspense, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { appHotkeys } from "../../../../shortcuts/appHotkeys";
@@ -31,20 +29,16 @@ import {
   TerminalSettingsView,
   WorkspaceSettingsView,
 } from "./settingsLazyPages";
-import { type SettingsSearchResult, normalizeSettingsSearchQuery, rankSettingsSearchResult } from "./settingsSearch";
-import { SETTINGS_SEARCH_CATALOG, type SettingsSearchCatalogItem, type SettingsTab } from "./settingsSearchCatalog";
+import type { SettingsTab } from "./settingsSearchCatalog";
 
 export function SettingsView() {
-  const { themePreference, setThemePreference } = useThemePreference();
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchParams] = useSearchParams();
   const selectedTabParam = searchParams.get("tab");
   const focusedItemParam = searchParams.get("focus");
   const focusedNotificationItemId = isNotificationSettingsFocusItemId(focusedItemParam) ? focusedItemParam : undefined;
   const focusedCustomizeItem = isCustomizeFocusItemId(focusedItemParam) ? focusedItemParam : undefined;
-  const shouldReserveMacWindowControlsInset = getRendererPlatform() === "darwin";
 
   const selectedTab = useMemo<SettingsTab>(() => {
     if (
@@ -71,58 +65,6 @@ export function SettingsView() {
     return "account";
   }, [selectedTabParam]);
 
-  const normalizedSearchQuery = useMemo(() => normalizeSettingsSearchQuery(searchQuery), [searchQuery]);
-
-  const [agentSearchEntries, setAgentSearchEntries] = useState<readonly SettingsSearchCatalogItem[]>(() => []);
-  useEffect(() => {
-    let alive = true;
-    void import("./settingsSearchCatalogAgent")
-      .then((module) => {
-        if (alive) {
-          setAgentSearchEntries(module.AGENT_SETTINGS_SEARCH_ENTRIES ?? []);
-        }
-      })
-      .catch(() => {
-        // The agent search entries are enhancement-only; a failed lazy load
-        // must never break the settings shell.
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const settingsSearchCatalog = useMemo(
-    () => [...SETTINGS_SEARCH_CATALOG, ...agentSearchEntries],
-    [agentSearchEntries],
-  );
-
-  const searchResults = useMemo(() => {
-    if (!normalizedSearchQuery) {
-      return [];
-    }
-
-    return settingsSearchCatalog
-      .map<SettingsSearchResult | null>((item) => {
-        const label = t(item.labelKey);
-        const searchableText = [label, ...item.keywordKeys.map((keywordKey) => t(keywordKey))].join(" ");
-        const rank = rankSettingsSearchResult(searchableText, normalizedSearchQuery);
-        if (!Number.isFinite(rank)) {
-          return null;
-        }
-        return {
-          id: item.id,
-          tab: item.tab,
-          icon: item.icon,
-          label,
-          sectionLabel: t(item.sectionLabelKey),
-          focusItemId: item.focusItemId,
-          rank,
-        };
-      })
-      .filter((result): result is SettingsSearchResult => result !== null)
-      .sort((left, right) => left.rank - right.rank);
-  }, [normalizedSearchQuery, settingsSearchCatalog, t]);
-
   const selectedTabContentByTab = useMemo<Record<SettingsTab, ReactNode>>(
     () => ({
       notifications: (
@@ -144,15 +86,7 @@ export function SettingsView() {
       ),
       appearance: (
         <Stack spacing={2}>
-          <ThemePreferencePicker
-            preference={themePreference}
-            onChange={setThemePreference}
-            title={t("settings.appearance.theme.title")}
-            description={t("settings.appearance.theme.description")}
-            lightLabel={t("settings.appearance.theme.options.light")}
-            darkLabel={t("settings.appearance.theme.options.dark")}
-            systemLabel={t("settings.appearance.theme.options.system")}
-          />
+          <ThemePreferencePicker />
           <Suspense fallback={null}>
             <LanguageSettingsView />
           </Suspense>
@@ -209,7 +143,7 @@ export function SettingsView() {
         </Suspense>
       ),
     }),
-    [focusedNotificationItemId, focusedCustomizeItem, setThemePreference, t, themePreference],
+    [focusedNotificationItemId, focusedCustomizeItem, t],
   );
 
   const handleNavigateBack = useCallback(() => navigate("/"), [navigate]);
@@ -218,38 +152,9 @@ export function SettingsView() {
     ignoreInputs: true,
     enabled: () => document.querySelector(".MuiDialog-root") === null,
   });
-  const handleSearchQueryChange = useCallback((value: string) => setSearchQuery(value), []);
-
-  const handleSelectSearchResult = useCallback(
-    (result: SettingsSearchResult) => {
-      if (result.focusItemId) {
-        setSearchParams({ tab: result.tab, focus: result.focusItemId });
-        return;
-      }
-      setSearchParams({ tab: result.tab });
-    },
-    [setSearchParams],
-  );
-
-  const handleSelectTab = useCallback((tab: SettingsTab) => setSearchParams({ tab }), [setSearchParams]);
 
   return (
-    <SettingsPageLayout
-      sidebar={
-        <SettingsSidebar
-          focusedItemParam={focusedItemParam}
-          isMacWindowControlsInsetReserved={shouldReserveMacWindowControlsInset}
-          normalizedSearchQuery={normalizedSearchQuery}
-          searchQuery={searchQuery}
-          searchResults={searchResults}
-          selectedTab={selectedTab}
-          onNavigateBack={handleNavigateBack}
-          onSearchQueryChange={handleSearchQueryChange}
-          onSelectSearchResult={handleSelectSearchResult}
-          onSelectTab={handleSelectTab}
-        />
-      }
-    >
+    <SettingsPageLayout sidebar={<SettingsSidebar selectedTab={selectedTab} onBack={handleNavigateBack} />}>
       {selectedTabContentByTab[selectedTab] ?? (
         <Box>
           <SettingsSectionHeader title={t("settings.title")} description={t("settings.comingSoon")} />

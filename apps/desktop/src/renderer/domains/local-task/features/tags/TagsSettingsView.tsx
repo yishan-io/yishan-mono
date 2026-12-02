@@ -4,7 +4,6 @@ import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { TagColorPicker } from "@renderer/ui/task/TagColorPicker";
-import { TagSettingsRow } from "@renderer/ui/task/TagSettingsRow";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -12,12 +11,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
-import {
-  useDeleteLocalTaskTag,
-  useRenameLocalTaskTag,
-  useUpdateLocalTaskTagColor,
-} from "../../hooks/useLocalTaskMutations";
+import { useDeleteLocalTaskTag, useUpdateLocalTaskTagColor } from "../../hooks/useLocalTaskMutations";
 import { toLoadState } from "../../queries/localTaskQueries";
+import { TagSettingsRow } from "./TagSettingsRow";
 
 const TAG_ROW_HEIGHT = 40;
 const TAG_LIST_MAX_HEIGHT = 480;
@@ -35,7 +31,6 @@ function getFilteredTagCatalog(tagCatalog: Tag[], searchQuery: string): Tag[] {
 
 /** Renders searchable, virtualized Local Task tag management rows. */
 export function TaskTagsSettingsView() {
-  const { mutateAsync: renameLocalTaskTag } = useRenameLocalTaskTag();
   const { mutateAsync: deleteLocalTaskTag } = useDeleteLocalTaskTag();
   const { mutateAsync: updateLocalTaskTagColor } = useUpdateLocalTaskTagColor();
   const { t } = useTranslation();
@@ -50,9 +45,7 @@ export function TaskTagsSettingsView() {
   const [colorTag, setColorTag] = useState<Tag | null>(null);
   const [focusedTagIndex, setFocusedTagIndex] = useState(0);
   const [editingTagId, setEditingTagId] = useState<string | null>(null);
-  const [editedName, setEditedName] = useState("");
   const [mutationError, setMutationError] = useState<string | null>(null);
-  const [isRenaming, setIsRenaming] = useState(false);
   const [deletingTag, setDeletingTag] = useState<Tag | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const filteredTagCatalog = useMemo(() => getFilteredTagCatalog(tagCatalog, searchQuery), [searchQuery, tagCatalog]);
@@ -77,10 +70,7 @@ export function TaskTagsSettingsView() {
           start: index * TAG_ROW_HEIGHT,
         },
     );
-  const isEditDisabled = isMutationLoading || isRenaming || isDeleting;
-  const isMergeTarget = tagCatalog.some(
-    (tag) => tag.id !== editingTagId && tag.name.toLocaleLowerCase() === editedName.trim().toLocaleLowerCase(),
-  );
+  const isEditDisabled = isMutationLoading || isDeleting;
 
   useEffect(() => {
     if (focusedTagIndex >= filteredTagCatalog.length) setFocusedTagIndex(0);
@@ -91,35 +81,7 @@ export function TaskTagsSettingsView() {
     setColorTag(null);
     setMutationError(null);
     setEditingTagId(tag.id);
-    setEditedName(tag.name);
   }, []);
-
-  const handleCancelRename = useCallback(() => {
-    if (isRenaming) return;
-    setEditingTagId(null);
-    setEditedName("");
-    setMutationError(null);
-  }, [isRenaming]);
-
-  const handleRename = useCallback(async () => {
-    if (!editingTagId || isRenaming) return;
-    const name = editedName.trim();
-    if (!name) {
-      setMutationError(t("localTask.tags.settings.nameRequired"));
-      return;
-    }
-    setIsRenaming(true);
-    setMutationError(null);
-    try {
-      await renameLocalTaskTag({ id: editingTagId, name });
-      setEditingTagId(null);
-      setEditedName("");
-    } catch (error) {
-      setMutationError(getErrorMessage(error));
-    } finally {
-      setIsRenaming(false);
-    }
-  }, [editedName, editingTagId, isRenaming, renameLocalTaskTag, t]);
 
   const handleTagNavigationKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
@@ -240,21 +202,14 @@ export function TaskTagsSettingsView() {
                 return (
                   <TagSettingsRow
                     key={tag.id}
-                    editedName={editedName}
-                    isEditDisabled={isEditDisabled}
-                    isEditing={editingTagId === tag.id}
-                    isMergeTarget={isMergeTarget}
-                    measureElement={virtualizer.measureElement}
                     tag={tag}
-                    virtualIndex={virtualRow.index}
-                    virtualSize={virtualRow.size}
-                    virtualStart={virtualRow.start}
-                    onCancelRename={handleCancelRename}
+                    virtualRow={virtualRow}
+                    measureElement={virtualizer.measureElement}
+                    isEditing={editingTagId === tag.id}
+                    onEditingChange={(isEditing) => (isEditing ? handleStartRename(tag) : setEditingTagId(null))}
+                    onError={setMutationError}
                     onDelete={() => setDeletingTag(tag)}
-                    onEditedNameChange={setEditedName}
                     onOpenColorPicker={(anchor) => handleOpenColorPicker(anchor, tag)}
-                    onRename={() => void handleRename()}
-                    onStartRename={() => handleStartRename(tag)}
                   />
                 );
               })}

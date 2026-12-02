@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { LuPlus } from "react-icons/lu";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
-import { useCreateLocalTaskTag, useUpdateLocalTaskTagColor } from "../../hooks/useLocalTaskMutations";
+import { useCreateLocalTaskTag } from "../../hooks/useLocalTaskMutations";
 import { TagSelector } from "./TagSelector";
 
 const NO_TAGS: TagRef[] = [];
@@ -29,10 +29,8 @@ export function TagsEditor({ tagRefs = NO_TAGS, onTagIdsChange, onError, disable
   const { isMutationLoading } = useLocalTaskMutationState();
   const isDisabled = disabled || isMutationLoading;
   const { mutateAsync: createTag } = useCreateLocalTaskTag();
-  const { mutateAsync: updateLocalTaskTagColor } = useUpdateLocalTaskTagColor();
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
-  const [selectorRevision, setSelectorRevision] = useState(0);
   const anchorRef = useRef<HTMLDivElement>(null);
 
   // The selector works with names; keep each name next to its ID to map the selection back.
@@ -46,12 +44,9 @@ export function TagsEditor({ tagRefs = NO_TAGS, onTagIdsChange, onError, disable
   );
   const selectedTagNames = useMemo(() => selectedTags.map((tag) => tag.name), [selectedTags]);
 
-  const suggestions = useMemo(() => tagCatalog.map((e) => e.name), [tagCatalog]);
-
   const handleOpen = useCallback(() => {
     if (isDisabled) return;
     setIsOpen(true);
-    setSelectorRevision((r) => r + 1);
   }, [isDisabled]);
 
   const handleClose = useCallback(() => setIsOpen(false), []);
@@ -78,14 +73,6 @@ export function TagsEditor({ tagRefs = NO_TAGS, onTagIdsChange, onError, disable
       })();
     },
     [selectedTags, tagCatalog, createTag, onTagIdsChange, onError],
-  );
-
-  // Bridge for TagColorPicker: first arg is a catalog ID (resolved inside the picker).
-  const handleTagColorChange = useCallback(
-    async (tagId: string, color: string | null) => {
-      await updateLocalTaskTagColor({ id: tagId, color });
-    },
-    [updateLocalTaskTagColor],
   );
 
   return (
@@ -125,18 +112,7 @@ export function TagsEditor({ tagRefs = NO_TAGS, onTagIdsChange, onError, disable
         slotProps={{ paper: { sx: { width: 240, height: 300, display: "flex", flexDirection: "column", p: 1 } } }}
       >
         <Box sx={{ display: "flex", flex: 1, minHeight: 0 }}>
-          <TagSelector
-            tags={selectedTagNames}
-            suggestions={suggestions}
-            tagCatalog={tagCatalog}
-            onChange={handleSelectorChange}
-            onTagColorChange={handleTagColorChange}
-            disabled={isDisabled}
-            label={t("localTask.fields.tags")}
-            autoFocus
-            selectorRevision={selectorRevision}
-            onEscape={handleClose}
-          />
+          <TagSelector tags={selectedTagNames} disabled={isDisabled} onChange={handleSelectorChange} />
         </Box>
       </Popover>
     </Box>

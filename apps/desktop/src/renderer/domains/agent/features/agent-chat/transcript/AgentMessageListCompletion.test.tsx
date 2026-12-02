@@ -79,7 +79,11 @@ async function renderList(
       rendered.rerender(
         <I18nextProvider i18n={i18n}>
           <AppThemePreferenceProvider>
-            <AgentMessageList {...props} presentation={presentationFor(next, isWorking)} isWorking={isWorking} />
+            <AgentMessageList
+              {...props}
+              presentation={presentationFor(next, isWorking)}
+              workingLabel={isWorking ? "working…" : undefined}
+            />
           </AppThemePreferenceProvider>
         </I18nextProvider>,
       ),

@@ -1,19 +1,10 @@
 import { Box, Typography } from "@mui/material";
-import type { AppThemePreference } from "@renderer/domains/preferences";
+import { type AppThemePreference, useThemePreference } from "@renderer/domains/preferences";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { ThemePreviewSurface } from "@renderer/ui/settings/ThemePreviewSurface";
 import { THEME_CARD_LAYOUT } from "@renderer/ui/settings/themePreviewPalette";
 import type { AppThemeMode } from "@renderer/ui/theme";
-
-type ThemePreferencePickerProps = {
-  preference: AppThemePreference;
-  onChange: (nextPreference: AppThemePreference) => void;
-  title: string;
-  description: string;
-  lightLabel: string;
-  darkLabel: string;
-  systemLabel: string;
-};
+import { useTranslation } from "react-i18next";
 
 type ThemeOption = {
   preference: AppThemePreference;
@@ -24,24 +15,21 @@ type ThemeOption = {
 /**
  * Renders theme preference cards (light/dark/system) for settings appearance selection.
  */
-export function ThemePreferencePicker({
-  preference,
-  onChange,
-  title,
-  description,
-  lightLabel,
-  darkLabel,
-  systemLabel,
-}: ThemePreferencePickerProps) {
+export function ThemePreferencePicker() {
+  const { t } = useTranslation();
+  const { themePreference, setThemePreference } = useThemePreference();
   const options: ThemeOption[] = [
-    { preference: "light", label: lightLabel, previewMode: "light" },
-    { preference: "dark", label: darkLabel, previewMode: "dark" },
-    { preference: "system", label: systemLabel, previewMode: "system" },
+    { preference: "light", label: t("settings.appearance.theme.options.light"), previewMode: "light" },
+    { preference: "dark", label: t("settings.appearance.theme.options.dark"), previewMode: "dark" },
+    { preference: "system", label: t("settings.appearance.theme.options.system"), previewMode: "system" },
   ];
 
   return (
     <Box>
-      <SettingsSectionHeader title={title} description={description} />
+      <SettingsSectionHeader
+        title={t("settings.appearance.theme.title")}
+        description={t("settings.appearance.theme.description")}
+      />
       <Box
         sx={{
           mt: 2,
@@ -52,7 +40,7 @@ export function ThemePreferencePicker({
         }}
       >
         {options.map((option) => {
-          const isSelected = preference === option.preference;
+          const isSelected = themePreference === option.preference;
 
           return (
             <Box
@@ -63,7 +51,7 @@ export function ThemePreferencePicker({
               aria-pressed={isSelected}
               data-testid={`settings-theme-option-${option.preference}`}
               onClick={() => {
-                onChange(option.preference);
+                setThemePreference(option.preference);
               }}
               sx={{
                 width: THEME_CARD_LAYOUT.width,

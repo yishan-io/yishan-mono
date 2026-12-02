@@ -1,6 +1,6 @@
 import { Alert, Box, CircularProgress, Typography } from "@mui/material";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { respondToAgentExtensionUiRequest } from "../../../commands/agentChatCommands";
 import { agentSessionStore } from "../../../state/agentSessionStore";
@@ -11,7 +11,6 @@ import { ComposerPane } from "./ComposerPane";
 import { ContentLayout } from "./ContentLayout";
 import { EndedNotice } from "./EndedNotice";
 import { MemoizedTranscriptPane } from "./TranscriptPane";
-import { AGENT_CHAT_TIP_KEYS, AGENT_CHAT_TIP_PREFIX_KEY } from "./tipCatalog";
 import { useMarkViewed } from "./useMarkViewed";
 import { useSessionLifecycle } from "./useSessionLifecycle";
 
@@ -77,9 +76,6 @@ function AgentChatBody({
   const isInitialHistoryLoadPending =
     !startedFresh && (!hasSession || !hasLoadedMessages || !hasLoadedModels || !hasLoadedState);
   const isReadyForAutoFocus = hasLoadedMessages && hasLoadedModels && hasLoadedState;
-
-  const emptyHelpLines = useMemo(() => AGENT_CHAT_TIP_KEYS.map((key) => t(key)), [t]);
-  const emptyHelpPrefix = t(AGENT_CHAT_TIP_PREFIX_KEY);
 
   useSessionLifecycle(tabId);
   useMarkViewed(tabId, isActive);
@@ -243,8 +239,6 @@ function AgentChatBody({
         isActive={isActive}
         isReadOnlySubagentDetail={isReadOnlySubagentDetail}
         parentSessionId={parentSessionId}
-        emptyHelpLines={isReadOnlySubagentDetail ? undefined : emptyHelpLines}
-        emptyHelpPrefix={isReadOnlySubagentDetail ? undefined : emptyHelpPrefix}
       />
       {turnError ? (
         <Box sx={{ px: 2, pb: 1 }}>

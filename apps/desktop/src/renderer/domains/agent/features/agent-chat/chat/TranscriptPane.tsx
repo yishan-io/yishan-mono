@@ -18,8 +18,6 @@ type Props = {
   isActive: boolean;
   isReadOnlySubagentDetail: boolean;
   parentSessionId?: string;
-  emptyHelpLines?: string[];
-  emptyHelpPrefix?: string;
 };
 
 type AgentChatSubagentDetailFooterProps = {
@@ -63,15 +61,7 @@ function AgentChatSubagentDetailFooter({ model, contextTokens, thinkingLevel }: 
   );
 }
 
-function TranscriptPane({
-  tabId,
-  cwd,
-  isActive,
-  isReadOnlySubagentDetail,
-  parentSessionId,
-  emptyHelpLines,
-  emptyHelpPrefix,
-}: Props) {
+function TranscriptPane({ tabId, cwd, isActive, isReadOnlySubagentDetail, parentSessionId }: Props) {
   const { t } = useTranslation();
   const session = agentChatStore((state) => state.sessionsByTabId[tabId]);
   const sessions = agentChatStore((state) => state.sessionsByTabId);
@@ -91,9 +81,12 @@ function TranscriptPane({
   const thinkingLevel = session?.thinkingLevel ?? null;
   const openSubagentSession = useOpenSubagentSession(tabId);
 
-  const isWorking = sessionState === "running" || sessionState === "compacting";
   const workingLabel =
-    sessionState === "compacting" ? t(`agentChat.compaction.${compactionReason ?? "generic"}`) : undefined;
+    sessionState === "compacting"
+      ? t(`agentChat.compaction.${compactionReason ?? "generic"}`)
+      : sessionState === "running"
+        ? "working…"
+        : undefined;
 
   return (
     <>
@@ -102,11 +95,9 @@ function TranscriptPane({
         isActive={isActive}
         presentation={presentation}
         workspacePath={cwd}
-        isWorking={isWorking}
         workingLabel={workingLabel}
         queuedMessages={isReadOnlySubagentDetail ? undefined : queue}
-        emptyHelpLines={emptyHelpLines}
-        emptyHelpPrefix={emptyHelpPrefix}
+        showTip={!isReadOnlySubagentDetail}
         onOpenCompletedSubagent={openSubagentSession}
       />
       {isReadOnlySubagentDetail ? (

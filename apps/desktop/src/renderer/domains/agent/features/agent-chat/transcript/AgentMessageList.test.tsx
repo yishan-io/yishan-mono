@@ -139,35 +139,28 @@ describe("AgentMessageList display routing and layout", () => {
 
   it("hides the footer spinner for a working turn, but keeps compaction and pre-chunk feedback", () => {
     const view = render(
-      <AgentMessageList tabId="working" isActive presentation={{ rows: [{ kind: "turn", turn }] }} isWorking />,
-    );
-    expect(screen.queryByTestId("agent-turn-working-indicator")).toBeNull();
-    view.rerender(
       <AgentMessageList
         tabId="working"
         isActive
-        presentation={{ rows: [user("Prompt")] }}
-        isWorking
-        workingLabel="Compacting"
+        presentation={{ rows: [{ kind: "turn", turn }] }}
+        workingLabel="working…"
       />,
     );
+    expect(screen.queryByTestId("agent-turn-working-indicator")).toBeNull();
+    view.rerender(
+      <AgentMessageList tabId="working" isActive presentation={{ rows: [user("Prompt")] }} workingLabel="Compacting" />,
+    );
     expect(screen.getByText("Compacting")).toBeTruthy();
-    view.rerender(<AgentMessageList tabId="working" isActive presentation={{ rows: [user("Prompt")] }} isWorking />);
+    view.rerender(
+      <AgentMessageList tabId="working" isActive presentation={{ rows: [user("Prompt")] }} workingLabel="working…" />,
+    );
     expect(screen.getByText("working…")).toBeTruthy();
   });
 
   it("keeps queue-only content and empty help gating", () => {
-    const view = render(
-      <AgentMessageList
-        tabId="empty"
-        isActive
-        presentation={{ rows: [] }}
-        emptyHelpLines={["Tip one", "Tip two"]}
-        emptyHelpPrefix="Hint"
-      />,
-    );
+    const view = render(<AgentMessageList tabId="empty" isActive presentation={{ rows: [] }} showTip />);
     expect(screen.getAllByTestId("agent-chat-empty-help")).toHaveLength(1);
-    expect(screen.getByTestId("agent-chat-empty-help").textContent).toMatch(/^Hint Tip (one|two)$/);
+    expect(screen.getByTestId("agent-chat-empty-help").textContent).toMatch(/^\S+ \S+/);
     view.rerender(
       <AgentMessageList
         tabId="empty"
@@ -367,7 +360,9 @@ describe("AgentMessageList display routing and layout", () => {
 
     Object.defineProperty(scrollContainer, "scrollHeight", { value: 160, configurable: true });
 
-    rerender(<AgentMessageList tabId="tab-scroll" isActive presentation={{ rows: messages }} isWorking />);
+    rerender(
+      <AgentMessageList tabId="tab-scroll" isActive presentation={{ rows: messages }} workingLabel="working…" />,
+    );
 
     expect(scrollContainer.scrollTop).toBe(160);
   });

@@ -2,40 +2,29 @@ import { Box, TextField } from "@mui/material";
 import { TagColorPicker } from "@renderer/ui/task/TagColorPicker";
 import { TaskTagCheckbox } from "@renderer/ui/task/TaskTagCheckbox";
 import { findTaskTag } from "@renderer/ui/task/taskTagColors";
-import type { Tag } from "@shared/contracts/generated/daemon";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useUpdateLocalTaskTagColor } from "../../hooks/useLocalTaskMutations";
 import { getLocalTaskTagsValidationError, normalizeLocalTaskTag } from "../../localTaskTags";
 import { isLocalTaskTagSelected, toggleLocalTaskTagSelection } from "../../localTaskTags";
 import { sortLocalTaskTagsSelectedFirst } from "../../localTaskTags";
 
 const TAG_OPTION_HEIGHT = 36;
+
 type Props = {
   tags: string[];
-  suggestions: string[];
-  tagCatalog: Tag[];
-  onChange: (tags: string[]) => void;
-  onTagColorChange?: (tag: string, color: string | null) => Promise<unknown>;
   disabled: boolean;
-  label: string;
-  autoFocus: boolean;
-  onEscape?: () => void;
-  selectorRevision?: number;
+  onChange: (tags: string[]) => void;
 };
 
 /** Renders the plain search and selection list used by the anchored tag selector. */
-export function TagSelector({
-  tags,
-  suggestions,
-  tagCatalog,
-  onChange,
-  onTagColorChange,
-  disabled,
-  label,
-  autoFocus,
-  onEscape,
-  selectorRevision,
-}: Props) {
+export function TagSelector({ tags, disabled, onChange }: Props) {
+  const { t } = useTranslation();
+  const { catalog: tagCatalog } = useLocalTaskTagCatalog();
+  const { mutateAsync: updateTagColor } = useUpdateLocalTaskTagColor();
+  const label = t("localTask.fields.tags");
   const inputId = useId();
   const listboxId = `${inputId}-listbox`;
   const inputRef = useRef<HTMLInputElement>(null);
@@ -45,24 +34,13 @@ export function TagSelector({
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [colorAnchor, setColorAnchor] = useState<HTMLElement | null>(null);
   const [colorTagName, setColorTagName] = useState<string | null>(null);
-  const previousRevisionRef = useRef(selectorRevision);
   const normalizedQuery = normalizeLocalTaskTag(query);
   const candidateTags = useMemo(() => {
     const queryText = query.trim().toLocaleLowerCase();
-    const availableTags = [...new Set([...suggestions, ...tags])];
+    const availableTags = [...new Set([...tagCatalog.map((entry) => entry.name), ...tags])];
     const filteredTags = availableTags.filter((tag) => tag.toLocaleLowerCase().includes(queryText));
     return sortLocalTaskTagsSelectedFirst(filteredTags, (tag) => isLocalTaskTagSelected(tag, tags, tagCatalog));
-  }, [query, suggestions, tagCatalog, tags]);
-
-  useEffect(() => {
-    if (previousRevisionRef.current !== selectorRevision) {
-      previousRevisionRef.current = selectorRevision;
-      setQuery("");
-      setActiveIndex(null);
-      setColorAnchor(null);
-      setColorTagName(null);
-    }
-  }, [selectorRevision]);
+  }, [query, tagCatalog, tags]);
 
   useEffect(() => {
     setActiveIndex((previousIndex) => {
@@ -98,11 +76,11 @@ export function TagSelector({
   );
   const openNewTagColorPicker = useCallback(
     (tag: string) => {
-      if (!onTagColorChange || disabled) return;
+      if (disabled) return;
       setColorTagName(tag);
       setColorAnchor(inputRef.current);
     },
-    [disabled, onTagColorChange],
+    [disabled],
   );
   const createTag = useCallback(() => {
     if (disabled || !normalizedQuery || findTaskTag(normalizedQuery, tagCatalog)) return;
@@ -115,10 +93,6 @@ export function TagSelector({
   }, [disabled, normalizedQuery, onChange, openNewTagColorPicker, tagCatalog, tags]);
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
-      if (event.key === "Escape") {
-        onEscape?.();
-        return;
-      }
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         if (candidateTags.length === 0) return;
@@ -141,7 +115,7 @@ export function TagSelector({
         createTag();
       }
     },
-    [activeIndex, candidateTags, commitToggle, createTag, onEscape],
+    [activeIndex, candidateTags, commitToggle, createTag],
   );
   return (
     <>
@@ -149,7 +123,7 @@ export function TagSelector({
         sx={{ display: "flex", flexBasis: 0, flexDirection: "column", flexGrow: 1, minHeight: 0, overflow: "hidden" }}
       >
         <TextField
-          autoFocus={autoFocus}
+          autoFocus
           fullWidth
           id={inputId}
           inputRef={inputRef}
@@ -255,7 +229,7 @@ export function TagSelector({
           setColorAnchor(null);
           setColorTagName(null);
         }}
-        onTagColorChange={onTagColorChange}
+        onTagColorChange={(id, color) => updateTagColor({ id, color })}
       />
     </>
   );
