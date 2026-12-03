@@ -1,6 +1,5 @@
 import { getSingularPatch, parseDiffFromFile } from "@pierre/diffs";
 import type { FileDiffMetadata } from "@pierre/diffs";
-import type { ResultDisplay } from "../../../chat/transcript/presentation.types";
 
 /** Simple line-change counts derived from a unified diff patch. */
 type DiffStats = {
@@ -13,22 +12,6 @@ type ReadSummary = {
   pathLabel: string;
   lineRange: string | null;
 };
-
-/** Reads already-projected result text without interpreting protocol content. */
-export function extractResultText(result: ResultDisplay | null | undefined): string {
-  return result?.text ?? "";
-}
-
-/** Returns the final path segment for compact labels. */
-export function getPathBaseName(filePath: string): string {
-  const normalizedPath = filePath.trim().replace(/[\\/]+$/, "");
-  if (normalizedPath.length === 0) {
-    return filePath;
-  }
-
-  const pathSegments = normalizedPath.split(/[\\/]/);
-  return pathSegments[pathSegments.length - 1] ?? filePath;
-}
 
 /** Counts added and removed lines in a unified patch. */
 export function getDiffStats(patch: string): DiffStats | null {

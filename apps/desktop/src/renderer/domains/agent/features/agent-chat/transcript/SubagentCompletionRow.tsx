@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPanelRightOpen } from "react-icons/lu";
 import type { CompletionContent } from "../../../chat/transcript/types";
-import type { CompletedSubagentOpenTarget } from "../tool-calls/summary";
+import type { CompletedSubagentOpenTarget } from "../tool-calls/toolCall";
 
 type SubagentCompletionRowProps = {
   completion: CompletionContent;

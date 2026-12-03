@@ -7,7 +7,6 @@ import type { ToolCallEntity, ToolCallSource } from "../../../chat/transcript/to
 import { AgentToolCallCard } from "./AgentToolCallCard";
 import { AgentToolCallGroup } from "./AgentToolCallGroup";
 import { projectToolCardFixture } from "./__tests__/toolCardFixtures";
-import { extractResultText } from "./diff";
 
 const source: ToolCallSource = { id: "fact", origin: "live", isFinal: true, priority: 1 };
 
@@ -34,7 +33,7 @@ describe("model dispatcher slice A", () => {
     };
     const before = structuredClone(call);
     const model = projectToolCard(call);
-    expect(extractResultText(model.result)).toBe("plain failure");
+    expect(model.result?.text).toBe("plain failure");
     expect(model.result).toEqual({ text: "plain failure", details: { reason: "denied" }, isError: true });
     renderWithAppTheme(<AgentToolCallCard {...model} />);
     fireEvent.click(screen.getByText("future"));

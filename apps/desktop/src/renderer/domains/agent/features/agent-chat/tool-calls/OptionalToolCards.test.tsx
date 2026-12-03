@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { projectToolCard } from "../../../chat/transcript/presentation";
 import type { ToolCallSource, ToolExecutionState } from "../../../chat/transcript/toolCalls.types";
 import { AgentToolCallCard } from "./AgentToolCallCard";
-import type { AgentToolCallCardProps } from "./summary";
+import type { AgentToolCallCardProps } from "./toolCall";
 
 const source: ToolCallSource = { id: "fact", origin: "live", isFinal: true, priority: 1 };
 const cards = [

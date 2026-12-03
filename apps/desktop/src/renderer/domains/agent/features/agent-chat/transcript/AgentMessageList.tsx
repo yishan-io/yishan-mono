@@ -8,7 +8,7 @@ import type { AgentQueueState } from "../../../chat/agentChatTypes";
 import type { TranscriptDisplay } from "../../../chat/transcript/presentation.types";
 import { chatPreference } from "../../../queries/chatPreference";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "../chat/ContentLayout";
-import type { CompletedSubagentOpenTarget } from "../tool-calls/summary";
+import type { CompletedSubagentOpenTarget } from "../tool-calls/toolCall";
 import { EmptyState } from "./EmptyState";
 import { VirtualTranscriptRows } from "./VirtualTranscriptRows";
 import { useTranscriptScrollFollow } from "./useTranscriptScrollFollow";

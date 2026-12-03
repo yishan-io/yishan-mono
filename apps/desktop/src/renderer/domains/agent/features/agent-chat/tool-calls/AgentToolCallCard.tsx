@@ -19,19 +19,19 @@ import { GrepToolCall } from "./GrepToolCall";
 import { MemorySearchToolCall } from "./MemorySearchToolCall";
 import { parseAskUserCall } from "./askUser";
 import { parseCodeGraphCall } from "./codeGraph";
-import { buildReadSummary, extractResultText, getSkillName } from "./diff";
+import { buildReadSummary, getSkillName } from "./diff";
 import { parseLspCall } from "./lsp";
 import { parseMemoryStore } from "./memory";
-import type { AgentToolCallCardProps } from "./summary";
 import { parseTaskCall } from "./task";
-import { getStringArgument, getWorkspaceListLabel, parseWorkspaceCreateCall } from "./workspace";
+import { type AgentToolCallCardProps, getString } from "./toolCall";
+import { getWorkspaceListLabel, parseWorkspaceCreateCall } from "./workspace";
 
 /** Picks the card for one agent tool call and fills it from the call. */
 export function AgentToolCallCard(props: AgentToolCallCardProps) {
   const { t } = useTranslation();
   const { toolCall, renderer, result, isError, workspacePath, navigationTarget, onOpenCompletedSubagent } = props;
   const { name, arguments: args } = toolCall;
-  const output = extractResultText(result);
+  const output = result?.text ?? "";
   const outcome = { output, isError };
 
   switch (renderer.kind) {
@@ -80,7 +80,7 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
           return (
             <WorkspaceListToolCard
               label={getWorkspaceListLabel(output)}
-              projectId={getStringArgument(args, "projectId")}
+              projectId={getString(args, "projectId")}
               {...outcome}
             />
           );
@@ -91,7 +91,7 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
           return (
             <WorkspaceToolCard
               operation={renderer.toolName === "workspace_find" ? "find" : "close"}
-              workspaceId={getStringArgument(args, "workspaceId") ?? "workspace"}
+              workspaceId={getString(args, "workspaceId") ?? "workspace"}
               {...outcome}
             />
           );

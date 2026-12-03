@@ -10,7 +10,7 @@ import type {
 } from "@renderer/domains/agent/chat/transcript/toolCalls.types";
 
 import { AgentToolCallCard } from "../AgentToolCallCard";
-import type { AgentToolCallCardProps } from "../summary";
+import type { AgentToolCallCardProps } from "../toolCall";
 
 /** Test-only protocol input for historical card visual assertions. */
 type ToolCardFixtureInput = {

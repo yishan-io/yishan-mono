@@ -1,5 +1,6 @@
 import type { ToolBadge } from "@renderer/ui/agent/tool-cards/types";
 import type { ToolCardModel } from "../../../chat/transcript/presentation.types";
+import { getString } from "./toolCall";
 
 /** Parses the workspace count from a workspace_list tool result. */
 export function parseWorkspaceListCount(resultText: string): number | null {
@@ -31,15 +32,9 @@ export function getWorkspaceListLabel(resultText: string): string {
   return `${count} workspace${count !== 1 ? "s" : ""}`;
 }
 
-/** Returns a string argument, or null when it is missing or empty. */
-export function getStringArgument(args: Readonly<Record<string, unknown>>, name: string): string | null {
-  const value = args[name];
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
-
 /** Describes a workspace_create call from its arguments and execution state. */
 export function parseWorkspaceCreateCall({ toolCall, executionState, isError }: ToolCardModel) {
-  const get = (name: string) => getStringArgument(toolCall.arguments, name);
+  const get = (name: string) => getString(toolCall.arguments, name);
   const badge = (label: string | null, color: string): ToolBadge[] => (label === null ? [] : [{ label, color }]);
   const outcome = isError ? "✗ Failed" : executionState === "succeeded" ? "✓ Created" : null;
   const args: [string, string][] = [["branch", get("branch") ?? ""]];

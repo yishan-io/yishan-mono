@@ -6,7 +6,7 @@ import { LuChevronDown, LuChevronRight } from "react-icons/lu";
 import { getLiveElapsedMs } from "../../../chat/transcript/compose";
 import type { TurnDisplay } from "../../../chat/transcript/presentation.types";
 import { AgentToolCallGroup } from "../tool-calls/AgentToolCallGroup";
-import type { CompletedSubagentOpenTarget } from "../tool-calls/summary";
+import type { CompletedSubagentOpenTarget } from "../tool-calls/toolCall";
 import { AgentMarkdownContent } from "./AgentMarkdownContent";
 import { formatTurnDuration } from "./turnDuration";
 

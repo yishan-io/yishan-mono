@@ -1,7 +1,7 @@
 import { Box } from "@mui/material";
 import type { VirtualItem } from "@tanstack/react-virtual";
 import type { DisplayRow } from "../../../chat/transcript/presentation.types";
-import type { CompletedSubagentOpenTarget } from "../tool-calls/summary";
+import type { CompletedSubagentOpenTarget } from "../tool-calls/toolCall";
 import { AgentTurn } from "./AgentTurn";
 import { SubagentCompletionRow } from "./SubagentCompletionRow";
 import { ToolResultMessageContent } from "./ToolResultMessageContent";

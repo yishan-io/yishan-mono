@@ -6,8 +6,8 @@ import { DiffToolCard } from "@renderer/ui/agent/tool-cards/DiffToolCard";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { getDiffCssVariablesForPalette } from "@renderer/ui/file/diffTheme";
 import { useMemo } from "react";
-import { buildWriteToolNewFileDiff, extractResultText, getDiffStats, getToolDisplayPath, parseToolDiff } from "./diff";
-import type { AgentToolCallCardProps } from "./summary";
+import { buildWriteToolNewFileDiff, getDiffStats, getToolDisplayPath, parseToolDiff } from "./diff";
+import { type AgentToolCallCardProps, getString } from "./toolCall";
 
 /** An edit or write call with its diff in the editor's theme and font size. */
 export function DiffToolCall({
@@ -18,9 +18,7 @@ export function DiffToolCall({
   path,
 }: AgentToolCallCardProps & { path: string }) {
   const displayPath = getToolDisplayPath(path, workspacePath);
-  const patchDiff =
-    (typeof result?.details?.patch === "string" ? result.details.patch : "") ||
-    (typeof result?.details?.diff === "string" ? result.details.diff : "");
+  const patchDiff = getString(result?.details, "patch") ?? getString(result?.details, "diff") ?? "";
   const writeContent = typeof toolCall.arguments.content === "string" ? toolCall.arguments.content : null;
   const parsedPatchDiff = useMemo(() => parseToolDiff(patchDiff), [patchDiff]);
   const isWrite = toolCall.name === "write";
@@ -38,7 +36,7 @@ export function DiffToolCall({
       path={displayPath}
       isEdit={toolCall.name === "edit"}
       stats={patchDiff ? getDiffStats(patchDiff) : null}
-      output={extractResultText(result)}
+      output={result?.text ?? ""}
       isError={isError}
     >
       {diff || patchDiff ? <ToolDiff diff={diff} patch={patchDiff} /> : null}

@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentMessage } from "../../../chat/agentChatTypes";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { normalizeIncomingAgentMessage } from "../../../subscriptions/agentChatInboundMessage";
-import type { CompletedSubagentOpenTarget } from "../tool-calls/summary";
+import type { CompletedSubagentOpenTarget } from "../tool-calls/toolCall";
 import { AgentMessageList } from "./AgentMessageList";
 
 // jsdom has no measured viewport; render the virtualizer's rows, leaving the actual list and children real.
