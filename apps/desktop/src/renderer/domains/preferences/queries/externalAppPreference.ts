@@ -1,5 +1,5 @@
 import { EXTERNAL_APP_IDS, type ExternalAppId } from "@shared/external-apps/externalApps";
-import { type Preference, toFields } from "./preference";
+import { type Preference, toFields } from "../preference";
 
 type ExternalAppSettings = { lastUsedId?: ExternalAppId };
 

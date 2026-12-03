@@ -4,7 +4,8 @@ import { toastStore } from "@renderer/toast/toastStore";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Preference, toFields } from "./preference";
 import { cachedPreference } from "./preference.testUtils";
-import { getPreference, updatePreference } from "./preferenceValues";
+import { getPreference } from "./queries/preferenceQueries";
+import { updatePreference } from "./updatePreference";
 
 const daemon = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }));
 vi.mock("@renderer/transport/daemon", async () => {
@@ -12,7 +13,6 @@ vi.mock("@renderer/transport/daemon", async () => {
   return mockDaemonCalls({ "preferences.get": daemon.get, "preferences.set": daemon.set });
 });
 
-const LEGACY_KEY = "example-store";
 const stored = { enabled: false, mode: "b", name: "team" };
 
 const examplePreference: Preference<{ enabled: boolean; mode: string; name: string }> = {
@@ -21,7 +21,6 @@ const examplePreference: Preference<{ enabled: boolean; mode: string; name: stri
     const { enabled, mode, name } = toFields(value);
     return { enabled: enabled !== false, mode: mode === "b" ? "b" : "a", name: typeof name === "string" ? name : "" };
   },
-  legacyStorageKey: LEGACY_KEY,
 };
 
 beforeEach(() => {
@@ -30,7 +29,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  localStorage.clear();
   toastStore.setState({ queue: [] });
   vi.resetAllMocks();
 });
@@ -39,19 +37,6 @@ describe("getPreference", () => {
   it("returns the stored value, with defaults for what is invalid", async () => {
     daemon.get.mockResolvedValue({ found: true, value: { ...stored, mode: "other" } });
     expect(await getPreference(examplePreference)).toEqual({ ...stored, mode: "a" });
-  });
-
-  it("imports the old localStorage value when the daemon has none", async () => {
-    daemon.get.mockResolvedValue({ found: false });
-    localStorage.setItem(LEGACY_KEY, JSON.stringify({ state: stored, version: 0 }));
-
-    expect(await getPreference(examplePreference)).toEqual(stored);
-    expect(daemon.set).toHaveBeenCalledWith({
-      scope: "user",
-      key: "example",
-      value: stored,
-      initializeOnly: true,
-    });
   });
 
   it("uses the defaults, and writes nothing, when nothing is stored", async () => {

@@ -11,8 +11,9 @@ export {
   displaySettingsStore,
 } from "./state/displaySettingsStore";
 
-export { getPreference, updatePreference } from "./preferenceValues";
-export { externalAppPreference } from "./externalAppPreference";
+export { updatePreference } from "./updatePreference";
+export { externalAppPreference } from "./queries/externalAppPreference";
+export { getPreference } from "./queries/preferenceQueries";
 export { usePreference } from "./hooks/usePreference";
 export { type Preference, toFields } from "./preference";
 export { editorSettingsStore } from "./state/editorSettingsStore";

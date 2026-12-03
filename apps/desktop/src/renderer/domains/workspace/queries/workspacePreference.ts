@@ -22,5 +22,4 @@ export const workspacePreference: Preference<WorkspaceSettings> = {
       customPrefix: typeof customPrefix === "string" ? customPrefix : "",
     };
   },
-  legacyStorageKey: "yishan-workspace-settings-store",
 };
