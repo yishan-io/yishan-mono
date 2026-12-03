@@ -12,7 +12,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCustomizeActions } from "../../hooks/useCustomizeActions";
 import { customizeKeys, customizeQueries } from "../../queries/customizeQueries";
-import { AddFromSourceDialog } from "../agent-definitions/AddFromSourceDialog";
+import { AddFromSourceDialog } from "./AddFromSourceDialog";
 import { SkillDetailDialog } from "./SkillDetailDialog";
 
 // Skills are installed/updated via the pi ecosystem (npm packages, `npx skill

@@ -2,9 +2,9 @@ import { Box, Tab, Tabs } from "@mui/material";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SkillsSettingsView } from "../manage-skills/SkillsSettingsView";
 import { AgentsSettingsView } from "./AgentsSettingsView";
 import { ExtensionsSettingsView } from "./ExtensionsSettingsView";
+import { SkillsSettingsView } from "./SkillsSettingsView";
 import type { CustomizeFocusItemId } from "./customizeFocus";
 
 type CustomizeSettingsViewProps = {

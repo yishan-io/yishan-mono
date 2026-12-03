@@ -8,20 +8,18 @@ import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import type { Entry } from "@shared/contracts/generated/daemon";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPencil, LuPin, LuPlus, LuTrash2 } from "react-icons/lu";
 import { providerQueries } from "../../queries/providerQueries";
-import { ProviderCredentialDialog } from "../provider-credentials/ProviderCredentialDialog";
+import { ProviderCredentialDialog } from "./ProviderCredentialDialog";
 import { RemoveProviderDialog } from "./RemoveProviderDialog";
 import { getProviderPinEnv } from "./providerPinEnv";
 
-type ProviderCredentialDialogTarget = {
-  mode: "add" | "edit";
-  provider?: string;
-  initialEnv?: Record<string, string>;
-  storedEnvVars?: string[];
-};
+type CredentialTarget = Pick<
+  ComponentProps<typeof ProviderCredentialDialog>,
+  "mode" | "initialProviderId" | "initialEnv" | "storedEnvVars"
+>;
 
 function ProviderRow({
   entry,
@@ -108,7 +106,7 @@ function ProviderRow({
 /** Renders providers registered in the yishan pi agent with add/edit/remove. */
 export function AgentProviderSettingsView() {
   const { t } = useTranslation();
-  const [credentialTarget, setCredentialTarget] = useState<ProviderCredentialDialogTarget | null>(null);
+  const [credentialTarget, setCredentialTarget] = useState<CredentialTarget | null>(null);
   const [removeTarget, setRemoveTarget] = useState<Entry | null>(null);
 
   const { data: providers, isLoading, isError, refetch } = useQuery(providerQueries.list(useQueryScope()));
@@ -159,7 +157,7 @@ export function AgentProviderSettingsView() {
                   onEdit={() =>
                     setCredentialTarget({
                       mode: "edit",
-                      provider: entry.provider,
+                      initialProviderId: entry.provider,
                       storedEnvVars: entry.envVars,
                     })
                   }
@@ -167,7 +165,7 @@ export function AgentProviderSettingsView() {
                   onPin={() =>
                     setCredentialTarget({
                       mode: "add",
-                      provider: entry.provider,
+                      initialProviderId: entry.provider,
                       initialEnv: getProviderPinEnv(entry.provider, entry.source) ?? undefined,
                     })
                   }
@@ -179,15 +177,13 @@ export function AgentProviderSettingsView() {
           {t("settings.providers.appliesToNewSessions")}
         </Typography>
       </SettingsCard>
-      <ProviderCredentialDialog
-        open={credentialTarget !== null}
-        mode={credentialTarget?.mode ?? "add"}
-        initialProviderId={credentialTarget?.provider}
-        initialEnv={credentialTarget?.initialEnv}
-        storedEnvVars={credentialTarget?.storedEnvVars}
-        onClose={() => setCredentialTarget(null)}
-        onSaved={handleSaved}
-      />
+      {credentialTarget ? (
+        <ProviderCredentialDialog
+          {...credentialTarget}
+          onClose={() => setCredentialTarget(null)}
+          onSaved={handleSaved}
+        />
+      ) : null}
       {removeTarget ? (
         <RemoveProviderDialog provider={removeTarget} onClose={() => setRemoveTarget(null)} onRemoved={handleRemoved} />
       ) : null}

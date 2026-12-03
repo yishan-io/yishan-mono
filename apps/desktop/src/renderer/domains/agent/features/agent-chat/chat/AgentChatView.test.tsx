@@ -24,7 +24,6 @@ const mocked = vi.hoisted(() => {
         onThinkingLevelSelect: ((level: string) => void) | null;
       };
       latestProviderCredentialDialogProps: {
-        open: boolean;
         mode: "add" | "edit";
         onClose: () => void;
         onSaved: (providerId?: string) => void;
@@ -241,15 +240,14 @@ vi.mock("@renderer/domains/agent/features/select-model/AgentModelSelector", () =
   },
 }));
 
-vi.mock("../../provider-credentials/ProviderCredentialDialog", () => ({
+vi.mock("../../providers/ProviderCredentialDialog", () => ({
   ProviderCredentialDialog: (props: {
-    open: boolean;
     mode: "add" | "edit";
     onClose: () => void;
     onSaved: (providerId?: string) => void;
   }) => {
     mocked.stateRef.current.latestProviderCredentialDialogProps = props;
-    return props.open ? <div role="dialog" data-testid="provider-credential-dialog" /> : null;
+    return <div role="dialog" data-testid="provider-credential-dialog" />;
   },
 }));
 

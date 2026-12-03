@@ -18,8 +18,8 @@ export { startAgentTerminalSessionSync } from "./subscriptions/agentTerminalSess
 export { startAgentWorkspaceSync } from "./subscriptions/agentWorkspaceSync";
 export { restoreAgentChatSessionsFromDaemon } from "./runtime/agentChatRestore";
 export { voiceQueries } from "./queries/voiceQueries";
-export { AgentProviderSettingsView } from "./features/manage-providers/AgentProviderSettingsView";
+export { AgentProviderSettingsView } from "./features/providers/AgentProviderSettingsView";
 export { AgentChatWidthSettingsView } from "./features/agent-chat-width/AgentChatWidthSettingsView";
-export { CustomizeSettingsView } from "./features/agent-definitions/CustomizeSettingsView";
+export { CustomizeSettingsView } from "./features/customize/CustomizeSettingsView";
 export { MemorySettingsView } from "./features/agent-memory/MemorySettingsView";
-export { type CustomizeFocusItemId, isCustomizeFocusItemId } from "./features/agent-definitions/customizeFocus";
+export { type CustomizeFocusItemId, isCustomizeFocusItemId } from "./features/customize/customizeFocus";

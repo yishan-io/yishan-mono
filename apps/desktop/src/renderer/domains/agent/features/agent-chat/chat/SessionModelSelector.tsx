@@ -8,7 +8,7 @@ import { fetchAgentModels } from "../../../runtime/agentSessionRuntime";
 import { setAgentModel, setAgentThinkingLevel } from "../../../runtime/piCommands";
 import { restartAgentSessionForProvider } from "../../../runtime/startAgentSession";
 import { agentChatStore } from "../../../state/agentChatStore";
-import { ProviderCredentialDialog } from "../../provider-credentials/ProviderCredentialDialog";
+import { ProviderCredentialDialog } from "../../providers/ProviderCredentialDialog";
 import { AgentModelSelector } from "../../select-model/AgentModelSelector";
 
 const NO_MODELS: AgentModel[] = [];
@@ -74,12 +74,9 @@ export function SessionModelSelector({ tabId, workspaceId, cwd }: Props) {
           onSetDefaultModel={(model) => void updatePreference(chatPreference, { defaultModel: model })}
         />
       ) : null}
-      <ProviderCredentialDialog
-        open={isAddingProvider}
-        mode="add"
-        onClose={() => setIsAddingProvider(false)}
-        onSaved={handleProviderSaved}
-      />
+      {isAddingProvider ? (
+        <ProviderCredentialDialog mode="add" onClose={() => setIsAddingProvider(false)} onSaved={handleProviderSaved} />
+      ) : null}
     </>
   );
 }

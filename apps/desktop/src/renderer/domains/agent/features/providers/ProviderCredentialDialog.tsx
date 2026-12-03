@@ -16,16 +16,13 @@ import { PROVIDER_CATALOG, getProvider, getProviderName } from "@renderer/domain
 import { daemonClient } from "@renderer/transport/daemon";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { LuLogIn } from "react-icons/lu";
 import { NO_ACTIVE_WORKSPACE_LOGIN_ERROR, openPiProviderLogin } from "./openProviderLogin";
 
-type ProviderCredentialDialogMode = "add" | "edit";
-
 export function ProviderCredentialDialog({
-  open,
   mode,
   initialProviderId,
   initialEnv,
@@ -33,8 +30,7 @@ export function ProviderCredentialDialog({
   onClose,
   onSaved,
 }: {
-  open: boolean;
-  mode: ProviderCredentialDialogMode;
+  mode: "add" | "edit";
   initialProviderId?: string;
   initialEnv?: Record<string, string>;
   storedEnvVars?: string[];
@@ -45,21 +41,10 @@ export function ProviderCredentialDialog({
 
   const [providerId, setProviderId] = useState(initialProviderId ?? "");
   const [key, setKey] = useState("");
-  const [envValues, setEnvValues] = useState<Record<string, string>>({});
+  const [envValues, setEnvValues] = useState(initialEnv ?? {});
   const [isSaving, setIsSaving] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (open) {
-      setProviderId(initialProviderId ?? "");
-      setKey("");
-      setEnvValues(initialEnv ?? {});
-      setError(null);
-      setIsSaving(false);
-      setIsSigningIn(false);
-    }
-  }, [open, initialProviderId, initialEnv]);
 
   const provider = getProvider(providerId);
   const canUseApiKey = provider !== undefined && provider.authMode !== "oauth";
@@ -130,7 +115,7 @@ export function ProviderCredentialDialog({
   };
 
   return (
-    <Dialog open={open && !isSigningIn} onClose={handleClose} maxWidth="sm" fullWidth>
+    <Dialog open={!isSigningIn} onClose={handleClose} maxWidth="sm" fullWidth>
       <DialogTitle>
         {isEdit ? t("settings.providers.dialog.editTitle") : t("settings.providers.dialog.addTitle")}
       </DialogTitle>

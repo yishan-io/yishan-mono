@@ -56,7 +56,7 @@ vi.mock("../keybindings/KeybindingsSettingsView", () => ({
   KeybindingsSettingsView: () => <div data-testid="keybindings-settings-panel" />,
 }));
 
-vi.mock("@renderer/domains/agent/features/manage-skills/SkillsSettingsView", () => ({
+vi.mock("@renderer/domains/agent/features/customize/SkillsSettingsView", () => ({
   SkillsSettingsView: () => <div data-testid="skills-settings-panel" />,
 }));
 

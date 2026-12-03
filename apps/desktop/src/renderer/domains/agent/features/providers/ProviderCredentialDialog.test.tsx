@@ -49,7 +49,6 @@ describe("ProviderCredentialDialog login focus handoff", () => {
     });
     const onSaved = vi.fn();
     const props = {
-      open: true,
       mode: "add" as const,
       initialProviderId: "openai-codex",
       onClose: vi.fn(),
@@ -69,7 +68,7 @@ describe("ProviderCredentialDialog login focus handoff", () => {
 
       await act(async () => resolveLogin());
       expect(onSaved).toHaveBeenCalledWith("openai-codex");
-      dialog.rerender(<ProviderCredentialDialog {...props} open={false} />);
+      dialog.unmount();
       expect(document.activeElement).toBe(terminalInput);
     } finally {
       launcher.remove();
@@ -90,7 +89,7 @@ describe("ProviderCredentialDialog login focus handoff", () => {
     });
     const onSaved = vi.fn();
     render(
-      <ProviderCredentialDialog open mode="add" initialProviderId="openai-codex" onClose={vi.fn()} onSaved={onSaved} />,
+      <ProviderCredentialDialog mode="add" initialProviderId="openai-codex" onClose={vi.fn()} onSaved={onSaved} />,
     );
     fireEvent.click(screen.getByText("settings.providers.dialog.signInWithSubscription"));
     expect(document.activeElement).toBe(terminalInput);
