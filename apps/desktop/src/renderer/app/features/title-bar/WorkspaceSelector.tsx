@@ -1,11 +1,12 @@
 import { Box, Typography } from "@mui/material";
-import { agentTone, chatStore } from "@renderer/domains/agent";
 import {
   isFolderWorkspace,
   resolveWorkspaceProjectId,
   useWorkspaces,
   workspaceName,
   workspaceSelectionStore,
+  workspaceStatusStore,
+  workspaceTone,
 } from "@renderer/domains/workspace";
 import { SearchMenu } from "@renderer/ui/common/SearchMenu";
 import { getNotificationColor } from "@renderer/ui/notification/notificationTone";
@@ -20,8 +21,8 @@ export function WorkspaceSelector() {
   const { t } = useTranslation();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const { project, workspace, workspaceId, isLocalFolder } = useTitleBarSelection();
-  const agentStatusById = chatStore((state) => state.workspaceAgentStatusByWorkspaceId);
-  const unreadToneById = chatStore((state) => state.workspaceUnreadToneByWorkspaceId);
+  const agentStatusById = workspaceStatusStore((state) => state.agentStatusByWorkspaceId);
+  const unreadToneById = workspaceStatusStore((state) => state.unreadToneByWorkspaceId);
   const workspaces = useWorkspaces().filter((candidate) =>
     isLocalFolder ? isFolderWorkspace(candidate) : candidate.projectId === project?.id,
   );
@@ -31,7 +32,9 @@ export function WorkspaceSelector() {
     id: candidate.id,
     label: workspaceName(candidate),
     icon: renderKindIcon(candidate, candidate.id === primaryWorkspaceId, 14),
-    iconColor: getNotificationColor(agentTone(agentStatusById[candidate.id] ?? "idle", unreadToneById[candidate.id])),
+    iconColor: getNotificationColor(
+      workspaceTone(agentStatusById[candidate.id] ?? "idle", unreadToneById[candidate.id]),
+    ),
     selected: candidate.id === workspaceId,
     onSelect: () =>
       workspaceSelectionStore

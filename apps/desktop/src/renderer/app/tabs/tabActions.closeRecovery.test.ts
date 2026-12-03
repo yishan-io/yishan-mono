@@ -3,7 +3,6 @@
 import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { restoreAgentChatSessionsFromDaemon } from "@renderer/domains/agent";
 import { agentSessionStore } from "@renderer/domains/agent/state/agentSessionStore";
-import { chatStore } from "@renderer/domains/agent/state/chatStore";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { closeTab } from "./tabActions";
@@ -24,14 +23,12 @@ vi.mock("@renderer/domains/agent/runtime/agentSessionRuntime", async (importOrig
 }));
 
 const initialTabStoreState = tabStore.getState();
-const initialChatStoreState = chatStore.getState();
 const initialAgentSessionState = agentSessionStore.getState();
 
 afterEach(() => {
   daemon.activeSessions.clear();
   vi.clearAllMocks();
   tabStore.setState(initialTabStoreState, true);
-  chatStore.setState(initialChatStoreState, true);
   agentSessionStore.setState(initialAgentSessionState, true);
   seedWorkspaces([]);
 });

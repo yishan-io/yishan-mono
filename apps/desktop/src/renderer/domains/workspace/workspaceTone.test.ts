@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { agentTone } from "./agentTone";
+import { workspaceTone } from "./workspaceTone";
 
-describe("agentTone", () => {
+describe("workspaceTone", () => {
   it.each([
     ["waiting_input", undefined, "waiting_input"],
     ["waiting_input", "error", "waiting_input"],
@@ -13,6 +13,6 @@ describe("agentTone", () => {
     ["idle", "success", "done"],
     ["idle", undefined, "none"],
   ] as const)("shows %s with unread %s as %s", (status, unread, tone) => {
-    expect(agentTone(status, unread)).toBe(tone);
+    expect(workspaceTone(status, unread)).toBe(tone);
   });
 });

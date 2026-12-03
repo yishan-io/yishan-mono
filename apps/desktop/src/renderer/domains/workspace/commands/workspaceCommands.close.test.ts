@@ -4,7 +4,6 @@ import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { layoutStore } from "../../../app/state/layoutStore";
-import { chatStore } from "../../../domains/agent/state/chatStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { projectStore } from "../state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
@@ -38,7 +37,6 @@ vi.mock("@renderer/transport/daemon", async () => {
 const initialProjectStoreState = projectStore.getState();
 const initialLayoutStoreState = layoutStore.getState();
 const initialSessionStoreState = sessionStore.getState();
-const initialChatStoreState = chatStore.getState();
 const initialSelectionState = workspaceSelectionStore.getState();
 
 beforeAll(async () => {
@@ -51,7 +49,6 @@ afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
   layoutStore.setState(initialLayoutStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
-  chatStore.setState(initialChatStoreState, true);
   workspaceSelectionStore.setState(initialSelectionState, true);
   vi.clearAllMocks();
 });

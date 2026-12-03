@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { workspaceStatusStore } from "@renderer/domains/workspace";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../workspace/state/projectStore";
 import { refreshWorkspaceGitChanges, refreshWorkspacePullRequest } from "./gitProjectionCommands";
@@ -22,11 +23,13 @@ vi.mock("@renderer/transport/daemon", async () => {
 });
 
 const initialProjectionStoreState = gitProjectionStore.getState();
+const initialStatus = workspaceStatusStore.getState();
 const initialProjectStoreState = projectStore.getState();
 
 afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
   gitProjectionStore.setState(initialProjectionStoreState, true);
+  workspaceStatusStore.setState(initialStatus, true);
   vi.clearAllMocks();
 });
 
@@ -75,7 +78,7 @@ describe("gitProjectionCommands", () => {
 
   it("refreshes git changes count through backend service", async () => {
     const setWorkspaceGitChangesCount = vi.fn();
-    const setWorkspaceGitChangeTotals = vi.fn();
+    const setChangeTotals = vi.fn();
     seedWorkspaces([
       {
         id: "workspace-1",
@@ -88,8 +91,8 @@ describe("gitProjectionCommands", () => {
     ]);
     gitProjectionStore.setState({
       setWorkspaceGitChangesCount,
-      setWorkspaceGitChangeTotals,
     });
+    workspaceStatusStore.setState({ setChangeTotals });
     rpcMocks.listGitChanges.mockResolvedValueOnce({
       staged: [{ path: "a.ts", kind: "modified", additions: 1, deletions: 0 }],
       unstaged: [{ path: "b.ts", kind: "modified", additions: 2, deletions: 1 }],
@@ -103,7 +106,7 @@ describe("gitProjectionCommands", () => {
     });
     expect(rpcMocks.getBranchDiffSummary).not.toHaveBeenCalled();
     expect(setWorkspaceGitChangesCount).toHaveBeenCalledWith("workspace-1", 3);
-    expect(setWorkspaceGitChangeTotals).toHaveBeenCalledWith("workspace-1", {
+    expect(setChangeTotals).toHaveBeenCalledWith("workspace-1", {
       additions: 3,
       deletions: 1,
     });
@@ -111,11 +114,11 @@ describe("gitProjectionCommands", () => {
 
   it("skips git refresh for a folder workspace (no project / no RPC)", async () => {
     const setWorkspaceGitChangesCount = vi.fn();
-    const setWorkspaceGitChangeTotals = vi.fn();
+    const setChangeTotals = vi.fn();
     gitProjectionStore.setState({
       setWorkspaceGitChangesCount,
-      setWorkspaceGitChangeTotals,
     });
+    workspaceStatusStore.setState({ setChangeTotals });
     seedProjects([]);
 
     await refreshWorkspaceGitChanges("folder-workspace-1");
@@ -127,11 +130,11 @@ describe("gitProjectionCommands", () => {
 
   it("skips git refresh for a non-git workspace", async () => {
     const setWorkspaceGitChangesCount = vi.fn();
-    const setWorkspaceGitChangeTotals = vi.fn();
+    const setChangeTotals = vi.fn();
     gitProjectionStore.setState({
       setWorkspaceGitChangesCount,
-      setWorkspaceGitChangeTotals,
     });
+    workspaceStatusStore.setState({ setChangeTotals });
     seedProjects([{ id: "project-plain", name: "Plain", sourceType: "unknown" }]);
 
     await refreshWorkspaceGitChanges("workspace-1");
@@ -143,7 +146,7 @@ describe("gitProjectionCommands", () => {
 
   it("combines branch diff summary with uncommitted changes when sourceBranch is configured", async () => {
     const setWorkspaceGitChangesCount = vi.fn();
-    const setWorkspaceGitChangeTotals = vi.fn();
+    const setChangeTotals = vi.fn();
     seedWorkspaces([
       {
         id: "workspace-1",
@@ -156,8 +159,8 @@ describe("gitProjectionCommands", () => {
     ]);
     gitProjectionStore.setState({
       setWorkspaceGitChangesCount,
-      setWorkspaceGitChangeTotals,
     });
+    workspaceStatusStore.setState({ setChangeTotals });
     rpcMocks.listGitChanges.mockResolvedValueOnce({
       staged: [{ path: "a.ts", kind: "modified", additions: 1, deletions: 0 }],
       unstaged: [],
@@ -177,7 +180,7 @@ describe("gitProjectionCommands", () => {
       targetBranch: "origin/main",
     });
     expect(setWorkspaceGitChangesCount).toHaveBeenCalledWith("workspace-1", 6);
-    expect(setWorkspaceGitChangeTotals).toHaveBeenCalledWith("workspace-1", {
+    expect(setChangeTotals).toHaveBeenCalledWith("workspace-1", {
       additions: 41,
       deletions: 10,
     });
@@ -185,7 +188,7 @@ describe("gitProjectionCommands", () => {
 
   it("deduplicates overlapping files between branch diff and uncommitted changes", async () => {
     const setWorkspaceGitChangesCount = vi.fn();
-    const setWorkspaceGitChangeTotals = vi.fn();
+    const setChangeTotals = vi.fn();
     seedWorkspaces([
       {
         id: "workspace-1",
@@ -198,8 +201,8 @@ describe("gitProjectionCommands", () => {
     ]);
     gitProjectionStore.setState({
       setWorkspaceGitChangesCount,
-      setWorkspaceGitChangeTotals,
     });
+    workspaceStatusStore.setState({ setChangeTotals });
     rpcMocks.listGitChanges.mockResolvedValueOnce({
       staged: [{ path: "a.ts", kind: "modified", additions: 1, deletions: 0 }],
       unstaged: [{ path: "b.ts", kind: "modified", additions: 2, deletions: 1 }],
@@ -220,7 +223,7 @@ describe("gitProjectionCommands", () => {
 
   it("reconciles rename-like delete+add pairs so badge matches changes tab count", async () => {
     const setWorkspaceGitChangesCount = vi.fn();
-    const setWorkspaceGitChangeTotals = vi.fn();
+    const setChangeTotals = vi.fn();
     seedWorkspaces([
       {
         id: "workspace-1",
@@ -233,8 +236,8 @@ describe("gitProjectionCommands", () => {
     ]);
     gitProjectionStore.setState({
       setWorkspaceGitChangesCount,
-      setWorkspaceGitChangeTotals,
     });
+    workspaceStatusStore.setState({ setChangeTotals });
     rpcMocks.listGitChanges.mockResolvedValueOnce({
       staged: [],
       unstaged: [
@@ -275,7 +278,7 @@ describe("gitProjectionCommands", () => {
       },
     ]);
     gitProjectionStore.getState().setWorkspaceGitChangesCount("workspace-1", 7);
-    gitProjectionStore.getState().setWorkspaceGitChangeTotals("workspace-1", { additions: 50, deletions: 20 });
+    workspaceStatusStore.getState().setChangeTotals("workspace-1", { additions: 50, deletions: 20 });
     const sections = {
       staged: [],
       unstaged: [{ path: "b.ts", kind: "modified", additions: 2, deletions: 1 }],
@@ -294,7 +297,7 @@ describe("gitProjectionCommands", () => {
     try {
       await refreshWorkspaceGitChanges("workspace-1");
       expect(gitProjectionStore.getState().gitChangesCountByWorkspaceId["workspace-1"]).toBe(7);
-      expect(gitProjectionStore.getState().gitChangeTotalsByWorkspaceId["workspace-1"]).toEqual({
+      expect(workspaceStatusStore.getState().changeTotalsByWorkspaceId["workspace-1"]).toEqual({
         additions: 50,
         deletions: 20,
       });
@@ -306,7 +309,7 @@ describe("gitProjectionCommands", () => {
       rpcMocks.getBranchDiffSummary.mockResolvedValueOnce(summary);
       await refreshWorkspaceGitChanges("workspace-1");
       expect(gitProjectionStore.getState().gitChangesCountByWorkspaceId["workspace-1"]).toBe(2);
-      expect(gitProjectionStore.getState().gitChangeTotalsByWorkspaceId["workspace-1"]).toEqual({
+      expect(workspaceStatusStore.getState().changeTotalsByWorkspaceId["workspace-1"]).toEqual({
         additions: 12,
         deletions: 4,
       });
@@ -317,7 +320,7 @@ describe("gitProjectionCommands", () => {
 
   it("silently ignores transient workspace-not-found git refresh errors", async () => {
     const setWorkspaceGitChangesCount = vi.fn();
-    const setWorkspaceGitChangeTotals = vi.fn();
+    const setChangeTotals = vi.fn();
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     seedWorkspaces([
       {
@@ -331,14 +334,14 @@ describe("gitProjectionCommands", () => {
     ]);
     gitProjectionStore.setState({
       setWorkspaceGitChangesCount,
-      setWorkspaceGitChangeTotals,
     });
+    workspaceStatusStore.setState({ setChangeTotals });
     rpcMocks.listGitChanges.mockRejectedValueOnce(new Error("workspace not found"));
 
     await refreshWorkspaceGitChanges("workspace-1");
 
     expect(setWorkspaceGitChangesCount).not.toHaveBeenCalled();
-    expect(setWorkspaceGitChangeTotals).not.toHaveBeenCalled();
+    expect(setChangeTotals).not.toHaveBeenCalled();
     expect(consoleErrorSpy).not.toHaveBeenCalledWith("Failed to refresh workspace git changes", expect.anything());
     consoleErrorSpy.mockRestore();
   });

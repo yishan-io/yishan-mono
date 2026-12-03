@@ -18,14 +18,15 @@ import { startLocalTaskEventHandlers, startProgressingCountSync } from "@rendere
 import { createNotificationEventHandlers } from "@renderer/domains/notification";
 import { createTerminalEventHandlers } from "@renderer/domains/terminal";
 import {
+  startClearSelectedUnread,
   startWorkspaceEventHandlers,
   startWorkspaceListReloadOnIdentityChange,
   startWorkspaceListSync,
+  startWorkspaceStatusCleanup,
 } from "@renderer/domains/workspace";
 import { tabKinds } from "../tabs/tabKinds";
 import { startTabSessionSync } from "../tabs/tabSessionSync";
 import { startActivationSync } from "./activationSync";
-import { startClearSelectedUnread } from "./clearSelectedUnread";
 import { startDaemonIdentitySync } from "./daemonIdentitySync";
 import { startFileTreeRevealSync, startWorkspaceTabSync } from "./workspaceTabSync";
 
@@ -49,6 +50,7 @@ export function startEvents() {
   const stopWorkspaceTabSync = startWorkspaceTabSync();
   const stopFileTreeRevealSync = startFileTreeRevealSync();
   const stopActivationSync = startActivationSync();
+  const stopWorkspaceStatusCleanup = startWorkspaceStatusCleanup();
   const stopClearSelectedUnread = startClearSelectedUnread();
   const stopTabSessionSync = startTabSessionSync(tabKinds);
   const stopScopeReload = startWorkspaceListReloadOnIdentityChange();
@@ -60,6 +62,7 @@ export function startEvents() {
     stopWorkspaceTabSync();
     stopFileTreeRevealSync();
     stopActivationSync();
+    stopWorkspaceStatusCleanup();
     stopClearSelectedUnread();
     stopTabSessionSync();
     stopScopeReload();

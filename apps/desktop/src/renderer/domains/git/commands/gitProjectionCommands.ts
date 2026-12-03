@@ -1,6 +1,6 @@
 import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/workspace";
 
-import { getWorkspace, isFolderWorkspace } from "@renderer/domains/workspace";
+import { getWorkspace, isFolderWorkspace, workspaceStatusStore } from "@renderer/domains/workspace";
 
 /**
  * Git feature projection Commands (desktop6-adjust.md W4).
@@ -8,8 +8,8 @@ import { getWorkspace, isFolderWorkspace } from "@renderer/domains/workspace";
  * Owns Git polling and projection updates that previously lived in the
  * Workspace feature commands: workspace git change refresh, pull-request
  * refresh, and pull-request history queries. Git reads Workspace paths
- * through the Workspace public API (`workspaceStore`) and writes the
- * projections to its own Store.
+ * through the Workspace public API and writes the projections to its own
+ * Store, except the change totals, which the workspace row shows.
  */
 import { daemonClient } from "@renderer/transport/daemon";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
@@ -96,7 +96,7 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
     if (!branchSummary) {
       // No source branch configured — fall back to uncommitted-only count.
       gitProjectionStore.getState().setWorkspaceGitChangesCount(workspaceId, uncommittedCount);
-      gitProjectionStore.getState().setWorkspaceGitChangeTotals(workspaceId, uncommittedTotals);
+      workspaceStatusStore.getState().setChangeTotals(workspaceId, uncommittedTotals);
       return;
     }
 
@@ -107,7 +107,7 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
     };
 
     gitProjectionStore.getState().setWorkspaceGitChangesCount(workspaceId, combinedCount);
-    gitProjectionStore.getState().setWorkspaceGitChangeTotals(workspaceId, combinedTotals);
+    workspaceStatusStore.getState().setChangeTotals(workspaceId, combinedTotals);
   } catch (error) {
     if (isWorkspaceNotFoundError(error)) {
       return;

@@ -1,3 +1,5 @@
+import { type WorkspaceAgentStatus, workspaceStatusStore } from "@renderer/domains/workspace";
+
 /**
  * Agent session lifecycle — the public lifecycle-status surface for the Agent
  * feature (Phase 12, desktop5.md). Owns the shared `lifecycleBySessionKey` map
@@ -7,8 +9,6 @@
  * consume this surface instead of importing Agent event internals.
  */
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
-import type { WorkspaceAgentStatus } from "../../../domains/agent/state/chatStore";
-import { chatStore } from "../../../domains/agent/state/chatStore";
 
 type NotificationEventPayload = DaemonEventPayload<"notification.event">;
 type ObserverStatusPayload = NonNullable<NotificationEventPayload["observerStatus"]>;
@@ -82,7 +82,7 @@ export function parseObserverSessionKey(
  */
 export function recordAgentObserverStatus(
   payload: NotificationEventPayload,
-  dependencies: { setWorkspaceAgentStatusByWorkspaceId: (status: Record<string, WorkspaceAgentStatus>) => void },
+  dependencies: { setAgentStatuses: (status: Record<string, WorkspaceAgentStatus>) => void },
 ): void {
   const workspaceId = payload.workspaceId?.trim();
   const observerStatus = payload.observerStatus;
@@ -105,7 +105,7 @@ export function recordAgentObserverStatus(
     });
   }
 
-  dependencies.setWorkspaceAgentStatusByWorkspaceId(deriveWorkspaceAgentStatusByWorkspaceId(lifecycleBySessionKey));
+  dependencies.setAgentStatuses(deriveWorkspaceAgentStatusByWorkspaceId(lifecycleBySessionKey));
 }
 
 /**
@@ -130,9 +130,7 @@ export function clearAgentStatusForSession(tabId: string): void {
   }
 
   if (changed) {
-    chatStore
-      .getState()
-      .setWorkspaceAgentStatusByWorkspaceId(deriveWorkspaceAgentStatusByWorkspaceId(lifecycleBySessionKey));
+    workspaceStatusStore.getState().setAgentStatuses(deriveWorkspaceAgentStatusByWorkspaceId(lifecycleBySessionKey));
   }
 }
 

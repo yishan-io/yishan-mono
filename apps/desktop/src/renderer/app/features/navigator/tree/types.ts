@@ -1,4 +1,4 @@
-import type { WorkspaceAgentStatus } from "@renderer/domains/agent";
+import type { WorkspaceAgentStatus } from "@renderer/domains/workspace";
 import type { NotificationTone } from "@renderer/ui/notification/notificationTone";
 
 export type TreeProject = {

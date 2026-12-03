@@ -1,5 +1,5 @@
-import { chatStore } from "@renderer/domains/agent";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStatusStore } from "../state/workspaceStatusStore";
 
 /**
  * Clears the unread mark of the selected workspace while the app window has focus:
@@ -9,7 +9,7 @@ import { workspaceSelectionStore } from "@renderer/domains/workspace";
 export function startClearSelectedUnread(): () => void {
   const clear = () => {
     const { activeWorkspaceId } = workspaceSelectionStore.getState();
-    chatStore.getState().markWorkspaceNotificationsRead(activeWorkspaceId);
+    workspaceStatusStore.getState().clearUnread(activeWorkspaceId);
   };
 
   const clearIfFocused = () => {
@@ -18,7 +18,7 @@ export function startClearSelectedUnread(): () => void {
 
   clearIfFocused();
   const stopSelection = workspaceSelectionStore.subscribe(clearIfFocused);
-  const stopUnread = chatStore.subscribe(clearIfFocused);
+  const stopUnread = workspaceStatusStore.subscribe(clearIfFocused);
   window.addEventListener("focus", clear);
 
   return () => {

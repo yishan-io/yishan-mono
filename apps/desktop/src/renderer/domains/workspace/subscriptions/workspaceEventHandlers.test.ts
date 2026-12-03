@@ -3,7 +3,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import { agentSessionStore } from "../../../domains/agent/state/agentSessionStore";
-import { chatStore } from "../../../domains/agent/state/chatStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
@@ -209,8 +208,8 @@ describe("createWorkspaceEventHandlers", () => {
       const workspaceFilesHarness = createWorkspaceFilesChangedHarness();
       const inAppNotificationHarness = createInAppNotificationHarness();
       const snapshotHarness = createWorkspaceSnapshotChangedHarness();
-      const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-      const recordWorkspaceUnreadNotification = vi.fn();
+      const setAgentStatuses = vi.fn();
+      const markUnread = vi.fn();
       const dispatchSystemNotification = vi.fn(async () => undefined);
       const playNotificationSound = vi.fn(async () => undefined);
       const loadWorkspaceSnapshot = vi.fn(async () => undefined);
@@ -246,8 +245,8 @@ describe("createWorkspaceEventHandlers", () => {
       const workspaceFilesHarness = createWorkspaceFilesChangedHarness();
       const inAppNotificationHarness = createInAppNotificationHarness();
       const snapshotHarness = createWorkspaceSnapshotChangedHarness();
-      const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-      const recordWorkspaceUnreadNotification = vi.fn();
+      const setAgentStatuses = vi.fn();
+      const markUnread = vi.fn();
       const dispatchSystemNotification = vi.fn(async () => undefined);
       const playNotificationSound = vi.fn(async () => undefined);
       const loadWorkspaceSnapshot = vi.fn(async () => undefined);
@@ -283,8 +282,8 @@ describe("createWorkspaceEventHandlers", () => {
       const workspaceFilesHarness = createWorkspaceFilesChangedHarness();
       const inAppNotificationHarness = createInAppNotificationHarness();
       const snapshotHarness = createWorkspaceSnapshotChangedHarness();
-      const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-      const recordWorkspaceUnreadNotification = vi.fn();
+      const setAgentStatuses = vi.fn();
+      const markUnread = vi.fn();
       const dispatchSystemNotification = vi.fn(async () => undefined);
       const playNotificationSound = vi.fn(async () => undefined);
       const loadWorkspaceSnapshot = vi.fn(async () => undefined);
@@ -338,8 +337,8 @@ describe("createWorkspaceEventHandlers", () => {
     const workspaceFilesHarness = createWorkspaceFilesChangedHarness();
     const inAppNotificationHarness = createInAppNotificationHarness();
     const createCompletedHarness = createWorkspaceCreateCompletedHarness();
-    const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-    const recordWorkspaceUnreadNotification = vi.fn();
+    const setAgentStatuses = vi.fn();
+    const markUnread = vi.fn();
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
     const loadWorkspaceSnapshot = vi.fn(async () => undefined);
@@ -407,8 +406,8 @@ describe("createWorkspaceEventHandlers", () => {
     const inAppNotificationHarness = createInAppNotificationHarness();
     const createProgressHarness = createWorkspaceCreateProgressHarness();
     const createCompletedHarness = createWorkspaceCreateCompletedHarness();
-    const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-    const recordWorkspaceUnreadNotification = vi.fn();
+    const setAgentStatuses = vi.fn();
+    const markUnread = vi.fn();
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
     const loadWorkspaceSnapshot = vi.fn(async () => undefined);
@@ -463,8 +462,8 @@ describe("createWorkspaceEventHandlers", () => {
     const workspaceFilesHarness = createWorkspaceFilesChangedHarness();
     const inAppNotificationHarness = createInAppNotificationHarness();
     const createCompletedHarness = createWorkspaceCreateCompletedHarness();
-    const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-    const recordWorkspaceUnreadNotification = vi.fn();
+    const setAgentStatuses = vi.fn();
+    const markUnread = vi.fn();
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
     const loadWorkspaceSnapshot = vi.fn(async () => undefined);
@@ -515,8 +514,8 @@ describe("createWorkspaceEventHandlers", () => {
     const createStartedHarness = createWorkspaceCreateStartedHarness();
     const createProgressHarness = createWorkspaceCreateProgressHarness();
     const createCompletedHarness = createWorkspaceCreateCompletedHarness();
-    const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-    const recordWorkspaceUnreadNotification = vi.fn();
+    const setAgentStatuses = vi.fn();
+    const markUnread = vi.fn();
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
     const loadWorkspaceSnapshot = vi.fn(async () => undefined);

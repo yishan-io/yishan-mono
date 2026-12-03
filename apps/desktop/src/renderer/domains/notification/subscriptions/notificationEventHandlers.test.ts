@@ -3,7 +3,6 @@
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
-import { chatStore } from "../../../domains/agent/state/chatStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
@@ -155,15 +154,15 @@ describe("createNotificationEventHandlers", () => {
     const inAppNotificationHarness = createInAppNotificationHarness();
     const incrementFileTreeRefreshVersion = vi.fn();
     const incrementGitRefreshVersion = vi.fn();
-    const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-    const recordWorkspaceUnreadNotification = vi.fn();
+    const setAgentStatuses = vi.fn();
+    const markUnread = vi.fn();
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
 
     const startBindings = createNotificationEventHandlers({
       subscribe: testBus.subscribe,
-      setWorkspaceAgentStatusByWorkspaceId,
-      recordWorkspaceUnreadNotification,
+      setAgentStatuses,
+      markUnread,
       dispatchSystemNotification,
       playNotificationSound,
     });
@@ -238,11 +237,11 @@ describe("createNotificationEventHandlers", () => {
       },
     });
 
-    expect(setWorkspaceAgentStatusByWorkspaceId).toHaveBeenNthCalledWith(1, { "workspace-1": "running" });
-    expect(setWorkspaceAgentStatusByWorkspaceId).toHaveBeenNthCalledWith(2, { "workspace-1": "running" });
-    expect(setWorkspaceAgentStatusByWorkspaceId).toHaveBeenNthCalledWith(3, { "workspace-1": "waiting_input" });
-    expect(setWorkspaceAgentStatusByWorkspaceId).toHaveBeenNthCalledWith(4, {});
-    expect(setWorkspaceAgentStatusByWorkspaceId).toHaveBeenNthCalledWith(5, {});
+    expect(setAgentStatuses).toHaveBeenNthCalledWith(1, { "workspace-1": "running" });
+    expect(setAgentStatuses).toHaveBeenNthCalledWith(2, { "workspace-1": "running" });
+    expect(setAgentStatuses).toHaveBeenNthCalledWith(3, { "workspace-1": "waiting_input" });
+    expect(setAgentStatuses).toHaveBeenNthCalledWith(4, {});
+    expect(setAgentStatuses).toHaveBeenNthCalledWith(5, {});
     expect(dispatchSystemNotification).toHaveBeenCalledTimes(2);
     expect(dispatchSystemNotification).toHaveBeenNthCalledWith(1, {
       title: "codex finished",
@@ -268,15 +267,15 @@ describe("createNotificationEventHandlers", () => {
     const inAppNotificationHarness = createInAppNotificationHarness();
     const incrementFileTreeRefreshVersion = vi.fn();
     const incrementGitRefreshVersion = vi.fn();
-    const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-    const recordWorkspaceUnreadNotification = vi.fn();
+    const setAgentStatuses = vi.fn();
+    const markUnread = vi.fn();
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
 
     const startBindings = createNotificationEventHandlers({
       subscribe: testBus.subscribe,
-      setWorkspaceAgentStatusByWorkspaceId,
-      recordWorkspaceUnreadNotification,
+      setAgentStatuses,
+      markUnread,
       dispatchSystemNotification,
       playNotificationSound,
     });
@@ -315,9 +314,9 @@ describe("createNotificationEventHandlers", () => {
       createdAt: "2026-04-03T10:00:02.000Z",
     });
 
-    expect(recordWorkspaceUnreadNotification).toHaveBeenNthCalledWith(1, "workspace-1", "success");
-    expect(recordWorkspaceUnreadNotification).toHaveBeenNthCalledWith(2, "workspace-2", "error");
-    expect(recordWorkspaceUnreadNotification).toHaveBeenCalledTimes(2);
+    expect(markUnread).toHaveBeenNthCalledWith(1, "workspace-1", "success");
+    expect(markUnread).toHaveBeenNthCalledWith(2, "workspace-2", "error");
+    expect(markUnread).toHaveBeenCalledTimes(2);
     expect(dispatchSystemNotification).not.toHaveBeenCalled();
     expect(playNotificationSound).not.toHaveBeenCalled();
 
@@ -330,8 +329,8 @@ describe("createNotificationEventHandlers", () => {
     const inAppNotificationHarness = createInAppNotificationHarness();
     const incrementFileTreeRefreshVersion = vi.fn();
     const incrementGitRefreshVersion = vi.fn();
-    const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-    const recordWorkspaceUnreadNotification = vi.fn();
+    const setAgentStatuses = vi.fn();
+    const markUnread = vi.fn();
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
     const getNotificationPreferences = vi.fn(async () => ({
@@ -351,8 +350,8 @@ describe("createNotificationEventHandlers", () => {
 
     const startBindings = createNotificationEventHandlers({
       subscribe: testBus.subscribe,
-      setWorkspaceAgentStatusByWorkspaceId,
-      recordWorkspaceUnreadNotification,
+      setAgentStatuses,
+      markUnread,
       dispatchSystemNotification,
       playNotificationSound,
       getNotificationPreferences,
@@ -399,8 +398,8 @@ describe("createNotificationEventHandlers", () => {
     const inAppNotificationHarness = createInAppNotificationHarness();
     const incrementFileTreeRefreshVersion = vi.fn();
     const incrementGitRefreshVersion = vi.fn();
-    const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-    const recordWorkspaceUnreadNotification = vi.fn();
+    const setAgentStatuses = vi.fn();
+    const markUnread = vi.fn();
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
     const getNotificationPreferences = vi.fn(async () => ({
@@ -420,8 +419,8 @@ describe("createNotificationEventHandlers", () => {
 
     const startBindings = createNotificationEventHandlers({
       subscribe: testBus.subscribe,
-      setWorkspaceAgentStatusByWorkspaceId,
-      recordWorkspaceUnreadNotification,
+      setAgentStatuses,
+      markUnread,
       dispatchSystemNotification,
       playNotificationSound,
       getNotificationPreferences,
@@ -453,8 +452,8 @@ describe("createNotificationEventHandlers", () => {
       soundId: "zip",
       volume: 0.4,
     });
-    expect(recordWorkspaceUnreadNotification).toHaveBeenCalledTimes(1);
-    expect(recordWorkspaceUnreadNotification).toHaveBeenCalledWith("workspace-1", "success");
+    expect(markUnread).toHaveBeenCalledTimes(1);
+    expect(markUnread).toHaveBeenCalledWith("workspace-1", "success");
 
     stopBindings();
   });
@@ -465,8 +464,8 @@ describe("createNotificationEventHandlers", () => {
     const inAppNotificationHarness = createInAppNotificationHarness();
     const incrementFileTreeRefreshVersion = vi.fn();
     const incrementGitRefreshVersion = vi.fn();
-    const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-    const recordWorkspaceUnreadNotification = vi.fn();
+    const setAgentStatuses = vi.fn();
+    const markUnread = vi.fn();
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
     const getNotificationPreferences = vi.fn(async () => ({
@@ -486,8 +485,8 @@ describe("createNotificationEventHandlers", () => {
 
     const startBindings = createNotificationEventHandlers({
       subscribe: testBus.subscribe,
-      setWorkspaceAgentStatusByWorkspaceId,
-      recordWorkspaceUnreadNotification,
+      setAgentStatuses,
+      markUnread,
       dispatchSystemNotification,
       playNotificationSound,
       getNotificationPreferences,
@@ -512,7 +511,7 @@ describe("createNotificationEventHandlers", () => {
     expect(getNotificationPreferences).not.toHaveBeenCalled();
     expect(dispatchSystemNotification).not.toHaveBeenCalled();
     expect(playNotificationSound).not.toHaveBeenCalled();
-    expect(recordWorkspaceUnreadNotification).toHaveBeenCalledWith("workspace-1", "success");
+    expect(markUnread).toHaveBeenCalledWith("workspace-1", "success");
 
     stopBindings();
   });
@@ -523,8 +522,8 @@ describe("createNotificationEventHandlers", () => {
     const inAppNotificationHarness = createInAppNotificationHarness();
     const incrementFileTreeRefreshVersion = vi.fn();
     const incrementGitRefreshVersion = vi.fn();
-    const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-    const recordWorkspaceUnreadNotification = vi.fn();
+    const setAgentStatuses = vi.fn();
+    const markUnread = vi.fn();
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
     const getNotificationPreferences = vi.fn(async () => ({
@@ -544,8 +543,8 @@ describe("createNotificationEventHandlers", () => {
 
     const startBindings = createNotificationEventHandlers({
       subscribe: testBus.subscribe,
-      setWorkspaceAgentStatusByWorkspaceId,
-      recordWorkspaceUnreadNotification,
+      setAgentStatuses,
+      markUnread,
       dispatchSystemNotification,
       playNotificationSound,
       getNotificationPreferences,
@@ -571,7 +570,7 @@ describe("createNotificationEventHandlers", () => {
     expect(getNotificationPreferences).not.toHaveBeenCalled();
     expect(dispatchSystemNotification).not.toHaveBeenCalled();
     expect(playNotificationSound).not.toHaveBeenCalled();
-    expect(recordWorkspaceUnreadNotification).toHaveBeenCalledWith("workspace-1", "success");
+    expect(markUnread).toHaveBeenCalledWith("workspace-1", "success");
 
     stopBindings();
   });
@@ -582,8 +581,8 @@ describe("createNotificationEventHandlers", () => {
     const inAppNotificationHarness = createInAppNotificationHarness();
     const incrementFileTreeRefreshVersion = vi.fn();
     const incrementGitRefreshVersion = vi.fn();
-    const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-    const recordWorkspaceUnreadNotification = vi.fn();
+    const setAgentStatuses = vi.fn();
+    const markUnread = vi.fn();
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
     const getNotificationPreferences = vi.fn(async () => ({
@@ -603,8 +602,8 @@ describe("createNotificationEventHandlers", () => {
 
     const startBindings = createNotificationEventHandlers({
       subscribe: testBus.subscribe,
-      setWorkspaceAgentStatusByWorkspaceId,
-      recordWorkspaceUnreadNotification,
+      setAgentStatuses,
+      markUnread,
       dispatchSystemNotification,
       playNotificationSound,
       getNotificationPreferences,
@@ -634,7 +633,7 @@ describe("createNotificationEventHandlers", () => {
       soundId: "ping",
       volume: 0.6,
     });
-    expect(recordWorkspaceUnreadNotification).toHaveBeenCalledWith("workspace-1", "error");
+    expect(markUnread).toHaveBeenCalledWith("workspace-1", "error");
 
     stopBindings();
   });
@@ -645,8 +644,8 @@ describe("createNotificationEventHandlers", () => {
     const inAppNotificationHarness = createInAppNotificationHarness();
     const incrementFileTreeRefreshVersion = vi.fn();
     const incrementGitRefreshVersion = vi.fn();
-    const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-    const recordWorkspaceUnreadNotification = vi.fn();
+    const setAgentStatuses = vi.fn();
+    const markUnread = vi.fn();
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
     const getNotificationPreferences = vi.fn(async () => ({
@@ -666,8 +665,8 @@ describe("createNotificationEventHandlers", () => {
 
     const startBindings = createNotificationEventHandlers({
       subscribe: testBus.subscribe,
-      setWorkspaceAgentStatusByWorkspaceId,
-      recordWorkspaceUnreadNotification,
+      setAgentStatuses,
+      markUnread,
       dispatchSystemNotification,
       playNotificationSound,
       getNotificationPreferences,
@@ -700,15 +699,15 @@ describe("createNotificationEventHandlers", () => {
     const inAppNotificationHarness = createInAppNotificationHarness();
     const incrementFileTreeRefreshVersion = vi.fn();
     const incrementGitRefreshVersion = vi.fn();
-    const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-    const recordWorkspaceUnreadNotification = vi.fn();
+    const setAgentStatuses = vi.fn();
+    const markUnread = vi.fn();
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
 
     const startBindings = createNotificationEventHandlers({
       subscribe: testBus.subscribe,
-      setWorkspaceAgentStatusByWorkspaceId,
-      recordWorkspaceUnreadNotification,
+      setAgentStatuses,
+      markUnread,
       dispatchSystemNotification,
       playNotificationSound,
       resolveWorkspaceLabel: () => undefined,
@@ -739,15 +738,15 @@ describe("createNotificationEventHandlers", () => {
     const inAppNotificationHarness = createInAppNotificationHarness();
     const incrementFileTreeRefreshVersion = vi.fn();
     const incrementGitRefreshVersion = vi.fn();
-    const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
-    const recordWorkspaceUnreadNotification = vi.fn();
+    const setAgentStatuses = vi.fn();
+    const markUnread = vi.fn();
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
 
     const startBindings = createNotificationEventHandlers({
       subscribe: testBus.subscribe,
-      setWorkspaceAgentStatusByWorkspaceId,
-      recordWorkspaceUnreadNotification,
+      setAgentStatuses,
+      markUnread,
       dispatchSystemNotification,
       playNotificationSound,
     });

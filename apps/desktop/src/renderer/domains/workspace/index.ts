@@ -5,8 +5,6 @@
  * (selectors + actions). External code reads `projectStore` with
  * `projectStore.getState()` or `projectStore(selector)`; other Stores are internal.
  */
-export type { WorkspaceGitChangeTotals } from "./workspaceTypes";
-
 export { orderNavigatorWorkspaces, type NavigatorWorkspaceEntry } from "./navigatorOrder";
 export { getNavigatorWorkspaceIds } from "./state/workspaceOrder";
 export {
@@ -33,6 +31,16 @@ export {
   openWorkspaceEntries,
 } from "./commands/workspaceWarmupCommand";
 
+export {
+  workspaceStatusStore,
+  type WorkspaceAgentStatus,
+  type WorkspaceChangeTotals,
+  type WorkspaceUnreadTone,
+} from "./state/workspaceStatusStore";
+
+export { workspaceTone } from "./workspaceTone";
+export { startClearSelectedUnread } from "./subscriptions/clearSelectedUnread";
+export { startWorkspaceStatusCleanup, subscribeClosedWorkspaces } from "./subscriptions/closedWorkspaces";
 export { startWorkspaceListSync } from "./subscriptions/workspaceListSync";
 export { invalidateWorkspaceViews, subscribeWorkspaceViewInvalidation } from "./viewInvalidation";
 export { type WorkspaceSelectionState, workspaceSelectionStore } from "./state/workspaceSelectionStore";

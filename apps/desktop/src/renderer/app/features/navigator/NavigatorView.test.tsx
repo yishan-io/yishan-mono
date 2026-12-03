@@ -52,14 +52,14 @@ const mocked = vi.hoisted(() => {
       pullRequestByWorkspaceId: Record<string, unknown>;
       currentBranchByWorkspaceId: Record<string, string>;
       setWorkspaceCurrentBranch: (workspaceId: string, branch: string) => void;
-      gitChangeTotalsByWorkspaceId: Record<string, { additions: number; deletions: number }>;
+      changeTotalsByWorkspaceId: Record<string, { additions: number; deletions: number }>;
       setLastUsedExternalAppId: (appId: string) => void;
       renameWorkspace: (input: { projectId: string; workspaceId: string; name: string }) => Promise<void>;
       renameWorkspaceBranch: (input: { projectId: string; workspaceId: string; branch: string }) => Promise<void>;
       closeWorkspace: (input: { projectId: string; workspaceId: string }) => Promise<void>;
       deleteProject: (input: { projectId: string }) => Promise<void>;
-      workspaceAgentStatusByWorkspaceId: Record<string, "running" | "waiting_input">;
-      workspaceUnreadToneByWorkspaceId: Record<string, "success" | "error">;
+      agentStatusByWorkspaceId: Record<string, "running" | "waiting_input">;
+      unreadToneByWorkspaceId: Record<string, "success" | "error">;
       progressByWorkspaceId: Record<string, { isComplete: boolean }>;
     };
   } = {
@@ -78,14 +78,14 @@ const mocked = vi.hoisted(() => {
           [workspaceId]: branch,
         };
       },
-      gitChangeTotalsByWorkspaceId: {},
+      changeTotalsByWorkspaceId: {},
       setLastUsedExternalAppId,
       renameWorkspace: async () => undefined,
       renameWorkspaceBranch: async () => undefined,
       closeWorkspace: async () => undefined,
       deleteProject: async () => undefined,
-      workspaceAgentStatusByWorkspaceId: {},
-      workspaceUnreadToneByWorkspaceId: {},
+      agentStatusByWorkspaceId: {},
+      unreadToneByWorkspaceId: {},
       progressByWorkspaceId: {},
     },
   };
@@ -308,14 +308,14 @@ vi.mock("../../../domains/git/state/gitProjectionStore", () => {
     selector: (state: {
       pullRequestByWorkspaceId: Record<string, unknown>;
       currentBranchByWorkspaceId: Record<string, string>;
-      gitChangeTotalsByWorkspaceId: Record<string, { additions: number; deletions: number }>;
+      changeTotalsByWorkspaceId: Record<string, { additions: number; deletions: number }>;
       setWorkspaceCurrentBranch: (id: string, branch: string) => void;
     }) => unknown,
   ) =>
     selector({
       pullRequestByWorkspaceId: mocked.stateRef.current.pullRequestByWorkspaceId,
       currentBranchByWorkspaceId: mocked.stateRef.current.currentBranchByWorkspaceId,
-      gitChangeTotalsByWorkspaceId: mocked.stateRef.current.gitChangeTotalsByWorkspaceId,
+      changeTotalsByWorkspaceId: mocked.stateRef.current.changeTotalsByWorkspaceId,
       setWorkspaceCurrentBranch: mocked.stateRef.current.setWorkspaceCurrentBranch,
     });
   (project as unknown as { getState: () => typeof mocked.stateRef.current }).getState = () => mocked.stateRef.current;
@@ -353,8 +353,8 @@ vi.mock("../../../domains/session/state/sessionStore", () => ({
   ),
 }));
 
-vi.mock("../../../domains/agent/state/chatStore", () => ({
-  chatStore: mocked.workspaceStore,
+vi.mock("../../../domains/workspace/state/workspaceStatusStore", () => ({
+  workspaceStatusStore: mocked.workspaceStore,
 }));
 
 vi.mock("../../../domains/workspace/state/workspaceCreateProgressStore", () => ({
@@ -428,14 +428,14 @@ function renderFolderList() {
     pullRequestByWorkspaceId: {},
     currentBranchByWorkspaceId: {},
     setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
-    gitChangeTotalsByWorkspaceId: {},
+    changeTotalsByWorkspaceId: {},
     setLastUsedExternalAppId: mocked.setLastUsedExternalAppId,
     renameWorkspace: mocked.renameWorkspace,
     renameWorkspaceBranch: mocked.renameWorkspaceBranch,
     closeWorkspace: mocked.closeWorkspace,
     deleteProject: mocked.deleteProject,
-    workspaceAgentStatusByWorkspaceId: {},
-    workspaceUnreadToneByWorkspaceId: {},
+    agentStatusByWorkspaceId: {},
+    unreadToneByWorkspaceId: {},
     progressByWorkspaceId: {},
   };
 
@@ -498,7 +498,7 @@ function renderRepoList(
     pullRequestByWorkspaceId: {},
     currentBranchByWorkspaceId: { "workspace-1": "feature/live-branch" },
     setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
-    gitChangeTotalsByWorkspaceId: {
+    changeTotalsByWorkspaceId: {
       "workspace-1": { additions: 12, deletions: 4 },
     },
     setLastUsedExternalAppId: mocked.setLastUsedExternalAppId,
@@ -506,8 +506,8 @@ function renderRepoList(
     renameWorkspaceBranch: mocked.renameWorkspaceBranch,
     closeWorkspace: mocked.closeWorkspace,
     deleteProject: mocked.deleteProject,
-    workspaceAgentStatusByWorkspaceId: {},
-    workspaceUnreadToneByWorkspaceId: {},
+    agentStatusByWorkspaceId: {},
+    unreadToneByWorkspaceId: {},
     progressByWorkspaceId: {},
   };
 
@@ -583,7 +583,7 @@ describe("NavigatorView", () => {
       displayProjectIds: ["repo-1"],
       pullRequestByWorkspaceId: {},
       currentBranchByWorkspaceId: {},
-      gitChangeTotalsByWorkspaceId: {},
+      changeTotalsByWorkspaceId: {},
       setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
     };
 
@@ -644,7 +644,7 @@ describe("NavigatorView", () => {
       pullRequestByWorkspaceId: {},
       currentBranchByWorkspaceId: {},
       setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
-      gitChangeTotalsByWorkspaceId: {
+      changeTotalsByWorkspaceId: {
         "workspace-local-1": { additions: 2, deletions: 1 },
       },
       setLastUsedExternalAppId: mocked.setLastUsedExternalAppId,
@@ -652,8 +652,8 @@ describe("NavigatorView", () => {
       renameWorkspaceBranch: mocked.renameWorkspaceBranch,
       closeWorkspace: mocked.closeWorkspace,
       deleteProject: mocked.deleteProject,
-      workspaceAgentStatusByWorkspaceId: {},
-      workspaceUnreadToneByWorkspaceId: {},
+      agentStatusByWorkspaceId: {},
+      unreadToneByWorkspaceId: {},
     };
     renderNavigatorView();
 
@@ -993,7 +993,7 @@ describe("NavigatorView", () => {
 
   it("renders running spinner when workspace status is running", () => {
     renderRepoList();
-    mocked.stateRef.current.workspaceAgentStatusByWorkspaceId = { "workspace-1": "running" };
+    mocked.stateRef.current.agentStatusByWorkspaceId = { "workspace-1": "running" };
     cleanup();
     renderNavigatorView();
     expect(screen.getByTestId("workspace-status-running-spinner-workspace-1")).toBeTruthy();
@@ -1001,7 +1001,7 @@ describe("NavigatorView", () => {
 
   it("renders waiting-input dot when workspace status is waiting_input", () => {
     renderRepoList();
-    mocked.stateRef.current.workspaceAgentStatusByWorkspaceId = { "workspace-1": "waiting_input" };
+    mocked.stateRef.current.agentStatusByWorkspaceId = { "workspace-1": "waiting_input" };
     cleanup();
     renderNavigatorView();
     expect(screen.getByTestId("workspace-status-waiting-input-badge-workspace-1")).toBeTruthy();
@@ -1011,8 +1011,8 @@ describe("NavigatorView", () => {
     "keeps the waiting-input badge when the workspace also has an unread %s notification",
     (unreadTone) => {
       renderRepoList();
-      mocked.stateRef.current.workspaceAgentStatusByWorkspaceId = { "workspace-1": "waiting_input" };
-      mocked.stateRef.current.workspaceUnreadToneByWorkspaceId = { "workspace-1": unreadTone };
+      mocked.stateRef.current.agentStatusByWorkspaceId = { "workspace-1": "waiting_input" };
+      mocked.stateRef.current.unreadToneByWorkspaceId = { "workspace-1": unreadTone };
       cleanup();
       renderNavigatorView();
 
@@ -1059,8 +1059,8 @@ describe("NavigatorView", () => {
     }
 
     mocked.stateRef.current.workspaces = [{ ...existingWorkspace, status: "provisioning", localPath: "" }];
-    mocked.stateRef.current.workspaceAgentStatusByWorkspaceId = { "workspace-1": "running" };
-    mocked.stateRef.current.workspaceUnreadToneByWorkspaceId = { "workspace-1": "error" };
+    mocked.stateRef.current.agentStatusByWorkspaceId = { "workspace-1": "running" };
+    mocked.stateRef.current.unreadToneByWorkspaceId = { "workspace-1": "error" };
     cleanup();
     renderNavigatorView();
 
@@ -1071,8 +1071,8 @@ describe("NavigatorView", () => {
 
   it("keeps the running spinner ahead of unread notification badges", () => {
     renderRepoList([], undefined, "workspace-2");
-    mocked.stateRef.current.workspaceAgentStatusByWorkspaceId = { "workspace-1": "running" };
-    mocked.stateRef.current.workspaceUnreadToneByWorkspaceId = { "workspace-1": "success" };
+    mocked.stateRef.current.agentStatusByWorkspaceId = { "workspace-1": "running" };
+    mocked.stateRef.current.unreadToneByWorkspaceId = { "workspace-1": "success" };
     cleanup();
     renderNavigatorView();
 
@@ -1093,7 +1093,7 @@ describe("NavigatorView", () => {
 
   it("renders done indicator for background workspace notifications", () => {
     renderRepoList([], undefined, "workspace-2");
-    mocked.stateRef.current.workspaceUnreadToneByWorkspaceId = { "workspace-1": "success" };
+    mocked.stateRef.current.unreadToneByWorkspaceId = { "workspace-1": "success" };
     cleanup();
     renderNavigatorView();
 
@@ -1103,7 +1103,7 @@ describe("NavigatorView", () => {
 
   it("renders failed indicator for background workspace notifications", () => {
     renderRepoList([], undefined, "workspace-2");
-    mocked.stateRef.current.workspaceUnreadToneByWorkspaceId = { "workspace-1": "error" };
+    mocked.stateRef.current.unreadToneByWorkspaceId = { "workspace-1": "error" };
     cleanup();
     renderNavigatorView();
 
@@ -1225,7 +1225,7 @@ describe("NavigatorView", () => {
       pullRequestByWorkspaceId: {},
       currentBranchByWorkspaceId: { "workspace-1": "feature/old" },
       setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
-      gitChangeTotalsByWorkspaceId: {},
+      changeTotalsByWorkspaceId: {},
     };
 
     const view = renderNavigatorView();
@@ -1288,7 +1288,7 @@ describe("NavigatorView", () => {
       displayProjectIds: ["repo-1"],
       pullRequestByWorkspaceId: {},
       currentBranchByWorkspaceId: { "workspace-1": "feature/live-branch" },
-      gitChangeTotalsByWorkspaceId: {},
+      changeTotalsByWorkspaceId: {},
       setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
     };
 

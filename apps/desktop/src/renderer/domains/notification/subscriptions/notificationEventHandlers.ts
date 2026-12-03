@@ -1,6 +1,12 @@
-import { agentSessionStore, chatStore } from "@renderer/domains/agent";
+import { agentSessionStore } from "@renderer/domains/agent";
 
-import { getWorkspace, workspaceName } from "@renderer/domains/workspace";
+import {
+  type WorkspaceAgentStatus,
+  type WorkspaceUnreadTone,
+  getWorkspace,
+  workspaceName,
+  workspaceStatusStore,
+} from "@renderer/domains/workspace";
 
 /**
  * Notification event handlers — owns notification.event effects: preference-
@@ -17,7 +23,6 @@ import type {
   NotificationEventType,
   NotificationPreferences,
 } from "../../../../shared/notifications/notificationPreferences";
-import type { WorkspaceAgentStatus, WorkspaceUnreadTone } from "../../../domains/agent";
 import { getNotificationPreferences } from "../commands/notificationCommands";
 
 import { parseObserverSessionKey, recordAgentObserverStatus } from "@renderer/domains/agent";
@@ -35,8 +40,8 @@ export type SystemNotificationInput = { title: string; body?: string; silent?: b
 export type NotificationEventDependencies = {
   /** The daemon event source; tests pass a fake one. */
   subscribe?: SubscribeDaemonEvent;
-  setWorkspaceAgentStatusByWorkspaceId: (statusByWorkspaceId: Record<string, WorkspaceAgentStatus>) => void;
-  recordWorkspaceUnreadNotification: (workspaceId: string, tone: WorkspaceUnreadTone) => void;
+  setAgentStatuses: (statusByWorkspaceId: Record<string, WorkspaceAgentStatus>) => void;
+  markUnread: (workspaceId: string, tone: WorkspaceUnreadTone) => void;
   dispatchSystemNotification: (input: SystemNotificationInput) => Promise<void>;
   playNotificationSound: (input: NotificationSoundPayload) => Promise<void>;
   getNotificationPreferences?: () => Promise<NotificationPreferences>;
@@ -200,7 +205,7 @@ export function handleInAppNotification(
   notificationEffectTimeoutsById: Map<string, ReturnType<typeof setTimeout>>,
 ): void {
   recordAgentObserverStatus(payload, {
-    setWorkspaceAgentStatusByWorkspaceId: dependencies.setWorkspaceAgentStatusByWorkspaceId,
+    setAgentStatuses: dependencies.setAgentStatuses,
   });
 
   const hasRecentlyHandledNotificationId = (): boolean => {
@@ -250,15 +255,15 @@ export function handleInAppNotification(
   }
 
   const tone: WorkspaceUnreadTone = payload.tone === "error" ? "error" : "success";
-  dependencies.recordWorkspaceUnreadNotification(workspaceId, tone);
+  dependencies.markUnread(workspaceId, tone);
 }
 
 export const DEFAULT_NOTIFICATION_EVENT_DEPENDENCIES: NotificationEventDependencies = {
-  setWorkspaceAgentStatusByWorkspaceId: (statusByWorkspaceId) => {
-    chatStore.getState().setWorkspaceAgentStatusByWorkspaceId(statusByWorkspaceId);
+  setAgentStatuses: (statusByWorkspaceId) => {
+    workspaceStatusStore.getState().setAgentStatuses(statusByWorkspaceId);
   },
-  recordWorkspaceUnreadNotification: (workspaceId, tone) => {
-    chatStore.getState().recordWorkspaceUnreadNotification(workspaceId, tone);
+  markUnread: (workspaceId, tone) => {
+    workspaceStatusStore.getState().markUnread(workspaceId, tone);
   },
   dispatchSystemNotification: async (input) => {
     await getDesktopHostBridge().notifications.show(input);

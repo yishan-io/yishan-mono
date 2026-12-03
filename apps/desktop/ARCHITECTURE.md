@@ -258,7 +258,7 @@ The shell follows the same layers as the rest of `app`:
 |---|---|
 | `state/` | `layoutStore` (side panes, overlay panel), `popupStore` |
 | `tabs/` | the whole tab system except its Domain-facing interface (`contracts/tabs`): `tabKinds` (the kinds App assembles from the Domains), `tabSessionSync`, `tabActions` and `paneActions` (what the user does), `tabFocus`, `tabsApi` (implements the interface), `state/` (`tabStore`, `splitPaneStore`, pure helpers in `tab-list/` and `split-pane/`), `view/` (split panes, tab bar, tab surfaces) |
-| `events/` | starts every event handler (`index`), and the shell's own syncs: `daemonIdentitySync`, `activationSync`, `workspaceTabSync`, `clearSelectedUnread` |
+| `events/` | starts every event handler (`index`), and the shell's own syncs: `daemonIdentitySync`, `activationSync`, `workspaceTabSync` |
 | `features/` | `shell/` (app frame, `shortcuts/`, `left-pane/`, `main-pane/`, `right-pane/`, whose `rightPanels` lists the Domains' panels), `navigator/`, `title-bar/`, `app-menu/`, `launch/` |
 
 ## Tabs

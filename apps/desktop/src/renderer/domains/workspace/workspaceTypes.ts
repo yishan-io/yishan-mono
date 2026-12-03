@@ -8,11 +8,6 @@ import { isFolderWorkspace } from "./local-folder/localFolder";
  * worktree) or "folder" (a local folder without a project).
  */
 
-export type WorkspaceGitChangeTotals = {
-  additions: number;
-  deletions: number;
-};
-
 /** The project id a workspace shows under: its project's, or the local-folder group's for a folder. */
 export function resolveWorkspaceProjectId(workspace: Pick<WorkspaceRecord, "kind" | "projectId">): string {
   return isFolderWorkspace(workspace) ? LOCAL_FOLDER_PROJECT_ID : workspace.projectId;

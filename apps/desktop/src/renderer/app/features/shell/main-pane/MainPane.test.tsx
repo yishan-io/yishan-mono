@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fileSessionKey, fileSessionStore } from "../../../../domains/files/state/fileSessionStore";
+import { workspaceStatusStore } from "../../../../domains/workspace/state/workspaceStatusStore";
 import type { SplitPaneNode } from "../../../tabs/state/split-pane";
 import { MainPane } from "./MainPane";
 
@@ -137,24 +138,6 @@ vi.mock("../../../../domains/workspace/state/projectStore", () => {
 
 vi.mock("../../../tabs/state/tabStore", () => ({
   tabStore: Object.assign(mocked.workspaceStore, { getState: () => mocked.stateRef.current }),
-}));
-
-vi.mock("../../../../domains/agent/state/chatStore", () => ({
-  chatStore: (
-    selector: (state: {
-      workspaceUnreadToneByWorkspaceId: Record<string, "success" | "error">;
-      workspaceAgentStatusByWorkspaceId: Record<string, "running" | "waiting_input" | "idle">;
-    }) => unknown,
-  ) =>
-    selector({
-      workspaceUnreadToneByWorkspaceId:
-        (mocked.stateRef.current.workspaceUnreadToneByWorkspaceId as Record<string, "success" | "error"> | undefined) ??
-        {},
-      workspaceAgentStatusByWorkspaceId:
-        (mocked.stateRef.current.workspaceAgentStatusByWorkspaceId as
-          | Record<string, "running" | "waiting_input" | "idle">
-          | undefined) ?? {},
-    }),
 }));
 
 vi.mock("@renderer/platform/platform", () => ({
@@ -297,6 +280,7 @@ const initialTerminalSessionState = terminalSessionStore.getState();
 
 afterEach(() => {
   cleanup();
+  workspaceStatusStore.setState({ agentStatusByWorkspaceId: {}, unreadToneByWorkspaceId: {} });
   terminalSessionStore.setState(initialTerminalSessionState, true);
   vi.clearAllMocks();
   layoutStore.setState({ rightPaneTabByWorkspaceId: {} });
@@ -356,7 +340,6 @@ function buildStoreState(isInitializing: boolean) {
     readCommitDiff: vi.fn(),
     readBranchComparisonDiff: vi.fn(),
     refreshDiffTabContent: vi.fn(),
-    workspaceUnreadToneByWorkspaceId: {},
   };
 }
 
@@ -768,11 +751,11 @@ describe("MainPane", () => {
   });
 
   it("keeps a running workspace notification-tinted in the workspace selector", () => {
-    mocked.stateRef.current = {
-      ...buildStoreState(false),
-      workspaceAgentStatusByWorkspaceId: { "workspace-1": "running" },
-      workspaceUnreadToneByWorkspaceId: { "workspace-1": "success" },
-    };
+    mocked.stateRef.current = buildStoreState(false);
+    workspaceStatusStore.setState({
+      agentStatusByWorkspaceId: { "workspace-1": "running" },
+      unreadToneByWorkspaceId: { "workspace-1": "success" },
+    });
 
     render(<MainPane />);
 

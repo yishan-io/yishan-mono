@@ -1,5 +1,3 @@
-import { agentTone, chatStore } from "@renderer/domains/agent";
-import { gitProjectionStore } from "@renderer/domains/git";
 import {
   filterVisibleProjects,
   orderNavigatorWorkspaces,
@@ -8,6 +6,8 @@ import {
   useProjects,
   useVisibleProjectIds,
   useWorkspaces,
+  workspaceStatusStore,
+  workspaceTone,
 } from "@renderer/domains/workspace";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useMemo } from "react";
@@ -21,9 +21,9 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
   const projects = useProjects();
   const workspaces = useWorkspaces() ?? [];
   const displayProjectIds = useVisibleProjectIds() ?? [];
-  const gitChangeTotalsByWorkspaceId = gitProjectionStore((state) => state.gitChangeTotalsByWorkspaceId);
-  const workspaceAgentStatusByWorkspaceId = chatStore((state) => state.workspaceAgentStatusByWorkspaceId);
-  const workspaceUnreadToneByWorkspaceId = chatStore((state) => state.workspaceUnreadToneByWorkspaceId);
+  const changeTotalsByWorkspaceId = workspaceStatusStore((state) => state.changeTotalsByWorkspaceId);
+  const agentStatusByWorkspaceId = workspaceStatusStore((state) => state.agentStatusByWorkspaceId);
+  const unreadToneByWorkspaceId = workspaceStatusStore((state) => state.unreadToneByWorkspaceId);
 
   // Projects and workspaces arrive in the daemon's stored order.
   const filteredProjects = useMemo(
@@ -46,29 +46,23 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
               health: workspace.health,
             };
           }
-          const runtimeStatus = workspaceAgentStatusByWorkspaceId[workspace.id] ?? "idle";
+          const runtimeStatus = agentStatusByWorkspaceId[workspace.id] ?? "idle";
           return {
             id: workspace.id,
             name: resolveWorkspaceListDisplayName(workspace, localDisplayWorkspaceId),
             projectId,
             kind: workspace.kind === "primary" || localDisplayWorkspaceId === workspace.id ? "local" : "managed",
-            additions: gitChangeTotalsByWorkspaceId[workspace.id]?.additions ?? 0,
-            deletions: gitChangeTotalsByWorkspaceId[workspace.id]?.deletions ?? 0,
+            additions: changeTotalsByWorkspaceId[workspace.id]?.additions ?? 0,
+            deletions: changeTotalsByWorkspaceId[workspace.id]?.deletions ?? 0,
             runtimeStatus,
-            notificationTone: agentTone(runtimeStatus, workspaceUnreadToneByWorkspaceId[workspace.id]),
+            notificationTone: workspaceTone(runtimeStatus, unreadToneByWorkspaceId[workspace.id]),
             isCreating: workspace.status === "provisioning",
             lifecycleState: workspace.state,
             health: workspace.health,
           };
         },
       ),
-    [
-      filteredProjects,
-      gitChangeTotalsByWorkspaceId,
-      workspaceAgentStatusByWorkspaceId,
-      workspaceUnreadToneByWorkspaceId,
-      workspaces,
-    ],
+    [filteredProjects, changeTotalsByWorkspaceId, agentStatusByWorkspaceId, unreadToneByWorkspaceId, workspaces],
   );
 
   const localFoldersLabel = t("project.list.localFolders");

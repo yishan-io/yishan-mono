@@ -141,15 +141,6 @@ vi.mock("../../../domains/workspace/state/projectStore", () => {
   return { projectStore };
 });
 
-vi.mock("../../../domains/agent/state/chatStore", () => ({
-  chatStore: (
-    selector: (state: {
-      workspaceAgentStatusByWorkspaceId: Record<string, unknown>;
-      workspaceUnreadToneByWorkspaceId: Record<string, unknown>;
-    }) => unknown,
-  ) => selector({ workspaceAgentStatusByWorkspaceId: {}, workspaceUnreadToneByWorkspaceId: {} }),
-}));
-
 vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "darwin",
 }));

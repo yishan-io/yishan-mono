@@ -4,8 +4,8 @@ import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.test
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import { tabStore } from "../../../app/tabs/state/tabStore";
-import { chatStore } from "../../../domains/agent/state/chatStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
+import { workspaceStatusStore } from "../../../domains/workspace/state/workspaceStatusStore";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
   recordExplicitlyClosedTerminalTabId,
@@ -157,22 +157,22 @@ describe("clearAgentStatusForSession", () => {
     const gitHarness = createGitChangedHarness();
     const workspaceFilesHarness = createWorkspaceFilesChangedHarness();
     const inAppNotificationHarness = createInAppNotificationHarness();
-    const setWorkspaceAgentStatusByWorkspaceId = vi.fn();
+    const setAgentStatuses = vi.fn();
     const incrementFileTreeRefreshVersion = vi.fn();
     const incrementGitRefreshVersion = vi.fn();
-    const recordWorkspaceUnreadNotification = vi.fn();
+    const markUnread = vi.fn();
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
 
-    const initialChatState = chatStore.getState();
-    chatStore.setState({
-      setWorkspaceAgentStatusByWorkspaceId,
+    const initialStatusState = workspaceStatusStore.getState();
+    workspaceStatusStore.setState({
+      setAgentStatuses,
     });
 
     const startBindings = createNotificationEventHandlers({
       subscribe: testBus.subscribe,
-      setWorkspaceAgentStatusByWorkspaceId,
-      recordWorkspaceUnreadNotification,
+      setAgentStatuses,
+      markUnread,
       dispatchSystemNotification,
       playNotificationSound,
     });
@@ -193,13 +193,13 @@ describe("clearAgentStatusForSession", () => {
     });
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(setWorkspaceAgentStatusByWorkspaceId).toHaveBeenLastCalledWith({ "workspace-1": "running" });
+    expect(setAgentStatuses).toHaveBeenLastCalledWith({ "workspace-1": "running" });
 
     clearAgentStatusForSession("tab-agent-1");
 
-    expect(setWorkspaceAgentStatusByWorkspaceId).toHaveBeenLastCalledWith({});
+    expect(setAgentStatuses).toHaveBeenLastCalledWith({});
 
     stopBindings();
-    chatStore.setState(initialChatState, true);
+    workspaceStatusStore.setState(initialStatusState, true);
   });
 });
