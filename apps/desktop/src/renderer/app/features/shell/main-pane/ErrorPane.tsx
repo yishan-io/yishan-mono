@@ -1,6 +1,6 @@
 import {
   DeleteProjectDialog,
-  WorkspaceErrorStateView,
+  WorkspaceErrorState,
   resolveWorkspaceProjectId,
   useProjects,
 } from "@renderer/domains/workspace";
@@ -20,7 +20,7 @@ export function ErrorPane({ workspace }: ErrorPaneProps) {
 
   return (
     <>
-      <WorkspaceErrorStateView
+      <WorkspaceErrorState
         workspace={workspace}
         onDeleteProject={canDeleteProject ? () => setIsDeleteOpen(true) : undefined}
       />

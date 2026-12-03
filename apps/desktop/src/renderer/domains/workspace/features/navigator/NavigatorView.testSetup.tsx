@@ -158,12 +158,12 @@ vi.mock("../../../../shortcuts/shortcutDisplay", () => ({
   },
 }));
 
-vi.mock("../create-workspace/CreateWorkspaceDialogView", () => ({
-  CreateWorkspaceDialogView: () => <div data-testid="create-workspace-dialog" />,
+vi.mock("../create-workspace/CreateWorkspaceDialog", () => ({
+  CreateWorkspaceDialog: () => <div data-testid="create-workspace-dialog" />,
 }));
 
-vi.mock("../rename-workspace/RenameWorkspaceDialogView", () => ({
-  RenameWorkspaceDialogView: () => <div data-testid="rename-workspace-dialog" />,
+vi.mock("../rename-workspace/RenameWorkspaceDialog", () => ({
+  RenameWorkspaceDialog: () => <div data-testid="rename-workspace-dialog" />,
 }));
 
 vi.mock("../../commands/closeWorkspace", () => ({
@@ -197,8 +197,8 @@ vi.mock("../../commands/workspaceCommands", async (importOriginal) => ({
 
 vi.mock("../../commands/projectOrderCommands", () => ({ moveProject: mocked.moveProject }));
 
-vi.mock("../project-config/ProjectConfigDialogView", () => ({
-  ProjectConfigDialogView: () => <div data-testid="repo-config-dialog" />,
+vi.mock("../project-config/ProjectConfigDialog", () => ({
+  ProjectConfigDialog: () => <div data-testid="repo-config-dialog" />,
 }));
 
 vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {

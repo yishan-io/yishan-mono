@@ -1,4 +1,4 @@
-import { CreateProjectFormView } from "@renderer/domains/workspace";
+import { CreateProjectForm } from "@renderer/domains/workspace";
 import { useTranslation } from "react-i18next";
 import { LuFolderGit2 } from "react-icons/lu";
 
@@ -21,7 +21,7 @@ export function OnboardingView() {
       })}
       width={560}
     >
-      <CreateProjectFormView
+      <CreateProjectForm
         onCreated={() => undefined}
         submitLabel={t("onboarding.firstProject.submit")}
         autoFocus={false}

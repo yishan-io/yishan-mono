@@ -3,7 +3,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { createProject } from "../../commands/createProject";
-import { deriveDefaultProjectName } from "./createProjectNameDerivation";
+import { defaultProjectName } from "./projectName";
 
 type RepoDraft = {
   name: string;
@@ -79,7 +79,7 @@ export function useCreateProjectForm({ onCreated, onBusyChange }: UseCreateProje
     });
     if (selectedPath) {
       setRepoDraft((previous) => {
-        const nextName = previous.nameEdited ? previous.name : deriveDefaultProjectName(selectedPath);
+        const nextName = previous.nameEdited ? previous.name : defaultProjectName(selectedPath);
         return {
           ...previous,
           path: selectedPath,
@@ -94,7 +94,7 @@ export function useCreateProjectForm({ onCreated, onBusyChange }: UseCreateProje
     setRepoDraft((previous) => {
       const nextName = previous.nameEdited
         ? previous.name
-        : deriveDefaultProjectName(source === "local" ? previous.path : previous.gitUrl);
+        : defaultProjectName(source === "local" ? previous.path : previous.gitUrl);
       return {
         ...previous,
         source,
@@ -106,7 +106,7 @@ export function useCreateProjectForm({ onCreated, onBusyChange }: UseCreateProje
 
   const handleLocationChange = (nextLocation: string) => {
     setRepoDraft((previous) => {
-      const nextName = previous.nameEdited ? previous.name : deriveDefaultProjectName(nextLocation);
+      const nextName = previous.nameEdited ? previous.name : defaultProjectName(nextLocation);
       return {
         ...previous,
         [repoDraft.source === "local" ? "path" : "gitUrl"]: nextLocation,

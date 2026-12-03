@@ -4,7 +4,7 @@ import {
   getLastUsedExternalAppId,
   getNavigatorWorkspaceIds,
   getWorkspaces,
-  openCreateWorkspaceDialog,
+  openCreateWorkspace,
   workspaceSelectionStore,
 } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
@@ -56,7 +56,7 @@ export function useWorkspaceShortcuts({ onToggleLeftPane, onToggleRightPane }: S
   useHotkey(appHotkeys["activate-files-pane"], () => openRightPanel(focusFileTree));
   useHotkey(appHotkeys["activate-changes-pane"], () => openRightPanel(() => toggleRightPanel("changes")));
   useHotkey(appHotkeys["activate-pr-pane"], () => openRightPanel(() => toggleRightPanel("pr")));
-  useHotkey(appHotkeys["create-workspace"], () => openCreateWorkspaceDialog());
+  useHotkey(appHotkeys["create-workspace"], () => openCreateWorkspace());
   useHotkey(appHotkeys["select-previous-workspace"], () => selectNeighbor(-1));
   useHotkey(appHotkeys["select-next-workspace"], () => selectNeighbor(1));
   useHotkey(appHotkeys["open-file-search"], () => {

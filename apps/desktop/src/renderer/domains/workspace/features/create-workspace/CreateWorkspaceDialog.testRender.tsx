@@ -14,7 +14,7 @@ import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { getProjects } from "../../state/projectLookups";
-import { getMockedCommands, resetMockedCommands } from "./CreateWorkspaceDialogView.testSetup";
+import { getMockedCommands, resetMockedCommands } from "./CreateWorkspaceDialog.testSetup";
 
 export { getMockedCommands };
 

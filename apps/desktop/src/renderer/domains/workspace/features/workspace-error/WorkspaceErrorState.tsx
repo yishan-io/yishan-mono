@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { LuTriangleAlert } from "react-icons/lu";
 import { closeWorkspace } from "../../commands/closeWorkspace";
 
-type WorkspaceErrorStateViewProps = {
+type WorkspaceErrorStateProps = {
   workspace: WorkspaceRecord;
   onDeleteProject?: () => void;
 };
@@ -14,7 +14,7 @@ type WorkspaceErrorStateViewProps = {
  * shown without tabs, a file tree, or a right pane. Project deletion is
  * supplied by app composition for missing paths.
  */
-export function WorkspaceErrorStateView({ workspace, onDeleteProject }: WorkspaceErrorStateViewProps) {
+export function WorkspaceErrorState({ workspace, onDeleteProject }: WorkspaceErrorStateProps) {
   const { t } = useTranslation();
   const message =
     workspace.health === "not-worktree" ? t("workspace.error.notWorktree") : t("workspace.error.pathMissing");

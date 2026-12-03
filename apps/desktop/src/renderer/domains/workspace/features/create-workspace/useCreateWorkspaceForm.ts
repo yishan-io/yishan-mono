@@ -5,8 +5,8 @@ import { useState } from "react";
 import { createWorkspace } from "../../commands/createWorkspace";
 import { openNewWorkspace } from "../../commands/openNewWorkspace";
 import { useBranchPrefix } from "../../hooks/useBranchPrefix";
+import { resolveTargetBranch, suggestTargetBranch } from "./targetBranch";
 import { hasBranch, useSourceBranches } from "./useSourceBranches";
-import { resolveTargetBranchForCreate, suggestTargetBranchName } from "./workspaceBranchNaming";
 
 /**
  * The create-workspace form. Project, source branch and target branch follow
@@ -30,7 +30,7 @@ export function useCreateWorkspaceForm(
   const sourceBranch = hasBranch(groups, pickedSourceBranch) ? pickedSourceBranch : preferred;
   const prefix = useBranchPrefix(project);
   const branchPrefix = prefix && `${prefix}/`;
-  const targetBranch = typedTargetBranch ?? suggestTargetBranchName(name, branchPrefix);
+  const targetBranch = typedTargetBranch ?? suggestTargetBranch(name, branchPrefix);
 
   const { mutate, isPending, error } = useMutation({
     mutationFn: () =>
@@ -38,7 +38,7 @@ export function useCreateWorkspaceForm(
         projectId,
         name: name.trim(),
         sourceBranch,
-        targetBranch: resolveTargetBranchForCreate({ workspaceName: name, branchInput: targetBranch, branchPrefix }),
+        targetBranch: resolveTargetBranch({ workspaceName: name, branchInput: targetBranch, branchPrefix }),
         // Workspaces are always created on this machine's daemon.
         nodeId: sessionStore.getState().daemonId || undefined,
         taskRun: taskPrompt.trim()

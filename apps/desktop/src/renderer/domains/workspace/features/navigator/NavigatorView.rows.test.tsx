@@ -10,7 +10,7 @@ import {
 
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { openCreateWorkspaceDialog } from "./popups/navigatorPopupStore";
+import { openCreateWorkspace } from "./popups/navigatorPopupStore";
 
 describe("NavigatorView rows", () => {
   setupNavigatorTests();
@@ -86,7 +86,7 @@ describe("NavigatorView rows", () => {
     renderRepoList();
 
     act(() => {
-      openCreateWorkspaceDialog();
+      openCreateWorkspace();
     });
 
     expect(await screen.findByTestId("create-workspace-dialog")).toBeTruthy();

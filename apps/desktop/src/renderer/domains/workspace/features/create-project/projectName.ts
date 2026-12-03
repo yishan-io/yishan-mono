@@ -1,5 +1,5 @@
 /** Converts one local path or URL into a default project display name. */
-export function deriveDefaultProjectName(input: string): string {
+export function defaultProjectName(input: string): string {
   const trimmed = input.trim();
   if (!trimmed) {
     return "";

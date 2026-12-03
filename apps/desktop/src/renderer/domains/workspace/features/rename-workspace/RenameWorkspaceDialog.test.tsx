@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import "../create-workspace/CreateWorkspaceDialogView.testSetup";
+import "../create-workspace/CreateWorkspaceDialog.testSetup";
 
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -9,16 +9,16 @@ import {
   renameTarget,
   renderDialog,
   setupCreateWorkspaceDialogViewTests,
-} from "../create-workspace/CreateWorkspaceDialogView.testRender";
-import { RenameWorkspaceDialogView } from "./RenameWorkspaceDialogView";
+} from "../create-workspace/CreateWorkspaceDialog.testRender";
+import { RenameWorkspaceDialog } from "./RenameWorkspaceDialog";
 
-describe("CreateWorkspaceDialogView rename flow", () => {
+describe("CreateWorkspaceDialog rename flow", () => {
   setupCreateWorkspaceDialogViewTests();
 
   it("shows rename mode with editable workspace and branch names only", () => {
     const workspace = renameTarget();
 
-    renderDialog(<RenameWorkspaceDialogView workspace={workspace} onClose={() => {}} />);
+    renderDialog(<RenameWorkspaceDialog workspace={workspace} onClose={() => {}} />);
 
     expect(getMockedCommands().listGitBranches).not.toHaveBeenCalled();
     expect((screen.getByPlaceholderText("workspace.create.namePlaceholder") as HTMLInputElement).value).toBe(
@@ -33,7 +33,7 @@ describe("CreateWorkspaceDialogView rename flow", () => {
     const onClose = vi.fn();
     const workspace = renameTarget();
 
-    renderDialog(<RenameWorkspaceDialogView workspace={workspace} onClose={onClose} />);
+    renderDialog(<RenameWorkspaceDialog workspace={workspace} onClose={onClose} />);
 
     fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
       target: { value: "Workspace Renamed" },
@@ -67,7 +67,7 @@ describe("CreateWorkspaceDialogView rename flow", () => {
     getMockedCommands().renameWorkspaceBranch.mockRejectedValueOnce(new Error("rename failed"));
     const workspace = renameTarget();
 
-    renderDialog(<RenameWorkspaceDialogView workspace={workspace} onClose={onClose} />);
+    renderDialog(<RenameWorkspaceDialog workspace={workspace} onClose={onClose} />);
 
     fireEvent.change(screen.getByPlaceholderText("workspace.rename.branchNameLabel"), {
       target: { value: "feature/renamed" },

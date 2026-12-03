@@ -30,7 +30,7 @@ type Props = {
 };
 
 /** The dialog that edits a project's config. */
-export function ProjectConfigDialogView({ project, onClose }: Props) {
+export function ProjectConfigDialog({ project, onClose }: Props) {
   const { t } = useTranslation();
   const workspaces = useWorkspaces();
   const [draft, setDraft] = useConfigDraft(project);

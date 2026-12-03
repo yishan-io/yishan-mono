@@ -16,7 +16,7 @@ type Props = {
 };
 
 /** The create-workspace dialog. */
-export function CreateWorkspaceDialogView({ projectId, onClose }: Props) {
+export function CreateWorkspaceDialog({ projectId, onClose }: Props) {
   const { t } = useTranslation();
   // Only projects with git can have worktrees.
   const projects = useVisibleProjects().filter((project) => supportsGitFeatures(project.sourceType));

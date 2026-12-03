@@ -1,9 +1,9 @@
 import { Paper, Popper, Stack, Typography } from "@mui/material";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { ReactNode } from "react";
-import { workspaceName } from "../../display/workspaceDisplayNames";
+import { workspaceName } from "../../../display/workspaceDisplayNames";
 
-type WorkspaceInfoPopperViewProps = {
+type WorkspaceInfoPopperProps = {
   open: boolean;
   anchorEl: HTMLElement | null;
   workspace: WorkspaceRecord | undefined;
@@ -14,14 +14,14 @@ type WorkspaceInfoPopperViewProps = {
 };
 
 /** Hover popper with a workspace's name and the quick-info rows passed as children. */
-export function WorkspaceInfoPopperView({
+export function WorkspaceInfoPopper({
   open,
   anchorEl,
   workspace,
   children,
   onMouseEnter,
   onMouseLeave,
-}: WorkspaceInfoPopperViewProps) {
+}: WorkspaceInfoPopperProps) {
   return (
     <Popper
       open={open}

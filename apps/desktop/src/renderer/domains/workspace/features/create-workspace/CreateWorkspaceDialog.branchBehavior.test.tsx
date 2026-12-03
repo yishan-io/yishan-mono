@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
 
-import "./CreateWorkspaceDialogView.testSetup";
+import "./CreateWorkspaceDialog.testSetup";
 
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
-import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
+import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import {
   getMockedCommands,
   renderDialog,
   setupCreateWorkspaceDialogViewTests,
-} from "./CreateWorkspaceDialogView.testRender";
+} from "./CreateWorkspaceDialog.testRender";
 
-describe("CreateWorkspaceDialogView branch behavior", () => {
+describe("CreateWorkspaceDialog branch behavior", () => {
   setupCreateWorkspaceDialogViewTests();
 
   it("autocompletes prefix-only branch from workspace name", async () => {
@@ -26,7 +26,7 @@ describe("CreateWorkspaceDialogView branch behavior", () => {
       true,
     );
 
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect((screen.getByPlaceholderText("workspace.create.branchNameLabel") as HTMLInputElement).value).toBe(
@@ -67,7 +67,7 @@ describe("CreateWorkspaceDialogView branch behavior", () => {
       true,
     );
 
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     const branchInput = (await screen.findByPlaceholderText("workspace.create.branchNameLabel")) as HTMLInputElement;
     fireEvent.change(branchInput, { target: { value: "team-core/manual-branch" } });
@@ -114,7 +114,7 @@ describe("CreateWorkspaceDialogView branch behavior", () => {
       },
     ]);
 
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect(getMockedCommands().getGitAuthorName).toHaveBeenCalledWith({

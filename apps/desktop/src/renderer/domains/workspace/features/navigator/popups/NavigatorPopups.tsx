@@ -3,13 +3,13 @@ import { type ReactNode, useLayoutEffect } from "react";
 import { isLocalCheckout } from "../../../state/isLocalCheckout";
 import { useProject } from "../../../state/projectLookups";
 import { useWorkspace } from "../../../state/workspaceLookups";
-import { CreateWorkspaceDialogView } from "../../create-workspace/CreateWorkspaceDialogView";
+import { CreateWorkspaceDialog } from "../../create-workspace/CreateWorkspaceDialog";
+import { DeleteProjectDialog } from "../../delete-project/DeleteProjectDialog";
 import { DeleteWorkspaceDialog } from "../../delete-workspace/DeleteWorkspaceDialog";
-import { ProjectConfigDialogView } from "../../project-config/ProjectConfigDialogView";
-import { DeleteProjectDialog } from "../../project-delete/DeleteProjectDialog";
-import { RenameWorkspaceDialogView } from "../../rename-workspace/RenameWorkspaceDialogView";
-import { WorkspaceInfoPopperView } from "../../workspace-status/WorkspaceInfoPopperView";
+import { ProjectConfigDialog } from "../../project-config/ProjectConfigDialog";
+import { RenameWorkspaceDialog } from "../../rename-workspace/RenameWorkspaceDialog";
 import { ProjectMenu } from "./ProjectMenu";
+import { WorkspaceInfoPopper } from "./WorkspaceInfoPopper";
 import { WorkspaceMenu } from "./WorkspaceMenu";
 import {
   hoveredWorkspaceStore,
@@ -44,16 +44,13 @@ export function NavigatorPopups({ renderGitInfo }: { renderGitInfo: RenderGitInf
       <ProjectMenu />
       <WorkspaceMenu />
       {createWorkspace ? (
-        <CreateWorkspaceDialogView
-          projectId={createWorkspace.projectId}
-          onClose={() => closePopup("createWorkspace")}
-        />
+        <CreateWorkspaceDialog projectId={createWorkspace.projectId} onClose={() => closePopup("createWorkspace")} />
       ) : null}
       {renamedWorkspace ? (
-        <RenameWorkspaceDialogView workspace={renamedWorkspace} onClose={() => closePopup("renameWorkspace")} />
+        <RenameWorkspaceDialog workspace={renamedWorkspace} onClose={() => closePopup("renameWorkspace")} />
       ) : null}
       {configuredProject ? (
-        <ProjectConfigDialogView project={configuredProject} onClose={() => closePopup("projectConfig")} />
+        <ProjectConfigDialog project={configuredProject} onClose={() => closePopup("projectConfig")} />
       ) : null}
       {deleteWorkspace ? (
         <DeleteWorkspaceDialog
@@ -74,7 +71,7 @@ function HoveredWorkspaceInfo({ renderGitInfo }: { renderGitInfo: RenderGitInfo 
   const workspace = useWorkspace(hovered?.workspaceId);
 
   return (
-    <WorkspaceInfoPopperView
+    <WorkspaceInfoPopper
       open={Boolean(workspace)}
       anchorEl={hovered?.anchorEl ?? null}
       workspace={workspace}
@@ -82,6 +79,6 @@ function HoveredWorkspaceInfo({ renderGitInfo }: { renderGitInfo: RenderGitInfo 
       onMouseLeave={unhoverWorkspace}
     >
       {workspace ? renderGitInfo(workspace, isLocalCheckout(workspace)) : null}
-    </WorkspaceInfoPopperView>
+    </WorkspaceInfoPopper>
   );
 }

@@ -41,18 +41,18 @@ export function closePopup(kind: NavigatorPopup["kind"]): void {
 }
 
 /** Opens the create-workspace dialog; projects without git have no worktrees, so nothing opens for them. */
-export function openCreateWorkspace(projectId: string): void {
+export function openCreateWorkspaceFor(projectId: string): void {
   if (!supportsGitFeatures(getProject(projectId)?.sourceType)) return;
   openPopup({ kind: "createWorkspace", projectId });
 }
 
 /** Opens the create-workspace dialog for the selected project, else the first one shown. */
-export function openCreateWorkspaceDialog(): void {
+export function openCreateWorkspace(): void {
   const { activeProjectId, activeWorkspaceId } = workspaceSelectionStore.getState();
   const workspace = getWorkspace(activeWorkspaceId);
   if (isFolderWorkspace(workspace)) return;
   const projectId = activeProjectId || workspace?.projectId || getVisibleProjects()[0]?.id;
-  if (projectId) openCreateWorkspace(projectId);
+  if (projectId) openCreateWorkspaceFor(projectId);
 }
 
 /** Closes whatever is open, when the navigator comes or goes. */

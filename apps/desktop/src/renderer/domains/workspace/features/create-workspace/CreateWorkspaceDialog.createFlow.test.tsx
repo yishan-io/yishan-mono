@@ -1,23 +1,23 @@
 // @vitest-environment jsdom
 
-import "./CreateWorkspaceDialogView.testSetup";
+import "./CreateWorkspaceDialog.testSetup";
 import { sessionStore } from "@renderer/domains/session";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { getProjects } from "../../state/projectLookups";
-import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
+import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import {
   getMockedCommands,
   renderDialog,
   setupCreateWorkspaceDialogViewTests,
-} from "./CreateWorkspaceDialogView.testRender";
+} from "./CreateWorkspaceDialog.testRender";
 
-describe("CreateWorkspaceDialogView create flow", () => {
+describe("CreateWorkspaceDialog create flow", () => {
   setupCreateWorkspaceDialogViewTests();
 
   it("shows manual-only create controls", async () => {
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -28,7 +28,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
   });
 
   it("keeps branch input empty when no prefix is configured", async () => {
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect((screen.getByPlaceholderText("workspace.create.branchNameLabel") as HTMLInputElement).value).toBe("");
@@ -36,7 +36,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
   });
 
   it("links workspace name to branch name when branch is not manually edited", async () => {
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
       target: { value: "My Linked Workspace" },
@@ -52,7 +52,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
   it("creates workspace using selected repo and source branch", async () => {
     const onClose = vi.fn();
     getMockedCommands().createWorkspace.mockResolvedValueOnce("workspace-2");
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={onClose} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={onClose} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -83,7 +83,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
   });
 
   it("submits the task to run, with the model list loaded for it", async () => {
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -115,7 +115,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
   });
 
   it("reloads branches when repository changes", async () => {
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -136,7 +136,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
   it("hides projects that are hidden from the left pane in create mode", async () => {
     seedProjects(getProjects(), { visibleProjectIds: ["repo-1"] });
 
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -155,7 +155,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
   it("falls back to the first visible project when opened with a hidden project id", async () => {
     seedProjects(getProjects(), { visibleProjectIds: ["repo-1"] });
 
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-2" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-2" onClose={() => {}} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -180,7 +180,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
   it("keeps the input and shows the error when creation is rejected, then lets the user retry", async () => {
     const onClose = vi.fn();
     getMockedCommands().createWorkspace.mockRejectedValueOnce(new Error("Branch exists"));
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={onClose} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={onClose} />);
 
     const nameInput = screen.getByPlaceholderText("workspace.create.namePlaceholder") as HTMLInputElement;
     fireEvent.change(nameInput, { target: { value: "Retry Me" } });
@@ -201,7 +201,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
   it("creates the workspace on the current daemon node", async () => {
     sessionStore.setState({ daemonId: "daemon-1" });
     seedProjects([{ id: "repo-1", name: "Repo One", localPath: "/tmp/repo-1" }]);
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), { target: { value: "Node" } });
     const submit = screen.getByRole("button", { name: /workspace\.actions\.create/ }) as HTMLButtonElement;
@@ -214,7 +214,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
   });
 
   it("does not override manual repo selection while dialog stays open", async () => {
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -254,7 +254,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
       branches: ["master", "main", "feature/alpha"],
     });
 
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -277,7 +277,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
   });
 
   it("does not create workspace when name is empty", async () => {
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -289,13 +289,13 @@ describe("CreateWorkspaceDialogView create flow", () => {
   });
 });
 
-describe("CreateWorkspaceDialogView non-git exclusion", () => {
+describe("CreateWorkspaceDialog non-git exclusion", () => {
   setupCreateWorkspaceDialogViewTests();
 
   it("excludes non-git projects from the create dialog project dropdown", async () => {
     seedProjects(getProjects(), { visibleProjectIds: ["repo-1", "repo-2", "repo-plain"] });
 
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     const repoSelect = screen.getAllByRole("combobox")[0];
     if (!repoSelect) {

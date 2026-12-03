@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { LuFolder, LuFolderOpen, LuGlobe } from "react-icons/lu";
 import { useCreateProjectForm } from "./useCreateProjectForm";
 
-type CreateProjectFormViewProps = {
+type CreateProjectFormProps = {
   onCreated: () => void;
   onCancel?: () => void;
   submitLabel?: string;
@@ -24,13 +24,13 @@ type CreateProjectFormViewProps = {
 };
 
 /** Shared project creation form used by the dialog and first-project onboarding. */
-export function CreateProjectFormView({
+export function CreateProjectForm({
   onCreated,
   onCancel,
   submitLabel,
   autoFocus = true,
   onBusyChange,
-}: CreateProjectFormViewProps) {
+}: CreateProjectFormProps) {
   const { t } = useTranslation();
   const {
     repoDraft,

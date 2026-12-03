@@ -3,8 +3,7 @@ import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useQuery } from "@tanstack/react-query";
 import { projectDefaultBranch, projectPrimaryWorkspace } from "../../project/projectRules";
 import { branchQueries } from "../../queries/branchQueries";
-import { resolveSourceBranchGroups } from "./createWorkspaceForm";
-import { resolveSourceBranchState } from "./workspaceBranchNaming";
+import { groupSourceBranches, sourceBranchOptions } from "./sourceBranches";
 
 const NO_GROUPS: BranchDropdownGroups = { localBranches: [], worktreeBranches: [], remoteBranches: [] };
 
@@ -20,8 +19,8 @@ export function useSourceBranches(project: ProjectWithWorkspaces | undefined): {
   if (!project || !checkoutId || isLoading) return { groups: NO_GROUPS, preferred: "", isLoading };
 
   // Without a branch list, the project's own branch is the only known one.
-  const { options, preferred } = resolveSourceBranchState(data?.branches ?? [], projectDefaultBranch(project));
-  const groups = resolveSourceBranchGroups({ ...data, branches: options });
+  const { options, preferred } = sourceBranchOptions(data?.branches ?? [], projectDefaultBranch(project));
+  const groups = groupSourceBranches({ ...data, branches: options });
   const remoteDefault = groups.remoteBranches.find((branch) => branch === "origin/main" || branch === "origin/master");
   return { groups, preferred: remoteDefault ?? preferred, isLoading };
 }

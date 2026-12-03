@@ -14,7 +14,7 @@ type Props = {
 };
 
 /** The dialog that renames a workspace and its branch. */
-export function RenameWorkspaceDialogView({ workspace, onClose }: Props) {
+export function RenameWorkspaceDialog({ workspace, onClose }: Props) {
   const { t } = useTranslation();
   const currentName = workspaceName(workspace).trim();
   const currentBranch = workspace.branch?.trim() ?? "";

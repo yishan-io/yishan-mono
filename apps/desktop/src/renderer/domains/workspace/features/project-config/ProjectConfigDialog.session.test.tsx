@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@t
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProjects, useProject } from "../../state/projectLookups";
 import { projectStore } from "../../state/projectStore";
-import { ProjectConfigDialogView } from "./ProjectConfigDialogView";
+import { ProjectConfigDialog } from "./ProjectConfigDialog";
 import { useConfigDraft } from "./useConfigDraft";
 
 const mocked = vi.hoisted(() => ({
@@ -41,7 +41,7 @@ function setProject(localPath = "/tmp/current") {
 /** Passes the seeded project on, as the navigator does. */
 function LiveDialog({ onClose }: { onClose: () => void }) {
   const project = useProject("project-1");
-  return project ? <ProjectConfigDialogView project={project} onClose={onClose} /> : null;
+  return project ? <ProjectConfigDialog project={project} onClose={onClose} /> : null;
 }
 
 function renderDialog() {

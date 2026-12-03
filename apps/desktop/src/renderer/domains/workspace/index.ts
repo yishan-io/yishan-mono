@@ -40,10 +40,10 @@ export {
 } from "./state/workspaceCreateProgressStore";
 
 // UI entry points
-export { WorkspaceErrorStateView } from "./features/workspace-status/WorkspaceErrorStateView";
-export { ScriptOutputDialog } from "./features/workspace-status/ScriptOutputDialog";
+export { WorkspaceErrorState } from "./features/workspace-error/WorkspaceErrorState";
+export { ScriptOutputDialog } from "./features/script-output/ScriptOutputDialog";
 export { startWorkspaceEventHandlers } from "./subscriptions/workspaceEventHandlers";
-export { WorkspaceSettingsView } from "./features/workspace-preferences/WorkspaceSettingsView";
+export { WorkspaceSettingsView } from "./features/workspace-settings/WorkspaceSettingsView";
 export { workspaceName, workspaceTitle } from "./display/workspaceDisplayNames";
 
 export { isFolderWorkspace } from "./project/localFolder";
@@ -67,15 +67,15 @@ export {
 
 // UI entry points
 export { NavigatorView } from "./features/navigator/NavigatorView";
-export { openCreateWorkspaceDialog } from "./features/navigator/popups/navigatorPopupStore";
+export { openCreateWorkspace } from "./features/navigator/popups/navigatorPopupStore";
 export { ProjectFilter } from "./features/navigator/ProjectFilter";
 export { ProjectSelector } from "./features/select-workspace/ProjectSelector";
 export { WorkspaceSelector } from "./features/select-workspace/WorkspaceSelector";
 export { CommandsMenu } from "./features/project-commands/CommandsMenu";
-export { CreateProjectDialogView } from "./features/create-project/CreateProjectDialogView";
-export { CreateProjectFormView } from "./features/create-project/CreateProjectFormView";
+export { CreateProjectDialog } from "./features/create-project/CreateProjectDialog";
+export { CreateProjectForm } from "./features/create-project/CreateProjectForm";
 
-export { DeleteProjectDialog } from "./features/project-delete/DeleteProjectDialog";
+export { DeleteProjectDialog } from "./features/delete-project/DeleteProjectDialog";
 
 export { useExternalAppMenu } from "./hooks/useExternalAppMenu";
 export { useSelectedWorkspace } from "./hooks/useSelectedWorkspace";

@@ -204,9 +204,8 @@ vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
   return {
     ...actual,
-    CreateProjectDialogView: ({ open }: { open: boolean }) =>
-      open ? <div data-testid="create-project-dialog" /> : null,
-    ProjectConfigDialogView: () => null,
+    CreateProjectDialog: ({ open }: { open: boolean }) => (open ? <div data-testid="create-project-dialog" /> : null),
+    ProjectConfigDialog: () => null,
   };
 });
 

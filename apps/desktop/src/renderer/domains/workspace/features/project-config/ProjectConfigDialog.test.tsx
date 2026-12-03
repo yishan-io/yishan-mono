@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getProject } from "../../state/projectLookups";
-import { ProjectConfigDialogView } from "./ProjectConfigDialogView";
+import { ProjectConfigDialog } from "./ProjectConfigDialog";
 
 const mocked = vi.hoisted(() => ({
   updateProjectConfig: vi.fn(),
@@ -37,7 +37,7 @@ function renderProjectConfigDialog(repoId = "repo-1") {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <ProjectConfigDialogView project={project} onClose={() => {}} />
+      <ProjectConfigDialog project={project} onClose={() => {}} />
     </QueryClientProvider>,
   );
 }
@@ -47,7 +47,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("ProjectConfigDialogView", () => {
+describe("ProjectConfigDialog", () => {
   it("renders git url and repo key as static text rows", () => {
     seedWorkspaces([]);
     seedProjects([

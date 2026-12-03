@@ -1,25 +1,25 @@
 // @vitest-environment jsdom
 
-import "./CreateWorkspaceDialogView.testSetup";
+import "./CreateWorkspaceDialog.testSetup";
 
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { RenameWorkspaceDialogView } from "../rename-workspace/RenameWorkspaceDialogView";
-import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
+import { RenameWorkspaceDialog } from "../rename-workspace/RenameWorkspaceDialog";
+import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import {
   getMockedCommands,
   renameTarget,
   renderDialog,
   setupCreateWorkspaceDialogViewTests,
-} from "./CreateWorkspaceDialogView.testRender";
+} from "./CreateWorkspaceDialog.testRender";
 
-describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
+describe("CreateWorkspaceDialog keyboard shortcuts", () => {
   setupCreateWorkspaceDialogViewTests();
 
   it("submits create form when Cmd+Enter is pressed and form is valid", async () => {
     const onClose = vi.fn();
     getMockedCommands().createWorkspace.mockResolvedValueOnce("workspace-new");
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={onClose} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={onClose} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -47,7 +47,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
   it("submits create form when Ctrl+Enter is pressed and form is valid", async () => {
     const onClose = vi.fn();
     getMockedCommands().createWorkspace.mockResolvedValueOnce("workspace-ctrl");
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={onClose} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={onClose} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -73,7 +73,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
   });
 
   it("does not submit when Cmd+Enter is pressed with empty name", async () => {
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -85,7 +85,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
   });
 
   it("does not submit when Enter is pressed without modifier key", async () => {
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -102,7 +102,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
   it("submits the full name after incremental input changes via Cmd+Enter", async () => {
     const onClose = vi.fn();
     getMockedCommands().createWorkspace.mockResolvedValueOnce("workspace-incremental");
-    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={onClose} />);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={onClose} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -133,7 +133,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
     const onClose = vi.fn();
     const workspace = renameTarget();
 
-    renderDialog(<RenameWorkspaceDialogView workspace={workspace} onClose={onClose} />);
+    renderDialog(<RenameWorkspaceDialog workspace={workspace} onClose={onClose} />);
 
     fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
       target: { value: "Renamed Via Shortcut" },

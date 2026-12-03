@@ -2,7 +2,7 @@ import { Box, Button, CircularProgress, IconButton, Stack, Tooltip, Typography }
 
 import { WorkspaceGitInfo } from "@renderer/domains/git";
 import {
-  CreateProjectDialogView,
+  CreateProjectDialog,
   NavigatorView,
   ProjectFilter,
   refreshWorkspaceLists,
@@ -177,7 +177,7 @@ export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
         </Button>
         <AppMenu iconOnly />
       </Box>
-      <CreateProjectDialogView open={isCreatingProject} onClose={() => setIsCreatingProject(false)} />
+      <CreateProjectDialog open={isCreatingProject} onClose={() => setIsCreatingProject(false)} />
     </Box>
   );
 }

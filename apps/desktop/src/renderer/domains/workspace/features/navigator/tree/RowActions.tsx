@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { LuArchive, LuEllipsis, LuPlus } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
 import { workspaceSelectionStore } from "../../../state/workspaceSelectionStore";
-import { openCreateWorkspace, openPopup } from "../popups/navigatorPopupStore";
+import { openCreateWorkspaceFor, openPopup } from "../popups/navigatorPopupStore";
 import type { TreeProject, TreeWorkspace } from "./types";
 
 /** A workspace row's change totals, replaced by its close button on hover. */
@@ -77,7 +77,7 @@ export function ProjectRowActions({ project }: { project: TreeProject }) {
             onClick={(event) => {
               event.stopPropagation();
               workspaceSelectionStore.getState().activateProject({ projectId });
-              openCreateWorkspace(projectId);
+              openCreateWorkspaceFor(projectId);
             }}
             sx={{ ml: "auto" }}
           >

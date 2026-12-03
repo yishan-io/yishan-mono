@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { seedProjects } from "../../../state/projectStore.testUtils";
 import { workspaceSelectionStore } from "../../../state/workspaceSelectionStore";
 import { seedWorkspaces } from "../../../state/workspaceStore.testUtils";
-import { closeAllPopups, navigatorPopupStore, openCreateWorkspaceDialog } from "./navigatorPopupStore";
+import { closeAllPopups, navigatorPopupStore, openCreateWorkspace } from "./navigatorPopupStore";
 
 const initialSelection = workspaceSelectionStore.getState();
 
@@ -23,11 +23,11 @@ afterEach(() => {
 
 function openWith(activeProjectId: string, activeWorkspaceId = "") {
   workspaceSelectionStore.setState({ activeProjectId, activeWorkspaceId });
-  openCreateWorkspaceDialog();
+  openCreateWorkspace();
   return navigatorPopupStore.getState().popup;
 }
 
-describe("openCreateWorkspaceDialog", () => {
+describe("openCreateWorkspace", () => {
   it("opens for the selected project", () => {
     expect(openWith("git")).toEqual({ kind: "createWorkspace", projectId: "git" });
   });

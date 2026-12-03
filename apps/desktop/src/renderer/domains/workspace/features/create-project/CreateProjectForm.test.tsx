@@ -3,7 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CreateProjectFormView } from "./CreateProjectFormView";
+import { CreateProjectForm } from "./CreateProjectForm";
 
 const mocked = vi.hoisted(() => {
   const createProject = vi.fn();
@@ -38,7 +38,7 @@ function renderForm(props: { onCreated?: () => void } = {}) {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <CreateProjectFormView submitLabel="Create" onCreated={props.onCreated ?? vi.fn()} />
+      <CreateProjectForm submitLabel="Create" onCreated={props.onCreated ?? vi.fn()} />
     </QueryClientProvider>,
   );
 }
@@ -48,7 +48,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("CreateProjectFormView", () => {
+describe("CreateProjectForm", () => {
   it("prefills a task prefix from the project name and sends it when creating", async () => {
     mocked.openLocalFolderDialog.mockResolvedValueOnce("/tmp/plain-folder");
     mocked.createProject.mockResolvedValueOnce(undefined);
