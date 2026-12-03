@@ -5,12 +5,12 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sendAgentPrompt } from "../commands/agentChatCommands";
 import { chatPreference } from "../queries/chatPreference";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { ensureAgentChatEventRouterReady, registerAgentChatEventRouter } from "../subscriptions/agentChatEventRouter";
 import { clearPiSessionHandle, ensurePiSession, releasePiSession, stopPiSession } from "./agentSessionRuntime";
+import { sendAgentPrompt } from "./piCommands";
 
 const initialAgentChatStoreState = agentChatStore.getState();
 const initialAgentSessionState = agentSessionStore.getState();

@@ -1,5 +1,5 @@
 import { subscribeClosedWorkspaces } from "@renderer/domains/workspace";
-import { releaseAgentSession } from "../agentSessionFlows";
+import { releaseAgentSession } from "../runtime/agentSessions";
 import { agentSessionStore } from "../state/agentSessionStore";
 
 /** Drops the agent chats of closed workspaces. The daemon stops the Pi processes itself. */

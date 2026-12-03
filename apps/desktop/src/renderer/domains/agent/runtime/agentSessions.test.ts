@@ -3,14 +3,14 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 // @vitest-environment jsdom
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { type AgentSession, agentSessionStore } from "../state/agentSessionStore";
 import {
   closeAgentSession,
   continueAgentSession,
   openSubagentSession,
   releaseAgentSession,
   renameAgentSession,
-} from "./agentSessionFlows";
-import { type AgentSession, agentSessionStore } from "./state/agentSessionStore";
+} from "./agentSessions";
 
 const mocks = vi.hoisted(() => ({
   stopPiSession: vi.fn(async () => {}),
@@ -22,14 +22,14 @@ const mocks = vi.hoisted(() => ({
   showToast: vi.fn(),
 }));
 
-vi.mock("./runtime/agentSessionRuntime", () => ({
+vi.mock("./agentSessionRuntime", () => ({
   stopPiSession: mocks.stopPiSession,
   releasePiSession: mocks.releasePiSession,
   clearPiSessionHandle: mocks.clearPiSessionHandle,
 }));
-vi.mock("./commands/agentChatCommands", () => ({ startAgentChatSession: mocks.startAgentChatSession }));
+vi.mock("./startAgentSession", () => ({ startAgentChatSession: mocks.startAgentChatSession }));
 vi.mock("@renderer/transport/daemon", () => mockDaemonCalls(() => ({ "pi.rename": mocks.renamePiSession })));
-vi.mock("./state/agentStatus", () => ({ clearAgentStatus: mocks.clearAgentStatus }));
+vi.mock("../state/agentStatus", () => ({ clearAgentStatus: mocks.clearAgentStatus }));
 vi.mock("@renderer/toast/toastStore", () => ({ showToast: mocks.showToast }));
 
 const initialState = agentSessionStore.getState();

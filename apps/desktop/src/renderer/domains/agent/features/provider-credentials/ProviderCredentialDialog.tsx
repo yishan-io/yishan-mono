@@ -20,7 +20,7 @@ import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { LuLogIn } from "react-icons/lu";
-import { NO_ACTIVE_WORKSPACE_LOGIN_ERROR, openPiProviderLogin } from "../../commands/piProviderCommands";
+import { NO_ACTIVE_WORKSPACE_LOGIN_ERROR, openPiProviderLogin } from "./openProviderLogin";
 
 type ProviderCredentialDialogMode = "add" | "edit";
 

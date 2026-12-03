@@ -3,12 +3,12 @@ import { splitModelId, toModelOption, useModels } from "@renderer/domains/model"
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentModel } from "../../chat/agentChatTypes";
+import { AgentModelSelector } from "../select-model/AgentModelSelector";
 import {
   clampThinkingLevel,
   formatSupportedThinkingLevels,
   isThinkingLevelSupported,
-} from "../../providers/agentThinkingLevels";
-import { AgentModelSelector } from "../select-model/AgentModelSelector";
+} from "../select-model/thinkingLevels";
 
 type ModelThinkingSelectorProps = {
   model: string;

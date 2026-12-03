@@ -5,7 +5,7 @@ import {
   formatSupportedThinkingLevels,
   getSupportedThinkingLevels,
   isThinkingLevelSupported,
-} from "./agentThinkingLevels";
+} from "./thinkingLevels";
 
 // Real catalog shapes (models-store.json) pin the mirror of pi-ai semantics.
 const DEEPSEEK_V4_FLASH = {

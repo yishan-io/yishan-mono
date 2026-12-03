@@ -5,7 +5,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuHistory } from "react-icons/lu";
-import { formatAgentSessionTitle } from "../../../skills/agentSkillText";
+import { formatAgentSessionTitle } from "../../../chat/agentSkillText";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 
 const RECENT_SESSION_LIMIT = 5;

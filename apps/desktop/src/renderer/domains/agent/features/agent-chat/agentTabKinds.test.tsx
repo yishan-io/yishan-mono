@@ -2,8 +2,8 @@
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { agentChatStore } from "../../state/agentChatStore";
 import { agentChatTabKind, agentSubagentTabKind } from "./agentTabKinds";
-import { agentChatStore } from "./state/agentChatStore";
 
 afterEach(() => {
   cleanup();

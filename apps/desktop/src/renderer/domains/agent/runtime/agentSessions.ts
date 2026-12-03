@@ -2,10 +2,10 @@ import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { startAgentChatSession } from "./commands/agentChatCommands";
-import { clearPiSessionHandle, releasePiSession, stopPiSession } from "./runtime/agentSessionRuntime";
-import { agentSessionStore } from "./state/agentSessionStore";
-import { clearAgentStatus } from "./state/agentStatus";
+import { agentSessionStore } from "../state/agentSessionStore";
+import { clearAgentStatus } from "../state/agentStatus";
+import { clearPiSessionHandle, releasePiSession, stopPiSession } from "./agentSessionRuntime";
+import { startAgentChatSession } from "./startAgentSession";
 
 /** The user closed the chat's tab: the Pi process stops (when this window started it) and the chat ends. */
 export function closeAgentSession(id: string): void {

@@ -1,6 +1,6 @@
 import { Alert, Box, Button } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import { closeAgentSession, continueAgentSession } from "../../../agentSessionFlows";
+import { closeAgentSession, continueAgentSession } from "../../../runtime/agentSessions";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./ContentLayout";
 
 /** Shown instead of the composer when the chat's Pi process ended: continue it (Pi resumes the session) or close the tab. */

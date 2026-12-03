@@ -2,9 +2,9 @@ import { Alert, Box, CircularProgress, Typography } from "@mui/material";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { memo, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { respondToAgentExtensionUiRequest } from "../../../commands/agentChatCommands";
+import { setAgentChatStreamTabVisible } from "../../../runtime/agentChatStreamBuffer";
+import { respondToAgentExtensionUiRequest } from "../../../runtime/piCommands";
 import { agentSessionStore } from "../../../state/agentSessionStore";
-import { setAgentChatStreamTabVisible } from "../../../subscriptions/agentChatPiEventShared";
 
 import { AgentPendingUiPrompt } from "./AgentPendingUiPrompt";
 import { ComposerPane } from "./ComposerPane";

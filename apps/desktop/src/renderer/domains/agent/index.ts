@@ -6,13 +6,13 @@ export {
   resetAgentStatuses,
 } from "./state/agentStatus";
 
-export { formatAgentSessionTitle } from "./skills/agentSkillText";
+export { formatAgentSessionTitle } from "./chat/agentSkillText";
 export { agentChatStore } from "./state/agentChatStore";
 export { RecentAgentSessions } from "./features/agent-chat/chat/RecentAgentSessions";
 export { SessionHistoryMenu } from "./features/agent-chat/session/SessionHistoryMenu";
-export { agentChatTabKind, agentSubagentTabKind } from "./agentTabKinds";
+export { agentChatTabKind, agentSubagentTabKind } from "./features/agent-chat/agentTabKinds";
 export { agentSessionStore, type AgentSession } from "./state/agentSessionStore";
-export { fetchAgentSessionFilePath, renameAgentSession } from "./agentSessionFlows";
+export { fetchAgentSessionFilePath, renameAgentSession } from "./runtime/agentSessions";
 export { startAgentTaskRunSessions } from "./subscriptions/agentTaskRunSessions";
 export { startAgentTerminalSessionSync } from "./subscriptions/agentTerminalSessionSync";
 export { startAgentWorkspaceSync } from "./subscriptions/agentWorkspaceSync";

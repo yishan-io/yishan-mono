@@ -8,7 +8,7 @@ import { ProviderCredentialDialog } from "./ProviderCredentialDialog";
 
 const mocked = vi.hoisted(() => ({ openPiProviderLogin: vi.fn() }));
 
-vi.mock("../../commands/piProviderCommands", () => ({
+vi.mock("./openProviderLogin", () => ({
   NO_ACTIVE_WORKSPACE_LOGIN_ERROR: "no-active-workspace",
   openPiProviderLogin: mocked.openPiProviderLogin,
 }));

@@ -15,7 +15,7 @@ import { editorPreference, useCodeTheme, useDisplayPreference } from "@renderer/
 import { getWorkspaces } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef, useState } from "react";
-import { notifyChatFileWorkspaceUnavailable, openChatFileTab } from "../../../commands/agentChatCommands";
+import { notifyChatFileWorkspaceUnavailable, openChatFileTab } from "./openChatFile";
 
 type AgentMarkdownContentProps = {
   content: string;

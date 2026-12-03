@@ -3,11 +3,11 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { type AgentModel, isAgentSessionBusy } from "../../../chat/agentChatTypes";
-import { restartAgentSessionForProvider } from "../../../commands/agentChatCommands";
 import { chatPreference } from "../../../queries/chatPreference";
 import { fetchAgentModels } from "../../../runtime/agentSessionRuntime";
+import { setAgentModel, setAgentThinkingLevel } from "../../../runtime/piCommands";
+import { restartAgentSessionForProvider } from "../../../runtime/startAgentSession";
 import { agentChatStore } from "../../../state/agentChatStore";
-import { setAgentModel, setAgentThinkingLevel } from "../../../subscriptions/agentChatPiEventShared";
 import { ProviderCredentialDialog } from "../../provider-credentials/ProviderCredentialDialog";
 import { AgentModelSelector } from "../../select-model/AgentModelSelector";
 

@@ -1,7 +1,7 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { useEffect } from "react";
-import { startAgentChatSession } from "../../../commands/agentChatCommands";
 import { recoverAgentSessionAfterReconnect } from "../../../runtime/agentSessionRuntime";
+import { startAgentChatSession } from "../../../runtime/startAgentSession";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 

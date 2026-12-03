@@ -23,7 +23,7 @@ vi.mock("@renderer/transport/daemon", () =>
   })),
 );
 
-vi.mock("../../commands/piProviderCommands", () => ({
+vi.mock("../provider-credentials/openProviderLogin", () => ({
   NO_ACTIVE_WORKSPACE_LOGIN_ERROR: "no-active-workspace",
   get openPiProviderLogin() {
     return mocked.openPiProviderLogin;

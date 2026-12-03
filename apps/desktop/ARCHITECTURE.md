@@ -86,8 +86,7 @@ a view that shows pending or failed wraps it in `useMutation`.
 
 Domains have no `commands/` directory: server writes go to `mutations/`, other actions
 beside their user (see [Where actions and Hooks live](#where-actions-and-hooks-live)).
-The Domains that still have one are listed in the architecture test (R42); the list only
-shrinks.
+The architecture test checks it (R42).
 
 ## Domain Public API
 
@@ -343,11 +342,11 @@ listed in the architecture test.
   (`app/contracts/tabs`);
 - **R34, the tab store is imported only inside `app/`** (never by Domains or
   other root units; `app/contracts` is excluded);
-- **R42, no Domain `commands/`**, except in the Domains not moved yet;
+- **R42, no Domain `commands/`**;
 - **R43, `mutations/` only write**: no React, UI, toast, or Domain features, hooks, state or
   subscriptions (the session Domain's state is the exception: its store is its cache);
 - **R44, `features/` stay on top**: queries, mutations, state and subscriptions never
-  import them (checked in the Domains already moved).
+  import them.
 
 R29, R30 and R31 started with existing violations, recorded in
 `src/renderer/architecture.debt.ts`. Those lists only shrink: the test fails on

@@ -1,9 +1,9 @@
 import { useCallback } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { type RunningSubagentSummary, findMatchingRunningSubagent } from "../../../chat/agentChatSubagents";
-import { cancelSubagentRun } from "../../../commands/agentChatSubagentCommands";
 import { fetchAgentMessages } from "../../../runtime/agentSessionRuntime";
 import { agentChatStore } from "../../../state/agentChatStore";
+import { cancelSubagentRun } from "./cancelSubagentRun";
 import { useOpenSubagentSession } from "./useOpenSubagentSession";
 
 /** Provides subagent rows plus their open and cancellation command handlers. */

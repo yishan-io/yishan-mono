@@ -3,11 +3,11 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { splitPaneStore } from "../../../app/tabs/state/splitPaneStore";
-import { tabStore } from "../../../app/tabs/state/tabStore";
-import { cancelSubagentRun } from "../commands/agentChatSubagentCommands";
-import { agentChatStore } from "../state/agentChatStore";
-import { handleAgentPiEvent } from "../subscriptions/agentChatPiEventHandler";
+import { splitPaneStore } from "../../../../../app/tabs/state/splitPaneStore";
+import { tabStore } from "../../../../../app/tabs/state/tabStore";
+import { agentChatStore } from "../../../state/agentChatStore";
+import { handleAgentPiEvent } from "../../../subscriptions/agentChatPiEventHandler";
+import { cancelSubagentRun } from "./cancelSubagentRun";
 
 const initialAgentChatStoreState = agentChatStore.getState();
 const initialTabStoreState = tabStore.getState();
@@ -37,7 +37,7 @@ vi.mock("@shared/ids/generateId", () => ({
   generateId: vi.fn(() => "generated-session-id"),
 }));
 
-vi.mock("../subscriptions/agentChatEventRouter", () => ({
+vi.mock("../../../subscriptions/agentChatEventRouter", () => ({
   ensureAgentChatEventRouterReady: vi.fn(() => Promise.resolve()),
   registerAgentChatEventRouter: vi.fn(() => () => {}),
 }));

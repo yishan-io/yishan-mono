@@ -1,10 +1,10 @@
 import type { TabKind } from "@renderer/app/contracts/tabs";
 import { CliSpinner } from "@renderer/ui/common/CliSpinner";
 import { LuMessageCircle } from "react-icons/lu";
-import { closeAgentSession } from "./agentSessionFlows";
-import { AgentChatView } from "./features/agent-chat/chat/AgentChatView";
-import { agentChatStore } from "./state/agentChatStore";
-import { type AgentSession, agentSessionStore } from "./state/agentSessionStore";
+import { closeAgentSession } from "../../runtime/agentSessions";
+import { agentChatStore } from "../../state/agentChatStore";
+import { type AgentSession, agentSessionStore } from "../../state/agentSessionStore";
+import { AgentChatView } from "./chat/AgentChatView";
 
 /** A chat's tab icon: a spinner while the agent works on a turn. */
 function AgentChatTabIcon({ sessionId }: { sessionId: string }) {

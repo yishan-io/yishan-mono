@@ -3,11 +3,11 @@ import { AttachmentBlock } from "@renderer/ui/agent/AttachmentBlock";
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { sendAgentPrompt } from "../../../commands/agentChatCommands";
+import { sendAgentPrompt } from "../../../runtime/piCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { useComposerDraft } from "./useComposerDraft";
 
-vi.mock("../../../commands/agentChatCommands", () => ({
+vi.mock("../../../runtime/piCommands", () => ({
   sendAgentPrompt: vi.fn(),
   abortAgent: vi.fn(),
   compactAgent: vi.fn(),

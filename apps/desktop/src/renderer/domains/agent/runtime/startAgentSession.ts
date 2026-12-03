@@ -1,24 +1,16 @@
-import { i18n } from "@renderer/i18n";
-import { showToast } from "@renderer/toast/toastStore";
-import { daemonClient } from "@renderer/transport/daemon";
 import { delay } from "@shared/async/delay";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { generateId } from "@shared/ids/generateId";
 import { isAgentSessionBusy } from "../chat/agentChatTypes";
-import { flushAgentChatStreamBuffer } from "../runtime/agentChatStreamBuffer";
+import { agentChatStore } from "../state/agentChatStore";
+import { agentSessionStore } from "../state/agentSessionStore";
+import { refreshAgentSessionStats } from "../subscriptions/agentChatPiEventShared";
 import {
-  clearPiSessionHandle,
   ensurePiSession,
   fetchAgentMessages,
   fetchAgentModels,
   fetchAgentState,
-  reattachPiSession,
-  recoverAgentSessionAfterReconnect,
   stopPiSession,
-} from "../runtime/agentSessionRuntime";
-import { agentChatStore } from "../state/agentChatStore";
-import { agentSessionStore } from "../state/agentSessionStore";
-import { refreshAgentSessionStats } from "../subscriptions/agentChatPiEventShared";
+} from "./agentSessionRuntime";
 
 /**
  * Starts the Pi session of one agent chat and hydrates its state. Handles the
@@ -92,100 +84,6 @@ export async function startAgentChatSession(sessionId: string): Promise<void> {
   }
 }
 
-/** Inline Pi image content; data is raw base64, never a data URL or local path. */
-export type AgentPromptImage = { type: "image"; data: string; mimeType: string };
-
-// Pi echoes images in JSONL events; leave ample room below the daemon's 10 MiB line limit.
-const MAX_PROMPT_IMAGE_ENCODED_BYTES = 4 * 1024 * 1024;
-
-/** Sends a prompt command to the pi session. */
-export async function sendAgentPrompt(opts: {
-  tabId: string;
-  sessionId: string;
-  message: string;
-  images?: AgentPromptImage[];
-}): Promise<void> {
-  const imageBytes = opts.images?.reduce((total, image) => total + image.data.length, 0) ?? 0;
-  if (imageBytes > MAX_PROMPT_IMAGE_ENCODED_BYTES) {
-    throw new Error("Images exceed the 4 MiB encoded limit. Please remove an image or paste smaller images.");
-  }
-
-  const tabSession = agentChatStore.getState().sessionsByTabId[opts.tabId];
-
-  const isBusy = isAgentSessionBusy(tabSession?.state);
-  await daemonClient.call("pi.send", {
-    sessionId: opts.sessionId,
-    command: {
-      type: "prompt",
-      message: opts.message,
-      ...(opts.images?.length ? { images: opts.images } : {}),
-      streamingBehavior: isBusy ? "steer" : undefined,
-    },
-  });
-
-  agentChatStore.getState().clearTurnError(opts.tabId);
-  if (isBusy) {
-    return;
-  }
-
-  if (!agentChatStore.getState().sessionsByTabId[opts.tabId]?.streamingMessage) {
-    agentChatStore.getState().updateStreamingMessage(opts.tabId, {
-      id: generateId(),
-      role: "assistant",
-      content: [],
-      startedAtMs: Date.now(),
-    });
-  }
-  agentChatStore.getState().setSessionState(opts.tabId, "running");
-}
-
-/** Aborts the current agent operation. */
-export async function abortAgent(opts: { tabId: string; sessionId: string }): Promise<void> {
-  flushAgentChatStreamBuffer(opts.tabId);
-
-  await daemonClient.call("pi.send", {
-    sessionId: opts.sessionId,
-    command: { type: "abort" },
-  });
-}
-
-/** Manually compacts the current Pi session context. */
-export async function compactAgent(opts: { sessionId: string }): Promise<void> {
-  await daemonClient.call("pi.send", {
-    sessionId: opts.sessionId,
-    command: { type: "compact" },
-  });
-}
-
-/** Sends one response to a pending RPC extension UI request. */
-export async function respondToAgentExtensionUiRequest(opts: {
-  tabId: string;
-  sessionId: string;
-  requestId: string;
-  value?: string;
-  confirmed?: boolean;
-  cancelled?: boolean;
-}): Promise<void> {
-  const command: Record<string, unknown> = {
-    type: "extension_ui_response",
-    id: opts.requestId,
-  };
-
-  if (opts.cancelled === true) {
-    command.cancelled = true;
-  } else if (typeof opts.confirmed === "boolean") {
-    command.confirmed = opts.confirmed;
-  } else {
-    command.value = opts.value ?? "";
-  }
-
-  await daemonClient.call("pi.send", {
-    sessionId: opts.sessionId,
-    command,
-  });
-  agentChatStore.getState().clearPendingUiRequest(opts.tabId);
-}
-
 const PROVIDER_VISIBLE_WAIT_MS = 1_500;
 const PROVIDER_VISIBLE_POLL_MS = 100;
 const PROVIDER_VISIBLE_POLL_ITERATIONS = Math.ceil(PROVIDER_VISIBLE_WAIT_MS / PROVIDER_VISIBLE_POLL_MS);
@@ -252,50 +150,4 @@ export async function restartAgentSessionForProvider(opts: {
       agentChatStore.getState().setTurnError(tabId, message);
     }
   }
-}
-
-// ─── Chat-to-file bridge ────────────────────────────────────────────────────
-// Opening a file referenced from chat is an Agent workflow: resolve the path
-// through the Files feature, then open it through the Files public API.
-import { openWorkspaceFile } from "@renderer/domains/files";
-import { resolveChatFilePath } from "../queries/resolveChatFilePath";
-
-/** Notifies the user when a chat is not associated with an open workspace. */
-export function notifyChatFileWorkspaceUnavailable(): void {
-  showToast({
-    severity: "error",
-    title: i18n.t("agentChat.openFile.unable"),
-    message: i18n.t("agentChat.openFile.noWorkspace"),
-  });
-}
-
-/**
- * Opens one file referenced from chat, resolving it to a real workspace file first.
- *
- * When the referenced path does not exist (agents sometimes emit unreal paths),
- * a best-effort search is attempted; if no unique real file is found the user is
- * notified instead of opening a tab with mock content. Returns the opened
- * file's tab id, or null when nothing was opened.
- */
-export async function openChatFileTab(input: { workspaceId: string; relativePath: string }): Promise<string | null> {
-  const resolved = await resolveChatFilePath({ workspaceId: input.workspaceId, relativePath: input.relativePath });
-  if (resolved.status === "unavailable") {
-    showToast({
-      severity: "error",
-      title: i18n.t("agentChat.openFile.unable"),
-      message: i18n.t("agentChat.openFile.loadFailed", { path: input.relativePath }),
-    });
-    return null;
-  }
-
-  if (resolved.status === "not-found") {
-    showToast({
-      severity: "error",
-      title: i18n.t("agentChat.openFile.notFound"),
-      message: i18n.t("agentChat.openFile.notInWorkspace", { path: input.relativePath }),
-    });
-    return null;
-  }
-
-  return openWorkspaceFile({ workspaceId: input.workspaceId, path: resolved.path, content: resolved.content });
 }

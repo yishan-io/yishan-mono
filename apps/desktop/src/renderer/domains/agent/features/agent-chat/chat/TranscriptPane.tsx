@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 
 import type { AgentModel, AgentQueueState } from "../../../chat/agentChatTypes";
 import type { TranscriptDisplay } from "../../../chat/transcript/presentation.types";
-import { formatSupportedThinkingLevels } from "../../../providers/agentThinkingLevels";
 import { thinkingLevelLabelKey } from "../../select-model/ThinkingLevelControl";
+import { formatSupportedThinkingLevels } from "../../select-model/thinkingLevels";
 import { AgentMessageList } from "../transcript/AgentMessageList";
 import { useOpenSubagentSession } from "./useOpenSubagentSession";
 

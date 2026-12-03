@@ -12,7 +12,6 @@ import {
   flushAgentChatStreamBuffer,
   peekAgentChatStreamMessage,
   queueAgentChatStreamMessage,
-  setAgentChatStreamTabVisible as setBufferedAgentChatStreamTabVisible,
 } from "../runtime/agentChatStreamBuffer";
 import { agentChatStore } from "../state/agentChatStore";
 import { matchesHistoryRequest } from "../state/agentChatStoreHistory";
@@ -310,37 +309,4 @@ function normalizeSessionStats(value: unknown): AgentSessionStats | null {
     cost: value.cost,
     contextUsage,
   };
-}
-
-// ─── Pi session send commands ─────────────────────────────────────────────────
-
-/** Publishes one chat tab's visibility so hidden tabs can flush less aggressively. */
-export function setAgentChatStreamTabVisible(tabId: string, visible: boolean): void {
-  setBufferedAgentChatStreamTabVisible(tabId, visible);
-}
-
-/** Sets the model for the pi session. */
-export async function setAgentModel(opts: {
-  tabId: string;
-  sessionId: string;
-  provider: string;
-  modelId: string;
-}): Promise<void> {
-  await daemonClient.call("pi.send", {
-    sessionId: opts.sessionId,
-    command: { type: "set_model", provider: opts.provider, modelId: opts.modelId },
-  });
-}
-
-/** Sets the thinking level. */
-export async function setAgentThinkingLevel(opts: {
-  tabId: string;
-  sessionId: string;
-  level: string;
-}): Promise<void> {
-  await daemonClient.call("pi.send", {
-    sessionId: opts.sessionId,
-    command: { type: "set_thinking_level", level: opts.level },
-  });
-  agentChatStore.getState().setThinkingLevel(opts.tabId, opts.level);
 }

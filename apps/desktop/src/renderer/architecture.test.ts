@@ -61,16 +61,12 @@ const REMOVED_ROOT_DIRECTORIES = [
   "ui/components",
 ];
 
-/** Domains whose `commands/` has not been split into mutations/ and its users yet. Only remove entries. */
-const DOMAINS_WITH_COMMANDS = ["agent"];
-
 const RULES = {
   "R1-ui-transport":
     "UI (ui/, app/features/, features/, hooks/) must not value-import transport/rest; pure UI (ui/) must not value-import transport/daemon",
   "R1-ui-main": "UI must not import electron or main-process code",
   "R1b-ui-shared-contracts": "UI may type-import @shared/contracts but must not import its runtime code",
-  "R4-commands-views": "Commands must not import views (ui/)",
-  "R6-state-layer": "State files must not import transport, electron, Commands, Runtime or another Domain's State",
+  "R6-state-layer": "State files must not import transport, electron, Runtime or another Domain's State",
   "R8-transport-leaf": "transport/ must not import app, Domains, query, ui, platform or toast",
   "R9-shared-ui": "Shared ui/ must not import Domains, app, daemon or REST transport, stores or main-process code",
   "R12-store-action-async": "Store actions must stay synchronous",
@@ -89,7 +85,7 @@ const RULES = {
   "R23-removed-root-dirs": "Removed root directories must not be imported",
   "R24-platform-leaf": "platform/ and toast/ must not import app or Domains",
   "R25-generic-bucket": "Domains must not use model/, services/, rules/ or infrastructure/ buckets",
-  "R26-technical-index": "Technical directories (state/, commands/, hooks/, ui/, ...) must not have index.ts",
+  "R26-technical-index": "Technical directories (state/, hooks/, ui/, ...) must not have index.ts",
   "R27-utils-suffix": "Files must not end in Utils or Helpers",
   "R28-no-domain-ui": "Reusable presentation lives in the root ui/ groups; Domains have no ui/ directory",
   "R35-ui-common-leaf": "ui/common must not import other ui/ groups",
@@ -212,13 +208,10 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
 
   if (isUi && isMain) push("R1-ui-main");
   if (isUi && !imp.isTypeOnly && relS.startsWith("contracts/")) push("R1b-ui-shared-contracts");
-  if (/^domains\/[^/]+\/commands\//.test(rel) && isUnder(relT, "ui")) {
-    push("R4-commands-views");
-  }
 
   if (/^domains\/[^/]+\/state\//.test(rel) && !isPublicStateSurface) {
     const otherState = relT.includes("/state/") && tgtDomain !== srcDomain;
-    if (isTransport || isMain || relT.includes("/commands/") || relT.includes("/runtime/") || otherState) {
+    if (isTransport || isMain || relT.includes("/runtime/") || otherState) {
       push("R6-state-layer");
     }
   }
@@ -291,8 +284,7 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
   }
 
   const isBelowFeatures = /^domains\/[^/]+\/(queries|mutations|state|subscriptions)\//.test(rel);
-  const isMoved = !DOMAINS_WITH_COMMANDS.includes(srcDomain ?? "");
-  if (isBelowFeatures && isMoved && tgtDomain === srcDomain && tgtRest.startsWith("features/")) {
+  if (isBelowFeatures && tgtDomain === srcDomain && tgtRest.startsWith("features/")) {
     push("R44-features-on-top");
   }
 
@@ -305,14 +297,9 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
 /** Applies the per-file rules (location, name and store-action shape). */
 function checkFile(rel: string, sf: ts.SourceFile, push: (rule: RuleName, target: string) => void): void {
   if (/^domains\/[^/]+\/(model|services|rules|infrastructure)\//.test(rel)) push("R25-generic-bucket", "bucket");
-  const commandsDomain = /^domains\/([^/]+)\/commands\//.exec(rel)?.[1];
-  if (commandsDomain && !DOMAINS_WITH_COMMANDS.includes(commandsDomain)) push("R42-no-domain-commands", "commands/");
+  if (/^domains\/[^/]+\/commands\//.test(rel)) push("R42-no-domain-commands", "commands/");
   if (/^domains\/[^/]+\/ui\//.test(rel)) push("R28-no-domain-ui", "ui/");
-  if (
-    /^(?:domains\/[^/]+\/(state|commands|hooks|daemon|api|host|subscriptions|runtime)|ui)\/(?:[^/]+\/)*index\.ts$/.test(
-      rel,
-    )
-  ) {
+  if (/^(?:domains\/[^/]+\/(state|hooks|daemon|api|host|subscriptions|runtime)|ui)\/(?:[^/]+\/)*index\.ts$/.test(rel)) {
     push("R26-technical-index", "index.ts");
   }
 

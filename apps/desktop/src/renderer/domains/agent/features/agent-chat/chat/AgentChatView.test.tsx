@@ -157,18 +157,17 @@ const mocked = vi.hoisted(() => {
   };
 });
 
-vi.mock("../../../commands/agentChatCommands", () => ({
-  abortAgent: mocked.abortAgent,
-  clearPiSessionHandle: mocked.clearPiSessionHandle,
-  ensurePiSession: mocked.ensurePiSession,
-  handleAgentPiEvent: vi.fn(),
-  reattachPiSession: mocked.reattachPiSession,
-  refreshAgentSessionStats: mocked.refreshAgentSessionStats,
-  respondToAgentExtensionUiRequest: mocked.respondToAgentExtensionUiRequest,
-  sendAgentPrompt: mocked.sendAgentPrompt,
-  stopPiSession: mocked.stopPiSession,
+vi.mock("../../../runtime/startAgentSession", () => ({
   startAgentChatSession: mocked.startAgentChatSession,
   restartAgentSessionForProvider: mocked.restartAgentSessionForProvider,
+}));
+
+vi.mock("../../../runtime/piCommands", () => ({
+  abortAgent: mocked.abortAgent,
+  respondToAgentExtensionUiRequest: mocked.respondToAgentExtensionUiRequest,
+  sendAgentPrompt: mocked.sendAgentPrompt,
+  setAgentModel: mocked.setAgentModel,
+  setAgentThinkingLevel: mocked.setAgentThinkingLevel,
 }));
 
 vi.mock("../../../runtime/agentSessionRuntime", () => ({
@@ -177,13 +176,11 @@ vi.mock("../../../runtime/agentSessionRuntime", () => ({
   recoverAgentSessionAfterReconnect: mocked.recoverAgentSessionAfterReconnect,
 }));
 
-vi.mock("../../../subscriptions/agentChatPiEventShared", () => ({
+vi.mock("../../../runtime/agentChatStreamBuffer", () => ({
   setAgentChatStreamTabVisible: mocked.setAgentChatStreamTabVisible,
-  setAgentModel: mocked.setAgentModel,
-  setAgentThinkingLevel: mocked.setAgentThinkingLevel,
 }));
 
-vi.mock("../../../commands/agentChatSubagentCommands", () => ({
+vi.mock("./cancelSubagentRun", () => ({
   cancelSubagentRun: mocked.cancelSubagentRun,
 }));
 

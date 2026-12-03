@@ -8,13 +8,7 @@ import { delay } from "@shared/async/delay";
  * Owns the module-level `activePiSessions`/`closingSessions` maps, the
  * start/attach/stop/reopen races, and the state-hydration sends
  * (fetchAgentState / fetchAgentMessages / fetchAgentModels / stats refresh)
- * so recovery sequences can compose them without a commands↔runtime cycle.
- *
- * React mounts attach UI to this Runtime; they do not own Pi process
- * lifecycle. UI-intent commands (`features/agent/commands/agentChatCommands.ts`)
- * delegate here; the Pi event decode adapter lives in
- * `features/agent/subscriptions/agentChatEventRouter.ts` and the reduction in
- * `features/agent/subscriptions/agentChatPiEventHandler.ts`.
+ * so recovery sequences can compose them.
  *
  * Pi RPC sessions outlive React component mounts so that Strict Mode
  * double-mounts reuse the same Pi process instead of starting a second one.

@@ -5,7 +5,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { TFunction } from "i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { formatAgentSessionTitle } from "../../../skills/agentSkillText";
+import { formatAgentSessionTitle } from "../../../chat/agentSkillText";
 
 type SessionHistoryMenuProps = {
   cwd: string;

@@ -2,8 +2,8 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { startAgentChatSession } from "../commands/agentChatCommands";
 import { clearPiSessionHandle } from "../runtime/agentSessionRuntime";
+import { startAgentChatSession } from "../runtime/startAgentSession";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { applySubagentLiveTranscripts } from "./agentChatSubagentEvents";

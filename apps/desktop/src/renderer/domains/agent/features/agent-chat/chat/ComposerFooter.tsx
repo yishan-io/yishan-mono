@@ -3,7 +3,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
 import { LuArrowUp } from "react-icons/lu";
 import { isAgentSessionBusy } from "../../../chat/agentChatTypes";
-import { abortAgent } from "../../../commands/agentChatCommands";
+import { abortAgent } from "../../../runtime/piCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { UsageSummary } from "../session/UsageSummary";
 import { SessionModelSelector } from "./SessionModelSelector";

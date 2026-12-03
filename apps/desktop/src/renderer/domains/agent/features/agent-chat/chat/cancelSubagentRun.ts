@@ -1,6 +1,6 @@
 import { daemonClient } from "@renderer/transport/daemon";
-import { isAgentSessionBusy } from "../chat/agentChatTypes";
-import { agentChatStore } from "../state/agentChatStore";
+import { isAgentSessionBusy } from "../../../chat/agentChatTypes";
+import { agentChatStore } from "../../../state/agentChatStore";
 
 const SUBAGENT_CANCEL_STEER_MESSAGE_PREFIX = "The user cancelled sub-agent";
 

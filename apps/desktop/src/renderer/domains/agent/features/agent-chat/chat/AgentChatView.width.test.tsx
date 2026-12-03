@@ -8,11 +8,11 @@ import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import { AgentChatView } from "./AgentChatView";
 
-vi.mock("../../../commands/agentChatCommands", () => ({
+vi.mock("../../../runtime/piCommands", () => ({
   respondToAgentExtensionUiRequest: vi.fn(),
 }));
 
-vi.mock("../../../subscriptions/agentChatPiEventShared", () => ({
+vi.mock("../../../runtime/agentChatStreamBuffer", () => ({
   setAgentChatStreamTabVisible: vi.fn(),
 }));
 
