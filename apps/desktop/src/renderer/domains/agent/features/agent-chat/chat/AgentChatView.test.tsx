@@ -287,7 +287,8 @@ vi.mock("./skillPromptTransform", () => ({
   transformAgentChatPromptForSkills: vi.fn(async (prompt: string) => prompt),
 }));
 
-vi.mock("./useSlashCommands", () => ({
+vi.mock("./slashCommands", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./slashCommands")>()),
   useSlashCommands: () => [],
 }));
 

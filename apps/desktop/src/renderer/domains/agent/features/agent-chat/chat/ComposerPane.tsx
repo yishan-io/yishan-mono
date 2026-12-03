@@ -12,8 +12,8 @@ import { ComposerFooter } from "./ComposerFooter";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./ContentLayout";
 import { SubagentList } from "./SubagentList";
 import { RichComposer, type RichComposerHandle } from "./composer/RichComposer";
+import { useSlashCommands } from "./slashCommands";
 import { useComposerDraft } from "./useComposerDraft";
-import { useSlashCommands } from "./useSlashCommands";
 
 type Props = {
   tabId: string;

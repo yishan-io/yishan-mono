@@ -9,5 +9,6 @@ export const sessionQueries = {
       queryKey: [scope, "agent-session-history", cwd],
       queryFn: () => daemonClient.call("pi.listSessions", { cwd }),
       staleTime: 0,
+      networkMode: "always",
     }),
 };

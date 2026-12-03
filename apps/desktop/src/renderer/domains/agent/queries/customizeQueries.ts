@@ -16,17 +16,20 @@ export const customizeQueries = {
       queryKey: customizeKeys.agents(scope),
       queryFn: async () => (await daemonClient.call("customize.agents.list")).agents,
       staleTime: 0,
+      networkMode: "always",
     }),
   extensions: (scope: QueryScope) =>
     queryOptions({
       queryKey: customizeKeys.extensions(scope),
       queryFn: async () => (await daemonClient.call("customize.extensions.list")).extensions,
       staleTime: 0,
+      networkMode: "always",
     }),
   skills: (scope: QueryScope) =>
     queryOptions({
       queryKey: customizeKeys.skills(scope),
       queryFn: async () => (await daemonClient.call("skill.list")).skills,
       staleTime: 0,
+      networkMode: "always",
     }),
 };

@@ -17,7 +17,7 @@ export function normalizeComposerText(value: string): string {
 
 export function renderComposerHtml(value: string, slashCommands: RichComposerSlashCommand[] = []): string {
   const slashCommandCategoryByToken = new Map(
-    slashCommands.map((command) => [(command.insertText ?? command.title).trim(), command.category] as const),
+    slashCommands.map((command) => [command.title, command.category] as const),
   );
   const tokenized = value
     .split(TOKEN_REGEX)
@@ -97,11 +97,5 @@ export function findMentionRange(value: string, caretOffset: number): ComposerTo
 }
 
 export function matchesSlashCommand(command: RichComposerSlashCommand, query: string): boolean {
-  if (!query) {
-    return true;
-  }
-
-  const normalizedQuery = query.toLowerCase();
-  const searchText = `${command.title} ${command.searchText ?? ""}`.toLowerCase();
-  return searchText.includes(normalizedQuery);
+  return command.title.toLowerCase().includes(query.toLowerCase());
 }

@@ -3,8 +3,6 @@ export type RichComposerSlashCommand = {
   category: "skill" | "agent";
   title: string;
   description?: string;
-  insertText?: string;
-  searchText?: string;
 };
 
 /** One file or folder suggested by the composer file mention search. */

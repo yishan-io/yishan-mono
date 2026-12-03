@@ -10,7 +10,7 @@ import { compactAgent, sendAgentPrompt } from "../../../runtime/piCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
 import type { RichComposerSlashCommand } from "./composer/RichComposer";
 import type { DroppedFileEntry } from "./composer/RichComposer";
-import { transformAgentChatPromptForSkills } from "./skillPromptTransform";
+import { expandSkillCommand } from "./slashCommands";
 
 const MAX_FILE_MENTION_RESULTS = 50;
 
@@ -58,7 +58,7 @@ export function useComposerDraft(input: Input) {
         void renameAgentSession(tabId, formatAgentSessionTitle(prompt), { byUser: false });
       }
 
-      const nextMessage = await transformAgentChatPromptForSkills(prompt, slashCommands);
+      const nextMessage = expandSkillCommand(prompt, slashCommands);
 
       const fileParts = attachments.filter((a) => a.kind === "file").map((a) => a.path);
       const pasteParts = attachments.filter((a) => a.kind === "paste").map((a) => a.content);

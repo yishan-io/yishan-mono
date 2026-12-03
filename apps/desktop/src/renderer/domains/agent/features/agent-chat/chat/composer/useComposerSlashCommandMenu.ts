@@ -57,7 +57,7 @@ export function useComposerSlashCommandMenu({
         return;
       }
       const currentValue = getComposerText(editable);
-      const insertedText = `${command.insertText ?? command.title} `;
+      const insertedText = `${command.title} `;
       const nextValue = currentValue.slice(0, activeRange.start) + insertedText + currentValue.slice(activeRange.end);
       setComposerContent(editable, nextValue, slashCommands);
       setComposerCaretOffset(editable, activeRange.start + insertedText.length);
