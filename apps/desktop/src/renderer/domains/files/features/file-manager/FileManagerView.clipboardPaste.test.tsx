@@ -359,7 +359,7 @@ describe("FileManagerView external clipboard paste", () => {
       files: asEntries(["src/a.ts", "docs/"]),
     });
     mocks.copyFiles.mockResolvedValue({ ok: true, copiedPaths: [] });
-    mocks.writeFileBase64.mockResolvedValue({ ok: true });
+    mocks.writeFileBase64.mockResolvedValue({ ok: true, writtenPath: "/tmp/repo/pasted-1.png" });
   });
 
   afterEach(() => {
@@ -456,7 +456,7 @@ describe("FileManagerView external clipboard paste", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("file-operation-error")).toBeTruthy();
-      expect(screen.getByText("files.operations.failed")).toBeTruthy();
+      expect(screen.getByText("Not allowed")).toBeTruthy();
       expect(mocks.copyFiles).not.toHaveBeenCalled();
       expect(mocks.writeFileBase64).not.toHaveBeenCalled();
     });
@@ -484,11 +484,7 @@ describe("FileManagerView external clipboard paste", () => {
       expect(mocks.listFiles).toHaveBeenCalled();
     });
 
-    const initialOnPasteEntries = getFileTreeProps().onPasteEntries;
     await getFileTreeProps().onCopyEntry?.("src/a.ts");
-    await waitFor(() => {
-      expect(getFileTreeProps().onPasteEntries).not.toBe(initialOnPasteEntries);
-    });
     await getFileTreeProps().onPasteEntries?.("");
 
     await waitFor(() => {
@@ -514,11 +510,7 @@ describe("FileManagerView external clipboard paste", () => {
       expect(mocks.listFiles).toHaveBeenCalled();
     });
 
-    const initialOnPasteEntries = getFileTreeProps().onPasteEntries;
     await getFileTreeProps().onCopyEntry?.("src/a.ts");
-    await waitFor(() => {
-      expect(getFileTreeProps().onPasteEntries).not.toBe(initialOnPasteEntries);
-    });
     await getFileTreeProps().onPasteEntries?.("");
 
     await waitFor(() => {
@@ -565,7 +557,7 @@ describe("FileManagerView external clipboard paste", () => {
         }),
     );
 
-    await getFileTreeProps().onCopyEntry?.("cover.png");
+    void getFileTreeProps().onCopyEntry?.("cover.png");
     await waitFor(() => {
       expect(getFileTreeProps()).toMatchObject({
         canPasteEntries: true,
@@ -607,11 +599,7 @@ describe("FileManagerView external clipboard paste", () => {
       expect(mocks.listFiles).toHaveBeenCalled();
     });
 
-    const initialOnPasteEntries = getFileTreeProps().onPasteEntries;
     await getFileTreeProps().onCutEntry?.("src/a.ts");
-    await waitFor(() => {
-      expect(getFileTreeProps().onPasteEntries).not.toBe(initialOnPasteEntries);
-    });
     await getFileTreeProps().onPasteEntries?.("docs");
 
     await waitFor(() => {
@@ -627,7 +615,7 @@ describe("FileManagerView external clipboard paste", () => {
     let hasPastedEntry = false;
     mocks.copyFiles.mockImplementation(async () => {
       hasPastedEntry = true;
-      return { ok: true, copiedPaths: [] };
+      return { ok: true, copiedPaths: ["/tmp/repo/src/a-1.ts"] };
     });
     mocks.listFiles.mockImplementation(async (params: { relativePath?: string; recursive?: boolean }) => {
       if (params.relativePath === "src") {
@@ -651,11 +639,7 @@ describe("FileManagerView external clipboard paste", () => {
       expect(mocks.listFiles).toHaveBeenCalled();
     });
 
-    const initialOnPasteEntries = getFileTreeProps().onPasteEntries;
     await getFileTreeProps().onCopyEntry?.("src/a.ts");
-    await waitFor(() => {
-      expect(getFileTreeProps().onPasteEntries).not.toBe(initialOnPasteEntries);
-    });
 
     await getFileTreeProps().onPasteEntries?.("src");
 

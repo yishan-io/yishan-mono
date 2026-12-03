@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { applyEntryDeleted, applyEntryRenamed } from "@renderer/domains/files";
+import { emitFileEntryChange } from "@renderer/domains/files";
 import { sessionStore } from "@renderer/domains/session";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
@@ -232,7 +232,7 @@ describe("diffSessionSync of file tree entries", () => {
   });
 
   it("re-keys the diffs of a renamed entry, in its workspace only", () => {
-    applyEntryRenamed("w1", "src", "lib");
+    emitFileEntryChange({ kind: "renamed", workspaceId: "w1", fromPath: "src", toPath: "lib" });
 
     expect(keys()).toEqual(
       [diffSessionKey("w1", "keep.ts"), diffSessionKey("w1", "lib/a.ts"), diffSessionKey("w2", "src/a.ts")].sort(),
@@ -243,21 +243,14 @@ describe("diffSessionSync of file tree entries", () => {
   });
 
   it("closes the diffs of a deleted entry, in its workspace only", () => {
-    applyEntryDeleted("w1", "src", true);
+    emitFileEntryChange({ kind: "deleted", workspaceId: "w1", path: "src" });
 
     expect(keys()).toEqual([diffSessionKey("w1", "keep.ts"), diffSessionKey("w2", "src/a.ts")].sort());
   });
 
-  it("closes only the diff of a deleted file, not those of a directory named like it", () => {
-    applyEntryDeleted("w1", "keep.ts", false);
-    applyEntryDeleted("w1", "src", false);
-
-    expect(keys()).toEqual([diffSessionKey("w1", "src/a.ts"), diffSessionKey("w2", "src/a.ts")].sort());
-  });
-
   it("stops following the file tree after teardown", () => {
     stop();
-    applyEntryDeleted("w1", "src", true);
+    emitFileEntryChange({ kind: "deleted", workspaceId: "w1", path: "src" });
 
     expect(keys()).toHaveLength(3);
   });

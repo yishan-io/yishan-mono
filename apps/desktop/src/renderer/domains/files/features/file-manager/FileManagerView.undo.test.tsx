@@ -470,11 +470,7 @@ describe("FileManagerView undo operations", () => {
       expect(mocks.listFiles).toHaveBeenCalled();
     });
 
-    const initialOnPasteEntries = getFileTreeProps().onPasteEntries;
     await getFileTreeProps().onCutEntry?.("src/a.ts");
-    await waitFor(() => {
-      expect(getFileTreeProps().onPasteEntries).not.toBe(initialOnPasteEntries);
-    });
     await getFileTreeProps().onPasteEntries?.("docs");
     await waitFor(() => {
       expect(getFileTreeProps()).toMatchObject({

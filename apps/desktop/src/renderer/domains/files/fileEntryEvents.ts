@@ -1,11 +1,10 @@
 /**
- * What happened to the entries of a workspace's file tree. Other Domains that
- * show files (a diff of a file) follow these without the file tree knowing
- * them; File sessions are updated by the same flows that emit.
+ * What happened to the entries of a workspace's file tree. File sessions, and
+ * other Domains that show files (a diff of a file), follow these.
  */
 export type FileEntryChange =
   | { kind: "renamed"; workspaceId: string; fromPath: string; toPath: string }
-  | { kind: "deleted"; workspaceId: string; path: string; isDirectory: boolean };
+  | { kind: "deleted"; workspaceId: string; path: string };
 
 type Listener = (change: FileEntryChange) => void;
 

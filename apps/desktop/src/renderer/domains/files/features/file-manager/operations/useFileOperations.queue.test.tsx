@@ -169,9 +169,9 @@ describe("ordinary file-tree queue through operations", () => {
     });
     expect(mocks.batch).toHaveBeenCalledTimes(calls);
     expect(mocks.open).not.toHaveBeenCalled();
-    expect(hook.result.current.canUndoLastEntryOperation).toBe(false);
+    expect(hook.result.current.canUndo).toBe(false);
     await act(async () => {
-      await hook.result.current.onUndoLastEntryOperation();
+      await hook.result.current.onUndo();
     });
     expect(mocks.remove).not.toHaveBeenCalled();
   });
@@ -184,12 +184,12 @@ describe("ordinary file-tree queue through operations", () => {
       await hook.result.current.onCreateFile("same.ts");
     });
     expect(mocks.open).toHaveBeenCalled();
-    expect(hook.result.current.canUndoLastEntryOperation).toBe(true);
+    expect(hook.result.current.canUndo).toBe(true);
     mocks.rename.mockRejectedValueOnce(new Error("move denied"));
     await act(async () => {
       await hook.result.current.onMoveEntries(["same.ts"], "src");
     });
-    expect(hook.result.current.fileOperationError).toContain("move denied");
+    expect(hook.result.current.error).toContain("move denied");
   });
 
   it("does not publish cancellation errors from a move refresh into the new workspace", async () => {
@@ -210,8 +210,8 @@ describe("ordinary file-tree queue through operations", () => {
       await operation;
       blocked.resolve(response(["old.ts"]));
     });
-    expect(hook.result.current.fileOperationError).toBeNull();
-    expect(hook.result.current.canUndoLastEntryOperation).toBe(false);
+    expect(hook.result.current.error).toBeNull();
+    expect(hook.result.current.canUndo).toBe(false);
   });
 
   it.each(["switch", "unmount"])("handles actual row lazy cancellation after %s", async (kind) => {
@@ -307,14 +307,14 @@ describe("ordinary file-tree queue through operations", () => {
       let outcomes!: Promise<PromiseSettledResult<unknown>[]>;
       act(() => {
         const requests = [
-          hook.result.current.loadAllRepoFiles(),
+          hook.result.current.onRefresh(),
           hook.result.current.onRefresh(),
           hook.result.current.ensurePathLoaded("src"),
           hook.result.current.ensurePathLoaded("other"),
         ];
         outcomes = Promise.allSettled(requests.map((request) => request.then(continuation)));
         // Also exercise intentional fire-and-forget callers.
-        hook.result.current.loadAllRepoFiles();
+        hook.result.current.onRefresh();
         hook.result.current.ensurePathLoaded("ignored");
       });
       if (kind === "unmount") hook.unmount();
@@ -348,11 +348,11 @@ describe("ordinary file-tree queue through operations", () => {
     const full = deferred<Batch>();
     mocks.batch.mockReturnValueOnce(active.promise).mockReturnValueOnce(full.promise);
     await change(["src/old.ts"]);
-    let all!: Promise<string[]>;
+    let all!: Promise<void>;
     let manual!: Promise<void>;
     let didResolve = false;
     act(() => {
-      all = hook.result.current.loadAllRepoFiles();
+      all = hook.result.current.onRefresh();
       manual = hook.result.current.onRefresh();
       all.then(() => {
         didResolve = true;
@@ -364,7 +364,8 @@ describe("ordinary file-tree queue through operations", () => {
     expect(didResolve).toBe(false);
     expect(mocks.batch.mock.calls[2]?.[0].requests).toEqual([{ relativePath: undefined, recursive: true }]);
     await act(async () => full.resolve(response(["renamed.ts"])));
-    expect(await all).toEqual(["renamed.ts"]);
+    await all;
+    expect(hook.result.current.repoFiles).toEqual(["renamed.ts"]);
     await manual;
     expect(hook.result.current.repoFiles).toEqual(["renamed.ts"]);
   });
@@ -650,10 +651,10 @@ describe("ordinary file-tree queue through operations", () => {
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise)
       .mockReturnValueOnce(final.promise);
-    let all!: Promise<string[]>;
+    let all!: Promise<void>;
     let didResolve = false;
     act(() => {
-      all = hook.result.current.loadAllRepoFiles();
+      all = hook.result.current.onRefresh();
       all.then(() => {
         didResolve = true;
       });
@@ -667,7 +668,8 @@ describe("ordinary file-tree queue through operations", () => {
     expect(hook.result.current.repoFiles).toEqual(["second.ts"]);
     expect(didResolve).toBe(false);
     await act(async () => final.resolve(response(["final.ts"])));
-    expect(await all).toEqual(["final.ts"]);
+    await all;
+    expect(hook.result.current.repoFiles).toEqual(["final.ts"]);
     expect(mocks.batch).toHaveBeenCalledTimes(4);
   });
 

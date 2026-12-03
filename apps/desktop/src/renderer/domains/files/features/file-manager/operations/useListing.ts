@@ -86,19 +86,14 @@ export function useListing() {
     );
   }, [identity, selectedWorkspaceWorktreePath, runtime]);
 
-  const loadAllRepoFiles = useCallback(() => {
+  const refresh = useCallback(() => {
     const promise = (runtime.current?.refresh() ?? Promise.reject(new FileTreeRefreshCancelledError())).then(
-      mapWorkspaceEntryPaths,
+      () => undefined,
     );
     // fire-and-forget callers are safe; awaiters still receive the failure.
     promise.catch(() => undefined);
     return promise;
   }, [runtime]);
-  const refreshAllRepoFiles = useCallback(() => {
-    const promise = loadAllRepoFiles().then(() => undefined);
-    promise.catch(() => undefined);
-    return promise;
-  }, [loadAllRepoFiles]);
   const ensurePathLoaded = useCallback(
     (path: string) => {
       const promise = runtime.current?.ensurePathLoaded(path) ?? Promise.reject(new FileTreeRefreshCancelledError());
@@ -117,8 +112,7 @@ export function useListing() {
     repoEntries,
     repoFiles,
     ignoredRepoPaths,
-    loadAllRepoFiles,
-    refreshAllRepoFiles,
+    refresh,
     ensurePathLoaded,
     isCurrentListing,
   };

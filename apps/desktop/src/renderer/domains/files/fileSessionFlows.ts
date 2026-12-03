@@ -6,7 +6,6 @@ import {
   isUnsupportedFileTab,
   isVideoFile,
 } from "./features/file-editor/monaco/editorLanguage";
-import { emitFileEntryChange } from "./fileEntryEvents";
 import { type FileSession, fileSessionStore } from "./state/fileSessionStore";
 
 export type OpenWorkspaceFileInput = {
@@ -56,16 +55,4 @@ export async function saveFileSession(key: string, content: string): Promise<voi
   } catch (error) {
     console.error("Failed to save workspace file", error);
   }
-}
-
-/** A file or directory was renamed or moved: its file sessions follow, and other Domains hear of it. */
-export function applyEntryRenamed(workspaceId: string, fromPath: string, toPath: string): void {
-  fileSessionStore.getState().renamePath(workspaceId, fromPath, toPath);
-  emitFileEntryChange({ kind: "renamed", workspaceId, fromPath, toPath });
-}
-
-/** A file or directory was deleted: its file sessions close, and other Domains hear of it. */
-export function applyEntryDeleted(workspaceId: string, path: string, isDirectory: boolean): void {
-  fileSessionStore.getState().removeUnderPath(workspaceId, path, isDirectory);
-  emitFileEntryChange({ kind: "deleted", workspaceId, path, isDirectory });
 }

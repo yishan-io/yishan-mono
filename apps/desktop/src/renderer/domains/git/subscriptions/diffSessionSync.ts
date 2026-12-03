@@ -115,7 +115,7 @@ function startEntrySync(): () => void {
     removeWhere(({ workspaceId, path }) => {
       if (workspaceId !== change.workspaceId) return false;
       const diffPath = normalize(path);
-      return diffPath === deleted || (change.isDirectory && diffPath.startsWith(`${deleted}/`));
+      return diffPath === deleted || diffPath.startsWith(`${deleted}/`);
     });
   });
 }

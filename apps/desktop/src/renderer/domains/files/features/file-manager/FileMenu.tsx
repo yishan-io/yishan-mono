@@ -6,12 +6,12 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { resolveDestinationDirectoryPath } from "./file-tree/treeRows";
 import type { FileTreeContextMenuRequest } from "./file-tree/types";
-import type { UseFileOperationsResult } from "./operations/useFileOperations";
+import type { FileOperations } from "./operations/useFileOperations";
 
 type Props = {
   /** What was right-clicked; null while closed. */
   request: FileTreeContextMenuRequest | null;
-  ops: UseFileOperationsResult;
+  ops: FileOperations;
   onDelete: (paths: string[]) => void;
   onClose: () => void;
 };
@@ -38,7 +38,7 @@ export function FileMenu({ request, ops, onDelete, onClose }: Props) {
 
 function useFileMenuItems(
   request: FileTreeContextMenuRequest | null,
-  ops: UseFileOperationsResult,
+  ops: FileOperations,
   onDelete: (paths: string[]) => void,
 ): ContextMenuEntry[] {
   const { t } = useTranslation();

@@ -1,6 +1,6 @@
-import { daemonClient } from "@renderer/transport/daemon";
 import { listFiles } from "../daemon/daemonFileClient";
 import { openWorkspaceFile } from "../fileSessionFlows";
+import { createFile } from "../mutations/entryMutations";
 
 const WHITEBOARD_BASE_NAME = "whiteboard";
 const WHITEBOARD_EXTENSION = "excalidraw";
@@ -45,12 +45,7 @@ export async function createNewWhiteboard(workspaceId: string): Promise<string |
     const existingPaths = response.files.map((entry) => entry.path);
     const relativePath = resolveNextWhiteboardPath(existingPaths);
 
-    await daemonClient.call("file.write", {
-      workspaceId,
-      path: relativePath,
-      content: EMPTY_WHITEBOARD_CONTENT,
-      isNew: true,
-    });
+    await createFile(workspaceId, relativePath, EMPTY_WHITEBOARD_CONTENT);
 
     openWorkspaceFile({ workspaceId, path: relativePath, content: EMPTY_WHITEBOARD_CONTENT });
     return relativePath;

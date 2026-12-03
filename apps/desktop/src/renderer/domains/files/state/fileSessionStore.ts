@@ -63,8 +63,8 @@ export type FileSessionState = {
   renamePath: (workspaceId: string, fromPath: string, toPath: string) => void;
   update: (key: string, patch: Partial<Omit<FileSession, "key">>) => void;
   remove: (key: string) => void;
-  /** Removes the sessions of the file at `path` (or, for a directory, under it). */
-  removeUnderPath: (workspaceId: string, path: string, isDirectory: boolean) => void;
+  /** Removes the sessions at or under `path`. */
+  removeUnderPath: (workspaceId: string, path: string) => void;
   removeWorkspace: (workspaceId: string) => void;
 };
 
@@ -87,8 +87,8 @@ export function isFileSessionModified(session: FileSession): boolean {
   return session.view === "file" && session.content !== session.savedContent;
 }
 
-function isUnderPath(path: string, base: string, isDirectory: boolean): boolean {
-  return path === base || (isDirectory && path.startsWith(`${base}/`));
+function isUnderPath(path: string, base: string): boolean {
+  return path === base || path.startsWith(`${base}/`);
 }
 
 export const fileSessionStore = create<FileSessionState>()(
@@ -186,7 +186,7 @@ export const fileSessionStore = create<FileSessionState>()(
       if (!workspaceId || !from || !to || from === to) return;
       set((state) => {
         for (const session of Object.values(state.sessions)) {
-          if (session.workspaceId !== workspaceId || !isUnderPath(session.path, from, true)) continue;
+          if (session.workspaceId !== workspaceId || !isUnderPath(session.path, from)) continue;
           const nextPath = `${to}${session.path.slice(from.length)}`;
           const nextKey = fileSessionKey(workspaceId, nextPath);
           delete state.sessions[session.key];
@@ -205,13 +205,12 @@ export const fileSessionStore = create<FileSessionState>()(
         delete state.sessions[key];
       });
     },
-    removeUnderPath: (workspaceId, path, isDirectory) => {
+    removeUnderPath: (workspaceId, path) => {
       const base = normalizeSessionPath(path);
       set((state) => {
         for (const session of Object.values(state.sessions)) {
-          if (session.workspaceId === workspaceId && isUnderPath(session.path, base, isDirectory)) {
+          if (session.workspaceId === workspaceId && isUnderPath(session.path, base))
             delete state.sessions[session.key];
-          }
         }
       });
     },

@@ -12,14 +12,9 @@ export { resolveChatFilePath } from "./commands/fileCommands";
 export { resolveWorkspaceAbsolutePath } from "./features/file-manager/fileTreeEntries";
 export { fileTreeStore } from "./state/fileTreeStore";
 export { type FileSession, fileSessionStore } from "./state/fileSessionStore";
-export {
-  type OpenWorkspaceFileInput,
-  applyEntryDeleted,
-  applyEntryRenamed,
-  openWorkspaceFile,
-} from "./fileSessionFlows";
+export { type OpenWorkspaceFileInput, openWorkspaceFile } from "./fileSessionFlows";
 
-export { type FileEntryChange, subscribeFileEntryChanges } from "./fileEntryEvents";
+export { type FileEntryChange, emitFileEntryChange, subscribeFileEntryChanges } from "./fileEntryEvents";
 export { fileTabKind, mediaTabKind } from "./fileTabKinds";
 export { filesRightPanel } from "./rightPanel";
 export { startFileSessionSync } from "./subscriptions/fileSessionSync";

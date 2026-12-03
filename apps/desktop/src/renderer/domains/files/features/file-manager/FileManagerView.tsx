@@ -4,16 +4,14 @@ import { FileTree } from "./file-tree";
 import type { FileTreeContextMenuRequest } from "./file-tree/types";
 
 import { useWorkspace, workspaceStore } from "@renderer/domains/workspace";
-import { FileOperationStatus } from "@renderer/ui/file/FileOperationStatus";
 import { useCallback, useEffect, useState } from "react";
 import { fileTreeStore } from "../../state/fileTreeStore";
-import { FileDeletionFeedback } from "./FileDeletionFeedback";
+import { DeleteEntriesDialog } from "./DeleteEntriesDialog";
 import { FileMenu } from "./FileMenu";
-import { useCreateEntryRequest } from "./operations/useCreateEntryRequest";
+import { FileOperationStatus } from "./FileOperationStatus";
 import { useFileOperations } from "./operations/useFileOperations";
 import { useGitChanges } from "./operations/useGitChanges";
 import { useSignalHandlers } from "./operations/useSignalHandlers";
-import { useFileDeletionConfirmation } from "./useFileDeletionConfirmation";
 import { useReveal } from "./useReveal";
 
 /** Renders file tree + quick-open and delegates file operations to useFileOperations. */
@@ -26,25 +24,16 @@ export function FileManagerView() {
   const gitStatusVersion = fileTreeStore((state) =>
     selectedWorkspaceWorktreePath ? (state.gitStatusVersionByWorktreePath[selectedWorkspaceWorktreePath] ?? 0) : 0,
   );
-  const { createEntryRequest, requestCreateFile, requestCreateFolder } = useCreateEntryRequest();
+  const [createEntryRequest, setCreateEntryRequest] = useState<{
+    kind: "file" | "folder";
+    basePath: string;
+    requestId: number;
+  } | null>(null);
+  const [deletingPaths, setDeletingPaths] = useState<string[]>([]);
   const [contextMenu, setContextMenu] = useState<FileTreeContextMenuRequest | null>(null);
 
   const selectedEntryPath = fileTreeStore((state) => state.selectedEntryPath);
   const selectedEntryIsDirectory = selectedEntryPath ? ops.repoFiles.some((p) => p === `${selectedEntryPath}/`) : false;
-  const {
-    pendingFileDeletion,
-    pendingFileDeletionDescriptionKey,
-    isDeletingEntry,
-    handleRequestFileDeletion,
-    handleRequestMultiFileDeletion,
-    handleCancelFileDeletion,
-    handleConfirmFileDeletion,
-    deletionError,
-    clearDeletionError,
-  } = useFileDeletionConfirmation({
-    repoFiles: ops.repoFiles,
-    deleteEntry: ops.onDeleteEntry,
-  });
   const createEntryBasePath = selectedEntryPath
     ? selectedEntryIsDirectory
       ? selectedEntryPath
@@ -83,28 +72,25 @@ export function FileManagerView() {
   });
 
   useEffect(() => {
-    if (!ops.fileTreeSelectionRequest?.path) {
+    if (!ops.selectionRequest?.path) {
       return;
     }
 
-    fileTreeStore.getState().setSelectedEntryPath(ops.fileTreeSelectionRequest.path);
-  }, [ops.fileTreeSelectionRequest]);
+    fileTreeStore.getState().setSelectedEntryPath(ops.selectionRequest.path);
+  }, [ops.selectionRequest]);
+
+  const requestFileDeletion = useCallback(async (path: string) => {
+    if (path) setDeletingPaths([path]);
+  }, []);
 
   useSignalHandlers({
     selectedEntryPath,
     deleteSelectionRequestId,
     undoRequestId,
-    canUndoLastEntryOperation: ops.canUndoLastEntryOperation,
-    handleRequestFileDeletion,
-    onUndoLastEntryOperation: ops.onUndoLastEntryOperation,
+    canUndoLastEntryOperation: ops.canUndo,
+    handleRequestFileDeletion: requestFileDeletion,
+    onUndoLastEntryOperation: ops.onUndo,
   });
-
-  const requestFileDeletion = useCallback(
-    async (path: string) => {
-      handleRequestFileDeletion(path);
-    },
-    [handleRequestFileDeletion],
-  );
 
   return (
     <Box
@@ -115,10 +101,14 @@ export function FileManagerView() {
         flexDirection: "column",
       }}
     >
-      <FileOperationStatus operationState={ops.fileOperationState} operationError={ops.fileOperationError} />
+      <FileOperationStatus runningMode={ops.runningMode} error={ops.error} onDismissError={ops.dismissError} />
       <FileTreeToolbar
         onCreate={(kind) =>
-          kind === "file" ? requestCreateFile(createEntryBasePath) : requestCreateFolder(createEntryBasePath)
+          setCreateEntryRequest((previous) => ({
+            kind,
+            basePath: createEntryBasePath,
+            requestId: (previous?.requestId ?? 0) + 1,
+          }))
         }
         onRefresh={() => void ops.onRefresh()}
         onOpenInApp={(appId) => void ops.onOpenInExternalApp({ appId })}
@@ -130,7 +120,7 @@ export function FileManagerView() {
         ignoredPaths={ops.ignoredRepoPaths}
         expandedItems={expandedItems}
         worktreePath={selectedWorkspaceWorktreePath || undefined}
-        selectionRequest={ops.fileTreeSelectionRequest}
+        selectionRequest={ops.selectionRequest}
         createEntryRequest={createEntryRequest}
         onExpandedItemsChange={handleExpandedItemsChange}
         onEnsurePathLoaded={ops.ensurePathLoaded}
@@ -165,26 +155,20 @@ export function FileManagerView() {
         onPasteEntries={ops.onPasteEntries}
         onDropExternalEntries={ops.onDropExternalEntries}
         onMoveEntries={ops.onMoveEntries}
-        canUndoLastEntryOperation={ops.canUndoLastEntryOperation}
-        onUndoLastEntryOperation={ops.onUndoLastEntryOperation}
+        canUndoLastEntryOperation={ops.canUndo}
+        onUndoLastEntryOperation={ops.onUndo}
         onItemContextMenu={setContextMenu}
       />
-      <FileMenu
-        request={contextMenu}
-        ops={ops}
-        onDelete={(paths) =>
-          paths.length > 1 ? handleRequestMultiFileDeletion(paths) : handleRequestFileDeletion(paths[0] ?? "")
-        }
-        onClose={() => setContextMenu(null)}
-      />
-      <FileDeletionFeedback
-        pendingFileDeletion={pendingFileDeletion}
-        pendingFileDeletionDescriptionKey={pendingFileDeletionDescriptionKey}
-        isDeletingEntry={isDeletingEntry}
-        deletionError={deletionError}
-        onConfirm={() => void handleConfirmFileDeletion()}
-        onCancel={handleCancelFileDeletion}
-        onDismissError={clearDeletionError}
+      <FileMenu request={contextMenu} ops={ops} onDelete={setDeletingPaths} onClose={() => setContextMenu(null)} />
+      <DeleteEntriesDialog
+        paths={deletingPaths}
+        hasDirectory={deletingPaths.some((path) => ops.repoFiles.includes(`${path}/`))}
+        onConfirm={() => {
+          // Closes at once: a slow refresh must not keep the dialog open.
+          setDeletingPaths([]);
+          void ops.onDeleteEntries(deletingPaths);
+        }}
+        onCancel={() => setDeletingPaths([])}
       />
     </Box>
   );

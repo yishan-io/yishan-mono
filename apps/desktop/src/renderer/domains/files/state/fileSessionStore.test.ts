@@ -195,12 +195,12 @@ describe("fileSessionStore", () => {
     open("srcother.ts");
     const keep = open("README.md");
 
-    fileSessionStore.getState().removeUnderPath("w1", "src", true);
+    fileSessionStore.getState().removeUnderPath("w1", "src");
     expect(Object.keys(sessions()).sort()).toEqual(
       [fileSessionKey("w1", "README.md"), fileSessionKey("w1", "srcother.ts")].sort(),
     );
 
-    fileSessionStore.getState().removeUnderPath("w1", "README.md", false);
+    fileSessionStore.getState().removeUnderPath("w1", "README.md");
     expect(sessions()[keep]).toBeUndefined();
   });
 
