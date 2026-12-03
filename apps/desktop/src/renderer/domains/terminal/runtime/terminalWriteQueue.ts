@@ -12,6 +12,8 @@ export type TerminalWriteQueue = {
   enqueue: (chunk: TerminalWriteChunk) => void;
   /** Toggle detached mode — uses longer batching interval when hidden, flushes immediately on reattach. */
   setDetached: (detached: boolean) => void;
+  /** Drops what is not written yet. */
+  clear: () => void;
   dispose: () => void;
 };
 
@@ -128,8 +130,15 @@ export function createTerminalWriteQueue(terminal: Terminal): TerminalWriteQueue
     }
   };
 
+  const clear = (): void => {
+    cancelScheduledFlush();
+    chunks.length = 0;
+    pendingBytes = 0;
+  };
+
   return {
     enqueue,
+    clear,
     setDetached: (value: boolean) => {
       if (disposed || detached === value) {
         return;
@@ -145,9 +154,7 @@ export function createTerminalWriteQueue(terminal: Terminal): TerminalWriteQueue
     },
     dispose: () => {
       disposed = true;
-      cancelScheduledFlush();
-      chunks.length = 0;
-      pendingBytes = 0;
+      clear();
     },
   };
 }

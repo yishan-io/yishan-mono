@@ -17,31 +17,23 @@ import { __resetTerminalSessionServiceForTests } from "../../../../domains/termi
 import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalView } from "./TerminalView";
 
-type TerminalOutputEvent =
-  | { type: "output"; sessionId: string; chunk: Uint8Array; nextIndex: number }
-  | { type: "exit"; sessionId: string; exitCode: number | null; signalCode: string | number | null };
+type Handlers = { onHistory: (history: Uint8Array) => void; onOutput: (chunk: Uint8Array) => void; onExit: () => void };
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
 const mocked = vi.hoisted(() => {
-  const subscriptions = new Map<string, { onData: (event: TerminalOutputEvent) => void }>();
+  const subscriptions = new Map<string, Handlers>();
   const createTerminalSession = vi.fn();
   const listTerminalSessions = vi.fn().mockResolvedValue([]);
-  const readTerminalOutput = vi.fn();
   const resizeTerminal = vi.fn();
-  const subscribeTerminalOutput = vi.fn(
-    (input: {
-      sessionId: string;
-      onData: (event: TerminalOutputEvent) => void;
-    }) => {
-      subscriptions.set(input.sessionId, { onData: input.onData });
-      return {
-        unsubscribe: () => {
-          subscriptions.delete(input.sessionId);
-        },
-      };
-    },
-  );
+  const subscribeTerminalOutput = vi.fn(async (sessionId: string, handlers: Handlers) => {
+    subscriptions.set(sessionId, handlers);
+    handlers.onHistory(new Uint8Array());
+    const unsubscribe = () => {
+      subscriptions.delete(sessionId);
+    };
+    return { stopListening: unsubscribe, unsubscribe };
+  });
   const writeTerminalInput = vi.fn().mockResolvedValue(undefined);
   const xtermFocus = vi.fn();
   const xtermClear = vi.fn();
@@ -72,7 +64,6 @@ const mocked = vi.hoisted(() => {
   return {
     createTerminalSession,
     listTerminalSessions,
-    readTerminalOutput,
     resizeTerminal,
     subscribeTerminalOutput,
     writeTerminalInput,
@@ -97,8 +88,11 @@ const mocked = vi.hoisted(() => {
     emitTerminalTitle: (title: string, terminalIndex = terminalTitleHandlers.length - 1) => {
       terminalTitleHandlers[terminalIndex]?.(title);
     },
-    emitTerminalEvent: (sessionId: string, event: TerminalOutputEvent) => {
-      subscriptions.get(sessionId)?.onData(event);
+    emitOutput: (sessionId: string, chunk: Uint8Array) => {
+      subscriptions.get(sessionId)?.onOutput(chunk);
+    },
+    emitExit: (sessionId: string) => {
+      subscriptions.get(sessionId)?.onExit();
     },
     addTerminalDataHandler: (handler: (data: string) => void) => {
       terminalDataHandlers.push(handler);
@@ -134,10 +128,8 @@ vi.mock("../../../../domains/terminal/daemon/daemonTerminalClient", async (impor
   const closeSession = vi.fn().mockResolvedValue(undefined);
   return {
     ...actual,
-    readTerminalOutput: mocked.readTerminalOutput,
     resizeTerminal: mocked.resizeTerminal,
-    subscribeTerminalOutput: (input: { sessionId: string }, handlers: object) =>
-      mocked.subscribeTerminalOutput({ sessionId: input.sessionId, ...handlers } as never),
+    subscribeTerminalOutput: mocked.subscribeTerminalOutput,
     writeTerminalInput: mocked.writeTerminalInput,
     closeDaemonTerminalSession: closeSession,
   };
@@ -317,13 +309,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
@@ -354,13 +339,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
@@ -378,12 +356,7 @@ describe("TerminalView", () => {
       expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
     });
 
-    mocked.emitTerminalEvent("session-1", {
-      type: "exit",
-      sessionId: "session-1",
-      exitCode: 0,
-      signalCode: null,
-    });
+    mocked.emitExit("session-1");
 
     expect(terminalSessionStore.getState().sessions["terminal-tab-1"]).toBeUndefined();
   });
@@ -394,13 +367,6 @@ describe("TerminalView", () => {
       sessionId: "session-2",
       cols: 120,
       rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
     });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
@@ -419,13 +385,6 @@ describe("TerminalView", () => {
   it("marks the session viewed while mounted in a focused visible window", () => {
     seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({ sessionId: "session-viewed", cols: 120, rows: 30 });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
     stubTerminalBrowserApis();
     const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
@@ -456,13 +415,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
@@ -483,13 +435,6 @@ describe("TerminalView", () => {
       sessionId: "session-escaped-title",
       cols: 120,
       rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
     });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
@@ -512,13 +457,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
@@ -539,13 +477,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
@@ -555,12 +486,7 @@ describe("TerminalView", () => {
       expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
     });
 
-    mocked.emitTerminalEvent("session-osc-title", {
-      type: "output",
-      sessionId: "session-osc-title",
-      chunk: bytes("\u001b]0;zhex@mac:/Users/zhex/code/work/vestin/yishan\u0007"),
-      nextIndex: 1,
-    });
+    mocked.emitOutput("session-osc-title", bytes("\u001b]0;zhex@mac:/Users/zhex/code/work/vestin/yishan\u0007"));
 
     expect(sessionTitle("terminal-tab-1")).not.toBe("yishan");
   });
@@ -571,13 +497,6 @@ describe("TerminalView", () => {
       sessionId: "session-output",
       cols: 120,
       rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
     });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
@@ -592,18 +511,8 @@ describe("TerminalView", () => {
     });
     mocked.xtermWrite.mockClear();
 
-    mocked.emitTerminalEvent("session-output", {
-      type: "output",
-      sessionId: "session-output",
-      chunk: bytes("hel"),
-      nextIndex: 1,
-    });
-    mocked.emitTerminalEvent("session-output", {
-      type: "output",
-      sessionId: "session-output",
-      chunk: bytes("lo"),
-      nextIndex: 2,
-    });
+    mocked.emitOutput("session-output", bytes("hel"));
+    mocked.emitOutput("session-output", bytes("lo"));
 
     while (animationFrames.length > 0) {
       animationFrames.shift()?.(0);
@@ -623,13 +532,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     const animationFrames = stubAsyncTerminalBrowserApis();
@@ -647,18 +549,8 @@ describe("TerminalView", () => {
     });
     mocked.xtermWrite.mockClear();
 
-    mocked.emitTerminalEvent("session-output-queued", {
-      type: "output",
-      sessionId: "session-output-queued",
-      chunk: bytes("h"),
-      nextIndex: 1,
-    });
-    mocked.emitTerminalEvent("session-output-queued", {
-      type: "output",
-      sessionId: "session-output-queued",
-      chunk: bytes("i"),
-      nextIndex: 2,
-    });
+    mocked.emitOutput("session-output-queued", bytes("h"));
+    mocked.emitOutput("session-output-queued", bytes("i"));
 
     expect(mocked.xtermWrite).toHaveBeenCalledTimes(1);
     expect(mocked.xtermWrite).toHaveBeenNthCalledWith(1, bytes("h"), expect.any(Function));
@@ -676,9 +568,6 @@ describe("TerminalView", () => {
     mocked.createTerminalSession
       .mockResolvedValueOnce({ sessionId: "session-title-1", cols: 120, rows: 30 })
       .mockResolvedValueOnce({ sessionId: "session-title-2", cols: 120, rows: 30 });
-    mocked.readTerminalOutput
-      .mockResolvedValueOnce({ nextIndex: 0, output: "", exited: false, exitCode: null, signalCode: null })
-      .mockResolvedValueOnce({ nextIndex: 0, output: "", exited: false, exitCode: null, signalCode: null });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
@@ -708,13 +597,6 @@ describe("TerminalView", () => {
       resolveCreate = resolve;
     });
     mocked.createTerminalSession.mockReturnValueOnce(createPromise);
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: true,
-      exitCode: 0,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     class MockResizeObserver {
@@ -756,10 +638,7 @@ describe("TerminalView", () => {
 
     render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
-      expect(errorSpy).toHaveBeenCalledWith(
-        "[TerminalRegistry] Failed to init terminal session lifecycle",
-        attachError,
-      );
+      expect(errorSpy).toHaveBeenCalledWith("[TerminalRegistry] Failed to connect terminal session", attachError);
     });
 
     errorSpy.mockRestore();
@@ -771,13 +650,6 @@ describe("TerminalView", () => {
       sessionId: "session-search-1",
       cols: 120,
       rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
     });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
@@ -833,13 +705,6 @@ describe("TerminalView", () => {
       sessionId: "session-wake-focus",
       cols: 120,
       rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
     });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
@@ -915,13 +780,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     const animationFrames = stubAsyncTerminalBrowserApis();
@@ -973,13 +831,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     class MockResizeObserver {
@@ -1006,13 +857,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     class MockResizeObserver {
@@ -1037,13 +881,6 @@ describe("TerminalView", () => {
       sessionId: "session-cmd-k",
       cols: 120,
       rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
     });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
@@ -1074,13 +911,6 @@ describe("TerminalView", () => {
       sessionId: "session-shift-enter",
       cols: 120,
       rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
     });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
@@ -1126,13 +956,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
@@ -1151,12 +974,7 @@ describe("TerminalView", () => {
     expect(mocked.xtermWrite).not.toHaveBeenCalledWith("a", expect.any(Function));
     mocked.xtermWrite.mockClear();
 
-    mocked.emitTerminalEvent("session-ascii-input", {
-      type: "output",
-      sessionId: "session-ascii-input",
-      chunk: new Uint8Array([0x61]),
-      nextIndex: 1,
-    });
+    mocked.emitOutput("session-ascii-input", new Uint8Array([0x61]));
 
     expect(mocked.xtermWrite).toHaveBeenCalledWith(new Uint8Array([0x61]), expect.any(Function));
   });

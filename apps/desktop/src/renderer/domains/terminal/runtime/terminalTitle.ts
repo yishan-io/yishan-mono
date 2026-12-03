@@ -1,16 +1,5 @@
-import { getWorkspace } from "@renderer/domains/workspace";
-
 const MAX_TERMINAL_COMMAND_TITLE_LENGTH = 32;
 const ASCII_ESCAPE_CODE = 27;
-
-/** Resolves one terminal tab's workspace root for the default terminal title. */
-export function resolveTerminalWorkspacePath(tab: { workspaceId: string } | undefined): string | undefined {
-  if (!tab) {
-    return undefined;
-  }
-
-  return getWorkspace(tab.workspaceId)?.localPath;
-}
 
 /** Builds one concise tab title from a current working directory. */
 export function formatTerminalPathTitle(path: string | undefined): string {

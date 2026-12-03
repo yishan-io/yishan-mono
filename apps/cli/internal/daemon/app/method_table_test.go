@@ -35,7 +35,7 @@ func TestMethodTable_AgentNamespacesHaveConcreteResults(t *testing.T) {
 
 func TestMethodTable_RegistersTerminalMethods(t *testing.T) {
 	want := map[string]bool{
-		rpc.MethodTerminalStart: false, rpc.MethodTerminalSend: false, rpc.MethodTerminalRead: false,
+		rpc.MethodTerminalStart: false, rpc.MethodTerminalSend: false,
 		rpc.MethodTerminalStop: false, rpc.MethodTerminalKillProcess: false, rpc.MethodTerminalListSessions: false,
 		rpc.MethodTerminalListPorts: false, rpc.MethodTerminalResize: false, rpc.MethodTerminalSubscribe: false,
 		rpc.MethodTerminalUnsubscribe: false,

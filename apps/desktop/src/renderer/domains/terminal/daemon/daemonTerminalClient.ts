@@ -1,11 +1,17 @@
 import { daemonClient } from "@renderer/transport/daemon";
-import type { TerminalStreamEvent } from "./terminalWireTypes";
 
-/** The restored output of one session; `nextIndex` is where live output frames continue. */
-export type TerminalOutputSnapshot = {
-  nextIndex: number;
-  output: string;
-  exited: boolean;
+/** What one subscriber hears about its session, in order: the history once, then live output, then the exit. */
+export type TerminalStreamHandlers = {
+  /** The output before the stream; live output continues right after it. */
+  onHistory: (history: Uint8Array) => void;
+  onOutput: (chunk: Uint8Array) => void;
+  onExit: () => void;
+};
+
+export type TerminalSubscription = {
+  /** Stops listening without telling the daemon, for a connection that is already gone. */
+  stopListening: () => void;
+  unsubscribe: () => void;
 };
 
 const terminalFrameTextEncoder = new TextEncoder();
@@ -13,13 +19,11 @@ const terminalFrameTextDecoder = new TextDecoder();
 // Frame format: [opcode] [sessionId + '\0'] [bytes]
 const TERMINAL_INPUT_OPCODE = 0x01;
 const TERMINAL_OUTPUT_OPCODE = 0x02;
+const SESSION_NOT_FOUND_RPC_CODE = -32004;
 
 let socketOpen = false;
 let transportListenersRegistered = false;
-const listenersBySessionId = new Map<string, Set<(event: TerminalStreamEvent) => void>>();
-
-/** Counts the output frames seen per session, so live output is not applied twice after a restore. */
-const nextIndexBySessionId = new Map<string, number>();
+const listenersBySessionId = new Map<string, Set<(chunk: Uint8Array) => void>>();
 
 /**
  * Starts tracking the socket state and routing binary frames the first time the terminal needs them.
@@ -71,67 +75,80 @@ export async function resizeTerminal({
   });
 }
 
-/** Stops a session and forgets its local subscriptions and frame index. */
+/** Stops a session; its subscribers hear nothing more. */
 export async function closeDaemonTerminalSession({ sessionId }: { sessionId: string }): Promise<void> {
   await daemonClient.call("terminal.stop", { sessionId });
   listenersBySessionId.delete(sessionId);
-  nextIndexBySessionId.delete(sessionId);
 }
 
-/** Reads a session's buffered output and advances its frame index past it. */
-export async function readTerminalOutput({
-  sessionId,
-  fromIndex = 0,
-}: { sessionId: string; fromIndex?: number }): Promise<TerminalOutputSnapshot> {
-  const { output, running } = await daemonClient.call("terminal.read", { sessionId });
-  const currentIndex = Math.max(nextIndexBySessionId.get(sessionId) ?? 0, fromIndex);
-  const nextIndex = currentIndex + (output ? 1 : 0);
-  nextIndexBySessionId.set(sessionId, nextIndex);
-  return { nextIndex, output, exited: !running };
-}
-
-/** Subscribes one listener to live output and the exit of one session; returns its teardown. */
-export function subscribeTerminalOutput(
-  { sessionId }: { sessionId: string },
-  { onData }: { onData: (event: TerminalStreamEvent) => void },
-): { unsubscribe: () => void } {
+/**
+ * Subscribes to one session's output and exit. Rejects when the daemon does not know the session
+ * (see `isSessionNotFoundError`).
+ */
+export async function subscribeTerminalOutput(
+  sessionId: string,
+  handlers: TerminalStreamHandlers,
+): Promise<TerminalSubscription> {
   ensureTransportListeners();
+  // Live output can arrive before the answer that carries the history; it waits here for it.
+  let early: Uint8Array[] | null = [];
+  const listener = (chunk: Uint8Array) => {
+    if (early) early.push(chunk);
+    else handlers.onOutput(chunk);
+  };
   const listeners = listenersBySessionId.get(sessionId) ?? new Set();
-  listeners.add(onData);
+  listeners.add(listener);
   listenersBySessionId.set(sessionId, listeners);
+  const isSubscribed = () => listenersBySessionId.get(sessionId)?.has(listener) ?? false;
 
-  // `terminal.subscribe` starts the stream on the daemon. Output arrives as binary frames
-  // (handleBinaryFrame); only the exit arrives as a notification, under its own method.
-  const stopStream = daemonClient.subscribe("terminal.subscribe", { sessionId }, () => {});
+  let exitedEarly = false;
   const stopExit = daemonClient.subscribe(
     "terminal.exit",
     undefined,
     (event) => {
-      const payload = event.payload as { sessionId: string; exitCode?: number };
-      // A session closed from here drops its listeners, so its exit is not reported.
-      if (payload.sessionId === sessionId && listenersBySessionId.get(sessionId)?.has(onData)) {
-        onData({ type: "exit", sessionId, exitCode: payload.exitCode });
-      }
+      if ((event.payload as { sessionId: string }).sessionId !== sessionId || !isSubscribed()) return;
+      if (early) exitedEarly = true;
+      else handlers.onExit();
     },
     { registerWithDaemon: false },
   );
+  const stopListening = () => {
+    stopExit();
+    listeners.delete(listener);
+    if (listeners.size === 0 && listenersBySessionId.get(sessionId) === listeners) {
+      listenersBySessionId.delete(sessionId);
+    }
+  };
+
+  try {
+    const { history, running } = await daemonClient.call("terminal.subscribe", { sessionId });
+    handlers.onHistory(decodeBase64(history));
+    const waiting: Uint8Array[] = early;
+    early = null;
+    for (const chunk of waiting) handlers.onOutput(chunk);
+    if (!running || exitedEarly) handlers.onExit();
+  } catch (error) {
+    stopListening();
+    throw error;
+  }
 
   return {
+    stopListening,
     unsubscribe: () => {
-      stopStream();
-      stopExit();
-      listeners.delete(onData);
-      if (listeners.size === 0 && listenersBySessionId.get(sessionId) === listeners) {
-        listenersBySessionId.delete(sessionId);
-      }
-
-      if (!listenersBySessionId.has(sessionId)) {
-        nextIndexBySessionId.delete(sessionId);
-      }
+      stopListening();
       // fire-and-forget: the stream also ends with the connection.
       void daemonClient.call("terminal.unsubscribe", { sessionId, subscriptionId: 0 }).catch(() => undefined);
     },
   };
+}
+
+function decodeBase64(value: string): Uint8Array {
+  return Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
+}
+
+/** Whether the daemon does not know a session (any more). */
+export function isSessionNotFoundError(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === SESSION_NOT_FOUND_RPC_CODE;
 }
 
 // ─── Binary frame codec ───────────────────────────────────────────────────────
@@ -170,14 +187,7 @@ function handleBinaryFrame(buffer: ArrayBuffer): void {
     return;
   }
 
-  const listeners = listenersBySessionId.get(sessionId);
-  if (!listeners) {
-    return;
-  }
-
-  const nextIndex = (nextIndexBySessionId.get(sessionId) ?? 0) + 1;
-  nextIndexBySessionId.set(sessionId, nextIndex);
-  for (const listener of listeners) {
-    listener({ type: "output", sessionId, chunk, nextIndex });
+  for (const listener of listenersBySessionId.get(sessionId) ?? []) {
+    listener(chunk);
   }
 }

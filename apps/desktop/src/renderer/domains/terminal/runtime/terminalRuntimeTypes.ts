@@ -1,6 +1,7 @@
 import type { FitAddon } from "@xterm/addon-fit";
 import type { SearchAddon } from "@xterm/addon-search";
 import type { Terminal } from "@xterm/xterm";
+import type { TerminalSubscription } from "../daemon/daemonTerminalClient";
 import type { TerminalWriteQueue } from "./terminalWriteQueue";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -49,17 +50,13 @@ export type TerminalRuntimeEntry = {
   /** The active session id for this terminal (if attached to a PTY session). */
   sessionId: string | null;
   /** Output subscription handle — stays alive across attach/detach. */
-  outputSubscription: { unsubscribe: () => void } | null;
-  /** Next read index for deduplication of output chunks. */
-  readIndex: number;
-  /** Whether the user/component already requested close for this tab. */
-  didRequestClose: boolean;
+  outputSubscription: TerminalSubscription | null;
+  /** The history is being written, so what xterm answers to it is not input. */
+  isReplaying: boolean;
   /** ResizeObserver for the host element (disconnected on detach). */
   resizeObserver: ResizeObserver | null;
   /** One-shot MutationObserver waiting for xterm textarea mount. */
   focusObserver: MutationObserver | null;
-  /** Whether the terminal session has exited (for close-on-reattach logic). */
-  exited: boolean;
   /** Last terminal dimensions sent to PTY resize handler. */
   lastReportedCols: number;
   lastReportedRows: number;

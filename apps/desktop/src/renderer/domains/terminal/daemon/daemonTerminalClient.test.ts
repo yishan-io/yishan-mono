@@ -14,13 +14,6 @@ const transport = vi.hoisted(() => ({
 
 vi.mock("@renderer/transport/daemon", () => ({ daemonClient: transport }));
 
-/**
- * Regression coverage for the desktop8 refactor bug where terminal output
- * frames lost the `type: "output"` discriminator. `terminalSessionService`
- * treats any payload without `type === "output"` as an exit event and closes
- * the tab, so a missing discriminator made every terminal tab auto-close the
- * moment the shell prompt arrived.
- */
 describe("daemon terminal client", () => {
   let client: Client;
   let subscribeTransportMock: Mock<
@@ -55,88 +48,93 @@ describe("daemon terminal client", () => {
     client = await import("./daemonTerminalClient");
   });
 
-  it("includes type:output when routing binary terminal output frames", async () => {
-    const onData = vi.fn();
-    client.subscribeTerminalOutput({ sessionId: "session-1" }, { onData });
-
-    emitOutput("session-1", "hello");
-
-    const event = onData.mock.calls[0]?.[0] as {
-      type?: string;
-      sessionId?: string;
-      chunk?: Uint8Array;
-      nextIndex?: number;
+  function makeHandlers() {
+    const heard: string[] = [];
+    const text = (chunk: Uint8Array) => new TextDecoder().decode(chunk);
+    return {
+      heard,
+      onHistory: (history: Uint8Array) => heard.push(`history:${text(history)}`),
+      onOutput: (chunk: Uint8Array) => heard.push(`output:${text(chunk)}`),
+      onExit: () => heard.push("exit"),
     };
-    expect(event?.type).toBe("output");
-    expect(event?.sessionId).toBe("session-1");
-    expect(event?.nextIndex).toBe(1);
-    expect(event?.chunk).toBeInstanceOf(Uint8Array);
-    expect(Array.from(event?.chunk ?? [])).toEqual(Array.from(new TextEncoder().encode("hello")));
-  });
+  }
 
-  it("normalizes terminal.exit notifications with type:exit", async () => {
-    const onData = vi.fn();
-    client.subscribeTerminalOutput({ sessionId: "session-1" }, { onData });
+  function emitExit(sessionId: string) {
+    const exitListener = subscribeTransportMock.mock.calls.find((entry) => entry[0] === "terminal.exit")?.[2];
+    exitListener?.({ method: "terminal.exit", payload: { sessionId, exitCode: 0 } });
+  }
 
-    // The terminal.exit transport subscription must be registered so the
-    // exact-method-match transport can route exit notifications to the
-    // session handler (desktop8 regression: exit notifications were dropped).
-    const registeredMethods = subscribeTransportMock.mock.calls.map((entry) => entry[0]);
-    expect(registeredMethods).toContain("terminal.exit");
+  it("delivers the history, the live output, then the exit", async () => {
+    transport.call.mockResolvedValue({ history: btoa("before"), running: true });
+    const handlers = makeHandlers();
+    await client.subscribeTerminalOutput("session-1", handlers);
 
-    // Route the exit through the terminal.exit subscription listener, as the
-    // transport would.
-    const exitListenerIndex = subscribeTransportMock.mock.calls.findIndex((entry) => entry[0] === "terminal.exit");
-    const exitListener = subscribeTransportMock.mock.calls[exitListenerIndex]?.[2];
-    exitListener?.({
-      method: "terminal.exit",
-      payload: { sessionId: "session-1", exitCode: 0 },
-    });
-
-    expect(onData).toHaveBeenCalledWith({
-      type: "exit",
-      sessionId: "session-1",
-      exitCode: 0,
-    });
-  });
-
-  it("counts restored output so live frames continue after it", async () => {
-    transport.call.mockResolvedValueOnce({ output: "restored", running: true });
-    const onData = vi.fn();
-
-    await expect(client.readTerminalOutput({ sessionId: "session-1" })).resolves.toEqual({
-      nextIndex: 1,
-      output: "restored",
-      exited: false,
-    });
-    client.subscribeTerminalOutput({ sessionId: "session-1" }, { onData });
     emitOutput("session-1", "live");
+    emitOutput("session-2", "other");
+    emitExit("session-2");
+    emitExit("session-1");
 
-    expect(onData).toHaveBeenCalledWith(expect.objectContaining({ type: "output", nextIndex: 2 }));
+    expect(transport.call).toHaveBeenCalledWith("terminal.subscribe", { sessionId: "session-1" });
+    expect(handlers.heard).toEqual(["history:before", "output:live", "exit"]);
   });
 
-  it("stops delivering after unsubscribe and tells the daemon", () => {
-    const onData = vi.fn();
-    const subscription = client.subscribeTerminalOutput({ sessionId: "session-1" }, { onData });
+  it("holds live output that arrives before the history", async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    transport.call.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const handlers = makeHandlers();
+    const subscribing = client.subscribeTerminalOutput("session-1", handlers);
+    emitOutput("session-1", "live");
+    emitExit("session-1");
+    expect(handlers.heard).toEqual([]);
 
-    emitOutput("session-2", "other");
+    answer({ history: btoa("before"), running: true });
+    await subscribing;
+
+    expect(handlers.heard).toEqual(["history:before", "output:live", "exit"]);
+  });
+
+  it("reports the exit of a session that already ended", async () => {
+    transport.call.mockResolvedValue({ history: btoa("done"), running: false });
+    const handlers = makeHandlers();
+    await client.subscribeTerminalOutput("session-1", handlers);
+
+    expect(handlers.heard).toEqual(["history:done", "exit"]);
+  });
+
+  it("recognizes a session the daemon does not know by its error code", async () => {
+    transport.call.mockRejectedValue(Object.assign(new Error("any words"), { code: -32004 }));
+    const error = await client.subscribeTerminalOutput("session-1", makeHandlers()).catch((reason) => reason);
+
+    expect(client.isSessionNotFoundError(error)).toBe(true);
+    expect(client.isSessionNotFoundError(new Error("terminal session not found"))).toBe(false);
+  });
+
+  it("stops delivering after unsubscribe and tells the daemon", async () => {
+    transport.call.mockResolvedValue({ history: "", running: true });
+    const handlers = makeHandlers();
+    const subscription = await client.subscribeTerminalOutput("session-1", handlers);
+
     subscription.unsubscribe();
     emitOutput("session-1", "late");
+    emitExit("session-1");
 
-    expect(onData).not.toHaveBeenCalled();
+    expect(handlers.heard).toEqual(["history:"]);
     expect(transport.call).toHaveBeenCalledWith("terminal.unsubscribe", { sessionId: "session-1", subscriptionId: 0 });
   });
 
-  it("does not report the exit of another session or of one closed from here", async () => {
-    const onData = vi.fn();
-    client.subscribeTerminalOutput({ sessionId: "session-1" }, { onData });
-    const exitListener = subscribeTransportMock.mock.calls.find((entry) => entry[0] === "terminal.exit")?.[2];
+  it("does not report the exit of a session closed from here", async () => {
+    transport.call.mockResolvedValue({ history: "", running: true });
+    const handlers = makeHandlers();
+    await client.subscribeTerminalOutput("session-1", handlers);
 
-    exitListener?.({ method: "terminal.exit", payload: { sessionId: "session-2", exitCode: 0 } });
     await client.closeDaemonTerminalSession({ sessionId: "session-1" });
-    exitListener?.({ method: "terminal.exit", payload: { sessionId: "session-1", exitCode: 0 } });
+    emitExit("session-1");
 
-    expect(onData).not.toHaveBeenCalled();
+    expect(handlers.heard).toEqual(["history:"]);
   });
 
   it("sends input as a binary frame while the socket is open and as an RPC otherwise", async () => {

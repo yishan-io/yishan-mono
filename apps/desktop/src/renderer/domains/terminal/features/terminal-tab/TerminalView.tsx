@@ -9,11 +9,10 @@ import { memo, useEffect, useRef } from "react";
 import {
   attachTerminalRuntime,
   detachTerminalRuntime,
-  ensureTerminalRuntime,
   getTerminalRuntime,
   requestTerminalRuntimeFocus,
 } from "../../runtime/terminalRuntimeRegistry";
-import { initTerminalSessionLifecycle } from "../../runtime/terminalSessionService";
+import { openTerminal } from "../../runtime/terminalSessionService";
 import { terminalFocusStore } from "../../state/terminalFocusStore";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalSearchPanel } from "./TerminalSearchPanel";
@@ -78,11 +77,9 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
       return;
     }
 
-    // Ensure runtime exists and session lifecycle is initialized.
-    const runtime = ensureTerminalRuntime(tabId, tabData);
-    initTerminalSessionLifecycle(tabId, tabData);
+    const runtime = openTerminal(tabId, tabData);
 
-    // Sync refs after ensure (in case this is the first render).
+    // Sync refs (in case this is the first render).
     xtermRef.current = runtime.terminal;
     searchAddonRef.current = runtime.searchAddon;
     sessionIdRef.current = runtime.sessionId;

@@ -22,11 +22,6 @@ func (s *Service) Register(router *rpc.Router) {
 	) (SendResponse, error) {
 		return s.deps.Terminals.Send(req)
 	})
-	rpc.Register(router, rpc.MethodTerminalRead, func(
-		_ context.Context, req ReadRequest,
-	) (ReadResponse, error) {
-		return s.deps.Terminals.Read(req)
-	})
 	rpc.Register(router, rpc.MethodTerminalStop, func(
 		_ context.Context, req StopRequest,
 	) (StopResponse, error) {
@@ -87,7 +82,7 @@ func (s *Service) Subscribe(
 			)
 		},
 	)
-	return SubscribeResponse{Subscribed: true}, nil
+	return SubscribeResponse{History: subscription.History, Running: subscription.Running}, nil
 }
 
 func (s *Service) Unsubscribe(

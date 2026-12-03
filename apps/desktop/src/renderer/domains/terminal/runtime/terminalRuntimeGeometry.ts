@@ -1,18 +1,10 @@
+import { resizeTerminal } from "../daemon/daemonTerminalClient";
 import {
   MIN_FIT_INTERVAL_MS,
   MIN_HOST_SIZE_DELTA_PX,
   RESIZE_DEBOUNCE_MS,
   type TerminalRuntimeEntry,
 } from "./terminalRuntimeTypes";
-
-/**
- * Terminal runtime geometry helpers (desktop8 Phase 33: split from
- * terminalRuntimeRegistry.ts).
- *
- * Fit/refresh/resize-observer and host parking helpers operate on one
- * runtime entry; the resize callback is injected so this module stays free
- * of the registry map.
- */
 
 const MIN_TERMINAL_RECOVERY_WIDTH_PX = 48;
 const MIN_TERMINAL_RECOVERY_HEIGHT_PX = 32;
@@ -38,10 +30,7 @@ export function unparkTerminalHost(entry: TerminalRuntimeEntry): void {
   // which sets them based on the placeholder rect.
 }
 
-export function setupResizeObserver(
-  entry: TerminalRuntimeEntry,
-  onTerminalResized: ((tabId: string) => void) | null,
-): void {
+export function setupResizeObserver(entry: TerminalRuntimeEntry): void {
   disconnectResizeObserver(entry);
 
   let resizeTimerId: ReturnType<typeof setTimeout> | null = null;
@@ -76,7 +65,7 @@ export function setupResizeObserver(
       lastWidth = width;
       lastHeight = height;
       const didFit = safeFitTerminal(entry);
-      notifyTerminalResizeIfNeeded(entry, didFit, onTerminalResized);
+      notifyTerminalResizeIfNeeded(entry, didFit);
     }, RESIZE_DEBOUNCE_MS);
   });
 
@@ -135,11 +124,7 @@ export function refreshTerminalRenderer(entry: TerminalRuntimeEntry, action: str
   }
 }
 
-export function notifyTerminalResizeIfNeeded(
-  entry: TerminalRuntimeEntry,
-  didFit: boolean,
-  onTerminalResized: ((tabId: string) => void) | null,
-): void {
+export function notifyTerminalResizeIfNeeded(entry: TerminalRuntimeEntry, didFit: boolean): void {
   if (!didFit) {
     return;
   }
@@ -152,7 +137,16 @@ export function notifyTerminalResizeIfNeeded(
 
   entry.lastReportedCols = nextCols;
   entry.lastReportedRows = nextRows;
-  onTerminalResized?.(entry.tabId);
+  sendTerminalSize(entry);
+}
+
+/** Tells the shell the terminal's size; before the session is connected, connecting sends it. */
+export function sendTerminalSize(entry: TerminalRuntimeEntry): void {
+  if (!entry.sessionId) return;
+  const { cols, rows } = entry.terminal;
+  void resizeTerminal({ sessionId: entry.sessionId, cols, rows }).catch((error) =>
+    reportTerminalAsyncError("resize terminal", error),
+  );
 }
 
 /** Reports one terminal async error without breaking render lifecycle. */
@@ -174,8 +168,6 @@ export function tryFocusTerminal(entry: TerminalRuntimeEntry): boolean {
   entry.terminal.focus();
   return document.activeElement === terminalInput;
 }
-
-/** Test-only helper: clears all runtime entries between unit tests. */
 
 const XTERM_VIEWPORT_STYLE_ID = "yishan-xterm-viewport-style";
 const XTERM_RIGHT_OVERSCAN_PX = 16;
@@ -211,7 +203,6 @@ export function scheduleAttachSafetyFit(
   entry: TerminalRuntimeEntry,
   version: number,
   getRuntime: (tabId: string) => TerminalRuntimeEntry | null,
-  onTerminalResized: ((tabId: string) => void) | null,
 ): void {
   const runSafetyFit = () => {
     const current = getRuntime(entry.tabId);
@@ -229,7 +220,7 @@ export function scheduleAttachSafetyFit(
     }
 
     const didFit = safeFitTerminal(current);
-    notifyTerminalResizeIfNeeded(current, didFit, onTerminalResized);
+    notifyTerminalResizeIfNeeded(current, didFit);
     return true;
   };
 

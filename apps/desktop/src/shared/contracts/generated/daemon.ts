@@ -956,16 +956,6 @@ export type PullRequestHistory = {
   resolvedAt: string | null;
 };
 
-export type ReadRequest = {
-  sessionId: string;
-};
-
-export type ReadResponse = {
-  output: string;
-  exitCode?: number;
-  running: boolean;
-};
-
 export type RefreshPullRequestRequest = {
   workspaceId?: string;
   path?: string;
@@ -1194,7 +1184,8 @@ export type SubscribeRequest = {
 };
 
 export type SubscribeResponse = {
-  subscribed: boolean;
+  history: string;
+  running: boolean;
 };
 
 export type SystemAgentListModelsParams = {
@@ -1516,7 +1507,6 @@ export type DaemonMethods = {
   "terminal.killProcess": { params: KillProcessRequest; result: KillProcessResponse };
   "terminal.listDetectedPorts": { params: undefined; result: DetectedPort[] };
   "terminal.listSessions": { params: ListSessionsRequest; result: SessionSummary[] };
-  "terminal.read": { params: ReadRequest; result: ReadResponse };
   "terminal.resize": { params: ResizeRequest; result: ResizeResponse };
   "terminal.send": { params: SendRequest; result: SendResponse };
   "terminal.start": { params: StartRequest; result: StartResponse };

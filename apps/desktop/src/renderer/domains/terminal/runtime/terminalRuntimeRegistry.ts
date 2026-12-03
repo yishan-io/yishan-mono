@@ -2,18 +2,13 @@ import { createFixedRuntimeLayer } from "@renderer/ui/runtimeLayer/createFixedRu
 import { Terminal } from "@xterm/xterm";
 import { createTerminalLinkHandler, loadTerminalAddons } from "./terminalAddons";
 import {
-  MIN_FIT_INTERVAL_MS,
-  MIN_HOST_SIZE_DELTA_PX,
-  RESIZE_DEBOUNCE_MS,
   TERMINAL_OPTIONS,
   type TerminalRuntimeEntry,
-  type TerminalRuntimeState,
   type TerminalTabData,
   canTransition,
   transitionState,
 } from "./terminalRuntimeTypes";
 import { createTerminalWriteQueue } from "./terminalWriteQueue";
-import type { TerminalWriteQueue } from "./terminalWriteQueue";
 
 export type { TerminalRuntimeEntry, TerminalRuntimeState, TerminalTabData } from "./terminalRuntimeTypes";
 export { reportTerminalAsyncError } from "./terminalRuntimeGeometry";
@@ -34,46 +29,11 @@ import {
   unparkTerminalHost,
 } from "./terminalRuntimeGeometry";
 
-// ─── Resize Callback ───────────────────────────────────────────────────────────
-
-/**
- * External resize handler — set by the session service to propagate resize to PTY.
- * This avoids a circular import between registry and session service.
- */
-let onTerminalResized: ((tabId: string) => void) | null = null;
-
-export function setTerminalResizeHandler(handler: (tabId: string) => void): void {
-  onTerminalResized = handler;
-}
-
-/**
- * External dispose handler — set by the session service to clean up its tracking maps.
- */
-let onTerminalDisposed: ((tabId: string) => void) | null = null;
-
-export function setTerminalDisposeHandler(handler: (tabId: string) => void): void {
-  onTerminalDisposed = handler;
-}
-
-/**
- * External handler called when a previously-detached terminal is reattached.
- * The session service uses this to check exit state and close the tab if needed.
- */
-let onTerminalReattached: ((tabId: string) => void) | null = null;
-
-export function setTerminalReattachHandler(handler: (tabId: string) => void): void {
-  onTerminalReattached = handler;
-}
-
 // ─── Module State ──────────────────────────────────────────────────────────────
 
 const runtimesByTabId = new Map<string, TerminalRuntimeEntry>();
 const runtimeLayer = createFixedRuntimeLayer("terminal-root-host");
 const pendingFocusTabIds = new Set<string>();
-const MIN_TERMINAL_RECOVERY_WIDTH_PX = 48;
-const MIN_TERMINAL_RECOVERY_HEIGHT_PX = 32;
-
-type TerminalHostRect = Pick<DOMRectReadOnly, "width" | "height">;
 
 // ─── Core Registry APIs ────────────────────────────────────────────────────────
 
@@ -128,11 +88,9 @@ export function ensureTerminalRuntime(tabId: string, tabData?: TerminalTabData):
     writeQueue,
     sessionId: null,
     outputSubscription: null,
-    readIndex: 0,
-    didRequestClose: false,
+    isReplaying: false,
     resizeObserver: null,
     focusObserver: null,
-    exited: false,
     lastReportedCols: -1,
     lastReportedRows: -1,
     lastFitAt: 0,
@@ -192,13 +150,13 @@ export function attachTerminalRuntime(tabId: string, placeholder: HTMLElement): 
   entry.writeQueue.setDetached(false);
 
   // Set up resize observer for the host element.
-  setupResizeObserver(entry, onTerminalResized);
+  setupResizeObserver(entry);
 
   // Perform one definitive fit on attach when host has non-zero area.
   const didFitOnAttach = safeFitTerminal(entry, true);
 
   // Notify resize handler so PTY gets the new dimensions after fit.
-  notifyTerminalResizeIfNeeded(entry, didFitOnAttach, onTerminalResized);
+  notifyTerminalResizeIfNeeded(entry, didFitOnAttach);
 
   // Schedule a safety-net fit after attach.  On the next animation frame the
   // host should have settled to its final dimensions, so we re-attempt the fit
@@ -209,12 +167,11 @@ export function attachTerminalRuntime(tabId: string, placeholder: HTMLElement): 
   //
   // Without this safety-net, the terminal can remain at the default 80×24 if
   // the ResizeObserver chain fails to fire for any reason.
-  scheduleAttachSafetyFit(entry, version, (tabId) => runtimesByTabId.get(tabId) ?? null, onTerminalResized);
+  scheduleAttachSafetyFit(entry, version, (tabId) => runtimesByTabId.get(tabId) ?? null);
 
-  // If this was a reattach from detached state, refresh the renderer and check for pending exit.
+  // If this was a reattach from detached state, refresh the renderer.
   if (wasDetached) {
     refreshTerminalRenderer(entry, "refresh terminal after reattach");
-    onTerminalReattached?.(tabId);
   }
 
   armPendingTerminalFocus(entry, (tabId) => runtimesByTabId.get(tabId) ?? null, version);
@@ -245,19 +202,6 @@ export function requestTerminalRuntimeFocus(tabId: string): void {
 
   entry.pendingFocus = true;
   armPendingTerminalFocus(entry, (tabId) => runtimesByTabId.get(tabId) ?? null);
-}
-
-/** Clears a pending focus request when its terminal tab closes before focus can be applied. */
-export function clearTerminalRuntimeFocus(tabId: string): void {
-  pendingFocusTabIds.delete(tabId);
-
-  const entry = runtimesByTabId.get(tabId);
-  if (!entry) {
-    return;
-  }
-
-  entry.pendingFocus = false;
-  disconnectFocusObserver(entry);
 }
 
 /**
@@ -321,9 +265,6 @@ export function disposeTerminalRuntime(tabId: string): void {
   runtimesByTabId.delete(tabId);
 
   entry.state = "disposed";
-
-  // Notify session service to clean up its tracking.
-  onTerminalDisposed?.(tabId);
 }
 
 /**
@@ -351,7 +292,7 @@ export function forceFitTerminalRuntimes(tabIds: readonly string[]): void {
     }
 
     const didFit = safeFitTerminal(entry, true);
-    notifyTerminalResizeIfNeeded(entry, didFit, onTerminalResized);
+    notifyTerminalResizeIfNeeded(entry, didFit);
   }
 }
 
@@ -368,14 +309,6 @@ export function getTerminalRuntime(tabId: string): TerminalRuntimeEntry | null {
  */
 export function getActiveTerminalRuntimes(): TerminalRuntimeEntry[] {
   return Array.from(runtimesByTabId.values()).filter((entry) => entry.state !== "disposed");
-}
-
-/**
- * Returns true if the terminal runtime is currently attached and visible.
- */
-export function isTerminalRuntimeAttached(tabId: string): boolean {
-  const entry = runtimesByTabId.get(tabId);
-  return entry?.state === "attached";
 }
 
 /**
@@ -403,7 +336,7 @@ export function recoverAttachedTerminalRuntime(tabId: string): boolean {
     return false;
   }
 
-  notifyTerminalResizeIfNeeded(entry, true, onTerminalResized);
+  notifyTerminalResizeIfNeeded(entry, true);
   try {
     // xterm documents atlas corruption after OS sleep; preserve terminal text.
     entry.terminal.clearTextureAtlas();
@@ -414,60 +347,6 @@ export function recoverAttachedTerminalRuntime(tabId: string): boolean {
   refreshTerminalRenderer(entry, "refresh terminal after background restore");
   return true;
 }
-
-// ─── Session Lifecycle Integration ─────────────────────────────────────────────
-
-/**
- * Stores the session id on the runtime entry after session resolution.
- * Safe to call after dispose — silently no-ops if entry is gone.
- */
-export function setTerminalSessionId(tabId: string, sessionId: string): void {
-  const entry = runtimesByTabId.get(tabId);
-  if (entry) {
-    entry.sessionId = sessionId;
-  }
-}
-
-/**
- * Stores the output subscription handle on the runtime entry.
- * The subscription stays alive across attach/detach cycles.
- * Safe to call after dispose — silently no-ops if entry is gone.
- */
-export function setTerminalOutputSubscription(tabId: string, subscription: { unsubscribe: () => void }): void {
-  const entry = runtimesByTabId.get(tabId);
-  if (entry) {
-    // Unsubscribe any previous subscription before replacing.
-    entry.outputSubscription?.unsubscribe();
-    entry.outputSubscription = subscription;
-  }
-}
-
-/**
- * Updates the read index for output deduplication.
- * Safe to call after dispose — silently no-ops if entry is gone.
- */
-export function updateTerminalReadIndex(tabId: string, nextIndex: number): void {
-  const entry = runtimesByTabId.get(tabId);
-  if (entry && nextIndex > entry.readIndex) {
-    entry.readIndex = nextIndex;
-  }
-}
-
-// ─── Internal Helpers ──────────────────────────────────────────────────────────
-
-/**
- * Schedules a delayed safety-net fit after terminal attach.
- *
- * Retries on the next animation frame to catch cases where the initial
- * synchronous fit in attachTerminalRuntime was skipped (host rect still
- * zero/transient) or produced wrong dimensions (transient intermediate rect).
- * If the host rect is still not ready after one frame, falls back to a
- * 100ms setTimeout retry.
- *
- * Uses a non-forced fit so that MIN_FIT_INTERVAL_MS throttles redundant
- * work when a subsequent synchronous fit (e.g. from a second attach call)
- * already succeeded before this callback fires.
- */
 
 export function __resetTerminalRuntimeRegistryForTests(): void {
   for (const tabId of Array.from(runtimesByTabId.keys())) {

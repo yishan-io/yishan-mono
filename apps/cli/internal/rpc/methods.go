@@ -139,7 +139,6 @@ const (
 
 	MethodTerminalStart        = "terminal.start"
 	MethodTerminalSend         = "terminal.send"
-	MethodTerminalRead         = "terminal.read"
 	MethodTerminalStop         = "terminal.stop"
 	MethodTerminalKillProcess  = "terminal.killProcess"
 	MethodTerminalListSessions = "terminal.listSessions"
