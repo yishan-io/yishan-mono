@@ -20,7 +20,7 @@ export type DiffSession = {
   key: string;
   workspaceId: string;
   path: string;
-  /** Where the content is read from when it is refreshed; fixed when the session is created. */
+  /** Where the content is read from when it is refreshed. */
   source: DiffSource;
   oldContent: string;
   newContent: string;
@@ -48,7 +48,7 @@ export type DiffSessionState = {
   sessions: Record<string, DiffSession>;
   /**
    * Opens the session for a path, or reveals the one that exists (taking the
-   * new content, keeping its source and never turning a real tab back into a
+   * new content and source, and never turning a real tab back into a
    * preview). A new preview replaces the workspace's current diff preview.
    * Returns the session key.
    */
@@ -82,6 +82,7 @@ export const diffSessionStore = create<DiffSessionState>()(
         const existing = state.sessions[key];
         if (existing) {
           existing.reveal = true;
+          existing.source = input.source;
           existing.oldContent = input.oldContent;
           existing.newContent = input.newContent;
           existing.files = input.files;

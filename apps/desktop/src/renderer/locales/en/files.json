@@ -80,6 +80,7 @@
       "expandFolder": "Expand folder {{name}}",
       "collapseFolder": "Collapse folder {{name}}",
       "viewAllDiffs": "View all diffs",
+      "openDiffFailed": "Failed to open the diff",
       "changesIn": "Changes in {{hash}}",
       "changesInAll": "Changes in all"
     },

@@ -3,6 +3,8 @@ import { PaneLoadingBar } from "@renderer/ui/common/PaneLoadingBar";
 import { CommitComparison } from "@renderer/ui/git/CommitComparison";
 import { useTranslation } from "react-i18next";
 import { LuEye } from "react-icons/lu";
+import { openDiff, openFilesDiff } from "../../openDiff";
+import type { DiffSource } from "../../state/diffSessionStore";
 import { ChangesList } from "../changes-list/ChangesList";
 import { useChangesTabActions } from "./useChangesTabActions";
 import { useChangesTabState } from "./useChangesTabState";
@@ -25,23 +27,21 @@ export function ChangesTabView() {
     selectAll,
     selectCommit,
   } = useChangesTabState();
-  const { trackPaths, revertPaths, unstagePaths, selectCommitChangedFile, selectWorkspaceFile, viewAllDiffs } =
-    useChangesTabActions({
-      selectedWorkspaceId,
-      selectedWorkspaceWorktreePath,
-      refreshChanges,
-    });
+  const { trackPaths, revertPaths, unstagePaths } = useChangesTabActions({
+    selectedWorkspaceId,
+    selectedWorkspaceWorktreePath,
+    refreshChanges,
+  });
 
   const allFiles = visibleChanges.flatMap((section) => section.files);
   const hasFiles = allFiles.length > 0;
 
-  const handleViewAllDiffs = () => {
-    if (!hasFiles) return;
-    const commitHash =
-      selectedComparison !== "uncommitted" && selectedComparison !== "all" ? selectedComparison : undefined;
-    const targetBranch = selectedComparison === "all" ? selectedWorkspaceSourceBranch : undefined;
-    void viewAllDiffs(allFiles, isCommitChangesMode, commitHash, targetBranch);
-  };
+  const source: DiffSource =
+    selectedComparison === "uncommitted"
+      ? { kind: "workspace" }
+      : selectedComparison === "all"
+        ? { kind: "branch", targetBranch: selectedWorkspaceSourceBranch }
+        : { kind: "commit", commitHash: selectedComparison };
 
   return (
     <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
@@ -59,7 +59,7 @@ export function ChangesTabView() {
           >
             <CommitComparison
               comparison={repoCommitComparison}
-              targetBranch={selectedWorkspaceSourceBranch ?? ""}
+              targetBranch={selectedWorkspaceSourceBranch}
               selectedComparison={selectedComparison}
               onSelectUncommitted={selectUncommitted}
               onSelectAll={selectAll}
@@ -73,7 +73,7 @@ export function ChangesTabView() {
               <Button
                 size="small"
                 startIcon={<LuEye size={14} />}
-                onClick={handleViewAllDiffs}
+                onClick={() => void openFilesDiff({ workspaceId: selectedWorkspaceId, files: allFiles, source })}
                 variant="text"
                 sx={{ fontSize: 12, minWidth: 0, px: 1 }}
               >
@@ -88,18 +88,7 @@ export function ChangesTabView() {
             onStage={(paths) => void trackPaths(paths)}
             onUnstage={(paths) => void unstagePaths(paths)}
             onRevert={(paths) => void revertPaths(paths)}
-            onSelectFile={async (file) => {
-              if (isCommitChangesMode) {
-                const commitHashForSelection =
-                  selectedComparison !== "uncommitted" && selectedComparison !== "all" ? selectedComparison : undefined;
-                const targetBranchForAllSelection =
-                  selectedComparison === "all" ? selectedWorkspaceSourceBranch : undefined;
-                await selectCommitChangedFile(file.path, commitHashForSelection, targetBranchForAllSelection);
-                return;
-              }
-
-              await selectWorkspaceFile(file);
-            }}
+            onSelectFile={({ path }) => void openDiff({ workspaceId: selectedWorkspaceId, path, source })}
           />
         </>
       )}

@@ -3,12 +3,12 @@
 import { applyEntryDeleted, applyEntryRenamed } from "@renderer/domains/files";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { diffSessionKey, diffSessionStore } from "../state/diffSessionStore";
-import { startDiffEntrySync } from "./diffEntrySync";
+import { startDiffSessionSync } from "./diffSessionSync";
 
 const initial = diffSessionStore.getState();
 const keys = () => Object.keys(diffSessionStore.getState().sessions).sort();
 
-describe("diffEntrySync", () => {
+describe("diffSessionSync", () => {
   let stop: () => void;
 
   beforeEach(() => {
@@ -26,7 +26,7 @@ describe("diffEntrySync", () => {
         preview: false,
       });
     }
-    stop = startDiffEntrySync();
+    stop = startDiffSessionSync();
   });
 
   afterEach(() => {

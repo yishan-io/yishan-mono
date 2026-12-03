@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type OpenDiffSessionInput, diffSessionKey, diffSessionStore } from "../state/diffSessionStore";
-import { startDiffSessionRefresh } from "./diffSessionRefresh";
+import { startDiffSessionSync } from "./diffSessionSync";
 
 type Topic = "workspace.files.changed" | "git.changed";
 type Payload = { workspaceId: string; changedRelativePaths?: string[] };
@@ -62,7 +62,7 @@ const open = (path: string, overrides: Partial<OpenDiffSessionInput> = {}) =>
 const session = (path: string, workspaceId = "w1") =>
   diffSessionStore.getState().sessions[diffSessionKey(workspaceId, path)];
 
-describe("diffSessionRefresh", () => {
+describe("diffSessionSync", () => {
   let stop: () => void;
 
   beforeEach(() => {
@@ -79,7 +79,7 @@ describe("diffSessionRefresh", () => {
       oldContent: `base:${targetBranch}`,
       newContent: "tip",
     }));
-    stop = startDiffSessionRefresh();
+    stop = startDiffSessionSync();
   });
 
   afterEach(() => {
@@ -90,76 +90,35 @@ describe("diffSessionRefresh", () => {
     vi.clearAllMocks();
   });
 
-  describe("a new session", () => {
-    it("is read once when it is added, from the source it was opened with", async () => {
-      open("a.ts");
-      open("b.ts", { source: { kind: "commit", commitHash: "abc" } });
-      open("c.ts", { source: { kind: "branch", targetBranch: "main" } });
-      await flush();
+  it("keeps the content when a read fails", async () => {
+    open("a.ts");
+    mocks.readDiff.mockRejectedValueOnce(new Error("offline"));
+    emit("git.changed", { workspaceId: "w1" });
+    await flush();
 
-      expect(mocks.readDiff).toHaveBeenCalledWith({ workspaceId: "w1", path: "a.ts" });
-      expect(mocks.readCommitDiff).toHaveBeenCalledWith({ workspaceId: "w1", commitHash: "abc", path: "b.ts" });
-      expect(mocks.readBranchComparisonDiff).toHaveBeenCalledWith({
-        workspaceId: "w1",
-        targetBranch: "main",
-        path: "c.ts",
-      });
-      expect(session("a.ts")).toMatchObject({ oldContent: "head:a.ts", newContent: "disk:a.ts" });
-      expect(session("b.ts")).toMatchObject({ oldContent: "before:abc", newContent: "after:abc" });
-      expect(session("c.ts")).toMatchObject({ oldContent: "base:main", newContent: "tip" });
+    expect(session("a.ts")).toMatchObject({ oldContent: "old", newContent: "new" });
+  });
+
+  it("reads a diff from the source it was opened with", async () => {
+    open("b.ts", { source: { kind: "commit", commitHash: "abc" } });
+    open("c.ts", { source: { kind: "branch", targetBranch: "main" } });
+    emit("git.changed", { workspaceId: "w1" });
+    await flush();
+
+    expect(session("b.ts")).toMatchObject({ oldContent: "before:abc", newContent: "after:abc" });
+    expect(session("c.ts")).toMatchObject({ oldContent: "base:main", newContent: "tip" });
+  });
+
+  it("keeps a multi-file diff as opened: its label is not a path", async () => {
+    open("2 files changed", {
+      files: [{ path: "a.ts", oldContent: "", newContent: "", changeKind: "added", additions: 0, deletions: 0 }],
     });
+    await flush();
+    emit("git.changed", { workspaceId: "w1" });
+    await flush();
 
-    it("is not read again when it is reopened", async () => {
-      open("a.ts");
-      await flush();
-      mocks.readDiff.mockClear();
-
-      open("a.ts");
-      await flush();
-
-      expect(mocks.readDiff).not.toHaveBeenCalled();
-    });
-
-    it("is read when it existed before the subscription started", async () => {
-      stop();
-      mocks.readDiff.mockClear();
-      open("early.ts");
-      stop = startDiffSessionRefresh();
-      await flush();
-
-      expect(session("early.ts")?.newContent).toBe("disk:early.ts");
-    });
-
-    it("keeps its content when the read fails", async () => {
-      mocks.readDiff.mockRejectedValueOnce(new Error("offline"));
-      open("a.ts");
-      await flush();
-
-      expect(session("a.ts")).toMatchObject({ oldContent: "old", newContent: "new" });
-    });
-
-    it("is a re-keyed session after a rename: read again under the new path", async () => {
-      open("a.ts");
-      await flush();
-      mocks.readDiff.mockClear();
-
-      diffSessionStore.getState().renamePath("w1", "a.ts", "b.ts");
-      await flush();
-
-      expect(mocks.readDiff).toHaveBeenCalledWith({ workspaceId: "w1", path: "b.ts" });
-    });
-
-    it("keeps a multi-file diff as opened: its label is not a path", async () => {
-      open("2 files changed", {
-        files: [{ path: "a.ts", oldContent: "", newContent: "", changeKind: "added", additions: 0, deletions: 0 }],
-      });
-      await flush();
-      emit("git.changed", { workspaceId: "w1" });
-      await flush();
-
-      expect(mocks.readDiff).not.toHaveBeenCalled();
-      expect(session("2 files changed")).toMatchObject({ oldContent: "old", newContent: "new" });
-    });
+    expect(mocks.readDiff).not.toHaveBeenCalled();
+    expect(session("2 files changed")).toMatchObject({ oldContent: "old", newContent: "new" });
   });
 
   describe("daemon events", () => {

@@ -80,6 +80,7 @@
       "expandFolder": "展开文件夹 {{name}}",
       "collapseFolder": "收起文件夹 {{name}}",
       "viewAllDiffs": "查看全部差异",
+      "openDiffFailed": "打开差异失败",
       "changesIn": "{{hash}} 中的更改",
       "changesInAll": "全部更改"
     },

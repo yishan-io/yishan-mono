@@ -5,7 +5,7 @@ import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/quer
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { diffSessionStore } from "../state/diffSessionStore";
-import { startDiffWorkspaceSync } from "./diffWorkspaceSync";
+import { startDiffSessionSync } from "./diffSessionSync";
 
 const initialDiffs = diffSessionStore.getState();
 const initialAuthState = sessionStore.getState();
@@ -23,7 +23,7 @@ function workspace(id: string): WorkspaceRecord {
 const workspaceIds = () =>
   [...new Set(Object.values(diffSessionStore.getState().sessions).map((s) => s.workspaceId))].sort();
 
-describe("diffWorkspaceSync", () => {
+describe("diffSessionSync", () => {
   let stop: () => void;
 
   beforeEach(() => {
@@ -42,7 +42,7 @@ describe("diffWorkspaceSync", () => {
         preview: false,
       });
     }
-    stop = startDiffWorkspaceSync();
+    stop = startDiffSessionSync();
     // The first list seen is the baseline.
     seedWorkspaces([workspace("w1"), workspace("w2")]);
   });

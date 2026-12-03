@@ -47,8 +47,10 @@ describe("diffSessionStore", () => {
       const key = open("a.ts", { source: { kind: "branch", targetBranch: "main" }, newContent: "newer" });
 
       expect(Object.keys(sessions())).toHaveLength(2);
-      // Reopening takes the new content but keeps the source the session was created with.
-      expect(sessions()[key]).toMatchObject({ source: { kind: "commit", commitHash: "abc" }, newContent: "newer" });
+      expect(sessions()[key]).toMatchObject({
+        source: { kind: "branch", targetBranch: "main" },
+        newContent: "newer",
+      });
     });
 
     it("asks to reveal an existing session again and never turns a real tab back into a preview", () => {

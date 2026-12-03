@@ -2,6 +2,7 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { diffSessionStore } from "../../state/diffSessionStore";
 import { ChangesTabView } from "./ChangesTabView";
 
 type GitChangesResponse = {
@@ -35,7 +36,6 @@ const mocks = vi.hoisted(() => ({
   subscribeWorkspaceGitChanged: vi.fn(
     (_listener: (payload: { workspaceId: string; workspaceWorktreePath: string }) => void) => () => {},
   ),
-  openTab: vi.fn(),
   workspaceState: {
     selectedWorkspaceId: "workspace-1",
     workspaces: [
@@ -99,9 +99,6 @@ vi.mock("@renderer/domains/workspace/state/workspaceStore", () => {
   );
   return { workspaceStore: navStore };
 });
-vi.mock("../../commands/diffSessionFlows", () => ({
-  openDiff: (...args: unknown[]) => mocks.openTab(...args),
-}));
 
 vi.mock("react-i18next", () => ({
   initReactI18next: {
@@ -121,6 +118,8 @@ vi.mock("react-i18next", () => ({
     },
   }),
 }));
+
+const openSessions = () => Object.values(diffSessionStore.getState().sessions);
 
 describe("ChangesTabView", () => {
   beforeEach(() => {
@@ -150,7 +149,7 @@ describe("ChangesTabView", () => {
     mocks.readCommitDiff.mockResolvedValue({ oldContent: "", newContent: "" });
     mocks.subscribeWorkspaceGitChanged.mockReset();
     mocks.subscribeWorkspaceGitChanged.mockImplementation(() => () => {});
-    mocks.openTab.mockReset();
+    diffSessionStore.setState({ sessions: {} });
   });
 
   afterEach(() => {
@@ -488,17 +487,16 @@ describe("ChangesTabView", () => {
         commitHash: "abc123456",
         path: "src/a.ts",
       });
-      expect(mocks.openTab).toHaveBeenCalledWith({
-        workspaceId: "workspace-1",
-        path: "src/a.ts",
-        changeKind: "modified",
-        additions: 0,
-        deletions: 0,
-        oldContent: "old",
-        newContent: "new",
-        source: { kind: "commit", commitHash: "abc123456" },
-        preview: true,
-      });
+      expect(openSessions()).toMatchObject([
+        {
+          workspaceId: "workspace-1",
+          path: "src/a.ts",
+          oldContent: "old",
+          newContent: "new",
+          source: { kind: "commit", commitHash: "abc123456" },
+          preview: true,
+        },
+      ]);
     });
   });
 
@@ -557,17 +555,16 @@ describe("ChangesTabView", () => {
         targetBranch: "origin/main",
         path: "src/a.ts",
       });
-      expect(mocks.openTab).toHaveBeenCalledWith({
-        workspaceId: "workspace-1",
-        path: "src/a.ts",
-        changeKind: "modified",
-        additions: 0,
-        deletions: 0,
-        oldContent: "old",
-        newContent: "new",
-        source: { kind: "branch", targetBranch: "origin/main" },
-        preview: true,
-      });
+      expect(openSessions()).toMatchObject([
+        {
+          workspaceId: "workspace-1",
+          path: "src/a.ts",
+          oldContent: "old",
+          newContent: "new",
+          source: { kind: "branch", targetBranch: "origin/main" },
+          preview: true,
+        },
+      ]);
     });
   });
 
@@ -602,13 +599,13 @@ describe("ChangesTabView", () => {
         workspaceId: "workspace-1",
         path: "apps/desktop/src/main/ipc.ts",
       });
-      expect(mocks.openTab).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(openSessions()).toMatchObject([
+        {
           path: "apps/desktop/src/main/ipc.ts",
           oldContent: "old content\n",
           newContent: "new content\n",
-        }),
-      );
+        },
+      ]);
     });
   });
 
@@ -646,12 +643,12 @@ describe("ChangesTabView", () => {
         workspaceId: "workspace-1",
         path: "src/new.ts",
       });
-      expect(mocks.openTab).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(openSessions()).toMatchObject([
+        {
           path: "src/new.ts",
           newContent: "const x = 1;\n",
-        }),
-      );
+        },
+      ]);
     });
   });
 
@@ -728,17 +725,16 @@ describe("ChangesTabView", () => {
     fireEvent.click(screen.getByText("new-name.ts"));
 
     await waitFor(() => {
-      expect(mocks.openTab).toHaveBeenCalledWith({
-        workspaceId: "workspace-1",
-        path: "src/new-name.ts",
-        changeKind: "renamed",
-        additions: 0,
-        deletions: 0,
-        oldContent: "old",
-        newContent: "new",
-        source: { kind: "workspace" },
-        preview: true,
-      });
+      expect(openSessions()).toMatchObject([
+        {
+          workspaceId: "workspace-1",
+          path: "src/new-name.ts",
+          oldContent: "old",
+          newContent: "new",
+          source: { kind: "workspace" },
+          preview: true,
+        },
+      ]);
     });
   });
 
