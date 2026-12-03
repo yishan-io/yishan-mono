@@ -1,3 +1,4 @@
+import { getParentRelativePath, joinRelativePath } from "../fileTreePaths";
 import type { TreeNode } from "./types";
 import type { VisibleRow } from "./types";
 
@@ -170,29 +171,13 @@ export function collectAncestorDirectoryPaths(path: string): string[] {
   return ancestorPaths;
 }
 
-/** Returns the last path segment used as one displayed or editable entry name. */
-export function getEntryName(path: string): string {
-  return path.split("/").filter(Boolean).at(-1) ?? "";
-}
-
-/** Resolves one parent directory path from a workspace-relative file-tree path. */
-export function getParentDirectoryPath(path: string): string {
-  const parts = path.split("/").filter(Boolean);
-  return parts.slice(0, -1).join("/");
-}
-
 /** Resolves the destination directory for one selected file-tree path. */
 export function resolveDestinationDirectoryPath(targetPath: string, targetIsDirectory: boolean): string {
   if (!targetPath) {
     return "";
   }
 
-  return targetIsDirectory ? targetPath : getParentDirectoryPath(targetPath);
-}
-
-/** Joins one base path with one child name using normalized forward slashes. */
-export function joinChildPath(basePath: string, name: string): string {
-  return basePath ? `${basePath}/${name}` : name;
+  return targetIsDirectory ? targetPath : getParentRelativePath(targetPath);
 }
 
 /** Resolves one unique child name under a base path with numeric suffix fallback. */
@@ -207,7 +192,7 @@ export function resolveUniqueChildName(existingEntries: string[], basePath: stri
   let attempt = seedName;
   let index = 1;
 
-  while (existing.has(joinChildPath(basePath, attempt))) {
+  while (existing.has(joinRelativePath(basePath, attempt))) {
     attempt = `${seedName}-${index}`;
     index += 1;
   }

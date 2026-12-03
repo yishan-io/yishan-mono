@@ -3,9 +3,14 @@
 import { sessionStore } from "@renderer/domains/session";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fileSessionStore } from "../state/fileSessionStore";
-import { startFileWorkspaceSync } from "./fileWorkspaceSync";
+import { startFileSessionSync } from "./fileSessionSync";
+
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "file.read": async () => ({ content: "" }) });
+});
 
 const initialFiles = fileSessionStore.getState();
 const initialAuthState = sessionStore.getState();
@@ -23,7 +28,7 @@ function workspace(id: string): WorkspaceRecord {
 const workspaceIds = () =>
   [...new Set(Object.values(fileSessionStore.getState().sessions).map((s) => s.workspaceId))].sort();
 
-describe("fileWorkspaceSync", () => {
+describe("startFileSessionSync", () => {
   let stop: () => void;
 
   beforeEach(() => {
@@ -31,7 +36,7 @@ describe("fileWorkspaceSync", () => {
     fileSessionStore.getState().open({ workspaceId: "w1", path: "a.ts", view: "file", preview: false });
     fileSessionStore.getState().open({ workspaceId: "w1", path: "b.png", view: "media", preview: false });
     fileSessionStore.getState().open({ workspaceId: "w2", path: "a.ts", view: "file", preview: false });
-    stop = startFileWorkspaceSync();
+    stop = startFileSessionSync();
     // The first list seen is the baseline.
     seedWorkspaces([workspace("w1"), workspace("w2")]);
   });

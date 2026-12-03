@@ -1,6 +1,6 @@
-import { listFiles } from "../daemon/daemonFileClient";
-import { openWorkspaceFile } from "../fileSessionFlows";
-import { createFile } from "../mutations/entryMutations";
+import { createFile } from "../../../mutations/entryMutations";
+import { openWorkspaceFile } from "../../../openFile";
+import { listFiles } from "../../../queries/listFiles";
 
 const WHITEBOARD_BASE_NAME = "whiteboard";
 const WHITEBOARD_EXTENSION = "excalidraw";

@@ -1,9 +1,8 @@
+import type { WorkspaceFileEntry } from "@shared/contracts/rpcRequestTypes";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { listFiles, listFilesBatch } from "../../../daemon/daemonFileClient";
-import type { WorkspaceFileEntry } from "../../../externalApps";
-import { mergeWorkspaceEntries } from "../fileTreeMerge";
+import { listFiles, listFilesBatch } from "../../../queries/listFiles";
 import { normalizeRelativePath } from "../fileTreePaths";
-import { applyDirectoryRefreshes, resolveRefreshDirectoryPaths } from "../fileTreeRefreshRules";
+import { applyDirectoryRefreshes, mergeWorkspaceEntries, resolveRefreshDirectoryPaths } from "./fileTreeRefreshRules";
 
 type Entries = WorkspaceFileEntry[];
 type Waiter = { resolve: (entries: Entries) => void; reject: (error: unknown) => void };

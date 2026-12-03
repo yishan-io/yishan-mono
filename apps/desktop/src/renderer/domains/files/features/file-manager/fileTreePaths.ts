@@ -22,3 +22,9 @@ export function joinRelativePath(basePath: string, childName: string): string {
   const normalizedBasePath = normalizeRelativePath(basePath);
   return normalizedBasePath ? `${normalizedBasePath}/${childName}` : childName;
 }
+
+export function resolveWorkspaceAbsolutePath(worktreePath: string, relativePath: string): string {
+  const trimmedRoot = worktreePath.replace(/\/+$/, "");
+  const trimmedRelative = relativePath.replace(/^\/+/, "");
+  return `${trimmedRoot}/${trimmedRelative}`;
+}

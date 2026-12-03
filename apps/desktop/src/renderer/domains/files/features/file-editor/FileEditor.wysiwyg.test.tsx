@@ -126,7 +126,7 @@ vi.mock("./monaco/monacoSetup", () => ({
   },
 }));
 
-vi.mock("../../editorLanguage", () => ({
+vi.mock("./monaco/editorLanguage", () => ({
   getLanguageId: (path: string) => {
     if (path.endsWith(".unknown")) return null;
     if (path.endsWith(".ts")) return "typescript";
@@ -134,10 +134,6 @@ vi.mock("../../editorLanguage", () => ({
     if (path.endsWith(".md") || path.endsWith(".mdx")) return "markdown";
     return "plaintext";
   },
-  isMarkdownFile: (path: string) => {
-    return path.endsWith(".md") || path.endsWith(".mdx");
-  },
-  isExcalidrawFile: (path: string) => path.endsWith(".excalidraw"),
 }));
 
 const capturedExcalidrawProps: { current: Record<string, unknown> } = { current: {} };

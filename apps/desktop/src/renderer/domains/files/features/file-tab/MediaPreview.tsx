@@ -2,7 +2,7 @@ import { AudioPreview } from "@renderer/ui/file/AudioPreview";
 import type { FilePreviewProps } from "@renderer/ui/file/FilePreview";
 import { ImagePreview } from "@renderer/ui/file/ImagePreview";
 import { VideoPreview } from "@renderer/ui/file/VideoPreview";
-import { isAudioFile, isVideoFile } from "../file-editor/monaco/editorLanguage";
+import { isAudioFile, isVideoFile } from "../../state/fileTypes";
 
 type MediaPreviewProps = FilePreviewProps & { url: string };
 

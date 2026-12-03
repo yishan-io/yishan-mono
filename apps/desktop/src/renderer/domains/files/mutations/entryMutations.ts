@@ -1,6 +1,6 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
-import { emitFileEntryChange } from "../fileEntryEvents";
+import { emitFileEntryChange } from "./entryChanges";
 
 /**
  * Writes to the entries of a workspace's file tree. Open tabs of a renamed or

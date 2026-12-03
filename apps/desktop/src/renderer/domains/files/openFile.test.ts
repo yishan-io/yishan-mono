@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { openWorkspaceFile, saveFileSession } from "./fileSessionFlows";
+import { openWorkspaceFile } from "./openFile";
 import { fileSessionKey, fileSessionStore } from "./state/fileSessionStore";
 
 const mocks = vi.hoisted(() => ({
@@ -72,29 +72,5 @@ describe("openWorkspaceFile", () => {
   it("opens a png linked from a document as media, not as text", () => {
     const key = openWorkspaceFile({ workspaceId: "w1", path: "docs/diagram.png" });
     expect(sessions()[key as string]?.view).toBe("media");
-  });
-});
-
-describe("saveFileSession", () => {
-  it("writes the content and marks the session saved", async () => {
-    const key = openWorkspaceFile({ workspaceId: "w1", path: "a.ts", content: "a" }) as string;
-    fileSessionStore.getState().setContent(key, "b");
-    mocks.writeFile.mockResolvedValueOnce(undefined);
-
-    await saveFileSession(key, "b");
-
-    expect(mocks.writeFile).toHaveBeenCalledWith({ workspaceId: "w1", path: "a.ts", content: "b" });
-    expect(sessions()[key]).toMatchObject({ content: "b", savedContent: "b" });
-  });
-
-  it("keeps the session modified when the write fails", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const key = openWorkspaceFile({ workspaceId: "w1", path: "a.ts", content: "a" }) as string;
-    mocks.writeFile.mockRejectedValueOnce(new Error("disk full"));
-
-    await saveFileSession(key, "b");
-
-    expect(sessions()[key]).toMatchObject({ content: "a", savedContent: "a" });
-    expect(error).toHaveBeenCalled();
   });
 });

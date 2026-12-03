@@ -5,7 +5,7 @@ import { FileResult } from "@renderer/ui/file/FileResult";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BiSearch } from "react-icons/bi";
-import { openWorkspaceFile } from "../../fileSessionFlows";
+import { openWorkspaceFile } from "../../openFile";
 import { fileTreeStore } from "../../state/fileTreeStore";
 import { useFileSearch } from "./useFileSearch";
 

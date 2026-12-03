@@ -1,27 +1,20 @@
-/**
- * Files feature public API.
- */
-
 export {
   loadVditorEditor,
   resolveVditorLang,
   type VditorEditorHandle,
 } from "./features/file-editor/vditor/vditorEditorFacade";
 
-export { resolveChatFilePath } from "./commands/fileCommands";
-export { resolveWorkspaceAbsolutePath } from "./features/file-manager/fileTreeEntries";
+export { resolveWorkspaceAbsolutePath } from "./features/file-manager/fileTreePaths";
 export { fileTreeStore } from "./state/fileTreeStore";
 export { type FileSession, fileSessionStore } from "./state/fileSessionStore";
-export { type OpenWorkspaceFileInput, openWorkspaceFile } from "./fileSessionFlows";
+export { type OpenWorkspaceFileInput, openWorkspaceFile } from "./openFile";
 
-export { type FileEntryChange, emitFileEntryChange, subscribeFileEntryChanges } from "./fileEntryEvents";
-export { fileTabKind, mediaTabKind } from "./fileTabKinds";
-export { filesRightPanel } from "./rightPanel";
+export { type FileEntryChange, emitFileEntryChange, subscribeFileEntryChanges } from "./mutations/entryChanges";
+export { fileTabKind, mediaTabKind } from "./features/file-tab/fileTabKinds";
+export { filesRightPanel } from "./features/file-manager/filesRightPanel";
 export { startFileSessionSync } from "./subscriptions/fileSessionSync";
 export { startFileTreeEventHandlers } from "./subscriptions/fileTreeEventHandlers";
-export { createNewWhiteboard } from "./commands/whiteboardCommands";
-
-// Stable UI entry points for cross-feature composition.
+export { createNewWhiteboard } from "./features/file-editor/excalidraw/createWhiteboard";
 
 export { QuickOpen } from "./features/quick-open-file/QuickOpen";
 export {
@@ -38,8 +31,6 @@ export {
 export { FileTree } from "./features/file-manager/file-tree";
 export { MarkdownSettingsView } from "./features/markdown-settings/MarkdownSettingsView";
 export { FileEditor } from "./features/file-editor/FileEditor";
-
-export { SYSTEM_FILE_MANAGER_APP_ID, type ExternalAppId } from "./externalApps";
 
 export {
   isAbsoluteUrl,

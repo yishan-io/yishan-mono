@@ -2,9 +2,8 @@ import { externalAppPreference, updatePreference } from "@renderer/domains/prefe
 import { writeClipboardText } from "@renderer/platform/clipboard";
 import { daemonClient } from "@renderer/transport/daemon";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
+import { type ExternalAppId, SYSTEM_FILE_MANAGER_APP_ID } from "@shared/external-apps/externalApps";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { type ExternalAppId, SYSTEM_FILE_MANAGER_APP_ID } from "../../../externalApps";
-import { openWorkspaceFile as openFileSession } from "../../../fileSessionFlows";
 import {
   copyEntries,
   createFile,
@@ -13,8 +12,14 @@ import {
   moveEntry,
   writePayloads,
 } from "../../../mutations/entryMutations";
-import { resolveWorkspaceAbsolutePath } from "../fileTreeEntries";
-import { getParentRelativePath, getPathName, joinRelativePath, normalizeRelativePath } from "../fileTreePaths";
+import { openWorkspaceFile as openFileSession } from "../../../openFile";
+import {
+  getParentRelativePath,
+  getPathName,
+  joinRelativePath,
+  normalizeRelativePath,
+  resolveWorkspaceAbsolutePath,
+} from "../fileTreePaths";
 import { type TreeClipboard, readPasteSource, readSystemPaths } from "./pasteSource";
 import { useListing } from "./useListing";
 import { type OperationResult, useOperationRunner } from "./useOperationRunner";

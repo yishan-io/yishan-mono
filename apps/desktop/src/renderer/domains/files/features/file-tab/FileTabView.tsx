@@ -4,14 +4,14 @@ import { useWorkspace } from "@renderer/domains/workspace";
 import { copyToClipboard } from "@renderer/platform/clipboard";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { UnsupportedFileView } from "@renderer/ui/file/UnsupportedFileView";
+import { SYSTEM_FILE_MANAGER_APP_ID, findExternalAppPreset } from "@shared/external-apps/externalApps";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { SYSTEM_FILE_MANAGER_APP_ID, findExternalAppPreset } from "../../externalApps";
-import { saveFileSession } from "../../fileSessionFlows";
 import { fileSessionStore } from "../../state/fileSessionStore";
-import { buildWorkspaceFileUrl } from "../../workspaceFileUrl";
 import { FileEditor } from "../file-editor/FileEditor";
 import { MediaPreview } from "./MediaPreview";
+import { saveFile } from "./saveFile";
+import { buildWorkspaceFileUrl } from "./workspaceFileUrl";
 
 type FileTabViewProps = {
   sessionKey: string;
@@ -81,7 +81,7 @@ export function FileTabView({ sessionKey, active }: FileTabViewProps) {
         isDeleted={session.isDeleted}
         isIgnored={session.isIgnored}
         onContentChange={(next) => fileSessionStore.getState().setContent(sessionKey, next)}
-        onSave={(next) => saveFileSession(sessionKey, next)}
+        onSave={(next) => saveFile(sessionKey, next)}
         {...shared}
       />
     );

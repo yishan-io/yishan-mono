@@ -1,7 +1,7 @@
-import { subscribeFileEntryChanges } from "../fileEntryEvents";
+import { subscribeClosedWorkspaces } from "@renderer/domains/workspace";
+import { subscribeFileEntryChanges } from "../mutations/entryChanges";
 import { fileSessionStore } from "../state/fileSessionStore";
 import { startFileSessionRefresh } from "./fileSessionRefresh";
-import { startFileWorkspaceSync } from "./fileWorkspaceSync";
 
 /** Sessions of a renamed or moved entry follow it, those of a deleted one close. */
 function startFollowingEntries(): () => void {
@@ -12,9 +12,16 @@ function startFollowingEntries(): () => void {
   });
 }
 
+/** Drops the sessions of closed workspaces. */
+function startClosingWithWorkspaces(): () => void {
+  return subscribeClosedWorkspaces((closed) => {
+    for (const id of closed) fileSessionStore.getState().removeWorkspace(id);
+  });
+}
+
 /** Starts everything that keeps file sessions in step with the file tree, the disk and the workspace list. */
 export function startFileSessionSync(): () => void {
-  const stops = [startFollowingEntries(), startFileSessionRefresh(), startFileWorkspaceSync()];
+  const stops = [startFollowingEntries(), startFileSessionRefresh(), startClosingWithWorkspaces()];
   return () => {
     for (const stop of stops) stop();
   };

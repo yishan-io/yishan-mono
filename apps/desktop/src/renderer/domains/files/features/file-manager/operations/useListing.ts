@@ -1,12 +1,22 @@
 import { useWorkspaces, workspaceStore } from "@renderer/domains/workspace";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { WorkspaceFileEntry } from "@shared/contracts/rpcRequestTypes";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { WorkspaceFileEntry } from "../../../externalApps";
 import { fileTreeStore } from "../../../state/fileTreeStore";
-import { mapIgnoredWorkspaceEntryPaths, mapWorkspaceEntryPaths } from "../fileTreeEntries";
 import { FileTreeRefreshCancelledError, FileTreeRefreshRuntime, type FileTreeSnapshot } from "./fileTreeRefreshRuntime";
 
 const EMPTY_PATHS: string[] = [];
+
+function mapWorkspaceEntryPaths(entries: WorkspaceFileEntry[]): string[] {
+  return entries.map((entry) => entry.path).sort((left, right) => left.localeCompare(right));
+}
+
+function mapIgnoredWorkspaceEntryPaths(entries: WorkspaceFileEntry[]): string[] {
+  return entries
+    .filter((entry) => entry.isIgnored)
+    .map((entry) => entry.path)
+    .sort((left, right) => left.localeCompare(right));
+}
 
 function getIdentity(workspace: WorkspaceRecord | undefined) {
   return workspace?.localPath

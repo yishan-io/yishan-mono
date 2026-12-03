@@ -1,10 +1,8 @@
-import type { WorkspaceFileEntry } from "../../externalApps";
-import { mergeWorkspaceEntries } from "./fileTreeMerge";
-import { getParentRelativePath, normalizeRelativePath } from "./fileTreePaths";
+import type { WorkspaceFileEntry } from "@shared/contracts/rpcRequestTypes";
+import { getParentRelativePath, normalizeRelativePath } from "../fileTreePaths";
 
 /**
- * File-tree refresh + eviction rules (desktop8 Phase 33: split from
- * useFileOperations.ts). Pure directory-refresh and entry-eviction
+ * File-tree refresh + eviction rules. Pure directory-refresh and entry-eviction
  * logic independent of the hook's React state.
  */
 
@@ -114,4 +112,31 @@ export function applyDirectoryRefreshes(
   }
 
   return nextEntries;
+}
+
+/** Adds entries, replacing those with the same path; an entry once ignored stays so. */
+export function mergeWorkspaceEntries(
+  current: WorkspaceFileEntry[],
+  incoming: WorkspaceFileEntry[],
+): WorkspaceFileEntry[] {
+  const mergedByPath = new Map<string, WorkspaceFileEntry>();
+
+  for (const entry of current) {
+    mergedByPath.set(entry.path, entry);
+  }
+
+  for (const entry of incoming) {
+    const existingEntry = mergedByPath.get(entry.path);
+    if (!existingEntry) {
+      mergedByPath.set(entry.path, entry);
+      continue;
+    }
+
+    mergedByPath.set(entry.path, {
+      ...entry,
+      isIgnored: existingEntry.isIgnored || entry.isIgnored,
+    });
+  }
+
+  return [...mergedByPath.values()].sort((left, right) => left.path.localeCompare(right.path));
 }

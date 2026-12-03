@@ -30,8 +30,8 @@ vi.mock("@renderer/transport/daemon", async () => {
   });
 });
 
-vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/domains/files/daemon/daemonFileClient")>()),
+vi.mock("@renderer/domains/files/queries/listFiles", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/files/queries/listFiles")>()),
   listFilesBatch: (...args: unknown[]) => mocks.batch(...args),
   listFiles: (...args: unknown[]) => mocks.lazy(...args),
 }));
@@ -46,8 +46,8 @@ vi.mock("@renderer/domains/workspace/state/workspaceStore", () => ({
     { getState: () => ({ activeWorkspaceId: mocks.selectedId }) },
   ),
 }));
-vi.mock("../../../fileSessionFlows", async (original) => ({
-  ...(await original<typeof import("../../../fileSessionFlows")>()),
+vi.mock("../../../openFile", async (original) => ({
+  ...(await original<typeof import("../../../openFile")>()),
   openWorkspaceFile: (...args: unknown[]) => mocks.open(...args),
 }));
 
@@ -674,9 +674,7 @@ describe("ordinary file-tree queue through operations", () => {
   });
 
   it("passes opt-in through the file client and preserves mixed per-directory freshness", async () => {
-    const daemon = await vi.importActual<typeof import("../../../daemon/daemonFileClient")>(
-      "../../../daemon/daemonFileClient",
-    );
+    const daemon = await vi.importActual<typeof import("../../../queries/listFiles")>("../../../queries/listFiles");
     mocks.rawList.mockImplementation(async (params: unknown) => {
       const request = params as { path: string; includeFreshness?: boolean };
       return request.includeFreshness

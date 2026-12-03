@@ -1,8 +1,8 @@
 import { editorPreference, useCodeTheme, useDisplayPreference } from "@renderer/domains/preferences";
 import type * as MonacoNs from "monaco-editor";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isMarkdownFile } from "../../../state/fileTypes";
 import { createMonacoFileEditor, replaceEditorContentPreservingViewState } from "./createMonacoFileEditor";
-import { isMarkdownFile } from "./editorLanguage";
 import { loadMonacoSetup } from "./monacoLoader";
 
 // Serializes editor creation per host element. Async creation (lazy monaco

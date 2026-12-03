@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { vi } from "vitest";
-import { type ListFilesBatchInput, mocks } from "./treeRefreshMocks";
+import { type ListFilesBatchInput, mocks } from "./treeRefreshMocks.testUtils";
 
 type TestFileTreeContextMenuRequest = {
   mouseX: number;
@@ -43,8 +43,8 @@ vi.mock("@renderer/transport/daemon", async () => {
   });
 });
 
-vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/domains/files/daemon/daemonFileClient")>()),
+vi.mock("@renderer/domains/files/queries/listFiles", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/files/queries/listFiles")>()),
   listFiles: (input: unknown) => mocks.listFiles(input),
   listFilesBatch: (input: ListFilesBatchInput) => mocks.listFilesBatch(input),
 }));
@@ -202,4 +202,4 @@ export function createDeferred<T>() {
   return { promise, resolve, reject };
 }
 
-export { mocks } from "./treeRefreshMocks";
+export { mocks } from "./treeRefreshMocks.testUtils";

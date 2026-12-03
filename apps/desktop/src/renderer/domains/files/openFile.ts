@@ -1,12 +1,6 @@
 import { workspaceStore } from "@renderer/domains/workspace";
-import { daemonClient } from "@renderer/transport/daemon";
-import {
-  isAudioFile,
-  isImageFile,
-  isUnsupportedFileTab,
-  isVideoFile,
-} from "./features/file-editor/monaco/editorLanguage";
-import { type FileSession, fileSessionStore } from "./state/fileSessionStore";
+import { fileSessionStore } from "./state/fileSessionStore";
+import { isAudioFile, isImageFile, isUnsupportedFileTab, isVideoFile } from "./state/fileTypes";
 
 export type OpenWorkspaceFileInput = {
   /** Defaults to the selected workspace. */
@@ -42,17 +36,4 @@ export function openWorkspaceFile(input: OpenWorkspaceFileInput): string | null 
     unsupported: !media && isUnsupportedFileTab(input.path) ? "type" : undefined,
     isIgnored: input.isIgnored,
   });
-}
-
-/** Writes the editor's content to disk and marks the session saved. */
-export async function saveFileSession(key: string, content: string): Promise<void> {
-  const session: FileSession | undefined = fileSessionStore.getState().sessions[key];
-  if (!session) return;
-  try {
-    await daemonClient.call("file.write", { workspaceId: session.workspaceId, path: session.path, content });
-    fileSessionStore.getState().setContent(key, content);
-    fileSessionStore.getState().markSaved(key);
-  } catch (error) {
-    console.error("Failed to save workspace file", error);
-  }
 }

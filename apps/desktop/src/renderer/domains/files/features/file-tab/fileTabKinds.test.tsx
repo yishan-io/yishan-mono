@@ -3,14 +3,14 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { fileSessionKey, fileSessionStore } from "../../state/fileSessionStore";
 import { fileTabKind, mediaTabKind } from "./fileTabKinds";
-import { fileSessionKey, fileSessionStore } from "./state/fileSessionStore";
 
 vi.mock("@renderer/domains/workspace", () => ({
   useWorkspace: (id: string) => (id === "w1" ? { id, localPath: "/work/one" } : { id, localPath: "/work/two" }),
 }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("./features/file-editor/FileEditor", () => ({
+vi.mock("../file-editor/FileEditor", () => ({
   FileEditor: (props: {
     workspaceId?: string;
     path: string;

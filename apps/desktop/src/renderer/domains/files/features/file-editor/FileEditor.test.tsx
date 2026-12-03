@@ -133,10 +133,6 @@ vi.mock("./monaco/editorLanguage", () => ({
     if (path.endsWith(".md") || path.endsWith(".mdx")) return "markdown";
     return "plaintext";
   },
-  isMarkdownFile: (path: string) => {
-    return path.endsWith(".md") || path.endsWith(".mdx");
-  },
-  isExcalidrawFile: (path: string) => path.endsWith(".excalidraw"),
 }));
 
 const capturedExcalidrawProps: { current: Record<string, unknown> } = { current: {} };

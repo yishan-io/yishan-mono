@@ -2,7 +2,7 @@
 
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type FileEntryChange, subscribeFileEntryChanges } from "../../../fileEntryEvents";
+import { type FileEntryChange, subscribeFileEntryChanges } from "../../../mutations/entryChanges";
 import { fileSessionKey, fileSessionStore } from "../../../state/fileSessionStore";
 import { startFileSessionSync } from "../../../subscriptions/fileSessionSync";
 import { useFileOperations } from "./useFileOperations";

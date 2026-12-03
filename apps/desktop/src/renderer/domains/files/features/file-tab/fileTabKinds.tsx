@@ -1,7 +1,7 @@
 import type { TabKind } from "@renderer/app/contracts/tabs";
 import { FileIcon } from "@renderer/ui/file/FileIcon";
-import { FileTabView } from "./features/file-tab/FileTabView";
-import { type FileSession, fileSessionStore, isFileSessionModified } from "./state/fileSessionStore";
+import { type FileSession, fileSessionStore, isFileSessionModified } from "../../state/fileSessionStore";
+import { FileTabView } from "./FileTabView";
 
 function sessionTabKind(kind: string, view: FileSession["view"]): TabKind {
   return {

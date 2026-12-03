@@ -15,14 +15,14 @@ vi.mock("@renderer/transport/daemon", async () => {
   });
 });
 
-vi.mock("../daemon/daemonFileClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../daemon/daemonFileClient")>()),
+vi.mock("../../../queries/listFiles", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../queries/listFiles")>()),
   listFiles: mocks.listFiles,
 }));
 
-vi.mock("../fileSessionFlows", () => ({ openWorkspaceFile: mocks.openFile }));
+vi.mock("../../../openFile", () => ({ openWorkspaceFile: mocks.openFile }));
 
-import { createNewWhiteboard, resolveNextWhiteboardPath } from "./whiteboardCommands";
+import { createNewWhiteboard, resolveNextWhiteboardPath } from "./createWhiteboard";
 
 describe("resolveNextWhiteboardPath", () => {
   it("returns whiteboard.excalidraw when nothing collides", () => {

@@ -257,7 +257,8 @@ export async function restartAgentSessionForProvider(opts: {
 // ─── Chat-to-file bridge ────────────────────────────────────────────────────
 // Opening a file referenced from chat is an Agent workflow: resolve the path
 // through the Files feature, then open it through the Files public API.
-import { openWorkspaceFile, resolveChatFilePath } from "@renderer/domains/files";
+import { openWorkspaceFile } from "@renderer/domains/files";
+import { resolveChatFilePath } from "../queries/resolveChatFilePath";
 
 /** Notifies the user when a chat is not associated with an open workspace. */
 export function notifyChatFileWorkspaceUnavailable(): void {

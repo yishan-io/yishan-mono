@@ -10,8 +10,8 @@ const { openFileMock } = vi.hoisted(() => ({
   openFileMock: vi.fn(),
 }));
 
-vi.mock("../../../../files/fileSessionFlows", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../files/fileSessionFlows")>()),
+vi.mock("../../../../files/openFile", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../files/openFile")>()),
   openWorkspaceFile: openFileMock,
 }));
 

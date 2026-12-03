@@ -88,12 +88,12 @@ const openChatMocks = vi.hoisted(() => ({
   showToast: vi.fn(),
 }));
 
-vi.mock("../../files/commands/fileCommands", () => ({
+vi.mock("../queries/resolveChatFilePath", () => ({
   resolveChatFilePath: openChatMocks.resolveChatFilePath,
 }));
 
-vi.mock("../../files/fileSessionFlows", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../files/fileSessionFlows")>();
+vi.mock("../../files/openFile", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../files/openFile")>();
   return { ...actual, openWorkspaceFile: openChatMocks.openWorkspaceFile };
 });
 

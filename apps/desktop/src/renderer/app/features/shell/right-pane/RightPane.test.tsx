@@ -141,8 +141,8 @@ vi.mock("@renderer/transport/daemon", async () => {
   });
 });
 
-vi.mock("../../../../domains/files/daemon/daemonFileClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../domains/files/daemon/daemonFileClient")>()),
+vi.mock("../../../../domains/files/queries/listFiles", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../domains/files/queries/listFiles")>()),
   listFiles: (...args: unknown[]) => listFiles(...args),
   listFilesBatch: async (input: {
     workspaceId: string;

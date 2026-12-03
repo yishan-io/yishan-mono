@@ -1,6 +1,6 @@
 import type { RightPanel } from "@renderer/app/contracts/rightPanels";
 import { LuFolderTree } from "react-icons/lu";
-import { FileManagerView, type UseChangeKinds } from "./features/file-manager/FileManagerView";
+import { FileManagerView, type UseChangeKinds } from "./FileManagerView";
 
 /** The workspace file tree. `useChangeKinds` tells how files changed, for their badges. */
 export function filesRightPanel(useChangeKinds: UseChangeKinds): RightPanel {

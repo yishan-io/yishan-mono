@@ -1,9 +1,11 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { isFileNotFoundError } from "@shared/errors/getErrorMessage";
-import { isExcalidrawFile } from "../features/file-editor/monaco/editorLanguage";
-import { LARGE_FILE_OPEN_THRESHOLD_BYTES, getUtf8ByteLength } from "../features/file-manager/fileTreeEntries";
 import { type FileSession, fileSessionStore } from "../state/fileSessionStore";
+import { isExcalidrawFile } from "../state/fileTypes";
+
+/** A larger file would make the editor unresponsive. */
+const MAX_OPEN_BYTES = 2 * 1024 * 1024;
 
 function isWithinOrEqual(path: string, candidate: string): boolean {
   return path === candidate || path.startsWith(`${candidate}/`) || candidate.startsWith(`${path}/`);
@@ -40,7 +42,7 @@ async function readSession(key: string): Promise<void> {
     const isTooLarge =
       !current.isLoaded &&
       !isExcalidrawFile(current.path) &&
-      getUtf8ByteLength(response.content) > LARGE_FILE_OPEN_THRESHOLD_BYTES;
+      new TextEncoder().encode(response.content).length > MAX_OPEN_BYTES;
     if (isTooLarge) fileSessionStore.getState().setUnsupported(key, "size");
     else fileSessionStore.getState().applyDisk(key, { content: response.content, deleted: false });
   } catch (error) {

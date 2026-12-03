@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { listFiles, listFilesBatch } from "./daemonFileClient";
+import { listFiles, listFilesBatch } from "./listFiles";
 
 const mocks = vi.hoisted(() => ({ list: vi.fn() }));
 

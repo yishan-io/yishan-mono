@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resolveChatFilePath } from "./fileCommands";
+import { resolveChatFilePath } from "./resolveChatFilePath";
 
 const mocks = vi.hoisted(() => ({
   readFile: vi.fn(),
