@@ -1,4 +1,3 @@
-import type { FileDiffEntry } from "@renderer/domains/files";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
@@ -15,6 +14,16 @@ export type DiffSource =
   | { kind: "workspace" }
   | { kind: "commit"; commitHash: string }
   | { kind: "branch"; targetBranch: string };
+
+/** One file of a multi-file diff. */
+export type FileDiffEntry = {
+  path: string;
+  oldContent: string;
+  newContent: string;
+  changeKind: "added" | "modified" | "deleted" | "renamed";
+  additions: number;
+  deletions: number;
+};
 
 export type DiffSession = {
   key: string;

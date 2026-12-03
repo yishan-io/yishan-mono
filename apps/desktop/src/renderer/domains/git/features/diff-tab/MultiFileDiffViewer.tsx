@@ -5,8 +5,6 @@ import type { CodeViewHandle } from "@pierre/diffs/react";
 import { editorPreference, updatePreference, useCodeTheme, useDisplayPreference } from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { FindBar } from "@renderer/ui/common/FindBar";
-import { DiffFileHeader } from "@renderer/ui/file/DiffFileHeader";
-import { DiffToolbar, DiffToolbarButton } from "@renderer/ui/file/DiffToolbar";
 import { getDiffCssVariablesForPalette } from "@renderer/ui/file/diffTheme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,7 +18,9 @@ import {
   LuStretchVertical,
   LuWrapText,
 } from "react-icons/lu";
-import type { FileDiffEntry } from "./diffTypes";
+import type { FileDiffEntry } from "../../state/diffSessionStore";
+import { DiffFileHeader } from "./DiffFileHeader";
+import { DiffToolbar, DiffToolbarButton } from "./DiffToolbar";
 import {
   createCodeViewItems,
   createFileMetaByPath,

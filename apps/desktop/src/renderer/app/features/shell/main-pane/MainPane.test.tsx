@@ -222,7 +222,7 @@ vi.mock("../../../tabs/state/splitPaneStore", () => {
   };
 });
 
-vi.mock("@renderer/domains/files/features/diff-viewer/FileDiffViewer", () => ({
+vi.mock("@renderer/domains/git/features/diff-tab/FileDiffViewer", () => ({
   FileDiffViewer: () => <div data-testid="repo-diff-viewer" />,
 }));
 vi.mock("@renderer/domains/files/features/file-editor/FileEditor", () => ({

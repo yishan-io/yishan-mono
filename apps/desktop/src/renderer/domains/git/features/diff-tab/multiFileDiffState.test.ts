@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FileDiffEntry } from "./diffTypes";
+import type { FileDiffEntry } from "../../state/diffSessionStore";
 import {
   createCodeViewItems,
   createFileMetaByPath,

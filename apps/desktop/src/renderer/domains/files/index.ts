@@ -39,10 +39,6 @@ export { FileTree } from "./features/file-manager/file-tree";
 export { MarkdownSettingsView } from "./features/markdown-settings/MarkdownSettingsView";
 export { FileEditor } from "./features/file-editor/FileEditor";
 
-export type { DiffFileChangeKind, FileDiffEntry } from "./features/diff-viewer/diffTypes";
-export { FileDiffViewer } from "./features/diff-viewer/FileDiffViewer";
-export { MultiFileDiffViewer } from "./features/diff-viewer/MultiFileDiffViewer";
-
 export { SYSTEM_FILE_MANAGER_APP_ID, type ExternalAppId } from "./externalApps";
 
 export {

@@ -1,7 +1,7 @@
 import type { CodeViewHandle } from "@pierre/diffs/react";
 import { type RefObject, useEffect, useMemo, useState } from "react";
+import type { FileDiffEntry } from "../../state/diffSessionStore";
 import { findDiffMatches } from "./diffSearch";
-import type { FileDiffEntry } from "./diffTypes";
 
 /** Find in a diff: the query, its matches, and scrolling to the current one. */
 export function useDiffSearch(

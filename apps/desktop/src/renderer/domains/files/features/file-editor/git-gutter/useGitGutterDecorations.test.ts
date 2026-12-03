@@ -15,7 +15,7 @@ vi.mock("@renderer/transport/daemon", async () => {
 });
 
 // Mock monaco-editor setup module; computeGitLineChanges stays real (pure diff logic).
-vi.mock("../file-editor/monaco/monacoSetup", () => ({
+vi.mock("../monaco/monacoSetup", () => ({
   ensureEditorThemes: vi.fn(),
   monaco: {
     KeyCode: { Escape: 9 },

@@ -1,6 +1,8 @@
 import { Box } from "@mui/material";
-import { FileDiffViewer, MultiFileDiffViewer, openWorkspaceFile } from "@renderer/domains/files";
+import { openWorkspaceFile } from "@renderer/domains/files";
 import { diffSessionStore } from "../../state/diffSessionStore";
+import { FileDiffViewer } from "./FileDiffViewer";
+import { MultiFileDiffViewer } from "./MultiFileDiffViewer";
 
 type DiffTabViewProps = {
   sessionKey: string;

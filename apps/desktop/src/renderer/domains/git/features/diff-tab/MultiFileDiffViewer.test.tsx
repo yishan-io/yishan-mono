@@ -6,8 +6,8 @@ import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { useImperativeHandle, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FileDiffEntry } from "../../state/diffSessionStore";
 import { MultiFileDiffViewer } from "./MultiFileDiffViewer";
-import type { FileDiffEntry } from "./diffTypes";
 
 /** Captured options from the last CodeView render. */
 let lastCodeViewOptions: Record<string, unknown> | undefined;

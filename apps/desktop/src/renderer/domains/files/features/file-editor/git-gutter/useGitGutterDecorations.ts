@@ -2,18 +2,9 @@ import type * as MonacoNs from "monaco-editor";
 import "./gitInlineDiff.css";
 import { daemonClient } from "@renderer/transport/daemon";
 import { useEffect, useRef, useState } from "react";
-import {
-  type GitLineChange,
-  type GitLineChangeKind,
-  computeGitLineChanges,
-  getHunkForLine,
-} from "../../features/file-editor/git-gutter/gitGutterDiff";
-import {
-  GIT_GUTTER_DIFF_DEBOUNCE_MS,
-  MAX_LIVE_GUTTER_DIFF_LINES,
-  changesToDecorations,
-} from "../file-editor/git-gutter/gitGutterDecorations";
-import { loadMonacoSetup } from "../file-editor/monaco/monacoLoader";
+import { loadMonacoSetup } from "../monaco/monacoLoader";
+import { GIT_GUTTER_DIFF_DEBOUNCE_MS, MAX_LIVE_GUTTER_DIFF_LINES, changesToDecorations } from "./gitGutterDecorations";
+import { type GitLineChange, type GitLineChangeKind, computeGitLineChanges, getHunkForLine } from "./gitGutterDiff";
 
 export type UseGitGutterDecorationsInput = {
   /** Monaco editor instance to decorate. */
@@ -43,9 +34,6 @@ export type UseGitGutterDecorationsInput = {
  *
  * When `isIgnored` is true the hook is a no-op — no RPC call is made and no
  * decorations are applied.
- *
- * The decoration computation lives in `features/file-editor/git-gutter/gitGutterDecorations.ts`;
- * this hook only attaches React + Monaco lifecycle to it (Phase 13, desktop5.md).
  */
 export function useGitGutterDecorations({
   editor,

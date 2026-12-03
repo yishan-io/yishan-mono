@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({ openWorkspaceFile: vi.fn() }));
 
 vi.mock("@renderer/domains/files", () => ({
   openWorkspaceFile: mocks.openWorkspaceFile,
+}));
+vi.mock("./FileDiffViewer", () => ({
   FileDiffViewer: (props: {
     filePath: string;
     oldContent: string;
@@ -20,6 +22,8 @@ vi.mock("@renderer/domains/files", () => ({
       {props.filePath}|{props.oldContent}|{props.newContent}
     </button>
   ),
+}));
+vi.mock("./MultiFileDiffViewer", () => ({
   MultiFileDiffViewer: (props: { files: { path: string }[]; onOpenFile?: (p: string) => void }) => (
     <button type="button" data-testid="multi-diff" onClick={() => props.onOpenFile?.("from-list.ts")}>
       {props.files.map((file) => file.path).join(",")}

@@ -1,9 +1,9 @@
-import type { FileDiffEntry } from "@renderer/domains/files";
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { type GitChangeFile, normalizeGitChangePath } from "../../queries/changeSections";
 import { readDiff } from "../../queries/readDiff";
+import type { FileDiffEntry } from "../../state/diffSessionStore";
 import { type DiffSource, diffSessionStore } from "../../state/diffSessionStore";
 
 function showOpenFailed(error: unknown): void {

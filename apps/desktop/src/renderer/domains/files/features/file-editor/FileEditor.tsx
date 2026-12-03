@@ -4,7 +4,7 @@ import { FileViewerToolbar } from "@renderer/ui/file/FileViewerToolbar";
 import { MarkdownViewToggle } from "@renderer/ui/file/MarkdownViewToggle";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useGitGutterDecorations } from "../file-manager/useGitGutterDecorations";
+import { useGitGutterDecorations } from "./git-gutter/useGitGutterDecorations";
 import { isExcalidrawFile } from "./monaco/editorLanguage";
 import { useMonacoFileEditor } from "./monaco/useMonacoFileEditor";
 import type { VditorFileEditorHandle } from "./vditor/VditorFileEditor";

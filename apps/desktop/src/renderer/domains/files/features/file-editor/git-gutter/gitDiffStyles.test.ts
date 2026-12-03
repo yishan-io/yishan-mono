@@ -1,10 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const gutterStylesheet = readFileSync(
-  new URL("../file-editor/git-gutter/gitGutterDecorations.css", import.meta.url),
-  "utf8",
-);
+const gutterStylesheet = readFileSync(new URL("./gitGutterDecorations.css", import.meta.url), "utf8");
 const inlineDiffStylesheet = readFileSync(new URL("./gitInlineDiff.css", import.meta.url), "utf8");
 const stylesheets = [gutterStylesheet, inlineDiffStylesheet];
 

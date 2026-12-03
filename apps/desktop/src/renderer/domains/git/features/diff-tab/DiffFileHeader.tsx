@@ -1,7 +1,7 @@
 import { Box, IconButton, Typography } from "@mui/material";
+import { getFileIcon } from "@renderer/ui/file/fileIcons";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight, LuExternalLink } from "react-icons/lu";
-import { getFileIcon } from "./fileIcons";
 
 type DiffFileHeaderProps = {
   filePath: string;
