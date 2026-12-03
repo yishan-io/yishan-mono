@@ -8,7 +8,8 @@ import { diffTabKind } from "./diffTabKind";
 
 const mocks = vi.hoisted(() => ({ openWorkspaceFile: vi.fn() }));
 
-vi.mock("@renderer/domains/files", () => ({
+vi.mock("@renderer/domains/files", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/files")>()),
   openWorkspaceFile: mocks.openWorkspaceFile,
 }));
 vi.mock("./FileDiffViewer", () => ({

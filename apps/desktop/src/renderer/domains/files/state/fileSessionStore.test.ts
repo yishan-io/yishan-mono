@@ -5,8 +5,8 @@ import {
   fileSessionKey,
   fileSessionStore,
   isFileSessionModified,
-  normalizeSessionPath,
 } from "./fileSessionStore";
+import { normalizePath } from "./pathSessions";
 
 const initial = fileSessionStore.getState();
 const open = (path: string, extra: Partial<OpenFileSessionInput> = {}) =>
@@ -19,7 +19,7 @@ afterEach(() => {
 
 describe("fileSessionStore", () => {
   it("keys a session by workspace and normalized path", () => {
-    expect(normalizeSessionPath("./src//a.ts/")).toBe("src/a.ts");
+    expect(normalizePath("./src//a.ts/")).toBe("src/a.ts");
     expect(fileSessionKey("w1", "/src/a.ts")).toBe(fileSessionKey("w1", "src/a.ts"));
     expect(fileSessionKey("w1", "a.ts")).not.toBe(fileSessionKey("w2", "a.ts"));
   });
@@ -156,12 +156,14 @@ describe("fileSessionStore", () => {
     });
   });
 
-  describe("renamePath", () => {
+  describe("followEntry", () => {
     it("re-keys a renamed file; the new session replaces the old and does not reveal", () => {
       const key = open("src/a.ts", { content: "a" });
       fileSessionStore.getState().setContent(key, "edited");
 
-      fileSessionStore.getState().renamePath("w1", "src/a.ts", "src/b.ts");
+      fileSessionStore
+        .getState()
+        .followEntry({ kind: "renamed", workspaceId: "w1", fromPath: "src/a.ts", toPath: "src/b.ts" });
 
       const next = fileSessionKey("w1", "src/b.ts");
       expect(sessions()[key]).toBeUndefined();
@@ -181,7 +183,7 @@ describe("fileSessionStore", () => {
       open("srcother/c.ts");
       fileSessionStore.getState().open({ workspaceId: "w2", path: "src/a.ts", view: "file", isPreview: false });
 
-      fileSessionStore.getState().renamePath("w1", "src", "lib");
+      fileSessionStore.getState().followEntry({ kind: "renamed", workspaceId: "w1", fromPath: "src", toPath: "lib" });
 
       expect(
         Object.values(sessions())

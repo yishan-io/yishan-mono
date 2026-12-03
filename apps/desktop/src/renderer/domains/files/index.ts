@@ -44,3 +44,6 @@ export { useMarkdownStyles } from "./features/markdown-preview/markdownStyles";
 export { MarkdownPreview } from "./features/markdown-preview/MarkdownPreview";
 export { MermaidPortal } from "./features/markdown-preview/MermaidPortal";
 export { extractMermaidBlocks } from "./features/markdown-preview/mermaidBlocks";
+
+export { type PathSession, type PathSessionActions, pathSessionActions, takePreviewSlot } from "./state/pathSessions";
+export { startPathSessionSync } from "./subscriptions/pathSessionSync";

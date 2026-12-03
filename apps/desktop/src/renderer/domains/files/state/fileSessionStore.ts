@@ -1,5 +1,12 @@
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
+import {
+  type PathSession,
+  type PathSessionActions,
+  normalizePath,
+  pathSessionActions,
+  takePreviewSlot,
+} from "./pathSessions";
 
 /**
  * The workspace files the renderer shows, one tab each.
@@ -11,18 +18,8 @@ import { immer } from "zustand/middleware/immer";
  * live here, so "modified" is derived (content differs from saved) and has no
  * other source. Nothing is persisted.
  */
-export type FileSession = {
-  key: string;
-  workspaceId: string;
-  /** Normalized, workspace-relative. */
-  path: string;
+export type FileSession = PathSession & {
   view: "file" | "media";
-  /** The workspace's preview slot: replaced by the next preview, promoted by editing, pinning or opening it for real. */
-  isPreview: boolean;
-  /** Select the tab when it appears. */
-  shouldSelect: boolean;
-  /** The session this one took over from (a replaced preview, or the file before a rename); its tab hands over its place. */
-  replaces?: string;
   /** Disk content has been read (or seeded). */
   isLoaded: boolean;
   content: string;
@@ -44,7 +41,7 @@ export type OpenFileSessionInput = {
   isIgnored?: boolean;
 };
 
-export type FileSessionState = {
+export type FileSessionState = PathSessionActions<FileSession> & {
   sessions: Record<string, FileSession>;
   /**
    * Opens the session for a file, or reveals the one that exists. A new preview
@@ -58,26 +55,10 @@ export type FileSessionState = {
   /** Takes disk state into the session; a modified session keeps its edits. */
   applyDisk: (key: string, disk: { content: string; deleted: boolean }) => void;
   setUnsupported: (key: string, unsupported: FileSession["unsupported"]) => void;
-  promote: (key: string) => void;
-  /** Re-keys every session at or under `fromPath` to the renamed path; each new session replaces its old one. */
-  renamePath: (workspaceId: string, fromPath: string, toPath: string) => void;
-  update: (key: string, patch: Partial<Omit<FileSession, "key">>) => void;
-  remove: (key: string) => void;
-  removeWhere: (matches: (session: FileSession) => boolean) => void;
 };
 
-/** Normalizes a workspace-relative path for use in a session key. */
-export function normalizeSessionPath(path: string): string {
-  return path
-    .trim()
-    .replace(/\\/g, "/")
-    .replace(/^(\.\/+)+/, "")
-    .replace(/\/{2,}/g, "/")
-    .replace(/^\/+|\/+$/g, "");
-}
-
 export function fileSessionKey(workspaceId: string, path: string): string {
-  return `file:${workspaceId}:${normalizeSessionPath(path)}`;
+  return `file:${workspaceId}:${normalizePath(path)}`;
 }
 
 /** Whether the session has edits not on disk. */
@@ -85,16 +66,11 @@ export function isFileSessionModified(session: FileSession): boolean {
   return session.view === "file" && session.content !== session.savedContent;
 }
 
-/** Whether `path` is `base` or inside it; both are normalized. */
-export function isUnderPath(path: string, base: string): boolean {
-  return path === base || path.startsWith(`${base}/`);
-}
-
 export const fileSessionStore = create<FileSessionState>()(
   immer((set) => ({
     sessions: {},
     open: (input) => {
-      const path = normalizeSessionPath(input.path);
+      const path = normalizePath(input.path);
       const key = fileSessionKey(input.workspaceId, path);
       set((state) => {
         const existing = state.sessions[key];
@@ -104,16 +80,7 @@ export const fileSessionStore = create<FileSessionState>()(
           if (!input.isPreview) existing.isPreview = false;
           return;
         }
-        let replaces: string | undefined;
-        if (input.isPreview) {
-          const old = Object.values(state.sessions).find(
-            (session) => session.workspaceId === input.workspaceId && session.isPreview,
-          );
-          if (old) {
-            replaces = old.key;
-            delete state.sessions[old.key];
-          }
-        }
+        const replaces = input.isPreview ? takePreviewSlot(state.sessions, input.workspaceId) : undefined;
         const content = input.content ?? "";
         state.sessions[key] = {
           key,
@@ -173,49 +140,9 @@ export const fileSessionStore = create<FileSessionState>()(
         session.savedContent = "";
       });
     },
-    promote: (key) => {
-      set((state) => {
-        const session = state.sessions[key];
-        if (session) session.isPreview = false;
-      });
-    },
-    renamePath: (workspaceId, fromPath, toPath) => {
-      const from = normalizeSessionPath(fromPath);
-      const to = normalizeSessionPath(toPath);
-      if (!workspaceId || !from || !to || from === to) return;
-      set((state) => {
-        for (const session of Object.values(state.sessions)) {
-          if (session.workspaceId !== workspaceId || !isUnderPath(session.path, from)) continue;
-          const nextPath = `${to}${session.path.slice(from.length)}`;
-          const nextKey = fileSessionKey(workspaceId, nextPath);
-          delete state.sessions[session.key];
-          state.sessions[nextKey] = {
-            ...session,
-            key: nextKey,
-            path: nextPath,
-            shouldSelect: false,
-            replaces: session.key,
-          };
-        }
-      });
-    },
-    update: (key, patch) => {
-      set((state) => {
-        const session = state.sessions[key];
-        if (session) Object.assign(session, patch);
-      });
-    },
-    remove: (key) => {
-      set((state) => {
-        delete state.sessions[key];
-      });
-    },
-    removeWhere: (matches) => {
-      set((state) => {
-        for (const session of Object.values(state.sessions)) {
-          if (matches(session)) delete state.sessions[session.key];
-        }
-      });
-    },
+    ...pathSessionActions<FileSession>({
+      change: (apply) => set((state) => apply(state.sessions)),
+      keyOf: fileSessionKey,
+    }),
   })),
 );

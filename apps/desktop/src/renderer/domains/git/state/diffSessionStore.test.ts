@@ -91,11 +91,13 @@ describe("diffSessionStore", () => {
     expect(sessions()[key]).toMatchObject({ oldContent: "o2", newContent: "n2", isPreview: false });
   });
 
-  describe("renamePath", () => {
+  describe("followEntry", () => {
     it("re-keys the session of a renamed file in place of the old one", () => {
       const old = open("src/a.ts", { isPreview: true });
 
-      diffSessionStore.getState().renamePath("w1", "src/a.ts", "src/b.ts");
+      diffSessionStore
+        .getState()
+        .followEntry({ kind: "renamed", workspaceId: "w1", fromPath: "src/a.ts", toPath: "src/b.ts" });
 
       const next = diffSessionKey("w1", "src/b.ts");
       expect(Object.keys(sessions())).toEqual([next]);
@@ -114,7 +116,7 @@ describe("diffSessionStore", () => {
       open("srcother/c.ts");
       open("src/a.ts", { workspaceId: "w2" });
 
-      diffSessionStore.getState().renamePath("w1", "src", "lib");
+      diffSessionStore.getState().followEntry({ kind: "renamed", workspaceId: "w1", fromPath: "src", toPath: "lib" });
 
       expect(Object.keys(sessions()).sort()).toEqual(
         [
@@ -126,11 +128,31 @@ describe("diffSessionStore", () => {
       );
     });
 
+    it("leaves commit diffs and multi-file diffs as they are, and closes neither", () => {
+      const commit = open("src/a.ts", { source: { kind: "commit", commitHash: "abc" } });
+      const multi = open("src/2 files changed", {
+        files: [{ path: "a.ts", oldContent: "", newContent: "", changeKind: "added", additions: 0, deletions: 0 }],
+      });
+
+      diffSessionStore.getState().followEntry({ kind: "renamed", workspaceId: "w1", fromPath: "src", toPath: "lib" });
+      diffSessionStore.getState().followEntry({ kind: "deleted", workspaceId: "w1", path: "src" });
+
+      expect(Object.keys(sessions()).sort()).toEqual([commit, multi].sort());
+    });
+
+    it("moves a branch diff", () => {
+      open("a.ts", { source: { kind: "branch", targetBranch: "main" } });
+
+      diffSessionStore.getState().followEntry({ kind: "renamed", workspaceId: "w1", fromPath: "a.ts", toPath: "b.ts" });
+
+      expect(Object.keys(sessions())).toEqual([diffSessionKey("w1", "b.ts")]);
+    });
+
     it("ignores an empty or unchanged rename", () => {
       const key = open("a.ts");
 
-      diffSessionStore.getState().renamePath("w1", "a.ts", "a.ts");
-      diffSessionStore.getState().renamePath("w1", "", "b.ts");
+      diffSessionStore.getState().followEntry({ kind: "renamed", workspaceId: "w1", fromPath: "a.ts", toPath: "a.ts" });
+      diffSessionStore.getState().followEntry({ kind: "renamed", workspaceId: "w1", fromPath: "", toPath: "b.ts" });
 
       expect(Object.keys(sessions())).toEqual([key]);
     });

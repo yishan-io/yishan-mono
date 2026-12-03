@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fileSessionKey, fileSessionStore } from "../state/fileSessionStore";
-import { startFileSessionRefresh } from "./fileSessionRefresh";
+import { startFileSessionSync } from "./fileSessionSync";
 
 type Topic = "workspace.files.changed" | "git.changed";
 type Payload = { workspaceId: string; changedRelativePaths?: string[] };
@@ -49,7 +49,7 @@ const open = (path: string, workspaceId = "w1", content?: string) =>
 const session = (path: string, workspaceId = "w1") =>
   fileSessionStore.getState().sessions[fileSessionKey(workspaceId, path)];
 
-describe("fileSessionRefresh", () => {
+describe("fileSessionSync reading", () => {
   let stop: () => void;
 
   beforeEach(() => {
@@ -57,7 +57,7 @@ describe("fileSessionRefresh", () => {
     mocks.readFile.mockImplementation(async ({ path }: { path: string }) => ({
       content: `disk:${path}`,
     }));
-    stop = startFileSessionRefresh();
+    stop = startFileSessionSync();
   });
 
   afterEach(() => {
@@ -108,7 +108,7 @@ describe("fileSessionRefresh", () => {
       stop();
       mocks.readFile.mockClear();
       open("early.ts");
-      stop = startFileSessionRefresh();
+      stop = startFileSessionSync();
       await flush();
 
       expect(session("early.ts")?.content).toBe("disk:early.ts");
