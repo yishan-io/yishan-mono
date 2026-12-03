@@ -1,7 +1,5 @@
 import { subscribeFileEntryChanges } from "@renderer/domains/files";
-import { getQueryScope } from "@renderer/domains/session";
-import { getWorkspaces, isWorkspaceListLoaded } from "@renderer/domains/workspace";
-import { rendererQueryClient } from "@renderer/query/queryClient";
+import { subscribeClosedWorkspaces } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { readDiff } from "../queries/readDiff";
@@ -9,6 +7,7 @@ import { type DiffSession, diffSessionStore } from "../state/diffSessionStore";
 
 function normalize(path: string): string {
   return path
+    .replace(/\\/g, "/")
     .replace(/^\.\/+/, "")
     .replace(/\/+/g, "/")
     .replace(/^\/+|\/+$/g, "");
@@ -97,40 +96,27 @@ function startRefresh(): () => void {
   };
 }
 
-const scopeKey = () => {
-  const scope = getQueryScope();
-  return `${scope.userId}|${scope.daemonId}|${scope.organizationId}`;
-};
-
-/**
- * Drops the diff sessions of workspaces that were closed. A workspace that
- * leaves the list within one scope was closed or deleted (workspaces do not
- * vanish otherwise); a scope change (organization switch) only shows another
- * list, so its sessions stay.
- */
+/** Drops the diff sessions of closed workspaces. */
 function startWorkspaceSync(): () => void {
-  let baseline: { scope: string; ids: Set<string> } | undefined;
-  return rendererQueryClient.getQueryCache().subscribe(() => {
-    if (!isWorkspaceListLoaded()) return;
-    const scope = scopeKey();
-    const ids = new Set(getWorkspaces().map((workspace) => workspace.id));
-    const previous = baseline;
-    baseline = { scope, ids };
-    if (!previous || previous.scope !== scope) return;
-    for (const id of previous.ids) {
-      if (!ids.has(id)) diffSessionStore.getState().removeWorkspace(id);
-    }
+  return subscribeClosedWorkspaces((closed) => {
+    diffSessionStore.getState().removeWhere((session) => closed.has(session.workspaceId));
   });
 }
 
 /** Diff sessions follow the file tree: a renamed file's diff takes the new path, a deleted file's diff closes. */
 function startEntrySync(): () => void {
   return subscribeFileEntryChanges((change) => {
+    const { renamePath, removeWhere } = diffSessionStore.getState();
     if (change.kind === "renamed") {
-      diffSessionStore.getState().renamePath(change.workspaceId, change.fromPath, change.toPath);
-    } else {
-      diffSessionStore.getState().removeUnderPath(change.workspaceId, change.path, change.isDirectory);
+      renamePath(change.workspaceId, change.fromPath, change.toPath);
+      return;
     }
+    const deleted = normalize(change.path);
+    removeWhere(({ workspaceId, path }) => {
+      if (workspaceId !== change.workspaceId) return false;
+      const diffPath = normalize(path);
+      return diffPath === deleted || (change.isDirectory && diffPath.startsWith(`${deleted}/`));
+    });
   });
 }
 

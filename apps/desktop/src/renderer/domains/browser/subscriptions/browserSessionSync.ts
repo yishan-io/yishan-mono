@@ -1,6 +1,4 @@
-import { getQueryScope } from "@renderer/domains/session";
-import { getWorkspaces, isWorkspaceListLoaded } from "@renderer/domains/workspace";
-import { rendererQueryClient } from "@renderer/query/queryClient";
+import { subscribeClosedWorkspaces } from "@renderer/domains/workspace";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { subscribeHostEvent } from "@renderer/transport/host/events";
 import { openBrowser, openLink } from "../openLink";
@@ -25,24 +23,10 @@ export function startBrowserSessionSync(subscribe: SubscribeDaemonEvent = subscr
   };
 }
 
-/**
- * Drops the browser sessions of workspaces that were closed. A workspace that
- * leaves the list within one scope was closed or deleted (workspaces do not
- * vanish otherwise); a scope change (organization switch) only shows another
- * list, so its sessions stay.
- */
+/** Drops the browser sessions of closed workspaces. */
 function dropSessionsOfClosedWorkspaces(): () => void {
-  let baseline: { scope: string; ids: Set<string> } | undefined;
-  return rendererQueryClient.getQueryCache().subscribe(() => {
-    if (!isWorkspaceListLoaded()) return;
-    const scope = JSON.stringify(getQueryScope());
-    const ids = new Set(getWorkspaces().map((workspace) => workspace.id));
-    const previous = baseline;
-    baseline = { scope, ids };
-    if (!previous || previous.scope !== scope) return;
-    for (const id of previous.ids) {
-      if (!ids.has(id)) browserSessionStore.getState().removeWorkspace(id);
-    }
+  return subscribeClosedWorkspaces((closed) => {
+    for (const id of closed) browserSessionStore.getState().removeWorkspace(id);
   });
 }
 

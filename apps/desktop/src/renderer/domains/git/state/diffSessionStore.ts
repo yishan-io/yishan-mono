@@ -60,17 +60,11 @@ export type DiffSessionState = {
   renamePath: (workspaceId: string, fromPath: string, toPath: string) => void;
   update: (key: string, patch: Partial<Omit<DiffSession, "key">>) => void;
   remove: (key: string) => void;
-  /** Removes the sessions of the file at `path` (or, for a directory, under it). */
-  removeUnderPath: (workspaceId: string, path: string, isDirectory: boolean) => void;
-  removeWorkspace: (workspaceId: string) => void;
+  removeWhere: (matches: (session: DiffSession) => boolean) => void;
 };
 
 export function diffSessionKey(workspaceId: string, path: string): string {
   return `diff:${workspaceId}:${path}`;
-}
-
-function trimSlashes(path: string): string {
-  return path.replace(/\\/g, "/").replace(/\/+$/, "");
 }
 
 export const diffSessionStore = create<DiffSessionState>()(
@@ -152,22 +146,10 @@ export const diffSessionStore = create<DiffSessionState>()(
         delete state.sessions[key];
       });
     },
-    removeUnderPath: (workspaceId, path, isDirectory) => {
-      const base = trimSlashes(path);
+    removeWhere: (matches) => {
       set((state) => {
         for (const session of Object.values(state.sessions)) {
-          if (session.workspaceId !== workspaceId) continue;
-          const sessionPath = trimSlashes(session.path);
-          if (sessionPath === base || (isDirectory && sessionPath.startsWith(`${base}/`))) {
-            delete state.sessions[session.key];
-          }
-        }
-      });
-    },
-    removeWorkspace: (workspaceId) => {
-      set((state) => {
-        for (const session of Object.values(state.sessions)) {
-          if (session.workspaceId === workspaceId) delete state.sessions[session.key];
+          if (matches(session)) delete state.sessions[session.key];
         }
       });
     },

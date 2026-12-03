@@ -248,6 +248,13 @@ describe("diffSessionSync of file tree entries", () => {
     expect(keys()).toEqual([diffSessionKey("w1", "keep.ts"), diffSessionKey("w2", "src/a.ts")].sort());
   });
 
+  it("closes only the diff of a deleted file, not those of a directory named like it", () => {
+    applyEntryDeleted("w1", "keep.ts", false);
+    applyEntryDeleted("w1", "src", false);
+
+    expect(keys()).toEqual([diffSessionKey("w1", "src/a.ts"), diffSessionKey("w2", "src/a.ts")].sort());
+  });
+
   it("stops following the file tree after teardown", () => {
     stop();
     applyEntryDeleted("w1", "src", true);

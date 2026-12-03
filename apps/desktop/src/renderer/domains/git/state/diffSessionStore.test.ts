@@ -136,44 +136,11 @@ describe("diffSessionStore", () => {
     });
   });
 
-  describe("removeUnderPath", () => {
-    it("removes the session of a deleted file or the sessions under a deleted directory", () => {
-      open("src/a.ts");
-      open("src/deep/b.ts");
-      open("src.ts");
-
-      diffSessionStore.getState().removeUnderPath("w1", "src/a.ts", false);
-      expect(Object.keys(sessions()).sort()).toEqual([
-        diffSessionKey("w1", "src.ts"),
-        diffSessionKey("w1", "src/deep/b.ts"),
-      ]);
-
-      diffSessionStore.getState().removeUnderPath("w1", "src/", true);
-      expect(Object.keys(sessions())).toEqual([diffSessionKey("w1", "src.ts")]);
-    });
-
-    it("does not remove a directory's files when the deleted entry is a file", () => {
-      const key = open("src/a.ts");
-
-      diffSessionStore.getState().removeUnderPath("w1", "src", false);
-
-      expect(Object.keys(sessions())).toEqual([key]);
-    });
-
-    it("leaves the sessions of other workspaces alone", () => {
-      open("a.ts", { workspaceId: "w2" });
-
-      diffSessionStore.getState().removeUnderPath("w1", "a.ts", false);
-
-      expect(Object.keys(sessions())).toEqual([diffSessionKey("w2", "a.ts")]);
-    });
-  });
-
-  it("removes the sessions of a workspace", () => {
+  it("removes the sessions that match", () => {
     open("a.ts");
     const kept = open("a.ts", { workspaceId: "w2" });
 
-    diffSessionStore.getState().removeWorkspace("w1");
+    diffSessionStore.getState().removeWhere((session) => session.workspaceId === "w1");
 
     expect(Object.keys(sessions())).toEqual([kept]);
   });
