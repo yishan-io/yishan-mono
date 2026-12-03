@@ -57,7 +57,6 @@
           "pendingQuestion": "待处理问题"
         },
         "errors": {
-          "loadFailed": "加载通知设置失败。",
           "saveFailed": "保存通知设置失败。",
           "previewFailed": "通知预览失败。",
           "previewSoundFailed": "声音预览失败。"

@@ -7,7 +7,6 @@ import {
 
 type UseNotificationSettingsFocusInput = {
   focusItemId?: NotificationSettingsFocusItemId | null;
-  isLoading: boolean;
   isAdvancedSettingsVisible: boolean;
   isSoundSettingsVisible: boolean;
 };
@@ -48,7 +47,6 @@ function isFocusableSettingsItemVisible(input: {
  */
 export function useNotificationSettingsFocus({
   focusItemId,
-  isLoading,
   isAdvancedSettingsVisible,
   isSoundSettingsVisible,
 }: UseNotificationSettingsFocusInput): NotificationSettingsFocusItemId | null {
@@ -56,9 +54,6 @@ export function useNotificationSettingsFocus({
 
   useEffect(() => {
     if (!isNotificationSettingsFocusItemId(focusItemId)) {
-      return;
-    }
-    if (isLoading) {
       return;
     }
     if (!isFocusableSettingsItemVisible({ focusItemId, isAdvancedSettingsVisible, isSoundSettingsVisible })) {
@@ -83,7 +78,7 @@ export function useNotificationSettingsFocus({
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [focusItemId, isLoading, isAdvancedSettingsVisible, isSoundSettingsVisible]);
+  }, [focusItemId, isAdvancedSettingsVisible, isSoundSettingsVisible]);
 
   return highlightedFocusItemId;
 }

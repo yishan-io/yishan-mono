@@ -1,31 +1,22 @@
 import { Box, Button, MenuItem, Stack } from "@mui/material";
 import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
 import type { NotificationEventType } from "@shared/notifications/notificationPreferences";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BiCheckCircle, BiLoaderAlt, BiXCircle } from "react-icons/bi";
 import { NOTIFICATION_EVENT_OPTIONS } from "./notificationSettingsCatalog";
 
-export type NotificationPreviewIndicatorState = "inProgress" | "success" | "failed" | null;
-
-type NotificationPreviewControlsProps = {
-  previewEventType: NotificationEventType;
-  indicatorState: NotificationPreviewIndicatorState;
+type Props = {
+  status: "inProgress" | "success" | "failed" | null;
   disabled: boolean;
-  onPreviewEventTypeChange: (eventType: NotificationEventType) => void;
-  onPreview: () => void;
+  onPreview: (eventType: NotificationEventType) => void;
 };
 
-/**
- * Renders the preview event picker, compact status icon and preview button of the general settings header.
- */
-export function NotificationPreviewControls({
-  previewEventType,
-  indicatorState,
-  disabled,
-  onPreviewEventTypeChange,
-  onPreview,
-}: NotificationPreviewControlsProps) {
+/** Picks an event type, previews its notification and shows how that went. */
+export function NotificationPreviewControls({ status, disabled, onPreview }: Props) {
   const { t } = useTranslation();
+  const [eventType, setEventType] = useState<NotificationEventType>("run-finished");
+  const isDisabled = disabled || status === "inProgress";
 
   return (
     <Stack
@@ -37,10 +28,10 @@ export function NotificationPreviewControls({
     >
       <SettingsCompactSelect
         width={180}
-        value={previewEventType}
-        disabled={disabled}
+        value={eventType}
+        disabled={isDisabled}
         slotProps={{ input: { "aria-label": t("org.settings.notifications.preview.eventTypeLabel") } }}
-        onChange={(event) => onPreviewEventTypeChange(event.target.value as NotificationEventType)}
+        onChange={(event) => setEventType(event.target.value as NotificationEventType)}
       >
         {NOTIFICATION_EVENT_OPTIONS.map((option) => (
           <MenuItem key={option.type} value={option.type}>
@@ -48,41 +39,35 @@ export function NotificationPreviewControls({
           </MenuItem>
         ))}
       </SettingsCompactSelect>
-      {indicatorState ? (
+      {status ? (
         <Box
           role="img"
-          aria-label={t(`org.settings.notifications.preview.status.${indicatorState}`)}
+          aria-label={t(`org.settings.notifications.preview.status.${status}`)}
           sx={{
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            color:
-              indicatorState === "success"
-                ? "success.main"
-                : indicatorState === "failed"
-                  ? "error.main"
-                  : "text.secondary",
+            color: status === "success" ? "success.main" : status === "failed" ? "error.main" : "text.secondary",
             "@keyframes notificationPreviewStatusSpin": {
               from: { transform: "rotate(0deg)" },
               to: { transform: "rotate(360deg)" },
             },
             "& .notification-preview-status-icon": {
               transformOrigin: "center",
-              animation:
-                indicatorState === "inProgress" ? "notificationPreviewStatusSpin 0.8s linear infinite" : "none",
+              animation: status === "inProgress" ? "notificationPreviewStatusSpin 0.8s linear infinite" : "none",
             },
           }}
         >
-          {indicatorState === "success" ? (
+          {status === "success" ? (
             <BiCheckCircle className="notification-preview-status-icon" size={16} />
-          ) : indicatorState === "failed" ? (
+          ) : status === "failed" ? (
             <BiXCircle className="notification-preview-status-icon" size={16} />
           ) : (
             <BiLoaderAlt className="notification-preview-status-icon" size={16} />
           )}
         </Box>
       ) : null}
-      <Button variant="outlined" size="small" disabled={disabled} onClick={onPreview}>
+      <Button variant="outlined" size="small" disabled={isDisabled} onClick={() => onPreview(eventType)}>
         {t("org.settings.notifications.preview.button")}
       </Button>
     </Stack>

@@ -37,16 +37,8 @@ export type DaemonEvents = {
     createdAt: string;
     agent?: string;
     workspaceId?: string;
-    workspaceName?: string;
-    sessionId?: string;
-    navigationPath?: string;
     notificationEventType?: NotificationEventType;
     silent?: boolean;
-    showSystemNotification?: boolean;
-    soundToPlay?: {
-      soundId: "chime" | "ping" | "pop" | "zip" | "alert";
-      volume: number;
-    };
     observerStatus?: {
       normalizedEventType: "start" | "wait_input" | "stop" | "unknown";
       sessionKey: string;

@@ -2,7 +2,7 @@
  * Notification feature public API.
  */
 
-export { createNotificationEventHandlers } from "./subscriptions/notificationEventHandlers";
+export { startNotificationEventHandlers } from "./subscriptions/notificationEventHandlers";
 // Notification configuration UI composed by the Settings shell + search
 // catalog.
 export { NotificationSettingsView } from "./features/configure-notifications/NotificationSettingsView";

@@ -15,7 +15,7 @@ import { startBrowserSessionSync } from "@renderer/domains/browser";
 import { startFileSessionSync, startFileTreeEventHandlers } from "@renderer/domains/files";
 import { startDiffSessionSync, startGitEventHandlers } from "@renderer/domains/git";
 import { startLocalTaskEventHandlers, startProgressingCountSync } from "@renderer/domains/local-task";
-import { createNotificationEventHandlers } from "@renderer/domains/notification";
+import { startNotificationEventHandlers } from "@renderer/domains/notification";
 import { createTerminalEventHandlers } from "@renderer/domains/terminal";
 import {
   startClearSelectedUnread,
@@ -40,7 +40,7 @@ export function startEvents() {
   const stopFileTreeEventHandlers = startFileTreeEventHandlers();
   const stopAgentTaskRunSessions = startAgentTaskRunSessions();
   const stopAgentTerminalSessionSync = startAgentTerminalSessionSync();
-  const stopNotificationEventHandlers = createNotificationEventHandlers({})();
+  const stopNotificationEventHandlers = startNotificationEventHandlers();
   const stopTerminalEventHandlers = createTerminalEventHandlers({})();
   const stopAgentWorkspaceSync = startAgentWorkspaceSync();
   const stopFileSessionSync = startFileSessionSync();

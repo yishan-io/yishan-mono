@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "../../../domains/session/sessionTypes";
-import { previewNotification } from "../host/notificationHost";
-import { getNotificationPreferences, updateNotificationPreferences } from "./notificationCommands";
+import { getNotificationPreferences } from "../queries/notificationPreferences";
+import { updateNotificationPreferences } from "./notificationMutations";
 
 const mocks = vi.hoisted(() => ({
-  dispatchNotification: vi.fn(),
-  playNotificationSoundBridge: vi.fn(),
   requestJson: vi.fn(),
   setSessionData: vi.fn(),
   sessionState: {
@@ -40,21 +38,6 @@ vi.mock("@renderer/transport/rest/client", () => ({
   requestJson: (...args: unknown[]) => mocks.requestJson(...args),
 }));
 
-vi.mock("@renderer/transport/host/bridge", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/transport/host/bridge")>();
-  return {
-    ...actual,
-    getDesktopHostBridge: vi.fn(() => ({
-      notifications: {
-        show: mocks.dispatchNotification,
-        playSound: mocks.playNotificationSoundBridge,
-      },
-    })),
-    subscribeDesktopRpcEvent: vi.fn(() => vi.fn()),
-    subscribeConnectionStatus: vi.fn(() => vi.fn()),
-  };
-});
-
 vi.mock("../../../domains/session/state/sessionStore", () => ({
   sessionStore: {
     getState: () => ({
@@ -64,20 +47,14 @@ vi.mock("../../../domains/session/state/sessionStore", () => ({
   },
 }));
 
-beforeAll(async () => {
-  const { initI18n, i18n } = await import("@renderer/i18n");
-  await initI18n();
-  await i18n.changeLanguage("en");
-});
-
-describe("notificationCommands", () => {
+describe("notification preferences", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
   });
 
-  it("uses the session user's preferences as they are and caches them", async () => {
-    const preferences = await getNotificationPreferences();
+  it("uses the session user's preferences as they are and caches them", () => {
+    const preferences = getNotificationPreferences();
 
     expect(preferences).toBe(mocks.sessionState.currentUser.notificationPreferences);
     expect(mocks.requestJson).not.toHaveBeenCalled();
@@ -85,13 +62,13 @@ describe("notificationCommands", () => {
     expect(cached.soundEnabled).toBe(false);
   });
 
-  it("falls back to the local cache with defaults for missing fields", async () => {
+  it("falls back to the local cache with defaults for missing fields", () => {
     const sessionUser = mocks.sessionState.currentUser;
     mocks.sessionState.currentUser = { ...sessionUser, notificationPreferences: undefined };
     window.localStorage.setItem("notifications.preferences.v1", JSON.stringify({ soundEnabled: false, volume: 0.5 }));
 
     try {
-      const preferences = await getNotificationPreferences();
+      const preferences = getNotificationPreferences();
 
       expect(preferences.soundEnabled).toBe(false);
       expect(preferences.volume).toBe(0.5);
@@ -115,21 +92,5 @@ describe("notificationCommands", () => {
     const cached = JSON.parse(window.localStorage.getItem("notifications.preferences.v1") ?? "{}");
     expect(cached.volume).toBe(0.9);
     expect(mocks.setSessionData).toHaveBeenCalledTimes(1);
-  });
-
-  it("previews a notification with the title of its event type", async () => {
-    await previewNotification({ eventType: "run-finished" });
-    await previewNotification({ eventType: "pending-question" });
-
-    expect(mocks.dispatchNotification).toHaveBeenCalledWith({
-      title: "Run finished",
-      body: "Notification preview",
-      silent: true,
-    });
-    expect(mocks.dispatchNotification).toHaveBeenCalledWith({
-      title: "Input required",
-      body: "Notification preview",
-      silent: true,
-    });
   });
 });
