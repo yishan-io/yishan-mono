@@ -1,7 +1,7 @@
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import type { WorkspaceLifecycleScriptWarning } from "@shared/contracts/daemonEvents";
-import { scriptOutputStore } from "../features/script-output/scriptOutputStore";
+import { scriptOutputStore } from "../state/scriptOutputStore";
 
 /** Shows one toast per failed setup or post script of a workspace. */
 export function notifyLifecycleScriptWarnings(

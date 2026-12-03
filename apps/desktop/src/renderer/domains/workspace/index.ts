@@ -12,8 +12,7 @@ export {
   useWorkspaces,
 } from "./queries/workspaceLookups";
 
-export { closeWorkspace } from "./features/delete-workspace/closeWorkspace";
-export { createWorkspace } from "./features/create-workspace/createWorkspace";
+export { createWorkspace } from "./mutations/workspaceMutations";
 
 export {
   workspaceStore,
@@ -26,7 +25,6 @@ export { startClearSelectedUnread } from "./subscriptions/clearSelectedUnread";
 export { startWorkspaceStatusCleanup, subscribeClosedWorkspaces } from "./subscriptions/closedWorkspaces";
 export { startGitLocalPromotion } from "./subscriptions/gitLocalPromotion";
 export { startWorkspaceListSync } from "./subscriptions/workspaceListSync";
-export { invalidateWorkspaceViews, subscribeWorkspaceViewInvalidation } from "./viewInvalidation";
 export { startWorkspaceListReloadOnIdentityChange } from "./subscriptions/workspaceScopeReload";
 export { refreshWorkspaceLists } from "./queries/workspaceCache";
 export { resolveLocalWorkspaceIdForProject, resolveWorkspaceProjectId } from "./project/workspaceProject";

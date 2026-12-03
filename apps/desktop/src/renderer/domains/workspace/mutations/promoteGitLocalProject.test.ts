@@ -6,7 +6,7 @@ import { sessionStore } from "@renderer/domains/session";
 import { describe, expect, it, vi } from "vitest";
 import { getProjects } from "../queries/projectLookups";
 import { seedProjects } from "../queries/workspaceData.testUtils";
-import { promoteGitLocalProject } from "./promoteGitLocalProject";
+import { promoteGitLocalProject } from "./projectMutations";
 
 describe("promoteGitLocalProject", () => {
   setupProjectDaemonTests();

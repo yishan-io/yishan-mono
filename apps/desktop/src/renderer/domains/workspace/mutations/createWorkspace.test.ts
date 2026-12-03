@@ -2,10 +2,10 @@
 
 import { daemonClient } from "@renderer/transport/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetSeededProjects, seedProjects } from "../../queries/workspaceData.testUtils";
-import { getWorkspaces } from "../../queries/workspaceLookups";
-import { workspaceStore } from "../../state/workspaceStore";
-import { createWorkspace } from "./createWorkspace";
+import { resetSeededProjects, seedProjects } from "../queries/workspaceData.testUtils";
+import { getWorkspaces } from "../queries/workspaceLookups";
+import { workspaceStore } from "../state/workspaceStore";
+import { createWorkspace } from "./workspaceMutations";
 
 const mocks = vi.hoisted(() => ({ create: vi.fn() }));
 vi.mock("@renderer/transport/daemon", async () => {
@@ -29,7 +29,7 @@ afterEach(() => {
 const input = { projectId: "project-1", name: "feature-a", sourceBranch: "main", targetBranch: "feature-a" };
 
 describe("createWorkspace", () => {
-  it("asks the daemon and tracks progress, leaving the rows and the selection to the list refresh", async () => {
+  it("asks the daemon, leaving the rows and the selection to the list refresh", async () => {
     workspaceStore.setState({ activeWorkspaceId: "existing", activeProjectId: "project-1" });
 
     await expect(createWorkspace(input)).resolves.toBe("workspace-created");
@@ -40,7 +40,6 @@ describe("createWorkspace", () => {
       branch: "feature-a",
       sourceBranch: "main",
     });
-    expect(workspaceStore.getState().createStepsByWorkspaceId["workspace-created"]).toHaveLength(4);
     expect(getWorkspaces().map((workspace) => workspace.id)).toEqual(["project-1-primary"]);
     expect(workspaceStore.getState().activeWorkspaceId).toBe("existing");
   });
@@ -54,9 +53,8 @@ describe("createWorkspace", () => {
     );
   });
 
-  it("rejects and tracks nothing when the daemon does not accept", async () => {
+  it("rejects when the daemon does not accept", async () => {
     mocks.create.mockRejectedValue(new Error("Selected node is offline"));
     await expect(createWorkspace(input)).rejects.toThrow("Selected node is offline");
-    expect(workspaceStore.getState().createStepsByWorkspaceId).toEqual({});
   });
 });

@@ -7,7 +7,6 @@ vi.mock("@renderer/transport/daemon", async () => {
   return mockDaemonCalls({});
 });
 
-import { invalidateWorkspaceViews } from "@renderer/domains/workspace";
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { gitProjectionStore } from "../state/gitProjectionStore";
 import { startGitEventHandlers } from "./gitEventHandlers";
@@ -47,12 +46,5 @@ describe("startGitEventHandlers", () => {
     bus.emit("workspace.pullRequest.updated", { workspaceId: "ws-1", workspaceWorktreePath: WORKTREE, pullRequest });
 
     expect(gitProjectionStore.getState().pullRequestByWorkspaceId?.["ws-1"]).toEqual(pullRequest);
-  });
-
-  it("refreshes invalidated worktrees at once", () => {
-    const before = refreshVersion();
-    invalidateWorkspaceViews([WORKTREE]);
-
-    expect(refreshVersion()).toBe(before + 1);
   });
 });

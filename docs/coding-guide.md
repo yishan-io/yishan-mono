@@ -266,7 +266,7 @@ reads it through the Domain's lookups (`state/<domain>Lookups.ts`).
   never call transport directly.
 - **Actions** are business operations that add coordination or policy: they call the
   daemon or API and update stores or invalidate queries. Do not keep actions that only
-  forward one call. They live beside their user, not in a `commands/` directory
+  forward one call. Server writes live in `mutations/`, others beside their user
   (see `apps/desktop/ARCHITECTURE.md`).
 - **Store actions** are synchronous state mutations — no I/O, no API calls.
 - **Domain concepts** (`tabs/`, `split-pane/`) are pure functions: they take state

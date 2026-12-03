@@ -3,7 +3,7 @@
 import { toastStore } from "@renderer/toast/toastStore";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { scriptOutputStore } from "../../features/script-output/scriptOutputStore";
+import { scriptOutputStore } from "../../state/scriptOutputStore";
 import { notifyLifecycleScriptWarnings } from "../../subscriptions/lifecycleWarnings";
 import { ScriptOutputDialog } from "./ScriptOutputDialog";
 

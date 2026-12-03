@@ -61,7 +61,7 @@ const REMOVED_ROOT_DIRECTORIES = [
   "ui/components",
 ];
 
-/** Domains whose `commands/` has not been moved beside its users yet. Only remove entries. */
+/** Domains whose `commands/` has not been split into mutations/ and its users yet. Only remove entries. */
 const DOMAINS_WITH_COMMANDS = ["agent", "browser", "files", "git", "local-task", "notification"];
 
 const RULES = {
@@ -97,7 +97,12 @@ const RULES = {
   "R41-testing-only-tests": "Production code must not import testing/",
   "R32-queries-react-free": "Domain queries/ must not import React or Domain views and hooks",
   "R33-subscriptions-runtime-tabs": "Domain subscriptions/ and runtime/ must not import anything tab-related",
-  "R42-no-domain-commands": "Actions live beside their users; Domains have no commands/ directory",
+  "R42-no-domain-commands":
+    "Server writes live in mutations/, other actions beside their users; Domains have no commands/ directory",
+  "R43-mutations-only-write":
+    "Domain mutations/ write server data and its cache: no React, UI, toast, or Domain features, hooks, state or subscriptions",
+  "R44-features-on-top":
+    "Domain queries/, mutations/, state/ and subscriptions/ must not import the Domain's features/",
   "R34-tab-store-in-app": "The tab store is imported only inside app (never by Domains or other root units)",
 } as const;
 
@@ -274,6 +279,18 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
 
   if (isUnder(relT, "app/tabs/state/tabStore") && !(isUnder(rel, "app") && !isUnder(rel, "app/contracts"))) {
     push("R34-tab-store-in-app");
+  }
+
+  if (/^domains\/[^/]+\/mutations\//.test(rel)) {
+    const isReact = imp.spec === "react" || imp.spec === "react-dom" || imp.spec.startsWith("react/");
+    const isOwnLayer = tgtDomain === srcDomain && /^(features|hooks|state|subscriptions)\//.test(tgtRest);
+    if (isReact || isOwnLayer || isUnder(relT, "ui") || isUnder(relT, "toast")) push("R43-mutations-only-write");
+  }
+
+  const isBelowFeatures = /^domains\/[^/]+\/(queries|mutations|state|subscriptions)\//.test(rel);
+  const isMoved = !DOMAINS_WITH_COMMANDS.includes(srcDomain ?? "");
+  if (isBelowFeatures && isMoved && tgtDomain === srcDomain && tgtRest.startsWith("features/")) {
+    push("R44-features-on-top");
   }
 
   if (/^domains\/[^/]+\/queries\//.test(rel)) {

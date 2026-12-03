@@ -4,10 +4,10 @@ import { apiMocks, setupProjectDaemonTests } from "../queries/projectDaemon.test
 
 import { sessionStore } from "@renderer/domains/session";
 import { beforeEach, describe, expect, it } from "vitest";
+import { projectPath } from "../project/projectRules";
 import { getProject } from "../queries/projectLookups";
 import { seedProjects } from "../queries/workspaceData.testUtils";
-import { projectPath } from "./projectRules";
-import { updateProjectConfig } from "./updateProjectConfig";
+import { updateProjectConfig } from "./projectMutations";
 
 const saved = {
   id: "repo-1",

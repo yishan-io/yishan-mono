@@ -6,7 +6,7 @@ import { seedProjects, seedWorkspaces } from "../../queries/workspaceData.testUt
 import { getWorkspaces } from "../../queries/workspaceLookups";
 import { workspaceStore } from "../../state/workspaceStore";
 import { followWorkspaceListChanges } from "../../subscriptions/workspaceListSync.testUtils";
-import { closeWorkspace } from "./closeWorkspace";
+import { closeAndSelectNext } from "./closeAndSelectNext";
 
 const mocks = vi.hoisted(() => ({ close: vi.fn(), showToast: vi.fn(), refresh: vi.fn(async () => undefined) }));
 
@@ -53,7 +53,7 @@ const listedIds = () => getWorkspaces().map((workspace) => workspace.id);
 describe("closeWorkspace", () => {
   it.each(["a", "folder"])("removes %s from the list before the daemon answers", (id) => {
     mocks.close.mockReturnValue(new Promise(() => {}));
-    closeWorkspace(id);
+    closeAndSelectNext(id);
     expect(listedIds()).not.toContain(id);
     expect(mocks.close).toHaveBeenCalledWith({
       workspaceId: id,
@@ -64,18 +64,18 @@ describe("closeWorkspace", () => {
   });
 
   it("passes on whether to remove the branch", () => {
-    closeWorkspace("a", { removeBranch: true });
+    closeAndSelectNext("a", { removeBranch: true });
     expect(mocks.close).toHaveBeenCalledWith(expect.objectContaining({ removeBranch: true }));
   });
 
   it("does nothing for an unknown workspace", () => {
-    closeWorkspace("missing");
+    closeAndSelectNext("missing");
     expect(mocks.close).not.toHaveBeenCalled();
   });
 
   it("shows a refused close and lists the workspace again", async () => {
     mocks.close.mockRejectedValue(new Error("server unavailable"));
-    closeWorkspace("a");
+    closeAndSelectNext("a");
     await vi.waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce());
     expect(mocks.showToast).toHaveBeenCalledWith({
       severity: "error",
@@ -91,7 +91,7 @@ describe("closeWorkspace", () => {
   ])("selects %s", (_name, id, projectId, expected) => {
     followWorkspaceListChanges();
     select(id, projectId);
-    closeWorkspace(id);
+    closeAndSelectNext(id);
     expect(selection()).toEqual(expected);
     expect(workspaceStore.getState().activation.id).toBe(expected[0]);
   });
@@ -99,7 +99,7 @@ describe("closeWorkspace", () => {
   it("keeps the selection when another workspace closes", () => {
     followWorkspaceListChanges();
     select("a", "project-a");
-    closeWorkspace("b");
+    closeAndSelectNext("b");
     expect(selection()).toEqual(["a", "project-a"]);
   });
 
@@ -107,7 +107,7 @@ describe("closeWorkspace", () => {
     seedWorkspaces([{ id: "a", projectId: "project-a", kind: "worktree" }]);
     followWorkspaceListChanges();
     select("a", "project-a");
-    closeWorkspace("a");
+    closeAndSelectNext("a");
     expect(selection()).toEqual(["", "project-a"]);
   });
 });

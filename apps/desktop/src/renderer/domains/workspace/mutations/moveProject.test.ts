@@ -1,8 +1,8 @@
 import { sessionStore } from "@renderer/domains/session";
 import { seedProjects } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getProjects, getVisibleProjectIds } from "../../../queries/projectLookups";
-import { moveProject } from "./moveProject";
+import { getProjects, getVisibleProjectIds } from "../queries/projectLookups";
+import { moveProject } from "./projectMutations";
 
 const daemon = vi.hoisted(() => ({ saveProjectOrder: vi.fn() }));
 vi.mock("@renderer/transport/daemon", async () => {

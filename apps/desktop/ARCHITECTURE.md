@@ -63,6 +63,7 @@ A Domain uses only the directories its responsibilities require:
 | `features/<use-case>/` | One use case or smart UI group, including its local UI, Hooks, State, types and helpers |
 | `hooks/` | React behavior or lifecycle shared by several Features |
 | `queries/` | react-query keys, `queryOptions` and cache lookups for the Domain's server data; no components |
+| `mutations/` | Server writes as plain async functions: call the daemon or API, update the Domain's cache, restore it on failure |
 | `state/` | Client state (selections, filters, streaming data) and synchronous actions |
 | `subscriptions/` | Reactions to asynchronous facts owned by the Domain |
 | `runtime/` | Long-lived resources with explicit start, stop or cleanup |
@@ -77,9 +78,16 @@ Keep a Hook only for real React behavior, not to rename one Store selector or ac
 Subscriptions own simple subscribe/unsubscribe reactions; Runtime is for
 registries, processes, queues, timers and reconnecting subscriptions.
 
-Domains have no `commands/` directory: an action lives beside its user (see
-[Where actions and Hooks live](#where-actions-and-hooks-live)). The Domains that
-still have one are listed in the architecture test (R42); the list only shrinks.
+Dependencies point down: `features` use `hooks`, `mutations`, `queries` and `state`;
+`subscriptions` use `mutations`, `queries` and `state`; `mutations` use `queries`.
+A mutation does not select, navigate, or show a toast or dialog: its caller does. It is
+a plain function because drag handlers, hotkeys and other Domains call it outside React;
+a view that shows pending or failed wraps it in `useMutation`.
+
+Domains have no `commands/` directory: server writes go to `mutations/`, other actions
+beside their user (see [Where actions and Hooks live](#where-actions-and-hooks-live)).
+The Domains that still have one are listed in the architecture test (R42); the list only
+shrinks.
 
 ## Domain Public API
 
@@ -109,7 +117,7 @@ Daemon and REST request/response data lives in react-query
   (typed by the generated contract), or a Domain `api/` procedure for REST.
 - Views read through hooks in the Domain's `hooks/` (`useQuery(...)`); code
   outside React uses `queryClient.fetchQuery` or `ensureQueryData`.
-- Mutations use `useMutation` and invalidate the affected keys.
+- Writes live in `mutations/` and update the Domain's cache or invalidate the affected keys.
 - Daemon events that change server data are mapped to `invalidateQueries` or
   `setQueryData` in the owning Domain's `subscriptions/`, never in views.
 - Do not copy query data into a Store or hand-roll loading flags, request ids
@@ -185,9 +193,10 @@ output) are RPC subscriptions owned by the Domain's `daemon/` module.
 
 ## Where actions and Hooks live
 
-- Place code by who uses it, not by its kind: an action or Hook used by one
-  Feature (or subscription) stays there; an action shared by several lives in the
-  Domain's named concept (such as `project/`) or in the Feature that owns the use case, a Hook in its `hooks/`.
+- Server reads go to `queries/` and server writes to `mutations/`. Place other code by
+  who uses it: an action or Hook used by one Feature (or subscription) stays there. One
+  shared by several goes to the Feature that owns the use case, a Hook to `hooks/`, State
+  to `state/`, and a pure rule to a named file at the Domain root (`projectRules.ts`).
   An action that other Domains also call is still exported from the root `index.ts`.
   There is no root `hooks/`; interaction Hooks shared across Domains live in `ui/common/`.
 - Hooks that own timers or subscriptions move to a Runtime with explicit
@@ -334,7 +343,11 @@ listed in the architecture test.
   (`app/contracts/tabs`);
 - **R34, the tab store is imported only inside `app/`** (never by Domains or
   other root units; `app/contracts` is excluded);
-- **R42, no Domain `commands/`**, except in the Domains not moved yet.
+- **R42, no Domain `commands/`**, except in the Domains not moved yet;
+- **R43, `mutations/` only write**: no React, UI, toast, or Domain features, hooks, state or
+  subscriptions;
+- **R44, `features/` stay on top**: queries, mutations, state and subscriptions never
+  import them (checked in the Domains already moved).
 
 R29, R30 and R31 started with existing violations, recorded in
 `src/renderer/architecture.debt.ts`. Those lists only shrink: the test fails on

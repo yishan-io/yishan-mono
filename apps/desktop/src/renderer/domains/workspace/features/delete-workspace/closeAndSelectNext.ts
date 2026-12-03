@@ -1,10 +1,9 @@
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
-import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { closeWorkspace } from "../../mutations/workspaceMutations";
 import { getNavigatorWorkspaceIds } from "../../navigation/navigatorOrder";
 import { resolveWorkspaceProjectId } from "../../project/workspaceProject";
-import { refreshWorkspaceLists, removeWorkspace } from "../../queries/workspaceCache";
 import { getWorkspace } from "../../queries/workspaceLookups";
 import { workspaceStore } from "../../state/workspaceStore";
 
@@ -19,34 +18,19 @@ function selectNeighbour(workspaceId: string): void {
   else setSelection({ workspaceId: "" });
 }
 
-/**
- * Closes one workspace or local folder. It leaves the list at once; the daemon
- * reports a failed cleanup with an event. A refused close shows a toast and
- * lists the workspace again.
- */
-export function closeWorkspace(workspaceId: string, options?: { removeBranch?: boolean }): void {
+/** Closes one workspace or local folder, and selects its neighbour. A refused close shows a toast. */
+export function closeAndSelectNext(workspaceId: string, options?: { removeBranch?: boolean }): void {
   const workspace = getWorkspace(workspaceId);
   if (!workspace) return;
 
   // Select first, so the cleanup that follows the removal sees the new selection.
   selectNeighbour(workspaceId);
-  removeWorkspace(workspaceId);
-
-  daemonClient
-    .call("workspace.close", {
-      workspaceId,
-      removeBranch: options?.removeBranch ?? false,
-      forceWorktree: true,
-      forceBranch: true,
-    })
-    .catch(async (error) => {
-      console.error("Failed to close workspace", error);
-      showToast({
-        severity: "error",
-        title: i18n.t("workspace.notice.closeFailed"),
-        message: i18n.t("workspace.notice.namedNotClosed", { name: workspace.name, error: getErrorMessage(error) }),
-      });
-      await refreshWorkspaceLists();
-    })
-    .catch((error) => console.error("Failed to reload workspaces", error));
+  closeWorkspace(workspaceId, options).catch((error) => {
+    console.error("Failed to close workspace", error);
+    showToast({
+      severity: "error",
+      title: i18n.t("workspace.notice.closeFailed"),
+      message: i18n.t("workspace.notice.namedNotClosed", { name: workspace.name, error: getErrorMessage(error) }),
+    });
+  });
 }

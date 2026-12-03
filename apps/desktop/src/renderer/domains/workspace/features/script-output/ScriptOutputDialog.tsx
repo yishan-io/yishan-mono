@@ -2,7 +2,7 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typog
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { useTranslation } from "react-i18next";
-import { scriptOutputStore } from "./scriptOutputStore";
+import { scriptOutputStore } from "../../state/scriptOutputStore";
 
 /** The output of the failed workspace script that a toast opened. */
 export function ScriptOutputDialog() {

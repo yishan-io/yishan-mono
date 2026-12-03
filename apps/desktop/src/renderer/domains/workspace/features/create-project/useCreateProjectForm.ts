@@ -3,7 +3,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { getFileName } from "@shared/path/paths";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { createProject } from "./createProject";
+import { createAndSelectProject } from "./createAndSelectProject";
 
 type RepoDraft = {
   name: string;
@@ -61,7 +61,7 @@ export function useCreateProjectForm({ onCreated, onBusyChange }: UseCreateProje
   const [repoDraft, setRepoDraft] = useState<RepoDraft>(defaultDraft);
 
   const createProjectMutation = useMutation({
-    mutationFn: (input: CreateProjectInput) => createProject(input),
+    mutationFn: (input: CreateProjectInput) => createAndSelectProject(input),
     onSuccess: () => {
       setRepoDraft(defaultDraft);
       onCreated();

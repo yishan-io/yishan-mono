@@ -1,9 +1,9 @@
-import { sessionStore } from "@renderer/domains/session";
+import { sessionStore } from "./state/sessionStore";
 
 /**
- * Watches the session while a command runs: `isCurrent` turns false for good
+ * Watches the session while a mutation runs: `isCurrent` turns false for good
  * when the user, organization or daemon changes, even if it changes back.
- * Call `dispose` when the command ends.
+ * Call `dispose` when it ends.
  */
 export function trackSessionScope() {
   const capturedSession = sessionStore.getState();

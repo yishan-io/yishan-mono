@@ -11,8 +11,7 @@ import { getProjects } from "../../queries/projectLookups";
 import { seedProjects } from "../../queries/workspaceData.testUtils";
 import { getWorkspace } from "../../queries/workspaceLookups";
 import { workspaceStore } from "../../state/workspaceStore";
-import { subscribeWorkspaceViewInvalidation } from "../../viewInvalidation";
-import { createProject } from "./createProject";
+import { createAndSelectProject } from "./createAndSelectProject";
 
 const primary = {
   id: "workspace-1",
@@ -28,7 +27,7 @@ const primary = {
 
 const project = { id: "project-1", name: "Repo 1", organizationId: "org-1", workspaces: [primary] };
 
-describe("createProject", () => {
+describe("createAndSelectProject", () => {
   setupProjectDaemonTests();
 
   afterEach(() => {
@@ -38,12 +37,9 @@ describe("createProject", () => {
   it("creates a local project with one daemon call, lists it last and selects it", async () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     seedProjects([{ id: "existing", name: "Existing" }]);
-    const invalidated = vi.fn();
-    const unsubscribe = subscribeWorkspaceViewInvalidation(invalidated);
     apiMocks.createProject.mockResolvedValueOnce({ project });
 
-    await createProject({ name: " Repo 1 ", taskPrefix: "TEST", path: " /tmp/repo-1 ", gitUrl: "" });
-    unsubscribe();
+    await createAndSelectProject({ name: " Repo 1 ", taskPrefix: "TEST", path: " /tmp/repo-1 ", gitUrl: "" });
 
     expect(apiMocks.createProject).toHaveBeenCalledExactlyOnceWith({
       organizationId: "org-1",
@@ -57,7 +53,6 @@ describe("createProject", () => {
     });
     expect(getProjects().map(({ id }) => id)).toEqual(["existing", "project-1"]);
     expect(getWorkspace("workspace-1")).toMatchObject(primary);
-    expect(invalidated).toHaveBeenCalledWith(["/tmp/repo-1"]);
     expect(workspaceStore.getState()).toMatchObject({
       activeProjectId: "project-1",
       activeWorkspaceId: "workspace-1",
@@ -67,7 +62,7 @@ describe("createProject", () => {
   it("creates a project without a checkout from a repository URL", async () => {
     apiMocks.createProject.mockResolvedValueOnce({ project: { ...project, workspaces: [] } });
 
-    await createProject({ name: "Repo 1", taskPrefix: "TEST", gitUrl: "https://github.com/test/repo.git" });
+    await createAndSelectProject({ name: "Repo 1", taskPrefix: "TEST", gitUrl: "https://github.com/test/repo.git" });
 
     expect(apiMocks.createProject).toHaveBeenCalledWith(
       expect.objectContaining({ localPath: undefined, repoUrl: "https://github.com/test/repo.git" }),
@@ -79,7 +74,7 @@ describe("createProject", () => {
     const folder = { ...primary, id: "folder-1", projectId: "", kind: "folder", localPath: "/tmp/notes" };
     apiMocks.createProject.mockResolvedValueOnce({ folder });
 
-    await createProject({ name: "Notes", taskPrefix: "TEST", path: "/tmp/notes" });
+    await createAndSelectProject({ name: "Notes", taskPrefix: "TEST", path: "/tmp/notes" });
 
     expect(getProjects()).toEqual([]);
     expect(getWorkspace("folder-1")).toMatchObject({ kind: "folder", localPath: "/tmp/notes" });
@@ -94,7 +89,7 @@ describe("createProject", () => {
     seedPreference(workspacePreference, { isDefaultContextEnabled: false });
     apiMocks.createProject.mockResolvedValueOnce({ project });
 
-    await createProject({ name: "Repo 1", taskPrefix: "TEST", path: "/tmp/repo-1" });
+    await createAndSelectProject({ name: "Repo 1", taskPrefix: "TEST", path: "/tmp/repo-1" });
 
     expect(apiMocks.createProject).toHaveBeenCalledWith(expect.objectContaining({ contextEnabled: false }));
   });
@@ -102,7 +97,7 @@ describe("createProject", () => {
   it("leaves the list alone when the daemon refuses", async () => {
     apiMocks.createProject.mockRejectedValueOnce(new Error("path is used"));
 
-    await expect(createProject({ name: "Repo", taskPrefix: "TEST", path: "/tmp/repo" })).rejects.toThrow(
+    await expect(createAndSelectProject({ name: "Repo", taskPrefix: "TEST", path: "/tmp/repo" })).rejects.toThrow(
       "path is used",
     );
 
@@ -113,7 +108,7 @@ describe("createProject", () => {
     sessionStore.setState({ selectedOrganizationId: undefined });
 
     await expect(
-      createProject({ name: "Remote", taskPrefix: "REM", gitUrl: "https://example.com/repo.git" }),
+      createAndSelectProject({ name: "Remote", taskPrefix: "REM", gitUrl: "https://example.com/repo.git" }),
     ).rejects.toThrow();
     expect(apiMocks.createProject).not.toHaveBeenCalled();
   });

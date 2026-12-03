@@ -1,9 +1,8 @@
 /**
- * File tree reactions to daemon facts: file changes, git changes (for the git status badges),
- * daemon reconnects and workspace view invalidation bump the file tree versions of the affected
- * worktrees.
+ * File tree reactions to daemon facts: file changes, git changes (for the git status badges)
+ * and daemon reconnects bump the file tree versions of the affected worktrees.
  */
-import { getWorkspaces, subscribeWorkspaceViewInvalidation } from "@renderer/domains/workspace";
+import { getWorkspaces } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { fileTreeStore } from "../state/fileTreeStore";
@@ -37,11 +36,6 @@ export function startFileTreeEventHandlers(subscribe: SubscribeDaemonEvent = sub
   const stopGitChanged = subscribe("git.changed", ({ workspaceWorktreePath }) => {
     scheduleGitStatusRefresh(workspaceWorktreePath);
   });
-  const stopInvalidation = subscribeWorkspaceViewInvalidation((worktreePaths) => {
-    for (const worktreePath of worktreePaths) {
-      refreshWorktree(worktreePath);
-    }
-  });
 
   // Changes made while the daemon was unreachable sent no events: reload every tree on reconnect.
   let wasDisconnected = false;
@@ -61,7 +55,6 @@ export function startFileTreeEventHandlers(subscribe: SubscribeDaemonEvent = sub
   return () => {
     stopFilesChanged();
     stopGitChanged();
-    stopInvalidation();
     stopConnectionStatus();
     for (const timeoutId of gitStatusTimersByWorktreePath.values()) {
       clearTimeout(timeoutId);

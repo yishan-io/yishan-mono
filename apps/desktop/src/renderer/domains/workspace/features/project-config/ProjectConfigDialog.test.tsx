@@ -15,10 +15,8 @@ const mocked = vi.hoisted(() => ({
   openLocalFolderDialog: vi.fn(),
 }));
 
-vi.mock("./projectTaskPrefix", () => ({
-  copyProjectTaskPrefix: mocked.copyProjectTaskPrefix,
-  ensureProjectTaskPrefix: mocked.ensureProjectTaskPrefix,
-}));
+vi.mock("../../mutations/projectMutations", () => ({ ensureProjectTaskPrefix: mocked.ensureProjectTaskPrefix }));
+vi.mock("./copyTaskPrefix", () => ({ copyProjectTaskPrefix: mocked.copyProjectTaskPrefix }));
 
 vi.mock("@renderer/domains/files", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/files")>();

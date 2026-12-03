@@ -2,9 +2,9 @@ import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
 import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
+import { promoteGitLocalProject } from "../mutations/projectMutations";
 import { getProjects } from "../queries/projectLookups";
 import { getWorkspaces, isWorkspaceListLoaded } from "../queries/workspaceLookups";
-import { promoteGitLocalProject } from "./promoteGitLocalProject";
 
 /**
  * Promotes git-local projects whose checkout got an origin remote. Checks all

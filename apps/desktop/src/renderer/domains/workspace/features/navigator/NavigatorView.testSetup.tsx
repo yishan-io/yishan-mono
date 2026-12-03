@@ -163,12 +163,15 @@ vi.mock("../rename-workspace/RenameWorkspaceDialog", () => ({
   RenameWorkspaceDialog: () => <div data-testid="rename-workspace-dialog" />,
 }));
 
-vi.mock("../delete-workspace/closeWorkspace", () => ({
-  closeWorkspace: mocked.closeWorkspace,
+vi.mock("../delete-workspace/closeAndSelectNext", () => ({
+  closeAndSelectNext: mocked.closeWorkspace,
 }));
 
-vi.mock("../delete-project/deleteProject", () => ({ deleteProject: mocked.deleteProject }));
-vi.mock("../../project/updateProjectConfig", () => ({ updateProjectConfig: vi.fn() }));
+vi.mock("../../mutations/projectMutations", () => ({
+  deleteProject: mocked.deleteProject,
+  moveProject: mocked.moveProject,
+  updateProjectConfig: vi.fn(),
+}));
 
 vi.mock("@renderer/ui/project/projectIcons", () => ({
   renderProjectIcon: () => "R",
@@ -186,9 +189,7 @@ vi.mock("../../queries/workspaceLookups", async () =>
   ),
 );
 
-vi.mock("./tree/reorderWorkspace", () => ({ reorderWorkspace: mocked.reorderWorkspace }));
-
-vi.mock("./tree/moveProject", () => ({ moveProject: mocked.moveProject }));
+vi.mock("../../mutations/workspaceMutations", () => ({ reorderWorkspace: mocked.reorderWorkspace }));
 
 vi.mock("../project-config/ProjectConfigDialog", () => ({
   ProjectConfigDialog: () => <div data-testid="repo-config-dialog" />,

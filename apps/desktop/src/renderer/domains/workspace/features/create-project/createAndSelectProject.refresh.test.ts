@@ -3,13 +3,13 @@
 import { workspacePreference } from "@renderer/domains/preferences";
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { sessionStore } from "@renderer/domains/session/state/sessionStore";
-import { createProject } from "@renderer/domains/workspace/features/create-project/createProject";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProjects, getVisibleProjectIds } from "../../queries/projectLookups";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "../../queries/workspaceCache";
 import { getWorkspaces } from "../../queries/workspaceLookups";
 import { workspaceStore } from "../../state/workspaceStore";
+import { createAndSelectProject } from "./createAndSelectProject";
 
 const apiMocks = vi.hoisted(() => ({
   createProject: vi.fn(),
@@ -111,7 +111,7 @@ describe("workspaceSnapshotFlow", () => {
     const pendingProject = createDeferredPromise<{ project: ReturnType<typeof buildCreatedProject> }>();
     apiMocks.createProject.mockReturnValueOnce(pendingProject.promise);
 
-    const creation = createProject({
+    const creation = createAndSelectProject({
       name: "Created Project",
       taskPrefix: "TEST",
       gitUrl: "https://github.com/test/created-project.git",
@@ -135,7 +135,7 @@ describe("workspaceSnapshotFlow", () => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     apiMocks.createProject.mockReturnValueOnce(createdProject.promise);
 
-    const creation = createProject({
+    const creation = createAndSelectProject({
       name: "Remote Repo",
       taskPrefix: "TEST",
       gitUrl: "https://github.com/test/remote-repo.git",
@@ -163,7 +163,7 @@ describe("workspaceSnapshotFlow", () => {
     const snapshotLoad = loadWorkspaceSnapshot();
     await vi.waitFor(() => expect(rpcMocks.listProjects).toHaveBeenCalledTimes(1));
 
-    await createProject({
+    await createAndSelectProject({
       name: "Created Project",
       taskPrefix: "TEST",
       gitUrl: "https://github.com/test/created-project.git",
@@ -191,7 +191,7 @@ describe("workspaceSnapshotFlow", () => {
     const snapshotLoad = loadWorkspaceSnapshot();
     await vi.waitFor(() => expect(rpcMocks.listProjects).toHaveBeenCalledTimes(1));
 
-    await createProject({
+    await createAndSelectProject({
       name: "Created Project",
       taskPrefix: "TEST",
       gitUrl: "https://github.com/test/created-project.git",

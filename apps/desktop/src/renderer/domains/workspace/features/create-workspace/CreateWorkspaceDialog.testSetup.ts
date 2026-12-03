@@ -59,13 +59,10 @@ vi.mock("./openNewWorkspace", () => ({
   },
 }));
 
-vi.mock("./createWorkspace", () => ({
+vi.mock("../../mutations/workspaceMutations", () => ({
   get createWorkspace() {
     return getMockedCommands().createWorkspace;
   },
-}));
-
-vi.mock("../rename-workspace/renameWorkspace", () => ({
   get renameWorkspace() {
     return getMockedCommands().renameWorkspace;
   },

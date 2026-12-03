@@ -4,7 +4,7 @@ import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useWorkspace } from "../../queries/workspaceLookups";
-import { closeWorkspace } from "./closeWorkspace";
+import { closeAndSelectNext } from "./closeAndSelectNext";
 
 type Props = {
   workspaceId: string;
@@ -30,7 +30,7 @@ export function DeleteWorkspaceDialog({ workspaceId, onClose }: Props) {
       onCancel={onClose}
       onConfirm={() => {
         onClose();
-        closeWorkspace(workspaceId, { removeBranch });
+        closeAndSelectNext(workspaceId, { removeBranch });
       }}
     >
       <FormControlLabel

@@ -2,11 +2,11 @@
 
 import { cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { moveProject } from "../../../mutations/projectMutations";
+import { reorderWorkspace } from "../../../mutations/workspaceMutations";
 import { workspaceStore } from "../../../state/workspaceStore";
 import { NavigatorTree } from "./NavigatorTree";
 import { buildTreeRows } from "./buildTreeRows";
-import { moveProject } from "./moveProject";
-import { reorderWorkspace } from "./reorderWorkspace";
 import type { TreeProject, TreeWorkspace } from "./types";
 
 vi.mock("@tanstack/react-virtual", () => ({
@@ -17,9 +17,9 @@ vi.mock("@tanstack/react-virtual", () => ({
   }),
 }));
 
-vi.mock("./moveProject", () => ({ moveProject: vi.fn() }));
+vi.mock("../../../mutations/projectMutations", () => ({ moveProject: vi.fn() }));
 
-vi.mock("./reorderWorkspace", () => ({ reorderWorkspace: vi.fn() }));
+vi.mock("../../../mutations/workspaceMutations", () => ({ reorderWorkspace: vi.fn() }));
 
 const activateProject = vi.fn();
 const activateWorkspace = vi.fn();

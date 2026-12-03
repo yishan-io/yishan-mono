@@ -30,7 +30,7 @@ vi.mock("../queries/workspaceLookups", () => ({
 vi.mock("../queries/projectLookups", () => ({
   getProjects: () => mocks.projectState.projects,
 }));
-vi.mock("./promoteGitLocalProject", () => ({ promoteGitLocalProject: mocks.promoteGitLocalProject }));
+vi.mock("../mutations/projectMutations", () => ({ promoteGitLocalProject: mocks.promoteGitLocalProject }));
 
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { startGitLocalPromotion } from "./gitLocalPromotion";

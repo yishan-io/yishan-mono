@@ -3,7 +3,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { useRef } from "react";
 import { appHotkeys } from "../../../../shortcuts/appHotkeys";
 import { workspaceStore } from "../../state/workspaceStore";
-import { closeWorkspace } from "../delete-workspace/closeWorkspace";
+import { closeAndSelectNext } from "../delete-workspace/closeAndSelectNext";
 import { NavigatorPopups, type RenderGitInfo } from "./popups/NavigatorPopups";
 import { NavigatorTree } from "./tree/NavigatorTree";
 import { useTreeRows } from "./tree/useTreeRows";
@@ -17,11 +17,15 @@ export function NavigatorView({ renderGitInfo }: { renderGitInfo: RenderGitInfo 
   const rows = useTreeRows(foldedProjectIds);
 
   // Closes the selected workspace only while focus is in the list, so the key means "this one".
-  useHotkey(appHotkeys["close-selected-workspace"], () => closeWorkspace(workspaceStore.getState().activeWorkspaceId), {
-    target: listRef,
-    ignoreInputs: true,
-    enabled: Boolean(selectedWorkspaceId),
-  });
+  useHotkey(
+    appHotkeys["close-selected-workspace"],
+    () => closeAndSelectNext(workspaceStore.getState().activeWorkspaceId),
+    {
+      target: listRef,
+      ignoreInputs: true,
+      enabled: Boolean(selectedWorkspaceId),
+    },
+  );
 
   return (
     <>

@@ -1,9 +1,8 @@
 /**
  * Git reactions to daemon facts: git and file changes (coalesced per worktree), branch moves,
- * pull request updates, daemon reconnects and workspace view invalidation all bump the git refresh
- * version or update the git projection.
+ * pull request updates and daemon reconnects bump the git refresh version or update the git projection.
  */
-import { getWorkspaces, subscribeWorkspaceViewInvalidation } from "@renderer/domains/workspace";
+import { getWorkspaces } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { inspectGitRepository } from "../commands/gitCommands";
@@ -60,11 +59,6 @@ export function startGitEventHandlers(subscribe: SubscribeDaemonEvent = subscrib
   const stopPullRequestUpdated = subscribe("workspace.pullRequest.updated", ({ workspaceId, pullRequest }) => {
     gitProjectionStore.getState().setWorkspacePullRequest(workspaceId, pullRequest);
   });
-  const stopInvalidation = subscribeWorkspaceViewInvalidation((worktreePaths) => {
-    for (const worktreePath of worktreePaths) {
-      gitProjectionStore.getState().incrementGitRefreshVersion(worktreePath);
-    }
-  });
 
   // Changes made while the daemon was unreachable sent no events: refresh every worktree on reconnect.
   let wasDisconnected = false;
@@ -85,7 +79,6 @@ export function startGitEventHandlers(subscribe: SubscribeDaemonEvent = subscrib
     stopGitChanged();
     stopFilesChanged();
     stopPullRequestUpdated();
-    stopInvalidation();
     stopConnectionStatus();
     for (const timeoutId of refreshTimersByWorktreePath.values()) {
       clearTimeout(timeoutId);

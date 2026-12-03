@@ -1,8 +1,8 @@
 import type { DOMAttributes, DragEvent } from "react";
 import { useRef, useState } from "react";
+import { moveProject } from "../../../mutations/projectMutations";
+import { reorderWorkspace } from "../../../mutations/workspaceMutations";
 import { type DropTarget, findDropTarget, getDropIndicatorTop } from "./dropTarget";
-import { moveProject } from "./moveProject";
-import { reorderWorkspace } from "./reorderWorkspace";
 import type { TreeRow } from "./types";
 
 /** The drag events of one row. */

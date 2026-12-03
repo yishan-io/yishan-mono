@@ -7,7 +7,6 @@ vi.mock("@renderer/transport/daemon", async () => {
   return mockDaemonCalls({});
 });
 
-import { invalidateWorkspaceViews } from "@renderer/domains/workspace";
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { fileTreeStore } from "../state/fileTreeStore";
 import { startFileTreeEventHandlers } from "./fileTreeEventHandlers";
@@ -40,15 +39,6 @@ describe("startFileTreeEventHandlers", () => {
     expect(fileTreeStore.getState().fileTreeChangedRelativePathsByWorktreePath[WORKTREE]).toEqual(["src/a.ts"]);
     expect(gitStatusVersion()).toBe(before);
     vi.advanceTimersByTime(2_000);
-    expect(gitStatusVersion()).toBe(before + 1);
-  });
-
-  it("reloads invalidated worktrees and their badges at once", () => {
-    const treeVersion = fileTreeStore.getState().fileTreeRefreshVersion;
-    const before = gitStatusVersion();
-    invalidateWorkspaceViews([WORKTREE]);
-
-    expect(fileTreeStore.getState().fileTreeRefreshVersion).toBe(treeVersion + 1);
     expect(gitStatusVersion()).toBe(before + 1);
   });
 });

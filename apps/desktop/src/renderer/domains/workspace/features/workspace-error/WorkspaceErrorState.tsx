@@ -2,7 +2,7 @@ import { Box, Button, Typography } from "@mui/material";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { LuTriangleAlert } from "react-icons/lu";
-import { closeWorkspace } from "../delete-workspace/closeWorkspace";
+import { closeAndSelectNext } from "../delete-workspace/closeAndSelectNext";
 
 type WorkspaceErrorStateProps = {
   workspace: WorkspaceRecord;
@@ -48,7 +48,7 @@ export function WorkspaceErrorState({ workspace, onDeleteProject }: WorkspaceErr
         variant="outlined"
         color="error"
         onClick={() => {
-          closeWorkspace(workspace.id);
+          closeAndSelectNext(workspace.id);
         }}
       >
         {t("workspace.actions.delete")}

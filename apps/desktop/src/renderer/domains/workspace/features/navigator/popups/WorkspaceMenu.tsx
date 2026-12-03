@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useExternalAppMenu } from "../../../hooks/useExternalAppMenu";
 import { isLocalCheckout } from "../../../project/isLocalCheckout";
 import { useWorkspaces } from "../../../queries/workspaceLookups";
-import { closeWorkspace } from "../../delete-workspace/closeWorkspace";
+import { closeAndSelectNext } from "../../delete-workspace/closeAndSelectNext";
 import { closePopup, openPopup, usePopup } from "./navigatorPopupStore";
 import { openWorkspaceInExternalApp, openWorkspaceInFileManager } from "./openWorkspaceFolder";
 
@@ -32,7 +32,7 @@ export function WorkspaceMenu() {
     items.push({
       id: "workspace-folder-delete",
       label: t("workspace.actions.deleteFolder"),
-      onSelect: () => closeWorkspace(workspaceId),
+      onSelect: () => closeAndSelectNext(workspaceId),
     });
   }
 

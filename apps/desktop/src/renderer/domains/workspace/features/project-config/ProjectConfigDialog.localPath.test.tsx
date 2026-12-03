@@ -23,11 +23,11 @@ vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
   }),
 }));
 
-vi.mock("../../project/updateProjectConfig", () => ({ updateProjectConfig: mocked.updateProjectConfig }));
-vi.mock("./projectTaskPrefix", () => ({
+vi.mock("../../mutations/projectMutations", () => ({
+  updateProjectConfig: mocked.updateProjectConfig,
   ensureProjectTaskPrefix: vi.fn(),
-  copyProjectTaskPrefix: vi.fn(),
 }));
+vi.mock("./copyTaskPrefix", () => ({ copyProjectTaskPrefix: vi.fn() }));
 
 function setProject(localPath = "/tmp/current") {
   seedProjects([{ id: "project-1", name: "Core", localPath }]);

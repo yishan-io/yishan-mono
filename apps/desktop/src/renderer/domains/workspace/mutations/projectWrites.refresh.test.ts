@@ -4,13 +4,13 @@ import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { projectPath } from "../project/projectRules";
-import { getProjects } from "./projectLookups";
-import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceCache";
-import { getWorkspaces } from "./workspaceLookups";
+import { getProjects } from "../queries/projectLookups";
+import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "../queries/workspaceCache";
+import { getWorkspaces } from "../queries/workspaceLookups";
 
 // @vitest-environment jsdom
-import { deleteProject } from "../features/delete-project/deleteProject";
-import { updateProjectConfig } from "../project/updateProjectConfig";
+import { deleteProject } from "./projectMutations";
+import { updateProjectConfig } from "./projectMutations";
 
 const mocks = vi.hoisted(() => ({
   projectRpc: vi.fn(),

@@ -12,9 +12,8 @@
    import the Domain's internal `state/` path.
 5. Keep Hooks for real React behavior or lifecycle. Do not wrap one Store field
    or action only to create a Hook.
-6. Put an action beside its user: one Feature, or a named concept of the Domain
-   when several use it. Do not add to a `commands/` directory or keep functions
-   that only forward one call.
+6. Put server writes in `mutations/` and other actions beside their user. Do not add
+   to a `commands/` directory or keep actions that only forward one call.
 7. Use `subscriptions/` for asynchronous facts and `runtime/` only for
    long-lived resources with explicit cleanup.
 8. Call the daemon with the typed `daemonClient.call("x.y", params)` and use the generated

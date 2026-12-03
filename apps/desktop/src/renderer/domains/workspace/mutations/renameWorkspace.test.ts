@@ -3,8 +3,8 @@ import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // @vitest-environment jsdom
-import { getWorkspaces } from "../../queries/workspaceLookups";
-import { renameWorkspace } from "./renameWorkspace";
+import { getWorkspaces } from "../queries/workspaceLookups";
+import { renameWorkspace } from "./workspaceMutations";
 
 const daemon = vi.hoisted(() => ({ rename: vi.fn() }));
 vi.mock("@renderer/transport/daemon", async () => {
