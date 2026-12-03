@@ -64,7 +64,7 @@ export function reconcileTerminalSessionChanged(
     paneId: normalizeOptionalText(payload.paneId),
     title: normalizeOptionalText(payload.title) ?? DEFAULT_TERMINAL_TITLE,
     agentKind: resolveDesktopAgentKind(payload.agentKind),
-    reveal: true,
+    shouldSelect: true,
   });
 }
 

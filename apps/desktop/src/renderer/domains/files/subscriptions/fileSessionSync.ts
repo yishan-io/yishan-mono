@@ -1,21 +1,25 @@
 import { subscribeClosedWorkspaces } from "@renderer/domains/workspace";
 import { subscribeFileEntryChanges } from "../mutations/entryChanges";
-import { fileSessionStore } from "../state/fileSessionStore";
+import { fileSessionStore, isUnderPath, normalizeSessionPath } from "../state/fileSessionStore";
 import { startFileSessionRefresh } from "./fileSessionRefresh";
 
 /** Sessions of a renamed or moved entry follow it, those of a deleted one close. */
 function startFollowingEntries(): () => void {
   return subscribeFileEntryChanges((change) => {
-    const sessions = fileSessionStore.getState();
-    if (change.kind === "renamed") sessions.renamePath(change.workspaceId, change.fromPath, change.toPath);
-    else sessions.removeUnderPath(change.workspaceId, change.path);
+    const { renamePath, removeWhere } = fileSessionStore.getState();
+    if (change.kind === "renamed") {
+      renamePath(change.workspaceId, change.fromPath, change.toPath);
+      return;
+    }
+    const deleted = normalizeSessionPath(change.path);
+    removeWhere((session) => session.workspaceId === change.workspaceId && isUnderPath(session.path, deleted));
   });
 }
 
 /** Drops the sessions of closed workspaces. */
 function startClosingWithWorkspaces(): () => void {
   return subscribeClosedWorkspaces((closed) => {
-    for (const id of closed) fileSessionStore.getState().removeWorkspace(id);
+    fileSessionStore.getState().removeWhere((session) => closed.has(session.workspaceId));
   });
 }
 

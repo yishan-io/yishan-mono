@@ -58,7 +58,7 @@ describe("restoreTerminalSessionsFromDaemon", () => {
         agentKind: "codex",
       },
     });
-    expect(sessions()["tab-1"]?.reveal).toBeFalsy();
+    expect(sessions()["tab-1"]?.shouldSelect).toBeFalsy();
   });
 
   it("generates an id for a daemon session started without a tab id and defaults the title", async () => {

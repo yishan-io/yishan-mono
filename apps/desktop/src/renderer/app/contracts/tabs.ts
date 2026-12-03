@@ -16,11 +16,11 @@ export type TabSession = {
   /** An icon id the tab bar knows (for example an agent kind). */
   icon?: string;
   /** Select the tab when it appears. */
-  reveal?: boolean;
+  shouldSelect?: boolean;
   /** The tab shows unsaved changes. */
   modified?: boolean;
   /** The tab is a workspace's preview: shown in italics and replaced by the next preview. */
-  preview?: boolean;
+  isPreview?: boolean;
   /**
    * The key of a session this one takes over from (a replaced preview, a
    * renamed file). When this session's tab appears it takes the old tab's

@@ -31,7 +31,7 @@ export function closePaneTab(workspaceId: string, tabId: string): void {
 /** Pins or unpins a tab; pinning a preview makes it permanent. */
 export function toggleTabPinned(tabId: string): void {
   const { tabs, toggleTabPinned: toggle } = tabStore.getState();
-  if (tabs.find((tab) => tab.id === tabId)?.preview) promoteTab(tabId);
+  if (tabs.find((tab) => tab.id === tabId)?.isPreview) promoteTab(tabId);
   toggle(tabId);
 }
 

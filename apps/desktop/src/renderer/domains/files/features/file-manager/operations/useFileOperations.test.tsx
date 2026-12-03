@@ -44,7 +44,7 @@ const initial = fileSessionStore.getState();
 const open = (path: string, view: "file" | "media" = "file", workspaceId = "w1") =>
   fileSessionStore
     .getState()
-    .open({ workspaceId, path, view, preview: false, content: view === "file" ? "x" : undefined });
+    .open({ workspaceId, path, view, isPreview: false, content: view === "file" ? "x" : undefined });
 const paths = () =>
   Object.values(fileSessionStore.getState().sessions)
     .map((session) => `${session.workspaceId}:${session.path}`)
@@ -78,7 +78,7 @@ describe("useFileOperations", () => {
 
     expect(fileSessionStore.getState().sessions[fileSessionKey("w1", "src/ignored.log")]).toMatchObject({
       view: "file",
-      preview: true,
+      isPreview: true,
       isIgnored: true,
     });
     expect(result.current.selectionRequest).toMatchObject({ path: "src/ignored.log", focus: false });
@@ -92,7 +92,7 @@ describe("useFileOperations", () => {
     expect(fileSessionStore.getState().sessions[fileSessionKey("w1", "new.ts")]).toMatchObject({
       content: "",
       isLoaded: true,
-      preview: false,
+      isPreview: false,
     });
     expect(result.current.canUndo).toBe(true);
   });

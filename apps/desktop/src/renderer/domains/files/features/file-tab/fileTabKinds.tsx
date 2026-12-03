@@ -14,16 +14,16 @@ function sessionTabKind(kind: string, view: FileSession["view"]): TabKind {
           key: session.key,
           workspaceId: session.workspaceId,
           title: session.path.split("/").at(-1) ?? session.path,
-          reveal: session.reveal,
+          shouldSelect: session.shouldSelect,
           replaces: session.replaces,
-          preview: session.preview,
+          isPreview: session.isPreview,
           modified: isFileSessionModified(session),
         })),
     render: (key, shown) => <FileTabView sessionKey={key} active={shown.active} />,
     // A file tab's title is the file name, which is all the icon needs.
     renderIcon: (tab) => <FileIcon path={tab.title} />,
     onClose: (key) => fileSessionStore.getState().remove(key),
-    onRevealed: (key) => fileSessionStore.getState().update(key, { reveal: false, replaces: undefined }),
+    onRevealed: (key) => fileSessionStore.getState().update(key, { shouldSelect: false, replaces: undefined }),
     onPromote: (key) => fileSessionStore.getState().promote(key),
   };
 }

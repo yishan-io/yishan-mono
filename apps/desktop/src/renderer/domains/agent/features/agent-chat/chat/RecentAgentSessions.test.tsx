@@ -49,7 +49,7 @@ describe("RecentAgentSessions", () => {
       cwd: "/tmp/project",
       view: "full",
       status: "live",
-      reveal: true,
+      shouldSelect: true,
     });
     // A history session resumes; it is not a fresh chat.
     expect(agentSessionStore.getState().sessions["history-1"]?.fresh).toBeUndefined();

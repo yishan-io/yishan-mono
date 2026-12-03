@@ -155,7 +155,7 @@ describe("createTerminalEventHandlers", () => {
         daemonSessionId: "term-task-1",
         paneId: "pane-task-1",
         agentKind: "opencode",
-        reveal: true,
+        shouldSelect: true,
       },
       {
         id: "task-tab-2",
@@ -164,7 +164,7 @@ describe("createTerminalEventHandlers", () => {
         daemonSessionId: "term-task-2",
         paneId: "pane-task-2",
         agentKind: "opencode",
-        reveal: true,
+        shouldSelect: true,
       },
     ]);
     stop();

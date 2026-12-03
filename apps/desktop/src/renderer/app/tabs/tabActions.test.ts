@@ -277,7 +277,7 @@ describe("tabActions", () => {
   it("removes a file session, with its content, when its tab closes", () => {
     const key = fileSessionStore
       .getState()
-      .open({ workspaceId: "workspace-1", path: "a.ts", view: "file", preview: false, content: "a" });
+      .open({ workspaceId: "workspace-1", path: "a.ts", view: "file", isPreview: false, content: "a" });
     tabStore.setState({
       tabs: [{ id: key, workspaceId: "workspace-1", title: "a.ts", pinned: false, kind: "file" }],
     });
@@ -291,14 +291,14 @@ describe("tabActions", () => {
   it("promotes a preview tab through its Domain", () => {
     const fileKey = fileSessionStore
       .getState()
-      .open({ workspaceId: "workspace-1", path: "a.ts", view: "file", preview: true, content: "a" });
+      .open({ workspaceId: "workspace-1", path: "a.ts", view: "file", isPreview: true, content: "a" });
     const diffKey = diffSessionStore.getState().open({
       workspaceId: "workspace-1",
       path: "b.ts",
       source: { kind: "workspace" },
       oldContent: "",
       newContent: "",
-      preview: true,
+      isPreview: true,
     });
     tabStore.setState({
       tabs: [
@@ -310,7 +310,7 @@ describe("tabActions", () => {
     promoteTab(fileKey);
     promoteTab(diffKey);
 
-    expect(fileSessionStore.getState().sessions[fileKey]?.preview).toBe(false);
-    expect(diffSessionStore.getState().sessions[diffKey]?.preview).toBe(false);
+    expect(fileSessionStore.getState().sessions[fileKey]?.isPreview).toBe(false);
+    expect(diffSessionStore.getState().sessions[diffKey]?.isPreview).toBe(false);
   });
 });

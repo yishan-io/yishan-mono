@@ -20,7 +20,7 @@ function toTab(kind: string, session: TabSession): Tab {
     icon: session.icon,
     pinned: false,
     modified: session.modified,
-    preview: session.preview,
+    isPreview: session.isPreview,
     kind,
   };
 }
@@ -40,7 +40,7 @@ function reveal(def: TabKind, key: string): void {
  * the same pinned state, and selected when the old tab was selected. Without a
  * layout for the old tab it stays where new tabs normally go.
  */
-function addInPlaceOf(tab: Tab, old: Tab, reveal: boolean): void {
+function addInPlaceOf(tab: Tab, old: Tab, shouldSelect: boolean): void {
   tabStore.getState().addTab({ ...tab, pinned: old.pinned });
   const panes = splitPaneStore.getState();
   const pane = panes.getPaneForTab(old.workspaceId, old.id);
@@ -48,8 +48,8 @@ function addInPlaceOf(tab: Tab, old: Tab, reveal: boolean): void {
   const layout = panes.getLayout(old.workspaceId);
   panes.placeTab(old.workspaceId, tab.id, pane.id);
   splitPaneStore.getState().reorderTab(old.workspaceId, pane.id, tab.id, old.id, "before");
-  // Registering selects the tab and focuses its pane; only a reveal or the old tab being shown should do that.
-  if (!reveal && pane.selectedTabId !== old.id) {
+  // Registering selects the tab and focuses its pane; only a request to select it, or the old tab being shown, should do that.
+  if (!shouldSelect && pane.selectedTabId !== old.id) {
     splitPaneStore.getState().selectTab(old.workspaceId, pane.id, pane.selectedTabId);
     splitPaneStore.getState().setActivePane(old.workspaceId, layout.activePaneId);
   }
@@ -72,8 +72,10 @@ function addInPlaceOf(tab: Tab, old: Tab, reveal: boolean): void {
 function findTabToReplace(session: TabSession): { old?: Tab; isOtherKindsPreview: boolean } {
   const tabs = tabStore.getState().tabs;
   if (session.replaces) return { old: tabs.find((item) => item.id === session.replaces), isOtherKindsPreview: false };
-  if (!session.preview) return { isOtherKindsPreview: false };
-  const old = tabs.find((item) => item.workspaceId === session.workspaceId && item.preview && item.id !== session.key);
+  if (!session.isPreview) return { isOtherKindsPreview: false };
+  const old = tabs.find(
+    (item) => item.workspaceId === session.workspaceId && item.isPreview && item.id !== session.key,
+  );
   return { old, isOtherKindsPreview: Boolean(old) };
 }
 
@@ -81,7 +83,7 @@ function findTabToReplace(session: TabSession): { old?: Tab; isOtherKindsPreview
 function addSessionTab(kind: string, session: TabSession): Tab | undefined {
   const tab = toTab(kind, session);
   const { old, isOtherKindsPreview } = findTabToReplace(session);
-  if (old) addInPlaceOf(tab, old, Boolean(session.reveal));
+  if (old) addInPlaceOf(tab, old, Boolean(session.shouldSelect));
   else tabStore.getState().addTab(tab);
   return isOtherKindsPreview ? old : undefined;
 }
@@ -103,11 +105,11 @@ function reconcileKind(def: TabKind): Tab[] {
         title: session.title,
         icon: session.icon,
         modified: session.modified,
-        preview: session.preview,
+        isPreview: session.isPreview,
       });
     }
     // A session that is already shown can be asked to reveal again (a chat opened twice).
-    if (session.reveal) {
+    if (session.shouldSelect) {
       reveal(def, session.key);
       def.onRevealed?.(session.key);
     }

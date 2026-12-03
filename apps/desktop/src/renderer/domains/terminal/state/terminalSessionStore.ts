@@ -22,7 +22,7 @@ export type TerminalSession = {
   launchCommand?: string;
   agentKind?: string;
   /** Select the tab when it appears (a session the user just opened, or one started elsewhere). */
-  reveal?: boolean;
+  shouldSelect?: boolean;
 };
 
 export const DEFAULT_TERMINAL_TITLE = "Terminal";
@@ -60,7 +60,7 @@ export const terminalSessionStore = create<TerminalSessionState>()(
           title: input.title?.trim() || DEFAULT_TERMINAL_TITLE,
           launchCommand: input.launchCommand,
           agentKind: input.agentKind,
-          reveal: true,
+          shouldSelect: true,
         };
       });
       return id;

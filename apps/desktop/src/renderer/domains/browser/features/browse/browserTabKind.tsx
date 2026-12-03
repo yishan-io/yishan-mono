@@ -25,7 +25,7 @@ export const browserTabKind: TabKind = {
       workspaceId: session.workspaceId,
       title: session.title,
       icon: session.faviconUrl,
-      reveal: session.reveal,
+      shouldSelect: session.shouldSelect,
     })),
   render: (key, view) => <BrowserTab sessionKey={key} active={view.active} />,
   renderIcon: (tab) => <FaviconIcon url={tab.icon} size={14} />,

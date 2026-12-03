@@ -49,7 +49,7 @@ vi.mock("@renderer/ui/file/AudioPreview", () => ({
 const initial = fileSessionStore.getState();
 const element = (node: ReactNode) => node as ReactElement;
 const open = (path: string, workspaceId = "w1", extra: Record<string, unknown> = {}) =>
-  fileSessionStore.getState().open({ workspaceId, path, view: "file", preview: false, ...extra });
+  fileSessionStore.getState().open({ workspaceId, path, view: "file", isPreview: false, ...extra });
 
 afterEach(() => {
   cleanup();
@@ -58,7 +58,7 @@ afterEach(() => {
 
 describe("fileTabKind and mediaTabKind", () => {
   it("offer one session per file in their own kind, with title, preview and modified marks", () => {
-    const file = open("src/a.ts", "w1", { content: "a", preview: true });
+    const file = open("src/a.ts", "w1", { content: "a", isPreview: true });
     open("assets/logo.png", "w1", { view: "media" });
     fileSessionStore.getState().setContent(file, "edited");
 
@@ -67,9 +67,9 @@ describe("fileTabKind and mediaTabKind", () => {
         key: file,
         workspaceId: "w1",
         title: "a.ts",
-        reveal: true,
+        shouldSelect: true,
         replaces: undefined,
-        preview: false,
+        isPreview: false,
         modified: true,
       },
     ]);
@@ -100,21 +100,21 @@ describe("fileTabKind and mediaTabKind", () => {
   });
 
   it("drops the reveal request and the replaced key once revealed", () => {
-    const first = open("a.ts", "w1", { preview: true });
-    const key = open("b.ts", "w1", { preview: true });
-    expect(fileSessionStore.getState().sessions[key]).toMatchObject({ reveal: true, replaces: first });
+    const first = open("a.ts", "w1", { isPreview: true });
+    const key = open("b.ts", "w1", { isPreview: true });
+    expect(fileSessionStore.getState().sessions[key]).toMatchObject({ shouldSelect: true, replaces: first });
 
     fileTabKind.onRevealed?.(key);
 
-    expect(fileSessionStore.getState().sessions[key]).toMatchObject({ reveal: false, replaces: undefined });
+    expect(fileSessionStore.getState().sessions[key]).toMatchObject({ shouldSelect: false, replaces: undefined });
   });
 
   it("ends the preview of a session when the tab is promoted", () => {
-    const key = open("a.ts", "w1", { preview: true });
+    const key = open("a.ts", "w1", { isPreview: true });
 
     fileTabKind.onPromote?.(key);
 
-    expect(fileSessionStore.getState().sessions[key]?.preview).toBe(false);
+    expect(fileSessionStore.getState().sessions[key]?.isPreview).toBe(false);
   });
 
   describe("render", () => {

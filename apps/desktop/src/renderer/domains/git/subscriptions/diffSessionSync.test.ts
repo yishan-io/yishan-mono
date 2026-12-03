@@ -60,7 +60,7 @@ const open = (path: string, overrides: Partial<OpenDiffSessionInput> = {}) =>
     source: { kind: "workspace" },
     oldContent: "old",
     newContent: "new",
-    preview: false,
+    isPreview: false,
     ...overrides,
   });
 const session = (path: string, workspaceId = "w1") =>
@@ -220,7 +220,7 @@ describe("diffSessionSync of file tree entries", () => {
         source: { kind: "workspace" },
         oldContent: "",
         newContent: "",
-        preview: false,
+        isPreview: false,
       });
     }
     stop = startDiffSessionSync();
@@ -287,7 +287,7 @@ describe("diffSessionSync of workspaces", () => {
         source: { kind: "workspace" },
         oldContent: "",
         newContent: "",
-        preview: false,
+        isPreview: false,
       });
     }
     stop = startDiffSessionSync();

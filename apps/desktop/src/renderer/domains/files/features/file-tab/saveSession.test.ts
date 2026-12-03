@@ -12,7 +12,7 @@ vi.mock("@renderer/transport/daemon", async () => {
 const initial = fileSessionStore.getState();
 const sessions = () => fileSessionStore.getState().sessions;
 const open = () =>
-  fileSessionStore.getState().open({ workspaceId: "w1", path: "a.ts", view: "file", preview: false, content: "a" });
+  fileSessionStore.getState().open({ workspaceId: "w1", path: "a.ts", view: "file", isPreview: false, content: "a" });
 
 afterEach(() => {
   fileSessionStore.setState(initial, true);

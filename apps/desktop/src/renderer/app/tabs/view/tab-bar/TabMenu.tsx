@@ -56,7 +56,7 @@ export function TabMenu({ tab, position, onClose }: Props) {
 
   return (
     <Menu open onClose={onClose} disableRestoreFocus anchorReference="anchorPosition" anchorPosition={position}>
-      {tab.preview ? item(t("tabs.actions.keepOpen"), () => promoteTab(tab.id)) : null}
+      {tab.isPreview ? item(t("tabs.actions.keepOpen"), () => promoteTab(tab.id)) : null}
       {item(t(tab.pinned ? "tabs.actions.unpin" : "tabs.actions.pin"), () => toggleTabPinned(tab.id))}
       {item(t("tabs.actions.close"), () => closePaneTab(tab.workspaceId, tab.id), tab.pinned)}
       {item(t("tabs.actions.closeOthers"), () => closeOtherTabs(tab.id), isOnlyTab)}

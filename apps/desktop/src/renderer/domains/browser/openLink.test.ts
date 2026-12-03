@@ -27,7 +27,7 @@ describe("openBrowser", () => {
   it("opens a page in the given workspace and returns its key", () => {
     const key = openBrowser({ workspaceId: "w1", url: "https://a.example" });
 
-    expect(sessions()).toMatchObject([{ id: key, workspaceId: "w1", url: "https://a.example", reveal: true }]);
+    expect(sessions()).toMatchObject([{ id: key, workspaceId: "w1", url: "https://a.example", shouldSelect: true }]);
   });
 
   it("opens a blank page when no URL is given", () => {

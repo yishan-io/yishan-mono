@@ -16,14 +16,14 @@ export const diffTabKind: TabKind = {
       key: session.key,
       workspaceId: session.workspaceId,
       title: `diff: ${fileName(session.path)}`,
-      reveal: session.reveal,
+      shouldSelect: session.shouldSelect,
       replaces: session.replaces,
-      preview: session.preview,
+      isPreview: session.isPreview,
     })),
   render: (key, shown) => <DiffTabView sessionKey={key} active={shown.active} />,
   // The title is "diff: <file name>"; the icon follows the file name.
   renderIcon: (tab) => <FileIcon path={tab.title.replace(/^diff: /, "")} />,
   onClose: (key) => diffSessionStore.getState().remove(key),
-  onRevealed: (key) => diffSessionStore.getState().update(key, { reveal: false, replaces: undefined }),
+  onRevealed: (key) => diffSessionStore.getState().update(key, { shouldSelect: false, replaces: undefined }),
   onPromote: (key) => diffSessionStore.getState().promote(key),
 };

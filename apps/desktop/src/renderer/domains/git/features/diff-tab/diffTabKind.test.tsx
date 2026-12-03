@@ -40,7 +40,7 @@ const open = (path: string, overrides: Partial<OpenDiffSessionInput> = {}) =>
     source: { kind: "workspace" },
     oldContent: "old",
     newContent: "new",
-    preview: false,
+    isPreview: false,
     ...overrides,
   });
 
@@ -52,18 +52,18 @@ afterEach(() => {
 
 describe("diffTabKind", () => {
   it("offers one session per diff with a 'diff: name' title and its preview mark", () => {
-    const key = open("src/a.ts", { preview: true });
+    const key = open("src/a.ts", { isPreview: true });
     open("1 files changed", { workspaceId: "w2" });
 
     expect(diffTabKind.getSessions()).toEqual([
-      { key, workspaceId: "w1", title: "diff: a.ts", reveal: true, replaces: undefined, preview: true },
+      { key, workspaceId: "w1", title: "diff: a.ts", shouldSelect: true, replaces: undefined, isPreview: true },
       {
         key: diffSessionKey("w2", "1 files changed"),
         workspaceId: "w2",
         title: "diff: 1 files changed",
-        reveal: true,
+        shouldSelect: true,
         replaces: undefined,
-        preview: false,
+        isPreview: false,
       },
     ]);
   });
@@ -90,21 +90,21 @@ describe("diffTabKind", () => {
   });
 
   it("drops the reveal request and the replaced key once revealed", () => {
-    const first = open("a.ts", { preview: true });
-    const key = open("b.ts", { preview: true });
-    expect(diffSessionStore.getState().sessions[key]).toMatchObject({ reveal: true, replaces: first });
+    const first = open("a.ts", { isPreview: true });
+    const key = open("b.ts", { isPreview: true });
+    expect(diffSessionStore.getState().sessions[key]).toMatchObject({ shouldSelect: true, replaces: first });
 
     diffTabKind.onRevealed?.(key);
 
-    expect(diffSessionStore.getState().sessions[key]).toMatchObject({ reveal: false, replaces: undefined });
+    expect(diffSessionStore.getState().sessions[key]).toMatchObject({ shouldSelect: false, replaces: undefined });
   });
 
   it("ends the preview of a session when the tab is promoted", () => {
-    const key = open("a.ts", { preview: true });
+    const key = open("a.ts", { isPreview: true });
 
     diffTabKind.onPromote?.(key);
 
-    expect(diffSessionStore.getState().sessions[key]?.preview).toBe(false);
+    expect(diffSessionStore.getState().sessions[key]?.isPreview).toBe(false);
   });
 
   describe("render", () => {
@@ -118,7 +118,7 @@ describe("diffTabKind", () => {
       const viewer = screen.getByTestId("file-diff");
       expect(viewer.textContent).toBe("src/a.ts|O|N");
       viewer.click();
-      expect(mocks.openWorkspaceFile).toHaveBeenCalledWith({ workspaceId: "w2", path: "opened.ts", preview: true });
+      expect(mocks.openWorkspaceFile).toHaveBeenCalledWith({ workspaceId: "w2", path: "opened.ts", isPreview: true });
     });
 
     it("renders the multi-file viewer for a session with files", () => {

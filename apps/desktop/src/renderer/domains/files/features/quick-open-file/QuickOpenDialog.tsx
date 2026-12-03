@@ -38,7 +38,7 @@ export function QuickOpenDialog({ onClose }: Props) {
       return;
     }
     if (!worktreePath) return;
-    openWorkspaceFile({ workspaceId, path, preview: true });
+    openWorkspaceFile({ workspaceId, path, isPreview: true });
     tree.select(path);
   };
 

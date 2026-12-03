@@ -17,7 +17,7 @@ export async function openDiff(input: { workspaceId: string; path: string; sourc
   if (!path) return;
   try {
     const { oldContent, newContent } = await readDiff({ ...input, path });
-    diffSessionStore.getState().open({ ...input, path, oldContent, newContent, preview: true });
+    diffSessionStore.getState().open({ ...input, path, oldContent, newContent, isPreview: true });
   } catch (error) {
     showOpenFailed(error);
   }
@@ -60,6 +60,6 @@ export async function openFilesDiff(input: {
     oldContent: first.oldContent,
     newContent: first.newContent,
     files,
-    preview: true,
+    isPreview: true,
   });
 }

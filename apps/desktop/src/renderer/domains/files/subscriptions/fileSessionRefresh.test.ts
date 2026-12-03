@@ -45,7 +45,7 @@ const emit = (topic: Topic, payload: Payload) => {
 
 const flush = () => vi.advanceTimersByTimeAsync(0);
 const open = (path: string, workspaceId = "w1", content?: string) =>
-  fileSessionStore.getState().open({ workspaceId, path, view: "file", preview: false, content });
+  fileSessionStore.getState().open({ workspaceId, path, view: "file", isPreview: false, content });
 const session = (path: string, workspaceId = "w1") =>
   fileSessionStore.getState().sessions[fileSessionKey(workspaceId, path)];
 
@@ -79,10 +79,10 @@ describe("fileSessionRefresh", () => {
 
     it("does not read a session that came with content, media, or an unsupported type", async () => {
       open("seeded.ts", "w1", "seed");
-      fileSessionStore.getState().open({ workspaceId: "w1", path: "a.png", view: "media", preview: false });
+      fileSessionStore.getState().open({ workspaceId: "w1", path: "a.png", view: "media", isPreview: false });
       fileSessionStore
         .getState()
-        .open({ workspaceId: "w1", path: "a.sqlite", view: "file", preview: false, unsupported: "type" });
+        .open({ workspaceId: "w1", path: "a.sqlite", view: "file", isPreview: false, unsupported: "type" });
       await flush();
 
       expect(mocks.readFile).not.toHaveBeenCalled();
@@ -133,7 +133,7 @@ describe("fileSessionRefresh", () => {
       open("src/changed.ts", "w1", "old");
       open("src/other.ts", "w1", "old");
       open("src/changed.ts", "w2", "old");
-      fileSessionStore.getState().open({ workspaceId: "w1", path: "a.png", view: "media", preview: false });
+      fileSessionStore.getState().open({ workspaceId: "w1", path: "a.png", view: "media", isPreview: false });
       await flush();
     });
 

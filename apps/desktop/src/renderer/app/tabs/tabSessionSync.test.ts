@@ -95,7 +95,7 @@ describe("startTabSessionSync", () => {
     const kind = createKind("terminal", "terminal");
     stop = startTabSessionSync([kind.def]);
 
-    kind.set([session("a", { reveal: true })]);
+    kind.set([session("a", { shouldSelect: true })]);
 
     expect(tabStore.getState().selectedTabId).toBe("a");
     expect(kind.onRevealed).toHaveBeenCalledWith("a");
@@ -109,14 +109,14 @@ describe("startTabSessionSync", () => {
     const subagent = createKind("agent-subagent");
     stop = startTabSessionSync([chat.def, subagent.def]);
 
-    chat.set([session("chat", { reveal: true })]);
+    chat.set([session("chat", { shouldSelect: true })]);
     frame?.(0);
     expect(tabFocusApi.get("chat")).toEqual({ target: "agent-composer", kind: "auto" });
     expect(tabs().find((tab) => tab.id === "chat")).toMatchObject({ kind: "agent-chat" });
 
     chat.set([session("chat")]);
     frame = undefined;
-    subagent.set([session("child", { reveal: true })]);
+    subagent.set([session("child", { shouldSelect: true })]);
     expect(tabStore.getState().selectedTabId).toBe("child");
     expect(frame).toBeUndefined();
     expect(tabFocusApi.get("child")).toBeUndefined();
@@ -129,7 +129,7 @@ describe("startTabSessionSync", () => {
     kind.set([session("a"), session("b")]);
     tabStore.getState().selectTab("b");
 
-    kind.set([session("a", { reveal: true }), session("b")]);
+    kind.set([session("a", { shouldSelect: true }), session("b")]);
 
     expect(tabStore.getState().selectedTabId).toBe("a");
     expect(kind.onRevealed).toHaveBeenCalledWith("a");
@@ -203,11 +203,11 @@ describe("startTabSessionSync", () => {
     const kind = createKind("file");
     stop = startTabSessionSync([kind.def]);
 
-    kind.set([session("a", { preview: true })]);
-    expect(tabs()[0]).toMatchObject({ id: "a", kind: "file", preview: true });
+    kind.set([session("a", { isPreview: true })]);
+    expect(tabs()[0]).toMatchObject({ id: "a", kind: "file", isPreview: true });
 
-    kind.set([session("a", { preview: false, modified: true })]);
-    expect(tabs()[0]).toMatchObject({ modified: true, preview: false });
+    kind.set([session("a", { isPreview: false, modified: true })]);
+    expect(tabs()[0]).toMatchObject({ modified: true, isPreview: false });
   });
 
   describe("a session that replaces another", () => {
@@ -218,10 +218,10 @@ describe("startTabSessionSync", () => {
     it("puts its tab where the replaced tab was and closes the replaced tab", () => {
       const kind = createKind("file");
       stop = startTabSessionSync([kind.def]);
-      kind.set([session("a"), session("old", { preview: true }), session("c")]);
+      kind.set([session("a"), session("old", { isPreview: true }), session("c")]);
       seedPane(["a", "old", "c"]);
 
-      kind.set([session("a"), session("new", { preview: true, reveal: true, replaces: "old" }), session("c")]);
+      kind.set([session("a"), session("new", { isPreview: true, shouldSelect: true, replaces: "old" }), session("c")]);
 
       expect(tabs().map((tab) => tab.id)).toEqual(["a", "c", "new"]);
       const pane = splitPaneStore.getState().getPaneForTab("workspace-1", "new");
@@ -300,21 +300,21 @@ describe("startTabSessionSync", () => {
 
     it("a new diff preview takes the place of the workspace's file preview and ends its session", () => {
       const { file, diff } = setup();
-      file.set([session("file:a", { preview: true, reveal: true })]);
+      file.set([session("file:a", { isPreview: true, shouldSelect: true })]);
       splitPaneStore.getState().placeTab("workspace-1", "file:a", "root-pane");
 
-      diff.set([session("diff:b", { preview: true, reveal: true })]);
+      diff.set([session("diff:b", { isPreview: true, shouldSelect: true })]);
 
       expect(tabs().map((tab) => tab.id)).toEqual(["diff:b"]);
-      expect(tabs()[0]).toMatchObject({ kind: "diff", preview: true });
+      expect(tabs()[0]).toMatchObject({ kind: "diff", isPreview: true });
       expect(tabStore.getState().selectedTabId).toBe("diff:b");
     });
 
     it("a new file preview takes the place of the workspace's diff preview and ends its session", () => {
       const { file, diff } = setup();
-      diff.set([session("diff:b", { preview: true, reveal: true })]);
+      diff.set([session("diff:b", { isPreview: true, shouldSelect: true })]);
 
-      file.set([session("file:a", { preview: true, reveal: true })]);
+      file.set([session("file:a", { isPreview: true, shouldSelect: true })]);
 
       expect(tabs().map((tab) => tab.id)).toEqual(["file:a"]);
       expect(tabs()[0]).toMatchObject({ kind: "file" });
@@ -322,10 +322,10 @@ describe("startTabSessionSync", () => {
 
     it("hands over the pane position of the replaced preview", () => {
       const { file, diff } = setup();
-      file.set([session("one"), session("file:a", { preview: true }), session("two")]);
+      file.set([session("one"), session("file:a", { isPreview: true }), session("two")]);
       for (const id of ["one", "file:a", "two"]) splitPaneStore.getState().placeTab("workspace-1", id, "root-pane");
 
-      diff.set([session("diff:b", { preview: true, reveal: true })]);
+      diff.set([session("diff:b", { isPreview: true, shouldSelect: true })]);
 
       const pane = splitPaneStore.getState().getPaneForTab("workspace-1", "diff:b");
       // The replaced tab leaves the pane when the pane view sees it closed.
@@ -336,11 +336,11 @@ describe("startTabSessionSync", () => {
     it("leaves a promoted file and the previews of other workspaces alone", () => {
       const { file, diff } = setup();
       file.set([
-        session("file:kept", { preview: false }),
-        session("file:other", { workspaceId: "workspace-2", preview: true }),
+        session("file:kept", { isPreview: false }),
+        session("file:other", { workspaceId: "workspace-2", isPreview: true }),
       ]);
 
-      diff.set([session("diff:b", { preview: true })]);
+      diff.set([session("diff:b", { isPreview: true })]);
 
       expect(
         tabs()
@@ -351,9 +351,9 @@ describe("startTabSessionSync", () => {
 
     it("does not touch other tabs for a diff that is not a preview", () => {
       const { file, diff } = setup();
-      file.set([session("file:a", { preview: true })]);
+      file.set([session("file:a", { isPreview: true })]);
 
-      diff.set([session("diff:b", { preview: false })]);
+      diff.set([session("diff:b", { isPreview: false })]);
 
       expect(
         tabs()

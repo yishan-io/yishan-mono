@@ -36,9 +36,9 @@ export type DiffSession = {
   /** Set for a multi-file diff. */
   files?: FileDiffEntry[];
   /** The workspace's preview slot: replaced by the next preview, promoted by pinning or double click. */
-  preview: boolean;
+  isPreview: boolean;
   /** Select the tab when it appears. */
-  reveal: boolean;
+  shouldSelect: boolean;
   /** The session this one took over from (a replaced preview, or the file before a rename); its tab hands over its place. */
   replaces?: string;
 };
@@ -50,7 +50,7 @@ export type OpenDiffSessionInput = {
   oldContent: string;
   newContent: string;
   files?: FileDiffEntry[];
-  preview: boolean;
+  isPreview: boolean;
 };
 
 export type DiffSessionState = {
@@ -84,7 +84,7 @@ export const diffSessionStore = create<DiffSessionState>()(
       set((state) => {
         const existing = state.sessions[key];
         if (existing) {
-          existing.reveal = true;
+          existing.shouldSelect = true;
           existing.source = input.source;
           existing.oldContent = input.oldContent;
           existing.newContent = input.newContent;
@@ -92,9 +92,9 @@ export const diffSessionStore = create<DiffSessionState>()(
           return;
         }
         let replaces: string | undefined;
-        if (input.preview) {
+        if (input.isPreview) {
           const old = Object.values(state.sessions).find(
-            (session) => session.workspaceId === input.workspaceId && session.preview,
+            (session) => session.workspaceId === input.workspaceId && session.isPreview,
           );
           if (old) {
             replaces = old.key;
@@ -109,8 +109,8 @@ export const diffSessionStore = create<DiffSessionState>()(
           oldContent: input.oldContent,
           newContent: input.newContent,
           files: input.files,
-          preview: input.preview,
-          reveal: true,
+          isPreview: input.isPreview,
+          shouldSelect: true,
           replaces,
         };
       });
@@ -127,7 +127,7 @@ export const diffSessionStore = create<DiffSessionState>()(
     promote: (key) => {
       set((state) => {
         const session = state.sessions[key];
-        if (session) session.preview = false;
+        if (session) session.isPreview = false;
       });
     },
     renamePath: (workspaceId, fromPath, toPath) => {
@@ -140,7 +140,13 @@ export const diffSessionStore = create<DiffSessionState>()(
           const nextPath = `${toPath}${session.path.slice(fromPath.length)}`;
           const nextKey = diffSessionKey(workspaceId, nextPath);
           delete state.sessions[session.key];
-          state.sessions[nextKey] = { ...session, key: nextKey, path: nextPath, reveal: false, replaces: session.key };
+          state.sessions[nextKey] = {
+            ...session,
+            key: nextKey,
+            path: nextPath,
+            shouldSelect: false,
+            replaces: session.key,
+          };
         }
       });
     },

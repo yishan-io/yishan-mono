@@ -25,5 +25,5 @@ export type Tab = {
   /** Projection of the session: it has unsaved changes. */
   modified?: boolean;
   /** Projection of the session: the tab is its workspace's preview. */
-  preview?: boolean;
+  isPreview?: boolean;
 };

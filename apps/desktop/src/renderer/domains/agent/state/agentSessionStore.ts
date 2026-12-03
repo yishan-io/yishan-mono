@@ -29,7 +29,7 @@ export type AgentSession = {
   /** The user named the chat, so the first prompt does not title it. */
   userRenamed?: boolean;
   /** Select the tab when it appears (a chat the user just opened, or one started elsewhere). */
-  reveal?: boolean;
+  shouldSelect?: boolean;
 };
 
 export const DEFAULT_AGENT_CHAT_TITLE = "Agent Chat";
@@ -66,7 +66,7 @@ export const agentSessionStore = create<AgentSessionState>()(
       if (existing) {
         set((state) => {
           const session = state.sessions[existing.id];
-          if (session) session.reveal = true;
+          if (session) session.shouldSelect = true;
         });
         return existing.id;
       }
@@ -81,7 +81,7 @@ export const agentSessionStore = create<AgentSessionState>()(
           parentSessionId: input.parentSessionId,
           status: "live",
           fresh: input.sessionId ? undefined : true,
-          reveal: true,
+          shouldSelect: true,
         };
       });
       return id;

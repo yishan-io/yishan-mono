@@ -61,7 +61,7 @@ describe("terminalSessionTabReconciler", () => {
         paneId: "pane-tab-1",
         title: "zsh",
         agentKind: "codex",
-        reveal: true,
+        shouldSelect: true,
       },
     ]);
   });

@@ -255,7 +255,7 @@ describe("TabBar tabs", () => {
   });
 
   it("keeps a preview open on double click and shows it in italics", () => {
-    renderTabBar([tab("a", { preview: true }), tab("b")]);
+    renderTabBar([tab("a", { isPreview: true }), tab("b")]);
 
     expect(screen.getByText("Tab A").style.fontStyle).toBe("italic");
     fireEvent.doubleClick(getTabButtonByTitle("Tab B"));
@@ -357,7 +357,7 @@ describe("TabBar context menu", () => {
   });
 
   it("keeps a preview open, also when it is pinned", () => {
-    renderTabBar([tab("a", { preview: true })]);
+    renderTabBar([tab("a", { isPreview: true })]);
 
     openTabMenu("Tab A");
     clickMenuItem("tabs.actions.keepOpen");

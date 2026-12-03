@@ -33,7 +33,7 @@ export type TabState = {
   /** Updates what the tab bar shows for a session-following tab: its title, icon, and modified / preview marks. */
   updateTab: (
     tabId: string,
-    projection: { title: string; icon?: string; modified?: boolean; preview?: boolean },
+    projection: { title: string; icon?: string; modified?: boolean; isPreview?: boolean },
   ) => void;
   closeTab: (tabId: string, options?: CloseTabOptions) => void;
   closeOtherTabs: (tabId: string) => void;
@@ -135,7 +135,7 @@ export const tabStore = create<TabState>()(
           if (!tab) return;
           if (tab.title !== projection.title) tab.title = projection.title;
           if (tab.modified !== projection.modified) tab.modified = projection.modified;
-          if (tab.preview !== projection.preview) tab.preview = projection.preview;
+          if (tab.isPreview !== projection.isPreview) tab.isPreview = projection.isPreview;
           if (tab.icon !== projection.icon) tab.icon = projection.icon;
         });
       },

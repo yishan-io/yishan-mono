@@ -7,7 +7,7 @@ export type OpenWorkspaceFileInput = {
   workspaceId?: string;
   path: string;
   /** Open in the workspace's preview slot (replacing its current preview) unless the file is already open for real. */
-  preview?: boolean;
+  isPreview?: boolean;
   /** Content already read; used only when the file is not open yet. */
   content?: string;
   /** The file is git-ignored (no diff gutter). */
@@ -31,7 +31,7 @@ export function openWorkspaceFile(input: OpenWorkspaceFileInput): string | null 
     workspaceId,
     path: input.path,
     view: media ? "media" : "file",
-    preview: Boolean(input.preview),
+    isPreview: Boolean(input.isPreview),
     content: media ? undefined : input.content,
     unsupported: !media && isUnsupportedFileTab(input.path) ? "type" : undefined,
     isIgnored: input.isIgnored,

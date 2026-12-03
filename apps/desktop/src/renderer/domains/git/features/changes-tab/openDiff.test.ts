@@ -41,7 +41,7 @@ describe("openDiff", () => {
   ])("opens a preview read from %j", async (source, oldContent, newContent) => {
     await openDiff({ workspaceId: "w1", path: "src\\a.ts", source });
 
-    expect(session("src/a.ts")).toMatchObject({ source, oldContent, newContent, preview: true });
+    expect(session("src/a.ts")).toMatchObject({ source, oldContent, newContent, isPreview: true });
   });
 
   it.each([
@@ -86,7 +86,7 @@ describe("openFilesDiff", () => {
 
     expect(session("2 files changed")).toMatchObject({
       newContent: "a.ts",
-      preview: true,
+      isPreview: true,
       files: [
         { path: "a.ts", changeKind: "added" },
         { path: "b.ts", changeKind: "added" },

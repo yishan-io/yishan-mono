@@ -66,7 +66,7 @@ describe("QuickOpen", () => {
     fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.keyDown(input, { key: "Enter" });
 
-    expect(mocks.openFile).toHaveBeenCalledWith({ workspaceId: "workspace-1", path: "b.ts", preview: true });
+    expect(mocks.openFile).toHaveBeenCalledWith({ workspaceId: "workspace-1", path: "b.ts", isPreview: true });
     expect(fileTreeStore.getState().selectedPath).toBe("b.ts");
     expect(screen.queryByRole("textbox")).toBeNull();
   });

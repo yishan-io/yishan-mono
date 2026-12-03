@@ -16,7 +16,7 @@ export const terminalTabKind: TabKind = {
       workspaceId: session.workspaceId,
       title: session.title,
       icon: session.agentKind,
-      reveal: session.reveal,
+      shouldSelect: session.shouldSelect,
     })),
   // The terminal view is shown only while its tab is (its runtime lives on in the registry).
   render: (key, view) =>
@@ -27,5 +27,5 @@ export const terminalTabKind: TabKind = {
     ) : null,
   renderIcon: () => <LuSquareTerminal size={14} />,
   onClose: closeTerminalSession,
-  onRevealed: (key) => terminalSessionStore.getState().update(key, { reveal: false }),
+  onRevealed: (key) => terminalSessionStore.getState().update(key, { shouldSelect: false }),
 };

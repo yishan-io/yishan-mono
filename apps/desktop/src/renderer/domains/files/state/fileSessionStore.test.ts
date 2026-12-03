@@ -10,7 +10,7 @@ import {
 
 const initial = fileSessionStore.getState();
 const open = (path: string, extra: Partial<OpenFileSessionInput> = {}) =>
-  fileSessionStore.getState().open({ workspaceId: "w1", path, view: "file", preview: false, ...extra });
+  fileSessionStore.getState().open({ workspaceId: "w1", path, view: "file", isPreview: false, ...extra });
 const sessions = () => fileSessionStore.getState().sessions;
 
 afterEach(() => {
@@ -26,13 +26,13 @@ describe("fileSessionStore", () => {
 
   it("opens one session per file and reveals the one that exists", () => {
     const first = open("src/a.ts", { content: "a" });
-    fileSessionStore.getState().update(first, { reveal: false });
+    fileSessionStore.getState().update(first, { shouldSelect: false });
 
     const second = open("./src/a.ts", { content: "ignored" });
 
     expect(second).toBe(first);
     expect(Object.keys(sessions())).toHaveLength(1);
-    expect(sessions()[first]).toMatchObject({ reveal: true, content: "a", savedContent: "a", isLoaded: true });
+    expect(sessions()[first]).toMatchObject({ shouldSelect: true, content: "a", savedContent: "a", isLoaded: true });
   });
 
   it("marks a session without content as not loaded, and media and unsupported types as loaded", () => {
@@ -56,59 +56,61 @@ describe("fileSessionStore", () => {
 
   describe("preview slot", () => {
     it("is one per workspace: a new preview replaces the current one and names it", () => {
-      const first = open("a.ts", { preview: true });
-      const other = fileSessionStore.getState().open({ workspaceId: "w2", path: "a.ts", view: "file", preview: true });
+      const first = open("a.ts", { isPreview: true });
+      const other = fileSessionStore
+        .getState()
+        .open({ workspaceId: "w2", path: "a.ts", view: "file", isPreview: true });
 
-      const second = open("b.ts", { preview: true });
+      const second = open("b.ts", { isPreview: true });
 
       expect(sessions()[first]).toBeUndefined();
       expect(sessions()[other]).toBeDefined();
-      expect(sessions()[second]).toMatchObject({ preview: true, replaces: first });
+      expect(sessions()[second]).toMatchObject({ isPreview: true, replaces: first });
     });
 
     it("is shared by file and media sessions", () => {
-      const first = open("a.ts", { preview: true });
+      const first = open("a.ts", { isPreview: true });
 
-      const second = open("logo.png", { view: "media", preview: true });
+      const second = open("logo.png", { view: "media", isPreview: true });
 
       expect(sessions()[first]).toBeUndefined();
       expect(sessions()[second]?.replaces).toBe(first);
     });
 
     it("is not taken by a permanent session", () => {
-      const first = open("a.ts", { preview: true });
+      const first = open("a.ts", { isPreview: true });
 
       const second = open("b.ts");
 
       expect(sessions()[first]).toBeDefined();
-      expect(sessions()[second]).toMatchObject({ preview: false, replaces: undefined });
+      expect(sessions()[second]).toMatchObject({ isPreview: false, replaces: undefined });
     });
 
     it("promotes a preview that is opened for real, but never demotes a permanent session", () => {
-      const key = open("a.ts", { preview: true });
-      open("a.ts", { preview: true });
-      expect(sessions()[key]?.preview).toBe(true);
+      const key = open("a.ts", { isPreview: true });
+      open("a.ts", { isPreview: true });
+      expect(sessions()[key]?.isPreview).toBe(true);
 
       open("a.ts");
-      expect(sessions()[key]?.preview).toBe(false);
+      expect(sessions()[key]?.isPreview).toBe(false);
 
-      open("a.ts", { preview: true });
-      expect(sessions()[key]?.preview).toBe(false);
+      open("a.ts", { isPreview: true });
+      expect(sessions()[key]?.isPreview).toBe(false);
     });
 
     it("is promoted by an edit, not by an edit that restores the saved content", () => {
-      const key = open("a.ts", { preview: true, content: "a" });
+      const key = open("a.ts", { isPreview: true, content: "a" });
       fileSessionStore.getState().setContent(key, "a");
-      expect(sessions()[key]?.preview).toBe(true);
+      expect(sessions()[key]?.isPreview).toBe(true);
 
       fileSessionStore.getState().setContent(key, "b");
-      expect(sessions()[key]?.preview).toBe(false);
+      expect(sessions()[key]?.isPreview).toBe(false);
     });
 
     it("is promoted explicitly", () => {
-      const key = open("a.ts", { preview: true });
+      const key = open("a.ts", { isPreview: true });
       fileSessionStore.getState().promote(key);
-      expect(sessions()[key]?.preview).toBe(false);
+      expect(sessions()[key]?.isPreview).toBe(false);
     });
   });
 
@@ -168,7 +170,7 @@ describe("fileSessionStore", () => {
         path: "src/b.ts",
         content: "edited",
         savedContent: "a",
-        reveal: false,
+        shouldSelect: false,
         replaces: key,
       });
     });
@@ -177,7 +179,7 @@ describe("fileSessionStore", () => {
       open("src/a.ts");
       open("src/sub/b.ts", { view: "media" });
       open("srcother/c.ts");
-      fileSessionStore.getState().open({ workspaceId: "w2", path: "src/a.ts", view: "file", preview: false });
+      fileSessionStore.getState().open({ workspaceId: "w2", path: "src/a.ts", view: "file", isPreview: false });
 
       fileSessionStore.getState().renamePath("w1", "src", "lib");
 
@@ -189,27 +191,12 @@ describe("fileSessionStore", () => {
     });
   });
 
-  it("removes the sessions of a deleted file or directory", () => {
-    open("src/a.ts");
-    open("src/sub/b.png", { view: "media" });
-    open("srcother.ts");
-    const keep = open("README.md");
-
-    fileSessionStore.getState().removeUnderPath("w1", "src");
-    expect(Object.keys(sessions()).sort()).toEqual(
-      [fileSessionKey("w1", "README.md"), fileSessionKey("w1", "srcother.ts")].sort(),
-    );
-
-    fileSessionStore.getState().removeUnderPath("w1", "README.md");
-    expect(sessions()[keep]).toBeUndefined();
-  });
-
-  it("removes every session of a workspace", () => {
+  it("removes the sessions that match", () => {
     open("a.ts");
-    const other = fileSessionStore.getState().open({ workspaceId: "w2", path: "a.ts", view: "file", preview: false });
+    const kept = open("b.ts");
 
-    fileSessionStore.getState().removeWorkspace("w1");
+    fileSessionStore.getState().removeWhere((session) => session.path === "a.ts");
 
-    expect(Object.keys(sessions())).toEqual([other]);
+    expect(Object.keys(sessions())).toEqual([kept]);
   });
 });

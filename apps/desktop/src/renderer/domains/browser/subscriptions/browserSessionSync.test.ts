@@ -137,7 +137,7 @@ describe("startBrowserSessionSync events", () => {
     bus.emit("browser.url.open", { workspaceId: "w1", url: "http://localhost:3000", tabId: "t1", paneId: "p1" });
 
     expect(Object.values(browserSessionStore.getState().sessions)).toMatchObject([
-      { workspaceId: "w1", url: "http://localhost:3000", reveal: true },
+      { workspaceId: "w1", url: "http://localhost:3000", shouldSelect: true },
     ]);
     stop();
   });

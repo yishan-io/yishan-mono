@@ -62,11 +62,16 @@ describe("openWorkspaceFile", () => {
   });
 
   it("passes preview, content and the ignored flag to the session; media never takes content", () => {
-    const file = openWorkspaceFile({ workspaceId: "w1", path: "a.ts", preview: true, content: "x", isIgnored: true });
+    const file = openWorkspaceFile({ workspaceId: "w1", path: "a.ts", isPreview: true, content: "x", isIgnored: true });
     const media = openWorkspaceFile({ workspaceId: "w1", path: "a.png", content: "x" });
 
-    expect(sessions()[file as string]).toMatchObject({ preview: true, content: "x", isLoaded: true, isIgnored: true });
-    expect(sessions()[media as string]).toMatchObject({ preview: false, content: "" });
+    expect(sessions()[file as string]).toMatchObject({
+      isPreview: true,
+      content: "x",
+      isLoaded: true,
+      isIgnored: true,
+    });
+    expect(sessions()[media as string]).toMatchObject({ isPreview: false, content: "" });
   });
 
   it("opens a png linked from a document as media, not as text", () => {

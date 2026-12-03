@@ -429,7 +429,7 @@ describe("FileManagerView file search", () => {
     expect(sessionAt("src/readme.md")).toMatchObject({
       workspaceId: "workspace-1",
       view: "file",
-      preview: true,
+      isPreview: true,
       isIgnored: false,
     });
   });
@@ -446,7 +446,7 @@ describe("FileManagerView file search", () => {
       isDirectory: false,
     });
 
-    expect(sessionAt("src/readme.md")).toMatchObject({ workspaceId: "workspace-1", view: "file", preview: false });
+    expect(sessionAt("src/readme.md")).toMatchObject({ workspaceId: "workspace-1", view: "file", isPreview: false });
   });
 
   it("opens unsupported file types without reading them", async () => {
@@ -477,7 +477,7 @@ describe("FileManagerView file search", () => {
 
     getFileTreeProps().onOpenEntry?.({ path: "assets/logo.png", isDirectory: false });
 
-    expect(sessionAt("assets/logo.png")).toMatchObject({ view: "media", preview: false });
+    expect(sessionAt("assets/logo.png")).toMatchObject({ view: "media", isPreview: false });
   });
 
   it("reveals the selected file tab in the tree", async () => {
@@ -488,8 +488,8 @@ describe("FileManagerView file search", () => {
           workspaceId: "workspace-1",
           path: "src/components/Button.tsx",
           view: "file",
-          preview: false,
-          reveal: false,
+          isPreview: false,
+          shouldSelect: false,
           isLoaded: true,
           content: "",
           savedContent: "",

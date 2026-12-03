@@ -28,8 +28,8 @@ describe("browserTabKind", () => {
     browserSessionStore.getState().clearReveal(b);
 
     expect(browserTabKind.getSessions()).toEqual([
-      { key: a, workspaceId: "w1", title: "Page A", icon: "https://a.example/icon.png", reveal: true },
-      { key: b, workspaceId: "w2", title: "Browser", icon: undefined, reveal: false },
+      { key: a, workspaceId: "w1", title: "Page A", icon: "https://a.example/icon.png", shouldSelect: true },
+      { key: b, workspaceId: "w2", title: "Browser", icon: undefined, shouldSelect: false },
     ]);
   });
 
@@ -60,7 +60,7 @@ describe("browserTabKind", () => {
 
     browserTabKind.onRevealed?.(id);
 
-    expect(browserSessionStore.getState().sessions[id]?.reveal).toBe(false);
+    expect(browserSessionStore.getState().sessions[id]?.shouldSelect).toBe(false);
   });
 
   it("does not keep the tab mounted through the shell: the page stays mounted by itself while hidden", () => {

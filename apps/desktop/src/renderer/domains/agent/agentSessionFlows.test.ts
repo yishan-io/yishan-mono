@@ -166,19 +166,19 @@ describe("openSubagentSession", () => {
       title: "Builder",
       view: "subagent",
       parentSessionId: "parent",
-      reveal: true,
+      shouldSelect: true,
     });
   });
 
   it("reveals the view that is already shown and keeps one view per session", () => {
     addChat("parent");
     openSubagentSession({ parentSessionId: "parent", childSessionId: "child-1", title: "Builder" });
-    store().update("child-1", { reveal: false });
+    store().update("child-1", { shouldSelect: false });
 
     openSubagentSession({ parentSessionId: "parent", childSessionId: "child-1", title: "Builder" });
 
     expect(Object.keys(store().sessions).sort()).toEqual(["child-1", "parent"]);
-    expect(store().sessions["child-1"]?.reveal).toBe(true);
+    expect(store().sessions["child-1"]?.shouldSelect).toBe(true);
   });
 
   it("opens nothing when the parent chat is gone", () => {

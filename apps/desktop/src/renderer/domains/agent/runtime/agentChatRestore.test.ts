@@ -51,7 +51,7 @@ describe("restoreAgentChatSessionsFromDaemon", () => {
         status: "live",
       },
     });
-    expect(sessions()["pi-1"]?.reveal).toBeFalsy();
+    expect(sessions()["pi-1"]?.shouldSelect).toBeFalsy();
     // A restored chat resumes: it is not a fresh chat.
     expect(sessions()["pi-1"]?.fresh).toBeUndefined();
   });

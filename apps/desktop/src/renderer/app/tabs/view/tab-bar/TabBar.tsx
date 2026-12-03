@@ -43,7 +43,7 @@ export function TabBar({ workspaceId, pane, focused }: Props) {
 
   /** Keeps a preview open; renames a chat. */
   const handleDoubleClick = (tab: Tab) => {
-    if (tab.preview) {
+    if (tab.isPreview) {
       promoteTab(tab.id);
     } else if (tab.kind === "agent-chat") {
       if (tab.id !== selectedTabId) select(tab);

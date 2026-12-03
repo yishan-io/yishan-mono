@@ -113,7 +113,7 @@ describe("LaunchView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Agent Chat" }));
 
     expect(Object.values(agentSessionStore.getState().sessions)).toMatchObject([
-      { workspaceId: "workspace-1", title: "agentChat.title", cwd: "", view: "full", fresh: true, reveal: true },
+      { workspaceId: "workspace-1", title: "agentChat.title", cwd: "", view: "full", fresh: true, shouldSelect: true },
     ]);
   });
 
@@ -146,10 +146,10 @@ describe("LaunchView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Search files" }));
 
     expect(Object.values(terminalSessionStore.getState().sessions)).toMatchObject([
-      { workspaceId: "workspace-1", title: "Terminal", reveal: true },
+      { workspaceId: "workspace-1", title: "Terminal", shouldSelect: true },
     ]);
     expect(Object.values(browserSessionStore.getState().sessions)).toMatchObject([
-      { workspaceId: "workspace-1", url: "", reveal: true },
+      { workspaceId: "workspace-1", url: "", shouldSelect: true },
     ]);
     expect(mocks.openWorkspaceFileSearch).toHaveBeenCalledTimes(1);
   });

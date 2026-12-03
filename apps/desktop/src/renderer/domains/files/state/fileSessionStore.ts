@@ -18,9 +18,9 @@ export type FileSession = {
   path: string;
   view: "file" | "media";
   /** The workspace's preview slot: replaced by the next preview, promoted by editing, pinning or opening it for real. */
-  preview: boolean;
+  isPreview: boolean;
   /** Select the tab when it appears. */
-  reveal: boolean;
+  shouldSelect: boolean;
   /** The session this one took over from (a replaced preview, or the file before a rename); its tab hands over its place. */
   replaces?: string;
   /** Disk content has been read (or seeded). */
@@ -37,7 +37,7 @@ export type OpenFileSessionInput = {
   workspaceId: string;
   path: string;
   view: FileSession["view"];
-  preview: boolean;
+  isPreview: boolean;
   /** Content already read; used only when the session is new. */
   content?: string;
   unsupported?: FileSession["unsupported"];
@@ -63,9 +63,7 @@ export type FileSessionState = {
   renamePath: (workspaceId: string, fromPath: string, toPath: string) => void;
   update: (key: string, patch: Partial<Omit<FileSession, "key">>) => void;
   remove: (key: string) => void;
-  /** Removes the sessions at or under `path`. */
-  removeUnderPath: (workspaceId: string, path: string) => void;
-  removeWorkspace: (workspaceId: string) => void;
+  removeWhere: (matches: (session: FileSession) => boolean) => void;
 };
 
 /** Normalizes a workspace-relative path for use in a session key. */
@@ -87,7 +85,8 @@ export function isFileSessionModified(session: FileSession): boolean {
   return session.view === "file" && session.content !== session.savedContent;
 }
 
-function isUnderPath(path: string, base: string): boolean {
+/** Whether `path` is `base` or inside it; both are normalized. */
+export function isUnderPath(path: string, base: string): boolean {
   return path === base || path.startsWith(`${base}/`);
 }
 
@@ -100,15 +99,15 @@ export const fileSessionStore = create<FileSessionState>()(
       set((state) => {
         const existing = state.sessions[key];
         if (existing) {
-          existing.reveal = true;
+          existing.shouldSelect = true;
           // Never demote a real tab back to a preview.
-          if (!input.preview) existing.preview = false;
+          if (!input.isPreview) existing.isPreview = false;
           return;
         }
         let replaces: string | undefined;
-        if (input.preview) {
+        if (input.isPreview) {
           const old = Object.values(state.sessions).find(
-            (session) => session.workspaceId === input.workspaceId && session.preview,
+            (session) => session.workspaceId === input.workspaceId && session.isPreview,
           );
           if (old) {
             replaces = old.key;
@@ -121,8 +120,8 @@ export const fileSessionStore = create<FileSessionState>()(
           workspaceId: input.workspaceId,
           path,
           view: input.view,
-          preview: input.preview,
-          reveal: true,
+          isPreview: input.isPreview,
+          shouldSelect: true,
           replaces,
           isLoaded: input.content !== undefined || input.view === "media" || input.unsupported === "type",
           content,
@@ -140,7 +139,7 @@ export const fileSessionStore = create<FileSessionState>()(
         if (!session) return;
         session.content = content;
         session.isDeleted = false;
-        if (content !== session.savedContent) session.preview = false;
+        if (content !== session.savedContent) session.isPreview = false;
       });
     },
     markSaved: (key) => {
@@ -177,7 +176,7 @@ export const fileSessionStore = create<FileSessionState>()(
     promote: (key) => {
       set((state) => {
         const session = state.sessions[key];
-        if (session) session.preview = false;
+        if (session) session.isPreview = false;
       });
     },
     renamePath: (workspaceId, fromPath, toPath) => {
@@ -190,7 +189,13 @@ export const fileSessionStore = create<FileSessionState>()(
           const nextPath = `${to}${session.path.slice(from.length)}`;
           const nextKey = fileSessionKey(workspaceId, nextPath);
           delete state.sessions[session.key];
-          state.sessions[nextKey] = { ...session, key: nextKey, path: nextPath, reveal: false, replaces: session.key };
+          state.sessions[nextKey] = {
+            ...session,
+            key: nextKey,
+            path: nextPath,
+            shouldSelect: false,
+            replaces: session.key,
+          };
         }
       });
     },
@@ -205,19 +210,10 @@ export const fileSessionStore = create<FileSessionState>()(
         delete state.sessions[key];
       });
     },
-    removeUnderPath: (workspaceId, path) => {
-      const base = normalizeSessionPath(path);
+    removeWhere: (matches) => {
       set((state) => {
         for (const session of Object.values(state.sessions)) {
-          if (session.workspaceId === workspaceId && isUnderPath(session.path, base))
-            delete state.sessions[session.key];
-        }
-      });
-    },
-    removeWorkspace: (workspaceId) => {
-      set((state) => {
-        for (const session of Object.values(state.sessions)) {
-          if (session.workspaceId === workspaceId) delete state.sessions[session.key];
+          if (matches(session)) delete state.sessions[session.key];
         }
       });
     },

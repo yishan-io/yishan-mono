@@ -358,7 +358,7 @@ describe("ChangesTabView", () => {
           oldContent: "old",
           newContent: "new",
           source: { kind: "commit", commitHash: "abc123456" },
-          preview: true,
+          isPreview: true,
         },
       ]);
     });
@@ -426,7 +426,7 @@ describe("ChangesTabView", () => {
           oldContent: "old",
           newContent: "new",
           source: { kind: "branch", targetBranch: "origin/main" },
-          preview: true,
+          isPreview: true,
         },
       ]);
     });
@@ -596,7 +596,7 @@ describe("ChangesTabView", () => {
           oldContent: "old",
           newContent: "new",
           source: { kind: "workspace" },
-          preview: true,
+          isPreview: true,
         },
       ]);
     });

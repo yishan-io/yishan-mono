@@ -62,7 +62,7 @@ export function useFileOperations() {
     (path: string, options?: { temporary?: boolean }) => {
       if (!isCurrentListing()) return;
       const isIgnored = repoEntries.find((entry) => entry.path === path)?.isIgnored ?? false;
-      openFileSession({ workspaceId, path, preview: options?.temporary, isIgnored });
+      openFileSession({ workspaceId, path, isPreview: options?.temporary, isIgnored });
       select(path, false);
     },
     [isCurrentListing, repoEntries, select, workspaceId],

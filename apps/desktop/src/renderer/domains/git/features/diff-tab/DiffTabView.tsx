@@ -15,7 +15,7 @@ export function DiffTabView({ sessionKey, active }: DiffTabViewProps) {
   if (!session) return null;
 
   const openFileFromDiff = (filePath: string) =>
-    openWorkspaceFile({ workspaceId: session.workspaceId, path: filePath, preview: true });
+    openWorkspaceFile({ workspaceId: session.workspaceId, path: filePath, isPreview: true });
 
   return (
     <Box sx={{ position: "absolute", inset: 0, display: active ? "flex" : "none", flexDirection: "column" }}>

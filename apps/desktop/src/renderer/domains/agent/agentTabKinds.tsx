@@ -24,14 +24,14 @@ function agentTabKind(kind: string, view: AgentSession["view"], focusTarget?: "a
           key: session.id,
           workspaceId: session.workspaceId,
           title: session.title,
-          reveal: session.reveal,
+          shouldSelect: session.shouldSelect,
         })),
     // A chat attaches to its Pi process when its view mounts, so it stays mounted in the background.
     keepMounted: true,
     renderIcon: (tab) => <AgentChatTabIcon sessionId={tab.key} />,
     render: (key, shown) => <AgentChatView sessionId={key} isActive={shown.active} />,
     onClose: closeAgentSession,
-    onRevealed: (key) => agentSessionStore.getState().update(key, { reveal: false }),
+    onRevealed: (key) => agentSessionStore.getState().update(key, { shouldSelect: false }),
   };
 }
 

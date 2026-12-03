@@ -4,6 +4,7 @@ import { sessionStore } from "@renderer/domains/session";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { emitFileEntryChange } from "../mutations/entryChanges";
 import { fileSessionStore } from "../state/fileSessionStore";
 import { startFileSessionSync } from "./fileSessionSync";
 
@@ -33,9 +34,9 @@ describe("startFileSessionSync", () => {
 
   beforeEach(() => {
     seedWorkspaces([workspace("w1"), workspace("w2")]);
-    fileSessionStore.getState().open({ workspaceId: "w1", path: "a.ts", view: "file", preview: false });
-    fileSessionStore.getState().open({ workspaceId: "w1", path: "b.png", view: "media", preview: false });
-    fileSessionStore.getState().open({ workspaceId: "w2", path: "a.ts", view: "file", preview: false });
+    fileSessionStore.getState().open({ workspaceId: "w1", path: "a.ts", view: "file", isPreview: false });
+    fileSessionStore.getState().open({ workspaceId: "w1", path: "b.png", view: "media", isPreview: false });
+    fileSessionStore.getState().open({ workspaceId: "w2", path: "a.ts", view: "file", isPreview: false });
     stop = startFileSessionSync();
     // The first list seen is the baseline.
     seedWorkspaces([workspace("w1"), workspace("w2")]);
@@ -54,6 +55,18 @@ describe("startFileSessionSync", () => {
     expect(workspaceIds()).toEqual(["w1"]);
     seedWorkspaces([]);
     expect(workspaceIds()).toEqual([]);
+  });
+
+  it("closes the sessions at or under a deleted entry", () => {
+    for (const path of ["src/a.ts", "src/sub/b.ts", "srcother.ts"]) {
+      fileSessionStore.getState().open({ workspaceId: "w1", path, view: "file", isPreview: false });
+    }
+
+    emitFileEntryChange({ kind: "deleted", workspaceId: "w1", path: "src" });
+    emitFileEntryChange({ kind: "deleted", workspaceId: "w1", path: "a.ts" });
+
+    const open = Object.values(fileSessionStore.getState().sessions).map((s) => `${s.workspaceId}:${s.path}`);
+    expect(open.sort()).toEqual(["w1:b.png", "w1:srcother.ts", "w2:a.ts"]);
   });
 
   it("keeps sessions when the list only grows", () => {

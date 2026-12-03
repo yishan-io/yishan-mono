@@ -337,7 +337,7 @@ describe("MainPane", () => {
       workspaceId: "workspace-1",
       path: "data/main.sqlite",
       view: "file",
-      preview: false,
+      isPreview: false,
       unsupported: "type",
     });
     mocked.stateRef.current = {
@@ -365,7 +365,7 @@ describe("MainPane", () => {
       workspaceId: "workspace-1",
       path: "logs/big.log",
       view: "file",
-      preview: false,
+      isPreview: false,
       content: "",
       unsupported: "size",
     });
