@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { listWorkspacePullRequests } from "./workspacePullRequests";
+import { listWorkspacePullRequests } from "./listPullRequests";
 
 const rpc = vi.hoisted(() => ({
   "workspace.listPullRequests": vi.fn(),

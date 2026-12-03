@@ -20,9 +20,9 @@ vi.mock("@renderer/domains/git", async () => {
 import type { GitPrMergeParams, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { WorkspacePullRequestRecord } from "../../api/types";
 import { getCheckStatePresentation } from "./PullRequestChecks";
 import { PullRequestTabView } from "./PullRequestTabView";
+import type { WorkspacePullRequestRecord } from "./listPullRequests";
 
 const mocked = vi.hoisted(() => ({
   openLink: vi.fn(),

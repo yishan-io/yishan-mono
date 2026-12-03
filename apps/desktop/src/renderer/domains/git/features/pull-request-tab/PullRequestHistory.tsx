@@ -1,7 +1,7 @@
 import { Divider, Stack, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import type { WorkspacePullRequestRecord } from "../../api/types";
 import PullRequestHistoryRow from "./PullRequestHistoryRow";
+import type { WorkspacePullRequestRecord } from "./listPullRequests";
 
 interface Props {
   pastPullRequests: WorkspacePullRequestRecord[];

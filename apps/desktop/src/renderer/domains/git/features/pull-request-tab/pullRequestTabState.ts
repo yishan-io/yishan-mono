@@ -1,6 +1,6 @@
 import type { GitPullRequestCheck, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
-import type { WorkspacePullRequestRecord } from "../../api/types";
 import { livePrStatus } from "../../pull-request/gitPullRequestStatus";
+import type { WorkspacePullRequestRecord } from "./listPullRequests";
 
 export type MergeMethod = "merge" | "squash" | "rebase";
 

@@ -4,10 +4,10 @@ import { useRef } from "react";
 import { appHotkeys } from "../../../../shortcuts/appHotkeys";
 import { closeWorkspace } from "../../commands/closeWorkspace";
 import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
-import { useFoldedProjects } from "./folding/useFoldedProjects";
 import { NavigatorPopups, type RenderGitInfo } from "./popups/NavigatorPopups";
 import { NavigatorTree } from "./tree/NavigatorTree";
 import { useTreeRows } from "./tree/useTreeRows";
+import { useFoldedProjects } from "./useFoldedProjects";
 
 /** The projects and their workspaces: pick, reorder, fold, and act on them. */
 export function NavigatorView({ renderGitInfo }: { renderGitInfo: RenderGitInfo }) {

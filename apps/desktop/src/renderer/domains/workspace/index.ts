@@ -48,8 +48,6 @@ export { workspaceName, workspaceTitle } from "./display/workspaceDisplayNames";
 
 export { isFolderWorkspace } from "./project/localFolder";
 
-export { listWorkspacePullRequests } from "./daemon/workspacePullRequests";
-
 // Projects: a project groups its workspaces (the daemon returns ProjectWithWorkspaces).
 export { isGitWorkspace, projectDefaultBranch, projectPath, supportsGitFeatures } from "./project/projectRules";
 

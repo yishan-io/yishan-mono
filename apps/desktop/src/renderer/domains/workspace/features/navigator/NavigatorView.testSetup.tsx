@@ -201,11 +201,6 @@ vi.mock("../project-config/ProjectConfigDialogView", () => ({
   ProjectConfigDialogView: () => <div data-testid="repo-config-dialog" />,
 }));
 
-vi.mock("../../daemon/projectListPreferences", () => ({
-  getProjectListPreferences: async () => ({ version: 1, by_project: { foldedProjectIds: [] } }),
-  setProjectListPreferences: async () => undefined,
-}));
-
 vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
   const navState = () => ({
     activeProjectId: mocked.stateRef.current.selectedProjectId ?? "",

@@ -1,10 +1,10 @@
 import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { useEffect, useRef, useState } from "react";
-import type { WorkspacePullRequestRecord } from "../../api/types";
 import { refreshWorkspacePullRequest } from "../../commands/gitProjectionCommands";
 import { gitProjectionStore } from "../../state/gitProjectionStore";
+import { type WorkspacePullRequestRecord, listWorkspacePullRequests } from "./listPullRequests";
 
-import { listWorkspacePullRequests, useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 
 export type WorkspacePullRequestState = {
   selectedWorkspaceId: string;

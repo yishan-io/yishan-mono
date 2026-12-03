@@ -2,7 +2,7 @@ import { daemonClient } from "@renderer/transport/daemon";
 import type { PullRequestHistory } from "@shared/contracts/generated/daemon";
 
 /** One pull request the daemon recorded for a workspace (PR history), with its metadata parsed. */
-type WorkspacePullRequestRecord = Omit<PullRequestHistory, "metadata" | "state"> & {
+export type WorkspacePullRequestRecord = Omit<PullRequestHistory, "metadata" | "state"> & {
   /** The daemon stores the state as a string; the PR tracker only writes these three. */
   state: "open" | "closed" | "merged";
   metadata: Record<string, unknown> | null;
