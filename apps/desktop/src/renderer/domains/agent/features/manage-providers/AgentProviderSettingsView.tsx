@@ -1,4 +1,5 @@
 import { Alert, Box, Button, Chip, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { getPiProviderDisplayName, getPiProviderPinEnv } from "@renderer/domains/model";
 import { useQueryScope } from "@renderer/domains/session";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
@@ -10,7 +11,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPencil, LuPin, LuPlus, LuTrash2 } from "react-icons/lu";
-import { getPiProviderDisplayName, getPiProviderPinEnv } from "../../providers/piProviders";
 import { providerQueries } from "../../queries/providerQueries";
 import { ProviderCredentialDialog } from "../provider-credentials/ProviderCredentialDialog";
 import { RemoveProviderDialog } from "./RemoveProviderDialog";

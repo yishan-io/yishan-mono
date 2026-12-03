@@ -1,27 +1,6 @@
 /**
  * providers module — internal module API (desktop9).
  */
-export type { PiProviderAuthMode, PiProviderCatalogEntry } from "./piProviders";
-export {
-  PI_PROVIDER_CATALOG,
-  getPiProviderCatalogEntry,
-  isKnownPiProviderId,
-  getPiProviderDisplayName,
-  isPiProviderApiKeyCapable,
-  isPiProviderOAuthCapable,
-  isPiProviderSubscriptionCapable,
-  getPiProviderPinEnv,
-} from "./piProviders";
-
-export type { ModelIdParts } from "./modelPicker";
-export {
-  FALLBACK_MODEL_PROVIDER_ID,
-  FALLBACK_MODEL_PROVIDER_NAME,
-  splitModelId,
-  stripProviderPrefix,
-  buildModelPickerOption,
-} from "./modelPicker";
-
 export type { ThinkingLevel } from "./agentThinkingLevels";
 export {
   THINKING_LEVELS,

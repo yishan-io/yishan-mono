@@ -1,6 +1,6 @@
 import { Box, Typography } from "@mui/material";
-import { daemonClient } from "@renderer/transport/daemon";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { getPiProviderDisplayName, splitModelId, stripProviderPrefix, useModels } from "@renderer/domains/model";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentModel } from "../../chat/agentChatTypes";
 import {
@@ -8,8 +8,6 @@ import {
   formatSupportedThinkingLevels,
   isThinkingLevelSupported,
 } from "../../providers/agentThinkingLevels";
-import { splitModelId, stripProviderPrefix } from "../../providers/modelPicker";
-import { getPiProviderDisplayName } from "../../providers/piProviders";
 import { AgentModelSelector } from "../select-model/AgentModelSelector";
 
 type ModelThinkingSelectorProps = {
@@ -18,9 +16,6 @@ type ModelThinkingSelectorProps = {
   onModelChange: (model: string) => void;
   onThinkingChange: (thinking: string) => void;
 };
-
-// AGENT_MODEL_KIND is the pi runtime agent kind used to list available models.
-const AGENT_MODEL_KIND = "pi";
 
 /**
  * Finds the fetched model entry that best matches a frontmatter model value.
@@ -73,32 +68,19 @@ export function ModelThinkingSelector({
   onThinkingChange,
 }: ModelThinkingSelectorProps) {
   const { t } = useTranslation();
-  const [models, setModels] = useState<AgentModel[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    daemonClient
-      .call("agent.listModels", { agentKind: AGENT_MODEL_KIND })
-      .then((result) => {
-        if (cancelled) return;
-        setModels(
-          result.models.map((entry) => ({
-            id: entry.id,
-            name: modelDisplayName(entry.id, entry.name),
-            provider: splitModelId(entry.id).provider || undefined,
-            reasoning: entry.reasoning,
-            thinkingLevelMap: entry.thinkingLevelMap,
-          })),
-        );
-      })
-      .catch(() => {
-        // Model list unavailable: the selector still renders so thinking can
-        // be cycled; the model menu stays empty.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // When the list is unavailable the menu is empty, and thinking can still be chosen.
+  const { models: listedModels } = useModels();
+  const models = useMemo<AgentModel[]>(
+    () =>
+      listedModels.map((entry) => ({
+        id: entry.id,
+        name: modelDisplayName(entry.id, entry.name),
+        provider: splitModelId(entry.id).provider || undefined,
+        reasoning: entry.reasoning,
+        thinkingLevelMap: entry.thinkingLevelMap,
+      })),
+    [listedModels],
+  );
 
   // The md file may define the model with or without the provider prefix
   // (e.g. "claude-sonnet-4-5", "anthropic/claude-sonnet-4-5", or

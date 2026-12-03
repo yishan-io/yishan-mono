@@ -1,4 +1,3 @@
-import { TaskRunSection } from "@renderer/domains/agent";
 import { WorkspaceGitInfo } from "@renderer/domains/git";
 import {
   CreateWorkspaceDialogView,
@@ -48,7 +47,6 @@ export function NavigatorPopups() {
         open={Boolean(createWorkspace)}
         projectId={createWorkspace?.projectId ?? ""}
         onClose={() => closePopup("createWorkspace")}
-        renderTaskRunSection={(draft) => <TaskRunSection {...draft} />}
       />
       <RenameWorkspaceDialogView
         open={Boolean(renameWorkspace)}

@@ -1,10 +1,10 @@
+import { getPiProviderDisplayName } from "@renderer/domains/model";
 import { daemonClient } from "@renderer/transport/daemon";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import type { Entry } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getPiProviderDisplayName } from "../../providers/piProviders";
 
 type Props = {
   provider: Entry;

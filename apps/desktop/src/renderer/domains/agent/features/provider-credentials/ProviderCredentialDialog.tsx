@@ -12,6 +12,14 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import {
+  PI_PROVIDER_CATALOG,
+  getPiProviderCatalogEntry,
+  getPiProviderDisplayName,
+  isPiProviderApiKeyCapable,
+  isPiProviderOAuthCapable,
+  isPiProviderSubscriptionCapable,
+} from "@renderer/domains/model";
 import { daemonClient } from "@renderer/transport/daemon";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -20,14 +28,6 @@ import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { LuLogIn } from "react-icons/lu";
 import { NO_ACTIVE_WORKSPACE_LOGIN_ERROR, openPiProviderLogin } from "../../commands/piProviderCommands";
-import {
-  PI_PROVIDER_CATALOG,
-  getPiProviderCatalogEntry,
-  getPiProviderDisplayName,
-  isPiProviderApiKeyCapable,
-  isPiProviderOAuthCapable,
-  isPiProviderSubscriptionCapable,
-} from "../../providers/piProviders";
 
 export type ProviderCredentialDialogMode = "add" | "edit";
 

@@ -1,9 +1,9 @@
 import { ModelMenuButton } from "@renderer/ui/agent/model-picker/ModelMenuButton";
 import { useMemo } from "react";
-import { buildModelPickerOption, stripProviderPrefix } from "../../providers/modelPicker";
+import { useModels } from "../../hooks/useModels";
+import { buildModelPickerOption, stripProviderPrefix } from "../../modelPicker";
 
 type Props = {
-  models: { id: string; name: string }[];
   /** The chosen model id; empty means none. */
   value: string;
   /** Names the empty choice. */
@@ -18,8 +18,9 @@ function toOption({ id, name }: { id: string; name: string }) {
   return { ...option, name: stripProviderPrefix(option.name, option.providerId, option.providerName) };
 }
 
-/** Chooses an optional model. A chosen model that is no longer listed stays visible. */
-export function ModelSelect({ models, value, emptyLabel, disabled, fullWidth, onChange }: Props) {
+/** Chooses an optional model from the available ones. A chosen model that is no longer listed stays visible. */
+export function ModelSelect({ value, emptyLabel, disabled, fullWidth, onChange }: Props) {
+  const { models, isLoading } = useModels();
   const options = useMemo(() => {
     const isListed = !value || models.some((model) => model.id === value);
     return (isListed ? models : [{ id: value, name: value }, ...models]).map(toOption);
@@ -31,7 +32,7 @@ export function ModelSelect({ models, value, emptyLabel, disabled, fullWidth, on
       options={options}
       selected={selected}
       label={selected ? `${selected.providerName}/${selected.name}` : emptyLabel}
-      disabled={disabled}
+      disabled={disabled || isLoading}
       fullWidth={fullWidth}
       onSelect={(option) => onChange(option.id)}
       clear={{ label: emptyLabel, onClear: () => onChange("") }}

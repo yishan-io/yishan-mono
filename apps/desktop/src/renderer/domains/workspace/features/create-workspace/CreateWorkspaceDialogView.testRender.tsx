@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
 import { agentSettingsStore } from "@renderer/domains/agent/state/agentSettingsStore";
+import { rendererQueryClient } from "@renderer/query/queryClient";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render } from "@testing-library/react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, vi } from "vitest";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
@@ -32,8 +34,12 @@ const initialProjectStoreState = projectStore.getState();
 const initialWorkspaceSettingsStoreState = workspaceSettingsStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 
+function Providers({ children }: { children: ReactNode }) {
+  return <QueryClientProvider client={rendererQueryClient}>{children}</QueryClientProvider>;
+}
+
 export function renderDialog(ui: ReactElement) {
-  const result = render(<MemoryRouter initialEntries={["/"]}>{ui}</MemoryRouter>);
+  const result = render(<MemoryRouter initialEntries={["/"]}>{ui}</MemoryRouter>, { wrapper: Providers });
 
   return {
     ...result,
@@ -63,6 +69,7 @@ export function renderDialogWithLocation(ui: ReactElement) {
         />
       </Routes>
     </MemoryRouter>,
+    { wrapper: Providers },
   );
 }
 

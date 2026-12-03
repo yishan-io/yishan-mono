@@ -2,7 +2,8 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemorySettingsView } from "./MemorySettingsView";
 
@@ -72,7 +73,7 @@ describe("MemorySettingsView", () => {
   });
 
   it("uses the popup picker and always loads Pi models", async () => {
-    render(<MemorySettingsView />);
+    renderWithQueryClient(<MemorySettingsView />);
 
     await waitFor(() => {
       expect(mocked.listModels).toHaveBeenCalledWith({ agentKind: "pi" });
@@ -95,7 +96,7 @@ describe("MemorySettingsView", () => {
   });
 
   it("shows provider-stripped model names in the popup and persists the selected Pi model", async () => {
-    render(<MemorySettingsView />);
+    renderWithQueryClient(<MemorySettingsView />);
 
     const trigger = await screen.findByRole("button", {
       name: "settings.memory.summarizer.model.defaultOption",
@@ -121,13 +122,13 @@ describe("MemorySettingsView", () => {
   it("shows model fetch errors in the settings UI", async () => {
     mocked.listModels.mockRejectedValueOnce(new Error("pi model fetch failed"));
 
-    render(<MemorySettingsView />);
+    renderWithQueryClient(<MemorySettingsView />);
 
     expect(await screen.findByText("pi model fetch failed")).toBeTruthy();
   });
 
   it("does not show a separate refresh button", () => {
-    render(<MemorySettingsView />);
+    renderWithQueryClient(<MemorySettingsView />);
 
     expect(screen.queryByRole("button", { name: "settings.memory.summarizer.model.refresh" })).toBeNull();
   });

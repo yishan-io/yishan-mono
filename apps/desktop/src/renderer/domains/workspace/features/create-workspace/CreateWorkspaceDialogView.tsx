@@ -5,7 +5,7 @@ import { filterVisibleProjects } from "../../projectRules";
 import { useProjects, useVisibleProjectIds } from "../../state/projectLookups";
 
 import { getRendererPlatform } from "@renderer/platform/platform";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
@@ -18,6 +18,7 @@ import { useWorkspaceBranchPrefixSettings } from "../../hooks/useWorkspaceBranch
 import { getWorkspaceByWorktreePath, useWorkspaces } from "../../state/workspaceLookups";
 import { ProjectSelect } from "./ProjectSelect";
 import { SourceBranchSelect } from "./SourceBranchSelect";
+import { TaskRunFields } from "./TaskRunFields";
 import { useCreateWorkspaceDialogState } from "./useCreateWorkspaceDialogState";
 import { resolveTargetBranchForCreate } from "./workspaceBranchNaming";
 
@@ -34,28 +35,14 @@ function listGitBranches({
   });
 }
 
-/** The task-run draft the dialog owns and submits; the section that edits it comes from the caller. */
-export type CreateWorkspaceTaskRunDraft = {
-  taskPrompt: string;
-  onTaskPromptChange: (prompt: string) => void;
-  taskModel: string;
-  onTaskModelChange: (model: string) => void;
-  isCreatingWorkspace: boolean;
-};
-
 type Props = {
   open: boolean;
   projectId: string;
   onClose: () => void;
-  /**
-   * Renders the optional "run a task in the new workspace" section (agent prompt and model).
-   * The agent Domain provides it; the app composes it into the dialog.
-   */
-  renderTaskRunSection?: (draft: CreateWorkspaceTaskRunDraft) => ReactNode;
 };
 
 /** Renders the create-workspace dialog (desktop7 Phase 24 — rename mode split into rename-workspace). */
-export function CreateWorkspaceDialogView({ open, projectId, onClose, renderTaskRunSection }: Props) {
+export function CreateWorkspaceDialogView({ open, projectId, onClose }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const daemonId = sessionStore((state) => state.daemonId);
@@ -205,13 +192,13 @@ export function CreateWorkspaceDialogView({ open, projectId, onClose, renderTask
               hasEditedTargetBranchRef.current = true;
             }}
           />
-          {renderTaskRunSection?.({
-            taskPrompt,
-            onTaskPromptChange: setTaskPrompt,
-            taskModel,
-            onTaskModelChange: setTaskModel,
-            isCreatingWorkspace,
-          })}
+          <TaskRunFields
+            prompt={taskPrompt}
+            onPromptChange={setTaskPrompt}
+            model={taskModel}
+            onModelChange={setTaskModel}
+            disabled={isCreatingWorkspace}
+          />
           <WorkspaceDialogSubmitButton
             submitLabel={t("workspace.actions.create")}
             submitShortcutLabel={submitShortcutLabel}

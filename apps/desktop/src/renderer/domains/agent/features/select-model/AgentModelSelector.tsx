@@ -1,11 +1,11 @@
 import { Box } from "@mui/material";
+import { buildModelPickerOption } from "@renderer/domains/model";
 import { ModelMenuButton } from "@renderer/ui/agent/model-picker/ModelMenuButton";
 import type { ModelPickerOption } from "@renderer/ui/agent/model-picker/modelOptions";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentModel } from "../../../../domains/agent/chat/agentChatTypes";
 import { getSupportedThinkingLevels } from "../../providers/agentThinkingLevels";
-import { buildModelPickerOption } from "../../providers/modelPicker";
 import type { AgentDefaultModel } from "../../state/agentSettingsStore";
 import { ThinkingLevelControl } from "./ThinkingLevelControl";
 import { formatAgentModelLabel } from "./helpers";

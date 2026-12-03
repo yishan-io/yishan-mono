@@ -1,4 +1,5 @@
 import { Alert, Box, Stack } from "@mui/material";
+import { ModelSelect, useModels } from "@renderer/domains/model";
 import { daemonClient } from "@renderer/transport/daemon";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
@@ -7,12 +8,8 @@ import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHead
 import { SettingsToggleRow } from "@renderer/ui/settings/SettingsToggleRow";
 import type { MemoryConfigResult } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ModelSelect } from "../select-model";
-
-/** The memory summarizer always runs on Pi, so the model picker lists Pi models. */
-const MEMORY_SUMMARIZER_AGENT_KIND = "pi" as const;
 
 /** The editable subset used by the memory settings form. */
 type MemoryConfig = Pick<MemoryConfigResult, "enabled" | "model">;
@@ -22,53 +19,19 @@ export function MemorySettingsView() {
   const [config, setConfig] = useState<MemoryConfig | null>(null);
   const [loading, setLoading] = useState(true);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [models, setModels] = useState<Array<{ id: string; name: string }>>([]);
-  const [modelsLoading, setModelsLoading] = useState(false);
-  const [modelsError, setModelsError] = useState<string | null>(null);
-  const modelsRequestIdRef = useRef(0);
-
-  const fetchModels = useCallback(async (forceRefresh = false) => {
-    const requestId = modelsRequestIdRef.current + 1;
-    modelsRequestIdRef.current = requestId;
-
-    setModelsLoading(true);
-    setModelsError(null);
-    try {
-      const result = await daemonClient.call(
-        "agent.listModels",
-        forceRefresh
-          ? { agentKind: MEMORY_SUMMARIZER_AGENT_KIND, forceRefresh: true }
-          : { agentKind: MEMORY_SUMMARIZER_AGENT_KIND },
-      );
-      if (modelsRequestIdRef.current !== requestId) {
-        return;
-      }
-      setModels(result.models);
-    } catch (error) {
-      if (modelsRequestIdRef.current !== requestId) {
-        return;
-      }
-      setModelsError(getErrorMessage(error));
-      setModels([]);
-    } finally {
-      if (modelsRequestIdRef.current === requestId) {
-        setModelsLoading(false);
-      }
-    }
-  }, []);
+  const { error: modelsError } = useModels();
 
   const fetchConfig = useCallback(async () => {
     try {
       const { enabled, model } = await daemonClient.call("memory.getConfig");
       setConfig({ enabled, model });
       setSaveError(null);
-      fetchModels();
     } catch (error) {
       setSaveError(getErrorMessage(error));
     } finally {
       setLoading(false);
     }
-  }, [fetchModels]);
+  }, []);
 
   useEffect(() => {
     fetchConfig();
@@ -132,9 +95,8 @@ export function MemorySettingsView() {
                 description={t("settings.memory.summarizer.model.description")}
                 control={
                   <ModelSelect
-                    models={models}
                     value={config?.model ?? ""}
-                    disabled={loading || modelsLoading}
+                    disabled={loading}
                     emptyLabel={t("settings.memory.summarizer.model.defaultOption")}
                     onChange={handleModelChange}
                   />
@@ -142,7 +104,7 @@ export function MemorySettingsView() {
               />
               {modelsError ? (
                 <Alert severity="warning" sx={{ mt: 1 }}>
-                  {modelsError}
+                  {getErrorMessage(modelsError)}
                 </Alert>
               ) : null}
             </SettingsRows>

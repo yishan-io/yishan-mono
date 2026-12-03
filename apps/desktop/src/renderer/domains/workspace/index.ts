@@ -61,10 +61,7 @@ export {
 // Stable UI entry points for cross-feature composition.
 export { workspaceSettingsStore } from "./state/workspaceSettingsStore";
 
-export {
-  CreateWorkspaceDialogView,
-  type CreateWorkspaceTaskRunDraft,
-} from "./features/create-workspace/CreateWorkspaceDialogView";
+export { CreateWorkspaceDialogView } from "./features/create-workspace/CreateWorkspaceDialogView";
 
 export { RenameWorkspaceDialogView } from "./features/rename-workspace/RenameWorkspaceDialogView";
 export { DeleteWorkspaceDialog } from "./features/delete-workspace/DeleteWorkspaceDialog";

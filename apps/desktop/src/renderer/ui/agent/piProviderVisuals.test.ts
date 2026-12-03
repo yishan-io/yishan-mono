@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PI_PROVIDER_CATALOG } from "../../domains/agent/providers/piProviders";
+import { PI_PROVIDER_CATALOG } from "../../domains/model/piProviders";
 import {
   FALLBACK_PROVIDER_ICON,
   PI_PROVIDER_VISUAL_BY_ID,

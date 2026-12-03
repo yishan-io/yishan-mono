@@ -87,27 +87,15 @@ describe("CreateWorkspaceDialogView create flow", () => {
     });
   });
 
-  it("submits the task-run draft edited through the provided task-run section", async () => {
-    renderDialog(
-      <CreateWorkspaceDialogView
-        open
-        projectId="repo-1"
-        onClose={() => {}}
-        renderTaskRunSection={(draft) => (
-          <input
-            placeholder="Task description / prompt"
-            value={draft.taskPrompt}
-            onChange={(event) => draft.onTaskPromptChange(event.target.value)}
-          />
-        )}
-      />,
-    );
+  it("submits the task to run, with the model list loaded for it", async () => {
+    renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
     });
 
-    fireEvent.change(screen.getByPlaceholderText("Task description / prompt"), {
+    expect(getMockedCommands().listAgentModels).toHaveBeenCalledWith({ agentKind: "pi" });
+    fireEvent.change(screen.getByPlaceholderText("workspace.create.taskPrompt"), {
       target: { value: "Investigate flaky tests" },
     });
     fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {

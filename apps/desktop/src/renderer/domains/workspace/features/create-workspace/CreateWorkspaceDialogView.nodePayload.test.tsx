@@ -4,6 +4,7 @@ import { agentSettingsStore } from "@renderer/domains/agent/state/agentSettingsS
 import { sessionStore } from "@renderer/domains/session";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -146,7 +147,7 @@ describe("CreateWorkspaceDialogView node payload", () => {
   });
 
   it("creates the workspace on the current daemon node", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/"]}>
         <CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />
       </MemoryRouter>,
