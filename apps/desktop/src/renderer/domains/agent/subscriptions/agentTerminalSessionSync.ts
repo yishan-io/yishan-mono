@@ -3,7 +3,7 @@
  * an agent CLI running in that terminal can no longer report it.
  */
 import { terminalSessionStore } from "@renderer/domains/terminal";
-import { clearAgentStatusForSession } from "../commands/agentSessionLifecycle";
+import { clearAgentStatus } from "../state/agentStatus";
 
 export function startAgentTerminalSessionSync(): () => void {
   let previousIds = new Set(Object.keys(terminalSessionStore.getState().sessions));
@@ -11,7 +11,7 @@ export function startAgentTerminalSessionSync(): () => void {
     const ids = new Set(Object.keys(state.sessions));
     for (const id of previousIds) {
       if (!ids.has(id)) {
-        clearAgentStatusForSession(id);
+        clearAgentStatus(id);
       }
     }
     previousIds = ids;

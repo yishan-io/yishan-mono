@@ -14,7 +14,7 @@ const rpcMocks = vi.hoisted(() => ({
   closeSession: vi.fn(async () => undefined),
   showToast: vi.fn(),
   stopPiSession: vi.fn(async () => {}),
-  clearAgentStatusForSession: vi.fn(),
+  clearAgentStatus: vi.fn(),
   removeTab: vi.fn(),
 }));
 
@@ -27,8 +27,8 @@ vi.mock("../../domains/agent/runtime/agentSessionRuntime", async (importOriginal
   stopPiSession: rpcMocks.stopPiSession,
 }));
 
-vi.mock("../../domains/agent/commands/agentSessionLifecycle", () => ({
-  clearAgentStatusForSession: rpcMocks.clearAgentStatusForSession,
+vi.mock("../../domains/agent/state/agentStatus", () => ({
+  clearAgentStatus: rpcMocks.clearAgentStatus,
 }));
 
 vi.mock("@renderer/toast/toastStore", () => ({ showToast: rpcMocks.showToast }));
@@ -103,7 +103,7 @@ describe("tabActions", () => {
     await Promise.resolve();
 
     expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("chat-1");
-    expect(rpcMocks.clearAgentStatusForSession).toHaveBeenCalledWith("chat-1");
+    expect(rpcMocks.clearAgentStatus).toHaveBeenCalledWith("chat-1");
     expect(agentSessionStore.getState().sessions["chat-1"]).toBeUndefined();
     // The tab closes through the tab-session sync, not directly.
     expect(rpcMocks.removeTab).not.toHaveBeenCalled();

@@ -3,10 +3,10 @@
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ clearAgentStatusForSession: vi.fn() }));
+const mocks = vi.hoisted(() => ({ clearAgentStatus: vi.fn() }));
 
-vi.mock("../commands/agentSessionLifecycle", () => ({
-  clearAgentStatusForSession: mocks.clearAgentStatusForSession,
+vi.mock("../state/agentStatus", () => ({
+  clearAgentStatus: mocks.clearAgentStatus,
 }));
 
 import { startAgentTerminalSessionSync } from "./agentTerminalSessionSync";
@@ -26,8 +26,8 @@ describe("agentTerminalSessionSync", () => {
 
     terminalSessionStore.getState().remove("a");
 
-    expect(mocks.clearAgentStatusForSession).toHaveBeenCalledTimes(1);
-    expect(mocks.clearAgentStatusForSession).toHaveBeenCalledWith("a");
+    expect(mocks.clearAgentStatus).toHaveBeenCalledTimes(1);
+    expect(mocks.clearAgentStatus).toHaveBeenCalledWith("a");
     stop();
   });
 
@@ -35,10 +35,10 @@ describe("agentTerminalSessionSync", () => {
     const stop = startAgentTerminalSessionSync();
 
     terminalSessionStore.getState().add({ id: "a", workspaceId: "w1", title: "A" });
-    expect(mocks.clearAgentStatusForSession).not.toHaveBeenCalled();
+    expect(mocks.clearAgentStatus).not.toHaveBeenCalled();
 
     stop();
     terminalSessionStore.getState().remove("a");
-    expect(mocks.clearAgentStatusForSession).not.toHaveBeenCalled();
+    expect(mocks.clearAgentStatus).not.toHaveBeenCalled();
   });
 });

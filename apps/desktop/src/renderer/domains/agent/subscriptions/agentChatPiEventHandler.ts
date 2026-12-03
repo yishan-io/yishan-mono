@@ -1,10 +1,10 @@
 import type { DaemonEventPayload } from "@renderer/transport/daemon/events";
 import { generateId } from "@shared/ids/generateId";
 import type { AgentQueueState } from "../chat/agentChatTypes";
-import { clearAgentStatusForSession } from "../commands/agentSessionLifecycle";
 import { flushAgentChatStreamBuffer } from "../runtime/agentChatStreamBuffer";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
+import { clearAgentStatus } from "../state/agentStatus";
 import {
   PER_MESSAGE_UTF8_BYTES,
   normalizeIncomingAgentMessage,
@@ -76,7 +76,7 @@ export function handleAgentPiEvent(payload: PiEventPayload): void {
       // inactive, so a dead process never leaves the turn looking working.
       agentSessionStore.getState().update(tabId, { status: "ended" });
       // A killed process never sends its stop hook: do not leave the workspace looking busy.
-      clearAgentStatusForSession(tabId);
+      clearAgentStatus(tabId);
       agentChatStore.getState().setSessionState(tabId, "idle");
       agentChatStore.getState().setSubagentSessionEndedAt(tabId, Date.now());
       agentChatStore.getState().setTurnActive(tabId, false);

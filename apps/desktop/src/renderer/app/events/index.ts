@@ -5,7 +5,7 @@
  * (`subscribeDaemonEvent`) and reacts to the data it depends on; App only
  * starts and stops them.
  */
-import { resetAgentLifecycleState } from "@renderer/domains/agent";
+import { resetAgentStatuses } from "@renderer/domains/agent";
 import {
   startAgentTaskRunSessions,
   startAgentTerminalSessionSync,
@@ -82,7 +82,7 @@ export function startEvents() {
     stopFileSessionSync();
     stopDiffSessionSync();
     stopBrowserSessionSync();
-    resetAgentLifecycleState();
+    resetAgentStatuses();
     stopDaemonIdentitySync();
   };
 }

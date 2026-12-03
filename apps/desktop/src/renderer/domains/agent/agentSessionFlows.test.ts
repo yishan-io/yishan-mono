@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
   clearPiSessionHandle: vi.fn(),
   startAgentChatSession: vi.fn(async () => {}),
   renamePiSession: vi.fn(async () => ({ ok: true })),
-  clearAgentStatusForSession: vi.fn(),
+  clearAgentStatus: vi.fn(),
   showToast: vi.fn(),
 }));
 
@@ -29,7 +29,7 @@ vi.mock("./runtime/agentSessionRuntime", () => ({
 }));
 vi.mock("./commands/agentChatCommands", () => ({ startAgentChatSession: mocks.startAgentChatSession }));
 vi.mock("@renderer/transport/daemon", () => mockDaemonCalls(() => ({ "pi.rename": mocks.renamePiSession })));
-vi.mock("./commands/agentSessionLifecycle", () => ({ clearAgentStatusForSession: mocks.clearAgentStatusForSession }));
+vi.mock("./state/agentStatus", () => ({ clearAgentStatus: mocks.clearAgentStatus }));
 vi.mock("@renderer/toast/toastStore", () => ({ showToast: mocks.showToast }));
 
 const initialState = agentSessionStore.getState();
@@ -67,7 +67,7 @@ describe("closeAgentSession", () => {
 
     expect(mocks.stopPiSession).toHaveBeenCalledWith("c1");
     expect(mocks.releasePiSession).not.toHaveBeenCalled();
-    expect(mocks.clearAgentStatusForSession).toHaveBeenCalledWith("c1");
+    expect(mocks.clearAgentStatus).toHaveBeenCalledWith("c1");
     expect(store().sessions.c1).toBeUndefined();
     expect(store().viewedSessionIds).toEqual({});
   });
@@ -89,7 +89,7 @@ describe("releaseAgentSession", () => {
 
     expect(mocks.releasePiSession).toHaveBeenCalledWith("c1");
     expect(mocks.stopPiSession).not.toHaveBeenCalled();
-    expect(mocks.clearAgentStatusForSession).toHaveBeenCalledWith("c1");
+    expect(mocks.clearAgentStatus).toHaveBeenCalledWith("c1");
     expect(store().sessions.c1).toBeUndefined();
   });
 });

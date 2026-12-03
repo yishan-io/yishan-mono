@@ -1,4 +1,4 @@
-import { agentSessionStore, parseObserverSessionKey, recordAgentObserverStatus } from "@renderer/domains/agent";
+import { agentSessionStore, getStatusSessionId, recordAgentStatus } from "@renderer/domains/agent";
 import { getPreference } from "@renderer/domains/preferences";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { getProjectOfWorkspace, getWorkspace, workspaceStore } from "@renderer/domains/workspace";
@@ -19,7 +19,7 @@ export function startNotificationEventHandlers(subscribe: SubscribeDaemonEvent =
   const recentIds = new Set<string>();
 
   return subscribe("notification.event", (event) => {
-    recordAgentObserverStatus(event, { setAgentStatuses: workspaceStore.getState().setAgentStatuses });
+    recordAgentStatus(event);
 
     if (recentIds.has(event.id)) return;
     recentIds.add(event.id);
@@ -52,7 +52,7 @@ async function notify(event: NotificationEvent): Promise<void> {
 
 /** Whether the user is looking at the terminal or agent chat the event came from. */
 function isSessionInView({ observerStatus }: NotificationEvent): boolean {
-  const tabId = observerStatus && parseObserverSessionKey(observerStatus.sessionKey)?.tabId;
+  const tabId = observerStatus && getStatusSessionId(observerStatus.sessionKey);
   if (!tabId || !document.hasFocus()) return false;
   return Boolean(
     terminalSessionStore.getState().viewedSessionIds[tabId] || agentSessionStore.getState().viewedSessionIds[tabId],

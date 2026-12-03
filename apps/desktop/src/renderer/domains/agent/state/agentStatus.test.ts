@@ -1,11 +1,7 @@
 import { workspaceStore } from "@renderer/domains/workspace";
 import { afterEach, describe, expect, it } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
-import {
-  clearAgentStatusForSession,
-  recordAgentObserverStatus,
-  resetAgentLifecycleState,
-} from "./agentSessionLifecycle";
+import { clearAgentStatus, recordAgentStatus, resetAgentStatuses } from "./agentStatus";
 
 const initialWorkspaceState = workspaceStore.getState();
 const statuses = () => workspaceStore.getState().agentStatusByWorkspaceId;
@@ -20,15 +16,15 @@ function record(normalizedEventType: "start" | "wait_input" | "stop", sessionKey
     observerStatus: { normalizedEventType, sessionKey },
   };
 
-  recordAgentObserverStatus(event, { setAgentStatuses: workspaceStore.getState().setAgentStatuses });
+  recordAgentStatus(event);
 }
 
 afterEach(() => {
-  resetAgentLifecycleState();
+  resetAgentStatuses();
   workspaceStore.setState(initialWorkspaceState, true);
 });
 
-describe("agent session lifecycle", () => {
+describe("agentStatus", () => {
   it("follows one session from start to stop, whatever repeats", () => {
     record("start");
     record("start");
@@ -45,7 +41,7 @@ describe("agent session lifecycle", () => {
   it("clears the status of a session that ended without a stop event", () => {
     record("start", "workspace-1:tab-agent-1:pane-1");
 
-    clearAgentStatusForSession("tab-agent-1");
+    clearAgentStatus("tab-agent-1");
 
     expect(statuses()).toEqual({});
   });

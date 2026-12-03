@@ -1,10 +1,10 @@
 /** Agent domain public API. */
 export {
-  clearAgentStatusForSession,
-  parseObserverSessionKey,
-  recordAgentObserverStatus,
-  resetAgentLifecycleState,
-} from "./commands/agentSessionLifecycle";
+  clearAgentStatus,
+  getStatusSessionId,
+  recordAgentStatus,
+  resetAgentStatuses,
+} from "./state/agentStatus";
 
 export { formatAgentSessionTitle } from "./skills/agentSkillText";
 export { agentChatStore } from "./state/agentChatStore";

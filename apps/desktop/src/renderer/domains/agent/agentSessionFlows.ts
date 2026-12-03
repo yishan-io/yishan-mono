@@ -3,15 +3,15 @@ import { showToast } from "@renderer/toast/toastStore";
 import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { startAgentChatSession } from "./commands/agentChatCommands";
-import { clearAgentStatusForSession } from "./commands/agentSessionLifecycle";
 import { clearPiSessionHandle, releasePiSession, stopPiSession } from "./runtime/agentSessionRuntime";
 import { agentSessionStore } from "./state/agentSessionStore";
+import { clearAgentStatus } from "./state/agentStatus";
 
 /** The user closed the chat's tab: the Pi process stops (when this window started it) and the chat ends. */
 export function closeAgentSession(id: string): void {
   // stopPiSession reads the chat before its first await, so removing it right after is safe.
   void stopPiSession(id).catch(() => {});
-  clearAgentStatusForSession(id);
+  clearAgentStatus(id);
   agentSessionStore.getState().remove(id);
 }
 
@@ -21,7 +21,7 @@ export function closeAgentSession(id: string): void {
  */
 export function releaseAgentSession(id: string): void {
   releasePiSession(id);
-  clearAgentStatusForSession(id);
+  clearAgentStatus(id);
   agentSessionStore.getState().remove(id);
 }
 
