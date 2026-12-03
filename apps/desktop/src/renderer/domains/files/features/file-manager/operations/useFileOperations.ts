@@ -12,7 +12,7 @@ import {
   moveEntry,
   writePayloads,
 } from "../../../mutations/entryMutations";
-import { openWorkspaceFile as openFileSession } from "../../../openFile";
+import { openWorkspaceFile as openFileSession } from "../../file-tab/openFile";
 import {
   getParentRelativePath,
   getPathName,

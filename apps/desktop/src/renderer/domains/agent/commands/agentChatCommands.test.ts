@@ -92,8 +92,8 @@ vi.mock("../queries/resolveChatFilePath", () => ({
   resolveChatFilePath: openChatMocks.resolveChatFilePath,
 }));
 
-vi.mock("../../files/openFile", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../files/openFile")>();
+vi.mock("../../files/features/file-tab/openFile", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../files/features/file-tab/openFile")>();
   return { ...actual, openWorkspaceFile: openChatMocks.openWorkspaceFile };
 });
 

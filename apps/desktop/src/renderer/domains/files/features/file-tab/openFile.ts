@@ -1,6 +1,6 @@
 import { workspaceStore } from "@renderer/domains/workspace";
-import { fileSessionStore } from "./state/fileSessionStore";
-import { isAudioFile, isImageFile, isUnsupportedFileTab, isVideoFile } from "./state/fileTypes";
+import { fileSessionStore } from "../../state/fileSessionStore";
+import { isAudioFile, isImageFile, isUnsupportedFileTab, isVideoFile } from "../../state/fileTypes";
 
 export type OpenWorkspaceFileInput = {
   /** Defaults to the selected workspace. */

@@ -20,7 +20,7 @@ vi.mock("../../../queries/listFiles", async (importOriginal) => ({
   listFiles: mocks.listFiles,
 }));
 
-vi.mock("../../../openFile", () => ({ openWorkspaceFile: mocks.openFile }));
+vi.mock("../../file-tab/openFile", () => ({ openWorkspaceFile: mocks.openFile }));
 
 import { createNewWhiteboard, resolveNextWhiteboardPath } from "./createWhiteboard";
 

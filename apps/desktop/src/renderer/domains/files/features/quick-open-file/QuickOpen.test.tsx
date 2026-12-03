@@ -18,7 +18,7 @@ vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({ "file.search": (...args: unknown[]) => mocks.search(...args) });
 });
-vi.mock("../../openFile", () => ({ openWorkspaceFile: mocks.openFile }));
+vi.mock("../file-tab/openFile", () => ({ openWorkspaceFile: mocks.openFile }));
 
 const result = (path: string) => ({ path, score: 1, highlightedPathIndexes: [], isDirectory: path.endsWith("/") });
 const requestSearch = () =>

@@ -7,7 +7,7 @@ export {
 export { resolveWorkspaceAbsolutePath } from "./features/file-manager/fileTreePaths";
 export { fileTreeStore } from "./state/fileTreeStore";
 export { type FileSession, fileSessionStore } from "./state/fileSessionStore";
-export { type OpenWorkspaceFileInput, openWorkspaceFile } from "./openFile";
+export { type OpenWorkspaceFileInput, openWorkspaceFile } from "./features/file-tab/openFile";
 
 export { type FileEntryChange, emitFileEntryChange, subscribeFileEntryChanges } from "./mutations/entryChanges";
 export { fileTabKind, mediaTabKind } from "./features/file-tab/fileTabKinds";

@@ -5,8 +5,8 @@ import { FileResult } from "@renderer/ui/file/FileResult";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BiSearch } from "react-icons/bi";
-import { openWorkspaceFile } from "../../openFile";
 import { fileTreeStore } from "../../state/fileTreeStore";
+import { openWorkspaceFile } from "../file-tab/openFile";
 import { useFileSearch } from "./useFileSearch";
 
 type Props = { onClose: () => void };

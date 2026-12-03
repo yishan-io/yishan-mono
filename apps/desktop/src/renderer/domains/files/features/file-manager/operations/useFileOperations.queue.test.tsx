@@ -46,8 +46,8 @@ vi.mock("@renderer/domains/workspace/state/workspaceStore", () => ({
     { getState: () => ({ activeWorkspaceId: mocks.selectedId }) },
   ),
 }));
-vi.mock("../../../openFile", async (original) => ({
-  ...(await original<typeof import("../../../openFile")>()),
+vi.mock("../../file-tab/openFile", async (original) => ({
+  ...(await original<typeof import("../../file-tab/openFile")>()),
   openWorkspaceFile: (...args: unknown[]) => mocks.open(...args),
 }));
 

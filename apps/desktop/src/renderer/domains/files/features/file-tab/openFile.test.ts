@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fileSessionKey, fileSessionStore } from "../../state/fileSessionStore";
 import { openWorkspaceFile } from "./openFile";
-import { fileSessionKey, fileSessionStore } from "./state/fileSessionStore";
 
 const mocks = vi.hoisted(() => ({
   writeFile: vi.fn(),
