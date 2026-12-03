@@ -1,3 +1,4 @@
+export { useChangeKinds } from "./features/change-kinds/useChangeKinds";
 export { diffTabKind } from "./features/diff-tab/diffTabKind";
 export { changesRightPanel, pullRequestRightPanel } from "./rightPanels";
 export { startDiffSessionSync } from "./subscriptions/diffSessionSync";

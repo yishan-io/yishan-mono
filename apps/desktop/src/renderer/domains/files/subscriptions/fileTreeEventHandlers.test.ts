@@ -12,33 +12,25 @@ import { fileTreeStore } from "../state/fileTreeStore";
 import { startFileTreeEventHandlers } from "./fileTreeEventHandlers";
 
 const WORKTREE = "/tmp/repo/.worktrees/task-1";
-const gitStatusVersion = () => fileTreeStore.getState().gitStatusVersionByWorktreePath[WORKTREE] ?? 0;
 
 describe("startFileTreeEventHandlers", () => {
   let bus = createDaemonEventTestBus();
   let stop: () => void = () => {};
 
   beforeEach(() => {
-    vi.useFakeTimers();
     bus = createDaemonEventTestBus();
     stop = startFileTreeEventHandlers(bus.subscribe);
   });
 
   afterEach(() => {
     stop();
-    vi.useRealTimers();
   });
 
-  it("refreshes the tree on file changes and coalesces the git status badges", () => {
+  it("refreshes the tree on file changes", () => {
     const treeVersion = fileTreeStore.getState().fileTreeRefreshVersion;
-    const before = gitStatusVersion();
     bus.emit("workspace.files.changed", { workspaceWorktreePath: WORKTREE, changedRelativePaths: ["src/a.ts"] });
-    bus.emit("git.changed", { workspaceWorktreePath: WORKTREE });
 
     expect(fileTreeStore.getState().fileTreeRefreshVersion).toBe(treeVersion + 1);
     expect(fileTreeStore.getState().fileTreeChangedRelativePathsByWorktreePath[WORKTREE]).toEqual(["src/a.ts"]);
-    expect(gitStatusVersion()).toBe(before);
-    vi.advanceTimersByTime(2_000);
-    expect(gitStatusVersion()).toBe(before + 1);
   });
 });

@@ -381,7 +381,7 @@ describe("FileManagerView external clipboard paste", () => {
       },
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -415,7 +415,7 @@ describe("FileManagerView external clipboard paste", () => {
       },
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -446,7 +446,7 @@ describe("FileManagerView external clipboard paste", () => {
       },
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -478,7 +478,7 @@ describe("FileManagerView external clipboard paste", () => {
         strategy: "test-native",
       });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -504,7 +504,7 @@ describe("FileManagerView external clipboard paste", () => {
       strategy: "test-native",
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -529,7 +529,7 @@ describe("FileManagerView external clipboard paste", () => {
       strategy: "test",
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -593,7 +593,7 @@ describe("FileManagerView external clipboard paste", () => {
       strategy: "test-native",
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -633,7 +633,7 @@ describe("FileManagerView external clipboard paste", () => {
       };
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -665,7 +665,7 @@ describe("FileManagerView external clipboard paste", () => {
       },
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -696,7 +696,7 @@ describe("FileManagerView external clipboard paste", () => {
     });
     mocks.copyFiles.mockImplementationOnce(() => firstImport).mockResolvedValue({ ok: true, copiedPaths: [] });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();

@@ -1,12 +1,14 @@
 import type { RightPanel } from "@renderer/app/contracts/rightPanels";
 import { LuFolderTree } from "react-icons/lu";
-import { FileManagerView } from "./features/file-manager/FileManagerView";
+import { FileManagerView, type UseChangeKinds } from "./features/file-manager/FileManagerView";
 
-/** The workspace file tree. */
-export const filesRightPanel: RightPanel = {
-  id: "files",
-  labelKey: "files.files",
-  icon: LuFolderTree,
-  shortcutId: "activate-files-pane",
-  render: () => <FileManagerView />,
-};
+/** The workspace file tree. `useChangeKinds` tells how files changed, for their badges. */
+export function filesRightPanel(useChangeKinds: UseChangeKinds): RightPanel {
+  return {
+    id: "files",
+    labelKey: "files.files",
+    icon: LuFolderTree,
+    shortcutId: "activate-files-pane",
+    render: () => <FileManagerView useChangeKinds={useChangeKinds} />,
+  };
+}

@@ -366,7 +366,7 @@ describe("FileManagerView file loading", () => {
       files: asEntries(["src/", "src/index.ts", "docs/", "docs/guide.md", "README.md"]),
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalledWith({
@@ -401,7 +401,7 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    const { rerender } = render(<FileManagerView />);
+    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/new-name.ts"]);
@@ -422,7 +422,7 @@ describe("FileManagerView file loading", () => {
     });
     fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
 
-    rerender(<FileManagerView />);
+    rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     // Shallow refresh returns new-name.ts; old-name.ts is in changedPaths
     // but absent from the response so it's evicted. new-name.ts survives.
@@ -452,7 +452,7 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    const { rerender } = render(<FileManagerView />);
+    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
@@ -479,7 +479,7 @@ describe("FileManagerView file loading", () => {
     });
     fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
 
-    rerender(<FileManagerView />);
+    rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
@@ -511,7 +511,7 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    const { rerender } = render(<FileManagerView />);
+    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([".opencode/"]);
@@ -528,7 +528,7 @@ describe("FileManagerView file loading", () => {
     });
 
     fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
-    rerender(<FileManagerView />);
+    rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
@@ -562,7 +562,7 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
@@ -603,14 +603,14 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    const { rerender } = render(<FileManagerView />);
+    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(getFileTreeProps().ignoredPaths ?? []).toContain(".opencode/");
     });
 
     fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
-    rerender(<FileManagerView />);
+    rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(getFileTreeProps().ignoredPaths ?? []).toContain(".opencode/");
@@ -642,7 +642,7 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    const { rerender } = render(<FileManagerView />);
+    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/a.txt"]);
@@ -664,7 +664,7 @@ describe("FileManagerView file loading", () => {
     });
     fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
 
-    rerender(<FileManagerView />);
+    rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/b.txt"]);
@@ -697,7 +697,7 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    const { rerender } = render(<FileManagerView />);
+    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
@@ -718,7 +718,7 @@ describe("FileManagerView file loading", () => {
     });
     fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
 
-    rerender(<FileManagerView />);
+    rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/bar.ts"]);
@@ -730,7 +730,7 @@ describe("FileManagerView file loading", () => {
       files: asEntries(["node_modules/", "node_modules/pkg/index.js", "src/", "src/index.ts"], ["node_modules/"]),
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalledWith({
@@ -756,7 +756,7 @@ describe("FileManagerView file loading", () => {
       ]),
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalledWith({
@@ -800,7 +800,7 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/"]);
@@ -846,7 +846,7 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([".opencode/"]);

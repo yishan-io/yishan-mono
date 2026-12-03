@@ -171,7 +171,9 @@ vi.mock("../../../../domains/files/features/file-manager/FileManagerView", async
     typeof import("../../../../domains/files/features/file-manager/FileManagerView")
   >("../../../../domains/files/features/file-manager/FileManagerView");
 
-  function TrackedFileManagerView() {
+  function TrackedFileManagerView({
+    useChangeKinds,
+  }: { useChangeKinds: import("../../../../domains/files/features/file-manager/FileManagerView").UseChangeKinds }) {
     useEffect(() => {
       fileManagerMountTracker();
       return () => {
@@ -181,7 +183,7 @@ vi.mock("../../../../domains/files/features/file-manager/FileManagerView", async
 
     return (
       <div data-testid="mock-file-manager">
-        <actual.FileManagerView />
+        <actual.FileManagerView useChangeKinds={useChangeKinds} />
       </div>
     );
   }
@@ -202,6 +204,8 @@ function TrackedChangesTabView() {
 
   return <div data-testid="mock-changes-tab" />;
 }
+
+vi.mock("../../../../domains/git/features/change-kinds/useChangeKinds", () => ({ useChangeKinds: () => ({}) }));
 
 vi.mock("../../../../domains/git/features/changes-tab/ChangesTabView", () => ({
   ChangesTabView: TrackedChangesTabView,

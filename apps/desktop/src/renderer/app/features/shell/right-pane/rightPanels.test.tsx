@@ -3,12 +3,13 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@renderer/domains/files", () => ({
-  filesRightPanel: { id: "files", labelKey: "files.files", icon: () => null, render: () => null },
+  filesRightPanel: () => ({ id: "files", labelKey: "files.files", icon: () => null, render: () => null }),
 }));
 vi.mock("@renderer/domains/local-task", () => ({
   tasksRightPanel: { id: "tasks", labelKey: "localTask.title", icon: () => null, render: () => null },
 }));
 vi.mock("@renderer/domains/git", () => ({
+  useChangeKinds: () => ({}),
   changesRightPanel: {
     id: "changes",
     labelKey: "files.changes",

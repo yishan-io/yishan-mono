@@ -1,11 +1,11 @@
 import type { RightPanel } from "@renderer/app/contracts/rightPanels";
 import { filesRightPanel } from "@renderer/domains/files";
-import { changesRightPanel, pullRequestRightPanel } from "@renderer/domains/git";
+import { changesRightPanel, pullRequestRightPanel, useChangeKinds } from "@renderer/domains/git";
 import { tasksRightPanel } from "@renderer/domains/local-task";
 
 /** The right pane's panels, in tab order. */
 export const rightPanels: readonly RightPanel[] = [
-  filesRightPanel,
+  filesRightPanel(useChangeKinds),
   tasksRightPanel,
   changesRightPanel,
   pullRequestRightPanel,

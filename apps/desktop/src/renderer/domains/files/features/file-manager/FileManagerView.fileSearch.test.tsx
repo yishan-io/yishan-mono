@@ -386,7 +386,7 @@ describe("FileManagerView file search", () => {
       ),
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
@@ -405,7 +405,7 @@ describe("FileManagerView file search", () => {
       ),
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
@@ -420,7 +420,7 @@ describe("FileManagerView file search", () => {
     Object.values(fileSessionStore.getState().sessions).find((session) => session.path === path);
 
   it("opens single-click file selections as preview file sessions", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -440,7 +440,7 @@ describe("FileManagerView file search", () => {
   });
 
   it("opens explicit file open actions as permanent file sessions", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -455,7 +455,7 @@ describe("FileManagerView file search", () => {
   });
 
   it("opens unsupported file types without reading them", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -474,7 +474,7 @@ describe("FileManagerView file search", () => {
   });
 
   it("opens media files as media sessions", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -506,7 +506,7 @@ describe("FileManagerView file search", () => {
 
     render(
       <TabsProvider value={{ ...inertTabsApi, getSelectedTab: () => selectedFileTab }}>
-        <FileManagerView />
+        <FileManagerView useChangeKinds={() => ({})} />
       </TabsProvider>,
     );
 
@@ -527,7 +527,7 @@ describe("FileManagerView file search", () => {
       mocks.stateRef.current.selectedWorkspaceId = "workspace-1";
       mocks.stateRef.current.workspaces = [{ id: "workspace-1", localPath: "" }];
 
-      render(<FileManagerView />);
+      render(<FileManagerView useChangeKinds={() => ({})} />);
 
       await waitFor(() => {
         expect(screen.getByTestId("repo-file-tree")).toBeTruthy();

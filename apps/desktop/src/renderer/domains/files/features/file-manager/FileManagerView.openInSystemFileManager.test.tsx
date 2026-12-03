@@ -370,7 +370,7 @@ describe("FileManagerView open in system file manager", () => {
   });
 
   it("opens selected workspace entry in the host file manager", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -398,7 +398,7 @@ describe("FileManagerView open in system file manager", () => {
 
   it("shows detected external apps directly in file context menu when host detection succeeds", async () => {
     mocks.listDetectedExternalAppIds.mockResolvedValue(["cursor", "jetbrains-webstorm"]);
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -428,7 +428,7 @@ describe("FileManagerView open in system file manager", () => {
   it("hides the file external-app submenu while app detection is still loading", async () => {
     const deferredDetectedAppIds = createDeferred<string[]>();
     mocks.listDetectedExternalAppIds.mockReturnValue(deferredDetectedAppIds.promise);
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -450,7 +450,7 @@ describe("FileManagerView open in system file manager", () => {
 
   it("hides the file external-app submenu when detection succeeds with no matches", async () => {
     mocks.listDetectedExternalAppIds.mockResolvedValue([]);
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -472,7 +472,7 @@ describe("FileManagerView open in system file manager", () => {
 
   it("falls back to the full file context menu when detection fails", async () => {
     mocks.listDetectedExternalAppIds.mockRejectedValue(new Error("boom"));
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -499,7 +499,7 @@ describe("FileManagerView open in system file manager", () => {
 
   it("keeps the toolbar primary action on the file manager when no external app was used yet", async () => {
     mocks.listDetectedExternalAppIds.mockResolvedValue(["cursor"]);
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -518,7 +518,7 @@ describe("FileManagerView open in system file manager", () => {
   });
 
   it("opens selected workspace entry in one external app preset", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -550,7 +550,7 @@ describe("FileManagerView open in system file manager", () => {
   });
 
   it("does not show one external-app action in empty-area context menu", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();

@@ -1,7 +1,7 @@
 import { Box } from "@mui/material";
 import { FileTreeToolbar } from "./FileTreeToolbar";
 import { FileTree } from "./file-tree";
-import type { FileTreeContextMenuRequest } from "./file-tree/types";
+import type { FileTreeContextMenuRequest, FileTreeGitChangeKind } from "./file-tree/types";
 
 import { useWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { useCallback, useEffect, useState } from "react";
@@ -10,20 +10,18 @@ import { DeleteEntriesDialog } from "./DeleteEntriesDialog";
 import { FileMenu } from "./FileMenu";
 import { FileOperationStatus } from "./FileOperationStatus";
 import { useFileOperations } from "./operations/useFileOperations";
-import { useGitChanges } from "./operations/useGitChanges";
 import { useSignalHandlers } from "./operations/useSignalHandlers";
 import { useReveal } from "./useReveal";
 
-/** Renders file tree + quick-open and delegates file operations to useFileOperations. */
-export function FileManagerView() {
+/** How each changed file of a workspace changed, by path. */
+export type UseChangeKinds = (workspaceId: string) => Record<string, FileTreeGitChangeKind>;
+
+/** The workspace's file tree with its toolbar, menu and dialogs. */
+export function FileManagerView({ useChangeKinds }: { useChangeKinds: UseChangeKinds }) {
   const ops = useFileOperations();
   const selectedWorkspaceId = workspaceStore((state) => state.activeWorkspaceId);
   const selectedWorkspace = useWorkspace(selectedWorkspaceId);
   const selectedWorkspaceWorktreePath = selectedWorkspace?.localPath ?? "";
-  const isSelectedWorkspaceActive = selectedWorkspace?.state === undefined || selectedWorkspace.state === "active";
-  const gitStatusVersion = fileTreeStore((state) =>
-    selectedWorkspaceWorktreePath ? (state.gitStatusVersionByWorktreePath[selectedWorkspaceWorktreePath] ?? 0) : 0,
-  );
   const [createEntryRequest, setCreateEntryRequest] = useState<{
     kind: "file" | "folder";
     basePath: string;
@@ -64,12 +62,7 @@ export function FileManagerView() {
     };
   }, []);
 
-  const gitChangesByPath = useGitChanges({
-    selectedWorkspaceId,
-    selectedWorkspaceWorktreePath,
-    isWorkspaceActive: isSelectedWorkspaceActive,
-    gitStatusVersion,
-  });
+  const gitChangesByPath = useChangeKinds(selectedWorkspaceId);
 
   useEffect(() => {
     if (!ops.selectionRequest?.path) {

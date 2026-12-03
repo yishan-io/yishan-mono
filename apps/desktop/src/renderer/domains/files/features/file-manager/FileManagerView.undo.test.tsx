@@ -366,7 +366,7 @@ describe("FileManagerView undo operations", () => {
   });
 
   it("undoes created files through file-tree undo callback", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -393,7 +393,7 @@ describe("FileManagerView undo operations", () => {
   });
 
   it("undoes renames through file-tree undo callback", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -422,7 +422,7 @@ describe("FileManagerView undo operations", () => {
   });
 
   it("undoes deleted files by recreating them with previous content", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -464,7 +464,7 @@ describe("FileManagerView undo operations", () => {
   });
 
   it("undoes move paste operations by renaming entries back to original locations", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -494,7 +494,7 @@ describe("FileManagerView undo operations", () => {
   });
 
   it("ignores duplicate delete requests while one delete is already in flight", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -539,7 +539,7 @@ describe("FileManagerView undo operations", () => {
   });
 
   it("ignores duplicate undo requests while one undo is already in flight", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();

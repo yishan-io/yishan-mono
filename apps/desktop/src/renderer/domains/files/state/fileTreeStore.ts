@@ -21,8 +21,6 @@ export type FileTreeStoreState = {
   /** Latest changed relative paths per worktree path (from workspace.files.changed). */
   fileTreeChangedRelativePathsByWorktreePath: Record<string, string[]>;
   expandedFileTreeItemsByWorkspaceId: Record<string, string[]>;
-  /** Bumped when the git status shown as file-tree badges may have changed, per worktree path. */
-  gitStatusVersionByWorktreePath: Record<string, number>;
   deleteSelectionRequestId: number;
   undoRequestId: number;
   fileSearchRequestKey: number;
@@ -34,7 +32,6 @@ export type FileTreeStoreState = {
   /** Bumps the file-tree refresh version and records changed relative paths for one worktree. */
   incrementFileTreeRefreshVersion: (workspaceWorktreePath?: string, changedRelativePaths?: string[]) => void;
   setExpandedFileTreeItems: (workspaceId: string, paths: string[]) => void;
-  incrementGitStatusVersion: (workspaceWorktreePath: string) => void;
   requestDeleteSelection: () => void;
   requestUndo: () => void;
   requestFileSearch: () => void;
@@ -49,19 +46,11 @@ export const fileTreeStore = create<FileTreeStoreState>()(
     fileTreeRefreshVersion: 0,
     fileTreeChangedRelativePathsByWorktreePath: {},
     expandedFileTreeItemsByWorkspaceId: {},
-    gitStatusVersionByWorktreePath: {},
     deleteSelectionRequestId: 0,
     undoRequestId: 0,
     fileSearchRequestKey: 0,
     selectFolderInFileTreePath: "",
     selectFolderInFileTreeRequestId: 0,
-
-    incrementGitStatusVersion: (workspaceWorktreePath) => {
-      set((state) => {
-        state.gitStatusVersionByWorktreePath[workspaceWorktreePath] =
-          (state.gitStatusVersionByWorktreePath[workspaceWorktreePath] ?? 0) + 1;
-      });
-    },
 
     incrementFileTreeRefreshVersion: (workspaceWorktreePath, changedRelativePaths) => {
       const normalizedWorkspaceWorktreePath = workspaceWorktreePath?.trim() ?? "";
