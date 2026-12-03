@@ -5,7 +5,7 @@ import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/trans
 import { terminalQueries } from "../queries/terminalQueries";
 import { disposeTerminal, reconnectTerminals } from "../runtime/terminals";
 import { terminalSessionStore } from "../state/terminalSessionStore";
-import { applySessionChange, toAgentKind } from "./daemonSessions";
+import { applySessionChange, loadTerminalSessions, toAgentKind } from "./daemonSessions";
 
 /** Keeps terminal sessions in step with the daemon and the workspace list, and terminals with their sessions. */
 export function startTerminalSessionSync(subscribe: SubscribeDaemonEvent = subscribeDaemonEvent): () => void {
@@ -26,7 +26,8 @@ export function startTerminalSessionSync(subscribe: SubscribeDaemonEvent = subsc
       if (status === "disconnected") wasDisconnected = true;
       if (status !== "connected") return;
       void rendererQueryClient.invalidateQueries({ queryKey: terminalQueries.key });
-      if (wasDisconnected) reconnectTerminals();
+      // Sessions that ended meanwhile go away first; the others connect again.
+      if (wasDisconnected) void loadTerminalSessions().then(reconnectTerminals);
       wasDisconnected = false;
     }),
     // The daemon stops the shells itself.

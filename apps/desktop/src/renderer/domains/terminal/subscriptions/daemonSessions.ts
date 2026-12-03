@@ -36,24 +36,34 @@ export function toAgentKind(value: string | undefined): AgentKind | undefined {
 
 const isKnownWorkspace = (id: string) => getWorkspaces().some((workspace) => workspace.id === id);
 
-/** Shows the sessions the daemon still runs in known workspaces and the renderer does not show yet. */
-export async function restoreTerminalSessions(): Promise<void> {
+/**
+ * Brings the shown sessions in line with those the daemon runs: one that ended goes away, and one in a
+ * known workspace that is not shown yet appears. A session that is being started has no daemon id and stays.
+ */
+export async function loadTerminalSessions(): Promise<void> {
   if (getWorkspaces().length === 0) return;
 
-  let running: SessionSummary[];
+  // The listing says nothing about a session started after it was asked for.
+  const shown = Object.values(terminalSessionStore.getState().sessions).filter((session) => session.daemonSessionId);
+  let listed: SessionSummary[];
   try {
-    running = await daemonClient.call("terminal.listSessions", { includeExited: false });
+    listed = await daemonClient.call("terminal.listSessions", { includeExited: false });
   } catch (error) {
-    console.warn("[terminal] Failed to restore sessions", getErrorMessage(error));
+    console.warn("[terminal] Failed to load sessions", getErrorMessage(error));
     return;
   }
 
-  const store = terminalSessionStore.getState();
+  const running = listed.filter((session) => session.status === "running");
+  const runningIds = new Set(running.map((session) => session.sessionId));
+  const { remove, add } = terminalSessionStore.getState();
+  for (const { id, daemonSessionId } of shown) {
+    if (daemonSessionId && !runningIds.has(daemonSessionId)) remove(id);
+  }
+
   for (const session of running) {
-    if (session.status !== "running" || !isKnownWorkspace(session.workspaceId)) continue;
-    if (findSessionByDaemonId(session.sessionId)) continue;
+    if (!isKnownWorkspace(session.workspaceId) || findSessionByDaemonId(session.sessionId)) continue;
     const restored = toTerminalSession(session);
-    if (!store.sessions[restored.id]) store.add(restored);
+    if (!terminalSessionStore.getState().sessions[restored.id]) add(restored);
   }
 }
 
@@ -76,7 +86,7 @@ export function applySessionChange(change: DaemonEventPayload<"terminal.session.
   }
 
   if (shown) {
-    // The daemon's id wins (a stale one is from before a restart); an empty title or agent is not news.
+    // An empty title or agent is not news.
     store.update(shown.id, {
       daemonSessionId: change.sessionId,
       ...(change.title?.trim() ? { title: created.title } : {}),

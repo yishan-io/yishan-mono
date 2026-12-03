@@ -4,7 +4,7 @@ import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceDat
 import type { SessionSummary } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { terminalSessionStore } from "../state/terminalSessionStore";
-import { restoreTerminalSessions } from "./daemonSessions";
+import { loadTerminalSessions } from "./daemonSessions";
 
 const list = vi.hoisted(() => vi.fn());
 
@@ -42,7 +42,7 @@ function summary(overrides: Partial<SessionSummary> = {}): SessionSummary {
   };
 }
 
-describe("restoreTerminalSessions", () => {
+describe("loadTerminalSessions", () => {
   beforeEach(() => {
     terminalSessionStore.setState(initialSessionState, true);
     list.mockReset();
@@ -55,7 +55,7 @@ describe("restoreTerminalSessions", () => {
 
   it("restores running daemon sessions under their tab id without revealing them", async () => {
     list.mockResolvedValue([summary({ agentKind: "codex" })]);
-    await restoreTerminalSessions();
+    await loadTerminalSessions();
 
     expect(sessions()).toEqual({
       "tab-1": {
@@ -72,7 +72,7 @@ describe("restoreTerminalSessions", () => {
 
   it("generates an id for a daemon session started without a tab id and defaults the title", async () => {
     list.mockResolvedValue([summary({ tabId: undefined, title: " ", paneId: undefined })]);
-    await restoreTerminalSessions();
+    await loadTerminalSessions();
 
     const restored = Object.values(sessions());
     expect(restored).toHaveLength(1);
@@ -86,7 +86,7 @@ describe("restoreTerminalSessions", () => {
       .add({ id: "shown", workspaceId: "workspace-1", title: "Custom", daemonSessionId: "daemon-1" });
 
     list.mockResolvedValue([summary()]);
-    await restoreTerminalSessions();
+    await loadTerminalSessions();
 
     expect(Object.keys(sessions())).toEqual(["shown"]);
     expect(sessions().shown?.title).toBe("Custom");
@@ -96,7 +96,7 @@ describe("restoreTerminalSessions", () => {
     terminalSessionStore.getState().add({ id: "tab-1", workspaceId: "workspace-1", title: "Opening" });
 
     list.mockResolvedValue([summary()]);
-    await restoreTerminalSessions();
+    await loadTerminalSessions();
 
     expect(sessions()["tab-1"]).toEqual({ id: "tab-1", workspaceId: "workspace-1", title: "Opening" });
   });
@@ -107,7 +107,7 @@ describe("restoreTerminalSessions", () => {
       summary({ sessionId: "other", tabId: "tab-other", workspaceId: "workspace-unknown" }),
       summary({ sessionId: "w2", tabId: "tab-w2", workspaceId: "workspace-2" }),
     ]);
-    await restoreTerminalSessions();
+    await loadTerminalSessions();
 
     expect(Object.keys(sessions())).toEqual(["tab-w2"]);
   });
@@ -115,16 +115,52 @@ describe("restoreTerminalSessions", () => {
   it("does not list the daemon when no workspace is known", async () => {
     seedWorkspaces([]);
 
-    await restoreTerminalSessions();
+    await loadTerminalSessions();
 
     expect(list).not.toHaveBeenCalled();
     expect(Object.keys(sessions())).toHaveLength(0);
   });
 
+  it("removes sessions the daemon no longer runs, and keeps one that is being started", async () => {
+    const { add } = terminalSessionStore.getState();
+    add({ id: "ended", workspaceId: "workspace-1", title: "Ended", daemonSessionId: "daemon-ended" });
+    add({ id: "exited", workspaceId: "workspace-1", title: "Exited", daemonSessionId: "daemon-exited" });
+    add({ id: "starting", workspaceId: "workspace-1", title: "Starting" });
+    add({ id: "tab-1", workspaceId: "workspace-1", title: "Running", daemonSessionId: "daemon-1" });
+
+    list.mockResolvedValue([summary(), summary({ sessionId: "daemon-exited", status: "exited" })]);
+    await loadTerminalSessions();
+
+    expect(Object.keys(sessions())).toEqual(["starting", "tab-1"]);
+  });
+
+  it("keeps a session that was started after the listing was asked for", async () => {
+    const { add, update } = terminalSessionStore.getState();
+    add({ id: "starting", workspaceId: "workspace-1", title: "Starting" });
+    list.mockImplementation(async () => {
+      update("starting", { daemonSessionId: "daemon-new" });
+      return [];
+    });
+    await loadTerminalSessions();
+
+    expect(Object.keys(sessions())).toEqual(["starting"]);
+  });
+
+  it("keeps the shown sessions when listing fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    terminalSessionStore
+      .getState()
+      .add({ id: "tab-1", workspaceId: "workspace-1", title: "Shown", daemonSessionId: "daemon-1" });
+    list.mockRejectedValue(new Error("daemon down"));
+    await loadTerminalSessions();
+
+    expect(Object.keys(sessions())).toEqual(["tab-1"]);
+  });
+
   it("restores nothing when listing fails", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     list.mockRejectedValue(new Error("daemon down"));
-    await restoreTerminalSessions();
+    await loadTerminalSessions();
 
     expect(Object.keys(sessions())).toHaveLength(0);
   });

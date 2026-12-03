@@ -21,8 +21,6 @@ const HISTORY_WRITE_CHUNK_BYTES = 64 * 1024;
 /** Connects a screen to its daemon session: output, input and size. */
 export class TerminalConnection {
   private readonly writeQueue: TerminalWriteQueue;
-  /** Typed into a new shell. The agent in the session can change later, so this is decided now. */
-  private readonly launchInput: string | undefined;
   private subscription: TerminalSubscription | null = null;
   private connecting: Promise<void> | null = null;
   private isResyncing = false;
@@ -37,7 +35,6 @@ export class TerminalConnection {
     private readonly screen: Pick<TerminalScreen, "xterm" | "fit">,
   ) {
     const { xterm } = screen;
-    this.launchInput = toLaunchInput(this.session);
     this.writeQueue = createTerminalWriteQueue(xterm, () => void this.resync());
     xterm.onData((data) => this.sendInput(data));
     xterm.onResize(() => this.sendSize());
@@ -49,7 +46,7 @@ export class TerminalConnection {
   /** Connects to the session, or starts one; the tab closes when that fails. */
   async connect(): Promise<void> {
     try {
-      await this.attach({ mayStart: true });
+      await this.attach();
     } catch (error) {
       console.error("[terminal] Failed to connect", error);
       if (this.isDisposed) return;
@@ -86,10 +83,10 @@ export class TerminalConnection {
     terminalSessionStore.getState().remove(this.id);
   }
 
-  private async attach(options: { mayStart: boolean }): Promise<void> {
+  private async attach(): Promise<void> {
     // An attach can still be waiting for the connection when a reconnect asks for another.
     if (this.connecting) return;
-    this.connecting = this.attachOnce(options);
+    this.connecting = this.attachOnce();
     try {
       await this.connecting;
     } finally {
@@ -97,22 +94,16 @@ export class TerminalConnection {
     }
   }
 
-  /** Shows the session's output so far, then what follows. */
-  private async attachOnce({ mayStart }: { mayStart: boolean }): Promise<void> {
+  /** Shows the session's output so far, then what follows; starts a session that has not been started yet. */
+  private async attachOnce(): Promise<void> {
     const knownId = this.session?.daemonSessionId;
-    let subscription = knownId ? await this.subscribe(knownId, { isReplay: true }) : null;
-
+    const subscription = knownId ? await this.subscribe(knownId, { isReplay: true }) : await this.startSession();
     if (!subscription) {
-      if (!mayStart) return;
-      const sessionId = await this.startSession();
-      if (!sessionId) return;
-      subscription = await this.subscribe(sessionId, { isReplay: false });
-      if (subscription && this.launchInput) {
-        await writeTerminalInput({ sessionId, data: this.launchInput });
-      }
+      // The daemon no longer knows the session: it ended, or the daemon restarted.
+      if (knownId && !this.isDisposed) this.endSession();
+      return;
     }
 
-    if (!subscription) throw new Error("terminal session not found");
     if (this.isDisposed) {
       void subscription.unsubscribe();
       return;
@@ -121,8 +112,8 @@ export class TerminalConnection {
     this.sendSize();
   }
 
-  /** Starts a session for the tab; null when the tab is closed. */
-  private async startSession(): Promise<string | null> {
+  /** Starts a session for the tab and runs its command; null when the tab is closed. */
+  private async startSession(): Promise<TerminalSubscription | null> {
     const { session } = this;
     if (!session || this.isDisposed) return null;
 
@@ -140,7 +131,11 @@ export class TerminalConnection {
 
     const title = getInitialTitle(session);
     this.updateSession({ daemonSessionId: sessionId, ...(title ? { title } : {}) });
-    return sessionId;
+    const subscription = await this.subscribe(sessionId, { isReplay: false });
+    if (!subscription) throw new Error("terminal session not found");
+    const launchInput = toLaunchInput(session);
+    if (launchInput) await writeTerminalInput({ sessionId, data: launchInput });
+    return subscription;
   }
 
   /** Subscribes to one session; null when the daemon does not know it. */
@@ -178,7 +173,7 @@ export class TerminalConnection {
       const { subscription } = this;
       this.subscription = null;
       await subscription?.unsubscribe();
-      if (!this.isDisposed) await this.attach({ mayStart: false });
+      if (!this.isDisposed) await this.attach();
     } catch (error) {
       // The connection is gone; reconnecting brings the history.
       console.error("[terminal] Failed to show the output again", error);
@@ -237,8 +232,8 @@ function getInitialTitle({ launchCommand, workspaceId }: TerminalSession): strin
 }
 
 /** Agent tabs end with their agent; other commands keep the shell. */
-function toLaunchInput(session: TerminalSession | undefined): string | undefined {
-  const command = session?.launchCommand?.trim();
+function toLaunchInput(session: TerminalSession): string | undefined {
+  const command = session.launchCommand?.trim();
   if (!command) return undefined;
-  return session?.agentKind && !command.startsWith("exec ") ? `exec ${command}\r` : `${command}\r`;
+  return session.agentKind && !command.startsWith("exec ") ? `exec ${command}\r` : `${command}\r`;
 }

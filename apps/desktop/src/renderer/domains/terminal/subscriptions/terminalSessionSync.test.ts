@@ -180,24 +180,6 @@ describe("startTerminalSessionSync", () => {
     stop();
   });
 
-  it("binds the replacement session of a restarted daemon onto the same session without a duplicate", () => {
-    // After a daemon restart the session still holds its old daemon id; the created event names the new one.
-    terminalSessionStore.getState().add({
-      id: "tab-1",
-      workspaceId: "workspace-1",
-      title: "Terminal",
-      daemonSessionId: "old-session-1",
-      paneId: "pane-tab-1",
-    });
-    const stop = startTerminalSessionSync(testBus.subscribe);
-
-    emitSession({ action: "created", sessionId: "new-session-1", tabId: "tab-1", paneId: "pane-tab-1", pid: 5678 });
-
-    expect(Object.keys(sessions())).toEqual(["tab-1"]);
-    expect(sessions()["tab-1"]?.daemonSessionId).toBe("new-session-1");
-    stop();
-  });
-
   it("sets the agent kind of the session from terminal.agent.changed and clears it for an unknown agent", () => {
     terminalSessionStore.getState().add({ id: "tab-1", workspaceId: "workspace-1", title: "Terminal" });
     const stop = startTerminalSessionSync(testBus.subscribe);
@@ -264,7 +246,7 @@ describe("startTerminalSessionSync", () => {
     stop();
   });
 
-  it("connects the terminals again after a lost connection, not on the first one", () => {
+  it("drops ended sessions, then connects the terminals again after a lost connection, not on the first one", async () => {
     let report: (status: ConnectionStatus) => void = () => undefined;
     const spy = vi.spyOn(daemonClient, "subscribeConnectionStatus").mockImplementation((listener) => {
       report = listener;
@@ -277,11 +259,18 @@ describe("startTerminalSessionSync", () => {
     expect(mocks.reconnectTerminals).not.toHaveBeenCalled();
 
     report("disconnected");
+    terminalSessionStore
+      .getState()
+      .add({ id: "s1", workspaceId: "workspace-1", title: "Ended", daemonSessionId: "ended" });
+    const call = vi.spyOn(daemonClient, "call").mockResolvedValue([]);
+    mocks.reconnectTerminals.mockImplementation(() => expect(sessions()).toEqual({}));
     report("connected");
     report("connected");
-    expect(mocks.reconnectTerminals).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(mocks.reconnectTerminals).toHaveBeenCalledOnce());
+    expect(mocks.disposeTerminal).toHaveBeenCalledWith("s1");
     stop();
     spy.mockRestore();
+    call.mockRestore();
   });
 
   it("keeps the detected ports current", () => {

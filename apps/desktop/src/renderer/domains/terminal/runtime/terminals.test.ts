@@ -156,18 +156,6 @@ describe("connecting a terminal", () => {
     expect(mocked.resize).toHaveBeenCalledWith({ sessionId: "started-1", cols: 120, rows: 30 });
   });
 
-  it("keeps the launch input of its start, whatever agent runs later", async () => {
-    seedSession({ launchCommand: "make dev" });
-    open();
-    await settle();
-    terminalSessionStore.getState().update("tab-1", { agentKind: "claude" });
-    running = {};
-    reconnectTerminals();
-    await settle();
-
-    expect(mocked.write).toHaveBeenLastCalledWith({ sessionId: "started-2", data: "make dev\r" });
-  });
-
   it("names a new session after its command or directory, and keeps the title of one that runs", async () => {
     seedWorkspaces([
       {
@@ -238,13 +226,14 @@ describe("connecting a terminal", () => {
     expect(mocked.write).toHaveBeenCalledWith({ sessionId: "daemon-1", data: "\u001b[A" });
   });
 
-  it("starts a session when the daemon no longer knows the recorded one", async () => {
+  it("ends a session the daemon no longer knows, without starting another", async () => {
     seedSession({ daemonSessionId: "gone", launchCommand: "codex" });
     open();
     await settle();
 
-    expect(session()?.daemonSessionId).toBe("started-1");
-    expect(mocked.write).toHaveBeenCalledWith({ sessionId: "started-1", data: "codex\r" });
+    expect(session()).toBeUndefined();
+    expect(mocked.start).not.toHaveBeenCalled();
+    expect(mocked.showToast).not.toHaveBeenCalled();
   });
 
   it("ends the session when its shell exits", async () => {
@@ -294,7 +283,7 @@ describe("reconnecting to the daemon", () => {
     expect(mocked.start).toHaveBeenCalledOnce();
   });
 
-  it("starts a session and runs its command again when the daemon restarted", async () => {
+  it("ends the session when the daemon no longer knows it", async () => {
     seedSession({ launchCommand: "codex" });
     open();
     await settle();
@@ -302,8 +291,9 @@ describe("reconnecting to the daemon", () => {
     reconnectTerminals();
     await settle();
 
-    expect(session()?.daemonSessionId).toBe("started-2");
-    expect(mocked.write).toHaveBeenLastCalledWith({ sessionId: "started-2", data: "codex\r" });
+    expect(session()).toBeUndefined();
+    expect(mocked.start).toHaveBeenCalledOnce();
+    expect(mocked.write).toHaveBeenCalledOnce();
   });
 
   it("starts one session when the first attach is still waiting for the connection", async () => {
@@ -366,6 +356,7 @@ describe("output that comes faster than it can be shown", () => {
     handlersBySessionId["daemon-1"]?.onLagged();
     await settle();
 
+    expect(session()).toBeUndefined();
     expect(mocked.start).not.toHaveBeenCalled();
     expect(mocked.showToast).not.toHaveBeenCalled();
   });

@@ -23,7 +23,7 @@ export function getTerminal(id: string): Terminal | undefined {
   return terminals.get(id);
 }
 
-/** Connects every terminal again: the daemon may have restarted, and the streams ended with the connection. */
+/** Connects every terminal again: the streams ended with the connection. */
 export function reconnectTerminals(): void {
   for (const { connection } of terminals.values()) connection.reconnect();
 }

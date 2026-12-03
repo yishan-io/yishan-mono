@@ -85,9 +85,9 @@ vi.mock("../onboarding/OnboardingView", () => ({
   OnboardingView: () => <div data-testid="onboarding-view" />,
 }));
 
-const restoreTerminalSessions = vi.hoisted(() => vi.fn(async () => undefined));
+const loadTerminalSessions = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("@renderer/domains/terminal/subscriptions/daemonSessions", () => ({
-  restoreTerminalSessions,
+  loadTerminalSessions,
   applySessionChange: vi.fn(),
   toAgentKind: vi.fn(),
 }));
@@ -166,7 +166,7 @@ describe("WorkspaceShell", () => {
     );
 
     await waitFor(() => {
-      expect(restoreTerminalSessions).toHaveBeenCalledTimes(1);
+      expect(loadTerminalSessions).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -178,7 +178,7 @@ describe("WorkspaceShell", () => {
     );
 
     await waitFor(() => {
-      expect(restoreTerminalSessions).toHaveBeenCalledTimes(1);
+      expect(loadTerminalSessions).toHaveBeenCalledTimes(1);
     });
 
     sessionStore.getState().setAccount({
@@ -188,7 +188,7 @@ describe("WorkspaceShell", () => {
 
     await waitFor(() => {
       expect(commandMocks.loadWorkspaceSnapshot).toHaveBeenCalledTimes(2);
-      expect(restoreTerminalSessions).toHaveBeenCalledTimes(2);
+      expect(loadTerminalSessions).toHaveBeenCalledTimes(2);
     });
   });
 
