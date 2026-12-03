@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FileManagerView } from "./FileManagerView";
+import { emitFilesChanged } from "./daemonEvents.testUtils";
 
 type TestFileTreeContextMenuRequest = {
   mouseX: number;
@@ -97,8 +97,6 @@ const mocks = vi.hoisted(() => {
     current: {
       selectedWorkspaceId: string;
       workspaces: Array<{ id: string; localPath: string }>;
-      fileTreeRefreshVersion: number;
-      fileTreeChangedRelativePathsByWorktreePath: Record<string, string[]>;
       selectedTabId: string;
       tabs: Array<Record<string, unknown>>;
       openTab: typeof openTab;
@@ -108,8 +106,6 @@ const mocks = vi.hoisted(() => {
     current: {
       selectedWorkspaceId: "workspace-1",
       workspaces: [{ id: "workspace-1", localPath: "/tmp/repo" }],
-      fileTreeRefreshVersion: 0,
-      fileTreeChangedRelativePathsByWorktreePath: {},
       selectedTabId: "",
       tabs: [],
       openTab,
@@ -173,6 +169,8 @@ vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
     },
   }),
 }));
+
+vi.mock("@renderer/transport/daemon/events", () => import("./daemonEvents.testUtils"));
 
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
@@ -415,12 +413,7 @@ describe("FileManagerView file loading", () => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/new-name.ts"]);
     });
 
-    fileTreeStore.setState({
-      fileTreeChangedRelativePathsByWorktreePath: {
-        "/tmp/repo": ["src/old-name.ts", "src/new-name.ts"],
-      },
-    });
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+    emitFilesChanged("workspace-1", ["src/old-name.ts", "src/new-name.ts"]);
 
     rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
@@ -472,12 +465,7 @@ describe("FileManagerView file loading", () => {
       ]);
     });
 
-    fileTreeStore.setState({
-      fileTreeChangedRelativePathsByWorktreePath: {
-        "/tmp/repo": [".my-context", ".my-context/sub"],
-      },
-    });
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+    emitFilesChanged("workspace-1", [".my-context", ".my-context/sub"]);
 
     rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
@@ -527,7 +515,7 @@ describe("FileManagerView file loading", () => {
       ]);
     });
 
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+    emitFilesChanged("workspace-1");
     rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
@@ -609,7 +597,7 @@ describe("FileManagerView file loading", () => {
       expect(getFileTreeProps().ignoredPaths ?? []).toContain(".opencode/");
     });
 
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+    emitFilesChanged("workspace-1");
     rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
@@ -657,12 +645,7 @@ describe("FileManagerView file loading", () => {
     // After mv a.txt -> b.txt: daemon now returns b.txt on shallow read.
     recursiveLeafName = "b.txt";
     loadedLeafName = "b.txt";
-    fileTreeStore.setState({
-      fileTreeChangedRelativePathsByWorktreePath: {
-        "/tmp/repo": ["src/a.txt", "src/b.txt"],
-      },
-    });
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+    emitFilesChanged("workspace-1", ["src/a.txt", "src/b.txt"]);
 
     rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
@@ -711,12 +694,7 @@ describe("FileManagerView file loading", () => {
     // "src" was never explicitly loaded (no onEnsurePathLoaded call), so the
     // refresh resolves to the root directory.
     deleted = true;
-    fileTreeStore.setState({
-      fileTreeChangedRelativePathsByWorktreePath: {
-        "/tmp/repo": ["src/foo.ts"],
-      },
-    });
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+    emitFilesChanged("workspace-1", ["src/foo.ts"]);
 
     rerender(<FileManagerView useChangeKinds={() => ({})} />);
 

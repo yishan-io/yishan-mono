@@ -1,6 +1,6 @@
 import { agentSessionStore } from "@renderer/domains/agent";
 import { openBrowser } from "@renderer/domains/browser";
-import { createNewWhiteboard, fileTreeStore } from "@renderer/domains/files";
+import { createNewWhiteboard, quickOpenStore } from "@renderer/domains/files";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { useWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
@@ -63,7 +63,7 @@ export function LaunchView({ workspaceId }: LaunchViewProps) {
       label: t("launch.actions.searchFiles"),
       shortcutLabel: getShortcutDisplayLabelById("open-file-search", platform),
       icon: <LuSearch size={16} />,
-      onClick: () => fileTreeStore.getState().requestFileSearch(),
+      onClick: () => quickOpenStore.getState().open(),
     },
   ];
 

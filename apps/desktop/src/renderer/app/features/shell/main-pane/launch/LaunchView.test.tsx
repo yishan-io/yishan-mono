@@ -51,7 +51,7 @@ vi.mock("@renderer/transport/daemon", () => mockDaemonCalls(() => ({ "pi.listSes
 
 vi.mock("@renderer/domains/files", () => ({
   createNewWhiteboard: mocks.createNewWhiteboard,
-  fileTreeStore: { getState: () => ({ requestFileSearch: mocks.openWorkspaceFileSearch }) },
+  quickOpenStore: { getState: () => ({ open: mocks.openWorkspaceFileSearch }) },
 }));
 
 vi.mock("@renderer/platform/platform", () => ({

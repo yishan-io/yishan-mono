@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { layoutStore } from "@renderer/app/state/layoutStore";
-import { fileTreeStore } from "@renderer/domains/files";
+import { quickOpenStore } from "@renderer/domains/files";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -314,7 +314,6 @@ describe("RightPane delete flow", () => {
       rightPaneTabByWorkspaceId: { "workspace-1": "files" },
       isRightPaneHiddenByWorkspaceId: {},
     });
-    fileTreeStore.setState({ fileSearchRequestKey: 0 });
   });
 
   afterEach(() => {
@@ -543,14 +542,14 @@ describe("RightPane delete flow", () => {
     expect(screen.getByTestId("mock-pr-tab")).toBeTruthy();
   });
 
-  it("opens quick-open search when file-search request key increments without switching tabs", async () => {
+  it("opens quick-open search when requested without switching tabs", async () => {
     render(<RightPane />);
 
     layoutStore.getState().setRightPaneTab("workspace-1", "changes");
     expect(await screen.findByTestId("mock-changes-tab")).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "Search files..." })).toBeNull();
 
-    fileTreeStore.getState().requestFileSearch();
+    quickOpenStore.getState().open();
 
     expect(screen.queryByRole("textbox", { name: "Search files..." })).toBeNull();
     expect(screen.getByTestId("mock-changes-tab")).toBeTruthy();

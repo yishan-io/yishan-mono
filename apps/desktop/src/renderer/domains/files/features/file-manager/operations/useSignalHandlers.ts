@@ -1,11 +1,10 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { appHotkeys } from "../../../../../shortcuts/appHotkeys";
+import { fileTreeStore } from "../../../state/fileTreeStore";
 
 type UseSignalHandlersInput = {
-  selectedEntryPath: string;
-  deleteSelectionRequestId: number;
-  undoRequestId: number;
+  selectedPath: string;
   canUndoLastEntryOperation?: boolean;
   handleRequestFileDeletion: (path: string) => void;
   onUndoLastEntryOperation?: () => void | Promise<void>;
@@ -20,22 +19,21 @@ function isFocusInFileTree(): boolean {
 /**
  * Deletes the selected entry and undoes the last file operation when asked from outside the tree:
  * by the shortcuts while focus is elsewhere (text fields keep the keys), or by the app menu through
- * a request ID that increases with each request, so re-renders do not repeat it.
+ * a request on the store.
  */
 export function useSignalHandlers({
-  selectedEntryPath,
-  deleteSelectionRequestId,
-  undoRequestId,
+  selectedPath,
   canUndoLastEntryOperation,
   handleRequestFileDeletion,
   onUndoLastEntryOperation,
 }: UseSignalHandlersInput) {
+  const request = fileTreeStore((state) => state.request);
   const outsideTree = { enabled: () => !isFocusInFileTree(), ignoreInputs: true };
   useHotkey(
     appHotkeys["file.delete"],
     () => {
-      if (selectedEntryPath) {
-        handleRequestFileDeletion(selectedEntryPath);
+      if (selectedPath) {
+        handleRequestFileDeletion(selectedPath);
       }
     },
     outsideTree,
@@ -50,32 +48,10 @@ export function useSignalHandlers({
     outsideTree,
   );
 
-  const [lastHandledDeleteSelectionRequestId, setLastHandledDeleteSelectionRequestId] = useState(0);
-  const [lastHandledUndoRequestId, setLastHandledUndoRequestId] = useState(0);
-
   useEffect(() => {
-    if (deleteSelectionRequestId <= lastHandledDeleteSelectionRequestId) {
-      return;
-    }
-
-    setLastHandledDeleteSelectionRequestId(deleteSelectionRequestId);
-    if (!selectedEntryPath) {
-      return;
-    }
-
-    handleRequestFileDeletion(selectedEntryPath);
-  }, [deleteSelectionRequestId, handleRequestFileDeletion, lastHandledDeleteSelectionRequestId, selectedEntryPath]);
-
-  useEffect(() => {
-    if (undoRequestId <= lastHandledUndoRequestId) {
-      return;
-    }
-
-    setLastHandledUndoRequestId(undoRequestId);
-    if (!canUndoLastEntryOperation) {
-      return;
-    }
-
-    void onUndoLastEntryOperation?.();
-  }, [canUndoLastEntryOperation, lastHandledUndoRequestId, onUndoLastEntryOperation, undoRequestId]);
+    if (request?.kind !== "delete" && request?.kind !== "undo") return;
+    fileTreeStore.getState().clearRequest();
+    if (request.kind === "delete" && selectedPath) handleRequestFileDeletion(selectedPath);
+    if (request.kind === "undo" && canUndoLastEntryOperation) void onUndoLastEntryOperation?.();
+  }, [request, selectedPath, handleRequestFileDeletion, canUndoLastEntryOperation, onUndoLastEntryOperation]);
 }

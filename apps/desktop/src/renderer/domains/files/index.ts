@@ -6,6 +6,7 @@ export {
 
 export { resolveWorkspaceAbsolutePath } from "./features/file-manager/fileTreePaths";
 export { fileTreeStore } from "./state/fileTreeStore";
+export { quickOpenStore } from "./state/quickOpenStore";
 export { type FileSession, fileSessionStore } from "./state/fileSessionStore";
 export { type OpenWorkspaceFileInput, openWorkspaceFile } from "./features/file-tab/openFile";
 
@@ -13,7 +14,6 @@ export { type FileEntryChange, emitFileEntryChange, subscribeFileEntryChanges } 
 export { fileTabKind, mediaTabKind } from "./features/file-tab/fileTabKinds";
 export { filesRightPanel } from "./features/file-manager/filesRightPanel";
 export { startFileSessionSync } from "./subscriptions/fileSessionSync";
-export { startFileTreeEventHandlers } from "./subscriptions/fileTreeEventHandlers";
 export { createNewWhiteboard } from "./features/file-editor/excalidraw/createWhiteboard";
 
 export { QuickOpen } from "./features/quick-open-file/QuickOpen";

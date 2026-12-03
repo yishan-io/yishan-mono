@@ -6,6 +6,7 @@ import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FileManagerView } from "./FileManagerView";
+import { emitFilesChanged } from "./daemonEvents.testUtils";
 
 describe("FileManagerView external file tree refresh", () => {
   beforeEach(() => {
@@ -16,14 +17,8 @@ describe("FileManagerView external file tree refresh", () => {
       strategy: "test",
     });
     mocks.listFiles.mockResolvedValue({ files: asEntries(["src/a.ts"]) });
-    // Self-contained seed: in the original single-file suite, the fileSearch +
-    // fileLoading describes ran first and left this exact store state. Reproduce
-    // it so the mount fires exactly one load (the refresh tests then drive
-    // additional loads via version increments).
     fileTreeStore.setState({
-      fileTreeRefreshVersion: 7,
-      fileTreeChangedRelativePathsByWorktreePath: { "/tmp/repo": ["src/foo.ts"] },
-      expandedFileTreeItemsByWorkspaceId: {},
+      expandedPaths: {},
     });
   });
 
@@ -151,7 +146,7 @@ describe("FileManagerView external file tree refresh", () => {
     }
   });
 
-  it("refreshes file tree when file tree refresh version increments", async () => {
+  it("refreshes the file tree when the daemon reports file changes", async () => {
     const refreshedLoad = createDeferred<{
       files: Array<{ path: string; isIgnored: boolean }>;
     }>();
@@ -165,7 +160,7 @@ describe("FileManagerView external file tree refresh", () => {
       expect(mocks.listFiles).toHaveBeenCalledTimes(1);
     });
 
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+    emitFilesChanged("workspace-1");
     rerender(<FileManagerView useChangeKinds={() => ({})} />);
     expect(screen.getByTestId("repo-file-tree").textContent).toBe("1");
 
@@ -176,7 +171,7 @@ describe("FileManagerView external file tree refresh", () => {
     expect(screen.getByTestId("repo-file-tree").textContent).toBe("2");
   });
 
-  it("refreshes again when file tree refresh version increments repeatedly", async () => {
+  it("refreshes again on each reported change", async () => {
     mocks.listFiles
       .mockResolvedValueOnce({ files: asEntries(["src/a.ts"]) })
       .mockResolvedValueOnce({ files: asEntries(["src/a.ts", "src/b.ts"]) })
@@ -190,14 +185,14 @@ describe("FileManagerView external file tree refresh", () => {
       expect(mocks.listFiles).toHaveBeenCalledTimes(1);
     });
 
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+    emitFilesChanged("workspace-1");
     rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalledTimes(2);
     });
 
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+    emitFilesChanged("workspace-1");
     rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
@@ -234,14 +229,14 @@ describe("FileManagerView external file tree refresh", () => {
 
   it("uses a root recursive response before changed-path refreshes for an uninitialized expanded tree", async () => {
     fileTreeStore.setState({
-      expandedFileTreeItemsByWorkspaceId: { "workspace-1": [".my-context"] },
-      fileTreeChangedRelativePathsByWorktreePath: { "/tmp/repo": [".my-context/tasks/x"] },
+      expandedPaths: { "workspace-1": [".my-context"] },
     });
     mocks.listFiles.mockResolvedValue({
       files: asEntries([".my-context/", ".my-context/tasks/", ".my-context/tasks/x", "src/", "src/unrelated.ts"]),
     });
 
     render(<FileManagerView useChangeKinds={() => ({})} />);
+    emitFilesChanged("workspace-1", [".my-context/tasks/x"]);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalledWith({ workspaceId: "workspace-1", recursive: true });
@@ -286,7 +281,7 @@ describe("FileManagerView external file tree refresh", () => {
       const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
       await waitFor(() => expect(getFileTreeProps().files).toEqual(["existing.ts"]));
-      fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+      emitFilesChanged("workspace-1");
       rerender(<FileManagerView useChangeKinds={() => ({})} />);
       await waitFor(() => expect(mocks.listFilesBatch).toHaveBeenCalledTimes(2));
 
@@ -322,7 +317,7 @@ describe("FileManagerView external file tree refresh", () => {
         includeFreshness: true,
       }),
     );
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+    emitFilesChanged("workspace-1");
     rerender(<FileManagerView useChangeKinds={() => ({})} />);
     await waitFor(() => expect(mocks.listFilesBatch).toHaveBeenCalledTimes(2));
 
@@ -356,7 +351,7 @@ describe("FileManagerView external file tree refresh", () => {
       const lazyLoadPromise = getFileTreeProps().onEnsurePathLoaded?.("src");
       await waitFor(() => expect(mocks.listFiles).toHaveBeenCalledTimes(1));
 
-      fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+      emitFilesChanged("workspace-1");
       rerender(<FileManagerView useChangeKinds={() => ({})} />);
       await waitFor(() => expect(mocks.listFilesBatch).toHaveBeenCalledTimes(2));
 
@@ -395,7 +390,7 @@ describe("FileManagerView external file tree refresh", () => {
       await waitFor(() => expect(mocks.listFilesBatch).toHaveBeenCalledTimes(1));
       const ensurePromise = getFileTreeProps().onEnsurePathLoaded?.("src");
 
-      fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+      emitFilesChanged("workspace-1");
       rerender(<FileManagerView useChangeKinds={() => ({})} />);
       expect(mocks.listFilesBatch).toHaveBeenCalledTimes(1);
 

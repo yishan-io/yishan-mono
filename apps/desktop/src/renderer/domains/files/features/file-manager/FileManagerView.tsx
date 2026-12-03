@@ -30,19 +30,17 @@ export function FileManagerView({ useChangeKinds }: { useChangeKinds: UseChangeK
   const [deletingPaths, setDeletingPaths] = useState<string[]>([]);
   const [contextMenu, setContextMenu] = useState<FileTreeContextMenuRequest | null>(null);
 
-  const selectedEntryPath = fileTreeStore((state) => state.selectedEntryPath);
-  const selectedEntryIsDirectory = selectedEntryPath ? ops.repoFiles.some((p) => p === `${selectedEntryPath}/`) : false;
-  const createEntryBasePath = selectedEntryPath
+  const selectedPath = fileTreeStore((state) => state.selectedPath);
+  const selectedEntryIsDirectory = selectedPath ? ops.repoFiles.some((p) => p === `${selectedPath}/`) : false;
+  const createEntryBasePath = selectedPath
     ? selectedEntryIsDirectory
-      ? selectedEntryPath
-      : selectedEntryPath.split("/").slice(0, -1).join("/")
+      ? selectedPath
+      : selectedPath.split("/").slice(0, -1).join("/")
     : "";
-  const deleteSelectionRequestId = fileTreeStore((state) => state.deleteSelectionRequestId);
-  const undoRequestId = fileTreeStore((state) => state.undoRequestId);
-  const expandedItemsByWorkspaceId = fileTreeStore((state) => state.expandedFileTreeItemsByWorkspaceId);
+  const expandedPaths = fileTreeStore((state) => state.expandedPaths);
   useReveal({ selectedWorkspaceId, revealFileInTree: ops.revealFileInTree });
 
-  const expandedItems = selectedWorkspaceId ? (expandedItemsByWorkspaceId[selectedWorkspaceId] ?? []) : [];
+  const expandedItems = selectedWorkspaceId ? (expandedPaths[selectedWorkspaceId] ?? []) : [];
 
   /** Stores the current workspace's expanded directory list so it can be restored on switch-back. */
   const handleExpandedItemsChange = useCallback(
@@ -51,14 +49,14 @@ export function FileManagerView({ useChangeKinds }: { useChangeKinds: UseChangeK
         return;
       }
 
-      fileTreeStore.getState().setExpandedFileTreeItems(selectedWorkspaceId, items);
+      fileTreeStore.getState().setExpandedPaths(selectedWorkspaceId, items);
     },
     [selectedWorkspaceId],
   );
 
   useEffect(() => {
     return () => {
-      fileTreeStore.getState().setSelectedEntryPath("");
+      fileTreeStore.getState().select("");
     };
   }, []);
 
@@ -69,7 +67,7 @@ export function FileManagerView({ useChangeKinds }: { useChangeKinds: UseChangeK
       return;
     }
 
-    fileTreeStore.getState().setSelectedEntryPath(ops.selectionRequest.path);
+    fileTreeStore.getState().select(ops.selectionRequest.path);
   }, [ops.selectionRequest]);
 
   const requestFileDeletion = useCallback(async (path: string) => {
@@ -77,9 +75,7 @@ export function FileManagerView({ useChangeKinds }: { useChangeKinds: UseChangeK
   }, []);
 
   useSignalHandlers({
-    selectedEntryPath,
-    deleteSelectionRequestId,
-    undoRequestId,
+    selectedPath,
     canUndoLastEntryOperation: ops.canUndo,
     handleRequestFileDeletion: requestFileDeletion,
     onUndoLastEntryOperation: ops.onUndo,
@@ -105,7 +101,7 @@ export function FileManagerView({ useChangeKinds }: { useChangeKinds: UseChangeK
         }
         onRefresh={() => void ops.onRefresh()}
         onOpenInApp={(appId) => void ops.onOpenInExternalApp({ appId })}
-        onOpenInFileManager={() => void ops.onOpenInFileManager(selectedEntryPath || "")}
+        onOpenInFileManager={() => void ops.onOpenInFileManager(selectedPath || "")}
       />
       <FileTree
         files={ops.repoFiles}
@@ -118,7 +114,7 @@ export function FileManagerView({ useChangeKinds }: { useChangeKinds: UseChangeK
         onExpandedItemsChange={handleExpandedItemsChange}
         onEnsurePathLoaded={ops.ensurePathLoaded}
         onSelectEntry={({ path, isDirectory, isMultiSelectOperation }) => {
-          fileTreeStore.getState().setSelectedEntryPath(path);
+          fileTreeStore.getState().select(path);
           if (isDirectory || isMultiSelectOperation) {
             return;
           }

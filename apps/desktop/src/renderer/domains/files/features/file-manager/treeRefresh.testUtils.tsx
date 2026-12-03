@@ -31,6 +31,8 @@ vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
   }),
 }));
 
+vi.mock("@renderer/transport/daemon/events", () => import("./daemonEvents.testUtils"));
+
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({

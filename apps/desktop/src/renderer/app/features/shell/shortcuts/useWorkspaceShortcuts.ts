@@ -1,5 +1,5 @@
 import type { SidePanes } from "@renderer/app/contracts/sidePanes";
-import { fileTreeStore } from "@renderer/domains/files";
+import { quickOpenStore } from "@renderer/domains/files";
 import { externalAppPreference, getPreference } from "@renderer/domains/preferences";
 import {
   getNavigatorWorkspaceIds,
@@ -63,7 +63,7 @@ export function useWorkspaceShortcuts({ onToggleLeftPane, onToggleRightPane }: S
   useHotkey(appHotkeys["select-next-workspace"], () => selectNeighbor(1));
   useHotkey(appHotkeys["open-file-search"], () => {
     if (getActiveWorkspace()) {
-      fileTreeStore.getState().requestFileSearch();
+      quickOpenStore.getState().open();
     }
   });
 

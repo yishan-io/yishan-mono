@@ -8,8 +8,7 @@ import { localTaskKeys } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
 import { createAndLinkLocalTask } from "./taskMutations";
 
-const workspaceMocks = vi.hoisted(() => ({ selectFolderInFileTree: vi.fn() }));
-vi.mock("@renderer/domains/workspace", () => workspaceMocks);
+vi.mock("@renderer/domains/workspace", () => ({}));
 const rpc = vi.hoisted(() => ({
   "localTask.create": vi.fn(),
   "localTask.get": vi.fn(),

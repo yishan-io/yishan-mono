@@ -33,7 +33,7 @@ export function startWorkspaceTabSync(): () => void {
 /** A folder selected in the file tree (from anywhere) shows the files panel of the active workspace's right pane. */
 export function startFileTreeRevealSync(): () => void {
   return fileTreeStore.subscribe((state, previous) => {
-    if (state.selectFolderInFileTreeRequestId === previous.selectFolderInFileTreeRequestId) return;
+    if (state.request === previous.request || state.request?.kind !== "reveal") return;
     const workspaceId = workspaceStore.getState().activeWorkspaceId;
     layoutStore.getState().setRightPaneHidden(workspaceId, false);
     layoutStore.getState().setRightPaneTab(workspaceId, "files");

@@ -12,10 +12,8 @@ type UseRevealInput = {
 export function useReveal({ selectedWorkspaceId, revealFileInTree }: UseRevealInput) {
   const selectedTab = useSelectedTab();
   const selectedFilePath = fileSessionStore((state) => state.sessions[selectedTab?.key ?? ""]?.path);
-  const selectFolderInFileTreePath = fileTreeStore((state) => state.selectFolderInFileTreePath);
-  const selectFolderInFileTreeRequestId = fileTreeStore((state) => state.selectFolderInFileTreeRequestId);
+  const request = fileTreeStore((state) => state.request);
   const lastRevealedTabIdRef = useRef("");
-  const lastAppliedFolderSelectionRequestIdRef = useRef(0);
 
   useEffect(() => {
     if (
@@ -37,14 +35,8 @@ export function useReveal({ selectedWorkspaceId, revealFileInTree }: UseRevealIn
   }, [revealFileInTree, selectedTab, selectedWorkspaceId, selectedFilePath]);
 
   useEffect(() => {
-    if (
-      !selectFolderInFileTreePath ||
-      selectFolderInFileTreeRequestId === lastAppliedFolderSelectionRequestIdRef.current
-    ) {
-      return;
-    }
-
-    lastAppliedFolderSelectionRequestIdRef.current = selectFolderInFileTreeRequestId;
-    revealFileInTree(selectFolderInFileTreePath);
-  }, [revealFileInTree, selectFolderInFileTreePath, selectFolderInFileTreeRequestId]);
+    if (request?.kind !== "reveal") return;
+    fileTreeStore.getState().clearRequest();
+    revealFileInTree(request.path);
+  }, [revealFileInTree, request]);
 }

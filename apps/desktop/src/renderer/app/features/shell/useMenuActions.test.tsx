@@ -19,7 +19,7 @@ vi.mock("@renderer/transport/host/events", async (importOriginal) => ({
 }));
 
 const onToggleLeftPane = vi.fn();
-const requestDeleteSelection = vi.fn();
+const ask = vi.fn();
 const initialFileTree = fileTreeStore.getState();
 const initialPopups = popupStore.getState();
 
@@ -36,7 +36,7 @@ const renderAt = (path: string) =>
   );
 const send = (payload: AppActionPayload) => act(() => host.send?.(payload));
 
-beforeEach(() => fileTreeStore.setState({ requestDeleteSelection }));
+beforeEach(() => fileTreeStore.setState({ ask }));
 
 afterEach(() => {
   cleanup();
@@ -68,10 +68,10 @@ describe("useMenuActions", () => {
     const input = document.body.appendChild(document.createElement("input"));
     input.focus();
     send({ action: ACTIONS.FILE_DELETE });
-    expect(requestDeleteSelection).not.toHaveBeenCalled();
+    expect(ask).not.toHaveBeenCalled();
 
     input.remove();
     send({ action: ACTIONS.FILE_DELETE });
-    expect(requestDeleteSelection).toHaveBeenCalledOnce();
+    expect(ask).toHaveBeenCalledExactlyOnceWith({ kind: "delete" });
   });
 });

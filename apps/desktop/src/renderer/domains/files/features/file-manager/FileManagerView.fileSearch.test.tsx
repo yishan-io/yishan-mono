@@ -4,7 +4,6 @@ import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
 
 const selectedFileTab = { kind: "file", key: "tab-file-1", workspaceId: "workspace-1" };
 import { fileSessionStore } from "@renderer/domains/files/state/fileSessionStore";
-import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FileManagerView } from "./FileManagerView";
@@ -101,8 +100,6 @@ const mocks = vi.hoisted(() => {
     current: {
       selectedWorkspaceId: string;
       workspaces: Array<{ id: string; localPath: string }>;
-      fileTreeRefreshVersion: number;
-      fileTreeChangedRelativePathsByWorktreePath: Record<string, string[]>;
       selectedTabId: string;
       tabs: Array<Record<string, unknown>>;
       openTab: typeof openTab;
@@ -112,8 +109,6 @@ const mocks = vi.hoisted(() => {
     current: {
       selectedWorkspaceId: "workspace-1",
       workspaces: [{ id: "workspace-1", localPath: "/tmp/repo" }],
-      fileTreeRefreshVersion: 0,
-      fileTreeChangedRelativePathsByWorktreePath: {},
       selectedTabId: "",
       tabs: [],
       openTab,
@@ -517,38 +512,5 @@ describe("FileManagerView file search", () => {
         focus: false,
       });
     });
-  });
-
-  it("keeps changed-path selector fallback stable when workspace path is unavailable", async () => {
-    const originalSelectedWorkspaceId = mocks.stateRef.current.selectedWorkspaceId;
-    const originalWorkspaces = mocks.stateRef.current.workspaces;
-
-    try {
-      mocks.stateRef.current.selectedWorkspaceId = "workspace-1";
-      mocks.stateRef.current.workspaces = [{ id: "workspace-1", localPath: "" }];
-
-      render(<FileManagerView useChangeKinds={() => ({})} />);
-
-      await waitFor(() => {
-        expect(screen.getByTestId("repo-file-tree")).toBeTruthy();
-      });
-
-      const markerChangedPaths = ["src/changed.ts"];
-      // The changed-paths selector lives on the real fileTreeStore. Drive it
-      // through the real store and assert the composed read stays stable.
-      fileTreeStore.getState().setExpandedFileTreeItems("workspace-1", []);
-      fileTreeStore.getState().incrementFileTreeRefreshVersion("/tmp/repo", markerChangedPaths);
-      expect(fileTreeStore.getState().fileTreeChangedRelativePathsByWorktreePath["/tmp/repo"]).toEqual(
-        markerChangedPaths,
-      );
-
-      const firstResult = fileTreeStore.getState().fileTreeChangedRelativePathsByWorktreePath["/tmp/repo"];
-      const secondResult = fileTreeStore.getState().fileTreeChangedRelativePathsByWorktreePath["/tmp/repo"];
-      expect(firstResult).toEqual(markerChangedPaths);
-      expect(firstResult).toBe(secondResult);
-    } finally {
-      mocks.stateRef.current.selectedWorkspaceId = originalSelectedWorkspaceId;
-      mocks.stateRef.current.workspaces = originalWorkspaces;
-    }
   });
 });

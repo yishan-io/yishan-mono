@@ -103,7 +103,7 @@ describe("startFileTreeRevealSync", () => {
     workspaceStore.setState({ activeWorkspaceId: "ws-1" });
     stops.push(startFileTreeRevealSync());
 
-    fileTreeStore.getState().requestSelectFolderInFileTree("src");
+    fileTreeStore.getState().ask({ kind: "reveal", path: "src" });
 
     expect(layoutStore.getState().isRightPaneHiddenByWorkspaceId["ws-1"]).toBe(false);
     expect(layoutStore.getState().rightPaneTabByWorkspaceId["ws-1"]).toBe("files");

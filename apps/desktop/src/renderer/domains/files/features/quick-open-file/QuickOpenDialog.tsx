@@ -30,16 +30,16 @@ export function QuickOpenDialog({ onClose }: Props) {
     const tree = fileTreeStore.getState();
     if (path.endsWith("/")) {
       const directoryPath = path.replace(/\/+$/, "");
-      const expanded = tree.expandedFileTreeItemsByWorkspaceId[workspaceId] ?? [];
+      const expanded = tree.expandedPaths[workspaceId] ?? [];
       if (!expanded.includes(directoryPath)) {
-        tree.setExpandedFileTreeItems(workspaceId, [...expanded, directoryPath]);
+        tree.setExpandedPaths(workspaceId, [...expanded, directoryPath]);
       }
-      tree.setSelectedEntryPath(directoryPath);
+      tree.select(directoryPath);
       return;
     }
     if (!worktreePath) return;
     openWorkspaceFile({ workspaceId, path, preview: true });
-    tree.setSelectedEntryPath(path);
+    tree.select(path);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

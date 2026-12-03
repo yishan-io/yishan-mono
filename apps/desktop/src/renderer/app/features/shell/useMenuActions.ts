@@ -34,10 +34,10 @@ export function useMenuActions({ onToggleLeftPane, onToggleRightPane }: SidePane
             onToggleRightPane?.();
             break;
           case ACTIONS.FILE_DELETE:
-            if (!isEditableActiveElement()) fileTreeStore.getState().requestDeleteSelection();
+            if (!isEditableActiveElement()) fileTreeStore.getState().ask({ kind: "delete" });
             break;
           case ACTIONS.FILE_UNDO:
-            if (!isEditableActiveElement()) fileTreeStore.getState().requestUndo();
+            if (!isEditableActiveElement()) fileTreeStore.getState().ask({ kind: "undo" });
             break;
         }
       }),

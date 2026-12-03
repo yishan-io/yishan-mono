@@ -84,8 +84,6 @@ const mocks = vi.hoisted(() => {
       selectedWorkspaceId: string;
       selectedProjectId?: string;
       workspaces: Array<{ id: string; localPath: string }>;
-      fileTreeRefreshVersion: number;
-      fileTreeChangedRelativePathsByWorktreePath: Record<string, string[]>;
       selectedTabId: string;
       tabs: Array<Record<string, unknown>>;
       openTab: typeof openTab;
@@ -95,8 +93,6 @@ const mocks = vi.hoisted(() => {
     current: {
       selectedWorkspaceId: "workspace-1",
       workspaces: [{ id: "workspace-1", localPath: "/tmp/repo" }],
-      fileTreeRefreshVersion: 0,
-      fileTreeChangedRelativePathsByWorktreePath: {},
       selectedTabId: "",
       tabs: [],
       openTab,

@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+import { daemonClient } from "@renderer/transport/daemon";
 import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fileTreeStore } from "../../../state/fileTreeStore";
+import { emitFilesChanged } from "../daemonEvents.testUtils";
 import { FileTree } from "../file-tree";
 import { FileTreeRefreshRuntime, type FileTreeSnapshot } from "./fileTreeRefreshRuntime";
 import { useFileOperations } from "./useFileOperations";
@@ -20,6 +22,8 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   open: vi.fn(),
 }));
+vi.mock("@renderer/transport/daemon/events", () => import("../daemonEvents.testUtils"));
+
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
@@ -102,10 +106,7 @@ async function flush() {
 
 async function change(paths: string[] = []) {
   await act(async () => {
-    fileTreeStore.setState((state) => ({
-      fileTreeRefreshVersion: state.fileTreeRefreshVersion + 1,
-      fileTreeChangedRelativePathsByWorktreePath: { "/a": paths },
-    }));
+    emitFilesChanged("a", paths);
   });
 }
 
@@ -133,9 +134,7 @@ describe("ordinary file-tree queue through operations", () => {
         Promise.resolve({ files: entries([`${relativePath}/old.ts`]), isFresh: true }),
       );
     fileTreeStore.setState({
-      fileTreeRefreshVersion: 0,
-      fileTreeChangedRelativePathsByWorktreePath: {},
-      expandedFileTreeItemsByWorkspaceId: {},
+      expandedPaths: {},
     });
   });
 
@@ -257,6 +256,27 @@ describe("ordinary file-tree queue through operations", () => {
     await act(async () => next.resolve(response(["lib/new.ts"], true, "lib")));
   });
 
+  it("refreshes for its own workspace's changes and after a reconnect", async () => {
+    let report: Parameters<typeof daemonClient.subscribeConnectionStatus>[0] = () => undefined;
+    vi.mocked(daemonClient.subscribeConnectionStatus).mockImplementationOnce((listener) => {
+      report = listener;
+      return () => undefined;
+    });
+    renderHook(useFileOperations);
+    await flush();
+    expect(mocks.batch).toHaveBeenCalledTimes(1);
+
+    await act(async () => emitFilesChanged("b", ["src/old.ts"]));
+    expect(mocks.batch).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      report("disconnected");
+      report("connected");
+    });
+    expect(mocks.batch).toHaveBeenCalledTimes(2);
+    expect(mocks.batch.mock.calls[1]?.[0].requests).toEqual([{ relativePath: undefined, recursive: true }]);
+  });
+
   it("preserves every same-batch invalidation while a dirty refresh is blocked", async () => {
     const hook = renderHook(useFileOperations);
     await flush();
@@ -268,8 +288,8 @@ describe("ordinary file-tree queue through operations", () => {
     mocks.batch.mockReturnValueOnce(active.promise).mockReturnValueOnce(follow.promise);
     await change(["src/old.ts"]);
     act(() => {
-      fileTreeStore.getState().incrementFileTreeRefreshVersion("/a", ["lib/added.ts"]);
-      fileTreeStore.getState().incrementFileTreeRefreshVersion("/a", ["docs/added.ts"]);
+      emitFilesChanged("a", ["lib/added.ts"]);
+      emitFilesChanged("a", ["docs/added.ts"]);
     });
     expect(mocks.batch).toHaveBeenCalledTimes(2);
     await act(async () => active.resolve(response(["src/interim.ts"], false, "src")));

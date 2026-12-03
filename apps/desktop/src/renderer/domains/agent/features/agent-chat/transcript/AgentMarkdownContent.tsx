@@ -107,7 +107,7 @@ function looksLikeFolderPath(text: string): boolean {
 function openFolderInFileTree(href: string, workspacePath: string): void {
   const resolvedPath = resolveRelativePath(workspacePath, getFilePath(href));
   // Strip workspacePath prefix to get the workspace-relative path expected by the file tree.
-  fileTreeStore.getState().requestSelectFolderInFileTree(toWorkspaceRelativePath(resolvedPath, workspacePath));
+  fileTreeStore.getState().ask({ kind: "reveal", path: toWorkspaceRelativePath(resolvedPath, workspacePath) });
 }
 
 /** Renders assistant response text as sanitized markdown HTML. */

@@ -1,12 +1,8 @@
-import { useState } from "react";
-import { fileTreeStore } from "../../state/fileTreeStore";
+import { quickOpenStore } from "../../state/quickOpenStore";
 import { QuickOpenDialog } from "./QuickOpenDialog";
 
-/** Opens the quick-open dialog each time a file search is requested. */
+/** The quick-open dialog, while it is open. */
 export function QuickOpen() {
-  const requestKey = fileTreeStore((state) => state.fileSearchRequestKey);
-  const [closedKey, setClosedKey] = useState(requestKey);
-  if (requestKey <= closedKey) return null;
-
-  return <QuickOpenDialog key={requestKey} onClose={() => setClosedKey(requestKey)} />;
+  const { isOpen, close } = quickOpenStore();
+  return isOpen ? <QuickOpenDialog onClose={close} /> : null;
 }
