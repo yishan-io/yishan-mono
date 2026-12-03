@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
-import { notificationPreference } from "@renderer/domains/preferences";
 import { cachedPreference, seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { notificationPreference } from "../../queries/notificationPreference";
 import { NotificationSettingsView } from "./NotificationSettingsView";
 
 const mocks = vi.hoisted(() => ({ show: vi.fn(), playSound: vi.fn(), setPreference: vi.fn() }));

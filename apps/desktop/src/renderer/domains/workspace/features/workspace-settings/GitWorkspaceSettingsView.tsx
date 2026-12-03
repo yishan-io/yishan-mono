@@ -1,12 +1,8 @@
 import { Box, MenuItem, Stack, Typography } from "@mui/material";
-import {
-  type GitBranchPrefixMode,
-  updatePreference,
-  usePreference,
-  workspacePreference,
-} from "@renderer/domains/preferences";
+import { updatePreference, usePreference } from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { useBranchPrefix } from "../../hooks/useBranchPrefix";
+import { type GitBranchPrefixMode, workspacePreference } from "../../queries/workspacePreference";
 
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsCompactTextField } from "@renderer/ui/settings/SettingsCompactTextField";

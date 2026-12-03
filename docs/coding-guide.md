@@ -248,6 +248,9 @@ the same value and it can change offline.
   other server data. Do not copy it into a Zustand store.
 - One key per group of settings that change together: `set` replaces the whole value. Scope
   by organization only when the setting differs per organization.
+- A `Preference` (key, parsing, defaults) lives in `queries/` of the Domain it belongs to. Only
+  settings shared by several Domains live in `preferences`, which otherwise just provides the
+  mechanism (`usePreference`, `getPreference`, `updatePreference`).
 - Never act on a default because the value has not loaded yet: wait for it.
 - `localStorage` stays for what is not a setting: session state, window layout, developer
   flags, and a cached copy of a setting the first paint needs (theme, language). The

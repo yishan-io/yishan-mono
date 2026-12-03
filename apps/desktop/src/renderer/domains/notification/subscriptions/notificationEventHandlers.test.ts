@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { agentSessionStore } from "@renderer/domains/agent";
-import { notificationPreference } from "@renderer/domains/preferences";
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { workspaceStore } from "@renderer/domains/workspace";
 import {
@@ -13,6 +12,7 @@ import { rendererQueryClient } from "@renderer/query/queryClient";
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import type { DaemonEventPayload } from "@shared/contracts/daemonEvents";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { notificationPreference } from "../queries/notificationPreference";
 import { startNotificationEventHandlers } from "./notificationEventHandlers";
 
 type Settings = ReturnType<typeof notificationPreference.parse>;

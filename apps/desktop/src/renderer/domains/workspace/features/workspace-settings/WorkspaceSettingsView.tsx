@@ -1,10 +1,11 @@
 import { Box, Stack, Switch, Typography } from "@mui/material";
-import { updatePreference, usePreference, workspacePreference } from "@renderer/domains/preferences";
+import { updatePreference, usePreference } from "@renderer/domains/preferences";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useTranslation } from "react-i18next";
+import { workspacePreference } from "../../queries/workspacePreference";
 import { GitWorkspaceSettingsView } from "./GitWorkspaceSettingsView";
 
 /** Renders workspace-level preferences and workspace creation defaults. */

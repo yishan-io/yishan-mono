@@ -13,9 +13,8 @@ export {
 
 export { getPreference, updatePreference } from "./preferenceValues";
 export { externalAppPreference } from "./externalAppPreference";
-export { notificationPreference } from "./notificationPreference";
 export { usePreference } from "./hooks/usePreference";
-export { type GitBranchPrefixMode, workspacePreference } from "./workspacePreference";
+export { type Preference, toFields } from "./preference";
 export { editorSettingsStore } from "./state/editorSettingsStore";
 export { keybindingSettingsStore } from "./state/keybindingSettingsStore";
 export type { AppThemePreference } from "./state/themePreference";

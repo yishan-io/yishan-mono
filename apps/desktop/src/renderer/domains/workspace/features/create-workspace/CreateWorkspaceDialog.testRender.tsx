@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { agentSettingsStore } from "@renderer/domains/agent/state/agentSettingsStore";
-import { workspacePreference } from "@renderer/domains/preferences";
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -10,6 +9,7 @@ import type { ReactElement, ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, vi } from "vitest";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
+import { workspacePreference } from "../../queries/workspacePreference";
 
 import {
   buildWorkspace,

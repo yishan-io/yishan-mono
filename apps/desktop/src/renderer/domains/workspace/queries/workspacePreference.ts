@@ -1,4 +1,4 @@
-import { type Preference, toFields } from "./preference";
+import { type Preference, toFields } from "@renderer/domains/preferences";
 
 const PREFIX_MODES = ["none", "user", "custom"] as const;
 

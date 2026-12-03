@@ -1,5 +1,5 @@
 import { Alert, Box, Stack } from "@mui/material";
-import { notificationPreference, updatePreference, usePreference } from "@renderer/domains/preferences";
+import { updatePreference, usePreference } from "@renderer/domains/preferences";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsCheckboxRow } from "@renderer/ui/settings/SettingsCheckboxRow";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
@@ -11,6 +11,7 @@ import { SoundSelect } from "@renderer/ui/settings/SoundSelect";
 import { NOTIFICATION_SOUND_IDS, type NotificationSoundId } from "@shared/notifications/notificationTypes";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { notificationPreference } from "../../queries/notificationPreference";
 import { FocusableRow } from "./FocusableRow";
 import { PreviewControls } from "./PreviewControls";
 import { EVENTS, type NotificationSettingId } from "./settingsCatalog";

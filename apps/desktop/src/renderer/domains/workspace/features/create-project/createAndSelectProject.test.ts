@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { workspacePreference } from "@renderer/domains/preferences";
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { apiMocks, setupProjectDaemonTests } from "../../queries/projectDaemon.testSetup";
+import { workspacePreference } from "../../queries/workspacePreference";
 
 import { sessionStore } from "@renderer/domains/session";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";

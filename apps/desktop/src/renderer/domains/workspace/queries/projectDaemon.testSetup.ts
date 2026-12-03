@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-import { workspacePreference } from "@renderer/domains/preferences";
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { afterEach, beforeEach, vi } from "vitest";
 import { sessionStore } from "../../session/state/sessionStore";
+import { workspacePreference } from "./workspacePreference";
 
 const apiMocks = vi.hoisted(() => ({
   createProject: vi.fn(),

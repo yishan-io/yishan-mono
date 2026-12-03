@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { workspacePreference } from "@renderer/domains/preferences";
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { sessionStore } from "@renderer/domains/session/state/sessionStore";
 import { rendererQueryClient } from "@renderer/query/queryClient";
@@ -8,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProjects, getVisibleProjectIds } from "../../queries/projectLookups";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "../../queries/workspaceCache";
 import { getWorkspaces } from "../../queries/workspaceLookups";
+import { workspacePreference } from "../../queries/workspacePreference";
 import { workspaceStore } from "../../state/workspaceStore";
 import { createAndSelectProject } from "./createAndSelectProject";
 

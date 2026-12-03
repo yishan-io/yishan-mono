@@ -1,10 +1,10 @@
+import { type Preference, toFields } from "@renderer/domains/preferences";
 import {
   NOTIFICATION_EVENT_TYPES,
   NOTIFICATION_SOUND_IDS,
   type NotificationEventType,
   type NotificationSoundId,
 } from "@shared/notifications/notificationTypes";
-import { type Preference, toFields } from "./preference";
 
 type NotificationSettings = {
   enabled: boolean;

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { workspacePreference } from "@renderer/domains/preferences";
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
+import { workspacePreference } from "../../queries/workspacePreference";
 import "./CreateWorkspaceDialog.testSetup";
 
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";

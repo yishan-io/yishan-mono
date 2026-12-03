@@ -1,10 +1,11 @@
 import { agentSessionStore, parseObserverSessionKey, recordAgentObserverStatus } from "@renderer/domains/agent";
-import { getPreference, notificationPreference } from "@renderer/domains/preferences";
+import { getPreference } from "@renderer/domains/preferences";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { getProjectOfWorkspace, getWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import type { DaemonEventPayload } from "@shared/contracts/daemonEvents";
+import { notificationPreference } from "../queries/notificationPreference";
 
 const DEDUPE_WINDOW_MS = 1_500;
 

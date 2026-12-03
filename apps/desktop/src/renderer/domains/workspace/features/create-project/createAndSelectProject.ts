@@ -1,7 +1,8 @@
-import { getPreference, workspacePreference } from "@renderer/domains/preferences";
+import { getPreference } from "@renderer/domains/preferences";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { createProject } from "../../mutations/projectMutations";
 import { projectPrimaryWorkspace } from "../../queries/projectLookups";
+import { workspacePreference } from "../../queries/workspacePreference";
 import { workspaceStore } from "../../state/workspaceStore";
 import { pickRandomProjectColor, pickRandomProjectIcon } from "./randomProjectLook";
 
