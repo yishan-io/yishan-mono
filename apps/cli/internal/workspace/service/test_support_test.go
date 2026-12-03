@@ -192,14 +192,6 @@ func newTestHandler(t *testing.T) *Service {
 	return newTestService(t, nil, "node-1")
 }
 
-func newTestHandlerWithInspectResolver(
-	t *testing.T,
-	inspectResolver func(context.Context, string) (git.InspectResult, error),
-) *Service {
-	t.Helper()
-	return newTestServiceWithInspectResolver(t, nil, "node-1", inspectResolver)
-}
-
 // testDatabases remembers the raw handle behind a test service's store, for
 // tests that seed or inspect tables the store does not expose.
 var testDatabases sync.Map

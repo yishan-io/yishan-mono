@@ -39,8 +39,7 @@
       "register": "注册项目"
     },
     "notice": {
-      "noOrganization": "请先选择组织。",
-      "notFound": "该项目已不存在。"
+      "noOrganization": "请先选择组织。"
     },
     "config": {
       "localPath": "本地路径",

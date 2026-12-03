@@ -19,11 +19,8 @@ const apiMocks = vi.hoisted(() => ({
 const rpcMocks = vi.hoisted(() => ({
   filter: vi.fn(),
   listProjects: vi.fn(),
-  workspaceImportLocalPath: vi.fn(),
   workspaceAdoptLocalFolders: vi.fn(async (_params?: unknown) => undefined),
   workspaceListLocalFolders: vi.fn(async (_params?: unknown) => []),
-  workspaceOpenProject: vi.fn(async (_params?: unknown) => ({ opened: [], skipped: [], errors: [] })),
-  workspaceSyncContextLink: vi.fn(async (_params?: unknown) => ({ updated: [], skipped: [], errors: {} })),
 }));
 
 vi.mock("@renderer/domains/organization/api/orgApi", () => ({
@@ -39,11 +36,8 @@ vi.mock("@renderer/transport/daemon", () => ({
         return rpcMocks.listProjects(params);
       }
       if (method === "project.create") return apiMocks.createProject(params);
-      if (method === "workspace.importLocalPath") return rpcMocks.workspaceImportLocalPath(params);
       if (method === "workspace.listLocalFolders") return rpcMocks.workspaceListLocalFolders(params);
       if (method === "workspace.adoptLocalFolders") return rpcMocks.workspaceAdoptLocalFolders(params);
-      if (method === "workspace.openProject") return rpcMocks.workspaceOpenProject(params);
-      if (method === "workspace.syncContextLink") return rpcMocks.workspaceSyncContextLink(params);
       return undefined;
     },
   },
@@ -114,13 +108,12 @@ afterEach(() => {
 describe("workspaceSnapshotFlow", () => {
   it("does not add a project to display state before its create request resolves", async () => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
-    const pendingProject = createDeferredPromise<ReturnType<typeof buildCreatedProject>>();
+    const pendingProject = createDeferredPromise<{ project: ReturnType<typeof buildCreatedProject> }>();
     apiMocks.createProject.mockReturnValueOnce(pendingProject.promise);
 
     const creation = createProject({
       name: "Created Project",
       taskPrefix: "TEST",
-      sourceTypeHint: "git",
       gitUrl: "https://github.com/test/created-project.git",
     });
     await vi.waitFor(() => expect(apiMocks.createProject).toHaveBeenCalledTimes(1));
@@ -128,9 +121,7 @@ describe("workspaceSnapshotFlow", () => {
     expect(getProjects()).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: "project-created" })]));
     expect(getVisibleProjectIds()).not.toContain("project-created");
 
-    // The reload after the create returns the new project.
-    rpcMocks.listProjects.mockResolvedValue([buildCreatedProject("Created Project")]);
-    pendingProject.resolve(buildCreatedProject("Created Project"));
+    pendingProject.resolve({ project: buildCreatedProject("Created Project") });
     await creation;
 
     expect(getProjects()).toEqual(
@@ -140,42 +131,23 @@ describe("workspaceSnapshotFlow", () => {
   });
 
   it("does not add or activate a successful project after the selected organization changes", async () => {
-    const createdProject = createDeferredPromise<{
-      id: string;
-      name: string;
-      sourceType: "git";
-      repoProvider: null;
-      repoUrl: string;
-      repoKey: string;
-      contextEnabled: boolean;
-      workspaces: [];
-    }>();
+    const createdProject = createDeferredPromise<{ project: ReturnType<typeof buildCreatedProject> }>();
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     apiMocks.createProject.mockReturnValueOnce(createdProject.promise);
 
     const creation = createProject({
       name: "Remote Repo",
       taskPrefix: "TEST",
-      sourceTypeHint: "git",
       gitUrl: "https://github.com/test/remote-repo.git",
     });
     await vi.waitFor(() => expect(apiMocks.createProject).toHaveBeenCalledTimes(1));
 
     sessionStore.setState({ selectedOrganizationId: "org-2" });
-    createdProject.resolve({
-      id: "project-1",
-      name: "Remote Repo",
-      sourceType: "git",
-      repoProvider: null,
-      repoUrl: "https://github.com/test/remote-repo.git",
-      repoKey: "remote-repo",
-      contextEnabled: true,
-      workspaces: [],
-    });
+    createdProject.resolve({ project: buildCreatedProject("Remote Repo") });
     await creation;
 
-    expect(rpcMocks.listProjects).not.toHaveBeenCalled();
-    expect(workspaceStore.getState().activeProjectId).not.toBe("project-1");
+    expect(getProjects()).toEqual([]);
+    expect(workspaceStore.getState().activeProjectId).not.toBe("project-created");
   });
 
   it("does not let a snapshot started before project creation remove the created project", async () => {
@@ -186,17 +158,14 @@ describe("workspaceSnapshotFlow", () => {
     });
     const pendingSnapshot = createDeferredPromise<Array<Record<string, unknown>>>();
     rpcMocks.listProjects.mockImplementationOnce(() => pendingSnapshot.promise);
-    apiMocks.createProject.mockResolvedValueOnce(buildCreatedProject("Created Project"));
+    apiMocks.createProject.mockResolvedValueOnce({ project: buildCreatedProject("Created Project") });
 
     const snapshotLoad = loadWorkspaceSnapshot();
     await vi.waitFor(() => expect(rpcMocks.listProjects).toHaveBeenCalledTimes(1));
-    // The reload after the create cancels that request and returns the new project.
-    rpcMocks.listProjects.mockResolvedValue([buildCreatedProject("Created Project")]);
 
     await createProject({
       name: "Created Project",
       taskPrefix: "TEST",
-      sourceTypeHint: "git",
       gitUrl: "https://github.com/test/created-project.git",
     });
 
@@ -217,17 +186,14 @@ describe("workspaceSnapshotFlow", () => {
     });
     const pendingSnapshot = createDeferredPromise<Array<Record<string, unknown>>>();
     rpcMocks.listProjects.mockImplementationOnce(() => pendingSnapshot.promise);
-    apiMocks.createProject.mockResolvedValueOnce(buildCreatedProject("Created Project"));
+    apiMocks.createProject.mockResolvedValueOnce({ project: buildCreatedProject("Created Project") });
 
     const snapshotLoad = loadWorkspaceSnapshot();
     await vi.waitFor(() => expect(rpcMocks.listProjects).toHaveBeenCalledTimes(1));
-    // The reload after the create cancels that request and returns the new project.
-    rpcMocks.listProjects.mockResolvedValue([buildCreatedProject("Created Project")]);
 
     await createProject({
       name: "Created Project",
       taskPrefix: "TEST",
-      sourceTypeHint: "git",
       gitUrl: "https://github.com/test/created-project.git",
     });
 
@@ -254,7 +220,7 @@ describe("workspaceSnapshotFlow", () => {
     ]);
     await snapshotLoad;
 
-    // The overlapping load was cancelled; the cache keeps the reload's result.
+    // The overlapping load was cancelled; the cache keeps the created project.
     expect(getProjects()).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: "project-created", name: "Created Project" })]),
     );

@@ -22,19 +22,19 @@ const contextMarkerName = ".yishan-context"
 // disabled, only the marked directory is removed. User-created folders and
 // unrelated symlinks are left alone in both modes.
 type SyncRequest struct {
-	RepoKey       string   `json:"repoKey"`
-	ProjectID     string   `json:"projectId,omitempty"`
-	NonGit        bool     `json:"nonGit"`
-	Enabled       bool     `json:"enabled"`
-	WorktreePaths []string `json:"worktreePaths"`
+	RepoKey       string
+	ProjectID     string
+	NonGit        bool
+	Enabled       bool
+	WorktreePaths []string
 }
 
 // syncResult reports per-path outcomes so the caller can surface
 // any non-fatal failures without aborting the whole batch.
 type syncResult struct {
-	Updated []string          `json:"updated"`
-	Skipped []string          `json:"skipped"`
-	Errors  map[string]string `json:"errors"`
+	Updated []string
+	Skipped []string
+	Errors  map[string]string
 }
 
 // Sync walks the provided worktree paths and aligns each one with

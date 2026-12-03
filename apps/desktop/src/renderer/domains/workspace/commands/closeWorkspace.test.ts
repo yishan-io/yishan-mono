@@ -11,8 +11,6 @@ import { closeWorkspace } from "./closeWorkspace";
 import { deleteLocalFolder } from "./localFolderCommands";
 
 const rpcMocks = vi.hoisted(() => ({
-  openProject: vi.fn(async () => ({ opened: [], skipped: [], errors: [] })),
-  closeProject: vi.fn(async () => ({ stopped: [] })),
   closeWorkspace: vi.fn(),
   renameGitBranch: vi.fn(),
   showToast: vi.fn(),
@@ -27,8 +25,6 @@ vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "git.renameBranch": rpcMocks.renameGitBranch,
-    "workspace.openProject": rpcMocks.openProject,
-    "workspace.closeProject": rpcMocks.closeProject,
     "workspace.close": rpcMocks.closeWorkspace,
     "workspace.deleteLocalFolder": rpcMocks.deleteLocalFolder,
   });

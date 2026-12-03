@@ -22,10 +22,9 @@ func (s *Service) WatchAndTrack(ws workspace.Workspace) error {
 
 // WatchActiveWorkspaces registers filesystem watchers for every active
 // workspace restored at daemon boot. HydrateFromDB restores workspaces into
-// the manager but never registers watchers, and the desktop's openProject
-// warmup skips already-registered workspaces, so without this step no watcher
-// would ever be created for pre-existing workspaces after a daemon restart
-// and file-change events (which drive the Git Changes tab) would stop flowing.
+// the manager but never registers watchers, so without this step no watcher
+// would exist for them after a daemon restart and file-change events (which
+// drive the Git Changes tab) would stop flowing.
 func (s *Service) WatchActive() {
 	for _, ws := range s.deps.Registry.List() {
 		if ws.State != workspace.StateActive {

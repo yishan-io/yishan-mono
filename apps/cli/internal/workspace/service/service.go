@@ -95,9 +95,6 @@ type Service struct {
 	cleanupMu       sync.Mutex
 	runningCleanups map[string]struct{}
 
-	// openProjectMu serializes only openProject reconciliations, not legacy Open/create.
-	openProjectMu sync.Mutex
-
 	createMu               sync.Mutex
 	reservedCreateNames    map[string]struct{}
 	reservedCreateBranches map[string]struct{}

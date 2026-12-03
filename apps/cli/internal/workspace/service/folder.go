@@ -2,12 +2,8 @@ package service
 
 import (
 	"context"
-	"errors"
-	"os"
 	"strings"
-	workspacestore "yishan/apps/cli/internal/workspace/store"
 
-	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -20,82 +16,6 @@ func pathExistsError(path string) error {
 // the daemon runs without one.
 func errLocalDatabase() error {
 	return rpc.NewError(rpc.CodeServerError, "local database is not configured")
-}
-
-// ImportLocalPath classifies and imports one local directory. Git directories
-// are returned for backend project creation. Non-git directories are persisted
-// as daemon-local folders. Classification happens exactly once per import.
-func (s *Service) ImportLocalPath(
-	ctx context.Context,
-	req rpc.WorkspaceImportLocalPathParams,
-) (rpc.WorkspaceImportLocalPathResult, error) {
-	if s.deps.WorkspaceStore == nil {
-		return rpc.WorkspaceImportLocalPathResult{}, errLocalDatabase()
-	}
-	resolvedPath, err := s.validateLocalPath(req.Path)
-	if err != nil {
-		return rpc.WorkspaceImportLocalPathResult{}, err
-	}
-	inspect, err := s.inspectLocalPath(ctx, resolvedPath)
-	if err != nil {
-		return rpc.WorkspaceImportLocalPathResult{}, err
-	}
-	if inspect.IsGitRepository {
-		return rpc.WorkspaceImportLocalPathResult{
-			Kind: "git", RemoteURL: inspect.RemoteURL, CurrentBranch: inspect.CurrentBranch,
-		}, nil
-	}
-	store := s.deps.WorkspaceStore
-	if _, err := store.GetByPath(ctx, resolvedPath); err == nil {
-		return rpc.WorkspaceImportLocalPathResult{}, pathExistsError(resolvedPath)
-	} else if !errors.Is(err, workspace.ErrNotFound) {
-		return rpc.WorkspaceImportLocalPathResult{}, err
-	}
-	created, err := store.CreateFolder(ctx, workspacestore.FolderInput{
-		LocalPath: resolvedPath, NodeID: s.deps.NodeID, Name: strings.TrimSpace(req.Name),
-		OrganizationID: req.OrganizationID,
-	})
-	if err != nil {
-		if isFolderPathUniqueViolation(err) {
-			return rpc.WorkspaceImportLocalPathResult{}, pathExistsError(resolvedPath)
-		}
-		return rpc.WorkspaceImportLocalPathResult{}, err
-	}
-	stored, err := store.Get(ctx, created.ID)
-	if err != nil {
-		return rpc.WorkspaceImportLocalPathResult{}, err
-	}
-	return rpc.WorkspaceImportLocalPathResult{Kind: "folder", Folder: &rpc.WorkspaceImportLocalPathFolder{
-		ID:        stored.ID,
-		LocalPath: stored.LocalPath,
-		Name:      stored.Name,
-		State:     string(workspace.StateActive),
-	}}, nil
-}
-
-func (s *Service) inspectLocalPath(ctx context.Context, path string) (git.InspectResult, error) {
-	if s.deps.InspectLocalPath != nil {
-		return s.deps.InspectLocalPath(ctx, path)
-	}
-	return s.deps.Git.Inspect(ctx, path)
-}
-
-// validateLocalPath normalizes the raw folder path and verifies it is an
-// existing directory. Git classification belongs to ImportLocalPath so a
-// create flow cannot inspect the path more than once.
-func (s *Service) validateLocalPath(rawPath string) (string, error) {
-	resolvedPath := normalizeWorkspaceOpenProjectPath(rawPath)
-	if resolvedPath == "" {
-		return "", rpc.NewError(rpc.CodeInvalidParams, "path is required")
-	}
-	info, err := os.Stat(resolvedPath)
-	if err != nil {
-		return "", rpc.NewError(rpc.CodeInvalidParams, "path does not exist: "+resolvedPath)
-	}
-	if !info.IsDir() {
-		return "", rpc.NewError(rpc.CodeInvalidParams, "path is not a directory: "+resolvedPath)
-	}
-	return resolvedPath, nil
 }
 
 // isFolderPathUniqueViolation reports whether err stems from the partial unique

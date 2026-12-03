@@ -83,7 +83,7 @@ vi.mock("@renderer/transport/daemon", () => ({
       if (method === "preferences.set") {
         return { found: true, value: params?.value };
       }
-      if (method === "workspace.closeProject" || method === "workspace.openProject") return {};
+      if (method === "workspace.closeProject") return {};
       if (method === "project.update") return {};
       throw new Error(`Unexpected daemon RPC: ${method}`);
     }),

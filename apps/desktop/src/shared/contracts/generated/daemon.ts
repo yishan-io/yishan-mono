@@ -869,12 +869,16 @@ export type ProjectCreateParams = {
   organizationId: string;
   name: string;
   taskPrefix: string;
-  sourceTypeHint?: string;
   repoUrl?: string;
   localPath?: string;
   contextEnabled?: boolean;
   icon?: string;
   color?: string;
+};
+
+export type ProjectCreateResult = {
+  project?: ProjectWithWorkspaces;
+  folder?: WorkspaceRecord;
 };
 
 export type ProjectDisplay = {
@@ -1204,20 +1208,6 @@ export type SubscribeResponse = {
   subscribed: boolean;
 };
 
-export type SyncContextLinkRequest = {
-  repoKey: string;
-  projectId?: string;
-  nonGit: boolean;
-  enabled: boolean;
-  worktreePaths: string[];
-};
-
-export type SyncContextLinkResult = {
-  updated: string[];
-  skipped: string[];
-  errors: Record<string, string>;
-};
-
 export type SystemAgentListModelsParams = {
   agentKind: string;
   forceRefresh?: boolean;
@@ -1368,27 +1358,6 @@ export type WorkspaceHealthResult = {
   error?: string;
 };
 
-export type WorkspaceImportLocalPathFolder = {
-  id: string;
-  localPath: string;
-  name: string;
-  state?: string;
-  health?: string;
-};
-
-export type WorkspaceImportLocalPathParams = {
-  path: string;
-  name?: string;
-  organizationId?: string;
-};
-
-export type WorkspaceImportLocalPathResult = {
-  kind: string;
-  folder?: WorkspaceImportLocalPathFolder;
-  remoteUrl?: string;
-  currentBranch?: string;
-};
-
 export type WorkspaceLink = {
   id: string;
   localTaskId: string;
@@ -1404,24 +1373,6 @@ export type WorkspaceListLocalFoldersParams = {
 
 export type WorkspaceListPullRequestsParams = {
   workspaceId: string;
-};
-
-export type WorkspaceOpenProjectEntry = {
-  workspaceId: string;
-  worktreePath: string;
-  projectId?: string;
-  orgId?: string;
-  kind?: string;
-};
-
-export type WorkspaceOpenProjectParams = {
-  workspaces: WorkspaceOpenProjectEntry[];
-};
-
-export type WorkspaceOpenProjectResult = {
-  opened: string[];
-  skipped: string[];
-  errors: string[];
 };
 
 export type WorkspacePullRequest = {
@@ -1562,7 +1513,7 @@ export type DaemonMethods = {
   "pi.stop": { params: PiStopParams; result: OKResult };
   "preferences.get": { params: PreferencesGetParams; result: Preference };
   "preferences.set": { params: PreferencesSetParams; result: Preference };
-  "project.create": { params: ProjectCreateParams; result: ProjectWithWorkspaces };
+  "project.create": { params: ProjectCreateParams; result: ProjectCreateResult };
   "project.delete": { params: ProjectRefParams; result: OKResult };
   "project.ensureTaskPrefix": { params: ProjectRefParams; result: Project };
   "project.list": { params: ProjectListParams; result: Project[] };
@@ -1601,12 +1552,9 @@ export type DaemonMethods = {
   "workspace.create": { params: CreateCommand; result: WorkspaceCreateResult };
   "workspace.deleteLocalFolder": { params: WorkspaceDeleteLocalFolderParams; result: OKResult };
   "workspace.health": { params: WorkspaceHealthParams; result: WorkspaceHealthResult };
-  "workspace.importLocalPath": { params: WorkspaceImportLocalPathParams; result: WorkspaceImportLocalPathResult };
   "workspace.listLocalFolders": { params: WorkspaceListLocalFoldersParams; result: WorkspaceRecord[] };
   "workspace.listPullRequests": { params: WorkspaceListPullRequestsParams; result: ListPullRequestsResult };
-  "workspace.openProject": { params: WorkspaceOpenProjectParams; result: WorkspaceOpenProjectResult };
   "workspace.refreshPullRequest": { params: RefreshPullRequestRequest; result: Workspace };
   "workspace.rename": { params: WorkspaceRenameParams; result: WorkspaceRenameResult };
   "workspace.setActive": { params: SetActiveWorkspaceRequest; result: SetActiveWorkspaceResponse };
-  "workspace.syncContextLink": { params: SyncContextLinkRequest; result: SyncContextLinkResult };
 };

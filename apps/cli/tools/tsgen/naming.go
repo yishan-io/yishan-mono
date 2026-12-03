@@ -31,9 +31,7 @@ var tsNames = map[string]string{
 	"yishan/apps/cli/internal/workspace.Workspace": "Workspace",       // the runtime workspace
 	// workspace: types renamed to drop the Workspace prefix keep their TS names.
 	"yishan/apps/cli/internal/workspace.PullRequest": "WorkspacePullRequest",
-	// workspace/contextlink: sync types renamed to drop the ContextLink prefix.
-	"yishan/apps/cli/internal/workspace/contextlink.SyncRequest": "SyncContextLinkRequest",
-	"yishan/apps/cli/internal/workspace/contextlink.syncResult":  "SyncContextLinkResult",
+	"yishan/apps/cli/internal/project.CreateResult":  "ProjectCreateResult",
 	// Distinguish the pi chat summary from the terminal session summary.
 	"yishan/apps/cli/internal/agent/pi/chat/process.SessionSummary": "PiSessionSummary",
 	// localtask: params and results renamed to drop the LocalTask prefix.

@@ -66,6 +66,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	})
 	svc.LocalTasks = newLocalTasks(cfg, st, in, s, svc)
 	svc.Workspaces = newWorkspaces(cfg, st, in, s, svc, lc)
+	svc.Projects.SetCheckouts(svc.Workspaces)
 	svc.Agents = newAgents(cfg, in, svc, lc)
 	linkWorkspaceAgents(svc.Workspaces, svc.Agents)
 	svc.Terminals = newTerminalService(in, svc.Workspaces)

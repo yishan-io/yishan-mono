@@ -1,120 +1,57 @@
 import { getPreference, workspacePreference } from "@renderer/domains/preferences";
-import { sessionStore } from "@renderer/domains/session";
 import { i18n } from "@renderer/i18n";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { ProjectCreateParams, ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
-import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { projectPrimaryWorkspace } from "../project/projectRules";
 import { pickRandomProjectColor, pickRandomProjectIcon } from "../project/randomProjectLook";
-import { refreshProjects } from "../queries/workspaceCache";
-import { getWorkspaces } from "../queries/workspaceLookups";
+import { updateCachedProjects, updateLocalFolders } from "../queries/workspaceCache";
 import { workspaceStore } from "../state/workspaceStore";
 import { invalidateWorkspaceViews } from "../viewInvalidation";
-import { applyLocalFolderImport } from "./localFolderCommands";
-import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./openWorkspaceEntries";
-import { syncProjectContextLinks } from "./projectContextLinks";
 import { trackSessionScope } from "./sessionScope";
 
-/** Creates one project on the daemon and selects it; a local path without git becomes a local folder. */
+/** Creates one project and selects it; a local path without git becomes a local folder. */
 export async function createProject(input: {
   name: string;
   taskPrefix: string;
-  sourceTypeHint?: "unknown" | "git-local" | "git";
   path?: string;
   gitUrl?: string;
 }): Promise<void> {
-  const normalizedName = input.name.trim();
-  const taskPrefix = input.taskPrefix.trim();
-  const normalizedPath = input.path?.trim() || "";
-  const normalizedGitUrl = input.gitUrl?.trim() || "";
-  const isLocalSource = Boolean(normalizedPath);
-  const resolvedPath = normalizedPath || normalizedGitUrl;
-  if (!normalizedName || !taskPrefix || !resolvedPath) {
-    return;
-  }
-
-  let inferredSourceTypeHint: "unknown" | "git-local" | "git" = input.sourceTypeHint ?? "git";
-  let inferredRemoteUrl = normalizedGitUrl || undefined;
-
-  if (isLocalSource) {
-    const localPathImport = await daemonClient.call("workspace.importLocalPath", {
-      path: normalizedPath,
-      name: normalizedName,
-      organizationId: sessionStore.getState().selectedOrganizationId || undefined,
-    });
-    if (localPathImport.kind === "folder" && localPathImport.folder) {
-      await applyLocalFolderImport(localPathImport.folder);
-      return;
-    }
-    inferredRemoteUrl = localPathImport.remoteUrl;
-    inferredSourceTypeHint = inferredRemoteUrl ? "git" : "git-local";
-  }
-
   const scope = trackSessionScope();
-  const organizationId = scope.organizationId;
-  let project: ProjectWithWorkspaces;
   try {
+    const { organizationId } = scope;
     if (!organizationId) throw new Error(i18n.t("project.notice.noOrganization"));
-    project = await createDaemonProject({
-      organizationId,
-      name: normalizedName,
-      taskPrefix,
-      sourceTypeHint: inferredSourceTypeHint,
-      repoUrl: inferredRemoteUrl,
-      localPath: normalizedPath || undefined,
-    });
-    if (!scope.isCurrent()) return;
-
-    // The daemon has the project now: load it with its workspaces, open its
-    // checkout, then select it.
-    await refreshProjects();
-    if (isLocalSource) await openPrimaryWorkspaces(project, organizationId);
-    if (!scope.isCurrent()) return;
-    workspaceStore.getState().activateProject({
-      projectId: project.id,
-      workspaceId: projectPrimaryWorkspace(project)?.id ?? "",
-    });
-  } finally {
-    scope.dispose();
-  }
-
-  // Ensure the context folder and symlinks are created for the new project's
-  // known worktree paths. Without this, the `.my-context` directory is never
-  // initialised for the primary workspace that already exists on disk.
-  if (project.contextEnabled) {
-    await syncProjectContextLinks({
-      projectId: project.id,
-      repoKey: project.repoKey ?? null,
-      enabled: true,
-    });
-  }
-}
-
-async function createDaemonProject(
-  input: Omit<ProjectCreateParams, "icon" | "color" | "contextEnabled">,
-): Promise<ProjectWithWorkspaces> {
-  try {
     const { isDefaultContextEnabled } = await getPreference(workspacePreference);
-    const project = await daemonClient.call("project.create", {
-      ...input,
+    const { project, folder } = await daemonClient.call("project.create", {
+      organizationId,
+      name: input.name.trim(),
+      taskPrefix: input.taskPrefix.trim(),
+      localPath: input.path?.trim() || undefined,
+      repoUrl: input.gitUrl?.trim() || undefined,
       contextEnabled: isDefaultContextEnabled,
       icon: pickRandomProjectIcon(),
       color: pickRandomProjectColor(),
     });
-    if (!project) throw new Error("Backend project response is empty");
-    return project;
-  } catch (error) {
-    console.error("Failed to create backend project", error);
-    throw new Error(getErrorMessage(error));
-  }
-}
+    if (!scope.isCurrent()) return;
 
-/** Has the daemon open the checkout of a project just created from a local path. */
-async function openPrimaryWorkspaces(project: ProjectWithWorkspaces, organizationId: string): Promise<void> {
-  const primaryWorkspaces = getWorkspaces().filter(
-    (workspace) => workspace.projectId === project.id && workspace.kind === "primary",
-  );
-  const openEntries = buildWorkspaceOpenProjectEntries(primaryWorkspaces, organizationId);
-  await openWorkspaceEntries(openEntries);
-  invalidateWorkspaceViews(openEntries.map((entry) => entry.worktreePath));
+    // The daemon has opened the checkout or folder: show it and select it.
+    const navigation = workspaceStore.getState();
+    if (folder) {
+      updateLocalFolders((draft) => {
+        draft.push(folder);
+      });
+      invalidateWorkspaceViews([folder.localPath]);
+      navigation.activateWorkspace({ workspaceId: folder.id, projectId: LOCAL_FOLDER_PROJECT_ID });
+    }
+
+    if (project) {
+      updateCachedProjects((draft) => {
+        draft.push(project);
+      });
+      const primary = projectPrimaryWorkspace(project);
+      if (primary) invalidateWorkspaceViews([primary.localPath]);
+      navigation.activateProject({ projectId: project.id, workspaceId: primary?.id ?? "" });
+    }
+  } finally {
+    scope.dispose();
+  }
 }

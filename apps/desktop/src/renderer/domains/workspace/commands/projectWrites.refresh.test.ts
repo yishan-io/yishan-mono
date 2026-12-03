@@ -108,10 +108,8 @@ beforeEach(() => {
       health: "path-missing",
     },
   ]);
-  mocks.projectRpc.mockResolvedValue({ name: "Saved", contextEnabled: false });
+  mocks.projectRpc.mockResolvedValue(snapshot("/new", "Saved")[0]);
   mocks.request.mockImplementation(async (method: string) => {
-    if (method === "git.inspectPath") return { isGitRepository: true, repositoryRoot: "/new" };
-    if (method === "workspace.openProject") return { opened: ["primary"], skipped: [], errors: [] };
     if (method === "preferences.get")
       return { found: true, value: { isInitialized: true, displayProjectIds: ["project"] } };
     if (method === "project.listWithWorkspaces") return mocks.listProjects();
@@ -127,12 +125,6 @@ const expectSavedPath = () => {
   expect(getWorkspaces()[0]?.localPath).toBe("/new");
 };
 
-const expectNoOldWarmup = () => {
-  expect(mocks.request).not.toHaveBeenCalledWith("workspace.openProject", {
-    workspaces: expect.arrayContaining([expect.objectContaining({ localPath: "/old" })]),
-  });
-};
-
 describe("project writes and snapshot loads", () => {
   it("rejects a list started before path save, then accepts a fresh authoritative load", async () => {
     const pending = defer<ReturnType<typeof snapshot>>();
@@ -143,7 +135,6 @@ describe("project writes and snapshot loads", () => {
     pending.resolve(snapshot());
     await loading;
     expectSavedPath();
-    expectNoOldWarmup();
     mocks.listProjects.mockResolvedValueOnce(snapshot("/authoritative", "Fresh"));
     await loadWorkspaceSnapshot();
     expect(getProjects()[0]?.name).toBe("Fresh");
@@ -159,23 +150,21 @@ describe("project writes and snapshot loads", () => {
     pending.resolve(snapshot());
     await loading;
     expect(getProjects()).toEqual([]);
-    expectNoOldWarmup();
     await loadWorkspaceSnapshot();
     expect(getProjects()).toEqual([]);
     expect(getWorkspaces()).toEqual([]);
   });
 
   it("keeps a save that finishes after a snapshot loaded during it", async () => {
-    const pendingSave = defer<{ name: string; contextEnabled: boolean }>();
+    const pendingSave = defer<ReturnType<typeof snapshot>[number] | undefined>();
     mocks.projectRpc.mockReturnValueOnce(pendingSave.promise);
     const saving = savePath();
     await vi.waitFor(() => expect(mocks.projectRpc).toHaveBeenCalledTimes(1));
     mocks.listProjects.mockResolvedValueOnce(snapshot());
     await loadWorkspaceSnapshot();
-    pendingSave.resolve({ name: "Saved", contextEnabled: false });
+    pendingSave.resolve(snapshot("/new", "Saved")[0]);
     await saving;
     expectSavedPath();
-    expectNoOldWarmup();
   });
 
   it("keeps the saved path when a folder load finishes after a path save", async () => {
@@ -188,7 +177,6 @@ describe("project writes and snapshot loads", () => {
     pendingFolders.resolve([]);
     await loading;
     expectSavedPath();
-    expectNoOldWarmup();
   });
 
   it.each(["save", "delete"])("releases the guard after %s failure", async (operation) => {

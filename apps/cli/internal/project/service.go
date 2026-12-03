@@ -4,6 +4,7 @@ package project
 import (
 	"context"
 	"fmt"
+	"sync"
 	"yishan/apps/cli/internal/workspace"
 
 	"yishan/apps/cli/internal/rpc"
@@ -27,11 +28,15 @@ type Deps struct {
 	ListWorkspaces func(ctx context.Context, projectID string) ([]workspace.Record, error)
 	// NodeID identifies this daemon; primary workspaces are recorded per node.
 	NodeID string
+	// Checkouts is attached after the workspace service is composed.
+	Checkouts Checkouts
 }
 
 // Service implements the project.* RPC namespace.
 type Service struct {
 	deps Deps
+	// checkoutMu makes the path checks and the writes that follow them atomic.
+	checkoutMu sync.Mutex
 }
 
 // NewService builds the project application service.

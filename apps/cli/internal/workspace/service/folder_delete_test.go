@@ -49,19 +49,7 @@ func TestDeleteLocalFolder_RenamedDirectoryPreservesFiles(t *testing.T) {
 
 func importAndOpenRenamedFolderForTest(t *testing.T, s *Service, folderPath string) string {
 	t.Helper()
-	imported, err := s.ImportLocalPath(context.Background(), rpc.WorkspaceImportLocalPathParams{Path: folderPath})
-	if err != nil {
-		t.Fatalf("import local folder: %v", err)
-	}
-	if imported.Kind != "folder" || imported.Folder == nil || imported.Folder.ID == "" {
-		t.Fatalf("expected imported folder with ID, got %#v", imported)
-	}
-	folder := imported.Folder
-	if _, err := s.Open(
-		workspace.OpenRequest{ID: folder.ID, Path: folder.LocalPath, Kind: workspace.KindFolder},
-	); err != nil {
-		t.Fatalf("open folder runtime: %v", err)
-	}
+	folder := importFolder(t, s, "", "", folderPath)
 	if _, err := s.GetWorkspace(folder.ID); err != nil {
 		t.Fatalf("folder should exist in runtime before rename: %v", err)
 	}
@@ -121,8 +109,7 @@ func TestDeleteLocalFolder_TearsDownOpenFolder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create folder: %v", err)
 	}
-	// Simulate the folder being open in the runtime manager after a desktop
-	// openProject warmup so the delete teardown branch (watcher + PR tracker)
+	// Simulate the folder being open in the runtime manager, so the delete teardown branch (watcher + PR tracker)
 	// is exercised. Folders are strictly non-git so no real watcher is ever
 	// registered, but the manager entry means the delete path must still run
 	// the same teardown calls the workspace-close flow uses without panic.

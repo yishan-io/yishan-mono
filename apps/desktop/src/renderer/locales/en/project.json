@@ -39,8 +39,7 @@
       "menu": "Project actions"
     },
     "notice": {
-      "noOrganization": "Select an organization first.",
-      "notFound": "This project no longer exists."
+      "noOrganization": "Select an organization first."
     },
     "config": {
       "localPath": "Local path",

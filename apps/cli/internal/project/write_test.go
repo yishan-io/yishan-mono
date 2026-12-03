@@ -2,6 +2,7 @@ package project_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"yishan/apps/cli/internal/project"
 	projectstore "yishan/apps/cli/internal/project/store"
@@ -15,16 +16,19 @@ func createProject(t *testing.T, svc *project.Service, req rpc.ProjectCreatePara
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	return result
+	if result.Project == nil {
+		t.Fatalf("expected a project, got %#v", result)
+	}
+	return *result.Project
 }
 
 func TestCreate_StoresProjectAndPrimaryWorkspaceLocally(t *testing.T) {
-	svc, _ := newLocalTestService(t)
+	checkouts := &fakeCheckouts{remoteURL: "git@github.com:Acme/Repo.git"}
+	svc, _ := newTestServiceWithCheckouts(t, checkouts)
 	created := createProject(t, svc, rpc.ProjectCreateParams{
 		OrganizationID: "org-1",
 		Name:           "Repo",
 		TaskPrefix:     "REPO",
-		RepoURL:        "git@github.com:Acme/Repo.git",
 		LocalPath:      "/src/repo",
 	})
 	if created.SourceType != "git" || created.RepoKey == nil || *created.RepoKey != "acme/repo" ||
@@ -39,6 +43,51 @@ func TestCreate_StoresProjectAndPrimaryWorkspaceLocally(t *testing.T) {
 	if !created.ContextEnabled || created.Icon != "folder" {
 		t.Fatalf("expected defaults, got %#v", created.Project)
 	}
+	if !slices.Equal(checkouts.opened, []string{"/src/repo"}) || !slices.Equal(checkouts.synced, []bool{true}) {
+		t.Fatalf("expected the checkout to be opened and linked, got %#v", checkouts)
+	}
+}
+
+func TestCreate_FolderWithoutGitBecomesALocalFolder(t *testing.T) {
+	svc, _ := newTestServiceWithCheckouts(t, &fakeCheckouts{isFolder: true})
+	result, err := svc.Create(context.Background(), rpc.ProjectCreateParams{
+		OrganizationID: "org-1", Name: " Notes ", TaskPrefix: "NOTE", LocalPath: "/notes",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Project != nil || result.Folder == nil || result.Folder.Name != "Notes" ||
+		result.Folder.OrganizationID != "org-1" || result.Folder.LocalPath != "/notes" {
+		t.Fatalf("unexpected result: %#v", result)
+	}
+	if projects := listWithWorkspaces(t, svc); len(projects) != 0 {
+		t.Fatalf("a folder is not a project, got %#v", projects)
+	}
+}
+
+func TestCreate_RejectsAUsedPathBeforeWriting(t *testing.T) {
+	checkouts := &fakeCheckouts{usedPath: "/src/repo"}
+	svc, _ := newTestServiceWithCheckouts(t, checkouts)
+	if _, err := svc.Create(context.Background(), rpc.ProjectCreateParams{
+		OrganizationID: "org-1", Name: "Repo", TaskPrefix: "REPO", LocalPath: "/src/repo",
+	}); err == nil {
+		t.Fatal("expected a used path to be rejected")
+	}
+	if projects := listWithWorkspaces(t, svc); len(projects) != 0 || len(checkouts.opened) != 0 {
+		t.Fatalf("expected nothing to be created, got %#v", projects)
+	}
+}
+
+func TestCreate_WithoutContextDoesNotLink(t *testing.T) {
+	checkouts := &fakeCheckouts{}
+	svc, _ := newTestServiceWithCheckouts(t, checkouts)
+	isEnabled := false
+	createProject(t, svc, rpc.ProjectCreateParams{
+		OrganizationID: "org-1", Name: "Repo", TaskPrefix: "REPO", LocalPath: "/src", ContextEnabled: &isEnabled,
+	})
+	if len(checkouts.synced) != 0 {
+		t.Fatalf("expected no context link, got %v", checkouts.synced)
+	}
 }
 
 func TestCreate_GitLocalProjectIsKeyedByItsOwnID(t *testing.T) {
@@ -50,7 +99,6 @@ func TestCreate_GitLocalProjectIsKeyedByItsOwnID(t *testing.T) {
 			OrganizationID: "org-1",
 			Name:           "Local",
 			TaskPrefix:     "LOCA",
-			SourceTypeHint: "git-local",
 			LocalPath:      "/src/local",
 		},
 	)
@@ -77,7 +125,6 @@ func TestCreate_RejectsInvalidInput(t *testing.T) {
 		{OrganizationID: "org-1", Name: "", TaskPrefix: "REPO"},
 		{OrganizationID: "org-1", Name: "Repo", TaskPrefix: "PERS"},
 		{OrganizationID: "org-1", Name: "Repo", TaskPrefix: "REPO", RepoURL: "not a url"},
-		{OrganizationID: "org-1", Name: "Repo", TaskPrefix: "REPO", SourceTypeHint: "git"},
 	} {
 		if _, err := svc.Create(context.Background(), req); err == nil {
 			t.Fatalf("expected %#v to be rejected", req)
@@ -113,8 +160,76 @@ func TestUpdate_MovesPrimaryWorkspace(t *testing.T) {
 	}
 }
 
-func TestDelete_RemovesProjectFromTheList(t *testing.T) {
+func TestUpdate_OpensTheMovedPrimaryAndLinksIt(t *testing.T) {
+	checkouts := &fakeCheckouts{}
+	svc, _ := newTestServiceWithCheckouts(t, checkouts)
+	created := createProject(t, svc, rpc.ProjectCreateParams{
+		OrganizationID: "org-1", Name: "Repo", TaskPrefix: "REPO", LocalPath: "/old",
+	})
+	update := func(req rpc.ProjectUpdateParams) error {
+		req.OrganizationID, req.ProjectID = "org-1", created.ID
+		_, err := svc.Update(context.Background(), req)
+		return err
+	}
+	same, moved, disabled := " /old ", "/new", false
+	if err := update(rpc.ProjectUpdateParams{LocalPath: &same}); err != nil {
+		t.Fatal(err)
+	}
+	if len(checkouts.opened) != 1 || len(checkouts.synced) != 1 {
+		t.Fatalf("an unchanged path does nothing, got %#v", checkouts)
+	}
+	if err := update(rpc.ProjectUpdateParams{LocalPath: &moved}); err != nil {
+		t.Fatal(err)
+	}
+	if err := update(rpc.ProjectUpdateParams{ContextEnabled: &disabled}); err != nil {
+		t.Fatal(err)
+	}
+	if err := update(rpc.ProjectUpdateParams{ContextEnabled: &disabled}); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(checkouts.opened, []string{"/old", "/new"}) ||
+		!slices.Equal(checkouts.synced, []bool{true, true, false}) {
+		t.Fatalf("unexpected workspace changes: %#v", checkouts)
+	}
+}
+
+func TestUpdate_RejectsAnInvalidPathBeforeWriting(t *testing.T) {
+	checkouts := &fakeCheckouts{usedPath: "/used"}
+	svc, _ := newTestServiceWithCheckouts(t, checkouts)
+	created := createProject(t, svc, rpc.ProjectCreateParams{
+		OrganizationID: "org-1", Name: "Repo", TaskPrefix: "REPO", LocalPath: "/old",
+	})
+	name := "Renamed"
+	for _, path := range []string{"", "/used", "/folder"} {
+		checkouts.isFolder = path == "/folder"
+		if _, err := svc.Update(context.Background(), rpc.ProjectUpdateParams{
+			OrganizationID: "org-1", ProjectID: created.ID, Name: &name, LocalPath: &path,
+		}); err == nil {
+			t.Errorf("expected path %q to be rejected", path)
+		}
+	}
+	stored := listWithWorkspaces(t, svc)[0]
+	if stored.Name != "Repo" || stored.Workspaces[0].LocalPath != "/old" || len(checkouts.opened) != 1 {
+		t.Fatalf("expected no change, got %#v", stored)
+	}
+}
+
+func TestUpdate_AcceptsAnEmptyPathForAProjectWithoutCheckout(t *testing.T) {
 	svc, _ := newLocalTestService(t)
+	created := createProject(t, svc, rpc.ProjectCreateParams{
+		OrganizationID: "org-1", Name: "Repo", TaskPrefix: "REPO", RepoURL: "https://github.com/acme/repo",
+	})
+	path := ""
+	if _, err := svc.Update(context.Background(), rpc.ProjectUpdateParams{
+		OrganizationID: "org-1", ProjectID: created.ID, LocalPath: &path,
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDelete_ReleasesThePrimaryAndRemovesTheProject(t *testing.T) {
+	checkouts := &fakeCheckouts{}
+	svc, _ := newTestServiceWithCheckouts(t, checkouts)
 	created := createProject(
 		t,
 		svc,
@@ -125,6 +240,9 @@ func TestDelete_RemovesProjectFromTheList(t *testing.T) {
 		rpc.ProjectRefParams{OrganizationID: "org-1", ProjectID: created.ID},
 	); err != nil {
 		t.Fatalf("delete: %v", err)
+	}
+	if !slices.Equal(checkouts.released, []string{created.Workspaces[0].ID}) {
+		t.Fatalf("expected the primary workspace to be released, got %v", checkouts.released)
 	}
 	if projects := listWithWorkspaces(t, svc); len(projects) != 0 {
 		t.Fatalf("deleted project must be gone, got %#v", projects)
@@ -145,7 +263,7 @@ func TestPromoteGit_OnlyPromotesGitLocalProjects(t *testing.T) {
 			OrganizationID: "org-1",
 			Name:           "Local",
 			TaskPrefix:     "LOCA",
-			SourceTypeHint: "git-local",
+			LocalPath:      "/src/local",
 		},
 	)
 	result, err := svc.PromoteGit(

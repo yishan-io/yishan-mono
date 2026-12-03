@@ -9,9 +9,6 @@ import (
 	"yishan/apps/cli/internal/rpc"
 	term "yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/contextlink"
-
-	"github.com/rs/zerolog/log"
 )
 
 // Register registers the list, workspace.*, file.* and git.* methods.
@@ -37,9 +34,8 @@ func onTerminals[Req, Res any](
 	}
 }
 
-// registerWorkspace registers the workspace.* methods. setActive and
-// syncContextLink only forward to the terminal manager and the workspace
-// package; every other method has logic of its own and is a Service method.
+// registerWorkspace registers the workspace.* methods. setActive only
+// forwards to the terminal manager; every other method is a Service method.
 func (s *Service) registerWorkspace(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodWorkspaceCreate, s.Create)
 	rpc.Register(router, rpc.MethodWorkspaceClose, s.Close)
@@ -47,11 +43,8 @@ func (s *Service) registerWorkspace(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodWorkspaceListPullRequests, s.ListPullRequests)
 	rpc.Register(router, rpc.MethodWorkspaceSetActive, onTerminals(s, (*term.Manager).SetActiveWorkspace))
 	rpc.Register(router, rpc.MethodWorkspaceRename, s.Rename)
-	rpc.Register(router, rpc.MethodWorkspaceSyncContextLink, rpc.WithoutContext(contextlink.Sync))
 	rpc.Register(router, rpc.MethodWorkspaceHealth, s.Health)
-	rpc.Register(router, rpc.MethodWorkspaceOpenProject, s.OpenProject)
 	rpc.Register(router, rpc.MethodWorkspaceCloseProject, s.CloseProject)
-	rpc.Register(router, rpc.MethodWorkspaceImportLocalPath, s.ImportLocalPath)
 	rpc.RegisterOptionalParams(router, rpc.MethodWorkspaceListLocalFolders, s.ListLocalFolders)
 	rpc.Register(router, rpc.MethodWorkspaceAdoptLocalFolders, s.AdoptLocalFolders)
 	rpc.Register(router, rpc.MethodWorkspaceDeleteLocalFolder, s.DeleteLocalFolder)
@@ -139,41 +132,6 @@ func (s *Service) Health(ctx context.Context, req rpc.WorkspaceHealthParams) (rp
 		Health:      health,
 		Path:        ws.Path,
 		Error:       healthErr,
-	}, nil
-}
-
-// OpenProject opens the listed workspaces of a project.
-func (s *Service) OpenProject(
-	ctx context.Context,
-	req rpc.WorkspaceOpenProjectParams,
-) (rpc.WorkspaceOpenProjectResult, error) {
-	opened, skipped, openErrors := []string{}, []string{}, []string{}
-	for _, entry := range req.Workspaces {
-		workspaceID, didOpenWorkspace, err := s.openProjectWorkspace(ctx, entry)
-		if err != nil {
-			if workspaceID != "" {
-				log.Warn().Err(err).Str("workspaceId", workspaceID).Str("path", entry.WorktreePath).
-					Msg("workspace.openProject: failed to open workspace")
-				openErrors = append(openErrors, workspaceID+": "+err.Error())
-				continue
-			}
-			openErrors = append(openErrors, err.Error())
-			continue
-		}
-		if didOpenWorkspace {
-			opened = append(opened, workspaceID)
-			continue
-		}
-		skipped = append(skipped, workspaceID)
-	}
-	if len(opened) > 0 && s.deps.TokenUsage != nil {
-		s.deps.TokenUsage.RequestRecentRecoveryScan("workspace.openProject")
-	}
-
-	return rpc.WorkspaceOpenProjectResult{
-		Opened:  opened,
-		Skipped: skipped,
-		Errors:  openErrors,
 	}, nil
 }
 
