@@ -1,7 +1,7 @@
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { buildWorkspace } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { removeWorkspace } from "../commands/workspaceCaches";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";

@@ -8,8 +8,8 @@ import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { inspectGitRepository } from "../../../git/commands/gitCommands";
-import { OPEN_CREATE_WORKSPACE_DIALOG_EVENT } from "../../commands/workspaceCommands";
 import { NavigatorView } from "./NavigatorView";
+import { openCreateWorkspaceDialog } from "./popups/navigatorPopupStore";
 
 type MockWorkspace = {
   id: string;
@@ -561,15 +561,11 @@ describe("NavigatorView", () => {
     expect(await screen.findByText("workspace.actions.add (⌘+N)")).toBeTruthy();
   });
 
-  it("opens create-workspace dialog when command shortcut event is dispatched", async () => {
+  it("opens create-workspace dialog from the shortcut command", async () => {
     renderRepoList();
 
     act(() => {
-      window.dispatchEvent(
-        new CustomEvent(OPEN_CREATE_WORKSPACE_DIALOG_EVENT, {
-          detail: { projectId: "repo-1" },
-        }),
-      );
+      openCreateWorkspaceDialog();
     });
 
     expect(await screen.findByTestId("create-workspace-dialog")).toBeTruthy();

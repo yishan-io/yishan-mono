@@ -845,6 +845,12 @@ describe("projectCommands", () => {
       ],
     });
 
+    let selectedWhenOpened: string | undefined;
+    rpcMocks.workspaceOpenProject.mockImplementationOnce(async () => {
+      selectedWhenOpened = workspaceSelectionStore.getState().activeProjectId;
+      return { opened: [], skipped: [], errors: [] };
+    });
+
     await createProject({
       name: "Repo 1",
       taskPrefix: "TEST",
@@ -862,6 +868,12 @@ describe("projectCommands", () => {
       contextEnabled: true,
       icon: expect.any(String),
       color: expect.any(String),
+    });
+    // The daemon opens the checkout before it is selected.
+    expect(selectedWhenOpened).not.toBe("project-1");
+    expect(workspaceSelectionStore.getState()).toMatchObject({
+      activeProjectId: "project-1",
+      activeWorkspaceId: "workspace-1",
     });
   });
 

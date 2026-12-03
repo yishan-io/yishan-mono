@@ -5,7 +5,6 @@ import "./CreateWorkspaceDialogView.testSetup";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { projectStore } from "../../state/projectStore";
 import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
 import {

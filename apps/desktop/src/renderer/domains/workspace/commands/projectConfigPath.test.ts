@@ -6,7 +6,6 @@ import { projectPath } from "../projectRules";
 
 // @vitest-environment jsdom
 import { getProjects } from "../state/projectLookups";
-import { projectStore } from "../state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { updateProjectConfig } from "./projectCommands";
 

@@ -1,15 +1,10 @@
 // @vitest-environment jsdom
 
 import "./CreateWorkspaceDialogView.testSetup";
-
-import { agentSettingsStore } from "@renderer/domains/agent/state/agentSettingsStore";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { sessionStore } from "../../../../domains/session/state/sessionStore";
 import { getProjects } from "../../state/projectLookups";
-import { projectStore } from "../../state/projectStore";
-import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
 import {
   getMockedCommands,

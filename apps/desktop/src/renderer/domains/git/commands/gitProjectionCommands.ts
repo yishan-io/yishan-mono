@@ -17,7 +17,6 @@ import {
  */
 import { daemonClient } from "@renderer/transport/daemon";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
-import type { WorkspacePullRequestRecord } from "../api/types";
 import {
   countGitChangeFiles,
   countUniqueChangedPaths,

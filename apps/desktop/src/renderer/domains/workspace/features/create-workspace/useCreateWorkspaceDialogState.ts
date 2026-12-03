@@ -6,11 +6,7 @@ import type { GitBranchPrefixMode } from "../../naming/branchPrefix";
 import { useGitAuthorName } from "../../naming/gitAuthorName";
 import { projectDefaultBranch, projectPath } from "../../projectRules";
 import { resolveSourceBranchGroups } from "./createWorkspaceForm";
-import {
-  resolveSourceBranchState,
-  resolveTargetBranchForCreate,
-  suggestTargetBranchName,
-} from "./workspaceBranchNaming";
+import { resolveSourceBranchState, suggestTargetBranchName } from "./workspaceBranchNaming";
 
 type UseCreateWorkspaceDialogStateInput = {
   open: boolean;

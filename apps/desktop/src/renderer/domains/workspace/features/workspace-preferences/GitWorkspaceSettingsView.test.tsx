@@ -4,7 +4,6 @@ import { seedProjects } from "@renderer/domains/workspace/state/projectStore.tes
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { projectStore } from "../../state/projectStore";
 import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
 import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { GitWorkspaceSettingsView } from "./GitWorkspaceSettingsView";

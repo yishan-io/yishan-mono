@@ -3,13 +3,11 @@ import { daemonClient } from "@renderer/transport/daemon";
 import type { WorkspaceImportLocalPathFolder, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
-import { isFolderWorkspace } from "../local-folder/localFolder";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { invalidateWorkspaceViews } from "../viewInvalidation";
 import { selectAfterClose } from "./selectAfterClose";
 import { removeWorkspace, updateLocalFolders } from "./workspaceCaches";
-import { resolveWorkspaceAfterClose } from "./workspaceCloseSelection";
 import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./workspaceWarmupCommand";
 
 /** The workspace row of a folder the daemon just created, as the folder list would hold it. */

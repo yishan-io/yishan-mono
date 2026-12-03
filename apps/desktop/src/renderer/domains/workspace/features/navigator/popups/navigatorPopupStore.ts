@@ -1,6 +1,9 @@
 import { create } from "zustand";
+import { isFolderWorkspace } from "../../../local-folder/localFolder";
 import { supportsGitFeatures } from "../../../projectRules";
-import { getProject } from "../../../state/projectLookups";
+import { getProject, getVisibleProjects } from "../../../state/projectLookups";
+import { getWorkspace } from "../../../state/workspaceLookups";
+import { workspaceSelectionStore } from "../../../state/workspaceSelectionStore";
 
 /** Where a menu opens: at an element or at the pointer. */
 type MenuAnchor = { anchorEl: HTMLElement } | { anchorPosition: { top: number; left: number } };
@@ -43,7 +46,16 @@ export function openCreateWorkspace(projectId: string): void {
   openPopup({ kind: "createWorkspace", projectId });
 }
 
-/** Closes whatever is open, when the navigator goes away. */
+/** Opens the create-workspace dialog for the selected project, else the first one shown. */
+export function openCreateWorkspaceDialog(): void {
+  const { activeProjectId, activeWorkspaceId } = workspaceSelectionStore.getState();
+  const workspace = getWorkspace(activeWorkspaceId);
+  if (isFolderWorkspace(workspace)) return;
+  const projectId = activeProjectId || workspace?.projectId || getVisibleProjects()[0]?.id;
+  if (projectId) openCreateWorkspace(projectId);
+}
+
+/** Closes whatever is open, when the navigator comes or goes. */
 export function closeAllPopups(): void {
   navigatorPopupStore.setState({ popup: null });
 }

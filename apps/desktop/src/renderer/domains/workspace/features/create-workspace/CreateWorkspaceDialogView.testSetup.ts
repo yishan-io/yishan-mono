@@ -2,7 +2,6 @@
 
 import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 import { type Mock, vi } from "vitest";
-import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 
 type MockedCommands = {
   openNewWorkspace: ReturnType<typeof vi.fn>;

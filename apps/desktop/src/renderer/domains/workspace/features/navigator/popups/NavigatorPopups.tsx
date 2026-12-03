@@ -1,6 +1,5 @@
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { type ReactNode, useEffect } from "react";
-import { subscribeOpenCreateWorkspaceDialog } from "../../../commands/workspaceCommands";
+import { type ReactNode, useLayoutEffect } from "react";
 import { isLocalCheckout } from "../../../state/isLocalCheckout";
 import { useWorkspaces } from "../../../state/workspaceLookups";
 import { CreateWorkspaceDialogView } from "../../create-workspace/CreateWorkspaceDialogView";
@@ -17,7 +16,7 @@ import {
   resetHoveredWorkspace,
   unhoverWorkspace,
 } from "./hoveredWorkspaceStore";
-import { closeAllPopups, closePopup, openCreateWorkspace, usePopup } from "./navigatorPopupStore";
+import { closeAllPopups, closePopup, usePopup } from "./navigatorPopupStore";
 
 /** Renders what Git knows about a workspace in the info popper; Git provides it, App passes it in. */
 export type RenderGitInfo = (workspace: WorkspaceRecord, isLocalCheckout: boolean) => ReactNode;
@@ -30,15 +29,14 @@ export function NavigatorPopups({ renderGitInfo }: { renderGitInfo: RenderGitInf
   const renameWorkspace = usePopup("renameWorkspace");
   const deleteWorkspace = usePopup("deleteWorkspace");
 
-  useEffect(() => subscribeOpenCreateWorkspaceDialog(({ projectId }) => openCreateWorkspace(projectId)), []);
-
-  useEffect(
-    () => () => {
+  // A popup asked for while the navigator was away must not open when it comes back.
+  useLayoutEffect(() => {
+    closeAllPopups();
+    return () => {
       closeAllPopups();
       resetHoveredWorkspace();
-    },
-    [],
-  );
+    };
+  }, []);
 
   return (
     <>

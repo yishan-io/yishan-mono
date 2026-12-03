@@ -1,76 +1,7 @@
-import { sessionStore } from "@renderer/domains/session";
-import { supportsGitFeatures } from "../projectRules";
-import { getProjects, getVisibleProjects } from "../state/projectLookups";
-
 import { daemonClient } from "@renderer/transport/daemon";
-import { isFolderWorkspace } from "../local-folder/localFolder";
 import { workspaceName } from "../naming/workspaceDisplayNames";
 import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { updateWorkspace, updateWorkspaceGroup } from "./workspaceCaches";
-
-export const OPEN_CREATE_WORKSPACE_DIALOG_EVENT = "workspace:open-create-workspace-dialog";
-
-type OpenCreateWorkspaceDialogDetail = {
-  projectId: string;
-};
-
-/**
- * Subscribes one listener to create-workspace dialog open requests. Returns
- * a teardown. The event is dispatched by `openCreateWorkspaceDialog` (the
- * application command) and consumed by the LeftPane view; keeping the
- * request/subscribe pair on the command surface avoids a raw window-event
- * contract between features.
- */
-export function subscribeOpenCreateWorkspaceDialog(
-  listener: (detail: OpenCreateWorkspaceDialogDetail) => void,
-): () => void {
-  const handleEvent = (event: Event) => {
-    const customEvent = event as CustomEvent<OpenCreateWorkspaceDialogDetail>;
-    const projectId = customEvent.detail?.projectId?.trim();
-    if (!projectId) {
-      return;
-    }
-    listener({ projectId });
-  };
-  window.addEventListener(OPEN_CREATE_WORKSPACE_DIALOG_EVENT, handleEvent);
-  return () => {
-    window.removeEventListener(OPEN_CREATE_WORKSPACE_DIALOG_EVENT, handleEvent);
-  };
-}
-
-/** Requests opening the create-workspace dialog for the currently selected project context. */
-export function openCreateWorkspaceDialog() {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  const selectedWorkspace = getWorkspace(workspaceSelectionStore.getState().activeWorkspaceId);
-  // Folder workspaces have no worktrees: never surface the create dialog.
-  if (isFolderWorkspace(selectedWorkspace)) {
-    return;
-  }
-  const selectedProjectId = workspaceSelectionStore.getState().activeProjectId.trim();
-  const selectedWorkspaceProjectId = selectedWorkspace?.projectId;
-  const fallbackProjectId = getVisibleProjects()[0]?.id;
-  const projectId = selectedProjectId || selectedWorkspaceProjectId || fallbackProjectId;
-
-  if (!projectId) {
-    return;
-  }
-
-  // Non-git projects have no worktrees: never surface the create dialog.
-  const project = getProjects().find((item) => item.id === projectId);
-  if (!supportsGitFeatures(project?.sourceType)) {
-    return;
-  }
-
-  window.dispatchEvent(
-    new CustomEvent<OpenCreateWorkspaceDialogDetail>(OPEN_CREATE_WORKSPACE_DIALOG_EVENT, {
-      detail: { projectId },
-    }),
-  );
-}
 
 /**
  * Renames one workspace: the list shows the new name at once and the daemon

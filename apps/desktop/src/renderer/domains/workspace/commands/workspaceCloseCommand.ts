@@ -8,7 +8,6 @@ import { sessionStore } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { getWorkspace } from "../state/workspaceLookups";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { deleteLocalFolder } from "./localFolderCommands";
 import { selectAfterClose } from "./selectAfterClose";
 import { removeWorkspace } from "./workspaceCaches";

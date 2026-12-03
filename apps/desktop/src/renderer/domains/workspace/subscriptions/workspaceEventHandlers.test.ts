@@ -3,17 +3,13 @@
 import type { DaemonEventPayload } from "@shared/contracts/daemonEvents";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { agentSessionStore } from "../../../domains/agent/state/agentSessionStore";
-import {
-  __resetExplicitlyClosedTerminalTabIdsForTests,
-  recordExplicitlyClosedTerminalTabId,
-} from "../../terminal/runtime/terminalCloseTombstones";
+import { __resetExplicitlyClosedTerminalTabIdsForTests } from "../../terminal/runtime/terminalCloseTombstones";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { toastStore } from "@renderer/toast/toastStore";
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { getWorkspaces } from "../state/workspaceLookups";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { createWorkspaceEventHandlers } from "./workspaceEventHandlers";
 
 let testBus = createDaemonEventTestBus();

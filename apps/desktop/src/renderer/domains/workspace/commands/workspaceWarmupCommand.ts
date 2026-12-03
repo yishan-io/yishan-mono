@@ -1,4 +1,3 @@
-import { sessionStore } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { resolveWorkspaceProjectId } from "../workspaceTypes";

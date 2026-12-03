@@ -15,7 +15,6 @@ export {
 } from "./state/workspaceLookups";
 
 export { closeWorkspace } from "./commands/workspaceCloseCommand";
-export { openCreateWorkspaceDialog } from "./commands/workspaceCommands";
 export { createWorkspace } from "./commands/workspaceCreateCommand";
 
 export {
@@ -69,6 +68,7 @@ export {
 
 // UI entry points
 export { NavigatorView } from "./features/navigator/NavigatorView";
+export { openCreateWorkspaceDialog } from "./features/navigator/popups/navigatorPopupStore";
 export { ProjectFilter } from "./features/navigator/ProjectFilter";
 export { ProjectSelector } from "./features/select-workspace/ProjectSelector";
 export { WorkspaceSelector } from "./features/select-workspace/WorkspaceSelector";
