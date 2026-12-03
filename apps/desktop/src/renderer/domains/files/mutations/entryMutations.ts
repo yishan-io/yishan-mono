@@ -4,8 +4,8 @@ import { emitFileEntryChange } from "./entryChanges";
 
 /**
  * Writes to the entries of a workspace's file tree. Open tabs of a renamed or
- * deleted entry follow the emitted change. None of these replaces an existing
- * entry: creating and moving fail, copying picks a free name.
+ * deleted entry follow the emitted change. Only `saveFile` replaces what
+ * exists: creating and moving fail on a taken name, copying picks a free one.
  */
 
 export type EntryPayload = { name: string; contentBase64: string };
@@ -19,6 +19,11 @@ function absoluteDirectory({ worktreePath, path }: Destination): string {
 
 export async function createFile(workspaceId: string, path: string, content = ""): Promise<void> {
   await daemonClient.call("file.write", { workspaceId, path, content, isNew: true });
+}
+
+/** Replaces the content of a file. */
+export async function saveFile(workspaceId: string, path: string, content: string): Promise<void> {
+  await daemonClient.call("file.write", { workspaceId, path, content });
 }
 
 export async function createFolder(workspaceId: string, path: string): Promise<void> {

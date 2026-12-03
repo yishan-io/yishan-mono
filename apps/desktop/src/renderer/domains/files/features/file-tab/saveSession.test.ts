@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fileSessionStore } from "../../state/fileSessionStore";
-import { saveFile } from "./saveFile";
+import { saveSession } from "./saveSession";
 
 const mocks = vi.hoisted(() => ({ writeFile: vi.fn() }));
 
@@ -19,13 +19,13 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("saveFile", () => {
+describe("saveSession", () => {
   it("writes the content and marks the session saved", async () => {
     const key = open();
     fileSessionStore.getState().setContent(key, "b");
     mocks.writeFile.mockResolvedValueOnce(undefined);
 
-    await saveFile(key, "b");
+    await saveSession(key, "b");
 
     expect(mocks.writeFile).toHaveBeenCalledWith({ workspaceId: "w1", path: "a.ts", content: "b" });
     expect(sessions()[key]).toMatchObject({ content: "b", savedContent: "b" });
@@ -36,7 +36,7 @@ describe("saveFile", () => {
     const key = open();
     mocks.writeFile.mockRejectedValueOnce(new Error("disk full"));
 
-    await saveFile(key, "b");
+    await saveSession(key, "b");
 
     expect(sessions()[key]).toMatchObject({ content: "a", savedContent: "a" });
     expect(error).toHaveBeenCalled();

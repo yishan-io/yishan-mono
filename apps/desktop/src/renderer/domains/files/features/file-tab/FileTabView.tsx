@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { fileSessionStore } from "../../state/fileSessionStore";
 import { FileEditor } from "../file-editor/FileEditor";
 import { MediaPreview } from "./MediaPreview";
-import { saveFile } from "./saveFile";
+import { saveSession } from "./saveSession";
 import { buildWorkspaceFileUrl } from "./workspaceFileUrl";
 
 type FileTabViewProps = {
@@ -81,7 +81,7 @@ export function FileTabView({ sessionKey, active }: FileTabViewProps) {
         isDeleted={session.isDeleted}
         isIgnored={session.isIgnored}
         onContentChange={(next) => fileSessionStore.getState().setContent(sessionKey, next)}
-        onSave={(next) => saveFile(sessionKey, next)}
+        onSave={(next) => saveSession(sessionKey, next)}
         {...shared}
       />
     );
