@@ -4,8 +4,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TaskLinkRow } from "./TaskLinkRow";
 
-vi.mock("../../hooks/useLocalTaskMutations", () => ({
-  useUnlinkLocalTaskWorkspace: () => ({ mutate: vi.fn() }),
+vi.mock("../../hooks/useLocalTaskMutation", () => ({
+  useLocalTaskMutation: () => ({ mutate: vi.fn() }),
 }));
 vi.mock("../../hooks/useLocalTaskMutationState", async () => {
   return (await import("../../hooks/taskHubHooks.testUtils")).mockLocalTaskMutationStateHooks;

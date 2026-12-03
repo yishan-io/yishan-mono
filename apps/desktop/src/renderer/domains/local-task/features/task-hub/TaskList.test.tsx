@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetMockTaskHub, setMockMutationLoading } from "../../hooks/taskHubHooks.testUtils";
 import { TaskList } from "./TaskList";
 
-const writes = vi.hoisted(() => ({ updateLocalTaskStatus: vi.fn() }));
-vi.mock("../../hooks/useLocalTaskMutations", async () =>
+const writes = vi.hoisted(() => ({ updateLocalTask: vi.fn() }));
+vi.mock("../../hooks/useLocalTaskMutation", async () =>
   (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(writes),
 );
 vi.mock("../../hooks/useLocalTaskMutationState", async () => {
@@ -153,7 +153,7 @@ describe("TaskList", () => {
     fireEvent.click(screen.getByRole("button", { name: "localTask.status.progressing" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "localTask.status.done" }));
 
-    expect(writes.updateLocalTaskStatus).toHaveBeenCalledExactlyOnceWith(task.id, "done");
+    expect(writes.updateLocalTask).toHaveBeenCalledExactlyOnceWith(task.id, { status: "done" });
     expect(onSelect).not.toHaveBeenCalled();
   });
 });

@@ -6,8 +6,9 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPlus } from "react-icons/lu";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
-import { useCreateLocalTaskTag } from "../../hooks/useLocalTaskMutations";
+import { createLocalTaskTag } from "../../mutations/tagMutations";
 import { TagSelector } from "./TagSelector";
 
 const NO_TAGS: TagRef[] = [];
@@ -28,7 +29,7 @@ export function TagsEditor({ tagRefs = NO_TAGS, onTagIdsChange, onError, disable
   const { catalog: tagCatalog } = useLocalTaskTagCatalog();
   const { isMutationLoading } = useLocalTaskMutationState();
   const isDisabled = disabled || isMutationLoading;
-  const { mutateAsync: createTag } = useCreateLocalTaskTag();
+  const { mutateAsync: createTag } = useLocalTaskMutation(createLocalTaskTag);
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);

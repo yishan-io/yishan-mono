@@ -8,9 +8,8 @@ import { TagsEditor } from "./TagsEditor";
 
 const createTag = vi.hoisted(() => vi.fn());
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../../hooks/useLocalTaskMutations", () => ({
-  useCreateLocalTaskTag: () => ({ mutateAsync: createTag }),
-  useUpdateLocalTaskTagColor: () => ({ mutateAsync: vi.fn() }),
+vi.mock("../../hooks/useLocalTaskMutation", () => ({
+  useLocalTaskMutation: () => ({ mutateAsync: createTag }),
 }));
 vi.mock("../../hooks/useLocalTaskMutationState", async () => {
   return (await import("../../hooks/taskHubHooks.testUtils")).mockLocalTaskMutationStateHooks;

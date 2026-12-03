@@ -40,8 +40,7 @@ vi.mock("../../hooks/useLocalTaskDetail", async () => {
 vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
-vi.mock("../../commands/localTaskCommands", () => commands);
-vi.mock("../../hooks/useLocalTaskMutations", async () =>
+vi.mock("../../hooks/useLocalTaskMutation", async () =>
   (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(commands),
 );
 vi.mock("react-i18next", () => ({

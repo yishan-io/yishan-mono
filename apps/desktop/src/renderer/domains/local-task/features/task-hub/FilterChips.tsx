@@ -5,7 +5,7 @@ import type { Tag } from "@shared/contracts/generated/daemon";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBox, LuCircleDot, LuTag, LuX } from "react-icons/lu";
-import { useSetLocalTaskHubFilters } from "../../hooks/useLocalTaskMutations";
+import { useSetLocalTaskHubFilters } from "../../hooks/useLocalTaskMutation";
 import type { LocalTaskFilters } from "../../localTaskTypes";
 
 type ProjectFilterOption = { id: string; name: string; icon?: string };

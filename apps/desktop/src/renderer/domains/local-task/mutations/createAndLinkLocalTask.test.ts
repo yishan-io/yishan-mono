@@ -1,25 +1,12 @@
-// @vitest-environment jsdom
-
 import type { Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@shared/ids/generateId", () => ({ generateId: () => "generated-task-id" }));
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { renderHook } from "@testing-library/react";
-import { type ReactNode, createElement } from "react";
-import type { CreateLocalTaskInput } from "../localTaskTypes";
 import { localTaskKeys } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
-import { useCreateAndLinkLocalTask } from "./useLocalTaskMutations";
-
-function createAndLinkLocalTask(input: CreateLocalTaskInput, workspaceId: string) {
-  const wrapper = ({ children }: { children: ReactNode }) =>
-    createElement(QueryClientProvider, { client: rendererQueryClient }, children);
-  const { result } = renderHook(() => useCreateAndLinkLocalTask(), { wrapper });
-  return result.current(input, workspaceId);
-}
+import { createAndLinkLocalTask } from "./taskMutations";
 
 const workspaceMocks = vi.hoisted(() => ({ selectFolderInFileTree: vi.fn() }));
 vi.mock("@renderer/domains/workspace", () => workspaceMocks);
@@ -82,7 +69,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("Local Task workspace creation and document commands", () => {
+describe("createAndLinkLocalTask", () => {
   it("creates and links a workspace task", async () => {
     vi.mocked(rpc["localTask.create"]).mockResolvedValue(task);
     vi.mocked(rpc["localTask.linkWorkspace"]).mockResolvedValue(link);
@@ -90,7 +77,7 @@ describe("Local Task workspace creation and document commands", () => {
     vi.mocked(rpc["localTask.listWorkspaceLinks"]).mockResolvedValue([link]);
     rendererQueryClient.setQueryData(localTaskKeys.tagCatalog(getQueryScope()), []);
 
-    const result = await createAndLinkLocalTask({ title: "Task" }, "workspace-1");
+    const result = await createAndLinkLocalTask({ input: { title: "Task" }, workspaceId: "workspace-1" });
 
     expect(result).toEqual({ status: "linked", task });
 
@@ -104,15 +91,10 @@ describe("Local Task workspace creation and document commands", () => {
     vi.mocked(rpc["localTask.linkWorkspace"]).mockRejectedValue(new Error("link failed"));
     rendererQueryClient.setQueryData(localTaskKeys.tagCatalog(getQueryScope()), []);
 
-    const result = await createAndLinkLocalTask({ title: "Task" }, "workspace-1");
+    const result = await createAndLinkLocalTask({ input: { title: "Task" }, workspaceId: "workspace-1" });
 
     expect(result).toEqual({ status: "created", task, linkError: "link failed" });
     expect(rendererQueryClient.getQueryData(localTaskKeys.task(getQueryScope(), task.id))).toEqual(task);
-    const latestWrite = rendererQueryClient
-      .getMutationCache()
-      .findAll({ mutationKey: localTaskKeys.mutation(getQueryScope()) })
-      .at(-1);
-    expect(latestWrite?.state.error).toEqual(new Error("link failed"));
     expect(rpc["localTask.create"]).toHaveBeenCalledTimes(1);
     expect(rendererQueryClient.getQueryState(localTaskKeys.tagCatalog(getQueryScope()))?.isInvalidated).toBe(true);
   });

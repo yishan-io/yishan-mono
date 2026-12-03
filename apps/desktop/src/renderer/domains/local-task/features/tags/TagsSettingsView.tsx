@@ -10,8 +10,9 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
-import { useDeleteLocalTaskTag, useUpdateLocalTaskTagColor } from "../../hooks/useLocalTaskMutations";
+import { deleteLocalTaskTag, updateLocalTaskTagColor } from "../../mutations/tagMutations";
 import { toLoadState } from "../../queries/localTaskQueries";
 import { TagRow } from "./TagRow";
 
@@ -31,8 +32,8 @@ function getFilteredTagCatalog(tagCatalog: Tag[], searchQuery: string): Tag[] {
 
 /** Renders searchable, virtualized Local Task tag management rows. */
 export function TaskTagsSettingsView() {
-  const { mutateAsync: deleteLocalTaskTag } = useDeleteLocalTaskTag();
-  const { mutateAsync: updateLocalTaskTagColor } = useUpdateLocalTaskTagColor();
+  const { mutateAsync: deleteTag } = useLocalTaskMutation(deleteLocalTaskTag);
+  const { mutateAsync: updateTagColor } = useLocalTaskMutation(updateLocalTaskTagColor);
   const { t } = useTranslation();
   const tagCatalogQuery = useLocalTaskTagCatalog();
   const tagCatalog = tagCatalogQuery.catalog;
@@ -132,23 +133,23 @@ export function TaskTagsSettingsView() {
   }, []);
   const handleTagColorChange = useCallback(
     async (tagId: string, color: string | null) => {
-      await updateLocalTaskTagColor({ id: tagId, color });
+      await updateTagColor({ id: tagId, color });
     },
-    [updateLocalTaskTagColor],
+    [updateTagColor],
   );
   const handleConfirmDelete = useCallback(async () => {
     if (!deletingTag || isDeleting) return;
     setIsDeleting(true);
     setMutationError(null);
     try {
-      await deleteLocalTaskTag(deletingTag.id);
+      await deleteTag(deletingTag.id);
       setDeletingTag(null);
     } catch (error) {
       setMutationError(getErrorMessage(error));
     } finally {
       setIsDeleting(false);
     }
-  }, [deleteLocalTaskTag, deletingTag, isDeleting]);
+  }, [deleteTag, deletingTag, isDeleting]);
 
   return (
     <>

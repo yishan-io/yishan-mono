@@ -62,7 +62,7 @@ const REMOVED_ROOT_DIRECTORIES = [
 ];
 
 /** Domains whose `commands/` has not been split into mutations/ and its users yet. Only remove entries. */
-const DOMAINS_WITH_COMMANDS = ["agent", "browser", "files", "git", "local-task", "notification"];
+const DOMAINS_WITH_COMMANDS = ["agent", "browser", "files", "git", "notification"];
 
 const RULES = {
   "R1-ui-transport":

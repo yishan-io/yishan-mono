@@ -1,5 +1,4 @@
 import { restoreAgentChatSessionsFromDaemon } from "@renderer/domains/agent";
-import { refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { sessionStore } from "@renderer/domains/session";
 import { restoreTerminalSessionsFromDaemon } from "@renderer/domains/terminal";
 import { refreshWorkspaceLists } from "@renderer/domains/workspace";
@@ -19,8 +18,6 @@ export function useLoadWorkspaces(): void {
     let disposed = false;
     const load = async () => {
       await refreshWorkspaceLists();
-      if (disposed) return;
-      await refreshProgressingLocalTaskCount();
       if (disposed) return;
       await restoreTerminalSessionsFromDaemon(() =>
         daemonClient.call("terminal.listSessions", { includeExited: false }),

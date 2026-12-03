@@ -1,7 +1,7 @@
 import { seedProjects } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createWorkspaceForLocalTask } from "./localTaskWorkspaceCommands";
+import { createWorkspaceForLocalTask } from "./createWorkspaceForLocalTask";
 
 const workspaceMocks = vi.hoisted(() => ({
   createWorkspace: vi.fn(),

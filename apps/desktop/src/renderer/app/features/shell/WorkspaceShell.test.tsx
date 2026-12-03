@@ -14,7 +14,6 @@ import { WorkspaceShell } from "./WorkspaceShell";
 const commandMocks = vi.hoisted(() => ({
   listTerminalSessions: vi.fn(async () => []),
   loadWorkspaceSnapshot: vi.fn(async () => undefined),
-  refreshProgressingLocalTaskCount: vi.fn(async () => undefined),
   setActiveWorkspace: vi.fn(async () => undefined),
   activateProject: vi.fn(),
   activateWorkspace: vi.fn(),
@@ -57,7 +56,6 @@ vi.mock("@renderer/transport/daemon/events", () => ({
 }));
 
 vi.mock("@renderer/domains/local-task", () => ({
-  refreshProgressingLocalTaskCount: commandMocks.refreshProgressingLocalTaskCount,
   TaskHubView: () => <div data-testid="task-hub-view" />,
 }));
 
@@ -151,21 +149,6 @@ describe("WorkspaceShell", () => {
     // A snapshot load, as for an organization switch, loads that scope's projects.
     commandMocks.loadWorkspaceSnapshot.mockImplementation(load);
   }
-
-  it("refreshes the progressing-task count once on mount", async () => {
-    setWorkspaceProjectsLoaded();
-    workspaceStore.getState().setSelection({ workspaceId: "workspace-1" });
-
-    render(
-      <MemoryRouter>
-        <WorkspaceShell />
-      </MemoryRouter>,
-    );
-
-    await waitFor(() => {
-      expect(commandMocks.refreshProgressingLocalTaskCount).toHaveBeenCalledTimes(1);
-    });
-  });
 
   it("loads the workspace snapshot on mount and again when selected organization changes", async () => {
     render(

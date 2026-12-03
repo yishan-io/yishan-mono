@@ -6,10 +6,11 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
-import { useUpdateLocalTaskTagColor } from "../../hooks/useLocalTaskMutations";
+import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { getLocalTaskTagsValidationError, normalizeLocalTaskTag } from "../../localTaskTags";
 import { isLocalTaskTagSelected, toggleLocalTaskTagSelection } from "../../localTaskTags";
 import { sortLocalTaskTagsSelectedFirst } from "../../localTaskTags";
+import { updateLocalTaskTagColor } from "../../mutations/tagMutations";
 
 const TAG_OPTION_HEIGHT = 36;
 
@@ -23,7 +24,7 @@ type Props = {
 export function TagSelector({ tags, disabled, onChange }: Props) {
   const { t } = useTranslation();
   const { catalog: tagCatalog } = useLocalTaskTagCatalog();
-  const { mutateAsync: updateTagColor } = useUpdateLocalTaskTagColor();
+  const { mutateAsync: updateTagColor } = useLocalTaskMutation(updateLocalTaskTagColor);
   const label = t("localTask.fields.tags");
   const inputId = useId();
   const listboxId = `${inputId}-listbox`;

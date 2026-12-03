@@ -1,12 +1,21 @@
 // @vitest-environment jsdom
 import { getQueryScope, sessionStore } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { type ReactNode, createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalTaskFilters } from "../localTaskTypes";
+import type { TaskHubFilterIntent } from "../mutations/hubFilterMutations";
+import { deleteLocalTaskTag } from "../mutations/tagMutations";
 import { localTaskKeys, localTaskQueries } from "../queries/localTaskQueries";
-import { localTaskWrites } from "./useLocalTaskMutations.testUtils";
+import { useLocalTaskMutation, useSetLocalTaskHubFilters } from "./useLocalTaskMutation";
+import { useLocalTaskMutationState } from "./useLocalTaskMutationState";
 
-const { setLocalTaskHubFilters } = localTaskWrites;
+const wrapper = ({ children }: { children: ReactNode }) =>
+  createElement(QueryClientProvider, { client: rendererQueryClient }, children);
+const setLocalTaskHubFilters = (intent: TaskHubFilterIntent) =>
+  renderHook(() => useSetLocalTaskHubFilters(), { wrapper }).result.current(intent);
 
 const preferenceIO = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn() }));
 const rpc = vi.hoisted(() => ({
@@ -58,6 +67,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   rendererQueryClient.clear();
 });
 
@@ -109,6 +119,19 @@ describe("Task Hub filters", () => {
     expect(latestWriteError()).toEqual(new Error("disk full"));
   });
 
+  it.each([null, {}, { isInitialized: true }, { filters: "bad" }])(
+    "treats a stored value of another shape (%j) as no filters",
+    async (value) => {
+      vi.mocked(preferenceIO.load).mockResolvedValueOnce({ isInitialized: true, ...value });
+      expect(await fetchFilters()).toEqual({});
+    },
+  );
+
+  it("stores only filter fields", async () => {
+    await setLocalTaskHubFilters({ priority: "high", query: "memory-only" } as LocalTaskFilters);
+    expect(preferenceIO.save).toHaveBeenCalledWith("org-a", { priority: "high" });
+  });
+
   it("does not write when the saved filters cannot be loaded", async () => {
     vi.mocked(preferenceIO.load).mockRejectedValueOnce(new Error("offline"));
 
@@ -140,10 +163,33 @@ describe("Task Hub filters", () => {
   it("reloads the saved filters after a tag deletion", async () => {
     rendererQueryClient.setQueryData(filtersKey(), { tagIds: ["source"] });
 
-    await localTaskWrites.deleteLocalTaskTag("source");
+    await deleteLocalTaskTag("source");
 
     expect(rendererQueryClient.getQueryState(filtersKey())?.isInvalidated).toBe(true);
     expect(preferenceIO.save).not.toHaveBeenCalled();
+  });
+});
+
+describe("the shared write state", () => {
+  it("is busy until every write settles, and keeps the latest error", async () => {
+    const first = deferred<void>();
+    const { result } = renderHook(
+      () => ({ write: useLocalTaskMutation((run: () => Promise<void>) => run()), state: useLocalTaskMutationState() }),
+      { wrapper },
+    );
+
+    let pending = Promise.resolve();
+    await act(async () => {
+      pending = result.current.write.mutateAsync(() => first.promise);
+      await result.current.write.mutateAsync(() => Promise.reject(new Error("offline"))).catch(() => undefined);
+    });
+    await vi.waitFor(() => expect(result.current.state).toEqual({ isMutationLoading: true, mutationError: "offline" }));
+
+    await act(async () => {
+      first.resolve();
+      await pending;
+    });
+    await vi.waitFor(() => expect(result.current.state.isMutationLoading).toBe(false));
   });
 });
 

@@ -9,7 +9,7 @@ import type { Tag } from "@shared/contracts/generated/daemon";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuBox, LuChartNoAxesColumnIncreasing, LuChevronRight, LuCircleDot, LuTag } from "react-icons/lu";
-import { useSetLocalTaskHubFilters } from "../../hooks/useLocalTaskMutations";
+import { useSetLocalTaskHubFilters } from "../../hooks/useLocalTaskMutation";
 import { sortLocalTaskTagsSelectedFirst } from "../../localTaskTags";
 import type { LocalTaskFilters, LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
 

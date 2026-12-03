@@ -4,7 +4,6 @@ import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { MetadataField } from "@renderer/ui/task/MetadataField";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
-import { refreshLocalTaskContext } from "../../commands/localTaskCommands";
 import { useLocalTaskContext } from "../../hooks/useLocalTaskDetail";
 import type { LocalTaskContextFileName } from "../../localTaskTypes";
 
@@ -26,10 +25,7 @@ export function ContextFiles({ taskId, onOpen }: Props) {
   return (
     <>
       {contextQuery.isError ? (
-        <ErrorRetryAlert
-          message={getErrorMessage(contextQuery.error)}
-          onRetry={() => void refreshLocalTaskContext(taskId)}
-        />
+        <ErrorRetryAlert message={getErrorMessage(contextQuery.error)} onRetry={() => void contextQuery.refetch()} />
       ) : null}
       {context ? (
         <MetadataField label={t("localTask.context.files")}>

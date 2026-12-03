@@ -10,9 +10,10 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
-import { useUpdateLocalTaskStatus } from "../../hooks/useLocalTaskMutations";
 import type { LocalTaskStatus } from "../../localTaskTypes";
+import { updateLocalTask } from "../../mutations/taskMutations";
 
 const TASK_ROW_ESTIMATE = 44;
 const TASK_LIST_DATA_COLUMNS = "1.75rem minmax(3.25rem, 4.5rem) 1.75rem minmax(0, 1fr)";
@@ -42,7 +43,7 @@ export function TaskList({
   const { t } = useTranslation();
   const { catalog: tagCatalog } = useLocalTaskTagCatalog();
   const { isMutationLoading } = useLocalTaskMutationState();
-  const { mutate: updateStatus } = useUpdateLocalTaskStatus();
+  const { mutate: updateTask } = useLocalTaskMutation(updateLocalTask);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [statusMenuAnchor, setStatusMenuAnchor] = useState<HTMLButtonElement | null>(null);
   const [statusMenuTask, setStatusMenuTask] = useState<Task | null>(null);
@@ -56,7 +57,7 @@ export function TaskList({
     setStatusMenuTask(task);
   }, []);
   const handleStatusChange = (status: LocalTaskStatus) => {
-    if (statusMenuTask) updateStatus({ taskId: statusMenuTask.id, status });
+    if (statusMenuTask) updateTask({ taskId: statusMenuTask.id, input: { status } });
   };
   const virtualizer = useVirtualizer({
     count: tasks.length,

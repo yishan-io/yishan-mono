@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { workspaceStore } from "@renderer/domains/workspace";
+import { seedProjects, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -32,10 +34,9 @@ vi.mock("../../hooks/useLocalTaskMutationState", async () => {
 vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
-vi.mock("../../hooks/useLocalTaskMutations", async () =>
+vi.mock("../../hooks/useLocalTaskMutation", async () =>
   (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom({}),
 );
-vi.mock("../../commands/localTaskCommands", () => ({}));
 vi.mock("@renderer/domains/files", () => ({
   markdownService: { parse: vi.fn(async (content: string) => `<p>${content}</p>`) },
   FileTree: ({
@@ -115,6 +116,23 @@ describe("TaskDetails", () => {
 
     expect(screen.getByText("Project One")).toBeTruthy();
     expect(screen.getByTestId("local-task-project-icon").textContent).toBe("project-icon-rocket");
+  });
+
+  it.each([
+    ["selects the project's primary workspace", "primary" as const, "w1"],
+    ["keeps the selection when the project has no primary workspace", "worktree" as const, "other"],
+  ])("%s from the project field", (_name, kind, expected) => {
+    seedProjects([{ id: "project-1" }]);
+    seedWorkspaces([{ id: "w1", projectId: "project-1", kind }]);
+    workspaceStore.getState().setSelection({ workspaceId: "other" });
+    setMockTaskDetailsMap({
+      [task.id]: { task, project: { id: "project-1", name: "One", icon: "rocket", color: "#3B82F6" }, workspaces: [] },
+    });
+    renderDetails({ task: { ...task, projectId: "project-1" } });
+
+    fireEvent.click(screen.getByTestId("local-task-project-navigation"));
+
+    expect(workspaceStore.getState().activeWorkspaceId).toBe(expected);
   });
 
   it("retains the project section with a neutral placeholder when a project cannot be resolved", () => {

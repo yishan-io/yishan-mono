@@ -1,15 +1,12 @@
 import type { QueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
-import type {
-  Task as LocalTask,
-  Tag as LocalTaskTagCatalogEntry,
-  ProjectDisplay,
-  WorkspaceLink,
-} from "@shared/contracts/generated/daemon";
+import type { Task as LocalTask, ProjectDisplay, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
-import { loadTaskHubPreference } from "../daemon/taskHubPreferences";
 import type { LocalTaskFilters, LocalTaskLoadState } from "../localTaskTypes";
+
+/** The daemon preference that holds an organization's Task Hub filters. */
+export const HUB_FILTER_PREFERENCE = "task.filter";
 
 export const localTaskKeys = {
   all: (scope: QueryScope) => [scope, "local-task"] as const,
@@ -79,7 +76,7 @@ export const localTaskQueries = {
     queryOptions({
       queryKey: localTaskKeys.hubFilters(scope),
       queryFn: async (): Promise<LocalTaskFilters> =>
-        scope.organizationId ? normalizeHubFilters((await loadTaskHubPreference(scope.organizationId)).filters) : {},
+        scope.organizationId ? await loadHubFilters(scope.organizationId) : {},
       staleTime: Number.POSITIVE_INFINITY,
     }),
   /** The Task Hub list for the given filters and search text. */
@@ -137,6 +134,13 @@ export function normalizeHubFilters(filters: LocalTaskFilters): LocalTaskFilters
   return snapshot;
 }
 
+/** The stored filters; the daemon keeps them as opaque JSON, so another shape counts as no stored filters. */
+async function loadHubFilters(organizationId: string): Promise<LocalTaskFilters> {
+  const { value } = await daemonClient.call("preferences.get", { scope: organizationId, key: HUB_FILTER_PREFERENCE });
+  const filters = (value as { filters?: LocalTaskFilters } | null | undefined)?.filters;
+  return filters && typeof filters === "object" ? normalizeHubFilters(filters) : {};
+}
+
 /** A workspace's linked tasks and link history. */
 export type WorkspaceLocalTasks = { tasks: LocalTask[]; links: WorkspaceLink[] };
 
@@ -163,37 +167,6 @@ export function findCachedTask(client: QueryClient, scope: QueryScope, taskId: s
   return undefined;
 }
 
-/** Replaces the catalog entry with the same key, or appends it. */
-export function upsertTagCatalogEntry(
-  catalog: LocalTaskTagCatalogEntry[] | undefined,
-  entry: LocalTaskTagCatalogEntry,
-): LocalTaskTagCatalogEntry[] {
-  const current = catalog ?? [];
-  return current.some((tag) => tag.key === entry.key)
-    ? current.map((tag) => (tag.key === entry.key ? entry : tag))
-    : [...current, entry];
-}
-
-/** Applies a rename: the renamed tag replaces both its old entry and a merged-away one. */
-export function renameTagCatalogEntry(
-  catalog: LocalTaskTagCatalogEntry[] | undefined,
-  renamedTag: LocalTaskTagCatalogEntry,
-  removedTagId: string | undefined,
-): LocalTaskTagCatalogEntry[] {
-  const replacedTagId = removedTagId ?? renamedTag.id;
-  const remaining = (catalog ?? []).filter((tag) => tag.id !== replacedTagId);
-  return remaining.some((tag) => tag.id === renamedTag.id)
-    ? remaining.map((tag) => (tag.id === renamedTag.id ? renamedTag : tag))
-    : [...remaining, renamedTag];
-}
-
-export function removeTagCatalogEntry(
-  catalog: LocalTaskTagCatalogEntry[] | undefined,
-  tagId: string,
-): LocalTaskTagCatalogEntry[] | undefined {
-  return catalog?.filter((tag) => tag.id !== tagId);
-}
-
 /** Maps a query's status to the load states Local Task views render. */
 export function toLoadState(query: {
   status: "pending" | "error" | "success";
@@ -202,22 +175,4 @@ export function toLoadState(query: {
   if (query.status === "success") return "loaded";
   if (query.status === "error") return "error";
   return query.fetchStatus === "fetching" ? "loading" : "idle";
-}
-
-const TASK_CONTEXT_PREFIX = ".my-context/task-context/";
-
-/**
- * The task ids whose Task Context documents a file change touched, or null
- * when the change carries no paths and every context may have changed.
- */
-export function taskIdsForContextChanges(changedRelativePaths: string[] | undefined): string[] | null {
-  if (!changedRelativePaths || changedRelativePaths.length === 0) return null;
-  const taskIds = new Set<string>();
-  for (const changedPath of changedRelativePaths) {
-    const normalizedPath = changedPath.replaceAll("\\", "/").replace(/^\.\//, "");
-    if (!normalizedPath.startsWith(TASK_CONTEXT_PREFIX)) continue;
-    const taskId = normalizedPath.slice(TASK_CONTEXT_PREFIX.length).split("/")[0];
-    if (taskId) taskIds.add(taskId);
-  }
-  return [...taskIds];
 }

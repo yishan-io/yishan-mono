@@ -68,8 +68,7 @@ const commands = vi.hoisted(() => ({
   renameLocalTaskTag: vi.fn(async () => ({ tag: createCatalogEntry(1) })),
   updateLocalTaskTagColor: vi.fn(async () => undefined),
 }));
-vi.mock("../../commands/localTaskCommands", () => commands);
-vi.mock("../../hooks/useLocalTaskMutations", async () =>
+vi.mock("../../hooks/useLocalTaskMutation", async () =>
   (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(commands),
 );
 vi.mock("react-i18next", () => ({

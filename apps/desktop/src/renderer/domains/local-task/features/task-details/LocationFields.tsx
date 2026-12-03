@@ -1,5 +1,5 @@
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
-import { workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces, workspaceStore } from "@renderer/domains/workspace";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 import { MetadataField } from "@renderer/ui/task/MetadataField";
@@ -8,7 +8,6 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
 import { HiCubeTransparent, HiOutlineCube } from "react-icons/hi2";
 import { LuFolder } from "react-icons/lu";
-import { navigateToLocalTaskProject } from "../../commands/localTaskCommands";
 import { useLocalTaskDetails } from "../../hooks/useLocalTaskDetail";
 
 type Props = { task: Task };
@@ -41,7 +40,7 @@ export function LocationFields({ task }: Props) {
         {project ? (
           <ButtonBase
             data-testid="local-task-project-navigation"
-            onClick={() => navigateToLocalTaskProject(project.id)}
+            onClick={() => selectPrimaryWorkspace(project.id)}
             sx={NAVIGATION_ITEM_SX}
           >
             <ProjectIcon icon={project.icon} color={project.color} testId="local-task-project-icon" />
@@ -105,4 +104,12 @@ export function LocationFields({ task }: Props) {
       </MetadataField>
     </>
   );
+}
+
+/** Selects a project's primary workspace; one that is not loaded leaves the selection alone. */
+function selectPrimaryWorkspace(projectId: string): void {
+  const primary = getWorkspaces().find(
+    (workspace) => workspace.kind === "primary" && workspace.projectId === projectId,
+  );
+  if (primary) workspaceStore.getState().activateWorkspace({ workspaceId: primary.id, projectId });
 }

@@ -1,6 +1,7 @@
+import { getQueryScope } from "@renderer/domains/session";
 import { getWorkspaces, isWorkspaceListLoaded } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/query/queryClient";
-import { refreshProgressingLocalTaskCount } from "../commands/localTaskCommands";
+import { localTaskKeys } from "../queries/localTaskQueries";
 
 /**
  * Refetches the progressing Local Task count when the workspace list changes:
@@ -14,8 +15,6 @@ export function startProgressingCountSync(): () => void {
     const workspaces = getWorkspaces();
     if (workspaces === previous) return;
     previous = workspaces;
-    void refreshProgressingLocalTaskCount().catch((error) =>
-      console.error("Failed to refresh the progressing Local Task count", error),
-    );
+    void rendererQueryClient.invalidateQueries({ queryKey: localTaskKeys.progressingCount(getQueryScope()) });
   });
 }

@@ -42,14 +42,10 @@ const projectMocks = vi.hoisted(() => ({
 
 const commands = vi.hoisted(() => ({
   createLocalTaskTag: vi.fn(),
-  refreshLocalTaskContext: vi.fn(async () => undefined),
-  navigateToLocalTaskProject: vi.fn(),
-  openLocalTaskContextInFileTree: vi.fn(),
   setLocalTaskHubFilters: vi.fn(
-    async (_intent: import("../../hooks/useLocalTaskMutations").TaskHubFilterIntent) => undefined,
+    async (_intent: import("../../mutations/hubFilterMutations").TaskHubFilterIntent) => undefined,
   ),
   updateLocalTask: vi.fn(async () => undefined),
-  updateLocalTaskStatus: vi.fn(async () => undefined),
   updateLocalTaskTagColor: vi.fn(async () => undefined),
 }));
 vi.mock("../../hooks/useLocalTaskMutationState", async () => {
@@ -67,14 +63,13 @@ vi.mock("../../hooks/useLocalTaskDetail", async () => {
 vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
-vi.mock("../../commands/localTaskCommands", () => commands);
-vi.mock("../../hooks/useLocalTaskMutations", async () =>
+vi.mock("../../hooks/useLocalTaskMutation", async () =>
   (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(commands),
 );
 const workspaceCommands = vi.hoisted(() => ({
   createWorkspaceForLocalTask: vi.fn((): Promise<string> => Promise.resolve("workspace-1")),
 }));
-vi.mock("../../commands/localTaskWorkspaceCommands", () => workspaceCommands);
+vi.mock("./createWorkspaceForLocalTask", () => workspaceCommands);
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, options?: { field?: string; page?: number; title?: string; taskId?: string }) =>
@@ -442,7 +437,7 @@ describe("TaskHubView", () => {
     fireEvent.click(screen.getByRole("button", { name: "localTask.status.progressing" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "localTask.status.done" }));
 
-    expect(commands.updateLocalTaskStatus).toHaveBeenCalledExactlyOnceWith("task-1", "done");
+    expect(commands.updateLocalTask).toHaveBeenCalledExactlyOnceWith("task-1", { status: "done" });
     expect(screen.getByRole("textbox", { name: "localTask.search.label" })).toBeTruthy();
   });
 

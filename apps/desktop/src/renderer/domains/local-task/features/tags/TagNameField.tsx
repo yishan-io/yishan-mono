@@ -4,8 +4,9 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
-import { useRenameLocalTaskTag } from "../../hooks/useLocalTaskMutations";
+import { renameLocalTaskTag } from "../../mutations/tagMutations";
 
 type Props = {
   tag: Tag;
@@ -18,7 +19,7 @@ export function TagNameField({ tag, onClose, onError }: Props) {
   const { t } = useTranslation();
   const { catalog } = useLocalTaskTagCatalog();
   const { isMutationLoading } = useLocalTaskMutationState();
-  const { mutateAsync: renameTag } = useRenameLocalTaskTag();
+  const { mutateAsync: renameTag } = useLocalTaskMutation(renameLocalTaskTag);
   const [name, setName] = useState(tag.name);
   const [isRenaming, setIsRenaming] = useState(false);
   const isMergeTarget = catalog.some(

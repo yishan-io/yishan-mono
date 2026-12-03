@@ -10,13 +10,10 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
-import {
-  useCreateAndLinkLocalTask,
-  useCreateLocalTask,
-  useLinkLocalTaskWorkspace,
-} from "../../hooks/useLocalTaskMutations";
 import type { LocalTaskPriority } from "../../localTaskTypes";
+import { createAndLinkLocalTask, createLocalTask, linkLocalTaskWorkspace } from "../../mutations/taskMutations";
 import { localTaskQueries } from "../../queries/localTaskQueries";
 import { localTaskTemplateStore } from "../../state/localTaskTemplateStore";
 import { TagsEditor } from "../tags/TagsEditor";
@@ -31,11 +28,11 @@ type Props = {
   workspaceId?: string;
 };
 
-/** Collects metadata and creates one Local Task through the command layer. */
+/** Collects metadata and creates one Local Task. */
 export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
-  const { mutateAsync: createLocalTask } = useCreateLocalTask();
-  const { mutateAsync: linkLocalTaskWorkspace } = useLinkLocalTaskWorkspace();
-  const createAndLinkLocalTask = useCreateAndLinkLocalTask();
+  const { mutateAsync: createTask } = useLocalTaskMutation(createLocalTask);
+  const { mutateAsync: linkWorkspace } = useLocalTaskMutation(linkLocalTaskWorkspace);
+  const { mutateAsync: createAndLinkTask } = useLocalTaskMutation(createAndLinkLocalTask);
   const { t } = useTranslation();
   const projects = useProjects();
   const workspaces = useWorkspaces();
@@ -98,7 +95,7 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
     setPartialLinkError(null);
     try {
       if (workspaceId && createdTask) {
-        await linkLocalTaskWorkspace({ taskId: createdTask.id, workspaceId });
+        await linkWorkspace({ taskId: createdTask.id, workspaceId });
         resetAndClose();
         return;
       }
@@ -117,12 +114,12 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
         tagIds,
       };
       if (!workspaceId) {
-        await createLocalTask(input);
+        await createTask(input);
         createAttemptIdRef.current = null;
         resetAndClose();
         return;
       }
-      const result = await createAndLinkLocalTask(input, workspaceId);
+      const result = await createAndLinkTask({ input, workspaceId });
       createAttemptIdRef.current = null;
       if (result.status === "created") {
         setCreatedTask(result.task);
@@ -136,12 +133,12 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
       else setSubmitError(errorMessage);
     }
   }, [
-    createAndLinkLocalTask,
-    createLocalTask,
+    createAndLinkTask,
+    createTask,
     createdTask,
     description,
     isMutationLoading,
-    linkLocalTaskWorkspace,
+    linkWorkspace,
     priority,
     project?.id,
     project?.organizationId,

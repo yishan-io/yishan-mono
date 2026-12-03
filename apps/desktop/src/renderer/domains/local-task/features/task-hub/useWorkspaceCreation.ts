@@ -5,7 +5,7 @@ import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createWorkspaceForLocalTask } from "../../commands/localTaskWorkspaceCommands";
+import { createWorkspaceForLocalTask } from "./createWorkspaceForLocalTask";
 
 type TaskHubWorkspaceCreation = {
   creatingTaskIds: ReadonlySet<string>;

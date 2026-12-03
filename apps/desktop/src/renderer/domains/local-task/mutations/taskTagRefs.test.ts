@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { createLocalTask, updateLocalTask } from "./localTaskDaemonClient";
+import { createLocalTask, updateLocalTask } from "./taskMutations";
 
-const rpc = vi.hoisted(() => ({ "localTask.create": vi.fn(), "localTask.update": vi.fn() }));
+const rpc = vi.hoisted(() => ({
+  "localTask.create": vi.fn(async () => ({ id: "task-1" })),
+  "localTask.update": vi.fn(async () => ({ id: "task-1" })),
+}));
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls(() => rpc);
@@ -29,13 +32,13 @@ describe("Local Task tag mapping", () => {
   });
 
   it("sends tagRefs when updating, including an empty list that clears the tags", async () => {
-    await updateLocalTask("task-1", { status: "done", tagIds: [] });
+    await updateLocalTask({ taskId: "task-1", input: { status: "done", tagIds: [] } });
 
     expect(rpc["localTask.update"]).toHaveBeenCalledWith({ id: "task-1", status: "done", tagRefs: [] });
   });
 
   it("leaves the tags alone when the update names no tag IDs", async () => {
-    await updateLocalTask("task-1", { status: "done" });
+    await updateLocalTask({ taskId: "task-1", input: { status: "done" } });
 
     expect(rpc["localTask.update"]).toHaveBeenCalledWith({ id: "task-1", status: "done" });
   });

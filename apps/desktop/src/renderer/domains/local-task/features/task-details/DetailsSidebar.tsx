@@ -5,9 +5,10 @@ import { TaskPrioritySelect } from "@renderer/ui/task/TaskPrioritySelect";
 import { TaskStatusSelect } from "@renderer/ui/task/TaskStatusSelect";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
+import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
-import { useUpdateLocalTask } from "../../hooks/useLocalTaskMutations";
 import type { LocalTaskContextFileName } from "../../localTaskTypes";
+import { updateLocalTask } from "../../mutations/taskMutations";
 import { ContextFiles } from "./ContextFiles";
 import { LocationFields } from "./LocationFields";
 import { TagsField } from "./TagsField";
@@ -22,7 +23,7 @@ type Props = {
 /** Editable Local Task metadata beside, or below, its description. */
 export function DetailsSidebar({ task, layout, onContextFileOpen }: Props) {
   const { t, i18n } = useTranslation();
-  const { mutate: updateTask } = useUpdateLocalTask();
+  const { mutate: updateTask } = useLocalTaskMutation(updateLocalTask);
   const { isMutationLoading } = useLocalTaskMutationState();
   const isSideBySide = layout === "side-by-side";
   const updatedAtDate = new Date(task.updatedAt);

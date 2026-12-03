@@ -9,8 +9,9 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuEllipsis } from "react-icons/lu";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
-import { useUnlinkLocalTaskWorkspace } from "../../hooks/useLocalTaskMutations";
+import { unlinkLocalTaskWorkspace } from "../../mutations/taskMutations";
 
 type Props = {
   link: WorkspaceLink;
@@ -21,7 +22,7 @@ type Props = {
 
 /** Renders one selectable current or historical workspace-task relationship and its supported actions. */
 export function TaskLinkRow({ link, task, selected, onSelect }: Props) {
-  const { mutate: unlink } = useUnlinkLocalTaskWorkspace();
+  const { mutate: unlink } = useLocalTaskMutation(unlinkLocalTaskWorkspace);
   const { catalog: tagCatalog } = useLocalTaskTagCatalog();
   const { isMutationLoading } = useLocalTaskMutationState();
   const { t } = useTranslation();

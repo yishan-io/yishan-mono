@@ -32,17 +32,12 @@ const commands = vi.hoisted(() => ({
     aliases: [name],
     color: null,
   })),
-  refreshLocalTaskContext: vi.fn(async () => undefined),
-  navigateToLocalTaskProject: vi.fn(),
   linkLocalTaskWorkspace: vi.fn(),
   createAndLinkLocalTask: vi.fn(),
-  openLocalTaskContextInFileTree: vi.fn(),
-  openLocalTaskContextFile: vi.fn(),
   selectWorkspaceLocalTask: vi.fn(),
   unlinkLocalTaskWorkspace: vi.fn(),
   updateLocalTask: vi.fn(async () => undefined),
   updateLocalTaskTagColor: vi.fn(async () => undefined),
-  updateLocalTaskLinkStatus: vi.fn(async () => undefined),
 }));
 vi.mock("../../hooks/useLocalTaskMutationState", async () => {
   return (await import("../../hooks/taskHubHooks.testUtils")).mockLocalTaskMutationStateHooks;
@@ -59,8 +54,7 @@ vi.mock("../../hooks/useLocalTaskDetail", async () => {
 vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
-vi.mock("../../commands/localTaskCommands", () => commands);
-vi.mock("../../hooks/useLocalTaskMutations", async () =>
+vi.mock("../../hooks/useLocalTaskMutation", async () =>
   (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(commands),
 );
 vi.mock("react-i18next", () => ({

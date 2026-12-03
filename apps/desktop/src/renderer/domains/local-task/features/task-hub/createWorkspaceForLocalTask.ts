@@ -1,5 +1,4 @@
-import { getProject, projectPrimaryWorkspace } from "@renderer/domains/workspace";
-import { createWorkspace } from "@renderer/domains/workspace";
+import { createWorkspace, getProject, projectPrimaryWorkspace } from "@renderer/domains/workspace";
 import type { Task } from "@shared/contracts/generated/daemon";
 
 const workspaceLaunchesInFlight = new Map<string, Promise<string>>();
@@ -21,17 +20,14 @@ function deriveLocalTaskWorkspaceNames(taskKey: string, taskTitle: string): { na
 async function launchWorkspaceForLocalTask(task: Task): Promise<string> {
   if (!task.key) throw new Error("The task has no key yet");
 
-  const projectId = task.projectId?.trim();
-  const project = getProject(projectId);
-  if (!projectId || !project) {
-    throw new Error("The task belongs to no project");
-  }
+  const project = getProject(task.projectId);
+  if (!project) throw new Error("The task belongs to no project");
 
   const { name, branch } = deriveLocalTaskWorkspaceNames(task.key, task.title);
   const sourceBranch = projectPrimaryWorkspace(project)?.branch || "main";
   const prompt = `Implement this Local Task.\n\nTitle: ${task.title}\n\nDescription:\n${task.description}`;
   return createWorkspace({
-    projectId,
+    projectId: project.id,
     name,
     sourceBranch,
     targetBranch: branch,
