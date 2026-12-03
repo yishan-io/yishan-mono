@@ -3,9 +3,9 @@ import { i18n } from "@renderer/i18n";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { ProjectCreateParams, ProjectCreateResult, ProjectUpdateParams } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { moveId } from "../project/projectRules";
 import { getProjects, getVisibleProjectIds } from "../queries/projectLookups";
 import { refreshProjects, updateCachedProjects, updateLocalFolders } from "../queries/workspaceCache";
+import { toListedFolder } from "../queries/workspaceQueries";
 
 /**
  * Creates one project; a local path without git becomes a local folder.
@@ -24,7 +24,7 @@ export async function createProject(
     const { project, folder } = created;
     if (folder) {
       updateLocalFolders((draft) => {
-        draft.push(folder);
+        draft.push(toListedFolder(folder));
       });
     }
 
@@ -76,6 +76,15 @@ export async function deleteProject(projectId: string): Promise<void> {
   } finally {
     scope.dispose();
   }
+}
+
+/** Moves draggedId to just before or after targetId; unknown IDs leave the list unchanged. */
+function moveId(ids: string[], draggedId: string, targetId: string, position: "before" | "after"): string[] {
+  if (draggedId === targetId || !ids.includes(draggedId) || !ids.includes(targetId)) return ids;
+  const remaining = ids.filter((id) => id !== draggedId);
+  const targetIndex = remaining.indexOf(targetId);
+  remaining.splice(position === "after" ? targetIndex + 1 : targetIndex, 0, draggedId);
+  return remaining;
 }
 
 function applyProjectOrder(projectIds: string[]): void {

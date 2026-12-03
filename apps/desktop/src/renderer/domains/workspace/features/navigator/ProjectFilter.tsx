@@ -17,7 +17,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuEye } from "react-icons/lu";
 import { setVisibleProjectIds } from "../../mutations/projectMutations";
-import { projectPath } from "../../project/projectRules";
+import { projectPath } from "../../projectRules";
 import { useProjects, useVisibleProjects } from "../../queries/projectLookups";
 
 /** Returns true when a project matches the quick-search keyword. */

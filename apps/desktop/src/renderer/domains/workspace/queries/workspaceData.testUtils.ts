@@ -1,9 +1,9 @@
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { isFolderWorkspace } from "../project/localFolder";
+import { isFolderWorkspace } from "../projectRules";
 import { projectKeys } from "./projectQueries";
-import { workspaceKeys } from "./workspaceQueries";
+import { toListedFolder, workspaceKeys } from "./workspaceQueries";
 
 /**
  * Test seeding for project data. Writes the cached projects of the current
@@ -116,7 +116,7 @@ export function buildWorkspace(overrides: Partial<WorkspaceRecord> & { id: strin
 export function seedWorkspaces(workspaces: Array<Partial<WorkspaceRecord> & { id: string }>): void {
   const scope = getQueryScope();
   const records = workspaces.map((workspace) => buildWorkspace(workspace));
-  const folders = records.filter((workspace) => isFolderWorkspace(workspace));
+  const folders = records.filter((workspace) => isFolderWorkspace(workspace)).map(toListedFolder);
   const projectWorkspaces = records.filter((workspace) => !isFolderWorkspace(workspace));
   const existing =
     rendererQueryClient.getQueryData<ProjectWithWorkspaces[]>(projectKeys.listWithWorkspaces(scope)) ?? [];

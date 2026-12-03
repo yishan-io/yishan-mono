@@ -1,9 +1,9 @@
 import { getPreference, workspacePreference } from "@renderer/domains/preferences";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { createProject } from "../../mutations/projectMutations";
-import { projectPrimaryWorkspace } from "../../project/projectRules";
-import { pickRandomProjectColor, pickRandomProjectIcon } from "../../project/randomProjectLook";
+import { projectPrimaryWorkspace } from "../../projectRules";
 import { workspaceStore } from "../../state/workspaceStore";
+import { pickRandomProjectColor, pickRandomProjectIcon } from "./randomProjectLook";
 
 /** Creates one project with the default settings and a random look, and selects it or its folder. */
 export async function createAndSelectProject(input: {

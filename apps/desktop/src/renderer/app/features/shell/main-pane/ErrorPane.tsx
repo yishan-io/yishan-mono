@@ -1,9 +1,4 @@
-import {
-  DeleteProjectDialog,
-  WorkspaceErrorState,
-  resolveWorkspaceProjectId,
-  useProjects,
-} from "@renderer/domains/workspace";
+import { DeleteProjectDialog, WorkspaceErrorState, useProjects } from "@renderer/domains/workspace";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useState } from "react";
 
@@ -14,7 +9,7 @@ type ErrorPaneProps = {
 /** Composes workspace error recovery with the project deletion dialog. */
 export function ErrorPane({ workspace }: ErrorPaneProps) {
   const projects = useProjects();
-  const projectId = resolveWorkspaceProjectId(workspace);
+  const projectId = workspace.projectId;
   const canDeleteProject = workspace.health === "path-missing" && projects.some((project) => project.id === projectId);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 

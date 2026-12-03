@@ -1,6 +1,6 @@
 import { externalAppPreference, updatePreference } from "@renderer/domains/preferences";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
-import { type ExternalAppId, SYSTEM_FILE_MANAGER_APP_ID } from "../../../externalApps";
+import { type ExternalAppId, SYSTEM_FILE_MANAGER_APP_ID } from "@shared/external-apps/externalApps";
 import { getWorkspace } from "../../../queries/workspaceLookups";
 
 /** Opens a workspace's folder in an external app, and remembers that app for the quick-open action. */

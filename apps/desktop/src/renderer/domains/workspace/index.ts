@@ -3,7 +3,7 @@
  *
  * Exports the commands, lookups, models and the Stores other Domains read.
  */
-export { getNavigatorWorkspaceIds } from "./navigation/navigatorOrder";
+export { getNavigatorWorkspaceIds } from "./features/navigator/navigatorOrder";
 export {
   getWorkspace,
   getWorkspaces,
@@ -27,7 +27,6 @@ export { startGitLocalPromotion } from "./subscriptions/gitLocalPromotion";
 export { startWorkspaceListSync } from "./subscriptions/workspaceListSync";
 export { startWorkspaceListReloadOnIdentityChange } from "./subscriptions/workspaceScopeReload";
 export { refreshWorkspaceLists } from "./queries/workspaceCache";
-export { resolveLocalWorkspaceIdForProject, resolveWorkspaceProjectId } from "./project/workspaceProject";
 
 // UI entry points
 export { WorkspaceErrorState } from "./features/workspace-error/WorkspaceErrorState";
@@ -35,10 +34,10 @@ export { ScriptOutputDialog } from "./features/script-output/ScriptOutputDialog"
 export { startWorkspaceEventHandlers } from "./subscriptions/workspaceEventHandlers";
 export { WorkspaceSettingsView } from "./features/workspace-settings/WorkspaceSettingsView";
 
-export { isFolderWorkspace } from "./project/localFolder";
+export { isFolderWorkspace } from "./projectRules";
 
 // Projects: a project groups its workspaces (the daemon returns ProjectWithWorkspaces).
-export { isGitWorkspace, projectDefaultBranch, projectPath, supportsGitFeatures } from "./project/projectRules";
+export { isGitWorkspace, projectDefaultBranch, projectPath, supportsGitFeatures } from "./projectRules";
 
 export {
   getProject,

@@ -2,10 +2,9 @@ import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { closeWorkspace } from "../../mutations/workspaceMutations";
-import { getNavigatorWorkspaceIds } from "../../navigation/navigatorOrder";
-import { resolveWorkspaceProjectId } from "../../project/workspaceProject";
 import { getWorkspace } from "../../queries/workspaceLookups";
 import { workspaceStore } from "../../state/workspaceStore";
+import { getNavigatorWorkspaceIds } from "../navigator/navigatorOrder";
 
 /** Moves the selection off a workspace to its navigator neighbour, the previous one first. */
 function selectNeighbour(workspaceId: string): void {
@@ -14,7 +13,7 @@ function selectNeighbour(workspaceId: string): void {
   const ids = getNavigatorWorkspaceIds();
   const index = ids.indexOf(workspaceId);
   const neighbour = index < 0 ? undefined : getWorkspace(ids[index - 1] ?? ids[index + 1]);
-  if (neighbour) activateWorkspace({ workspaceId: neighbour.id, projectId: resolveWorkspaceProjectId(neighbour) });
+  if (neighbour) activateWorkspace({ workspaceId: neighbour.id, projectId: neighbour.projectId });
   else setSelection({ workspaceId: "" });
 }
 

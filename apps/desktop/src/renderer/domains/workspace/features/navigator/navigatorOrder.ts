@@ -1,9 +1,9 @@
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
-import { isFolderWorkspace } from "../project/localFolder";
-import { projectPath } from "../project/projectRules";
-import { getVisibleProjects } from "../queries/projectLookups";
-import { getWorkspaces } from "../queries/workspaceLookups";
+import { isFolderWorkspace } from "../../projectRules";
+import { projectPath } from "../../projectRules";
+import { getVisibleProjects } from "../../queries/projectLookups";
+import { getWorkspaces } from "../../queries/workspaceLookups";
 
 type NavigatorProject = Pick<ProjectWithWorkspaces, "id" | "workspaces">;
 

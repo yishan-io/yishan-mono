@@ -13,8 +13,7 @@ import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { isFolderWorkspace } from "../../project/localFolder";
-import { resolveWorkspaceProjectId } from "../../project/workspaceProject";
+import { isFolderWorkspace } from "../../projectRules";
 import { useWorkspaces } from "../../queries/workspaceLookups";
 import { CommandsSection } from "./CommandsSection";
 import { GeneralSection } from "./GeneralSection";
@@ -37,9 +36,7 @@ export function ProjectConfigDialog({ project, onClose }: Props) {
   const { isSaving, saveError, save } = useSaveConfig(project, draft, onClose);
   const [activeSection, setActiveSection] = useState<SectionId>("general");
   const isFolderWorkspaceConfig = workspaces.some(
-    (workspace) =>
-      (resolveWorkspaceProjectId(workspace) === project.id || workspace.id === project.id) &&
-      isFolderWorkspace(workspace),
+    (workspace) => (workspace.projectId === project.id || workspace.id === project.id) && isFolderWorkspace(workspace),
   );
   const displayedSection = isFolderWorkspaceConfig && activeSection === "scripts" ? "general" : activeSection;
 

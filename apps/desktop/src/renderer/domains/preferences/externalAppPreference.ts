@@ -1,4 +1,4 @@
-import { EXTERNAL_APP_IDS, type ExternalAppId } from "@shared/contracts/externalApps";
+import { EXTERNAL_APP_IDS, type ExternalAppId } from "@shared/external-apps/externalApps";
 import { type Preference, toFields } from "./preference";
 
 type ExternalAppSettings = { lastUsedId?: ExternalAppId };

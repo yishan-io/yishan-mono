@@ -1,12 +1,12 @@
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { orderNavigatorWorkspaces } from "../../../navigation/navigatorOrder";
-import { supportsGitFeatures } from "../../../project/projectRules";
+import { supportsGitFeatures } from "../../../projectRules";
 import { useVisibleProjects } from "../../../queries/projectLookups";
 import { useWorkspaces } from "../../../queries/workspaceLookups";
 import { workspaceStore } from "../../../state/workspaceStore";
 import { workspaceTone } from "../../../state/workspaceStore";
+import { orderNavigatorWorkspaces } from "../navigatorOrder";
 import { buildTreeRows } from "./buildTreeRows";
 import type { TreeRow, TreeWorkspace } from "./types";
 

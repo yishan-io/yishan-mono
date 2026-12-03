@@ -11,6 +11,6 @@ export {
   SYSTEM_FILE_MANAGER_APP_ID,
   findExternalAppPreset,
   type ExternalAppId,
-} from "@shared/contracts/externalApps";
+} from "@shared/external-apps/externalApps";
 
 export type { ExternalClipboardReadOutcome, WorkspaceFileEntry } from "@shared/contracts/rpcRequestTypes";

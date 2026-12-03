@@ -1,7 +1,7 @@
 import type { BranchDropdownGroups } from "@renderer/ui/git/BranchDropdown";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useQuery } from "@tanstack/react-query";
-import { projectDefaultBranch, projectPrimaryWorkspace } from "../../project/projectRules";
+import { projectDefaultBranch, projectPrimaryWorkspace } from "../../projectRules";
 import { branchQueries } from "../../queries/branchQueries";
 import { defaultSourceBranch, groupSourceBranches } from "./sourceBranches";
 

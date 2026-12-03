@@ -1,4 +1,5 @@
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import { projectPath } from "../projectRules";
 
 /**
  * Builds a stand-in for queries/projectLookups over test-owned data, for tests
@@ -25,6 +26,11 @@ export function createProjectLookupsMock(
     useProject: project,
     getProjectOfWorkspace: (workspace: { projectId?: string; repoId?: string } | null | undefined) =>
       project(workspace?.projectId ?? workspace?.repoId),
+    isLocalCheckout: (workspace: WorkspaceRecord) => {
+      const owner = project(workspace.projectId);
+      const path = owner && projectPath({ workspaces: owner.workspaces ?? [] });
+      return workspace.kind === "primary" || Boolean(workspace.localPath && workspace.localPath === path);
+    },
     getProjects: projects,
     useProjects: projects,
     getVisibleProjectIds: visibleIds,

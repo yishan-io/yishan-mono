@@ -5,8 +5,7 @@ import { getNotificationColor } from "@renderer/ui/notification/notificationTone
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelectedWorkspace } from "../../hooks/useSelectedWorkspace";
-import { isFolderWorkspace } from "../../project/localFolder";
-import { resolveWorkspaceProjectId } from "../../project/workspaceProject";
+import { isFolderWorkspace } from "../../projectRules";
 import { useWorkspaces } from "../../queries/workspaceLookups";
 import { workspaceStore } from "../../state/workspaceStore";
 import { workspaceTone } from "../../state/workspaceStore";
@@ -32,9 +31,7 @@ export function WorkspaceSelector() {
     ),
     selected: candidate.id === workspaceId,
     onSelect: () =>
-      workspaceStore
-        .getState()
-        .activateWorkspace({ workspaceId: candidate.id, projectId: resolveWorkspaceProjectId(candidate) }),
+      workspaceStore.getState().activateWorkspace({ workspaceId: candidate.id, projectId: candidate.projectId }),
   }));
 
   return (

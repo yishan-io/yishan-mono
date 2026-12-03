@@ -3,8 +3,8 @@
 import { WorkspaceGitInfo } from "@renderer/domains/git/features/workspace-git-info/WorkspaceGitInfo";
 import { externalAppPreference } from "@renderer/domains/preferences";
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
-import type { ExternalAppId } from "@shared/contracts/externalApps";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { ExternalAppId } from "@shared/external-apps/externalApps";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";

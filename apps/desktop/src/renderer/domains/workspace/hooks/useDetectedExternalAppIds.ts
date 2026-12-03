@@ -1,6 +1,6 @@
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
+import type { ExternalAppId } from "@shared/external-apps/externalApps";
 import { useEffect, useState } from "react";
-import type { ExternalAppId } from "../externalApps";
 
 /** Resolves detected external-app ids from the desktop host bridge. */
 export function useDetectedExternalAppIds(): readonly ExternalAppId[] | null | undefined {

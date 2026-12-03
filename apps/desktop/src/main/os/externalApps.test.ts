@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ExternalAppId } from "../../shared/contracts/externalApps";
+import type { ExternalAppId } from "../../shared/external-apps/externalApps";
 import {
   listInstalledApps,
   openExternalUrl,

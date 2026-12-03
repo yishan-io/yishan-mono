@@ -3,7 +3,7 @@ import { seedProjects, seedWorkspaces } from "@renderer/domains/workspace/querie
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { projectPath } from "../project/projectRules";
+import { projectPath } from "../projectRules";
 import { getProjects } from "../queries/projectLookups";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "../queries/workspaceCache";
 import { getWorkspaces } from "../queries/workspaceLookups";

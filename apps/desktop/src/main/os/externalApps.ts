@@ -10,7 +10,7 @@ import {
   isExternalAppPlatformSupported,
   isExternalAppPresetSupportedOnPlatform,
   normalizeExternalAppPlatform,
-} from "../../shared/contracts/externalApps";
+} from "../../shared/external-apps/externalApps";
 import { commandExitCode } from "./process";
 
 /** Builds platform-specific command candidates used to detect one installed external app preset. */

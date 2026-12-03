@@ -3,7 +3,7 @@ import { getRendererPlatform } from "@renderer/platform/platform";
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import { useTranslation } from "react-i18next";
 import { useExternalAppMenu } from "../../../hooks/useExternalAppMenu";
-import { isLocalCheckout } from "../../../project/isLocalCheckout";
+import { isLocalCheckout } from "../../../queries/projectLookups";
 import { useWorkspaces } from "../../../queries/workspaceLookups";
 import { closeAndSelectNext } from "../../delete-workspace/closeAndSelectNext";
 import { closePopup, openPopup, usePopup } from "./navigatorPopupStore";

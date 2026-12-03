@@ -16,8 +16,6 @@ vi.mock("@renderer/domains/workspace", () => ({
   workspaceStore: { getState: () => ({ activateWorkspace: mocked.activateWorkspace }) },
   selectFolderInFileTree: vi.fn(),
   getWorkspaces: () => mocked.workspaces,
-  resolveLocalWorkspaceIdForProject: (workspaces: typeof mocked.workspaces, projectId: string) =>
-    workspaces.find((workspace) => workspace.kind === "primary" && workspace.projectId === projectId)?.id ?? "",
 }));
 
 import { navigateToLocalTaskProject, openLocalTaskContextFile } from "./localTaskCommands";

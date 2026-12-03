@@ -3,7 +3,7 @@ import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { LuCircleHelp } from "react-icons/lu";
-import { projectPath } from "../../project/projectRules";
+import { projectPath } from "../../projectRules";
 import { ColorField } from "./ColorField";
 import { IconField } from "./IconField";
 import { PathField } from "./PathField";

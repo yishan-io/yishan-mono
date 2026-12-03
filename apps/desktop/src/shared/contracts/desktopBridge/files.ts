@@ -1,4 +1,4 @@
-import type { ExternalAppId, WorkspaceEntryAppId } from "../externalApps";
+import type { ExternalAppId, WorkspaceEntryAppId } from "../../external-apps/externalApps";
 import type { ExternalClipboardReadOutcome } from "../rpcRequestTypes";
 
 export type OpenEntryInExternalAppInput = {

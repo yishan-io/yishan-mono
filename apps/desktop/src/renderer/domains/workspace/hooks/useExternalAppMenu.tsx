@@ -10,7 +10,7 @@ import {
   isExternalAppPlatformSupported,
   isExternalAppPresetReliablyDetectableOnPlatform,
   isExternalAppPresetSupportedOnPlatform,
-} from "../externalApps";
+} from "@shared/external-apps/externalApps";
 import { useDetectedExternalAppIds } from "./useDetectedExternalAppIds";
 
 type ExternalAppMenu = {

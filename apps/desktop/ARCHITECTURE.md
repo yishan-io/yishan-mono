@@ -149,7 +149,7 @@ Data that many Domains read outside React follows `domains/workspace`
   (`selectAfterClose`). The cache keeps the old reference when new data is
   deeply equal, so an unchanged list does not notify.
 - **Derived data** such as the navigator's workspace order is computed from
-  the cache by a pure function (`workspace/navigation/navigatorOrder.ts`), never written
+  the cache by a pure function (`workspace/features/navigator/navigatorOrder.ts`), never written
   back into a Store from a render effect.
 - **Tests** seed the cache with `seedProjects` / `seedWorkspaces`
   (`queries/workspaceData.testUtils.ts`); the global test setup clears the cache after

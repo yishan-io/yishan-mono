@@ -7,8 +7,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuFolder } from "react-icons/lu";
 import { useSelectedWorkspace } from "../../hooks/useSelectedWorkspace";
-import { isFolderWorkspace } from "../../project/localFolder";
-import { resolveWorkspaceIdForProject } from "../../project/workspaceProject";
+import { isFolderWorkspace } from "../../projectRules";
 import { useVisibleProjects } from "../../queries/projectLookups";
 import { useWorkspaces } from "../../queries/workspaceLookups";
 import { workspaceStore } from "../../state/workspaceStore";
@@ -24,7 +23,7 @@ export function ProjectSelector() {
   const activate = (nextProjectId: string) =>
     workspaceStore.getState().activateProject({
       projectId: nextProjectId,
-      workspaceId: resolveWorkspaceIdForProject(workspaces, nextProjectId),
+      workspaceId: workspaces.find((workspace) => workspace.projectId === nextProjectId)?.id ?? "",
     });
 
   const items: SearchMenuItem[] = visibleProjects.map((candidate) => ({

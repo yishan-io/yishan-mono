@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isGitWorkspace, moveId, supportsGitFeatures } from "./projectRules";
+import { isFolderWorkspace, isGitWorkspace, supportsGitFeatures } from "./projectRules";
 
 describe("projectRules", () => {
   it("treats unknown sourceType as non-git and everything else as git-capable", () => {
@@ -20,12 +20,11 @@ describe("isGitWorkspace", () => {
   });
 });
 
-describe("moveId", () => {
-  it("moves an ID before or after another and leaves unknown IDs alone", () => {
-    expect(moveId(["a", "b", "c", "d"], "d", "b", "before")).toEqual(["a", "d", "b", "c"]);
-    expect(moveId(["a", "b", "c", "d"], "a", "c", "after")).toEqual(["b", "c", "a", "d"]);
-    const ids = ["a", "b"];
-    expect(moveId(ids, "missing", "a", "after")).toBe(ids);
-    expect(moveId(ids, "a", "a", "after")).toBe(ids);
+describe("isFolderWorkspace", () => {
+  it("is true only for the folder kind", () => {
+    expect(isFolderWorkspace({ kind: "folder" })).toBe(true);
+    expect(isFolderWorkspace({ kind: "worktree" })).toBe(false);
+    expect(isFolderWorkspace({ kind: "primary" })).toBe(false);
+    expect(isFolderWorkspace(undefined)).toBe(false);
   });
 });

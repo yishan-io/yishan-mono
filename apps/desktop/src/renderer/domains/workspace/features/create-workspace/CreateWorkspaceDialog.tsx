@@ -2,7 +2,7 @@ import { Stack } from "@mui/material";
 import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
-import { supportsGitFeatures } from "../../project/projectRules";
+import { supportsGitFeatures } from "../../projectRules";
 import { useVisibleProjects } from "../../queries/projectLookups";
 import { WorkspaceDialog } from "../workspace-dialog/WorkspaceDialog";
 import { ProjectSelect } from "./ProjectSelect";

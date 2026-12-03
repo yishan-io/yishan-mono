@@ -1,5 +1,12 @@
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { isFolderWorkspace } from "./localFolder";
+
+/**
+ * Whether a workspace is a local folder: it has no project and no git, so no
+ * git surface (changes and PR tabs, branches, polling) may run for it.
+ */
+export function isFolderWorkspace(workspace: { kind?: string } | null | undefined): boolean {
+  return workspace?.kind === "folder";
+}
 
 /**
  * Single gate deciding whether a project supports git-backed features
@@ -19,15 +26,6 @@ export function isGitWorkspace(
   project: { sourceType?: string | null } | undefined,
 ): boolean {
   return !isFolderWorkspace(workspace) && supportsGitFeatures(project?.sourceType);
-}
-
-/** Moves draggedId to just before or after targetId; unknown IDs leave the list unchanged. */
-export function moveId(ids: string[], draggedId: string, targetId: string, position: "before" | "after"): string[] {
-  if (draggedId === targetId || !ids.includes(draggedId) || !ids.includes(targetId)) return ids;
-  const remaining = ids.filter((id) => id !== draggedId);
-  const targetIndex = remaining.indexOf(targetId);
-  remaining.splice(position === "after" ? targetIndex + 1 : targetIndex, 0, draggedId);
-  return remaining;
 }
 
 /** The workspace a project's path and default branch come from: its primary one, else the first. */
