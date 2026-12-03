@@ -1,6 +1,5 @@
 import { Box, MenuItem, Stack, Typography } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
-import type { GitBranchPrefixMode } from "../../branch-naming/branchPrefix";
 import { useBranchPrefix } from "../../hooks/useBranchPrefix";
 
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
@@ -10,7 +9,7 @@ import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { useTranslation } from "react-i18next";
 import { useProjects } from "../../state/projectLookups";
 import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
-import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
+import { type GitBranchPrefixMode, workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 
 const GIT_WORKSPACE_PREFIX_SELECT_WIDTH = 200;
 const GIT_WORKSPACE_CUSTOM_PREFIX_WIDTH = 140;

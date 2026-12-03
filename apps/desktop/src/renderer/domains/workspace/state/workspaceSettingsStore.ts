@@ -1,7 +1,9 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
-import { DEFAULT_GIT_BRANCH_PREFIX_MODE, type GitBranchPrefixMode } from "../branch-naming/branchPrefix";
+
+/** Where the prefix of new branches comes from: nowhere, the git user name, or the custom prefix. */
+export type GitBranchPrefixMode = "none" | "user" | "custom";
 
 export const WORKSPACE_SETTINGS_STORE_STORAGE_KEY = "yishan-workspace-settings-store";
 
@@ -25,7 +27,7 @@ export const workspaceSettingsStore = create<WorkspaceSettingsStoreState>()(
   persist(
     immer((set) => ({
       isDefaultContextEnabled: true,
-      prefixMode: DEFAULT_GIT_BRANCH_PREFIX_MODE,
+      prefixMode: "none",
       customPrefix: "",
       setDefaultContextEnabled: (isDefaultContextEnabled) => {
         set({ isDefaultContextEnabled });
