@@ -3,7 +3,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import recordStartSound from "../../../../../../assets/record-start.mp3";
-import { transcribeVoiceForOrganization } from "../../../commands/voiceTranscriptionCommands";
+import { transcribeVoice } from "../../../mutations/voiceMutations";
 
 const MAX_RECORDING_MS = 60_000;
 const AUDIO_BITS_PER_SECOND = 48_000;
@@ -103,8 +103,7 @@ export function useVoiceRecording({
 
       try {
         setRecordingState("transcribing");
-        const result = await transcribeVoiceForOrganization({ organizationId, audio, durationSeconds });
-        await onText(result.optimizedText);
+        await onText(await transcribeVoice({ organizationId, audio, durationSeconds }));
         setErrorMessage(null);
       } catch (error) {
         setErrorMessage(getErrorMessage(error));

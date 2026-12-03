@@ -19,15 +19,6 @@ describe("sessionStore", () => {
     expect(sessionStore.getState().selectedOrganizationId).toBe("org-1");
   });
 
-  it("records voice usage for one organization only", () => {
-    const voiceUsage = { quotaMinutes: 10, usedSeconds: 30, remainingSeconds: 570 };
-    sessionStore.getState().setAccount({ currentUser: user, organizations });
-
-    sessionStore.getState().setOrganizationVoiceUsage("org-2", voiceUsage);
-
-    expect(sessionStore.getState().organizations).toEqual([organizations[0], { ...organizations[1], voiceUsage }]);
-  });
-
   it("forgets the account but not the daemon on sign-out", () => {
     sessionStore.getState().setStatus("signed-in");
     sessionStore.getState().setDaemonId("daemon-1");

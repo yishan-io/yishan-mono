@@ -1,9 +1,9 @@
 import { Avatar, Box, LinearProgress, Stack, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { getVoiceTranscriptionUsage } from "@renderer/domains/agent";
-import { type SessionUser, sessionStore } from "@renderer/domains/session";
+import { voiceQueries } from "@renderer/domains/agent";
+import { type SessionUser, sessionStore, useQueryScope } from "@renderer/domains/session";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
@@ -53,45 +53,19 @@ export function AccountSettingsView() {
   const currentUser = sessionStore((state) => state.currentUser);
   const organizations = sessionStore((state) => state.organizations);
   const selectedOrganizationId = sessionStore((state) => state.selectedOrganizationId);
-  const [usageError, setUsageError] = useState<string | null>(null);
   const missingValue = t("settings.account.values.notAvailable");
-  const loadUsageErrorText = t("settings.account.usage.loadError");
 
   const selectedOrganization =
     organizations.find((organization) => organization.id === selectedOrganizationId) ?? organizations[0] ?? null;
   const organizationRole = selectedOrganization?.members?.find((member) => member.userId === currentUser?.id)?.role;
-  const voiceUsage =
-    selectedOrganization?.voiceUsage ?? (selectedOrganization?.plan === "free" ? FREE_PLAN_VOICE_USAGE : undefined);
+  const usageQuery = useQuery(voiceQueries.usage(useQueryScope()));
+  const voiceUsage = usageQuery.data ?? (selectedOrganization?.plan === "free" ? FREE_PLAN_VOICE_USAGE : undefined);
   const planLabel = selectedOrganization?.plan ? PLAN_LABELS[selectedOrganization.plan] : missingValue;
   let usagePercent = 0;
   if (voiceUsage) {
     const quotaSeconds = voiceUsage.quotaMinutes * 60;
     usagePercent = quotaSeconds > 0 ? Math.min(100, Math.round((voiceUsage.usedSeconds / quotaSeconds) * 100)) : 0;
   }
-
-  useEffect(() => {
-    if (!currentUser || !selectedOrganization || selectedOrganization.voiceUsage) {
-      return;
-    }
-
-    let isActive = true;
-    getVoiceTranscriptionUsage(selectedOrganization.id)
-      .then((usage) => {
-        if (isActive) {
-          sessionStore.getState().setOrganizationVoiceUsage(selectedOrganization.id, usage);
-          setUsageError(null);
-        }
-      })
-      .catch(() => {
-        if (isActive) {
-          setUsageError(loadUsageErrorText);
-        }
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, [currentUser, loadUsageErrorText, selectedOrganization]);
 
   if (!currentUser) {
     return (
@@ -207,7 +181,11 @@ export function AccountSettingsView() {
                             total: t("settings.account.usage.minutes", { count: voiceUsage.quotaMinutes }),
                             percent: usagePercent,
                           })
-                        : usageError || t("settings.account.usage.unavailable")}
+                        : t(
+                            usageQuery.isError
+                              ? "settings.account.usage.loadError"
+                              : "settings.account.usage.unavailable",
+                          )}
                     </Typography>
                     <LinearProgress variant="determinate" value={usagePercent} sx={{ height: 8, borderRadius: 99 }} />
                   </Box>

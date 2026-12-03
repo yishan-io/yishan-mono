@@ -13,11 +13,6 @@ export type SessionOrganization = {
   name: string;
   plan?: "free" | "pro" | "premium";
   members?: Array<{ userId: string; role: string }>;
-  voiceUsage?: {
-    quotaMinutes: number;
-    usedSeconds: number;
-    remainingSeconds: number;
-  };
 };
 
 type SessionStoreState = {
@@ -31,10 +26,6 @@ type SessionStoreState = {
   setStatus: (status: SessionStoreState["status"]) => void;
   /** Takes the signed-in user and their organizations, and selects the first one. */
   setAccount: (account: { currentUser: SessionUser | null; organizations: SessionOrganization[] }) => void;
-  setOrganizationVoiceUsage: (
-    organizationId: string,
-    voiceUsage: NonNullable<SessionOrganization["voiceUsage"]>,
-  ) => void;
   setDaemonId: (daemonId: string) => void;
   signOut: () => void;
 };
@@ -50,12 +41,6 @@ export const sessionStore = create<SessionStoreState>()(
     setStatus: (status) => set({ status }),
     setAccount: ({ currentUser, organizations }) => {
       set({ currentUser, organizations, selectedOrganizationId: organizations[0]?.id });
-    },
-    setOrganizationVoiceUsage: (organizationId, voiceUsage) => {
-      set((state) => {
-        const organization = state.organizations.find(({ id }) => id === organizationId);
-        if (organization) organization.voiceUsage = voiceUsage;
-      });
     },
     setDaemonId: (daemonId) => set({ daemonId }),
     signOut: () => {

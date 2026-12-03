@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 
+import { voiceQueries } from "@renderer/domains/agent";
 import { themePreference } from "@renderer/domains/preferences";
 import { cachedPreference, seedPreference } from "@renderer/domains/preferences/preference.testUtils";
+import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -71,7 +73,7 @@ describe("SettingsView", () => {
   });
 
   it("renders notification panel when notifications tab is selected", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -83,7 +85,7 @@ describe("SettingsView", () => {
   });
 
   it("navigates back to workspace view from settings back button", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -98,7 +100,7 @@ describe("SettingsView", () => {
   });
 
   it("searches and selects one notification setting item", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -121,7 +123,7 @@ describe("SettingsView", () => {
 
   it("renders appearance theme cards and triggers preference change", async () => {
     seedPreference(themePreference);
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=appearance"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -139,7 +141,7 @@ describe("SettingsView", () => {
   });
 
   it("matches appearance theme settings in search and opens appearance tab", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -157,7 +159,7 @@ describe("SettingsView", () => {
   });
 
   it("places Tag Management in the Local Tasks sidebar section", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=localTags"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -174,7 +176,7 @@ describe("SettingsView", () => {
   });
 
   it("renders local task tags panel when localTags tab is selected", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=localTags"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -186,7 +188,7 @@ describe("SettingsView", () => {
   });
 
   it("matches local task tags in search and opens the localTags tab", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -206,7 +208,7 @@ describe("SettingsView", () => {
   });
 
   it("renders terminal panel when terminal tab is selected", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=terminal"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -218,7 +220,7 @@ describe("SettingsView", () => {
   });
 
   it("renders daemon panel when daemon tab is selected", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=daemon"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -230,7 +232,7 @@ describe("SettingsView", () => {
   });
 
   it("matches daemon settings in search and opens daemon tab", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -248,7 +250,7 @@ describe("SettingsView", () => {
   });
 
   it("does not offer the retired Computer Use tab in navigation or search", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -265,7 +267,7 @@ describe("SettingsView", () => {
   });
 
   it("falls back to account for a legacy computerUse tab URL", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=computerUse"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -290,7 +292,7 @@ describe("SettingsView", () => {
   });
 
   it("renders the agents section when the cli tab is selected", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=cli"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -302,7 +304,7 @@ describe("SettingsView", () => {
   });
 
   it("renders skills panel when the customize tab deep-links to skills", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=customize&focus=skills"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -327,18 +329,24 @@ describe("SettingsView", () => {
           name: "Acme Org",
           plan: "pro",
           members: [{ userId: "user-1", role: "admin" }],
-          voiceUsage: { quotaMinutes: 300, usedSeconds: 120, remainingSeconds: 17_880 },
         },
       ],
       selectedOrganizationId: "org-1",
     });
 
-    render(
+    rendererQueryClient.setQueryData(voiceQueries.usage(getQueryScope()).queryKey, {
+      quotaMinutes: 300,
+      usedSeconds: 120,
+      remainingSeconds: 17_880,
+    });
+
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=account"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
         </Routes>
       </MemoryRouter>,
+      rendererQueryClient,
     );
 
     expect(await screen.findByText("settings.account.title", {}, { timeout: 30000 })).toBeTruthy();
@@ -366,7 +374,7 @@ describe("SettingsView", () => {
       selectedOrganizationId: undefined,
     });
 
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -381,7 +389,7 @@ describe("SettingsView", () => {
   it("renders missing account profile state safely", async () => {
     sessionStore.setState({ currentUser: null, organizations: [], selectedOrganizationId: undefined });
 
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=account"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -393,7 +401,7 @@ describe("SettingsView", () => {
   });
 
   it("matches agent settings in search and opens the cli tab", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
@@ -411,7 +419,7 @@ describe("SettingsView", () => {
   });
 
   it("renders keybindings panel when keybindings tab is selected", async () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=keybindings"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />

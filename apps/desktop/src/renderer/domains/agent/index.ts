@@ -17,8 +17,7 @@ export { startAgentTaskRunSessions } from "./subscriptions/agentTaskRunSessions"
 export { startAgentTerminalSessionSync } from "./subscriptions/agentTerminalSessionSync";
 export { startAgentWorkspaceSync } from "./subscriptions/agentWorkspaceSync";
 export { restoreAgentChatSessionsFromDaemon } from "./runtime/agentChatRestore";
-export { getVoiceTranscriptionUsage } from "./api/voiceTranscriptionApi";
-export type { VoiceTranscriptionUsageRecord } from "./api/types";
+export { voiceQueries } from "./queries/voiceQueries";
 export { AgentProviderSettingsView } from "./features/manage-providers/AgentProviderSettingsView";
 export { AgentChatWidthSettingsView } from "./features/agent-chat-width/AgentChatWidthSettingsView";
 export { CustomizeSettingsView } from "./features/agent-definitions/CustomizeSettingsView";
