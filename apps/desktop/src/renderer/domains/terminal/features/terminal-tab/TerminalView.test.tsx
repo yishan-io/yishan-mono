@@ -9,9 +9,9 @@ import {
   attachTerminalRuntime,
   detachTerminalRuntime,
   ensureTerminalRuntime,
-  forceFitTerminalRuntimes,
   getTerminalRuntime,
   recoverAttachedTerminalRuntime,
+  refitTerminal,
 } from "../../../../domains/terminal/runtime/terminalRuntimeRegistry";
 import { __resetTerminalSessionServiceForTests } from "../../../../domains/terminal/runtime/terminalSessionService";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
@@ -798,7 +798,7 @@ describe("TerminalView", () => {
     vi.spyOn(runtime.hostElement, "getBoundingClientRect").mockReturnValue(createDomRect(640, 360));
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
 
-    forceFitTerminalRuntimes([runtime.tabId]);
+    refitTerminal(runtime.tabId);
     expect(mocked.xtermClearTextureAtlas).not.toHaveBeenCalled();
 
     mocked.resizeTerminal.mockClear();

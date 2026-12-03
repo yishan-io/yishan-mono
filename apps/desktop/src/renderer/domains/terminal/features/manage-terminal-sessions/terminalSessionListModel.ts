@@ -1,6 +1,5 @@
 import type { SessionSummary } from "@shared/contracts/generated/daemon";
-import { findSessionByDaemonId } from "../../state/terminalSessionStore";
-import { endTerminalSession } from "../../terminalSessionFlows";
+import { findSessionByDaemonId, terminalSessionStore } from "../../state/terminalSessionStore";
 
 /** One stable React key per terminal session row. */
 export function buildSessionActionKey(sessionId: string): string {
@@ -15,7 +14,7 @@ export function sortTerminalSessions(sessions: SessionSummary[]): SessionSummary
 /** Ends the terminal session backed by one stopped daemon session; its tab closes with it. */
 export function closeTerminalTabsForSession(sessionId: string): void {
   const session = findSessionByDaemonId(sessionId.trim());
-  if (session) endTerminalSession(session.id);
+  if (session) terminalSessionStore.getState().remove(session.id);
 }
 
 /** Resolves one display pair of workspace and repo names for one terminal session. */

@@ -16,7 +16,7 @@ import { startFileSessionSync } from "@renderer/domains/files";
 import { startDiffSessionSync, startGitEventHandlers } from "@renderer/domains/git";
 import { startLocalTaskEventHandlers, startProgressingCountSync } from "@renderer/domains/local-task";
 import { startNotificationEventHandlers } from "@renderer/domains/notification";
-import { createTerminalEventHandlers } from "@renderer/domains/terminal";
+import { startTerminalSessionSync } from "@renderer/domains/terminal";
 import {
   startClearSelectedUnread,
   startGitLocalPromotion,
@@ -40,7 +40,7 @@ export function startEvents() {
   const stopAgentTaskRunSessions = startAgentTaskRunSessions();
   const stopAgentTerminalSessionSync = startAgentTerminalSessionSync();
   const stopNotificationEventHandlers = startNotificationEventHandlers();
-  const stopTerminalEventHandlers = createTerminalEventHandlers({})();
+  const stopTerminalSessionSync = startTerminalSessionSync();
   const stopAgentWorkspaceSync = startAgentWorkspaceSync();
   const stopFileSessionSync = startFileSessionSync();
   const stopDiffSessionSync = startDiffSessionSync();
@@ -77,7 +77,7 @@ export function startEvents() {
     stopAgentTaskRunSessions();
     stopAgentTerminalSessionSync();
     stopNotificationEventHandlers();
-    stopTerminalEventHandlers();
+    stopTerminalSessionSync();
     stopAgentWorkspaceSync();
     stopFileSessionSync();
     stopDiffSessionSync();

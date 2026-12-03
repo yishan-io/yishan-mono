@@ -4,7 +4,6 @@ import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { writeTerminalInput } from "../daemon/daemonTerminalClient";
 import { terminalSessionStore } from "../state/terminalSessionStore";
-import { endTerminalSession } from "../terminalSessionFlows";
 import { attachSession } from "./attachSession";
 import {
   shouldClearTerminalOutputShortcut,
@@ -124,12 +123,12 @@ async function connectSession(entry: TerminalRuntimeEntry): Promise<void> {
   const { tabId, tabData } = entry;
   try {
     // The shell is gone: the session ends, and its tab with it.
-    await attachSession(entry, () => endTerminalSession(tabId));
+    await attachSession(entry, () => terminalSessionStore.getState().remove(tabId));
   } catch (error) {
     reportTerminalAsyncError("connect terminal session", error);
     if (getTerminalRuntime(tabId) !== entry) return;
     showToast({ severity: "error", title: i18n.t("terminal.notice.createFailed"), message: getErrorMessage(error) });
-    endTerminalSession(tabId);
+    terminalSessionStore.getState().remove(tabId);
     return;
   }
 

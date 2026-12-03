@@ -1,23 +1,20 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import {
-  __resetExplicitlyClosedTerminalTabIdsForTests,
-  consumeExplicitlyClosedTerminalTabId,
-} from "./runtime/terminalCloseTombstones";
-import { terminalSessionStore } from "./state/terminalSessionStore";
+import { resetClosedSessionsForTests, takeClosedSession } from "../../state/closedSessions";
+import { terminalSessionStore } from "../../state/terminalSessionStore";
 
 const mocks = vi.hoisted(() => ({
   closeSession: vi.fn(async (_input: { sessionId: string }) => undefined),
   showToast: vi.fn(),
 }));
 
-vi.mock("./daemon/daemonTerminalClient", () => ({
+vi.mock("../../daemon/daemonTerminalClient", () => ({
   closeDaemonTerminalSession: mocks.closeSession,
 }));
 vi.mock("@renderer/toast/toastStore", () => ({ showToast: mocks.showToast }));
 
-import { closeTerminalSession, endTerminalSession } from "./terminalSessionFlows";
+import { closeSession } from "./closeSession";
 
 const initialState = terminalSessionStore.getState();
 
@@ -29,48 +26,36 @@ beforeAll(async () => {
 
 afterEach(() => {
   terminalSessionStore.setState(initialState, true);
-  __resetExplicitlyClosedTerminalTabIdsForTests();
+  resetClosedSessionsForTests();
   vi.clearAllMocks();
 });
 
-describe("endTerminalSession", () => {
-  it("removes the session without calling the daemon", () => {
+describe("closeSession", () => {
+  it("records that it was closed, closes the daemon session and ends the session", () => {
     terminalSessionStore.getState().add({ id: "a", workspaceId: "w1", title: "A", daemonSessionId: "d1" });
 
-    endTerminalSession("a");
-
-    expect(terminalSessionStore.getState().sessions).toEqual({});
-    expect(mocks.closeSession).not.toHaveBeenCalled();
-    expect(consumeExplicitlyClosedTerminalTabId("a")).toBe(false);
-  });
-});
-
-describe("closeTerminalSession", () => {
-  it("records a tombstone, closes the daemon session and ends the session", () => {
-    terminalSessionStore.getState().add({ id: "a", workspaceId: "w1", title: "A", daemonSessionId: "d1" });
-
-    closeTerminalSession("a");
+    closeSession("a");
 
     expect(mocks.closeSession).toHaveBeenCalledWith({ sessionId: "d1" });
     expect(terminalSessionStore.getState().sessions).toEqual({});
-    expect(consumeExplicitlyClosedTerminalTabId("a")).toBe(true);
+    expect(takeClosedSession("a")).toBe(true);
   });
 
-  it("skips the daemon call while the session has no daemon id yet, but still records the tombstone", () => {
+  it("skips the daemon call while the session has no daemon id yet, but still remembers that it was closed", () => {
     terminalSessionStore.getState().add({ id: "a", workspaceId: "w1", title: "A" });
 
-    closeTerminalSession("a");
+    closeSession("a");
 
     expect(mocks.closeSession).not.toHaveBeenCalled();
     expect(terminalSessionStore.getState().sessions).toEqual({});
-    expect(consumeExplicitlyClosedTerminalTabId("a")).toBe(true);
+    expect(takeClosedSession("a")).toBe(true);
   });
 
   it("reports a failed daemon close as a workspace error notice", async () => {
     terminalSessionStore.getState().add({ id: "a", workspaceId: "w1", title: "A", daemonSessionId: "d1" });
     mocks.closeSession.mockRejectedValueOnce(new Error("denied"));
 
-    closeTerminalSession("a");
+    closeSession("a");
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(mocks.showToast).toHaveBeenCalledWith({

@@ -4,11 +4,6 @@ import { retainOpenTabFocus } from "@renderer/app/tabs/tabFocus";
 import { WorkspacePanes } from "@renderer/app/tabs/view/WorkspacePanes";
 import { useTabShortcuts } from "@renderer/app/tabs/view/useTabShortcuts";
 import { QuickOpen } from "@renderer/domains/files";
-import {
-  disposeTerminalRuntimesForClosedTabs,
-  forceFitTerminalRuntimes,
-  terminalFocusStore,
-} from "@renderer/domains/terminal";
 import { useSelectedWorkspace } from "@renderer/domains/workspace";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
 import { useEffect, useMemo } from "react";
@@ -22,35 +17,12 @@ export function MainPane() {
   const { workspaceId: selectedWorkspaceId, workspace: selectedWorkspace } = useSelectedWorkspace();
   const isErrorWorkspace = selectedWorkspace?.state === "error";
   const tabs = tabStore((state) => state.tabs);
-  const selectedTabId = tabStore((state) => state.selectedTabId);
   const gitCapable = selectedWorkspace?.kind !== "folder";
   useTabShortcuts();
 
   useEffect(() => {
-    const terminalTabIds = new Set(tabs.filter((tab) => tab.kind === "terminal").map((tab) => tab.id));
-    terminalFocusStore.getState().retainOpenTabs(terminalTabIds);
     retainOpenTabFocus(new Set(tabs.map((tab) => tab.id)));
-    disposeTerminalRuntimesForClosedTabs(terminalTabIds);
   }, [tabs]);
-
-  // Force-fit terminal runtimes when a terminal tab becomes the selected one so
-  // the PTY surface fills the pane placeholder (the shell presents, Terminal fits).
-  useEffect(() => {
-    const selectedTab = tabs.find((tab) => tab.id === selectedTabId);
-    if (selectedTab?.kind !== "terminal") {
-      return;
-    }
-    const terminalTabIds = tabs.filter((tab) => tab.kind === "terminal").map((tab) => tab.id);
-    if (terminalTabIds.length === 0) {
-      return;
-    }
-    const frameId = window.requestAnimationFrame(() => {
-      forceFitTerminalRuntimes(terminalTabIds);
-    });
-    return () => {
-      window.cancelAnimationFrame(frameId);
-    };
-  }, [tabs, selectedTabId]);
 
   const workspaceIdsWithTabs = useMemo(() => {
     const ids = new Set<string>();

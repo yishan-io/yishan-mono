@@ -4,22 +4,26 @@ import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceDat
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
-import {
-  __resetExplicitlyClosedTerminalTabIdsForTests,
-  recordExplicitlyClosedTerminalTabId,
-} from "../runtime/terminalCloseTombstones";
+import { closeSession } from "../features/terminal-tab/closeSession";
+import { rememberClosedSession, resetClosedSessionsForTests } from "../state/closedSessions";
 import { terminalSessionStore } from "../state/terminalSessionStore";
-import { createTerminalEventHandlers } from "./terminalEventHandlers";
+import { startTerminalSessionSync } from "./terminalSessionSync";
 
-vi.mock("../daemon/daemonTerminalClient", () => ({
-  closeDaemonTerminalSession: vi.fn(async () => undefined),
+const mocks = vi.hoisted(() => ({
+  closeSession: vi.fn(async (_input: { sessionId: string }) => undefined),
+  disposeTerminalRuntime: vi.fn(),
 }));
+
+vi.mock("../daemon/daemonTerminalClient", () => ({ closeDaemonTerminalSession: mocks.closeSession }));
+vi.mock("../runtime/terminalRuntimeRegistry", () => ({ disposeTerminalRuntime: mocks.disposeTerminalRuntime }));
 
 type SessionChanged = DaemonEventPayload<"terminal.session.changed">;
 
 let testBus = createDaemonEventTestBus();
 const initialSessionState = terminalSessionStore.getState();
 const sessions = () => terminalSessionStore.getState().sessions;
+
+const workspace = (id: string) => ({ id, name: id, projectId: "repo-1", sourceBranch: "main", branch: "main" });
 
 function seedWorkspace() {
   seedWorkspaces([
@@ -42,24 +46,25 @@ function emitSession(payload: Partial<SessionChanged> & Pick<SessionChanged, "ac
   } as SessionChanged);
 }
 
-describe("createTerminalEventHandlers", () => {
+describe("startTerminalSessionSync", () => {
   beforeEach(() => {
     testBus = createDaemonEventTestBus();
     terminalSessionStore.setState(initialSessionState, true);
-    __resetExplicitlyClosedTerminalTabIdsForTests();
+    resetClosedSessionsForTests();
+    vi.clearAllMocks();
     seedWorkspace();
   });
 
   afterEach(() => {
     terminalSessionStore.setState(initialSessionState, true);
-    __resetExplicitlyClosedTerminalTabIdsForTests();
+    resetClosedSessionsForTests();
   });
 
   it("binds a created terminal session back onto the requesting session without opening a duplicate", () => {
     terminalSessionStore
       .getState()
       .add({ id: "tab-1", workspaceId: "workspace-1", title: "Terminal", paneId: "pane-tab-1" });
-    const stop = createTerminalEventHandlers({ subscribe: testBus.subscribe })();
+    const stop = startTerminalSessionSync(testBus.subscribe);
 
     emitSession({ action: "created", sessionId: "term-1", tabId: "tab-1", paneId: "pane-tab-1" });
 
@@ -70,7 +75,7 @@ describe("createTerminalEventHandlers", () => {
 
   it("takes lifecycle title and agent kind from a created event", () => {
     terminalSessionStore.getState().add({ id: "tab-1", workspaceId: "workspace-1", title: "Terminal" });
-    const stop = createTerminalEventHandlers({ subscribe: testBus.subscribe })();
+    const stop = startTerminalSessionSync(testBus.subscribe);
 
     emitSession({
       action: "created",
@@ -93,7 +98,7 @@ describe("createTerminalEventHandlers", () => {
     terminalSessionStore
       .getState()
       .add({ id: "tab-2", workspaceId: "workspace-1", title: "Other", daemonSessionId: "term-2" });
-    const stop = createTerminalEventHandlers({ subscribe: testBus.subscribe })();
+    const stop = startTerminalSessionSync(testBus.subscribe);
 
     emitSession({ action: "created", sessionId: "term-1", tabId: "tab-1" });
     emitSession({ action: "destroyed", sessionId: "term-1", tabId: "tab-1", status: "exited" });
@@ -103,38 +108,35 @@ describe("createTerminalEventHandlers", () => {
   });
 
   it("ignores late created terminal events for explicitly closed tabs and cleans up the orphan session", async () => {
-    const closeTerminalSession = vi.fn(async () => undefined);
-    recordExplicitlyClosedTerminalTabId("tab-closed-1");
-    const stop = createTerminalEventHandlers({ subscribe: testBus.subscribe, closeTerminalSession })();
+    rememberClosedSession("tab-closed-1");
+    const stop = startTerminalSessionSync(testBus.subscribe);
 
     emitSession({ action: "created", sessionId: "term-orphan-1", tabId: "tab-closed-1" });
     await Promise.resolve();
 
     expect(Object.keys(sessions())).toHaveLength(0);
-    expect(closeTerminalSession).toHaveBeenCalledWith("term-orphan-1");
+    expect(mocks.closeSession).toHaveBeenCalledWith({ sessionId: "term-orphan-1" });
     stop();
   });
 
-  it("records a tombstone on close so a late created does not reopen the session", async () => {
-    const closeTerminalSession = vi.fn(async () => undefined);
+  it("remembers that a session was closed, so a late created does not reopen the session", async () => {
     terminalSessionStore
       .getState()
       .add({ id: "tab-1", workspaceId: "workspace-1", title: "Terminal", daemonSessionId: "sess-1" });
-    const { closeTerminalSession: closeFlow } = await import("../terminalSessionFlows");
-    const stop = createTerminalEventHandlers({ subscribe: testBus.subscribe, closeTerminalSession })();
+    const stop = startTerminalSessionSync(testBus.subscribe);
 
-    closeFlow("tab-1");
+    closeSession("tab-1");
     emitSession({ action: "destroyed", sessionId: "sess-1", tabId: "tab-1", status: "exited" });
     emitSession({ action: "created", sessionId: "sess-2", tabId: "tab-1" });
     await Promise.resolve();
 
     expect(Object.keys(sessions())).toHaveLength(0);
-    expect(closeTerminalSession).toHaveBeenCalledWith("sess-2");
+    expect(mocks.closeSession).toHaveBeenCalledWith({ sessionId: "sess-2" });
     stop();
   });
 
   it("adds backend-driven sessions from lifecycle metadata without title-based reuse", () => {
-    const stop = createTerminalEventHandlers({ subscribe: testBus.subscribe })();
+    const stop = startTerminalSessionSync(testBus.subscribe);
 
     for (const n of [1, 2]) {
       emitSession({
@@ -179,7 +181,7 @@ describe("createTerminalEventHandlers", () => {
       daemonSessionId: "old-session-1",
       paneId: "pane-tab-1",
     });
-    const stop = createTerminalEventHandlers({ subscribe: testBus.subscribe })();
+    const stop = startTerminalSessionSync(testBus.subscribe);
 
     emitSession({ action: "created", sessionId: "new-session-1", tabId: "tab-1", paneId: "pane-tab-1", pid: 5678 });
 
@@ -190,7 +192,7 @@ describe("createTerminalEventHandlers", () => {
 
   it("sets the agent kind of the session from terminal.agent.changed and clears it for an unknown agent", () => {
     terminalSessionStore.getState().add({ id: "tab-1", workspaceId: "workspace-1", title: "Terminal" });
-    const stop = createTerminalEventHandlers({ subscribe: testBus.subscribe })();
+    const stop = startTerminalSessionSync(testBus.subscribe);
 
     testBus.emit("terminal.agent.changed", { tabId: "tab-1", agent: "claude" });
     expect(sessions()["tab-1"]?.agentKind).toBe("claude");
@@ -205,10 +207,52 @@ describe("createTerminalEventHandlers", () => {
   });
 
   it("unsubscribes from both topics on teardown", () => {
-    const stop = createTerminalEventHandlers({ subscribe: testBus.subscribe })();
+    const stop = startTerminalSessionSync(testBus.subscribe);
     stop();
 
     expect(testBus.unsubscribed("terminal.session.changed")).toHaveBeenCalledTimes(1);
     expect(testBus.unsubscribed("terminal.agent.changed")).toHaveBeenCalledTimes(1);
+  });
+
+  it("sets the title and agent of a shown session, and keeps them when the event has none", () => {
+    terminalSessionStore.getState().add({
+      id: "tab-1",
+      workspaceId: "workspace-1",
+      daemonSessionId: "term-1",
+      title: "Custom",
+      agentKind: "claude",
+    });
+    const stop = startTerminalSessionSync(testBus.subscribe);
+
+    emitSession({ action: "created", sessionId: "term-1", title: "  ", agentKind: "" });
+    expect(sessions()["tab-1"]).toMatchObject({ title: "Custom", agentKind: "claude" });
+
+    emitSession({ action: "created", sessionId: "term-1", title: "New title", agentKind: "codex" });
+    expect(sessions()["tab-1"]).toMatchObject({ title: "New title", agentKind: "codex" });
+    stop();
+  });
+
+  it("ignores sessions of unknown workspaces and the end of unknown sessions", () => {
+    const stop = startTerminalSessionSync(testBus.subscribe);
+
+    emitSession({ action: "created", sessionId: "term-1", tabId: "tab-1", workspaceId: "unknown" });
+    emitSession({ action: "destroyed", sessionId: "term-2", tabId: "tab-2" });
+
+    expect(Object.keys(sessions())).toEqual([]);
+    stop();
+  });
+
+  it("ends the sessions of a closed workspace and disposes their terminals", () => {
+    seedWorkspaces([workspace("w1"), workspace("w2")]);
+    terminalSessionStore.getState().add({ id: "s1", workspaceId: "w1", title: "One" });
+    terminalSessionStore.getState().add({ id: "s2", workspaceId: "w2", title: "Two" });
+    const stop = startTerminalSessionSync(testBus.subscribe);
+    seedWorkspaces([workspace("w1"), workspace("w2")]);
+
+    seedWorkspaces([workspace("w1")]);
+
+    expect(Object.keys(sessions())).toEqual(["s1"]);
+    expect(mocks.disposeTerminalRuntime).toHaveBeenCalledExactlyOnceWith("s2");
+    stop();
   });
 });

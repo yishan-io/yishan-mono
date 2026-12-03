@@ -3,10 +3,7 @@
 import { agentSessionStore } from "@renderer/domains/agent/state/agentSessionStore";
 import { fileSessionStore } from "@renderer/domains/files/state/fileSessionStore";
 import { diffSessionStore } from "@renderer/domains/git/state/diffSessionStore";
-import {
-  __resetExplicitlyClosedTerminalTabIdsForTests,
-  consumeExplicitlyClosedTerminalTabId,
-} from "@renderer/domains/terminal/runtime/terminalCloseTombstones";
+import { resetClosedSessionsForTests, takeClosedSession } from "@renderer/domains/terminal/state/closedSessions";
 import { terminalSessionStore } from "@renderer/domains/terminal/state/terminalSessionStore";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { splitPaneStore } from "./state/splitPaneStore";
@@ -95,7 +92,7 @@ afterEach(() => {
   fileSessionStore.setState(initialFileSessionState, true);
   diffSessionStore.setState(initialDiffSessionState, true);
   vi.clearAllMocks();
-  __resetExplicitlyClosedTerminalTabIdsForTests();
+  resetClosedSessionsForTests();
 });
 
 describe("tabActions", () => {
@@ -206,8 +203,8 @@ describe("tabActions", () => {
     closeOtherTabs("tab-terminal-keep");
     await Promise.resolve();
 
-    expect(consumeExplicitlyClosedTerminalTabId("tab-terminal-close")).toBe(true);
-    expect(consumeExplicitlyClosedTerminalTabId("tab-terminal-keep")).toBe(false);
+    expect(takeClosedSession("tab-terminal-close")).toBe(true);
+    expect(takeClosedSession("tab-terminal-keep")).toBe(false);
   });
 
   it("shows an error notice when terminal cleanup fails", async () => {
@@ -270,8 +267,8 @@ describe("tabActions", () => {
     closeAllTabs("tab-terminal-1");
     await Promise.resolve();
 
-    expect(consumeExplicitlyClosedTerminalTabId("tab-terminal-1")).toBe(true);
-    expect(consumeExplicitlyClosedTerminalTabId("tab-terminal-2")).toBe(true);
+    expect(takeClosedSession("tab-terminal-1")).toBe(true);
+    expect(takeClosedSession("tab-terminal-2")).toBe(true);
   });
 
   it("removes a file session, with its content, when its tab closes", () => {

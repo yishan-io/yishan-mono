@@ -12,17 +12,10 @@ import { tabStore } from "../../tabs/state/tabStore";
 import { WorkspaceShell } from "./WorkspaceShell";
 
 const commandMocks = vi.hoisted(() => ({
-  listTerminalSessions: vi.fn(async () => []),
   loadWorkspaceSnapshot: vi.fn(async () => undefined),
   setActiveWorkspace: vi.fn(async () => undefined),
   activateProject: vi.fn(),
   activateWorkspace: vi.fn(),
-}));
-
-const terminalRecoveryMocks = vi.hoisted(() => ({
-  restoreTerminalSessionsFromDaemon: vi.fn(async (list: () => Promise<unknown[]>) => {
-    await list();
-  }),
 }));
 
 const mainPaneMocks = vi.hoisted(() => ({
@@ -44,7 +37,6 @@ vi.mock("@renderer/transport/daemon", async () => {
   return {
     daemonClient: {
       ...mockDaemonCalls({
-        "terminal.listSessions": commandMocks.listTerminalSessions,
         "workspace.setActive": commandMocks.setActiveWorkspace,
       }).daemonClient,
     },
@@ -93,8 +85,11 @@ vi.mock("../onboarding/OnboardingView", () => ({
   OnboardingView: () => <div data-testid="onboarding-view" />,
 }));
 
-vi.mock("@renderer/domains/terminal/runtime/terminalRecovery", () => ({
-  restoreTerminalSessionsFromDaemon: terminalRecoveryMocks.restoreTerminalSessionsFromDaemon,
+const restoreTerminalSessions = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("@renderer/domains/terminal/subscriptions/daemonSessions", () => ({
+  restoreTerminalSessions,
+  applySessionChange: vi.fn(),
+  toAgentKind: vi.fn(),
 }));
 
 describe("WorkspaceShell", () => {
@@ -171,8 +166,7 @@ describe("WorkspaceShell", () => {
     );
 
     await waitFor(() => {
-      expect(terminalRecoveryMocks.restoreTerminalSessionsFromDaemon).toHaveBeenCalledTimes(1);
-      expect(commandMocks.listTerminalSessions).toHaveBeenCalledWith({ includeExited: false });
+      expect(restoreTerminalSessions).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -184,7 +178,7 @@ describe("WorkspaceShell", () => {
     );
 
     await waitFor(() => {
-      expect(terminalRecoveryMocks.restoreTerminalSessionsFromDaemon).toHaveBeenCalledTimes(1);
+      expect(restoreTerminalSessions).toHaveBeenCalledTimes(1);
     });
 
     sessionStore.getState().setAccount({
@@ -194,7 +188,7 @@ describe("WorkspaceShell", () => {
 
     await waitFor(() => {
       expect(commandMocks.loadWorkspaceSnapshot).toHaveBeenCalledTimes(2);
-      expect(terminalRecoveryMocks.restoreTerminalSessionsFromDaemon).toHaveBeenCalledTimes(2);
+      expect(restoreTerminalSessions).toHaveBeenCalledTimes(2);
     });
   });
 

@@ -246,14 +246,6 @@ vi.mock("@renderer/domains/terminal/features/terminal-tab/TerminalView", () => (
   TerminalView: ({ tabId }: { tabId: string }) => <div data-testid="terminal-view" data-tab-id={tabId} />,
 }));
 
-vi.mock("@renderer/domains/terminal", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/terminal")>();
-  return {
-    ...actual,
-    disposeTerminalRuntimesForClosedTabs: vi.fn(),
-  };
-});
-
 // Port changes arrive as a daemon event; route them to the test's port subscription.
 vi.mock("@renderer/transport/daemon/events", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/transport/daemon/events")>()),

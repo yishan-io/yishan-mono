@@ -3,17 +3,17 @@ import type { SearchAddon } from "@xterm/addon-search";
 import type { Terminal } from "@xterm/xterm";
 import { useTranslation } from "react-i18next";
 import "@xterm/xterm/css/xterm.css";
-import { useTabs } from "@renderer/app/contracts/tabs";
+import { useSelectedTab, useTabs } from "@renderer/app/contracts/tabs";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { memo, useEffect, useRef } from "react";
 import {
   attachTerminalRuntime,
   detachTerminalRuntime,
   getTerminalRuntime,
+  refitTerminal,
   requestTerminalRuntimeFocus,
 } from "../../runtime/terminalRuntimeRegistry";
 import { openTerminal } from "../../runtime/terminalSessionService";
-import { terminalFocusStore } from "../../state/terminalFocusStore";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalSearchPanel } from "./TerminalSearchPanel";
 import { useTerminalFileDrop } from "./useTerminalFileDrop";
@@ -48,12 +48,11 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
   };
 
   useViewedWhileFocused(tabId);
-  const { select: selectTab } = useTabs();
-  const tabFocus = useTabs().focus;
+  const { select: selectTab, focus: tabFocus } = useTabs();
+  const selectedTab = useSelectedTab();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const placeholderRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const hasPendingAutoFocus = terminalFocusStore((state) => Boolean(state.pendingTabIds[tabId]));
 
   // Stable refs that point into the registry entry — these survive remount.
   const xtermRef = useRef<Terminal | null>(null);
@@ -92,23 +91,25 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
     };
   }, [tabId]);
 
-  // A terminal tab that was just revealed asks for focus: the request waits in the focus store until the view is attached.
+  // A terminal tab that was just revealed takes focus; the request waits until this view is mounted.
   useEffect(() => {
     const apply = (requestedTabId: string, request: { target: string }) => {
       if (requestedTabId !== tabId || request.target !== "terminal") return;
       tabFocus.consume(tabId);
-      terminalFocusStore.getState().requestFocus(tabId);
+      requestTerminalRuntimeFocus(tabId);
     };
     const pending = tabFocus.get(tabId);
     if (pending) apply(tabId, pending);
     return tabFocus.subscribe(apply);
   }, [tabFocus, tabId]);
 
+  // Selecting a terminal can move the panes the others are shown in.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each selection refits.
   useEffect(() => {
-    if (hasPendingAutoFocus && terminalFocusStore.getState().consumeFocus(tabId)) {
-      requestTerminalRuntimeFocus(tabId);
-    }
-  }, [hasPendingAutoFocus, tabId]);
+    if (selectedTab?.kind !== "terminal") return;
+    const frameId = requestAnimationFrame(() => refitTerminal(tabId));
+    return () => cancelAnimationFrame(frameId);
+  }, [selectedTab?.kind, selectedTab?.key, tabId]);
 
   useEffect(() => {
     const hostElement = getTerminalRuntime(tabId)?.hostElement;

@@ -1,4 +1,4 @@
-import { closeDaemonTerminalSession, endTerminalSession, terminalSessionStore } from "@renderer/domains/terminal";
+import { closeDaemonTerminalSession, terminalSessionStore } from "@renderer/domains/terminal";
 
 /** Closes every terminal session before a daemon restart; their tabs close with them. */
 export async function closeTerminalTabsForDaemonRestart() {
@@ -17,7 +17,7 @@ export async function closeTerminalTabsForDaemonRestart() {
     }
   }
 
-  for (const session of sessions) endTerminalSession(session.id);
+  for (const session of sessions) terminalSessionStore.getState().remove(session.id);
 
   return closeErrors;
 }

@@ -33,7 +33,6 @@ import {
 
 const runtimesByTabId = new Map<string, TerminalRuntimeEntry>();
 const runtimeLayer = createFixedRuntimeLayer("terminal-root-host");
-const pendingFocusTabIds = new Set<string>();
 
 // ─── Core Registry APIs ────────────────────────────────────────────────────────
 
@@ -97,13 +96,7 @@ export function ensureTerminalRuntime(tabId: string, tabData?: TerminalTabData):
     pendingFocus: false,
   };
 
-  if (pendingFocusTabIds.has(tabId)) {
-    entry.pendingFocus = true;
-    pendingFocusTabIds.delete(tabId);
-  }
-
   runtimesByTabId.set(tabId, entry);
-  armPendingTerminalFocus(entry, (tabId) => runtimesByTabId.get(tabId) ?? null);
   return entry;
 }
 
@@ -185,14 +178,7 @@ export function attachTerminalRuntime(tabId: string, placeholder: HTMLElement): 
  */
 export function requestTerminalRuntimeFocus(tabId: string): void {
   const entry = runtimesByTabId.get(tabId);
-  if (!entry) {
-    pendingFocusTabIds.add(tabId);
-    return;
-  }
-
-  if (entry.state === "disposed") {
-    return;
-  }
+  if (!entry) return;
 
   if (tryFocusTerminal(entry)) {
     entry.pendingFocus = false;
@@ -267,33 +253,11 @@ export function disposeTerminalRuntime(tabId: string): void {
   entry.state = "disposed";
 }
 
-/**
- * Disposes runtime entries for tabs that are no longer open.
- * Analogous to `removeWebviewsForClosedTabs`.
- */
-export function disposeTerminalRuntimesForClosedTabs(openTabIds: ReadonlySet<string>): void {
-  // Snapshot keys first to avoid issues if callbacks mutate the map.
-  for (const tabId of Array.from(runtimesByTabId.keys())) {
-    if (!openTabIds.has(tabId)) {
-      disposeTerminalRuntime(tabId);
-    }
-  }
-}
-
-/**
- * Forces a definitive fit for the provided attached terminal runtimes.
- * Used after layout changes that can move terminals between pane placeholders.
- */
-export function forceFitTerminalRuntimes(tabIds: readonly string[]): void {
-  for (const tabId of tabIds) {
-    const entry = runtimesByTabId.get(tabId);
-    if (!entry || entry.state !== "attached") {
-      continue;
-    }
-
-    const didFit = safeFitTerminal(entry, true);
-    notifyTerminalResizeIfNeeded(entry, didFit);
-  }
+/** Fits a terminal to its pane again, after a layout change that its own size observer may not see. */
+export function refitTerminal(tabId: string): void {
+  const entry = runtimesByTabId.get(tabId);
+  if (entry?.state !== "attached") return;
+  notifyTerminalResizeIfNeeded(entry, safeFitTerminal(entry, true));
 }
 
 /**
@@ -352,5 +316,4 @@ export function __resetTerminalRuntimeRegistryForTests(): void {
   for (const tabId of Array.from(runtimesByTabId.keys())) {
     disposeTerminalRuntime(tabId);
   }
-  pendingFocusTabIds.clear();
 }

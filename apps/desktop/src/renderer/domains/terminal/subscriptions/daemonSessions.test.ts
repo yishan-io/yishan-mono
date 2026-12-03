@@ -4,7 +4,14 @@ import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceDat
 import type { SessionSummary } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { terminalSessionStore } from "../state/terminalSessionStore";
-import { restoreTerminalSessionsFromDaemon } from "./terminalRecovery";
+import { restoreTerminalSessions } from "./daemonSessions";
+
+const list = vi.hoisted(() => vi.fn());
+
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "terminal.listSessions": list });
+});
 
 const initialSessionState = terminalSessionStore.getState();
 const sessions = () => terminalSessionStore.getState().sessions;
@@ -35,9 +42,10 @@ function summary(overrides: Partial<SessionSummary> = {}): SessionSummary {
   };
 }
 
-describe("restoreTerminalSessionsFromDaemon", () => {
+describe("restoreTerminalSessions", () => {
   beforeEach(() => {
     terminalSessionStore.setState(initialSessionState, true);
+    list.mockReset();
     seed("workspace-1", "workspace-2");
   });
 
@@ -46,7 +54,8 @@ describe("restoreTerminalSessionsFromDaemon", () => {
   });
 
   it("restores running daemon sessions under their tab id without revealing them", async () => {
-    await restoreTerminalSessionsFromDaemon(async () => [summary({ agentKind: "codex" })]);
+    list.mockResolvedValue([summary({ agentKind: "codex" })]);
+    await restoreTerminalSessions();
 
     expect(sessions()).toEqual({
       "tab-1": {
@@ -62,7 +71,8 @@ describe("restoreTerminalSessionsFromDaemon", () => {
   });
 
   it("generates an id for a daemon session started without a tab id and defaults the title", async () => {
-    await restoreTerminalSessionsFromDaemon(async () => [summary({ tabId: undefined, title: " ", paneId: undefined })]);
+    list.mockResolvedValue([summary({ tabId: undefined, title: " ", paneId: undefined })]);
+    await restoreTerminalSessions();
 
     const restored = Object.values(sessions());
     expect(restored).toHaveLength(1);
@@ -75,7 +85,8 @@ describe("restoreTerminalSessionsFromDaemon", () => {
       .getState()
       .add({ id: "shown", workspaceId: "workspace-1", title: "Custom", daemonSessionId: "daemon-1" });
 
-    await restoreTerminalSessionsFromDaemon(async () => [summary()]);
+    list.mockResolvedValue([summary()]);
+    await restoreTerminalSessions();
 
     expect(Object.keys(sessions())).toEqual(["shown"]);
     expect(sessions().shown?.title).toBe("Custom");
@@ -84,35 +95,36 @@ describe("restoreTerminalSessionsFromDaemon", () => {
   it("does not replace a session that already uses the tab id", async () => {
     terminalSessionStore.getState().add({ id: "tab-1", workspaceId: "workspace-1", title: "Opening" });
 
-    await restoreTerminalSessionsFromDaemon(async () => [summary()]);
+    list.mockResolvedValue([summary()]);
+    await restoreTerminalSessions();
 
     expect(sessions()["tab-1"]).toEqual({ id: "tab-1", workspaceId: "workspace-1", title: "Opening" });
   });
 
   it("skips exited sessions and sessions of unknown workspaces", async () => {
-    await restoreTerminalSessionsFromDaemon(async () => [
+    list.mockResolvedValue([
       summary({ sessionId: "exited", tabId: "tab-exited", status: "exited" }),
       summary({ sessionId: "other", tabId: "tab-other", workspaceId: "workspace-unknown" }),
       summary({ sessionId: "w2", tabId: "tab-w2", workspaceId: "workspace-2" }),
     ]);
+    await restoreTerminalSessions();
 
     expect(Object.keys(sessions())).toEqual(["tab-w2"]);
   });
 
   it("does not list the daemon when no workspace is known", async () => {
     seedWorkspaces([]);
-    const list = vi.fn(async () => [summary()]);
 
-    await restoreTerminalSessionsFromDaemon(list);
+    await restoreTerminalSessions();
 
     expect(list).not.toHaveBeenCalled();
     expect(Object.keys(sessions())).toHaveLength(0);
   });
 
   it("restores nothing when listing fails", async () => {
-    await restoreTerminalSessionsFromDaemon(async () => {
-      throw new Error("daemon down");
-    });
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    list.mockRejectedValue(new Error("daemon down"));
+    await restoreTerminalSessions();
 
     expect(Object.keys(sessions())).toHaveLength(0);
   });
