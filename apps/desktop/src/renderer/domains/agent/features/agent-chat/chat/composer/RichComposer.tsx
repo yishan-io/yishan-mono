@@ -2,18 +2,13 @@ import { Box, Typography } from "@mui/material";
 import type { FileTreeDragEntry } from "@renderer/domains/files";
 import type { ClipboardEvent, SyntheticEvent } from "react";
 import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from "react";
-import { RichComposerFileMentionMenu } from "./RichComposerFileMentionMenu";
-import { RichComposerSlashCommandMenu } from "./RichComposerSlashCommandMenu";
+import { ComposerSuggestionMenu } from "./ComposerSuggestionMenu";
 import { focusComposer, getComposerCaretOffset, getComposerText, insertComposerPlainText } from "./composerDom";
-import type { FileMentionResult, RichComposerSlashCommand } from "./richComposerTypes";
+import type { SlashCommand } from "./composerText";
 import { useComposerFileDrop } from "./useComposerFileDrop";
-import { useComposerFileMentionMenu } from "./useComposerFileMentionMenu";
 import { useComposerKeyDown } from "./useComposerKeyDown";
-import { useComposerSlashCommandMenu } from "./useComposerSlashCommandMenu";
 import { useComposerSync } from "./useComposerSync";
-
-export type { RichComposerSlashCommand } from "./richComposerTypes";
-export type { FileTreeDragEntry as DroppedFileEntry } from "@renderer/domains/files";
+import { useSuggestions } from "./useSuggestions";
 
 /** Imperative controls exposed by a rich composer. */
 export type RichComposerHandle = {
@@ -28,15 +23,15 @@ type RichComposerProps = {
   onSubmit?: (value: string) => unknown;
   minHeight?: number;
   disabled?: boolean;
-  slashCommands?: RichComposerSlashCommand[];
+  slashCommands?: SlashCommand[];
   focusShortcutHint?: string;
   /** Allow Enter to submit even when the composer text is empty (e.g. when attachments are present). */
   allowEmptySubmit?: boolean;
   onFilesDrop?: (entries: FileTreeDragEntry[]) => void;
   onPasteBlock?: (text: string) => void;
   onImagesPaste?: (files: File[]) => void;
-  /** Async file search backing the @ mention menu. When omitted, the mention menu is disabled. */
-  fileMentionSearch?: (query: string) => Promise<FileMentionResult[]>;
+  /** The workspace whose files can be mentioned with @. */
+  mentionWorkspaceId?: string;
   /** Called with the selected file path when a mention is inserted. */
   onMentionFile?: (path: string, isDirectory: boolean) => void;
 };
@@ -56,17 +51,12 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
     onFilesDrop,
     onPasteBlock,
     onImagesPaste,
-    fileMentionSearch,
+    mentionWorkspaceId,
     onMentionFile,
   },
   ref,
 ) {
   const composerRef = useRef<HTMLDivElement | null>(null);
-  const shouldMoveCaretToEndAfterFileDropRef = useRef(false);
-  const syncSuggestionMenusRef = useRef<(editable: HTMLDivElement, value: string, caretOffset: number) => void>(
-    () => {},
-  );
-  const closeSuggestionMenusRef = useRef<() => void>(() => {});
   const [isComposerFocused, setIsComposerFocused] = useState(false);
 
   useImperativeHandle(
@@ -81,6 +71,15 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
     [],
   );
 
+  const menu = useSuggestions({
+    composerRef,
+    disabled,
+    slashCommands,
+    mentionWorkspaceId,
+    onChange,
+    onMentionFile,
+  });
+  const { sync: syncSuggestions } = menu;
   const { handleComposerCompositionStart, handleComposerCompositionEnd, handleComposerInput, isComposingRef } =
     useComposerSync({
       composerRef,
@@ -88,68 +87,21 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
       value,
       onChange,
       slashCommands,
-      shouldMoveCaretToEndAfterFileDropRef,
-      syncSuggestionMenusRef,
-      closeSuggestionMenusRef,
+      syncSuggestions,
+      closeSuggestions: menu.close,
     });
 
   const { isDragOver, handleDragEnter, handleDragLeave, handleDragOver, handleDrop } = useComposerFileDrop({
     onFilesDrop,
   });
 
-  const {
-    activeSlashCommandRange,
-    setActiveSlashCommandRange,
-    selectedSlashCommandIndex,
-    setSelectedSlashCommandIndex,
-    filteredSlashCommands,
-    syncSlashCommandMenu,
-    insertSlashCommand,
-  } = useComposerSlashCommandMenu({ disabled, slashCommands, composerRef, onChange });
-
-  const {
-    activeMentionRange,
-    setActiveMentionRange,
-    selectedMentionIndex,
-    mentionResults,
-    isSearching,
-    hasSearchError,
-    syncMentionMenu,
-    insertMentionFile,
-    handleMentionComposerKeyDown,
-  } = useComposerFileMentionMenu({
-    disabled,
-    composerRef,
-    onChange,
-    slashCommands,
-    fileMentionSearch,
-    onMentionFile,
-    isComposingRef,
-  });
-
-  syncSuggestionMenusRef.current = (editable, nextValue, caretOffset) => {
-    syncSlashCommandMenu(editable, nextValue, caretOffset);
-    syncMentionMenu(editable, nextValue, caretOffset);
-  };
-  closeSuggestionMenusRef.current = () => {
-    setActiveSlashCommandRange(null);
-    setActiveMentionRange(null);
-  };
-
   const handleComposerKeyDown = useComposerKeyDown({
     disabled,
-    value,
-    onChange,
-    onSubmit,
     allowEmptySubmit,
     isComposingRef,
-    activeSlashCommandRange,
-    setActiveSlashCommandRange,
-    selectedSlashCommandIndex,
-    setSelectedSlashCommandIndex,
-    filteredSlashCommands,
-    insertSlashCommand,
-    handleMentionComposerKeyDown,
+    menu,
+    onChange,
+    onSubmit,
   });
 
   const handleComposerSelectionChange = useCallback(
@@ -163,11 +115,9 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
         return;
       }
       const editable = event.currentTarget;
-      const nextValue = getComposerText(editable);
-      syncSlashCommandMenu(editable, nextValue, getComposerCaretOffset(editable));
-      syncMentionMenu(editable, nextValue, getComposerCaretOffset(editable));
+      syncSuggestions(getComposerText(editable), getComposerCaretOffset(editable));
     },
-    [isComposingRef, syncMentionMenu, syncSlashCommandMenu],
+    [isComposingRef, syncSuggestions],
   );
 
   const handleComposerPaste = useCallback(
@@ -270,28 +220,7 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
           }}
         />
       </Box>
-      <RichComposerSlashCommandMenu
-        anchorEl={composerRef.current}
-        open={activeSlashCommandRange !== null}
-        commands={filteredSlashCommands}
-        selectedCommandId={filteredSlashCommands[selectedSlashCommandIndex]?.id}
-        onClose={() => {
-          setActiveSlashCommandRange(null);
-        }}
-        onSelect={insertSlashCommand}
-      />
-      <RichComposerFileMentionMenu
-        anchorEl={composerRef.current}
-        open={activeMentionRange !== null}
-        results={mentionResults}
-        isSearching={isSearching}
-        hasSearchError={hasSearchError}
-        selectedResultIndex={selectedMentionIndex}
-        onClose={() => {
-          setActiveMentionRange(null);
-        }}
-        onSelect={insertMentionFile}
-      />
+      <ComposerSuggestionMenu anchorEl={composerRef.current} menu={menu} />
     </>
   );
 });

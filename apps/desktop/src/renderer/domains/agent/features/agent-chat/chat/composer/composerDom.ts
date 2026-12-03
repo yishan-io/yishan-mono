@@ -1,5 +1,4 @@
-import { normalizeComposerText, renderComposerHtml } from "./richComposerText";
-import type { RichComposerSlashCommand } from "./richComposerTypes";
+import { type SlashCommand, normalizeComposerText, renderComposerHtml } from "./composerText";
 
 /** Returns the normalized plain-text content of the composer. */
 export function getComposerText(editable: HTMLElement): string {
@@ -31,11 +30,7 @@ export function hasComposerHtml(editable: HTMLDivElement, html: string): boolean
 }
 
 /** Replaces composer markup using the token renderer. */
-export function setComposerContent(
-  editable: HTMLDivElement,
-  value: string,
-  slashCommands: RichComposerSlashCommand[] = [],
-): void {
+export function setComposerContent(editable: HTMLDivElement, value: string, slashCommands: SlashCommand[] = []): void {
   editable.innerHTML = renderComposerHtml(value, slashCommands);
 }
 

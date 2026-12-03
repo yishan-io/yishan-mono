@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { RichComposerSlashCommand } from "./composer/RichComposer";
+import type { SlashCommand } from "./composer/composerText";
 import { expandSkillCommand } from "./slashCommands";
 
-const SLASH_COMMANDS: RichComposerSlashCommand[] = [
+const SLASH_COMMANDS: SlashCommand[] = [
   {
     id: "skill:brainstorm",
     category: "skill",

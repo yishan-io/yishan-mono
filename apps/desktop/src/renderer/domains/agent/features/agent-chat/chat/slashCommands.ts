@@ -2,12 +2,12 @@ import { useQueryScope } from "@renderer/domains/session";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { customizeQueries } from "../../../queries/customizeQueries";
-import type { RichComposerSlashCommand } from "./composer/RichComposer";
+import type { SlashCommand } from "./composer/composerText";
 
 const LEADING_COMMAND_REGEX = /^\/([a-zA-Z][\w-]*)(?=\s|$)([\s\S]*)$/;
 
 /** The installed skills and agents as slash commands. */
-export function useSlashCommands(): RichComposerSlashCommand[] {
+export function useSlashCommands(): SlashCommand[] {
   const scope = useQueryScope();
   const { data: skills } = useQuery(customizeQueries.skills(scope));
   const { data: agents } = useQuery(customizeQueries.agents(scope));
@@ -16,16 +16,16 @@ export function useSlashCommands(): RichComposerSlashCommand[] {
 }
 
 function toCommands(
-  category: RichComposerSlashCommand["category"],
+  category: SlashCommand["category"],
   items: { name: string; description: string }[] = [],
-): RichComposerSlashCommand[] {
+): SlashCommand[] {
   return items
     .map(({ name, description }) => ({ id: `${category}:${name}`, category, title: `/${name}`, description }))
     .sort((left, right) => left.title.localeCompare(right.title));
 }
 
 /** Turns a leading skill command into the `/skill:` form pi expands. */
-export function expandSkillCommand(prompt: string, commands: RichComposerSlashCommand[]): string {
+export function expandSkillCommand(prompt: string, commands: SlashCommand[]): string {
   const trimmed = prompt.trim();
   const [, name, rest = ""] = LEADING_COMMAND_REGEX.exec(trimmed) ?? [];
   if (!commands.some((command) => command.category === "skill" && command.title === `/${name}`)) {

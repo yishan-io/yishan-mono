@@ -1,4 +1,4 @@
-import { daemonClient } from "@renderer/transport/daemon";
+import type { FileTreeDragEntry } from "@renderer/domains/files";
 import type { ComposerAttachment } from "@renderer/ui/agent/AttachmentBlock";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
@@ -8,22 +8,18 @@ import { formatAgentSessionTitle } from "../../../chat/agentSkillText";
 import { renameAgentSession } from "../../../runtime/agentSessions";
 import { compactAgent, sendAgentPrompt } from "../../../runtime/piCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
-import type { RichComposerSlashCommand } from "./composer/RichComposer";
-import type { DroppedFileEntry } from "./composer/RichComposer";
+import type { SlashCommand } from "./composer/composerText";
 import { expandSkillCommand } from "./slashCommands";
-
-const MAX_FILE_MENTION_RESULTS = 50;
 
 type Input = {
   tabId: string;
-  workspaceId: string;
-  slashCommands: RichComposerSlashCommand[];
+  slashCommands: SlashCommand[];
 };
 
 /** Owns composer draft text, attachments, submit, and session-control actions. */
 export function useComposerDraft(input: Input) {
   const { t } = useTranslation();
-  const { tabId, workspaceId, slashCommands } = input;
+  const { tabId, slashCommands } = input;
   const sessionState = agentChatStore((state) => state.sessionsByTabId[tabId]?.state ?? "starting");
   const [draft, setDraft] = useState("");
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
@@ -102,25 +98,12 @@ export function useComposerDraft(input: Input) {
   }, []);
 
   const handleFilesDrop = useCallback(
-    (entries: DroppedFileEntry[]) => {
+    (entries: FileTreeDragEntry[]) => {
       for (const entry of entries) {
         handleAddFile(entry.path, entry.isDirectory);
       }
     },
     [handleAddFile],
-  );
-
-  const handleMentionFileSearch = useCallback(
-    async (query: string) =>
-      query
-        ? daemonClient.call("file.search", {
-            workspaceId,
-            query,
-            limit: MAX_FILE_MENTION_RESULTS,
-            includeDirectories: true,
-          })
-        : [],
-    [workspaceId],
   );
 
   const handlePasteBlock = useCallback((text: string) => {
@@ -208,7 +191,6 @@ export function useComposerDraft(input: Input) {
     handleSubmit,
     handleAddFile,
     handleFilesDrop,
-    handleMentionFileSearch,
     handlePasteBlock,
     handleImagesPaste,
     handleRemoveAttachment,

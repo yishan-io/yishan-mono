@@ -48,7 +48,6 @@ function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAu
     isManualCompactPending,
     handleSubmit,
     handleFilesDrop,
-    handleMentionFileSearch,
     handlePasteBlock,
     handleImagesPaste,
     handleAddFile,
@@ -58,7 +57,6 @@ function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAu
     handleVoiceText,
   } = useComposerDraft({
     tabId,
-    workspaceId,
     slashCommands,
   });
 
@@ -137,7 +135,7 @@ function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAu
         onFilesDrop={handleFilesDrop}
         onPasteBlock={handlePasteBlock}
         onImagesPaste={handleImagesPaste}
-        fileMentionSearch={handleMentionFileSearch}
+        mentionWorkspaceId={workspaceId}
         onMentionFile={handleAddFile}
       />
       {attachments.length > 0 && (
