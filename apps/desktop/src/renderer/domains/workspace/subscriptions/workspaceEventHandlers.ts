@@ -1,229 +1,90 @@
+import { sessionStore } from "@renderer/domains/session";
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
-
-/**
- * Workspace event handlers: workspace creation progress, snapshot and state
- * invalidation, and reloading the lists after a daemon reconnect. Git, file
- * tree and task-run chat reactions live in their own Domains.
- */
-import type { DaemonEventPayload } from "@shared/contracts/daemonEvents";
-
 import { daemonClient } from "@renderer/transport/daemon";
-import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
-
-import { sessionStore } from "@renderer/domains/session";
+import { type DaemonEventPayload, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { notifyLifecycleScriptWarnings } from "../commands/lifecycleWarnings";
 import { removeWorkspace } from "../commands/workspaceCaches";
 import { refreshWorkspaceLists } from "../queries/workspaceListRefresh";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
-import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
+import { getWorkspace } from "../state/workspaceLookups";
 
-const WORKSPACE_SNAPSHOT_REFRESH_DEBOUNCE_MS = 300;
+const LIST_REFRESH_DELAY_MS = 300;
 
-type WorkspaceCreateStartedPayload = DaemonEventPayload<"workspace.create.started">;
-type WorkspaceCreateProgressPayload = DaemonEventPayload<"workspace.create.progress">;
-type WorkspaceCreateCompletedPayload = DaemonEventPayload<"workspace.create.completed">;
-type WorkspaceCreateFailedPayload = DaemonEventPayload<"workspace.create.failed">;
-type WorkspaceSnapshotChangedPayload = DaemonEventPayload<"workspace.snapshot.changed">;
-type WorkspaceStateChangedPayload = DaemonEventPayload<"workspace.state.changed">;
-
-export type WorkspaceEventDependencies = {
-  subscribeConnectionStatus?: (listener: (status: "connected" | "connecting" | "disconnected") => void) => () => void;
-  /** The daemon event source; tests pass a fake one. */
-  subscribe?: SubscribeDaemonEvent;
-  applyWorkspaceCreateStartedEvent?: (payload: WorkspaceCreateStartedPayload) => void;
-  applyWorkspaceCreateProgressEvent?: (payload: WorkspaceCreateProgressPayload) => void;
-  applyWorkspaceCreateCompletedEvent?: (payload: WorkspaceCreateCompletedPayload) => boolean;
-  applyWorkspaceCreateFailedEvent?: (payload: WorkspaceCreateFailedPayload) => void;
-  /** Refetches the workspace lists; tests pass a fake. */
-  refreshWorkspaceLists?: () => Promise<void>;
-  getSelectedOrganizationId?: () => string | undefined;
-  workspaceExistsLocally?: (workspaceId: string) => boolean;
-};
-
-/**
- * Default dependencies: the real daemon events, list refresh and store actions.
- */
-export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
-  subscribe: subscribeDaemonEvent,
-  refreshWorkspaceLists,
-  subscribeConnectionStatus: (listener) => daemonClient.subscribeConnectionStatus(listener),
-
-  applyWorkspaceCreateStartedEvent: (payload) => {
-    workspaceCreateProgressStore.getState().startWorkspaceCreateProgress(payload.workspaceId);
-  },
-  applyWorkspaceCreateProgressEvent: (payload) => {
-    workspaceCreateProgressStore.getState().applyWorkspaceCreateProgressEvent(payload);
-  },
-  applyWorkspaceCreateCompletedEvent: (payload) => {
-    workspaceCreateProgressStore.getState().clearWorkspaceCreateProgress(payload.workspaceId);
-    notifyLifecycleScriptWarnings(getWorkspace(payload.workspaceId)?.name ?? "", payload.lifecycleScriptWarnings);
-    return false;
-  },
-  applyWorkspaceCreateFailedEvent: (payload) => {
-    workspaceCreateProgressStore.getState().clearWorkspaceCreateProgress(payload.workspaceId);
-    removeWorkspace(payload.workspaceId);
-    showToast({ severity: "error", title: i18n.t("workspace.notice.createFailed"), message: payload.message });
-  },
-  getSelectedOrganizationId: () => sessionStore.getState().selectedOrganizationId,
-  workspaceExistsLocally: (workspaceId) => getWorkspaces().some((workspace) => workspace.id === workspaceId),
-} satisfies WorkspaceEventDependencies;
-
-/**
- * Starts workspace event handlers with default deps.
- */
-export function startWorkspaceEventHandlers() {
-  return createWorkspaceEventHandlers(DEFAULT_WORKSPACE_EVENT_DEPENDENCIES)();
+function refreshLists(reason: string): void {
+  void refreshWorkspaceLists().catch((error) => {
+    console.error(`Failed to refresh the workspace lists after ${reason}`, error);
+  });
 }
 
 /**
- * Creates one workspace event handler factory. Returns `start()` which
- * registers all workspace-family subscriptions and returns a teardown.
+ * Follows the daemon's workspace events: shows the progress of workspaces being
+ * created, and refetches the lists when they change or the daemon reconnects.
+ * Git, file tree and task-run reactions live in their own Domains.
  */
-export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDependencies) {
-  const resolvedDependencies = {
-    ...DEFAULT_WORKSPACE_EVENT_DEPENDENCIES,
-    ...dependencies,
-  } satisfies WorkspaceEventDependencies;
-
-  /** Starts workspace backend event listeners; returns one teardown function. */
-  return function startWorkspaceEventHandlers() {
-    const subscribe = resolvedDependencies.subscribe;
-    let workspaceSnapshotRefreshTimer: ReturnType<typeof setTimeout> | undefined;
-
-    // A burst of invalidations becomes one load: the pending load starts after
-    // all of them. A load still running when the next one starts is cancelled
-    // by that load (latest request wins).
-    const scheduleWorkspaceSnapshotRefresh = () => {
-      if (workspaceSnapshotRefreshTimer) return;
-      workspaceSnapshotRefreshTimer = setTimeout(() => {
-        workspaceSnapshotRefreshTimer = undefined;
-        void resolvedDependencies.refreshWorkspaceLists().catch((error) => {
-          console.error("[backendEventStoreBindings] Failed to refresh the workspace lists after invalidation", error);
-        });
-      }, WORKSPACE_SNAPSHOT_REFRESH_DEBOUNCE_MS);
-    };
-
-    let hasObservedConnectedState = false;
-    let shouldRecoverWorkspaceViewsOnReconnect = false;
-    const unsubscribeConnectionStatus = resolvedDependencies.subscribeConnectionStatus((status) => {
-      if (status === "disconnected") {
-        shouldRecoverWorkspaceViewsOnReconnect = true;
-        return;
-      }
-
-      if (status !== "connected") {
-        return;
-      }
-
-      if (!hasObservedConnectedState) {
-        hasObservedConnectedState = true;
-        return;
-      }
-
-      if (!shouldRecoverWorkspaceViewsOnReconnect) {
-        return;
-      }
-
-      shouldRecoverWorkspaceViewsOnReconnect = false;
-
-      void (async () => {
-        try {
-          await resolvedDependencies.refreshWorkspaceLists();
-        } catch (error) {
-          console.error("[backendEventStoreBindings] Failed to recover workspace views after daemon reconnect", error);
-        }
-      })();
-    });
-    const unsubscribeWorkspaceCreateStarted = subscribe("workspace.create.started", (payload) => {
-      resolvedDependencies.applyWorkspaceCreateStartedEvent(payload);
-    });
-    const unsubscribeWorkspaceCreateProgress = subscribe("workspace.create.progress", (payload) => {
-      resolvedDependencies.applyWorkspaceCreateProgressEvent(payload);
-    });
-    const unsubscribeWorkspaceCreateCompleted = subscribe("workspace.create.completed", (payload) => {
-      resolvedDependencies.applyWorkspaceCreateCompletedEvent(payload);
-
-      // Always reload the snapshot after completion so the desktop picks up
-      // the authoritative API status (clears the provisioning spinner even
-      // when the daemon PATCH event was dropped or arrived late).
-      void resolvedDependencies.refreshWorkspaceLists().catch((error) => {
-        console.error(
-          "[backendEventStoreBindings] Failed to refresh the workspace lists after create completion",
-          error,
-        );
-      });
-    });
-    const unsubscribeWorkspaceCreateFailed = subscribe("workspace.create.failed", (payload) => {
-      resolvedDependencies.applyWorkspaceCreateFailedEvent(payload);
-    });
-    const unsubscribeWorkspaceSnapshotChanged = subscribe("workspace.snapshot.changed", (payload) => {
-      const selectedOrganizationId = resolvedDependencies.getSelectedOrganizationId();
-      const payloadOrganizationId = payload.organizationId;
-      if (selectedOrganizationId && selectedOrganizationId !== payloadOrganizationId) {
-        if (import.meta.env.DEV) {
-          console.debug("[backendEventStoreBindings] workspace snapshot invalidation ignored due to org mismatch", {
-            selectedOrganizationId,
-            payloadOrganizationId,
-            resource: payload.resource,
-            change: payload.change,
-            projectId: payload.projectId,
-            workspaceId: payload.workspaceId,
-          });
-        }
-        return;
-      }
-
-      // When the backend confirms a workspace was closed, skip the full reload
-      // if that workspace is already absent from the local store. This avoids a
-      // race where the snapshot refresh re-adds a workspace that was just
-      // optimistically removed by the local close action.
-      if (
-        payload.change === "closed" &&
-        payload.workspaceId &&
-        !resolvedDependencies.workspaceExistsLocally(payload.workspaceId)
-      ) {
-        if (import.meta.env.DEV) {
-          console.debug(
-            "[backendEventStoreBindings] workspace snapshot reload skipped: workspace already closed locally",
-            { workspaceId: payload.workspaceId },
-          );
-        }
-        return;
-      }
-
-      if (import.meta.env.DEV) {
-        console.debug("[backendEventStoreBindings] workspace snapshot invalidated", {
-          organizationId: payload.organizationId,
-          resource: payload.resource,
-          change: payload.change,
-          projectId: payload.projectId,
-          workspaceId: payload.workspaceId,
-        });
-      }
-
-      scheduleWorkspaceSnapshotRefresh();
-    });
-    const unsubscribeWorkspaceStateChanged = subscribe("workspace.state.changed", (_payload) => {
-      if (import.meta.env.DEV) {
-        console.debug("[backendEventStoreBindings] workspace state changed", _payload);
-      }
-      void resolvedDependencies.refreshWorkspaceLists().catch((error) => {
-        console.error("[backendEventStoreBindings] Failed to refresh the workspace lists after state change", error);
-      });
-    });
-
-    return () => {
-      unsubscribeConnectionStatus();
-      unsubscribeWorkspaceCreateStarted();
-      unsubscribeWorkspaceCreateProgress();
-      unsubscribeWorkspaceCreateCompleted();
-      unsubscribeWorkspaceCreateFailed();
-      unsubscribeWorkspaceSnapshotChanged();
-      unsubscribeWorkspaceStateChanged();
-      if (workspaceSnapshotRefreshTimer) {
-        clearTimeout(workspaceSnapshotRefreshTimer);
-      }
-    };
+export function startWorkspaceEventHandlers(): () => void {
+  const stops = [
+    subscribeDaemonEvent("workspace.create.started", ({ workspaceId }) => {
+      workspaceCreateProgressStore.getState().startWorkspaceCreateProgress(workspaceId);
+    }),
+    subscribeDaemonEvent("workspace.create.progress", (payload) => {
+      workspaceCreateProgressStore.getState().applyWorkspaceCreateProgressEvent(payload);
+    }),
+    subscribeDaemonEvent("workspace.create.completed", ({ workspaceId, lifecycleScriptWarnings }) => {
+      workspaceCreateProgressStore.getState().clearWorkspaceCreateProgress(workspaceId);
+      notifyLifecycleScriptWarnings(getWorkspace(workspaceId)?.name ?? "", lifecycleScriptWarnings);
+      refreshLists("a workspace was created");
+    }),
+    subscribeDaemonEvent("workspace.create.failed", ({ workspaceId, message }) => {
+      workspaceCreateProgressStore.getState().clearWorkspaceCreateProgress(workspaceId);
+      removeWorkspace(workspaceId);
+      showToast({ severity: "error", title: i18n.t("workspace.notice.createFailed"), message });
+    }),
+    subscribeDaemonEvent("workspace.state.changed", () => refreshLists("a workspace changed state")),
+    refreshOnSnapshotChange(),
+    refreshOnReconnect(),
+  ];
+  return () => {
+    for (const stop of stops) stop();
   };
+}
+
+/** A burst of snapshot changes becomes one refresh, which starts after all of them. */
+function refreshOnSnapshotChange(): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stop = subscribeDaemonEvent("workspace.snapshot.changed", (payload) => {
+    if (timer || !affectsShownLists(payload)) return;
+    timer = setTimeout(() => {
+      timer = undefined;
+      refreshLists("they changed on the daemon");
+    }, LIST_REFRESH_DELAY_MS);
+  });
+
+  return () => {
+    stop();
+    clearTimeout(timer);
+  };
+}
+
+function affectsShownLists({
+  organizationId,
+  change,
+  workspaceId,
+}: DaemonEventPayload<"workspace.snapshot.changed">): boolean {
+  const { selectedOrganizationId } = sessionStore.getState();
+  if (selectedOrganizationId && selectedOrganizationId !== organizationId) return false;
+  // A workspace closed here is already gone; a refresh now could bring it back.
+  return !(change === "closed" && workspaceId && !getWorkspace(workspaceId));
+}
+
+function refreshOnReconnect(): () => void {
+  let wasConnected = false;
+  let isLost = false;
+  return daemonClient.subscribeConnectionStatus((status) => {
+    if (status === "disconnected") isLost = wasConnected;
+    if (status !== "connected") return;
+    if (isLost) refreshLists("the daemon reconnected");
+    wasConnected = true;
+    isLost = false;
+  });
 }
