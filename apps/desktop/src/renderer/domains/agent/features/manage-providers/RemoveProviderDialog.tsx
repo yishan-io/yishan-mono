@@ -1,4 +1,4 @@
-import { getPiProviderDisplayName } from "@renderer/domains/model";
+import { getProviderName } from "@renderer/domains/model";
 import { daemonClient } from "@renderer/transport/daemon";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import type { Entry } from "@shared/contracts/generated/daemon";
@@ -35,7 +35,7 @@ export function RemoveProviderDialog({ provider, onClose, onRemoved }: Props) {
       open
       title={t("settings.providers.removeDialog.title")}
       description={t("settings.providers.removeDialog.description", {
-        provider: getPiProviderDisplayName(provider.provider),
+        provider: getProviderName(provider.provider),
       })}
       error={error}
       confirmLabel={t("settings.providers.removeDialog.confirm")}

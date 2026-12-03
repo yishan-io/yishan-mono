@@ -1,5 +1,5 @@
 import { Alert, Box, Button, Chip, IconButton, Stack, Tooltip, Typography } from "@mui/material";
-import { getPiProviderDisplayName, getPiProviderPinEnv } from "@renderer/domains/model";
+import { getProviderName } from "@renderer/domains/model";
 import { useQueryScope } from "@renderer/domains/session";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
@@ -14,6 +14,7 @@ import { LuPencil, LuPin, LuPlus, LuTrash2 } from "react-icons/lu";
 import { providerQueries } from "../../queries/providerQueries";
 import { ProviderCredentialDialog } from "../provider-credentials/ProviderCredentialDialog";
 import { RemoveProviderDialog } from "./RemoveProviderDialog";
+import { getProviderPinEnv } from "./providerPinEnv";
 
 type ProviderCredentialDialogTarget = {
   mode: "add" | "edit";
@@ -35,7 +36,7 @@ function ProviderRow({
 }) {
   const { t } = useTranslation();
   const isAmbient = entry.type === "ambient";
-  const canPin = isAmbient && getPiProviderPinEnv(entry.provider, entry.source) !== null;
+  const canPin = isAmbient && getProviderPinEnv(entry.provider, entry.source) !== null;
   const canEdit = entry.type === "api_key" || entry.type === "env";
   const typeLabel =
     entry.type === "api_key"
@@ -59,7 +60,7 @@ function ProviderRow({
       title={
         <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
           <ProviderMark providerId={entry.provider} size={18} />
-          <Box component="span">{getPiProviderDisplayName(entry.provider)}</Box>
+          <Box component="span">{getProviderName(entry.provider)}</Box>
         </Box>
       }
       control={
@@ -70,7 +71,7 @@ function ProviderRow({
               <IconButton
                 size="small"
                 onClick={onEdit}
-                aria-label={`${t("settings.providers.actions.edit")} ${getPiProviderDisplayName(entry.provider)}`}
+                aria-label={`${t("settings.providers.actions.edit")} ${getProviderName(entry.provider)}`}
               >
                 <LuPencil size={14} />
               </IconButton>
@@ -81,7 +82,7 @@ function ProviderRow({
               <IconButton
                 size="small"
                 onClick={onPin}
-                aria-label={`${t("settings.providers.actions.pin")} ${getPiProviderDisplayName(entry.provider)}`}
+                aria-label={`${t("settings.providers.actions.pin")} ${getProviderName(entry.provider)}`}
               >
                 <LuPin size={14} />
               </IconButton>
@@ -92,7 +93,7 @@ function ProviderRow({
               <IconButton
                 size="small"
                 onClick={onRemove}
-                aria-label={`${t("settings.providers.actions.remove")} ${getPiProviderDisplayName(entry.provider)}`}
+                aria-label={`${t("settings.providers.actions.remove")} ${getProviderName(entry.provider)}`}
               >
                 <LuTrash2 size={14} />
               </IconButton>
@@ -150,9 +151,7 @@ export function AgentProviderSettingsView() {
           <SettingsRows>
             {(providers ?? [])
               .slice()
-              .sort((left, right) =>
-                getPiProviderDisplayName(left.provider).localeCompare(getPiProviderDisplayName(right.provider)),
-              )
+              .sort((left, right) => getProviderName(left.provider).localeCompare(getProviderName(right.provider)))
               .map((entry) => (
                 <ProviderRow
                   key={entry.provider}
@@ -169,7 +168,7 @@ export function AgentProviderSettingsView() {
                     setCredentialTarget({
                       mode: "add",
                       provider: entry.provider,
-                      initialEnv: getPiProviderPinEnv(entry.provider, entry.source) ?? undefined,
+                      initialEnv: getProviderPinEnv(entry.provider, entry.source) ?? undefined,
                     })
                   }
                 />

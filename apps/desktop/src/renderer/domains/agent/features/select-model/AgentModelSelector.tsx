@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import { buildModelPickerOption } from "@renderer/domains/model";
+import { toModelOption } from "@renderer/domains/model";
 import { ModelMenuButton } from "@renderer/ui/agent/model-picker/ModelMenuButton";
 import type { ModelPickerOption } from "@renderer/ui/agent/model-picker/modelOptions";
 import { useMemo } from "react";
@@ -8,7 +8,6 @@ import type { AgentModel } from "../../../../domains/agent/chat/agentChatTypes";
 import { getSupportedThinkingLevels } from "../../providers/agentThinkingLevels";
 import type { AgentDefaultModel } from "../../state/agentSettingsStore";
 import { ThinkingLevelControl } from "./ThinkingLevelControl";
-import { formatAgentModelLabel } from "./helpers";
 
 type AgentModelSelectorProps = {
   models: AgentModel[];
@@ -25,16 +24,6 @@ type AgentModelSelectorProps = {
   onSetDefaultModel?: (model: AgentDefaultModel) => void;
 };
 
-function buildAgentModelOptions(models: AgentModel[]) {
-  return models.map((model) =>
-    buildModelPickerOption({
-      id: model.id,
-      name: model.name,
-      providerId: model.provider?.trim(),
-    }),
-  );
-}
-
 /** Model selector dropdown with thinking level picker. */
 export function AgentModelSelector({
   models,
@@ -47,9 +36,12 @@ export function AgentModelSelector({
   onSetDefaultModel,
 }: AgentModelSelectorProps) {
   const { t } = useTranslation();
-  const modelLabel = currentModel ? formatAgentModelLabel(currentModel) : t("agentChat.composer.selectModel");
+  const currentOption = currentModel && toModelOption(currentModel);
+  const modelLabel = currentOption
+    ? `${currentOption.providerName}/${currentOption.name}`
+    : t("agentChat.composer.selectModel");
   const supportedLevels = useMemo(() => getSupportedThinkingLevels(currentModel), [currentModel]);
-  const modelOptions = useMemo(() => buildAgentModelOptions(models), [models]);
+  const modelOptions = useMemo(() => models.map(toModelOption), [models]);
   const selectedOption =
     modelOptions.find(
       (option) =>

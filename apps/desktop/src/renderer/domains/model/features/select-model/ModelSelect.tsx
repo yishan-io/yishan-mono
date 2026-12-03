@@ -1,7 +1,7 @@
 import { ModelMenuButton } from "@renderer/ui/agent/model-picker/ModelMenuButton";
 import { useMemo } from "react";
 import { useModels } from "../../hooks/useModels";
-import { buildModelPickerOption, stripProviderPrefix } from "../../modelPicker";
+import { toModelOption } from "./modelOption";
 
 type Props = {
   /** The chosen model id; empty means none. */
@@ -13,17 +13,12 @@ type Props = {
   onChange: (modelId: string) => void;
 };
 
-function toOption({ id, name }: { id: string; name: string }) {
-  const option = buildModelPickerOption({ id, name });
-  return { ...option, name: stripProviderPrefix(option.name, option.providerId, option.providerName) };
-}
-
 /** Chooses an optional model from the available ones. A chosen model that is no longer listed stays visible. */
 export function ModelSelect({ value, emptyLabel, disabled, fullWidth, onChange }: Props) {
   const { models, isLoading } = useModels();
   const options = useMemo(() => {
     const isListed = !value || models.some((model) => model.id === value);
-    return (isListed ? models : [{ id: value, name: value }, ...models]).map(toOption);
+    return (isListed ? models : [{ id: value, name: value }, ...models]).map(toModelOption);
   }, [models, value]);
   const selected = options.find((option) => option.id === value) ?? null;
 

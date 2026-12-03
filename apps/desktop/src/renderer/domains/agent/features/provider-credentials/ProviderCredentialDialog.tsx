@@ -12,14 +12,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import {
-  PI_PROVIDER_CATALOG,
-  getPiProviderCatalogEntry,
-  getPiProviderDisplayName,
-  isPiProviderApiKeyCapable,
-  isPiProviderOAuthCapable,
-  isPiProviderSubscriptionCapable,
-} from "@renderer/domains/model";
+import { PROVIDER_CATALOG, getProvider, getProviderName } from "@renderer/domains/model";
 import { daemonClient } from "@renderer/transport/daemon";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -68,13 +61,12 @@ export function ProviderCredentialDialog({
     }
   }, [open, initialProviderId, initialEnv]);
 
-  const selectedEntry = getPiProviderCatalogEntry(providerId);
-  const canUseApiKey = isPiProviderApiKeyCapable(providerId);
-  const canSignInAccount = isPiProviderOAuthCapable(providerId);
-  const isSubscription = isPiProviderSubscriptionCapable(providerId);
+  const provider = getProvider(providerId);
+  const canUseApiKey = provider !== undefined && provider.authMode !== "oauth";
+  const canSignInAccount = provider !== undefined && provider.authMode !== "api_key";
   const isEdit = mode === "edit";
   const trimmedKey = key.trim();
-  const envVars = selectedEntry?.envVars ?? [];
+  const envVars = provider?.envVars ?? [];
   const hasEnvValue = envVars.some((name) => {
     const value = envValues[name];
     return value !== undefined && value.trim().length > 0;
@@ -116,7 +108,7 @@ export function ProviderCredentialDialog({
     });
     try {
       const tabTitle = t("settings.providers.dialog.loginTabTitle", {
-        provider: getPiProviderDisplayName(providerId),
+        provider: getProviderName(providerId),
       });
       await openPiProviderLogin({ providerId, tabTitle });
       onSaved(providerId);
@@ -161,47 +153,37 @@ export function ProviderCredentialDialog({
                     return (
                       <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
                         <ProviderMark providerId={selected as string} size={16} />
-                        <Box component="span">{getPiProviderDisplayName(selected as string)}</Box>
+                        <Box component="span">{getProviderName(selected as string)}</Box>
                       </Box>
                     );
                   },
                 },
               }}
             >
-              {PI_PROVIDER_CATALOG.map((entry) => {
-                const isSubscription = isPiProviderSubscriptionCapable(entry.id);
-                return (
-                  <MenuItem key={entry.id} value={entry.id}>
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1, width: "100%" }}>
-                      <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1, minWidth: 0 }}>
-                        <ProviderMark providerId={entry.id} size={16} />
-                        <Box
-                          component="span"
-                          sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                        >
-                          {entry.name}
-                        </Box>
+              {PROVIDER_CATALOG.map((entry) => (
+                <MenuItem key={entry.id} value={entry.id}>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1, width: "100%" }}>
+                    <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+                      <ProviderMark providerId={entry.id} size={16} />
+                      <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {entry.name}
                       </Box>
-                      {isSubscription ? (
-                        <Box sx={{ ml: "auto", flexShrink: 0 }}>
-                          <Chip
-                            size="small"
-                            variant="outlined"
-                            label={t("settings.providers.dialog.subscriptionTag")}
-                          />
-                        </Box>
-                      ) : null}
                     </Box>
-                  </MenuItem>
-                );
-              })}
+                    {entry.hasSubscription ? (
+                      <Box sx={{ ml: "auto", flexShrink: 0 }}>
+                        <Chip size="small" variant="outlined" label={t("settings.providers.dialog.subscriptionTag")} />
+                      </Box>
+                    ) : null}
+                  </Box>
+                </MenuItem>
+              ))}
             </TextField>
-            {selectedEntry?.authMode === "oauth" ? (
+            {provider?.authMode === "oauth" ? (
               <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mt: 0.5 }}>
                 {t("settings.providers.dialog.oauthOnlyHint")}
               </Typography>
             ) : null}
-            {selectedEntry?.authMode === "both" ? (
+            {provider?.authMode === "both" ? (
               <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mt: 0.5 }}>
                 {t("settings.providers.dialog.subscriptionHint")}
               </Typography>
@@ -231,9 +213,9 @@ export function ProviderCredentialDialog({
               />
             </Box>
           ) : null}
-          {selectedEntry?.envVar ? (
+          {provider?.envVar ? (
             <Typography variant="caption" color="textSecondary">
-              {t("settings.providers.dialog.envVarHint", { envVar: selectedEntry.envVar })}
+              {t("settings.providers.dialog.envVarHint", { envVar: provider.envVar })}
             </Typography>
           ) : null}
           {envVars.length > 0 ? (
@@ -277,7 +259,7 @@ export function ProviderCredentialDialog({
           >
             {isSigningIn
               ? t("settings.providers.dialog.openingSignIn")
-              : isSubscription
+              : provider?.hasSubscription
                 ? t("settings.providers.dialog.signInWithSubscription")
                 : t("settings.providers.dialog.signInWithAccount")}
           </Button>

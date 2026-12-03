@@ -270,8 +270,8 @@ describe("AgentDefinitionDialogsCreate", () => {
     fireEvent.click(screen.getByLabelText("agentChat.composer.selectModel"));
 
     // A provider-less id must not become its own provider group; it lands in
-    // the fallback "other" group so the picker displays it normally.
-    fireEvent.click(await screen.findByText("other"));
+    // the fallback "Other" group so the picker displays it normally.
+    fireEvent.click(await screen.findByText("Other"));
     expect(screen.getByText("gpt-5.6-terra")).toBeTruthy();
   });
 

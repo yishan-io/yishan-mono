@@ -1,5 +1,5 @@
 import { Box, Typography } from "@mui/material";
-import { getPiProviderDisplayName, splitModelId, stripProviderPrefix, useModels } from "@renderer/domains/model";
+import { splitModelId, toModelOption, useModels } from "@renderer/domains/model";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentModel } from "../../chat/agentChatTypes";
@@ -43,19 +43,6 @@ function findMatchingModel(modelId: string, models: AgentModel[]): AgentModel | 
 }
 
 /**
- * Returns the display name for a model id. The daemon reports `name` equal to
- * the full id ("anthropic/claude-sonnet-4-5"), so the provider prefix is
- * stripped to avoid showing it twice (provider column + model name).
- */
-function modelDisplayName(id: string, rawName: string): string {
-  const provider = splitModelId(id).provider;
-  if (!provider) {
-    return rawName;
-  }
-  return stripProviderPrefix(rawName, provider, getPiProviderDisplayName(provider));
-}
-
-/**
  * Reuses the agent chat composer's model list + thinking level control so
  * agent definitions pick from the same provider-grouped model menu. The
  * selected model id is stored in the definition frontmatter; thinking cycles
@@ -74,7 +61,7 @@ export function ModelThinkingSelector({
     () =>
       listedModels.map((entry) => ({
         id: entry.id,
-        name: modelDisplayName(entry.id, entry.name),
+        name: toModelOption(entry).name,
         provider: splitModelId(entry.id).provider || undefined,
         reasoning: entry.reasoning,
         thinkingLevelMap: entry.thinkingLevelMap,
@@ -96,7 +83,7 @@ export function ModelThinkingSelector({
   // otherwise "other").
   const effectiveModels = useMemo(() => {
     if (model !== "" && !matchedModel) {
-      return [{ id: model, name: modelDisplayName(model, model) }, ...models];
+      return [{ id: model, name: toModelOption({ id: model, name: model }).name }, ...models];
     }
     return models;
   }, [matchedModel, model, models]);

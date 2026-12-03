@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitModelId, stripProviderPrefix } from "./modelPicker";
+import { splitModelId, toModelOption } from "./modelOption";
 
 describe("splitModelId", () => {
   it("splits a provider-prefixed id into provider and model key", () => {
@@ -36,22 +36,29 @@ describe("splitModelId", () => {
   });
 });
 
-describe("stripProviderPrefix", () => {
-  it("strips the provider id prefix from the display name", () => {
-    expect(stripProviderPrefix("anthropic/claude-sonnet-4-5", "anthropic", "Anthropic")).toBe("claude-sonnet-4-5");
+describe("toModelOption", () => {
+  it("takes the provider from the id and drops it from the name", () => {
+    expect(toModelOption({ id: "anthropic/claude", name: "Anthropic/claude" })).toEqual({
+      id: "anthropic/claude",
+      name: "claude",
+      providerId: "anthropic",
+      providerName: "Anthropic",
+    });
+    expect(toModelOption({ id: "openrouter/anthropic/opus", name: "openrouter/anthropic/opus" })).toMatchObject({
+      name: "anthropic/opus",
+      providerName: "OpenRouter",
+    });
   });
 
-  it("strips the display-name prefix case-insensitively", () => {
-    expect(stripProviderPrefix("Anthropic/claude-sonnet-4-5", "anthropic", "Anthropic")).toBe("claude-sonnet-4-5");
+  it("prefers the model's own provider and keeps a readable name", () => {
+    expect(toModelOption({ id: "anthropic/opus", name: "Claude Opus", provider: " OpenRouter " })).toMatchObject({
+      name: "Claude Opus",
+      providerId: "openrouter",
+      providerName: "OpenRouter",
+    });
   });
 
-  it("strips only the provider segment of an openrouter-style name", () => {
-    expect(stripProviderPrefix("openrouter/anthropic/claude-opus-4.5", "openrouter", "OpenRouter")).toBe(
-      "anthropic/claude-opus-4.5",
-    );
-  });
-
-  it("leaves human-readable names without a provider prefix unchanged", () => {
-    expect(stripProviderPrefix("Claude Sonnet 4.5", "anthropic", "Anthropic")).toBe("Claude Sonnet 4.5");
+  it("groups a model without any provider under Other", () => {
+    expect(toModelOption({ id: "gpt", name: "GPT" })).toMatchObject({ providerId: "other", providerName: "Other" });
   });
 });
