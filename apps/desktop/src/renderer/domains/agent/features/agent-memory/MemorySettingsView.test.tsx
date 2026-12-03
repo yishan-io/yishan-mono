@@ -82,7 +82,7 @@ describe("MemorySettingsView", () => {
     expect(screen.queryByText("settings.memory.summarizer.agentKind.label")).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
 
-    const trigger = screen.getByRole("button", {
+    const trigger = await screen.findByRole("button", {
       name: "settings.memory.summarizer.model.defaultOption",
     });
     expect(trigger).toBeTruthy();
@@ -120,11 +120,22 @@ describe("MemorySettingsView", () => {
   });
 
   it("shows model fetch errors in the settings UI", async () => {
-    mocked.listModels.mockRejectedValueOnce(new Error("pi model fetch failed"));
+    mocked.listModels.mockRejectedValue(new Error("pi model fetch failed"));
 
     renderWithQueryClient(<MemorySettingsView />);
 
     expect(await screen.findByText("pi model fetch failed")).toBeTruthy();
+  });
+
+  it("goes back to the saved value when a change could not be saved", async () => {
+    mocked.updateConfig.mockRejectedValueOnce(new Error("disk full"));
+    renderWithQueryClient(<MemorySettingsView />);
+    await screen.findByText("settings.memory.summarizer.title");
+
+    fireEvent.click(screen.getByRole("switch"));
+
+    expect(await screen.findByText("disk full")).toBeTruthy();
+    expect(screen.getByText("settings.memory.summarizer.title")).toBeTruthy();
   });
 
   it("does not show a separate refresh button", () => {

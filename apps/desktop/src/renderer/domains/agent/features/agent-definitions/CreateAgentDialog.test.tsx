@@ -62,7 +62,7 @@ const OFFICIAL = {
   official: true,
 };
 
-describe("AgentDefinitionDialogsCreate", () => {
+describe("CreateAgentDialog", () => {
   beforeEach(() => {
     mocked.listAvailableAgentTools.mockResolvedValue([]);
     mocked.listAgentModels.mockResolvedValue({
@@ -79,7 +79,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     vi.clearAllMocks();
   });
 
-  it("uses discovered tools and Pi built-ins without legacy suggestions when the create dialog mounts", async () => {
+  it("uses discovered tools and Pi built-ins when the create dialog mounts", async () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
     mocked.listAvailableAgentTools.mockResolvedValue(["runtime_extension_tool"]);
 
@@ -96,9 +96,6 @@ describe("AgentDefinitionDialogsCreate", () => {
       fireEvent.change(toolsInput, { target: { value: builtInTool } });
       expect(await screen.findByText(builtInTool)).toBeTruthy();
     }
-
-    fireEvent.change(toolsInput, { target: { value: "apply" } });
-    expect(screen.queryByText("apply_patch")).toBeNull();
   });
 
   it("reloads the catalog when the create dialog remounts", async () => {
@@ -127,8 +124,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     expect(mocked.listAvailableAgentTools).toHaveBeenCalledTimes(2);
   });
 
-  it("uses fallback suggestions and accepts free-form input when catalog loading fails", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+  it("suggests the Pi built-ins and accepts free-form input when catalog loading fails", async () => {
     mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
     mocked.listAvailableAgentTools.mockRejectedValue(new Error("catalog unavailable"));
 
@@ -138,13 +134,11 @@ describe("AgentDefinitionDialogsCreate", () => {
     fireEvent.click(screen.getByTestId("create-agent-button"));
     const toolsInput = screen.getByLabelText("settings.customize.agents.dialogs.toolsLabel");
     await waitFor(() => expect(mocked.listAvailableAgentTools).toHaveBeenCalled());
-    fireEvent.change(toolsInput, { target: { value: "apply" } });
-    expect(await screen.findByText("apply_patch")).toBeTruthy();
+    fireEvent.change(toolsInput, { target: { value: "bash" } });
+    expect(await screen.findByText("bash")).toBeTruthy();
     fireEvent.change(toolsInput, { target: { value: "custom_tool" } });
     fireEvent.keyDown(toolsInput, { key: "Enter", code: "Enter" });
     expect(screen.getByText("custom_tool")).toBeTruthy();
-    expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to load available agent tools", "catalog unavailable");
-    consoleErrorSpy.mockRestore();
   });
 
   it("create dialog calls the create command with name/description/content", async () => {
@@ -158,10 +152,10 @@ describe("AgentDefinitionDialogsCreate", () => {
     fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.create.nameLabel"), {
       target: { value: "new-helper" },
     });
-    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.create.descriptionLabel"), {
+    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.descriptionLabel"), {
       target: { value: "Does things" },
     });
-    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.create.contentLabel"), {
+    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.contentLabel"), {
       target: { value: "## Steps\n1. Do\n" },
     });
     fireEvent.click(screen.getByTestId("dialog-submit"));
@@ -189,7 +183,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.create.nameLabel"), {
       target: { value: "model-helper" },
     });
-    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.create.contentLabel"), {
+    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.contentLabel"), {
       target: { value: "# body\n" },
     });
     // Model picker: open the menu and select a model.
@@ -224,7 +218,7 @@ describe("AgentDefinitionDialogsCreate", () => {
     fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.create.nameLabel"), {
       target: { value: "tool-helper" },
     });
-    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.create.contentLabel"), {
+    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.contentLabel"), {
       target: { value: "# body\n" },
     });
     // Add two tools through the chip editor: one from the suggestions, one

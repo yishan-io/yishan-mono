@@ -1,12 +1,13 @@
 import { Alert, Box, Dialog, DialogContent, DialogTitle, IconButton, Typography } from "@mui/material";
 import { MarkdownPreview } from "@renderer/domains/files";
-import { daemonClient } from "@renderer/transport/daemon";
+import { useQueryScope } from "@renderer/domains/session";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
-import type { SkillDetail, SkillInfo } from "@shared/contracts/generated/daemon";
+import type { SkillInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { PiFlowArrowBold, PiXBold } from "react-icons/pi";
+import { customizeQueries } from "../../queries/customizeQueries";
 
 const DIALOG_SIZE = { xs: "100%", sm: 800 };
 
@@ -17,28 +18,7 @@ type SkillDetailDialogProps = {
 
 export function SkillDetailDialog({ skill, onClose }: SkillDetailDialogProps) {
   const { t } = useTranslation();
-  const [detail, setDetail] = useState<SkillDetail | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    daemonClient
-      .call("skill.detail", { name: skill.name })
-      .then((result) => {
-        if (!cancelled) {
-          setDetail(result);
-        }
-      })
-      .catch((error) => {
-        if (!cancelled) {
-          setLoadError(getErrorMessage(error));
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [skill.name]);
-
+  const { data: detail, error } = useQuery(customizeQueries.skillDetail(useQueryScope(), skill.name));
   const readme = detail?.files["SKILL.md"] ?? "";
 
   return (
@@ -53,7 +33,7 @@ export function SkillDetailDialog({ skill, onClose }: SkillDetailDialogProps) {
         </IconButton>
       </DialogTitle>
       <DialogContent dividers>
-        {loadError ? <Alert severity="error">{loadError}</Alert> : null}
+        {error ? <Alert severity="error">{getErrorMessage(error)}</Alert> : null}
         {detail ? (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <Typography variant="body2" color="textSecondary">
@@ -100,7 +80,7 @@ export function SkillDetailDialog({ skill, onClose }: SkillDetailDialogProps) {
               </Box>
             ) : null}
           </Box>
-        ) : loadError ? null : (
+        ) : error ? null : (
           <CenteredSpinner />
         )}
       </DialogContent>

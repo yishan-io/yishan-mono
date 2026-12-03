@@ -73,7 +73,7 @@ const USER = {
 
 const USER_CONTENT = "---\nname: my-helper\ndescription: My custom helper\n---\n# body\n";
 
-describe("AgentDefinitionDialogsEdit", () => {
+describe("EditAgentDialog", () => {
   beforeEach(() => {
     mocked.listAvailableAgentTools.mockResolvedValue([]);
     mocked.listAgentModels.mockResolvedValue({
@@ -97,7 +97,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     renderWithQueryClient(<AgentsSettingsView />);
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
-    const body = await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
+    const body = await screen.findByLabelText("settings.customize.agents.dialogs.contentLabel");
     fireEvent.change(body, { target: { value: "New prompt" } });
     fireEvent.click(screen.getByTestId("dialog-submit"));
     expect(await screen.findByText("File changed; reopen the editor")).toBeTruthy();
@@ -253,7 +253,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
 
-    await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
+    await screen.findByLabelText("settings.customize.agents.dialogs.contentLabel");
     // A configured value that matches no fetched model stays visible as the
     // selected option (synthetic fallback) instead of "agentChat.composer.selectModel".
     expect(screen.queryByText("agentChat.composer.selectModel")).toBeNull();
@@ -288,7 +288,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
 
-    await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
+    await screen.findByLabelText("settings.customize.agents.dialogs.contentLabel");
     // The mismatch is surfaced and the supported set is listed once the models have loaded.
     expect(await screen.findByText("settings.customize.agents.dialogs.modelThinking.thinkingUnsupported")).toBeTruthy();
     expect(screen.getByText("settings.customize.agents.dialogs.modelThinking.supportedLevels")).toBeTruthy();
@@ -318,7 +318,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
 
-    await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
+    await screen.findByLabelText("settings.customize.agents.dialogs.contentLabel");
     // Change the thinking level (high -> xhigh) so the override must be written.
     fireEvent.click(screen.getByLabelText("agentChat.thinkingLevel.current"));
     fireEvent.click(await screen.findByText("agentChat.thinkingLevel.levels.xhigh"));
@@ -350,7 +350,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
 
-    await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
+    await screen.findByLabelText("settings.customize.agents.dialogs.contentLabel");
     fireEvent.click(screen.getByTestId("dialog-submit"));
 
     await waitFor(() =>
@@ -375,14 +375,14 @@ describe("AgentDefinitionDialogsEdit", () => {
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
 
-    await screen.findByLabelText("settings.customize.agents.dialogs.edit.descriptionLabel");
-    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.edit.descriptionLabel"), {
+    await screen.findByLabelText("settings.customize.agents.dialogs.descriptionLabel");
+    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.descriptionLabel"), {
       target: { value: "Renamed helper" },
     });
     const toolsInput = screen.getByLabelText("settings.customize.agents.dialogs.toolsLabel");
     fireEvent.change(toolsInput, { target: { value: "read" } });
     fireEvent.keyDown(toolsInput, { key: "Enter", code: "Enter" });
-    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.edit.contentLabel"), {
+    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.contentLabel"), {
       target: { value: "# new body\n" },
     });
     fireEvent.click(screen.getByTestId("dialog-submit"));
@@ -409,8 +409,8 @@ describe("AgentDefinitionDialogsEdit", () => {
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
 
-    await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
-    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.edit.contentLabel"), {
+    await screen.findByLabelText("settings.customize.agents.dialogs.contentLabel");
+    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.contentLabel"), {
       target: { value: "# new body\n" },
     });
     fireEvent.click(screen.getByTestId("dialog-submit"));
@@ -438,7 +438,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     fireEvent.click(screen.getAllByText("settings.customize.agents.actions.edit")[0] as HTMLElement);
 
     // The markdown editor shows only the prompt body — never the frontmatter.
-    const officialTextarea = await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
+    const officialTextarea = await screen.findByLabelText("settings.customize.agents.dialogs.contentLabel");
     expect((officialTextarea as HTMLTextAreaElement).value).toBe("# shipped\n");
     fireEvent.click(screen.getByTestId("dialog-submit"));
 
@@ -465,7 +465,7 @@ describe("AgentDefinitionDialogsEdit", () => {
 
     await screen.findByText("general");
     fireEvent.click(screen.getAllByText("settings.customize.agents.actions.edit")[0] as HTMLElement);
-    await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
+    await screen.findByLabelText("settings.customize.agents.dialogs.contentLabel");
     fireEvent.click(screen.getByTestId("dialog-submit"));
 
     fireEvent.click(screen.getAllByText("common.actions.cancel")[0] as HTMLElement);
@@ -484,7 +484,7 @@ describe("AgentDefinitionDialogsEdit", () => {
     await screen.findByText("my-helper");
     fireEvent.click(screen.getByText("settings.customize.agents.actions.edit"));
 
-    const userTextarea = await screen.findByLabelText("settings.customize.agents.dialogs.edit.contentLabel");
+    const userTextarea = await screen.findByLabelText("settings.customize.agents.dialogs.contentLabel");
     expect((userTextarea as HTMLTextAreaElement).value).toBe("# body\n");
     fireEvent.click(screen.getByTestId("dialog-submit"));
 

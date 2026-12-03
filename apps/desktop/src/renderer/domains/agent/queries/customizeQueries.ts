@@ -32,4 +32,28 @@ export const customizeQueries = {
       staleTime: 0,
       networkMode: "always",
     }),
+  skillDetail: (scope: QueryScope, name: string) =>
+    queryOptions({
+      queryKey: [...customizeKeys.all(scope), "skill-detail", name],
+      queryFn: () => daemonClient.call("skill.detail", { name }),
+      staleTime: 0,
+      networkMode: "always",
+    }),
+  /** An agent as its editor opens it: read once per opening, and not changed under the user's edits. */
+  agentDetail: (scope: QueryScope, name: string) =>
+    queryOptions({
+      queryKey: [...customizeKeys.all(scope), "agent-detail", name],
+      queryFn: () => daemonClient.call("customize.agents.detail", { name }),
+      staleTime: Number.POSITIVE_INFINITY,
+      gcTime: 0,
+      networkMode: "always",
+    }),
+  /** Tools that extensions provide to agents. */
+  tools: (scope: QueryScope) =>
+    queryOptions({
+      queryKey: [...customizeKeys.all(scope), "tools"],
+      queryFn: async () => (await daemonClient.call("customize.tools.list")).tools,
+      staleTime: 0,
+      networkMode: "always",
+    }),
 };

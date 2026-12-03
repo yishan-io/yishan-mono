@@ -551,16 +551,14 @@
           "create": {
             "title": "Create agent",
             "nameLabel": "Name",
-            "nameHelp": "Lowercase letters, digits, and dashes. Official names are reserved — use Edit to overwrite them.",
-            "descriptionLabel": "Description",
-            "contentLabel": "Prompt",
-            "contentPlaceholder": "Describe what this agent does, what it should look for, and how it should report…"
+            "nameHelp": "Lowercase letters, digits, and dashes. Official names are reserved — use Edit to overwrite them."
           },
           "edit": {
-            "officialHint": "This is an official agent. Saving overwrites the shipped definition; you can restore it anytime.",
-            "descriptionLabel": "Description",
-            "contentLabel": "Prompt"
+            "officialHint": "This is an official agent. Saving overwrites the shipped definition; you can restore it anytime."
           },
+          "descriptionLabel": "Description",
+          "contentLabel": "Prompt",
+          "contentPlaceholder": "Describe what this agent does, what it should look for, and how it should report…",
           "toolsLabel": "Tools",
           "toolsPlaceholder": "Add a tool",
           "toolsHelp": "Tools this agent can use. Type a name and press Enter; extension tools are supported.",

@@ -5,7 +5,7 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AgentSkillsCard } from "./AgentSkillsCard";
+import { SkillsSettingsView } from "./SkillsSettingsView";
 
 const mocked = {
   listSkills: vi.fn(),
@@ -61,7 +61,7 @@ const USER_GLOBAL = {
   hasUpdate: false,
 };
 
-describe("AgentSkillsCard", () => {
+describe("SkillsSettingsView", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
@@ -70,7 +70,7 @@ describe("AgentSkillsCard", () => {
   it("renders official skills read-only with no lifecycle actions", async () => {
     mocked.listSkills.mockResolvedValue([OFFICIAL]);
 
-    renderWithQueryClient(<AgentSkillsCard />);
+    renderWithQueryClient(<SkillsSettingsView />);
 
     expect(await screen.findByText("starting-task")).toBeTruthy();
     expect(screen.getByText(/Start tasks/)).toBeTruthy();
@@ -81,7 +81,7 @@ describe("AgentSkillsCard", () => {
   it("shows update/remove actions for user-installed global skills", async () => {
     mocked.listSkills.mockResolvedValue([USER_GLOBAL]);
 
-    renderWithQueryClient(<AgentSkillsCard />);
+    renderWithQueryClient(<SkillsSettingsView />);
 
     expect(await screen.findByText("find-skills")).toBeTruthy();
     expect(screen.getByText("settings.skills.actions.update")).toBeTruthy();
@@ -99,7 +99,7 @@ describe("AgentSkillsCard", () => {
       },
     ]);
 
-    renderWithQueryClient(<AgentSkillsCard />);
+    renderWithQueryClient(<SkillsSettingsView />);
 
     expect(await screen.findByText("mcp-scripting")).toBeTruthy();
     expect(screen.getByText("settings.skills.sourceKinds.package: pi-mcp-adapter")).toBeTruthy();
@@ -110,7 +110,7 @@ describe("AgentSkillsCard", () => {
   it("shows the package source label for official package skills", async () => {
     mocked.listSkills.mockResolvedValue([OFFICIAL]);
 
-    renderWithQueryClient(<AgentSkillsCard />);
+    renderWithQueryClient(<SkillsSettingsView />);
 
     expect(await screen.findByText("starting-task")).toBeTruthy();
     expect(screen.getByText("settings.skills.sourceKinds.package: @yishan-io/pi-task")).toBeTruthy();
@@ -120,7 +120,7 @@ describe("AgentSkillsCard", () => {
     mocked.listSkills.mockResolvedValue([OFFICIAL]);
     mocked.addSkill.mockResolvedValue(undefined);
 
-    renderWithQueryClient(<AgentSkillsCard />);
+    renderWithQueryClient(<SkillsSettingsView />);
 
     await screen.findByText("starting-task");
     fireEvent.click(screen.getByTestId("add-skill-button"));
@@ -134,7 +134,7 @@ describe("AgentSkillsCard", () => {
   it("remove requires confirmation before calling the command", async () => {
     mocked.listSkills.mockResolvedValue([USER_GLOBAL]);
 
-    renderWithQueryClient(<AgentSkillsCard />);
+    renderWithQueryClient(<SkillsSettingsView />);
 
     await screen.findByText("find-skills");
     fireEvent.click(screen.getByText("settings.skills.actions.remove"));
@@ -149,7 +149,7 @@ describe("AgentSkillsCard", () => {
     mocked.listSkills.mockResolvedValue([USER_GLOBAL]);
     mocked.updateSkill.mockResolvedValue(undefined);
 
-    renderWithQueryClient(<AgentSkillsCard />);
+    renderWithQueryClient(<SkillsSettingsView />);
 
     await screen.findByText("find-skills");
     fireEvent.click(screen.getByText("settings.skills.actions.update"));
@@ -161,7 +161,7 @@ describe("AgentSkillsCard", () => {
     mocked.listSkills.mockResolvedValue([OFFICIAL]);
     mocked.updateAllSkills.mockResolvedValue(undefined);
 
-    renderWithQueryClient(<AgentSkillsCard />);
+    renderWithQueryClient(<SkillsSettingsView />);
 
     await screen.findByText("starting-task");
     fireEvent.click(screen.getByText("settings.skills.actions.updateAll"));

@@ -12,8 +12,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCustomizeActions } from "../../hooks/useCustomizeActions";
 import { customizeKeys, customizeQueries } from "../../queries/customizeQueries";
-import { AgentDetailDialog } from "./AgentDefinitionDialogs";
 import { CreateAgentDialog } from "./CreateAgentDialog";
+import { EditAgentDialog } from "./EditAgentDialog";
 
 type PendingAction = { kind: "remove" | "restore"; agent: PiAgentInfo };
 
@@ -97,7 +97,7 @@ export function AgentsSettingsView() {
         </SettingsTable>
       </SettingsCard>
 
-      {editing ? <AgentDetailDialog agent={editing} onClose={() => setEditing(null)} onChanged={reportChange} /> : null}
+      {editing ? <EditAgentDialog agent={editing} onClose={() => setEditing(null)} onChanged={reportChange} /> : null}
 
       {isCreateOpen ? (
         <CreateAgentDialog

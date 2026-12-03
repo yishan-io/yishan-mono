@@ -551,16 +551,14 @@
           "create": {
             "title": "创建智能体",
             "nameLabel": "名称",
-            "nameHelp": "小写字母、数字和短横线。官方名称保留——覆盖请使用“编辑”。",
-            "descriptionLabel": "描述",
-            "contentLabel": "提示词",
-            "contentPlaceholder": "描述该智能体的职责、关注点以及汇报方式……"
+            "nameHelp": "小写字母、数字和短横线。官方名称保留——覆盖请使用“编辑”。"
           },
           "edit": {
-            "officialHint": "这是官方智能体。保存将覆盖官方定义，随时可以恢复。",
-            "contentLabel": "提示词",
-            "descriptionLabel": "描述"
+            "officialHint": "这是官方智能体。保存将覆盖官方定义，随时可以恢复。"
           },
+          "descriptionLabel": "描述",
+          "contentLabel": "提示词",
+          "contentPlaceholder": "描述该智能体的职责、关注点以及汇报方式……",
           "overwrite": {
             "title": "覆盖官方智能体",
             "description": "覆盖官方智能体 {{name}}？官方定义将被替换，直到你恢复它。",

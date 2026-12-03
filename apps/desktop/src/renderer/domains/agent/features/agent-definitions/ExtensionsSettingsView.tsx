@@ -11,7 +11,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCustomizeActions } from "../../hooks/useCustomizeActions";
 import { customizeKeys, customizeQueries } from "../../queries/customizeQueries";
-import { AddExtensionDialog } from "./AddExtensionDialog";
+import { AddFromSourceDialog } from "./AddFromSourceDialog";
 import { ExtensionRow } from "./ExtensionRow";
 
 /**
@@ -67,7 +67,9 @@ export function ExtensionsSettingsView() {
       </SettingsCard>
 
       {isAddOpen ? (
-        <AddExtensionDialog
+        <AddFromSourceDialog
+          texts="settings.customize.extensions"
+          install={(source) => daemonClient.call("customize.extensions.install", { source })}
           onClose={() => setIsAddOpen(false)}
           onInstalled={() => reportChange("settings.customize.extensions.messages.installed")}
         />
