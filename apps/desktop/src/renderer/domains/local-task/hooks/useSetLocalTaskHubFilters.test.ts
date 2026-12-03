@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { getQueryScope, sessionStore } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
+import type { LocalTaskListParams } from "@shared/contracts/generated/daemon";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { type ReactNode, createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LocalTaskFilters } from "../localTaskTypes";
 import type { TaskHubFilterIntent } from "../mutations/hubFilterMutations";
 import { deleteLocalTaskTag } from "../mutations/tagMutations";
 import { localTaskKeys, localTaskQueries } from "../queries/localTaskQueries";
@@ -26,7 +26,7 @@ const rpc = vi.hoisted(() => ({
 }));
 vi.mock("@renderer/transport/daemon", () => ({
   daemonClient: {
-    call: async (method: string, params: { scope: string; value?: { filters: LocalTaskFilters } }) => {
+    call: async (method: string, params: { scope: string; value?: { filters: LocalTaskListParams } }) => {
       if (method.startsWith("localTask.")) return await rpc[method as keyof typeof rpc](params);
       const preference =
         method === "preferences.get"
@@ -46,9 +46,9 @@ function deferred<T>() {
 }
 
 const filtersKey = () => localTaskKeys.hubFilters(getQueryScope());
-const cachedFilters = () => rendererQueryClient.getQueryData<LocalTaskFilters>(filtersKey());
+const cachedFilters = () => rendererQueryClient.getQueryData<LocalTaskListParams>(filtersKey());
 const fetchFilters = () => rendererQueryClient.fetchQuery(localTaskQueries.hubFilters(getQueryScope()));
-const fetchHub = (filters: LocalTaskFilters, searchQuery = "") =>
+const fetchHub = (filters: LocalTaskListParams, searchQuery = "") =>
   rendererQueryClient.fetchQuery(localTaskQueries.hub(getQueryScope(), filters, searchQuery));
 const latestWriteError = () =>
   rendererQueryClient
@@ -86,7 +86,7 @@ describe("Task Hub filters", () => {
   });
 
   it("evaluates queued intents in order, each on the result of the one before", async () => {
-    let persisted: LocalTaskFilters = { status: ["new"], tagIds: ["source", "other"] };
+    let persisted: LocalTaskListParams = { status: ["new"], tagIds: ["source", "other"] };
     vi.mocked(preferenceIO.load).mockImplementation(async () => ({ isInitialized: true, filters: persisted }));
     vi.mocked(preferenceIO.save).mockImplementation(async (_org, filters) => {
       persisted = filters;
@@ -103,7 +103,7 @@ describe("Task Hub filters", () => {
   });
 
   it("publishes only acknowledged writes and keeps the filters when a write fails", async () => {
-    const firstWrite = deferred<{ isInitialized: boolean; filters: LocalTaskFilters }>();
+    const firstWrite = deferred<{ isInitialized: boolean; filters: LocalTaskListParams }>();
     vi.mocked(preferenceIO.save).mockReturnValueOnce(firstWrite.promise);
     const first = setLocalTaskHubFilters({ priority: "high" });
     const second = setLocalTaskHubFilters({ status: ["done"] });
@@ -128,7 +128,7 @@ describe("Task Hub filters", () => {
   );
 
   it("stores only filter fields", async () => {
-    await setLocalTaskHubFilters({ priority: "high", query: "memory-only" } as LocalTaskFilters);
+    await setLocalTaskHubFilters({ priority: "high", query: "memory-only" } as LocalTaskListParams);
     expect(preferenceIO.save).toHaveBeenCalledWith("org-a", { priority: "high" });
   });
 

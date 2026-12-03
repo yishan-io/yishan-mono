@@ -5,7 +5,6 @@ import {
   seedWorkspaces,
 } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
-import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it } from "vitest";
 import { localTaskKeys } from "../queries/localTaskQueries";
 import { startProgressingCountSync } from "./progressingCountSync";

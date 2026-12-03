@@ -1,9 +1,16 @@
 import type { QueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { Task as LocalTask, ProjectDisplay, WorkspaceLink } from "@shared/contracts/generated/daemon";
+import type {
+  Task as LocalTask,
+  LocalTaskListParams,
+  ProjectDisplay,
+  WorkspaceLink,
+} from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
-import type { LocalTaskFilters, LocalTaskLoadState } from "../localTaskTypes";
+
+/** Loading state shared by Local Task data projections. */
+export type LocalTaskLoadState = "idle" | "loading" | "loaded" | "error";
 
 /** The daemon preference that holds an organization's Task Hub filters. */
 export const HUB_FILTER_PREFERENCE = "task.filter";
@@ -22,7 +29,7 @@ export const localTaskKeys = {
   linkCandidates: (scope: QueryScope, workspaceId: string) =>
     [...localTaskKeys.all(scope), "link-candidates", workspaceId] as const,
   hubs: (scope: QueryScope) => [...localTaskKeys.all(scope), "hub"] as const,
-  hub: (scope: QueryScope, filters: LocalTaskFilters, searchQuery: string) =>
+  hub: (scope: QueryScope, filters: LocalTaskListParams, searchQuery: string) =>
     [...localTaskKeys.hubs(scope), { filters, searchQuery }] as const,
   /**
    * The Task Hub filters. Outside the local-task prefix on purpose: without an
@@ -75,12 +82,12 @@ export const localTaskQueries = {
   hubFilters: (scope: QueryScope) =>
     queryOptions({
       queryKey: localTaskKeys.hubFilters(scope),
-      queryFn: async (): Promise<LocalTaskFilters> =>
+      queryFn: async (): Promise<LocalTaskListParams> =>
         scope.organizationId ? await loadHubFilters(scope.organizationId) : {},
       staleTime: Number.POSITIVE_INFINITY,
     }),
   /** The Task Hub list for the given filters and search text. */
-  hub: (scope: QueryScope, filters: LocalTaskFilters, searchQuery: string) =>
+  hub: (scope: QueryScope, filters: LocalTaskListParams, searchQuery: string) =>
     queryOptions({
       queryKey: localTaskKeys.hub(scope, filters, searchQuery),
       queryFn: async (): Promise<TaskHubProjection> => {
@@ -126,18 +133,20 @@ export const localTaskQueries = {
 export type TaskHubProjection = { tasks: LocalTask[]; projectsById: Record<string, ProjectDisplay> };
 
 /** A copy of the filters without an empty status list, so equal intents share one cache key. */
-export function normalizeHubFilters(filters: LocalTaskFilters): LocalTaskFilters {
+export function normalizeHubFilters(filters: LocalTaskListParams): LocalTaskListParams {
   const { status, ...remainingFilters } = filters;
-  const snapshot: LocalTaskFilters = status?.length ? { ...remainingFilters, status: [...status] } : remainingFilters;
+  const snapshot: LocalTaskListParams = status?.length
+    ? { ...remainingFilters, status: [...status] }
+    : remainingFilters;
   if (snapshot.tags) snapshot.tags = [...snapshot.tags];
   if (snapshot.tagIds) snapshot.tagIds = [...snapshot.tagIds];
   return snapshot;
 }
 
 /** The stored filters; the daemon keeps them as opaque JSON, so another shape counts as no stored filters. */
-async function loadHubFilters(organizationId: string): Promise<LocalTaskFilters> {
+async function loadHubFilters(organizationId: string): Promise<LocalTaskListParams> {
   const { value } = await daemonClient.call("preferences.get", { scope: organizationId, key: HUB_FILTER_PREFERENCE });
-  const filters = (value as { filters?: LocalTaskFilters } | null | undefined)?.filters;
+  const filters = (value as { filters?: LocalTaskListParams } | null | undefined)?.filters;
   return filters && typeof filters === "object" ? normalizeHubFilters(filters) : {};
 }
 

@@ -223,7 +223,7 @@ export function TaskTagsSettingsView() {
         anchorPosition={colorAnchorPosition}
         disabled={isEditDisabled}
         tagCatalog={tagCatalog}
-        tagId={colorTag?.id}
+        tagId={colorTag?.id ?? null}
         tagName={colorTag?.name ?? null}
         onClose={handleCloseColorPicker}
         onTagColorChange={handleTagColorChange}

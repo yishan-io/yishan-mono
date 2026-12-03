@@ -2,20 +2,25 @@ import { type QueryScope, getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
 import type {
+  LocalTaskCreateParams,
   LocalTaskSetTemplatesParams,
   LocalTaskTemplatesResult,
+  LocalTaskUpdateParams,
   Task,
   WorkspaceLink,
 } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
-import type { CreateLocalTaskInput, UpdateLocalTaskInput } from "../localTaskTypes";
 import { localTaskKeys } from "../queries/localTaskQueries";
 
 /** The result of creating a task and attempting to link it to a workspace. */
 export type CreateAndLinkLocalTaskResult =
   | { status: "linked"; task: Task }
   | { status: "created"; task: Task; linkError: string };
+
+/** Task fields with the UI's tag IDs instead of the wire's tagRefs. */
+type CreateLocalTaskInput = Omit<LocalTaskCreateParams, "tagRefs"> & { tagIds?: string[] };
+type UpdateLocalTaskInput = Omit<LocalTaskUpdateParams, "id" | "tagRefs"> & { tagIds?: string[] };
 
 type TaskWorkspace = { taskId: string; workspaceId: string };
 

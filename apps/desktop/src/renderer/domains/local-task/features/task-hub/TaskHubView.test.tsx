@@ -24,7 +24,6 @@ import {
   setMockHubTasks,
 } from "../../hooks/taskHubHooks.testUtils";
 import { resetMockWorkspaceLocalTasks } from "../../hooks/workspaceLocalTaskHooks.testUtils";
-import { MAX_LOCAL_TASK_TAGS, MAX_LOCAL_TASK_TAG_CODE_POINTS } from "../../localTaskTags";
 import { localTaskStore } from "../../state/localTaskStore";
 import { TaskHubView, getTaskHubProjectFilterOptions } from "./TaskHubView";
 
@@ -400,7 +399,7 @@ describe("TaskHubView", () => {
   });
 
   it("shows full Task Hub tag labels without clipping and keeps the overflow count unadorned", () => {
-    const longTag = "a".repeat(MAX_LOCAL_TASK_TAG_CODE_POINTS);
+    const longTag = "a".repeat(32);
     setMockHubTasks([
       {
         ...task,
@@ -420,10 +419,7 @@ describe("TaskHubView", () => {
   });
 
   it("allows a maximum tag row to grow instead of overlapping the next virtual row", () => {
-    const maximumTags = Array.from(
-      { length: MAX_LOCAL_TASK_TAGS },
-      (_, index) => `${index}-${"a".repeat(MAX_LOCAL_TASK_TAG_CODE_POINTS)}`,
-    );
+    const maximumTags = Array.from({ length: 12 }, (_, index) => `${index}-${"a".repeat(32)}`);
     setMockHubTasks([{ ...task, tagRefs: maximumTags.map((name, index) => ({ id: `tag-${index}`, name })) }]);
     render(<TaskHubView />);
     const taskRow = screen.getByRole("button", { name: "Ship Task Hub" });

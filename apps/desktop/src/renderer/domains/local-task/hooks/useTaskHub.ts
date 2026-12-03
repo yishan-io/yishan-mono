@@ -1,11 +1,12 @@
 import { useQueryScope } from "@renderer/domains/session";
+import type { LocalTaskListParams } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import type { LocalTaskFilters, LocalTaskLoadState } from "../localTaskTypes";
+import type { LocalTaskLoadState } from "../queries/localTaskQueries";
 import { localTaskQueries } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
 
-const NO_FILTERS: LocalTaskFilters = {};
+const NO_FILTERS: LocalTaskListParams = {};
 const NO_PROJECTION = { tasks: [], projectsById: {} };
 
 /** The Task Hub filters, search text and the list they select. */

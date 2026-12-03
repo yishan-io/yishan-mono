@@ -1,7 +1,6 @@
 import { Box, Stack, Typography } from "@mui/material";
-import type { Task } from "@shared/contracts/generated/daemon";
+import type { ContextFile, Task } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
-import type { LocalTaskContextFileName } from "../../localTaskTypes";
 import { DescriptionMarkdown } from "./DescriptionMarkdown";
 import { DetailsSidebar } from "./DetailsSidebar";
 import { TagsField } from "./TagsField";
@@ -10,7 +9,7 @@ type Props = {
   task: Task;
   /** "stacked" fits a narrow pane whose header already holds status and priority. */
   layout: TaskDetailsLayout;
-  onContextFileOpen?: (fileName: LocalTaskContextFileName) => void;
+  onContextFileOpen?: (fileName: ContextFile["name"]) => void;
 };
 
 /** How task content and metadata share the pane. */

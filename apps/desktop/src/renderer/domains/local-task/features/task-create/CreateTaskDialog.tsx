@@ -12,7 +12,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
-import type { LocalTaskPriority } from "../../localTaskTypes";
 import { createAndLinkLocalTask, createLocalTask, linkLocalTaskWorkspace } from "../../mutations/taskMutations";
 import { localTaskQueries } from "../../queries/localTaskQueries";
 import { localTaskTemplateStore } from "../../state/localTaskTemplateStore";
@@ -41,7 +40,7 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
   const [project, setProject] = useState<LocalTaskProjectOption | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [priority, setPriority] = useState<LocalTaskPriority>("medium");
+  const [priority, setPriority] = useState<Task["priority"]>("medium");
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [createdTask, setCreatedTask] = useState<Task | null>(null);

@@ -1,23 +1,22 @@
 import { Box, Button, IconButton, Typography } from "@mui/material";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
-import type { Tag } from "@shared/contracts/generated/daemon";
+import type { LocalTaskListParams, Tag } from "@shared/contracts/generated/daemon";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBox, LuCircleDot, LuTag, LuX } from "react-icons/lu";
 import { useSetLocalTaskHubFilters } from "../../hooks/useLocalTaskMutation";
-import type { LocalTaskFilters } from "../../localTaskTypes";
 
 type ProjectFilterOption = { id: string; name: string; icon?: string };
 type FilterChip = {
-  field: keyof LocalTaskFilters;
+  field: keyof LocalTaskListParams;
   fieldLabel: string;
   valueLabel: string;
   tagColors?: Array<string | null>;
 };
 
 type Props = {
-  filters: LocalTaskFilters;
+  filters: LocalTaskListParams;
   projects: ProjectFilterOption[];
   tagCatalog: Tag[];
 };
@@ -60,7 +59,7 @@ export function FilterChips({ filters, projects, tagCatalog }: Props) {
     return chips;
   }, [filters, projects, t, tagCatalog]);
   const handleRemove = useCallback(
-    (field: keyof LocalTaskFilters) => {
+    (field: keyof LocalTaskListParams) => {
       void setLocalTaskHubFilters((current) => {
         const nextFilters = { ...current };
         delete nextFilters[field];

@@ -12,7 +12,6 @@ import { useTranslation } from "react-i18next";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
-import type { LocalTaskStatus } from "../../localTaskTypes";
 import { updateLocalTask } from "../../mutations/taskMutations";
 
 const TASK_ROW_ESTIMATE = 44;
@@ -56,7 +55,7 @@ export function TaskList({
     setStatusMenuAnchor(event.currentTarget);
     setStatusMenuTask(task);
   }, []);
-  const handleStatusChange = (status: LocalTaskStatus) => {
+  const handleStatusChange = (status: Task["status"]) => {
     if (statusMenuTask) updateTask({ taskId: statusMenuTask.id, input: { status } });
   };
   const virtualizer = useVirtualizer({

@@ -1,7 +1,7 @@
 import type { QueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { LocalTaskFilters } from "../localTaskTypes";
+import type { LocalTaskListParams } from "@shared/contracts/generated/daemon";
 import {
   HUB_FILTER_PREFERENCE,
   localTaskKeys,
@@ -10,7 +10,7 @@ import {
 } from "../queries/localTaskQueries";
 
 /** A replacement or an intent evaluated after earlier queued writes and hydration. */
-export type TaskHubFilterIntent = LocalTaskFilters | ((current: LocalTaskFilters) => LocalTaskFilters);
+export type TaskHubFilterIntent = LocalTaskListParams | ((current: LocalTaskListParams) => LocalTaskListParams);
 
 const STORED_FILTER_FIELDS = ["projectId", "workspaceId", "status", "priority", "tags", "tagIds"] as const;
 
@@ -33,14 +33,17 @@ export async function setLocalTaskHubFilters(scope: QueryScope, intent: TaskHubF
     key: HUB_FILTER_PREFERENCE,
     value: { isInitialized: true, filters: pickStoredFilters(normalizeHubFilters(next)) },
   });
-  rendererQueryClient.setQueryData(filtersKey, normalizeHubFilters((value as { filters: LocalTaskFilters }).filters));
+  rendererQueryClient.setQueryData(
+    filtersKey,
+    normalizeHubFilters((value as { filters: LocalTaskListParams }).filters),
+  );
 }
 
 /** Keeps only the stored filter fields. */
-function pickStoredFilters(filters: LocalTaskFilters): LocalTaskFilters {
+function pickStoredFilters(filters: LocalTaskListParams): LocalTaskListParams {
   const stored: Record<string, unknown> = {};
   for (const field of STORED_FILTER_FIELDS) {
     if (filters[field] !== undefined) stored[field] = filters[field];
   }
-  return stored as LocalTaskFilters;
+  return stored as LocalTaskListParams;
 }
