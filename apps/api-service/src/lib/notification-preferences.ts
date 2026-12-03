@@ -40,12 +40,16 @@ export function normalizeNotificationPreferences(
 ): NotificationPreferences {
   const candidate = stored && typeof stored === "object" ? (stored as Record<string, unknown>) : {};
 
+  // Snapshots of an older schema lack the event types added since; those start enabled.
+  const isOutdated =
+    typeof candidate.schemaVersion !== "number" ||
+    candidate.schemaVersion < CURRENT_NOTIFICATION_PREFERENCES_SCHEMA_VERSION;
+  const storedEventTypes: unknown[] = Array.isArray(candidate.enabledEventTypes)
+    ? candidate.enabledEventTypes
+    : fallback.enabledEventTypes;
   const enabledEventTypes = [
     ...new Set(
-      [
-        ...(Array.isArray(candidate.enabledEventTypes) ? candidate.enabledEventTypes : fallback.enabledEventTypes),
-        ...fallback.enabledEventTypes,
-      ].filter(isNotificationEventType),
+      [...storedEventTypes, ...(isOutdated ? fallback.enabledEventTypes : [])].filter(isNotificationEventType),
     ),
   ];
 
@@ -72,7 +76,7 @@ export function normalizeNotificationPreferences(
         ? Math.max(0, Math.min(1, candidate.volume))
         : fallback.volume,
     focusOnClick: typeof candidate.focusOnClick === "boolean" ? candidate.focusOnClick : fallback.focusOnClick,
-    enabledEventTypes: enabledEventTypes.length > 0 ? enabledEventTypes : [...fallback.enabledEventTypes],
+    enabledEventTypes,
     eventSounds,
   };
 }
