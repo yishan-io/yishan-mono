@@ -8,7 +8,7 @@ import { getProjects, supportsGitFeatures } from "@renderer/domains/workspace";
  * subscribes to the Git projection store so git refresh version bumps
  * trigger throttled `refreshWorkspaceGitChanges` for every affected
  * workspace — including non-selected ones. The selected workspace is skipped
- * because it is already handled by WorkspaceView's own effect.
+ * because `useSelectedWorkspaceGitSync` handles it.
  */
 
 import { getWorkspaces, isFolderWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
@@ -130,7 +130,7 @@ export function createAllWorkspacesGitSyncRuntime() {
         continue;
       }
 
-      // Skip the selected workspace - it's already handled by WorkspaceView's own effect
+      // Skip the selected workspace - `useSelectedWorkspaceGitSync` handles it
       if (workspace.id === selectedWorkspaceId) {
         continue;
       }

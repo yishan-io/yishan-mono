@@ -82,11 +82,11 @@ vi.mock("../../domains/organization/api/orgApi", () => ({
   createOrganization: vi.fn(async () => ({ id: "org-2", name: "New Organization" })),
 }));
 
-vi.mock("./WorkspaceView", async () => {
+vi.mock("../features/shell/WorkspaceShell", async () => {
   const reactModule = await import("react");
 
   return {
-    WorkspaceView: () => {
+    WorkspaceShell: () => {
       const [value, setValue] = reactModule.useState("");
 
       return (

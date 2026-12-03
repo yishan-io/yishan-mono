@@ -1,6 +1,6 @@
 import { Box, Paper, Stack, Typography } from "@mui/material";
 import type { ReactNode } from "react";
-import { AppMenu } from "../features/app-menu/AppMenu";
+import { AppMenu } from "../app-menu/AppMenu";
 
 type Props = {
   icon: ReactNode;

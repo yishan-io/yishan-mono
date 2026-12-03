@@ -1,7 +1,7 @@
 import { SettingsView } from "@renderer/domains/settings";
+import { OverlayPage } from "@renderer/ui/common/OverlayPage";
 import { HashRouter, Route, Routes } from "react-router-dom";
 import { AppFrame } from "../features/shell/AppFrame";
-import { RouteOverlay } from "./RouteOverlay";
 import { NotFoundView, SessionGate } from "./SessionGate";
 
 /**
@@ -20,9 +20,9 @@ export function AppRoutes() {
             <Route
               path="settings"
               element={
-                <RouteOverlay>
+                <OverlayPage>
                   <SettingsView />
-                </RouteOverlay>
+                </OverlayPage>
               }
             />
           </Route>

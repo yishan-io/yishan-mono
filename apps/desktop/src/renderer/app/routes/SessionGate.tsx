@@ -3,10 +3,10 @@ import { useTranslation } from "react-i18next";
 import { Outlet, useNavigate } from "react-router-dom";
 import { sessionStore, useSessionBootstrap } from "../../domains/session";
 import { LoadingView } from "../features/launch/LoadingView";
+import { OnboardOrgView } from "../features/onboarding/OnboardOrgView";
+import { WorkspaceShell } from "../features/shell/WorkspaceShell";
 import { WorkspaceShortcutScope } from "../features/shell/shortcuts/ShortcutsProvider";
 import { LoginView } from "./LoginView";
-import { OnboardOrgView } from "./OnboardOrgView";
-import { WorkspaceView } from "./WorkspaceView";
 
 const WORKSPACE_ROUTE = "/";
 
@@ -81,7 +81,7 @@ export function SessionGate() {
   return (
     <>
       <WorkspaceShortcutScope>
-        <WorkspaceView />
+        <WorkspaceShell />
       </WorkspaceShortcutScope>
       <Outlet />
     </>

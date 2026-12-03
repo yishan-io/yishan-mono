@@ -1,10 +1,10 @@
 import { Button, Stack, TextField, Typography } from "@mui/material";
+import { createOrganization } from "@renderer/domains/organization";
+import { sessionQueries, sessionStore } from "@renderer/domains/session";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBuilding2 } from "react-icons/lu";
-import { createOrganization } from "../../domains/organization";
-import { sessionQueries, sessionStore } from "../../domains/session";
-import { rendererQueryClient } from "../../query/queryClient";
 import { OnboardingLayout } from "./OnboardingLayout";
 
 /** Renders the required first-organization setup for signed-in users without organizations. */

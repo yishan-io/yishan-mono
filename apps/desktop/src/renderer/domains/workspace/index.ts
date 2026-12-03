@@ -84,6 +84,7 @@ export { DeleteProjectDialog } from "./features/project-delete/DeleteProjectDial
 
 export { useExternalAppMenu } from "./hooks/useExternalAppMenu";
 export { useSelectedWorkspace } from "./hooks/useSelectedWorkspace";
+export { useReportActiveWorkspace } from "./hooks/useReportActiveWorkspace";
 export { useGitLocalProjectPromotion } from "./hooks/useGitLocalProjectPromotion";
 
 export { refreshProjects, updateCachedProjects } from "./commands/projectCache";

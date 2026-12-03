@@ -204,7 +204,8 @@ vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
   return {
     ...actual,
-    CreateProjectDialogView: () => null,
+    CreateProjectDialogView: ({ open }: { open: boolean }) =>
+      open ? <div data-testid="create-project-dialog" /> : null,
     ProjectConfigDialogView: () => null,
   };
 });
@@ -409,13 +410,12 @@ describe("LeftPane deletion", () => {
     expect(screen.getByTestId("app-menu-view")).toBeTruthy();
   });
 
-  it("renders a footer create repository button and triggers callback", () => {
-    const onCreateRepository = vi.fn();
-
-    render(<LeftPane onCreateRepository={onCreateRepository} />);
+  it("opens the create project dialog from the footer button", () => {
+    render(<LeftPane />);
+    expect(screen.queryByTestId("create-project-dialog")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Add project" }));
 
-    expect(onCreateRepository).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("create-project-dialog")).toBeTruthy();
   });
 });

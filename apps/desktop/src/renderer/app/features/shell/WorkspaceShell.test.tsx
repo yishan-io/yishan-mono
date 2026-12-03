@@ -1,33 +1,25 @@
 // @vitest-environment jsdom
 
+import { sessionStore } from "@renderer/domains/session/state/sessionStore";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { projectStore } from "@renderer/domains/workspace/state/projectStore";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type ReactNode, useEffect } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sessionStore } from "../../domains/session/state/sessionStore";
-import { projectStore } from "../../domains/workspace/state/projectStore";
-import { layoutStore } from "../state/layoutStore";
-import { tabStore } from "../tabs/state/tabStore";
-import { WorkspaceView } from "./WorkspaceView";
+import { layoutStore } from "../../state/layoutStore";
+import { tabStore } from "../../tabs/state/tabStore";
+import { WorkspaceShell } from "./WorkspaceShell";
 
 const commandMocks = vi.hoisted(() => ({
-  closeTab: vi.fn(),
-  deleteSelectedFileTreeEntry: vi.fn(),
   listTerminalSessions: vi.fn(async () => []),
   loadWorkspaceSnapshot: vi.fn(async () => undefined),
-  openEntryInExternalApp: vi.fn(async () => undefined),
-  openTab: vi.fn(),
-  refreshWorkspaceGitChanges: vi.fn(async () => undefined),
   refreshProgressingLocalTaskCount: vi.fn(async () => undefined),
-  selectTab: vi.fn(),
   setActiveWorkspace: vi.fn(async () => undefined),
-  setLeftPaneWidth: vi.fn(),
   activateProject: vi.fn(),
   activateWorkspace: vi.fn(),
-  undoFileTreeOperation: vi.fn(),
 }));
 
 const terminalRecoveryMocks = vi.hoisted(() => ({
@@ -39,12 +31,6 @@ const terminalRecoveryMocks = vi.hoisted(() => ({
 const mainPaneMocks = vi.hoisted(() => ({
   unmount: vi.fn(),
 }));
-
-const rpcMocks = vi.hoisted(() => ({
-  setCurrentOrg: vi.fn(async () => undefined),
-}));
-
-const eventMocks = vi.hoisted(() => ({ listener: undefined as undefined | ((payload: { action: string }) => void) }));
 
 vi.mock("react-i18next", () => ({
   initReactI18next: {
@@ -72,52 +58,19 @@ vi.mock("@renderer/transport/daemon/events", () => ({
   subscribeDaemonEvent: vi.fn(() => () => undefined),
 }));
 
-vi.mock("@renderer/transport/host/events", () => ({
-  ACTIONS: { NAVIGATE: "navigate", CLOSE_TAB: "tab.close" },
-  subscribeHostEvent: vi.fn((name: string, listener: never) => {
-    if (name === "app.action") eventMocks.listener = listener;
-    return () => undefined;
-  }),
-}));
-
-vi.mock("../../app/tabs/tabActions", () => ({
-  closeTab: commandMocks.closeTab,
-}));
-
 vi.mock("@renderer/domains/local-task", () => ({
   refreshProgressingLocalTaskCount: commandMocks.refreshProgressingLocalTaskCount,
   TaskHubView: () => <div data-testid="task-hub-view" />,
 }));
 
-vi.mock("@renderer/domains/git", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/git")>();
-  return {
-    ...actual,
-    refreshWorkspaceGitChanges: commandMocks.refreshWorkspaceGitChanges,
-    useAllWorkspacesGitSync: vi.fn(),
-  };
-});
-
-vi.mock("../features/shell/useSidePaneState", () => ({
-  useSidePaneState: () => ({ leftCollapsed: false, onToggleLeftPane: vi.fn() }),
+vi.mock("@renderer/domains/git", () => ({
+  useAllWorkspacesGitSync: vi.fn(),
+  useSelectedWorkspaceGitSync: vi.fn(),
 }));
 
-vi.mock("@renderer/domains/workspace", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
-  return {
-    ...actual,
-    deleteSelectedFileTreeEntry: commandMocks.deleteSelectedFileTreeEntry,
-    undoFileTreeOperation: commandMocks.undoFileTreeOperation,
-  };
-});
-
-vi.mock("@renderer/domains/files", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/files")>();
-  return {
-    ...actual,
-    openEntryInExternalApp: commandMocks.openEntryInExternalApp,
-  };
-});
+vi.mock("./useSidePaneState", () => ({
+  useSidePaneState: () => ({ leftCollapsed: false, onToggleLeftPane: vi.fn() }),
+}));
 
 vi.mock("@renderer/domains/workspace/queries/workspaceListRefresh", () => ({
   refreshWorkspaceLists: commandMocks.loadWorkspaceSnapshot,
@@ -133,26 +86,26 @@ vi.mock("@renderer/domains/scheduled-job", () => ({
   ScheduledJobView: () => <div data-testid="scheduled-job-view" />,
 }));
 
-vi.mock("../features/shell/left-pane/LeftPane", () => ({
+vi.mock("./left-pane/LeftPane", () => ({
   LeftPane: () => <div data-testid="left-pane-view" />,
 }));
 
-vi.mock("../features/shell/main-pane/MainPane", () => ({
+vi.mock("./main-pane/MainPane", () => ({
   MainPane: () => {
     useEffect(() => () => mainPaneMocks.unmount(), []);
     return <div data-testid="main-pane-view" />;
   },
 }));
 
-vi.mock("./OnboardingView", () => ({
+vi.mock("../onboarding/OnboardingView", () => ({
   OnboardingView: () => <div data-testid="onboarding-view" />,
 }));
 
-vi.mock("../../domains/terminal/runtime/terminalRecovery", () => ({
+vi.mock("@renderer/domains/terminal/runtime/terminalRecovery", () => ({
   restoreTerminalSessionsFromDaemon: terminalRecoveryMocks.restoreTerminalSessionsFromDaemon,
 }));
 
-describe("WorkspaceView", () => {
+describe("WorkspaceShell", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     class ResizeObserverMock {
@@ -206,7 +159,7 @@ describe("WorkspaceView", () => {
 
     render(
       <MemoryRouter>
-        <WorkspaceView />
+        <WorkspaceShell />
       </MemoryRouter>,
     );
 
@@ -218,7 +171,7 @@ describe("WorkspaceView", () => {
   it("loads the workspace snapshot on mount and again when selected organization changes", async () => {
     render(
       <MemoryRouter>
-        <WorkspaceView />
+        <WorkspaceShell />
       </MemoryRouter>,
     );
 
@@ -240,7 +193,7 @@ describe("WorkspaceView", () => {
   it("restores the running daemon terminal sessions on mount", async () => {
     render(
       <MemoryRouter>
-        <WorkspaceView />
+        <WorkspaceShell />
       </MemoryRouter>,
     );
 
@@ -253,7 +206,7 @@ describe("WorkspaceView", () => {
   it("re-runs daemon terminal recovery when the selected organization changes", async () => {
     render(
       <MemoryRouter>
-        <WorkspaceView />
+        <WorkspaceShell />
       </MemoryRouter>,
     );
 
@@ -285,7 +238,7 @@ describe("WorkspaceView", () => {
 
       render(
         <MemoryRouter>
-          <WorkspaceView />
+          <WorkspaceShell />
         </MemoryRouter>,
       );
 
@@ -302,7 +255,7 @@ describe("WorkspaceView", () => {
 
     render(
       <MemoryRouter>
-        <WorkspaceView />
+        <WorkspaceShell />
       </MemoryRouter>,
     );
 
@@ -312,97 +265,13 @@ describe("WorkspaceView", () => {
     }
   });
 
-  it("returns from the overview overlay to the workspace pane on organization switch", async () => {
-    setWorkspaceProjectsLoaded();
-    layoutStore.getState().setOverlayPanel("overview");
-
-    render(
-      <MemoryRouter>
-        <WorkspaceView />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByTestId("main-pane-view")).toBeTruthy();
-    expect(screen.getByTestId("overview-view")).toBeTruthy();
-
-    await waitFor(() => {
-      expect(commandMocks.loadWorkspaceSnapshot).toHaveBeenCalledTimes(1);
-    });
-
-    await act(async () => {
-      sessionStore.getState().setSelectedOrganizationId("org-2");
-    });
-
-    await waitFor(() => {
-      expect(screen.getByTestId("main-pane-view")).toBeTruthy();
-      expect(screen.queryByTestId("overview-view")).toBeNull();
-      expect(commandMocks.loadWorkspaceSnapshot).toHaveBeenCalledTimes(2);
-    });
-  });
-
-  it("returns from the scheduled job overlay to the workspace pane on organization switch", async () => {
-    setWorkspaceProjectsLoaded();
-    layoutStore.getState().setOverlayPanel("scheduledJob");
-
-    render(
-      <MemoryRouter>
-        <WorkspaceView />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByTestId("main-pane-view")).toBeTruthy();
-    expect(screen.getByTestId("scheduled-job-view")).toBeTruthy();
-
-    await waitFor(() => {
-      expect(commandMocks.loadWorkspaceSnapshot).toHaveBeenCalledTimes(1);
-    });
-
-    await act(async () => {
-      sessionStore.getState().setSelectedOrganizationId("org-2");
-    });
-
-    await waitFor(() => {
-      expect(screen.getByTestId("main-pane-view")).toBeTruthy();
-      expect(screen.queryByTestId("scheduled-job-view")).toBeNull();
-      expect(commandMocks.loadWorkspaceSnapshot).toHaveBeenCalledTimes(2);
-    });
-  });
-
-  it("returns from the tasks overlay to the workspace pane on organization switch", async () => {
-    setWorkspaceProjectsLoaded();
-    layoutStore.getState().setOverlayPanel("tasks");
-
-    render(
-      <MemoryRouter>
-        <WorkspaceView />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByTestId("main-pane-view")).toBeTruthy();
-    expect(screen.getByTestId("task-hub-view")).toBeTruthy();
-
-    await waitFor(() => {
-      expect(commandMocks.loadWorkspaceSnapshot).toHaveBeenCalledTimes(1);
-    });
-
-    await act(async () => {
-      sessionStore.getState().setSelectedOrganizationId("org-2");
-    });
-
-    await waitFor(() => {
-      expect(screen.getByTestId("main-pane-view")).toBeTruthy();
-      expect(screen.queryByTestId("task-hub-view")).toBeNull();
-      expect(commandMocks.loadWorkspaceSnapshot).toHaveBeenCalledTimes(2);
-    });
-  });
-
   it("closes the overview overlay", () => {
     setWorkspaceProjectsLoaded();
     layoutStore.getState().setOverlayPanel("overview");
 
     render(
       <MemoryRouter>
-        <WorkspaceView />
+        <WorkspaceShell />
       </MemoryRouter>,
     );
 
@@ -412,27 +281,11 @@ describe("WorkspaceView", () => {
     expect(screen.queryByTestId("overview-view")).toBeNull();
   });
 
-  it("routes the close-tab app action through the App cleanup command", async () => {
-    tabStore.setState({ selectedTabId: "tab-1" });
-    render(
-      <MemoryRouter>
-        <WorkspaceView />
-      </MemoryRouter>,
-    );
-
-    await waitFor(() => {
-      expect(eventMocks.listener).toBeTypeOf("function");
-    });
-    eventMocks.listener?.({ action: "tab.close" });
-
-    expect(commandMocks.closeTab).toHaveBeenCalledWith("tab-1");
-  });
-
   it("renders nothing while projects have not yet loaded", () => {
     // isProjectsLoaded starts false — snapshot not yet fetched
     const { container } = render(
       <MemoryRouter>
-        <WorkspaceView />
+        <WorkspaceShell />
       </MemoryRouter>,
     );
 
@@ -447,7 +300,7 @@ describe("WorkspaceView", () => {
 
     render(
       <MemoryRouter>
-        <WorkspaceView />
+        <WorkspaceShell />
       </MemoryRouter>,
     );
 

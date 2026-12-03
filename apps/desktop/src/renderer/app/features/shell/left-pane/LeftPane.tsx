@@ -2,6 +2,7 @@ import { Box, Button, CircularProgress, IconButton, Stack, Tooltip, Typography }
 
 import { WorkspaceGitInfo } from "@renderer/domains/git";
 import {
+  CreateProjectDialogView,
   NavigatorView,
   ProjectFilter,
   refreshWorkspaceLists,
@@ -22,12 +23,11 @@ import { AppMenu } from "../../app-menu/AppMenu";
 import { OverlayNav } from "./OverlayNav";
 
 type LeftPaneProps = {
-  onCreateRepository?: () => void;
   onToggleLeftPane?: () => void;
 };
 
 /** Renders repo/workspace navigation and top-level left pane chrome. */
-export function LeftPane({ onCreateRepository, onToggleLeftPane }: LeftPaneProps = {}) {
+export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
   const { t } = useTranslation();
   const repos = useProjects();
   const displayRepoIds = useVisibleProjectIds() ?? [];
@@ -41,6 +41,7 @@ export function LeftPane({ onCreateRepository, onToggleLeftPane }: LeftPaneProps
       })
     : t("layout.toggleLeftSidebar");
 
+  const [isCreatingProject, setIsCreatingProject] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const handleRefreshProjects = useCallback(async () => {
@@ -159,7 +160,7 @@ export function LeftPane({ onCreateRepository, onToggleLeftPane }: LeftPaneProps
         <Button
           variant="outlined"
           startIcon={<LuPlus size={14} />}
-          onClick={onCreateRepository}
+          onClick={() => setIsCreatingProject(true)}
           aria-label={t("project.actions.addRepository")}
           sx={{
             flex: 1,
@@ -179,6 +180,7 @@ export function LeftPane({ onCreateRepository, onToggleLeftPane }: LeftPaneProps
         </Button>
         <AppMenu iconOnly />
       </Box>
+      <CreateProjectDialogView open={isCreatingProject} onClose={() => setIsCreatingProject(false)} />
     </Box>
   );
 }
