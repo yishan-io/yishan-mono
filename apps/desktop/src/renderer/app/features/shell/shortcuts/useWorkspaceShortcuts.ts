@@ -12,7 +12,8 @@ import { ACTIONS } from "@shared/contracts/actions";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "@shared/contracts/externalApps";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { appHotkeys } from "../../../../shortcuts/appHotkeys";
-import { focusFileTree, toggleRightPanel } from "../sidePanes";
+import { toggleRightPanel } from "../sidePaneActions";
+import { focusFileTree } from "./focusFileTree";
 
 function getActiveWorkspace() {
   const { activeWorkspaceId } = workspaceSelectionStore.getState();

@@ -12,7 +12,7 @@ import {
 
 import { SidePanesProvider } from "@renderer/app/contracts/sidePanes";
 import { TabsProvider } from "@renderer/app/contracts/tabs";
-import { useSidePanesValue } from "@renderer/app/features/shell/useSidePanesValue";
+import { useSidePaneState } from "@renderer/app/features/shell/useSidePaneState";
 import { layoutStore } from "@renderer/app/state/layoutStore";
 import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { ScheduledJobView } from "@renderer/domains/scheduled-job";
@@ -66,7 +66,7 @@ export function WorkspaceView() {
   const layoutRef = useRef<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState(1400);
   const [isCreateRepoOpen, setIsCreateRepoOpen] = useState(false);
-  const sidePanes = useSidePanesValue(workspaceSelectionStore((state) => state.activeWorkspaceId));
+  const sidePanes = useSidePaneState(workspaceSelectionStore((state) => state.activeWorkspaceId));
   const leftWidth = layoutStore((state) => state.leftWidth);
   const projects = useProjects();
   const isProjectsLoaded = useIsProjectsLoaded();

@@ -6,6 +6,11 @@ export function toggleLeftPane() {
   layoutStore.getState().setLeftPaneHidden(!layoutStore.getState().leftPaneHidden);
 }
 
+/** Shows the left pane. */
+export function showLeftPane() {
+  layoutStore.getState().setLeftPaneHidden(false);
+}
+
 /** Hides or shows the right pane of the selected workspace. */
 export function toggleRightPane() {
   const workspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
@@ -36,42 +41,4 @@ export function toggleRightPanel(pane: string) {
     layoutStore.getState().setRightPaneHidden(workspaceId, false);
     layoutStore.getState().setRightPaneTab(workspaceId, pane);
   }
-}
-
-/** Focuses the repo file-tree area after making the files pane visible. */
-export function focusFileTree() {
-  toggleRightPanel("files");
-
-  if (typeof document === "undefined") {
-    return;
-  }
-
-  const focusFileTreeArea = () => {
-    if (typeof document === "undefined") {
-      return false;
-    }
-
-    const fileTreeArea = document.querySelector<HTMLElement>('[data-testid="repo-file-tree-area"]');
-    if (!fileTreeArea) {
-      return false;
-    }
-
-    const activeTreeItem = fileTreeArea.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]');
-    if (activeTreeItem) {
-      activeTreeItem.focus();
-      return true;
-    }
-
-    fileTreeArea.focus();
-    return true;
-  };
-
-  focusFileTreeArea();
-  requestAnimationFrame(() => {
-    focusFileTreeArea();
-  });
-
-  setTimeout(() => {
-    focusFileTreeArea();
-  }, 16);
 }

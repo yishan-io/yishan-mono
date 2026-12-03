@@ -98,8 +98,8 @@ vi.mock("@renderer/domains/git", async (importOriginal) => {
   };
 });
 
-vi.mock("../features/shell/useSidePanesValue", () => ({
-  useSidePanesValue: () => ({ leftCollapsed: false, onToggleLeftPane: vi.fn() }),
+vi.mock("../features/shell/useSidePaneState", () => ({
+  useSidePaneState: () => ({ leftCollapsed: false, onToggleLeftPane: vi.fn() }),
 }));
 
 vi.mock("@renderer/domains/workspace", async (importOriginal) => {
