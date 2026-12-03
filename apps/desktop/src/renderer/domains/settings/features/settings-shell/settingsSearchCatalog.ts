@@ -1,5 +1,5 @@
 import type { CustomizeFocusItemId } from "@renderer/domains/agent";
-import type { NotificationSettingsFocusItemId } from "@renderer/domains/notification";
+import type { NotificationSettingId } from "@renderer/domains/notification";
 import {
   BiBell,
   BiChip,
@@ -63,7 +63,7 @@ export type SettingsSearchCatalogItem = {
   labelKey: string;
   sectionLabelKey: string;
   keywordKeys: string[];
-  focusItemId?: NotificationSettingsFocusItemId | CustomizeFocusItemId;
+  focusItemId?: NotificationSettingId | CustomizeFocusItemId;
 };
 
 export const SETTINGS_NAV_SECTIONS: SettingsNavSection[] = [

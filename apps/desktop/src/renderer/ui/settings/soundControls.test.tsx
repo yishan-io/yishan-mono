@@ -2,12 +2,12 @@
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SettingsVolumeRow } from "./SettingsVolumeRow";
+import { SoundSelect } from "./SoundSelect";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: () => "preview" }) }));
 
 afterEach(cleanup);
-import { SettingsVolumeRow } from "@renderer/ui/settings/SettingsVolumeRow";
-import { SoundSelect } from "@renderer/ui/settings/SoundSelect";
 
 describe("SettingsVolumeRow", () => {
   it("jumps to clicked hit area position and commits value", () => {

@@ -4,7 +4,7 @@ import type { NotificationEventType } from "@shared/notifications/notificationPr
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BiCheckCircle, BiLoaderAlt, BiXCircle } from "react-icons/bi";
-import { NOTIFICATION_EVENT_OPTIONS } from "./notificationSettingsCatalog";
+import { EVENTS } from "./settingsCatalog";
 
 type Props = {
   status: "inProgress" | "success" | "failed" | null;
@@ -13,7 +13,7 @@ type Props = {
 };
 
 /** Picks an event type, previews its notification and shows how that went. */
-export function NotificationPreviewControls({ status, disabled, onPreview }: Props) {
+export function PreviewControls({ status, disabled, onPreview }: Props) {
   const { t } = useTranslation();
   const [eventType, setEventType] = useState<NotificationEventType>("run-finished");
   const isDisabled = disabled || status === "inProgress";
@@ -33,9 +33,9 @@ export function NotificationPreviewControls({ status, disabled, onPreview }: Pro
         slotProps={{ input: { "aria-label": t("org.settings.notifications.preview.eventTypeLabel") } }}
         onChange={(event) => setEventType(event.target.value as NotificationEventType)}
       >
-        {NOTIFICATION_EVENT_OPTIONS.map((option) => (
-          <MenuItem key={option.type} value={option.type}>
-            {t(option.labelKey)}
+        {EVENTS.map(({ type, labelKey }) => (
+          <MenuItem key={type} value={type}>
+            {t(labelKey)}
           </MenuItem>
         ))}
       </SettingsCompactSelect>
@@ -48,22 +48,22 @@ export function NotificationPreviewControls({ status, disabled, onPreview }: Pro
             alignItems: "center",
             justifyContent: "center",
             color: status === "success" ? "success.main" : status === "failed" ? "error.main" : "text.secondary",
-            "@keyframes notificationPreviewStatusSpin": {
+            "@keyframes previewSpin": {
               from: { transform: "rotate(0deg)" },
               to: { transform: "rotate(360deg)" },
             },
-            "& .notification-preview-status-icon": {
+            "& .preview-icon": {
               transformOrigin: "center",
-              animation: status === "inProgress" ? "notificationPreviewStatusSpin 0.8s linear infinite" : "none",
+              animation: status === "inProgress" ? "previewSpin 0.8s linear infinite" : "none",
             },
           }}
         >
           {status === "success" ? (
-            <BiCheckCircle className="notification-preview-status-icon" size={16} />
+            <BiCheckCircle className="preview-icon" size={16} />
           ) : status === "failed" ? (
-            <BiXCircle className="notification-preview-status-icon" size={16} />
+            <BiXCircle className="preview-icon" size={16} />
           ) : (
-            <BiLoaderAlt className="notification-preview-status-icon" size={16} />
+            <BiLoaderAlt className="preview-icon" size={16} />
           )}
         </Box>
       ) : null}

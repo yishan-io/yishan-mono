@@ -24,7 +24,7 @@ vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "linux",
 }));
 
-vi.mock("@renderer/domains/notification/features/configure-notifications/NotificationSettingsView", () => ({
+vi.mock("@renderer/domains/notification/features/settings/NotificationSettingsView", () => ({
   NotificationSettingsView: () => <div data-testid="notification-settings-panel" />,
 }));
 

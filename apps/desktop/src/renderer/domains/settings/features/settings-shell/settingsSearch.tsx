@@ -1,6 +1,6 @@
 import { Typography } from "@mui/material";
 import type { CustomizeFocusItemId } from "@renderer/domains/agent";
-import type { NotificationSettingsFocusItemId } from "@renderer/domains/notification";
+import type { NotificationSettingId } from "@renderer/domains/notification";
 import type { ReactNode } from "react";
 import type { BiCog } from "react-icons/bi";
 import type { SettingsTab } from "./settingsSearchCatalog";
@@ -15,7 +15,7 @@ export type SettingsSearchResult = {
   icon: typeof BiCog;
   label: string;
   sectionLabel: string;
-  focusItemId?: NotificationSettingsFocusItemId | CustomizeFocusItemId;
+  focusItemId?: NotificationSettingId | CustomizeFocusItemId;
   rank: number;
 };
 

@@ -20,7 +20,7 @@ const PREVIEW_TITLE_KEYS: Record<NotificationEventType, string> = {
 };
 
 /** The edited preferences, saved on every change, and the notification and sound previews. */
-export function useNotificationSettings() {
+export function useSettings() {
   const { t } = useTranslation();
   const [draft, setDraft] = useState(getNotificationPreferences);
   const [isSaving, setIsSaving] = useState(false);

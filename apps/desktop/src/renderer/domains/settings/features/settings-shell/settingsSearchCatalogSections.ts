@@ -1,4 +1,4 @@
-import { NOTIFICATION_SETTINGS_SEARCH_ITEMS } from "@renderer/domains/notification";
+import { NOTIFICATION_SETTINGS } from "@renderer/domains/notification";
 import {
   BiBell,
   BiBot,
@@ -308,17 +308,15 @@ export const GIT_WORKSPACE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   },
 ];
 
-export const NOTIFICATION_SEARCH_ITEMS: SettingsSearchCatalogItem[] = NOTIFICATION_SETTINGS_SEARCH_ITEMS.map(
-  (item) => ({
-    id: `notification-item-${item.id}`,
-    tab: "notifications",
-    icon: BiBell,
-    labelKey: item.labelKey,
-    sectionLabelKey: "settings.items.notifications",
-    keywordKeys: item.keywordKeys,
-    focusItemId: item.id,
-  }),
-);
+export const NOTIFICATION_SEARCH_ITEMS: SettingsSearchCatalogItem[] = NOTIFICATION_SETTINGS.map((item) => ({
+  id: `notification-item-${item.id}`,
+  tab: "notifications",
+  icon: BiBell,
+  labelKey: item.labelKey,
+  sectionLabelKey: "settings.items.notifications",
+  keywordKeys: item.keywordKeys,
+  focusItemId: item.id,
+}));
 
 export const LOCAL_TAGS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {

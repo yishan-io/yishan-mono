@@ -2,7 +2,7 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NotificationSettingsView as NotificationSettingsPanel } from "./NotificationSettingsView";
+import { NotificationSettingsView } from "./NotificationSettingsView";
 
 const mocked = vi.hoisted(() => ({
   getNotificationPreferencesMock: vi.fn(),
@@ -38,7 +38,7 @@ vi.mock("../../mutations/notificationMutations", () => ({
   updateNotificationPreferences: mocked.updateNotificationPreferencesMock,
 }));
 
-describe("NotificationSettingsPanel", () => {
+describe("NotificationSettingsView", () => {
   beforeEach(() => {
     mocked.getNotificationPreferencesMock.mockReset();
     mocked.updateNotificationPreferencesMock.mockReset();
@@ -84,7 +84,7 @@ describe("NotificationSettingsPanel", () => {
       eventType: "run-finished",
     });
 
-    render(<NotificationSettingsPanel />);
+    render(<NotificationSettingsView />);
 
     await waitFor(() => {
       expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
@@ -135,7 +135,7 @@ describe("NotificationSettingsPanel", () => {
       eventType: "run-finished",
     });
 
-    render(<NotificationSettingsPanel />);
+    render(<NotificationSettingsView />);
 
     await waitFor(() => {
       expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
@@ -177,7 +177,7 @@ describe("NotificationSettingsPanel", () => {
       eventType: "run-finished",
     });
 
-    render(<NotificationSettingsPanel />);
+    render(<NotificationSettingsView />);
 
     await waitFor(() => {
       expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
@@ -236,7 +236,7 @@ describe("NotificationSettingsPanel", () => {
       eventType: "run-finished",
     });
 
-    render(<NotificationSettingsPanel />);
+    render(<NotificationSettingsView />);
 
     await waitFor(() => {
       expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
@@ -289,7 +289,7 @@ describe("NotificationSettingsPanel", () => {
       eventType: "run-finished",
     });
 
-    render(<NotificationSettingsPanel />);
+    render(<NotificationSettingsView />);
 
     await waitFor(() => {
       expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
@@ -337,7 +337,7 @@ describe("NotificationSettingsPanel", () => {
       eventType: "pending-question",
     });
 
-    render(<NotificationSettingsPanel />);
+    render(<NotificationSettingsView />);
 
     await waitFor(() => {
       expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
@@ -384,7 +384,7 @@ describe("NotificationSettingsPanel", () => {
       eventType: "run-finished",
     });
 
-    render(<NotificationSettingsPanel />);
+    render(<NotificationSettingsView />);
 
     await waitFor(() => {
       expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
@@ -430,7 +430,7 @@ describe("NotificationSettingsPanel", () => {
       eventType: "run-finished",
     });
 
-    render(<NotificationSettingsPanel />);
+    render(<NotificationSettingsView />);
 
     await waitFor(() => {
       expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
@@ -485,7 +485,7 @@ describe("NotificationSettingsPanel", () => {
       eventType: "run-finished",
     });
 
-    render(<NotificationSettingsPanel />);
+    render(<NotificationSettingsView />);
 
     await waitFor(() => {
       expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
@@ -538,7 +538,7 @@ describe("NotificationSettingsPanel", () => {
       eventType: "run-failed",
     });
 
-    render(<NotificationSettingsPanel />);
+    render(<NotificationSettingsView />);
 
     await waitFor(() => {
       expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
@@ -604,7 +604,7 @@ describe("NotificationSettingsPanel", () => {
       eventType: "run-failed",
     });
 
-    render(<NotificationSettingsPanel />);
+    render(<NotificationSettingsView />);
 
     await waitFor(() => {
       expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
@@ -662,7 +662,7 @@ describe("NotificationSettingsPanel", () => {
       eventSounds: {},
     });
     mocked.updateNotificationPreferencesMock.mockRejectedValue(new Error("offline"));
-    render(<NotificationSettingsPanel />);
+    render(<NotificationSettingsView />);
 
     const checkbox = screen.getByRole("checkbox", { name: "org.settings.notifications.events.runFailed" });
     fireEvent.click(checkbox);
