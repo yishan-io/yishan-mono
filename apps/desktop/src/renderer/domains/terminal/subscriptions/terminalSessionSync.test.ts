@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../mutations/terminalMutations", () => ({ stopSession: mocks.closeSession }));
-vi.mock("../runtime/terminalRuntimeRegistry", () => ({ disposeTerminalRuntime: mocks.disposeTerminalRuntime }));
+vi.mock("../runtime/registry", () => ({ disposeTerminalRuntime: mocks.disposeTerminalRuntime }));
 
 type SessionChanged = DaemonEventPayload<"terminal.session.changed">;
 

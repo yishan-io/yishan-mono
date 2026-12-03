@@ -1,10 +1,10 @@
-import { resizeTerminal } from "../daemon/daemonTerminalClient";
 import {
   MIN_FIT_INTERVAL_MS,
   MIN_HOST_SIZE_DELTA_PX,
   RESIZE_DEBOUNCE_MS,
   type TerminalRuntimeEntry,
-} from "./terminalRuntimeTypes";
+} from "./runtimeTypes";
+import { resizeTerminal } from "./sessionStream";
 
 const MIN_TERMINAL_RECOVERY_WIDTH_PX = 48;
 const MIN_TERMINAL_RECOVERY_HEIGHT_PX = 32;

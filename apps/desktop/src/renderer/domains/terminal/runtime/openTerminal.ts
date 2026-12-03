@@ -2,24 +2,18 @@ import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { writeTerminalInput } from "../daemon/daemonTerminalClient";
 import { terminalSessionStore } from "../state/terminalSessionStore";
 import { attachSession } from "./attachSession";
+import { reportTerminalAsyncError } from "./geometry";
 import {
   shouldClearTerminalOutputShortcut,
   shouldReleaseCommandWForTabCloseShortcut,
   shouldReleaseWorkspaceNavigationShortcut,
-} from "./terminalKeyboard";
-import {
-  ensureTerminalRuntime,
-  getActiveTerminalRuntimes,
-  getTerminalRuntime,
-  reportTerminalAsyncError,
-} from "./terminalRuntimeRegistry";
-import type { TerminalRuntimeEntry, TerminalTabData } from "./terminalRuntimeRegistry";
-import { formatTerminalCommandTitle, formatTerminalPathTitle } from "./terminalTitle";
-
-// ─── Daemon Reconnect Handling ─────────────────────────────────────────────────
+} from "./keyboard";
+import { ensureTerminalRuntime, getActiveTerminalRuntimes, getTerminalRuntime } from "./registry";
+import type { TerminalRuntimeEntry, TerminalTabData } from "./runtimeTypes";
+import { writeTerminalInput } from "./sessionStream";
+import { formatTerminalCommandTitle, formatTerminalPathTitle } from "./title";
 
 let daemonReconnectSeen = false;
 
@@ -36,8 +30,6 @@ daemonClient.subscribeConnectionStatus((status) => {
   daemonReconnectSeen = false;
   reconnectAllTerminalSessions();
 });
-
-// ─── Public API ────────────────────────────────────────────────────────────────
 
 /** The terminal of one tab, created and connected to its session the first time. */
 export function openTerminal(tabId: string, tabData: TerminalTabData): TerminalRuntimeEntry {
@@ -56,8 +48,6 @@ export function openTerminal(tabId: string, tabData: TerminalTabData): TerminalR
 export function __resetTerminalSessionServiceForTests(): void {
   daemonReconnectSeen = false;
 }
-
-// ─── Internal Helpers ──────────────────────────────────────────────────────────
 
 /** Connects every terminal again: the daemon may have restarted, and the streams ended with the connection. */
 function reconnectAllTerminalSessions(): void {

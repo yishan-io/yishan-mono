@@ -1,17 +1,15 @@
 import { createFixedRuntimeLayer } from "@renderer/ui/runtimeLayer/createFixedRuntimeLayer";
 import { Terminal } from "@xterm/xterm";
-import { createTerminalLinkHandler, loadTerminalAddons } from "./terminalAddons";
+import { createTerminalLinkHandler, loadTerminalAddons } from "./addons";
 import {
   TERMINAL_OPTIONS,
   type TerminalRuntimeEntry,
   type TerminalTabData,
   canTransition,
   transitionState,
-} from "./terminalRuntimeTypes";
-import { createTerminalWriteQueue } from "./terminalWriteQueue";
+} from "./runtimeTypes";
+import { createTerminalWriteQueue } from "./writeQueue";
 
-export type { TerminalRuntimeEntry, TerminalRuntimeState, TerminalTabData } from "./terminalRuntimeTypes";
-export { reportTerminalAsyncError } from "./terminalRuntimeGeometry";
 import {
   armPendingTerminalFocus,
   disconnectFocusObserver,
@@ -27,14 +25,10 @@ import {
   setupResizeObserver,
   tryFocusTerminal,
   unparkTerminalHost,
-} from "./terminalRuntimeGeometry";
-
-// ─── Module State ──────────────────────────────────────────────────────────────
+} from "./geometry";
 
 const runtimesByTabId = new Map<string, TerminalRuntimeEntry>();
 const runtimeLayer = createFixedRuntimeLayer("terminal-root-host");
-
-// ─── Core Registry APIs ────────────────────────────────────────────────────────
 
 /**
  * Returns an existing runtime entry or creates a new one in `idle` state.

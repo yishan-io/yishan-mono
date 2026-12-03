@@ -6,14 +6,14 @@ import "@xterm/xterm/css/xterm.css";
 import { useSelectedTab, useTabs } from "@renderer/app/contracts/tabs";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { memo, useEffect, useRef } from "react";
+import { openTerminal } from "../../runtime/openTerminal";
 import {
   attachTerminalRuntime,
   detachTerminalRuntime,
   getTerminalRuntime,
   refitTerminal,
   requestTerminalRuntimeFocus,
-} from "../../runtime/terminalRuntimeRegistry";
-import { openTerminal } from "../../runtime/terminalSessionService";
+} from "../../runtime/registry";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalSearchPanel } from "./TerminalSearchPanel";
 import { useTerminalFileDrop } from "./useTerminalFileDrop";

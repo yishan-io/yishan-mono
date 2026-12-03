@@ -1,4 +1,4 @@
-export { writeTerminalInput } from "./daemon/daemonTerminalClient";
+export { writeTerminalInput } from "./runtime/sessionStream";
 export { stopSession } from "./mutations/terminalMutations";
 export { terminalSessionStore } from "./state/terminalSessionStore";
 export { terminalTabKind } from "./features/terminal-tab/terminalTabKind";

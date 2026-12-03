@@ -35,11 +35,6 @@ export function shouldClearTerminalOutputShortcut(event: KeyboardEvent): boolean
   );
 }
 
-/** Returns true when one keyboard event is an unmodified Shift+Enter line-feed chord. */
-export function isShiftEnterLineFeedChord(event: KeyboardEvent): boolean {
-  return event.key === "Enter" && event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey;
-}
-
 /** Returns true when the current renderer runs on one macOS platform. */
 function isMacPlatform(): boolean {
   if (typeof navigator === "undefined") {

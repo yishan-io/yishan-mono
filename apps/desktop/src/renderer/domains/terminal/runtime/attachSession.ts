@@ -1,15 +1,16 @@
 import { daemonClient } from "@renderer/transport/daemon";
+import { stopSession } from "../mutations/terminalMutations";
+import { terminalSessionStore } from "../state/terminalSessionStore";
+import { sendTerminalSize } from "./geometry";
+import { getTerminalRuntime } from "./registry";
+import type { TerminalRuntimeEntry } from "./runtimeTypes";
 import {
   type TerminalStreamHandlers,
   type TerminalSubscription,
   isSessionNotFoundError,
   subscribeTerminalOutput,
   writeTerminalInput,
-} from "../daemon/daemonTerminalClient";
-import { stopSession } from "../mutations/terminalMutations";
-import { terminalSessionStore } from "../state/terminalSessionStore";
-import { sendTerminalSize } from "./terminalRuntimeGeometry";
-import { type TerminalRuntimeEntry, getTerminalRuntime } from "./terminalRuntimeRegistry";
+} from "./sessionStream";
 
 const HISTORY_WRITE_CHUNK_BYTES = 64 * 1024;
 

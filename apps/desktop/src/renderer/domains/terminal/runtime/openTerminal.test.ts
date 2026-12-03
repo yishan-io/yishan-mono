@@ -33,8 +33,8 @@ vi.mock("@renderer/transport/daemon", async () => {
   };
 });
 
-vi.mock("../daemon/daemonTerminalClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../daemon/daemonTerminalClient")>()),
+vi.mock("./sessionStream", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./sessionStream")>()),
   subscribeTerminalOutput: mocked.subscribe,
   writeTerminalInput: mocked.write,
   resizeTerminal: mocked.resize,
@@ -42,7 +42,7 @@ vi.mock("../daemon/daemonTerminalClient", async (importOriginal) => ({
 
 vi.mock("@renderer/toast/toastStore", () => ({ showToast: mocked.showToast }));
 
-vi.mock("./terminalAddons", () => ({
+vi.mock("./addons", () => ({
   loadTerminalAddons: () => ({ fitAddon: { fit: () => undefined }, searchAddon: {} }),
   createTerminalLinkHandler: () => ({ activate: () => undefined }),
 }));
@@ -78,8 +78,8 @@ vi.mock("@xterm/xterm", () => ({
   },
 }));
 
-const { openTerminal, __resetTerminalSessionServiceForTests } = await import("./terminalSessionService");
-const { __resetTerminalRuntimeRegistryForTests, disposeTerminalRuntime } = await import("./terminalRuntimeRegistry");
+const { openTerminal, __resetTerminalSessionServiceForTests } = await import("./openTerminal");
+const { __resetTerminalRuntimeRegistryForTests, disposeTerminalRuntime } = await import("./registry");
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 const notFound = () => Object.assign(new Error("terminal session not found"), { code: -32004 });

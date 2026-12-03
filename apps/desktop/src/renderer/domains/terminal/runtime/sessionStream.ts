@@ -145,8 +145,6 @@ export function isSessionNotFoundError(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === SESSION_NOT_FOUND_RPC_CODE;
 }
 
-// ─── Binary frame codec ───────────────────────────────────────────────────────
-
 /** Sends terminal input as a binary WebSocket frame: [0x01] [sessionId + '\0'] [input bytes]. */
 function sendTerminalInputBinary(sessionId: string, data: string | Uint8Array): void {
   try {

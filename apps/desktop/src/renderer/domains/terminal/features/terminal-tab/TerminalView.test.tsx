@@ -4,6 +4,7 @@ import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { __resetTerminalSessionServiceForTests } from "../../../../domains/terminal/runtime/openTerminal";
 import {
   __resetTerminalRuntimeRegistryForTests,
   attachTerminalRuntime,
@@ -12,8 +13,7 @@ import {
   getTerminalRuntime,
   recoverAttachedTerminalRuntime,
   refitTerminal,
-} from "../../../../domains/terminal/runtime/terminalRuntimeRegistry";
-import { __resetTerminalSessionServiceForTests } from "../../../../domains/terminal/runtime/terminalSessionService";
+} from "../../../../domains/terminal/runtime/registry";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalView } from "./TerminalView";
 
@@ -123,8 +123,8 @@ vi.mock("@renderer/transport/daemon", async () => {
   });
 });
 
-vi.mock("../../../../domains/terminal/daemon/daemonTerminalClient", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../../domains/terminal/daemon/daemonTerminalClient")>();
+vi.mock("../../../../domains/terminal/runtime/sessionStream", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../../domains/terminal/runtime/sessionStream")>();
   return {
     ...actual,
     resizeTerminal: mocked.resizeTerminal,
@@ -209,7 +209,7 @@ vi.mock("@xterm/xterm", () => {
   };
 });
 
-vi.mock("../../../../domains/terminal/runtime/terminalAddons", () => ({
+vi.mock("../../../../domains/terminal/runtime/addons", () => ({
   loadTerminalAddons: mocked.loadTerminalAddons,
   createTerminalLinkHandler: () => ({ activate: () => undefined }),
 }));

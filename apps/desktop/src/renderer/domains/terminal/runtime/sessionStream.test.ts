@@ -2,7 +2,7 @@
 import type { DaemonNotification } from "@renderer/transport/daemon";
 import { type Mock, beforeEach, describe, expect, it, vi } from "vitest";
 
-type Client = typeof import("./daemonTerminalClient");
+type Client = typeof import("./sessionStream");
 
 const transport = vi.hoisted(() => ({
   call: vi.fn(),
@@ -45,7 +45,7 @@ describe("daemon terminal client", () => {
       statusListener = listener;
       return () => {};
     });
-    client = await import("./daemonTerminalClient");
+    client = await import("./sessionStream");
   });
 
   function makeHandlers() {

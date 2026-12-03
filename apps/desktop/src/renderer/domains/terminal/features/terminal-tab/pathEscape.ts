@@ -19,7 +19,7 @@ const SHELL_SAFE_CHARS = /^[a-zA-Z0-9_\-./~:@]+$/;
  * - Otherwise, wrap it in single quotes and escape any embedded single quotes
  *   using the standard `'\''` idiom (end quote, escaped quote, start quote).
  */
-export function escapePathForShell(path: string): string {
+function escapePathForShell(path: string): string {
   if (!path) {
     return "''";
   }

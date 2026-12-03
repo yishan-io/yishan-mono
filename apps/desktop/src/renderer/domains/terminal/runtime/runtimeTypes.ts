@@ -1,10 +1,8 @@
 import type { FitAddon } from "@xterm/addon-fit";
 import type { SearchAddon } from "@xterm/addon-search";
 import type { Terminal } from "@xterm/xterm";
-import type { TerminalSubscription } from "../daemon/daemonTerminalClient";
-import type { TerminalWriteQueue } from "./terminalWriteQueue";
-
-// ─── Types ─────────────────────────────────────────────────────────────────────
+import type { TerminalSubscription } from "./sessionStream";
+import type { TerminalWriteQueue } from "./writeQueue";
 
 /**
  * Runtime state machine for a terminal tab.
@@ -66,8 +64,6 @@ export type TerminalRuntimeEntry = {
   pendingFocus: boolean;
 };
 
-// ─── Constants ─────────────────────────────────────────────────────────────────
-
 export const TERMINAL_OPTIONS = {
   cursorBlink: true,
   convertEol: true,
@@ -90,8 +86,6 @@ export const TERMINAL_OPTIONS = {
 export const RESIZE_DEBOUNCE_MS = 50;
 export const MIN_HOST_SIZE_DELTA_PX = 1;
 export const MIN_FIT_INTERVAL_MS = 80;
-
-// ─── State Machine Helpers ─────────────────────────────────────────────────────
 
 const VALID_TRANSITIONS: Record<TerminalRuntimeState, Set<TerminalRuntimeState>> = {
   idle: new Set(["attaching", "disposing"]),

@@ -9,8 +9,8 @@ import {
   resolveInternalFileTreeDragPaths,
 } from "@renderer/domains/files";
 import type { Terminal } from "@xterm/xterm";
-import { getTerminalRuntime } from "../../runtime/terminalRuntimeRegistry";
-import { escapePathsForShell } from "./terminalPathEscape";
+import { getTerminalRuntime } from "../../runtime/registry";
+import { escapePathsForShell } from "./pathEscape";
 
 type UseTerminalFileDropOptions = {
   /** Tab id used to look up the xterm host element from the runtime registry. */

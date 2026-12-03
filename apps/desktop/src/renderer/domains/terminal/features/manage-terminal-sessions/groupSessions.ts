@@ -1,6 +1,6 @@
 import type { SessionSummary } from "@shared/contracts/generated/daemon";
 
-export type SessionGroup = {
+type SessionGroup = {
   projectName: string;
   sessions: Array<{ session: SessionSummary; workspaceName: string }>;
 };

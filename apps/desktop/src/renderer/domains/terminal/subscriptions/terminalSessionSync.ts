@@ -3,7 +3,7 @@ import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { terminalQueries } from "../queries/terminalQueries";
-import { disposeTerminalRuntime } from "../runtime/terminalRuntimeRegistry";
+import { disposeTerminalRuntime } from "../runtime/registry";
 import { terminalSessionStore } from "../state/terminalSessionStore";
 import { applySessionChange, toAgentKind } from "./daemonSessions";
 

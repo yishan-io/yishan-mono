@@ -27,7 +27,7 @@ vi.mock("@xterm/addon-web-links", () => ({
   },
 }));
 
-import { createTerminalLinkHandler, loadTerminalAddons } from "./terminalAddons";
+import { createTerminalLinkHandler, loadTerminalAddons } from "./addons";
 
 describe("loadTerminalAddons", () => {
   it("loads fit addon first and attempts all addons including webgl", () => {

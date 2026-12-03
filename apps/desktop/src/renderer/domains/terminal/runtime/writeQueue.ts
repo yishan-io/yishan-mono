@@ -6,7 +6,7 @@ const MAX_ATTACHED_BATCH_BYTES = 32 * 1024;
 const DETACHED_WRITE_INTERVAL_MS = 500;
 const INTERACTIVE_BURST_WINDOW_MS = 24;
 
-export type TerminalWriteChunk = string | Uint8Array;
+type TerminalWriteChunk = string | Uint8Array;
 
 export type TerminalWriteQueue = {
   enqueue: (chunk: TerminalWriteChunk) => void;

@@ -27,14 +27,14 @@ export type TerminalSession = {
 
 export const DEFAULT_TERMINAL_TITLE = "Terminal";
 
-export type OpenTerminalInput = {
+type OpenTerminalInput = {
   workspaceId: string;
   title?: string;
   launchCommand?: string;
   agentKind?: string;
 };
 
-export type TerminalSessionState = {
+type TerminalSessionState = {
   sessions: Record<string, TerminalSession>;
   /** Sessions whose view is on screen in a focused window (notifications stay quiet for them). */
   viewedSessionIds: Record<string, true>;
