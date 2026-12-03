@@ -176,8 +176,6 @@ func TestService_GetDetailsOmitsUnresolvedHistoricalData(t *testing.T) {
 	}
 }
 
-func testStringPointer(value string) *string { return &value }
-
 type emptyDetailWorkspaceLookup struct{}
 
 func (emptyDetailWorkspaceLookup) List(context.Context) ([]workspace.Record, error) {
