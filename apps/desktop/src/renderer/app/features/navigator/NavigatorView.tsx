@@ -4,7 +4,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { useRef } from "react";
 import { appHotkeys } from "../../../shortcuts/appHotkeys";
 import { useFoldedProjects } from "./folding/useFoldedProjects";
-import { NavigatorOverlays } from "./overlays/NavigatorOverlays";
+import { NavigatorPopups } from "./popups/NavigatorPopups";
 import { NavigatorTree } from "./tree/NavigatorTree";
 import { useTreeRows } from "./tree/useTreeRows";
 import { useMarkSelectedRead } from "./useMarkSelectedRead";
@@ -36,7 +36,7 @@ export function NavigatorView() {
       <Box ref={listRef} data-testid="repo-workspace-list" sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
         <NavigatorTree rows={rows} onFold={setProjectFolded} />
       </Box>
-      <NavigatorOverlays />
+      <NavigatorPopups />
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import type { MouseEvent } from "react";
-import { hoverWorkspace, openOverlay, unhoverWorkspace } from "../overlays/overlayStore";
+import { hoverWorkspace, unhoverWorkspace } from "../popups/hoveredWorkspaceStore";
+import { openPopup } from "../popups/navigatorPopupStore";
 import type { OnFold, TreeRow } from "./types";
 
 /** What a click, right click and hover on one row do. */
@@ -15,7 +16,7 @@ export function getRowHandlers(row: TreeRow, onFold: OnFold) {
         event.preventDefault();
         event.stopPropagation();
         activateWorkspace({ workspaceId, projectId });
-        openOverlay({ kind: "workspaceMenu", workspaceId, anchor: pointerAnchor(event) });
+        openPopup({ kind: "workspaceMenu", workspaceId, anchor: pointerAnchor(event) });
       },
       onMouseEnter: (event: MouseEvent<HTMLElement>) => hoverWorkspace(workspaceId, event.currentTarget),
       onMouseLeave: unhoverWorkspace,
@@ -36,7 +37,7 @@ export function getRowHandlers(row: TreeRow, onFold: OnFold) {
       event.preventDefault();
       event.stopPropagation();
       activateProject({ projectId });
-      openOverlay({ kind: "projectMenu", projectId, anchor: pointerAnchor(event) });
+      openPopup({ kind: "projectMenu", projectId, anchor: pointerAnchor(event) });
     },
   };
 }

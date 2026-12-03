@@ -5,13 +5,13 @@ import { getRendererPlatform } from "@renderer/platform/platform";
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import { useTranslation } from "react-i18next";
 import { isLocalCheckout } from "./isLocalCheckout";
+import { closePopup, openPopup, usePopup } from "./navigatorPopupStore";
 import { openWorkspaceInExternalApp, openWorkspaceInFileManager } from "./openWorkspaceFolder";
-import { closeOverlay, openOverlay, useOverlay } from "./overlayStore";
 
 /** The context menu of one workspace row. */
 export function WorkspaceMenu() {
   const { t } = useTranslation();
-  const menu = useOverlay("workspaceMenu");
+  const menu = usePopup("workspaceMenu");
   const workspaceId = menu?.workspaceId ?? "";
   const workspace = useWorkspaces()?.find((item) => item.id === workspaceId);
   const isFolder = workspace?.kind === "folder";
@@ -40,18 +40,18 @@ export function WorkspaceMenu() {
       {
         id: "workspace-rename",
         label: t("workspace.actions.rename"),
-        onSelect: () => openOverlay({ kind: "renameWorkspace", projectId: workspace.projectId, workspaceId }),
+        onSelect: () => openPopup({ kind: "renameWorkspace", projectId: workspace.projectId, workspaceId }),
       },
       {
         id: "workspace-delete",
         label: t("workspace.actions.delete"),
-        onSelect: () => openOverlay({ kind: "deleteWorkspace", workspaceId }),
+        onSelect: () => openPopup({ kind: "deleteWorkspace", workspaceId }),
       },
     );
   }
 
   return (
-    <ContextMenu open={Boolean(menu)} onClose={() => closeOverlay("workspaceMenu")} items={items} {...menu?.anchor} />
+    <ContextMenu open={Boolean(menu)} onClose={() => closePopup("workspaceMenu")} items={items} {...menu?.anchor} />
   );
 }
 
