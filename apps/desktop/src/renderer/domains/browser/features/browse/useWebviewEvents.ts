@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { addHistoryEntry } from "../../../mutations/historyMutations";
-import { browserSessionStore } from "../../../state/browserSessionStore";
+import { addHistoryEntry } from "../../mutations/historyMutations";
+import { browserSessionStore } from "../../state/browserSessionStore";
 
 export function useWebviewEvents(args: {
   tabId: string;

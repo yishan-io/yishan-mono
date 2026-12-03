@@ -3,10 +3,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { browserSessionStore } from "../../state/browserSessionStore";
 import { browserTabKind } from "./browserTabKind";
-import { browserSessionStore } from "./state/browserSessionStore";
 
-vi.mock("./features/browse/BrowserView", () => ({
+vi.mock("./BrowserView", () => ({
   BrowserView: ({ sessionKey }: { sessionKey: string }) => <div data-testid="browser-view">{sessionKey}</div>,
 }));
 

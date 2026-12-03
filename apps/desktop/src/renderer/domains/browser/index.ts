@@ -7,7 +7,7 @@
  * `browserTabKind` and follows its sessions; other Domains use browser through
  * this file only.
  */
-export { browserTabKind } from "./browserTabKind";
+export { browserTabKind } from "./features/browse/browserTabKind";
 export { reloadWebview } from "./runtime/webviewRegistry";
 export { openBrowser, openLink } from "./openLink";
 export { LinkSettingsView } from "./features/link-settings/LinkSettingsView";

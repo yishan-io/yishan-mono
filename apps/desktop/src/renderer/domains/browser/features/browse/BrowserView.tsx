@@ -14,8 +14,8 @@ import { AddressField } from "./AddressField";
 import { InspectButton } from "./InspectButton";
 import { ToolsMenu } from "./ToolsMenu";
 import { WebviewPane } from "./WebviewPane";
-import { useWebviewEvents } from "./hooks/useWebviewEvents";
 import { normalizeUrl } from "./normalizeUrl";
+import { useWebviewEvents } from "./useWebviewEvents";
 
 const NO_HISTORY: BrowserHistoryGroup[] = [];
 

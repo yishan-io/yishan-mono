@@ -2,7 +2,7 @@ import { IconButton, Tooltip } from "@mui/material";
 import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { LuMousePointer2 } from "react-icons/lu";
-import { useElementInspector } from "./hooks/useElementInspector";
+import { useElementInspector } from "./useElementInspector";
 
 type Props = { webviewRef: RefObject<Electron.WebviewTag | null> };
 

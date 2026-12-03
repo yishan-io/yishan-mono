@@ -38,7 +38,7 @@ export type BrowserSessionState = {
   setFaviconUrl: (id: string, faviconUrl: string | undefined) => void;
   clearReveal: (id: string) => void;
   remove: (id: string) => void;
-  removeWorkspace: (workspaceId: string) => void;
+  removeWhere: (matches: (session: BrowserSession) => boolean) => void;
 };
 
 /** The title a page has until the site names it. */
@@ -103,10 +103,10 @@ export const browserSessionStore = create<BrowserSessionState>()(
         delete state.sessions[id];
       });
     },
-    removeWorkspace: (workspaceId) => {
+    removeWhere: (matches) => {
       set((state) => {
         for (const session of Object.values(state.sessions)) {
-          if (session.workspaceId === workspaceId) delete state.sessions[session.id];
+          if (matches(session)) delete state.sessions[session.id];
         }
       });
     },

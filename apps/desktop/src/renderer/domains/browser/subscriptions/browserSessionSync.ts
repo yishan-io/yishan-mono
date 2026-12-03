@@ -26,7 +26,7 @@ export function startBrowserSessionSync(subscribe: SubscribeDaemonEvent = subscr
 /** Drops the browser sessions of closed workspaces. */
 function dropSessionsOfClosedWorkspaces(): () => void {
   return subscribeClosedWorkspaces((closed) => {
-    for (const id of closed) browserSessionStore.getState().removeWorkspace(id);
+    browserSessionStore.getState().removeWhere((session) => closed.has(session.workspaceId));
   });
 }
 

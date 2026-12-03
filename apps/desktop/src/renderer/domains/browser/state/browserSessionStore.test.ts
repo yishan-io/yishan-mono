@@ -123,7 +123,7 @@ describe("browserSessionStore", () => {
     expect(browserSessionStore.getState().sessions[id]?.reveal).toBe(false);
   });
 
-  it("removes one session or every session of a workspace", () => {
+  it("removes one session or those that match", () => {
     const a = open("https://a.example");
     open("https://b.example");
     open("https://c.example", { workspaceId: "w2" });
@@ -131,7 +131,7 @@ describe("browserSessionStore", () => {
     browserSessionStore.getState().remove(a);
     expect(sessions().map((session) => session.url)).toEqual(["https://b.example", "https://c.example"]);
 
-    browserSessionStore.getState().removeWorkspace("w1");
+    browserSessionStore.getState().removeWhere((session) => session.workspaceId === "w1");
     expect(sessions().map((session) => session.url)).toEqual(["https://c.example"]);
   });
 });

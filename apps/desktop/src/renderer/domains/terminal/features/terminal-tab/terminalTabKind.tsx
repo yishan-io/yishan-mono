@@ -1,9 +1,9 @@
 import { Box } from "@mui/material";
 import type { TabKind } from "@renderer/app/contracts/tabs";
 import { LuSquareTerminal } from "react-icons/lu";
-import { TerminalView } from "./features/terminal-tab/TerminalView";
-import { terminalSessionStore } from "./state/terminalSessionStore";
-import { closeTerminalSession } from "./terminalSessionFlows";
+import { terminalSessionStore } from "../../state/terminalSessionStore";
+import { closeTerminalSession } from "../../terminalSessionFlows";
+import { TerminalView } from "./TerminalView";
 
 /** Terminal sessions as tabs: one tab per session in the terminal session store. */
 export const terminalTabKind: TabKind = {

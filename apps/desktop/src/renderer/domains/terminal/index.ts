@@ -18,7 +18,7 @@ export {
 } from "./state/terminalSessionStore";
 
 export { closeTerminalSession, endTerminalSession } from "./terminalSessionFlows";
-export { terminalTabKind } from "./terminalTabKind";
+export { terminalTabKind } from "./features/terminal-tab/terminalTabKind";
 export { useTerminalSessionsByDaemonId } from "./hooks/useTerminalSessionsByDaemonId";
 // Terminal Runtime entry points required by cross-feature composition. These
 // are function entry points into the Terminal Runtime; the Runtime instance
