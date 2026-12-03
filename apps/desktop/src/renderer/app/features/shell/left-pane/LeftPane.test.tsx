@@ -14,7 +14,6 @@ vi.mock("@renderer/domains/local-task", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/local-task")>()),
   useProgressingLocalTaskCount: () => progressingCount.value,
 }));
-vi.mock("@renderer/domains/workspace/queries/workspaceListRefresh", () => ({ refreshWorkspaceLists: snapshotMock }));
 
 const mocked = vi.hoisted(() => {
   const setDisplayProjectIds = vi.fn((repoIds: string[]) => {
@@ -132,12 +131,14 @@ vi.mock("react-i18next", () => ({
 }));
 
 vi.mock("../../../../domains/workspace/queries/projectLookups", async () =>
-  (await import("../../../../domains/workspace/queries/projectLookups.testUtils")).createProjectLookupsMock(
+  (await import("../../../../domains/workspace/queries/lookupsMock.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as never,
     () => mocked.stateRef.current.displayProjectIds as string[] | undefined,
   ),
 );
-vi.mock("../../../../domains/workspace/commands/projectCache", () => ({
+vi.mock("../../../../domains/workspace/queries/workspaceCache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../domains/workspace/queries/workspaceCache")>()),
+  refreshWorkspaceLists: snapshotMock,
   refreshProjects: vi.fn(),
   updateCachedProjects: (recipe: (draft: Array<{ id: string; hidden?: boolean }>) => void) => {
     const draft = mocked.stateRef.current.projects.map((project) => ({ ...project }));

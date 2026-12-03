@@ -1,5 +1,8 @@
-import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
-import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import {
+  buildWorkspace,
+  seedProjects,
+  seedWorkspaces,
+} from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";

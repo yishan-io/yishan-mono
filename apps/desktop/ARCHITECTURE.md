@@ -127,7 +127,7 @@ Data that many Domains read outside React follows `domains/workspace`
 - **Loads** use `fetchLatestQuery` (`query/queryClient.ts`): it cancels a fetch of
   the same key still in flight, so the latest load wins.
 - **Local writes** after a successful daemon call go through the Domain's
-  cache commands (`projectCache.ts`, `workspaceCaches.ts`): they
+  cache functions (`queries/workspaceCache.ts`): they
   cancel the in-flight fetch first, then `setQueryData` with an immer recipe,
   so an older load never overwrites a newer write. Revert the write when the
   daemon call fails. No separate mutation fence is needed.
@@ -141,7 +141,7 @@ Data that many Domains read outside React follows `domains/workspace`
   the cache by a pure function (`workspace/navigation/navigatorOrder.ts`), never written
   back into a Store from a render effect.
 - **Tests** seed the cache with `seedProjects` / `seedWorkspaces`
-  (`queries/*Data.testUtils.ts`); the global test setup clears the cache after
+  (`queries/workspaceData.testUtils.ts`); the global test setup clears the cache after
   each test. Tests that mock a Domain build its lookups with
   `createProjectLookupsMock` / `createWorkspaceLookupsMock`.
 

@@ -2,8 +2,7 @@
 
 import { sessionStore } from "@renderer/domains/session/state/sessionStore";
 import { workspaceStore } from "@renderer/domains/workspace";
-import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
-import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import { seedProjects, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type ReactNode, useEffect } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -71,7 +70,8 @@ vi.mock("./useSidePaneState", () => ({
   useSidePaneState: () => ({ leftCollapsed: false, onToggleLeftPane: vi.fn() }),
 }));
 
-vi.mock("@renderer/domains/workspace/queries/workspaceListRefresh", () => ({
+vi.mock("@renderer/domains/workspace/queries/workspaceCache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/workspace/queries/workspaceCache")>()),
   refreshWorkspaceLists: commandMocks.loadWorkspaceSnapshot,
 }));
 

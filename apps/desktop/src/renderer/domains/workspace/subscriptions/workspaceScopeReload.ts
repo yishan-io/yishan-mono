@@ -1,5 +1,5 @@
 import { getQueryScope, sessionStore } from "@renderer/domains/session";
-import { refreshWorkspaceLists } from "../queries/workspaceListRefresh";
+import { refreshWorkspaceLists } from "../queries/workspaceCache";
 
 /**
  * Refetches the workspace lists when the user or the daemon identity changes.

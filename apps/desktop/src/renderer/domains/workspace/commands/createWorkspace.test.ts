@@ -4,7 +4,7 @@ import { sessionStore } from "@renderer/domains/session";
 import { initI18n } from "@renderer/i18n";
 import { daemonClient } from "@renderer/transport/daemon";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetSeededProjects, seedProjects } from "../queries/projectData.testUtils";
+import { resetSeededProjects, seedProjects } from "../queries/workspaceData.testUtils";
 import { getWorkspaces } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
 import { createWorkspace } from "./createWorkspace";

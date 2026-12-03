@@ -28,7 +28,7 @@ export { startGitLocalPromotion } from "./subscriptions/gitLocalPromotion";
 export { startWorkspaceListSync } from "./subscriptions/workspaceListSync";
 export { invalidateWorkspaceViews, subscribeWorkspaceViewInvalidation } from "./viewInvalidation";
 export { startWorkspaceListReloadOnIdentityChange } from "./subscriptions/workspaceScopeReload";
-export { refreshWorkspaceLists } from "./queries/workspaceListRefresh";
+export { refreshWorkspaceLists } from "./queries/workspaceCache";
 export { resolveLocalWorkspaceIdForProject, resolveWorkspaceProjectId } from "./project/workspaceProject";
 
 // UI entry points

@@ -6,10 +6,10 @@ import { getProject } from "../queries/projectLookups";
 import { sessionStore } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { isFolderWorkspace } from "../project/localFolder";
+import { removeWorkspace } from "../queries/workspaceCache";
 import { getWorkspace } from "../queries/workspaceLookups";
 import { deleteLocalFolder } from "./localFolderCommands";
 import { selectAfterClose } from "./selectAfterClose";
-import { removeWorkspace } from "./workspaceCaches";
 
 function notifyCloseFailure(name: string, error: unknown): void {
   console.error("Failed to close workspace", error);

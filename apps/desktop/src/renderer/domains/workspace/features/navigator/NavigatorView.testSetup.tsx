@@ -174,14 +174,14 @@ vi.mock("@renderer/ui/project/projectIcons", () => ({
   renderProjectIcon: () => "R",
 }));
 vi.mock("../../queries/projectLookups", async () =>
-  (await import("../../queries/projectLookups.testUtils")).createProjectLookupsMock(
+  (await import("../../queries/lookupsMock.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as unknown as ProjectWithWorkspaces[],
     () => mocked.stateRef.current.displayProjectIds,
   ),
 );
 
 vi.mock("../../queries/workspaceLookups", async () =>
-  (await import("../../queries/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+  (await import("../../queries/lookupsMock.testUtils")).createWorkspaceLookupsMock(
     () => mocked.stateRef.current.workspaces as unknown as WorkspaceRecord[],
   ),
 );

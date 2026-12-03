@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
+import { seedProjects } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { cleanup, render, screen } from "@testing-library/react";

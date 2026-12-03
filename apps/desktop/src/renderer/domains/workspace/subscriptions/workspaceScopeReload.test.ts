@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { startWorkspaceListReloadOnIdentityChange } from "./workspaceScopeReload";
 
 const refreshWorkspaceLists = vi.hoisted(() => vi.fn(async () => undefined));
-vi.mock("../queries/workspaceListRefresh", () => ({ refreshWorkspaceLists }));
+vi.mock("../queries/workspaceCache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../queries/workspaceCache")>()),
+  refreshWorkspaceLists,
+}));
 
 const initialSession = sessionStore.getState();
 let stop = () => {};

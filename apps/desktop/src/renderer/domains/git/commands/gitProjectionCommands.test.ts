@@ -344,6 +344,5 @@ describe("gitProjectionCommands", () => {
   });
 });
 
-import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
-import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import { seedProjects, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { gitProjectionStore } from "../state/gitProjectionStore";

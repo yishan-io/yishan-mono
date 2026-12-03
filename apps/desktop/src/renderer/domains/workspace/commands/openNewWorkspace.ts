@@ -1,4 +1,4 @@
-import { refreshWorkspaceLists } from "../queries/workspaceListRefresh";
+import { refreshWorkspaceLists } from "../queries/workspaceCache";
 import { workspaceStore } from "../state/workspaceStore";
 
 /**

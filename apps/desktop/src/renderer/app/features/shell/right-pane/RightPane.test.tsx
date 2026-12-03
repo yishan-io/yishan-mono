@@ -219,7 +219,7 @@ vi.mock("../../../../domains/git/features/pull-request-tab/PullRequestTabView", 
 }));
 
 vi.mock("../../../../domains/workspace/queries/workspaceLookups", async () =>
-  (await import("../../../../domains/workspace/queries/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+  (await import("../../../../domains/workspace/queries/lookupsMock.testUtils")).createWorkspaceLookupsMock(
     () => workspaceStoreState.current.workspaces as never,
   ),
 );

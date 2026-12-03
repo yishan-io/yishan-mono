@@ -110,7 +110,7 @@ vi.mock("../../../../domains/session/state/sessionStore", () => ({
 }));
 
 vi.mock("../../../../domains/workspace/queries/workspaceLookups", async () =>
-  (await import("../../../../domains/workspace/queries/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+  (await import("../../../../domains/workspace/queries/lookupsMock.testUtils")).createWorkspaceLookupsMock(
     () => mocked.stateRef.current.workspaces as never,
   ),
 );
@@ -129,7 +129,7 @@ vi.mock("@renderer/domains/workspace/state/workspaceStore", async (importOrigina
 }));
 
 vi.mock("../../../../domains/workspace/queries/projectLookups", async () =>
-  (await import("../../../../domains/workspace/queries/projectLookups.testUtils")).createProjectLookupsMock(
+  (await import("../../../../domains/workspace/queries/lookupsMock.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as never,
     () => mocked.stateRef.current.displayProjectIds,
   ),

@@ -48,7 +48,7 @@ vi.mock("../../../../../domains/agent/commands/agentChatCommands", () => ({
 }));
 
 vi.mock("../../../../workspace/queries/workspaceLookups", async () =>
-  (await import("../../../../workspace/queries/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+  (await import("../../../../workspace/queries/lookupsMock.testUtils")).createWorkspaceLookupsMock(
     () => mocked.workspaceState.workspaces as never,
   ),
 );

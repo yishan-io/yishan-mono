@@ -2,8 +2,8 @@ import { sessionStore } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { projectPath } from "../project/projectRules";
+import { updateCachedProjects } from "../queries/workspaceCache";
 import { getWorkspaces } from "../queries/workspaceLookups";
-import { updateCachedProjects } from "./projectCache";
 
 type ProjectPathChange = { localPath: string; workspaceId: string; nodeId: string };
 

@@ -3,7 +3,10 @@ import { workspaceStore } from "../state/workspaceStore";
 import { openNewWorkspace } from "./openNewWorkspace";
 
 const refresh = vi.hoisted(() => vi.fn(async () => undefined));
-vi.mock("../queries/workspaceListRefresh", () => ({ refreshWorkspaceLists: refresh }));
+vi.mock("../queries/workspaceCache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../queries/workspaceCache")>()),
+  refreshWorkspaceLists: refresh,
+}));
 
 const initialWorkspaceState = workspaceStore.getState();
 

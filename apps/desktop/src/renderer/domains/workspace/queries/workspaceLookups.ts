@@ -74,13 +74,6 @@ export function getWorkspace(workspaceId: string | null | undefined): WorkspaceR
   return getWorkspaces().find((workspace) => workspace.id === workspaceId);
 }
 
-/** The workspace checked out at this worktree path, if it is loaded. */
-export function getWorkspaceByWorktreePath(worktreePath: string | null | undefined): WorkspaceRecord | undefined {
-  const path = worktreePath?.trim();
-  if (!path) return undefined;
-  return getWorkspaces().find((workspace) => workspace.localPath === path);
-}
-
 /** Subscribes to the workspace with this id; re-renders when it changes or goes away. */
 export function useWorkspace(workspaceId: string | null | undefined): WorkspaceRecord | undefined {
   const workspaces = useWorkspaces();

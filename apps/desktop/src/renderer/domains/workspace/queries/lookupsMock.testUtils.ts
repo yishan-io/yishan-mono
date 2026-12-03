@@ -1,10 +1,10 @@
-import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 
 /**
  * Builds a stand-in for queries/projectLookups over test-owned data, for tests
- * that mock the project store with their own state. Register it with
+ * that mock the projects with their own state. Register it with
  *   vi.mock("<path>/domains/workspace/queries/projectLookups", async () =>
- *     (await import("<path>/domains/workspace/queries/projectLookups.testUtils"))
+ *     (await import("<path>/domains/workspace/queries/lookupsMock.testUtils"))
  *       .createProjectLookupsMock(() => state.projects, () => state.displayProjectIds));
  * Without visible ids, every project that is not hidden is shown.
  */
@@ -21,8 +21,6 @@ export function createProjectLookupsMock(
   const visibleProjects = () => projects().filter((project) => visibleIds().includes(project.id));
   const project = (id: string | null | undefined) => (id ? projects().find((item) => item.id === id) : undefined);
   return {
-    getProjectSnapshot: () => ({ projects: projects(), workspaces: [] }),
-    useProjectSnapshot: () => ({ projects: projects(), workspaces: [] }),
     getProject: project,
     useProject: project,
     getProjectOfWorkspace: (workspace: { projectId?: string; repoId?: string } | null | undefined) =>
@@ -33,5 +31,23 @@ export function createProjectLookupsMock(
     getVisibleProjects: visibleProjects,
     useVisibleProjects: visibleProjects,
     useIsProjectsLoaded: () => true,
+  };
+}
+
+/**
+ * Builds a stand-in for queries/workspaceLookups over test-owned data, for
+ * tests that mock the workspaces with their own state. Register it with
+ *   vi.mock("<path>/domains/workspace/queries/workspaceLookups", async () =>
+ *     (await import("<path>/domains/workspace/queries/lookupsMock.testUtils"))
+ *       .createWorkspaceLookupsMock(() => state.workspaces));
+ */
+export function createWorkspaceLookupsMock(readWorkspaces: () => WorkspaceRecord[] | undefined) {
+  const workspaces = () => readWorkspaces() ?? [];
+  const workspace = (id: string | null | undefined) => (id ? workspaces().find((item) => item.id === id) : undefined);
+  return {
+    getWorkspaces: workspaces,
+    useWorkspaces: workspaces,
+    getWorkspace: workspace,
+    useWorkspace: workspace,
   };
 }

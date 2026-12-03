@@ -2,7 +2,7 @@ import { i18n } from "@renderer/i18n";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { getProject } from "../queries/projectLookups";
-import { updateCachedProjects } from "./projectCache";
+import { updateCachedProjects } from "../queries/workspaceCache";
 import { syncProjectContextLinks } from "./projectContextLinks";
 import { prepareProjectPathChange, syncProjectPathChange } from "./projectPathChange";
 import { trackSessionScope } from "./sessionScope";

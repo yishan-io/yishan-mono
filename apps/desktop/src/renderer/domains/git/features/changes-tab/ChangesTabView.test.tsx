@@ -82,7 +82,7 @@ vi.mock("../../../../domains/git/state/gitProjectionStore", () => ({
 }));
 
 vi.mock("../../../workspace/queries/workspaceLookups", async () =>
-  (await import("../../../workspace/queries/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+  (await import("../../../workspace/queries/lookupsMock.testUtils")).createWorkspaceLookupsMock(
     () => mocks.workspaceState.workspaces as never,
   ),
 );

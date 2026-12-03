@@ -80,7 +80,7 @@ vi.mock("../../../../../domains/workspace/state/workspaceStore", () => ({
 }));
 
 vi.mock("../../../../../domains/workspace/queries/workspaceLookups", async () =>
-  (await import("../../../../../domains/workspace/queries/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+  (await import("../../../../../domains/workspace/queries/lookupsMock.testUtils")).createWorkspaceLookupsMock(
     () => mocks.workspaces as never,
   ),
 );

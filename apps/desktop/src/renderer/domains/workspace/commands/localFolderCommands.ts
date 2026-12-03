@@ -2,12 +2,12 @@ import { getQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { WorkspaceImportLocalPathFolder, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
+import { removeWorkspace, updateLocalFolders } from "../queries/workspaceCache";
 import { getWorkspaces } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
 import { invalidateWorkspaceViews } from "../viewInvalidation";
 import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./openWorkspaceEntries";
 import { selectAfterClose } from "./selectAfterClose";
-import { removeWorkspace, updateLocalFolders } from "./workspaceCaches";
 
 /** The workspace row of a folder the daemon just created, as the folder list would hold it. */
 function toFolderRecord(folder: WorkspaceImportLocalPathFolder, nodeId: string | null | undefined): WorkspaceRecord {

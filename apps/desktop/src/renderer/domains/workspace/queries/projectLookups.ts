@@ -2,7 +2,7 @@ import { getQueryScope, useQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { useQueryCacheData, useQueryCacheLoaded } from "@renderer/query/useQueryCacheData";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
-import { EMPTY_PROJECTS, projectKeys } from "./projectKeys";
+import { projectKeys } from "./projectQueries";
 
 /**
  * Reads of project data for other Domains and App. The data is the daemon's
@@ -10,6 +10,8 @@ import { EMPTY_PROJECTS, projectKeys } from "./projectKeys";
  * loaded by refreshWorkspaceLists; callers ask for what they need, so they
  * do not depend on where it is kept.
  */
+
+const NO_PROJECTS: ProjectWithWorkspaces[] = [];
 
 const visibleByProjects = new WeakMap<ProjectWithWorkspaces[], ProjectWithWorkspaces[]>();
 
@@ -46,13 +48,13 @@ export function useProject(projectId: string | null | undefined): ProjectWithWor
 export function getProjects(): ProjectWithWorkspaces[] {
   return (
     rendererQueryClient.getQueryData<ProjectWithWorkspaces[]>(projectKeys.listWithWorkspaces(getQueryScope())) ??
-    EMPTY_PROJECTS
+    NO_PROJECTS
   );
 }
 
 /** Subscribes to all projects of the organization, hidden ones included. */
 export function useProjects(): ProjectWithWorkspaces[] {
-  return useQueryCacheData<ProjectWithWorkspaces[]>(projectKeys.listWithWorkspaces(useQueryScope())) ?? EMPTY_PROJECTS;
+  return useQueryCacheData<ProjectWithWorkspaces[]>(projectKeys.listWithWorkspaces(useQueryScope())) ?? NO_PROJECTS;
 }
 
 /** The projects the navigator shows. */

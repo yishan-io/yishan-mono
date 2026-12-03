@@ -4,8 +4,7 @@ import { showToast } from "@renderer/toast/toastStore";
 import { daemonClient } from "@renderer/transport/daemon";
 import { type DaemonEventPayload, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { notifyLifecycleScriptWarnings } from "../commands/lifecycleWarnings";
-import { removeWorkspace } from "../commands/workspaceCaches";
-import { refreshWorkspaceLists } from "../queries/workspaceListRefresh";
+import { refreshWorkspaceLists, removeWorkspace } from "../queries/workspaceCache";
 import { getWorkspace } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
 

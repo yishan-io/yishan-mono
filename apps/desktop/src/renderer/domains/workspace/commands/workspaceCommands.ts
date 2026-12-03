@@ -1,6 +1,6 @@
 import { daemonClient } from "@renderer/transport/daemon";
+import { updateWorkspace, updateWorkspaceGroup } from "../queries/workspaceCache";
 import { getWorkspace, getWorkspaces } from "../queries/workspaceLookups";
-import { updateWorkspace, updateWorkspaceGroup } from "./workspaceCaches";
 
 /**
  * Renames one workspace: the list shows the new name at once and the daemon

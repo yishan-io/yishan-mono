@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 
 import { sessionStore } from "@renderer/domains/session";
-import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
-import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import { seedProjects, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 

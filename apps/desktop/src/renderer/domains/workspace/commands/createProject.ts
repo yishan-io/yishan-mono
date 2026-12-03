@@ -6,12 +6,12 @@ import type { ProjectCreateParams, ProjectWithWorkspaces } from "@shared/contrac
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { projectPrimaryWorkspace } from "../project/projectRules";
 import { pickRandomProjectColor, pickRandomProjectIcon } from "../project/randomProjectLook";
+import { refreshProjects } from "../queries/workspaceCache";
 import { getWorkspaces } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
 import { invalidateWorkspaceViews } from "../viewInvalidation";
 import { applyLocalFolderImport } from "./localFolderCommands";
 import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./openWorkspaceEntries";
-import { refreshProjects } from "./projectCache";
 import { syncProjectContextLinks } from "./projectContextLinks";
 import { trackSessionScope } from "./sessionScope";
 

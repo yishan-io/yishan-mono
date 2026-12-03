@@ -2,8 +2,7 @@
 
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { seedProjects } from "../queries/projectData.testUtils";
-import { seedWorkspaces } from "../queries/workspaceData.testUtils";
+import { seedProjects, seedWorkspaces } from "../queries/workspaceData.testUtils";
 import { workspaceStore } from "../state/workspaceStore";
 import { useSelectedWorkspace } from "./useSelectedWorkspace";
 

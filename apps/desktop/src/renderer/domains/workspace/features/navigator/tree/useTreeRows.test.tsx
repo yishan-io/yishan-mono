@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
-import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
-import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import { seedProjects, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { useTreeRows } from "./useTreeRows";

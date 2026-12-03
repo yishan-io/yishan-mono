@@ -6,10 +6,10 @@ import { sessionStore } from "@renderer/domains/session/state/sessionStore";
 import { createProject } from "@renderer/domains/workspace/commands/createProject";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getProjects, getVisibleProjectIds } from "../queries/projectLookups";
+import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "../queries/workspaceCache";
+import { getWorkspaces } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
-import { getProjects, getVisibleProjectIds } from "./projectLookups";
-import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceListRefresh";
-import { getWorkspaces } from "./workspaceLookups";
 
 const apiMocks = vi.hoisted(() => ({
   createProject: vi.fn(),

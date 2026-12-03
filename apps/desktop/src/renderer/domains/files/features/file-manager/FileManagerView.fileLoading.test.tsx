@@ -203,7 +203,7 @@ vi.mock("@renderer/domains/git/commands/gitCommands", () => ({
 }));
 
 vi.mock("@renderer/domains/workspace/queries/workspaceLookups", async () =>
-  (await import("@renderer/domains/workspace/queries/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+  (await import("@renderer/domains/workspace/queries/lookupsMock.testUtils")).createWorkspaceLookupsMock(
     () => mocks.workspaceStore.getState().workspaces as never,
   ),
 );

@@ -2,7 +2,7 @@ import { sessionStore } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { getProjects } from "../queries/projectLookups";
-import { refreshProjects } from "./projectCache";
+import { refreshProjects } from "../queries/workspaceCache";
 
 /** Promotes one git-local project and applies the authoritative response to local state. */
 export async function promoteGitLocalProject(projectId: string, remoteUrl: string): Promise<void> {

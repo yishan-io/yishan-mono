@@ -1,5 +1,5 @@
 import { sessionStore } from "@renderer/domains/session";
-import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
+import { seedProjects } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProjects, getVisibleProjectIds } from "../queries/projectLookups";
 import { moveProject } from "./projectOrderCommands";

@@ -7,11 +7,10 @@ import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId"
 import { describe, expect, it, vi } from "vitest";
 import { workspaceStore } from "../state/workspaceStore";
 import { followWorkspaceListChanges } from "../subscriptions/workspaceListSync.testUtils";
-import { seedProjects } from "./projectData.testUtils";
 import { getVisibleProjectIds } from "./projectLookups";
 import { getProjects } from "./projectLookups";
-import { seedWorkspaces } from "./workspaceData.testUtils";
-import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceListRefresh";
+import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceCache";
+import { seedProjects, seedWorkspaces } from "./workspaceData.testUtils";
 import { getWorkspaces } from "./workspaceLookups";
 
 function createDeferredPromise<T>() {

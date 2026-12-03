@@ -1,7 +1,7 @@
 import { daemonClient } from "@renderer/transport/daemon";
+import { updateCachedProjects } from "../queries/workspaceCache";
 import { getWorkspace } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
-import { updateCachedProjects } from "./projectCache";
 import { trackSessionScope } from "./sessionScope";
 
 /** Deletes one project in the local daemon and then removes it from local store state. */

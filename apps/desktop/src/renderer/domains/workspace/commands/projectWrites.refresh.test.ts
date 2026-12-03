@@ -1,16 +1,16 @@
 import { sessionStore } from "@renderer/domains/session";
-import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
-import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import { seedProjects, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// @vitest-environment jsdom
-import { deleteProject } from "../commands/deleteProject";
-import { updateProjectConfig } from "../commands/updateProjectConfig";
 import { projectPath } from "../project/projectRules";
-import { getProjects } from "./projectLookups";
-import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceListRefresh";
-import { getWorkspaces } from "./workspaceLookups";
+import { getProjects } from "../queries/projectLookups";
+import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "../queries/workspaceCache";
+import { getWorkspaces } from "../queries/workspaceLookups";
+
+// @vitest-environment jsdom
+import { deleteProject } from "./deleteProject";
+import { updateProjectConfig } from "./updateProjectConfig";
 
 const mocks = vi.hoisted(() => ({
   projectRpc: vi.fn(),

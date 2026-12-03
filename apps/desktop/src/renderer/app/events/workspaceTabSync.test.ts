@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 
 import { startWorkspaceListSync, workspaceStore } from "@renderer/domains/workspace";
-import { removeWorkspace } from "@renderer/domains/workspace/commands/workspaceCaches";
-import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
-import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import { removeWorkspace } from "@renderer/domains/workspace/queries/workspaceCache";
+import {
+  buildWorkspace,
+  seedProjects,
+  seedWorkspaces,
+} from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { layoutStore } from "../state/layoutStore";

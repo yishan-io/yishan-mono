@@ -22,7 +22,10 @@ vi.mock("@renderer/transport/daemon/events", () => ({ subscribeDaemonEvent: mock
 vi.mock("@renderer/transport/daemon", () => ({
   daemonClient: { call: vi.fn(), subscribeConnectionStatus: mocks.subscribeConnectionStatus },
 }));
-vi.mock("../queries/workspaceListRefresh", () => ({ refreshWorkspaceLists: mocks.refreshWorkspaceLists }));
+vi.mock("../queries/workspaceCache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../queries/workspaceCache")>()),
+  refreshWorkspaceLists: mocks.refreshWorkspaceLists,
+}));
 
 const initialSession = sessionStore.getState();
 const initialWorkspaceState = workspaceStore.getState();

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
-import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
-import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import { seedProjects, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { inspectGitRepository, listGitChanges } from "./gitCommands";
 

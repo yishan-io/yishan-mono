@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 
-import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
-import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import { seedProjects, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { removeWorkspace } from "../queries/workspaceCache";
 import { workspaceStore } from "../state/workspaceStore";
 import { closeWorkspace } from "./closeWorkspace";
 import { deleteLocalFolder } from "./localFolderCommands";
-import { removeWorkspace } from "./workspaceCaches";
 
 const rpcMocks = vi.hoisted(() => ({
   closeWorkspace: vi.fn(),
