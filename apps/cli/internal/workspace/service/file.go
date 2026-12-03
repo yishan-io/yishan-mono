@@ -35,6 +35,9 @@ func (s *Service) searchFiles(
 
 // writeFile answers the number of bytes written.
 func (s *Service) writeFile(_ context.Context, root string, req rpc.FileWriteParams) (int, error) {
+	if req.IsNew {
+		return s.deps.Files.Create(root, req.Path, req.Content, req.Mode)
+	}
 	return s.deps.Files.Write(root, req.Path, req.Content, req.Mode)
 }
 

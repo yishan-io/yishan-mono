@@ -49,6 +49,7 @@ export async function createNewWhiteboard(workspaceId: string): Promise<string |
       workspaceId,
       path: relativePath,
       content: EMPTY_WHITEBOARD_CONTENT,
+      isNew: true,
     });
 
     openWorkspaceFile({ workspaceId, path: relativePath, content: EMPTY_WHITEBOARD_CONTENT });

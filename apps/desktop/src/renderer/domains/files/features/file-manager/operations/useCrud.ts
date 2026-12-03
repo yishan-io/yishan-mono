@@ -111,6 +111,7 @@ export function useCrud({
           workspaceId: selectedWorkspaceId ?? "",
           path,
           content: "",
+          isNew: true,
         });
         if (!isCurrentListing()) return;
 
@@ -139,7 +140,6 @@ export function useCrud({
         await daemonClient.call("file.mkdir", {
           workspaceId: selectedWorkspaceId ?? "",
           path,
-          parents: true,
         });
         if (!isCurrentListing()) return;
 

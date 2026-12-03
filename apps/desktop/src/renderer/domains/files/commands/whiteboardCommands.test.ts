@@ -62,6 +62,7 @@ describe("createNewWhiteboard", () => {
       workspaceId: "workspace-1",
       path: "whiteboard-2.excalidraw",
       content: expect.stringContaining('"type":"excalidraw"'),
+      isNew: true,
     });
     expect(mocks.openFile).toHaveBeenCalledWith({
       workspaceId: "workspace-1",

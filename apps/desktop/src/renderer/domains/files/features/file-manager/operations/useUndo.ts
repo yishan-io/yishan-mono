@@ -114,6 +114,7 @@ export function useUndo({
             workspaceId: selectedWorkspaceId ?? "",
             path: latestUndoAction.path,
             content: latestUndoAction.content,
+            isNew: true,
           });
           if (!isCurrentListing()) return;
           break;

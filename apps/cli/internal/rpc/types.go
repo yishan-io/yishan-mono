@@ -28,6 +28,8 @@ type FileWriteParams struct {
 	Path        string `json:"path"`
 	Content     string `json:"content"`
 	Mode        uint32 `json:"mode,omitempty"`
+	// IsNew refuses to replace a file that exists.
+	IsNew bool `json:"isNew,omitempty"`
 }
 
 type FileDeleteParams struct {

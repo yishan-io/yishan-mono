@@ -40,4 +40,4 @@ export type WriteFileBase64Input = {
   contentBase64: string;
 };
 
-export type WriteFileBase64Result = { ok: true } | { ok: false; error: string };
+export type WriteFileBase64Result = { ok: true; writtenPath: string } | { ok: false; error: string };

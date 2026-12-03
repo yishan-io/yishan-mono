@@ -37,6 +37,24 @@ describe("fileSystemOperations", () => {
     );
   });
 
+  it("numbers a taken name instead of replacing what is there", async () => {
+    const directory = await createTemporaryDirectory();
+    const file = join(directory, "a.txt");
+    const folder = join(directory, "folder");
+    await writeFile(file, "original");
+    await mkdir(folder);
+
+    await expect(copyFiles({ sourcePaths: [file, file, folder], destinationDirectory: directory })).resolves.toEqual({
+      ok: true,
+      copiedPaths: [join(directory, "a-1.txt"), join(directory, "a-2.txt"), join(directory, "folder-1")],
+    });
+    await expect(writeFileBase64({ absolutePath: file, contentBase64: "dGVzdA==" })).resolves.toEqual({
+      ok: true,
+      writtenPath: join(directory, "a-3.txt"),
+    });
+    await expect(readFile(file, "utf8")).resolves.toBe("original");
+  });
+
   it("reports invalid copy inputs and write failures without throwing", async () => {
     await expect(copyFiles({})).resolves.toEqual({ ok: false, error: "sourcePaths is required" });
     await expect(writeFileBase64({ absolutePath: "/", contentBase64: "dGVzdA==" })).resolves.toMatchObject({

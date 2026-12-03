@@ -194,6 +194,7 @@ export type FileWriteParams = {
   path: string;
   content: string;
   mode?: number;
+  isNew?: boolean;
 };
 
 export type FinishLoginResult = {

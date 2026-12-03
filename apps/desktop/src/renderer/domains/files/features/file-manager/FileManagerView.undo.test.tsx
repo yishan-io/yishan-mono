@@ -458,6 +458,7 @@ describe("FileManagerView undo operations", () => {
         workspaceId: "workspace-1",
         path: "src/a.ts",
         content: "restored-file-content",
+        isNew: true,
       });
     });
   });
