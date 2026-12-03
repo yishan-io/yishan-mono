@@ -76,7 +76,7 @@ describe("workspace close selection", () => {
     workspaceSelectionStore.setState({ activeWorkspaceId: "workspace-b", activeProjectId: "project-b" });
 
     followWorkspaceListChanges();
-    await closeWorkspace("workspace-b");
+    closeWorkspace("workspace-b");
     expect(workspaceSelectionStore.getState()).toMatchObject({
       activeWorkspaceId: "workspace-a",
       activeProjectId: "project-a",
@@ -107,7 +107,7 @@ describe("workspace close selection", () => {
     workspaceSelectionStore.setState({ activeWorkspaceId: "folder-1", activeProjectId: "local-folder" });
 
     followWorkspaceListChanges();
-    await closeWorkspace("folder-1");
+    closeWorkspace("folder-1");
 
     await vi.waitFor(() => {
       expect(workspaceSelectionStore.getState()).toMatchObject({
@@ -140,7 +140,7 @@ describe("workspace close selection", () => {
     workspaceSelectionStore.setState({ activeWorkspaceId: "workspace-active", activeProjectId: "project-active" });
 
     followWorkspaceListChanges();
-    await closeWorkspace("workspace-closing");
+    closeWorkspace("workspace-closing");
     expect(workspaceSelectionStore.getState()).toMatchObject({
       activeWorkspaceId: "workspace-active",
       activeProjectId: "project-active",
@@ -161,7 +161,7 @@ describe("workspace close selection", () => {
     workspaceSelectionStore.setState({ activeWorkspaceId: "workspace-1", activeProjectId: "project-1" });
 
     followWorkspaceListChanges();
-    await closeWorkspace("workspace-1");
+    closeWorkspace("workspace-1");
     expect(workspaceSelectionStore.getState()).toMatchObject({
       activeWorkspaceId: "",
       activeProjectId: "project-1",

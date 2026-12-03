@@ -192,7 +192,7 @@ describe("workspaceCommands", () => {
       },
     ]);
     followWorkspaceListChanges();
-    await closeWorkspace("workspace-1");
+    closeWorkspace("workspace-1");
     expect(getWorkspaces().map((workspace) => workspace.id)).not.toContain("workspace-2");
 
     await vi.waitFor(() => {
@@ -222,7 +222,7 @@ describe("workspaceCommands", () => {
         localPath: "",
       },
     ]);
-    await closeWorkspace("workspace-1", { removeBranch: true });
+    closeWorkspace("workspace-1", { removeBranch: true });
     await vi.waitFor(() => {
       expect(rpcMocks.closeWorkspace).toHaveBeenCalledWith({
         workspaceId: "workspace-1",

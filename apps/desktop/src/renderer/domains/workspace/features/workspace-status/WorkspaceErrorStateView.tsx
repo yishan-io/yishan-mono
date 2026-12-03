@@ -48,7 +48,7 @@ export function WorkspaceErrorStateView({ workspace, onDeleteProject }: Workspac
         variant="outlined"
         color="error"
         onClick={() => {
-          void closeWorkspace(workspace.id);
+          closeWorkspace(workspace.id);
         }}
       >
         {t("workspace.actions.delete")}

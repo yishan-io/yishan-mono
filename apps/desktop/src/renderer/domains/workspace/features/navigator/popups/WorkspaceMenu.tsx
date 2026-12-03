@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import { useTranslation } from "react-i18next";
-import { deleteLocalFolder } from "../../../commands/localFolderCommands";
+import { closeWorkspace } from "../../../commands/closeWorkspace";
 import { useExternalAppMenu } from "../../../hooks/useExternalAppMenu";
 import { isLocalCheckout } from "../../../state/isLocalCheckout";
 import { useWorkspaces } from "../../../state/workspaceLookups";
@@ -32,7 +32,7 @@ export function WorkspaceMenu() {
     items.push({
       id: "workspace-folder-delete",
       label: t("workspace.actions.deleteFolder"),
-      onSelect: () => deleteLocalFolder(workspaceId),
+      onSelect: () => closeWorkspace(workspaceId),
     });
   }
 

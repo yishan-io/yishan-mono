@@ -69,7 +69,7 @@ describe("workspaceCommands close behavior", () => {
     ]);
     rpcMocks.closeWorkspace.mockRejectedValueOnce(new Error("server unavailable"));
 
-    await closeWorkspace("workspace-1");
+    closeWorkspace("workspace-1");
 
     await vi.waitFor(() => {
       expect(rpcMocks.showToast).toHaveBeenCalledWith({
@@ -98,7 +98,7 @@ describe("workspaceCommands close behavior", () => {
       lifecycleScriptWarnings: [],
     });
 
-    await closeWorkspace("workspace-1");
+    closeWorkspace("workspace-1");
 
     await vi.waitFor(() => {
       expect(rpcMocks.closeWorkspace).toHaveBeenCalledTimes(1);
@@ -109,13 +109,29 @@ describe("workspaceCommands close behavior", () => {
   it("does nothing when closing a missing workspace", async () => {
     seedWorkspaces([]);
 
-    await closeWorkspace("workspace-404");
+    closeWorkspace("workspace-404");
 
     expect(rpcMocks.closeWorkspace).not.toHaveBeenCalled();
     expect(getWorkspaces()).toEqual([]);
   });
 
-  it("closing a folder routes to deleteLocalFolder instead of workspace.close", async () => {});
+  it("deletes a folder instead of closing it, and reports a failure while keeping its row", async () => {
+    seedWorkspaces([{ id: "folder-1", projectId: "local-folder", name: "Folder 1", kind: "folder" }]);
+    rpcMocks.deleteLocalFolder.mockRejectedValueOnce(new Error("server unavailable"));
+
+    closeWorkspace("folder-1");
+
+    await vi.waitFor(() => {
+      expect(rpcMocks.showToast).toHaveBeenCalledWith({
+        severity: "error",
+        title: "Failed to close workspace",
+        message: 'Workspace "Folder 1" was not closed. Try closing it again. server unavailable',
+      });
+    });
+    expect(rpcMocks.deleteLocalFolder).toHaveBeenCalledWith({ id: "folder-1" });
+    expect(rpcMocks.closeWorkspace).not.toHaveBeenCalled();
+    expect(getWorkspaces().map((workspace) => workspace.id)).toEqual(["folder-1"]);
+  });
 
   it("returns before backend close completes so UI is non-blocking", async () => {
     seedWorkspaces([
@@ -142,7 +158,7 @@ describe("workspaceCommands close behavior", () => {
         };
       }),
     );
-    await closeWorkspace("workspace-1");
+    closeWorkspace("workspace-1");
 
     expect(getWorkspaces()).toEqual([]);
     expect(rpcMocks.closeWorkspace).toHaveBeenCalledWith({
@@ -176,11 +192,5 @@ describe("workspaceCommands close behavior", () => {
     await deleteLocalFolder("folder-1");
     expect(rpcMocks.deleteLocalFolder).toHaveBeenCalledWith({ id: "folder-1" });
     expect(getWorkspaces()).toEqual([]);
-  });
-
-  it("does not call the daemon when deleting an empty local folder id", async () => {
-    await deleteLocalFolder("  ");
-
-    expect(rpcMocks.deleteLocalFolder).not.toHaveBeenCalled();
   });
 });

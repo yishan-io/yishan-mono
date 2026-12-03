@@ -19,7 +19,7 @@ export function NavigatorView({ renderGitInfo }: { renderGitInfo: RenderGitInfo 
   // Closes the selected workspace only while focus is in the list, so the key means "this one".
   useHotkey(
     appHotkeys["close-selected-workspace"],
-    () => void closeWorkspace(workspaceSelectionStore.getState().activeWorkspaceId),
+    () => closeWorkspace(workspaceSelectionStore.getState().activeWorkspaceId),
     { target: listRef, ignoreInputs: true, enabled: Boolean(selectedWorkspaceId) },
   );
 

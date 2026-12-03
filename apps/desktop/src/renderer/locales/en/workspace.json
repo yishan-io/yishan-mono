@@ -112,7 +112,6 @@
       "postFailed": "Workspace post script failed",
       "closeFailed": "Failed to close workspace",
       "namedNotClosed": "Workspace \"{{name}}\" was not closed. Try closing it again. {{error}}",
-      "notClosed": "The workspace was not closed. Try closing it again. {{error}}",
       "processesLeft": "Some processes did not shut down cleanly",
       "processesLeftDetail": "Workspace \"{{name}}\" closed, but {{total}} process(es) could not be terminated. Ports or resources may still be in use. Details: {{details}}",
       "createFailed": "Failed to create workspace",

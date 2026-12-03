@@ -1,7 +1,6 @@
 import { getQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { WorkspaceImportLocalPathFolder, WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
@@ -50,20 +49,9 @@ export async function applyLocalFolderImport(folder: WorkspaceImportLocalPathFol
   workspaceSelectionStore.getState().activateWorkspace({ workspaceId: folder.id, projectId: LOCAL_FOLDER_PROJECT_ID });
 }
 
-/** Deletes one local folder workspace on the daemon, then removes it from store state. */
+/** Deletes one local folder workspace on the daemon, then removes it from the list. */
 export async function deleteLocalFolder(id: string): Promise<void> {
-  const folderId = id.trim();
-  if (!folderId) {
-    return;
-  }
-
-  try {
-    await daemonClient.call("workspace.deleteLocalFolder", { id: folderId });
-  } catch (error) {
-    console.error("Failed to delete local folder", error);
-    throw new Error(getErrorMessage(error));
-  }
-
-  selectAfterClose(folderId);
-  removeWorkspace(folderId);
+  await daemonClient.call("workspace.deleteLocalFolder", { id });
+  selectAfterClose(id);
+  removeWorkspace(id);
 }

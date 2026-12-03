@@ -33,7 +33,6 @@ const mocked = vi.hoisted(() => {
   const setLastUsedExternalAppId = vi.fn();
   const openEntryInExternalApp = vi.fn();
   const listDetectedExternalAppIds = vi.fn();
-  const deleteLocalFolder = vi.fn();
   const reorderWorkspace = vi.fn();
   const moveProject = vi.fn();
   let rendererPlatform = "darwin";
@@ -121,7 +120,6 @@ const mocked = vi.hoisted(() => {
       rendererPlatform = value;
     },
     stateRef,
-    deleteLocalFolder,
     reorderWorkspace,
     moveProject,
     workspaceStore,
@@ -209,11 +207,6 @@ vi.mock("../../state/workspaceLookups", async () =>
 vi.mock("../../commands/workspaceCommands", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../commands/workspaceCommands")>()),
   reorderWorkspace: mocked.reorderWorkspace,
-}));
-
-vi.mock("../../commands/localFolderCommands", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../commands/localFolderCommands")>()),
-  deleteLocalFolder: mocked.deleteLocalFolder,
 }));
 
 vi.mock("../../commands/projectOrderCommands", () => ({ moveProject: mocked.moveProject }));
@@ -354,7 +347,6 @@ function renderNavigatorView() {
 
 /** Renders the project list with one non-git local-folder workspace. */
 function renderFolderList() {
-  mocked.deleteLocalFolder.mockResolvedValue(undefined);
   mocked.stateRef.current = {
     projects: [
       {
@@ -699,14 +691,14 @@ describe("NavigatorView", () => {
     expect(screen.queryByRole("menuitem", { name: "workspace.actions.openInExternalApp" })).toBeNull();
   });
 
-  it("invokes the deleteLocalFolder command from the folder context menu", async () => {
+  it("closes the folder from the folder context menu", async () => {
     renderFolderList();
 
     fireEvent.contextMenu(screen.getByTestId("workspace-row-folder-1"));
     fireEvent.click(screen.getByRole("menuitem", { name: "workspace.actions.deleteFolder" }));
 
     await waitFor(() => {
-      expect(mocked.deleteLocalFolder).toHaveBeenCalledWith("folder-1");
+      expect(mocked.closeWorkspace).toHaveBeenCalledWith("folder-1");
     });
   });
 

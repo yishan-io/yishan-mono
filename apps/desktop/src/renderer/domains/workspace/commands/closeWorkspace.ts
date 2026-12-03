@@ -2,7 +2,7 @@ import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { workspaceName } from "../display/workspaceDisplayNames";
-import { getProjects } from "../state/projectLookups";
+import { getProject } from "../state/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
@@ -12,16 +12,12 @@ import { deleteLocalFolder } from "./localFolderCommands";
 import { selectAfterClose } from "./selectAfterClose";
 import { removeWorkspace } from "./workspaceCaches";
 
-function notifyWorkspaceCloseFailure(input: { workspaceName?: string; error: unknown }): void {
-  const workspaceName = input.workspaceName?.trim();
-  const error = getErrorMessage(input.error);
-
+function notifyCloseFailure(name: string, error: unknown): void {
+  console.error("Failed to close workspace", error);
   showToast({
     severity: "error",
     title: i18n.t("workspace.notice.closeFailed"),
-    message: workspaceName
-      ? i18n.t("workspace.notice.namedNotClosed", { name: workspaceName, error })
-      : i18n.t("workspace.notice.notClosed", { error }),
+    message: i18n.t("workspace.notice.namedNotClosed", { name, error: getErrorMessage(error) }),
   });
 }
 
@@ -60,51 +56,34 @@ async function removeWorkspaceInBackground(input: {
   }
 }
 
-/** Closes one workspace immediately in UI and schedules backend cleanup asynchronously. */
-export async function closeWorkspace(workspaceId: string, options?: { removeBranch?: boolean }): Promise<void> {
+/**
+ * Closes one workspace. It leaves the list at once and the daemon cleans up in
+ * the background; a local folder leaves the list once the daemon has deleted
+ * its row. A failure shows a toast.
+ */
+export function closeWorkspace(workspaceId: string, options?: { removeBranch?: boolean }): void {
   const workspace = getWorkspace(workspaceId);
+  if (!workspace) return;
+  const name = workspaceName(workspace);
 
-  if (!workspace) {
-    return;
-  }
-
-  // Folder workspaces are daemon-owned rows, not backend-managed worktrees:
-  // closing one must delete the local folder row on the daemon rather than run
-  // the workspace close path (which would flip its status to 'closed' and leave
-  // a zombie row that resurrects on the next snapshot and blocks re-adding the
-  // path). Route the selected-folder close (Cmd+W or menu) through the delete
-  // path so the folder + its tabs are removed cleanly.
+  // A folder has no worktree: closing it like one would leave a closed row that
+  // comes back with the next refresh and blocks adding the path again.
   if (isFolderWorkspace(workspace)) {
-    void deleteLocalFolder(workspaceId).catch((error) => {
-      console.error("Failed to delete local folder workspace", error);
-      notifyWorkspaceCloseFailure({
-        workspaceName: workspaceName(workspace),
-        error,
-      });
-    });
+    deleteLocalFolder(workspaceId).catch((error) => notifyCloseFailure(name, error));
     return;
   }
-
-  const projectId = workspace.projectId;
-  const project = getProjects().find((item) => item.id === projectId);
 
   selectAfterClose(workspaceId);
   removeWorkspace(workspaceId);
 
-  void removeWorkspaceInBackground({
+  removeWorkspaceInBackground({
     workspaceId,
-    workspaceName: workspaceName(workspace),
+    workspaceName: name,
     organizationId:
       workspace.organizationId?.trim() || sessionStore.getState().selectedOrganizationId?.trim() || undefined,
-    projectId,
+    projectId: workspace.projectId,
     branch: workspace.branch ?? "",
     removeBranch: options?.removeBranch,
-    postHook: project?.postScript?.trim() || undefined,
-  }).catch((error) => {
-    console.error("Failed to close backend workspace", error);
-    notifyWorkspaceCloseFailure({
-      workspaceName: workspaceName(workspace),
-      error,
-    });
-  });
+    postHook: getProject(workspace.projectId)?.postScript?.trim() || undefined,
+  }).catch((error) => notifyCloseFailure(name, error));
 }
