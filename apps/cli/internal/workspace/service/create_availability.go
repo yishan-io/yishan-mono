@@ -74,6 +74,7 @@ func (s *Service) reserveCreateCandidate(
 	plan.StartedEvent.WorkspaceName = request.WorkspaceName
 	plan.StartedEvent.Branch = request.TargetBranch
 	if plan.Registration != nil {
+		plan.Registration.Name = request.WorkspaceName
 		plan.Registration.Branch = request.TargetBranch
 	}
 	s.reservedCreateNames[createNameReservationKey(request)] = struct{}{}

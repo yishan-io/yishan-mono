@@ -56,8 +56,8 @@ func (s *Service) publishProcessesLeft(ctx context.Context, item workspacestore.
 func (s *Service) closingWorkspaceName(ctx context.Context, item workspacestore.PendingCleanup) string {
 	if s.deps.WorkspaceStore != nil {
 		record, err := s.deps.WorkspaceStore.Get(ctx, item.WorkspaceID)
-		if err == nil && record.Name != nil && *record.Name != "" {
-			return *record.Name
+		if err == nil && record.Name != "" {
+			return record.Name
 		}
 	}
 	return filepath.Base(item.Path)

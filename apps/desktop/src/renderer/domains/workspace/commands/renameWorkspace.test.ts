@@ -1,7 +1,6 @@
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { workspaceName } from "../display/workspaceDisplayNames";
 
 // @vitest-environment jsdom
 import { getWorkspaces } from "../state/workspaceLookups";
@@ -21,10 +20,7 @@ const workspace: WorkspaceRecord = buildWorkspace({
   branch: "feature",
 });
 
-const shownName = () => {
-  const shown = getWorkspaces()[0];
-  return shown ? workspaceName(shown) : undefined;
-};
+const shownName = () => getWorkspaces()[0]?.name;
 
 beforeEach(() => {
   seedWorkspaces([workspace]);

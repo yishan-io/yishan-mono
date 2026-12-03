@@ -1,4 +1,4 @@
-import { isFolderWorkspace, workspaceName } from "@renderer/domains/workspace";
+import { isFolderWorkspace } from "@renderer/domains/workspace";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 
 /** A synthetic Local Task project mapped from a folder workspace. */
@@ -17,7 +17,7 @@ export function getFolderWorkspaceProjectOptions(workspaces: WorkspaceRecord[]):
       ? [
           {
             id: workspace.id,
-            name: workspaceName(workspace),
+            name: workspace.name,
             icon: "folder",
             color: "text.secondary",
           },

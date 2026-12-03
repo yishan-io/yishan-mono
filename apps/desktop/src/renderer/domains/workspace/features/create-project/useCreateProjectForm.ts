@@ -1,9 +1,9 @@
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { getFileName } from "@shared/path/paths";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { createProject } from "../../commands/createProject";
-import { defaultProjectName } from "./projectName";
 
 type RepoDraft = {
   name: string;
@@ -36,6 +36,11 @@ const defaultDraft: RepoDraft = {
   taskPrefix: "",
   taskPrefixEdited: false,
 };
+
+/** The last segment of a path or URL. */
+function defaultProjectName(location: string): string {
+  return getFileName(location.trim().replace(/[\\/]+$/, "")).replace(/\.git$/i, "");
+}
 
 function deriveTaskPrefix(name: string): string {
   const letters = name

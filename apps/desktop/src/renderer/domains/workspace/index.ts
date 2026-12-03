@@ -44,7 +44,6 @@ export { WorkspaceErrorState } from "./features/workspace-error/WorkspaceErrorSt
 export { ScriptOutputDialog } from "./features/script-output/ScriptOutputDialog";
 export { startWorkspaceEventHandlers } from "./subscriptions/workspaceEventHandlers";
 export { WorkspaceSettingsView } from "./features/workspace-settings/WorkspaceSettingsView";
-export { workspaceName, workspaceTitle } from "./display/workspaceDisplayNames";
 
 export { isFolderWorkspace } from "./project/localFolder";
 

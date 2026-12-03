@@ -23,7 +23,7 @@ func newPathReconciliationFixture(t *testing.T) (*Service, *workspacestore.Works
 	branch, name := "main", "My project"
 	row := workspace.Record{ID: "primary-rename", OrganizationID: "org-1", ProjectID: "proj-1",
 		NodeID: "node-1", Kind: "primary", Status: "active", LocalPath: repoPath,
-		Branch: &branch, SourceBranch: &branch, Name: &name}
+		Branch: &branch, SourceBranch: &branch, Name: name}
 	if err := store.Create(context.Background(), &row); err != nil {
 		t.Fatal(err)
 	}

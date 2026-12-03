@@ -4,7 +4,6 @@ import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { closeWorkspace } from "../../commands/closeWorkspace";
-import { workspaceName } from "../../display/workspaceDisplayNames";
 import { useWorkspace } from "../../state/workspaceLookups";
 
 type Props = {
@@ -16,7 +15,7 @@ type Props = {
 export function DeleteWorkspaceDialog({ workspaceId, onClose }: Props) {
   const { t } = useTranslation();
   const workspace = useWorkspace(workspaceId);
-  const name = workspace ? workspaceName(workspace) : "";
+  const name = workspace?.name ?? "";
   const [removeBranch, setRemoveBranch] = useState(true);
 
   useDialogRegistration(true);

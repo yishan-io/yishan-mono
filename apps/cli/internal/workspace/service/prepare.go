@@ -105,6 +105,7 @@ func prepareDirectCreate(command workspace.CreateCommand) workspace.CreatePlan {
 	if command.OrganizationID != "" && command.ProjectID != "" && command.NodeID != "" {
 		registration = &workspace.Registration{
 			ID:             command.ID,
+			Name:           command.WorkspaceName,
 			NodeID:         command.NodeID,
 			OrganizationID: command.OrganizationID,
 			ProjectID:      command.ProjectID,
@@ -164,6 +165,7 @@ func (s *Service) prepareWorktreeCreate(
 	}
 	registration := workspace.Registration{
 		ID:             command.ID,
+		Name:           command.WorkspaceName,
 		NodeID:         nodeID,
 		OrganizationID: command.OrganizationID,
 		ProjectID:      command.ProjectID,

@@ -1371,7 +1371,7 @@ export type WorkspaceHealthResult = {
 export type WorkspaceImportLocalPathFolder = {
   id: string;
   localPath: string;
-  name?: string;
+  name: string;
   state?: string;
   health?: string;
 };
@@ -1452,7 +1452,7 @@ export type WorkspaceRecord = {
   localPath: string;
   state: string;
   health?: string;
-  name?: string;
+  name: string;
   createdAt: string;
   updatedAt: string;
 };

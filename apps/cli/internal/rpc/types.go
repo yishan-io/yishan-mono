@@ -201,7 +201,7 @@ type WorkspaceImportLocalPathResult struct {
 type WorkspaceImportLocalPathFolder struct {
 	ID        string  `json:"id"`
 	LocalPath string  `json:"localPath"`
-	Name      *string `json:"name,omitempty"`
+	Name      string  `json:"name"`
 	State     string  `json:"state,omitempty"`
 	Health    *string `json:"health,omitempty"`
 }

@@ -4,14 +4,13 @@ import { SearchMenu } from "@renderer/ui/common/SearchMenu";
 import { getNotificationColor } from "@renderer/ui/notification/notificationTone";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { workspaceName } from "../../display/workspaceDisplayNames";
-import { workspaceTone } from "../../display/workspaceTone";
 import { useSelectedWorkspace } from "../../hooks/useSelectedWorkspace";
 import { isFolderWorkspace } from "../../project/localFolder";
 import { resolveWorkspaceProjectId } from "../../project/workspaceProject";
 import { useWorkspaces } from "../../state/workspaceLookups";
 import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
 import { workspaceStatusStore } from "../../state/workspaceStatusStore";
+import { workspaceTone } from "../../state/workspaceTone";
 import { WorkspaceKindIcon } from "./WorkspaceKindIcon";
 
 /** Shows the active workspace and picks another one of the same project. */
@@ -27,7 +26,7 @@ export function WorkspaceSelector() {
 
   const items = workspaces.map((candidate) => ({
     id: candidate.id,
-    label: workspaceName(candidate),
+    label: candidate.name,
     icon: <WorkspaceKindIcon workspace={candidate} />,
     iconColor: getNotificationColor(
       workspaceTone(agentStatusById[candidate.id] ?? "idle", unreadToneById[candidate.id]),
@@ -53,7 +52,7 @@ export function WorkspaceSelector() {
         sx={{ maxWidth: 220 }}
       >
         <Typography variant="body2" noWrap>
-          {workspace ? workspaceName(workspace) : t("workspace.emptySelection")}
+          {workspace?.name ?? t("workspace.emptySelection")}
         </Typography>
       </HoverOutlineButton>
       <SearchMenu

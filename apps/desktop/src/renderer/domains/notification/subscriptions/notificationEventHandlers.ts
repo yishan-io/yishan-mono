@@ -4,7 +4,6 @@ import {
   type WorkspaceAgentStatus,
   type WorkspaceUnreadTone,
   getWorkspace,
-  workspaceName,
   workspaceStatusStore,
 } from "@renderer/domains/workspace";
 
@@ -275,7 +274,7 @@ export const DEFAULT_NOTIFICATION_EVENT_DEPENDENCIES: NotificationEventDependenc
   isRelevantTerminalFocused: isRelevantTerminalFocusedForNotification,
   resolveWorkspaceLabel: (workspaceId) => {
     const workspace = getWorkspace(workspaceId);
-    const workspaceLabel = workspace ? workspaceName(workspace).trim() : "";
+    const workspaceLabel = workspace?.name.trim();
     if (!workspaceLabel) {
       return undefined;
     }

@@ -1,7 +1,6 @@
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { workspaceName } from "../display/workspaceDisplayNames";
 import { getProject } from "../state/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";
@@ -29,7 +28,7 @@ function notifyCloseFailure(name: string, error: unknown): void {
 export function closeWorkspace(workspaceId: string, options?: { removeBranch?: boolean }): void {
   const workspace = getWorkspace(workspaceId);
   if (!workspace) return;
-  const name = workspaceName(workspace);
+  const name = workspace.name;
 
   // A folder has no worktree: closing it like one would leave a closed row that
   // comes back with the next refresh and blocks adding the path again.

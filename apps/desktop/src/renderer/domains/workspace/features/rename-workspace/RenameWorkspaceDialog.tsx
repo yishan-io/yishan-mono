@@ -5,7 +5,6 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { renameWorkspace, renameWorkspaceBranch } from "../../commands/workspaceCommands";
-import { workspaceName } from "../../display/workspaceDisplayNames";
 import { WorkspaceDialog } from "../workspace-dialog/WorkspaceDialog";
 
 type Props = {
@@ -16,7 +15,7 @@ type Props = {
 /** The dialog that renames a workspace and its branch. */
 export function RenameWorkspaceDialog({ workspace, onClose }: Props) {
   const { t } = useTranslation();
-  const currentName = workspaceName(workspace).trim();
+  const currentName = workspace.name.trim();
   const currentBranch = workspace.branch?.trim() ?? "";
   const [nameDraft, setName] = useState(currentName);
   const [branchDraft, setBranch] = useState(currentBranch);

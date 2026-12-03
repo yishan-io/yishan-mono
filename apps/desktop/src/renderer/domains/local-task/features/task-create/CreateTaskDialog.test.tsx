@@ -89,7 +89,6 @@ vi.mock("@renderer/domains/workspace", () => ({
   isFolderWorkspace: (workspace: { kind: string }) => workspace.kind === "folder",
   getWorkspace: (id?: string) => workspaceMocks.workspaces.find((workspace) => workspace.id === id),
   useWorkspaces: () => workspaceMocks.workspaces,
-  workspaceName: (workspace: { name?: string }) => workspace.name ?? "",
 }));
 vi.mock("@renderer/ui/common/VirtualizedListbox", () => ({
   VirtualizedListbox: ({ children, ...props }: React.HTMLAttributes<HTMLUListElement>) => (

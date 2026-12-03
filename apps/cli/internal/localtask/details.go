@@ -78,7 +78,7 @@ func resolvedStoredWorkspace(stored workspace.Record) resolvedWorkspace {
 		display: WorkspaceDisplay{
 			ID:        stored.ID,
 			ProjectID: stored.ProjectID,
-			Name:      workspaceName(stored.Name, stored.LocalPath),
+			Name:      stored.Name,
 			Kind:      workspaceDisplayKind(string(stored.Kind)),
 			Status:    workspaceDisplayStatus(string(stored.Status)),
 		},
@@ -94,7 +94,7 @@ func mergeRegistryWorkspace(resolved resolvedWorkspace, local workspace.Workspac
 		resolved.display.ID = local.ID
 	}
 	if resolved.display.Name == "" {
-		resolved.display.Name = workspaceName(nil, local.Path)
+		resolved.display.Name = filepath.Base(local.Path)
 	}
 	if local.Kind != "" {
 		resolved.display.Kind = workspaceDisplayKind(string(local.Kind))
@@ -134,17 +134,6 @@ func workspaceDisplayStatus(status string) WorkspaceDisplayStatus {
 	default:
 		return WorkspaceDisplayStatusClosed
 	}
-}
-
-func workspaceName(name *string, localPath string) string {
-	if name != nil && *name != "" {
-		return *name
-	}
-	base := filepath.Base(filepath.Clean(localPath))
-	if base == "." || base == string(filepath.Separator) {
-		return ""
-	}
-	return base
 }
 
 func linkedWorkspaceDisplays(

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"yishan/apps/cli/internal/workspace"
 
@@ -33,7 +34,7 @@ func (store *Workspaces) Create(ctx context.Context, record *workspace.Record) e
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`,
 		record.ID, record.OrganizationID, record.ProjectID, record.NodeID,
 		defaultWorkspaceKind(record.Kind), defaultWorkspaceStatus(record.Status), record.Branch,
-		record.SourceBranch, record.LocalPath, record.Name)
+		record.SourceBranch, record.LocalPath, defaultWorkspaceName(record.Name, record.LocalPath))
 	if err != nil {
 		return fmt.Errorf("create workspace: %w", err)
 	}
@@ -48,10 +49,7 @@ func (store *Workspaces) CreateFolder(ctx context.Context, input FolderInput) (w
 	if id == "" {
 		id = uuid.NewString()
 	}
-	var name any
-	if input.Name != "" {
-		name = input.Name
-	}
+	name := defaultWorkspaceName(input.Name, input.LocalPath)
 	organizationID := input.OrganizationID
 	var organizationValue any
 	if organizationID != "" {
@@ -65,13 +63,9 @@ func (store *Workspaces) CreateFolder(ctx context.Context, input FolderInput) (w
 	if err != nil {
 		return workspace.Record{}, fmt.Errorf("create folder workspace: %w", err)
 	}
-	var createdName *string
-	if input.Name != "" {
-		createdName = stringPointer(input.Name)
-	}
 	return workspace.Record{
 		ID: id, OrganizationID: organizationID, ProjectID: "", NodeID: input.NodeID, Kind: "folder",
-		Status: "active", LocalPath: input.LocalPath, Name: createdName,
+		Status: "active", LocalPath: input.LocalPath, Name: name,
 	}, nil
 }
 
@@ -222,9 +216,7 @@ func scanWorkspace(scanner interface{ Scan(...any) error }) (workspace.Record, e
 	}
 	record.OrganizationID = organizationID.String
 	record.ProjectID = projectID.String
-	if name.Valid {
-		record.Name = stringPointer(name.String)
-	}
+	record.Name = name.String
 	return record, nil
 }
 
@@ -300,6 +292,15 @@ type FolderInput struct {
 	NodeID         string
 	Name           string
 	OrganizationID string
+}
+
+// defaultWorkspaceName names a workspace after its directory when the user did
+// not choose a name.
+func defaultWorkspaceName(name string, localPath string) string {
+	if name == "" && localPath != "" {
+		return filepath.Base(localPath)
+	}
+	return name
 }
 
 // stringPointer returns a pointer to value.

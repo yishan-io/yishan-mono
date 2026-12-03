@@ -242,7 +242,7 @@ func TestWorkspaceImportLocalPath_PersistsName(t *testing.T) {
 	if row == nil {
 		t.Fatal("expected folder result")
 	}
-	if row.Name == nil || *row.Name != "Marketing Site" {
+	if row.Name != "Marketing Site" {
 		t.Fatalf("expected trimmed name on create result, got %#v", row.Name)
 	}
 
@@ -250,7 +250,7 @@ func TestWorkspaceImportLocalPath_PersistsName(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get stored folder: %v", err)
 	}
-	if stored.Name == nil || *stored.Name != "Marketing Site" {
+	if stored.Name != "Marketing Site" {
 		t.Fatalf("expected stored folder name, got %#v", stored.Name)
 	}
 }
@@ -278,8 +278,8 @@ func TestWorkspaceImportLocalPath_EmptyNameIsNil(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get stored folder: %v", err)
 	}
-	if stored.Name != nil {
-		t.Fatalf("expected nil stored name for blank input, got %#v", stored.Name)
+	if stored.Name != filepath.Base(stored.LocalPath) {
+		t.Fatalf("stored name = %q, want the directory name of %q", stored.Name, stored.LocalPath)
 	}
 }
 

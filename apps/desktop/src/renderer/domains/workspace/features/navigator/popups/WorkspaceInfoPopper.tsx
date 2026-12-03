@@ -1,7 +1,6 @@
 import { Paper, Popper, Stack, Typography } from "@mui/material";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { ReactNode } from "react";
-import { workspaceName } from "../../../display/workspaceDisplayNames";
 
 type WorkspaceInfoPopperProps = {
   open: boolean;
@@ -39,7 +38,7 @@ export function WorkspaceInfoPopper({
       >
         <Stack spacing={0.75}>
           <Typography variant="subtitle2" sx={{ lineHeight: 1.2, color: "text.primary" }} noWrap>
-            {workspace ? workspaceName(workspace) : ""}
+            {workspace?.name}
           </Typography>
           {children}
         </Stack>

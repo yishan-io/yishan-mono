@@ -1,5 +1,4 @@
 import { daemonClient } from "@renderer/transport/daemon";
-import { workspaceName } from "../display/workspaceDisplayNames";
 import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 import { updateWorkspace, updateWorkspaceGroup } from "./workspaceCaches";
 
@@ -25,7 +24,7 @@ export async function renameWorkspace(input: {
   try {
     await daemonClient.call("workspace.rename", { workspaceId: input.workspaceId, name: input.name.trim() });
   } catch (error) {
-    if (previous) showName(workspaceName(previous));
+    if (previous) showName(previous.name);
     throw error;
   }
 }

@@ -1,13 +1,12 @@
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { resolveWorkspaceListDisplayName } from "../../../display/workspaceDisplayNames";
-import { workspaceTone } from "../../../display/workspaceTone";
 import { orderNavigatorWorkspaces } from "../../../navigation/navigatorOrder";
 import { supportsGitFeatures } from "../../../project/projectRules";
 import { useVisibleProjects } from "../../../state/projectLookups";
 import { useWorkspaces } from "../../../state/workspaceLookups";
 import { workspaceStatusStore } from "../../../state/workspaceStatusStore";
+import { workspaceTone } from "../../../state/workspaceTone";
 import { buildTreeRows } from "./buildTreeRows";
 import type { TreeRow, TreeWorkspace } from "./types";
 
@@ -28,7 +27,7 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
           // Folder rows render under the dedicated "Local Folders" group.
           return {
             id: workspace.id,
-            name: resolveWorkspaceListDisplayName(workspace, ""),
+            name: workspace.name,
             projectId,
             isLocalFolder: true,
             lifecycleState: workspace.state,
@@ -38,7 +37,7 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
         const runtimeStatus = agentStatusByWorkspaceId[workspace.id] ?? "idle";
         return {
           id: workspace.id,
-          name: resolveWorkspaceListDisplayName(workspace, localDisplayWorkspaceId),
+          name: workspace.name,
           projectId,
           kind: workspace.kind === "primary" || localDisplayWorkspaceId === workspace.id ? "local" : "managed",
           additions: changeTotalsByWorkspaceId[workspace.id]?.additions ?? 0,

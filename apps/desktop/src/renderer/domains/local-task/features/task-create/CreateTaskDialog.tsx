@@ -1,7 +1,7 @@
 import { Alert, Stack, TextField, Typography } from "@mui/material";
 import { getQueryScope } from "@renderer/domains/session";
 import { useProjects } from "@renderer/domains/workspace";
-import { getWorkspace, isFolderWorkspace, useWorkspaces, workspaceName } from "@renderer/domains/workspace";
+import { getWorkspace, isFolderWorkspace, useWorkspaces } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { TaskPrioritySelect } from "@renderer/ui/task/TaskPrioritySelect";
@@ -109,7 +109,7 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
       const input = {
         id: createAttemptId,
         projectId: project?.id,
-        ...(folderWorkspace ? { projectKind: "folder" as const, projectName: workspaceName(folderWorkspace) } : {}),
+        ...(folderWorkspace ? { projectKind: "folder" as const, projectName: folderWorkspace.name } : {}),
         organizationId: project?.organizationId,
         title: trimmedTitle,
         description: description.trim(),

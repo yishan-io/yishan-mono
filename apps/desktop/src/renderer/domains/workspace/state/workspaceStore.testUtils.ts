@@ -9,6 +9,7 @@ import { buildProject } from "../state/projectStore.testUtils";
 /** A daemon workspace row with defaults for what a test does not care about. */
 export function buildWorkspace(overrides: Partial<WorkspaceRecord> & { id: string }): WorkspaceRecord {
   return {
+    name: "",
     organizationId: "",
     projectId: "",
     nodeId: "",

@@ -48,7 +48,7 @@ func TestRename_StoresTheDisplayName(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get workspace: %v", err)
 	}
-	if row.Name == nil || *row.Name != "Checkout flow" {
+	if row.Name != "Checkout flow" {
 		t.Fatalf("name = %v, want Checkout flow", row.Name)
 	}
 	if _, err := svc.Rename(ctx, rpc.WorkspaceRenameParams{WorkspaceID: "missing", Name: "x"}); err == nil {

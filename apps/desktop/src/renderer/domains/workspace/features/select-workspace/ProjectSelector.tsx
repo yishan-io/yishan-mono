@@ -6,7 +6,6 @@ import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId"
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuFolder } from "react-icons/lu";
-import { workspaceName } from "../../display/workspaceDisplayNames";
 import { useSelectedWorkspace } from "../../hooks/useSelectedWorkspace";
 import { isFolderWorkspace } from "../../project/localFolder";
 import { resolveWorkspaceIdForProject } from "../../project/workspaceProject";
@@ -41,7 +40,7 @@ export function ProjectSelector() {
       id: LOCAL_FOLDER_PROJECT_ID,
       label: t("project.list.localFolders"),
       icon: <LuFolder size={14} />,
-      searchText: folderWorkspaces.map(workspaceName).join("\n"),
+      searchText: folderWorkspaces.map((folder) => folder.name).join("\n"),
       selected: isLocalFolder,
       onSelect: () => activate(LOCAL_FOLDER_PROJECT_ID),
     });

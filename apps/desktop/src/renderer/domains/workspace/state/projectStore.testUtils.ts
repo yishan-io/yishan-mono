@@ -47,6 +47,7 @@ export function seedProjects(
                   projectId: project.id,
                   nodeId: "",
                   kind: "primary",
+                  name: "local",
                   status: "active",
                   state: "active",
                   localPath,

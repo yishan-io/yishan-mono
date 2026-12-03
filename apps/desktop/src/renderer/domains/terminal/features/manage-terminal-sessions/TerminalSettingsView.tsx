@@ -13,7 +13,7 @@ import { useProjects } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { SessionSummary } from "@shared/contracts/generated/daemon";
 
-import { useWorkspaces, workspaceTitle } from "@renderer/domains/workspace";
+import { useWorkspaces } from "@renderer/domains/workspace";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { StatusIndicator } from "@renderer/ui/common/StatusIndicator";
@@ -64,7 +64,7 @@ export function TerminalSettingsView() {
     return new Map(projects.map((repo) => [repo.id, repo.name]));
   }, [projects]);
   const workspaceNameById = useMemo(() => {
-    return new Map(workspaces.map((workspace) => [workspace.id, workspaceTitle(workspace)]));
+    return new Map(workspaces.map((workspace) => [workspace.id, workspace.name]));
   }, [workspaces]);
   const workspaceRepoIdByWorkspaceId = useMemo(() => {
     return new Map(workspaces.map((workspace) => [workspace.id, workspace.projectId]));

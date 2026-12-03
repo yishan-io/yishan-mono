@@ -46,7 +46,7 @@ type Record struct {
 	// instance registry (Registry.ApplyRuntime) so the wire shape is stable.
 	State     State   `json:"state"`
 	Health    *string `json:"health,omitempty"`
-	Name      *string `json:"name,omitempty"`
+	Name      string  `json:"name"`
 	CreatedAt string  `json:"createdAt"`
 	UpdatedAt string  `json:"updatedAt"`
 }
@@ -198,6 +198,7 @@ type CreateCommand struct {
 // Registration describes the local workspace row to persist during creation.
 type Registration struct {
 	ID             string
+	Name           string
 	NodeID         string
 	OrganizationID string
 	ProjectID      string
