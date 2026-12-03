@@ -53,19 +53,19 @@ vi.mock("@tanstack/react-virtual", () => ({
   }),
 }));
 
-vi.mock("../../commands/openNewWorkspace", () => ({
+vi.mock("./openNewWorkspace", () => ({
   get openNewWorkspace() {
     return getMockedCommands().openNewWorkspace;
   },
 }));
 
-vi.mock("../../commands/createWorkspace", () => ({
+vi.mock("./createWorkspace", () => ({
   get createWorkspace() {
     return getMockedCommands().createWorkspace;
   },
 }));
 
-vi.mock("../../commands/workspaceCommands", () => ({
+vi.mock("../rename-workspace/renameWorkspace", () => ({
   get renameWorkspace() {
     return getMockedCommands().renameWorkspace;
   },

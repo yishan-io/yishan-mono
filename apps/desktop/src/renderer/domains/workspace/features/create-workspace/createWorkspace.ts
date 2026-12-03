@@ -1,5 +1,5 @@
 import { daemonClient } from "@renderer/transport/daemon";
-import { workspaceStore } from "../state/workspaceStore";
+import { workspaceStore } from "../../state/workspaceStore";
 
 type CreateWorkspaceInput = {
   projectId: string;

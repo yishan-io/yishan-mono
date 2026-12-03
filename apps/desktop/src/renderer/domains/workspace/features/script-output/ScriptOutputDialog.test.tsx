@@ -3,8 +3,8 @@
 import { toastStore } from "@renderer/toast/toastStore";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { notifyLifecycleScriptWarnings } from "../../commands/lifecycleWarnings";
 import { scriptOutputStore } from "../../features/script-output/scriptOutputStore";
+import { notifyLifecycleScriptWarnings } from "../../subscriptions/lifecycleWarnings";
 import { ScriptOutputDialog } from "./ScriptOutputDialog";
 
 beforeAll(async () => {

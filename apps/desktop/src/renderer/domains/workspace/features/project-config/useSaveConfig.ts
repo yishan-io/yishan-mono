@@ -3,7 +3,7 @@ import { findProjectIconOption } from "@renderer/ui/project/projectIcons";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
-import { updateProjectConfig } from "../../commands/updateProjectConfig";
+import { updateProjectConfig } from "../../project/updateProjectConfig";
 import { type ConfigDraft, DEFAULT_ICON_BG_COLOR } from "./useConfigDraft";
 
 /** Saves the config draft and closes the dialog. */

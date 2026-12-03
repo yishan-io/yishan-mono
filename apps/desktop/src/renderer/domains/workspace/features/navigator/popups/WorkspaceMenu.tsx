@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import { useTranslation } from "react-i18next";
-import { closeWorkspace } from "../../../commands/closeWorkspace";
+import { closeWorkspace } from "../../../close-workspace/closeWorkspace";
 import { useExternalAppMenu } from "../../../hooks/useExternalAppMenu";
 import { isLocalCheckout } from "../../../project/isLocalCheckout";
 import { useWorkspaces } from "../../../queries/workspaceLookups";

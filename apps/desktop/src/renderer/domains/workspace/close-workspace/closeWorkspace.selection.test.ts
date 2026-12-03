@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { removeWorkspace } from "../queries/workspaceCache";
 import { workspaceStore } from "../state/workspaceStore";
 import { closeWorkspace } from "./closeWorkspace";
-import { deleteLocalFolder } from "./localFolderCommands";
+import { deleteLocalFolder } from "./deleteLocalFolder";
 
 const rpcMocks = vi.hoisted(() => ({
   closeWorkspace: vi.fn(),

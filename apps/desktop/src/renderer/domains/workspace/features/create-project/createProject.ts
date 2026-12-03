@@ -2,12 +2,12 @@ import { getPreference, workspacePreference } from "@renderer/domains/preference
 import { i18n } from "@renderer/i18n";
 import { daemonClient } from "@renderer/transport/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
-import { projectPrimaryWorkspace } from "../project/projectRules";
-import { pickRandomProjectColor, pickRandomProjectIcon } from "../project/randomProjectLook";
-import { updateCachedProjects, updateLocalFolders } from "../queries/workspaceCache";
-import { workspaceStore } from "../state/workspaceStore";
-import { invalidateWorkspaceViews } from "../viewInvalidation";
-import { trackSessionScope } from "./sessionScope";
+import { projectPrimaryWorkspace } from "../../project/projectRules";
+import { pickRandomProjectColor, pickRandomProjectIcon } from "../../project/randomProjectLook";
+import { trackSessionScope } from "../../project/sessionScope";
+import { updateCachedProjects, updateLocalFolders } from "../../queries/workspaceCache";
+import { workspaceStore } from "../../state/workspaceStore";
+import { invalidateWorkspaceViews } from "../../viewInvalidation";
 
 /** Creates one project and selects it; a local path without git becomes a local folder. */
 export async function createProject(input: {

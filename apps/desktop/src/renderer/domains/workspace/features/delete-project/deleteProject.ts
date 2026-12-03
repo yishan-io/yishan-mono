@@ -1,8 +1,8 @@
 import { daemonClient } from "@renderer/transport/daemon";
-import { updateCachedProjects } from "../queries/workspaceCache";
-import { getWorkspace } from "../queries/workspaceLookups";
-import { workspaceStore } from "../state/workspaceStore";
-import { trackSessionScope } from "./sessionScope";
+import { trackSessionScope } from "../../project/sessionScope";
+import { updateCachedProjects } from "../../queries/workspaceCache";
+import { getWorkspace } from "../../queries/workspaceLookups";
+import { workspaceStore } from "../../state/workspaceStore";
 
 /** Deletes one project in the local daemon and then removes it from local store state. */
 export async function deleteProject(projectId: string): Promise<void> {

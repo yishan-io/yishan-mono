@@ -1,8 +1,8 @@
 import { sessionStore } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
-import { moveId } from "../project/projectRules";
-import { getProjects } from "../queries/projectLookups";
-import { updateCachedProjects } from "../queries/workspaceCache";
+import { moveId } from "../../../project/projectRules";
+import { getProjects } from "../../../queries/projectLookups";
+import { updateCachedProjects } from "../../../queries/workspaceCache";
 
 function applyProjectOrder(projectIds: string[]): void {
   const rank = new Map(projectIds.map((id, index) => [id, index]));

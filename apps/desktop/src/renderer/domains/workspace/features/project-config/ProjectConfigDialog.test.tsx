@@ -15,7 +15,7 @@ const mocked = vi.hoisted(() => ({
   openLocalFolderDialog: vi.fn(),
 }));
 
-vi.mock("../../commands/projectTaskPrefix", () => ({
+vi.mock("./projectTaskPrefix", () => ({
   copyProjectTaskPrefix: mocked.copyProjectTaskPrefix,
   ensureProjectTaskPrefix: mocked.ensureProjectTaskPrefix,
 }));

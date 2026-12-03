@@ -3,13 +3,13 @@
 import { workspacePreference } from "@renderer/domains/preferences";
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { sessionStore } from "@renderer/domains/session/state/sessionStore";
-import { createProject } from "@renderer/domains/workspace/commands/createProject";
+import { createProject } from "@renderer/domains/workspace/features/create-project/createProject";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getProjects, getVisibleProjectIds } from "../queries/projectLookups";
-import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "../queries/workspaceCache";
-import { getWorkspaces } from "../queries/workspaceLookups";
-import { workspaceStore } from "../state/workspaceStore";
+import { getProjects, getVisibleProjectIds } from "../../queries/projectLookups";
+import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "../../queries/workspaceCache";
+import { getWorkspaces } from "../../queries/workspaceLookups";
+import { workspaceStore } from "../../state/workspaceStore";
 
 const apiMocks = vi.hoisted(() => ({
   createProject: vi.fn(),

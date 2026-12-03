@@ -163,12 +163,12 @@ vi.mock("../rename-workspace/RenameWorkspaceDialog", () => ({
   RenameWorkspaceDialog: () => <div data-testid="rename-workspace-dialog" />,
 }));
 
-vi.mock("../../commands/closeWorkspace", () => ({
+vi.mock("../../close-workspace/closeWorkspace", () => ({
   closeWorkspace: mocked.closeWorkspace,
 }));
 
-vi.mock("../../commands/deleteProject", () => ({ deleteProject: mocked.deleteProject }));
-vi.mock("../../commands/updateProjectConfig", () => ({ updateProjectConfig: vi.fn() }));
+vi.mock("../delete-project/deleteProject", () => ({ deleteProject: mocked.deleteProject }));
+vi.mock("../../project/updateProjectConfig", () => ({ updateProjectConfig: vi.fn() }));
 
 vi.mock("@renderer/ui/project/projectIcons", () => ({
   renderProjectIcon: () => "R",
@@ -186,12 +186,9 @@ vi.mock("../../queries/workspaceLookups", async () =>
   ),
 );
 
-vi.mock("../../commands/workspaceCommands", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../commands/workspaceCommands")>()),
-  reorderWorkspace: mocked.reorderWorkspace,
-}));
+vi.mock("./tree/reorderWorkspace", () => ({ reorderWorkspace: mocked.reorderWorkspace }));
 
-vi.mock("../../commands/projectOrderCommands", () => ({ moveProject: mocked.moveProject }));
+vi.mock("./tree/moveProject", () => ({ moveProject: mocked.moveProject }));
 
 vi.mock("../project-config/ProjectConfigDialog", () => ({
   ProjectConfigDialog: () => <div data-testid="repo-config-dialog" />,

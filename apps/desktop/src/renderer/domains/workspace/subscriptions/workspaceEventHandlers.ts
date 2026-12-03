@@ -3,10 +3,10 @@ import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import { daemonClient } from "@renderer/transport/daemon";
 import { type DaemonEventPayload, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
-import { notifyLifecycleScriptWarnings } from "../commands/lifecycleWarnings";
 import { refreshWorkspaceLists, removeWorkspace } from "../queries/workspaceCache";
 import { getWorkspace } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
+import { notifyLifecycleScriptWarnings } from "./lifecycleWarnings";
 
 const LIST_REFRESH_DELAY_MS = 300;
 

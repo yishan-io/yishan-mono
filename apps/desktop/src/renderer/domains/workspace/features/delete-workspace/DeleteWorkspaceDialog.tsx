@@ -3,7 +3,7 @@ import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { closeWorkspace } from "../../commands/closeWorkspace";
+import { closeWorkspace } from "../../close-workspace/closeWorkspace";
 import { useWorkspace } from "../../queries/workspaceLookups";
 
 type Props = {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { rpcMocks, setupProjectDaemonTests } from "../commands/projectDaemon.testSetup";
+import { rpcMocks, setupProjectDaemonTests } from "./projectDaemon.testSetup";
 
 import { sessionStore } from "@renderer/domains/session";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";

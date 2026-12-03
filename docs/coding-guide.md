@@ -60,13 +60,13 @@ Each app has a defined layering contract. Do not skip layers.
 
 | App | Layer contract |
 |---|---|
-| `desktop` | views → commands → store actions → domain helpers |
+| `desktop` | views → actions → store actions → domain helpers |
 | `api-service` | routes → handlers → services → db (Drizzle) |
 | `cli` | cmd → daemon (transport) → `workspace/application.Service` (create/close) → workspace interfaces → adapters (`instance`, `worktree`, `apiclient`, `dbconv`, `relay`) |
 | `relay` | cmd → internal/relay → internal/jobqueue, internal/auth |
 
 **A handler must not query the database.** A view must not call a store action's domain
-helper directly. A command must not instantiate a service it does not own.
+helper directly. An action must not instantiate a service it does not own.
 
 ### No duplication
 Before writing a utility function, check if it already exists. If the same logic appears
@@ -139,9 +139,9 @@ bun run lint
 ### Feature components and UI components (desktop renderer)
 Feature components (`domains/*/features/`, `app/features/`) are stateful:
 - Props are identity (`tabId`, `project`) and events (`onClose`). At most **8 props** (`architecture.test.ts` R36).
-- A component reads its own data from stores, queries and hooks, and calls commands itself. A dialog owns
+- A component reads its own data from stores, queries and hooks, and calls actions itself. A dialog owns
   its submit, busy and error state. A menu or popover owns its anchor.
-- Rows of a list read a shared Context or call commands. Do not pass a callback through each level.
+- Rows of a list read a shared Context or call actions. Do not pass a callback through each level.
 - Temporary UI state that siblings share goes in a small feature store.
 - Do not pass `t` or translated labels; call `useTranslation()` in the component that shows the text.
 - A controlled editor (`value`, `onChange`, `onSubmit`) may take more props; list it in `WIDE_PROPS_DEBT`.
@@ -205,7 +205,7 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
 - Do not copy query data into a store, and do not hand-roll loading flags, request ids or
   stale-response guards for request/response data.
 - Data that many Domains read outside React (projects, workspaces) is read through lookups
-  and written locally through the Domain's cache commands, which cancel the in-flight fetch
+  and written locally through the Domain's cache functions, which cancel the in-flight fetch
   first. See "Shared cached data" in `apps/desktop/ARCHITECTURE.md`.
 
 ### Zustand store rules
@@ -225,7 +225,7 @@ Zustand store instances are used in two ways in the same codebase:
 // As a React hook (inside a component):
 const tabs = tabStore((state) => state.tabs);
 
-// As a plain object (in commands, outside React):
+// As a plain object (outside React):
 tabStore.getState().selectTab(tabId);
 ```
 
@@ -261,12 +261,13 @@ Each Domain keeps its stores in `domains/<domain>/state/` (see
 mirror daemon data, there is no store: the data stays in the query cache and other code
 reads it through the Domain's lookups (`state/<domain>Lookups.ts`).
 
-### Commands vs actions vs views
-- **Views** read query hooks and stores, and call commands or public store actions. They
+### Actions vs store actions vs views
+- **Views** read query hooks and stores, and call actions or public store actions. They
   never call transport directly.
-- **Commands** are business operations that add coordination or policy: they call the
-  daemon or API and update stores or invalidate queries. Do not keep commands that only
-  forward one call.
+- **Actions** are business operations that add coordination or policy: they call the
+  daemon or API and update stores or invalidate queries. Do not keep actions that only
+  forward one call. They live beside their user, not in a `commands/` directory
+  (see `apps/desktop/ARCHITECTURE.md`).
 - **Store actions** are synchronous state mutations — no I/O, no API calls.
 - **Domain concepts** (`tabs/`, `split-pane/`) are pure functions: they take state
   snapshots and return state patches.

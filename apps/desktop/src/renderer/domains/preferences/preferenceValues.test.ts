@@ -2,9 +2,9 @@
 
 import { toastStore } from "@renderer/toast/toastStore";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cachedPreference } from "../preference.testUtils";
-import { workspacePreference } from "../workspacePreference";
-import { getPreference, updatePreference } from "./preferenceCommands";
+import { cachedPreference } from "./preference.testUtils";
+import { getPreference, updatePreference } from "./preferenceValues";
+import { workspacePreference } from "./workspacePreference";
 
 const daemon = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }));
 vi.mock("@renderer/transport/daemon", async () => {

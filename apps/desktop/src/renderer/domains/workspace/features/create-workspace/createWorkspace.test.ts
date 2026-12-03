@@ -2,9 +2,9 @@
 
 import { daemonClient } from "@renderer/transport/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetSeededProjects, seedProjects } from "../queries/workspaceData.testUtils";
-import { getWorkspaces } from "../queries/workspaceLookups";
-import { workspaceStore } from "../state/workspaceStore";
+import { resetSeededProjects, seedProjects } from "../../queries/workspaceData.testUtils";
+import { getWorkspaces } from "../../queries/workspaceLookups";
+import { workspaceStore } from "../../state/workspaceStore";
 import { createWorkspace } from "./createWorkspace";
 
 const mocks = vi.hoisted(() => ({ create: vi.fn() }));

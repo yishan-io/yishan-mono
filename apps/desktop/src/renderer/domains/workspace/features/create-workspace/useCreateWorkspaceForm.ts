@@ -1,9 +1,9 @@
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { createWorkspace } from "../../commands/createWorkspace";
-import { openNewWorkspace } from "../../commands/openNewWorkspace";
 import { useBranchPrefix } from "../../hooks/useBranchPrefix";
+import { createWorkspace } from "./createWorkspace";
+import { openNewWorkspace } from "./openNewWorkspace";
 import { allBranches } from "./sourceBranches";
 import { isCompleteBranch, suggestTargetBranch } from "./targetBranch";
 import { useSourceBranches } from "./useSourceBranches";

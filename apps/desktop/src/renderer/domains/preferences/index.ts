@@ -11,7 +11,7 @@ export {
   displaySettingsStore,
 } from "./state/displaySettingsStore";
 
-export { getPreference, updatePreference } from "./commands/preferenceCommands";
+export { getPreference, updatePreference } from "./preferenceValues";
 export { externalAppPreference } from "./externalAppPreference";
 export { usePreference } from "./hooks/usePreference";
 export { type GitBranchPrefixMode, workspacePreference } from "./workspacePreference";

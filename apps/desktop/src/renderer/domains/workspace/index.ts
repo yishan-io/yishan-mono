@@ -12,8 +12,8 @@ export {
   useWorkspaces,
 } from "./queries/workspaceLookups";
 
-export { closeWorkspace } from "./commands/closeWorkspace";
-export { createWorkspace } from "./commands/createWorkspace";
+export { closeWorkspace } from "./close-workspace/closeWorkspace";
+export { createWorkspace } from "./features/create-workspace/createWorkspace";
 
 export {
   workspaceStore,

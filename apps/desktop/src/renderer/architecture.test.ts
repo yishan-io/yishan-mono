@@ -61,6 +61,9 @@ const REMOVED_ROOT_DIRECTORIES = [
   "ui/components",
 ];
 
+/** Domains whose `commands/` has not been moved beside its users yet. Only remove entries. */
+const DOMAINS_WITH_COMMANDS = ["agent", "browser", "files", "git", "local-task", "notification"];
+
 const RULES = {
   "R1-ui-transport":
     "UI (ui/, app/features/, features/, hooks/) must not value-import transport/rest; pure UI (ui/) must not value-import transport/daemon",
@@ -94,6 +97,7 @@ const RULES = {
   "R41-testing-only-tests": "Production code must not import testing/",
   "R32-queries-react-free": "Domain queries/ must not import React or Domain views and hooks",
   "R33-subscriptions-runtime-tabs": "Domain subscriptions/ and runtime/ must not import anything tab-related",
+  "R42-no-domain-commands": "Actions live beside their users; Domains have no commands/ directory",
   "R34-tab-store-in-app": "The tab store is imported only inside app (never by Domains or other root units)",
 } as const;
 
@@ -281,6 +285,8 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
 /** Applies the per-file rules (location, name and store-action shape). */
 function checkFile(rel: string, sf: ts.SourceFile, push: (rule: RuleName, target: string) => void): void {
   if (/^domains\/[^/]+\/(model|services|rules|infrastructure)\//.test(rel)) push("R25-generic-bucket", "bucket");
+  const commandsDomain = /^domains\/([^/]+)\/commands\//.exec(rel)?.[1];
+  if (commandsDomain && !DOMAINS_WITH_COMMANDS.includes(commandsDomain)) push("R42-no-domain-commands", "commands/");
   if (/^domains\/[^/]+\/ui\//.test(rel)) push("R28-no-domain-ui", "ui/");
   if (
     /^(?:domains\/[^/]+\/(state|commands|hooks|daemon|api|host|subscriptions|runtime)|ui)\/(?:[^/]+\/)*index\.ts$/.test(

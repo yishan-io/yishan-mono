@@ -64,7 +64,6 @@ A Domain uses only the directories its responsibilities require:
 | `hooks/` | React behavior or lifecycle shared by several Features |
 | `queries/` | react-query keys, `queryOptions` and cache lookups for the Domain's server data; no components |
 | `state/` | Client state (selections, filters, streaming data) and synchronous actions |
-| `commands/` | Business operations that add coordination or policy |
 | `subscriptions/` | Reactions to asynchronous facts owned by the Domain |
 | `runtime/` | Long-lived resources with explicit start, stop or cleanup |
 | `daemon/`, `api/`, `host/`, `persistence/` | External boundaries that do real work: DTO mapping, caching, binary framing. Not for one-line forwards |
@@ -77,6 +76,10 @@ Feature-local code stays in its Feature, and Domains have no `ui/` directory.
 Keep a Hook only for real React behavior, not to rename one Store selector or action.
 Subscriptions own simple subscribe/unsubscribe reactions; Runtime is for
 registries, processes, queues, timers and reconnecting subscriptions.
+
+Domains have no `commands/` directory: an action lives beside its user (see
+[Where actions and Hooks live](#where-actions-and-hooks-live)). The Domains that
+still have one are listed in the architecture test (R42); the list only shrinks.
 
 ## Domain Public API
 
@@ -120,7 +123,7 @@ Data that many Domains read outside React follows `domains/workspace`
 (projects and workspaces):
 
 - **Reads** go through lookups in `queries/<domain>Lookups.ts`: `getX()` for
-  commands and `useX()` for views, both reading the current scope's cache
+  code outside React and `useX()` for views, both reading the current scope's cache
   (`useQueryCacheData`, so no provider is needed). Other Domains import the
   lookups, never the query keys. A lookup that combines two queries returns
   one stable reference per pair of inputs.
@@ -183,9 +186,10 @@ output) are RPC subscriptions owned by the Domain's `daemon/` module.
 ## Where actions and Hooks live
 
 - Place code by who uses it, not by its kind: an action or Hook used by one
-  Feature stays in that Feature; one shared by several Features of a Domain
-  lives in that Domain's `commands/` or `hooks/`. There is
-  no root `hooks/`; interaction Hooks shared across Domains live in `ui/common/`.
+  Feature (or subscription) stays there; an action shared by several lives in the
+  Domain's named concept (`close-workspace/`, `project/`), a Hook in its `hooks/`.
+  An action that other Domains also call is still exported from the root `index.ts`.
+  There is no root `hooks/`; interaction Hooks shared across Domains live in `ui/common/`.
 - Hooks that own timers or subscriptions move to a Runtime with explicit
   start and stop.
 - Pure transforms are functions, not Hooks.
@@ -195,7 +199,7 @@ output) are RPC subscriptions owned by the Domain's `daemon/` module.
 
 Daemon RPC is typed end to end: `daemonClient.call("git.listChanges", params)` takes its
 params and result types from `shared/contracts/generated/daemon.ts`, generated
-from the Go method table. Call it directly from commands, queries, hooks,
+from the Go method table. Call it directly from actions, queries, hooks,
 features, subscriptions, runtime and app, and use the generated types instead
 of local aliases or copies. Do not wrap a method in a one-line function. A
 Domain `daemon/` module exists only for real work around the transport (a
@@ -323,12 +327,14 @@ listed in the architecture test.
   imports;
 - **R30, file size**: 300 lines for `.tsx` files and 500 for other files;
 - **R31, query keys** are defined only in Domain `queries/` files;
-- **R32, `queries/` stays React-free** so commands and event bindings can use
-  it;
+- **R32, `queries/` imports neither React nor the Domain's `features/` and
+  `hooks/`**, so code outside React can use it. Its `useX()` lookups go through
+  `query/useQueryCacheData`;
 - **R33, Domain `subscriptions/` and `runtime/` import nothing tab-related**
   (`app/contracts/tabs`);
 - **R34, the tab store is imported only inside `app/`** (never by Domains or
-  other root units; `app/contracts` is excluded).
+  other root units; `app/contracts` is excluded);
+- **R42, no Domain `commands/`**, except in the Domains not moved yet.
 
 R29, R30 and R31 started with existing violations, recorded in
 `src/renderer/architecture.debt.ts`. Those lists only shrink: the test fails on

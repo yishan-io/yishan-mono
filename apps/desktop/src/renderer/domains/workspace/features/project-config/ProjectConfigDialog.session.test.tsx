@@ -29,8 +29,8 @@ vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
   }),
 }));
 
-vi.mock("../../commands/updateProjectConfig", () => ({ updateProjectConfig: mocked.updateProjectConfig }));
-vi.mock("../../commands/projectTaskPrefix", () => ({
+vi.mock("../../project/updateProjectConfig", () => ({ updateProjectConfig: mocked.updateProjectConfig }));
+vi.mock("./projectTaskPrefix", () => ({
   ensureProjectTaskPrefix: vi.fn(),
   copyProjectTaskPrefix: vi.fn(),
 }));

@@ -1,5 +1,5 @@
-import { refreshWorkspaceLists } from "../queries/workspaceCache";
-import { workspaceStore } from "../state/workspaceStore";
+import { refreshWorkspaceLists } from "../../queries/workspaceCache";
+import { workspaceStore } from "../../state/workspaceStore";
 
 /**
  * Selects a workspace that was just created. The lists are refetched first: a

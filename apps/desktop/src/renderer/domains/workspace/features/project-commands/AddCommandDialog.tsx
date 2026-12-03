@@ -4,7 +4,7 @@ import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { updateProjectConfig } from "../../commands/updateProjectConfig";
+import { updateProjectConfig } from "../../project/updateProjectConfig";
 
 type Props = {
   project: ProjectWithWorkspaces;

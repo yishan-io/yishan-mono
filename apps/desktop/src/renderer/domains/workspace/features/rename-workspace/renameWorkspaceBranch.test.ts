@@ -2,8 +2,8 @@
 
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getWorkspace } from "../queries/workspaceLookups";
-import { renameWorkspaceBranch } from "./workspaceCommands";
+import { getWorkspace } from "../../queries/workspaceLookups";
+import { renameWorkspaceBranch } from "./renameWorkspace";
 
 const rpcMocks = vi.hoisted(() => ({ renameGitBranch: vi.fn() }));
 

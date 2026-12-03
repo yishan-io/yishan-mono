@@ -3,7 +3,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { getFileName } from "@shared/path/paths";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { createProject } from "../../commands/createProject";
+import { createProject } from "./createProject";
 
 type RepoDraft = {
   name: string;

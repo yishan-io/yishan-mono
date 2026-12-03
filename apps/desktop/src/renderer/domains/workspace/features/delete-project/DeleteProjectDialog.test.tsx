@@ -8,7 +8,7 @@ import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { DeleteProjectDialog } from "./DeleteProjectDialog";
 
 const deleteProject = vi.hoisted(() => vi.fn());
-vi.mock("../../commands/deleteProject", () => ({ deleteProject }));
+vi.mock("./deleteProject", () => ({ deleteProject }));
 
 function Harness() {
   const [isOpen, setIsOpen] = useState(false);

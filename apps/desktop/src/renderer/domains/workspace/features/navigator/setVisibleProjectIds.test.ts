@@ -1,8 +1,8 @@
 import { sessionStore } from "@renderer/domains/session";
 import { seedProjects } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getProjects, getVisibleProjectIds } from "../queries/projectLookups";
-import { setVisibleProjectIds } from "./projectVisibilityCommands";
+import { getProjects, getVisibleProjectIds } from "../../queries/projectLookups";
+import { setVisibleProjectIds } from "./setVisibleProjectIds";
 
 const daemon = vi.hoisted(() => ({ updateProject: vi.fn() }));
 vi.mock("@renderer/transport/daemon", async () => {

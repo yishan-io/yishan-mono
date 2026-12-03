@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { workspaceStore } from "../state/workspaceStore";
+import { workspaceStore } from "../../state/workspaceStore";
 import { openNewWorkspace } from "./openNewWorkspace";
 
 const refresh = vi.hoisted(() => vi.fn(async () => undefined));
-vi.mock("../queries/workspaceCache", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../queries/workspaceCache")>()),
+vi.mock("../../queries/workspaceCache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../queries/workspaceCache")>()),
   refreshWorkspaceLists: refresh,
 }));
 

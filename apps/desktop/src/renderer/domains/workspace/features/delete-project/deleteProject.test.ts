@@ -5,10 +5,10 @@ import { seedProjects, seedWorkspaces } from "@renderer/domains/workspace/querie
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { getProjects } from "../queries/projectLookups";
-import { getWorkspaces } from "../queries/workspaceLookups";
-import { workspaceStore } from "../state/workspaceStore";
-import { startWorkspaceListSync } from "../subscriptions/workspaceListSync";
+import { getProjects } from "../../queries/projectLookups";
+import { getWorkspaces } from "../../queries/workspaceLookups";
+import { workspaceStore } from "../../state/workspaceStore";
+import { startWorkspaceListSync } from "../../subscriptions/workspaceListSync";
 import { deleteProject } from "./deleteProject";
 
 const mocks = vi.hoisted(() => ({ projectRpc: vi.fn(), request: vi.fn() }));

@@ -19,8 +19,10 @@ const commands = vi.hoisted(() => ({
   closeWorkspace: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("../../../../domains/workspace/commands/deleteProject", () => ({ deleteProject: commands.deleteProject }));
-vi.mock("../../../../domains/workspace/commands/closeWorkspace", () => ({
+vi.mock("../../../../domains/workspace/features/delete-project/deleteProject", () => ({
+  deleteProject: commands.deleteProject,
+}));
+vi.mock("../../../../domains/workspace/close-workspace/closeWorkspace", () => ({
   closeWorkspace: commands.closeWorkspace,
 }));
 vi.mock("./TitleBar", () => ({ TitleBar: () => null }));

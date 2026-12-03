@@ -4,8 +4,8 @@ import { rendererQueryClient } from "@renderer/query/queryClient";
 import { showToast } from "@renderer/toast/toastStore";
 import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import type { Preference } from "../preference";
-import { PREFERENCE_SCOPE, preferenceQueries } from "../queries/preferenceQueries";
+import type { Preference } from "./preference";
+import { PREFERENCE_SCOPE, preferenceQueries } from "./queries/preferenceQueries";
 
 /** The stored value, loaded first when needed. */
 export async function getPreference<T>(preference: Preference<T>): Promise<T> {

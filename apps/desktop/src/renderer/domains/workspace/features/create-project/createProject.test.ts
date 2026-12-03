@@ -2,16 +2,16 @@
 
 import { workspacePreference } from "@renderer/domains/preferences";
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
-import { apiMocks, setupProjectDaemonTests } from "./projectDaemon.testSetup";
+import { apiMocks, setupProjectDaemonTests } from "../../queries/projectDaemon.testSetup";
 
 import { sessionStore } from "@renderer/domains/session";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getProjects } from "../queries/projectLookups";
-import { seedProjects } from "../queries/workspaceData.testUtils";
-import { getWorkspace } from "../queries/workspaceLookups";
-import { workspaceStore } from "../state/workspaceStore";
-import { subscribeWorkspaceViewInvalidation } from "../viewInvalidation";
+import { getProjects } from "../../queries/projectLookups";
+import { seedProjects } from "../../queries/workspaceData.testUtils";
+import { getWorkspace } from "../../queries/workspaceLookups";
+import { workspaceStore } from "../../state/workspaceStore";
+import { subscribeWorkspaceViewInvalidation } from "../../viewInvalidation";
 import { createProject } from "./createProject";
 
 const primary = {
