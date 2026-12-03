@@ -63,28 +63,25 @@ export function ProjectRowActions({ project }: { project: TreeProject }) {
   if (project.isLocalFolderGroup) return null;
 
   const projectId = project.id;
-  const canCreateWorkspace = project.supportsGitFeatures !== false;
   const addLabel = t("workspace.actions.add");
   const shortcut = getShortcutDisplayLabelById("create-workspace", getRendererPlatform());
 
   return (
     <>
-      {canCreateWorkspace ? (
-        <Tooltip title={shortcut ? t("layout.toggleWithShortcut", { label: addLabel, shortcut }) : addLabel}>
-          <IconButton
-            className="project-actions"
-            aria-label={addLabel}
-            onClick={(event) => {
-              event.stopPropagation();
-              workspaceStore.getState().activateProject({ projectId });
-              openCreateWorkspaceFor(projectId);
-            }}
-            sx={{ ml: "auto" }}
-          >
-            <LuPlus size={14} />
-          </IconButton>
-        </Tooltip>
-      ) : null}
+      <Tooltip title={shortcut ? t("layout.toggleWithShortcut", { label: addLabel, shortcut }) : addLabel}>
+        <IconButton
+          className="project-actions"
+          aria-label={addLabel}
+          onClick={(event) => {
+            event.stopPropagation();
+            workspaceStore.getState().activateProject({ projectId });
+            openCreateWorkspaceFor(projectId);
+          }}
+          sx={{ ml: "auto" }}
+        >
+          <LuPlus size={14} />
+        </IconButton>
+      </Tooltip>
       <IconButton
         className="project-actions"
         aria-label={t("project.actions.menu")}
@@ -93,9 +90,6 @@ export function ProjectRowActions({ project }: { project: TreeProject }) {
           workspaceStore.getState().activateProject({ projectId });
           openPopup({ kind: "projectMenu", projectId, anchor: { anchorEl: event.currentTarget } });
         }}
-        // With no add-workspace button (non-git projects) the auto margin
-        // moves here so the actions stay pinned to the row's right edge.
-        sx={canCreateWorkspace ? undefined : { ml: "auto" }}
       >
         <LuEllipsis size={14} />
       </IconButton>

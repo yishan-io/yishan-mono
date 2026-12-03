@@ -1,4 +1,4 @@
-import { getWorkspaces, isFolderWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces, workspaceStore } from "@renderer/domains/workspace";
 import { layoutStore, selectRightPaneHidden, selectRightPaneTab } from "../../state/layoutStore";
 
 /** Hides or shows the left pane. */
@@ -30,7 +30,7 @@ export function toggleRightPanel(pane: string) {
   const workspaceId = workspaceStore.getState().activeWorkspaceId;
   // Folder workspaces have no git state: never open git tabs for them.
   const workspace = getWorkspaces().find((item) => item.id === workspaceId);
-  if ((pane === "changes" || pane === "pr") && isFolderWorkspace(workspace)) {
+  if ((pane === "changes" || pane === "pr") && workspace?.kind === "folder") {
     return;
   }
 

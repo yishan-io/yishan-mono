@@ -5,7 +5,6 @@ import { getNotificationColor } from "@renderer/ui/notification/notificationTone
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelectedWorkspace } from "../../hooks/useSelectedWorkspace";
-import { isFolderWorkspace } from "../../projectRules";
 import { useWorkspaces } from "../../queries/workspaceLookups";
 import { workspaceStore } from "../../state/workspaceStore";
 import { workspaceTone } from "../../state/workspaceStore";
@@ -15,12 +14,10 @@ import { WorkspaceKindIcon } from "./WorkspaceKindIcon";
 export function WorkspaceSelector() {
   const { t } = useTranslation();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-  const { project, workspace, workspaceId, isLocalFolder } = useSelectedWorkspace();
+  const { projectId, workspace, workspaceId } = useSelectedWorkspace();
   const agentStatusById = workspaceStore((state) => state.agentStatusByWorkspaceId);
   const unreadToneById = workspaceStore((state) => state.unreadToneByWorkspaceId);
-  const workspaces = useWorkspaces().filter((candidate) =>
-    isLocalFolder ? isFolderWorkspace(candidate) : candidate.projectId === project?.id,
-  );
+  const workspaces = useWorkspaces().filter((candidate) => candidate.projectId === projectId);
 
   const items = workspaces.map((candidate) => ({
     id: candidate.id,

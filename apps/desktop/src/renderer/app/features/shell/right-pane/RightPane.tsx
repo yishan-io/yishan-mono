@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
 import { layoutStore, selectRightPaneTab } from "@renderer/app/state/layoutStore";
-import { isGitWorkspace, useSelectedWorkspace } from "@renderer/domains/workspace";
+import { useSelectedWorkspace } from "@renderer/domains/workspace";
 import { pickPanelId, rightPanels } from "./rightPanels";
 
 export type RightPaneProps = {
@@ -14,14 +14,12 @@ export type RightPaneProps = {
  * MainPane; this view only serves healthy workspaces.
  */
 export function RightPane({ onToggleRightPane: _onToggleRightPane }: RightPaneProps = {}) {
-  const { workspaceId, workspace, project } = useSelectedWorkspace();
+  const { workspaceId, workspace } = useSelectedWorkspace();
   const activeRightPaneTab = layoutStore((state) => selectRightPaneTab(state, workspaceId));
 
-  // Non-git projects only have the panels that do not need git: fall back
-  // when the persisted selection points at a git-only panel.
-  // Folder workspaces have no real project (undefined). Derive git capability
-  // from the workspace first so folders never resolve to git-capable.
-  const gitCapable = isGitWorkspace(workspace, project);
+  // Folders only have the panels that do not need git: fall back when the
+  // persisted selection points at a git-only panel.
+  const gitCapable = workspace?.kind !== "folder";
   const activePanelId = pickPanelId(rightPanels, activeRightPaneTab, gitCapable);
 
   return (

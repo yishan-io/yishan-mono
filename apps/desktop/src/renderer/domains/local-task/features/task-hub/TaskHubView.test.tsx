@@ -96,7 +96,6 @@ vi.mock("@renderer/ui/project/projectIcons", () => ({
 vi.mock("@renderer/domains/workspace", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/workspace")>()),
   useProjects: () => projectMocks.projects,
-  supportsGitFeatures: (sourceType?: string) => sourceType !== "unknown",
 }));
 vi.mock("../tags/TagsEditor", () => ({
   TagsEditor: () => null,

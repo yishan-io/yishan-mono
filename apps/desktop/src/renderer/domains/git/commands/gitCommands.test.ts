@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { seedProjects, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { inspectGitRepository, listGitChanges } from "./gitCommands";
 
@@ -101,25 +101,5 @@ describe("gitCommands", () => {
 
     expect(result).toEqual({ isGitRepository: false });
     expect(mocks.gitInspect).not.toHaveBeenCalled();
-  });
-
-  it("returns empty git sections for a non-git workspace without calling the daemon", async () => {
-    seedWorkspaces([
-      {
-        id: "workspace-plain",
-        projectId: "project-plain",
-        name: "local",
-        sourceBranch: "",
-        branch: "",
-        localPath: "/tmp/plain-folder",
-      },
-    ]);
-
-    seedProjects([{ id: "project-plain", name: "Plain", sourceType: "unknown" }]);
-
-    const result = await listGitChanges({ workspaceId: "workspace-plain" });
-
-    expect(result).toEqual({ staged: [], unstaged: [], untracked: [] });
-    expect(mocks.listGitChanges).not.toHaveBeenCalled();
   });
 });

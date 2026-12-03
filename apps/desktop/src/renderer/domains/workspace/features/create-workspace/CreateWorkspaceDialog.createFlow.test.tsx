@@ -266,23 +266,3 @@ describe("CreateWorkspaceDialog create flow", () => {
     expect(getMockedCommands().createWorkspace).not.toHaveBeenCalled();
   });
 });
-
-describe("CreateWorkspaceDialog non-git exclusion", () => {
-  setupCreateWorkspaceDialogViewTests();
-
-  it("excludes non-git projects from the create dialog project dropdown", async () => {
-    seedProjects(getProjects(), { visibleProjectIds: ["repo-1", "repo-2", "repo-plain"] });
-
-    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
-
-    const repoSelect = screen.getAllByRole("combobox")[0];
-    if (!repoSelect) {
-      throw new Error("Repository select not found");
-    }
-    fireEvent.mouseDown(repoSelect);
-
-    expect(screen.queryByRole("option", { name: "Plain Folder" })).toBeNull();
-    expect(screen.getByRole("option", { name: "Repo One" })).toBeTruthy();
-    expect(screen.getByRole("option", { name: "Repo Two" })).toBeTruthy();
-  });
-});

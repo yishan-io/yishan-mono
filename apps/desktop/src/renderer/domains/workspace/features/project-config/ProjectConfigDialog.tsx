@@ -13,8 +13,6 @@ import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { isFolderWorkspace } from "../../projectRules";
-import { useWorkspaces } from "../../queries/workspaceLookups";
 import { CommandsSection } from "./CommandsSection";
 import { GeneralSection } from "./GeneralSection";
 import { ScriptsSection } from "./ScriptsSection";
@@ -31,35 +29,26 @@ type Props = {
 /** The dialog that edits a project's config. */
 export function ProjectConfigDialog({ project, onClose }: Props) {
   const { t } = useTranslation();
-  const workspaces = useWorkspaces();
   const [draft, setDraft] = useConfigDraft(project);
   const { isSaving, saveError, save } = useSaveConfig(project, draft, onClose);
   const [activeSection, setActiveSection] = useState<SectionId>("general");
-  const isFolderWorkspaceConfig = workspaces.some(
-    (workspace) => (workspace.projectId === project.id || workspace.id === project.id) && isFolderWorkspace(workspace),
-  );
-  const displayedSection = isFolderWorkspaceConfig && activeSection === "scripts" ? "general" : activeSection;
 
   useDialogRegistration(true);
 
-  const sectionItems = useMemo(() => getSectionItems(t, !isFolderWorkspaceConfig), [isFolderWorkspaceConfig, t]);
+  const sectionItems = useMemo(() => getSectionItems(t), [t]);
 
   return (
     <Dialog open onClose={isSaving ? undefined : onClose} fullWidth maxWidth="md">
       <DialogTitle>{t("project.actions.config")}</DialogTitle>
       <DialogContent sx={{ p: 0 }}>
         <Stack direction="row" sx={{ minHeight: 420 }}>
-          <SectionNav activeSection={displayedSection} items={sectionItems} onSelect={setActiveSection} />
+          <SectionNav activeSection={activeSection} items={sectionItems} onSelect={setActiveSection} />
           <Box sx={{ flex: 1, overflow: "auto", p: 2.5 }}>
-            {displayedSection === "general" && (
+            {activeSection === "general" && (
               <GeneralSection project={project} draft={draft} setDraft={setDraft} isSaving={isSaving} />
             )}
-            {displayedSection === "scripts" && !isFolderWorkspaceConfig && (
-              <ScriptsSection draft={draft} isSaving={isSaving} setDraft={setDraft} />
-            )}
-            {displayedSection === "commands" && (
-              <CommandsSection draft={draft} isSaving={isSaving} setDraft={setDraft} />
-            )}
+            {activeSection === "scripts" && <ScriptsSection draft={draft} isSaving={isSaving} setDraft={setDraft} />}
+            {activeSection === "commands" && <CommandsSection draft={draft} isSaving={isSaving} setDraft={setDraft} />}
           </Box>
         </Stack>
       </DialogContent>

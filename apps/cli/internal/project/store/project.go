@@ -221,7 +221,7 @@ func insertProject(ctx context.Context, tx *sql.Tx, project domain.Project, igno
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 			COALESCE(NULLIF(?, ''), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 			COALESCE(NULLIF(?, ''), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))`,
-		project.ID, project.OrganizationID, project.Name, defaultString(project.SourceType, "unknown"),
+		project.ID, project.OrganizationID, project.Name, project.SourceType,
 		project.RepoProvider, project.RepoURL, project.RepoKey, defaultString(project.Icon, "folder"),
 		defaultString(project.Color, "#1E66F5"), project.SetupScript, project.PostScript, commands,
 		project.ContextEnabled, project.TaskPrefix, project.Hidden, project.CreatedByUserID, project.CreatedAt,

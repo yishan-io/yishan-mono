@@ -1,7 +1,6 @@
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { supportsGitFeatures } from "../../../projectRules";
 import { useVisibleProjects } from "../../../queries/projectLookups";
 import { useWorkspaces } from "../../../queries/workspaceLookups";
 import { workspaceStore } from "../../../state/workspaceStore";
@@ -61,7 +60,6 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
           name: project.name,
           icon: project.icon,
           color: project.color,
-          supportsGitFeatures: supportsGitFeatures(project.sourceType),
         })),
         workspaces: treeWorkspaces,
         foldedProjectIds,

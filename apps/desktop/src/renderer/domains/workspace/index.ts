@@ -34,10 +34,8 @@ export { ScriptOutputDialog } from "./features/script-output/ScriptOutputDialog"
 export { startWorkspaceEventHandlers } from "./subscriptions/workspaceEventHandlers";
 export { WorkspaceSettingsView } from "./features/workspace-settings/WorkspaceSettingsView";
 
-export { isFolderWorkspace } from "./projectRules";
-
 // Projects: a project groups its workspaces (the daemon returns ProjectWithWorkspaces).
-export { isGitWorkspace, projectDefaultBranch, projectPath, supportsGitFeatures } from "./projectRules";
+export { projectDefaultBranch, projectPath } from "./projectRules";
 
 export {
   getProject,

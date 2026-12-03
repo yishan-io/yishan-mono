@@ -1,5 +1,4 @@
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
-import { isFolderWorkspace } from "../projectRules";
 import { useProject } from "../queries/projectLookups";
 import { useWorkspace } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
@@ -14,6 +13,6 @@ export function useSelectedWorkspace() {
   const workspace = useWorkspace(workspaceId);
   const projectId = workspace ? workspace.projectId : activeProjectId;
   const project = useProject(projectId);
-  const isLocalFolder = isFolderWorkspace(workspace) || projectId === LOCAL_FOLDER_PROJECT_ID;
+  const isLocalFolder = projectId === LOCAL_FOLDER_PROJECT_ID;
   return { workspaceId, workspace, projectId, project, isLocalFolder };
 }

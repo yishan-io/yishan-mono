@@ -8,10 +8,7 @@ import { closeAllPopups, navigatorPopupStore, openCreateWorkspace } from "./navi
 const initialWorkspaceState = workspaceStore.getState();
 
 beforeEach(() => {
-  seedProjects([
-    { id: "git", name: "Git", sourceType: "git" },
-    { id: "plain", name: "Plain", sourceType: "unknown" },
-  ]);
+  seedProjects([{ id: "git", name: "Git", sourceType: "git" }]);
   seedWorkspaces([{ id: "folder", kind: "folder", localPath: "/tmp/folder" }]);
 });
 
@@ -35,8 +32,7 @@ describe("openCreateWorkspace", () => {
     expect(openWith("")).toEqual({ kind: "createWorkspace", projectId: "git" });
   });
 
-  it("stays closed for a folder workspace and a project without git", () => {
+  it("stays closed for a folder workspace", () => {
     expect(openWith("git", "folder")).toBeNull();
-    expect(openWith("plain")).toBeNull();
   });
 });

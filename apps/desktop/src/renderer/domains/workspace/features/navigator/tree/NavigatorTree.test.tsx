@@ -51,13 +51,6 @@ const workspace2 = { id: "workspace-2", name: "Workspace 2", projectId: "project
 const folders = [{ id: "folder-1", name: "My Folder", projectId: "local-folder", isLocalFolder: true }];
 
 describe("NavigatorTree", () => {
-  it("hides the add-workspace action for a non-git project", () => {
-    renderTree([{ ...project1, supportsGitFeatures: false }], [workspace1]);
-
-    expect(screen.queryByLabelText("workspace.actions.add")).toBeNull();
-    expect(screen.getByLabelText("project.actions.menu")).toBeTruthy();
-  });
-
   it("moves workspace selection with the arrow keys across project boundaries, wrapping at the ends", () => {
     workspaceStore.setState({ activeWorkspaceId: "workspace-1" });
     renderTree([project1, project2], [workspace1, workspace2]);

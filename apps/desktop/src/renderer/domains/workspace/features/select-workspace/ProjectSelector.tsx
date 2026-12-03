@@ -7,7 +7,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuFolder } from "react-icons/lu";
 import { useSelectedWorkspace } from "../../hooks/useSelectedWorkspace";
-import { isFolderWorkspace } from "../../projectRules";
 import { useVisibleProjects } from "../../queries/projectLookups";
 import { useWorkspaces } from "../../queries/workspaceLookups";
 import { workspaceStore } from "../../state/workspaceStore";
@@ -19,7 +18,7 @@ export function ProjectSelector() {
   const { project, projectId, isLocalFolder } = useSelectedWorkspace();
   const visibleProjects = useVisibleProjects();
   const workspaces = useWorkspaces();
-  const folderWorkspaces = workspaces.filter(isFolderWorkspace);
+  const folderWorkspaces = workspaces.filter((workspace) => workspace.kind === "folder");
   const activate = (nextProjectId: string) =>
     workspaceStore.getState().activateProject({
       projectId: nextProjectId,

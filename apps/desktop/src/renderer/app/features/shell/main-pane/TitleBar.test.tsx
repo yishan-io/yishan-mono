@@ -19,7 +19,7 @@ const remoteProject: ProjectWithWorkspaces = {
 
 const folderWorkspace = buildWorkspace({
   id: "folder-1",
-  projectId: "",
+  projectId: "local-folder",
   nodeId: "node-1",
   name: "My Folder",
   sourceBranch: "",
@@ -54,7 +54,7 @@ const mocked = vi.hoisted(() => {
       workspaces: [
         {
           id: "folder-1",
-          projectId: "",
+          projectId: "local-folder",
           nodeId: "node-1",
           name: "My Folder",
           sourceBranch: "",

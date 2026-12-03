@@ -21,7 +21,7 @@ describe("buildTreeRows", () => {
       kind: "project",
       depth: 0,
       hasChildren: true,
-      project: { name: "Local Folders", supportsGitFeatures: false, isLocalFolderGroup: true },
+      project: { name: "Local Folders", isLocalFolderGroup: true },
     });
     expect(children).toHaveLength(2);
     expect(children.every((row) => row.kind === "workspace" && row.depth === 1 && row.parentId === group?.id)).toBe(

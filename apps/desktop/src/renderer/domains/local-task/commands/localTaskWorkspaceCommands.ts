@@ -1,4 +1,4 @@
-import { getProject, projectDefaultBranch, supportsGitFeatures } from "@renderer/domains/workspace";
+import { getProject, projectDefaultBranch } from "@renderer/domains/workspace";
 import { createWorkspace } from "@renderer/domains/workspace";
 import type { Task } from "@shared/contracts/generated/daemon";
 
@@ -23,8 +23,8 @@ async function launchWorkspaceForLocalTask(task: Task): Promise<string> {
 
   const projectId = task.projectId?.trim();
   const project = getProject(projectId);
-  if (!projectId || !project || !supportsGitFeatures(project.sourceType)) {
-    throw new Error("The task belongs to no git project");
+  if (!projectId || !project) {
+    throw new Error("The task belongs to no project");
   }
 
   const { name, branch } = deriveLocalTaskWorkspaceNames(task.key, task.title);

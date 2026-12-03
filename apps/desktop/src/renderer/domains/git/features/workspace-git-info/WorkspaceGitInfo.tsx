@@ -1,5 +1,4 @@
 import { Box, Stack, Typography } from "@mui/material";
-import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { ReactNode } from "react";
@@ -44,7 +43,7 @@ function BranchRow({ label, branch }: { label: string; branch: string }) {
  */
 export function WorkspaceGitInfo({ workspace, isPrimaryWorkspace }: WorkspaceGitInfoProps) {
   const { t } = useTranslation();
-  const isFolder = isFolderWorkspace(workspace);
+  const isFolder = workspace?.kind === "folder";
   const currentBranch = gitProjectionStore((state) => state.currentBranchByWorkspaceId[workspace.id] ?? "");
   const pullRequest = gitProjectionStore((state) => state.pullRequestByWorkspaceId?.[workspace.id]);
 

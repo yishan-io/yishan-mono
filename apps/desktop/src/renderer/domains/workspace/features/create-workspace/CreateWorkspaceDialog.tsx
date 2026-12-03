@@ -2,7 +2,6 @@ import { Stack } from "@mui/material";
 import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
-import { supportsGitFeatures } from "../../projectRules";
 import { useVisibleProjects } from "../../queries/projectLookups";
 import { WorkspaceDialog } from "../workspace-dialog/WorkspaceDialog";
 import { ProjectSelect } from "./ProjectSelect";
@@ -18,8 +17,7 @@ type Props = {
 /** The create-workspace dialog. */
 export function CreateWorkspaceDialog({ projectId, onClose }: Props) {
   const { t } = useTranslation();
-  // Only projects with git can have worktrees.
-  const projects = useVisibleProjects().filter((project) => supportsGitFeatures(project.sourceType));
+  const projects = useVisibleProjects();
   const form = useCreateWorkspaceForm(projects, projectId, onClose);
 
   return (

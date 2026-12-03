@@ -1,6 +1,5 @@
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
-import { isFolderWorkspace } from "../../projectRules";
 import { projectPath } from "../../projectRules";
 import { getVisibleProjects } from "../../queries/projectLookups";
 import { getWorkspaces } from "../../queries/workspaceLookups";
@@ -54,7 +53,7 @@ export function orderNavigatorWorkspaces(
   }
 
   for (const workspace of workspaces) {
-    if (isFolderWorkspace(workspace)) {
+    if (workspace.kind === "folder") {
       entries.push({ workspace, projectId: LOCAL_FOLDER_PROJECT_ID, localDisplayWorkspaceId: "" });
     }
   }

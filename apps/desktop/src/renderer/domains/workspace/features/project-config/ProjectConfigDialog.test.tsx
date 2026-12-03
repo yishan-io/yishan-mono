@@ -118,29 +118,6 @@ describe("ProjectConfigDialog", () => {
     expect(screen.queryByText("Private context hook")).toBeNull();
   });
 
-  it("hides scripts for a folder workspace", () => {
-    seedWorkspaces([
-      {
-        id: "folder-1",
-        projectId: "local-folder",
-        name: "My Folder",
-        sourceBranch: "",
-        branch: "",
-        kind: "folder",
-      },
-    ]);
-    seedProjects([
-      {
-        id: "folder-1",
-        name: "My Folder",
-      },
-    ]);
-
-    renderProjectConfigDialog("folder-1");
-
-    expect(screen.queryByRole("button", { name: "project.config.sections.scripts" })).toBeNull();
-  });
-
   it("keeps focus while editing a quick command name", () => {
     seedWorkspaces([]);
     seedProjects([

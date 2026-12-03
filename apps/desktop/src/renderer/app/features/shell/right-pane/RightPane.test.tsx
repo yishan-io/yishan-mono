@@ -583,32 +583,11 @@ describe("RightPane delete flow", () => {
     expect(await screen.findByTestId("mock-changes-tab")).toBeTruthy();
   });
 
-  it("falls back to the files pane for a non-git workspace", async () => {
-    const previousProjects = workspaceStoreState.current.projects;
-    const previousWorkspaces = workspaceStoreState.current.workspaces;
-    workspaceStoreState.current.projects = [{ id: "project-1", sourceType: "unknown" }];
-    workspaceStoreState.current.workspaces = [{ id: "workspace-1", projectId: "project-1", localPath: "/tmp/repo" }];
-
-    render(<RightPane />);
-
-    layoutStore.getState().setRightPaneTab("workspace-1", "changes");
-    // The persisted tab points at the git-only changes pane, but the files pane
-    // is what renders for a non-git workspace: files visible, changes hidden.
-    const fileManager = screen.getByTestId("mock-file-manager");
-    expect(fileManager.parentElement && window.getComputedStyle(fileManager.parentElement).visibility).toBe("visible");
-    const changesTab = screen.getByTestId("mock-changes-tab");
-    expect(changesTab.parentElement && window.getComputedStyle(changesTab.parentElement).visibility).toBe("hidden");
-    expect(screen.getByTestId("dashboard-sidebar")).toBeTruthy();
-
-    workspaceStoreState.current.projects = previousProjects;
-    workspaceStoreState.current.workspaces = previousWorkspaces;
-  });
-
   it("falls back to the files pane for a folder workspace with no project", async () => {
     const previousProjects = workspaceStoreState.current.projects;
     const previousWorkspaces = workspaceStoreState.current.workspaces;
     // Folder workspaces have no real project: selectedProject resolves to
-    // undefined (which supportsGitFeatures would treat as git-capable). The
+    // undefined. The
     // workspace-first folder guard must keep the changes pane hidden.
     workspaceStoreState.current.projects = [];
     workspaceStoreState.current.workspaces = [

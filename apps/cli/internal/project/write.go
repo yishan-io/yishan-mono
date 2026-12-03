@@ -98,6 +98,7 @@ func buildNewProject(req rpc.ProjectCreateParams) (Project, error) {
 
 // applySource derives source type and repository identity: a repository URL
 // makes a git project, a local checkout without one is keyed by its own ID.
+// A project has one of the two.
 func applySource(project *Project, req rpc.ProjectCreateParams) error {
 	repoURL := strings.TrimSpace(req.RepoURL)
 	switch {
@@ -111,7 +112,7 @@ func applySource(project *Project, req rpc.ProjectCreateParams) error {
 	case req.LocalPath != "":
 		project.SourceType, project.RepoKey = "git-local", &project.ID
 	default:
-		project.SourceType = "unknown"
+		return invalidParams("a project needs a local path or a repository URL")
 	}
 	return nil
 }

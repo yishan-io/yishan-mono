@@ -107,16 +107,30 @@ func TestCreate_GitLocalProjectIsKeyedByItsOwnID(t *testing.T) {
 	}
 }
 
+func TestCreate_RejectsAProjectWithoutASource(t *testing.T) {
+	svc, _ := newLocalTestService(t)
+	_, err := svc.Create(context.Background(), rpc.ProjectCreateParams{
+		OrganizationID: "org-1", Name: "Repo", TaskPrefix: "REPO",
+	})
+	if err == nil {
+		t.Fatal("expected a project without a path or URL to be rejected")
+	}
+}
+
 func TestCreate_RejectsDuplicatePrefixInTheSameOrganization(t *testing.T) {
 	svc, _ := newLocalTestService(t)
-	createProject(t, svc, rpc.ProjectCreateParams{OrganizationID: "org-1", Name: "One", TaskPrefix: "REPO"})
+	createProject(t, svc, rpc.ProjectCreateParams{
+		OrganizationID: "org-1", Name: "One", TaskPrefix: "REPO", LocalPath: "/src/one",
+	})
 	if _, err := svc.Create(
 		context.Background(),
-		rpc.ProjectCreateParams{OrganizationID: "org-1", Name: "Two", TaskPrefix: "REPO"},
+		rpc.ProjectCreateParams{OrganizationID: "org-1", Name: "Two", TaskPrefix: "REPO", LocalPath: "/src/two"},
 	); err == nil {
 		t.Fatal("expected a duplicate prefix to be rejected")
 	}
-	createProject(t, svc, rpc.ProjectCreateParams{OrganizationID: "org-2", Name: "Two", TaskPrefix: "REPO"})
+	createProject(t, svc, rpc.ProjectCreateParams{
+		OrganizationID: "org-2", Name: "Two", TaskPrefix: "REPO", LocalPath: "/src/two",
+	})
 }
 
 func TestCreate_RejectsInvalidInput(t *testing.T) {

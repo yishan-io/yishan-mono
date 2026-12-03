@@ -1,6 +1,5 @@
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { isFolderWorkspace } from "../projectRules";
 import { getProjects, getVisibleProjectIds } from "../queries/projectLookups";
 import { getWorkspaces, isWorkspaceListLoaded } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
@@ -15,7 +14,7 @@ function reconcileSelection(workspaces: WorkspaceRecord[]): void {
   const visibleIds = getVisibleProjectIds();
   const shown = workspaces.filter((workspace) => visibleIds.includes(workspace.projectId));
   const selected = workspaces.find((workspace) => workspace.id === activeWorkspaceId);
-  if (selected && (isFolderWorkspace(selected) || shown.includes(selected))) {
+  if (selected && (selected.kind === "folder" || shown.includes(selected))) {
     setSelection({ projectId: selected.projectId, workspaceId: selected.id });
     return;
   }

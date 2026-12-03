@@ -40,7 +40,6 @@ export function buildTreeRows({ projects, workspaces, foldedProjectIds, localFol
 
 const LOCAL_FOLDER_GROUP = {
   id: LOCAL_FOLDER_PROJECT_ID,
-  supportsGitFeatures: false,
   isLocalFolderGroup: true,
 };
 

@@ -6,8 +6,6 @@ export type TreeProject = {
   name: string;
   icon?: string | null;
   color?: string | null;
-  /** False for non-git projects; hides workspace-creation affordances. */
-  supportsGitFeatures?: boolean;
   /** Synthetic "Local Folders" group row; never a real project. */
   isLocalFolderGroup?: boolean;
 };

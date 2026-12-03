@@ -1,10 +1,4 @@
-import {
-  getProjectOfWorkspace,
-  getWorkspace,
-  isFolderWorkspace,
-  isGitWorkspace,
-  workspaceStore,
-} from "@renderer/domains/workspace";
+import { getWorkspace, workspaceStore } from "@renderer/domains/workspace";
 
 /**
  * Git feature projection Commands (desktop6-adjust.md W4).
@@ -64,9 +58,8 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
     return;
   }
 
-  // Folder workspaces (kind="folder"/sentinel project id) and non-git
-  // projects have no git state to poll.
-  if (!isGitWorkspace(workspace, getProjectOfWorkspace(workspace))) {
+  // Folders have no git state to poll.
+  if (workspace.kind === "folder") {
     return;
   }
 
@@ -127,7 +120,7 @@ export async function refreshWorkspacePullRequest(workspaceId: string): Promise<
   }
 
   // Folder workspaces have no git state nor pull requests: never query the daemon.
-  if (isFolderWorkspace(workspace)) {
+  if (workspace?.kind === "folder") {
     return;
   }
 

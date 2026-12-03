@@ -9,7 +9,7 @@
  * because `useSelectedWorkspaceGitSync` handles it.
  */
 
-import { getProjects, getWorkspaces, isGitWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces, workspaceStore } from "@renderer/domains/workspace";
 import { refreshWorkspaceGitChanges } from "../commands/gitProjectionCommands";
 import { gitProjectionStore } from "../state/gitProjectionStore";
 
@@ -99,7 +99,6 @@ export function createAllWorkspacesGitSyncRuntime() {
     const selectedWorkspaceId = workspaceStore.getState().activeWorkspaceId;
     const lastSeen = lastSeenVersionByWorktreePath;
     const activeWorkspaceIds = new Set(workspaces.map((workspace) => workspace.id));
-    const projectByProjectId = new Map(getProjects().map((project) => [project.id, project]));
 
     for (const workspaceId of refreshStateByWorkspaceId.keys()) {
       if (!activeWorkspaceIds.has(workspaceId)) {
@@ -133,9 +132,8 @@ export function createAllWorkspacesGitSyncRuntime() {
         continue;
       }
 
-      // Folder workspaces (kind="folder"/sentinel project id) and non-git
-      // projects have no git state to poll.
-      if (!isGitWorkspace(workspace, projectByProjectId.get(workspace.projectId))) {
+      // Folders have no git state to poll.
+      if (workspace.kind === "folder") {
         continue;
       }
 

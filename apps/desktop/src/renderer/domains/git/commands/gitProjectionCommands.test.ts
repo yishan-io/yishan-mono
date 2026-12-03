@@ -125,22 +125,6 @@ describe("gitProjectionCommands", () => {
     expect(setWorkspaceGitChangesCount).not.toHaveBeenCalled();
   });
 
-  it("skips git refresh for a non-git workspace", async () => {
-    const setWorkspaceGitChangesCount = vi.fn();
-    const setChangeTotals = vi.fn();
-    gitProjectionStore.setState({
-      setWorkspaceGitChangesCount,
-    });
-    workspaceStore.setState({ setChangeTotals });
-    seedProjects([{ id: "project-plain", name: "Plain", sourceType: "unknown" }]);
-
-    await refreshWorkspaceGitChanges("workspace-1");
-
-    expect(rpcMocks.listGitChanges).not.toHaveBeenCalled();
-    expect(rpcMocks.getBranchDiffSummary).not.toHaveBeenCalled();
-    expect(setWorkspaceGitChangesCount).not.toHaveBeenCalled();
-  });
-
   it("combines branch diff summary with uncommitted changes when sourceBranch is configured", async () => {
     const setWorkspaceGitChangesCount = vi.fn();
     const setChangeTotals = vi.fn();

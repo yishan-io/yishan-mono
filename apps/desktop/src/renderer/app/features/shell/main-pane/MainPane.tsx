@@ -9,7 +9,7 @@ import {
   forceFitTerminalRuntimes,
   terminalFocusStore,
 } from "@renderer/domains/terminal";
-import { isGitWorkspace, useSelectedWorkspace } from "@renderer/domains/workspace";
+import { useSelectedWorkspace } from "@renderer/domains/workspace";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
 import { useEffect, useMemo } from "react";
 import { RightArea } from "../right-pane/RightArea";
@@ -19,15 +19,11 @@ import { LaunchView } from "./launch/LaunchView";
 
 /** Renders the primary workspace pane with split-pane tabbed content, per-tab views, and pane visibility controls. */
 export function MainPane() {
-  const {
-    workspaceId: selectedWorkspaceId,
-    workspace: selectedWorkspace,
-    project: selectedProject,
-  } = useSelectedWorkspace();
+  const { workspaceId: selectedWorkspaceId, workspace: selectedWorkspace } = useSelectedWorkspace();
   const isErrorWorkspace = selectedWorkspace?.state === "error";
   const tabs = tabStore((state) => state.tabs);
   const selectedTabId = tabStore((state) => state.selectedTabId);
-  const gitCapable = isGitWorkspace(selectedWorkspace, selectedProject);
+  const gitCapable = selectedWorkspace?.kind !== "folder";
   useTabShortcuts();
 
   useEffect(() => {

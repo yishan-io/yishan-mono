@@ -1,4 +1,4 @@
-import { getProjectOfWorkspace, getWorkspace, isFolderWorkspace, isGitWorkspace } from "@renderer/domains/workspace";
+import { getWorkspace } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { GitChangesBySection } from "@shared/contracts/generated/daemon";
 
@@ -8,11 +8,11 @@ const inFlightListGitChangesByWorkspaceId = new Map<string, Promise<GitChangesBy
 export async function listGitChanges(params: { workspaceId: string }) {
   const { workspaceId } = params;
 
-  // Non-git projects have no git state: return empty sections instead of
+  // Folders have no git state: return empty sections instead of
   // hitting the daemon guard, which would surface a noisy RPC error from
   // mount-time consumers (file-tree badges, changes tab).
   const workspace = getWorkspace(workspaceId);
-  if (!isGitWorkspace(workspace, getProjectOfWorkspace(workspace))) {
+  if (workspace?.kind === "folder") {
     return { staged: [], unstaged: [], untracked: [] };
   }
 
@@ -41,7 +41,7 @@ export async function inspectGitRepository(params: { workspaceId: string }): Pro
   const workspace = getWorkspace(params.workspaceId);
 
   // Folder workspaces have no git repository: never fire git.inspect for them.
-  if (isFolderWorkspace(workspace)) {
+  if (workspace?.kind === "folder") {
     return { isGitRepository: false };
   }
 

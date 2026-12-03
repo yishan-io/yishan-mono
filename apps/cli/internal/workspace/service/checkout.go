@@ -153,7 +153,7 @@ func (s *Service) ReleasePrimary(workspaceID string) {
 // workspaces. A failure is logged: it does not undo the project change.
 func (s *Service) SyncContextLinks(owner project.Project, workspaces []workspace.Record) {
 	request := contextlink.SyncRequest{
-		ProjectID: owner.ID, NonGit: owner.SourceType == "unknown", Enabled: owner.ContextEnabled,
+		ProjectID: owner.ID, Enabled: owner.ContextEnabled,
 	}
 	if owner.RepoKey != nil {
 		request.RepoKey = *owner.RepoKey

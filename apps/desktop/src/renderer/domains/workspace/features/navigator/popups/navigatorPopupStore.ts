@@ -1,7 +1,5 @@
 import { create } from "zustand";
-import { isFolderWorkspace } from "../../../projectRules";
-import { supportsGitFeatures } from "../../../projectRules";
-import { getProject, getVisibleProjects } from "../../../queries/projectLookups";
+import { getVisibleProjects } from "../../../queries/projectLookups";
 import { getWorkspace } from "../../../queries/workspaceLookups";
 import { workspaceStore } from "../../../state/workspaceStore";
 
@@ -40,9 +38,8 @@ export function closePopup(kind: NavigatorPopup["kind"]): void {
   if (navigatorPopupStore.getState().popup?.kind === kind) navigatorPopupStore.setState({ popup: null });
 }
 
-/** Opens the create-workspace dialog; projects without git have no worktrees, so nothing opens for them. */
+/** Opens the create-workspace dialog. */
 export function openCreateWorkspaceFor(projectId: string): void {
-  if (!supportsGitFeatures(getProject(projectId)?.sourceType)) return;
   openPopup({ kind: "createWorkspace", projectId });
 }
 
@@ -50,7 +47,7 @@ export function openCreateWorkspaceFor(projectId: string): void {
 export function openCreateWorkspace(): void {
   const { activeProjectId, activeWorkspaceId } = workspaceStore.getState();
   const workspace = getWorkspace(activeWorkspaceId);
-  if (isFolderWorkspace(workspace)) return;
+  if (workspace?.kind === "folder") return;
   const projectId = activeProjectId || workspace?.projectId || getVisibleProjects()[0]?.id;
   if (projectId) openCreateWorkspaceFor(projectId);
 }
