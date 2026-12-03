@@ -1,7 +1,14 @@
 import { Box, Button, CircularProgress, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 
-import { useIsProjectsLoaded, useProjects, useVisibleProjectIds } from "@renderer/domains/workspace";
-import { refreshWorkspaceLists } from "@renderer/domains/workspace";
+import { WorkspaceGitInfo } from "@renderer/domains/git";
+import {
+  NavigatorView,
+  ProjectFilter,
+  refreshWorkspaceLists,
+  useIsProjectsLoaded,
+  useProjects,
+  useVisibleProjectIds,
+} from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { showToast } from "@renderer/toast/toastStore";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
@@ -12,8 +19,6 @@ import { useTranslation } from "react-i18next";
 import { LuPanelLeft, LuPlus, LuRefreshCw } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 import { AppMenu } from "../../app-menu/AppMenu";
-import { NavigatorView } from "../../navigator/NavigatorView";
-import { ProjectFilter } from "../../navigator/ProjectFilter";
 import { OverlayNav } from "./OverlayNav";
 
 type LeftPaneProps = {
@@ -126,7 +131,11 @@ export function LeftPane({ onCreateRepository, onToggleLeftPane }: LeftPaneProps
           <ProjectFilter />
         </Box>
       </Box>
-      <NavigatorView />
+      <NavigatorView
+        renderGitInfo={(workspace, isLocalCheckout) => (
+          <WorkspaceGitInfo workspace={workspace} isPrimaryWorkspace={isLocalCheckout} />
+        )}
+      />
       {!isProjectsLoaded ? (
         <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
           <CircularProgress size={20} />

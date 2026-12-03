@@ -209,7 +209,7 @@ vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   };
 });
 
-vi.mock("@renderer/app/features/navigator/NavigatorView", () => ({
+vi.mock("@renderer/domains/workspace/features/navigator/NavigatorView", () => ({
   NavigatorView: () => (
     <>
       {mocked.stateRef.current.projects

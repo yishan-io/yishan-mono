@@ -1,9 +1,10 @@
 import { Box } from "@mui/material";
-import { useExternalAppMenu } from "@renderer/domains/workspace";
-import { deleteLocalFolder, useWorkspaces } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import { useTranslation } from "react-i18next";
+import { deleteLocalFolder } from "../../../commands/workspaceCommands";
+import { useExternalAppMenu } from "../../../hooks/useExternalAppMenu";
+import { useWorkspaces } from "../../../state/workspaceLookups";
 import { isLocalCheckout } from "./isLocalCheckout";
 import { closePopup, openPopup, usePopup } from "./navigatorPopupStore";
 import { openWorkspaceInExternalApp, openWorkspaceInFileManager } from "./openWorkspaceFolder";

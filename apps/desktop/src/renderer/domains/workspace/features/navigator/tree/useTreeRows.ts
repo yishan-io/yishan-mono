@@ -1,17 +1,13 @@
-import {
-  filterVisibleProjects,
-  orderNavigatorWorkspaces,
-  resolveWorkspaceListDisplayName,
-  supportsGitFeatures,
-  useProjects,
-  useVisibleProjectIds,
-  useWorkspaces,
-  workspaceStatusStore,
-  workspaceTone,
-} from "@renderer/domains/workspace";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { resolveWorkspaceListDisplayName } from "../../../naming";
+import { orderNavigatorWorkspaces } from "../../../navigatorOrder";
+import { filterVisibleProjects, supportsGitFeatures } from "../../../projectRules";
+import { useProjects, useVisibleProjectIds } from "../../../state/projectLookups";
+import { useWorkspaces } from "../../../state/workspaceLookups";
+import { workspaceStatusStore } from "../../../state/workspaceStatusStore";
+import { workspaceTone } from "../../../workspaceTone";
 import { buildTreeRows } from "./buildTreeRows";
 import type { TreeRow, TreeWorkspace } from "./types";
 

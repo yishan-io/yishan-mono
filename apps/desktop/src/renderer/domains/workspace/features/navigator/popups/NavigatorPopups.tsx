@@ -1,15 +1,13 @@
-import { WorkspaceGitInfo } from "@renderer/domains/git";
-import {
-  CreateWorkspaceDialogView,
-  DeleteProjectDialog,
-  DeleteWorkspaceDialog,
-  ProjectConfigDialogView,
-  RenameWorkspaceDialogView,
-  WorkspaceInfoPopperView,
-  subscribeOpenCreateWorkspaceDialog,
-  useWorkspaces,
-} from "@renderer/domains/workspace";
-import { useEffect } from "react";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import { type ReactNode, useEffect } from "react";
+import { subscribeOpenCreateWorkspaceDialog } from "../../../commands/workspaceCommands";
+import { useWorkspaces } from "../../../state/workspaceLookups";
+import { CreateWorkspaceDialogView } from "../../create-workspace/CreateWorkspaceDialogView";
+import { DeleteWorkspaceDialog } from "../../delete-workspace/DeleteWorkspaceDialog";
+import { ProjectConfigDialogView } from "../../project-config/ProjectConfigDialogView";
+import { DeleteProjectDialog } from "../../project-delete/DeleteProjectDialog";
+import { RenameWorkspaceDialogView } from "../../rename-workspace/RenameWorkspaceDialogView";
+import { WorkspaceInfoPopperView } from "../../workspace-status/WorkspaceInfoPopperView";
 import { ProjectMenu } from "./ProjectMenu";
 import { WorkspaceMenu } from "./WorkspaceMenu";
 import {
@@ -21,8 +19,11 @@ import {
 import { isLocalCheckout } from "./isLocalCheckout";
 import { closeAllPopups, closePopup, openCreateWorkspace, usePopup } from "./navigatorPopupStore";
 
+/** Renders what Git knows about a workspace in the info popper; Git provides it, App passes it in. */
+export type RenderGitInfo = (workspace: WorkspaceRecord, isLocalCheckout: boolean) => ReactNode;
+
 /** The menus, dialogs and info popper the navigator's rows open. */
-export function NavigatorPopups() {
+export function NavigatorPopups({ renderGitInfo }: { renderGitInfo: RenderGitInfo }) {
   const projectConfig = usePopup("projectConfig");
   const deleteProject = usePopup("deleteProject");
   const createWorkspace = usePopup("createWorkspace");
@@ -68,12 +69,12 @@ export function NavigatorPopups() {
       {deleteProject ? (
         <DeleteProjectDialog projectId={deleteProject.projectId} onClose={() => closePopup("deleteProject")} />
       ) : null}
-      <HoveredWorkspaceInfo />
+      <HoveredWorkspaceInfo renderGitInfo={renderGitInfo} />
     </>
   );
 }
 
-function HoveredWorkspaceInfo() {
+function HoveredWorkspaceInfo({ renderGitInfo }: { renderGitInfo: RenderGitInfo }) {
   const hovered = hoveredWorkspaceStore((state) => state.hovered);
   const workspace = useWorkspaces()?.find((item) => item.id === hovered?.workspaceId);
 
@@ -85,7 +86,7 @@ function HoveredWorkspaceInfo() {
       onMouseEnter={keepWorkspaceHovered}
       onMouseLeave={unhoverWorkspace}
     >
-      {workspace ? <WorkspaceGitInfo workspace={workspace} isPrimaryWorkspace={isLocalCheckout(workspace)} /> : null}
+      {workspace ? renderGitInfo(workspace, isLocalCheckout(workspace)) : null}
     </WorkspaceInfoPopperView>
   );
 }

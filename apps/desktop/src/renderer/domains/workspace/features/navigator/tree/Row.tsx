@@ -1,7 +1,7 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuTriangleAlert } from "react-icons/lu";
+import { workspaceSelectionStore } from "../../../state/workspaceSelectionStore";
 import { ProjectRowActions, WorkspaceRowActions } from "./RowActions";
 import { ProjectRowIcon, WorkspaceRowIcon } from "./RowIcon";
 import { getRowHandlers } from "./getRowHandlers";

@@ -1,5 +1,6 @@
-import { getProject, supportsGitFeatures } from "@renderer/domains/workspace";
 import { create } from "zustand";
+import { supportsGitFeatures } from "../../../projectRules";
+import { getProject } from "../../../state/projectLookups";
 
 /** Where a menu opens: at an element or at the pointer. */
 type MenuAnchor = { anchorEl: HTMLElement } | { anchorPosition: { top: number; left: number } };

@@ -1,5 +1,5 @@
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import type { MouseEvent } from "react";
+import { workspaceSelectionStore } from "../../../state/workspaceSelectionStore";
 import { hoverWorkspace, unhoverWorkspace } from "../popups/hoveredWorkspaceStore";
 import { openPopup } from "../popups/navigatorPopupStore";
 import type { OnFold, TreeRow } from "./types";

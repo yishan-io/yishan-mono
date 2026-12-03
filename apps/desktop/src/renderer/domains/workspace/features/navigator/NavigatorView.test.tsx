@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 
+import { WorkspaceGitInfo } from "@renderer/domains/git/features/workspace-git-info/WorkspaceGitInfo";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { inspectGitRepository } from "../../../domains/git/commands/gitCommands";
-import { OPEN_CREATE_WORKSPACE_DIALOG_EVENT } from "../../../domains/workspace/commands/workspaceCommands";
+import { inspectGitRepository } from "../../../git/commands/gitCommands";
+import { OPEN_CREATE_WORKSPACE_DIALOG_EVENT } from "../../commands/workspaceCommands";
 import { NavigatorView } from "./NavigatorView";
 
 type MockWorkspace = {
@@ -161,7 +164,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../../shortcuts/shortcutDisplay", () => ({
+vi.mock("../../../../shortcuts/shortcutDisplay", () => ({
   getShortcutDisplayLabelById: (shortcutId: string) => {
     if (shortcutId === "create-workspace") {
       return "⌘+N";
@@ -171,21 +174,21 @@ vi.mock("../../../shortcuts/shortcutDisplay", () => ({
   },
 }));
 
-vi.mock("../../../domains/workspace/features/create-workspace/CreateWorkspaceDialogView", () => ({
+vi.mock("../create-workspace/CreateWorkspaceDialogView", () => ({
   CreateWorkspaceDialogView: ({ open }: { open: boolean }) =>
     open ? <div data-testid="create-workspace-dialog" /> : null,
 }));
 
-vi.mock("../../../domains/workspace/features/rename-workspace/RenameWorkspaceDialogView", () => ({
+vi.mock("../rename-workspace/RenameWorkspaceDialogView", () => ({
   RenameWorkspaceDialogView: ({ open }: { open: boolean }) =>
     open ? <div data-testid="rename-workspace-dialog" /> : null,
 }));
 
-vi.mock("../../../domains/workspace/commands/workspaceCloseCommand", () => ({
+vi.mock("../../commands/workspaceCloseCommand", () => ({
   closeWorkspace: mocked.closeWorkspace,
 }));
 
-vi.mock("../../../domains/workspace/commands/projectCommands", () => ({
+vi.mock("../../commands/projectCommands", () => ({
   deleteProject: mocked.deleteProject,
   updateProjectConfig: vi.fn(),
 }));
@@ -193,91 +196,37 @@ vi.mock("../../../domains/workspace/commands/projectCommands", () => ({
 vi.mock("@renderer/ui/project/projectIcons", () => ({
   renderProjectIcon: () => "R",
 }));
-vi.mock("../../../domains/workspace/state/projectLookups", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../domains/workspace/state/projectLookups")>()),
-  useLastUsedExternalAppId: () => mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
+vi.mock("../../state/projectLookups", async () =>
+  (await import("../../state/projectLookups.testUtils")).createProjectLookupsMock(
+    () => mocked.stateRef.current.projects as unknown as ProjectWithWorkspaces[],
+    () => mocked.stateRef.current.displayProjectIds,
+    () => mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
+  ),
+);
+
+vi.mock("../../state/workspaceLookups", async () =>
+  (await import("../../state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+    () => mocked.stateRef.current.workspaces as unknown as WorkspaceRecord[],
+  ),
+);
+
+vi.mock("../../commands/workspaceCommands", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../commands/workspaceCommands")>()),
+  closeWorkspace: mocked.closeWorkspace,
+  deleteLocalFolder: mocked.deleteLocalFolder,
+  reorderWorkspace: mocked.reorderWorkspace,
 }));
 
-vi.mock("@renderer/domains/workspace", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
-  const sharedWorkspace = await import("@shared/workspace/localFolderProjectId");
-  const projectRules = await import("../../../domains/workspace/projectRules");
-  const projectStore = (
-    selector: (state: {
-      projects: unknown[];
-      displayProjectIds: string[];
-      lastUsedExternalAppId?: string;
-    }) => unknown,
-  ) =>
-    selector({
-      projects: mocked.stateRef.current.projects ?? [],
-      displayProjectIds: mocked.stateRef.current.displayProjectIds ?? [],
-      lastUsedExternalAppId: mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
-    });
-  (
-    projectStore as unknown as {
-      getState: () => {
-        projects: unknown[];
-        displayProjectIds: string[];
-        lastUsedExternalAppId?: string;
-        setLastUsedExternalAppId: (appId: string) => void;
-      };
-    }
-  ).getState = () => ({
-    projects: mocked.stateRef.current.projects ?? [],
-    displayProjectIds: mocked.stateRef.current.displayProjectIds ?? [],
-    lastUsedExternalAppId: mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
-    setLastUsedExternalAppId: mocked.setLastUsedExternalAppId,
-  });
-  return {
-    ...actual,
-    useSelectedProjectId: () => mocked.stateRef.current.selectedProjectId ?? "",
-    useSelectedWorkspaceId: () => mocked.stateRef.current.selectedWorkspaceId ?? "",
-    useWorkspaces: () => mocked.stateRef.current.workspaces ?? [],
-    getWorkspaces: () => mocked.stateRef.current.workspaces ?? [],
-    getWorkspace: (id?: string) =>
-      (mocked.stateRef.current.workspaces ?? []).find((workspace: { id: string }) => workspace.id === id),
-    useSelectedWorkspaceWorktreePath: () => "",
-    closeWorkspace: mocked.closeWorkspace,
-    deleteLocalFolder: mocked.deleteLocalFolder,
-    reorderWorkspace: mocked.reorderWorkspace,
-    setLastUsedExternalAppId: mocked.setLastUsedExternalAppId,
-    deleteProject: mocked.deleteProject,
-    moveProject: mocked.moveProject,
-    getLastUsedExternalAppId: () => mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
-    useLastUsedExternalAppId: () => mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
-    useProjects: () => mocked.stateRef.current.projects ?? [],
-    getProjects: () => mocked.stateRef.current.projects ?? [],
-    useVisibleProjectIds: () => mocked.stateRef.current.displayProjectIds ?? [],
-    getVisibleProjectIds: () => mocked.stateRef.current.displayProjectIds ?? [],
-    getProject: (id?: string) =>
-      (mocked.stateRef.current.projects ?? []).find((project: { id: string }) => project.id === id),
-    LOCAL_FOLDER_PROJECT_ID: sharedWorkspace.LOCAL_FOLDER_PROJECT_ID,
-    projectStore,
-    supportsGitFeatures: projectRules.supportsGitFeatures,
-    projectPath: projectRules.projectPath,
-    projectDefaultBranch: projectRules.projectDefaultBranch,
-    filterVisibleProjects: projectRules.filterVisibleProjects,
-    ProjectConfigDialogView: ({ open }: { open: boolean }) => (open ? <div data-testid="repo-config-dialog" /> : null),
-    getProjectListPreferences: async () => ({
-      version: 1,
-      by_project: {
-        projectOrderIds: [],
-        nodeOrderByParentId: {},
-        foldedProjectIds: [],
-        foldedNodeKeys: [],
-      },
-      by_node: {
-        projectOrderIds: [],
-        nodeOrderByParentId: {},
-        foldedProjectIds: [],
-        foldedNodeKeys: [],
-      },
-      workspaceOrderByParentId: {},
-    }),
-    setProjectListPreferences: async () => undefined,
-  };
-});
+vi.mock("../../commands/projectOrderCommands", () => ({ moveProject: mocked.moveProject }));
+
+vi.mock("../project-config/ProjectConfigDialogView", () => ({
+  ProjectConfigDialogView: ({ open }: { open: boolean }) => (open ? <div data-testid="repo-config-dialog" /> : null),
+}));
+
+vi.mock("../../daemon/projectListPreferences", () => ({
+  getProjectListPreferences: async () => ({ version: 1, by_project: { foldedProjectIds: [] } }),
+  setProjectListPreferences: async () => undefined,
+}));
 
 vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
   const navState = () => ({
@@ -308,7 +257,7 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
   return { workspaceSelectionStore: navStore };
 });
 
-vi.mock("../../../domains/git/state/gitProjectionStore", () => {
+vi.mock("../../../git/state/gitProjectionStore", () => {
   const project = (
     selector: (state: {
       pullRequestByWorkspaceId: Record<string, unknown>;
@@ -327,7 +276,7 @@ vi.mock("../../../domains/git/state/gitProjectionStore", () => {
   return { gitProjectionStore: project };
 });
 
-vi.mock("../../../domains/workspace/state/projectStore", () => {
+vi.mock("../../state/projectStore", () => {
   const projectStore = (
     selector: (state: { projects: unknown[]; displayProjectIds: string[]; lastUsedExternalAppId?: string }) => unknown,
   ) =>
@@ -349,7 +298,7 @@ vi.mock("../../../domains/workspace/state/projectStore", () => {
   return { projectStore };
 });
 
-vi.mock("../../../domains/session/state/sessionStore", () => ({
+vi.mock("../../../session/state/sessionStore", () => ({
   sessionStore: Object.assign(
     vi.fn((selector: (state: { selectedOrganizationId: string }) => unknown) =>
       selector({ selectedOrganizationId: "org-1" }),
@@ -358,18 +307,18 @@ vi.mock("../../../domains/session/state/sessionStore", () => ({
   ),
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceStatusStore", () => ({
+vi.mock("../../state/workspaceStatusStore", () => ({
   workspaceStatusStore: mocked.workspaceStore,
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceCreateProgressStore", () => ({
+vi.mock("../../state/workspaceCreateProgressStore", () => ({
   workspaceCreateProgressStore: vi.fn(
     (selector: (state: { progressByWorkspaceId: Record<string, { isComplete: boolean }> }) => unknown) =>
       selector({ progressByWorkspaceId: mocked.stateRef.current.progressByWorkspaceId }),
   ),
 }));
 
-vi.mock("../../../domains/git/commands/gitCommands", () => ({
+vi.mock("../../../git/commands/gitCommands", () => ({
   // Full mock (no importOriginal) — importOriginal recurses through workspace ->
   // create-workspace -> git index and leaks the real inspectGitRepository (D10).
   inspectGitRepository: vi.fn(() => Promise.resolve({ isGitRepository: true, currentBranch: "feature/live-branch" })),
@@ -389,12 +338,16 @@ afterEach(() => {
   mocked.stateRef.current.progressByWorkspaceId = {};
 });
 
+const renderGitInfo: ComponentProps<typeof NavigatorView>["renderGitInfo"] = (workspace, isLocalCheckout) => (
+  <WorkspaceGitInfo workspace={workspace} isPrimaryWorkspace={isLocalCheckout} />
+);
+
 function renderNavigatorView() {
   const queryClient = new QueryClient();
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <NavigatorView />
+        <NavigatorView renderGitInfo={renderGitInfo} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -520,7 +473,7 @@ function renderRepoList(
   const rendered = render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <NavigatorView />
+        <NavigatorView renderGitInfo={renderGitInfo} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -1151,7 +1104,7 @@ describe("NavigatorView", () => {
         status: "review",
       },
     };
-    view.rerender(<NavigatorView />);
+    view.rerender(<NavigatorView renderGitInfo={renderGitInfo} />);
 
     fireEvent.mouseEnter(screen.getByTestId("workspace-row-workspace-1"));
     await act(async () => {
@@ -1247,7 +1200,7 @@ describe("NavigatorView", () => {
     view.rerender(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
-          <NavigatorView />
+          <NavigatorView renderGitInfo={renderGitInfo} />
         </MemoryRouter>
       </QueryClientProvider>,
     );

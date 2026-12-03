@@ -19,13 +19,13 @@ const mocked = vi.hoisted(() => {
   return { getPreference, setPreference, sessionState, workspaceState };
 });
 
-vi.mock("../../../../domains/session/state/sessionStore", () => ({
+vi.mock("../../../../session/state/sessionStore", () => ({
   sessionStore: vi.fn((selector: (state: { selectedOrganizationId: string }) => unknown) =>
     selector(mocked.sessionState),
   ),
 }));
 
-vi.mock("../../../../domains/workspace/state/projectStore", () => {
+vi.mock("../../../state/projectStore", () => {
   const projectStore = (
     selector: (state: {
       projects: unknown[];

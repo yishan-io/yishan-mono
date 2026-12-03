@@ -1,7 +1,7 @@
 import { Box } from "@mui/material";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, useRef } from "react";
+import { workspaceSelectionStore } from "../../../state/workspaceSelectionStore";
 import { Row, TREE_ROW_HEIGHT } from "./Row";
 import type { OnFold, TreeRow } from "./types";
 import { useRowDrag } from "./useRowDrag";

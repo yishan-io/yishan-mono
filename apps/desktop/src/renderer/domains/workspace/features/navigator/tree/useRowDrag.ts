@@ -1,6 +1,7 @@
-import { moveProject, reorderWorkspace } from "@renderer/domains/workspace";
 import type { DOMAttributes, DragEvent } from "react";
 import { useRef, useState } from "react";
+import { moveProject } from "../../../commands/projectOrderCommands";
+import { reorderWorkspace } from "../../../commands/workspaceCommands";
 import { type DropTarget, findDropTarget, getDropIndicatorTop } from "./dropTarget";
 import type { TreeRow } from "./types";
 

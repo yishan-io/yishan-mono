@@ -1,21 +1,16 @@
 import { Box } from "@mui/material";
-import { closeWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useRef } from "react";
-import { appHotkeys } from "../../../shortcuts/appHotkeys";
+import { appHotkeys } from "../../../../shortcuts/appHotkeys";
+import { closeWorkspace } from "../../commands/workspaceCommands";
+import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
 import { useFoldedProjects } from "./folding/useFoldedProjects";
-import { NavigatorPopups } from "./popups/NavigatorPopups";
+import { NavigatorPopups, type RenderGitInfo } from "./popups/NavigatorPopups";
 import { NavigatorTree } from "./tree/NavigatorTree";
 import { useTreeRows } from "./tree/useTreeRows";
 
-/**
- * Cross-Domain workspace navigator: renders project rows and nested workspace
- * rows with per-project fold controls, composed from Domain public APIs.
- *
- * Owned by the App (desktop7 Phase 24); Project keeps its list rules and
- * state, Workspace keeps workspace lifecycle and presentation.
- */
-export function NavigatorView() {
+/** The projects and their workspaces: pick, reorder, fold, and act on them. */
+export function NavigatorView({ renderGitInfo }: { renderGitInfo: RenderGitInfo }) {
   const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const listRef = useRef<HTMLDivElement | null>(null);
   const { foldedProjectIds, setProjectFolded } = useFoldedProjects();
@@ -33,7 +28,7 @@ export function NavigatorView() {
       <Box ref={listRef} data-testid="repo-workspace-list" sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
         <NavigatorTree rows={rows} onFold={setProjectFolded} />
       </Box>
-      <NavigatorPopups />
+      <NavigatorPopups renderGitInfo={renderGitInfo} />
     </>
   );
 }

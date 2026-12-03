@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
-import { moveProject, reorderWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { moveProject } from "../../../commands/projectOrderCommands";
+import { reorderWorkspace } from "../../../commands/workspaceCommands";
+import { workspaceSelectionStore } from "../../../state/workspaceSelectionStore";
 import { NavigatorTree } from "./NavigatorTree";
 import { buildTreeRows } from "./buildTreeRows";
 import type { TreeProject, TreeWorkspace } from "./types";
@@ -14,9 +16,11 @@ vi.mock("@tanstack/react-virtual", () => ({
     getVirtualItems: () => Array.from({ length: count }, (_, i) => ({ index: i, key: i, start: i * 30 })),
   }),
 }));
-vi.mock("@renderer/domains/workspace", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/domains/workspace")>()),
-  moveProject: vi.fn(),
+
+vi.mock("../../../commands/projectOrderCommands", () => ({ moveProject: vi.fn() }));
+
+vi.mock("../../../commands/workspaceCommands", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../commands/workspaceCommands")>()),
   reorderWorkspace: vi.fn(),
 }));
 

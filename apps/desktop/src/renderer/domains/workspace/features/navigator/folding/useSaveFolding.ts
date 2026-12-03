@@ -1,6 +1,6 @@
-import { getProjectListPreferences, setProjectListPreferences } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef } from "react";
+import { getProjectListPreferences, setProjectListPreferences } from "../../../daemon/projectListPreferences";
 
 const SAVE_DELAY_MS = 500;
 const LOAD_RETRY_BASE_MS = 1000;

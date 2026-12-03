@@ -1,10 +1,10 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { GitChangeTotals } from "@renderer/ui/git/GitChangeTotals";
 import { useTranslation } from "react-i18next";
 import { LuArchive, LuEllipsis, LuPlus } from "react-icons/lu";
-import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
+import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
+import { workspaceSelectionStore } from "../../../state/workspaceSelectionStore";
 import { openCreateWorkspace, openPopup } from "../popups/navigatorPopupStore";
 import type { TreeProject, TreeWorkspace } from "./types";
 
