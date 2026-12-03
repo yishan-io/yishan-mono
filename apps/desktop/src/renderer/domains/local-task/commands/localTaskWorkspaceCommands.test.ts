@@ -119,9 +119,7 @@ describe("Local Task workspace commands", () => {
       { id: "project-1", name: "Desktop", sourceType: "git", localPath: "/tmp/desktop", defaultBranch: "main" },
     ]);
 
-    await expect(
-      createWorkspaceForLocalTask({ ...task, projectId: "project-1", key: undefined }),
-    ).resolves.toBeUndefined();
+    await expect(createWorkspaceForLocalTask({ ...task, projectId: "project-1", key: undefined })).rejects.toThrow();
     expect(workspaceMocks.createWorkspace).not.toHaveBeenCalled();
   });
 

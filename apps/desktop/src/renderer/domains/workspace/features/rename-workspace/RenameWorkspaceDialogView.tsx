@@ -1,74 +1,56 @@
-import { Dialog, DialogContent, DialogTitle, Stack } from "@mui/material";
-import { getRendererPlatform } from "@renderer/platform/platform";
-import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useTranslation } from "react-i18next";
-
-import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { sessionStore } from "@renderer/domains/session";
-import { WorkspaceDialogSubmitButton } from "@renderer/ui/workspace/WorkspaceDialogSubmitButton";
 import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
-import { useWorkspaces } from "../../state/workspaceLookups";
-import { useRenameWorkspaceDialogState } from "./useRenameWorkspaceDialogState";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { renameWorkspace, renameWorkspaceBranch } from "../../commands/workspaceCommands";
+import { workspaceName } from "../../display/workspaceDisplayNames";
+import { WorkspaceDialog } from "../workspace-dialog/WorkspaceDialog";
 
-type RenameWorkspaceDialogViewProps = {
-  open: boolean;
-  projectId: string;
-  workspaceId?: string;
+type Props = {
+  workspace: WorkspaceRecord;
   onClose: () => void;
 };
 
-/** Renders the workspace rename dialog. */
-export function RenameWorkspaceDialogView({ open, projectId, workspaceId, onClose }: RenameWorkspaceDialogViewProps) {
+/** The dialog that renames a workspace and its branch. */
+export function RenameWorkspaceDialogView({ workspace, onClose }: Props) {
   const { t } = useTranslation();
-  const organizationId = sessionStore((state) => state.selectedOrganizationId);
-  const workspaces = useWorkspaces();
+  const currentName = workspaceName(workspace).trim();
+  const currentBranch = workspace.branch?.trim() ?? "";
+  const [nameDraft, setName] = useState(currentName);
+  const [branchDraft, setBranch] = useState(currentBranch);
+  const name = nameDraft.trim();
+  const branch = branchDraft.trim();
 
-  useDialogRegistration(open);
+  const { mutate, isPending, error } = useMutation({
+    mutationFn: async () => {
+      const target = { projectId: workspace.projectId, workspaceId: workspace.id };
+      if (name !== currentName) await renameWorkspace({ ...target, name });
+      if (branch !== currentBranch) await renameWorkspaceBranch({ ...target, branch });
+    },
+    onSuccess: onClose,
+  });
 
-  const { name, setName, targetBranch, setTargetBranch, isSaving, canRename, handleRename } =
-    useRenameWorkspaceDialogState({ open, projectId, workspaceId, workspaces });
-
-  const handleSubmit = async () => {
-    const renamed = await handleRename();
-    if (renamed) {
-      onClose();
-    }
-  };
-
-  const handleDialogKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && canRename) {
-      event.preventDefault();
-      void handleSubmit();
-    }
-  };
-
-  const submitShortcutLabel = getRendererPlatform() === "darwin" ? "⌘↵" : "Ctrl+↵";
+  const hasChanges = name !== currentName || branch !== currentBranch;
 
   return (
-    <Dialog open={open} onClose={onClose} onKeyDown={handleDialogKeyDown} fullWidth maxWidth="sm">
-      <DialogTitle sx={{ pb: 1 }}>{t("workspace.rename.title")}</DialogTitle>
-      <DialogContent sx={{ p: 2.5 }}>
-        <Stack spacing={2}>
-          <WorkspaceFields
-            name={name}
-            onNameChange={setName}
-            targetBranch={targetBranch}
-            branchInputPlaceholder={t("workspace.rename.branchNameLabel")}
-            onTargetBranchChange={setTargetBranch}
-          />
-          <WorkspaceDialogSubmitButton
-            submitLabel={t("workspace.actions.rename")}
-            submitShortcutLabel={submitShortcutLabel}
-            busy={isSaving}
-            disabled={!canRename}
-            onClick={() => {
-              void handleSubmit().catch((error) => {
-                console.error("Failed to rename workspace from dialog", getErrorMessage(error));
-              });
-            }}
-          />
-        </Stack>
-      </DialogContent>
-    </Dialog>
+    <WorkspaceDialog
+      title={t("workspace.rename.title")}
+      submitLabel={t("workspace.actions.rename")}
+      canSubmit={Boolean(name && branch) && hasChanges && !isPending}
+      busy={isPending}
+      error={error && getErrorMessage(error)}
+      onSubmit={() => mutate()}
+      onClose={onClose}
+    >
+      <WorkspaceFields
+        name={nameDraft}
+        onNameChange={setName}
+        targetBranch={branchDraft}
+        branchInputPlaceholder={t("workspace.rename.branchNameLabel")}
+        onTargetBranchChange={setBranch}
+      />
+    </WorkspaceDialog>
   );
 }

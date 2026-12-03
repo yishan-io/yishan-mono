@@ -1,4 +1,5 @@
 import { sessionStore } from "@renderer/domains/session";
+import { i18n } from "@renderer/i18n";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { ProjectCreateParams, ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -53,7 +54,7 @@ export async function createProject(input: {
   const organizationId = scope.organizationId;
   let project: ProjectWithWorkspaces;
   try {
-    if (!organizationId) return;
+    if (!organizationId) throw new Error(i18n.t("project.notice.noOrganization"));
     project = await createDaemonProject({
       organizationId,
       name: normalizedName,

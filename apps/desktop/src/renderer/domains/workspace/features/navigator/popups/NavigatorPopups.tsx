@@ -1,7 +1,8 @@
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { type ReactNode, useLayoutEffect } from "react";
 import { isLocalCheckout } from "../../../state/isLocalCheckout";
-import { useWorkspaces } from "../../../state/workspaceLookups";
+import { useProject } from "../../../state/projectLookups";
+import { useWorkspace } from "../../../state/workspaceLookups";
 import { CreateWorkspaceDialogView } from "../../create-workspace/CreateWorkspaceDialogView";
 import { DeleteWorkspaceDialog } from "../../delete-workspace/DeleteWorkspaceDialog";
 import { ProjectConfigDialogView } from "../../project-config/ProjectConfigDialogView";
@@ -23,10 +24,10 @@ export type RenderGitInfo = (workspace: WorkspaceRecord, isLocalCheckout: boolea
 
 /** The menus, dialogs and info popper the navigator's rows open. */
 export function NavigatorPopups({ renderGitInfo }: { renderGitInfo: RenderGitInfo }) {
-  const projectConfig = usePopup("projectConfig");
+  const configuredProject = useProject(usePopup("projectConfig")?.projectId);
   const deleteProject = usePopup("deleteProject");
   const createWorkspace = usePopup("createWorkspace");
-  const renameWorkspace = usePopup("renameWorkspace");
+  const renamedWorkspace = useWorkspace(usePopup("renameWorkspace")?.workspaceId);
   const deleteWorkspace = usePopup("deleteWorkspace");
 
   // A popup asked for while the navigator was away must not open when it comes back.
@@ -42,22 +43,18 @@ export function NavigatorPopups({ renderGitInfo }: { renderGitInfo: RenderGitInf
     <>
       <ProjectMenu />
       <WorkspaceMenu />
-      <CreateWorkspaceDialogView
-        open={Boolean(createWorkspace)}
-        projectId={createWorkspace?.projectId ?? ""}
-        onClose={() => closePopup("createWorkspace")}
-      />
-      <RenameWorkspaceDialogView
-        open={Boolean(renameWorkspace)}
-        projectId={renameWorkspace?.projectId ?? ""}
-        workspaceId={renameWorkspace?.workspaceId ?? ""}
-        onClose={() => closePopup("renameWorkspace")}
-      />
-      <ProjectConfigDialogView
-        open={Boolean(projectConfig)}
-        repoId={projectConfig?.projectId ?? ""}
-        onClose={() => closePopup("projectConfig")}
-      />
+      {createWorkspace ? (
+        <CreateWorkspaceDialogView
+          projectId={createWorkspace.projectId}
+          onClose={() => closePopup("createWorkspace")}
+        />
+      ) : null}
+      {renamedWorkspace ? (
+        <RenameWorkspaceDialogView workspace={renamedWorkspace} onClose={() => closePopup("renameWorkspace")} />
+      ) : null}
+      {configuredProject ? (
+        <ProjectConfigDialogView project={configuredProject} onClose={() => closePopup("projectConfig")} />
+      ) : null}
       {deleteWorkspace ? (
         <DeleteWorkspaceDialog
           workspaceId={deleteWorkspace.workspaceId}
@@ -74,7 +71,7 @@ export function NavigatorPopups({ renderGitInfo }: { renderGitInfo: RenderGitInf
 
 function HoveredWorkspaceInfo({ renderGitInfo }: { renderGitInfo: RenderGitInfo }) {
   const hovered = hoveredWorkspaceStore((state) => state.hovered);
-  const workspace = useWorkspaces()?.find((item) => item.id === hovered?.workspaceId);
+  const workspace = useWorkspace(hovered?.workspaceId);
 
   return (
     <WorkspaceInfoPopperView

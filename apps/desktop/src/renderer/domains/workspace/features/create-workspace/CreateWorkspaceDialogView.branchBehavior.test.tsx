@@ -26,7 +26,7 @@ describe("CreateWorkspaceDialogView branch behavior", () => {
       true,
     );
 
-    renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect((screen.getByPlaceholderText("workspace.create.branchNameLabel") as HTMLInputElement).value).toBe(
@@ -67,7 +67,7 @@ describe("CreateWorkspaceDialogView branch behavior", () => {
       true,
     );
 
-    renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
 
     const branchInput = (await screen.findByPlaceholderText("workspace.create.branchNameLabel")) as HTMLInputElement;
     fireEvent.change(branchInput, { target: { value: "team-core/manual-branch" } });
@@ -94,50 +94,6 @@ describe("CreateWorkspaceDialogView branch behavior", () => {
     });
   });
 
-  it("resets branch edit flag when dialog reopens", async () => {
-    workspaceSettingsStore.setState(
-      {
-        ...workspaceSettingsStore.getState(),
-        prefixMode: "custom",
-        customPrefix: "Team Core",
-      },
-      true,
-    );
-
-    const { rerender } = renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
-
-    const branchInput = (await screen.findByPlaceholderText("workspace.create.branchNameLabel")) as HTMLInputElement;
-    fireEvent.change(branchInput, { target: { value: "team-core/tmp" } });
-    fireEvent.change(branchInput, { target: { value: "team-core/" } });
-
-    rerender(<CreateWorkspaceDialogView open={false} projectId="repo-1" onClose={() => {}} />);
-    rerender(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
-
-    await waitFor(() => {
-      expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
-    });
-
-    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
-      target: { value: "Reopen Prefix Workspace" },
-    });
-    await waitFor(() => {
-      expect((screen.getByRole("button", { name: /workspace\.actions\.create/ }) as HTMLButtonElement).disabled).toBe(
-        false,
-      );
-    });
-    fireEvent.click(screen.getByRole("button", { name: /workspace\.actions\.create/ }));
-
-    await waitFor(() => {
-      expect(getMockedCommands().createWorkspace).toHaveBeenCalledWith({
-        projectId: "repo-1",
-        nodeId: undefined,
-        name: "Reopen Prefix Workspace",
-        sourceBranch: "main",
-        targetBranch: "team-core/reopen-prefix-workspace",
-      });
-    });
-  });
-
   it("uses git author for user prefix when configured", async () => {
     workspaceSettingsStore.setState(
       {
@@ -158,7 +114,7 @@ describe("CreateWorkspaceDialogView branch behavior", () => {
       },
     ]);
 
-    renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect(getMockedCommands().getGitAuthorName).toHaveBeenCalledWith({

@@ -1,9 +1,7 @@
 import { i18n } from "@renderer/i18n";
-import { showToast } from "@renderer/toast/toastStore";
 import { daemonClient } from "@renderer/transport/daemon";
-import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { projectPath } from "../project/projectRules";
-import { getProjects } from "../state/projectLookups";
+import { getProject } from "../state/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
@@ -25,74 +23,38 @@ type CreateWorkspaceInput = {
 
 const WORKSPACE_CREATE_TIMEOUT_MS = 40 * 60 * 1_000;
 
-/** Creates one workspace through the daemon and starts progress tracking after acceptance. */
-export async function createWorkspace(input: CreateWorkspaceInput): Promise<string | undefined> {
-  const normalizedName = input.name.trim();
-  const projectId = input.projectId;
+/**
+ * Asks the daemon to create a workspace and starts tracking its progress once
+ * accepted. Rejects when it is not; a later failure arrives as a daemon event.
+ */
+export async function createWorkspace(input: CreateWorkspaceInput): Promise<string> {
+  const project = getProject(input.projectId);
+  const organizationId = sessionStore.getState().selectedOrganizationId?.trim();
+  if (!organizationId) throw new Error(i18n.t("workspace.notice.noOrganization"));
+  if (!project) throw new Error(i18n.t("workspace.notice.noRepoKey"));
+  const sourcePath = projectPath(project);
+  if (!sourcePath) throw new Error(i18n.t("workspace.notice.noLocalPath"));
+  const sourceBranch = input.sourceBranch?.trim();
+  if (!sourceBranch) throw new Error(i18n.t("workspace.notice.noSourceBranch"));
 
-  if (!projectId || !normalizedName) {
-    return;
-  }
-
-  const project = getProjects().find((item) => item.id === projectId);
-  const organizationId = sessionStore.getState().selectedOrganizationId?.trim() || "";
-
-  const repoKey = project?.repoKey?.trim() || project?.id || "";
-  const sourcePath = project ? projectPath(project) : "";
-  const sourceBranch = input.sourceBranch?.trim() || "";
-  const targetBranch = input.targetBranch?.trim() || sourceBranch;
-  const missingPrerequisiteMessage = !organizationId
-    ? i18n.t("workspace.notice.noOrganization")
-    : !repoKey
-      ? i18n.t("workspace.notice.noRepoKey")
-      : !sourcePath
-        ? i18n.t("workspace.notice.noLocalPath")
-        : !sourceBranch
-          ? i18n.t("workspace.notice.noSourceBranch")
-          : !targetBranch
-            ? i18n.t("workspace.notice.noTargetBranch")
-            : undefined;
-  if (missingPrerequisiteMessage) {
-    showToast({
-      severity: "error",
-      title: i18n.t("workspace.notice.createFailed"),
-      message: missingPrerequisiteMessage,
-    });
-    return;
-  }
-
-  const normalizedNodeId = input.nodeId?.trim() || "";
-
-  let workspaceId: string;
-  try {
-    ({ id: workspaceId } = await daemonClient.call(
-      "workspace.create",
-      {
-        organizationId,
-        nodeId: normalizedNodeId || undefined,
-        localTaskId: input.localTaskId?.trim() || undefined,
-        projectId,
-        repoKey,
-        workspaceName: normalizedName,
-        sourcePath,
-        sourceBranch,
-        targetBranch,
-        contextEnabled: project?.contextEnabled ?? workspaceSettingsStore.getState().isDefaultContextEnabled,
-        setupHook: project?.setupScript?.trim() || undefined,
-        taskRun: input.taskRun,
-      },
-      WORKSPACE_CREATE_TIMEOUT_MS,
-    ));
-  } catch (error) {
-    showToast({
-      severity: "error",
-      title: i18n.t("workspace.notice.createFailed"),
-      message: getErrorMessage(error) || i18n.t("workspace.notice.createError"),
-    });
-    return;
-  }
-
+  const { id: workspaceId } = await daemonClient.call(
+    "workspace.create",
+    {
+      organizationId,
+      nodeId: input.nodeId?.trim() || undefined,
+      localTaskId: input.localTaskId?.trim() || undefined,
+      projectId: project.id,
+      repoKey: project.repoKey?.trim() || project.id,
+      workspaceName: input.name.trim(),
+      sourcePath,
+      sourceBranch,
+      targetBranch: input.targetBranch?.trim() || sourceBranch,
+      contextEnabled: project.contextEnabled ?? workspaceSettingsStore.getState().isDefaultContextEnabled,
+      setupHook: project.setupScript?.trim() || undefined,
+      taskRun: input.taskRun,
+    },
+    WORKSPACE_CREATE_TIMEOUT_MS,
+  );
   workspaceCreateProgressStore.getState().startWorkspaceCreateProgress(workspaceId);
-
   return workspaceId;
 }

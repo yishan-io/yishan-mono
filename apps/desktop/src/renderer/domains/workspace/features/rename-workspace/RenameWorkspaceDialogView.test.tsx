@@ -6,8 +6,8 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   getMockedCommands,
+  renameTarget,
   renderDialog,
-  seedRenameWorkspace,
   setupCreateWorkspaceDialogViewTests,
 } from "../create-workspace/CreateWorkspaceDialogView.testRender";
 import { RenameWorkspaceDialogView } from "./RenameWorkspaceDialogView";
@@ -16,9 +16,9 @@ describe("CreateWorkspaceDialogView rename flow", () => {
   setupCreateWorkspaceDialogViewTests();
 
   it("shows rename mode with editable workspace and branch names only", () => {
-    seedRenameWorkspace();
+    const workspace = renameTarget();
 
-    renderDialog(<RenameWorkspaceDialogView open projectId="repo-1" workspaceId="workspace-1" onClose={() => {}} />);
+    renderDialog(<RenameWorkspaceDialogView workspace={workspace} onClose={() => {}} />);
 
     expect(getMockedCommands().listGitBranches).not.toHaveBeenCalled();
     expect((screen.getByPlaceholderText("workspace.create.namePlaceholder") as HTMLInputElement).value).toBe(
@@ -31,9 +31,9 @@ describe("CreateWorkspaceDialogView rename flow", () => {
 
   it("renames workspace and branch in rename mode", async () => {
     const onClose = vi.fn();
-    seedRenameWorkspace();
+    const workspace = renameTarget();
 
-    renderDialog(<RenameWorkspaceDialogView open projectId="repo-1" workspaceId="workspace-1" onClose={onClose} />);
+    renderDialog(<RenameWorkspaceDialogView workspace={workspace} onClose={onClose} />);
 
     fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
       target: { value: "Workspace Renamed" },
@@ -65,9 +65,9 @@ describe("CreateWorkspaceDialogView rename flow", () => {
   it("does not close rename dialog when branch rename fails", async () => {
     const onClose = vi.fn();
     getMockedCommands().renameWorkspaceBranch.mockRejectedValueOnce(new Error("rename failed"));
-    seedRenameWorkspace();
+    const workspace = renameTarget();
 
-    renderDialog(<RenameWorkspaceDialogView open projectId="repo-1" workspaceId="workspace-1" onClose={onClose} />);
+    renderDialog(<RenameWorkspaceDialogView workspace={workspace} onClose={onClose} />);
 
     fireEvent.change(screen.getByPlaceholderText("workspace.rename.branchNameLabel"), {
       target: { value: "feature/renamed" },
@@ -77,6 +77,7 @@ describe("CreateWorkspaceDialogView rename flow", () => {
     await waitFor(() => {
       expect(getMockedCommands().renameWorkspaceBranch).toHaveBeenCalled();
     });
+    expect((await screen.findByRole("alert")).textContent).toContain("rename failed");
     expect(onClose).not.toHaveBeenCalled();
   });
 });

@@ -6,6 +6,7 @@ import { initI18n } from "@renderer/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { useProject } from "../../state/projectLookups";
 import { projectStore } from "../../state/projectStore";
 import { ProjectConfigDialogView } from "./ProjectConfigDialogView";
 
@@ -36,12 +37,18 @@ function setProject(localPath = "/tmp/current") {
   seedProjects([{ id: "project-1", name: "Core", localPath }]);
 }
 
+/** Passes the seeded project on, as the navigator does. */
+function LiveDialog({ onClose }: { onClose: () => void }) {
+  const project = useProject("project-1");
+  return project ? <ProjectConfigDialogView project={project} onClose={onClose} /> : null;
+}
+
 function renderDialog() {
   const onClose = vi.fn();
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   const view = render(
     <QueryClientProvider client={queryClient}>
-      <ProjectConfigDialogView open repoId="project-1" onClose={onClose} />
+      <LiveDialog onClose={onClose} />
     </QueryClientProvider>,
   );
   return { ...view, onClose, queryClient };
@@ -128,24 +135,6 @@ describe("Project config local path", () => {
     expect(screen.getByRole("alert").textContent).toContain("Path is unavailable");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
-  });
-
-  it("clears a save error when the existing config dialog is reopened", async () => {
-    mocked.updateProjectConfig.mockRejectedValueOnce(new Error("Save rejected"));
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const { rerender, queryClient, onClose } = renderDialog();
-    await waitFor(() => expect(screen.getByDisplayValue("Core")).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Save rejected");
-    const renderWithOpen = (open: boolean) => (
-      <QueryClientProvider client={queryClient}>
-        <ProjectConfigDialogView open={open} repoId="project-1" onClose={onClose} />
-      </QueryClientProvider>
-    );
-    rerender(renderWithOpen(false));
-    rerender(renderWithOpen(true));
-    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
-    expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
   it("saves an unchanged empty remote path when the project has no path", async () => {

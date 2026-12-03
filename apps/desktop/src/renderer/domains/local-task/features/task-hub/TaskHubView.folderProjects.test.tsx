@@ -2,6 +2,7 @@
 
 import { updateCachedProjects } from "@renderer/domains/workspace";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { toastStore } from "@renderer/toast/toastStore";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -196,6 +197,20 @@ describe("TaskHubView folder projects", () => {
 
     expect(workspaceCommands.createWorkspaceForLocalTask).toHaveBeenCalledOnce();
     expect(screen.queryByText("localTask.workspace.details")).toBeNull();
+  });
+
+  it("reports a rejected launch and lets the user start again", async () => {
+    workspaceCommands.createWorkspaceForLocalTask.mockRejectedValueOnce(new Error("Branch exists"));
+    render(<TaskHubView />);
+    const startButton = screen.getByRole("button", { name: "localTask.actions.startWorkspaceForTask: Ship Task Hub" });
+
+    await userEvent.setup().click(startButton);
+
+    await waitFor(() =>
+      expect(toastStore.getState().queue).toEqual([expect.objectContaining({ message: "Branch exists" })]),
+    );
+    await waitFor(() => expect(startButton.getAttribute("disabled")).toBeNull());
+    toastStore.setState({ queue: [] });
   });
 
   it("keeps each task's create action busy while concurrent launches are in progress", async () => {

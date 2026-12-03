@@ -1020,6 +1020,16 @@ describe("projectCommands", () => {
     expect(rpcMocks.workspaceSyncContextLink).not.toHaveBeenCalled();
   });
 
+  it("rejects a config save and a new project without an organization", async () => {
+    sessionStore.setState({ selectedOrganizationId: undefined });
+    seedProjects([{ id: "repo-1", name: "Repo 1" }]);
+
+    await expect(updateProjectConfig("repo-1", { name: "Renamed" })).rejects.toThrow();
+    await expect(
+      createProject({ name: "Remote", taskPrefix: "REM", gitUrl: "https://example.com/repo.git" }),
+    ).rejects.toThrow();
+  });
+
   it("syncs context links across all project workspaces when contextEnabled changes", async () => {
     seedProjects([
       {

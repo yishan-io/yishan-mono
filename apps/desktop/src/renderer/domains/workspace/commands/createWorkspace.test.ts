@@ -7,13 +7,14 @@ const mocks = vi.hoisted(() => ({
   addWorkspace: vi.fn(),
   activateWorkspace: vi.fn(),
   createWorkspace: vi.fn(),
-  showToast: vi.fn(),
   projectState: { projects: [] as Array<Record<string, unknown>> },
   sessionState: { selectedOrganizationId: "org-1" },
   startWorkspaceCreateProgress: vi.fn(),
 }));
 
-vi.mock("../state/projectLookups", () => ({ getProjects: () => mocks.projectState.projects }));
+vi.mock("../state/projectLookups", () => ({
+  getProject: (id: string) => mocks.projectState.projects.find((project) => project.id === id),
+}));
 vi.mock("@renderer/domains/session", () => ({
   sessionStore: { getState: () => mocks.sessionState },
   getQueryScope: () => ({ organizationId: mocks.sessionState.selectedOrganizationId }),
@@ -22,9 +23,6 @@ vi.mock("../state/workspaceCreateProgressStore", () => ({
   workspaceCreateProgressStore: {
     getState: () => ({ startWorkspaceCreateProgress: mocks.startWorkspaceCreateProgress }),
   },
-}));
-vi.mock("@renderer/toast/toastStore", () => ({
-  showToast: mocks.showToast,
 }));
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
@@ -72,12 +70,12 @@ describe("createWorkspace", () => {
       },
       "The selected project is missing its local path.",
     ],
-  ])("shows a visible error when the %s prerequisite is missing", async (_prerequisite, setup, message) => {
+  ])("rejects when the %s prerequisite is missing", async (_prerequisite, setup, message) => {
     setup();
 
-    await createWorkspace({ projectId: "project-1", name: "new-workspace", sourceBranch: "main" });
-
-    expect(mocks.showToast).toHaveBeenCalledWith({ severity: "error", title: "Failed to create workspace", message });
+    await expect(
+      createWorkspace({ projectId: "project-1", name: "new-workspace", sourceBranch: "main" }),
+    ).rejects.toThrow(message);
     expect(mocks.createWorkspace).not.toHaveBeenCalled();
   });
 
@@ -111,18 +109,15 @@ describe("createWorkspace", () => {
     );
   });
 
-  it("shows a visible error when a requested node cannot be used", async () => {
+  it("rejects when a requested node cannot be used", async () => {
     mocks.projectState.projects = [
       { id: "project-1", repoKey: "repo-1", workspaces: [{ kind: "primary", localPath: "/projects/one" }] },
     ];
     mocks.createWorkspace.mockRejectedValue(new Error("Selected node is offline"));
 
-    await createWorkspace({ projectId: "project-1", name: "new-workspace", sourceBranch: "main", nodeId: "node-1" });
-
-    expect(mocks.showToast).toHaveBeenCalledWith({
-      severity: "error",
-      title: "Failed to create workspace",
-      message: "Selected node is offline",
-    });
+    await expect(
+      createWorkspace({ projectId: "project-1", name: "new-workspace", sourceBranch: "main", nodeId: "node-1" }),
+    ).rejects.toThrow("Selected node is offline");
+    expect(mocks.startWorkspaceCreateProgress).not.toHaveBeenCalled();
   });
 });

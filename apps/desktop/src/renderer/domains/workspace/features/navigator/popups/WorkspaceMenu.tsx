@@ -41,7 +41,7 @@ export function WorkspaceMenu() {
       {
         id: "workspace-rename",
         label: t("workspace.actions.rename"),
-        onSelect: () => openPopup({ kind: "renameWorkspace", projectId: workspace.projectId, workspaceId }),
+        onSelect: () => openPopup({ kind: "renameWorkspace", workspaceId }),
       },
       {
         id: "workspace-delete",

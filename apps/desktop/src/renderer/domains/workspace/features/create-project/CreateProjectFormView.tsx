@@ -1,4 +1,5 @@
 import {
+  Alert,
   Box,
   Button,
   ButtonGroup,
@@ -33,7 +34,7 @@ export function CreateProjectFormView({
   const { t } = useTranslation();
   const {
     repoDraft,
-    pathError,
+    error,
     isCreating,
     isCreateDisabled,
     handlePickRepoFolder,
@@ -94,8 +95,6 @@ export function CreateProjectFormView({
         </Typography>
         <TextField
           autoFocus={autoFocus}
-          error={!!pathError}
-          helperText={pathError}
           value={repoDraft.source === "local" ? repoDraft.path : repoDraft.gitUrl}
           disabled={isCreating}
           onChange={(event) => handleLocationChange(event.target.value)}
@@ -167,6 +166,7 @@ export function CreateProjectFormView({
           helperText={t("project.form.taskPrefixHelp")}
         />
       </Box>
+      {error ? <Alert severity="error">{error}</Alert> : null}
       <Stack
         direction="row"
         spacing={1}

@@ -5,6 +5,7 @@ import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getProject } from "../../state/projectLookups";
 import { ProjectConfigDialogView } from "./ProjectConfigDialogView";
 
 const mocked = vi.hoisted(() => ({
@@ -14,29 +15,6 @@ const mocked = vi.hoisted(() => ({
   openEntryInExternalApp: vi.fn(),
   openLocalFolderDialog: vi.fn(),
 }));
-
-vi.mock("@renderer/domains/workspace", async () => {
-  // A full mock avoids importOriginal recursing project -> workspace -> project (D8).
-  // The project readers the workspace lookups use, built from modules with
-  // no domain imports: importing state/projectLookups here would load the
-  // session -> organization -> workspace chain, which waits on
-  // this very mock.
-  const { EMPTY_PROJECTS, projectKeys } = await import("../../queries/projectKeys");
-  const { useQueryCacheData } = await import("@renderer/query/useQueryCacheData");
-  const { rendererQueryClient } = await import("@renderer/query/queryClient");
-  const { useQueryScope } = await import("../../../session/hooks/useQueryScope");
-  const { getQueryScope } = await import("../../../session/queryScope");
-  return {
-    getProjects: () =>
-      rendererQueryClient.getQueryData(projectKeys.listWithWorkspaces(getQueryScope())) ?? EMPTY_PROJECTS,
-    useProjects: () => useQueryCacheData(projectKeys.listWithWorkspaces(useQueryScope())) ?? EMPTY_PROJECTS,
-    isProjectsLoaded: () =>
-      rendererQueryClient.getQueryData(projectKeys.listWithWorkspaces(getQueryScope())) !== undefined,
-    updateProjectConfig: mocked.updateProjectConfig,
-    ensureProjectTaskPrefix: mocked.ensureProjectTaskPrefix,
-    openLocalFolderDialog: mocked.openLocalFolderDialog,
-  };
-});
 
 vi.mock("../../commands/projectTaskPrefix", () => ({
   copyProjectTaskPrefix: mocked.copyProjectTaskPrefix,
@@ -54,9 +32,12 @@ vi.mock("@renderer/domains/files", async (importOriginal) => {
 function renderProjectConfigDialog(repoId = "repo-1") {
   const queryClient = new QueryClient();
 
+  const project = getProject(repoId);
+  if (!project) throw new Error(`${repoId} is not seeded`);
+
   return render(
     <QueryClientProvider client={queryClient}>
-      <ProjectConfigDialogView open repoId={repoId} onClose={() => {}} />
+      <ProjectConfigDialogView project={project} onClose={() => {}} />
     </QueryClientProvider>,
   );
 }

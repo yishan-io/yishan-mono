@@ -74,26 +74,6 @@ vi.mock("../../commands/workspaceCommands", () => ({
   },
 }));
 
-vi.mock("@renderer/domains/workspace", async () => {
-  const { workspaceSettingsStore } = await import("../../state/workspaceSettingsStore");
-  const { useWorkspaceBranchPrefixSettings } = await import("../../hooks/useWorkspaceBranchPrefixSettings");
-  const { resolveGitBranchPrefix } = await import("../../branch-naming/branchPrefix");
-  return {
-    workspaceSettingsStore,
-    useWorkspaceBranchPrefixSettings,
-    resolveGitBranchPrefix,
-    get createWorkspace() {
-      return getMockedCommands().createWorkspace;
-    },
-    get renameWorkspace() {
-      return getMockedCommands().renameWorkspace;
-    },
-    get renameWorkspaceBranch() {
-      return getMockedCommands().renameWorkspaceBranch;
-    },
-  };
-});
-
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
     "agent.listModels": (params) => getMockedCommands().listAgentModels(params),

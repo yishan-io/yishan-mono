@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -357,7 +358,7 @@ describe("SettingsView", () => {
   });
 
   it("renders git workspace settings panel when workspace tab is selected", async () => {
-    render(
+    renderWithQueryClient(
       <AppThemePreferenceProvider>
         <MemoryRouter initialEntries={["/settings?tab=workspace"]}>
           <Routes>

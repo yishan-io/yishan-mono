@@ -38,6 +38,10 @@
       "delete": "删除项目",
       "register": "注册项目"
     },
+    "notice": {
+      "noOrganization": "请先选择组织。",
+      "notFound": "该项目已不存在。"
+    },
     "config": {
       "localPath": "本地路径",
       "chooseLocalFolder": "选择本地文件夹",

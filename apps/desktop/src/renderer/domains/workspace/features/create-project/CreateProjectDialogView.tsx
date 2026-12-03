@@ -14,25 +14,11 @@ export function CreateProjectDialogView({ open, onClose }: CreateProjectDialogVi
   const [isCreating, setIsCreating] = useState(false);
   useDialogRegistration(open);
 
-  const handleClose = () => {
-    if (isCreating) {
-      return;
-    }
-    onClose();
-  };
-
-  const handleDialogClose = (_event: React.SyntheticEvent, reason: "backdropClick" | "escapeKeyDown") => {
-    if (reason === "escapeKeyDown" && isCreating) {
-      return;
-    }
-    onClose();
-  };
-
   return (
-    <Dialog open={open} onClose={handleDialogClose} fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={isCreating ? undefined : onClose} fullWidth maxWidth="sm">
       <DialogTitle>{t("project.actions.addRepository")}</DialogTitle>
       <DialogContent sx={{ pb: 2.5 }}>
-        <CreateProjectFormView onCreated={onClose} onCancel={handleClose} onBusyChange={setIsCreating} />
+        <CreateProjectFormView onCreated={onClose} onCancel={onClose} onBusyChange={setIsCreating} />
       </DialogContent>
     </Dialog>
   );

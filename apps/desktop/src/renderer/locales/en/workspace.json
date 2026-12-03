@@ -119,9 +119,7 @@
       "noOrganization": "Select an organization before creating a workspace.",
       "noRepoKey": "The selected project is missing its repository key.",
       "noLocalPath": "The selected project is missing its local path.",
-      "noSourceBranch": "Select a source branch before creating a workspace.",
-      "noTargetBranch": "Enter a target branch before creating a workspace.",
-      "createError": "Workspace creation failed."
+      "noSourceBranch": "Select a source branch before creating a workspace."
     }
   }
 }

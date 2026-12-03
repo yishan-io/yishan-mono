@@ -119,9 +119,7 @@
       "noOrganization": "创建工作区前请先选择组织。",
       "noRepoKey": "所选项目缺少仓库标识。",
       "noLocalPath": "所选项目缺少本地路径。",
-      "noSourceBranch": "创建工作区前请先选择源分支。",
-      "noTargetBranch": "创建工作区前请先填写目标分支。",
-      "createError": "工作区创建失败。"
+      "noSourceBranch": "创建工作区前请先选择源分支。"
     }
   }
 }

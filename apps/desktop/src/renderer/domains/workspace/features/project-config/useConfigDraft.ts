@@ -2,7 +2,7 @@ import { DEFAULT_PROJECT_ICON_ID } from "@renderer/ui/project/projectIconPresets
 import { findProjectIconOption } from "@renderer/ui/project/projectIcons";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { generateId } from "@shared/ids/generateId";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useState } from "react";
 import { projectPath } from "../../project/projectRules";
 
 export type CommandDraft = {
@@ -32,54 +32,22 @@ export function createCommandDraft(name: string, command: string): CommandDraft 
   };
 }
 
-function getDefaultDraft(): ConfigDraft {
+function createConfigDraft(project: ProjectWithWorkspaces): ConfigDraft {
   return {
-    name: "",
-    localPath: "",
-    contextEnabled: true,
-    icon: DEFAULT_PROJECT_ICON_ID,
-    color: DEFAULT_ICON_BG_COLOR,
-    setupScript: "",
-    postScript: "",
-    commands: [],
+    name: project.name,
+    localPath: projectPath(project),
+    contextEnabled: project.contextEnabled,
+    icon: findProjectIconOption(project.icon)?.id ?? DEFAULT_PROJECT_ICON_ID,
+    color: project.color,
+    setupScript: project.setupScript,
+    postScript: project.postScript,
+    commands: project.commands
+      .filter((item) => item.command)
+      .map((item) => createCommandDraft(item.name || item.command, item.command)),
   };
 }
 
-type Input = {
-  open: boolean;
-  repoId: string;
-  projects: ProjectWithWorkspaces[];
-};
-
-export function useConfigDraft({ open, repoId, projects }: Input) {
-  const repo = projects.find((item) => item.id === repoId);
-  const [draft, setDraft] = useState<ConfigDraft>(getDefaultDraft);
-
-  const initializeDraft = useEffectEvent(() => {
-    if (!repo) {
-      return;
-    }
-
-    setDraft({
-      name: repo.name,
-      localPath: projectPath(repo),
-      contextEnabled: repo.contextEnabled,
-      icon: findProjectIconOption(repo.icon)?.id ?? DEFAULT_PROJECT_ICON_ID,
-      color: repo.color,
-      setupScript: repo.setupScript,
-      postScript: repo.postScript,
-      commands: repo.commands
-        .filter((item) => item.command)
-        .map((item) => createCommandDraft(item.name || item.command, item.command)),
-    });
-  });
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: The Effect Event reads fresh project data without resetting drafts on store refresh.
-  useEffect(() => {
-    if (open && repo?.id) {
-      initializeDraft();
-    }
-  }, [open, repo?.id]);
-
-  return { repo, draft, setDraft };
+/** The edits to a project's config; a refresh of the project does not touch them. */
+export function useConfigDraft(project: ProjectWithWorkspaces) {
+  return useState<ConfigDraft>(() => createConfigDraft(project));
 }

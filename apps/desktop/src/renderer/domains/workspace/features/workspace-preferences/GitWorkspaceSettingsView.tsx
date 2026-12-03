@@ -1,15 +1,13 @@
 import { Box, MenuItem, Stack, Typography } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
-import { type GitBranchPrefixMode, resolveGitBranchPrefix } from "../../branch-naming/branchPrefix";
-import { useGitAuthorName } from "../../branch-naming/gitAuthorName";
+import type { GitBranchPrefixMode } from "../../branch-naming/branchPrefix";
+import { useBranchPrefix } from "../../hooks/useBranchPrefix";
 
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsCompactTextField } from "@renderer/ui/settings/SettingsCompactTextField";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { projectPath } from "../../project/projectRules";
 import { useProjects } from "../../state/projectLookups";
 import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
 import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
@@ -30,18 +28,8 @@ export function GitWorkspaceSettingsView() {
   const setPrefixMode = workspaceSettingsStore((state) => state.setPrefixMode);
   const setCustomPrefix = workspaceSettingsStore((state) => state.setCustomPrefix);
   const previewRepo = projects.find((repo) => repo.id === selectedProjectId) ?? projects[0];
-  const previewRepoPath = previewRepo ? projectPath(previewRepo) : "";
-
-  const authorNamePath = prefixMode === "user" ? previewRepoPath : "";
-  const resolvedGitUserName = useGitAuthorName(authorNamePath);
-  const previewValue = useMemo(() => {
-    const prefix = resolveGitBranchPrefix({
-      prefixMode,
-      customPrefix,
-      gitUserName: resolvedGitUserName,
-    });
-    return prefix ? `${prefix}/${PREVIEW_BRANCH_SUFFIX}` : PREVIEW_BRANCH_SUFFIX;
-  }, [customPrefix, prefixMode, resolvedGitUserName]);
+  const prefix = useBranchPrefix(previewRepo);
+  const previewValue = prefix ? `${prefix}/${PREVIEW_BRANCH_SUFFIX}` : PREVIEW_BRANCH_SUFFIX;
 
   return (
     <Stack spacing={2} data-testid="git-workspace-settings-panel">

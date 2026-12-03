@@ -168,28 +168,15 @@ describe("workspaceCommands", () => {
     ]);
     rpcMocks.createWorkspace.mockRejectedValueOnce(new Error("boom"));
 
-    // In the two-phase flow, createWorkspace catches errors and resolves
-    // undefined rather than propagating the rejection. An in-app error notice
-    // is shown instead.
-    const result = await createWorkspace({
-      projectId: "repo-1",
-      name: "feature-b",
-      sourceBranch: "main",
-      targetBranch: "feature-b",
-    });
-
-    expect(result).toBeUndefined();
+    await expect(
+      createWorkspace({ projectId: "repo-1", name: "feature-b", sourceBranch: "main", targetBranch: "feature-b" }),
+    ).rejects.toThrow("boom");
 
     await vi.waitFor(() => {
       expect(rpcMocks.createWorkspace).toHaveBeenCalledTimes(1);
     });
     expect(rpcMocks.list).not.toHaveBeenCalled();
     expect(getWorkspaces().map((workspace) => workspace.id)).not.toContain("workspace-2");
-    expect(rpcMocks.showToast).toHaveBeenCalledWith({
-      severity: "error",
-      title: "Failed to create workspace",
-      message: "boom",
-    });
   });
 
   it("deletes local workspace immediately and closes backend workspace in background", async () => {

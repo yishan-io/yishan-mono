@@ -6,11 +6,10 @@ import { initI18n } from "@renderer/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { getProjects } from "../../state/projectLookups";
+import { getProjects, useProject } from "../../state/projectLookups";
 import { projectStore } from "../../state/projectStore";
 import { ProjectConfigDialogView } from "./ProjectConfigDialogView";
 import { useConfigDraft } from "./useConfigDraft";
-import { useSaveConfig } from "./useSaveConfig";
 
 const mocked = vi.hoisted(() => ({
   updateProjectConfig: vi.fn(),
@@ -39,12 +38,10 @@ function setProject(localPath = "/tmp/current") {
   seedProjects([{ id: "project-1", name: "Core", localPath }]);
 }
 
-function projectAt(id: string, name: string, localPath: string) {
-  return buildProject({
-    id,
-    name,
-    workspaces: [buildWorkspace({ id: `${id}-primary`, projectId: id, kind: "primary", localPath })],
-  });
+/** Passes the seeded project on, as the navigator does. */
+function LiveDialog({ onClose }: { onClose: () => void }) {
+  const project = useProject("project-1");
+  return project ? <ProjectConfigDialogView project={project} onClose={onClose} /> : null;
 }
 
 function renderDialog() {
@@ -52,7 +49,7 @@ function renderDialog() {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   const view = render(
     <QueryClientProvider client={queryClient}>
-      <ProjectConfigDialogView open repoId="project-1" onClose={onClose} />
+      <LiveDialog onClose={onClose} />
     </QueryClientProvider>,
   );
   return { ...view, onClose, queryClient };
@@ -86,29 +83,20 @@ describe("Project config sessions", () => {
   });
 
   it("initializes the local path from the primary workspace", () => {
-    const project = projectAt("project-1", "Core", "/tmp/checkout");
-    project.workspaces.unshift(
-      buildWorkspace({ id: "managed", projectId: project.id, kind: "worktree", localPath: "/tmp/feature" }),
-    );
-    const { result } = renderHook(() =>
-      useConfigDraft({
-        open: true,
-        repoId: project.id,
-        projects: [project],
-      }),
-    );
-    expect(result.current.draft.localPath).toBe("/tmp/checkout");
+    const project = buildProject({
+      id: "project-1",
+      workspaces: [
+        buildWorkspace({ id: "managed", kind: "worktree", localPath: "/tmp/feature" }),
+        buildWorkspace({ id: "primary", kind: "primary", localPath: "/tmp/checkout" }),
+      ],
+    });
+    const { result } = renderHook(() => useConfigDraft(project));
+    expect(result.current[0].localPath).toBe("/tmp/checkout");
   });
 
   it("keeps a missing project path empty", () => {
-    const { result } = renderHook(() =>
-      useConfigDraft({
-        open: true,
-        repoId: "project-1",
-        projects: [projectAt("project-1", "Core", "")],
-      }),
-    );
-    expect(result.current.draft.localPath).toBe("");
+    const { result } = renderHook(() => useConfigDraft(buildProject({ id: "project-1" })));
+    expect(result.current[0].localPath).toBe("");
   });
 
   it("keeps a pending save attached across draft and store refreshes and shows its rejection", async () => {
@@ -133,40 +121,6 @@ describe("Project config sessions", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("keeps observing an active mutation when the draft changes", async () => {
-    let rejectSave: (reason: Error) => void = () => {};
-    mocked.updateProjectConfig.mockImplementationOnce(
-      () =>
-        new Promise((_resolve, reject) => {
-          rejectSave = reject;
-        }),
-    );
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
-    const { result } = renderHook(
-      () => {
-        const form = useConfigDraft({
-          open: true,
-          repoId: "project-1",
-          projects: getProjects(),
-        });
-        const actions = useSaveConfig({
-          open: true,
-          ...form,
-          onClose: () => {},
-        });
-        return { ...form, ...actions };
-      },
-      { wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider> },
-    );
-    act(() => result.current.handleSave());
-    await waitFor(() => expect(result.current.isSaving).toBe(true));
-    act(() => result.current.setDraft((draft) => ({ ...draft, localPath: "/refreshed" })));
-    expect(result.current.isSaving).toBe(true);
-    await act(async () => rejectSave(new Error("Draft refresh rejected")));
-    await waitFor(() => expect(result.current.saveError).toBe("Draft refresh rejected"));
-  });
-
   it("preserves an edited path when task-prefix generation refreshes the project", async () => {
     renderDialog();
     const localPath = await screen.findByRole("textbox", { name: "Local path" });
@@ -177,23 +131,5 @@ describe("Project config sessions", () => {
     });
     await waitFor(() => expect(screen.getByText("CORE")).toBeTruthy());
     expect(localPath.getAttribute("value")).toBe("/tmp/unsaved");
-  });
-
-  it("loads fresh drafts on reopening and switching projects", () => {
-    const projects = [projectAt("one", "One", "/one"), projectAt("two", "Two", "/two")];
-    const { result, rerender } = renderHook(
-      (props) =>
-        useConfigDraft({
-          ...props,
-        }),
-      { initialProps: { open: true, repoId: "one", projects } },
-    );
-    act(() => result.current.setDraft((draft) => ({ ...draft, localPath: "/edited" })));
-    rerender({ open: false, repoId: "one", projects });
-    const refreshed = [projectAt("one", "One", "/one/fresh"), projectAt("two", "Two", "/two/fresh")];
-    rerender({ open: true, repoId: "one", projects: refreshed });
-    expect(result.current.draft.localPath).toBe("/one/fresh");
-    rerender({ open: true, repoId: "two", projects: refreshed });
-    expect(result.current.draft.localPath).toBe("/two/fresh");
   });
 });

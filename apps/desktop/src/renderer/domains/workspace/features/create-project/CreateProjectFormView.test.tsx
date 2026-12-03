@@ -87,4 +87,19 @@ describe("CreateProjectFormView", () => {
     const createButton = screen.getByRole("button", { name: "Create" }) as HTMLButtonElement;
     expect(createButton.disabled).toBe(false);
   });
+
+  it("shows why the project was not created and keeps the form", async () => {
+    mocked.openLocalFolderDialog.mockResolvedValueOnce("/tmp/plain-folder");
+    mocked.createProject.mockRejectedValueOnce(new Error("Prefix is taken"));
+    const onCreated = vi.fn();
+    renderForm({ onCreated });
+
+    fireEvent.click(screen.getByRole("button", { name: "project.form.chooseFolder" }));
+    await screen.findByDisplayValue("/tmp/plain-folder");
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Prefix is taken");
+    expect(screen.getByDisplayValue("/tmp/plain-folder")).toBeTruthy();
+    expect(onCreated).not.toHaveBeenCalled();
+  });
 });

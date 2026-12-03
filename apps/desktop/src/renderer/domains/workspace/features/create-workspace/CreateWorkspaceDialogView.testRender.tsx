@@ -12,7 +12,7 @@ import { projectStore } from "../../state/projectStore";
 import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { getProjects } from "../../state/projectLookups";
 import { getMockedCommands, resetMockedCommands } from "./CreateWorkspaceDialogView.testSetup";
 
@@ -49,17 +49,15 @@ export function renderDialog(ui: ReactElement) {
   };
 }
 
-export function seedRenameWorkspace() {
-  seedWorkspaces([
-    {
-      id: "workspace-1",
-      projectId: "repo-1",
-      name: "Workspace One",
-      sourceBranch: "main",
-      branch: "feature/original",
-      localPath: "/tmp/worktrees/workspace-1",
-    },
-  ]);
+export function renameTarget() {
+  return buildWorkspace({
+    id: "workspace-1",
+    projectId: "repo-1",
+    name: "Workspace One",
+    sourceBranch: "main",
+    branch: "feature/original",
+    localPath: "/tmp/worktrees/workspace-1",
+  });
 }
 
 export function setupCreateWorkspaceDialogViewTests() {
@@ -115,6 +113,7 @@ export function setupCreateWorkspaceDialogViewTests() {
     sessionStore.setState(initialSessionStoreState, true);
     agentSettingsStore.setState(defaultAgentSettingsState);
     cleanup();
+    rendererQueryClient.clear();
     vi.clearAllMocks();
     resetMockedCommands();
   });

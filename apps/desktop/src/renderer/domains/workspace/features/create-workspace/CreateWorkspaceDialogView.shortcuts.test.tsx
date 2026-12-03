@@ -8,8 +8,8 @@ import { RenameWorkspaceDialogView } from "../rename-workspace/RenameWorkspaceDi
 import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
 import {
   getMockedCommands,
+  renameTarget,
   renderDialog,
-  seedRenameWorkspace,
   setupCreateWorkspaceDialogViewTests,
 } from "./CreateWorkspaceDialogView.testRender";
 
@@ -19,7 +19,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
   it("submits create form when Cmd+Enter is pressed and form is valid", async () => {
     const onClose = vi.fn();
     getMockedCommands().createWorkspace.mockResolvedValueOnce("workspace-new");
-    renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={onClose} />);
+    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={onClose} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -47,7 +47,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
   it("submits create form when Ctrl+Enter is pressed and form is valid", async () => {
     const onClose = vi.fn();
     getMockedCommands().createWorkspace.mockResolvedValueOnce("workspace-ctrl");
-    renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={onClose} />);
+    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={onClose} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -73,7 +73,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
   });
 
   it("does not submit when Cmd+Enter is pressed with empty name", async () => {
-    renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -85,7 +85,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
   });
 
   it("does not submit when Enter is pressed without modifier key", async () => {
-    renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
+    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -102,7 +102,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
   it("submits the full name after incremental input changes via Cmd+Enter", async () => {
     const onClose = vi.fn();
     getMockedCommands().createWorkspace.mockResolvedValueOnce("workspace-incremental");
-    renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={onClose} />);
+    renderDialog(<CreateWorkspaceDialogView projectId="repo-1" onClose={onClose} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -131,9 +131,9 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
 
   it("submits rename form when Cmd+Enter is pressed in rename mode", async () => {
     const onClose = vi.fn();
-    seedRenameWorkspace();
+    const workspace = renameTarget();
 
-    renderDialog(<RenameWorkspaceDialogView open projectId="repo-1" workspaceId="workspace-1" onClose={onClose} />);
+    renderDialog(<RenameWorkspaceDialogView workspace={workspace} onClose={onClose} />);
 
     fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
       target: { value: "Renamed Via Shortcut" },

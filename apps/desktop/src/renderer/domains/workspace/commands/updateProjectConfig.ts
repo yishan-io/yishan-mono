@@ -1,7 +1,7 @@
+import { i18n } from "@renderer/i18n";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
-import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { getProjects } from "../state/projectLookups";
+import { getProject } from "../state/projectLookups";
 import { updateCachedProjects } from "./projectCache";
 import { syncProjectContextLinks } from "./projectContextLinks";
 import { prepareProjectPathChange, syncProjectPathChange } from "./projectPathChange";
@@ -21,66 +21,50 @@ export async function updateProjectConfig(
     commands?: Array<{ name: string; command: string }>;
   },
 ): Promise<void> {
-  const project = getProjects().find((item) => item.id === projectId);
-  if (!project) {
-    return;
-  }
-
   const { localPath, ...config } = input;
-  const previousContextEnabled = project.contextEnabled ?? true;
-
   const scope = trackSessionScope();
-  const selectedOrganizationId = scope.organizationId;
   try {
-    const pathChange = await prepareProjectPathChange(project, localPath, selectedOrganizationId);
+    const { organizationId } = scope;
+    if (!organizationId) throw new Error(i18n.t("project.notice.noOrganization"));
+    const project = getProject(projectId);
+    if (!project) throw new Error(i18n.t("project.notice.notFound"));
+    const previousContextEnabled = project.contextEnabled;
+
+    const pathChange = await prepareProjectPathChange(project, localPath);
     if (!scope.isCurrent()) return;
-    if (selectedOrganizationId) {
-      try {
-        const updatedProject = await daemonClient.call("project.update", {
-          organizationId: selectedOrganizationId,
+    const updatedProject = await daemonClient.call("project.update", {
+      organizationId,
+      projectId,
+      localPath: pathChange?.localPath,
+      ...config,
+    });
+
+    if (!scope.isCurrent()) return;
+    if (pathChange) await syncProjectPathChange(projectId, organizationId, pathChange, scope.isCurrent);
+    if (!scope.isCurrent()) return;
+
+    updateCachedProjects((draft) =>
+      applyProjectConfig(draft, projectId, {
+        ...config,
+        name: updatedProject.name,
+        contextEnabled: updatedProject.contextEnabled,
+        icon: updatedProject.icon,
+        color: updatedProject.color,
+        setupScript: updatedProject.setupScript,
+        postScript: updatedProject.postScript,
+        commands: updatedProject.commands ?? config.commands,
+      }),
+    );
+
+    if (config.contextEnabled !== undefined && updatedProject.contextEnabled !== previousContextEnabled) {
+      await syncProjectContextLinks(
+        {
           projectId,
-          localPath: pathChange?.localPath,
-          name: config.name,
-          icon: config.icon,
-          color: config.color,
-          setupScript: config.setupScript,
-          postScript: config.postScript,
-          commands: config.commands,
-          contextEnabled: config.contextEnabled,
-        });
-
-        if (!scope.isCurrent()) return;
-        if (pathChange) await syncProjectPathChange(projectId, selectedOrganizationId, pathChange, scope.isCurrent);
-        if (!scope.isCurrent()) return;
-
-        const persistedConfig = {
-          ...config,
-          name: updatedProject.name,
-          contextEnabled: updatedProject.contextEnabled,
-          icon: updatedProject.icon,
-          color: updatedProject.color,
-          setupScript: updatedProject.setupScript,
-          postScript: updatedProject.postScript,
-          commands: updatedProject.commands ?? config.commands,
-        };
-
-        updateCachedProjects((draft) => applyProjectConfig(draft, projectId, persistedConfig));
-
-        if (config.contextEnabled !== undefined && updatedProject.contextEnabled !== previousContextEnabled) {
-          await syncProjectContextLinks(
-            {
-              projectId,
-              repoKey: updatedProject.repoKey ?? project.repoKey ?? project.id,
-              enabled: updatedProject.contextEnabled,
-            },
-            scope.isCurrent,
-          );
-        }
-        return;
-      } catch (error) {
-        console.error("Failed to update backend project", error);
-        throw new Error(getErrorMessage(error));
-      }
+          repoKey: updatedProject.repoKey ?? project.repoKey ?? project.id,
+          enabled: updatedProject.contextEnabled,
+        },
+        scope.isCurrent,
+      );
     }
   } finally {
     scope.dispose();

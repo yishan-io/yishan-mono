@@ -1,4 +1,5 @@
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { createProject } from "../../commands/createProject";
@@ -53,12 +54,9 @@ function isValidTaskPrefix(taskPrefix: string): boolean {
  */
 export function useCreateProjectForm({ onCreated, onBusyChange }: UseCreateProjectFormInput) {
   const [repoDraft, setRepoDraft] = useState<RepoDraft>(defaultDraft);
-  const [pathError, setPathError] = useState<string | null>(null);
 
   const createProjectMutation = useMutation({
-    mutationFn: async (input: CreateProjectInput) => {
-      await createProject(input);
-    },
+    mutationFn: (input: CreateProjectInput) => createProject(input),
     onSuccess: () => {
       setRepoDraft(defaultDraft);
       onCreated();
@@ -69,9 +67,7 @@ export function useCreateProjectForm({ onCreated, onBusyChange }: UseCreateProje
   const isCreateDisabled =
     repoDraft.name.trim().length === 0 ||
     !isValidTaskPrefix(repoDraft.taskPrefix) ||
-    (repoDraft.source === "local"
-      ? repoDraft.path.trim().length === 0 || pathError !== null
-      : repoDraft.gitUrl.trim().length === 0);
+    (repoDraft.source === "local" ? repoDraft.path.trim().length === 0 : repoDraft.gitUrl.trim().length === 0);
 
   useEffect(() => {
     onBusyChange?.(isCreating);
@@ -82,7 +78,6 @@ export function useCreateProjectForm({ onCreated, onBusyChange }: UseCreateProje
       startingFolder: repoDraft.path.trim() || undefined,
     });
     if (selectedPath) {
-      setPathError(null);
       setRepoDraft((previous) => {
         const nextName = previous.nameEdited ? previous.name : deriveDefaultProjectName(selectedPath);
         return {
@@ -96,7 +91,6 @@ export function useCreateProjectForm({ onCreated, onBusyChange }: UseCreateProje
   };
 
   const handleSelectSource = (source: RepoDraft["source"]) => {
-    setPathError(null);
     setRepoDraft((previous) => {
       const nextName = previous.nameEdited
         ? previous.name
@@ -111,7 +105,6 @@ export function useCreateProjectForm({ onCreated, onBusyChange }: UseCreateProje
   };
 
   const handleLocationChange = (nextLocation: string) => {
-    setPathError(null);
     setRepoDraft((previous) => {
       const nextName = previous.nameEdited ? previous.name : deriveDefaultProjectName(nextLocation);
       return {
@@ -153,24 +146,17 @@ export function useCreateProjectForm({ onCreated, onBusyChange }: UseCreateProje
       return;
     }
 
-    createProjectMutation.mutate(
-      {
-        name,
-        taskPrefix: repoDraft.taskPrefix,
-        path: repoDraft.source === "local" ? location : "",
-        gitUrl: repoDraft.source === "remote" ? location : "",
-      },
-      {
-        onError: (error) => {
-          console.error("Failed to create project", error);
-        },
-      },
-    );
+    createProjectMutation.mutate({
+      name,
+      taskPrefix: repoDraft.taskPrefix,
+      path: repoDraft.source === "local" ? location : "",
+      gitUrl: repoDraft.source === "remote" ? location : "",
+    });
   };
 
   return {
     repoDraft,
-    pathError,
+    error: createProjectMutation.error && getErrorMessage(createProjectMutation.error),
     isCreating,
     isCreateDisabled,
     handlePickRepoFolder,

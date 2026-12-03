@@ -38,6 +38,10 @@
       "register": "Register project",
       "menu": "Project actions"
     },
+    "notice": {
+      "noOrganization": "Select an organization first.",
+      "notFound": "This project no longer exists."
+    },
     "config": {
       "localPath": "Local path",
       "chooseLocalFolder": "Choose local folder",

@@ -11,7 +11,6 @@ type ProjectPathChange = { localPath: string; workspaceId: string; nodeId: strin
 export async function prepareProjectPathChange(
   project: ProjectWithWorkspaces,
   localPath: string | undefined,
-  organizationId: string | undefined,
 ): Promise<ProjectPathChange | undefined> {
   if (localPath === undefined) return undefined;
   const targetPath = localPath.trim();
@@ -22,7 +21,6 @@ export async function prepareProjectPathChange(
   const currentPath = projectPath(project);
   if (targetPath === currentPath && (!primary || primary.localPath === targetPath)) return undefined;
   if (!targetPath) throw new Error("Project local path must not be empty");
-  if (!organizationId) throw new Error("An organization is required to update the project path");
   if (!primary?.id) throw new Error("The local primary workspace must be hydrated before updating its path");
   if (!nodeId || primary.nodeId !== nodeId) {
     throw new Error("The primary workspace must belong to the current daemon host");

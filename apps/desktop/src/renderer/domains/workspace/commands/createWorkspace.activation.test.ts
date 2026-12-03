@@ -4,6 +4,7 @@ import { sessionStore } from "@renderer/domains/session";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getProjects } from "../state/projectLookups";
 import { projectStore } from "../state/projectStore";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { getWorkspaces } from "../state/workspaceLookups";
@@ -39,14 +40,6 @@ afterEach(() => {
 describe("createWorkspace acceptance", () => {
   it("does not add or activate the accepted workspace", async () => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
-    seedProjects([
-      {
-        id: "project-created",
-        name: "Created project",
-        localPath: "/tmp/project-created",
-        repoKey: "project-created",
-      },
-    ]);
     seedWorkspaces([
       {
         id: "workspace-existing",
@@ -54,6 +47,15 @@ describe("createWorkspace acceptance", () => {
         name: "Existing workspace",
         sourceBranch: "main",
         branch: "existing",
+      },
+    ]);
+    seedProjects([
+      ...getProjects(),
+      {
+        id: "project-created",
+        name: "Created project",
+        localPath: "/tmp/project-created",
+        repoKey: "project-created",
       },
     ]);
     workspaceSelectionStore.setState({

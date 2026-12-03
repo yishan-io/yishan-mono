@@ -175,13 +175,11 @@ vi.mock("../../../../shortcuts/shortcutDisplay", () => ({
 }));
 
 vi.mock("../create-workspace/CreateWorkspaceDialogView", () => ({
-  CreateWorkspaceDialogView: ({ open }: { open: boolean }) =>
-    open ? <div data-testid="create-workspace-dialog" /> : null,
+  CreateWorkspaceDialogView: () => <div data-testid="create-workspace-dialog" />,
 }));
 
 vi.mock("../rename-workspace/RenameWorkspaceDialogView", () => ({
-  RenameWorkspaceDialogView: ({ open }: { open: boolean }) =>
-    open ? <div data-testid="rename-workspace-dialog" /> : null,
+  RenameWorkspaceDialogView: () => <div data-testid="rename-workspace-dialog" />,
 }));
 
 vi.mock("../../commands/closeWorkspace", () => ({
@@ -221,7 +219,7 @@ vi.mock("../../commands/localFolderCommands", async (importOriginal) => ({
 vi.mock("../../commands/projectOrderCommands", () => ({ moveProject: mocked.moveProject }));
 
 vi.mock("../project-config/ProjectConfigDialogView", () => ({
-  ProjectConfigDialogView: ({ open }: { open: boolean }) => (open ? <div data-testid="repo-config-dialog" /> : null),
+  ProjectConfigDialogView: () => <div data-testid="repo-config-dialog" />,
 }));
 
 vi.mock("../../daemon/projectListPreferences", () => ({

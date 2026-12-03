@@ -3,7 +3,7 @@ import { getProject, projectDefaultBranch, supportsGitFeatures } from "@renderer
 import { createWorkspace } from "@renderer/domains/workspace";
 import type { Task } from "@shared/contracts/generated/daemon";
 
-const workspaceLaunchesInFlight = new Map<string, Promise<string | undefined>>();
+const workspaceLaunchesInFlight = new Map<string, Promise<string>>();
 
 function toLocalTaskWorkspaceSlug(value: string): string {
   return value
@@ -19,12 +19,14 @@ function deriveLocalTaskWorkspaceNames(taskKey: string, taskTitle: string): { na
   return { name, branch: `task/${name}` };
 }
 
-async function launchWorkspaceForLocalTask(task: Task): Promise<string | undefined> {
-  if (!task.key) return undefined;
+async function launchWorkspaceForLocalTask(task: Task): Promise<string> {
+  if (!task.key) throw new Error("The task has no key yet");
 
   const projectId = task.projectId?.trim();
   const project = getProject(projectId);
-  if (!projectId || !project || !supportsGitFeatures(project.sourceType)) return undefined;
+  if (!projectId || !project || !supportsGitFeatures(project.sourceType)) {
+    throw new Error("The task belongs to no git project");
+  }
 
   const { name, branch } = deriveLocalTaskWorkspaceNames(task.key, task.title);
   const sourceBranch = projectDefaultBranch(project).trim() || "main";
@@ -41,7 +43,7 @@ async function launchWorkspaceForLocalTask(task: Task): Promise<string | undefin
 }
 
 /** Creates a daemon-linked workspace for a project-owned Local Task, coalescing duplicate launches per task. */
-export function createWorkspaceForLocalTask(task: Task): Promise<string | undefined> {
+export function createWorkspaceForLocalTask(task: Task): Promise<string> {
   const existingLaunch = workspaceLaunchesInFlight.get(task.id);
   if (existingLaunch) return existingLaunch;
 

@@ -12,7 +12,7 @@ import { TaskPrefixField } from "./TaskPrefixField";
 import type { ConfigDraft } from "./useConfigDraft";
 
 type Props = {
-  project?: ProjectWithWorkspaces;
+  project: ProjectWithWorkspaces;
   draft: ConfigDraft;
   setDraft: Dispatch<SetStateAction<ConfigDraft>>;
   isSaving: boolean;
@@ -39,17 +39,10 @@ export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
           placeholder="-"
         />
       </Box>
-      <ReadOnlyField label={t("project.config.gitUrl")} value={project?.repoUrl ?? ""} />
-      <ReadOnlyField label={t("project.config.repoKey")} value={project?.repoKey ?? project?.id ?? ""} />
-      {project ? (
-        <TaskPrefixField projectId={project.id} taskPrefix={project.taskPrefix ?? null} disabled={isSaving} />
-      ) : null}
-      <PathField
-        draft={draft}
-        isSaving={isSaving}
-        setDraft={setDraft}
-        savedPath={project ? projectPath(project).trim() : ""}
-      />
+      <ReadOnlyField label={t("project.config.gitUrl")} value={project.repoUrl ?? ""} />
+      <ReadOnlyField label={t("project.config.repoKey")} value={project.repoKey ?? project.id ?? ""} />
+      <TaskPrefixField projectId={project.id} taskPrefix={project.taskPrefix ?? null} disabled={isSaving} />
+      <PathField draft={draft} isSaving={isSaving} setDraft={setDraft} savedPath={projectPath(project).trim()} />
       <Box>
         <Stack
           direction="row"

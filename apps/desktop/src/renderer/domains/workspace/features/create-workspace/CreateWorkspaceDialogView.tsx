@@ -1,206 +1,61 @@
-import { Dialog, DialogContent, DialogTitle, Stack } from "@mui/material";
-import { daemonClient } from "@renderer/transport/daemon";
-import { supportsGitFeatures } from "../../project/projectRules";
-import { useProjects, useVisibleProjects } from "../../state/projectLookups";
-
-import { getRendererPlatform } from "@renderer/platform/platform";
-import type { KeyboardEvent } from "react";
-import { useTranslation } from "react-i18next";
-
-import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { sessionStore } from "@renderer/domains/session";
-import { WorkspaceDialogSubmitButton } from "@renderer/ui/workspace/WorkspaceDialogSubmitButton";
+import { Stack } from "@mui/material";
 import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
-import { createWorkspace } from "../../commands/createWorkspace";
-import { openNewWorkspace } from "../../commands/openNewWorkspace";
-import { useWorkspaceBranchPrefixSettings } from "../../hooks/useWorkspaceBranchPrefixSettings";
-import { getWorkspaceByWorktreePath, useWorkspaces } from "../../state/workspaceLookups";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { useTranslation } from "react-i18next";
+import { supportsGitFeatures } from "../../project/projectRules";
+import { useVisibleProjects } from "../../state/projectLookups";
+import { WorkspaceDialog } from "../workspace-dialog/WorkspaceDialog";
 import { ProjectSelect } from "./ProjectSelect";
 import { SourceBranchSelect } from "./SourceBranchSelect";
 import { TaskRunFields } from "./TaskRunFields";
-import { useCreateWorkspaceDialogState } from "./useCreateWorkspaceDialogState";
-import { resolveTargetBranchForCreate } from "./workspaceBranchNaming";
-
-/**
- * Lists a repository's branches. Module-level so its identity is stable: the dialog state lists it
- * in the dependencies of the branch-loading effect.
- */
-function listGitBranches({
-  workspaceId,
-  workspaceWorktreePath,
-}: { workspaceId?: string; workspaceWorktreePath?: string }) {
-  return daemonClient.call("git.branches", {
-    workspaceId: workspaceId ?? getWorkspaceByWorktreePath(workspaceWorktreePath)?.id ?? "",
-  });
-}
+import { useCreateWorkspaceForm } from "./useCreateWorkspaceForm";
 
 type Props = {
-  open: boolean;
   projectId: string;
   onClose: () => void;
 };
 
-/** Renders the create-workspace dialog. */
-export function CreateWorkspaceDialogView({ open, projectId, onClose }: Props) {
+/** The create-workspace dialog. */
+export function CreateWorkspaceDialogView({ projectId, onClose }: Props) {
   const { t } = useTranslation();
-  const daemonId = sessionStore((state) => state.daemonId);
-  const projects = useProjects();
-  const workspaces = useWorkspaces();
-  const { prefixMode, customPrefix } = useWorkspaceBranchPrefixSettings();
-
-  useDialogRegistration(open);
-
-  // Non-git projects have no worktrees; keep the dialog closed even if it was
-  // already open when the target project changed.
-  const targetProject = projects.find((item) => item.id === projectId);
-  const isTargetNonGit = Boolean(projectId) && !supportsGitFeatures(targetProject?.sourceType);
-
-  // Create mode: only git-capable projects can receive worktrees, so non-git
-  // projects are excluded from the project dropdown.
-  const selectableProjects = useVisibleProjects().filter((project) => supportsGitFeatures(project.sourceType));
-  const {
-    selectedProjectId,
-    setSelectedProjectId,
-    sourceBranchOptions,
-    sourceBranchGroups,
-    sourceBranch,
-    setSourceBranch,
-    isLoadingSourceBranches,
-    name,
-    setName,
-    targetBranch,
-    setTargetBranch,
-    hasEditedTargetBranchRef,
-    isCreatingWorkspace,
-    setIsCreatingWorkspace,
-    resetDraftInputs,
-    defaultBranchPrefix,
-    taskPrompt,
-    setTaskPrompt,
-    taskModel,
-    setTaskModel,
-  } = useCreateWorkspaceDialogState({
-    open,
-    projectId,
-    projects: selectableProjects,
-    workspaces,
-    prefixMode,
-    customPrefix,
-    listGitBranches,
-  });
-
-  const canCreateWorkspace =
-    Boolean(selectedProjectId) &&
-    !isLoadingSourceBranches &&
-    !isCreatingWorkspace &&
-    Boolean(name.trim()) &&
-    Boolean(sourceBranch.trim()) &&
-    Boolean(targetBranch.trim());
-  const submitShortcutLabel = getRendererPlatform() === "darwin" ? "⌘↵" : "Ctrl+↵";
-  const sourceBranchSelectValue = sourceBranchOptions.includes(sourceBranch) ? sourceBranch : "";
-
-  const handleCreateWorkspace = async () => {
-    if (isCreatingWorkspace) {
-      return;
-    }
-
-    const normalizedName = name.trim();
-    if (!selectedProjectId || !normalizedName) {
-      return;
-    }
-
-    const normalizedTargetBranch = resolveTargetBranchForCreate({
-      workspaceName: normalizedName,
-      branchInput: targetBranch,
-      branchPrefix: defaultBranchPrefix,
-    });
-
-    setIsCreatingWorkspace(true);
-    try {
-      const createdWorkspaceId = await createWorkspace({
-        projectId: selectedProjectId,
-        name: normalizedName,
-        sourceBranch: sourceBranch.trim() || undefined,
-        targetBranch: normalizedTargetBranch,
-        // Workspaces are always created on this machine's daemon.
-        nodeId: daemonId || undefined,
-        taskRun: taskPrompt.trim()
-          ? {
-              agentKind: "pi",
-              prompt: taskPrompt.trim(),
-              model: taskModel.trim() || undefined,
-            }
-          : undefined,
-      });
-      resetDraftInputs();
-      onClose();
-      if (createdWorkspaceId) await openNewWorkspace(createdWorkspaceId, selectedProjectId);
-    } finally {
-      setIsCreatingWorkspace(false);
-    }
-  };
-
-  const handleDialogKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && canCreateWorkspace) {
-      event.preventDefault();
-      void handleCreateWorkspace();
-    }
-  };
+  // Only projects with git can have worktrees.
+  const projects = useVisibleProjects().filter((project) => supportsGitFeatures(project.sourceType));
+  const form = useCreateWorkspaceForm(projects, projectId, onClose);
 
   return (
-    <Dialog
-      open={open && !isTargetNonGit}
+    <WorkspaceDialog
+      title={t("workspace.create.title")}
+      submitLabel={t("workspace.actions.create")}
+      canSubmit={form.canSubmit}
+      busy={form.isCreating}
+      error={form.error && getErrorMessage(form.error)}
+      onSubmit={form.submit}
       onClose={onClose}
-      onKeyDown={handleDialogKeyDown}
-      fullWidth
-      maxWidth="sm"
-      slotProps={{ paper: { sx: { borderRadius: 3 } } }}
     >
-      <DialogTitle sx={{ pb: 1 }}>{t("workspace.create.title")}</DialogTitle>
-      <DialogContent sx={{ p: 2.5 }}>
-        <Stack spacing={2}>
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
-            <ProjectSelect
-              projects={selectableProjects}
-              projectId={selectedProjectId}
-              onChange={setSelectedProjectId}
-            />
-            <SourceBranchSelect
-              groups={sourceBranchGroups}
-              value={sourceBranchSelectValue}
-              isLoading={isLoadingSourceBranches}
-              disabled={!selectedProjectId || sourceBranchOptions.length === 0}
-              onChange={setSourceBranch}
-            />
-          </Stack>
-          <WorkspaceFields
-            name={name}
-            onNameChange={setName}
-            targetBranch={targetBranch}
-            branchInputPlaceholder={t("workspace.create.branchNameLabel")}
-            onTargetBranchChange={(branch) => {
-              setTargetBranch(branch);
-              hasEditedTargetBranchRef.current = true;
-            }}
-          />
-          <TaskRunFields
-            prompt={taskPrompt}
-            onPromptChange={setTaskPrompt}
-            model={taskModel}
-            onModelChange={setTaskModel}
-            disabled={isCreatingWorkspace}
-          />
-          <WorkspaceDialogSubmitButton
-            submitLabel={t("workspace.actions.create")}
-            submitShortcutLabel={submitShortcutLabel}
-            busy={isCreatingWorkspace}
-            disabled={!canCreateWorkspace}
-            onClick={() => {
-              void handleCreateWorkspace();
-            }}
-          />
-        </Stack>
-      </DialogContent>
-    </Dialog>
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+        <ProjectSelect projects={projects} projectId={form.projectId} onChange={form.setProjectId} />
+        <SourceBranchSelect
+          groups={form.groups}
+          value={form.sourceBranch}
+          isLoading={form.isLoadingBranches}
+          disabled={!form.sourceBranch}
+          onChange={form.setSourceBranch}
+        />
+      </Stack>
+      <WorkspaceFields
+        name={form.name}
+        onNameChange={form.setName}
+        targetBranch={form.targetBranch}
+        branchInputPlaceholder={t("workspace.create.branchNameLabel")}
+        onTargetBranchChange={form.setTargetBranch}
+      />
+      <TaskRunFields
+        prompt={form.taskPrompt}
+        onPromptChange={form.setTaskPrompt}
+        model={form.taskModel}
+        onModelChange={form.setTaskModel}
+        disabled={form.isCreating}
+      />
+    </WorkspaceDialog>
   );
 }
