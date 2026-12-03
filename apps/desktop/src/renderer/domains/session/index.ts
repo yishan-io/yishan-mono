@@ -8,7 +8,6 @@
 export type { SessionUser } from "./sessionTypes";
 export { resetAuthExpiredState, subscribeAuthExpired } from "./api/authExpiry";
 export { sessionQueries } from "./queries/sessionQueries";
-export { updateLanguagePreference } from "./api/sessionApi";
 export { sessionStore } from "./state/sessionStore";
 export { login, logout } from "./authFlows";
 export { getQueryScope, type QueryScope } from "./queryScope";

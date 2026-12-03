@@ -1,5 +1,3 @@
-import type { SupportedLanguageCode } from "../../i18n";
-
 /**
  * Session domain model — stable identity and session concepts.
  *
@@ -13,7 +11,6 @@ export type SessionUser = {
   email: string;
   name: string | null;
   avatarUrl: string | null;
-  languagePreference?: SupportedLanguageCode;
 };
 
 export type SessionOrganization = {

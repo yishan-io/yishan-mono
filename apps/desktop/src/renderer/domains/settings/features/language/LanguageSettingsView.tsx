@@ -1,35 +1,17 @@
-import { Alert, Box, MenuItem } from "@mui/material";
-import { useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
-
-import { sessionStore } from "@renderer/domains/session";
-import { updateLanguagePreference } from "@renderer/domains/session";
+import { MenuItem } from "@mui/material";
+import { languagePreference, updatePreference, usePreference } from "@renderer/domains/preferences";
+import { SUPPORTED_LANGUAGE_CODES, type SupportedLanguageCode } from "@renderer/i18n";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
-import { SUPPORTED_LANGUAGE_CODES, type SupportedLanguageCode, i18n, setAppLanguage } from "../../../../i18n";
+import { useTranslation } from "react-i18next";
 
-/**
- * Renders language selection and persists profile preference.
- */
+/** Renders the language selection. */
 export function LanguageSettingsView() {
   const { t } = useTranslation();
-  const currentUser = sessionStore((state) => state.currentUser);
-  const [errorKey, setErrorKey] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
-
-  const currentLanguage = useMemo<SupportedLanguageCode>(() => {
-    const profileLanguage = currentUser?.languagePreference;
-    if (profileLanguage && SUPPORTED_LANGUAGE_CODES.includes(profileLanguage)) {
-      return profileLanguage;
-    }
-    const runtimeLanguage = i18n.language?.split(/[-_]/)[0] as SupportedLanguageCode | undefined;
-    if (runtimeLanguage && SUPPORTED_LANGUAGE_CODES.includes(runtimeLanguage)) {
-      return runtimeLanguage;
-    }
-    return "en";
-  }, [currentUser?.languagePreference]);
+  const settings = usePreference(languagePreference);
+  if (!settings) return null;
 
   return (
     <>
@@ -40,38 +22,10 @@ export function LanguageSettingsView() {
           control={
             <SettingsCompactSelect
               width={240}
-              value={currentLanguage}
-              disabled={isSaving}
-              onChange={async (event) => {
-                const nextLanguage = event.target.value as SupportedLanguageCode;
-                if (nextLanguage === currentLanguage) {
-                  return;
-                }
-
-                const previousLanguage = currentLanguage;
-                setErrorKey(null);
-                setIsSaving(true);
-                try {
-                  await setAppLanguage(nextLanguage);
-                  const normalized = await updateLanguagePreference(nextLanguage);
-                  const currentUser = sessionStore.getState().currentUser;
-                  if (currentUser) {
-                    sessionStore.getState().setSessionData({
-                      currentUser: {
-                        ...currentUser,
-                        languagePreference: normalized,
-                      },
-                      organizations: sessionStore.getState().organizations,
-                      selectedOrganizationId: sessionStore.getState().selectedOrganizationId,
-                    });
-                  }
-                } catch {
-                  await setAppLanguage(previousLanguage);
-                  setErrorKey("settings.language.errors.saveFailed");
-                } finally {
-                  setIsSaving(false);
-                }
-              }}
+              value={settings.language}
+              onChange={(event) =>
+                void updatePreference(languagePreference, { language: event.target.value as SupportedLanguageCode })
+              }
               slotProps={{
                 input: {
                   "aria-label": t("settings.language.selectLabel"),
@@ -86,11 +40,6 @@ export function LanguageSettingsView() {
             </SettingsCompactSelect>
           }
         />
-        {errorKey ? (
-          <Box sx={{ pt: 1 }}>
-            <Alert severity="error">{t(errorKey)}</Alert>
-          </Box>
-        ) : null}
       </SettingsCard>
     </>
   );

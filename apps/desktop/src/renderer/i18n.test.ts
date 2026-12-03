@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { I18N_LANGUAGE_STORAGE_KEY, i18n, initI18n, resources, setAppLanguage } from "./i18n";
+import { i18n, initI18n, resources } from "./i18n";
 
 const localeModulePaths = import.meta.glob("./locales/*/*.json");
 const LANGUAGE_CODES = Object.keys(resources) as Array<keyof typeof resources>;
@@ -18,7 +18,6 @@ function resolveNamespacesForLanguage(languageCode: keyof typeof resources): str
 
 describe("i18n", () => {
   beforeEach(async () => {
-    window.localStorage.removeItem(I18N_LANGUAGE_STORAGE_KEY);
     await initI18n();
     await i18n.changeLanguage("en");
   });
@@ -53,12 +52,11 @@ describe("i18n", () => {
   });
 
   it("resolves common and domain-prefixed keys in Chinese without call-site changes", async () => {
-    await setAppLanguage("zh");
+    await i18n.changeLanguage("zh");
 
     expect(i18n.t("common.actions.cancel")).toBe(resources.zh.common.common.actions.cancel);
     expect(i18n.t("settings.title")).toBe(resources.zh.settings.settings.title);
     expect(i18n.t("settings.items.tagManagement")).toBe(resources.zh.settings.settings.items.tagManagement);
     expect(i18n.t("workspace.actions.create")).toBe(resources.zh.workspace.workspace.actions.create);
-    expect(window.localStorage.getItem(I18N_LANGUAGE_STORAGE_KEY)).toBe("zh");
   });
 });

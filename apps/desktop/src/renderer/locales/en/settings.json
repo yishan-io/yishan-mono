@@ -287,9 +287,6 @@
       "title": "Language",
       "description": "Choose your preferred app language.",
       "selectLabel": "Application language",
-      "errors": {
-        "saveFailed": "Failed to save language preference."
-      },
       "options": {
         "en": "English",
         "zh": "Chinese"

@@ -1,4 +1,3 @@
-import { setAppLanguage } from "@renderer/i18n";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { useEffect, useState } from "react";
@@ -150,9 +149,6 @@ export function useSessionBootstrap() {
             organizations: sessionData.organizations,
             selectedOrganizationId: sessionUserChanged ? undefined : sessionStore.getState().selectedOrganizationId,
           });
-          if (sessionData.currentUser.languagePreference) {
-            await setAppLanguage(sessionData.currentUser.languagePreference);
-          }
           bootstrappedSessionData = true;
         }
 

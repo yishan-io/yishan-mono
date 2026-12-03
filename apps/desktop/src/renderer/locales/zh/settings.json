@@ -287,9 +287,6 @@
       "title": "语言",
       "description": "选择你偏好的应用语言。",
       "selectLabel": "应用语言",
-      "errors": {
-        "saveFailed": "保存语言偏好失败。"
-      },
       "options": {
         "en": "English",
         "zh": "中文"
