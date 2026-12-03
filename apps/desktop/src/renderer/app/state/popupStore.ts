@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
-export type PopupStoreState = {
+export type PopupState = {
   popupCount: number;
   registerPopup: () => void;
   unregisterPopup: () => void;
@@ -11,7 +11,7 @@ export type PopupStoreState = {
  * Tracks open popup/dialog count so global shortcuts pause while a popup is
  * open. Views register through app/contracts/dialogs (useDialogRegistration).
  */
-export const popupStore = create<PopupStoreState>()(
+export const popupStore = create<PopupState>()(
   immer((set) => ({
     popupCount: 0,
     registerPopup: () => {

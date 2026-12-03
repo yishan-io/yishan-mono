@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { selectLayoutByWorkspaceId, selectPaneForTab } from "../state/paneSelectors";
+import { selectLayout, selectPaneForTab } from "../state/paneSelectors";
 import { splitPaneStore } from "../state/splitPaneStore";
 import type { Tab } from "../state/tab-list";
 import { tabStore } from "../state/tabStore";
@@ -7,7 +7,7 @@ import { tabStore } from "../state/tabStore";
 /** Keeps the pane layout of a workspace in step with its tabs and with the selected tab. */
 export function usePaneSync(workspaceId: string, isActive: boolean, tabs: Tab[]): void {
   const selectedTabId = tabStore((state) => state.selectedTabId);
-  const activePaneId = splitPaneStore((state) => selectLayoutByWorkspaceId(state, workspaceId)?.activePaneId);
+  const activePaneId = splitPaneStore((state) => selectLayout(state, workspaceId)?.activePaneId);
   const previousTabIdsRef = useRef<Set<string>>(new Set());
   const didSyncSelectionRef = useRef(false);
 
@@ -18,10 +18,10 @@ export function usePaneSync(workspaceId: string, isActive: boolean, tabs: Tab[])
 
     for (const tabId of tabIds) {
       if (previousTabIds.has(tabId) || selectPaneForTab(splitPaneStore.getState(), workspaceId, tabId)) continue;
-      splitPaneStore.getState().registerTabInPane(workspaceId, tabId);
+      splitPaneStore.getState().placeTab(workspaceId, tabId);
     }
     for (const tabId of previousTabIds) {
-      if (!tabIds.has(tabId)) splitPaneStore.getState().unregisterTabFromPane(workspaceId, tabId);
+      if (!tabIds.has(tabId)) splitPaneStore.getState().unplaceTab(workspaceId, tabId);
     }
   }, [workspaceId, tabs]);
 

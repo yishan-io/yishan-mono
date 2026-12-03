@@ -36,8 +36,8 @@ afterEach(() => {
 describe("tabsApi.openInOppositePane", () => {
   it("puts a tab that is in no pane into a new right split beside its parent", () => {
     seedTabs(["parent", "sibling", "child"]);
-    splitPaneStore.getState().registerTabInPane("workspace-1", "parent", "root-pane");
-    splitPaneStore.getState().registerTabInPane("workspace-1", "sibling", "root-pane");
+    splitPaneStore.getState().placeTab("workspace-1", "parent", "root-pane");
+    splitPaneStore.getState().placeTab("workspace-1", "sibling", "root-pane");
     splitPaneStore.getState().selectTab("workspace-1", "root-pane", "parent");
 
     tabsApi.openInOppositePane("child", "parent");
@@ -86,8 +86,8 @@ describe("tabsApi.openInOppositePane", () => {
 
   it("moves a tab that shares its parent's pane into a right split", () => {
     seedTabs(["parent", "child"]);
-    splitPaneStore.getState().registerTabInPane("workspace-1", "parent", "root-pane");
-    splitPaneStore.getState().registerTabInPane("workspace-1", "child", "root-pane");
+    splitPaneStore.getState().placeTab("workspace-1", "parent", "root-pane");
+    splitPaneStore.getState().placeTab("workspace-1", "child", "root-pane");
     splitPaneStore.getState().selectTab("workspace-1", "root-pane", "parent");
 
     tabsApi.openInOppositePane("child", "parent");
@@ -104,7 +104,7 @@ describe("tabsApi.openInOppositePane", () => {
 
   it("does nothing while one of the tabs does not exist", () => {
     seedTabs(["parent"]);
-    splitPaneStore.getState().registerTabInPane("workspace-1", "parent", "root-pane");
+    splitPaneStore.getState().placeTab("workspace-1", "parent", "root-pane");
 
     tabsApi.openInOppositePane("missing", "parent");
 
@@ -114,7 +114,7 @@ describe("tabsApi.openInOppositePane", () => {
 
   it("puts the tab beside the tab shown in the active pane when no tab is named", () => {
     seedTabs(["parent", "child"]);
-    splitPaneStore.getState().registerTabInPane("workspace-1", "parent", "root-pane");
+    splitPaneStore.getState().placeTab("workspace-1", "parent", "root-pane");
     splitPaneStore.getState().selectTab("workspace-1", "root-pane", "parent");
 
     tabsApi.openInOppositePane("child");

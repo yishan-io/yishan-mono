@@ -1,12 +1,12 @@
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import { useTranslation } from "react-i18next";
 import { LuSettings, LuTrash2 } from "react-icons/lu";
-import { closeNavigatorOverlay, openNavigatorOverlay, useNavigatorOverlay } from "./overlayStore";
+import { closeOverlay, openOverlay, useOverlay } from "./overlayStore";
 
 /** The menu of one project row. */
 export function ProjectMenu() {
   const { t } = useTranslation();
-  const menu = useNavigatorOverlay("projectMenu");
+  const menu = useOverlay("projectMenu");
   const projectId = menu?.projectId ?? "";
 
   const items: ContextMenuEntry[] = [
@@ -14,22 +14,17 @@ export function ProjectMenu() {
       id: "repo-config",
       label: t("project.actions.config"),
       icon: <LuSettings size={14} />,
-      onSelect: () => openNavigatorOverlay({ kind: "projectConfig", projectId }),
+      onSelect: () => openOverlay({ kind: "projectConfig", projectId }),
     },
     {
       id: "repo-delete",
       label: t("project.actions.delete"),
       icon: <LuTrash2 size={14} />,
-      onSelect: () => openNavigatorOverlay({ kind: "deleteProject", projectId }),
+      onSelect: () => openOverlay({ kind: "deleteProject", projectId }),
     },
   ];
 
   return (
-    <ContextMenu
-      open={Boolean(menu)}
-      onClose={() => closeNavigatorOverlay("projectMenu")}
-      items={items}
-      {...menu?.anchor}
-    />
+    <ContextMenu open={Boolean(menu)} onClose={() => closeOverlay("projectMenu")} items={items} {...menu?.anchor} />
   );
 }

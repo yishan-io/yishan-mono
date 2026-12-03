@@ -1,11 +1,11 @@
-import type { TabStoreStateSlice } from "./types";
+import type { TabListState } from "./types";
 
 /** Closes one tab and updates selected-tab pointers and per-tab metadata maps. */
 export function closeTabState(
-  state: TabStoreStateSlice,
+  state: TabListState,
   tabId: string,
   options?: { preferredSelectedTabId?: string },
-): Partial<TabStoreStateSlice> | null {
+): Partial<TabListState> | null {
   const currentTab = state.tabs.find((tab) => tab.id === tabId);
   if (!currentTab) {
     return null;
@@ -37,7 +37,7 @@ export function closeTabState(
 }
 
 /** Closes all unpinned sibling tabs in the same workspace and keeps one tab focused. */
-export function closeOtherTabsState(state: TabStoreStateSlice, tabId: string): Partial<TabStoreStateSlice> | null {
+export function closeOtherTabsState(state: TabListState, tabId: string): Partial<TabListState> | null {
   const currentTab = state.tabs.find((tab) => tab.id === tabId);
   if (!currentTab) {
     return null;
@@ -56,7 +56,7 @@ export function closeOtherTabsState(state: TabStoreStateSlice, tabId: string): P
 }
 
 /** Closes all unpinned tabs for a workspace and selects the nearest pinned tab when needed. */
-export function closeAllTabsState(state: TabStoreStateSlice, tabId: string): Partial<TabStoreStateSlice> | null {
+export function closeAllTabsState(state: TabListState, tabId: string): Partial<TabListState> | null {
   const currentTab = state.tabs.find((tab) => tab.id === tabId);
   if (!currentTab) {
     return null;

@@ -8,10 +8,10 @@ const initialSelection = workspaceSelectionStore.getState();
 const initialOverlay = layoutStore.getState();
 const initialTabs = tabStore.getState();
 let stop = () => {};
-const resolveTabForWorkspace = vi.fn();
+const selectWorkspaceTab = vi.fn();
 
 beforeEach(() => {
-  tabStore.setState({ resolveTabForWorkspace });
+  tabStore.setState({ selectWorkspaceTab });
   stop = startActivationSync();
 });
 
@@ -20,7 +20,7 @@ afterEach(() => {
   workspaceSelectionStore.setState(initialSelection, true);
   layoutStore.setState(initialOverlay, true);
   tabStore.setState(initialTabs, true);
-  resolveTabForWorkspace.mockClear();
+  selectWorkspaceTab.mockClear();
 });
 
 describe("startActivationSync", () => {
@@ -30,7 +30,7 @@ describe("startActivationSync", () => {
     workspaceSelectionStore.getState().activateWorkspace({ workspaceId: "workspace-1", projectId: "project-1" });
 
     expect(layoutStore.getState().overlayPanel).toBeNull();
-    expect(resolveTabForWorkspace).toHaveBeenCalledExactlyOnceWith("workspace-1");
+    expect(selectWorkspaceTab).toHaveBeenCalledExactlyOnceWith("workspace-1");
   });
 
   it("shows the selected workspace's tab when a project is activated", () => {
@@ -40,7 +40,7 @@ describe("startActivationSync", () => {
     workspaceSelectionStore.getState().activateProject({ projectId: "project-1" });
 
     expect(layoutStore.getState().overlayPanel).toBeNull();
-    expect(resolveTabForWorkspace).toHaveBeenCalledExactlyOnceWith("workspace-1");
+    expect(selectWorkspaceTab).toHaveBeenCalledExactlyOnceWith("workspace-1");
   });
 
   it("keeps the overlay when the activation clears the selection", () => {
@@ -58,6 +58,6 @@ describe("startActivationSync", () => {
     workspaceSelectionStore.getState().setActiveProjectId("project-2");
 
     expect(layoutStore.getState().overlayPanel).toBe("tasks");
-    expect(resolveTabForWorkspace).not.toHaveBeenCalled();
+    expect(selectWorkspaceTab).not.toHaveBeenCalled();
   });
 });

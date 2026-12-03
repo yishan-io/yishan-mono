@@ -8,21 +8,21 @@ import {
   reorderTabState,
   toggleTabPinnedState,
 } from "./tab-list/index";
-import { resolveSelectedTabIdForWorkspace } from "./tab-list/selection";
+import { pickSelectedTabId } from "./tab-list/selection";
 
 export type CloseTabOptions = {
   /** Tab to select when the closed tab was the selected one (e.g. the remaining pane's selection). */
   preferredSelectedTabId?: string;
 };
 
-export type TabStoreState = {
+export type TabState = {
   tabs: Tab[];
   selectedTabId: string;
   selectedTabIdByWorkspaceId: Record<string, string>;
   /** Returns workspace tabs sorted with pinned entries first. */
   getWorkspaceTabs: (workspaceId: string) => Tab[];
   /** Resolves and applies the correct selectedTabId for the given workspace. */
-  resolveTabForWorkspace: (workspaceId: string) => void;
+  selectWorkspaceTab: (workspaceId: string) => void;
   selectTab: (tabId: string) => void;
   retainWorkspaceTabs: (workspaceIds: string[], activeWorkspaceId: string) => string[];
   /**
@@ -31,7 +31,7 @@ export type TabStoreState = {
    */
   addTab: (tab: Tab) => void;
   /** Updates what the tab bar shows for a session-following tab: its title, icon, and modified / preview marks. */
-  setTabProjection: (
+  updateTab: (
     tabId: string,
     projection: { title: string; icon?: string; modified?: boolean; preview?: boolean },
   ) => void;
@@ -43,7 +43,7 @@ export type TabStoreState = {
 };
 
 /** Stores all tab state and tab actions. */
-export const tabStore = create<TabStoreState>()(
+export const tabStore = create<TabState>()(
   immer((set, get) => {
     return {
       tabs: [],
@@ -59,9 +59,9 @@ export const tabStore = create<TabStoreState>()(
             return leftTab.pinned ? -1 : 1;
           });
       },
-      resolveTabForWorkspace: (workspaceId) => {
+      selectWorkspaceTab: (workspaceId) => {
         set((state) => ({
-          selectedTabId: resolveSelectedTabIdForWorkspace({
+          selectedTabId: pickSelectedTabId({
             workspaceId,
             tabs: state.tabs ?? [],
             selectedTabIdByWorkspaceId: state.selectedTabIdByWorkspaceId ?? {},
@@ -112,7 +112,7 @@ export const tabStore = create<TabStoreState>()(
           return {
             tabs: nextTabs,
             selectedTabIdByWorkspaceId: nextSelectedTabIdByWorkspaceId,
-            selectedTabId: resolveSelectedTabIdForWorkspace({
+            selectedTabId: pickSelectedTabId({
               workspaceId: selectedWorkspaceId,
               tabs: nextTabs,
               selectedTabIdByWorkspaceId: nextSelectedTabIdByWorkspaceId,
@@ -129,7 +129,7 @@ export const tabStore = create<TabStoreState>()(
           state.selectedTabIdByWorkspaceId[tab.workspaceId] ||= tab.id;
         });
       },
-      setTabProjection: (tabId, projection) => {
+      updateTab: (tabId, projection) => {
         set((state) => {
           const tab = state.tabs.find((item) => item.id === tabId);
           if (!tab) return;

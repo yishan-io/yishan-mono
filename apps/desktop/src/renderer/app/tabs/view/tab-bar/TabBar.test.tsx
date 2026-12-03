@@ -4,7 +4,7 @@ import { copyToClipboard } from "@renderer/platform/clipboard";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dragStore } from "../../state/dragStore";
-import { selectLayoutByWorkspaceId } from "../../state/paneSelectors";
+import { selectLayout } from "../../state/paneSelectors";
 import { createLeaf } from "../../state/split-pane";
 import { splitPaneStore } from "../../state/splitPaneStore";
 import type { Tab } from "../../state/tab-list";
@@ -127,7 +127,7 @@ function getPane() {
 }
 
 function Harness() {
-  const root = splitPaneStore((state) => selectLayoutByWorkspaceId(state, "w1")?.root);
+  const root = splitPaneStore((state) => selectLayout(state, "w1")?.root);
   const pane = root?.kind === "leaf" ? root : undefined;
   return pane ? <TabBar workspaceId="w1" pane={pane} focused /> : null;
 }

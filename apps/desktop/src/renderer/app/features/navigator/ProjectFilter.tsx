@@ -1,0 +1,157 @@
+import {
+  Box,
+  Button,
+  Checkbox,
+  IconButton,
+  List,
+  ListItem,
+  ListItemButton,
+  ListItemText,
+  Popover,
+  Stack,
+  TextField,
+  Tooltip,
+  Typography,
+} from "@mui/material";
+import { projectPath, setVisibleProjectIds, useProjects, useVisibleProjectIds } from "@renderer/domains/workspace";
+
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { LuEye } from "react-icons/lu";
+
+/** Returns true when a repository row matches the quick-search keyword. */
+function matchesSearch(repoName: string, repoPath: string, keyword: string): boolean {
+  const normalizedKeyword = keyword.trim().toLowerCase();
+  if (!normalizedKeyword) {
+    return true;
+  }
+
+  return repoName.toLowerCase().includes(normalizedKeyword) || repoPath.toLowerCase().includes(normalizedKeyword);
+}
+
+/** Renders the repo filter trigger and popover with select-all control and quick search. */
+export function ProjectFilter() {
+  const { t } = useTranslation();
+  const repos = useProjects();
+  const displayRepoIds = useVisibleProjectIds() ?? [];
+  const [repoFilterAnchor, setRepoFilterAnchor] = useState<HTMLElement | null>(null);
+  const [repoQuickSearch, setRepoQuickSearch] = useState("");
+
+  const handleSelectAll = () => {
+    setVisibleProjectIds(repos.map((repo) => repo.id));
+  };
+
+  return (
+    <>
+      <Tooltip title={t("project.actions.pin")}>
+        <IconButton aria-label={t("project.actions.pin")} onClick={(event) => setRepoFilterAnchor(event.currentTarget)}>
+          <LuEye size={15} />
+        </IconButton>
+      </Tooltip>
+      <Popover
+        open={Boolean(repoFilterAnchor)}
+        anchorEl={repoFilterAnchor}
+        onClose={() => {
+          setRepoFilterAnchor(null);
+          setRepoQuickSearch("");
+        }}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        transformOrigin={{ vertical: "top", horizontal: "right" }}
+        slotProps={{
+          paper: {
+            style: {
+              backgroundImage: "none",
+            },
+            sx: {
+              mt: 1,
+              overflow: "visible",
+              border: (theme) => `1px solid ${theme.palette.divider}`,
+              "&::before": {
+                content: '""',
+                position: "absolute",
+                top: 0,
+                right: 16,
+                width: 10,
+                height: 10,
+                bgcolor: "background.default",
+                backgroundImage: "none",
+                transform: "translateY(-50%) rotate(45deg)",
+                zIndex: 0,
+                boxShadow: (theme) => `-1px -1px 0 0 ${theme.palette.divider}`,
+              },
+            },
+          },
+        }}
+      >
+        <Box sx={{ width: 240, p: 1 }}>
+          <Stack
+            direction="row"
+            sx={{
+              alignItems: "center",
+              justifyContent: "space-between",
+              mb: 1,
+            }}
+          >
+            <Typography variant="caption" color="textSecondary">
+              {t("project.pin.sections.projects")}
+            </Typography>
+            <Button size="small" sx={{ minWidth: 0, px: 0.75, py: 0.25, fontSize: 11 }} onClick={handleSelectAll}>
+              {t("project.pin.actions.all")}
+            </Button>
+          </Stack>
+          <TextField
+            value={repoQuickSearch}
+            fullWidth
+            autoFocus
+            placeholder={t("project.pin.searchPlaceholder")}
+            onChange={(event) => setRepoQuickSearch(event.target.value)}
+            size="xs"
+            slotProps={{
+              htmlInput: {
+                "aria-label": t("project.pin.searchAriaLabel"),
+              },
+            }}
+          />
+          <List dense disablePadding sx={{ mt: 1, maxHeight: 260, overflowY: "auto" }}>
+            {repos
+              .filter((repo) => matchesSearch(repo.name, projectPath(repo), repoQuickSearch))
+              .map((repo) => {
+                const checked = displayRepoIds.includes(repo.id);
+                const isLastSelected = checked && displayRepoIds.length === 1;
+
+                return (
+                  <ListItem key={repo.id} disablePadding>
+                    <ListItemButton
+                      disabled={isLastSelected}
+                      onClick={() => {
+                        if (isLastSelected) {
+                          return;
+                        }
+                        setVisibleProjectIds((currentIds) => {
+                          if (currentIds.includes(repo.id)) {
+                            return currentIds.length === 1 ? currentIds : currentIds.filter((id) => id !== repo.id);
+                          }
+                          return [...currentIds, repo.id];
+                        });
+                      }}
+                      sx={{ py: 0, px: 0.5, minHeight: 28 }}
+                    >
+                      <Checkbox
+                        size="small"
+                        checked={checked}
+                        disabled={isLastSelected}
+                        tabIndex={-1}
+                        disableRipple
+                        sx={{ p: 0.5, mr: 0.5, "& .MuiSvgIcon-root": { fontSize: 18 } }}
+                      />
+                      <ListItemText primary={repo.name} />
+                    </ListItemButton>
+                  </ListItem>
+                );
+              })}
+          </List>
+        </Box>
+      </Popover>
+    </>
+  );
+}

@@ -54,9 +54,9 @@ export const tabsApi: TabsApi = {
       panes.setActivePane(workspaceId, besidePane.id);
       const layout = panes.getLayout(workspaceId);
       const oppositePaneId = findOppositePaneId(layout.root, besidePane.id);
-      if (oppositePaneId) panes.registerTabInPane(workspaceId, key, oppositePaneId);
+      if (oppositePaneId) panes.placeTab(workspaceId, key, oppositePaneId);
       else {
-        panes.createAdjacentPaneWithTab(workspaceId, {
+        panes.openBeside(workspaceId, {
           tabId: key,
           targetPaneId: besidePane.id,
           direction: SPLIT_DIRECTION,

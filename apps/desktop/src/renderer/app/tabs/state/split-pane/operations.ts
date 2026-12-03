@@ -7,7 +7,7 @@ import {
   getSibling,
   replaceNode,
 } from "./treeNavigation";
-import type { PaneBranch, PaneLeaf, SplitDirection, SplitPaneNode, SplitPaneStateSlice } from "./types";
+import type { PaneBranch, PaneLayout, PaneLeaf, SplitDirection, SplitPaneNode } from "./types";
 
 // ─── State Operations ──────────────────────────────────────────────────────────
 
@@ -16,7 +16,7 @@ import type { PaneBranch, PaneLeaf, SplitDirection, SplitPaneNode, SplitPaneStat
  * The tab is removed from its source pane and placed in a new sibling pane.
  */
 export function splitPaneWithTab(
-  state: SplitPaneStateSlice,
+  state: PaneLayout,
   input: {
     tabId: string;
     targetPaneId: string;
@@ -28,7 +28,7 @@ export function splitPaneWithTab(
     /** External branch id (desktop8 Phase 30: allocated by the caller, not the Model). */
     newBranchId: string;
   },
-): SplitPaneStateSlice | null {
+): PaneLayout | null {
   const { tabId, targetPaneId, direction, placement, newPaneId, newBranchId } = input;
 
   // Find the source leaf containing the tab
@@ -124,12 +124,12 @@ export function splitPaneWithTab(
  * Moves a tab to an existing pane (e.g., drop onto center of another pane).
  */
 export function moveTabToPane(
-  state: SplitPaneStateSlice,
+  state: PaneLayout,
   input: {
     tabId: string;
     targetPaneId: string;
   },
-): SplitPaneStateSlice | null {
+): PaneLayout | null {
   const { tabId, targetPaneId } = input;
 
   const sourceLeaf = findLeafByTabId(state.root, tabId);
@@ -192,7 +192,7 @@ export function moveTabToPane(
 /**
  * Adds a new tab to the specified pane (or the active pane if not specified).
  */
-export function addTabToPane(state: SplitPaneStateSlice, tabId: string, paneId?: string): SplitPaneStateSlice | null {
+export function addTabToPane(state: PaneLayout, tabId: string, paneId?: string): PaneLayout | null {
   const targetPaneId = paneId ?? state.activePaneId;
   const leaf = findLeaf(state.root, targetPaneId);
   if (!leaf) {
@@ -214,7 +214,7 @@ export function addTabToPane(state: SplitPaneStateSlice, tabId: string, paneId?:
 /**
  * Removes a tab from its pane. If the pane becomes empty, collapse it.
  */
-export function removeTabFromPane(state: SplitPaneStateSlice, tabId: string): SplitPaneStateSlice | null {
+export function removeTabFromPane(state: PaneLayout, tabId: string): PaneLayout | null {
   const leaf = findLeafByTabId(state.root, tabId);
   if (!leaf) {
     return null;
@@ -273,7 +273,7 @@ export function removeTabFromPane(state: SplitPaneStateSlice, tabId: string): Sp
 /**
  * Sets the selected tab within a pane.
  */
-export function selectTabInPane(state: SplitPaneStateSlice, paneId: string, tabId: string): SplitPaneStateSlice | null {
+export function selectTabInPane(state: PaneLayout, paneId: string, tabId: string): PaneLayout | null {
   const leaf = findLeaf(state.root, paneId);
   if (!leaf || !leaf.tabIds.includes(tabId)) {
     return null;
@@ -293,7 +293,7 @@ export function selectTabInPane(state: SplitPaneStateSlice, paneId: string, tabI
 /**
  * Sets the active pane focus.
  */
-export function setActivePaneState(state: SplitPaneStateSlice, paneId: string): SplitPaneStateSlice | null {
+export function activatePane(state: PaneLayout, paneId: string): PaneLayout | null {
   if (state.activePaneId === paneId) {
     return null;
   }
@@ -307,7 +307,7 @@ export function setActivePaneState(state: SplitPaneStateSlice, paneId: string): 
 /**
  * Updates the split ratio for a branch node.
  */
-export function setSplitRatio(state: SplitPaneStateSlice, branchId: string, ratio: number): SplitPaneStateSlice | null {
+export function setSplitRatio(state: PaneLayout, branchId: string, ratio: number): PaneLayout | null {
   const clamped = Math.max(0.1, Math.min(0.9, ratio));
 
   function updateBranch(node: SplitPaneNode): SplitPaneNode | null {
@@ -341,12 +341,12 @@ export function setSplitRatio(state: SplitPaneStateSlice, branchId: string, rati
  * Reorders a tab within its pane (drag reorder within same pane).
  */
 export function reorderTabInPane(
-  state: SplitPaneStateSlice,
+  state: PaneLayout,
   paneId: string,
   draggedTabId: string,
   targetTabId: string,
   position: "before" | "after",
-): SplitPaneStateSlice | null {
+): PaneLayout | null {
   if (draggedTabId === targetTabId) {
     return null;
   }

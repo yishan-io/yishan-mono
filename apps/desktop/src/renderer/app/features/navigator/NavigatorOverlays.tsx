@@ -15,26 +15,26 @@ import { ProjectMenu } from "./ProjectMenu";
 import { WorkspaceMenu } from "./WorkspaceMenu";
 import { isLocalCheckout } from "./isLocalCheckout";
 import {
-  closeNavigatorOverlay,
+  closeOverlay,
   keepWorkspaceHovered,
   openCreateWorkspace,
   overlayStore,
-  resetNavigatorOverlays,
+  resetOverlays,
   unhoverWorkspace,
-  useNavigatorOverlay,
+  useOverlay,
 } from "./overlayStore";
 
 /** The menus, dialogs and info popper the navigator's rows open. */
 export function NavigatorOverlays() {
-  const projectConfig = useNavigatorOverlay("projectConfig");
-  const deleteProject = useNavigatorOverlay("deleteProject");
-  const createWorkspace = useNavigatorOverlay("createWorkspace");
-  const renameWorkspace = useNavigatorOverlay("renameWorkspace");
-  const deleteWorkspace = useNavigatorOverlay("deleteWorkspace");
+  const projectConfig = useOverlay("projectConfig");
+  const deleteProject = useOverlay("deleteProject");
+  const createWorkspace = useOverlay("createWorkspace");
+  const renameWorkspace = useOverlay("renameWorkspace");
+  const deleteWorkspace = useOverlay("deleteWorkspace");
 
   useEffect(() => subscribeOpenCreateWorkspaceDialog(({ projectId }) => openCreateWorkspace(projectId)), []);
 
-  useEffect(() => resetNavigatorOverlays, []);
+  useEffect(() => resetOverlays, []);
 
   return (
     <>
@@ -43,31 +43,28 @@ export function NavigatorOverlays() {
       <CreateWorkspaceDialogView
         open={Boolean(createWorkspace)}
         projectId={createWorkspace?.projectId ?? ""}
-        onClose={() => closeNavigatorOverlay("createWorkspace")}
+        onClose={() => closeOverlay("createWorkspace")}
         renderTaskRunSection={(draft) => <TaskRunSection {...draft} />}
       />
       <RenameWorkspaceDialogView
         open={Boolean(renameWorkspace)}
         projectId={renameWorkspace?.projectId ?? ""}
         workspaceId={renameWorkspace?.workspaceId ?? ""}
-        onClose={() => closeNavigatorOverlay("renameWorkspace")}
+        onClose={() => closeOverlay("renameWorkspace")}
       />
       <ProjectConfigDialogView
         open={Boolean(projectConfig)}
         repoId={projectConfig?.projectId ?? ""}
-        onClose={() => closeNavigatorOverlay("projectConfig")}
+        onClose={() => closeOverlay("projectConfig")}
       />
       {deleteWorkspace ? (
         <DeleteWorkspaceDialog
           workspaceId={deleteWorkspace.workspaceId}
-          onClose={() => closeNavigatorOverlay("deleteWorkspace")}
+          onClose={() => closeOverlay("deleteWorkspace")}
         />
       ) : null}
       {deleteProject ? (
-        <DeleteProjectDialog
-          projectId={deleteProject.projectId}
-          onClose={() => closeNavigatorOverlay("deleteProject")}
-        />
+        <DeleteProjectDialog projectId={deleteProject.projectId} onClose={() => closeOverlay("deleteProject")} />
       ) : null}
       <HoveredWorkspaceInfo />
     </>

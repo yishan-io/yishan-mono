@@ -5,7 +5,7 @@ import { HiCubeTransparent, HiOutlineCube } from "react-icons/hi2";
 import { LuFolder } from "react-icons/lu";
 
 /** Resolves the workspace displayed as local in the left pane for a project. */
-export function resolvePrimaryWorkspaceId(project: ProjectWithWorkspaces | undefined, workspaces: WorkspaceRecord[]) {
+export function findPrimaryId(project: ProjectWithWorkspaces | undefined, workspaces: WorkspaceRecord[]) {
   const preferredProjectPath = project ? projectPath(project) : "";
   if (!project || !preferredProjectPath) {
     return undefined;
@@ -20,11 +20,7 @@ export function resolvePrimaryWorkspaceId(project: ProjectWithWorkspaces | undef
 }
 
 /** Renders the same workspace kind icon used by left-pane workspace rows. */
-export function renderWorkspaceKindIcon(
-  workspace: WorkspaceRecord | undefined,
-  isPrimaryWorkspace: boolean,
-  size: number,
-) {
+export function renderKindIcon(workspace: WorkspaceRecord | undefined, isPrimaryWorkspace: boolean, size: number) {
   if (isFolderWorkspace(workspace)) {
     return <LuFolder size={size} />;
   }

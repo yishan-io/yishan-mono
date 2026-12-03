@@ -5,7 +5,7 @@ import { GitChangeTotals } from "@renderer/ui/git/GitChangeTotals";
 import { useTranslation } from "react-i18next";
 import { LuArchive, LuEllipsis, LuPlus } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
-import { openCreateWorkspace, openNavigatorOverlay } from "../overlayStore";
+import { openCreateWorkspace, openOverlay } from "../overlayStore";
 import type { TreeProject, TreeWorkspace } from "./types";
 
 /** A workspace row's change totals, replaced by its close button on hover. */
@@ -44,7 +44,7 @@ export function WorkspaceRowActions({ workspace }: { workspace: TreeWorkspace })
               aria-label={t("workspace.actions.delete")}
               onClick={(event) => {
                 event.stopPropagation();
-                openNavigatorOverlay({ kind: "deleteWorkspace", workspaceId });
+                openOverlay({ kind: "deleteWorkspace", workspaceId });
               }}
               sx={{ width: 24, height: 24 }}
             >
@@ -91,7 +91,7 @@ export function ProjectRowActions({ project }: { project: TreeProject }) {
         onClick={(event) => {
           event.stopPropagation();
           workspaceSelectionStore.getState().activateProject({ projectId });
-          openNavigatorOverlay({ kind: "projectMenu", projectId, anchor: { anchorEl: event.currentTarget } });
+          openOverlay({ kind: "projectMenu", projectId, anchor: { anchorEl: event.currentTarget } });
         }}
         // With no add-workspace button (non-git projects) the auto margin
         // moves here so the actions stay pinned to the row's right edge.

@@ -14,37 +14,37 @@ export type NavigatorOverlay =
   | { kind: "renameWorkspace"; projectId: string; workspaceId: string }
   | { kind: "deleteWorkspace"; workspaceId: string };
 
-type NavigatorOverlayState = {
+type OverlayState = {
   overlay: NavigatorOverlay | null;
   /** The workspace row under the pointer, shown in the info popper. */
   hovered: { workspaceId: string; anchorEl: HTMLElement } | null;
 };
 
-const INITIAL_STATE: NavigatorOverlayState = { overlay: null, hovered: null };
+const INITIAL_STATE: OverlayState = { overlay: null, hovered: null };
 const HOVER_CLOSE_DELAY_MS = 120;
 
-export const overlayStore = create<NavigatorOverlayState>(() => INITIAL_STATE);
+export const overlayStore = create<OverlayState>(() => INITIAL_STATE);
 
 /** Reads the open overlay when it is of one kind. */
-export function useNavigatorOverlay<Kind extends NavigatorOverlay["kind"]>(kind: Kind) {
+export function useOverlay<Kind extends NavigatorOverlay["kind"]>(kind: Kind) {
   return overlayStore((state) =>
     state.overlay?.kind === kind ? (state.overlay as Extract<NavigatorOverlay, { kind: Kind }>) : null,
   );
 }
 
-export function openNavigatorOverlay(overlay: NavigatorOverlay): void {
+export function openOverlay(overlay: NavigatorOverlay): void {
   overlayStore.setState({ overlay });
 }
 
 /** Closes the overlay of one kind; another one opened since then stays. */
-export function closeNavigatorOverlay(kind: NavigatorOverlay["kind"]): void {
+export function closeOverlay(kind: NavigatorOverlay["kind"]): void {
   if (overlayStore.getState().overlay?.kind === kind) overlayStore.setState({ overlay: null });
 }
 
 /** Opens the create-workspace dialog; projects without git have no worktrees, so nothing opens for them. */
 export function openCreateWorkspace(projectId: string): void {
   if (!supportsGitFeatures(getProject(projectId)?.sourceType)) return;
-  openNavigatorOverlay({ kind: "createWorkspace", projectId });
+  openOverlay({ kind: "createWorkspace", projectId });
 }
 
 let hoverCloseTimer: ReturnType<typeof setTimeout> | undefined;
@@ -67,7 +67,7 @@ export function unhoverWorkspace(): void {
 }
 
 /** Closes everything, when the navigator goes away. */
-export function resetNavigatorOverlays(): void {
+export function resetOverlays(): void {
   clearTimeout(hoverCloseTimer);
   overlayStore.setState(INITIAL_STATE);
 }

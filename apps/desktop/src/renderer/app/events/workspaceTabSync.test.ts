@@ -34,9 +34,9 @@ afterEach(() => {
 
 function spyOnTabs() {
   const retainWorkspaceTabs = vi.fn().mockReturnValue([]);
-  const resolveTabForWorkspace = vi.fn();
-  tabStore.setState({ retainWorkspaceTabs, resolveTabForWorkspace });
-  return { retainWorkspaceTabs, resolveTabForWorkspace };
+  const selectWorkspaceTab = vi.fn();
+  tabStore.setState({ retainWorkspaceTabs, selectWorkspaceTab });
+  return { retainWorkspaceTabs, selectWorkspaceTab };
 }
 
 describe("startWorkspaceTabSync", () => {
@@ -54,7 +54,7 @@ describe("startWorkspaceTabSync", () => {
 
   it("drops the tabs and right-pane state of a workspace that disappears", () => {
     seedWorkspaces([workspace("workspace-1"), workspace("workspace-2")]);
-    const { retainWorkspaceTabs, resolveTabForWorkspace } = spyOnTabs();
+    const { retainWorkspaceTabs, selectWorkspaceTab } = spyOnTabs();
     layoutStore.getState().setRightPaneTab("workspace-1", "changes");
     stops.push(startWorkspaceTabSync());
 
@@ -62,7 +62,7 @@ describe("startWorkspaceTabSync", () => {
 
     expect(retainWorkspaceTabs).toHaveBeenCalledTimes(1);
     expect(retainWorkspaceTabs).toHaveBeenCalledWith(["workspace-2"], expect.anything());
-    expect(resolveTabForWorkspace).toHaveBeenCalledTimes(1);
+    expect(selectWorkspaceTab).toHaveBeenCalledTimes(1);
     expect(layoutStore.getState().rightPaneTabByWorkspaceId["workspace-1"]).toBeUndefined();
   });
 

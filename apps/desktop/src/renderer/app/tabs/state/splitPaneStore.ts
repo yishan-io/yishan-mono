@@ -2,21 +2,21 @@ import { generateId } from "@shared/ids/generateId";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import {
+  type PaneLayout,
   type PaneLeaf,
   type SplitDirection,
   type SplitPaneNode,
-  type SplitPaneStateSlice,
+  activatePane,
   addTabToPane,
   collectLeaves,
-  createAdjacentPaneWithTab,
   createLeaf,
   findLeaf,
   findLeafByTabId,
   moveTabToPane,
+  openBeside,
   removeTabFromPane,
   reorderTabInPane,
   selectTabInPane,
-  setActivePaneState,
   setSplitRatio,
   splitPaneWithTab,
 } from "./split-pane";
@@ -28,16 +28,16 @@ export function createPaneId(): string {
   return `pane-${generateId()}`;
 }
 
-function createEmptyLayout(): SplitPaneStateSlice {
+function createEmptyLayout(): PaneLayout {
   return { root: createLeaf(ROOT_PANE_ID, [], ""), activePaneId: ROOT_PANE_ID };
 }
 
-export type SplitPaneStoreState = {
+export type SplitPaneState = {
   /** Layouts keyed by workspace id. Each workspace keeps its own layout tree. */
-  layoutByWorkspaceId: Record<string, SplitPaneStateSlice>;
+  layoutByWorkspaceId: Record<string, PaneLayout>;
 
   // Queries (workspace-scoped)
-  getLayout: (workspaceId: string) => SplitPaneStateSlice;
+  getLayout: (workspaceId: string) => PaneLayout;
   getActivePane: (workspaceId: string) => PaneLeaf | null;
   getPane: (workspaceId: string, paneId: string) => PaneLeaf | null;
   getPaneForTab: (workspaceId: string, tabId: string) => PaneLeaf | null;
@@ -46,9 +46,9 @@ export type SplitPaneStoreState = {
   // Mutations (workspace-scoped)
   setActivePane: (workspaceId: string, paneId: string) => void;
   selectTab: (workspaceId: string, paneId: string, tabId: string) => void;
-  registerTabInPane: (workspaceId: string, tabId: string, paneId?: string) => void;
-  unregisterTabFromPane: (workspaceId: string, tabId: string) => void;
-  createAdjacentPaneWithTab: (
+  placeTab: (workspaceId: string, tabId: string, paneId?: string) => void;
+  unplaceTab: (workspaceId: string, tabId: string) => void;
+  openBeside: (
     workspaceId: string,
     input: {
       tabId: string;
@@ -78,7 +78,7 @@ export type SplitPaneStoreState = {
 };
 
 /** Returns the layout for a workspace, creating one if it doesn't exist yet. */
-function ensureLayout(layouts: Record<string, SplitPaneStateSlice>, workspaceId: string): SplitPaneStateSlice {
+function ensureLayout(layouts: Record<string, PaneLayout>, workspaceId: string): PaneLayout {
   if (!layouts[workspaceId]) {
     layouts[workspaceId] = createEmptyLayout();
   }
@@ -86,7 +86,7 @@ function ensureLayout(layouts: Record<string, SplitPaneStateSlice>, workspaceId:
 }
 
 /** Stores per-workspace split-pane layout trees for the editor area. */
-export const splitPaneStore = create<SplitPaneStoreState>()(
+export const splitPaneStore = create<SplitPaneState>()(
   immer((set, get) => ({
     layoutByWorkspaceId: {},
 
@@ -121,7 +121,7 @@ export const splitPaneStore = create<SplitPaneStoreState>()(
     setActivePane: (workspaceId, paneId) => {
       set((state) => {
         const layout = ensureLayout(state.layoutByWorkspaceId, workspaceId);
-        const next = setActivePaneState(layout, paneId);
+        const next = activatePane(layout, paneId);
         if (next) {
           layout.activePaneId = next.activePaneId;
         }
@@ -139,7 +139,7 @@ export const splitPaneStore = create<SplitPaneStoreState>()(
       });
     },
 
-    registerTabInPane: (workspaceId, tabId, paneId) => {
+    placeTab: (workspaceId, tabId, paneId) => {
       set((state) => {
         const layout = ensureLayout(state.layoutByWorkspaceId, workspaceId);
         const next = addTabToPane(layout, tabId, paneId);
@@ -150,7 +150,7 @@ export const splitPaneStore = create<SplitPaneStoreState>()(
       });
     },
 
-    unregisterTabFromPane: (workspaceId, tabId) => {
+    unplaceTab: (workspaceId, tabId) => {
       set((state) => {
         const layout = ensureLayout(state.layoutByWorkspaceId, workspaceId);
         const next = removeTabFromPane(layout, tabId);
@@ -161,10 +161,10 @@ export const splitPaneStore = create<SplitPaneStoreState>()(
       });
     },
 
-    createAdjacentPaneWithTab: (workspaceId, input) => {
+    openBeside: (workspaceId, input) => {
       set((state) => {
         const layout = ensureLayout(state.layoutByWorkspaceId, workspaceId);
-        const next = createAdjacentPaneWithTab(layout, {
+        const next = openBeside(layout, {
           ...input,
           newPaneId: createPaneId(),
           newBranchId: createPaneId(),

@@ -1,4 +1,4 @@
-export type TabStoreStateSlice = {
+export type TabListState = {
   tabs: Tab[];
   selectedTabId: string;
   selectedTabIdByWorkspaceId: Record<string, string>;
@@ -15,7 +15,7 @@ export type TabStoreStateSlice = {
 export type Tab = {
   id: string;
   workspaceId: string;
-  /** The tab kind's id; each kind is defined by a Domain (`TabKindDefinition`). */
+  /** The tab kind's id; each kind is defined by a Domain (`TabKind`). */
   kind: string;
   /** Projection of the session. */
   title: string;

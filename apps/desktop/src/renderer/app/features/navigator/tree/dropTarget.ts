@@ -5,7 +5,7 @@ export type DropPosition = "before" | "after";
 export type DraggedRowKind = TreeRow["kind"] | null;
 
 /** Find the nearest valid drop target for the hovered row. */
-export function findValidDropTarget({
+export function findDropTarget({
   hoveredRow,
   draggedRowId,
   draggedRowKind,
@@ -78,11 +78,11 @@ export function getDropIndicatorTop({
     return null;
   }
 
-  const subtreeLastIndex = targetRow.hasChildren ? resolveSubtreeLastIndex(visibleRows, rowIndex) : rowIndex;
+  const subtreeLastIndex = targetRow.hasChildren ? lastIndexOfSubtree(visibleRows, rowIndex) : rowIndex;
   return (subtreeLastIndex + 1) * TREE_ROW_HEIGHT;
 }
 
-function resolveSubtreeLastIndex(visibleRows: TreeRow[], startIndex: number): number {
+function lastIndexOfSubtree(visibleRows: TreeRow[], startIndex: number): number {
   const startRow = visibleRows[startIndex];
   if (!startRow || !startRow.hasChildren) {
     return startIndex;

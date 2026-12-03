@@ -27,8 +27,8 @@ const commandMocks = vi.hoisted(() => ({
   setLeftPaneWidth: vi.fn(),
   activateProject: vi.fn(),
   activateWorkspace: vi.fn(),
-  toggleLeftPaneVisibility: vi.fn(),
-  toggleRightPaneVisibility: vi.fn(),
+  toggleLeftPane: vi.fn(),
+  toggleRightPane: vi.fn(),
   undoFileTreeOperation: vi.fn(),
 }));
 
@@ -56,10 +56,6 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string) => key,
   }),
-}));
-
-vi.mock("../../components/SplitPaneLayout", () => ({
-  SplitPaneLayout: ({ children }: { children: ReactNode }) => <div data-testid="split-pane-layout">{children}</div>,
 }));
 
 vi.mock("@renderer/transport/daemon", async () => {
@@ -104,8 +100,8 @@ vi.mock("@renderer/domains/git", async (importOriginal) => {
   };
 });
 
-vi.mock("../features/main-workspace-shell/useWorkspacePaneVisibility", () => ({
-  useWorkspacePaneVisibility: () => ({ leftCollapsed: false, onToggleLeftPane: vi.fn() }),
+vi.mock("../features/shell/useSidePanesValue", () => ({
+  useSidePanesValue: () => ({ leftCollapsed: false, onToggleLeftPane: vi.fn() }),
 }));
 
 vi.mock("@renderer/domains/workspace", async (importOriginal) => {
@@ -113,8 +109,8 @@ vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   return {
     ...actual,
     deleteSelectedFileTreeEntry: commandMocks.deleteSelectedFileTreeEntry,
-    toggleLeftPaneVisibility: commandMocks.toggleLeftPaneVisibility,
-    toggleRightPaneVisibility: commandMocks.toggleRightPaneVisibility,
+    toggleLeftPane: commandMocks.toggleLeftPane,
+    toggleRightPane: commandMocks.toggleRightPane,
     undoFileTreeOperation: commandMocks.undoFileTreeOperation,
   };
 });
@@ -141,16 +137,12 @@ vi.mock("@renderer/domains/scheduled-job", () => ({
   ScheduledJobView: () => <div data-testid="scheduled-job-view" />,
 }));
 
-vi.mock("../../domains/workspace/ui/LeftPane/CreateProjectDialogView", () => ({
-  CreateProjectDialogView: () => null,
+vi.mock("../features/shell/LeftPane", () => ({
+  LeftPane: () => <div data-testid="left-pane-view" />,
 }));
 
-vi.mock("../features/main-workspace-shell/LeftPaneView", () => ({
-  LeftPaneView: () => <div data-testid="left-pane-view" />,
-}));
-
-vi.mock("../features/main-workspace-shell/MainPaneView", () => ({
-  MainPaneView: () => {
+vi.mock("../features/shell/MainPane", () => ({
+  MainPane: () => {
     useEffect(() => () => mainPaneMocks.unmount(), []);
     return <div data-testid="main-pane-view" />;
   },

@@ -11,16 +11,16 @@ export const FETCH_RETRY_BASE_MS = 1000;
 export const FETCH_RETRY_MAX_MS = 8000;
 
 /** Reads the fold state from a persisted preference. */
-export function foldStateFromPreferences(preferences: ProjectListPreference): FoldState {
+export function toFoldState(preferences: ProjectListPreference): FoldState {
   return { foldedProjectIds: preferences.by_project.foldedProjectIds };
 }
 
 /** Builds a serializable signature so no-op pushes can be skipped. */
-export function buildFoldSignature(foldState: FoldState): string {
+export function foldSignature(foldState: FoldState): string {
   return JSON.stringify(foldState);
 }
 
 /** Builds the daemon payload from the fold state. */
-export function buildPushPayload(foldState: FoldState): ProjectListPreference {
+export function toPushPayload(foldState: FoldState): ProjectListPreference {
   return { version: 1, by_project: { foldedProjectIds: foldState.foldedProjectIds } };
 }

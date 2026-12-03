@@ -43,7 +43,7 @@ export type PaneHeaderProps = {
  *
  * Provides the consistent 42px minimum height, horizontal padding, bottom border,
  * `background.paper` fill, and flex alignment that was previously duplicated in
- * `LeftPaneView`, `RightPaneView`, and `TitleBar` as `paneHeaderSx`.
+ * `LeftPane`, `RightPane`, and `TitleBar` as `paneHeaderSx`.
  *
  * Set `windowDraggable={false}` on the rare header that should not be a drag region.
  * Set `showMacInset` when the left sidebar may be hidden on macOS.

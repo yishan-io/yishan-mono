@@ -16,7 +16,7 @@ The detailed Domain specification is
 
 | Path | Owner | Examples |
 |---|---|---|
-| `app/` | Assembly and the workspace shell (tabs, panes, layout), no business logic (see [What belongs in app](#what-belongs-in-app)) | `RendererApplication.tsx`, `routes/`, `features/` (screens that lay out several Domains: the shell, the project/workspace navigator), `tabs/` (the whole tab system), `state/` (layout and popup Stores), `events/` (starts every event handler), `contracts/` |
+| `app/` | Assembly and the workspace shell (tabs, panes, layout), no business logic (see [What belongs in app](#what-belongs-in-app)) | `App.tsx`, `routes/`, `features/` (screens that lay out several Domains: the shell, the project/workspace navigator), `tabs/` (the whole tab system), `state/` (layout and popup Stores), `events/` (starts every event handler), `contracts/` |
 | `domains/` | Product behavior, split by Domain | see the list below |
 | `transport/` | The three outside connections, one directory each | `daemon/` (`daemonClient` from its index, `subscribeDaemonEvent` from `events`), `rest/` (`client`), `host/` (`bridge`, `subscribeHostEvent` from `events`); event payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
 | `query/` | The shared react-query client and reading its cache; imports no other root unit. Query keys and options stay in Domains | `queryClient.ts` (`rendererQueryClient`, `fetchLatestQuery`), `useQueryCacheData.ts` |
@@ -222,9 +222,9 @@ implementations. Nothing deep-imports another Domain's internals.
 | Contract | What a Domain gets |
 |---|---|
 | `dialogs` | `useDialogRegistration`: tells App a dialog is open (popup tracking) |
-| `paneVisibility` | the side panes' collapsed state and toggles for views placed in the shell |
-| `tabs` | `TabKindDefinition` and `TabSession` (a Domain's sessions shown as tabs), `useTabs()` (one stable API: select a tab, open one in the opposite pane, `focus` — read and consume the request to take focus when a tab is revealed), `useSelectedTab()` (which tab is shown, read through a subscription) |
-| `rightPanels` | `RightPanelDefinition`: a Domain's right pane panel |
+| `sidePanes` | the side panes' collapsed state and toggles for views placed in the shell |
+| `tabs` | `TabKind` and `TabSession` (a Domain's sessions shown as tabs), `useTabs()` (one stable API: select a tab, open one in the opposite pane, `focus` — read and consume the request to take focus when a tab is revealed), `useSelectedTab()` (which tab is shown, read through a subscription) |
+| `rightPanels` | `RightPanel`: a Domain's right pane panel |
 
 ## What belongs in app
 
@@ -259,7 +259,7 @@ The shell follows the same layers as the rest of `app`:
 | `state/` | `layoutStore` (side panes, overlay panel), `popupStore` |
 | `tabs/` | the whole tab system except its Domain-facing interface (`contracts/tabs`): `tabKinds` (the kinds App assembles from the Domains), `tabSessionSync`, `tabActions` and `paneActions` (what the user does), `tabFocus`, `tabsApi` (implements the interface), `state/` (`tabStore`, `splitPaneStore`, pure helpers in `tab-list/` and `split-pane/`), `view/` (split panes, tab bar, tab surfaces) |
 | `events/` | starts every event handler (`index`), and the shell's own syncs: `daemonIdentitySync`, `activationSync`, `workspaceTabSync` |
-| `features/` | `main-workspace-shell/` (side panes; `rightPanels` lists the Domains' panels), `navigator/`, `title-bar/`, `app-menu/`, `shortcuts/`, `launch/` |
+| `features/` | `shell/` (side panes; `rightPanels` lists the Domains' panels), `navigator/`, `title-bar/`, `app-menu/`, `shortcuts/`, `launch/` |
 
 ## Tabs
 
@@ -268,7 +268,7 @@ selection and pinned state. The session it shows lives in the Domain.
 
 - A Domain that shows something as tabs owns a session Store (one entry per
   terminal, chat, open file, browser page, diff) and exports one
-  `TabKindDefinition` (`app/contracts/tabs`): how to subscribe to its
+  `TabKind` (`app/contracts/tabs`): how to subscribe to its
   sessions, list them (key, workspace, title, icon, modified and preview
   marks, `reveal`), render one, end one (`onClose`), and optionally its icon,
   focus target, `keepMounted`, promotion out of preview.
@@ -285,7 +285,7 @@ selection and pinned state. The session it shows lives in the Domain.
   through `useTabs().focus`; they never touch the tab Store, which only
   `app/` imports.
 - The right pane works the same way: each Domain exports a
-  `RightPanelDefinition`, `rightPanels.ts` in `main-workspace-shell/` lists them, and
+  `RightPanel`, `rightPanels.ts` in `shell/` lists them, and
   `layoutStore` keeps the selected panel id per workspace.
 - `workspaceTabSync` drops the tabs and right pane state of workspaces that
   leave the loaded list.

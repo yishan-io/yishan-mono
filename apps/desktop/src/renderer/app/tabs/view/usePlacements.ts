@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { type SplitPaneStateSlice, collectLeaves } from "../state/split-pane";
+import { type PaneLayout, collectLeaves } from "../state/split-pane";
 import type { RegisterPaneContent } from "./paneContent";
 
 export type PaneRect = { left: number; top: number; width: number; height: number };
@@ -24,7 +24,7 @@ export function arePaneRectsEqual(left: PaneRect | null, right: PaneRect | null)
 }
 
 /** Measures the content box of every pane and tells where each tab shows. */
-export function usePlacements(layout: SplitPaneStateSlice | undefined) {
+export function usePlacements(layout: PaneLayout | undefined) {
   const [panePlaceholders, setPanePlaceholders] = useState<Record<string, HTMLDivElement>>({});
   const [layoutVersion, setLayoutVersion] = useState(0);
   const observedRectByPaneIdRef = useRef<Record<string, PaneRect>>({});

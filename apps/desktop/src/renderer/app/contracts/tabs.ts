@@ -1,7 +1,7 @@
 import { type ReactNode, createContext, useContext, useSyncExternalStore } from "react";
 
 /**
- * Tabs follow Domain sessions. Each Domain defines one TabKindDefinition for
+ * Tabs follow Domain sessions. Each Domain defines one TabKind for
  * its sessions; App registers the definitions, keeps one tab per session, and
  * renders each tab through its definition. Tabs hold only placement (pane,
  * order, selection, pinning); everything about the session stays in the Domain.
@@ -35,7 +35,7 @@ export type TabView = {
   active: boolean;
 };
 
-export type TabKindDefinition = {
+export type TabKind = {
   kind: string;
   /** Subscribes to the Domain state the sessions come from. */
   subscribe: (listener: () => void) => () => void;

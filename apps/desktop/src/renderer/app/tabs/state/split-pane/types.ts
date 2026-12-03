@@ -24,7 +24,7 @@ export type PaneBranch = {
 export type SplitPaneNode = PaneLeaf | PaneBranch;
 
 /** The slice of state managed by the split-pane domain. */
-export type SplitPaneStateSlice = {
+export type PaneLayout = {
   /** Root layout node for the active workspace. */
   root: SplitPaneNode;
   /** Which pane leaf is currently focused. */

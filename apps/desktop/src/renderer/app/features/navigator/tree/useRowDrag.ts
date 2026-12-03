@@ -1,7 +1,7 @@
 import { moveProject, reorderWorkspace } from "@renderer/domains/workspace";
 import type { DOMAttributes, DragEvent } from "react";
 import { useMemo, useRef, useState } from "react";
-import { findValidDropTarget, getDropIndicatorTop } from "./dropTarget";
+import { findDropTarget, getDropIndicatorTop } from "./dropTarget";
 import type { TreeRow } from "./types";
 
 /** The drag events of one row. */
@@ -51,7 +51,7 @@ export function useRowDrag(visibleRows: TreeRow[]) {
   };
 
   const handleDragOver = (event: DragEvent<HTMLElement>, row: TreeRow) => {
-    const found = findValidDropTarget({
+    const found = findDropTarget({
       hoveredRow: row,
       draggedRowId: draggedRowIdRef.current,
       draggedRowKind: draggedRowKindRef.current,

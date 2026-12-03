@@ -6,7 +6,7 @@ import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TitleBar } from "./TitleBar";
-import { renderWorkspaceKindIcon } from "./workspaceKind";
+import { renderKindIcon } from "./workspaceKind";
 
 const remoteProject: ProjectWithWorkspaces = {
   id: "repo-1",
@@ -87,12 +87,12 @@ vi.mock("react-router-dom", () => ({
   useInRouterContext: () => true,
 }));
 
-vi.mock("../launch/DaemonVersionWarningControl", () => ({
-  DaemonVersionWarningControl: () => null,
+vi.mock("../launch/DaemonVersionWarning", () => ({
+  DaemonVersionWarning: () => null,
 }));
 
-vi.mock("../main-workspace-shell/WorkspacePortsMenuControl", () => ({
-  WorkspacePortsMenuControl: () => null,
+vi.mock("../shell/PortsControl", () => ({
+  PortsControl: () => null,
 }));
 
 vi.mock("react-i18next", () => ({
@@ -152,10 +152,6 @@ vi.mock("../../../domains/agent/state/chatStore", () => ({
 
 vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "darwin",
-}));
-
-vi.mock("../../../components/PaneToggleButton", () => ({
-  PaneToggleButton: () => null,
 }));
 
 vi.mock("@renderer/ui/project/projectIcons", () => ({
@@ -233,9 +229,9 @@ describe("ProjectSelector", () => {
   });
 });
 
-describe("renderWorkspaceKindIcon", () => {
+describe("renderKindIcon", () => {
   it("renders a folder icon for a folder workspace", () => {
-    const { container } = render(renderWorkspaceKindIcon(folderWorkspace, false, 14));
+    const { container } = render(renderKindIcon(folderWorkspace, false, 14));
     expect(container.querySelector("svg")).toBeTruthy();
   });
 });

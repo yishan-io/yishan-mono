@@ -24,7 +24,7 @@ export function selectPaneTab(workspaceId: string, paneId: string, tabId: string
 }
 
 export function closePaneTab(workspaceId: string, tabId: string): void {
-  splitPaneStore.getState().unregisterTabFromPane(workspaceId, tabId);
+  splitPaneStore.getState().unplaceTab(workspaceId, tabId);
   closeTab(tabId);
 }
 

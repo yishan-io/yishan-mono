@@ -1,7 +1,7 @@
 import { Box } from "@mui/material";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { useShallow } from "zustand/react/shallow";
-import { selectLayoutByWorkspaceId } from "../state/paneSelectors";
+import { selectLayout } from "../state/paneSelectors";
 import { splitPaneStore } from "../state/splitPaneStore";
 import { tabStore } from "../state/tabStore";
 import { PaneTree } from "./PaneTree";
@@ -17,7 +17,7 @@ import { usePlacements } from "./usePlacements";
 export function WorkspacePanes({ workspaceId }: { workspaceId: string }) {
   const isActive = workspaceSelectionStore((state) => state.activeWorkspaceId === workspaceId);
   const tabs = tabStore(useShallow((state) => state.tabs.filter((tab) => tab.workspaceId === workspaceId)));
-  const layout = splitPaneStore((state) => selectLayoutByWorkspaceId(state, workspaceId));
+  const layout = splitPaneStore((state) => selectLayout(state, workspaceId));
   const { placements, registerContent } = usePlacements(layout);
   usePaneSync(workspaceId, isActive, tabs);
 

@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import type { TabKindDefinition } from "@renderer/app/contracts/tabs";
+import type { TabKind } from "@renderer/app/contracts/tabs";
 import { FaviconIcon } from "@renderer/ui/browser/FaviconIcon";
 import { BrowserView } from "./features/browse/BrowserView";
 import { browserSessionStore } from "./state/browserSessionStore";
@@ -16,7 +16,7 @@ function BrowserTab({ sessionKey, active }: { sessionKey: string; active: boolea
 }
 
 /** Browser pages as tabs: one tab per session in the browser session store; the favicon is the tab's icon. */
-export const browserTabKind: TabKindDefinition = {
+export const browserTabKind: TabKind = {
   kind: "browser",
   subscribe: (listener) => browserSessionStore.subscribe(listener),
   getSessions: () =>

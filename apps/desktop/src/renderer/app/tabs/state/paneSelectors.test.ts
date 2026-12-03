@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { selectActivePane, selectLayoutByWorkspaceId, selectPane, selectPaneForTab } from "./paneSelectors";
+import { selectActivePane, selectLayout, selectPane, selectPaneForTab } from "./paneSelectors";
 import { createLeaf } from "./split-pane";
-import type { SplitPaneStateSlice } from "./split-pane/types";
+import type { PaneLayout } from "./split-pane/types";
 
 /**
  * Selectors are pure functions from State to values; tests feed State
@@ -14,12 +14,12 @@ const layoutState = {
       root: createLeaf("pane-1", ["tab-1"], "tab-1"),
       activePaneId: "pane-1",
     },
-  } satisfies Record<string, SplitPaneStateSlice>,
+  } satisfies Record<string, PaneLayout>,
 } as never;
 
 describe("paneSelectors — pure State read functions (Phase 18 correction)", () => {
   it("layout selectors derive panes from State", () => {
-    expect(selectLayoutByWorkspaceId(layoutState, "workspace-1")?.activePaneId).toBe("pane-1");
+    expect(selectLayout(layoutState, "workspace-1")?.activePaneId).toBe("pane-1");
     expect(selectActivePane(layoutState, "workspace-1")?.id).toBe("pane-1");
     expect(selectPane(layoutState, "workspace-1", "pane-1")?.tabIds).toEqual(["tab-1"]);
     expect(selectPaneForTab(layoutState, "workspace-1", "tab-1")?.id).toBe("pane-1");

@@ -11,7 +11,7 @@ import { tabStore } from "./state/tabStore";
  * remaining pane's selection after a collapse). Returns undefined when there is
  * no layout or the tab is not placed in one yet (falls back to the neighbor rule).
  */
-function resolvePreferredSelectionAfterClose(workspaceId: string, tabId: string): string | undefined {
+function nextSelection(workspaceId: string, tabId: string): string | undefined {
   const layout = splitPaneStore.getState().layoutByWorkspaceId[workspaceId];
   if (!layout) {
     return undefined;
@@ -33,7 +33,7 @@ export function removeTab(tabId: string): void {
 
   // Keyboard/menu paths still have the tab in the split layout: derive the preference from it. Without
   // one, `closeTabState` falls back to its workspace-wide neighbor rule.
-  const preferredSelectedTabId = resolvePreferredSelectionAfterClose(tab.workspaceId, tabId);
+  const preferredSelectedTabId = nextSelection(tab.workspaceId, tabId);
   if (preferredSelectedTabId) {
     tabStore.getState().closeTab(tabId, { preferredSelectedTabId });
   } else {

@@ -1,7 +1,7 @@
-import type { TabStoreStateSlice } from "./types";
+import type { TabListState } from "./types";
 
 /** Toggles pinned state for one tab id. */
-export function toggleTabPinnedState(state: TabStoreStateSlice, tabId: string): Partial<TabStoreStateSlice> {
+export function toggleTabPinnedState(state: TabListState, tabId: string): Partial<TabListState> {
   return {
     tabs: state.tabs.map((tab) => (tab.id === tabId ? { ...tab, pinned: !tab.pinned } : tab)),
   };
@@ -9,11 +9,11 @@ export function toggleTabPinnedState(state: TabStoreStateSlice, tabId: string): 
 
 /** Reorders tabs inside one workspace and pin-group while preserving global list shape. */
 export function reorderTabState(
-  state: TabStoreStateSlice,
+  state: TabListState,
   draggedTabId: string,
   targetTabId: string,
   position: "before" | "after",
-): Partial<TabStoreStateSlice> | null {
+): Partial<TabListState> | null {
   if (draggedTabId === targetTabId) {
     return null;
   }

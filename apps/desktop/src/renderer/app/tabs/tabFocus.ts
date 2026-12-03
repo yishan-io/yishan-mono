@@ -38,7 +38,7 @@ export function retainOpenTabFocus(openTabIds: ReadonlySet<string>): void {
 }
 
 /** Test-only reset. */
-export function __resetTabFocusIntentForTests(): void {
+export function resetTabFocusForTests(): void {
   pendingFocusByTabId.clear();
   listeners.clear();
 }

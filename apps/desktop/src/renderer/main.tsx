@@ -1,7 +1,7 @@
 import "./global.css";
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { RendererApplication } from "./app/RendererApplication";
+import { App } from "./app/App";
 
 const root = document.getElementById("app");
 
@@ -11,6 +11,6 @@ if (!root) {
 
 createRoot(root).render(
   <React.StrictMode>
-    <RendererApplication />
+    <App />
   </React.StrictMode>,
 );

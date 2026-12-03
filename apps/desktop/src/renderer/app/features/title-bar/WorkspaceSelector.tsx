@@ -13,7 +13,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TitleBarButton } from "./TitleBarButton";
 import { useTitleBarSelection } from "./useTitleBarSelection";
-import { renderWorkspaceKindIcon, resolvePrimaryWorkspaceId } from "./workspaceKind";
+import { findPrimaryId, renderKindIcon } from "./workspaceKind";
 
 /** Shows the active workspace and picks another one of the same project. */
 export function WorkspaceSelector() {
@@ -25,12 +25,12 @@ export function WorkspaceSelector() {
   const workspaces = useWorkspaces().filter((candidate) =>
     isLocalFolder ? isFolderWorkspace(candidate) : candidate.projectId === project?.id,
   );
-  const primaryWorkspaceId = resolvePrimaryWorkspaceId(project, workspaces);
+  const primaryWorkspaceId = findPrimaryId(project, workspaces);
 
   const items = workspaces.map((candidate) => ({
     id: candidate.id,
     label: workspaceName(candidate),
-    icon: renderWorkspaceKindIcon(candidate, candidate.id === primaryWorkspaceId, 14),
+    icon: renderKindIcon(candidate, candidate.id === primaryWorkspaceId, 14),
     iconColor: getNotificationColor(agentTone(agentStatusById[candidate.id] ?? "idle", unreadToneById[candidate.id])),
     selected: candidate.id === workspaceId,
     onSelect: () =>
@@ -46,7 +46,7 @@ export function WorkspaceSelector() {
         data-testid="main-pane-workspace-selector"
         startIcon={
           <Box component="span" sx={{ display: "inline-flex", color: "text.secondary" }}>
-            {renderWorkspaceKindIcon(workspace, workspace?.id === primaryWorkspaceId, 14)}
+            {renderKindIcon(workspace, workspace?.id === primaryWorkspaceId, 14)}
           </Box>
         }
         onClick={(event) => setAnchorEl(event.currentTarget)}

@@ -2,12 +2,12 @@
 
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { SplitPaneStateSlice } from "../state/split-pane";
+import type { PaneLayout } from "../state/split-pane";
 import { usePlacements } from "./usePlacements";
 
 const PANE_RECT = { left: 12, top: 24, width: 640, height: 480, bottom: 504, right: 652, x: 12, y: 24 };
 
-const LAYOUT: SplitPaneStateSlice = {
+const LAYOUT: PaneLayout = {
   root: { kind: "leaf", id: "pane-1", tabIds: ["tab-1"], selectedTabId: "tab-1" },
   activePaneId: "pane-1",
 };

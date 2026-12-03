@@ -10,9 +10,9 @@ import {
   useProjects,
 } from "@renderer/domains/workspace";
 
-import { WorkspacePaneVisibilityProvider } from "@renderer/app/contracts/paneVisibility";
+import { SidePanesProvider } from "@renderer/app/contracts/sidePanes";
 import { TabsProvider } from "@renderer/app/contracts/tabs";
-import { useWorkspacePaneVisibility } from "@renderer/app/features/main-workspace-shell/useWorkspacePaneVisibility";
+import { useSidePanesValue } from "@renderer/app/features/shell/useSidePanesValue";
 import { layoutStore } from "@renderer/app/state/layoutStore";
 import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { ScheduledJobView } from "@renderer/domains/scheduled-job";
@@ -29,21 +29,21 @@ import { SplitPaneLayout } from "@renderer/ui/common/SplitPaneLayout";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { LeftPaneView } from "../features/main-workspace-shell/LeftPaneView";
-import { MainPaneView } from "../features/main-workspace-shell/MainPaneView";
-import { toggleLeftPaneVisibility, toggleRightPaneVisibility } from "../features/main-workspace-shell/sidePanes";
-import { useWorkspaceShortcuts } from "../features/main-workspace-shell/useWorkspaceShortcuts";
+import { LeftPane } from "../features/shell/LeftPane";
+import { MainPane } from "../features/shell/MainPane";
+import { toggleLeftPane, toggleRightPane } from "../features/shell/sidePanes";
+import { useWorkspaceShortcuts } from "../features/shell/useWorkspaceShortcuts";
 import { closeTab } from "../tabs/tabActions";
 import { tabsApi } from "../tabs/tabsApi";
 import { OnboardingView } from "./OnboardingView";
 import { RouteOverlay } from "./RouteOverlay";
 import {
-  type WorkspaceViewCommands,
-  useCloseOverlayOnOrganizationChange,
-  useElementWidthObserver,
-  useWorkspaceAppActions,
-  useWorkspaceBootstrap,
-  useWorkspaceGitRefreshQueue,
+  type Commands,
+  useAppActions,
+  useCloseOverlayOnOrgChange,
+  useElementWidth,
+  useGitRefresh,
+  useWorkspaceLoad,
 } from "./workspaceHooks";
 
 /** The loaded workspaces, for the tab recovery coordinators. */
@@ -67,7 +67,7 @@ export function WorkspaceView() {
   const layoutRef = useRef<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState(1400);
   const [isCreateRepoOpen, setIsCreateRepoOpen] = useState(false);
-  const paneVisibility = useWorkspacePaneVisibility(workspaceSelectionStore((state) => state.activeWorkspaceId));
+  const sidePanes = useSidePanesValue(workspaceSelectionStore((state) => state.activeWorkspaceId));
   const leftWidth = layoutStore((state) => state.leftWidth);
   const projects = useProjects();
   const isProjectsLoaded = useIsProjectsLoaded();
@@ -82,11 +82,11 @@ export function WorkspaceView() {
   // bootstrap effect keys on `cmd`, and a fresh object every render would
   // re-trigger workspace snapshot loads (which race and skip the local-folder
   // merge). The action members are stable module-level functions.
-  const cmd: WorkspaceViewCommands = useMemo(
+  const cmd: Commands = useMemo(
     () => ({
       activateWorkspace: workspaceSelectionStore.getState().activateWorkspace,
-      toggleLeftPaneVisibility,
-      toggleRightPaneVisibility,
+      toggleLeftPane,
+      toggleRightPane,
       deleteSelectedFileTreeEntry: () => fileTreeStore.getState().requestDeleteSelection(),
       undoFileTreeOperation: () => fileTreeStore.getState().requestUndo(),
       selectTab: (tabId) => tabStore.getState().selectTab(tabId),
@@ -102,18 +102,18 @@ export function WorkspaceView() {
   );
   useAllWorkspacesGitSync();
   useGitLocalProjectPromotion();
-  const { leftCollapsed, onToggleLeftPane } = paneVisibility;
+  const { leftCollapsed, onToggleLeftPane } = sidePanes;
 
-  useWorkspaceAppActions({ cmd, navigate });
+  useAppActions({ cmd, navigate });
   useWorkspaceShortcuts();
-  useWorkspaceBootstrap({ cmd, selectedOrganizationId });
-  useCloseOverlayOnOrganizationChange(selectedOrganizationId, closeOverlayPanel);
-  useElementWidthObserver({
+  useWorkspaceLoad({ cmd, selectedOrganizationId });
+  useCloseOverlayOnOrgChange(selectedOrganizationId, closeOverlayPanel);
+  useElementWidth({
     elementRef: layoutRef,
     onWidthChange: setContainerWidth,
   });
 
-  useWorkspaceGitRefreshQueue({
+  useGitRefresh({
     cmd,
     selectedWorkspaceId,
     selectedWorkspaceWorktreePath,
@@ -158,16 +158,16 @@ export function WorkspaceView() {
 
   if (!hasProjects) {
     return (
-      <WorkspacePaneVisibilityProvider value={paneVisibility}>
+      <SidePanesProvider value={sidePanes}>
         <Box sx={{ height: "100%" }}>
           <OnboardingView />
         </Box>
-      </WorkspacePaneVisibilityProvider>
+      </SidePanesProvider>
     );
   }
 
   return (
-    <WorkspacePaneVisibilityProvider value={paneVisibility}>
+    <SidePanesProvider value={sidePanes}>
       <SplitPaneLayout
         layoutRef={layoutRef}
         position="left"
@@ -177,7 +177,7 @@ export function WorkspaceView() {
         onResizeMove={resizeLeftMove}
         sideContent={
           <Box sx={{ width: resolvedLeftWidth, minWidth: resolvedLeftWidth, height: "100%" }}>
-            <LeftPaneView
+            <LeftPane
               onCreateRepository={() => {
                 setIsCreateRepoOpen(true);
               }}
@@ -188,7 +188,7 @@ export function WorkspaceView() {
       >
         <Box sx={{ position: "relative", width: "100%", height: "100%", minWidth: 0 }}>
           <TabsProvider value={tabsApi}>
-            <MainPaneView />
+            <MainPane />
           </TabsProvider>
           {overlayPanel === "scheduledJob" ? (
             <RouteOverlay>
@@ -206,6 +206,6 @@ export function WorkspaceView() {
         </Box>
       </SplitPaneLayout>
       <CreateProjectDialogView open={isCreateRepoOpen} onClose={() => setIsCreateRepoOpen(false)} />
-    </WorkspacePaneVisibilityProvider>
+    </SidePanesProvider>
   );
 }

@@ -11,6 +11,6 @@ export function startActivationSync(): () => void {
   return workspaceSelectionStore.subscribe((state, previous) => {
     if (state.activation.count === previous.activation.count) return;
     if (state.activation.id.trim()) layoutStore.getState().setOverlayPanel(null);
-    tabStore.getState().resolveTabForWorkspace(state.activeWorkspaceId);
+    tabStore.getState().selectWorkspaceTab(state.activeWorkspaceId);
   });
 }

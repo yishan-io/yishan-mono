@@ -1,5 +1,5 @@
 import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
-import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
+import { useSidePanes } from "@renderer/app/contracts/sidePanes";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
@@ -34,7 +34,7 @@ const EMPTY_JOBS: Job[] = [];
 /** Renders the scheduled job management panel with list and detail views. */
 export function ScheduledJobView() {
   const { t } = useTranslation();
-  const { leftCollapsed, onToggleLeftPane } = useWorkspacePaneVisibilityContext();
+  const { leftCollapsed, onToggleLeftPane } = useSidePanes();
   const toggleLeftShortcutLabel = getShortcutDisplayLabelById("toggle-left-pane", getRendererPlatform());
   const toggleLeftTooltipLabel = `${t("layout.toggleLeftSidebar")} (${toggleLeftShortcutLabel})`;
   const shouldReserveMacInset = getRendererPlatform() === "darwin" && leftCollapsed;

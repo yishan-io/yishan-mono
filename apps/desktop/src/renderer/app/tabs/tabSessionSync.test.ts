@@ -1,21 +1,21 @@
 // @vitest-environment jsdom
 
-import type { TabKindDefinition, TabSession } from "@renderer/app/contracts/tabs";
+import type { TabKind, TabSession } from "@renderer/app/contracts/tabs";
 import { splitPaneStore } from "@renderer/app/tabs/state/splitPaneStore";
 import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { __resetTabFocusIntentForTests, tabFocusApi } from "./tabFocus";
+import { resetTabFocusForTests, tabFocusApi } from "./tabFocus";
 import { startTabSessionSync } from "./tabSessionSync";
 
 const initialTabs = tabStore.getState();
 const initialPanes = splitPaneStore.getState();
 
 /** A fake terminal kind over an in-memory session list. */
-function createKind(kindName = "terminal", focusTarget?: TabKindDefinition["focusTarget"]) {
+function createKind(kindName = "terminal", focusTarget?: TabKind["focusTarget"]) {
   let sessions: TabSession[] = [];
   const listeners = new Set<() => void>();
   const onRevealed = vi.fn();
-  const def: TabKindDefinition = {
+  const def: TabKind = {
     kind: kindName,
     focusTarget,
     subscribe: (listener) => {
@@ -64,7 +64,7 @@ describe("startTabSessionSync", () => {
     stop();
     tabStore.setState(initialTabs, true);
     splitPaneStore.setState(initialPanes, true);
-    __resetTabFocusIntentForTests();
+    resetTabFocusForTests();
     vi.unstubAllGlobals();
   });
 
@@ -212,7 +212,7 @@ describe("startTabSessionSync", () => {
 
   describe("a session that replaces another", () => {
     function seedPane(ids: string[]) {
-      for (const id of ids) splitPaneStore.getState().registerTabInPane("workspace-1", id, "root-pane");
+      for (const id of ids) splitPaneStore.getState().placeTab("workspace-1", id, "root-pane");
     }
 
     it("puts its tab where the replaced tab was and closes the replaced tab", () => {
@@ -274,7 +274,7 @@ describe("startTabSessionSync", () => {
       const kind = createKind(kindName);
       let sessions: TabSession[] = [];
       const base = kind.def;
-      const def: TabKindDefinition = {
+      const def: TabKind = {
         ...base,
         getSessions: () => sessions,
         onClose: (key) => {
@@ -301,7 +301,7 @@ describe("startTabSessionSync", () => {
     it("a new diff preview takes the place of the workspace's file preview and ends its session", () => {
       const { file, diff } = setup();
       file.set([session("file:a", { preview: true, reveal: true })]);
-      splitPaneStore.getState().registerTabInPane("workspace-1", "file:a", "root-pane");
+      splitPaneStore.getState().placeTab("workspace-1", "file:a", "root-pane");
 
       diff.set([session("diff:b", { preview: true, reveal: true })]);
 
@@ -323,8 +323,7 @@ describe("startTabSessionSync", () => {
     it("hands over the pane position of the replaced preview", () => {
       const { file, diff } = setup();
       file.set([session("one"), session("file:a", { preview: true }), session("two")]);
-      for (const id of ["one", "file:a", "two"])
-        splitPaneStore.getState().registerTabInPane("workspace-1", id, "root-pane");
+      for (const id of ["one", "file:a", "two"]) splitPaneStore.getState().placeTab("workspace-1", id, "root-pane");
 
       diff.set([session("diff:b", { preview: true, reveal: true })]);
 

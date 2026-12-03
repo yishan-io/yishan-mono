@@ -3,5 +3,5 @@ import { reorderTabState, toggleTabPinnedState } from "./layout";
 
 export { closeAllTabsState, closeOtherTabsState, closeTabState, reorderTabState, toggleTabPinnedState };
 
-export type { Tab, TabStoreStateSlice } from "./types";
-export { resolveSelectedTabIdForWorkspace } from "./selection";
+export type { Tab, TabListState } from "./types";
+export { pickSelectedTabId } from "./selection";

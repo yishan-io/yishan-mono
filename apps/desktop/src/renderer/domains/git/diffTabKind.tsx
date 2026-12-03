@@ -1,4 +1,4 @@
-import type { TabKindDefinition } from "@renderer/app/contracts/tabs";
+import type { TabKind } from "@renderer/app/contracts/tabs";
 import { FileIcon } from "@renderer/ui/file/FileIcon";
 import { DiffTabView } from "./features/diff-tab/DiffTabView";
 import { diffSessionStore } from "./state/diffSessionStore";
@@ -8,7 +8,7 @@ function fileName(path: string): string {
 }
 
 /** Diffs of workspace files, commits and branch comparisons, one tab per path; shares the workspace's preview slot. */
-export const diffTabKind: TabKindDefinition = {
+export const diffTabKind: TabKind = {
   kind: "diff",
   subscribe: (listener) => diffSessionStore.subscribe(listener),
   getSessions: () =>

@@ -1,5 +1,5 @@
 import { createLeaf } from "./treeNavigation";
-import type { PaneBranch, SplitDirection, SplitPaneStateSlice } from "./types";
+import type { PaneBranch, PaneLayout, SplitDirection } from "./types";
 
 /**
  * Splits a single-pane layout into two panes with an empty second pane.
@@ -7,11 +7,11 @@ import type { PaneBranch, SplitDirection, SplitPaneStateSlice } from "./types";
  * allocated by the caller (desktop8 Phase 30: no ID allocation in Model).
  */
 export function splitRootPane(
-  state: SplitPaneStateSlice,
+  state: PaneLayout,
   direction: SplitDirection,
   newPaneId: string,
   newBranchId: string,
-): SplitPaneStateSlice | null {
+): PaneLayout | null {
   if (state.root.kind !== "leaf") {
     return null;
   }

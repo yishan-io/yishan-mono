@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuPanelLeft, LuPause, LuPencil, LuPlay, LuTrash2, LuZap } from "react-icons/lu";
 
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
+import { useSidePanes } from "@renderer/app/contracts/sidePanes";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
@@ -25,7 +25,7 @@ type Props = {
 /** Renders the detail view for one scheduled job with a runs history sidebar. */
 export function JobDetail({ job, onBack }: Props) {
   const { t } = useTranslation();
-  const { leftCollapsed, onToggleLeftPane } = useWorkspacePaneVisibilityContext();
+  const { leftCollapsed, onToggleLeftPane } = useSidePanes();
   const toggleLeftShortcutLabel = getShortcutDisplayLabelById("toggle-left-pane", getRendererPlatform());
   const toggleLeftTooltipLabel = `${t("layout.toggleLeftSidebar")} (${toggleLeftShortcutLabel})`;
   const shouldReserveMacInset = getRendererPlatform() === "darwin" && leftCollapsed;

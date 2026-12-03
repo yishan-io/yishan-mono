@@ -9,7 +9,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
+import { useSidePanes } from "@renderer/app/contracts/sidePanes";
 import { useProjects } from "@renderer/domains/workspace";
 import { useWorkspaces } from "@renderer/domains/workspace";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
@@ -94,7 +94,7 @@ export function getTaskHubProjectFilterOptions(
 /** Renders the global Local Task Hub with creation, search, filters, and list states. */
 export function TaskHubView() {
   const { t } = useTranslation();
-  const { leftCollapsed, onToggleLeftPane } = useWorkspacePaneVisibilityContext();
+  const { leftCollapsed, onToggleLeftPane } = useSidePanes();
   const hub = useTaskHub();
   const { tasks, filters, searchQuery, loadState, error, projectDisplayById } = hub;
   const projects = useProjects();

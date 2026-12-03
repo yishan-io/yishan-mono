@@ -1,5 +1,5 @@
 import { findLeaf, findLeafByTabId } from "./split-pane/treeNavigation";
-import type { PaneLeaf, SplitPaneStateSlice } from "./split-pane/types";
+import type { PaneLayout, PaneLeaf } from "./split-pane/types";
 import type { Tab } from "./tab-list";
 
 /**
@@ -13,16 +13,16 @@ import type { Tab } from "./tab-list";
  */
 
 /** Reads the split-pane layout of one workspace. */
-export function selectLayoutByWorkspaceId(
-  state: { layoutByWorkspaceId: Record<string, SplitPaneStateSlice> },
+export function selectLayout(
+  state: { layoutByWorkspaceId: Record<string, PaneLayout> },
   workspaceId: string,
-): SplitPaneStateSlice | undefined {
+): PaneLayout | undefined {
   return state.layoutByWorkspaceId[workspaceId];
 }
 
 /** Reads the active pane of one workspace layout. */
 export function selectActivePane(
-  state: { layoutByWorkspaceId: Record<string, SplitPaneStateSlice> },
+  state: { layoutByWorkspaceId: Record<string, PaneLayout> },
   workspaceId: string,
 ): PaneLeaf | null {
   const layout = state.layoutByWorkspaceId[workspaceId];
@@ -31,7 +31,7 @@ export function selectActivePane(
 
 /** Reads one pane of a workspace layout. */
 export function selectPane(
-  state: { layoutByWorkspaceId: Record<string, SplitPaneStateSlice> },
+  state: { layoutByWorkspaceId: Record<string, PaneLayout> },
   workspaceId: string,
   paneId: string,
 ): PaneLeaf | null {
@@ -41,7 +41,7 @@ export function selectPane(
 
 /** Reads the pane that currently hosts one tab. */
 export function selectPaneForTab(
-  state: { layoutByWorkspaceId: Record<string, SplitPaneStateSlice> },
+  state: { layoutByWorkspaceId: Record<string, PaneLayout> },
   workspaceId: string,
   tabId: string,
 ): PaneLeaf | null {

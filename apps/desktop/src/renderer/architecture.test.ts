@@ -34,8 +34,8 @@ const MAX_FEATURE_PROPS = 8;
 /** The toaster, and notices that stay until their state changes or the user answers. */
 const LASTING_NOTICES = new Set([
   "app/features/launch/Toaster.tsx",
-  "app/features/launch/AppUpdateSnackbar.tsx",
-  "app/features/launch/AuthSessionExpiredSnackbar.tsx",
+  "app/features/launch/UpdateNotice.tsx",
+  "app/features/launch/SessionExpiredNotice.tsx",
   "app/features/app-menu/AppShell.tsx",
 ]);
 

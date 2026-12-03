@@ -8,9 +8,9 @@ import {
   FETCH_RETRY_MAX_MS,
   type FoldState,
   PUSH_DEBOUNCE_MS,
-  buildFoldSignature,
-  buildPushPayload,
-  foldStateFromPreferences,
+  foldSignature,
+  toFoldState,
+  toPushPayload,
 } from "./foldPreferences";
 
 type ProjectListPersistenceInput = {
@@ -72,9 +72,9 @@ export function useFoldPersistence(input: ProjectListPersistenceInput): void {
         if (cancelled) {
           return;
         }
-        const persistedFoldState = foldStateFromPreferences(preferences);
+        const persistedFoldState = toFoldState(preferences);
         setFoldState(persistedFoldState);
-        lastPushedSignatureRef.current = buildFoldSignature(persistedFoldState);
+        lastPushedSignatureRef.current = foldSignature(persistedFoldState);
         hydratedRef.current = true;
       } catch (error) {
         console.error("Failed to load project list preferences", getErrorMessage(error));
@@ -105,11 +105,11 @@ export function useFoldPersistence(input: ProjectListPersistenceInput): void {
     if (!hydratedRef.current || !organizationId.trim()) {
       return;
     }
-    const signature = buildFoldSignature(foldState);
+    const signature = foldSignature(foldState);
     if (signature === lastPushedSignatureRef.current) {
       return;
     }
-    const preferences = buildPushPayload(foldState);
+    const preferences = toPushPayload(foldState);
     pendingPushRef.current = { organizationId: organizationId.trim(), preferences };
     const timer = setTimeout(() => {
       lastPushedSignatureRef.current = signature;

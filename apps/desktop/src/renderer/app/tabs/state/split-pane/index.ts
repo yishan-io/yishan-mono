@@ -4,7 +4,7 @@ export {
   removeTabFromPane,
   reorderTabInPane,
   selectTabInPane,
-  setActivePaneState,
+  activatePane,
   setSplitRatio,
   splitPaneWithTab,
 } from "./operations";
@@ -17,6 +17,6 @@ export {
   findOppositePaneId,
 } from "./treeNavigation";
 
-export { createAdjacentPaneWithTab } from "./createAdjacentPaneWithTab";
+export { openBeside } from "./openBeside";
 export { splitRootPane } from "./splitRootPane";
-export type { PaneBranch, PaneLeaf, SplitDirection, SplitPaneNode, SplitPaneStateSlice } from "./types";
+export type { PaneBranch, PaneLeaf, SplitDirection, SplitPaneNode, PaneLayout } from "./types";

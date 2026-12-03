@@ -1,4 +1,4 @@
-import type { TabKindDefinition, TabSession } from "@renderer/app/contracts/tabs";
+import type { TabKind, TabSession } from "@renderer/app/contracts/tabs";
 import { splitPaneStore } from "@renderer/app/tabs/state/splitPaneStore";
 import type { Tab } from "@renderer/app/tabs/state/tab-list";
 import { tabStore } from "@renderer/app/tabs/state/tabStore";
@@ -26,7 +26,7 @@ function toTab(kind: string, session: TabSession): Tab {
 }
 
 /** Selects the tab and, a frame later, asks its content to take focus when the kind has something to focus. */
-function reveal(def: TabKindDefinition, key: string): void {
+function reveal(def: TabKind, key: string): void {
   tabStore.getState().selectTab(key);
   const target = def.focusTarget;
   if (!target) return;
@@ -46,7 +46,7 @@ function addInPlaceOf(tab: Tab, old: Tab, reveal: boolean): void {
   const pane = panes.getPaneForTab(old.workspaceId, old.id);
   if (!pane) return;
   const layout = panes.getLayout(old.workspaceId);
-  panes.registerTabInPane(old.workspaceId, tab.id, pane.id);
+  panes.placeTab(old.workspaceId, tab.id, pane.id);
   splitPaneStore.getState().reorderTab(old.workspaceId, pane.id, tab.id, old.id, "before");
   // Registering selects the tab and focuses its pane; only a reveal or the old tab being shown should do that.
   if (!reveal && pane.selectedTabId !== old.id) {
@@ -87,7 +87,7 @@ function addSessionTab(kind: string, session: TabSession): Tab | undefined {
 }
 
 /** Brings the tabs of one kind in line with its sessions; returns the previews of other kinds that were replaced. */
-function reconcileKind(def: TabKindDefinition): Tab[] {
+function reconcileKind(def: TabKind): Tab[] {
   const replacedPreviews: Tab[] = [];
   const sessions = new Map(def.getSessions().map((session) => [session.key, session]));
   const tabs = tabStore.getState().tabs.filter((tab) => tab.kind === def.kind);
@@ -99,7 +99,7 @@ function reconcileKind(def: TabKindDefinition): Tab[] {
       const replaced = addSessionTab(def.kind, session);
       if (replaced) replacedPreviews.push(replaced);
     } else {
-      tabStore.getState().setTabProjection(session.key, {
+      tabStore.getState().updateTab(session.key, {
         title: session.title,
         icon: session.icon,
         modified: session.modified,
@@ -120,7 +120,7 @@ function reconcileKind(def: TabKindDefinition): Tab[] {
 }
 
 /** Starts following the given kinds' sessions; returns the teardown. */
-export function startTabSessionSync(kinds: readonly TabKindDefinition[]): () => void {
+export function startTabSessionSync(kinds: readonly TabKind[]): () => void {
   const findKind = (kind: string) => kinds.find((def) => def.kind === kind);
   let reconciling = false;
   const reconcile = () => {

@@ -29,7 +29,7 @@ import { startDaemonIdentitySync } from "./daemonIdentitySync";
 import { startFileTreeRevealSync, startWorkspaceTabSync } from "./workspaceTabSync";
 
 /** Starts all event handlers and returns one teardown function. */
-export function startBackendEventHandlers() {
+export function startEvents() {
   const stopDaemonIdentitySync = startDaemonIdentitySync();
   const stopWorkspaceEventHandlers = startWorkspaceEventHandlers();
   const stopGitEventHandlers = startGitEventHandlers();

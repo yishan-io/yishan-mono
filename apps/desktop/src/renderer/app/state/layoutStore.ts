@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
 
-export const LAYOUT_STORE_STORAGE_KEY = "yishan-layout-store";
+export const LAYOUT_STORAGE_KEY = "yishan-layout-store";
 export const DEFAULT_LEFT_WIDTH = 320;
 export const DEFAULT_RIGHT_WIDTH = 400;
 
@@ -12,7 +12,7 @@ const DEFAULT_RIGHT_PANE_TAB = "files";
 /** Which overlay panel (if any) is shown in place of the main pane. */
 export type OverlayPanel = "overview" | "tasks" | "scheduledJob";
 
-export type LayoutStoreState = {
+export type LayoutState = {
   // Persisted.
   leftWidth: number;
   rightWidth: number;
@@ -21,37 +21,34 @@ export type LayoutStoreState = {
   overlayPanel: OverlayPanel | null;
   /** Selected right-pane panel id per workspace; read it with `selectRightPaneTab`. */
   rightPaneTabByWorkspaceId: Record<string, string>;
-  /** Whether the right pane is manually hidden per workspace; read it with `selectIsRightPaneHidden`. */
+  /** Whether the right pane is manually hidden per workspace; read it with `selectRightPaneHidden`. */
   isRightPaneHiddenByWorkspaceId: Record<string, boolean>;
 
   setLeftPaneWidth: (width: number) => void;
   setRightPaneWidth: (width: number) => void;
-  setIsLeftPaneManuallyHidden: (hidden: boolean) => void;
+  setLeftPaneHidden: (hidden: boolean) => void;
   setOverlayPanel: (panel: OverlayPanel | null) => void;
   setRightPaneTab: (workspaceId: string, tab: string) => void;
-  setIsRightPaneHidden: (workspaceId: string, hidden: boolean) => void;
+  setRightPaneHidden: (workspaceId: string, hidden: boolean) => void;
   /** Removes per-workspace right-pane state when a workspace closes. */
-  removeRightPaneStateForWorkspace: (workspaceId: string) => void;
+  forgetWorkspace: (workspaceId: string) => void;
 };
 
 /** The right-pane panel selected for one workspace. */
-export function selectRightPaneTab(
-  state: Pick<LayoutStoreState, "rightPaneTabByWorkspaceId">,
-  workspaceId: string,
-): string {
+export function selectRightPaneTab(state: Pick<LayoutState, "rightPaneTabByWorkspaceId">, workspaceId: string): string {
   return state.rightPaneTabByWorkspaceId[workspaceId] ?? DEFAULT_RIGHT_PANE_TAB;
 }
 
 /** Whether the right pane of one workspace is hidden; it starts hidden. */
-export function selectIsRightPaneHidden(
-  state: Pick<LayoutStoreState, "isRightPaneHiddenByWorkspaceId">,
+export function selectRightPaneHidden(
+  state: Pick<LayoutState, "isRightPaneHiddenByWorkspaceId">,
   workspaceId: string,
 ): boolean {
   return state.isRightPaneHiddenByWorkspaceId[workspaceId] ?? true;
 }
 
 /** The shell's layout: side pane widths and visibility, right-pane panels and the overlay panel. */
-export const layoutStore = create<LayoutStoreState>()(
+export const layoutStore = create<LayoutState>()(
   persist(
     immer((set) => ({
       leftWidth: DEFAULT_LEFT_WIDTH,
@@ -67,7 +64,7 @@ export const layoutStore = create<LayoutStoreState>()(
       setRightPaneWidth: (rightWidth) => {
         set({ rightWidth });
       },
-      setIsLeftPaneManuallyHidden: (isLeftPaneManuallyHidden) => {
+      setLeftPaneHidden: (isLeftPaneManuallyHidden) => {
         set({ isLeftPaneManuallyHidden });
       },
       setOverlayPanel: (overlayPanel) => {
@@ -78,12 +75,12 @@ export const layoutStore = create<LayoutStoreState>()(
           state.rightPaneTabByWorkspaceId[workspaceId] = tab;
         });
       },
-      setIsRightPaneHidden: (workspaceId, hidden) => {
+      setRightPaneHidden: (workspaceId, hidden) => {
         set((state) => {
           state.isRightPaneHiddenByWorkspaceId[workspaceId] = hidden;
         });
       },
-      removeRightPaneStateForWorkspace: (workspaceId) => {
+      forgetWorkspace: (workspaceId) => {
         set((state) => {
           delete state.rightPaneTabByWorkspaceId[workspaceId];
           delete state.isRightPaneHiddenByWorkspaceId[workspaceId];
@@ -91,7 +88,7 @@ export const layoutStore = create<LayoutStoreState>()(
       },
     })),
     {
-      name: LAYOUT_STORE_STORAGE_KEY,
+      name: LAYOUT_STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         leftWidth: state.leftWidth,

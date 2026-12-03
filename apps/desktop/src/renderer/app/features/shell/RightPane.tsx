@@ -1,0 +1,64 @@
+import { Box } from "@mui/material";
+import { layoutStore, selectRightPaneTab } from "@renderer/app/state/layoutStore";
+import { supportsGitFeatures } from "@renderer/domains/workspace";
+import { isFolderWorkspace, useSelectedWorkspace } from "@renderer/domains/workspace";
+import { pickPanelId, rightPanels } from "./rightPanels";
+
+export type RightPaneProps = {
+  onToggleRightPane?: () => void;
+};
+
+/**
+ * Renders the right pane's panels from the registered list, keeping all mounted.
+ * The tab bar and pane header are managed externally by MainPane.
+ * For error (broken) workspaces the right pane is hidden entirely by
+ * MainPane; this view only serves healthy workspaces.
+ */
+export function RightPane({ onToggleRightPane: _onToggleRightPane }: RightPaneProps = {}) {
+  const { workspaceId, workspace, project } = useSelectedWorkspace();
+  const activeRightPaneTab = layoutStore((state) => selectRightPaneTab(state, workspaceId));
+
+  // Non-git projects only have the panels that do not need git: fall back
+  // when the persisted selection points at a git-only panel.
+  // Folder workspaces have no real project (undefined). Derive git capability
+  // from the workspace first so folders never resolve to git-capable.
+  const gitCapable = !isFolderWorkspace(workspace) && supportsGitFeatures(project?.sourceType);
+  const activePanelId = pickPanelId(rightPanels, activeRightPaneTab, gitCapable);
+
+  return (
+    <Box
+      data-testid="dashboard-sidebar"
+      sx={{
+        position: "relative",
+        display: "flex",
+        flexDirection: "column",
+        width: "100%",
+        minWidth: 0,
+        height: "100%",
+        overflow: "hidden",
+      }}
+    >
+      {rightPanels.map((panel) => {
+        const active = activePanelId === panel.id;
+        return (
+          <Box
+            key={panel.id}
+            sx={{
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              flexDirection: "column",
+              visibility: active ? "visible" : "hidden",
+              zIndex: active ? 1 : 0,
+              minWidth: 0,
+              minHeight: 0,
+              overflow: "hidden",
+            }}
+          >
+            {panel.render({ workspaceId, active })}
+          </Box>
+        );
+      })}
+    </Box>
+  );
+}

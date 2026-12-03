@@ -1,4 +1,4 @@
-import type { TabKindDefinition } from "@renderer/app/contracts/tabs";
+import type { TabKind } from "@renderer/app/contracts/tabs";
 import { CliSpinner } from "@renderer/ui/common/CliSpinner";
 import { LuMessageCircle } from "react-icons/lu";
 import { closeAgentSession } from "./agentSessionFlows";
@@ -12,7 +12,7 @@ function AgentChatTabIcon({ sessionId }: { sessionId: string }) {
   return running ? <CliSpinner fontSize={14} /> : <LuMessageCircle size={14} />;
 }
 
-function agentTabKind(kind: string, view: AgentSession["view"], focusTarget?: "agent-composer"): TabKindDefinition {
+function agentTabKind(kind: string, view: AgentSession["view"], focusTarget?: "agent-composer"): TabKind {
   return {
     kind,
     focusTarget,

@@ -7,8 +7,8 @@ import { getRendererPlatform } from "@renderer/platform/platform";
 import { useTranslation } from "react-i18next";
 import { LuGlobe, LuPencil, LuSearch, LuSparkles, LuSquareTerminal } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
-import { type LaunchAction, LaunchActionsPanel } from "./LaunchActionsPanel";
-import { LaunchPreparingWorkspace } from "./LaunchPreparingWorkspace";
+import { type LaunchAction, LaunchActions } from "./LaunchActions";
+import { PreparingWorkspace } from "./PreparingWorkspace";
 
 export type LaunchViewProps = {
   workspaceId: string;
@@ -69,10 +69,8 @@ export function LaunchView({ workspaceId }: LaunchViewProps) {
   ];
 
   if (isPreparingWorkspace && workspaceCreateProgress) {
-    return <LaunchPreparingWorkspace progress={workspaceCreateProgress} />;
+    return <PreparingWorkspace progress={workspaceCreateProgress} />;
   }
 
-  return (
-    <LaunchActionsPanel workspaceId={workspaceId} workspacePath={workspace?.localPath} launchActions={launchActions} />
-  );
+  return <LaunchActions workspaceId={workspaceId} workspacePath={workspace?.localPath} launchActions={launchActions} />;
 }

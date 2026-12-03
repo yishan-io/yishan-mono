@@ -14,7 +14,7 @@ import { HistoryButton } from "./HistoryButton";
 import { RenameChatDialog } from "./RenameChatDialog";
 import { SplitButton } from "./SplitButton";
 import { TabMenu } from "./TabMenu";
-import { useScrollNewTabIntoView } from "./useScrollNewTabIntoView";
+import { useScrollToNewTab } from "./useScrollToNewTab";
 import { useTabDrag } from "./useTabDrag";
 
 type Props = { workspaceId: string; pane: PaneLeaf; focused: boolean };
@@ -30,7 +30,7 @@ export function TabBar({ workspaceId, pane, focused }: Props) {
   const stripRef = useRef<HTMLDivElement | null>(null);
   const tabItemRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const drag = useTabDrag(workspaceId, pane.id, tabs);
-  useScrollNewTabIntoView({ tabs, selectedTabId, containerRef: stripRef, tabItemRefs });
+  useScrollToNewTab({ tabs, selectedTabId, containerRef: stripRef, tabItemRefs });
 
   const select = (tab: Tab) => selectPaneTab(workspaceId, pane.id, tab.id);
 

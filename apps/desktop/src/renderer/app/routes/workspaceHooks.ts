@@ -21,13 +21,13 @@ import type { SessionSummary } from "@shared/contracts/generated/daemon";
 import { type RefObject, useEffect, useRef } from "react";
 import { useLocation, type useNavigate } from "react-router-dom";
 import { isEditableActiveElement } from "../../ui/editableTarget";
-import { parseWorkspaceSessionNavigationPath } from "./workspaceNavigation";
+import { parseWorkspacePath } from "./workspacePath";
 
 /** The command surface the workspace route needs to compose (Desktop 11 Phase 46). */
-export type WorkspaceViewCommands = {
+export type Commands = {
   activateWorkspace: WorkspaceSelectionState["activateWorkspace"];
-  toggleLeftPaneVisibility: () => void;
-  toggleRightPaneVisibility: () => void;
+  toggleLeftPane: () => void;
+  toggleRightPane: () => void;
   deleteSelectedFileTreeEntry: () => void;
   undoFileTreeOperation: () => void;
   selectTab: (tabId: string) => void;
@@ -41,8 +41,8 @@ export type WorkspaceViewCommands = {
 };
 
 /** Subscribes global app actions and routes them to workspace-level commands. */
-export function useWorkspaceAppActions(input: {
-  cmd: WorkspaceViewCommands;
+export function useAppActions(input: {
+  cmd: Commands;
   navigate: ReturnType<typeof useNavigate>;
 }) {
   const { cmd, navigate } = input;
@@ -65,7 +65,7 @@ export function useWorkspaceAppActions(input: {
         if (!targetPath) {
           return;
         }
-        const { workspaceId, sessionId, tabId } = parseWorkspaceSessionNavigationPath(targetPath);
+        const { workspaceId, sessionId, tabId } = parseWorkspacePath(targetPath);
         if (workspaceId) {
           const workspace = getWorkspace(workspaceId);
           cmd.activateWorkspace({
@@ -125,12 +125,12 @@ export function useWorkspaceAppActions(input: {
       }
 
       if (payload.action === ACTIONS.TOGGLE_LEFT_PANE) {
-        cmd.toggleLeftPaneVisibility();
+        cmd.toggleLeftPane();
         return;
       }
 
       if (payload.action === ACTIONS.TOGGLE_RIGHT_PANE) {
-        cmd.toggleRightPaneVisibility();
+        cmd.toggleRightPane();
         return;
       }
 
@@ -169,8 +169,8 @@ export function useWorkspaceAppActions(input: {
 }
 
 /** Loads workspace data and brings back the terminal and agent chat sessions the daemon still runs. */
-export function useWorkspaceBootstrap(input: {
-  cmd: WorkspaceViewCommands;
+export function useWorkspaceLoad(input: {
+  cmd: Commands;
   selectedOrganizationId: string | undefined;
 }) {
   const { cmd, selectedOrganizationId } = input;
@@ -205,10 +205,7 @@ export function useWorkspaceBootstrap(input: {
 }
 
 /** Returns to the workspace pane when the selected organization changes to another one. */
-export function useCloseOverlayOnOrganizationChange(
-  selectedOrganizationId: string | undefined,
-  closeOverlay: () => void,
-) {
+export function useCloseOverlayOnOrgChange(selectedOrganizationId: string | undefined, closeOverlay: () => void) {
   const previousOrganizationIdRef = useRef(selectedOrganizationId);
   useEffect(() => {
     const previous = previousOrganizationIdRef.current;
@@ -218,7 +215,7 @@ export function useCloseOverlayOnOrganizationChange(
 }
 
 /** Observes one container element and reports its width whenever it changes. */
-export function useElementWidthObserver(input: {
+export function useElementWidth(input: {
   elementRef: RefObject<HTMLDivElement | null>;
   onWidthChange: (width: number) => void;
 }) {
@@ -246,8 +243,8 @@ export function useElementWidthObserver(input: {
 }
 
 /** Refreshes selected workspace git changes with queued re-run protection. */
-export function useWorkspaceGitRefreshQueue(input: {
-  cmd: WorkspaceViewCommands;
+export function useGitRefresh(input: {
+  cmd: Commands;
   selectedWorkspaceId: string;
   selectedWorkspaceWorktreePath: string | undefined;
   workspaceGitRefreshVersion: number;

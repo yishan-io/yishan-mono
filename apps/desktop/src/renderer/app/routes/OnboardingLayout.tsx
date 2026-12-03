@@ -1,6 +1,6 @@
 import { Box, Paper, Stack, Typography } from "@mui/material";
 import type { ReactNode } from "react";
-import { AppMenuView } from "../features/app-menu/AppMenuView";
+import { AppMenu } from "../features/app-menu/AppMenu";
 
 type Props = {
   icon: ReactNode;
@@ -29,7 +29,7 @@ export function OnboardingLayout({ icon, title, description, width, children }: 
         }}
       >
         <Box className="electron-webkit-app-region-no-drag">
-          <AppMenuView iconOnly />
+          <AppMenu iconOnly />
         </Box>
       </Box>
       <Box

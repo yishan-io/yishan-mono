@@ -18,7 +18,7 @@ import { lazy } from "react";
  *
  * LanguageSettingsView used to force laziness too: it imports `../../../../i18n`,
  * whose module scope ran `i18n.init()` — that side effect moved to
- * RendererApplication's explicit initI18n(), so the view is now safe to import
+ * App's explicit initI18n(), so the view is now safe to import
  * eagerly.
  */
 

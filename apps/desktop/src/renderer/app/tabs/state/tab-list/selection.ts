@@ -1,6 +1,6 @@
 import type { Tab } from "./types";
 
-export function resolveSelectedTabIdForWorkspace(input: {
+export function pickSelectedTabId(input: {
   workspaceId: string;
   tabs: Tab[];
   selectedTabIdByWorkspaceId: Record<string, string>;
