@@ -3,7 +3,7 @@ import type { SearchAddon } from "@xterm/addon-search";
 import type { Terminal } from "@xterm/xterm";
 import { useTranslation } from "react-i18next";
 import "@xterm/xterm/css/xterm.css";
-import { useSelectedTab, useTabs } from "@renderer/app/contracts/tabs";
+import { useTabs } from "@renderer/app/contracts/tabs";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { memo, useEffect, useRef } from "react";
 import { openTerminal } from "../../runtime/openTerminal";
@@ -11,7 +11,6 @@ import {
   attachTerminalRuntime,
   detachTerminalRuntime,
   getTerminalRuntime,
-  refitTerminal,
   requestTerminalRuntimeFocus,
 } from "../../runtime/registry";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
@@ -49,7 +48,6 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
 
   useViewedWhileFocused(tabId);
   const { select: selectTab, focus: tabFocus } = useTabs();
-  const selectedTab = useSelectedTab();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const placeholderRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -102,14 +100,6 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
     if (pending) apply(tabId, pending);
     return tabFocus.subscribe(apply);
   }, [tabFocus, tabId]);
-
-  // Selecting a terminal can move the panes the others are shown in.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: each selection refits.
-  useEffect(() => {
-    if (selectedTab?.kind !== "terminal") return;
-    const frameId = requestAnimationFrame(() => refitTerminal(tabId));
-    return () => cancelAnimationFrame(frameId);
-  }, [selectedTab?.kind, selectedTab?.key, tabId]);
 
   useEffect(() => {
     const hostElement = getTerminalRuntime(tabId)?.hostElement;

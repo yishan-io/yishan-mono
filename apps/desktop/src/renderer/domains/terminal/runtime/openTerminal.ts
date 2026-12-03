@@ -4,7 +4,7 @@ import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { terminalSessionStore } from "../state/terminalSessionStore";
 import { attachSession } from "./attachSession";
-import { reportTerminalAsyncError } from "./geometry";
+import { reportTerminalAsyncError, sendTerminalSize } from "./geometry";
 import {
   shouldClearTerminalOutputShortcut,
   shouldReleaseCommandWForTabCloseShortcut,
@@ -38,6 +38,7 @@ export function openTerminal(tabId: string, tabData: TerminalTabData): TerminalR
   const entry = ensureTerminalRuntime(tabId, tabData);
   setupKeyboardShortcuts(entry);
   setupInputForwarding(entry);
+  entry.terminal.onResize(() => sendTerminalSize(entry));
   entry.terminal.onTitleChange((title) => {
     if (title.trim()) terminalSessionStore.getState().update(tabId, { title: title.trim() });
   });

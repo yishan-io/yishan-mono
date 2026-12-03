@@ -12,7 +12,6 @@ import {
   ensureTerminalRuntime,
   getTerminalRuntime,
   recoverAttachedTerminalRuntime,
-  refitTerminal,
 } from "../../../../domains/terminal/runtime/registry";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalView } from "./TerminalView";
@@ -192,6 +191,7 @@ vi.mock("@xterm/xterm", () => {
         },
       };
     }
+    onResize() {}
     onTitleChange(handler: (title: string) => void) {
       this.onTitleChangeHandlerIndex = mocked.addTerminalTitleHandler(handler);
       return {
@@ -717,13 +717,11 @@ describe("TerminalView", () => {
     mocked.resizeTerminal.mockClear();
     mocked.fitTerminal.mockClear();
 
-    // Clear pending animation frames from initial mount (e.g., attach safety-fit)
-    // before testing wake recovery frame counts.
+    // Clear pending animation frames from mount before testing wake recovery frame counts.
     animationFrames.length = 0;
 
     window.dispatchEvent(new FocusEvent("focus"));
     expect(mocked.fitTerminal).toHaveBeenCalledTimes(1);
-    expect(mocked.resizeTerminal).toHaveBeenCalledTimes(1);
     expect(animationFrames).toHaveLength(1);
     expect(scheduledTimeouts).toHaveLength(2);
 
@@ -735,12 +733,6 @@ describe("TerminalView", () => {
     firstRetryTimeout?.callback();
 
     expect(mocked.fitTerminal).toHaveBeenCalledTimes(3);
-    expect(mocked.resizeTerminal).toHaveBeenCalledTimes(1);
-    expect(mocked.resizeTerminal).toHaveBeenCalledWith({
-      sessionId: "session-wake-focus",
-      cols: 120,
-      rows: 30,
-    });
 
     const delayedRetryTimeout = scheduledTimeouts.find((scheduledTimeout) => scheduledTimeout?.delayMs === 300);
     expect(delayedRetryTimeout).toBeTruthy();
@@ -775,14 +767,10 @@ describe("TerminalView", () => {
     vi.spyOn(runtime.hostElement, "getBoundingClientRect").mockReturnValue(createDomRect(640, 360));
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
 
-    refitTerminal(runtime.tabId);
-    expect(mocked.xtermClearTextureAtlas).not.toHaveBeenCalled();
-
     mocked.resizeTerminal.mockClear();
     mocked.fitTerminal.mockClear();
 
-    // Clear pending animation frames from initial mount (e.g., attach safety-fit)
-    // before testing visibility recovery frame counts.
+    // Clear pending animation frames from mount before testing visibility recovery frame counts.
     animationFrames.length = 0;
 
     document.dispatchEvent(new Event("visibilitychange"));

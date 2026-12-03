@@ -11,19 +11,14 @@ import {
 import { createTerminalWriteQueue } from "./writeQueue";
 
 import {
-  armPendingTerminalFocus,
-  disconnectFocusObserver,
   disconnectResizeObserver,
   ensureXtermViewportStyle,
-  isTerminalRecoveryRectSane,
-  notifyTerminalResizeIfNeeded,
+  fitTerminal,
+  focusIfPending,
   parkTerminalHost,
   refreshTerminalRenderer,
   reportTerminalAsyncError,
-  safeFitTerminal,
-  scheduleAttachSafetyFit,
   setupResizeObserver,
-  tryFocusTerminal,
   unparkTerminalHost,
 } from "./geometry";
 
@@ -73,7 +68,6 @@ export function ensureTerminalRuntime(tabId: string, tabData?: TerminalTabData):
     tabId,
     tabData: tabData ?? { workspaceId: "" },
     state: "idle",
-    version: 0,
     terminal,
     hostElement,
     fitAddon,
@@ -85,10 +79,6 @@ export function ensureTerminalRuntime(tabId: string, tabData?: TerminalTabData):
     hasShownOutput: false,
     isWritingHistory: false,
     resizeObserver: null,
-    focusObserver: null,
-    lastReportedCols: -1,
-    lastReportedRows: -1,
-    lastFitAt: 0,
     pendingFocus: false,
   };
 
@@ -99,14 +89,12 @@ export function ensureTerminalRuntime(tabId: string, tabData?: TerminalTabData):
 /**
  * Attaches a terminal runtime to a visible placeholder element.
  * The runtime layer positions the host element to overlay the placeholder
- * using a ResizeObserver. Performs one definitive fit -> resize sync on attach.
- *
- * Returns the captured version so callers can verify async completions are still valid.
+ * using a ResizeObserver.
  */
-export function attachTerminalRuntime(tabId: string, placeholder: HTMLElement): number {
+export function attachTerminalRuntime(tabId: string, placeholder: HTMLElement): void {
   const entry = runtimesByTabId.get(tabId);
   if (!entry) {
-    return -1;
+    return;
   }
 
   const wasDetached = entry.state === "detached";
@@ -117,14 +105,12 @@ export function attachTerminalRuntime(tabId: string, placeholder: HTMLElement): 
   } else if (entry.state === "attaching" || entry.state === "attached") {
     // Already attaching/attached — just re-sync the placeholder positioning.
     runtimeLayer.attach(tabId, placeholder);
-    safeFitTerminal(entry, true);
-    armPendingTerminalFocus(entry, (tabId) => runtimesByTabId.get(tabId) ?? null);
-    return entry.version;
+    fitTerminal(entry);
+    focusIfPending(entry);
+    return;
   } else {
-    return -1;
+    return;
   }
-
-  const version = entry.version;
 
   // Unpark: remove inert/aria-hidden and restore interaction attributes set by parkTerminalHost.
   unparkTerminalHost(entry);
@@ -138,52 +124,24 @@ export function attachTerminalRuntime(tabId: string, placeholder: HTMLElement): 
   // Resume per-frame write batching for visual smoothness.
   entry.writeQueue.setDetached(false);
 
-  // Set up resize observer for the host element.
+  // The observer also reports the first size, for a host that has none yet.
   setupResizeObserver(entry);
-
-  // Perform one definitive fit on attach when host has non-zero area.
-  const didFitOnAttach = safeFitTerminal(entry, true);
-
-  // Notify resize handler so PTY gets the new dimensions after fit.
-  notifyTerminalResizeIfNeeded(entry, didFitOnAttach);
-
-  // Schedule a safety-net fit after attach.  On the next animation frame the
-  // host should have settled to its final dimensions, so we re-attempt the fit
-  // in case the initial synchronous fit was skipped or produced wrong
-  // dimensions (e.g.  transient intermediate host rect).  The non-forced call
-  // respects MIN_FIT_INTERVAL_MS, so when the initial fit already succeeded
-  // this becomes a cheap no-op.
-  //
-  // Without this safety-net, the terminal can remain at the default 80×24 if
-  // the ResizeObserver chain fails to fire for any reason.
-  scheduleAttachSafetyFit(entry, version, (tabId) => runtimesByTabId.get(tabId) ?? null);
+  fitTerminal(entry);
 
   // If this was a reattach from detached state, refresh the renderer.
   if (wasDetached) {
     refreshTerminalRenderer(entry, "refresh terminal after reattach");
   }
 
-  armPendingTerminalFocus(entry, (tabId) => runtimesByTabId.get(tabId) ?? null, version);
-
-  return version;
+  focusIfPending(entry);
 }
 
-/**
- * Requests focus for one terminal runtime. If the runtime is not interactive yet,
- * focus is deferred until the xterm textarea is mounted into the host DOM.
- */
+/** Focuses a terminal, as soon as it is shown. */
 export function requestTerminalRuntimeFocus(tabId: string): void {
   const entry = runtimesByTabId.get(tabId);
   if (!entry) return;
-
-  if (tryFocusTerminal(entry)) {
-    entry.pendingFocus = false;
-    disconnectFocusObserver(entry);
-    return;
-  }
-
   entry.pendingFocus = true;
-  armPendingTerminalFocus(entry, (tabId) => runtimesByTabId.get(tabId) ?? null);
+  focusIfPending(entry);
 }
 
 /**
@@ -203,7 +161,6 @@ export function detachTerminalRuntime(tabId: string, placeholder: HTMLElement): 
 
   // Disconnect resize observer.
   disconnectResizeObserver(entry);
-  disconnectFocusObserver(entry);
 
   // Detach from runtime layer (hides the host).
   runtimeLayer.detach(tabId, placeholder);
@@ -237,7 +194,6 @@ export function disposeTerminalRuntime(tabId: string): void {
 
   // Cleanup in order.
   disconnectResizeObserver(entry);
-  disconnectFocusObserver(entry);
   void entry.outputSubscription?.unsubscribe();
   entry.outputSubscription = null;
   entry.writeQueue.dispose();
@@ -247,13 +203,6 @@ export function disposeTerminalRuntime(tabId: string): void {
   runtimesByTabId.delete(tabId);
 
   entry.state = "disposed";
-}
-
-/** Fits a terminal to its pane again, after a layout change that its own size observer may not see. */
-export function refitTerminal(tabId: string): void {
-  const entry = runtimesByTabId.get(tabId);
-  if (entry?.state !== "attached") return;
-  notifyTerminalResizeIfNeeded(entry, safeFitTerminal(entry, true));
 }
 
 /**
@@ -286,17 +235,8 @@ export function recoverAttachedTerminalRuntime(tabId: string): boolean {
 
   runtimeLayer.refresh(tabId);
 
-  const hostRect = entry.hostElement.getBoundingClientRect();
-  if (!isTerminalRecoveryRectSane(hostRect)) {
-    return false;
-  }
+  if (!fitTerminal(entry)) return false;
 
-  const didFit = safeFitTerminal(entry, true, hostRect);
-  if (!didFit) {
-    return false;
-  }
-
-  notifyTerminalResizeIfNeeded(entry, true);
   try {
     // xterm documents atlas corruption after OS sleep; preserve terminal text.
     entry.terminal.clearTextureAtlas();

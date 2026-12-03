@@ -1,7 +1,7 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { stopSession } from "../mutations/terminalMutations";
 import { terminalSessionStore } from "../state/terminalSessionStore";
-import { reportTerminalAsyncError, sendTerminalSize } from "./geometry";
+import { fitTerminal, reportTerminalAsyncError, sendTerminalSize } from "./geometry";
 import { getTerminalRuntime } from "./registry";
 import type { TerminalRuntimeEntry } from "./runtimeTypes";
 import {
@@ -129,12 +129,7 @@ async function subscribe(
 }
 
 function writeHistory(entry: TerminalRuntimeEntry, history: Uint8Array, isReplay: boolean): void {
-  try {
-    entry.fitAddon.fit();
-  } catch {
-    // Not laid out yet; attaching the view fits it.
-  }
-
+  fitTerminal(entry);
   entry.writeQueue.clear();
   // A reset that takes its turn, after what xterm is still writing.
   if (entry.hasShownOutput) entry.terminal.write(RESET);

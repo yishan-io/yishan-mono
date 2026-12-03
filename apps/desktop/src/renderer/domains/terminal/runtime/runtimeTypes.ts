@@ -33,8 +33,6 @@ export type TerminalRuntimeEntry = {
   /** Tab data passed in by the caller at init; the runtime owns it afterwards. */
   tabData: TerminalTabData;
   state: TerminalRuntimeState;
-  /** Monotonically increasing version — used to reject stale async completions. */
-  version: number;
   /** The xterm Terminal instance (created once, never recreated). */
   terminal: Terminal;
   /** xterm host element that terminal renders into. */
@@ -57,14 +55,7 @@ export type TerminalRuntimeEntry = {
   isWritingHistory: boolean;
   /** ResizeObserver for the host element (disconnected on detach). */
   resizeObserver: ResizeObserver | null;
-  /** One-shot MutationObserver waiting for xterm textarea mount. */
-  focusObserver: MutationObserver | null;
-  /** Last terminal dimensions sent to PTY resize handler. */
-  lastReportedCols: number;
-  lastReportedRows: number;
-  /** Timestamp of last successful fit call for throttling. */
-  lastFitAt: number;
-  /** Whether focus should be applied once runtime is attached and interactive. */
+  /** The terminal was asked to take focus and could not yet. */
   pendingFocus: boolean;
 };
 
@@ -86,11 +77,6 @@ export const TERMINAL_OPTIONS = {
   },
 } as const;
 
-/** Resize debounce interval in milliseconds. */
-export const RESIZE_DEBOUNCE_MS = 50;
-export const MIN_HOST_SIZE_DELTA_PX = 1;
-export const MIN_FIT_INTERVAL_MS = 80;
-
 const VALID_TRANSITIONS: Record<TerminalRuntimeState, Set<TerminalRuntimeState>> = {
   idle: new Set(["attaching", "disposing"]),
   attaching: new Set(["attached", "detached", "disposing"]),
@@ -111,6 +97,5 @@ export function transitionState(entry: TerminalRuntimeEntry, to: TerminalRuntime
     return false;
   }
   entry.state = to;
-  entry.version += 1;
   return true;
 }

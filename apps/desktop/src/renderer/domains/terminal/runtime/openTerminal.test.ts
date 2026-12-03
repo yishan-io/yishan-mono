@@ -22,6 +22,7 @@ const mocked = vi.hoisted(() => ({
     written: string;
     type: (data: string) => void;
     finishWrites: () => void;
+    changeSize: (cols: number, rows: number) => void;
   }>,
 }));
 
@@ -57,6 +58,7 @@ vi.mock("@xterm/xterm", () => ({
     cols = 120;
     rows = 30;
     written = "";
+    changeSize: (cols: number, rows: number) => void = () => undefined;
     private onInput: (data: string) => void = () => undefined;
     private callbacks: Array<() => void> = [];
     constructor() {
@@ -65,6 +67,13 @@ vi.mock("@xterm/xterm", () => ({
     open() {}
     dispose() {}
     attachCustomKeyEventHandler() {}
+    onResize(listener: () => void) {
+      this.changeSize = (cols, rows) => {
+        this.cols = cols;
+        this.rows = rows;
+        listener();
+      };
+    }
     onTitleChange() {}
     onData(listener: (data: string) => void) {
       this.onInput = listener;
@@ -175,6 +184,18 @@ describe("connecting a terminal", () => {
     open({ launchCommand: "codex" });
     await settle();
     expect(session()?.title).toBe("vim");
+  });
+
+  it("tells the shell every size xterm takes, once there is a session", async () => {
+    seedSession();
+    open();
+    terminal().changeSize(90, 20);
+    expect(mocked.resize).not.toHaveBeenCalled();
+    await settle();
+    expect(mocked.resize).toHaveBeenLastCalledWith({ sessionId: "started-1", cols: 90, rows: 20 });
+
+    terminal().changeSize(100, 25);
+    expect(mocked.resize).toHaveBeenLastCalledWith({ sessionId: "started-1", cols: 100, rows: 25 });
   });
 
   it("replaces the shell with an agent, so the tab ends with it", async () => {
