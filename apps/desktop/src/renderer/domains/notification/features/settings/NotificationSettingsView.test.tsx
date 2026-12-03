@@ -1,639 +1,124 @@
 // @vitest-environment jsdom
 
-import { sessionStore } from "@renderer/domains/session";
-import type { NotificationPreferences } from "@shared/notifications/notificationPreferences";
+import { notificationPreference } from "@renderer/domains/preferences";
+import { cachedPreference, seedPreference } from "@renderer/domains/preferences/preference.testUtils";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NotificationSettingsView } from "./NotificationSettingsView";
 
-const mocked = vi.hoisted(() => ({
-  updateNotificationPreferencesMock: vi.fn(),
-  previewNotificationMock: vi.fn(),
-  playNotificationSoundMock: vi.fn(),
-}));
-
+const mocks = vi.hoisted(() => ({ show: vi.fn(), playSound: vi.fn(), setPreference: vi.fn() }));
 vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/transport/host/bridge")>()),
-  getDesktopHostBridge: () => ({
-    notifications: {
-      show: mocked.previewNotificationMock,
-      playSound: mocked.playNotificationSoundMock,
-    },
-  }),
+  getDesktopHostBridge: () => ({ notifications: { show: mocks.show, playSound: mocks.playSound } }),
 }));
-
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "preferences.set": mocks.setPreference });
+});
 vi.mock("react-i18next", () => ({
-  initReactI18next: {
-    type: "3rdParty",
-    init: () => undefined,
-  },
-  useTranslation: () => ({
-    t: (key: string) => key,
-  }),
+  initReactI18next: { type: "3rdParty", init: () => undefined },
+  useTranslation: () => ({ t: (key: string) => key.replace("org.settings.notifications.", "") }),
 }));
 
-vi.mock("../../mutations/notificationMutations", () => ({
-  updateNotificationPreferences: mocked.updateNotificationPreferencesMock,
-}));
+const settings = () => cachedPreference(notificationPreference);
+const soundSelect = (event: string) => screen.getByRole("combobox", { name: `events.${event} soundSelection` });
+const previewButton = (sound: string) => screen.findByRole("button", { name: `sounds.${sound} preview.soundButton` });
 
-const initialSession = sessionStore.getState();
+beforeEach(() => {
+  mocks.show.mockResolvedValue({ sent: true });
+  mocks.playSound.mockResolvedValue({ played: true });
+  mocks.setPreference.mockImplementation(async ({ value }) => ({ found: true, value }));
+  seedPreference(notificationPreference, { volume: 0.5 });
+  render(<NotificationSettingsView />);
+});
 
-function seedPreferences(preferences: Record<string, unknown>) {
-  sessionStore.setState({
-    currentUser: {
-      id: "user-1",
-      email: "user@example.com",
-      name: null,
-      avatarUrl: null,
-      notificationPreferences: preferences as NotificationPreferences,
-    },
-  });
-}
-
-function answerSave(preferences: Record<string, unknown>) {
-  mocked.updateNotificationPreferencesMock.mockImplementation(async () => seedPreferences(preferences));
-}
+afterEach(() => {
+  cleanup();
+  rendererQueryClient.clear();
+  vi.useRealTimers();
+  vi.resetAllMocks();
+});
 
 describe("NotificationSettingsView", () => {
-  beforeEach(() => {
-    mocked.updateNotificationPreferencesMock.mockReset();
-    mocked.previewNotificationMock.mockReset();
-    mocked.playNotificationSoundMock.mockReset();
+  it("saves a change and hides the settings that no longer apply", async () => {
+    fireEvent.click(screen.getByRole("switch", { name: "soundEnabled" }));
+    await waitFor(() => expect(screen.queryByText("volume")).toBeNull());
+    expect(settings()).toMatchObject({ soundEnabled: false, volume: 0.5 });
+
+    fireEvent.click(screen.getByRole("switch", { name: "enabled" }));
+    await waitFor(() => expect(screen.queryByText("events.title")).toBeNull());
+    expect(settings()?.enabled).toBe(false);
+    await waitFor(() => expect(mocks.setPreference).toHaveBeenCalledTimes(2));
   });
 
-  afterEach(() => {
-    cleanup();
-    sessionStore.setState(initialSession, true);
-    vi.useRealTimers();
-    vi.clearAllMocks();
+  it("turns event types off and on", async () => {
+    const checkbox = () => screen.getByRole<HTMLInputElement>("checkbox", { name: "events.runFailed" });
+
+    fireEvent.click(checkbox());
+    await waitFor(() => expect(checkbox().checked).toBe(false));
+    expect(settings()?.enabledEventTypes).toEqual(["run-finished", "pending-question"]);
+
+    fireEvent.click(checkbox());
+    await waitFor(() => expect(checkbox().checked).toBe(true));
   });
 
-  it("loads preferences and persists OS-notification toggle edits immediately through RPC", async () => {
-    seedPreferences({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    answerSave({
-      enabled: false,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    mocked.previewNotificationMock.mockResolvedValue({
-      sent: true,
-      eventType: "run-finished",
-    });
-    mocked.playNotificationSoundMock.mockResolvedValue({
-      played: true,
-      eventType: "run-finished",
-    });
+  it("saves and plays a newly selected sound", async () => {
+    fireEvent.mouseDown(soundSelect("pendingQuestion"));
+    fireEvent.click(await screen.findByRole("option", { name: "sounds.zip" }));
 
-    render(<NotificationSettingsView />);
-
-    const switches = await screen.findAllByRole("switch");
-    const enabledSwitch = switches[0];
-    if (!enabledSwitch) {
-      throw new Error("Expected an enabled notifications switch.");
-    }
-    fireEvent.click(enabledSwitch);
-
-    await waitFor(() => {
-      expect(mocked.updateNotificationPreferencesMock).toHaveBeenCalledWith({ enabled: false });
-    });
-
-    await waitFor(() => {
-      expect(screen.queryByText("org.settings.notifications.soundEnabled")).toBeNull();
-      expect(screen.queryByText("org.settings.notifications.events.title")).toBeNull();
-    });
-
-    expect(screen.queryByRole("button", { name: "common.actions.save" })).toBeNull();
+    await waitFor(() => expect(mocks.playSound).toHaveBeenCalledWith({ soundId: "zip", volume: 0.5 }));
+    expect(settings()?.eventSounds["pending-question"]).toBe("zip");
   });
 
-  it("does not show a run-type section when notifications only support AI tasks", async () => {
-    seedPreferences({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    mocked.previewNotificationMock.mockResolvedValue({
-      sent: true,
-      eventType: "run-finished",
-    });
-    mocked.playNotificationSoundMock.mockResolvedValue({
-      played: true,
-      eventType: "run-finished",
-    });
-
-    render(<NotificationSettingsView />);
-
-    expect(screen.queryByText("org.settings.notifications.runTypes.title")).toBeNull();
-    expect(screen.queryByRole("checkbox", { name: "org.settings.notifications.runTypes.items.ai-task" })).toBeNull();
-  });
-
-  it("hides sound configuration rows when play notification sound is turned off", async () => {
-    seedPreferences({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    answerSave({
-      enabled: true,
-      soundEnabled: false,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    mocked.previewNotificationMock.mockResolvedValue({
-      sent: true,
-      eventType: "run-finished",
-    });
-    mocked.playNotificationSoundMock.mockResolvedValue({
-      played: true,
-      eventType: "run-finished",
-    });
-
-    render(<NotificationSettingsView />);
-
-    const switches = await screen.findAllByRole("switch");
-    fireEvent.click(switches[switches.length - 1] as HTMLElement);
-
-    await waitFor(() => {
-      expect(mocked.updateNotificationPreferencesMock).toHaveBeenCalledWith({ soundEnabled: false });
-    });
-
-    await waitFor(() => {
-      expect(screen.queryByText("org.settings.notifications.volume")).toBeNull();
-      expect(
-        screen.queryAllByRole("combobox", {
-          name: /org\.settings\.notifications\.soundSelection$/,
-        }),
-      ).toHaveLength(0);
-    });
-  });
-
-  it("triggers preview with current draft preferences", async () => {
-    seedPreferences({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    answerSave({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    mocked.previewNotificationMock.mockResolvedValue({
-      sent: true,
-      eventType: "run-finished",
-    });
-    mocked.playNotificationSoundMock.mockResolvedValue({
-      played: true,
-      eventType: "run-finished",
-    });
-
-    render(<NotificationSettingsView />);
-
-    fireEvent.click(screen.getByRole("button", { name: "org.settings.notifications.preview.button" }));
-
-    await waitFor(() => {
-      expect(mocked.previewNotificationMock).toHaveBeenCalledWith({
-        title: "org.settings.notifications.preview.runFinished",
-        body: "org.settings.notifications.preview.body",
-        silent: true,
-      });
-    });
-    await waitFor(() => {
-      expect(screen.getByLabelText("org.settings.notifications.preview.status.success")).toBeTruthy();
-    });
-    expect(screen.queryByText("org.settings.notifications.preview.sent")).toBeNull();
-  });
-
-  it("shows zip in sound dropdown options for event sound selection", async () => {
-    seedPreferences({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    answerSave({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    mocked.previewNotificationMock.mockResolvedValue({
-      sent: true,
-      eventType: "run-finished",
-    });
-    mocked.playNotificationSoundMock.mockResolvedValue({
-      played: true,
-      eventType: "run-finished",
-    });
-
-    render(<NotificationSettingsView />);
-
-    const runFinishedSoundSelect = screen.getByRole("combobox", {
-      name: "org.settings.notifications.events.runFinished org.settings.notifications.soundSelection",
-    });
-    fireEvent.mouseDown(runFinishedSoundSelect);
-
-    expect(await screen.findByRole("option", { name: "org.settings.notifications.sounds.zip" })).toBeTruthy();
-  });
-
-  it("shows pending question event sound configuration", async () => {
-    seedPreferences({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed", "pending-question"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-        "pending-question": "ping",
-      },
-    });
-    answerSave({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed", "pending-question"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-        "pending-question": "ping",
-      },
-    });
-    mocked.previewNotificationMock.mockResolvedValue({
-      sent: true,
-      eventType: "pending-question",
-    });
-    mocked.playNotificationSoundMock.mockResolvedValue({
-      played: true,
-      eventType: "pending-question",
-    });
-
-    render(<NotificationSettingsView />);
-
-    expect(
-      screen.getByRole("combobox", {
-        name: "org.settings.notifications.events.pendingQuestion org.settings.notifications.soundSelection",
-      }),
-    ).toBeTruthy();
-    expect(screen.getByRole("checkbox", { name: "org.settings.notifications.events.pendingQuestion" })).toBeTruthy();
-  });
-
-  it("shows failed preview status icon when notification preview is blocked", async () => {
-    seedPreferences({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    answerSave({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    mocked.previewNotificationMock.mockResolvedValue({
-      sent: false,
-      reason: "event-disabled",
-      eventType: "run-finished",
-    });
-    mocked.playNotificationSoundMock.mockResolvedValue({
-      played: true,
-      eventType: "run-finished",
-    });
-
-    render(<NotificationSettingsView />);
-
-    fireEvent.click(screen.getByRole("button", { name: "org.settings.notifications.preview.button" }));
-
-    await waitFor(() => {
-      expect(screen.getByLabelText("org.settings.notifications.preview.status.failed")).toBeTruthy();
-    });
-    expect(screen.queryByText("org.settings.notifications.preview.blocked")).toBeNull();
-  });
-
-  it("auto-hides notification preview status after a short delay", async () => {
-    seedPreferences({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    answerSave({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    mocked.previewNotificationMock.mockResolvedValue({
-      sent: true,
-      eventType: "run-finished",
-    });
-    mocked.playNotificationSoundMock.mockResolvedValue({
-      played: true,
-      eventType: "run-finished",
-    });
-
-    render(<NotificationSettingsView />);
-
-    fireEvent.click(screen.getByRole("button", { name: "org.settings.notifications.preview.button" }));
-
-    await waitFor(() => {
-      expect(screen.getByLabelText("org.settings.notifications.preview.status.success")).toBeTruthy();
-    });
-
-    await act(async () => {
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 2800);
-      });
-    });
-
-    await waitFor(() => {
-      expect(screen.queryByLabelText("org.settings.notifications.preview.status.success")).toBeNull();
-    });
-  }, 10000);
-
-  it("previews the newly selected sound when dropdown selection changes", async () => {
-    seedPreferences({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    answerSave({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "ping",
-        "run-failed": "alert",
-      },
-    });
-    mocked.previewNotificationMock.mockResolvedValue({
-      sent: true,
-      eventType: "run-finished",
-    });
-    mocked.playNotificationSoundMock.mockResolvedValue({
-      played: true,
-      eventType: "run-finished",
-    });
-
-    render(<NotificationSettingsView />);
-
-    fireEvent.mouseDown(
-      await screen.findByRole("combobox", {
-        name: "org.settings.notifications.events.runFailed org.settings.notifications.soundSelection",
-      }),
-    );
-    fireEvent.click(await screen.findByRole("option", { name: "org.settings.notifications.sounds.ping" }));
-
-    await waitFor(() => {
-      expect(mocked.playNotificationSoundMock).toHaveBeenCalledWith({
-        soundId: "ping",
-        volume: 0.5,
-      });
-    });
-  });
-
-  it("previews event sound with current draft settings", async () => {
-    seedPreferences({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    answerSave({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    mocked.previewNotificationMock.mockResolvedValue({
-      sent: true,
-      eventType: "run-finished",
-    });
-    mocked.playNotificationSoundMock.mockResolvedValue({
-      played: true,
-      eventType: "run-failed",
-    });
-
-    render(<NotificationSettingsView />);
-
-    fireEvent.mouseDown(
-      screen.getByRole("combobox", {
-        name: "org.settings.notifications.events.runFailed org.settings.notifications.soundSelection",
-      }),
-    );
-
-    fireEvent.click(
-      await screen.findByRole("button", {
-        name: "org.settings.notifications.sounds.alert org.settings.notifications.preview.soundButton",
-      }),
-    );
-
-    await waitFor(() => {
-      expect(mocked.playNotificationSoundMock).toHaveBeenCalledWith({
-        soundId: "alert",
-        volume: 0.5,
-      });
-    });
-    expect(screen.queryByText("org.settings.notifications.preview.soundPlayed")).toBeNull();
-  });
-
-  it("queues the latest sound preview request while one preview is still running", async () => {
-    let resolveFirstPreview: (() => void) | undefined;
-    seedPreferences({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    answerSave({
-      enabled: true,
-      soundEnabled: true,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished", "run-failed"],
-      eventSounds: {
-        "run-finished": "chime",
-        "run-failed": "alert",
-      },
-    });
-    mocked.previewNotificationMock.mockResolvedValue({
-      sent: true,
-      eventType: "run-finished",
-    });
-    mocked.playNotificationSoundMock.mockImplementationOnce(
+  it("plays one sound at a time and only the latest one asked for meanwhile", async () => {
+    let finishFirst = () => {};
+    mocks.playSound.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
-          resolveFirstPreview = () => resolve({ played: true, eventType: "run-failed" });
+          finishFirst = () => resolve({ played: true });
         }),
     );
-    mocked.playNotificationSoundMock.mockResolvedValue({
-      played: true,
-      eventType: "run-failed",
-    });
+    fireEvent.mouseDown(soundSelect("runFailed"));
+    const alert = await previewButton("alert");
 
-    render(<NotificationSettingsView />);
+    fireEvent.click(alert);
+    await waitFor(() => expect(alert.getAttribute("aria-busy")).toBe("true"));
+    fireEvent.click(await previewButton("pop"));
+    fireEvent.click(await previewButton("chime"));
+    expect(mocks.playSound).toHaveBeenCalledTimes(1);
 
-    fireEvent.mouseDown(
-      screen.getByRole("combobox", {
-        name: "org.settings.notifications.events.runFailed org.settings.notifications.soundSelection",
-      }),
-    );
-
-    const alertPreviewButton = await screen.findByRole("button", {
-      name: "org.settings.notifications.sounds.alert org.settings.notifications.preview.soundButton",
-    });
-    const chimePreviewButton = await screen.findByRole("button", {
-      name: "org.settings.notifications.sounds.chime org.settings.notifications.preview.soundButton",
-    });
-
-    fireEvent.click(alertPreviewButton);
-
-    await waitFor(() => {
-      expect(alertPreviewButton.getAttribute("aria-busy")).toBe("true");
-    });
-    expect(alertPreviewButton.hasAttribute("disabled")).toBe(false);
-
-    fireEvent.click(chimePreviewButton);
-
-    expect(mocked.playNotificationSoundMock).toHaveBeenCalledTimes(1);
-
-    resolveFirstPreview?.();
-
-    await waitFor(() => {
-      expect(mocked.playNotificationSoundMock).toHaveBeenCalledTimes(2);
-    });
-    expect(mocked.playNotificationSoundMock).toHaveBeenNthCalledWith(2, {
-      soundId: "chime",
-      volume: 0.5,
-    });
-
-    await waitFor(() => {
-      expect(alertPreviewButton.getAttribute("aria-busy")).toBe("false");
-      expect(chimePreviewButton.getAttribute("aria-busy")).toBe("false");
-    });
+    finishFirst();
+    await waitFor(() => expect(mocks.playSound).toHaveBeenCalledTimes(2));
+    expect(mocks.playSound).toHaveBeenLastCalledWith({ soundId: "chime", volume: 0.5 });
+    await waitFor(() => expect(alert.getAttribute("aria-busy")).toBe("false"));
+    expect(settings()?.eventSounds["run-failed"]).toBe("alert");
   });
 
-  it("restores the saved preferences and shows an error when saving fails", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    seedPreferences({
-      enabled: true,
-      osEnabled: true,
-      soundEnabled: false,
-      volume: 0.5,
-      focusOnClick: true,
-      enabledEventTypes: ["run-finished"],
-      eventSounds: {},
-    });
-    mocked.updateNotificationPreferencesMock.mockRejectedValue(new Error("offline"));
-    render(<NotificationSettingsView />);
+  it("tells that a sound did not play", async () => {
+    mocks.playSound.mockResolvedValue({ played: false });
+    fireEvent.mouseDown(soundSelect("runFailed"));
+    fireEvent.click(await previewButton("alert"));
 
-    const checkbox = screen.getByRole("checkbox", { name: "org.settings.notifications.events.runFailed" });
-    fireEvent.click(checkbox);
+    expect(await screen.findByText("errors.previewSoundFailed")).toBeTruthy();
+  });
 
-    expect(await screen.findByText("org.settings.notifications.errors.saveFailed")).toBeTruthy();
-    expect(mocked.updateNotificationPreferencesMock).toHaveBeenCalledWith({
-      enabledEventTypes: ["run-finished", "run-failed"],
-    });
-    expect((checkbox as HTMLInputElement).checked).toBe(false);
+  it("previews a notification and hides its result after a while", async () => {
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByRole("button", { name: "preview.button" }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+
+    expect(mocks.show).toHaveBeenCalledWith({ title: "preview.runFinished", body: "preview.body", silent: true });
+    expect(screen.getByLabelText("preview.status.success")).toBeTruthy();
+
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(screen.queryByLabelText("preview.status.success")).toBeNull();
+  });
+
+  it("shows that a preview was blocked", async () => {
+    mocks.show.mockResolvedValue({ sent: false });
+    fireEvent.click(screen.getByRole("button", { name: "preview.button" }));
+
+    expect(await screen.findByLabelText("preview.status.failed")).toBeTruthy();
   });
 });

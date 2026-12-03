@@ -1,4 +1,3 @@
-import type { NotificationPreferences } from "../../../shared/notifications/notificationPreferences";
 import type { SupportedLanguageCode } from "../../i18n";
 
 /**
@@ -15,7 +14,6 @@ export type SessionUser = {
   name: string | null;
   avatarUrl: string | null;
   languagePreference?: SupportedLanguageCode;
-  notificationPreferences?: NotificationPreferences;
 };
 
 export type SessionOrganization = {

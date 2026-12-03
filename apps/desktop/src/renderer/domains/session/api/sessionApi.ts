@@ -1,6 +1,5 @@
 import type { SupportedLanguageCode } from "@renderer/i18n";
 import { requestJson } from "@renderer/transport/rest/client";
-import type { NotificationPreferences } from "@shared/notifications/notificationPreferences";
 
 export type CurrentUserRecord = {
   id: string;
@@ -8,7 +7,6 @@ export type CurrentUserRecord = {
   name: string | null;
   avatarUrl: string | null;
   languagePreference?: SupportedLanguageCode;
-  notificationPreferences: NotificationPreferences;
 };
 
 export async function updateLanguagePreference(

@@ -121,16 +121,16 @@ describe("SettingsView", () => {
     );
 
     fireEvent.change(screen.getByPlaceholderText("settings.searchPlaceholder"), {
-      target: { value: "focus" },
+      target: { value: "volume" },
     });
 
-    fireEvent.click(await screen.findByRole("button", { name: /org\.settings\.notifications\.focusOnClick/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /org\.settings\.notifications\.volume/ }));
 
     expect(
       (await screen.findByTestId("notification-settings-panel", {}, { timeout: 30000 })).getAttribute(
         "data-focus-item-id",
       ),
-    ).toBe("focus-on-click");
+    ).toBe("volume");
   });
 
   it("renders appearance theme cards and triggers preference change", async () => {

@@ -1,9 +1,8 @@
-import type { NotificationEventType } from "@shared/notifications/notificationPreferences";
+import type { NotificationEventType } from "@shared/notifications/notificationTypes";
 
 export type NotificationSettingId =
   | "enabled"
   | "os-enabled"
-  | "focus-on-click"
   | "sound-enabled"
   | "volume"
   | `sound-${NotificationEventType}`
@@ -21,7 +20,6 @@ export const EVENTS: { type: NotificationEventType; labelKey: string }[] = [
 export const NOTIFICATION_SETTINGS: NotificationSetting[] = [
   setting("enabled", "enabled", "enabled"),
   setting("os-enabled", "osEnabled", "osEnabled"),
-  setting("focus-on-click", "focusOnClick", "focusOnClick"),
   setting("sound-enabled", "soundEnabled", "soundEnabled"),
   setting("volume", "volume", "volume"),
   setting("sound-run-finished", "events.runFinished", "soundRunFinished"),

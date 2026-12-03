@@ -29,20 +29,6 @@ const { getSessionBootstrapData } = vi.hoisted(() => ({
       email: "user@example.com",
       name: "User",
       avatarUrl: null,
-      notificationPreferences: {
-        schemaVersion: 1,
-        enabled: true,
-        osEnabled: true,
-        soundEnabled: true,
-        volume: 1,
-        focusOnClick: true,
-        enabledEventTypes: ["run-finished", "run-failed"],
-        eventSounds: {
-          "run-finished": "chime",
-          "run-failed": "alert",
-          "pending-question": "ping",
-        },
-      },
     },
     organizations: [
       {
@@ -80,20 +66,6 @@ describe("useSessionBootstrap", () => {
         email: "user@example.com",
         name: "User",
         avatarUrl: null,
-        notificationPreferences: {
-          schemaVersion: 1,
-          enabled: true,
-          osEnabled: true,
-          soundEnabled: true,
-          volume: 1,
-          focusOnClick: true,
-          enabledEventTypes: ["run-finished", "run-failed"],
-          eventSounds: {
-            "run-finished": "chime",
-            "run-failed": "alert",
-            "pending-question": "ping",
-          },
-        },
       },
       organizations: [
         {
@@ -186,20 +158,6 @@ describe("useSessionBootstrap", () => {
         email: "b@example.com",
         name: "B",
         avatarUrl: null,
-        notificationPreferences: {
-          schemaVersion: 1,
-          enabled: true,
-          osEnabled: true,
-          soundEnabled: true,
-          volume: 1,
-          focusOnClick: true,
-          enabledEventTypes: ["run-finished", "run-failed"],
-          eventSounds: {
-            "run-finished": "chime",
-            "run-failed": "alert",
-            "pending-question": "ping",
-          },
-        },
       },
       organizations: [{ id: "org-2", name: "Org B" }],
     });

@@ -1,4 +1,4 @@
-import type { NotificationSoundId } from "../../notifications/notificationPreferences";
+import type { NotificationSoundId } from "../../notifications/notificationTypes";
 
 export type DispatchNotificationInput = {
   title: string;

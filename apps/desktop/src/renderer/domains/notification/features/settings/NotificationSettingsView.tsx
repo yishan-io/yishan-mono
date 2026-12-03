@@ -1,4 +1,5 @@
 import { Alert, Box, Stack } from "@mui/material";
+import { notificationPreference, updatePreference, usePreference } from "@renderer/domains/preferences";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsCheckboxRow } from "@renderer/ui/settings/SettingsCheckboxRow";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
@@ -7,27 +8,31 @@ import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHead
 import { SettingsToggleRow } from "@renderer/ui/settings/SettingsToggleRow";
 import { SettingsVolumeRow } from "@renderer/ui/settings/SettingsVolumeRow";
 import { SoundSelect } from "@renderer/ui/settings/SoundSelect";
-import {
-  type NotificationSoundId,
-  SUPPORTED_NOTIFICATION_SOUND_IDS,
-} from "@shared/notifications/notificationPreferences";
+import { NOTIFICATION_SOUND_IDS, type NotificationSoundId } from "@shared/notifications/notificationTypes";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FocusableRow } from "./FocusableRow";
 import { PreviewControls } from "./PreviewControls";
 import { EVENTS, type NotificationSettingId } from "./settingsCatalog";
-import { useSettings } from "./useSettings";
+import { usePreviews } from "./usePreviews";
 
 type Props = {
   focusItemId?: NotificationSettingId | null;
 };
 
-/** The notification settings page. */
+/** The notification settings page; every change is saved at once. */
 export function NotificationSettingsView({ focusItemId }: Props) {
   const { t } = useTranslation();
-  const { draft, setVolume, save, isSaving, errorKey, previewStatus, previewNotification, soundPreview, previewSound } =
-    useSettings();
+  const settings = usePreference(notificationPreference);
+  // The volume while its slider is dragged.
+  const [draggedVolume, setDraggedVolume] = useState<number | null>(null);
+  const volume = draggedVolume ?? settings?.volume ?? 1;
+  const { errorKey, previewStatus, previewNotification, soundPreview, previewSound } = usePreviews(volume);
+  if (!settings) return null;
 
-  const soundOptions = SUPPORTED_NOTIFICATION_SOUND_IDS.map((soundId) => ({
+  const save = (change: Partial<typeof settings>) => void updatePreference(notificationPreference, change);
+
+  const soundOptions = NOTIFICATION_SOUND_IDS.map((soundId) => ({
     value: soundId,
     label: t(`org.settings.notifications.sounds.${soundId}`),
   }));
@@ -42,13 +47,12 @@ export function NotificationSettingsView({ focusItemId }: Props) {
         <FocusableRow focused={focusItemId === "enabled"}>
           <SettingsToggleRow
             title={t("org.settings.notifications.enabled")}
-            checked={draft.enabled}
-            disabled={isSaving}
-            onChange={(enabled) => void save({ enabled })}
+            checked={settings.enabled}
+            onChange={(enabled) => save({ enabled })}
           />
         </FocusableRow>
       </SettingsCard>
-      {draft.enabled ? (
+      {settings.enabled ? (
         <>
           <Box>
             <SettingsSectionHeader
@@ -57,7 +61,7 @@ export function NotificationSettingsView({ focusItemId }: Props) {
               action={
                 <PreviewControls
                   status={previewStatus}
-                  disabled={isSaving || soundPreview !== null}
+                  disabled={soundPreview !== null}
                   onPreview={previewNotification}
                 />
               }
@@ -67,17 +71,8 @@ export function NotificationSettingsView({ focusItemId }: Props) {
                 <FocusableRow focused={focusItemId === "os-enabled"}>
                   <SettingsToggleRow
                     title={t("org.settings.notifications.osEnabled")}
-                    checked={draft.osEnabled}
-                    disabled={isSaving}
-                    onChange={(osEnabled) => void save({ osEnabled })}
-                  />
-                </FocusableRow>
-                <FocusableRow focused={focusItemId === "focus-on-click"}>
-                  <SettingsToggleRow
-                    title={t("org.settings.notifications.focusOnClick")}
-                    checked={draft.focusOnClick}
-                    disabled={isSaving}
-                    onChange={(focusOnClick) => void save({ focusOnClick })}
+                    checked={settings.osEnabled}
+                    onChange={(osEnabled) => save({ osEnabled })}
                   />
                 </FocusableRow>
               </SettingsRows>
@@ -93,20 +88,21 @@ export function NotificationSettingsView({ focusItemId }: Props) {
                 <FocusableRow focused={focusItemId === "sound-enabled"}>
                   <SettingsToggleRow
                     title={t("org.settings.notifications.soundEnabled")}
-                    checked={draft.soundEnabled}
-                    disabled={isSaving}
-                    onChange={(soundEnabled) => void save({ soundEnabled })}
+                    checked={settings.soundEnabled}
+                    onChange={(soundEnabled) => save({ soundEnabled })}
                   />
                 </FocusableRow>
-                {draft.soundEnabled ? (
+                {settings.soundEnabled ? (
                   <>
                     <FocusableRow focused={focusItemId === "volume"}>
                       <SettingsVolumeRow
                         title={t("org.settings.notifications.volume")}
-                        valuePercent={Math.round(draft.volume * 100)}
-                        disabled={isSaving}
-                        onChange={(percent) => setVolume(percent / 100)}
-                        onChangeCommitted={(percent) => void save({ volume: percent / 100 })}
+                        valuePercent={Math.round(volume * 100)}
+                        onChange={(percent) => setDraggedVolume(percent / 100)}
+                        onChangeCommitted={(percent) => {
+                          setDraggedVolume(null);
+                          save({ volume: percent / 100 });
+                        }}
                       />
                     </FocusableRow>
                     {EVENTS.map(({ type, labelKey }) => (
@@ -115,14 +111,13 @@ export function NotificationSettingsView({ focusItemId }: Props) {
                           title={t(labelKey)}
                           control={
                             <SoundSelect
-                              value={draft.eventSounds[type]}
+                              value={settings.eventSounds[type]}
                               options={soundOptions}
                               ariaLabel={`${t(labelKey)} ${t("org.settings.notifications.soundSelection")}`}
                               previewingValue={soundPreview?.eventType === type ? soundPreview.soundId : null}
-                              disabled={isSaving}
                               onChange={(nextValue) => {
                                 const nextSoundId = nextValue as NotificationSoundId;
-                                void save({ eventSounds: { ...draft.eventSounds, [type]: nextSoundId } });
+                                save({ eventSounds: { ...settings.eventSounds, [type]: nextSoundId } });
                                 void previewSound(type, nextSoundId);
                               }}
                               onPreview={(nextValue) => {
@@ -149,13 +144,12 @@ export function NotificationSettingsView({ focusItemId }: Props) {
                   <FocusableRow key={type} focused={focusItemId === `event-${type}`}>
                     <SettingsCheckboxRow
                       title={t(labelKey)}
-                      checked={draft.enabledEventTypes.includes(type)}
-                      disabled={isSaving}
+                      checked={settings.enabledEventTypes.includes(type)}
                       onChange={(checked) =>
-                        void save({
+                        save({
                           enabledEventTypes: checked
-                            ? [...draft.enabledEventTypes, type]
-                            : draft.enabledEventTypes.filter((enabled) => enabled !== type),
+                            ? [...settings.enabledEventTypes, type]
+                            : settings.enabledEventTypes.filter((enabled) => enabled !== type),
                         })
                       }
                     />

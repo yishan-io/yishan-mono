@@ -1,10 +1,10 @@
 import { agentSessionStore, parseObserverSessionKey, recordAgentObserverStatus } from "@renderer/domains/agent";
+import { getPreference, notificationPreference } from "@renderer/domains/preferences";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { getProjectOfWorkspace, getWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import type { DaemonEventPayload } from "@shared/contracts/daemonEvents";
-import { getNotificationPreferences } from "../queries/notificationPreferences";
 
 const DEDUPE_WINDOW_MS = 1_500;
 
@@ -35,7 +35,7 @@ async function notify(event: NotificationEvent): Promise<void> {
   const eventType = event.notificationEventType;
   if (!eventType || isSessionInView(event)) return;
 
-  const preferences = getNotificationPreferences();
+  const preferences = await getPreference(notificationPreference);
   if (!preferences.enabled || !preferences.enabledEventTypes.includes(eventType)) return;
 
   const { notifications } = getDesktopHostBridge();

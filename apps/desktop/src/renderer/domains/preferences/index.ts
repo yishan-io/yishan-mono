@@ -13,6 +13,7 @@ export {
 
 export { getPreference, updatePreference } from "./preferenceValues";
 export { externalAppPreference } from "./externalAppPreference";
+export { notificationPreference } from "./notificationPreference";
 export { usePreference } from "./hooks/usePreference";
 export { type GitBranchPrefixMode, workspacePreference } from "./workspacePreference";
 export { editorSettingsStore } from "./state/editorSettingsStore";

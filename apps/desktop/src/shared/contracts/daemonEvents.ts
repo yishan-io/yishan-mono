@@ -1,4 +1,4 @@
-import type { NotificationEventType } from "../notifications/notificationPreferences";
+import type { NotificationEventType } from "../notifications/notificationTypes";
 
 /** One port a terminal process listens on (`apps/cli/internal/terminal/types.go`). */
 export type TerminalDetectedPort = {

@@ -1,14 +1,9 @@
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
-import { NOTIFICATION_PREVIEW_STATUS_AUTO_HIDE_MS } from "@shared/notifications/notificationConstants";
-import type {
-  NotificationEventType,
-  NotificationPreferences,
-  NotificationSoundId,
-} from "@shared/notifications/notificationPreferences";
+import type { NotificationEventType, NotificationSoundId } from "@shared/notifications/notificationTypes";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { updateNotificationPreferences } from "../../mutations/notificationMutations";
-import { useNotificationPreferences } from "../../queries/notificationPreferences";
+
+const STATUS_SHOWN_MS = 2500;
 
 type SoundPreview = { eventType: NotificationEventType; soundId: NotificationSoundId; volume: number };
 type PreviewStatus = "inProgress" | "success" | "failed" | null;
@@ -19,14 +14,10 @@ const PREVIEW_TITLE_KEYS: Record<NotificationEventType, string> = {
   "pending-question": "org.settings.notifications.preview.pendingQuestion",
 };
 
-/** The edited preferences, saved on every change, and the notification and sound previews. */
-export function useSettings() {
+/** Previews of a notification and of the sounds, at the given volume. */
+export function usePreviews(volume: number) {
   const { t } = useTranslation();
-  // Values shown ahead of their save.
-  const [edits, setEdits] = useState<Partial<NotificationPreferences>>({});
-  const draft: NotificationPreferences = { ...useNotificationPreferences(), ...edits };
-  const [isSaving, setIsSaving] = useState(false);
-  const [errorKey, setErrorKey] = useState<"saveFailed" | "previewFailed" | "previewSoundFailed" | null>(null);
+  const [errorKey, setErrorKey] = useState<"previewFailed" | "previewSoundFailed" | null>(null);
   const [previewStatus, setPreviewStatus] = useState<PreviewStatus>(null);
   const [soundPreview, setSoundPreview] = useState<SoundPreview | null>(null);
   const isPlayingRef = useRef(false);
@@ -34,25 +25,9 @@ export function useSettings() {
 
   useEffect(() => {
     if (!previewStatus || previewStatus === "inProgress") return;
-    const timeoutId = window.setTimeout(() => setPreviewStatus(null), NOTIFICATION_PREVIEW_STATUS_AUTO_HIDE_MS);
+    const timeoutId = window.setTimeout(() => setPreviewStatus(null), STATUS_SHOWN_MS);
     return () => window.clearTimeout(timeoutId);
   }, [previewStatus]);
-
-  const save = async (patch: Partial<NotificationPreferences>) => {
-    setEdits(patch);
-    setIsSaving(true);
-    setErrorKey(null);
-    setPreviewStatus(null);
-    try {
-      await updateNotificationPreferences(patch);
-    } catch (error) {
-      console.error("Failed to update notification preferences", error);
-      setErrorKey("saveFailed");
-    } finally {
-      setEdits({});
-      setIsSaving(false);
-    }
-  };
 
   const previewNotification = async (eventType: NotificationEventType) => {
     setPreviewStatus("inProgress");
@@ -73,7 +48,7 @@ export function useSettings() {
 
   /** Plays one sound at a time; while one plays, only the latest request waits. */
   const previewSound = async (eventType: NotificationEventType, soundId: NotificationSoundId) => {
-    nextSoundRef.current = { eventType, soundId, volume: draft.volume };
+    nextSoundRef.current = { eventType, soundId, volume };
     if (isPlayingRef.current) return;
     isPlayingRef.current = true;
     while (nextSoundRef.current) {
@@ -97,16 +72,5 @@ export function useSettings() {
     setSoundPreview(null);
   };
 
-  return {
-    draft,
-    /** Shows a value without saving it, while a slider is dragged. */
-    setVolume: (volume: number) => setEdits({ volume }),
-    save,
-    isSaving,
-    errorKey,
-    previewStatus,
-    previewNotification,
-    soundPreview,
-    previewSound,
-  };
+  return { errorKey, previewStatus, previewNotification, soundPreview, previewSound };
 }

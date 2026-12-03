@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
 import { agentSessionStore } from "@renderer/domains/agent";
+import { notificationPreference } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { workspaceStore } from "@renderer/domains/workspace";
 import {
   buildWorkspace,
@@ -10,22 +12,20 @@ import {
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import type { DaemonEventPayload } from "@shared/contracts/daemonEvents";
-import { DEFAULT_NOTIFICATION_PREFERENCES } from "@shared/notifications/notificationPreferences";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startNotificationEventHandlers } from "./notificationEventHandlers";
 
+type Settings = ReturnType<typeof notificationPreference.parse>;
 type Event = DaemonEventPayload<"notification.event">;
 
 const mocks = vi.hoisted(() => ({
   show: vi.fn(async () => ({ sent: true })),
   playSound: vi.fn(async () => ({ played: true })),
-  getPreferences: vi.fn(),
 }));
 vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/transport/host/bridge")>()),
   getDesktopHostBridge: () => ({ notifications: { show: mocks.show, playSound: mocks.playSound } }),
 }));
-vi.mock("../queries/notificationPreferences", () => ({ getNotificationPreferences: mocks.getPreferences }));
 
 const initialWorkspaceState = workspaceStore.getState();
 const initialAgentSessions = agentSessionStore.getState();
@@ -52,12 +52,8 @@ function emit(event: Partial<Event>) {
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-const preferences = (patch: Partial<typeof DEFAULT_NOTIFICATION_PREFERENCES>) =>
-  mocks.getPreferences.mockReturnValue({
-    ...DEFAULT_NOTIFICATION_PREFERENCES,
-    enabled: true,
-    osEnabled: true,
-    soundEnabled: true,
+const preferences = (patch: Partial<Settings>) =>
+  seedPreference(notificationPreference, {
     volume: 0.4,
     enabledEventTypes: ["run-finished", "pending-question"],
     eventSounds: { "run-finished": "zip", "run-failed": "alert", "pending-question": "ping" },
