@@ -133,12 +133,10 @@ describe("showing and hiding", () => {
     const shown = host();
     screen.hide(view);
     expect(host()).toBeNull();
-    expect(mocked.stopWebgl).toHaveBeenCalledOnce();
 
     screen.show(nextView);
     expect(host()).toBe(shown);
     expect(host()?.parentElement).toBe(nextView);
-    expect(mocked.startWebgl).toHaveBeenCalledTimes(2);
   });
 
   it("stays shown when an old view goes after a new one took it", () => {
@@ -147,8 +145,6 @@ describe("showing and hiding", () => {
     screen.hide(view);
 
     expect(host()?.parentElement).toBe(nextView);
-    expect(mocked.stopWebgl).not.toHaveBeenCalled();
-    expect(mocked.startWebgl).toHaveBeenCalledOnce();
   });
 
   it("takes the focus it was asked for once it is shown", () => {
@@ -161,6 +157,59 @@ describe("showing and hiding", () => {
     vi.advanceTimersByTime(50);
 
     expect(document.activeElement).toBe(textarea);
+  });
+});
+
+describe("WebGL", () => {
+  const resize = (width: number, height: number) => {
+    changeSize(width, height);
+    vi.advanceTimersByTime(50);
+  };
+
+  it("is used only while the terminal has a size, as a hidden workspace's has none", () => {
+    screen.show(view);
+    expect(mocked.startWebgl).not.toHaveBeenCalled();
+
+    resize(600, 300);
+    expect(mocked.startWebgl).toHaveBeenCalledOnce();
+
+    resize(0, 0);
+    vi.advanceTimersByTime(9_999);
+    expect(mocked.stopWebgl).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(mocked.stopWebgl).toHaveBeenCalledOnce();
+
+    resize(600, 300);
+    expect(mocked.startWebgl).toHaveBeenCalledTimes(2);
+  });
+
+  it("is kept when the terminal is hidden shortly", () => {
+    mocked.size = { width: 600, height: 300 };
+    screen.show(view);
+    resize(0, 0);
+    vi.advanceTimersByTime(5_000);
+    resize(600, 300);
+    screen.hide(view);
+    vi.advanceTimersByTime(9_000);
+    screen.show(nextView);
+    vi.advanceTimersByTime(20_000);
+
+    expect(mocked.startWebgl).toHaveBeenCalledOnce();
+    expect(mocked.stopWebgl).not.toHaveBeenCalled();
+  });
+
+  it("is released after the view is gone, and at once with the terminal", () => {
+    mocked.size = { width: 600, height: 300 };
+    screen.show(view);
+    screen.hide(view);
+    vi.advanceTimersByTime(10_000);
+    expect(mocked.stopWebgl).toHaveBeenCalledOnce();
+
+    screen.show(view);
+    screen.dispose();
+    expect(mocked.stopWebgl).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(20_000);
+    expect(mocked.stopWebgl).toHaveBeenCalledTimes(2);
   });
 });
 

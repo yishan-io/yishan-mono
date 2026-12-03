@@ -26,6 +26,9 @@ const XTERM_OPTIONS = {
 
 const RESIZE_DEBOUNCE_MS = 50;
 
+/** Starting WebGL again costs a moment, so a terminal that is hidden shortly keeps it. */
+const WEBGL_RELEASE_DELAY_MS = 10_000;
+
 /** A pane that is still being laid out can be narrower; fitting to it would squeeze the shell. */
 const MIN_HOST_WIDTH_PX = 48;
 const MIN_HOST_HEIGHT_PX = 32;
@@ -41,6 +44,7 @@ export class TerminalScreen {
   private resizeObserver: ResizeObserver | null = null;
   private resizeTimer: ReturnType<typeof setTimeout> | undefined;
   private stopWebgl: (() => void) | null = null;
+  private webglReleaseTimer: ReturnType<typeof setTimeout> | undefined;
   /** The terminal was asked to take focus and could not yet. */
   private isFocusPending = false;
 
@@ -59,13 +63,10 @@ export class TerminalScreen {
 
   /** Shows the terminal in a view's element. */
   show(container: HTMLElement): void {
-    const wasShown = this.container !== null;
     this.container = container;
     container.append(this.hostElement);
-    if (!wasShown) {
-      this.observeSize();
-      this.stopWebgl = startWebgl(this.xterm, () => this.fit());
-    }
+    if (!this.resizeObserver) this.observeSize();
+    this.updateWebgl();
     this.fit();
     this.refresh();
     this.focusIfPending();
@@ -75,8 +76,9 @@ export class TerminalScreen {
   hide(container: HTMLElement): void {
     if (this.container !== container) return;
     this.container = null;
-    this.stop();
+    this.stopObserving();
     this.hostElement.remove();
+    this.updateWebgl();
   }
 
   /** Focuses the terminal, as soon as it is shown. */
@@ -118,24 +120,41 @@ export class TerminalScreen {
   /** Destroys xterm and removes its element. */
   dispose(): void {
     this.container = null;
-    this.stop();
+    this.stopObserving();
+    this.releaseWebgl();
     this.xterm.dispose();
     this.hostElement.remove();
   }
 
-  private stop(): void {
+  private stopObserving(): void {
     clearTimeout(this.resizeTimer);
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+  }
+
+  /** Uses WebGL while the terminal is visible; one in a hidden workspace is in its view, but has no size. */
+  private updateWebgl(): void {
+    clearTimeout(this.webglReleaseTimer);
+    const { width, height } = this.hostElement.getBoundingClientRect();
+    if (this.container && width > 0 && height > 0) {
+      this.stopWebgl ??= startWebgl(this.xterm, () => this.fit());
+    } else if (this.stopWebgl) {
+      this.webglReleaseTimer = setTimeout(() => this.releaseWebgl(), WEBGL_RELEASE_DELAY_MS);
+    }
+  }
+
+  private releaseWebgl(): void {
+    clearTimeout(this.webglReleaseTimer);
     this.stopWebgl?.();
     this.stopWebgl = null;
   }
 
-  /** Fits whenever the size changes, and takes a pending focus once there is one. */
+  /** Follows the size, which is none while the terminal is hidden, and takes a pending focus once there is one. */
   private observeSize(): void {
     this.resizeObserver = new ResizeObserver(() => {
       clearTimeout(this.resizeTimer);
       this.resizeTimer = setTimeout(() => {
+        this.updateWebgl();
         this.fit();
         this.focusIfPending();
       }, RESIZE_DEBOUNCE_MS);
