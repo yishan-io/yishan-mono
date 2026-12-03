@@ -1,8 +1,9 @@
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionHistoryMenu } from "./SessionHistoryMenu";
 
@@ -37,7 +38,7 @@ describe("SessionHistoryMenu", () => {
     const onClose = vi.fn();
     mocks.fetchSessionHistory.mockResolvedValue([session]);
 
-    render(
+    renderWithQueryClient(
       <SessionHistoryMenu
         cwd="/tmp/listing-project"
         anchorEl={anchorEl}

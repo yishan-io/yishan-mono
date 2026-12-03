@@ -7,11 +7,7 @@
       "title": "最近智能体会话",
       "empty": "未找到会话",
       "loadError": "无法加载最近会话",
-      "defaultTitle": "AI 对话",
-      "now": "刚刚",
-      "minutesAgo": "{{count}} 分钟前",
-      "hoursAgo": "{{count}} 小时前",
-      "daysAgo": "{{count}} 天前"
+      "defaultTitle": "AI 对话"
     },
     "actions": {
       "openTerminal": "打开终端",

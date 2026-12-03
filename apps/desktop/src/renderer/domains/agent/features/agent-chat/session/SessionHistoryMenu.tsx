@@ -1,11 +1,11 @@
 import { Box, Menu, MenuItem, Typography } from "@mui/material";
-import { daemonClient } from "@renderer/transport/daemon";
+import { useQueryScope } from "@renderer/domains/session";
 import type { PiSessionSummary } from "@shared/contracts/generated/daemon";
-import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import type { TFunction } from "i18next";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { formatAgentSessionTitle } from "../../../chat/agentSkillText";
+import { sessionQueries } from "../../../queries/sessionQueries";
+import { formatSessionAge } from "./formatSessionAge";
 
 type SessionHistoryMenuProps = {
   cwd: string;
@@ -14,53 +14,11 @@ type SessionHistoryMenuProps = {
   onSelectSession?: (session: PiSessionSummary, title: string) => void;
 };
 
-/** Formats a timestamp as a relative label (e.g. "2h ago", "yesterday"). */
-function relativeTime(timestamp: string, t: TFunction): string {
-  const date = new Date(timestamp);
-  if (Number.isNaN(date.getTime())) return "";
-
-  const now = Date.now();
-  const diffMs = now - date.getTime();
-  const diffMin = Math.floor(diffMs / 60_000);
-  const diffHour = Math.floor(diffMs / 3_600_000);
-  const diffDay = Math.floor(diffMs / 86_400_000);
-
-  if (diffMin < 1) return t("common.time.now");
-  if (diffMin < 60) return t("common.time.minutesAgo", { value: diffMin });
-  if (diffHour < 24) return t("common.time.hoursAgo", { value: diffHour });
-  if (diffDay < 7) return t("common.time.daysAgo", { value: diffDay });
-  return date.toLocaleDateString();
-}
-
 /** Popover menu listing past session summaries for one workspace. */
 export function SessionHistoryMenu({ cwd, anchorEl, onClose, onSelectSession }: SessionHistoryMenuProps) {
   const { t } = useTranslation();
-  const [sessions, setSessions] = useState<PiSessionSummary[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const mountedRef = useRef(true);
-
-  const loadSessions = useCallback(async () => {
-    try {
-      setError(null);
-      const summaries = await daemonClient.call("pi.listSessions", { cwd });
-      if (!mountedRef.current) return;
-      setSessions(summaries);
-    } catch (err) {
-      if (!mountedRef.current) return;
-      setError(getErrorMessage(err));
-    }
-  }, [cwd]);
-
-  useEffect(() => {
-    if (!anchorEl) return;
-    mountedRef.current = true;
-    loadSessions();
-    return () => {
-      mountedRef.current = false;
-    };
-  }, [anchorEl, loadSessions]);
-
   const open = Boolean(anchorEl);
+  const { data: sessions = [], error } = useQuery({ ...sessionQueries.history(useQueryScope(), cwd), enabled: open });
 
   return (
     <Menu
@@ -114,7 +72,7 @@ export function SessionHistoryMenu({ cwd, anchorEl, onClose, onSelectSession }: 
               </Typography>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                 <Typography variant="caption" color="textSecondary">
-                  {relativeTime(session.timestamp, t)}
+                  {formatSessionAge(session.timestamp, t)}
                 </Typography>
                 {session.model && (
                   <Typography variant="caption" color="textDisabled">

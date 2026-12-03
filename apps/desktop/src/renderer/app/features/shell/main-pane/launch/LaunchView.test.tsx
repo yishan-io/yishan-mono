@@ -1,3 +1,4 @@
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
@@ -5,7 +6,7 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 import { agentSessionStore } from "@renderer/domains/agent";
 import { browserSessionStore } from "@renderer/domains/browser/state/browserSessionStore";
 import { terminalSessionStore } from "@renderer/domains/terminal";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LaunchView } from "./LaunchView";
 
@@ -38,7 +39,7 @@ vi.mock("react-i18next", () => ({
         "launch.actions.searchFiles": "Search files",
         "launch.recent.title": "Recent agent sessions",
         "launch.recent.defaultTitle": "Agent Chat",
-        "launch.recent.now": "now",
+        "common.time.now": "now",
         "terminal.title": "Terminal",
       };
 
@@ -97,14 +98,14 @@ describe("LaunchView", () => {
   });
 
   it("does not show the Start with Agent grid", () => {
-    render(<LaunchView workspaceId="workspace-1" />);
+    renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
     expect(screen.queryByText("Start with Agent")).toBeNull();
     expect(screen.queryByRole("button", { name: "Codex" })).toBeNull();
   });
 
   it("opens Agent Chat from the launch actions", () => {
-    render(<LaunchView workspaceId="workspace-1" />);
+    renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Agent Chat" }));
 
@@ -119,15 +120,15 @@ describe("LaunchView", () => {
       { sessionId: "history-1", timestamp: new Date().toISOString(), previewText: "Review the implementation" },
     ]);
 
-    render(<LaunchView workspaceId="workspace-1" />);
+    renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
     expect(await screen.findByText("Recent agent sessions")).toBeTruthy();
     expect(mocks.fetchSessionHistory).toHaveBeenCalledWith({ cwd: "/tmp/project" });
-    expect(screen.getByRole("button", { name: /Review the implementation/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /Review the implementation/ })).toBeTruthy();
   });
 
   it("shows shortcut labels for launch actions", () => {
-    render(<LaunchView workspaceId="workspace-1" />);
+    renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
     expect(screen.getByText("⌘+T")).toBeTruthy();
     expect(screen.getByText("⌘+P")).toBeTruthy();
@@ -135,7 +136,7 @@ describe("LaunchView", () => {
   });
 
   it("runs launch actions when clicked", () => {
-    render(<LaunchView workspaceId="workspace-1" />);
+    renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Open terminal" }));
     fireEvent.click(screen.getByRole("button", { name: "Open browser tab" }));
@@ -152,7 +153,7 @@ describe("LaunchView", () => {
 
   it("creates a new whiteboard from the launch action", () => {
     mocks.createNewWhiteboard.mockResolvedValueOnce("whiteboard.excalidraw");
-    render(<LaunchView workspaceId="workspace-1" />);
+    renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
     fireEvent.click(screen.getByRole("button", { name: "New whiteboard" }));
 
@@ -165,7 +166,7 @@ describe("LaunchView", () => {
       "workspace-1": [{ id: "worktree", label: "Fetch & create worktree", status: "running" }],
     };
 
-    render(<LaunchView workspaceId="workspace-1" />);
+    renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
     expect(screen.queryByText("You can follow setup progress here while the daemon finishes provisioning.")).toBeNull();
     expect(screen.getByRole("button", { name: "Open terminal" })).toBeTruthy();

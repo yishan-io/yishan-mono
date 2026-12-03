@@ -7,11 +7,7 @@
       "title": "Recent agent sessions",
       "empty": "No sessions found",
       "loadError": "Could not load recent sessions",
-      "defaultTitle": "Agent Chat",
-      "now": "now",
-      "minutesAgo": "{{count}}m ago",
-      "hoursAgo": "{{count}}h ago",
-      "daysAgo": "{{count}}d ago"
+      "defaultTitle": "Agent Chat"
     },
     "actions": {
       "openTerminal": "Open terminal",

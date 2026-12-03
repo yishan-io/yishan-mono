@@ -1,8 +1,9 @@
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import { RecentAgentSessions } from "./RecentAgentSessions";
@@ -20,7 +21,7 @@ vi.mock("react-i18next", () => ({
         ({
           "launch.recent.title": "Recent agent sessions",
           "launch.recent.defaultTitle": "Agent Chat",
-          "launch.recent.now": "now",
+          "common.time.now": "now",
         }) as Record<string, string>
       )[key] ?? key,
   }),
@@ -38,7 +39,7 @@ describe("RecentAgentSessions", () => {
       { sessionId: "history-1", timestamp: new Date().toISOString(), previewText: "Review the implementation" },
     ]);
 
-    render(<RecentAgentSessions workspaceId="workspace-1" cwd="/tmp/project" />);
+    renderWithQueryClient(<RecentAgentSessions workspaceId="workspace-1" cwd="/tmp/project" />);
 
     fireEvent.click(await screen.findByRole("button", { name: /Review the implementation/ }));
 
