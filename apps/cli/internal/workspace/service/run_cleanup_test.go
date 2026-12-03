@@ -5,7 +5,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync/atomic"
 	"testing"
 	"yishan/apps/cli/internal/files/watch"
@@ -29,7 +28,7 @@ func newRetryFixture(
 		ID:        request.WorkspaceID,
 		LocalPath: path,
 		Kind:      workspace.KindWorktree,
-		Status:    workspace.StatusActive,
+		Status:    workspace.StatusClosing,
 		State:     workspace.StateActive,
 	}); err != nil {
 		t.Fatal(err)
@@ -59,7 +58,7 @@ type retryAgentUsage struct {
 func (u *retryAgentUsage) List(string) []string { u.lists.Add(1); return []string{"pi"} }
 func (u *retryAgentUsage) Clear(string)         { u.clears++ }
 
-func TestRetryClose_FinalizesOnceAfterFailure(t *testing.T) {
+func TestCleanUp_FinishesOnceAfterFailure(t *testing.T) {
 	root, path := t.TempDir(), filepath.Join(t.TempDir(), "worktree")
 	initTestGitRepoWithCommit(t, root)
 	runGitCmd(t, root, "worktree", "add", "-b", "retry-test", path)
@@ -71,7 +70,9 @@ func TestRetryClose_FinalizesOnceAfterFailure(t *testing.T) {
 	svc.SetAgentCleanupLifecycle(func(context.Context, string) (AgentCleanup, error) {
 		return testAgentCleanup{abort: func() {
 			aborts++
-			assertRetryRuntime(t, svc, request, workspace.StateActive, true)
+			if _, found := svc.deps.Registry.Get(request.WorkspaceID); found {
+				t.Error("failed cleanup reopened the workspace")
+			}
 		}, commit: func() {
 			commits++
 			if _, found := svc.deps.Registry.Get(request.WorkspaceID); found {
@@ -85,10 +86,8 @@ func TestRetryClose_FinalizesOnceAfterFailure(t *testing.T) {
 	failed := request
 	failed.Path += "\x00" // Stat must fail before teardown, leaving the real worktree intact.
 	ctx := context.Background()
-	if err := svc.RetryClose(ctx, failed); err == nil {
-		t.Fatal("retry with invalid path succeeded")
-	}
-	if aborts != 1 || commits != 0 || refreshes != 0 || usage.lists.Load() != 1 || usage.clears != 0 {
+	svc.runCleanup(ctx, failed)
+	if aborts != 1 || commits != 0 || refreshes != 1 || usage.lists.Load() != 1 || usage.clears != 0 {
 		t.Fatalf(
 			"unexpected failed retry side effects: abort %d commit %d refresh %d usage %+v",
 			aborts,
@@ -98,10 +97,10 @@ func TestRetryClose_FinalizesOnceAfterFailure(t *testing.T) {
 		)
 	}
 	assertRetryPending(t, svc)
-	if err := svc.RetryClose(ctx, request); err != nil {
+	if err := svc.cleanUp(ctx, request); err != nil {
 		t.Fatal(err)
 	}
-	if aborts != 1 || commits != 1 || refreshes != 1 || usage.lists.Load() != 1 || usage.clears != 1 {
+	if aborts != 1 || commits != 1 || refreshes != 2 || usage.lists.Load() != 1 || usage.clears != 1 {
 		t.Fatalf(
 			"unexpected successful retry side effects: abort %d commit %d refresh %d usage %+v",
 			aborts,
@@ -127,43 +126,14 @@ func assertRetryPending(t *testing.T, svc *Service) {
 	}
 }
 
-func assertRetryRuntime(
-	t *testing.T,
-	svc *Service,
-	request workspacestore.PendingCleanup,
-	state workspace.State,
-	watching bool,
-) {
-	t.Helper()
-	ws, found := svc.deps.Registry.Get(request.WorkspaceID)
-	if !found || ws.State != state || svc.deps.Watchers.IsWatching(request.Path) != watching {
-		t.Fatalf("runtime state = %s, found = %t, want %s and watching = %t", ws.State, found, state, watching)
-	}
-}
-
-func TestRetryClose_RestoreFailureKeepsAgentCleanupBlocked(t *testing.T) {
-	svc, _, request := newRetryFixture(t, t.TempDir()) // No .git, so watcher restoration fails.
-	svc.SetAgentCleanupLifecycle(func(context.Context, string) (AgentCleanup, error) {
-		return testAgentCleanup{abort: func() { t.Error("must not abort if restoration fails") },
-			commit: func() { t.Error("must not commit on failure") }}, nil
-	})
-	failed := request
-	failed.Path += "\x00"
-	if err := svc.RetryClose(context.Background(), failed); err == nil ||
-		!strings.Contains(err.Error(), "restore retry workspace watchers") {
-		t.Fatalf("expected watcher restore failure, got %v", err)
-	}
-	assertRetryRuntime(t, svc, request, workspace.StateClosing, false)
-}
-
-func TestSummarizeCloseAgents_OnlyClaimantRunsSideEffect(t *testing.T) {
+func TestSummarizeClosingAgents_OnlyClaimantRunsSideEffect(t *testing.T) {
 	svc, _, request := newRetryFixture(t, t.TempDir())
 	usage := &retryAgentUsage{}
 	svc.deps.Usage = usage
 	errs := make(chan error, 2)
 	for range 2 {
 		go func() {
-			errs <- svc.summarizeCloseAgents(workspace.CloseCommand{WorkspaceID: request.WorkspaceID}, false)
+			errs <- svc.summarizeClosingAgents(context.Background(), request)
 		}()
 	}
 	for range 2 {
@@ -176,28 +146,7 @@ func TestSummarizeCloseAgents_OnlyClaimantRunsSideEffect(t *testing.T) {
 	}
 }
 
-func TestRetryClose_StopFailureRetainsWorktreeAndReopensAdmissionAfterRestore(t *testing.T) {
-	path := t.TempDir()
-	initTestGitRepoWithCommit(t, path)
-	svc, _, request := newRetryFixture(t, path)
-	stopErr := errors.New("stop failed")
-	aborts := 0
-	svc.SetAgentCleanupLifecycle(func(context.Context, string) (AgentCleanup, error) {
-		assertRetryRuntime(t, svc, request, workspace.StateClosing, false)
-		return testAgentCleanup{abort: func() {
-			aborts++
-			assertRetryRuntime(t, svc, request, workspace.StateActive, true)
-		}, commit: func() { t.Error("must not commit when stop fails") }}, stopErr
-	})
-	if err := svc.RetryClose(context.Background(), request); !errors.Is(err, stopErr) {
-		t.Fatalf("retry error = %v, want %v", err, stopErr)
-	}
-	if _, err := os.Stat(path); err != nil || aborts != 1 {
-		t.Fatalf("stop failure did not retain worktree or reopen admission: stat %v, aborts %d", err, aborts)
-	}
-}
-
-func TestRetryClose_PersistedWorkspaceWithoutHydratedRuntime(t *testing.T) {
+func TestCleanUp_PersistedWorkspaceWithoutHydratedRuntime(t *testing.T) {
 	database := openMigratedTestDB(t)
 	svc := newBehaviorHandler(t, nil, "node-1", database)
 	store := workspacestore.NewWorkspaces(database)
@@ -205,14 +154,14 @@ func TestRetryClose_PersistedWorkspaceWithoutHydratedRuntime(t *testing.T) {
 	path := t.TempDir()
 	if err := store.Create(context.Background(), &workspace.Record{
 		ID: workspaceID, Kind: workspace.KindWorktree, Status: "active",
-		LocalPath: path, State: workspace.StateActive,
+		LocalPath: path,
 	}); err != nil {
 		t.Fatalf("create persisted workspace: %v", err)
 	}
 
 	// Startup retries can run before this persisted workspace is hydrated.
 	svc.deps.Registry = nil
-	if err := svc.RetryClose(context.Background(), workspacestore.PendingCleanup{
+	if err := svc.cleanUp(context.Background(), workspacestore.PendingCleanup{
 		WorkspaceID: workspaceID,
 		Path:        path,
 	}); err != nil {
@@ -226,4 +175,78 @@ func TestRetryClose_PersistedWorkspaceWithoutHydratedRuntime(t *testing.T) {
 	if persisted.Status != workspace.StatusClosed {
 		t.Fatalf("persisted status = %q, want %q", persisted.Status, workspace.StatusClosed)
 	}
+}
+
+func TestCleanUp_StopFailureKeepsWorktreeAndDoesNotReopen(t *testing.T) {
+	path := createRetryWorktree(t)
+	svc, store, request := newRetryFixture(t, path)
+	stopErr := errors.New("stop failed")
+	aborts := 0
+	svc.SetAgentCleanupLifecycle(func(context.Context, string) (AgentCleanup, error) {
+		return testAgentCleanup{
+			abort: func() { aborts++ }, commit: func() { t.Error("must not commit when stop fails") },
+		}, stopErr
+	})
+	svc.runCleanup(context.Background(), request)
+
+	if _, err := os.Stat(path); err != nil || aborts != 1 {
+		t.Fatalf("stop failure did not keep the worktree: stat %v, aborts %d", err, aborts)
+	}
+	row, err := store.Get(context.Background(), request.WorkspaceID)
+	if err != nil || row.Status != workspace.StatusClosing {
+		t.Fatalf("workspace status = %q, %v, want closing", row.Status, err)
+	}
+	if _, found := svc.deps.Registry.Get(request.WorkspaceID); found {
+		t.Fatal("failed cleanup reopened the workspace")
+	}
+}
+
+func TestCleanUp_RunsPostHookOnce(t *testing.T) {
+	path := createRetryWorktree(t)
+	svc, _, request := newRetryFixture(t, path)
+	log := filepath.Join(t.TempDir(), "hook.log")
+	request.PostHook = "echo ran >> '" + log + "' && touch untracked && exit 1"
+	if err := svc.deps.CleanupStore.Add(request); err != nil {
+		t.Fatal(err)
+	}
+	// The untracked file makes git refuse an unforced removal, so both fail.
+	svc.runCleanup(context.Background(), request)
+	svc.retryPendingCleanups(context.Background())
+
+	items, err := svc.deps.CleanupStore.List()
+	if err != nil || len(items) != 1 || items[0].Attempts != 2 {
+		t.Fatalf("pending cleanups = %+v, %v, want one after two attempts", items, err)
+	}
+	if output, err := os.ReadFile(log); err != nil || string(output) != "ran\n" {
+		t.Fatalf("post hook output = %q, %v, want one run", output, err)
+	}
+}
+
+func TestCleanUp_KeepsWorkspaceThatReusedThePath(t *testing.T) {
+	path := createRetryWorktree(t)
+	svc, _, request := newRetryFixture(t, path)
+	svc.deps.Registry.Remove(request.WorkspaceID)
+	if _, err := svc.Open(workspace.OpenRequest{ID: "new", Path: path}); err != nil {
+		t.Fatal(err)
+	}
+	svc.runCleanup(context.Background(), request)
+
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("cleanup removed the new workspace: %v", err)
+	}
+	if items, err := svc.deps.CleanupStore.List(); err != nil || len(items) != 0 {
+		t.Fatalf("cleanup still queued: %+v, %v", items, err)
+	}
+}
+
+func TestRunCleanup_SkipsWorkspaceAlreadyInCleanup(t *testing.T) {
+	svc, _, request := newRetryFixture(t, t.TempDir())
+	if !svc.claimCleanup(request.WorkspaceID) {
+		t.Fatal("first claim failed")
+	}
+	svc.SetAgentCleanupLifecycle(func(context.Context, string) (AgentCleanup, error) {
+		t.Error("second cleanup ran")
+		return nil, nil
+	})
+	svc.runCleanup(context.Background(), request)
 }

@@ -52,12 +52,11 @@ func closeLifecycleCases() []closeLifecycleCase {
 }
 
 func closeDirectLifecycleWorkspace(svc *Service, _ string) error {
-	_, err := svc.CloseLocal(context.Background(), workspace.CloseCommand{WorkspaceID: "matching"})
-	return err
+	return closeAndCleanUp(svc, workspace.CloseCommand{WorkspaceID: "matching"})
 }
 
 func closeRetryLifecycleWorkspace(svc *Service, path string) error {
-	if err := svc.RetryClose(
+	if err := svc.cleanUp(
 		context.Background(),
 		workspacestore.PendingCleanup{WorkspaceID: "matching", Path: path},
 	); err != nil {
@@ -145,7 +144,7 @@ func TestCloseLocal_ReplacedPathWithFileSucceeds(t *testing.T) {
 		t.Fatalf("replace path with file: %v", err)
 	}
 
-	if _, err := svc.CloseLocal(context.Background(), workspace.CloseCommand{WorkspaceID: "ws-1"}); err != nil {
+	if err := closeAndCleanUp(svc, workspace.CloseCommand{WorkspaceID: "ws-1"}); err != nil {
 		t.Fatalf("close workspace with replaced path: %v", err)
 	}
 	if _, ok := svc.deps.Registry.Get("ws-1"); ok {
@@ -160,7 +159,7 @@ func TestCloseLocal_NotGitRepositorySucceeds(t *testing.T) {
 		t.Fatalf("open workspace: %v", err)
 	}
 
-	if _, err := svc.CloseLocal(context.Background(), workspace.CloseCommand{WorkspaceID: "ws-1"}); err != nil {
+	if err := closeAndCleanUp(svc, workspace.CloseCommand{WorkspaceID: "ws-1"}); err != nil {
 		t.Fatalf("close workspace with non-git path: %v", err)
 	}
 	if _, ok := svc.deps.Registry.Get("ws-1"); ok {

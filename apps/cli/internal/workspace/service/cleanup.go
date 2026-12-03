@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"yishan/apps/cli/internal/workspace"
@@ -46,27 +47,36 @@ func (s *Service) retryPendingCleanups(ctx context.Context) {
 	}
 }
 
-func (s *Service) retryPendingCleanup(ctx context.Context, item workspacestore.PendingCleanup) {
-	cleanupErr := s.RetryClose(ctx, item)
-	if cleanupErr != nil {
-		s.recordRetryFailure(item, cleanupErr)
-		return
+// isRestoredWorkspace reports whether the entry was left by an older daemon,
+// which made a workspace active again after a failed close. The user kept
+// working in it, so it must not be removed.
+func (s *Service) isRestoredWorkspace(ctx context.Context, workspaceID string) (bool, error) {
+	if s.deps.WorkspaceStore == nil {
+		return false, nil
 	}
-	log.Info().Str("workspaceId", item.WorkspaceID).Str("path", item.Path).Msg("pending workspace cleanup completed")
+	record, err := s.deps.WorkspaceStore.Get(ctx, workspaceID)
+	if errors.Is(err, workspace.ErrNotFound) {
+		return false, nil
+	}
+	return record.Status == workspace.StatusActive, err
 }
 
-func (s *Service) recordRetryFailure(item workspacestore.PendingCleanup, cleanupErr error) {
-	if markErr := s.deps.CleanupStore.MarkFailure(item.WorkspaceID, cleanupErr); markErr != nil {
-		log.Warn().
-			Err(markErr).
-			Str("workspaceId", item.WorkspaceID).
-			Msg("failed to mark workspace cleanup retry failure")
+func (s *Service) retryPendingCleanup(ctx context.Context, item workspacestore.PendingCleanup) {
+	isRestored, err := s.isRestoredWorkspace(ctx, item.WorkspaceID)
+	if err != nil {
+		log.Warn().Err(err).Str("workspaceId", item.WorkspaceID).Msg("failed to check a pending workspace cleanup")
+		return
 	}
-	log.Warn().
-		Err(cleanupErr).
-		Str("workspaceId", item.WorkspaceID).
-		Str("path", item.Path).
-		Msg("pending workspace cleanup retry failed")
+	if !isRestored {
+		s.runCleanup(ctx, item)
+		return
+	}
+	if err := s.removeCleanup(item.WorkspaceID); err != nil {
+		log.Warn().
+			Err(err).
+			Str("workspaceId", item.WorkspaceID).
+			Msg("failed to drop the cleanup of an active workspace")
+	}
 }
 
 func (s *Service) registerCleanup(req workspace.ClosePathRequest) error {
@@ -76,7 +86,7 @@ func (s *Service) registerCleanup(req workspace.ClosePathRequest) error {
 	return s.deps.CleanupStore.Add(workspacestore.PendingCleanup{
 		WorkspaceID: req.WorkspaceID, Path: req.Path, Branch: req.Branch,
 		RemoveBranch: req.RemoveBranch, ForceWorktree: req.ForceWorktree,
-		ForceBranch: req.ForceBranch, PostHook: req.PostHook,
+		ForceBranch: req.ForceBranch,
 	})
 }
 

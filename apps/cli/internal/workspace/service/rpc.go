@@ -69,19 +69,6 @@ func (s *Service) Create(ctx context.Context, req workspace.CreateCommand) (rpc.
 	}, nil
 }
 
-// Close closes a workspace.
-func (s *Service) Close(ctx context.Context, req workspace.CloseCommand) (rpc.WorkspaceCloseResult, error) {
-	result, err := s.closeCommand(ctx, req)
-	if err != nil {
-		return rpc.WorkspaceCloseResult{}, err
-	}
-	return rpc.WorkspaceCloseResult{
-		Workspace:             rpc.WorkspaceClosedRef{ID: req.WorkspaceID, Status: string(workspace.StatusClosed)},
-		WorkspaceID:           req.WorkspaceID,
-		TerminalCleanupErrors: result.TerminalCleanupErrors,
-	}, nil
-}
-
 // RefreshPullRequest refreshes the pull request of a workspace given by id or
 // worktree path and answers the refreshed workspace.
 func (s *Service) RefreshPullRequest(

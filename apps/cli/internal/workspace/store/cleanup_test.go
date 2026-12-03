@@ -195,7 +195,10 @@ func TestCleanups_CloseMovesWorkspaceAndQueueTogether(t *testing.T) {
 		t.Fatalf("create workspace: %v", err)
 	}
 
-	if err := cleanups.AcceptClose(ctx, PendingCleanup{WorkspaceID: "ws", Path: "/tmp/ws", PostHook: "hook"}); err != nil {
+	if err := cleanups.AcceptClose(
+		ctx,
+		PendingCleanup{WorkspaceID: "ws", Path: "/tmp/ws", PostHook: "hook"},
+	); err != nil {
 		t.Fatalf("accept close: %v", err)
 	}
 	assertCloseState(t, cleanups, workspaces, workspace.StatusClosing, 1)

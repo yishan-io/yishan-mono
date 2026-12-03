@@ -86,8 +86,14 @@ type Deps struct {
 // Service serves the list, workspace.*, file.* and git.* RPC methods (see
 // Register) and owns the workspace lifecycle.
 type Service struct {
+	deps Deps
+
+	// background ends when the daemon stops.
+	background       context.Context
 	cancelBackground context.CancelFunc
-	deps             Deps
+
+	cleanupMu       sync.Mutex
+	runningCleanups map[string]struct{}
 
 	// openProjectMu serializes only openProject reconciliations, not legacy Open/create.
 	openProjectMu sync.Mutex
@@ -110,8 +116,12 @@ func New(deps Deps) *Service {
 	if deps.ServerCtx == nil {
 		deps.ServerCtx = context.Background()
 	}
+	background, cancelBackground := context.WithCancel(deps.ServerCtx)
 	return &Service{
 		deps:                   deps,
+		background:             background,
+		cancelBackground:       cancelBackground,
+		runningCleanups:        make(map[string]struct{}),
 		reservedCreateNames:    make(map[string]struct{}),
 		reservedCreateBranches: make(map[string]struct{}),
 	}

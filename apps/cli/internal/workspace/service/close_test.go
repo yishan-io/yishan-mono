@@ -63,11 +63,10 @@ func TestCloseWorkspaceLocally_MakesNoRemoteCallsOnTeardownFailure(t *testing.T)
 	}
 	handler.setTestDatabase(database)
 
-	_, err = handler.CloseLocal(context.Background(), workspace.CloseCommand{
+	if err := closeAndCleanUp(handler, workspace.CloseCommand{
 		WorkspaceID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1",
-	})
-	if err == nil {
-		t.Fatalf("expected teardown failure (workspace not registered in manager)")
+	}); err == nil {
+		t.Fatalf("expected close failure (workspace not registered in manager)")
 	}
 
 	server.Close() // waits for in-flight handlers before calls is read
@@ -137,23 +136,16 @@ func TestCloseLocalNode_RecordSequence(t *testing.T) {
 	if !ok || closeResult.WorkspaceID != "ws-close-1" {
 		t.Fatalf("close result = %#v, want workspaceId ws-close-1", result)
 	}
-	if closeResult.Workspace.Status != "closed" {
-		t.Fatalf("close result workspace entry = %#v, want status closed", closeResult.Workspace)
+	if closeResult.Workspace.Status != "closing" {
+		t.Fatalf("close result workspace entry = %#v, want status closing", closeResult.Workspace)
 	}
+	waitForWorkspaceStatus(t, store, "ws-close-1", workspace.StatusClosed)
 
 	// Workspace records are local only: api-service is never told.
 	if statuses := recorder.closeStatuses(); len(statuses) != 0 {
 		t.Fatalf("expected no api-service close, got %v", statuses)
 	}
 
-	// Local record: SQLite row flipped to closed; runtime record removed.
-	row, err := store.Get(context.Background(), "ws-close-1")
-	if err != nil {
-		t.Fatalf("get persisted workspace: %v", err)
-	}
-	if row.Status != "closed" {
-		t.Fatalf("persisted status = %q, want closed", row.Status)
-	}
 	if _, ok := s.deps.Registry.Get("ws-close-1"); ok {
 		t.Fatal("expected workspace removed from manager after close")
 	}
@@ -161,6 +153,51 @@ func TestCloseLocalNode_RecordSequence(t *testing.T) {
 	// Close publishes no frontend lifecycle events.
 	if extra := lifecycleTopicNames(collectFor(t, eventCh, 500*time.Millisecond)); len(extra) != 0 {
 		t.Fatalf("expected no lifecycle events on close, got %v", extra)
+	}
+}
+
+func waitForWorkspaceStatus(t *testing.T, store *workspacestore.Workspaces, id string, want workspace.Status) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		row, err := store.Get(context.Background(), id)
+		if err != nil {
+			t.Fatalf("get persisted workspace: %v", err)
+		}
+		if row.Status == want {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("workspace status = %q, want %q", row.Status, want)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func TestAcceptClose_HidesWorkspaceAndUnlinksBeforeCleanup(t *testing.T) {
+	database := openMigratedTestDB(t)
+	taskRepository := localtaskstore.NewTasks(database)
+	createLinkedCloseTask(t, taskRepository, database, "ws-accept")
+	s := newBehaviorHandler(t, nil, "node-1", database)
+	localTaskSvc := domainlocaltask.NewService(domainlocaltask.Deps{TaskStore: taskRepository})
+	s.deps.UnlinkLocalTaskWorkspace = localTaskSvc.UnlinkWorkspaceAssociations
+	path := t.TempDir()
+	openLocalWorkspace(t, s, "ws-accept", path)
+
+	if _, err := s.acceptClose(context.Background(), workspace.CloseCommand{WorkspaceID: "ws-accept"}); err != nil {
+		t.Fatalf("accept close: %v", err)
+	}
+
+	row, err := s.deps.WorkspaceStore.Get(context.Background(), "ws-accept")
+	if err != nil || row.Status != workspace.StatusClosing {
+		t.Fatalf("workspace status = %q, %v, want closing", row.Status, err)
+	}
+	task, err := taskRepository.Get(context.Background(), "task-1")
+	if err != nil || task.HasActiveWorkspace {
+		t.Fatalf("Local Task still has its workspace: %t, %v", task.HasActiveWorkspace, err)
+	}
+	if items, err := s.deps.CleanupStore.List(); err != nil || len(items) != 1 {
+		t.Fatalf("queued cleanups = %+v, %v, want one", items, err)
 	}
 }
 
@@ -179,8 +216,7 @@ func TestSuccessfulClose_UnlinksLocalTaskWorkspace(t *testing.T) {
 }
 
 func closeLocalTaskWorkspace(s *Service, workspaceID string) error {
-	_, err := s.CloseLocal(context.Background(), workspace.CloseCommand{WorkspaceID: workspaceID})
-	return err
+	return closeAndCleanUp(s, workspace.CloseCommand{WorkspaceID: workspaceID})
 }
 
 func assertSuccessfulCloseUnlinksLocalTaskWorkspace(t *testing.T, closeWorkspace func(*Service, string) error) {
@@ -259,10 +295,7 @@ func TestCloseLocalNode_UsesAgentCleanupLifecycle(t *testing.T) {
 			commit: func() { calls = append(calls, "commit") },
 		}, nil
 	})
-	if _, err := s.CloseLocal(
-		context.Background(),
-		workspace.CloseCommand{WorkspaceID: "ws-agent-close"},
-	); err != nil {
+	if err := closeAndCleanUp(s, workspace.CloseCommand{WorkspaceID: "ws-agent-close"}); err != nil {
 		t.Fatalf("close local: %v", err)
 	}
 	if want := []string{"begin", "commit"}; !reflect.DeepEqual(calls, want) {

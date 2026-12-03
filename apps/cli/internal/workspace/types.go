@@ -105,9 +105,6 @@ type State string
 const (
 	// StateActive is the normal running state.
 	StateActive State = "active"
-	// StateClosing marks a workspace whose close/teardown is in flight.
-	// A failed teardown leaves the instance in this state.
-	StateClosing State = "closing"
 	// StateError marks a workspace whose worktree is unusable (missing path,
 	// not a worktree); the UI offers close-only for it.
 	StateError State = "error"
@@ -311,8 +308,7 @@ type CloseCommand struct {
 	PostHook       string `json:"postHook,omitempty"`
 }
 
-// ClosePathRequest closes a workspace by id and explicit path (used by the
-// relay executor and the create-rollback cleanup).
+// ClosePathRequest removes a worktree by its explicit path.
 type ClosePathRequest struct {
 	WorkspaceID   string
 	Path          string
@@ -320,14 +316,4 @@ type ClosePathRequest struct {
 	RemoveBranch  bool
 	ForceWorktree bool
 	ForceBranch   bool
-	PostHook      string
-}
-
-// CloseResult captures the outcome of a workspace close operation, including
-// any post-hook execution result.
-type CloseResult struct {
-	// WorktreeRemoved marks the irreversible point: runtime/worktree are gone even if branch deletion fails.
-	WorktreeRemoved       bool        `json:"-"`
-	PostHookResult        *HookResult `json:"postHookResult,omitempty"`
-	TerminalCleanupErrors []string    `json:"terminalCleanupErrors,omitempty"`
 }

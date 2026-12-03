@@ -281,7 +281,6 @@ func TestHydrate_SkipsClosingStatusRow(t *testing.T) {
 	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "ws-closing", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: workspace.KindWorktree, Status: "closing", LocalPath: path,
-		State: workspace.StateClosing,
 	}); err != nil {
 		t.Fatalf("create persisted workspace: %v", err)
 	}

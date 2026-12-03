@@ -181,12 +181,9 @@ func (s *Service) DeleteLocalFolder(
 		s.deps.Terminals.StopAllForWorkspace(req.ID)
 		s.deps.Watchers.Unwatch(ws.Path)
 		s.deps.PRTracker.StopTracking(req.ID)
+		s.summarizeUsedAgents(ctx, req.ID, ws.Path)
 		s.deps.Registry.Remove(req.ID)
 	}
-	// Mirror the workspace-close teardown: summarize and clear any agent usage
-	// recorded against the folder before its row is deleted, so no in-flight
-	// usage is lost and no stale usage survives the delete.
-	s.summarizeUsedAgents(req.ID, workspace.CloseCommand{WorkspaceID: req.ID})
 	s.clearAgentUsage(req.ID)
 	if err := s.deps.WorkspaceStore.Delete(ctx, req.ID); err != nil {
 		return rpc.OKResult{}, err

@@ -16,7 +16,7 @@ func TestRetryPendingWorkspaceCleanups_MarksWorkspaceClosed(t *testing.T) {
 	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
-		Kind: "worktree", Status: "active", LocalPath: workspacePath,
+		Kind: "worktree", Status: "closing", LocalPath: workspacePath,
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
@@ -56,7 +56,7 @@ func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *te
 	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
-		Kind: "worktree", Status: "active", LocalPath: workspacePath,
+		Kind: "worktree", Status: "closing", LocalPath: workspacePath,
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
@@ -91,8 +91,8 @@ func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *te
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
-	if persisted.Status != "active" {
-		t.Fatalf("workspace status = %q, want active", persisted.Status)
+	if persisted.Status != "closing" {
+		t.Fatalf("workspace status = %q, want closing", persisted.Status)
 	}
 }
 
@@ -174,4 +174,25 @@ func createRetryWorktree(t *testing.T) string {
 	path := filepath.Join(t.TempDir(), "workspace")
 	runGitCmd(t, repo, "worktree", "add", "-b", "retry", path)
 	return path
+}
+
+func TestRetryPendingCleanups_KeepsWorkspaceAnOlderDaemonRestored(t *testing.T) {
+	path := createRetryWorktree(t)
+	svc, store, request := newRetryFixture(t, path)
+	status := workspace.StatusActive
+	if err := store.Update(
+		context.Background(),
+		request.WorkspaceID,
+		workspace.RecordUpdate{Status: &status},
+	); err != nil {
+		t.Fatal(err)
+	}
+	svc.retryPendingCleanups(context.Background())
+
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("cleanup removed an active workspace: %v", err)
+	}
+	if items, err := svc.deps.CleanupStore.List(); err != nil || len(items) != 0 {
+		t.Fatalf("stale cleanup still queued: %+v, %v", items, err)
+	}
 }

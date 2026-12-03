@@ -208,6 +208,7 @@ var testDatabases sync.Map
 // its workspace store on it.
 func (s *Service) setTestDatabase(database *sql.DB) {
 	s.deps.WorkspaceStore = workspacestore.NewWorkspaces(database)
+	s.deps.CleanupStore = workspacestore.NewCleanups(database)
 	testDatabases.Store(s, database)
 }
 
@@ -364,6 +365,15 @@ func newCloseRoutingTestHandler(t *testing.T, workspaceNodeID string) *Service {
 	// incidental to the routing decision under test.
 	s.deps.TokenUsage = nil
 	return s
+}
+
+// closeAndCleanUp runs a close to its end in the test goroutine.
+func closeAndCleanUp(s *Service, command workspace.CloseCommand) error {
+	item, err := s.acceptClose(context.Background(), command)
+	if err != nil {
+		return err
+	}
+	return s.cleanUp(context.Background(), item)
 }
 
 type testAgentCleanup struct{ abort, commit func() }

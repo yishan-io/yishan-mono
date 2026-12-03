@@ -120,9 +120,8 @@ func (r *Registry) SetState(workspaceID string, state workspace.State, health wo
 }
 
 // ApplyRuntime fills the runtime-derived State and Health of persisted records
-// from the open instances. A workspace that is not open, or whose teardown is
-// in flight, reports active; only an error instance reports error plus its
-// health detail.
+// from the open instances. A workspace that is not open reports active; only an
+// error instance reports error plus its health detail.
 func (r *Registry) ApplyRuntime(records []workspace.Record) []workspace.Record {
 	r.mu.RLock()
 	defer r.mu.RUnlock()

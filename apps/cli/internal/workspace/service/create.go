@@ -111,7 +111,7 @@ func (s *Service) cleanupCreateFailure(ctx context.Context, closeReq workspace.C
 		StopTracking:    s.stopTracking,
 		RegisterCleanup: s.registerCleanup,
 		CloseWorkspacePath: func(ctx context.Context, req workspace.ClosePathRequest) error {
-			_, err := s.ClosePath(ctx, req)
+			_, err := removeClosePath(ctx, req)
 			return err
 		},
 		MarkCleanupFailure: func(workspaceID string, cleanupErr error) error {
