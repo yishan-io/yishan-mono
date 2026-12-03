@@ -1314,10 +1314,6 @@ export type WorkspaceCreateResult = {
   branch: string;
 };
 
-export type WorkspaceDeleteLocalFolderParams = {
-  id: string;
-};
-
 export type WorkspaceDisplay = {
   id: string;
   projectId: string;
@@ -1529,7 +1525,6 @@ export type DaemonMethods = {
   "workspace.adoptLocalFolders": { params: WorkspaceAdoptLocalFoldersParams; result: WorkspaceAdoptLocalFoldersResult };
   "workspace.close": { params: CloseCommand; result: WorkspaceCloseResult };
   "workspace.create": { params: CreateCommand; result: WorkspaceCreateResult };
-  "workspace.deleteLocalFolder": { params: WorkspaceDeleteLocalFolderParams; result: OKResult };
   "workspace.health": { params: WorkspaceHealthParams; result: WorkspaceHealthResult };
   "workspace.listLocalFolders": { params: WorkspaceListLocalFoldersParams; result: WorkspaceRecord[] };
   "workspace.listPullRequests": { params: WorkspaceListPullRequestsParams; result: ListPullRequestsResult };

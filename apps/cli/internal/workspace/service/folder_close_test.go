@@ -12,7 +12,7 @@ import (
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
-func TestDeleteLocalFolder_RenamedDirectoryPreservesFiles(t *testing.T) {
+func TestCloseFolder_RenamedDirectoryPreservesFiles(t *testing.T) {
 	s, store := newFolderHandler(t)
 	ctx := context.Background()
 	folderPath := filepath.Join(t.TempDir(), "original")
@@ -31,7 +31,7 @@ func TestDeleteLocalFolder_RenamedDirectoryPreservesFiles(t *testing.T) {
 	if _, err := os.Stat(folderPath); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("original path stat error = %v, want not-exist", err)
 	}
-	if _, err := s.DeleteLocalFolder(ctx, rpc.WorkspaceDeleteLocalFolderParams{ID: folderID}); err != nil {
+	if _, err := s.Close(ctx, workspace.CloseCommand{WorkspaceID: folderID}); err != nil {
 		t.Fatalf("delete renamed local folder by existing ID: %v", err)
 	}
 	assertRenamedFolderUnregistered(t, s, store, folderID)
@@ -74,7 +74,7 @@ func assertRenamedFolderUnregistered(t *testing.T, s *Service, store *workspaces
 	}
 }
 
-func TestDeleteLocalFolder_RemovesRow(t *testing.T) {
+func TestCloseFolder_RemovesRow(t *testing.T) {
 	s, store := newFolderHandler(t)
 	created, err := store.CreateFolder(
 		context.Background(),
@@ -83,15 +83,15 @@ func TestDeleteLocalFolder_RemovesRow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create folder: %v", err)
 	}
-	params, err := json.Marshal(rpc.WorkspaceDeleteLocalFolderParams{ID: created.ID})
+	params, err := json.Marshal(workspace.CloseCommand{WorkspaceID: created.ID})
 	if err != nil {
 		t.Fatalf("marshal params: %v", err)
 	}
-	result, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceDeleteLocalFolder, params)
+	result, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceClose, params)
 	if err != nil {
-		t.Fatalf("delete local folder: %v", err)
+		t.Fatalf("close folder: %v", err)
 	}
-	if _, ok := result.(rpc.OKResult); !ok {
+	if _, ok := result.(rpc.WorkspaceCloseResult); !ok {
 		t.Fatalf("unexpected result type %T", result)
 	}
 	if _, err := store.Get(context.Background(), created.ID); err == nil {
@@ -99,7 +99,7 @@ func TestDeleteLocalFolder_RemovesRow(t *testing.T) {
 	}
 }
 
-func TestDeleteLocalFolder_TearsDownOpenFolder(t *testing.T) {
+func TestCloseFolder_TearsDownOpenFolder(t *testing.T) {
 	s, store := newFolderHandler(t)
 	folderPath := t.TempDir()
 	created, err := store.CreateFolder(
@@ -122,12 +122,12 @@ func TestDeleteLocalFolder_TearsDownOpenFolder(t *testing.T) {
 		t.Fatalf("folder should be open in manager: %v", err)
 	}
 
-	params, err := json.Marshal(rpc.WorkspaceDeleteLocalFolderParams{ID: created.ID})
+	params, err := json.Marshal(workspace.CloseCommand{WorkspaceID: created.ID})
 	if err != nil {
 		t.Fatalf("marshal params: %v", err)
 	}
-	if _, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceDeleteLocalFolder, params); err != nil {
-		t.Fatalf("delete local folder: %v", err)
+	if _, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceClose, params); err != nil {
+		t.Fatalf("close folder: %v", err)
 	}
 
 	if _, err := s.GetWorkspace(created.ID); err == nil {
@@ -138,25 +138,13 @@ func TestDeleteLocalFolder_TearsDownOpenFolder(t *testing.T) {
 	}
 }
 
-func TestDeleteLocalFolder_UnknownID(t *testing.T) {
+func TestCloseFolder_UnknownID(t *testing.T) {
 	s, _ := newFolderHandler(t)
-	params, err := json.Marshal(rpc.WorkspaceDeleteLocalFolderParams{ID: "does-not-exist"})
+	params, err := json.Marshal(workspace.CloseCommand{WorkspaceID: "does-not-exist"})
 	if err != nil {
 		t.Fatalf("marshal params: %v", err)
 	}
-	// Per Delete convention an unknown id returns a not-found error.
-	if _, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceDeleteLocalFolder, params); err == nil {
+	if _, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceClose, params); err == nil {
 		t.Fatal("expected error for unknown id")
-	}
-}
-
-func TestDeleteLocalFolder_RejectsEmptyID(t *testing.T) {
-	s, _ := newFolderHandler(t)
-	params, err := json.Marshal(rpc.WorkspaceDeleteLocalFolderParams{ID: ""})
-	if err != nil {
-		t.Fatalf("marshal params: %v", err)
-	}
-	if _, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceDeleteLocalFolder, params); err == nil {
-		t.Fatal("expected error for empty id")
 	}
 }

@@ -46,7 +46,6 @@ func (s *Service) registerWorkspace(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodWorkspaceHealth, s.Health)
 	rpc.RegisterOptionalParams(router, rpc.MethodWorkspaceListLocalFolders, s.ListLocalFolders)
 	rpc.Register(router, rpc.MethodWorkspaceAdoptLocalFolders, s.AdoptLocalFolders)
-	rpc.Register(router, rpc.MethodWorkspaceDeleteLocalFolder, s.DeleteLocalFolder)
 }
 
 // Create accepts a workspace create; the worktree arrives with the

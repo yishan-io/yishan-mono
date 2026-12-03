@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"yishan/apps/cli/internal/rpc"
@@ -79,34 +80,28 @@ func (s *Service) AdoptLocalFolders(
 	return rpc.WorkspaceAdoptLocalFoldersResult{AdoptedIDs: adoptedIDs}, nil
 }
 
-// WorkspaceDeleteLocalFolder removes a folder workspace row. If the folder
-// is currently open in the runtime manager, its terminals are stopped and it is
-// unregistered from memory before the row is deleted. Git teardown is not
-// performed: folder workspaces are plain directories, not worktrees.
-func (s *Service) DeleteLocalFolder(
-	ctx context.Context,
-	req rpc.WorkspaceDeleteLocalFolderParams,
-) (rpc.OKResult, error) {
+// isFolder reports whether the stored workspace is a local folder.
+func (s *Service) isFolder(ctx context.Context, workspaceID string) (bool, error) {
 	if s.deps.WorkspaceStore == nil {
-		return rpc.OKResult{}, errLocalDatabase()
+		return false, nil
 	}
-	if req.ID == "" {
-		return rpc.OKResult{}, rpc.NewError(rpc.CodeInvalidParams, "id is required")
+	record, err := s.deps.WorkspaceStore.Get(ctx, workspaceID)
+	if errors.Is(err, workspace.ErrNotFound) {
+		return false, nil
 	}
-	// If the folder is currently open, stop its terminals and drop it from the
-	// manager so no live handle survives deletion. Mirror the workspace-close
-	// teardown so no filesystem watcher or pull-request tracker entry leaks and
-	// keeps polling a deleted folder.
-	if ws, err := s.GetWorkspace(req.ID); err == nil {
-		s.deps.Terminals.StopAllForWorkspace(req.ID)
+	return record.Kind == workspace.KindFolder, err
+}
+
+// closeFolder stops what runs in a folder and deletes its row, so the path can
+// be added again. The directory is left alone: it is not a worktree.
+func (s *Service) closeFolder(ctx context.Context, workspaceID string) error {
+	if ws, err := s.GetWorkspace(workspaceID); err == nil {
+		s.deps.Terminals.StopAllForWorkspace(workspaceID)
 		s.deps.Watchers.Unwatch(ws.Path)
-		s.deps.PRTracker.StopTracking(req.ID)
-		s.summarizeUsedAgents(ctx, req.ID, ws.Path)
-		s.deps.Registry.Remove(req.ID)
+		s.deps.PRTracker.StopTracking(workspaceID)
+		s.summarizeUsedAgents(ctx, workspaceID, ws.Path)
+		s.deps.Registry.Remove(workspaceID)
 	}
-	s.clearAgentUsage(req.ID)
-	if err := s.deps.WorkspaceStore.Delete(ctx, req.ID); err != nil {
-		return rpc.OKResult{}, err
-	}
-	return rpc.OKResult{OK: true}, nil
+	s.clearAgentUsage(workspaceID)
+	return s.deps.WorkspaceStore.Delete(ctx, workspaceID)
 }

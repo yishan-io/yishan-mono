@@ -12,7 +12,7 @@ export {
   useWorkspaces,
 } from "./queries/workspaceLookups";
 
-export { closeWorkspace } from "./close-workspace/closeWorkspace";
+export { closeWorkspace } from "./features/delete-workspace/closeWorkspace";
 export { createWorkspace } from "./features/create-workspace/createWorkspace";
 
 export {

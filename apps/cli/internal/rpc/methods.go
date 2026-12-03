@@ -15,7 +15,6 @@ const (
 	MethodWorkspaceHealth             = "workspace.health"
 	MethodWorkspaceListLocalFolders   = "workspace.listLocalFolders"
 	MethodWorkspaceAdoptLocalFolders  = "workspace.adoptLocalFolders"
-	MethodWorkspaceDeleteLocalFolder  = "workspace.deleteLocalFolder"
 
 	MethodProjectList             = "project.list"
 	MethodProjectListWithWkspaces = "project.listWithWorkspaces"

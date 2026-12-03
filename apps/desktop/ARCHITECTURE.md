@@ -187,7 +187,7 @@ output) are RPC subscriptions owned by the Domain's `daemon/` module.
 
 - Place code by who uses it, not by its kind: an action or Hook used by one
   Feature (or subscription) stays there; an action shared by several lives in the
-  Domain's named concept (`close-workspace/`, `project/`), a Hook in its `hooks/`.
+  Domain's named concept (such as `project/`) or in the Feature that owns the use case, a Hook in its `hooks/`.
   An action that other Domains also call is still exported from the root `index.ts`.
   There is no root `hooks/`; interaction Hooks shared across Domains live in `ui/common/`.
 - Hooks that own timers or subscriptions move to a Runtime with explicit

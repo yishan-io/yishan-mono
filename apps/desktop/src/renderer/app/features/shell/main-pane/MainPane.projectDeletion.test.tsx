@@ -22,7 +22,7 @@ const commands = vi.hoisted(() => ({
 vi.mock("../../../../domains/workspace/features/delete-project/deleteProject", () => ({
   deleteProject: commands.deleteProject,
 }));
-vi.mock("../../../../domains/workspace/close-workspace/closeWorkspace", () => ({
+vi.mock("../../../../domains/workspace/features/delete-workspace/closeWorkspace", () => ({
   closeWorkspace: commands.closeWorkspace,
 }));
 vi.mock("./TitleBar", () => ({ TitleBar: () => null }));

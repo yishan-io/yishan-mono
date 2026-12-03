@@ -163,7 +163,7 @@ vi.mock("../rename-workspace/RenameWorkspaceDialog", () => ({
   RenameWorkspaceDialog: () => <div data-testid="rename-workspace-dialog" />,
 }));
 
-vi.mock("../../close-workspace/closeWorkspace", () => ({
+vi.mock("../delete-workspace/closeWorkspace", () => ({
   closeWorkspace: mocked.closeWorkspace,
 }));
 

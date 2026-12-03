@@ -13,13 +13,23 @@ import (
 )
 
 // Close accepts a workspace close and cleans up in the background. This machine
-// owns every workspace it lists. An error means nothing changed.
+// owns every workspace it lists. A folder closes at once and keeps its directory.
 func (s *Service) Close(ctx context.Context, req workspace.CloseCommand) (rpc.WorkspaceCloseResult, error) {
-	item, err := s.acceptClose(ctx, req)
+	folder, err := s.isFolder(ctx, req.WorkspaceID)
 	if err != nil {
 		return rpc.WorkspaceCloseResult{}, err
 	}
-	go s.runCleanup(s.background, item)
+	if folder {
+		err = s.closeFolder(ctx, req.WorkspaceID)
+	} else {
+		var item workspacestore.PendingCleanup
+		if item, err = s.acceptClose(ctx, req); err == nil {
+			go s.runCleanup(s.background, item)
+		}
+	}
+	if err != nil {
+		return rpc.WorkspaceCloseResult{}, err
+	}
 	return rpc.WorkspaceCloseResult{
 		Workspace:   rpc.WorkspaceClosedRef{ID: req.WorkspaceID, Status: string(workspace.StatusClosed)},
 		WorkspaceID: req.WorkspaceID,

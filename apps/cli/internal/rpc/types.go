@@ -169,10 +169,6 @@ type WorkspaceAdoptLocalFoldersResult struct {
 	AdoptedIDs []string `json:"adoptedIds"`
 }
 
-type WorkspaceDeleteLocalFolderParams struct {
-	ID string `json:"id"`
-}
-
 // ---- terminal namespace ----
 
 // ---- memory namespace ----
