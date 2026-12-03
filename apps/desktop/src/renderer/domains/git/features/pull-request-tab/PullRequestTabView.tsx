@@ -6,12 +6,10 @@ import PullRequestEmptyState from "@renderer/ui/git/PullRequestEmptyState";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { pullRequestQueries } from "../../queries/pullRequestQueries";
-import PullRequestChecks from "./PullRequestChecks";
-import PullRequestDeployments from "./PullRequestDeployments";
-import { PullRequestHeader } from "./PullRequestHeader";
+import { PullRequestHeader, useRefreshPullRequest } from "./PullRequestHeader";
 import PullRequestHistory from "./PullRequestHistory";
+import { PullRequestChecks, PullRequestDeployments } from "./PullRequestStatus";
 import { derivePullRequestTabState } from "./pullRequestTabState";
-import { useRefreshPullRequest } from "./useRefreshPullRequest";
 
 /** Renders pull request, checks, and deployment details for the selected workspace. */
 export function PullRequestTabView({ active = true }: { active?: boolean }) {

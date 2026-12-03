@@ -1,7 +1,7 @@
 import type { TabKind } from "@renderer/app/contracts/tabs";
 import { FileIcon } from "@renderer/ui/file/FileIcon";
-import { DiffTabView } from "./features/diff-tab/DiffTabView";
-import { diffSessionStore } from "./state/diffSessionStore";
+import { diffSessionStore } from "../../state/diffSessionStore";
+import { DiffTabView } from "./DiffTabView";
 
 function fileName(path: string): string {
   return path.replace(/\\/g, "/").split("/").pop() ?? path;

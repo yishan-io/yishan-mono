@@ -1,6 +1,6 @@
-import { Box, Link, Stack, Typography } from "@mui/material";
+import { Box, Chip, Divider, Link, Stack, Typography } from "@mui/material";
 import { openLink } from "@renderer/domains/browser";
-import type { GitPullRequestCheck } from "@shared/contracts/generated/daemon";
+import type { GitPullRequestCheck, GitPullRequestDeployment } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { LuCheck, LuCircleDashed, LuX } from "react-icons/lu";
 
@@ -46,7 +46,7 @@ function CheckStateIcon({ state }: { state: string }) {
 }
 
 /** Renders live pull request checks. */
-export default function PullRequestChecks({ checks }: Props) {
+export function PullRequestChecks({ checks }: Props) {
   const { t } = useTranslation();
 
   if (checks.length === 0) {
@@ -102,5 +102,57 @@ export default function PullRequestChecks({ checks }: Props) {
         </Stack>
       ))}
     </Stack>
+  );
+}
+
+/** Renders live pull request deployments. */
+export function PullRequestDeployments({ deployments }: { deployments: GitPullRequestDeployment[] }) {
+  const { t } = useTranslation();
+
+  if (deployments.length === 0) {
+    return null;
+  }
+
+  return (
+    <>
+      <Divider />
+      <Stack spacing={1}>
+        <Typography variant="subtitle2">{t("workspace.pr.deployments")}</Typography>
+        {deployments.map((deployment) => (
+          <Stack
+            key={deployment.id}
+            direction="row"
+            spacing={1}
+            sx={{
+              alignItems: "center",
+            }}
+          >
+            <Chip size="small" label={deployment.state || t("workspace.info.unavailable")} variant="outlined" />
+            <Box sx={{ minWidth: 0, flex: 1 }}>
+              <Typography variant="body2" noWrap>
+                {deployment.environment || t("workspace.info.unavailable")}
+              </Typography>
+              {deployment.description ? (
+                <Typography variant="caption" noWrap color="textSecondary">
+                  {deployment.description}
+                </Typography>
+              ) : null}
+            </Box>
+            {deployment.environmentUrl ? (
+              <Link
+                component="button"
+                type="button"
+                underline="hover"
+                variant="caption"
+                onClick={() => void openLink({ url: deployment.environmentUrl ?? "" })}
+                sx={{ flexShrink: 0 }}
+              >
+                {t("workspace.pr.open")}
+              </Link>
+            ) : null}
+          </Stack>
+        ))}
+      </Stack>
+    </>
   );
 }

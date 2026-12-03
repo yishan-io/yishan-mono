@@ -5,8 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LuGitBranch } from "react-icons/lu";
-import { livePrStatus } from "../../pullRequestStatus";
 import { branchQueries } from "../../queries/branchQueries";
+import { livePrStatus } from "../../queries/pullRequestQueries";
 import { pullRequestQueries } from "../../queries/pullRequestQueries";
 
 type WorkspaceGitInfoProps = {

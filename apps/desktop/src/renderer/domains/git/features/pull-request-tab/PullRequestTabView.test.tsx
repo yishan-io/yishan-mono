@@ -7,7 +7,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type PullRequestRecord, pullRequestQueries } from "../../queries/pullRequestQueries";
-import { getCheckStatePresentation } from "./PullRequestChecks";
+import { getCheckStatePresentation } from "./PullRequestStatus";
 import { PullRequestTabView } from "./PullRequestTabView";
 
 const mocked = vi.hoisted(() => ({

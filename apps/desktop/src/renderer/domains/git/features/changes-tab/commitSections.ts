@@ -1,7 +1,7 @@
 import type { GitCommit, GitCommitFile } from "@shared/contracts/generated/daemon";
 import type { TFunction } from "i18next";
-import { normalizeGitChangePath } from "../../changeSections";
-import type { GitChangeKind, GitChangeSections } from "../../changeSections";
+import { normalizeGitChangePath } from "../../queries/changeSections";
+import type { GitChangeKind, GitChangeSections } from "../../queries/changeSections";
 import type { ChangesSection } from "./changesSections";
 
 /** Maps a git --name-status letter to a GitChangeKind. */

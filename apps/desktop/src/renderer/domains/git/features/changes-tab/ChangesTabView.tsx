@@ -7,8 +7,8 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { LuEye } from "react-icons/lu";
 import { revertPaths, stagePaths, unstagePaths } from "../../mutations/changeMutations";
-import { openDiff, openFilesDiff } from "../../openDiff";
 import { ChangesList } from "./ChangesList";
+import { openDiff, openFilesDiff } from "./openDiff";
 import { useChangesTab } from "./useChangesTab";
 
 /** The selected workspace's changes: the working tree's, its branch's or one commit's. */

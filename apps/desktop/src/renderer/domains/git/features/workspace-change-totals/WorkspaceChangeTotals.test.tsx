@@ -6,9 +6,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { seedWorkspaces } from "../../workspace/queries/workspaceData.testUtils";
-import { changeQueries } from "../queries/changeQueries";
-import { useChangeTotals } from "./useChangeTotals";
+import { seedWorkspaces } from "../../../workspace/queries/workspaceData.testUtils";
+import { changeQueries } from "../../queries/changeQueries";
+import { useChangeTotals } from "./WorkspaceChangeTotals";
 
 const rpc = vi.hoisted(() => ({ "git.listChanges": vi.fn(), "git.branchDiffSummary": vi.fn() }));
 

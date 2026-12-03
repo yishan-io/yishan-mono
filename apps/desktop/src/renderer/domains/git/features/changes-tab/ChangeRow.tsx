@@ -2,7 +2,7 @@ import { Box, ButtonBase, IconButton, Tooltip, Typography } from "@mui/material"
 import { GitChangeTotals } from "@renderer/ui/git/GitChangeTotals";
 import { useTranslation } from "react-i18next";
 import { LuCornerUpLeft } from "react-icons/lu";
-import type { GitChangeFile, GitChangeKind } from "../../changeSections";
+import type { GitChangeFile, GitChangeKind } from "../../queries/changeSections";
 import { useChangesListContext } from "./ChangesListContext";
 import type { ChangesSection } from "./changesSections";
 import { getFileSelectionKey, getRestoreAction, getTrackAction } from "./changesSections";

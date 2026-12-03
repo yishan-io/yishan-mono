@@ -2,8 +2,8 @@
 
 import { toastStore } from "@renderer/toast/toastStore";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { diffSessionKey, diffSessionStore } from "../../state/diffSessionStore";
 import { openDiff, openFilesDiff } from "./openDiff";
-import { diffSessionKey, diffSessionStore } from "./state/diffSessionStore";
 
 const daemon = vi.hoisted(() => ({ workspace: vi.fn(), commit: vi.fn(), branch: vi.fn() }));
 vi.mock("@renderer/transport/daemon", async () => {

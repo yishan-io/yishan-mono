@@ -1,6 +1,6 @@
 import { FILETREE_DRAG_MIME } from "@renderer/domains/files";
 import { type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, useCallback, useState } from "react";
-import type { GitChangeFile } from "../../changeSections";
+import type { GitChangeFile } from "../../queries/changeSections";
 import type { ChangesSection } from "./changesSections";
 import { canMoveFileBetweenSections, getFileSelectionKey } from "./changesSections";
 

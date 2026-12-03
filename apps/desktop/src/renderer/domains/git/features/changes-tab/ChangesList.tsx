@@ -2,7 +2,7 @@ import { Box, ButtonBase, Typography } from "@mui/material";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight } from "react-icons/lu";
-import type { GitChangeFile } from "../../changeSections";
+import type { GitChangeFile } from "../../queries/changeSections";
 import { ChangeMenu } from "./ChangeMenu";
 import { ChangeRow } from "./ChangeRow";
 import { ChangesListContext, type ChangesListContextValue, type ChangesMenuState } from "./ChangesListContext";

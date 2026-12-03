@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
 
+import { applyEntryDeleted, applyEntryRenamed } from "@renderer/domains/files";
+import { sessionStore } from "@renderer/domains/session";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type OpenDiffSessionInput, diffSessionKey, diffSessionStore } from "../state/diffSessionStore";
 import { startDiffSessionSync } from "./diffSessionSync";
@@ -196,5 +200,133 @@ describe("diffSessionSync", () => {
 
       expect(mocks.readDiff).not.toHaveBeenCalled();
     });
+  });
+});
+
+const keys = () => Object.keys(diffSessionStore.getState().sessions).sort();
+
+describe("diffSessionSync of file tree entries", () => {
+  let stop: () => void;
+
+  beforeEach(() => {
+    for (const [workspaceId, path] of [
+      ["w1", "src/a.ts"],
+      ["w1", "keep.ts"],
+      ["w2", "src/a.ts"],
+    ] as const) {
+      diffSessionStore.getState().open({
+        workspaceId,
+        path,
+        source: { kind: "workspace" },
+        oldContent: "",
+        newContent: "",
+        preview: false,
+      });
+    }
+    stop = startDiffSessionSync();
+  });
+
+  afterEach(() => {
+    stop();
+    diffSessionStore.setState(initial, true);
+  });
+
+  it("re-keys the diffs of a renamed entry, in its workspace only", () => {
+    applyEntryRenamed("w1", "src", "lib");
+
+    expect(keys()).toEqual(
+      [diffSessionKey("w1", "keep.ts"), diffSessionKey("w1", "lib/a.ts"), diffSessionKey("w2", "src/a.ts")].sort(),
+    );
+    expect(diffSessionStore.getState().sessions[diffSessionKey("w1", "lib/a.ts")]?.replaces).toBe(
+      diffSessionKey("w1", "src/a.ts"),
+    );
+  });
+
+  it("closes the diffs of a deleted entry, in its workspace only", () => {
+    applyEntryDeleted("w1", "src", true);
+
+    expect(keys()).toEqual([diffSessionKey("w1", "keep.ts"), diffSessionKey("w2", "src/a.ts")].sort());
+  });
+
+  it("stops following the file tree after teardown", () => {
+    stop();
+    applyEntryDeleted("w1", "src", true);
+
+    expect(keys()).toHaveLength(3);
+  });
+});
+
+const initialAuthState = sessionStore.getState();
+
+function workspace(id: string): WorkspaceRecord {
+  return buildWorkspace({
+    id,
+    name: id,
+    projectId: `repo-${id}`,
+    sourceBranch: "main",
+    branch: "main",
+  });
+}
+
+const workspaceIds = () =>
+  [...new Set(Object.values(diffSessionStore.getState().sessions).map((s) => s.workspaceId))].sort();
+
+describe("diffSessionSync of workspaces", () => {
+  let stop: () => void;
+
+  beforeEach(() => {
+    seedWorkspaces([workspace("w1"), workspace("w2")]);
+    for (const [workspaceId, path] of [
+      ["w1", "a.ts"],
+      ["w1", "b.ts"],
+      ["w2", "a.ts"],
+    ] as const) {
+      diffSessionStore.getState().open({
+        workspaceId,
+        path,
+        source: { kind: "workspace" },
+        oldContent: "",
+        newContent: "",
+        preview: false,
+      });
+    }
+    stop = startDiffSessionSync();
+    // The first list seen is the baseline.
+    seedWorkspaces([workspace("w1"), workspace("w2")]);
+  });
+
+  afterEach(() => {
+    stop();
+    diffSessionStore.setState(initial, true);
+    sessionStore.setState(initialAuthState, true);
+    seedWorkspaces([]);
+  });
+
+  it("drops the diff sessions of a workspace that leaves the list within the same scope", () => {
+    seedWorkspaces([workspace("w1")]);
+
+    expect(workspaceIds()).toEqual(["w1"]);
+    seedWorkspaces([]);
+    expect(workspaceIds()).toEqual([]);
+  });
+
+  it("keeps sessions when the list only grows", () => {
+    seedWorkspaces([workspace("w1"), workspace("w2"), workspace("w3")]);
+
+    expect(workspaceIds()).toEqual(["w1", "w2"]);
+  });
+
+  it("keeps sessions when another scope shows a different list", () => {
+    sessionStore.setState({ selectedOrganizationId: "org-2" });
+    seedWorkspaces([workspace("w9")]);
+
+    expect(workspaceIds()).toEqual(["w1", "w2"]);
+  });
+
+  it("stops following the list after teardown", () => {
+    stop();
+    seedWorkspaces([workspace("w1")]);
+
+    expect(workspaceIds()).toEqual(["w1", "w2"]);
   });
 });

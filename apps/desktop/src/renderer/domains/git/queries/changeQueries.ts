@@ -2,7 +2,7 @@ import { daemonClient } from "@renderer/transport/daemon";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import { queryOptions } from "@tanstack/react-query";
-import { processGitChangeSections } from "../changeSections";
+import { processGitChangeSections } from "./changeSections";
 
 /** True when git can be asked about the workspace: a checkout that is there, not a plain folder. */
 export function hasGit(workspace: WorkspaceRecord | undefined): workspace is WorkspaceRecord {

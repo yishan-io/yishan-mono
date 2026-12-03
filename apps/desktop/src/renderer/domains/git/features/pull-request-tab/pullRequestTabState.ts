@@ -1,5 +1,5 @@
 import type { GitPullRequestCheck, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
-import { livePrStatus } from "../../pullRequestStatus";
+import { livePrStatus } from "../../queries/pullRequestQueries";
 import type { PullRequestRecord } from "../../queries/pullRequestQueries";
 
 export type PullRequestTabDerivedState = {
