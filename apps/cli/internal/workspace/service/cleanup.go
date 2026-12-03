@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"yishan/apps/cli/internal/workspace"
@@ -43,39 +42,7 @@ func (s *Service) retryPendingCleanups(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		s.retryPendingCleanup(ctx, item)
-	}
-}
-
-// isRestoredWorkspace reports whether the entry was left by an older daemon,
-// which made a workspace active again after a failed close. The user kept
-// working in it, so it must not be removed.
-func (s *Service) isRestoredWorkspace(ctx context.Context, workspaceID string) (bool, error) {
-	if s.deps.WorkspaceStore == nil {
-		return false, nil
-	}
-	record, err := s.deps.WorkspaceStore.Get(ctx, workspaceID)
-	if errors.Is(err, workspace.ErrNotFound) {
-		return false, nil
-	}
-	return record.Status == workspace.StatusActive, err
-}
-
-func (s *Service) retryPendingCleanup(ctx context.Context, item workspacestore.PendingCleanup) {
-	isRestored, err := s.isRestoredWorkspace(ctx, item.WorkspaceID)
-	if err != nil {
-		log.Warn().Err(err).Str("workspaceId", item.WorkspaceID).Msg("failed to check a pending workspace cleanup")
-		return
-	}
-	if !isRestored {
 		s.runCleanup(ctx, item)
-		return
-	}
-	if err := s.removeCleanup(item.WorkspaceID); err != nil {
-		log.Warn().
-			Err(err).
-			Str("workspaceId", item.WorkspaceID).
-			Msg("failed to drop the cleanup of an active workspace")
 	}
 }
 

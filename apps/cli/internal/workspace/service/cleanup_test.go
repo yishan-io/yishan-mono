@@ -175,24 +175,3 @@ func createRetryWorktree(t *testing.T) string {
 	runGitCmd(t, repo, "worktree", "add", "-b", "retry", path)
 	return path
 }
-
-func TestRetryPendingCleanups_KeepsWorkspaceAnOlderDaemonRestored(t *testing.T) {
-	path := createRetryWorktree(t)
-	svc, store, request := newRetryFixture(t, path)
-	status := workspace.StatusActive
-	if err := store.Update(
-		context.Background(),
-		request.WorkspaceID,
-		workspace.RecordUpdate{Status: &status},
-	); err != nil {
-		t.Fatal(err)
-	}
-	svc.retryPendingCleanups(context.Background())
-
-	if _, err := os.Stat(path); err != nil {
-		t.Fatalf("cleanup removed an active workspace: %v", err)
-	}
-	if items, err := svc.deps.CleanupStore.List(); err != nil || len(items) != 0 {
-		t.Fatalf("stale cleanup still queued: %+v, %v", items, err)
-	}
-}
