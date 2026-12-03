@@ -47,9 +47,9 @@ export {
   toWorkspaceRelativePath,
 } from "./features/markdown-preview/markdownTransform";
 
-export { markdownService } from "./features/markdown-preview/markdownService";
+export { parseMarkdownToHtml } from "./features/markdown-preview/markdownParser";
 export { useMarkdownStyles } from "./features/markdown-preview/markdownStyles";
 
 export { MarkdownPreview } from "./features/markdown-preview/MarkdownPreview";
 export { MermaidPortal } from "./features/markdown-preview/MermaidPortal";
-export { extractMermaidBlocks } from "./features/markdown-preview/markdownPreviewDom";
+export { extractMermaidBlocks } from "./features/markdown-preview/mermaidBlocks";

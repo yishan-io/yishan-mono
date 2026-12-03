@@ -38,7 +38,7 @@ vi.mock("../../hooks/useLocalTaskMutation", async () =>
   (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom({}),
 );
 vi.mock("@renderer/domains/files", () => ({
-  markdownService: { parse: vi.fn(async (content: string) => `<p>${content}</p>`) },
+  parseMarkdownToHtml: vi.fn(async (content: string) => `<p>${content}</p>`),
   FileTree: ({
     files,
     onSelectEntry,

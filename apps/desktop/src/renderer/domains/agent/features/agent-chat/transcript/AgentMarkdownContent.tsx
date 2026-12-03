@@ -6,7 +6,7 @@ import {
   extractMermaidBlocks,
   fileTreeStore,
   isAbsoluteUrl,
-  markdownService,
+  parseMarkdownToHtml,
   resolveRelativePath,
   toWorkspaceRelativePath,
   useMarkdownStyles,
@@ -131,7 +131,7 @@ export function AgentMarkdownContent({ content, workspacePath, renderMode = "fin
 
     const parse = async (): Promise<void> => {
       try {
-        const parsed = await markdownService.parse(content);
+        const parsed = await parseMarkdownToHtml(content);
         if (!isCancelled) {
           setHtml(parsed);
         }

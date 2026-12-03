@@ -25,10 +25,8 @@ const mocked = vi.hoisted(() => ({
   workspaceState: { workspaces: [] as Array<{ id: string; localPath?: string | null }>, selectedWorkspaceId: "" },
 }));
 
-vi.mock("@renderer/domains/files/features/markdown-preview/markdownService", () => ({
-  markdownService: {
-    parse: mocked.parse,
-  },
+vi.mock("@renderer/domains/files/features/markdown-preview/markdownParser", () => ({
+  parseMarkdownToHtml: mocked.parse,
 }));
 
 vi.mock("@renderer/domains/files/features/markdown-preview/mermaidIframeRenderer", () => ({
