@@ -4,6 +4,7 @@ import { getComposerText, setComposerContent } from "./composerDom";
 import type { useSuggestions } from "./useSuggestions";
 
 type Input = {
+  composerRef: RefObject<HTMLDivElement | null>;
   disabled: boolean;
   allowEmptySubmit: boolean;
   isComposingRef: RefObject<boolean>;
@@ -12,18 +13,22 @@ type Input = {
   onSubmit?: (value: string) => unknown;
 };
 
-/** The composer's key handler: keys go to the open suggestion menu first, then Enter submits. */
-export function useComposerKeyDown({ disabled, allowEmptySubmit, isComposingRef, menu, onChange, onSubmit }: Input) {
+/** Submits the composer's text, with Enter or from outside. Keys go to the open suggestion menu first. */
+export function useComposerSubmit({
+  composerRef,
+  disabled,
+  allowEmptySubmit,
+  isComposingRef,
+  menu,
+  onChange,
+  onSubmit,
+}: Input) {
   const isSubmittingRef = useRef(false);
 
-  return async (event: KeyboardEvent<HTMLDivElement>) => {
-    if (disabled || isComposingRef.current || menu.handleKeyDown(event)) return;
-    if (!onSubmit || event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+  const submit = async () => {
+    const editable = composerRef.current;
     // A quick second Enter must not send the same prompt twice.
-    if (isSubmittingRef.current) return;
-
-    event.preventDefault();
-    const editable = event.currentTarget;
+    if (!editable || !onSubmit || disabled || isSubmittingRef.current) return;
     const value = getComposerText(editable).trim();
     if (!value && !allowEmptySubmit) return;
 
@@ -42,4 +47,15 @@ export function useComposerKeyDown({ disabled, allowEmptySubmit, isComposingRef,
     onChange?.("");
     menu.close();
   };
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (disabled || isComposingRef.current || menu.handleKeyDown(event)) return;
+    if (!onSubmit || event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    // While a submit runs, Enter keeps its native meaning: a new line in the next draft.
+    if (isSubmittingRef.current) return;
+    event.preventDefault();
+    void submit();
+  };
+
+  return { submit, handleKeyDown };
 }

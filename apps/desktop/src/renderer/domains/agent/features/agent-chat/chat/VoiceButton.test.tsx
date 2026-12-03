@@ -6,18 +6,17 @@ import { VoiceButton } from "./VoiceButton";
 
 const mocked = vi.hoisted(() => {
   const state = {
-    recordingState: "idle" as "idle" | "recording" | "ready" | "transcribing",
+    recordingState: "idle" as "idle" | "recording" | "transcribing",
     errorMessage: null as string | null,
     elapsedSeconds: 0,
-    activeStream: null as MediaStream | null,
+    stream: null as MediaStream | null,
   };
 
   return {
     state,
     startRecording: vi.fn(),
     cancelRecording: vi.fn(),
-    handleSubmit: vi.fn(),
-    setErrorMessage: vi.fn(),
+    sendRecording: vi.fn(),
   };
 });
 
@@ -27,7 +26,6 @@ vi.mock("react-i18next", () => ({
       const translations: Record<string, string> = {
         "agentChat.voice.start": "Click to record voice input",
         "agentChat.voice.recording": "Recording voice input",
-        "agentChat.voice.ready": "Voice input ready",
         "agentChat.voice.transcribing": "Transcribing voice",
         "agentChat.voice.transcribingProgress": "Transcribing...",
         "agentChat.voice.cancel": "Cancel voice input",
@@ -43,11 +41,10 @@ vi.mock("./useVoiceRecording", () => ({
     recordingState: mocked.state.recordingState,
     errorMessage: mocked.state.errorMessage,
     elapsedSeconds: mocked.state.elapsedSeconds,
-    activeStream: mocked.state.activeStream,
+    stream: mocked.state.stream,
     startRecording: mocked.startRecording,
     cancelRecording: mocked.cancelRecording,
-    handleSubmit: mocked.handleSubmit,
-    setErrorMessage: mocked.setErrorMessage,
+    sendRecording: mocked.sendRecording,
   }),
 }));
 
@@ -56,7 +53,7 @@ afterEach(() => {
   mocked.state.recordingState = "idle";
   mocked.state.errorMessage = null;
   mocked.state.elapsedSeconds = 0;
-  mocked.state.activeStream = null;
+  mocked.state.stream = null;
   vi.clearAllMocks();
 });
 
@@ -81,16 +78,12 @@ describe("VoiceButton", () => {
     expect(screen.getByText("0:07")).toBeTruthy();
   });
 
-  it("shows the ready state and preserves cancel/submit actions", () => {
-    mocked.state.recordingState = "ready";
-    mocked.state.elapsedSeconds = 12;
+  it("says in the tooltip why the last recording failed", () => {
+    mocked.state.errorMessage = "No audio was recorded";
 
     render(<VoiceButton onText={vi.fn()} />);
 
-    expect(screen.getByRole("button", { name: "Voice input ready" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Cancel voice input" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Submit voice input" })).toBeTruthy();
-    expect(screen.getByText("0:12")).toBeTruthy();
+    expect(screen.getByLabelText("No audio was recorded")).toBeTruthy();
   });
 
   it("shows the transcribing state text", () => {

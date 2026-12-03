@@ -45,15 +45,14 @@ function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAu
     draft,
     setDraft,
     attachments,
+    addFile,
+    addFiles,
+    addPastedText,
+    addImages,
+    removeAttachment,
     isManualCompactPending,
     handleSubmit,
-    handleFilesDrop,
-    handlePasteBlock,
-    handleImagesPaste,
-    handleAddFile,
-    handleRemoveAttachment,
     handleCompact,
-    handleSubmitButtonClick,
     handleVoiceText,
   } = useComposerDraft({
     tabId,
@@ -132,16 +131,16 @@ function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAu
         slashCommands={slashCommands}
         focusShortcutHint={focusShortcutHint}
         allowEmptySubmit={attachments.length > 0}
-        onFilesDrop={handleFilesDrop}
-        onPasteBlock={handlePasteBlock}
-        onImagesPaste={handleImagesPaste}
+        onFilesDrop={addFiles}
+        onPasteBlock={addPastedText}
+        onImagesPaste={addImages}
         mentionWorkspaceId={workspaceId}
-        onMentionFile={handleAddFile}
+        onMentionFile={addFile}
       />
       {attachments.length > 0 && (
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, px: 0.5 }}>
           {attachments.map((a) => (
-            <AttachmentBlock key={a.id} attachment={a} onRemove={handleRemoveAttachment} />
+            <AttachmentBlock key={a.id} attachment={a} onRemove={removeAttachment} />
           ))}
         </Box>
       )}
@@ -152,7 +151,7 @@ function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAu
         hasContent={draft.trim().length > 0 || attachments.length > 0}
         isManualCompactPending={isManualCompactPending}
         onCompact={handleCompact}
-        onSubmit={() => void handleSubmitButtonClick()}
+        onSubmit={() => composerRef.current?.submit()}
         onVoiceText={handleVoiceText}
       />
     </Box>

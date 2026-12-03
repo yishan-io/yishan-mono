@@ -1,4 +1,4 @@
-import { Box, IconButton, Tooltip } from "@mui/material";
+import { Box } from "@mui/material";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
 import { LuArrowUp } from "react-icons/lu";
@@ -6,6 +6,7 @@ import { isAgentSessionBusy } from "../../../chat/agentChatTypes";
 import { abortAgent } from "../../../runtime/piCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { UsageSummary } from "../session/UsageSummary";
+import { RoundButton } from "./RoundButton";
 import { SessionModelSelector } from "./SessionModelSelector";
 import { VoiceButton } from "./VoiceButton";
 
@@ -60,72 +61,19 @@ export function ComposerFooter({
           disabledMessage={t("agentChat.voice.unavailableStarting")}
         />
         {isAgentSessionBusy(sessionState) ? (
-          <Tooltip title={t("agentChat.composer.stop")} placement="top">
-            <span>
-              <IconButton
-                onClick={() => void handleAbort()}
-                aria-label={t("agentChat.composer.stop")}
-                sx={{
-                  width: 34,
-                  height: 34,
-                  p: 0,
-                  border: "1px solid",
-                  borderColor: (theme) => (theme.palette.mode === "dark" ? "divider" : theme.palette.error.main),
-                  bgcolor: (theme) => (theme.palette.mode === "dark" ? "background.paper" : theme.palette.error.main),
-                  color: (theme) =>
-                    theme.palette.mode === "dark" ? "text.secondary" : theme.palette.error.contrastText,
-                  borderRadius: 999,
-                  boxShadow: 1,
-                  transition: "background-color 120ms ease, border-color 120ms ease",
-                  "&:hover": {
-                    bgcolor: (theme) => (theme.palette.mode === "dark" ? "action.hover" : theme.palette.error.dark),
-                  },
-                }}
-              >
-                <Box
-                  sx={{
-                    width: 12,
-                    height: 12,
-                    borderRadius: 0.5,
-                    bgcolor: "currentColor",
-                  }}
-                />
-              </IconButton>
-            </span>
-          </Tooltip>
+          <RoundButton label={t("agentChat.composer.stop")} tone="error" size={34} onClick={() => void handleAbort()}>
+            <Box sx={{ width: 12, height: 12, borderRadius: 0.5, bgcolor: "currentColor" }} />
+          </RoundButton>
         ) : (
-          <Tooltip title={t("agentChat.composer.submit")} placement="top">
-            <span>
-              <IconButton
-                onClick={onSubmit}
-                disabled={sessionState === "starting" || isManualCompactPending || !hasContent}
-                aria-label={t("agentChat.composer.submit")}
-                sx={{
-                  width: 34,
-                  height: 34,
-                  p: 0,
-                  border: "1px solid",
-                  borderColor: "primary.main",
-                  bgcolor: "primary.main",
-                  color: "primary.contrastText",
-                  borderRadius: 999,
-                  boxShadow: 1,
-                  transition: "background-color 120ms ease, border-color 120ms ease",
-                  "&:hover": {
-                    bgcolor: "primary.dark",
-                  },
-                  "&.Mui-disabled": {
-                    borderColor: "action.disabledBackground",
-                    bgcolor: "action.disabledBackground",
-                    color: "action.disabled",
-                    boxShadow: 0,
-                  },
-                }}
-              >
-                <LuArrowUp size={16} />
-              </IconButton>
-            </span>
-          </Tooltip>
+          <RoundButton
+            label={t("agentChat.composer.submit")}
+            tone="primary"
+            size={34}
+            disabled={sessionState === "starting" || isManualCompactPending || !hasContent}
+            onClick={onSubmit}
+          >
+            <LuArrowUp size={16} />
+          </RoundButton>
         )}
       </Box>
     </Box>

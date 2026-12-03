@@ -19,7 +19,6 @@ afterEach(() => {
 
 const input = {
   tabId: "image-tab",
-  workspaceId: "workspace",
   slashCommands: [],
 };
 
@@ -37,7 +36,7 @@ beforeEach(() => {
 
 it("blocks pending reads, previews/removes images, sends image-only raw data and retains failed sends", async () => {
   const { result } = renderHook(() => useComposerDraft(input));
-  act(() => result.current.handleImagesPaste([new File(["image"], "clip.png", { type: "image/png" })]));
+  act(() => result.current.addImages([new File(["image"], "clip.png", { type: "image/png" })]));
   await act(async () => {
     expect(await result.current.handleSubmit("")).toBe(false);
   });
@@ -77,7 +76,7 @@ it("surfaces read errors and blocks sending instead of dropping the image", asyn
     this.dispatchEvent(new ProgressEvent("error"));
   });
   const { result } = renderHook(() => useComposerDraft(input));
-  act(() => result.current.handleImagesPaste([new File(["image"], "bad.png", { type: "image/png" })]));
+  act(() => result.current.addImages([new File(["image"], "bad.png", { type: "image/png" })]));
   await waitFor(() => expect(result.current.attachments[0]).toMatchObject({ error: expect.stringContaining("read") }));
   await act(async () => {
     expect(await result.current.handleSubmit("hello")).toBe(false);
@@ -86,23 +85,21 @@ it("surfaces read errors and blocks sending instead of dropping the image", asyn
   expect(agentChatStore.getState().sessionsByTabId["image-tab"]?.turnError).toBeTruthy();
   const failed = result.current.attachments[0];
   if (!failed) throw new Error("Missing failed attachment");
-  act(() => result.current.handleRemoveAttachment(failed.id));
+  act(() => result.current.removeAttachment(failed.id));
   expect(result.current.attachments).toHaveLength(0);
 });
 
-it("cancels a removed pending image and allows text submit without stale read errors", async () => {
+it("forgets a removed pending image and allows text submit without stale read errors", async () => {
   let pending: FileReader | undefined;
   vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(function (this: FileReader) {
     pending = this;
   });
-  const abort = vi.spyOn(FileReader.prototype, "abort");
   const { result } = renderHook(() => useComposerDraft(input));
-  act(() => result.current.handleImagesPaste([new File(["image"], "pending.png", { type: "image/png" })]));
+  act(() => result.current.addImages([new File(["image"], "pending.png", { type: "image/png" })]));
   const id = result.current.attachments[0]?.id;
   if (!id || !pending) throw new Error("Missing pending image");
   const staleError = pending.onerror;
-  act(() => result.current.handleRemoveAttachment(id));
-  expect(abort).toHaveBeenCalledOnce();
+  act(() => result.current.removeAttachment(id));
   vi.mocked(sendAgentPrompt).mockResolvedValueOnce(undefined);
   await act(async () => {
     expect(await result.current.handleSubmit("hello")).toBe(true);
@@ -119,19 +116,17 @@ it("cancels a removed pending image and allows text submit without stale read er
   expect(agentChatStore.getState().sessionsByTabId["image-tab"]?.turnError).toBeFalsy();
 });
 
-it("aborts pending readers on unmount and ignores late callbacks", () => {
+it("ignores images still read when the chat closes", () => {
   const readers: FileReader[] = [];
   vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(function (this: FileReader) {
     readers.push(this);
   });
-  const abort = vi.spyOn(FileReader.prototype, "abort");
   const { result, unmount } = renderHook(() => useComposerDraft(input));
-  act(() => result.current.handleImagesPaste([new File(["image"], "pending.png", { type: "image/png" })]));
+  act(() => result.current.addImages([new File(["image"], "pending.png", { type: "image/png" })]));
   const reader = readers[0];
   if (!reader) throw new Error("Missing reader");
   const staleError = reader.onerror;
   unmount();
-  expect(abort).toHaveBeenCalledOnce();
   reader.addEventListener("error", function (event) {
     staleError?.call(this, event);
   });

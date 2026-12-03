@@ -6,7 +6,7 @@ import { ComposerSuggestionMenu } from "./ComposerSuggestionMenu";
 import { focusComposer, getComposerCaretOffset, getComposerText, insertComposerPlainText } from "./composerDom";
 import type { SlashCommand } from "./composerText";
 import { useComposerFileDrop } from "./useComposerFileDrop";
-import { useComposerKeyDown } from "./useComposerKeyDown";
+import { useComposerSubmit } from "./useComposerSubmit";
 import { useComposerSync } from "./useComposerSync";
 import { useSuggestions } from "./useSuggestions";
 
@@ -14,6 +14,8 @@ import { useSuggestions } from "./useSuggestions";
 export type RichComposerHandle = {
   /** Focuses the composer text input. */
   focus: () => void;
+  /** Submits what is typed, as Enter does. */
+  submit: () => void;
 };
 
 type RichComposerProps = {
@@ -59,18 +61,6 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
   const composerRef = useRef<HTMLDivElement | null>(null);
   const [isComposerFocused, setIsComposerFocused] = useState(false);
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      focus: () => {
-        if (composerRef.current) {
-          focusComposer(composerRef.current);
-        }
-      },
-    }),
-    [],
-  );
-
   const menu = useSuggestions({
     composerRef,
     disabled,
@@ -95,7 +85,8 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
     onFilesDrop,
   });
 
-  const handleComposerKeyDown = useComposerKeyDown({
+  const { submit, handleKeyDown } = useComposerSubmit({
+    composerRef,
     disabled,
     allowEmptySubmit,
     isComposingRef,
@@ -103,6 +94,15 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
     onChange,
     onSubmit,
   });
+
+  useImperativeHandle(ref, () => ({
+    focus: () => {
+      if (composerRef.current) {
+        focusComposer(composerRef.current);
+      }
+    },
+    submit: () => void submit(),
+  }));
 
   const handleComposerSelectionChange = useCallback(
     (event: SyntheticEvent<HTMLDivElement>) => {
@@ -175,7 +175,7 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
           onCompositionStart={handleComposerCompositionStart}
           onCompositionEnd={handleComposerCompositionEnd}
           onPaste={handleComposerPaste}
-          onKeyDown={handleComposerKeyDown}
+          onKeyDown={handleKeyDown}
           onClick={handleComposerSelectionChange}
           onKeyUp={handleComposerSelectionChange}
           onDrop={handleDrop}

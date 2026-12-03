@@ -39,7 +39,6 @@
     "voice": {
       "start": "点击开始语音输入",
       "recording": "正在录音",
-      "ready": "语音输入已就绪",
       "transcribing": "正在转录语音",
       "transcribingProgress": "正在转录...",
       "cancel": "取消语音输入",

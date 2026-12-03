@@ -1,8 +1,8 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
 import { Waveform } from "@renderer/ui/agent/VoiceWaveform";
-import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowUp, LuLoaderCircle, LuMic, LuX } from "react-icons/lu";
+import { RoundButton } from "./RoundButton";
 import { useVoiceRecording } from "./useVoiceRecording";
 
 type Props = {
@@ -13,32 +13,12 @@ type Props = {
 
 export function VoiceButton({ onText, disabled = false, disabledMessage }: Props) {
   const { t } = useTranslation();
-  const {
-    recordingState,
-    errorMessage,
-    elapsedSeconds,
-    activeStream,
-    startRecording,
-    cancelRecording,
-    handleSubmit,
-    setErrorMessage,
-  } = useVoiceRecording({ onText, disabled, disabledMessage });
+  const { recordingState, errorMessage, elapsedSeconds, stream, startRecording, sendRecording, cancelRecording } =
+    useVoiceRecording({ onText, disabled, disabledMessage });
 
   const isBusy = recordingState !== "idle";
-  const label =
-    recordingState === "recording"
-      ? t("agentChat.voice.recording")
-      : recordingState === "ready"
-        ? t("agentChat.voice.ready")
-        : recordingState === "transcribing"
-          ? t("agentChat.voice.transcribing")
-          : t("agentChat.voice.start");
-  const title = recordingState === "idle" ? (disabled ? (disabledMessage ?? label) : label) : (errorMessage ?? label);
-
-  const handleClick = useCallback(() => {
-    setErrorMessage(null);
-    void startRecording();
-  }, [setErrorMessage, startRecording]);
+  const label = t(`agentChat.voice.${recordingState === "idle" ? "start" : recordingState}`);
+  const title = errorMessage ?? (disabled && !isBusy ? (disabledMessage ?? label) : label);
 
   return (
     <Tooltip title={title} placement="top">
@@ -57,7 +37,7 @@ export function VoiceButton({ onText, disabled = false, disabledMessage }: Props
         >
           <IconButton
             aria-label={label}
-            onClick={handleClick}
+            onClick={() => void startRecording()}
             disabled={isBusy}
             sx={{
               width: isBusy ? 240 : 34,
@@ -124,67 +104,27 @@ export function VoiceButton({ onText, disabled = false, disabledMessage }: Props
                 {t("agentChat.voice.transcribingProgress")}
               </Box>
             ) : isBusy ? (
-              <Waveform
-                isActive={recordingState === "recording"}
-                elapsedSeconds={elapsedSeconds}
-                stream={activeStream}
-              />
+              <Waveform isActive elapsedSeconds={elapsedSeconds} stream={stream} />
             ) : null}
           </IconButton>
-          {recordingState === "recording" || recordingState === "ready" ? (
-            <Tooltip title={t("agentChat.voice.cancel")} placement="top">
-              <IconButton
-                aria-label={t("agentChat.voice.cancel")}
-                onClick={cancelRecording}
-                sx={{
-                  position: "absolute",
-                  left: 4,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  width: 26,
-                  height: 26,
-                  borderRadius: "50%",
-                  color: (theme) => (theme.palette.mode === "dark" ? "common.white" : theme.palette.error.contrastText),
-                  bgcolor: (theme) => (theme.palette.mode === "dark" ? "background.paper" : theme.palette.error.main),
-                  border: "1px solid",
-                  borderColor: (theme) => (theme.palette.mode === "dark" ? "divider" : theme.palette.error.main),
-                  boxShadow: 1,
-                  "&:hover": {
-                    bgcolor: (theme) => (theme.palette.mode === "dark" ? "action.hover" : theme.palette.error.dark),
-                  },
-                }}
-              >
+          {recordingState === "recording" ? (
+            <Box
+              sx={{
+                position: "absolute",
+                inset: 0,
+                px: 0.5,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <RoundButton label={t("agentChat.voice.cancel")} tone="error" size={26} onClick={cancelRecording}>
                 <LuX size={16} />
-              </IconButton>
-            </Tooltip>
-          ) : null}
-          {recordingState === "recording" || recordingState === "ready" ? (
-            <Tooltip title={t("agentChat.voice.submit")} placement="top">
-              <IconButton
-                aria-label={t("agentChat.voice.submit")}
-                onClick={handleSubmit}
-                sx={{
-                  position: "absolute",
-                  right: 4,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  width: 26,
-                  height: 26,
-                  borderRadius: "50%",
-                  color: (theme) =>
-                    theme.palette.mode === "dark" ? "common.white" : theme.palette.primary.contrastText,
-                  bgcolor: (theme) => (theme.palette.mode === "dark" ? "background.paper" : theme.palette.primary.main),
-                  border: "1px solid",
-                  borderColor: (theme) => (theme.palette.mode === "dark" ? "divider" : theme.palette.primary.main),
-                  boxShadow: 1,
-                  "&:hover": {
-                    bgcolor: (theme) => (theme.palette.mode === "dark" ? "action.hover" : theme.palette.primary.dark),
-                  },
-                }}
-              >
+              </RoundButton>
+              <RoundButton label={t("agentChat.voice.submit")} tone="primary" size={26} onClick={sendRecording}>
                 <LuArrowUp size={16} />
-              </IconButton>
-            </Tooltip>
+              </RoundButton>
+            </Box>
           ) : null}
         </Box>
       </span>
