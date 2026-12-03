@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { editorSettingsStore } from "@renderer/domains/preferences";
+import { editorPreference } from "@renderer/domains/preferences";
+import { cachedPreference, seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
-import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { useImperativeHandle, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MultiFileDiffViewer } from "./MultiFileDiffViewer";
@@ -98,7 +99,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   lastCodeViewOptions = undefined;
-  editorSettingsStore.setState({ wordWrap: true, editorFontSize: 13, codeThemePreference: "yishan" });
+  seedPreference(editorPreference);
 });
 
 const files: FileDiffEntry[] = [
@@ -190,28 +191,26 @@ describe("MultiFileDiffViewer", () => {
     expect(screen.getByText("content:src/alpha.ts")).toBeTruthy();
   });
 
-  describe("word wrap from editor settings store", () => {
-    it("passes overflow: wrap to CodeView when store wordWrap is true by default", () => {
-      editorSettingsStore.setState({ wordWrap: true });
+  describe("word wrap from the editor settings", () => {
+    it("passes overflow: wrap to CodeView when wordWrap is true by default", () => {
+      seedPreference(editorPreference);
       renderWithAppTheme(<MultiFileDiffViewer files={files} />);
 
       expect(lastCodeViewOptions).toBeDefined();
       expect(lastCodeViewOptions?.overflow).toBe("wrap");
     });
 
-    it("updates the store and passes overflow: scroll to CodeView after clicking the wrap toggle", () => {
-      editorSettingsStore.setState({ wordWrap: true });
+    it("saves the setting and passes overflow: scroll to CodeView after clicking the wrap toggle", async () => {
+      seedPreference(editorPreference);
       renderWithAppTheme(<MultiFileDiffViewer files={files} />);
 
       expect(lastCodeViewOptions?.overflow).toBe("wrap");
-      expect(editorSettingsStore.getState().wordWrap).toBe(true);
 
       fireEvent.click(screen.getByRole("button", { name: "files.diffToolbar.toggleWrap" }));
 
-      expect(editorSettingsStore.getState().wordWrap).toBe(false);
+      expect(cachedPreference(editorPreference)?.wordWrap).toBe(false);
 
-      // The CodeView options should reflect the new store state after re-render
-      expect(lastCodeViewOptions?.overflow).toBe("scroll");
+      await waitFor(() => expect(lastCodeViewOptions?.overflow).toBe("scroll"));
     });
   });
 });

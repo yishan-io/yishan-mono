@@ -9,7 +9,7 @@ import { lazy } from "react";
  * - Cross-domain views (agent / workspace / terminal / notification / node /
  *   organization): their domain indexes import the settings index back
  *   (agent chat uses keybindingSettingsStore, files editors use
- *   editorSettingsStore / useCodeTheme), so an eager settings→domain edge
+ * editorPreference / useCodeTheme), so an eager settings→domain edge
  *   closes the eval-time cycle and breaks ~30 tests (TDZ / i18n-mock
  *   ordering errors).
  * - DaemonSettingsView imports the files index (useDialogRegistration route);

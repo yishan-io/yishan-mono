@@ -1,7 +1,6 @@
-import { editorSettingsStore } from "@renderer/domains/preferences";
+import { editorPreference, useCodeTheme, useDisplayPreference } from "@renderer/domains/preferences";
 import type * as MonacoNs from "monaco-editor";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useCodeTheme } from "../../../../../domains/preferences";
 import { createMonacoFileEditor, replaceEditorContentPreservingViewState } from "./createMonacoFileEditor";
 import { isMarkdownFile } from "./editorLanguage";
 import { loadMonacoSetup } from "./monacoLoader";
@@ -46,8 +45,7 @@ export function useMonacoFileEditor({
   onSave,
 }: UseMonacoFileEditorProps): UseMonacoFileEditorReturn {
   const { themeName, mode } = useCodeTheme();
-  const editorFontSize = editorSettingsStore((s) => s.editorFontSize);
-  const wordWrapEnabled = editorSettingsStore((s) => s.wordWrap);
+  const { fontSize: editorFontSize, wordWrap: wordWrapEnabled } = useDisplayPreference(editorPreference);
 
   const editorHostRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<MonacoNs.editor.IStandaloneCodeEditor | null>(null);

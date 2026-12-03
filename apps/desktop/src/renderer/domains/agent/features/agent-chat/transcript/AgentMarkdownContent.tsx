@@ -11,8 +11,7 @@ import {
   toWorkspaceRelativePath,
   useMarkdownStyles,
 } from "@renderer/domains/files";
-import { editorSettingsStore } from "@renderer/domains/preferences";
-import { useCodeTheme } from "@renderer/domains/preferences";
+import { editorPreference, useCodeTheme, useDisplayPreference } from "@renderer/domains/preferences";
 import { getWorkspaces } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef, useState } from "react";
@@ -116,7 +115,7 @@ export function AgentMarkdownContent({ content, workspacePath, renderMode = "fin
   const theme = useTheme();
   const tabs = useTabs();
   const { palette: codePalette, mode: codeMode } = useCodeTheme();
-  const editorFontSize = editorSettingsStore((state) => state.editorFontSize);
+  const { fontSize: editorFontSize } = useDisplayPreference(editorPreference);
   const styles = useMarkdownStyles(theme, 14, codePalette, editorFontSize, codeMode);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [html, setHtml] = useState("");

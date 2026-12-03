@@ -8,12 +8,13 @@ import type { Preference } from "../preference";
 export const PREFERENCE_SCOPE = "user";
 
 export const preferenceQueries = {
-  /** Only this app writes them, so a loaded value stays fresh. */
+  /** Hooks wait for sign-in. Only this app writes the values, so a loaded one stays fresh. */
   value: <T>({ userId, daemonId }: QueryScope, preference: Preference<T>) =>
     queryOptions({
       queryKey: [{ userId, daemonId }, "preference", preference.key],
       queryFn: () => loadPreference(preference),
       networkMode: "always",
+      enabled: userId !== null,
       staleTime: Number.POSITIVE_INFINITY,
       gcTime: Number.POSITIVE_INFINITY,
     }),

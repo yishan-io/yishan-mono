@@ -1,5 +1,5 @@
 import { MenuItem, Stack, Switch } from "@mui/material";
-import { editorSettingsStore } from "@renderer/domains/preferences";
+import { editorPreference, updatePreference, usePreference } from "@renderer/domains/preferences";
 import { CODE_THEME_FAMILIES, type CodeThemeFamilyId } from "@renderer/ui/codeThemes";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
@@ -16,12 +16,10 @@ const FONT_SIZE_OPTIONS: number[] = Array.from(
 /** Renders editor code display preference controls. */
 export function EditorSettingsView() {
   const { t } = useTranslation();
-  const codeThemePreference = editorSettingsStore((state) => state.codeThemePreference);
-  const setCodeThemePreference = editorSettingsStore((state) => state.setCodeThemePreference);
-  const editorFontSize = editorSettingsStore((state) => state.editorFontSize);
-  const setEditorFontSize = editorSettingsStore((state) => state.setEditorFontSize);
-  const wordWrap = editorSettingsStore((state) => state.wordWrap);
-  const setWordWrap = editorSettingsStore((state) => state.setWordWrap);
+  const settings = usePreference(editorPreference);
+  if (!settings) return null;
+
+  const save = (change: Partial<typeof settings>) => void updatePreference(editorPreference, change);
 
   return (
     <>
@@ -36,9 +34,9 @@ export function EditorSettingsView() {
           control={
             <SettingsCompactSelect
               width={240}
-              value={codeThemePreference}
+              value={settings.codeTheme}
               onChange={(event) => {
-                setCodeThemePreference(event.target.value as CodeThemeFamilyId);
+                save({ codeTheme: event.target.value as CodeThemeFamilyId });
               }}
               slotProps={{
                 input: {
@@ -60,9 +58,9 @@ export function EditorSettingsView() {
           control={
             <SettingsCompactSelect
               width={240}
-              value={String(editorFontSize)}
+              value={String(settings.fontSize)}
               onChange={(event) => {
-                setEditorFontSize(Number(event.target.value));
+                save({ fontSize: Number(event.target.value) });
               }}
               slotProps={{
                 input: {
@@ -84,9 +82,9 @@ export function EditorSettingsView() {
           control={
             <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexShrink: 0 }}>
               <Switch
-                checked={wordWrap}
+                checked={settings.wordWrap}
                 onChange={(event) => {
-                  setWordWrap(event.target.checked);
+                  save({ wordWrap: event.target.checked });
                 }}
                 slotProps={{
                   input: {

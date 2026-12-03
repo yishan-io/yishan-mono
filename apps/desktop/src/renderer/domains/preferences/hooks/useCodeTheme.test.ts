@@ -2,9 +2,10 @@
 
 import { useMediaQuery } from "@mui/material";
 import { CODE_THEME_FAMILIES, type CodeThemeFamilyId, resolveCodeTheme } from "@renderer/ui/codeThemes";
-import { renderHook } from "@testing-library/react";
+import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { editorSettingsStore } from "../state/editorSettingsStore";
+import { seedPreference } from "../preference.testUtils";
+import { editorPreference } from "../queries/editorPreference";
 import { useCodeTheme } from "./useCodeTheme";
 import { AppThemePreferenceProvider } from "./useThemePreference";
 
@@ -24,7 +25,7 @@ afterEach(() => {
 
 describe("useCodeTheme", () => {
   beforeEach(() => {
-    editorSettingsStore.setState({ codeThemePreference: "yishan" });
+    seedPreference(editorPreference, { codeTheme: "yishan" });
     mockUseMediaQuery.mockReturnValue(false);
   });
 
@@ -55,7 +56,7 @@ describe("useCodeTheme", () => {
     "resolves %s-light themeName and palette correctly",
     (familyId) => {
       mockUseMediaQuery.mockReturnValue(false); // ensure light
-      editorSettingsStore.setState({ codeThemePreference: familyId });
+      seedPreference(editorPreference, { codeTheme: familyId });
       const { result } = renderHook(() => useCodeTheme(), {
         wrapper: AppThemePreferenceProvider,
       });
@@ -69,7 +70,7 @@ describe("useCodeTheme", () => {
     "resolves %s-dark themeName and palette correctly",
     (familyId) => {
       mockUseMediaQuery.mockReturnValue(true); // ensure dark
-      editorSettingsStore.setState({ codeThemePreference: familyId });
+      seedPreference(editorPreference, { codeTheme: familyId });
       const { result } = renderHook(() => useCodeTheme(), {
         wrapper: AppThemePreferenceProvider,
       });
@@ -79,18 +80,17 @@ describe("useCodeTheme", () => {
     },
   );
 
-  it("reacts to codeThemePreference changes", () => {
+  it("reacts to code theme changes", async () => {
     mockUseMediaQuery.mockReturnValue(false); // light
-    const { result, rerender } = renderHook(() => useCodeTheme(), {
+    const { result } = renderHook(() => useCodeTheme(), {
       wrapper: AppThemePreferenceProvider,
     });
 
     expect(result.current.themeName).toBe("yishan-light");
 
-    editorSettingsStore.setState({ codeThemePreference: "dracula" });
-    rerender();
+    seedPreference(editorPreference, { codeTheme: "dracula" });
 
-    expect(result.current.themeName).toBe("dracula-light");
+    await waitFor(() => expect(result.current.themeName).toBe("dracula-light"));
   });
 
   it("reacts to themeMode changes", () => {

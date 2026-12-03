@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { sessionStore } from "@renderer/domains/session";
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -18,6 +19,7 @@ afterEach(cleanup);
 
 describe("WorkspaceSettingsView", () => {
   it("shows the stored default context and stores a change", async () => {
+    sessionStore.setState({ currentUser: { id: "user-1", email: "user@example.com", name: null, avatarUrl: null } });
     mocked.get.mockResolvedValue({ found: false });
     renderWithQueryClient(<WorkspaceSettingsView />);
     const toggle = screen.getByRole("switch", { name: "settings.workspace.defaultContext.label" }) as HTMLInputElement;

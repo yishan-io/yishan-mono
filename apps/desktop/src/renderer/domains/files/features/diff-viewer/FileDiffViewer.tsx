@@ -2,8 +2,7 @@ import { Box, IconButton, Tooltip } from "@mui/material";
 import { parseDiffFromFile } from "@pierre/diffs";
 import type { SelectedLineRange } from "@pierre/diffs";
 import { FileDiff } from "@pierre/diffs/react";
-import { editorSettingsStore } from "@renderer/domains/preferences";
-import { useCodeTheme } from "@renderer/domains/preferences";
+import { editorPreference, updatePreference, useCodeTheme, useDisplayPreference } from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { FindBar } from "@renderer/ui/common/FindBar";
 import { getDiffCssVariablesForPalette } from "@renderer/ui/file/diffTheme";
@@ -32,8 +31,7 @@ type FileDiffViewerProps = {
 export function FileDiffViewer({ filePath, oldContent, newContent, onOpenFile }: FileDiffViewerProps) {
   const { t } = useTranslation();
   const { palette, themeName, mode } = useCodeTheme();
-  const editorFontSize = editorSettingsStore((s) => s.editorFontSize);
-  const wordWrap = editorSettingsStore((s) => s.wordWrap);
+  const { fontSize: editorFontSize, wordWrap } = useDisplayPreference(editorPreference);
   const diffLineHeight = Math.round(editorFontSize * 1.5);
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -164,7 +162,7 @@ export function FileDiffViewer({ filePath, oldContent, newContent, onOpenFile }:
           </IconButton>
         </Tooltip>
         <Tooltip title={wordWrap ? t("files.diffToolbar.noWrap") : t("files.diffToolbar.wrap")}>
-          <IconButton onClick={() => editorSettingsStore.getState().setWordWrap(!wordWrap)} sx={{ ml: 0.5 }}>
+          <IconButton onClick={() => void updatePreference(editorPreference, { wordWrap: !wordWrap })} sx={{ ml: 0.5 }}>
             <LuWrapText size={14} />
           </IconButton>
         </Tooltip>

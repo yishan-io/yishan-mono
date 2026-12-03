@@ -2,8 +2,7 @@ import { Box } from "@mui/material";
 import type { CodeViewDiffItem } from "@pierre/diffs";
 import { CodeView } from "@pierre/diffs/react";
 import type { CodeViewHandle } from "@pierre/diffs/react";
-import { editorSettingsStore } from "@renderer/domains/preferences";
-import { useCodeTheme } from "@renderer/domains/preferences";
+import { editorPreference, updatePreference, useCodeTheme, useDisplayPreference } from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { FindBar } from "@renderer/ui/common/FindBar";
 import { DiffFileHeader } from "@renderer/ui/file/DiffFileHeader";
@@ -47,8 +46,7 @@ type CustomHeaderItem = {
 export function MultiFileDiffViewer({ files, onOpenFile }: MultiFileDiffViewerProps) {
   const { t } = useTranslation();
   const { palette, themeName, mode } = useCodeTheme();
-  const editorFontSize = editorSettingsStore((s) => s.editorFontSize);
-  const wordWrap = editorSettingsStore((s) => s.wordWrap);
+  const { fontSize: editorFontSize, wordWrap } = useDisplayPreference(editorPreference);
   const diffLineHeight = Math.round(editorFontSize * 1.5);
 
   const codeViewRef = useRef<CodeViewHandle<undefined>>(null);
@@ -179,7 +177,7 @@ export function MultiFileDiffViewer({ files, onOpenFile }: MultiFileDiffViewerPr
         <DiffToolbarButton
           label={t("files.diffToolbar.toggleWrap")}
           hint={t(wordWrap ? "files.diffToolbar.noWrap" : "files.diffToolbar.wrap")}
-          onClick={() => editorSettingsStore.getState().setWordWrap(!wordWrap)}
+          onClick={() => void updatePreference(editorPreference, { wordWrap: !wordWrap })}
         >
           <LuWrapText size={14} />
         </DiffToolbarButton>

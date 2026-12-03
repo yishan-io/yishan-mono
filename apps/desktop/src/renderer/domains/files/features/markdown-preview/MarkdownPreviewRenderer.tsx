@@ -1,7 +1,6 @@
 import { Box, Typography, useTheme } from "@mui/material";
+import { editorPreference, useCodeTheme, useDisplayPreference } from "@renderer/domains/preferences";
 import { displaySettingsStore } from "@renderer/domains/preferences";
-import { editorSettingsStore } from "@renderer/domains/preferences";
-import { useCodeTheme } from "@renderer/domains/preferences";
 import { MarkdownOutline } from "@renderer/ui/file/MarkdownOutline";
 import { MetadataTable } from "@renderer/ui/file/MetadataTable";
 import { memo, useMemo, useRef } from "react";
@@ -36,7 +35,7 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
   const setIsMarkdownOutlineVisible = displaySettingsStore((state) => state.setIsMarkdownOutlineVisible);
   const baseFontSize = MARKDOWN_PREVIEW_BASE_FONT_SIZE_BY_MODE[markdownPreviewFontSize];
   const { palette: codePalette, mode: codeMode } = useCodeTheme();
-  const editorFontSize = editorSettingsStore((state) => state.editorFontSize);
+  const { fontSize: editorFontSize } = useDisplayPreference(editorPreference);
   const styles = useMarkdownStyles(theme, baseFontSize, codePalette, editorFontSize, codeMode);
   const {
     metadata,

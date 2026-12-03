@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { editorSettingsStore } from "@renderer/domains/preferences";
+import { editorPreference } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -50,7 +51,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   lastFileDiffOptions = undefined;
-  editorSettingsStore.setState({ wordWrap: true, editorFontSize: 13, codeThemePreference: "yishan" });
+  seedPreference(editorPreference);
 });
 
 describe("FileDiffViewer", () => {

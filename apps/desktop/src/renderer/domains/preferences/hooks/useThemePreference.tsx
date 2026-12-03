@@ -3,10 +3,11 @@ import type { AppThemeMode } from "@renderer/ui/theme";
 import { TYPOGRAPHY_TOKENS } from "@yishan-io/design-tokens";
 import { createCssThemeVariables } from "@yishan-io/design-tokens/v1/css";
 import { type ReactNode, createContext, useContext, useLayoutEffect, useMemo } from "react";
+import { editorPreference } from "../queries/editorPreference";
 import { displaySettingsStore } from "../state/displaySettingsStore";
-import { editorSettingsStore } from "../state/editorSettingsStore";
 import type { AppThemePreference } from "../state/themePreference";
 import { resolveAppThemeMode } from "../state/themePreference";
+import { useDisplayPreference } from "./usePreference";
 
 type AppThemePreferenceContextValue = {
   themePreference: AppThemePreference;
@@ -40,7 +41,7 @@ export function AppThemePreferenceProvider({ children }: { children: ReactNode }
     rootElement.style.setProperty("--yishan-font-mono", TYPOGRAPHY_TOKENS.monoFontFamily);
   }, [themeMode]);
 
-  const editorFontSize = editorSettingsStore((s) => s.editorFontSize);
+  const { fontSize: editorFontSize } = useDisplayPreference(editorPreference);
   useLayoutEffect(() => {
     if (typeof document === "undefined") {
       return;

@@ -1,7 +1,7 @@
 import { Box } from "@mui/material";
 import type { FileDiffMetadata } from "@pierre/diffs";
 import { FileDiff } from "@pierre/diffs/react";
-import { editorSettingsStore, useCodeTheme } from "@renderer/domains/preferences";
+import { editorPreference, useCodeTheme, useDisplayPreference } from "@renderer/domains/preferences";
 import { DiffToolCard } from "@renderer/ui/agent/tool-cards/DiffToolCard";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { getDiffCssVariablesForPalette } from "@renderer/ui/file/diffTheme";
@@ -49,7 +49,7 @@ export function DiffToolCall({
 /** The changes of one call; the raw patch when it could not be parsed. */
 function ToolDiff({ diff, patch }: { diff: FileDiffMetadata | null; patch: string }) {
   const { palette, themeName, mode } = useCodeTheme();
-  const editorFontSize = editorSettingsStore((s) => s.editorFontSize);
+  const { fontSize: editorFontSize } = useDisplayPreference(editorPreference);
   const diffLineHeight = Math.round(editorFontSize * 1.5);
   const rawLines = useMemo(() => {
     const lineCounts = new Map<string, number>();

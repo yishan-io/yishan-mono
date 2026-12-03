@@ -1,5 +1,6 @@
 import { getMonacoThemeName, resolveCodeTheme } from "@renderer/ui/codeThemes";
-import { editorSettingsStore } from "../state/editorSettingsStore";
+import { editorPreference } from "../queries/editorPreference";
+import { useDisplayPreference } from "./usePreference";
 import { useThemePreference } from "./useThemePreference";
 
 /**
@@ -9,11 +10,11 @@ import { useThemePreference } from "./useThemePreference";
  */
 export function useCodeTheme() {
   const { themeMode } = useThemePreference();
-  const codeThemePreference = editorSettingsStore((s) => s.codeThemePreference);
+  const { codeTheme } = useDisplayPreference(editorPreference);
 
   return {
-    palette: resolveCodeTheme(codeThemePreference, themeMode),
-    themeName: getMonacoThemeName(codeThemePreference, themeMode),
+    palette: resolveCodeTheme(codeTheme, themeMode),
+    themeName: getMonacoThemeName(codeTheme, themeMode),
     mode: themeMode,
   };
 }

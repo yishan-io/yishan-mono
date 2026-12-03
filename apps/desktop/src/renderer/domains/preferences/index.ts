@@ -14,9 +14,9 @@ export {
 export { updatePreference } from "./updatePreference";
 export { externalAppPreference } from "./queries/externalAppPreference";
 export { getPreference } from "./queries/preferenceQueries";
-export { usePreference } from "./hooks/usePreference";
+export { useDisplayPreference, usePreference } from "./hooks/usePreference";
 export { type Preference, toFields } from "./preference";
-export { editorSettingsStore } from "./state/editorSettingsStore";
+export { editorPreference } from "./queries/editorPreference";
 export { keybindingSettingsStore } from "./state/keybindingSettingsStore";
 export type { AppThemePreference } from "./state/themePreference";
 export { useCodeTheme } from "./hooks/useCodeTheme";

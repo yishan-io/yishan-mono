@@ -8,3 +8,8 @@ import { preferenceQueries } from "../queries/preferenceQueries";
 export function usePreference<T>(preference: Preference<T>): T | undefined {
   return useQuery(preferenceQueries.value(useQueryScope(), preference), rendererQueryClient).data;
 }
+
+/** The value to show: the stored one, or the defaults until it has loaded. Only for how things look. */
+export function useDisplayPreference<T>(preference: Preference<T>): T {
+  return usePreference(preference) ?? preference.parse(undefined);
+}

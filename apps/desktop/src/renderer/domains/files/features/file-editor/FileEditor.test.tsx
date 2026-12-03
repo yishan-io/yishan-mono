@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
+import { editorPreference } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { createElement, forwardRef, useImperativeHandle } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { displaySettingsStore } from "../../../../domains/preferences/state/displaySettingsStore";
-import { editorSettingsStore } from "../../../../domains/preferences/state/editorSettingsStore";
 import { FileEditor } from "./FileEditor";
 
 // Stub useMediaQuery so AppThemePreferenceProvider resolves themeMode
@@ -317,19 +318,21 @@ describe("FileEditor", () => {
     expect(createCountAfterMount).toBeGreaterThan(0);
 
     act(() => {
-      editorSettingsStore.setState({ editorFontSize: 15, wordWrap: false });
+      seedPreference(editorPreference, { fontSize: 15, wordWrap: false });
       displaySettingsStore.setState({ themePreference: "dark" });
     });
 
+    await waitFor(() => {
+      expect(mockEditorState.updateOptionsCalls.at(-1)).toMatchObject({ fontSize: 15, wordWrap: "off" });
+    });
     expect(mockEditorState.createCount).toBe(createCountAfterMount);
-    expect(mockEditorState.updateOptionsCalls.at(-1)).toMatchObject({ fontSize: 15, wordWrap: "off" });
     await waitFor(() => {
       expect(mockEditorState.setThemeCalls).toContain("yishan-dark");
     });
 
     // Restore stores so later tests see defaults.
     displaySettingsStore.setState({ themePreference: "system" });
-    editorSettingsStore.setState({ editorFontSize: 13, wordWrap: true });
+    seedPreference(editorPreference);
   });
 
   it("recreates editor when path changes", async () => {
