@@ -63,10 +63,7 @@ describe("NavigatorView rows", () => {
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-1",
       displayProjectIds: ["repo-1"],
-      pullRequestByWorkspaceId: {},
-      currentBranchByWorkspaceId: {},
       changeTotalsByWorkspaceId: {},
-      setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
     };
 
     renderNavigatorView();
@@ -118,9 +115,6 @@ describe("NavigatorView rows", () => {
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-local-1",
       displayProjectIds: ["repo-1"],
-      pullRequestByWorkspaceId: {},
-      currentBranchByWorkspaceId: {},
-      setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
       changeTotalsByWorkspaceId: {
         "workspace-local-1": { additions: 2, deletions: 1 },
       },

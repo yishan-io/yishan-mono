@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { listWorkspacePullRequests } from "./listPullRequests";
+import { pullRequestQueries } from "./pullRequestQueries";
 
 const rpc = vi.hoisted(() => ({
   "workspace.listPullRequests": vi.fn(),
@@ -14,7 +15,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("listWorkspacePullRequests", () => {
+describe("pullRequestQueries.history", () => {
   it("lists recorded pull requests, parsing their metadata", async () => {
     const row = {
       workspaceId: "workspace-1",
@@ -33,7 +34,7 @@ describe("listWorkspacePullRequests", () => {
       ],
     });
 
-    const records = await listWorkspacePullRequests("workspace-1");
+    const records = await rendererQueryClient.fetchQuery(pullRequestQueries.history("workspace-1"));
 
     expect(rpc["workspace.listPullRequests"]).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
     expect(records).toEqual([

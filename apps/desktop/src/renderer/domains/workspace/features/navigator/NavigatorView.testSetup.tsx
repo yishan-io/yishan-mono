@@ -3,9 +3,10 @@
 import { WorkspaceGitInfo } from "@renderer/domains/git/features/workspace-git-info/WorkspaceGitInfo";
 import { externalAppPreference } from "@renderer/domains/preferences";
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { ExternalAppId } from "@shared/external-apps/externalApps";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -33,6 +34,7 @@ const mocked = vi.hoisted(() => {
   const listDetectedExternalAppIds = vi.fn();
   const reorderWorkspace = vi.fn();
   const moveProject = vi.fn();
+  const inspectGit = vi.fn(async (_params: unknown) => ({ currentBranch: "feature/live-branch" }));
   let rendererPlatform = "darwin";
 
   const stateRef: {
@@ -48,9 +50,6 @@ const mocked = vi.hoisted(() => {
       selectedProjectId: string;
       selectedWorkspaceId: string;
       displayProjectIds: string[];
-      pullRequestByWorkspaceId: Record<string, unknown>;
-      currentBranchByWorkspaceId: Record<string, string>;
-      setWorkspaceCurrentBranch: (workspaceId: string, branch: string) => void;
       changeTotalsByWorkspaceId: Record<string, { additions: number; deletions: number }>;
       agentStatusByWorkspaceId: Record<string, "running" | "waiting_input">;
       unreadToneByWorkspaceId: Record<string, "success" | "error">;
@@ -63,14 +62,6 @@ const mocked = vi.hoisted(() => {
       selectedProjectId: "",
       selectedWorkspaceId: "",
       displayProjectIds: [],
-      pullRequestByWorkspaceId: {},
-      currentBranchByWorkspaceId: {},
-      setWorkspaceCurrentBranch: (workspaceId: string, branch: string) => {
-        stateRef.current.currentBranchByWorkspaceId = {
-          ...stateRef.current.currentBranchByWorkspaceId,
-          [workspaceId]: branch,
-        };
-      },
       changeTotalsByWorkspaceId: {},
       agentStatusByWorkspaceId: {},
       unreadToneByWorkspaceId: {},
@@ -90,12 +81,6 @@ const mocked = vi.hoisted(() => {
     activateWorkspace,
     openEntryInExternalApp,
     listDetectedExternalAppIds,
-    setWorkspaceCurrentBranch: vi.fn((workspaceId: string, branch: string) => {
-      stateRef.current.currentBranchByWorkspaceId = {
-        ...stateRef.current.currentBranchByWorkspaceId,
-        [workspaceId]: branch,
-      };
-    }),
     get rendererPlatform() {
       return rendererPlatform;
     },
@@ -105,6 +90,7 @@ const mocked = vi.hoisted(() => {
     stateRef,
     reorderWorkspace,
     moveProject,
+    inspectGit,
     workspaceStore,
   };
 });
@@ -124,7 +110,8 @@ vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
 vi.mock("@renderer/transport/daemon", () => ({
   daemonClient: {
     subscribeConnectionStatus: vi.fn(() => () => {}),
-    call: vi.fn(async (method: string) => {
+    call: vi.fn(async (method: string, params: unknown) => {
+      if (method === "git.inspect") return mocked.inspectGit(params);
       throw new Error(`Unexpected daemon RPC: ${method}`);
     }),
   },
@@ -228,25 +215,6 @@ vi.mock("@renderer/domains/workspace/state/workspaceStore", async (importOrigina
   };
 });
 
-vi.mock("../../../git/state/gitProjectionStore", () => {
-  const project = (
-    selector: (state: {
-      pullRequestByWorkspaceId: Record<string, unknown>;
-      currentBranchByWorkspaceId: Record<string, string>;
-      changeTotalsByWorkspaceId: Record<string, { additions: number; deletions: number }>;
-      setWorkspaceCurrentBranch: (id: string, branch: string) => void;
-    }) => unknown,
-  ) =>
-    selector({
-      pullRequestByWorkspaceId: mocked.stateRef.current.pullRequestByWorkspaceId,
-      currentBranchByWorkspaceId: mocked.stateRef.current.currentBranchByWorkspaceId,
-      changeTotalsByWorkspaceId: mocked.stateRef.current.changeTotalsByWorkspaceId,
-      setWorkspaceCurrentBranch: mocked.stateRef.current.setWorkspaceCurrentBranch,
-    });
-  (project as unknown as { getState: () => typeof mocked.stateRef.current }).getState = () => mocked.stateRef.current;
-  return { gitProjectionStore: project };
-});
-
 vi.mock("../../../session/state/sessionStore", () => ({
   sessionStore: Object.assign(
     vi.fn((selector: (state: { selectedOrganizationId: string }) => unknown) =>
@@ -254,15 +222,6 @@ vi.mock("../../../session/state/sessionStore", () => ({
     ),
     { getState: () => ({ selectedOrganizationId: "org-1" }) },
   ),
-}));
-
-vi.mock("../../../git/commands/gitCommands", () => ({
-  // Full mock (no importOriginal) — importOriginal recurses through workspace ->
-  // create-workspace -> git index and leaks the real inspectGitRepository (D10).
-  inspectGitRepository: vi.fn(() => Promise.resolve({ isGitRepository: true, currentBranch: "feature/live-branch" })),
-  listGitBranches: vi.fn(async () => ({ branches: [] })),
-  listGitChanges: vi.fn(),
-  getGitAuthorName: vi.fn(),
 }));
 
 vi.mock("@renderer/platform/platform", () => ({
@@ -274,7 +233,7 @@ export const renderGitInfo: ComponentProps<typeof NavigatorView>["renderGitInfo"
 );
 
 export function renderNavigatorView() {
-  const queryClient = new QueryClient();
+  const queryClient = rendererQueryClient;
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
@@ -312,9 +271,6 @@ export function renderFolderList() {
     selectedProjectId: "local-folder",
     selectedWorkspaceId: "folder-1",
     displayProjectIds: ["repo-1"],
-    pullRequestByWorkspaceId: {},
-    currentBranchByWorkspaceId: {},
-    setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
     changeTotalsByWorkspaceId: {},
     agentStatusByWorkspaceId: {},
     unreadToneByWorkspaceId: {},
@@ -363,9 +319,6 @@ export function renderRepoList(
     selectedProjectId: "repo-1",
     selectedWorkspaceId,
     displayProjectIds: ["repo-1"],
-    pullRequestByWorkspaceId: {},
-    currentBranchByWorkspaceId: { "workspace-1": "feature/live-branch" },
-    setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
     changeTotalsByWorkspaceId: {
       "workspace-1": { additions: 12, deletions: 4 },
     },
@@ -375,7 +328,7 @@ export function renderRepoList(
   };
 
   seedPreference(externalAppPreference, { lastUsedId: lastUsedExternalAppId });
-  const queryClient = new QueryClient();
+  const queryClient = rendererQueryClient;
   const rendered = render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>

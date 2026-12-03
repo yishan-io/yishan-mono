@@ -107,29 +107,3 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
     console.error("Failed to refresh workspace git changes", error);
   }
 }
-
-/** Re-queries the daemon for the selected workspace pull request state. */
-export async function refreshWorkspacePullRequest(workspaceId: string): Promise<void> {
-  if (!workspaceId) {
-    return;
-  }
-
-  const workspace = getWorkspace(workspaceId);
-  if (!workspace) {
-    return;
-  }
-
-  // Folder workspaces have no git state nor pull requests: never query the daemon.
-  if (workspace?.kind === "folder") {
-    return;
-  }
-
-  try {
-    const refreshedWorkspace = await daemonClient.call("workspace.refreshPullRequest", { workspaceId });
-
-    gitProjectionStore.getState().setWorkspacePullRequest(workspaceId, refreshedWorkspace.pullRequest);
-  } catch (error) {
-    console.error("Failed to refresh workspace pull request", error);
-    throw error;
-  }
-}

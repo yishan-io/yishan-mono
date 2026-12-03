@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 interface PullRequestEmptyStateProps {
   actionError: string | null;
   isRefreshing: boolean;
-  onRefresh: () => Promise<void>;
+  onRefresh: () => void;
   worktreePath: string | undefined;
 }
 
@@ -28,12 +28,7 @@ export default function PullRequestEmptyState({
         <Typography variant="body2" sx={{ color: "text.secondary", textAlign: "center" }}>
           {t("workspace.pr.empty")}
         </Typography>
-        <Button
-          variant="outlined"
-          size="small"
-          onClick={() => void onRefresh()}
-          disabled={isRefreshing || !worktreePath}
-        >
+        <Button variant="outlined" size="small" onClick={onRefresh} disabled={isRefreshing || !worktreePath}>
           {isRefreshing ? t("workspace.pr.refreshing") : t("workspace.pr.refresh")}
         </Button>
         {actionError ? <Alert severity="error">{actionError}</Alert> : null}

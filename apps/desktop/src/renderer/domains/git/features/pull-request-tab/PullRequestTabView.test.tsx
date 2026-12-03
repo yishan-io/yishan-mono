@@ -1,59 +1,23 @@
 // @vitest-environment jsdom
 
-vi.mock("@renderer/domains/git", async () => {
-  const { livePrStatus } = await import("../../pull-request/gitPullRequestStatus");
-  const { BranchBadge } = await import("@renderer/ui/git/BranchBadge");
-  const { PullRequestIcon } = await import("@renderer/ui/git/PullRequestIcon");
-  const projectionState: Record<string, unknown> = { pullRequestByWorkspaceId: {}, currentBranchByWorkspaceId: {} };
-  const gitProjectionStore = Object.assign(vi.fn(), {
-    getState: () => projectionState,
-    setState: (next: Record<string, unknown>) => Object.assign(projectionState, next),
-  });
-  return {
-    gitProjectionStore,
-    livePrStatus,
-    BranchBadge,
-    PullRequestIcon,
-  };
-});
-
+import { workspaceStore } from "@renderer/domains/workspace";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { GitPrMergeParams, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { type PullRequestRecord, pullRequestQueries } from "../../queries/pullRequestQueries";
 import { getCheckStatePresentation } from "./PullRequestChecks";
 import { PullRequestTabView } from "./PullRequestTabView";
-import type { WorkspacePullRequestRecord } from "./listPullRequests";
 
 const mocked = vi.hoisted(() => ({
   openLink: vi.fn(),
   mergePullRequest: vi.fn(),
   closePullRequest: vi.fn(),
-  refreshWorkspacePullRequest: vi.fn(),
-  state: {
-    selectedWorkspaceId: "workspace-1",
-    pullRequest: undefined as WorkspacePullRequest | undefined,
-    historicalPullRequests: [] as WorkspacePullRequestRecord[],
-    isLoading: false,
-  },
+  refreshWorkspacePullRequest: vi.fn(async (_input: unknown): Promise<object> => ({})),
+  listPullRequests: vi.fn(async (): Promise<object> => ({ pullRequests: [] })),
 }));
 
-const navMock = vi.hoisted(() => {
-  const navStoreState: { activeProjectId: string; activeWorkspaceId: string } = {
-    activeProjectId: "",
-    activeWorkspaceId: "",
-  };
-  return {
-    navStoreState,
-    navStore: {
-      getState: () => navStoreState,
-      setState: (s: Record<string, unknown>) => Object.assign(navStoreState, s),
-    },
-  };
-});
-
-vi.mock("@renderer/domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: navMock.navStore,
-}));
 vi.mock("react-i18next", () => ({
   initReactI18next: {
     type: "3rdParty",
@@ -72,26 +36,33 @@ vi.mock("@renderer/domains/browser", async (importOriginal) => {
   };
 });
 
-vi.mock("../../../../domains/git/commands/gitProjectionCommands", () => ({
-  refreshWorkspacePullRequest: mocked.refreshWorkspacePullRequest,
-}));
-
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
+    "workspace.refreshPullRequest": (options: unknown) => mocked.refreshWorkspacePullRequest(options),
+    "workspace.listPullRequests": () => mocked.listPullRequests(),
     "git.prMerge": (options: GitPrMergeParams) => mocked.mergePullRequest(options),
     "git.prClose": (options: { workspaceId: string; prNumber: number }) => mocked.closePullRequest(options),
   });
 });
 
-vi.mock("./useWorkspacePullRequestState", () => ({
-  useWorkspacePullRequestState: () => mocked.state,
-}));
+const liveKey = (workspaceId: string) => pullRequestQueries.live(workspaceId).queryKey;
 
-const initialProjectionStoreState = gitProjectionStore.getState();
+/** The live pull request the daemon last reported for workspace-1. */
+function setLivePullRequest(pullRequest: WorkspacePullRequest) {
+  rendererQueryClient.setQueryData(liveKey("workspace-1"), pullRequest);
+}
+
+function renderView() {
+  return render(
+    <QueryClientProvider client={rendererQueryClient}>
+      <PullRequestTabView />
+    </QueryClientProvider>,
+  );
+}
 
 function setupSelectedWorkspace() {
-  navMock.navStore.setState({
+  workspaceStore.setState({
     activeWorkspaceId: "workspace-1",
   });
 
@@ -99,8 +70,8 @@ function setupSelectedWorkspace() {
 }
 
 function buildHistoricalPullRequest(
-  overrides: Partial<WorkspacePullRequestRecord> & Pick<WorkspacePullRequestRecord, "id" | "prId" | "state">,
-): WorkspacePullRequestRecord {
+  overrides: Partial<PullRequestRecord> & Pick<PullRequestRecord, "id" | "prId" | "state">,
+): PullRequestRecord {
   return {
     id: overrides.id,
     workspaceId: "workspace-1",
@@ -119,38 +90,40 @@ function buildHistoricalPullRequest(
 
 afterEach(() => {
   cleanup();
-  gitProjectionStore.setState(initialProjectionStoreState, true);
   mocked.openLink.mockReset();
   mocked.mergePullRequest.mockReset();
   mocked.closePullRequest.mockReset();
-  mocked.refreshWorkspacePullRequest.mockReset();
-  mocked.state.pullRequest = undefined;
-  mocked.state.historicalPullRequests = [];
-  mocked.state.isLoading = false;
+  mocked.refreshWorkspacePullRequest.mockReset().mockResolvedValue({});
+  mocked.listPullRequests.mockReset().mockResolvedValue({ pullRequests: [] });
+  rendererQueryClient.clear();
 });
 
 describe("PullRequestTabView", () => {
-  it("renders empty state when no PR exists", () => {
+  it("renders empty state when no PR exists", async () => {
     setupSelectedWorkspace();
 
-    render(<PullRequestTabView />);
+    renderView();
 
-    expect(screen.getByText("workspace.pr.empty")).toBeTruthy();
+    expect(await screen.findByText("workspace.pr.empty")).toBeTruthy();
     expect(screen.getByRole("button", { name: "workspace.pr.refresh" })).toBeTruthy();
   });
 
-  it("refreshes daemon PR state from the empty state button", () => {
+  it("refreshes daemon PR state from the empty state button", async () => {
     setupSelectedWorkspace();
-    render(<PullRequestTabView />);
+    renderView();
 
-    fireEvent.click(screen.getByRole("button", { name: "workspace.pr.refresh" }));
+    const refreshButton = await screen.findByRole("button", { name: "workspace.pr.refresh" });
+    mocked.refreshWorkspacePullRequest.mockClear();
+    fireEvent.click(refreshButton);
 
-    expect(mocked.refreshWorkspacePullRequest).toHaveBeenCalledWith("workspace-1");
+    await waitFor(() =>
+      expect(mocked.refreshWorkspacePullRequest).toHaveBeenCalledWith({ workspaceId: "workspace-1" }),
+    );
   });
 
-  it("renders PR checks and deployments", () => {
+  it("renders PR checks and deployments", async () => {
     setupSelectedWorkspace();
-    mocked.state.pullRequest = {
+    setLivePullRequest({
       number: 42,
       title: "Add PR tab",
       status: "review",
@@ -190,9 +163,9 @@ describe("PullRequestTabView", () => {
           environmentUrl: "https://prod.example.com",
         },
       ],
-    };
+    });
 
-    render(<PullRequestTabView />);
+    renderView();
 
     expect(screen.getByText("#42 Add PR tab")).toBeTruthy();
     expect(screen.getByText("workspace.pr.approved")).toBeTruthy();
@@ -207,13 +180,16 @@ describe("PullRequestTabView", () => {
     fireEvent.click(screen.getByRole("button", { name: "workspace.pr.viewDetails" }));
     expect(mocked.openLink).toHaveBeenCalledWith({ url: "https://github.com/acme/repo/pull/42" });
 
+    expect(mocked.refreshWorkspacePullRequest).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "workspace.pr.refresh" }));
-    expect(mocked.refreshWorkspacePullRequest).toHaveBeenCalledWith("workspace-1");
+    await waitFor(() =>
+      expect(mocked.refreshWorkspacePullRequest).toHaveBeenCalledWith({ workspaceId: "workspace-1" }),
+    );
   });
 
   it("closes the merge method menu after selecting a method", () => {
     setupSelectedWorkspace();
-    mocked.state.pullRequest = {
+    setLivePullRequest({
       number: 42,
       title: "Add PR tab",
       status: "open",
@@ -222,9 +198,9 @@ describe("PullRequestTabView", () => {
       url: "https://github.com/acme/repo/pull/42",
       checks: [],
       deployments: [],
-    };
+    });
 
-    render(<PullRequestTabView />);
+    renderView();
 
     const mergeButton = screen.getByRole("button", { name: "workspace.pr.merge" });
     const mergeMenuButton = mergeButton.parentElement?.querySelectorAll("button")[1];
@@ -245,8 +221,7 @@ describe("PullRequestTabView", () => {
       { id: "workspace-1", localPath: "/tmp/workspace-1" } as never,
       { id: "workspace-2", localPath: "/tmp/workspace-2" } as never,
     ]);
-    gitProjectionStore.setState({ pullRequestByWorkspaceId: {} });
-    mocked.state.pullRequest = {
+    setLivePullRequest({
       number: 42,
       title: "Add PR tab",
       status: "open",
@@ -255,7 +230,7 @@ describe("PullRequestTabView", () => {
       url: "https://github.com/acme/repo/pull/42",
       checks: [],
       deployments: [],
-    };
+    });
 
     let resolveMerge: (() => void) | undefined;
     mocked.mergePullRequest.mockImplementation(
@@ -265,11 +240,12 @@ describe("PullRequestTabView", () => {
         }),
     );
 
-    render(<PullRequestTabView />);
+    renderView();
 
     fireEvent.click(screen.getByRole("button", { name: "workspace.pr.merge" }));
+    await waitFor(() => expect(resolveMerge).toBeTruthy());
 
-    navMock.navStore.setState({
+    workspaceStore.setState({
       activeWorkspaceId: "workspace-2",
     });
 
@@ -278,15 +254,18 @@ describe("PullRequestTabView", () => {
       await Promise.resolve();
     });
 
-    expect(gitProjectionStore.getState().pullRequestByWorkspaceId["workspace-1"]).toEqual(
-      expect.objectContaining({ number: 42, complete: true, status: "merged" }),
+    await waitFor(() =>
+      expect(rendererQueryClient.getQueryData(liveKey("workspace-1"))).toEqual(
+        expect.objectContaining({ number: 42, complete: true, status: "merged" }),
+      ),
     );
-    expect(gitProjectionStore.getState().pullRequestByWorkspaceId["workspace-2"]).toBeUndefined();
+    expect(rendererQueryClient.getQueryData(liveKey("workspace-2"))).toBeNull();
   });
 
   it("renders the open historical PR fallback and past history entries", () => {
     setupSelectedWorkspace();
-    mocked.state.historicalPullRequests = [
+    mocked.listPullRequests.mockReturnValue(new Promise(() => {}));
+    rendererQueryClient.setQueryData(pullRequestQueries.history("workspace-1").queryKey, [
       buildHistoricalPullRequest({
         id: "history-open",
         prId: "43",
@@ -306,9 +285,9 @@ describe("PullRequestTabView", () => {
         baseBranch: "main",
         resolvedAt: "2024-01-02T00:00:00.000Z",
       }),
-    ];
+    ]);
 
-    render(<PullRequestTabView />);
+    renderView();
 
     expect(screen.getByText("#43 Fallback PR")).toBeTruthy();
     expect(screen.getByText("workspace.pr.history")).toBeTruthy();
@@ -317,4 +296,3 @@ describe("PullRequestTabView", () => {
 });
 
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
-import { gitProjectionStore } from "../../state/gitProjectionStore";

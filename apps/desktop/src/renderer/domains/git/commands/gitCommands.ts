@@ -30,22 +30,3 @@ export async function listGitChanges(params: { workspaceId: string }) {
     inFlightListGitChangesByWorkspaceId.delete(workspaceId);
   }
 }
-
-/** Inspects a workspace for git repository metadata including the current branch. */
-export async function inspectGitRepository(params: { workspaceId: string }): Promise<{
-  isGitRepository: boolean;
-  repositoryRoot?: string;
-  remoteUrl?: string;
-  currentBranch?: string;
-}> {
-  const workspace = getWorkspace(params.workspaceId);
-
-  // Folder workspaces have no git repository: never fire git.inspect for them.
-  if (workspace?.kind === "folder") {
-    return { isGitRepository: false };
-  }
-
-  return daemonClient.call("git.inspect", { workspaceId: params.workspaceId });
-}
-
-/** Lists available branch names for one workspace. */

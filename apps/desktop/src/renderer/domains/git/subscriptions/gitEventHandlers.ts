@@ -3,24 +3,20 @@
  * pull request updates and daemon reconnects bump the git refresh version or update the git projection.
  */
 import { getWorkspaces } from "@renderer/domains/workspace";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
-import { inspectGitRepository } from "../commands/gitCommands";
+import { branchQueries } from "../queries/branchQueries";
+import { pullRequestQueries } from "../queries/pullRequestQueries";
 import { gitProjectionStore } from "../state/gitProjectionStore";
 
 const GIT_REFRESH_COALESCE_MS = 2_000;
 
-async function refreshCurrentBranch(workspaceId: string, currentBranch: string | undefined): Promise<void> {
-  if (currentBranch !== undefined) {
-    gitProjectionStore.getState().setWorkspaceCurrentBranch(workspaceId, currentBranch);
-    return;
-  }
-  try {
-    const result = await inspectGitRepository({ workspaceId });
-    gitProjectionStore.getState().setWorkspaceCurrentBranch(workspaceId, result.currentBranch ?? "");
-  } catch {
-    // Non-fatal: the branch stays stale until the next git.changed event.
-  }
+/** Takes the new current branch, or reads it again when the event does not say. */
+function updateCurrentBranch(workspaceId: string, branch: string | undefined): void {
+  const { queryKey } = branchQueries.current(workspaceId);
+  if (branch === undefined) void rendererQueryClient.invalidateQueries({ queryKey });
+  else rendererQueryClient.setQueryData(queryKey, branch);
 }
 
 /** Starts the git event handlers; `subscribe` is the daemon event source (tests pass a fake). */
@@ -49,7 +45,7 @@ export function startGitEventHandlers(subscribe: SubscribeDaemonEvent = subscrib
       const resolvedId =
         workspaceId ?? getWorkspaces().find((workspace) => workspace.localPath === workspaceWorktreePath)?.id;
       if (resolvedId) {
-        void refreshCurrentBranch(resolvedId, currentBranch);
+        updateCurrentBranch(resolvedId, currentBranch);
       }
     },
   );
@@ -57,7 +53,8 @@ export function startGitEventHandlers(subscribe: SubscribeDaemonEvent = subscrib
     scheduleGitRefresh(workspaceWorktreePath);
   });
   const stopPullRequestUpdated = subscribe("workspace.pullRequest.updated", ({ workspaceId, pullRequest }) => {
-    gitProjectionStore.getState().setWorkspacePullRequest(workspaceId, pullRequest);
+    rendererQueryClient.setQueryData(pullRequestQueries.live(workspaceId).queryKey, pullRequest ?? null);
+    void rendererQueryClient.invalidateQueries({ queryKey: pullRequestQueries.history(workspaceId).queryKey });
   });
 
   // Changes made while the daemon was unreachable sent no events: refresh every worktree on reconnect.

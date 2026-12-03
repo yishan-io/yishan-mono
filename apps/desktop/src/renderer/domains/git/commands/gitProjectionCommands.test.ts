@@ -2,10 +2,9 @@
 
 import { workspaceStore } from "@renderer/domains/workspace";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { refreshWorkspaceGitChanges, refreshWorkspacePullRequest } from "./gitProjectionCommands";
+import { refreshWorkspaceGitChanges } from "./gitProjectionCommands";
 
 const rpcMocks = vi.hoisted(() => ({
-  refreshWorkspacePullRequest: vi.fn(),
   listGitChanges: vi.fn(),
   getBranchDiffSummary: vi.fn(),
   gitInspect: vi.fn(async () => ({ isGitRepository: true })),
@@ -14,7 +13,6 @@ const rpcMocks = vi.hoisted(() => ({
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
-    "workspace.refreshPullRequest": rpcMocks.refreshWorkspacePullRequest,
     "git.inspectPath": rpcMocks.gitInspect,
     "git.listChanges": rpcMocks.listGitChanges,
     "git.branchDiffSummary": rpcMocks.getBranchDiffSummary,
@@ -31,48 +29,6 @@ afterEach(() => {
 });
 
 describe("gitProjectionCommands", () => {
-  it("does not refresh pull request for a folder workspace (no daemon PR call)", async () => {
-    seedProjects([]);
-
-    await refreshWorkspacePullRequest("folder-workspace-1");
-
-    expect(rpcMocks.refreshWorkspacePullRequest).not.toHaveBeenCalled();
-  });
-
-  it("refreshes one workspace pull request through the daemon", async () => {
-    seedWorkspaces([
-      {
-        id: "workspace-1",
-        projectId: "repo-1",
-        organizationId: "org-1",
-        name: "Workspace 1",
-        sourceBranch: "",
-        branch: "feature-a",
-        localPath: "/tmp/workspaces/workspace-1",
-      },
-    ]);
-    rpcMocks.refreshWorkspacePullRequest.mockResolvedValueOnce({
-      id: "workspace-1",
-      path: "/tmp/workspace-1",
-      pullRequest: {
-        number: 42,
-        title: "Add refresh button",
-        status: "OPEN",
-      },
-    });
-
-    await refreshWorkspacePullRequest("workspace-1");
-
-    expect(rpcMocks.refreshWorkspacePullRequest).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-    });
-    expect(gitProjectionStore.getState().pullRequestByWorkspaceId["workspace-1"]).toEqual({
-      number: 42,
-      title: "Add refresh button",
-      status: "OPEN",
-    });
-  });
-
   it("refreshes git changes count through backend service", async () => {
     const setWorkspaceGitChangesCount = vi.fn();
     const setChangeTotals = vi.fn();

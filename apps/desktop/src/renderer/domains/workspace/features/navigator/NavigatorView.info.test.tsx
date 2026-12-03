@@ -1,19 +1,13 @@
 // @vitest-environment jsdom
 
-import {
-  mocked,
-  renderGitInfo,
-  renderNavigatorView,
-  renderRepoList,
-  setupNavigatorTests,
-} from "./NavigatorView.testSetup";
+import { mocked, renderNavigatorView, renderRepoList, setupNavigatorTests } from "./NavigatorView.testSetup";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { rendererQueryClient } from "@renderer/query/queryClient";
+import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { act, fireEvent, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import { inspectGitRepository } from "../../../git/commands/gitCommands";
-import { NavigatorView } from "./NavigatorView";
+import { branchQueries } from "../../../git/queries/branchQueries";
+import { pullRequestQueries } from "../../../git/queries/pullRequestQueries";
 
 describe("NavigatorView workspace info", () => {
   setupNavigatorTests();
@@ -45,15 +39,12 @@ describe("NavigatorView workspace info", () => {
 
   it("shows pull request info in workspace popover when one exists", async () => {
     vi.useFakeTimers();
-    const view = renderRepoList();
-    mocked.stateRef.current.pullRequestByWorkspaceId = {
-      "workspace-1": {
-        number: 42,
-        title: "Add PR tracking",
-        status: "review",
-      },
-    };
-    view.rerender(<NavigatorView renderGitInfo={renderGitInfo} />);
+    renderRepoList();
+    rendererQueryClient.setQueryData(pullRequestQueries.live("workspace-1").queryKey, {
+      number: 42,
+      title: "Add PR tracking",
+      status: "review",
+    } as WorkspacePullRequest);
 
     fireEvent.mouseEnter(screen.getByTestId("workspace-row-workspace-1"));
     await act(async () => {
@@ -102,7 +93,7 @@ describe("NavigatorView workspace info", () => {
 
   it("revalidates a stale cached branch when hovering a primary workspace", async () => {
     vi.useFakeTimers();
-    vi.mocked(inspectGitRepository).mockResolvedValueOnce({ isGitRepository: true, currentBranch: "feature/new" });
+    mocked.inspectGit.mockResolvedValueOnce({ currentBranch: "feature/new" });
     mocked.stateRef.current = {
       ...mocked.stateRef.current,
       projects: [
@@ -130,13 +121,11 @@ describe("NavigatorView workspace info", () => {
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-1",
       displayProjectIds: ["repo-1"],
-      pullRequestByWorkspaceId: {},
-      currentBranchByWorkspaceId: { "workspace-1": "feature/old" },
-      setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
       changeTotalsByWorkspaceId: {},
     };
 
-    const view = renderNavigatorView();
+    rendererQueryClient.setQueryData(branchQueries.current("workspace-1").queryKey, "feature/old");
+    renderNavigatorView();
 
     fireEvent.mouseEnter(screen.getByTestId("workspace-row-workspace-1"));
 
@@ -147,16 +136,8 @@ describe("NavigatorView workspace info", () => {
       await vi.runAllTimersAsync();
     });
 
-    view.rerender(
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter>
-          <NavigatorView renderGitInfo={renderGitInfo} />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-
     const infoPopper = screen.getByTestId("workspace-info-popper");
-    expect(vi.mocked(inspectGitRepository)).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
+    expect(mocked.inspectGit).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
     expect(infoPopper.textContent).toContain("workspace.info.branch: feature/new");
     expect(infoPopper.textContent).not.toContain("workspace.info.sourceBranch:");
     vi.useRealTimers();
@@ -164,8 +145,7 @@ describe("NavigatorView workspace info", () => {
 
   it("does not show source branch for primary workspace", async () => {
     vi.useFakeTimers();
-    vi.mocked(inspectGitRepository).mockResolvedValueOnce({
-      isGitRepository: true,
+    mocked.inspectGit.mockResolvedValueOnce({
       currentBranch: "feature/live-branch",
     });
     mocked.stateRef.current = {
@@ -195,10 +175,7 @@ describe("NavigatorView workspace info", () => {
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-1",
       displayProjectIds: ["repo-1"],
-      pullRequestByWorkspaceId: {},
-      currentBranchByWorkspaceId: { "workspace-1": "feature/live-branch" },
       changeTotalsByWorkspaceId: {},
-      setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
     };
 
     renderNavigatorView();
@@ -216,7 +193,7 @@ describe("NavigatorView workspace info", () => {
 
   it("does not show source branch for primary workspace even on main branch", async () => {
     vi.useFakeTimers();
-    vi.mocked(inspectGitRepository).mockResolvedValueOnce({ isGitRepository: true, currentBranch: "main" });
+    mocked.inspectGit.mockResolvedValueOnce({ currentBranch: "main" });
     mocked.stateRef.current = {
       ...mocked.stateRef.current,
       projects: [
@@ -244,8 +221,6 @@ describe("NavigatorView workspace info", () => {
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-1",
       displayProjectIds: ["repo-1"],
-      pullRequestByWorkspaceId: {},
-      currentBranchByWorkspaceId: {},
     };
     renderNavigatorView();
 

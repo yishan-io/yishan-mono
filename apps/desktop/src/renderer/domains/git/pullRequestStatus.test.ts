@@ -1,6 +1,6 @@
 import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { describe, expect, it } from "vitest";
-import { livePrStatus } from "./gitPullRequestStatus";
+import { livePrStatus } from "./pullRequestStatus";
 
 function buildPr(overrides: Partial<WorkspacePullRequest> = {}): WorkspacePullRequest {
   return {
@@ -17,7 +17,7 @@ function buildPr(overrides: Partial<WorkspacePullRequest> = {}): WorkspacePullRe
   } as WorkspacePullRequest;
 }
 
-describe("livePrStatus (rename candidate after P30)", () => {
+describe("livePrStatus", () => {
   it("returns merged for completed or merged pull requests", () => {
     expect(livePrStatus(buildPr({ complete: true }))).toBe("merged");
     expect(livePrStatus(buildPr({ status: "merged" }))).toBe("merged");

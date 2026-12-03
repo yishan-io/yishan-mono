@@ -1,10 +1,10 @@
 import { Divider, Stack, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
+import type { PullRequestRecord } from "../../queries/pullRequestQueries";
 import PullRequestHistoryRow from "./PullRequestHistoryRow";
-import type { WorkspacePullRequestRecord } from "./listPullRequests";
 
 interface Props {
-  pastPullRequests: WorkspacePullRequestRecord[];
+  pastPullRequests: PullRequestRecord[];
   showTopDivider: boolean;
 }
 

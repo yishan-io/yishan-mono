@@ -2,7 +2,7 @@
 
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { inspectGitRepository, listGitChanges } from "./gitCommands";
+import { listGitChanges } from "./gitCommands";
 
 const mocks = vi.hoisted(() => ({
   commitGitChanges: vi.fn(),
@@ -82,24 +82,5 @@ describe("gitCommands", () => {
 
     expect(result).toEqual({ staged: [], unstaged: [], untracked: [] });
     expect(mocks.listGitChanges).not.toHaveBeenCalled();
-  });
-
-  it("returns a non-git result for a folder workspace without calling the daemon inspect", async () => {
-    seedWorkspaces([
-      {
-        id: "folder-workspace-1",
-        projectId: "local-folder",
-        name: "Folder",
-        sourceBranch: "",
-        branch: "",
-        localPath: "/tmp/plain-folder",
-        kind: "folder",
-      },
-    ]);
-
-    const result = await inspectGitRepository({ workspaceId: "folder-workspace-1" });
-
-    expect(result).toEqual({ isGitRepository: false });
-    expect(mocks.gitInspect).not.toHaveBeenCalled();
   });
 });
