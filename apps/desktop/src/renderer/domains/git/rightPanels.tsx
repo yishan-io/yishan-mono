@@ -2,7 +2,7 @@ import type { RightPanel } from "@renderer/app/contracts/rightPanels";
 import { LuGitBranch, LuGitPullRequest } from "react-icons/lu";
 import { ChangesTabView } from "./features/changes-tab/ChangesTabView";
 import { PullRequestTabView } from "./features/pull-request-tab/PullRequestTabView";
-import { gitProjectionStore } from "./state/gitProjectionStore";
+import { useChangeTotals } from "./hooks/useChangeTotals";
 
 /** The workspace's uncommitted changes; the icon shows how many files changed. */
 export const changesRightPanel: RightPanel = {
@@ -11,7 +11,7 @@ export const changesRightPanel: RightPanel = {
   icon: LuGitBranch,
   requiresGit: true,
   shortcutId: "activate-changes-pane",
-  useBadgeCount: (workspaceId) => gitProjectionStore((state) => state.gitChangesCountByWorkspaceId[workspaceId] ?? 0),
+  useBadgeCount: (workspaceId) => useChangeTotals(workspaceId).files,
   render: () => <ChangesTabView />,
 };
 

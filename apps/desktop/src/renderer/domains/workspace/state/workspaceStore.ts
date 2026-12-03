@@ -5,7 +5,6 @@ import { immer } from "zustand/middleware/immer";
 
 export type WorkspaceAgentStatus = "running" | "waiting_input" | "idle";
 export type WorkspaceUnreadTone = "success" | "error";
-type WorkspaceChangeTotals = { additions: number; deletions: number };
 
 type CreateProgressEvent = DaemonEventPayload<"workspace.create.progress">;
 
@@ -24,7 +23,6 @@ export type WorkspaceStoreState = {
 
   agentStatusByWorkspaceId: Record<string, WorkspaceAgentStatus>;
   unreadToneByWorkspaceId: Record<string, WorkspaceUnreadTone>;
-  changeTotalsByWorkspaceId: Record<string, WorkspaceChangeTotals>;
   /** The steps of workspaces created in this session; they mean something only while one is provisioning. */
   createStepsByWorkspaceId: Record<string, WorkspaceCreateStep[]>;
 
@@ -38,7 +36,6 @@ export type WorkspaceStoreState = {
   /** Marks a workspace unread; an unread error stays until it is cleared. */
   markUnread: (workspaceId: string, tone: WorkspaceUnreadTone) => void;
   clearUnread: (workspaceId: string) => void;
-  setChangeTotals: (workspaceId: string, totals: WorkspaceChangeTotals) => void;
 
   startCreateSteps: (workspaceId: string) => void;
   applyCreateProgress: (event: CreateProgressEvent) => void;
@@ -73,7 +70,6 @@ export const workspaceStore = create<WorkspaceStoreState>()(
     activation: { count: 0, id: "" },
     agentStatusByWorkspaceId: {},
     unreadToneByWorkspaceId: {},
-    changeTotalsByWorkspaceId: {},
     createStepsByWorkspaceId: {},
     activateWorkspace: ({ workspaceId, projectId }) => {
       set((state) => {
@@ -110,11 +106,6 @@ export const workspaceStore = create<WorkspaceStoreState>()(
         delete state.unreadToneByWorkspaceId[workspaceId];
       });
     },
-    setChangeTotals: (workspaceId, totals) => {
-      set((state) => {
-        state.changeTotalsByWorkspaceId[workspaceId] = totals;
-      });
-    },
     startCreateSteps: (workspaceId) => {
       set((state) => {
         state.createStepsByWorkspaceId[workspaceId] ??= firstCreateSteps();
@@ -135,7 +126,6 @@ export const workspaceStore = create<WorkspaceStoreState>()(
         for (const id of workspaceIds) {
           delete state.agentStatusByWorkspaceId[id];
           delete state.unreadToneByWorkspaceId[id];
-          delete state.changeTotalsByWorkspaceId[id];
           delete state.createStepsByWorkspaceId[id];
         }
       });

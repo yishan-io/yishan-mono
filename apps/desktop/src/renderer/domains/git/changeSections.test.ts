@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countUniqueChangedPaths, processGitChangeSections, sumGitChangeLines } from "./gitChangeSections";
+import { countUniqueChangedPaths, processGitChangeSections, sumGitChangeLines } from "./changeSections";
 
 const change = (path: string, kind: string, additions = 0, deletions = 0) => ({ path, kind, additions, deletions });
 

@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { GitChangeFile } from "../../changes/gitChangeSections";
+import type { GitChangeFile } from "../../changeSections";
 import type { useChangesInteractions } from "./useChangesInteractions";
 
 /** What the rows of one changes list share. */

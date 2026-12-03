@@ -1,79 +1,59 @@
 import { Box, Button } from "@mui/material";
+import { showToast } from "@renderer/toast/toastStore";
 import { PaneLoadingBar } from "@renderer/ui/common/PaneLoadingBar";
 import { CommitComparison } from "@renderer/ui/git/CommitComparison";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { LuEye } from "react-icons/lu";
+import { revertPaths, stagePaths, unstagePaths } from "../../mutations/changeMutations";
 import { openDiff, openFilesDiff } from "../../openDiff";
-import type { DiffSource } from "../../state/diffSessionStore";
-import { ChangesList } from "../changes-list/ChangesList";
-import { useChangesTabActions } from "./useChangesTabActions";
-import { useChangesTabState } from "./useChangesTabState";
+import { ChangesList } from "./ChangesList";
+import { useChangesTab } from "./useChangesTab";
 
-/** Renders change-related right pane content for comparison scope and file lists. */
+/** The selected workspace's changes: the working tree's, its branch's or one commit's. */
 export function ChangesTabView() {
   const { t } = useTranslation();
-  const {
-    selectedWorkspaceWorktreePath,
-    selectedWorkspaceSourceBranch,
-    isRepoChangesLoading,
-    isCommitComparisonLoading,
-    selectedComparison,
-    selectedWorkspaceId,
-    repoCommitComparison,
-    visibleChanges,
-    isCommitChangesMode,
-    refreshChanges,
-    selectUncommitted,
-    selectAll,
-    selectCommit,
-  } = useChangesTabState();
-  const { trackPaths, revertPaths, unstagePaths } = useChangesTabActions({
-    selectedWorkspaceId,
-    selectedWorkspaceWorktreePath,
-    refreshChanges,
-  });
+  const tab = useChangesTab();
+  const { workspaceId, sections, source, error } = tab;
+  const files = sections.flatMap((section) => section.files);
 
-  const allFiles = visibleChanges.flatMap((section) => section.files);
-  const hasFiles = allFiles.length > 0;
+  useEffect(() => {
+    if (!error) return;
+    console.error("Failed to load workspace git changes", error);
+    showToast({ severity: "error", title: t("files.git.loadChangesFailed"), message: getErrorMessage(error) });
+  }, [error, t]);
 
-  const source: DiffSource =
-    selectedComparison === "uncommitted"
-      ? { kind: "workspace" }
-      : selectedComparison === "all"
-        ? { kind: "branch", targetBranch: selectedWorkspaceSourceBranch }
-        : { kind: "commit", commitHash: selectedComparison };
+  const change = (run: typeof stagePaths) => (paths: string[]) => {
+    run(workspaceId, paths).catch((cause: unknown) => {
+      console.error("Failed to change git paths", cause);
+      showToast({ severity: "error", title: t("files.git.changePathsFailed"), message: getErrorMessage(cause) });
+    });
+  };
 
   return (
     <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
-      {isRepoChangesLoading ? (
+      {tab.isLoading ? (
         <PaneLoadingBar testId="changes-tab-loading-progress" />
       ) : (
         <>
-          <Box
-            sx={{
-              minWidth: 0,
-              px: 1.5,
-              pt: 1,
-              pb: 1,
-            }}
-          >
+          <Box sx={{ minWidth: 0, px: 1.5, py: 1 }}>
             <CommitComparison
-              comparison={repoCommitComparison}
-              targetBranch={selectedWorkspaceSourceBranch}
-              selectedComparison={selectedComparison}
-              onSelectUncommitted={selectUncommitted}
-              onSelectAll={selectAll}
-              onSelectCommit={selectCommit}
-              isTargetBranchLoading={isCommitComparisonLoading}
+              comparison={tab.commits}
+              targetBranch={tab.targetBranch}
+              selectedComparison={tab.comparison}
+              onSelectUncommitted={() => tab.select("uncommitted")}
+              onSelectAll={() => tab.select("all")}
+              onSelectCommit={(commit) => tab.select(commit.hash)}
             />
           </Box>
 
-          {hasFiles && (
+          {files.length > 0 && (
             <Box sx={{ px: 1.5, pb: 0.5 }}>
               <Button
                 size="small"
                 startIcon={<LuEye size={14} />}
-                onClick={() => void openFilesDiff({ workspaceId: selectedWorkspaceId, files: allFiles, source })}
+                onClick={() => void openFilesDiff({ workspaceId, files, source })}
                 variant="text"
                 sx={{ fontSize: 12, minWidth: 0, px: 1 }}
               >
@@ -82,13 +62,13 @@ export function ChangesTabView() {
             </Box>
           )}
           <ChangesList
-            sections={visibleChanges}
-            worktreePath={selectedWorkspaceWorktreePath ?? undefined}
-            readOnly={isCommitChangesMode}
-            onStage={(paths) => void trackPaths(paths)}
-            onUnstage={(paths) => void unstagePaths(paths)}
-            onRevert={(paths) => void revertPaths(paths)}
-            onSelectFile={({ path }) => void openDiff({ workspaceId: selectedWorkspaceId, path, source })}
+            sections={sections}
+            worktreePath={tab.worktreePath}
+            readOnly={tab.comparison !== "uncommitted"}
+            onStage={change(stagePaths)}
+            onUnstage={change(unstagePaths)}
+            onRevert={change(revertPaths)}
+            onSelectFile={({ path }) => void openDiff({ workspaceId, path, source })}
           />
         </>
       )}

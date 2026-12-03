@@ -1,4 +1,5 @@
 import type { NotificationTone } from "@renderer/ui/notification/notificationTone";
+import type { ReactNode } from "react";
 import type { WorkspaceAgentStatus } from "../../../state/workspaceStore";
 
 export type TreeProject = {
@@ -18,8 +19,6 @@ export type TreeWorkspace = {
   kind?: "managed" | "local";
   /** Non-git local folder workspace rendered under the synthetic group. */
   isLocalFolder?: boolean;
-  additions?: number;
-  deletions?: number;
   runtimeStatus?: WorkspaceAgentStatus;
   notificationTone?: NotificationTone;
   isCreating?: boolean;
@@ -38,6 +37,9 @@ type RowBase = {
 export type ProjectRow = RowBase & { kind: "project"; project: TreeProject };
 export type WorkspaceRow = RowBase & { kind: "workspace"; workspace: TreeWorkspace };
 export type TreeRow = ProjectRow | WorkspaceRow;
+
+/** Renders how much a workspace changed; Git provides it, App passes it in. */
+export type RenderChangeTotals = (workspaceId: string) => ReactNode;
 
 /** Folds or unfolds one project. */
 export type OnFold = (projectId: string, folded: boolean) => void;

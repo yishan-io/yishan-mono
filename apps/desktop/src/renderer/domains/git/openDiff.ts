@@ -2,7 +2,7 @@ import type { FileDiffEntry } from "@renderer/domains/files";
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { type GitChangeFile, normalizeGitChangePath } from "./changes/gitChangeSections";
+import { type GitChangeFile, normalizeGitChangePath } from "./changeSections";
 import { readDiff } from "./queries/readDiff";
 import { type DiffSource, diffSessionStore } from "./state/diffSessionStore";
 

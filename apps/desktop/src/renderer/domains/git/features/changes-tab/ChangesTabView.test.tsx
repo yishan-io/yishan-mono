@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 
+import { rendererQueryClient } from "@renderer/query/queryClient";
+import { toastStore } from "@renderer/toast/toastStore";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { changeQueries } from "../../queries/changeQueries";
 import { diffSessionStore } from "../../state/diffSessionStore";
 import { ChangesTabView } from "./ChangesTabView";
 
@@ -21,7 +25,6 @@ type WorkspaceStateFixture = {
     state?: "active" | "closing" | "error";
   }>;
   projects?: Array<{ id: string; sourceType: string }>;
-  gitRefreshVersionByWorktreePath: Record<string, number>;
 };
 
 const mocks = vi.hoisted(() => ({
@@ -33,9 +36,6 @@ const mocks = vi.hoisted(() => ({
   trackGitChanges: vi.fn(),
   revertGitChanges: vi.fn(),
   unstageGitChanges: vi.fn(),
-  subscribeWorkspaceGitChanged: vi.fn(
-    (_listener: (payload: { workspaceId: string; workspaceWorktreePath: string }) => void) => () => {},
-  ),
   workspaceState: {
     selectedWorkspaceId: "workspace-1",
     workspaces: [
@@ -45,18 +45,13 @@ const mocks = vi.hoisted(() => ({
         sourceBranch: "main",
       },
     ],
-    gitRefreshVersionByWorktreePath: {},
   } as WorkspaceStateFixture,
-}));
-
-vi.mock("../../../../domains/git/commands/gitCommands", () => ({
-  listGitChanges: (...args: unknown[]) => mocks.listGitChanges(...args),
-  getGitAuthorName: vi.fn(),
 }));
 
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
+    "git.listChanges": (...args: unknown[]) => mocks.listGitChanges(...args),
     "git.branchDiff": (...args: unknown[]) => mocks.readBranchComparisonDiff(...args),
     "git.commitDiff": (...args: unknown[]) => mocks.readCommitDiff(...args),
     "git.commitsToTarget": (...args: unknown[]) => mocks.listGitCommitsToTarget(...args),
@@ -66,20 +61,6 @@ vi.mock("@renderer/transport/daemon", async () => {
     "file.diff": (...args: unknown[]) => mocks.readDiff(...args),
   });
 });
-
-vi.mock("@renderer/domains/git", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/git")>();
-  return { ...actual };
-});
-
-vi.mock("../../../../domains/git/state/gitProjectionStore", () => ({
-  gitProjectionStore: (selector: (state: { gitRefreshVersionByWorktreePath: Record<string, number> }) => unknown) =>
-    selector({
-      gitRefreshVersionByWorktreePath:
-        (mocks.workspaceState as { gitRefreshVersionByWorktreePath?: Record<string, number> })
-          .gitRefreshVersionByWorktreePath ?? {},
-    }),
-}));
 
 vi.mock("../../../workspace/queries/workspaceLookups", async () =>
   (await import("../../../workspace/queries/lookupsMock.testUtils")).createWorkspaceLookupsMock(
@@ -119,6 +100,12 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
+const View = () => (
+  <QueryClientProvider client={rendererQueryClient}>
+    <ChangesTabView />
+  </QueryClientProvider>
+);
+
 const openSessions = () => Object.values(diffSessionStore.getState().sessions);
 
 describe("ChangesTabView", () => {
@@ -132,7 +119,6 @@ describe("ChangesTabView", () => {
           sourceBranch: "main",
         },
       ],
-      gitRefreshVersionByWorktreePath: {},
     };
     mocks.listGitChanges.mockResolvedValue({ unstaged: [], staged: [], untracked: [] });
     mocks.listGitCommitsToTarget.mockResolvedValue({
@@ -147,13 +133,12 @@ describe("ChangesTabView", () => {
     mocks.readDiff.mockResolvedValue({ oldContent: "", newContent: "" });
     mocks.readBranchComparisonDiff.mockResolvedValue({ oldContent: "", newContent: "" });
     mocks.readCommitDiff.mockResolvedValue({ oldContent: "", newContent: "" });
-    mocks.subscribeWorkspaceGitChanged.mockReset();
-    mocks.subscribeWorkspaceGitChanged.mockImplementation(() => () => {});
     diffSessionStore.setState({ sessions: {} });
   });
 
   afterEach(() => {
     cleanup();
+    rendererQueryClient.clear();
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -171,61 +156,12 @@ describe("ChangesTabView", () => {
       ],
     };
 
-    render(<ChangesTabView />);
+    render(<View />);
 
     await waitFor(() => {
       expect(mocks.listGitChanges).not.toHaveBeenCalled();
       expect(mocks.listGitCommitsToTarget).not.toHaveBeenCalled();
     });
-  });
-
-  it("does not load a commit comparison after the workspace becomes an error workspace", async () => {
-    let resolveListGitChanges: ((value: GitChangesResponse) => void) | undefined;
-    mocks.listGitChanges.mockImplementation(
-      () =>
-        new Promise<GitChangesResponse>((resolve) => {
-          resolveListGitChanges = resolve;
-        }),
-    );
-
-    mocks.workspaceState = {
-      ...mocks.workspaceState,
-      projects: [{ id: "project-1", sourceType: "git" }],
-      workspaces: [
-        {
-          id: "workspace-1",
-          localPath: "/tmp/repo",
-          sourceBranch: "main",
-          projectId: "project-1",
-        },
-      ],
-    };
-
-    const rendered = render(<ChangesTabView />);
-    await waitFor(() => {
-      expect(mocks.listGitChanges).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
-    });
-
-    mocks.workspaceState = {
-      ...mocks.workspaceState,
-      workspaces: [
-        {
-          id: "workspace-1",
-          localPath: "/tmp/repo",
-          sourceBranch: "main",
-          projectId: "project-1",
-          state: "error",
-        },
-      ],
-    };
-    rendered.rerender(<ChangesTabView />);
-
-    await act(async () => {
-      resolveListGitChanges?.({ unstaged: [], staged: [], untracked: [] });
-      await Promise.resolve();
-    });
-
-    expect(mocks.listGitCommitsToTarget).not.toHaveBeenCalled();
   });
 
   it("shows a progress bar while workspace changes are loading", async () => {
@@ -237,7 +173,7 @@ describe("ChangesTabView", () => {
         }),
     );
 
-    render(<ChangesTabView />);
+    render(<View />);
 
     expect(await screen.findByTestId("changes-tab-loading-progress")).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: "Change scope" })).toBeNull();
@@ -249,111 +185,40 @@ describe("ChangesTabView", () => {
     });
   });
 
-  it("hides workspace switch progress when git changes cannot load during a Git mutation", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+  it("keeps the list when a later read fails, trying again before it reports the failure", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.listGitChanges.mockReset().mockResolvedValueOnce({
+      unstaged: [{ path: "agent-edit.ts", kind: "modified", additions: 1, deletions: 0 }],
+      staged: [],
+      untracked: [],
+    });
+    render(<View />);
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    expect(screen.getByTestId("changes-file-unstaged-agent-edit.ts")).toBeTruthy();
+
+    mocks.listGitChanges.mockClear().mockRejectedValue(new Error("index.lock exists"));
+    void rendererQueryClient.invalidateQueries({ queryKey: changeQueries.key("workspace-1") });
+    await act(() => vi.advanceTimersByTimeAsync(14_000));
+    expect(mocks.listGitChanges).toHaveBeenCalledTimes(3);
+    expect(toastStore.getState().queue).toEqual([]);
+
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    expect(mocks.listGitChanges).toHaveBeenCalledTimes(4);
+    expect(toastStore.getState().queue).toMatchObject([{ title: "files.git.loadChangesFailed" }]);
+    expect(screen.getByTestId("changes-file-unstaged-agent-edit.ts")).toBeTruthy();
+  });
+
+  it("shows an empty list while a failed first read is tried again", async () => {
+    vi.useFakeTimers();
     mocks.listGitChanges.mockRejectedValueOnce(new Error("index.lock exists"));
 
-    render(<ChangesTabView />);
+    render(<View />);
+    expect(screen.getByTestId("changes-tab-loading-progress")).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(10));
 
-    expect(await screen.findByTestId("changes-tab-loading-progress")).toBeTruthy();
-
-    await waitFor(() => {
-      expect(screen.queryByTestId("changes-tab-loading-progress")).toBeNull();
-    });
-    expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to load workspace git changes", expect.any(Error));
-  });
-
-  it("keeps the previously loaded change list when a refresh fails transiently", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.listGitChanges.mockReset();
-    mocks.listGitChanges
-      .mockResolvedValueOnce({
-        unstaged: [{ path: "agent-edit.ts", kind: "modified", additions: 1, deletions: 0 }],
-        staged: [],
-        untracked: [],
-      })
-      .mockRejectedValueOnce(new Error("index.lock exists"));
-
-    const rendered = render(<ChangesTabView />);
-    expect(await screen.findByTestId("changes-file-unstaged-agent-edit.ts")).toBeTruthy();
-
-    // Simulate a watcher-driven refresh bump arriving while git is busy.
-    mocks.workspaceState = {
-      ...mocks.workspaceState,
-      gitRefreshVersionByWorktreePath: { "/tmp/repo": 1 },
-    };
-    rendered.rerender(<ChangesTabView />);
-
-    await waitFor(() => {
-      // >= 2 (not exactly 2): a delayed retry could fire on a stalled CI.
-      expect(mocks.listGitChanges.mock.calls.length).toBeGreaterThanOrEqual(2);
-    });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    // The previously loaded list survives the failed refresh instead of being
-    // wiped with no retry.
-    expect(screen.getByTestId("changes-file-unstaged-agent-edit.ts")).toBeTruthy();
-    expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to load workspace git changes", expect.any(Error));
-  });
-
-  it("clears the list when a different workspace fails its first load", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.listGitChanges.mockReset();
-    mocks.listGitChanges
-      .mockResolvedValueOnce({
-        unstaged: [{ path: "ws-a.ts", kind: "modified", additions: 1, deletions: 0 }],
-        staged: [],
-        untracked: [],
-      })
-      .mockRejectedValueOnce(new Error("index.lock exists"));
-
-    const rendered = render(<ChangesTabView />);
-    expect(await screen.findByTestId("changes-file-unstaged-ws-a.ts")).toBeTruthy();
-
-    mocks.workspaceState = {
-      selectedWorkspaceId: "workspace-2",
-      workspaces: [
-        {
-          id: "workspace-2",
-          localPath: "/tmp/repo-2",
-          sourceBranch: "main",
-        },
-      ],
-      gitRefreshVersionByWorktreePath: {},
-    };
-    rendered.rerender(<ChangesTabView />);
-
-    await waitFor(() => {
-      expect(mocks.listGitChanges.mock.calls.length).toBeGreaterThanOrEqual(2);
-    });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    // Workspace A's files must not leak into workspace B's view.
-    expect(screen.queryByTestId("changes-file-unstaged-ws-a.ts")).toBeNull();
-    expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to load workspace git changes", expect.any(Error));
-  });
-
-  it("retries a failed refresh so transient git failures self-heal", async () => {
-    vi.useFakeTimers();
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.listGitChanges.mockReset();
-    mocks.listGitChanges.mockRejectedValue(new Error("index.lock exists"));
-
-    render(<ChangesTabView />);
-
-    // First refresh fails; a retry is scheduled.
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(mocks.listGitChanges.mock.calls.length).toBeGreaterThanOrEqual(1);
-
-    // Advancing past the retry delay triggers a fresh attempt.
-    await act(async () => {
-      vi.advanceTimersByTime(5_000);
-      await Promise.resolve();
-    });
-    expect(mocks.listGitChanges.mock.calls.length).toBeGreaterThanOrEqual(2);
-    expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to load workspace git changes", expect.any(Error));
+    expect(screen.queryByTestId("changes-tab-loading-progress")).toBeNull();
+    expect(screen.getByTestId("changes-list-root")).toBeTruthy();
   });
 
   it("does not apply a stale workspace response after switching workspaces", async () => {
@@ -373,7 +238,7 @@ describe("ChangesTabView", () => {
           }),
       );
 
-    const rendered = render(<ChangesTabView />);
+    const rendered = render(<View />);
     await waitFor(() => {
       expect(mocks.listGitChanges).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
     });
@@ -387,9 +252,8 @@ describe("ChangesTabView", () => {
           sourceBranch: "main",
         },
       ],
-      gitRefreshVersionByWorktreePath: {},
     };
-    rendered.rerender(<ChangesTabView />);
+    rendered.rerender(<View />);
     await waitFor(() => {
       expect(mocks.listGitChanges).toHaveBeenCalledWith({ workspaceId: "workspace-2" });
     });
@@ -425,7 +289,7 @@ describe("ChangesTabView", () => {
         }),
     );
 
-    render(<ChangesTabView />);
+    render(<View />);
 
     expect(await screen.findByTestId("changes-tab-loading-progress")).toBeTruthy();
 
@@ -443,7 +307,7 @@ describe("ChangesTabView", () => {
   });
 
   it("loads commit comparison using workspace source branch", async () => {
-    render(<ChangesTabView />);
+    render(<View />);
 
     await waitFor(() => {
       expect(mocks.listGitCommitsToTarget.mock.calls.length).toBeGreaterThan(0);
@@ -473,7 +337,7 @@ describe("ChangesTabView", () => {
     });
     mocks.readCommitDiff.mockResolvedValue({ oldContent: "old", newContent: "new" });
 
-    render(<ChangesTabView />);
+    render(<View />);
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
@@ -535,7 +399,7 @@ describe("ChangesTabView", () => {
       ],
     });
 
-    render(<ChangesTabView />);
+    render(<View />);
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
@@ -585,7 +449,7 @@ describe("ChangesTabView", () => {
     mocks.readBranchComparisonDiff.mockResolvedValue({ oldContent: sameContent, newContent: sameContent });
     mocks.readDiff.mockResolvedValue({ oldContent: "old content\n", newContent: "new content\n" });
 
-    render(<ChangesTabView />);
+    render(<View />);
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
@@ -629,7 +493,7 @@ describe("ChangesTabView", () => {
     mocks.readBranchComparisonDiff.mockResolvedValue({ oldContent: "", newContent: "" });
     mocks.readDiff.mockResolvedValue({ oldContent: "", newContent: "const x = 1;\n" });
 
-    render(<ChangesTabView />);
+    render(<View />);
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
@@ -653,7 +517,7 @@ describe("ChangesTabView", () => {
   });
 
   it("removes commit editor controls from the active changes pane", async () => {
-    render(<ChangesTabView />);
+    render(<View />);
 
     expect(await screen.findByRole("combobox", { name: "Change scope" })).toBeTruthy();
     expect(screen.queryByLabelText("Enter commit message")).toBeNull();
@@ -674,7 +538,7 @@ describe("ChangesTabView", () => {
     });
     mocks.readBranchComparisonDiff.mockResolvedValue({ oldContent: "old", newContent: "new" });
 
-    render(<ChangesTabView />);
+    render(<View />);
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
@@ -701,7 +565,7 @@ describe("ChangesTabView", () => {
       untracked: [{ path: ".openwork/", kind: "added", additions: 0, deletions: 0 }],
     });
 
-    render(<ChangesTabView />);
+    render(<View />);
 
     await screen.findByTestId("changes-list-root");
     expect(screen.queryByText(".openwork")).toBeNull();
@@ -717,7 +581,7 @@ describe("ChangesTabView", () => {
     });
     mocks.readDiff.mockResolvedValue({ oldContent: "old", newContent: "new" });
 
-    render(<ChangesTabView />);
+    render(<View />);
 
     const renamedIndicator = await screen.findByTestId("changes-file-indicator-unstaged-src/new-name.ts");
     expect(renamedIndicator.textContent).toBe("R");
@@ -745,7 +609,7 @@ describe("ChangesTabView", () => {
       untracked: [{ path: "src/new-name.ts", kind: "added", additions: 0, deletions: 0 }],
     });
 
-    render(<ChangesTabView />);
+    render(<View />);
 
     const renamedIndicator = await screen.findByTestId("changes-file-indicator-unstaged-src/new-name.ts");
     expect(renamedIndicator.textContent).toBe("R");
@@ -766,7 +630,7 @@ describe("ChangesTabView", () => {
       commits: [],
     });
 
-    render(<ChangesTabView />);
+    render(<View />);
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
@@ -794,7 +658,7 @@ describe("ChangesTabView", () => {
       commits: [],
     });
 
-    render(<ChangesTabView />);
+    render(<View />);
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
@@ -811,7 +675,7 @@ describe("ChangesTabView", () => {
       untracked: [{ path: ".superset/config.json", kind: "added", additions: 0, deletions: 0 }],
     });
 
-    render(<ChangesTabView />);
+    render(<View />);
 
     expect(await screen.findByTestId("changes-file-indicator-unstaged-sample.jsonl")).toBeTruthy();
     expect(await screen.findByTestId("changes-file-indicator-untracked-.superset/config.json")).toBeTruthy();

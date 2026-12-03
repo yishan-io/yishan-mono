@@ -121,7 +121,6 @@ describe("NavigatorView workspace info", () => {
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-1",
       displayProjectIds: ["repo-1"],
-      changeTotalsByWorkspaceId: {},
     };
 
     rendererQueryClient.setQueryData(branchQueries.current("workspace-1").queryKey, "feature/old");
@@ -175,7 +174,6 @@ describe("NavigatorView workspace info", () => {
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-1",
       displayProjectIds: ["repo-1"],
-      changeTotalsByWorkspaceId: {},
     };
 
     renderNavigatorView();

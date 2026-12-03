@@ -16,7 +16,6 @@ beforeEach(() => {
   workspaceStore.setState({
     agentStatusByWorkspaceId: { w1: "running", w2: "idle" },
     unreadToneByWorkspaceId: { w1: "success", w2: "error" },
-    changeTotalsByWorkspaceId: { w1: { additions: 1, deletions: 2 }, w2: { additions: 3, deletions: 4 } },
     createStepsByWorkspaceId: { w1: [], w2: [] },
   });
 });
@@ -35,10 +34,8 @@ describe("startWorkspaceStatusCleanup", () => {
     expect(workspaceStore.getState()).toMatchObject({
       agentStatusByWorkspaceId: { w2: "idle" },
       unreadToneByWorkspaceId: { w2: "error" },
-      changeTotalsByWorkspaceId: { w2: { additions: 3, deletions: 4 } },
     });
     expect(Object.keys(workspaceStore.getState().createStepsByWorkspaceId)).toEqual(["w2"]);
-    expect(Object.keys(workspaceStore.getState().changeTotalsByWorkspaceId)).toEqual(["w2"]);
   });
 
   it("keeps it when an organization switch shows another list", () => {

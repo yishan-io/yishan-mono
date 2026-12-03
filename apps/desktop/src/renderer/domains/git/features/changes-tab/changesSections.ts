@@ -1,7 +1,14 @@
 import { LuMinus, LuPlus } from "react-icons/lu";
-import type { GitChangeFile } from "../../changes/gitChangeSections";
+import type { GitChangeFile } from "../../changeSections";
 
-type FolderGroup = {
+/** One group of changed files in the changes list. */
+export type ChangesSection = {
+  id: string;
+  label: string;
+  files: GitChangeFile[];
+};
+
+export type FolderGroup = {
   folder: string;
   files: GitChangeFile[];
 };
@@ -59,5 +66,3 @@ export function getRestoreAction(sectionId: string) {
   if (sectionId === "staged") return null;
   return sectionId === "untracked" ? "discard" : "revert";
 }
-
-export type { FolderGroup };

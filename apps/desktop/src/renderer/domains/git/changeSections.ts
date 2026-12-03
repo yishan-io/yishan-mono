@@ -155,11 +155,6 @@ export function processGitChangeSections(raw: GitChangesBySection): GitChangeSec
   });
 }
 
-/** Number of files across all sections. */
-export function countGitChangeFiles(sections: GitChangeSections): number {
-  return sections.staged.length + sections.unstaged.length + sections.untracked.length;
-}
-
 /** Sums additions and deletions across all sections. */
 export function sumGitChangeLines(sections: GitChangeSections): { additions: number; deletions: number } {
   let additions = 0;

@@ -30,45 +30,10 @@ describe("NavigatorView rows", () => {
     expect(screen.queryByText("feature/repo-fold")).toBeNull();
   });
 
-  it("renders workspace git change totals beside workspace row", () => {
+  it("renders the given change totals beside a workspace row", () => {
     renderRepoList();
 
-    const totals = screen.getByTestId("workspace-change-totals-workspace-1");
-    expect(totals.textContent).toContain("+12");
-    expect(totals.textContent).toContain("-4");
-  });
-
-  it("does not render workspace git totals when no totals are cached", () => {
-    mocked.stateRef.current = {
-      ...mocked.stateRef.current,
-      projects: [
-        {
-          id: "repo-1",
-          name: "Repo 1",
-          workspaces: [{ id: "repo-1-primary", projectId: "repo-1", kind: "primary", localPath: "/tmp/repo-1" }],
-          icon: "folder",
-          color: "#111111",
-        },
-      ],
-      workspaces: [
-        {
-          id: "workspace-1",
-          projectId: "repo-1",
-          name: "Workspace 1",
-          sourceBranch: "main",
-          branch: "feature/repo-fold",
-          localPath: "/tmp/worktrees/workspace-1",
-        },
-      ],
-      selectedProjectId: "repo-1",
-      selectedWorkspaceId: "workspace-1",
-      displayProjectIds: ["repo-1"],
-      changeTotalsByWorkspaceId: {},
-    };
-
-    renderNavigatorView();
-
-    expect(screen.queryByTestId("workspace-change-totals-workspace-1")).toBeNull();
+    expect(screen.getByTestId("workspace-row-workspace-1").textContent).toContain("totals of workspace-1");
   });
 
   it("shows create-workspace shortcut in repo add tooltip", async () => {
@@ -115,9 +80,6 @@ describe("NavigatorView rows", () => {
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-local-1",
       displayProjectIds: ["repo-1"],
-      changeTotalsByWorkspaceId: {
-        "workspace-local-1": { additions: 2, deletions: 1 },
-      },
       agentStatusByWorkspaceId: {},
       unreadToneByWorkspaceId: {},
     };

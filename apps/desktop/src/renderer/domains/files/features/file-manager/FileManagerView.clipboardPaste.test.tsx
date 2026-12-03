@@ -86,7 +86,6 @@ const mocks = vi.hoisted(() => {
   const readExternalClipboardSourcePaths = vi.fn();
   const copyFiles = vi.fn();
   const writeFileBase64 = vi.fn();
-  const listGitChanges = vi.fn();
   const subscribeWorkspaceGitChanged = vi.fn<(listener: unknown) => () => void>(() => () => {});
   const openTab = vi.fn();
   const closeTab = vi.fn();
@@ -101,7 +100,6 @@ const mocks = vi.hoisted(() => {
       workspaces: Array<{ id: string; localPath: string }>;
       fileTreeRefreshVersion: number;
       fileTreeChangedRelativePathsByWorktreePath: Record<string, string[]>;
-      gitRefreshVersionByWorktreePath: Record<string, number>;
       selectedTabId: string;
       tabs: Array<Record<string, unknown>>;
       openTab: typeof openTab;
@@ -113,7 +111,6 @@ const mocks = vi.hoisted(() => {
       workspaces: [{ id: "workspace-1", localPath: "/tmp/repo" }],
       fileTreeRefreshVersion: 0,
       fileTreeChangedRelativePathsByWorktreePath: {},
-      gitRefreshVersionByWorktreePath: {},
       selectedTabId: "",
       tabs: [],
       openTab,
@@ -151,7 +148,6 @@ const mocks = vi.hoisted(() => {
     readExternalClipboardSourcePaths,
     copyFiles,
     writeFileBase64,
-    listGitChanges,
     subscribeWorkspaceGitChanged,
     openTab,
     closeTab,
@@ -195,12 +191,6 @@ vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal
   ...(await importOriginal<typeof import("@renderer/domains/files/daemon/daemonFileClient")>()),
   listFiles: (input: unknown) => mocks.listFiles(input),
   listFilesBatch: (input: ListFilesBatchInput) => mocks.listFilesBatch(input),
-}));
-
-vi.mock("@renderer/domains/git/commands/gitCommands", () => ({
-  listGitChanges: (...args: unknown[]) => mocks.listGitChanges(...args),
-  listGitBranches: vi.fn(),
-  getGitAuthorName: vi.fn(),
 }));
 
 vi.mock("@renderer/domains/workspace/queries/workspaceLookups", async () =>
@@ -359,11 +349,6 @@ function createDeferred<T>() {
 describe("FileManagerView external clipboard paste", () => {
   beforeEach(() => {
     mocks.subscribeWorkspaceGitChanged.mockImplementation(() => () => {});
-    mocks.listGitChanges.mockResolvedValue({
-      unstaged: [],
-      staged: [],
-      untracked: [],
-    });
     mocks.readExternalClipboardSourcePaths.mockResolvedValue({
       kind: "empty",
       sourcePaths: [],

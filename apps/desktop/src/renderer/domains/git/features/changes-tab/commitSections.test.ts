@@ -1,7 +1,6 @@
 import { i18n } from "@renderer/i18n";
-import type { GitCommitFile } from "@shared/contracts/generated/daemon";
 import { describe, expect, it } from "vitest";
-import { buildAllCommitChangesSection, buildCommitChangesSection } from "./changesTabPaths";
+import { buildAllChangesSection, buildCommitChangesSection } from "./commitSections";
 
 const t = i18n.t;
 
@@ -52,15 +51,19 @@ describe("buildCommitChangesSection", () => {
   });
 });
 
-describe("buildAllCommitChangesSection", () => {
-  it("uses uncommittedKindByPath when present, falls back to status letter", () => {
-    const uncommittedKinds = new Map([["src/a.ts", "deleted" as const]]);
-    const section = buildAllCommitChangesSection(
+describe("buildAllChangesSection", () => {
+  it("shows the working tree change of a file, else its status letter", () => {
+    const sections = {
+      staged: [],
+      unstaged: [{ path: "src/a.ts", kind: "deleted" as const, additions: 0, deletions: 1 }],
+      untracked: [],
+    };
+    const section = buildAllChangesSection(
       [
         { path: "src/a.ts", status: "M" },
         { path: "src/b.ts", status: "A" },
       ],
-      uncommittedKinds,
+      sections,
       t,
     );
     const kindByPath = Object.fromEntries(section.files.map((f) => [f.path, f.kind]));

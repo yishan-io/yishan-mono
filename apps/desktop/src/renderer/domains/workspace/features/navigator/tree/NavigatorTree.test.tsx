@@ -41,7 +41,7 @@ afterEach(() => {
 
 function renderTree(projects: TreeProject[], workspaces: TreeWorkspace[], foldedProjectIds: string[] = []) {
   const rows = buildTreeRows({ projects, workspaces, foldedProjectIds, localFoldersLabel: "Local Folders" });
-  render(<NavigatorTree rows={rows} onFold={onFold} />);
+  render(<NavigatorTree renderChangeTotals={() => null} rows={rows} onFold={onFold} />);
 }
 
 const project1 = { id: "project-1", name: "Project 1" };

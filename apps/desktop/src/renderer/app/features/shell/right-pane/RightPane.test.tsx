@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RightPane } from "./RightPane";
 
 const listFiles = vi.fn();
-const listWorkspaceGitChanges = vi.fn();
 const readFile = vi.fn();
 const createFile = vi.fn();
 const createFolder = vi.fn();
@@ -163,12 +162,6 @@ vi.mock("../../../../domains/files/daemon/daemonFileClient", async (importOrigin
   },
 }));
 
-vi.mock("../../../../domains/git/commands/gitCommands", () => ({
-  listGitChanges: (...args: unknown[]) => listWorkspaceGitChanges(...args),
-  listGitBranches: vi.fn(),
-  getGitAuthorName: vi.fn(),
-}));
-
 vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "darwin",
 }));
@@ -295,11 +288,6 @@ vi.mock("react-i18next", () => ({
 describe("RightPane delete flow", () => {
   beforeEach(() => {
     listFiles.mockResolvedValue({ files: asEntries(["a.ts"]) });
-    listWorkspaceGitChanges.mockResolvedValue({
-      unstaged: [],
-      staged: [],
-      untracked: [],
-    });
     deleteEntry.mockResolvedValue({ ok: true });
     readFile.mockResolvedValue({ content: "" });
     readExternalClipboardSourcePaths.mockResolvedValue({

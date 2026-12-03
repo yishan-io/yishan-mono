@@ -14,7 +14,6 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
   // Projects and workspaces arrive in the daemon's stored order.
   const projects = useVisibleProjects();
   const workspaces = useWorkspaces() ?? [];
-  const changeTotalsByWorkspaceId = workspaceStore((state) => state.changeTotalsByWorkspaceId);
   const agentStatusByWorkspaceId = workspaceStore((state) => state.agentStatusByWorkspaceId);
   const unreadToneByWorkspaceId = workspaceStore((state) => state.unreadToneByWorkspaceId);
 
@@ -39,8 +38,6 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
           name: workspace.name,
           projectId,
           kind: workspace.kind === "primary" ? "local" : "managed",
-          additions: changeTotalsByWorkspaceId[workspace.id]?.additions ?? 0,
-          deletions: changeTotalsByWorkspaceId[workspace.id]?.deletions ?? 0,
           runtimeStatus,
           notificationTone: workspaceTone(runtimeStatus, unreadToneByWorkspaceId[workspace.id]),
           isCreating: workspace.status === "provisioning",
@@ -48,7 +45,7 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
           health: workspace.health,
         };
       }),
-    [projects, changeTotalsByWorkspaceId, agentStatusByWorkspaceId, unreadToneByWorkspaceId, workspaces],
+    [projects, agentStatusByWorkspaceId, unreadToneByWorkspaceId, workspaces],
   );
 
   const localFoldersLabel = t("project.list.localFolders");

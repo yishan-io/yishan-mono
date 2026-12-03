@@ -2,12 +2,12 @@ import { Box, ButtonBase, Typography } from "@mui/material";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight } from "react-icons/lu";
-import type { GitChangeFile } from "../../changes/gitChangeSections";
+import type { GitChangeFile } from "../../changeSections";
 import { ChangeMenu } from "./ChangeMenu";
 import { ChangeRow } from "./ChangeRow";
 import { ChangesListContext, type ChangesListContextValue, type ChangesMenuState } from "./ChangesListContext";
 import { ChangesSectionHeader } from "./ChangesSectionHeader";
-import type { ChangesSection } from "./changesSection";
+import type { ChangesSection } from "./changesSections";
 import { getFolderCollapseKey, groupByFolder } from "./changesSections";
 import { useChangesInteractions } from "./useChangesInteractions";
 

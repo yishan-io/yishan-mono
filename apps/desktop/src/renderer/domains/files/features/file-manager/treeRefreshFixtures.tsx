@@ -49,12 +49,6 @@ vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal
   listFilesBatch: (input: ListFilesBatchInput) => mocks.listFilesBatch(input),
 }));
 
-vi.mock("@renderer/domains/git/commands/gitCommands", () => ({
-  listGitChanges: (...args: unknown[]) => mocks.listGitChanges(...args),
-  listGitBranches: vi.fn(),
-  getGitAuthorName: vi.fn(),
-}));
-
 vi.mock("@renderer/domains/workspace/queries/workspaceLookups", async () =>
   (await import("@renderer/domains/workspace/queries/lookupsMock.testUtils")).createWorkspaceLookupsMock(
     () => mocks.workspaceStore.getState().workspaces as never,

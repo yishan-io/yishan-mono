@@ -2,7 +2,7 @@ import { Box, ButtonBase, Tooltip, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight, LuCornerUpLeft } from "react-icons/lu";
 import { useChangesListContext } from "./ChangesListContext";
-import type { ChangesSection } from "./changesSection";
+import type { ChangesSection } from "./changesSections";
 import { getRestoreAction, getTrackAction } from "./changesSections";
 
 type Props = {

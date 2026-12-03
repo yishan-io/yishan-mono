@@ -50,7 +50,6 @@ const mocked = vi.hoisted(() => {
       selectedProjectId: string;
       selectedWorkspaceId: string;
       displayProjectIds: string[];
-      changeTotalsByWorkspaceId: Record<string, { additions: number; deletions: number }>;
       agentStatusByWorkspaceId: Record<string, "running" | "waiting_input">;
       unreadToneByWorkspaceId: Record<string, "success" | "error">;
       createStepsByWorkspaceId: Record<string, unknown[]>;
@@ -62,7 +61,6 @@ const mocked = vi.hoisted(() => {
       selectedProjectId: "",
       selectedWorkspaceId: "",
       displayProjectIds: [],
-      changeTotalsByWorkspaceId: {},
       agentStatusByWorkspaceId: {},
       unreadToneByWorkspaceId: {},
       createStepsByWorkspaceId: {},
@@ -237,7 +235,10 @@ export function renderNavigatorView() {
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <NavigatorView renderGitInfo={renderGitInfo} />
+        <NavigatorView
+          renderGitInfo={renderGitInfo}
+          renderChangeTotals={(workspaceId) => <span>{`totals of ${workspaceId}`}</span>}
+        />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -271,7 +272,6 @@ export function renderFolderList() {
     selectedProjectId: "local-folder",
     selectedWorkspaceId: "folder-1",
     displayProjectIds: ["repo-1"],
-    changeTotalsByWorkspaceId: {},
     agentStatusByWorkspaceId: {},
     unreadToneByWorkspaceId: {},
     createStepsByWorkspaceId: {},
@@ -319,9 +319,6 @@ export function renderRepoList(
     selectedProjectId: "repo-1",
     selectedWorkspaceId,
     displayProjectIds: ["repo-1"],
-    changeTotalsByWorkspaceId: {
-      "workspace-1": { additions: 12, deletions: 4 },
-    },
     agentStatusByWorkspaceId: {},
     unreadToneByWorkspaceId: {},
     createStepsByWorkspaceId: {},
@@ -332,7 +329,10 @@ export function renderRepoList(
   const rendered = render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <NavigatorView renderGitInfo={renderGitInfo} />
+        <NavigatorView
+          renderGitInfo={renderGitInfo}
+          renderChangeTotals={(workspaceId) => <span>{`totals of ${workspaceId}`}</span>}
+        />
       </MemoryRouter>
     </QueryClientProvider>,
   );

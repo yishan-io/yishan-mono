@@ -1,6 +1,6 @@
 import { Box, Button, CircularProgress, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 
-import { WorkspaceGitInfo } from "@renderer/domains/git";
+import { WorkspaceChangeTotals, WorkspaceGitInfo } from "@renderer/domains/git";
 import {
   CreateProjectDialog,
   NavigatorView,
@@ -129,7 +129,10 @@ export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
           <ProjectFilter />
         </Box>
       </Box>
-      <NavigatorView renderGitInfo={(workspace) => <WorkspaceGitInfo workspace={workspace} />} />
+      <NavigatorView
+        renderGitInfo={(workspace) => <WorkspaceGitInfo workspace={workspace} />}
+        renderChangeTotals={(workspaceId) => <WorkspaceChangeTotals workspaceId={workspaceId} />}
+      />
       {!isProjectsLoaded ? (
         <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
           <CircularProgress size={20} />

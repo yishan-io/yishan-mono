@@ -59,11 +59,6 @@ vi.mock("@renderer/domains/local-task", () => ({
   TaskHubView: () => <div data-testid="task-hub-view" />,
 }));
 
-vi.mock("@renderer/domains/git", () => ({
-  useAllWorkspacesGitSync: vi.fn(),
-  useSelectedWorkspaceGitSync: vi.fn(),
-}));
-
 vi.mock("./useSidePaneState", () => ({
   useSidePaneState: () => ({ leftCollapsed: false, onToggleLeftPane: vi.fn() }),
 }));

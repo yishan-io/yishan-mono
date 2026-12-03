@@ -139,8 +139,6 @@ vi.mock("./monaco/editorLanguage", () => ({
   isExcalidrawFile: (path: string) => path.endsWith(".excalidraw"),
 }));
 
-vi.mock("../../../../domains/git/commands/gitCommands", () => ({}));
-
 const capturedExcalidrawProps: { current: Record<string, unknown> } = { current: {} };
 vi.mock("./excalidraw/ExcalidrawFileEditor", () => ({
   default: (props: Record<string, unknown>) => {

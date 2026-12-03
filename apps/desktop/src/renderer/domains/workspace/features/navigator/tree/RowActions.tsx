@@ -1,29 +1,28 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
 import { getRendererPlatform } from "@renderer/platform/platform";
-import { GitChangeTotals } from "@renderer/ui/git/GitChangeTotals";
 import { useTranslation } from "react-i18next";
 import { LuArchive, LuEllipsis, LuPlus } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
 import { workspaceStore } from "../../../state/workspaceStore";
 import { openCreateWorkspaceFor, openPopup } from "../popups/navigatorPopupStore";
-import type { TreeProject, TreeWorkspace } from "./types";
+import type { RenderChangeTotals, TreeProject, TreeWorkspace } from "./types";
 
 /** A workspace row's change totals, replaced by its close button on hover. */
-export function WorkspaceRowActions({ workspace }: { workspace: TreeWorkspace }) {
+export function WorkspaceRowActions({
+  workspace,
+  renderChangeTotals,
+}: {
+  workspace: TreeWorkspace;
+  renderChangeTotals: RenderChangeTotals;
+}) {
   const { t } = useTranslation();
-  const { id: workspaceId, additions = 0, deletions = 0 } = workspace;
+  const workspaceId = workspace.id;
 
   return (
     <Box sx={{ ml: "auto", minWidth: 84, position: "relative", display: "flex", justifyContent: "flex-end" }}>
-      {additions > 0 || deletions > 0 ? (
-        <GitChangeTotals
-          className="workspace-change-totals"
-          testId={`workspace-change-totals-${workspaceId}`}
-          additions={additions}
-          deletions={deletions}
-          sx={{ justifyContent: "flex-end", width: "100%", flexShrink: 0 }}
-        />
-      ) : null}
+      <Box className="workspace-change-totals" sx={{ display: "flex" }}>
+        {workspace.isLocalFolder ? null : renderChangeTotals(workspaceId)}
+      </Box>
       {workspace.kind === "local" || workspace.isLocalFolder ? null : (
         <Box
           className="workspace-actions"

@@ -5,12 +5,17 @@ import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
 import { layoutStore } from "@renderer/app/state/layoutStore";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render as renderUi, screen, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fileSessionKey, fileSessionStore } from "../../../../domains/files/state/fileSessionStore";
 import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import type { SplitPaneNode } from "../../../tabs/state/split-pane";
 import { MainPane } from "./MainPane";
+
+function render(ui: ReactElement) {
+  return renderUi(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
+}
 
 type MockLeafPane = {
   kind: "leaf";

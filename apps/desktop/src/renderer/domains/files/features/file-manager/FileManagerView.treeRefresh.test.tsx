@@ -3,18 +3,12 @@
 import { asEntries, createDeferred, getFileTreeProps, mocks } from "./treeRefreshFixtures";
 
 import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
-import { gitProjectionStore } from "@renderer/domains/git";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FileManagerView } from "./FileManagerView";
 
 describe("FileManagerView external file tree refresh", () => {
   beforeEach(() => {
-    mocks.listGitChanges.mockResolvedValue({
-      unstaged: [],
-      staged: [],
-      untracked: [],
-    });
     mocks.readExternalClipboardSourcePaths.mockResolvedValue({
       kind: "empty",
       sourcePaths: [],
@@ -22,7 +16,6 @@ describe("FileManagerView external file tree refresh", () => {
       strategy: "test",
     });
     mocks.listFiles.mockResolvedValue({ files: asEntries(["src/a.ts"]) });
-    mocks.stateRef.current.gitRefreshVersionByWorktreePath = {};
     // Self-contained seed: in the original single-file suite, the fileSearch +
     // fileLoading describes ran first and left this exact store state. Reproduce
     // it so the mount fires exactly one load (the refresh tests then drive
@@ -32,7 +25,6 @@ describe("FileManagerView external file tree refresh", () => {
       fileTreeChangedRelativePathsByWorktreePath: { "/tmp/repo": ["src/foo.ts"] },
       expandedFileTreeItemsByWorkspaceId: {},
     });
-    gitProjectionStore.setState({ gitRefreshVersionByWorktreePath: {} });
   });
 
   afterEach(() => {
