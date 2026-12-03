@@ -63,7 +63,6 @@ type workspaceCloseArgs struct {
 	ProjectID    string `json:"projectId"              jsonschema:"Project ID for the workspace (required)"`
 	Branch       string `json:"branch,omitempty"       jsonschema:"Branch name (optional, auto-detected if not provided)"`
 	RemoveBranch bool   `json:"removeBranch,omitempty" jsonschema:"Delete the git branch after closing"`
-	PostHook     string `json:"postHook,omitempty"     jsonschema:"Shell command to run before closing (e.g. cleanup script)"`
 }
 
 type daemonProgressEvent struct {
@@ -286,7 +285,8 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 		&mcp.Tool{
 			Name: "workspace_close",
 			Description: "Close a yishan workspace and optionally remove its git branch. Returns at once; the " +
-				"worktree is removed in the background. Use when an agent is done with a feature or fix.",
+				"project's post script runs and the worktree is removed in the background. " +
+				"Use when an agent is done with a feature or fix.",
 		},
 		func(_ context.Context, _ *mcp.CallToolRequest, args workspaceCloseArgs) (*mcp.CallToolResult, any, error) {
 			if orgID == "" {
@@ -308,7 +308,6 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 				"removeBranch":   args.RemoveBranch,
 				"forceWorktree":  true,
 				"forceBranch":    true,
-				"postHook":       args.PostHook,
 			}, &result); err != nil {
 				return textErrorResult(fmt.Sprintf("failed to close workspace: %v", err)), nil, nil
 			}

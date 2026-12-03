@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -17,6 +18,7 @@ import (
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
@@ -300,5 +302,39 @@ func TestCloseLocalNode_UsesAgentCleanupLifecycle(t *testing.T) {
 	}
 	if want := []string{"begin", "commit"}; !reflect.DeepEqual(calls, want) {
 		t.Fatalf("agent cleanup lifecycle = %v, want %v", calls, want)
+	}
+}
+
+func TestAcceptClose_QueuesTheProjectsPostScript(t *testing.T) {
+	s := newBehaviorHandler(t, nil, "node-1", openMigratedTestDB(t))
+	s.deps.Project = func(_ context.Context, projectID string) (project.Project, bool, error) {
+		return project.Project{ID: projectID, PostScript: " make clean "}, projectID == "project-1", nil
+	}
+	for projectID, want := range map[string]string{"project-1": "make clean", "deleted-project": "", "": ""} {
+		id := "ws-" + projectID
+		s.deps.Registry.Open(workspace.Workspace{
+			ID: id, Path: t.TempDir(), ProjectID: projectID, State: workspace.StateActive,
+		})
+		item, err := s.acceptClose(context.Background(), workspace.CloseCommand{WorkspaceID: id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if item.PostHook != want {
+			t.Errorf("post hook of %q = %q, want %q", projectID, item.PostHook, want)
+		}
+	}
+}
+
+func TestAcceptClose_ChangesNothingWhenTheProjectCannotBeRead(t *testing.T) {
+	s := newBehaviorHandler(t, nil, "node-1", openMigratedTestDB(t))
+	s.deps.Project = func(context.Context, string) (project.Project, bool, error) {
+		return project.Project{}, false, errors.New("database is locked")
+	}
+	s.deps.Registry.Open(workspace.Workspace{ID: "ws", Path: t.TempDir(), ProjectID: "project-1"})
+	if _, err := s.acceptClose(context.Background(), workspace.CloseCommand{WorkspaceID: "ws"}); err == nil {
+		t.Fatal("expected the close to be refused")
+	}
+	if items, err := s.deps.CleanupStore.List(); err != nil || len(items) != 0 {
+		t.Fatalf("queued cleanups = %+v, %v, want none", items, err)
 	}
 }

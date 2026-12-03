@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/rpc"
@@ -38,9 +40,13 @@ func (s *Service) acceptClose(
 	if err != nil {
 		return workspacestore.PendingCleanup{}, err
 	}
+	postScript, err := s.postScript(ctx, ws.ProjectID)
+	if err != nil {
+		return workspacestore.PendingCleanup{}, err
+	}
 	item := workspacestore.PendingCleanup{
 		WorkspaceID: ws.ID, Path: ws.Path, Branch: req.Branch, RemoveBranch: req.RemoveBranch,
-		ForceWorktree: req.ForceWorktree, ForceBranch: req.ForceBranch, PostHook: req.PostHook,
+		ForceWorktree: req.ForceWorktree, ForceBranch: req.ForceBranch, PostHook: postScript,
 	}
 	if s.deps.CleanupStore != nil {
 		if err := s.deps.CleanupStore.AcceptClose(ctx, item); err != nil {
@@ -53,4 +59,20 @@ func (s *Service) acceptClose(
 		}
 	}
 	return item, nil
+}
+
+// postScript reads the script to run before the worktree is removed. It is
+// queued with the close, so a retry runs the script as it was at that time.
+func (s *Service) postScript(ctx context.Context, projectID string) (string, error) {
+	if s.deps.Project == nil || projectID == "" {
+		return "", nil
+	}
+	owner, found, err := s.deps.Project(ctx, projectID)
+	if err != nil {
+		return "", fmt.Errorf("read the project's post script: %w", err)
+	}
+	if !found {
+		return "", nil // The project was deleted before its workspace.
+	}
+	return strings.TrimSpace(owner.PostScript), nil
 }

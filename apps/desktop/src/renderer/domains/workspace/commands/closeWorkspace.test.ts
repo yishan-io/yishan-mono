@@ -160,7 +160,6 @@ describe("closeWorkspace", () => {
       removeBranch: false,
       forceWorktree: true,
       forceBranch: true,
-      postHook: "",
     });
 
     resolveClose?.();
@@ -207,7 +206,6 @@ describe("closeWorkspace", () => {
         removeBranch: true,
         forceWorktree: true,
         forceBranch: true,
-        postHook: "",
       });
     });
     expect(getWorkspaces()).toEqual([]);

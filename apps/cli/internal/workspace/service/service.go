@@ -58,8 +58,10 @@ type Deps struct {
 	PRTracker    *workspacepr.Tracker
 	CleanupStore *workspacestore.Cleanups
 	ListProjects func(context.Context, string) ([]project.Project, error)
-	NodeID       string
-	LogFilePath  string
+	// Project returns one stored project, and false when there is none.
+	Project     func(context.Context, string) (project.Project, bool, error)
+	NodeID      string
+	LogFilePath string
 
 	// CreateFollowUp is attached after the agent service is composed.
 	CreateFollowUp CreateFollowUp

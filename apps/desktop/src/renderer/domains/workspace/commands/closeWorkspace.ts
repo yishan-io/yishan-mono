@@ -1,7 +1,6 @@
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { getProject } from "../queries/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
@@ -50,7 +49,6 @@ export function closeWorkspace(workspaceId: string, options?: { removeBranch?: b
       removeBranch: options?.removeBranch ?? false,
       forceWorktree: true,
       forceBranch: true,
-      postHook: getProject(workspace.projectId)?.postScript?.trim() ?? "",
     })
     .catch((error) => notifyCloseFailure(name, error));
 }

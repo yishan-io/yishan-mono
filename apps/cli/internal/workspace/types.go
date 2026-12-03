@@ -305,7 +305,6 @@ type CloseCommand struct {
 	RemoveBranch   bool   `json:"removeBranch,omitempty"`
 	ForceWorktree  bool   `json:"forceWorktree,omitempty"`
 	ForceBranch    bool   `json:"forceBranch,omitempty"`
-	PostHook       string `json:"postHook,omitempty"`
 }
 
 // CleanupFailedEvent reports a closed workspace whose cleanup failed. Without

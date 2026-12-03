@@ -41,7 +41,6 @@ export type CloseCommand = {
   removeBranch?: boolean;
   forceWorktree?: boolean;
   forceBranch?: boolean;
-  postHook?: string;
 };
 
 export type ContextDetails = {
