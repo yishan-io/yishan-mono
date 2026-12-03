@@ -211,6 +211,7 @@ vi.mock("@xterm/xterm", () => {
 
 vi.mock("../../../../domains/terminal/runtime/addons", () => ({
   loadTerminalAddons: mocked.loadTerminalAddons,
+  startWebgl: () => () => undefined,
   createTerminalLinkHandler: () => ({ activate: () => undefined }),
 }));
 
@@ -466,78 +467,6 @@ describe("TerminalView", () => {
     mocked.emitOutput("session-osc-title", bytes("\u001b]0;zhex@mac:/Users/zhex/code/work/vestin/yishan\u0007"));
 
     expect(sessionTitle("terminal-tab-1")).not.toBe("yishan");
-  });
-
-  it("drains queued live terminal output chunks without frame gaps", async () => {
-    seedTerminalSessions();
-    mocked.createTerminalSession.mockResolvedValueOnce({
-      sessionId: "session-output",
-      cols: 120,
-      rows: 30,
-    });
-    mocked.resizeTerminal.mockResolvedValue(undefined);
-
-    const animationFrames = stubAsyncTerminalBrowserApis();
-
-    render(<TerminalView tabId="terminal-tab-1" />);
-    while (animationFrames.length > 0) {
-      animationFrames.shift()?.(0);
-    }
-    await waitFor(() => {
-      expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
-    });
-    mocked.xtermWrite.mockClear();
-
-    mocked.emitOutput("session-output", bytes("hel"));
-    mocked.emitOutput("session-output", bytes("lo"));
-
-    while (animationFrames.length > 0) {
-      animationFrames.shift()?.(0);
-    }
-
-    expect(mocked.xtermWrite).toHaveBeenCalledTimes(2);
-    expect(mocked.xtermWrite).toHaveBeenNthCalledWith(1, bytes("hel"), expect.any(Function));
-    expect(mocked.xtermWrite).toHaveBeenNthCalledWith(2, bytes("lo"), expect.any(Function));
-    expect(animationFrames).toHaveLength(0);
-    expect(mocked.xtermClearTextureAtlas).not.toHaveBeenCalled();
-  });
-
-  it("flushes output queued while xterm write is in flight immediately after completion", async () => {
-    seedTerminalSessions();
-    mocked.createTerminalSession.mockResolvedValueOnce({
-      sessionId: "session-output-queued",
-      cols: 120,
-      rows: 30,
-    });
-    mocked.resizeTerminal.mockResolvedValue(undefined);
-
-    const animationFrames = stubAsyncTerminalBrowserApis();
-    let completeFirstWrite: (() => void) | undefined;
-    mocked.xtermWrite.mockImplementationOnce((_chunk, callback) => {
-      completeFirstWrite = callback;
-    });
-
-    render(<TerminalView tabId="terminal-tab-1" />);
-    while (animationFrames.length > 0) {
-      animationFrames.shift()?.(0);
-    }
-    await waitFor(() => {
-      expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
-    });
-    mocked.xtermWrite.mockClear();
-
-    mocked.emitOutput("session-output-queued", bytes("h"));
-    mocked.emitOutput("session-output-queued", bytes("i"));
-
-    expect(mocked.xtermWrite).toHaveBeenCalledTimes(1);
-    expect(mocked.xtermWrite).toHaveBeenNthCalledWith(1, bytes("h"), expect.any(Function));
-
-    completeFirstWrite?.();
-
-    expect(mocked.xtermWrite).toHaveBeenCalledTimes(2);
-    expect(mocked.xtermWrite).toHaveBeenNthCalledWith(2, bytes("i"), expect.any(Function));
-    expect(animationFrames).toHaveLength(0);
-    expect(mocked.xtermClearTextureAtlas).not.toHaveBeenCalled();
   });
 
   it("keeps the titles of terminal tabs independent", async () => {

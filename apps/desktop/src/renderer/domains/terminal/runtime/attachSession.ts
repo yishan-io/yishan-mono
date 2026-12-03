@@ -111,7 +111,7 @@ async function subscribe(
       writeHistory(entry, history, isReplay);
     },
     onOutput: (chunk) => {
-      if (isLive()) entry.writeQueue.enqueue(chunk);
+      if (isLive()) entry.writeQueue.write(chunk);
     },
     onExit: () => {
       if (isLive()) onExit();

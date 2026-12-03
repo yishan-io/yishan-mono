@@ -1,6 +1,6 @@
 import { createFixedRuntimeLayer } from "@renderer/ui/runtimeLayer/createFixedRuntimeLayer";
 import { Terminal } from "@xterm/xterm";
-import { createTerminalLinkHandler, loadTerminalAddons } from "./addons";
+import { createTerminalLinkHandler, loadTerminalAddons, startWebgl } from "./addons";
 import {
   TERMINAL_OPTIONS,
   type TerminalRuntimeEntry,
@@ -78,6 +78,7 @@ export function ensureTerminalRuntime(tabId: string, tabData?: TerminalTabData):
     onOutputLost: null,
     hasShownOutput: false,
     isWritingHistory: false,
+    stopWebgl: null,
     resizeObserver: null,
     pendingFocus: false,
   };
@@ -121,12 +122,10 @@ export function attachTerminalRuntime(tabId: string, placeholder: HTMLElement): 
   // Mark as attached.
   transitionState(entry, "attached");
 
-  // Resume per-frame write batching for visual smoothness.
-  entry.writeQueue.setDetached(false);
-
   // The observer also reports the first size, for a host that has none yet.
   setupResizeObserver(entry);
   fitTerminal(entry);
+  entry.stopWebgl = startWebgl(entry.terminal);
 
   // If this was a reattach from detached state, refresh the renderer.
   if (wasDetached) {
@@ -162,6 +161,9 @@ export function detachTerminalRuntime(tabId: string, placeholder: HTMLElement): 
   // Disconnect resize observer.
   disconnectResizeObserver(entry);
 
+  entry.stopWebgl?.();
+  entry.stopWebgl = null;
+
   // Detach from runtime layer (hides the host).
   runtimeLayer.detach(tabId, placeholder);
 
@@ -169,10 +171,6 @@ export function detachTerminalRuntime(tabId: string, placeholder: HTMLElement): 
   parkTerminalHost(entry);
 
   transitionState(entry, "detached");
-
-  // Switch to longer write batching interval to reduce main-thread contention
-  // with the visible terminal's per-frame rendering.
-  entry.writeQueue.setDetached(true);
 }
 
 /**
@@ -196,7 +194,7 @@ export function disposeTerminalRuntime(tabId: string): void {
   disconnectResizeObserver(entry);
   void entry.outputSubscription?.unsubscribe();
   entry.outputSubscription = null;
-  entry.writeQueue.dispose();
+  entry.stopWebgl?.();
   entry.terminal.dispose();
 
   runtimeLayer.remove(tabId);

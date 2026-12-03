@@ -1,66 +1,70 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTerminalWriteQueue } from "./writeQueue";
 
-const MiB = 1024 * 1024;
+const mebibyte = () => new Uint8Array(1024 * 1024);
 
-let finishWrite: (() => void) | undefined;
+let finishers: Array<() => void> = [];
 const write = vi.fn((_chunk: string | Uint8Array, callback?: () => void) => {
-  finishWrite = callback;
+  if (callback) finishers.push(callback);
 });
 
 const onOverflow = vi.fn();
+const finishWrites = () => {
+  for (const finish of finishers.splice(0)) finish();
+};
+
+function createFullQueue() {
+  const queue = createTerminalWriteQueue({ write }, onOverflow);
+  for (let i = 0; i < 4; i += 1) queue.write(mebibyte());
+  return queue;
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
-  let frame = 0;
-  vi.stubGlobal("requestAnimationFrame", () => ++frame);
-  vi.stubGlobal("cancelAnimationFrame", () => undefined);
+  finishers = [];
 });
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
+describe("createTerminalWriteQueue", () => {
+  it("passes output on at once, up to its bound", () => {
+    createFullQueue();
+    expect(write).toHaveBeenCalledTimes(4);
 
-describe("createTerminalWriteQueue overflow", () => {
-  it("keeps a long burst in full up to its bound", () => {
-    const queue = createTerminalWriteQueue({ write }, onOverflow);
-    queue.enqueue("$ ");
-    for (let i = 0; i < 4; i += 1) queue.enqueue(new Uint8Array(MiB));
-    for (let i = 0; i < 4; i += 1) finishWrite?.();
+    finishWrites();
+    expect(onOverflow).not.toHaveBeenCalled();
+  });
+
+  it("takes more as xterm catches up", () => {
+    const queue = createFullQueue();
+    finishers.shift()?.();
+    queue.write(mebibyte());
+    finishWrites();
 
     expect(write).toHaveBeenCalledTimes(5);
     expect(onOverflow).not.toHaveBeenCalled();
   });
 
-  it("drops everything past its bound and reports it once, when it can write again", () => {
-    const queue = createTerminalWriteQueue({ write }, onOverflow);
-    queue.enqueue("$ ");
-    for (let i = 0; i < 5; i += 1) queue.enqueue(new Uint8Array(MiB));
+  it("drops everything past its bound and reports it once, when xterm has caught up", () => {
+    const queue = createFullQueue();
+    queue.write(mebibyte());
+    finishers.shift()?.();
+    queue.write(mebibyte());
     expect(onOverflow).not.toHaveBeenCalled();
 
-    finishWrite?.();
-    queue.enqueue(new Uint8Array(MiB));
-    finishWrite?.();
+    finishWrites();
 
-    expect(onOverflow).toHaveBeenCalledOnce();
-    expect(write).toHaveBeenCalledOnce();
-  });
-
-  it("reports an overflow while hidden as soon as it is shown", () => {
-    const queue = createTerminalWriteQueue({ write }, onOverflow);
-    queue.setDetached(true);
-    for (let i = 0; i < 5; i += 1) queue.enqueue(new Uint8Array(MiB));
-    queue.setDetached(false);
-
+    expect(write).toHaveBeenCalledTimes(4);
     expect(onOverflow).toHaveBeenCalledOnce();
   });
 
-  it("writes again after it is cleared", () => {
-    const queue = createTerminalWriteQueue({ write }, onOverflow);
-    for (let i = 0; i < 5; i += 1) queue.enqueue(new Uint8Array(MiB));
+  it("writes again after it is cleared, also while old writes are still running", () => {
+    const queue = createFullQueue();
+    queue.write(mebibyte());
+    finishers.shift()?.();
     queue.clear();
-    queue.enqueue("$ ");
+    queue.write(mebibyte());
+    finishWrites();
 
-    expect(write).toHaveBeenCalledWith("$ ", expect.any(Function));
+    expect(write).toHaveBeenCalledTimes(5);
+    expect(onOverflow).not.toHaveBeenCalled();
   });
 });

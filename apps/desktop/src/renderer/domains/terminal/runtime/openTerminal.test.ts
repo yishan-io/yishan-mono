@@ -50,6 +50,7 @@ vi.mock("@renderer/toast/toastStore", () => ({ showToast: mocked.showToast }));
 
 vi.mock("./addons", () => ({
   loadTerminalAddons: () => ({ fitAddon: { fit: () => undefined }, searchAddon: {} }),
+  startWebgl: () => () => undefined,
   createTerminalLinkHandler: () => ({ activate: () => undefined }),
 }));
 
@@ -367,16 +368,14 @@ describe("output that comes faster than it can be shown", () => {
   });
 
   it("starts again when the terminal's own queue overflows", async () => {
-    vi.useFakeTimers();
     running["daemon-1"] = "";
     seedSession({ daemonSessionId: "daemon-1" });
-    const entry = open();
-    await vi.advanceTimersByTimeAsync(0);
-    entry.writeQueue.setDetached(true);
+    open();
+    await settle();
 
     for (let i = 0; i < 5; i += 1) handlersBySessionId["daemon-1"]?.onOutput(new Uint8Array(1024 * 1024));
-    await vi.advanceTimersByTimeAsync(600);
-    vi.useRealTimers();
+    terminal().finishWrites();
+    await settle();
 
     expect(mocked.subscribe).toHaveBeenCalledTimes(2);
   });

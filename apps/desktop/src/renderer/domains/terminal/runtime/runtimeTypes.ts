@@ -41,7 +41,7 @@ export type TerminalRuntimeEntry = {
   fitAddon: FitAddon;
   /** SearchAddon reference for search UI. */
   searchAddon: SearchAddon;
-  /** Frame-batched write queue for PTY output. */
+  /** Bounds the output waiting for xterm. */
   writeQueue: TerminalWriteQueue;
   /** The active session id for this terminal (if attached to a PTY session). */
   sessionId: string | null;
@@ -53,6 +53,8 @@ export type TerminalRuntimeEntry = {
   hasShownOutput: boolean;
   /** The history is being written, so what xterm answers to it is not input. */
   isWritingHistory: boolean;
+  /** Ends WebGL rendering, which runs only while the terminal is shown. */
+  stopWebgl: (() => void) | null;
   /** ResizeObserver for the host element (disconnected on detach). */
   resizeObserver: ResizeObserver | null;
   /** The terminal was asked to take focus and could not yet. */

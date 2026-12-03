@@ -15,15 +15,13 @@ type TerminalAddons = {
   searchAddon: SearchAddon;
 };
 
-/**
- * Once WebGL fails to initialize on any terminal, all subsequent terminals
- * skip the WebGL attempt and use the default DOM renderer. This avoids
- * repeated GPU context creation failures (mirrors VS Code behavior).
- */
-let suggestedRendererType: "webgl" | "dom" = "webgl";
+const WEBGL_RELOAD_DELAY_MS = 500;
+
+/** WebGL failed to start once, so every terminal stays with the DOM renderer. */
+let isWebglBroken = false;
 
 /**
- * Loads all terminal addons and returns the fit/search addons used by the view.
+ * Loads the addons a terminal keeps for its whole life and returns the fit/search addons used by the view.
  *
  * IMPORTANT: Must be called **after** `terminal.open()` so xterm's internal
  * viewport and link layer are fully initialized before addons access them.
@@ -45,7 +43,6 @@ export function loadTerminalAddons(terminal: Pick<Terminal, "loadAddon">, logger
     logger,
     "web-links",
   );
-  loadWebglAddonWithFallback(terminal, logger);
 
   return {
     fitAddon,
@@ -54,34 +51,52 @@ export function loadTerminalAddons(terminal: Pick<Terminal, "loadAddon">, logger
 }
 
 /**
- * Loads the WebGL renderer addon with automatic context-loss recovery.
- * When the WebGL context is lost, the addon is disposed and a new instance
- * is loaded after a brief delay. If WebGL has previously failed on any terminal,
- * skips the attempt entirely and falls back to the DOM renderer.
+ * Renders a terminal with WebGL until the returned function is called. Use it only while the terminal
+ * is shown: the browser allows few WebGL contexts and takes the oldest away when there are more.
  */
-function loadWebglAddonWithFallback(terminal: Pick<Terminal, "loadAddon">, logger: Logger): void {
-  if (suggestedRendererType !== "webgl") {
-    return;
-  }
+export function startWebgl(terminal: Pick<Terminal, "loadAddon" | "element">, logger: Logger = console): () => void {
+  let addon: WebglAddon | null = null;
+  let reloadTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const webglAddon = new WebglAddon();
-  webglAddon.onContextLoss(() => {
-    logger.warn("xterm WebGL context lost, reloading WebGL addon");
+  const unload = () => {
+    if (!addon) return;
+    const context = findWebglContext(terminal.element);
     try {
-      webglAddon.dispose();
-    } catch {
-      // Ignore dispose errors during context loss.
+      addon.dispose();
+    } catch (error) {
+      logger.warn("Failed to dispose xterm webgl addon", error);
     }
-    // Re-create after a short delay to allow GPU recovery.
-    setTimeout(() => {
-      loadWebglAddonWithFallback(terminal, logger);
-    }, 500);
-  });
+    addon = null;
+    // Disposing leaves the context to the garbage collector; until then it counts.
+    context?.getExtension("WEBGL_lose_context")?.loseContext();
+  };
+  const load = () => {
+    if (isWebglBroken) return;
+    const next = new WebglAddon();
+    next.onContextLoss(() => {
+      logger.warn("xterm WebGL context lost, reloading WebGL addon");
+      unload();
+      // The GPU needs a moment to recover.
+      reloadTimer = setTimeout(load, WEBGL_RELOAD_DELAY_MS);
+    });
+    if (loadAddonSafely(terminal, next, logger, "webgl")) addon = next;
+    else isWebglBroken = true;
+  };
 
-  if (!loadAddonSafely(terminal, webglAddon, logger, "webgl")) {
-    // WebGL failed to initialize — mark globally so other terminals skip it.
-    suggestedRendererType = "dom";
+  load();
+  return () => {
+    clearTimeout(reloadTimer);
+    unload();
+  };
+}
+
+function findWebglContext(element: HTMLElement | undefined): WebGL2RenderingContext | null {
+  for (const canvas of element?.querySelectorAll("canvas") ?? []) {
+    // A canvas that already draws in 2D answers null.
+    const context = canvas.getContext("webgl2");
+    if (context) return context;
   }
+  return null;
 }
 
 /** Safely loads an addon and logs a warning when the addon fails to initialize. */

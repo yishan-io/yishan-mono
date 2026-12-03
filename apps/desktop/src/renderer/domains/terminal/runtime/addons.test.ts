@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   openLink: vi.fn(),
@@ -27,10 +27,25 @@ vi.mock("@xterm/addon-web-links", () => ({
   },
 }));
 
-import { createTerminalLinkHandler, loadTerminalAddons } from "./addons";
+const webgl = vi.hoisted(() => ({ instances: [] as Array<{ lose: () => void; dispose: ReturnType<typeof vi.fn> }> }));
+
+vi.mock("@xterm/addon-webgl", () => ({
+  WebglAddon: class {
+    lose: () => void = () => undefined;
+    dispose = vi.fn();
+    constructor() {
+      webgl.instances.push(this);
+    }
+    onContextLoss(listener: () => void) {
+      this.lose = listener;
+    }
+  },
+}));
+
+import { createTerminalLinkHandler, loadTerminalAddons, startWebgl } from "./addons";
 
 describe("loadTerminalAddons", () => {
-  it("loads fit addon first and attempts all addons including webgl", () => {
+  it("loads fit addon first and then the others", () => {
     const terminal = {
       loadAddon: vi.fn(),
     };
@@ -40,7 +55,7 @@ describe("loadTerminalAddons", () => {
 
     const addons = loadTerminalAddons(terminal, logger);
 
-    expect(terminal.loadAddon).toHaveBeenCalledTimes(7);
+    expect(terminal.loadAddon).toHaveBeenCalledTimes(6);
     expect(terminal.loadAddon.mock.calls[0]?.[0]).toBe(addons.fitAddon);
     expect(terminal.loadAddon.mock.calls[1]?.[0]).toBe(addons.searchAddon);
   });
@@ -61,34 +76,11 @@ describe("loadTerminalAddons", () => {
 
     loadTerminalAddons(terminal, logger);
 
-    expect(terminal.loadAddon).toHaveBeenCalledTimes(7);
+    expect(terminal.loadAddon).toHaveBeenCalledTimes(6);
     expect(logger.warn).toHaveBeenCalledTimes(1);
     expect(logger.warn).toHaveBeenCalledWith(
       "Failed to load xterm clipboard addon",
       expect.objectContaining({ message: "clipboard init failed" }),
-    );
-  });
-
-  it("logs and falls back to DOM when webgl addon fails", () => {
-    let attempt = 0;
-    const terminal = {
-      loadAddon: vi.fn(() => {
-        attempt += 1;
-        if (attempt === 7) {
-          throw new Error("no webgl support");
-        }
-      }),
-    };
-    const logger = {
-      warn: vi.fn(),
-    };
-
-    loadTerminalAddons(terminal, logger);
-
-    expect(terminal.loadAddon).toHaveBeenCalledTimes(7);
-    expect(logger.warn).toHaveBeenCalledWith(
-      "Failed to load xterm webgl addon",
-      expect.objectContaining({ message: "no webgl support" }),
     );
   });
 
@@ -159,5 +151,65 @@ describe("loadTerminalAddons", () => {
     expect(confirmSpy).not.toHaveBeenCalled();
     windowOpen.mockRestore();
     confirmSpy.mockRestore();
+  });
+});
+
+describe("startWebgl", () => {
+  const logger = { warn: vi.fn() };
+
+  function createTerminal() {
+    const loseContext = vi.fn();
+    const element = document.createElement("div");
+    const canvas = document.createElement("canvas");
+    vi.spyOn(canvas, "getContext").mockReturnValue({ getExtension: () => ({ loseContext }) } as never);
+    element.append(canvas);
+    return { terminal: { loadAddon: vi.fn(), element }, loseContext };
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    webgl.instances.length = 0;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("gives its context back when the terminal is hidden", () => {
+    const { terminal, loseContext } = createTerminal();
+    const stop = startWebgl(terminal, logger);
+    expect(terminal.loadAddon).toHaveBeenCalledOnce();
+
+    stop();
+    stop();
+
+    expect(webgl.instances[0]?.dispose).toHaveBeenCalledOnce();
+    expect(loseContext).toHaveBeenCalledOnce();
+  });
+
+  it("loads again after a lost context, unless the terminal is hidden by then", () => {
+    const { terminal } = createTerminal();
+    const stop = startWebgl(terminal, logger);
+    webgl.instances[0]?.lose();
+    vi.advanceTimersByTime(500);
+    expect(terminal.loadAddon).toHaveBeenCalledTimes(2);
+
+    webgl.instances[1]?.lose();
+    stop();
+    vi.advanceTimersByTime(500);
+    expect(terminal.loadAddon).toHaveBeenCalledTimes(2);
+  });
+
+  // Last: it turns WebGL off for good.
+  it("leaves every terminal with the DOM renderer once WebGL fails to start", () => {
+    const { terminal } = createTerminal();
+    terminal.loadAddon.mockImplementation(() => {
+      throw new Error("no webgl support");
+    });
+    startWebgl(terminal, logger)();
+    startWebgl(terminal, logger)();
+
+    expect(terminal.loadAddon).toHaveBeenCalledOnce();
+    expect(logger.warn).toHaveBeenCalledWith("Failed to load xterm webgl addon", expect.any(Error));
   });
 });
