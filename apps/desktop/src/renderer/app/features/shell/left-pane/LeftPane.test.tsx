@@ -146,46 +146,6 @@ vi.mock("../../../../domains/workspace/commands/projectCache", () => ({
     mocked.stateRef.current.displayProjectIds = draft.filter((project) => !project.hidden).map((project) => project.id);
   },
 }));
-vi.mock("../../../../domains/workspace/state/projectStore", () => {
-  const projectStore = (
-    selector: (state: {
-      projects: unknown[];
-      displayProjectIds: string[];
-      setDisplayProjectIds: (ids: string[]) => void;
-      setOrganizationDisplayProjectIds: (organizationId: string, ids: string[]) => void;
-      hydrateOrganizationProjectFilter: (organizationId: string, ids: string[]) => void;
-      setProjectsHidden: (hiddenById: Record<string, boolean>) => void;
-    }) => unknown,
-  ) =>
-    selector({
-      projects: mocked.stateRef.current.projects ?? [],
-      displayProjectIds: mocked.stateRef.current.displayProjectIds ?? [],
-      setDisplayProjectIds: mocked.stateRef.current.setDisplayProjectIds,
-      setOrganizationDisplayProjectIds: mocked.stateRef.current.setOrganizationDisplayProjectIds,
-      hydrateOrganizationProjectFilter: mocked.setOrganizationDisplayProjectIds,
-      setProjectsHidden: mocked.setProjectsHidden,
-    });
-  (
-    projectStore as unknown as {
-      getState: () => {
-        projects: unknown[];
-        displayProjectIds: string[];
-        setDisplayProjectIds: (ids: string[]) => void;
-        setOrganizationDisplayProjectIds: (organizationId: string, ids: string[]) => void;
-        hydrateOrganizationProjectFilter: (organizationId: string, ids: string[]) => void;
-        setProjectsHidden: (hiddenById: Record<string, boolean>) => void;
-      };
-    }
-  ).getState = () => ({
-    projects: mocked.stateRef.current.projects ?? [],
-    displayProjectIds: mocked.stateRef.current.displayProjectIds ?? [],
-    setDisplayProjectIds: mocked.stateRef.current.setDisplayProjectIds,
-    setOrganizationDisplayProjectIds: mocked.stateRef.current.setOrganizationDisplayProjectIds,
-    hydrateOrganizationProjectFilter: mocked.setOrganizationDisplayProjectIds,
-    setProjectsHidden: mocked.setProjectsHidden,
-  });
-  return { projectStore };
-});
 
 vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "darwin",

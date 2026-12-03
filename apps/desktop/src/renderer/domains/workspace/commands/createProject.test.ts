@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { workspacePreference } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { apiMocks, rpcMocks, setupProjectDaemonTests } from "./projectDaemon.testSetup";
 
 import { sessionStore } from "@renderer/domains/session";
@@ -7,7 +9,6 @@ import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId"
 import { describe, expect, it, vi } from "vitest";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
-import { workspaceSettingsStore } from "../state/workspaceSettingsStore";
 import { seedWorkspaces } from "../state/workspaceStore.testUtils";
 import { createProject } from "./createProject";
 
@@ -341,7 +342,7 @@ describe("createProject", () => {
 
   it("uses workspace default context setting during project creation", async () => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
-    workspaceSettingsStore.setState({ isDefaultContextEnabled: false });
+    seedPreference(workspacePreference, { isDefaultContextEnabled: false });
     apiMocks.createProject.mockResolvedValueOnce({
       id: "project-1",
       name: "Remote Repo",

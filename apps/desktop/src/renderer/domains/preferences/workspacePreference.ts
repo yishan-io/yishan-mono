@@ -1,0 +1,26 @@
+import { type Preference, toFields } from "./preference";
+
+const PREFIX_MODES = ["none", "user", "custom"] as const;
+
+/** Where the prefix of new branches comes from: nowhere, the git user name, or the custom prefix. */
+export type GitBranchPrefixMode = (typeof PREFIX_MODES)[number];
+
+type WorkspaceSettings = {
+  isDefaultContextEnabled: boolean;
+  prefixMode: GitBranchPrefixMode;
+  customPrefix: string;
+};
+
+/** The defaults for creating projects and workspaces. */
+export const workspacePreference: Preference<WorkspaceSettings> = {
+  key: "workspace.settings",
+  parse: (stored) => {
+    const { isDefaultContextEnabled, prefixMode, customPrefix } = toFields(stored);
+    return {
+      isDefaultContextEnabled: isDefaultContextEnabled !== false,
+      prefixMode: PREFIX_MODES.find((mode) => mode === prefixMode) ?? "none",
+      customPrefix: typeof customPrefix === "string" ? customPrefix : "",
+    };
+  },
+  legacyStorageKey: "yishan-workspace-settings-store",
+};

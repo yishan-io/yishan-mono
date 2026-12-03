@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 
 import { WorkspaceGitInfo } from "@renderer/domains/git/features/workspace-git-info/WorkspaceGitInfo";
+import { externalAppPreference } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
+import type { ExternalAppId } from "@shared/contracts/externalApps";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -26,7 +29,6 @@ const mocked = vi.hoisted(() => {
   const deleteProject = vi.fn();
   const activateProject = vi.fn();
   const activateWorkspace = vi.fn();
-  const setLastUsedExternalAppId = vi.fn();
   const openEntryInExternalApp = vi.fn();
   const listDetectedExternalAppIds = vi.fn();
   const reorderWorkspace = vi.fn();
@@ -46,12 +48,10 @@ const mocked = vi.hoisted(() => {
       selectedProjectId: string;
       selectedWorkspaceId: string;
       displayProjectIds: string[];
-      lastUsedExternalAppId?: string;
       pullRequestByWorkspaceId: Record<string, unknown>;
       currentBranchByWorkspaceId: Record<string, string>;
       setWorkspaceCurrentBranch: (workspaceId: string, branch: string) => void;
       changeTotalsByWorkspaceId: Record<string, { additions: number; deletions: number }>;
-      setLastUsedExternalAppId: (appId: string) => void;
       agentStatusByWorkspaceId: Record<string, "running" | "waiting_input">;
       unreadToneByWorkspaceId: Record<string, "success" | "error">;
       progressByWorkspaceId: Record<string, { isComplete: boolean }>;
@@ -63,7 +63,6 @@ const mocked = vi.hoisted(() => {
       selectedProjectId: "",
       selectedWorkspaceId: "",
       displayProjectIds: [],
-      lastUsedExternalAppId: undefined,
       pullRequestByWorkspaceId: {},
       currentBranchByWorkspaceId: {},
       setWorkspaceCurrentBranch: (workspaceId: string, branch: string) => {
@@ -73,7 +72,6 @@ const mocked = vi.hoisted(() => {
         };
       },
       changeTotalsByWorkspaceId: {},
-      setLastUsedExternalAppId,
       agentStatusByWorkspaceId: {},
       unreadToneByWorkspaceId: {},
       progressByWorkspaceId: {},
@@ -90,7 +88,6 @@ const mocked = vi.hoisted(() => {
     deleteProject,
     activateProject,
     activateWorkspace,
-    setLastUsedExternalAppId,
     openEntryInExternalApp,
     listDetectedExternalAppIds,
     setWorkspaceCurrentBranch: vi.fn((workspaceId: string, branch: string) => {
@@ -180,7 +177,6 @@ vi.mock("../../state/projectLookups", async () =>
   (await import("../../state/projectLookups.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as unknown as ProjectWithWorkspaces[],
     () => mocked.stateRef.current.displayProjectIds,
-    () => mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
   ),
 );
 
@@ -247,28 +243,6 @@ vi.mock("../../../git/state/gitProjectionStore", () => {
     });
   (project as unknown as { getState: () => typeof mocked.stateRef.current }).getState = () => mocked.stateRef.current;
   return { gitProjectionStore: project };
-});
-
-vi.mock("../../state/projectStore", () => {
-  const projectStore = (
-    selector: (state: { projects: unknown[]; displayProjectIds: string[]; lastUsedExternalAppId?: string }) => unknown,
-  ) =>
-    selector({
-      projects: mocked.stateRef.current.projects ?? [],
-      displayProjectIds: mocked.stateRef.current.displayProjectIds ?? [],
-      lastUsedExternalAppId: mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
-    });
-  (
-    projectStore as unknown as {
-      getState: () => { projects: unknown[]; displayProjectIds: string[]; lastUsedExternalAppId?: string };
-    }
-  ).getState = () => ({
-    projects: mocked.stateRef.current.projects ?? [],
-    displayProjectIds: mocked.stateRef.current.displayProjectIds ?? [],
-    lastUsedExternalAppId: mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
-    setLastUsedExternalAppId: mocked.setLastUsedExternalAppId,
-  });
-  return { projectStore };
 });
 
 vi.mock("../../../session/state/sessionStore", () => ({
@@ -347,12 +321,10 @@ export function renderFolderList() {
     selectedProjectId: "local-folder",
     selectedWorkspaceId: "folder-1",
     displayProjectIds: ["repo-1"],
-    lastUsedExternalAppId: undefined,
     pullRequestByWorkspaceId: {},
     currentBranchByWorkspaceId: {},
     setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
     changeTotalsByWorkspaceId: {},
-    setLastUsedExternalAppId: mocked.setLastUsedExternalAppId,
     agentStatusByWorkspaceId: {},
     unreadToneByWorkspaceId: {},
     progressByWorkspaceId: {},
@@ -363,7 +335,7 @@ export function renderFolderList() {
 
 export function renderRepoList(
   foldedRepoIds: string[] = [],
-  lastUsedExternalAppId?: string,
+  lastUsedExternalAppId?: ExternalAppId,
   selectedWorkspaceId = "workspace-1",
   detectedExternalAppIds: string[] | Error | Promise<string[]> = new Error("unavailable"),
 ) {
@@ -400,19 +372,18 @@ export function renderRepoList(
     selectedProjectId: "repo-1",
     selectedWorkspaceId,
     displayProjectIds: ["repo-1"],
-    lastUsedExternalAppId,
     pullRequestByWorkspaceId: {},
     currentBranchByWorkspaceId: { "workspace-1": "feature/live-branch" },
     setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
     changeTotalsByWorkspaceId: {
       "workspace-1": { additions: 12, deletions: 4 },
     },
-    setLastUsedExternalAppId: mocked.setLastUsedExternalAppId,
     agentStatusByWorkspaceId: {},
     unreadToneByWorkspaceId: {},
     progressByWorkspaceId: {},
   };
 
+  seedPreference(externalAppPreference, { lastUsedId: lastUsedExternalAppId });
   const queryClient = new QueryClient();
   const rendered = render(
     <QueryClientProvider client={queryClient}>

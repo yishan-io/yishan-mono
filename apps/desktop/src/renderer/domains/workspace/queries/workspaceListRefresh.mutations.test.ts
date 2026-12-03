@@ -9,7 +9,6 @@ import { deleteProject } from "../commands/deleteProject";
 import { updateProjectConfig } from "../commands/updateProjectConfig";
 import { projectPath } from "../project/projectRules";
 import { getProjects } from "../state/projectLookups";
-import { projectStore } from "../state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceListRefresh";
 
@@ -31,11 +30,9 @@ vi.mock("@renderer/transport/daemon", () => ({
   },
 }));
 
-const initialProjectState = projectStore.getState();
 const initialSessionState = sessionStore.getState();
 afterEach(() => {
   vi.restoreAllMocks();
-  projectStore.setState(initialProjectState, true);
   sessionStore.setState(initialSessionState, true);
   localStorage.clear();
 });

@@ -54,13 +54,6 @@ vi.mock("@renderer/domains/files", () => ({
   fileTreeStore: { getState: () => ({ requestFileSearch: mocks.openWorkspaceFileSearch }) },
 }));
 
-vi.mock("@renderer/domains/workspace", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
-  return {
-    ...actual,
-  };
-});
-
 vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "darwin",
 }));

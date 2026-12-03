@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { tabStore } from "@renderer/app/tabs/state/tabStore";
-import { projectStore } from "@renderer/domains/workspace";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";

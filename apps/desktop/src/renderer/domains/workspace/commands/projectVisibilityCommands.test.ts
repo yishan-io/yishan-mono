@@ -2,7 +2,6 @@ import { sessionStore } from "@renderer/domains/session";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
-import { projectStore } from "../state/projectStore";
 import { setVisibleProjectIds } from "./projectVisibilityCommands";
 
 const daemon = vi.hoisted(() => ({ updateProject: vi.fn() }));
@@ -11,7 +10,6 @@ vi.mock("@renderer/transport/daemon", async () => {
   return mockDaemonCalls(() => ({ "project.update": daemon.updateProject }));
 });
 
-const initialProjectState = projectStore.getState();
 const initialSessionState = sessionStore.getState();
 
 beforeEach(() => {
@@ -28,7 +26,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  projectStore.setState(initialProjectState, true);
   sessionStore.setState(initialSessionState, true);
   vi.clearAllMocks();
 });

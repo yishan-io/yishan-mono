@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 
+import { workspacePreference } from "@renderer/domains/preferences";
+import { cachedPreference, seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
-import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { GitWorkspaceSettingsView } from "./GitWorkspaceSettingsView";
 
 const mocked = vi.hoisted(() => ({
@@ -15,13 +16,15 @@ const mocked = vi.hoisted(() => ({
 
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
-  return mockDaemonCalls({ "git.authorName": mocked.getGitAuthorName });
+  return mockDaemonCalls({
+    "git.authorName": mocked.getGitAuthorName,
+    "preferences.set": ({ value }) => ({ found: true, value }),
+  });
 });
-
-const initialWorkspaceSettingsState = workspaceSettingsStore.getState();
 
 describe("GitWorkspaceSettingsView", () => {
   beforeEach(() => {
+    seedPreference(workspacePreference);
     seedWorkspaces([
       {
         id: "workspace-1",
@@ -52,15 +55,14 @@ describe("GitWorkspaceSettingsView", () => {
   });
 
   afterEach(() => {
-    workspaceSettingsStore.setState(initialWorkspaceSettingsState, true);
     cleanup();
     vi.clearAllMocks();
   });
 
   it("keeps default prefix settings when no edits are made", () => {
     renderWithQueryClient(<GitWorkspaceSettingsView />);
-    expect(workspaceSettingsStore.getState().prefixMode).toBe("none");
-    expect(workspaceSettingsStore.getState().customPrefix).toBe("");
+    expect(cachedPreference(workspacePreference)?.prefixMode).toBe("none");
+    expect(cachedPreference(workspacePreference)?.customPrefix).toBe("");
   });
 
   it("updates prefix mode when selection changes", async () => {
@@ -69,7 +71,7 @@ describe("GitWorkspaceSettingsView", () => {
     fireEvent.mouseDown(screen.getByLabelText("settings.git.workspace.prefixModeLabel"));
     fireEvent.click(await screen.findByRole("option", { name: "settings.git.workspace.prefix.user" }));
 
-    expect(workspaceSettingsStore.getState().prefixMode).toBe("user");
+    expect(cachedPreference(workspacePreference)?.prefixMode).toBe("user");
   });
 
   it("updates custom prefix when input changes", async () => {
@@ -77,11 +79,11 @@ describe("GitWorkspaceSettingsView", () => {
 
     fireEvent.mouseDown(screen.getByLabelText("settings.git.workspace.prefixModeLabel"));
     fireEvent.click(await screen.findByRole("option", { name: "settings.git.workspace.prefix.custom" }));
-    fireEvent.change(screen.getByLabelText("settings.git.workspace.customPrefixLabel"), {
+    fireEvent.change(await screen.findByLabelText("settings.git.workspace.customPrefixLabel"), {
       target: { value: "Team Core" },
     });
 
-    expect(workspaceSettingsStore.getState().customPrefix).toBe("Team Core");
+    expect(cachedPreference(workspacePreference)?.customPrefix).toBe("Team Core");
   });
 
   it("shows custom prefix input only when prefix mode is custom", async () => {
@@ -92,7 +94,7 @@ describe("GitWorkspaceSettingsView", () => {
     fireEvent.mouseDown(screen.getByLabelText("settings.git.workspace.prefixModeLabel"));
     fireEvent.click(await screen.findByRole("option", { name: "settings.git.workspace.prefix.custom" }));
 
-    expect(screen.getByLabelText("settings.git.workspace.customPrefixLabel")).toBeTruthy();
+    expect(await screen.findByLabelText("settings.git.workspace.customPrefixLabel")).toBeTruthy();
   });
 
   it("renders preview for default prefix settings", async () => {

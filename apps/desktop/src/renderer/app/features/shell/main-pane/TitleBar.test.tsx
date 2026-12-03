@@ -131,14 +131,6 @@ vi.mock("../../../../domains/workspace/state/projectLookups", async () =>
     () => mocked.stateRef.current.displayProjectIds,
   ),
 );
-vi.mock("../../../../domains/workspace/state/projectStore", () => {
-  const projectStore = (selector: (state: { projects: unknown[] }) => unknown) =>
-    selector({ projects: mocked.stateRef.current.projects ?? [] });
-  (projectStore as unknown as { getState: () => { projects: unknown[] } }).getState = () => ({
-    projects: mocked.stateRef.current.projects ?? [],
-  });
-  return { projectStore };
-});
 
 vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "darwin",

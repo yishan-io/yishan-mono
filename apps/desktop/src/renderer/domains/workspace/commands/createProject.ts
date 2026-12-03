@@ -1,13 +1,13 @@
+import { getPreference, workspacePreference } from "@renderer/domains/preferences";
 import { sessionStore } from "@renderer/domains/session";
 import { i18n } from "@renderer/i18n";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { ProjectCreateParams, ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { projectPrimaryWorkspace } from "../project/projectRules";
-import { pickRandomProjectColor, pickRandomProjectIcon } from "../state/projectStore";
+import { pickRandomProjectColor, pickRandomProjectIcon } from "../project/randomProjectLook";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
-import { workspaceSettingsStore } from "../state/workspaceSettingsStore";
 import { invalidateWorkspaceViews } from "../viewInvalidation";
 import { applyLocalFolderImport } from "./localFolderCommands";
 import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./openWorkspaceEntries";
@@ -94,9 +94,10 @@ async function createDaemonProject(
   input: Omit<ProjectCreateParams, "icon" | "color" | "contextEnabled">,
 ): Promise<ProjectWithWorkspaces> {
   try {
+    const { isDefaultContextEnabled } = await getPreference(workspacePreference);
     const project = await daemonClient.call("project.create", {
       ...input,
-      contextEnabled: workspaceSettingsStore.getState().isDefaultContextEnabled,
+      contextEnabled: isDefaultContextEnabled,
       icon: pickRandomProjectIcon(),
       color: pickRandomProjectColor(),
     });

@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
+import { workspacePreference } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import "./CreateWorkspaceDialog.testSetup";
 
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import {
   getMockedCommands,
@@ -17,14 +18,10 @@ describe("CreateWorkspaceDialog branch behavior", () => {
   setupCreateWorkspaceDialogViewTests();
 
   it("autocompletes prefix-only branch from workspace name", async () => {
-    workspaceSettingsStore.setState(
-      {
-        ...workspaceSettingsStore.getState(),
-        prefixMode: "custom",
-        customPrefix: "Team Core",
-      },
-      true,
-    );
+    seedPreference(workspacePreference, {
+      prefixMode: "custom",
+      customPrefix: "Team Core",
+    });
 
     renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
@@ -58,14 +55,10 @@ describe("CreateWorkspaceDialog branch behavior", () => {
   });
 
   it("keeps manually edited full branch value", async () => {
-    workspaceSettingsStore.setState(
-      {
-        ...workspaceSettingsStore.getState(),
-        prefixMode: "custom",
-        customPrefix: "Team Core",
-      },
-      true,
-    );
+    seedPreference(workspacePreference, {
+      prefixMode: "custom",
+      customPrefix: "Team Core",
+    });
 
     renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
@@ -110,13 +103,9 @@ describe("CreateWorkspaceDialog branch behavior", () => {
   });
 
   it("uses git author for user prefix when configured", async () => {
-    workspaceSettingsStore.setState(
-      {
-        ...workspaceSettingsStore.getState(),
-        prefixMode: "user",
-      },
-      true,
-    );
+    seedPreference(workspacePreference, {
+      prefixMode: "user",
+    });
 
     seedWorkspaces([
       {

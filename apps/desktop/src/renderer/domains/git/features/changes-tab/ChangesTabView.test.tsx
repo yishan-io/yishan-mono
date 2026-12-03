@@ -81,15 +81,6 @@ vi.mock("../../../../domains/git/state/gitProjectionStore", () => ({
     }),
 }));
 
-vi.mock("../../../../domains/workspace/state/projectStore", () => {
-  const projectStore = (selector: (state: { projects: unknown[] }) => unknown) =>
-    selector({ projects: (mocks.workspaceState as { projects?: unknown[] }).projects ?? [] });
-  (projectStore as unknown as { getState: () => { projects: unknown[] } }).getState = () => ({
-    projects: (mocks.workspaceState as { projects?: unknown[] }).projects ?? [],
-  });
-  return { projectStore };
-});
-
 vi.mock("../../../../domains/workspace/state/workspaceLookups", async () =>
   (await import("../../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
     () => mocks.workspaceState.workspaces as never,

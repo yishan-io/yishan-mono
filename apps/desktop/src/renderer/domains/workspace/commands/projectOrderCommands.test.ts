@@ -2,7 +2,6 @@ import { sessionStore } from "@renderer/domains/session";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
-import { projectStore } from "../state/projectStore";
 import { moveProject } from "./projectOrderCommands";
 
 const daemon = vi.hoisted(() => ({ saveProjectOrder: vi.fn() }));
@@ -11,7 +10,6 @@ vi.mock("@renderer/transport/daemon", async () => {
   return mockDaemonCalls(() => ({ "project.reorder": daemon.saveProjectOrder }));
 });
 
-const initialProjectState = projectStore.getState();
 const initialSessionState = sessionStore.getState();
 const ids = () => getProjects().map((project) => project.id);
 
@@ -26,7 +24,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  projectStore.setState(initialProjectState, true);
   sessionStore.setState(initialSessionState, true);
   vi.clearAllMocks();
 });

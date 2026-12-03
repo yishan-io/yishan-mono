@@ -26,7 +26,6 @@ const writeClipboardText = vi.fn();
 const readWorkspaceDiff = vi.fn();
 const openTab = vi.fn();
 const closeTab = vi.fn();
-const setLastUsedExternalAppId = vi.fn();
 const fileManagerMountTracker = vi.fn();
 const fileManagerUnmountTracker = vi.fn();
 const changesMountTracker = vi.fn();
@@ -82,7 +81,6 @@ const workspaceStoreState: { current: Record<string, unknown> } = {
     ],
     openTab: (...args: unknown[]) => openTab(...args),
     closeTab: (...args: unknown[]) => closeTab(...args),
-    setLastUsedExternalAppId: (...args: unknown[]) => setLastUsedExternalAppId(...args),
   },
 };
 
@@ -243,11 +241,6 @@ vi.mock("../../../state/layoutStore", async (importOriginal) => ({
       setState: (partial: Record<string, unknown>) => Object.assign(layoutStoreState.current, partial),
     },
   ),
-}));
-
-vi.mock("../../../../domains/workspace/state/projectStore", () => ({
-  projectStore: (selector: (state: Record<string, unknown>) => unknown) =>
-    selector({ projects: workspaceStoreState.current.projects ?? [] }),
 }));
 
 vi.mock("react-i18next", () => ({

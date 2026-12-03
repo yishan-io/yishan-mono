@@ -7,7 +7,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useProject } from "../../state/projectLookups";
-import { projectStore } from "../../state/projectStore";
 import { ProjectConfigDialog } from "./ProjectConfigDialog";
 
 const mocked = vi.hoisted(() => ({
@@ -30,8 +29,6 @@ vi.mock("../../commands/projectTaskPrefix", () => ({
   ensureProjectTaskPrefix: vi.fn(),
   copyProjectTaskPrefix: vi.fn(),
 }));
-
-const initialProjects = projectStore.getState();
 
 function setProject(localPath = "/tmp/current") {
   seedProjects([{ id: "project-1", name: "Core", localPath }]);
@@ -67,7 +64,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  projectStore.setState(initialProjects, true);
 });
 
 describe("Project config local path", () => {

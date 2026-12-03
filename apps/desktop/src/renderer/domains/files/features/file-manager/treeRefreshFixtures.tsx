@@ -55,39 +55,11 @@ vi.mock("@renderer/domains/git/commands/gitCommands", () => ({
   getGitAuthorName: vi.fn(),
 }));
 
-vi.mock("@renderer/domains/workspace", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
-  return {
-    ...actual,
-    get setLastUsedExternalAppId() {
-      return mocks.setLastUsedExternalAppId;
-    },
-  };
-});
-
 vi.mock("@renderer/domains/workspace/state/workspaceLookups", async () =>
   (await import("@renderer/domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
     () => mocks.workspaceStore.getState().workspaces as never,
   ),
 );
-vi.mock("@renderer/domains/workspace/state/projectStore", () => {
-  const projectStore = (
-    selector: (state: { lastUsedExternalAppId?: string; setLastUsedExternalAppId: (id: string) => void }) => unknown,
-  ) =>
-    selector({
-      lastUsedExternalAppId: mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
-      setLastUsedExternalAppId: mocks.setLastUsedExternalAppId,
-    });
-  (
-    projectStore as unknown as {
-      getState: () => { lastUsedExternalAppId?: string; setLastUsedExternalAppId: (id: string) => void };
-    }
-  ).getState = () => ({
-    lastUsedExternalAppId: mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
-    setLastUsedExternalAppId: mocks.setLastUsedExternalAppId,
-  });
-  return { projectStore };
-});
 
 vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
   workspaceSelectionStore: mocks.navStore,

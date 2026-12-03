@@ -118,14 +118,12 @@ describe("NavigatorView rows", () => {
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-local-1",
       displayProjectIds: ["repo-1"],
-      lastUsedExternalAppId: undefined,
       pullRequestByWorkspaceId: {},
       currentBranchByWorkspaceId: {},
       setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
       changeTotalsByWorkspaceId: {
         "workspace-local-1": { additions: 2, deletions: 1 },
       },
-      setLastUsedExternalAppId: mocked.setLastUsedExternalAppId,
       agentStatusByWorkspaceId: {},
       unreadToneByWorkspaceId: {},
     };

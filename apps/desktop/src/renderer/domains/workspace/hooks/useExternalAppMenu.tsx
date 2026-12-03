@@ -1,4 +1,5 @@
 import { Box } from "@mui/material";
+import { externalAppPreference, usePreference } from "@renderer/domains/preferences";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import type { ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import {
@@ -10,7 +11,6 @@ import {
   isExternalAppPresetReliablyDetectableOnPlatform,
   isExternalAppPresetSupportedOnPlatform,
 } from "../externalApps";
-import { useLastUsedExternalAppId } from "../state/projectLookups";
 import { useDetectedExternalAppIds } from "./useDetectedExternalAppIds";
 
 type ExternalAppMenu = {
@@ -26,7 +26,7 @@ type ExternalAppMenu = {
 export function useExternalAppMenu(onOpen: (appId: ExternalAppId) => void): ExternalAppMenu {
   const platform = getRendererPlatform();
   const isSupported = isExternalAppPlatformSupported(platform);
-  const lastUsedId = useLastUsedExternalAppId();
+  const lastUsedId = usePreference(externalAppPreference)?.lastUsedId;
   // undefined while detecting; null when detection failed, which offers every app.
   const detectedIds = useDetectedExternalAppIds();
 

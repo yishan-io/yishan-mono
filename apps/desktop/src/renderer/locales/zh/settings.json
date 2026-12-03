@@ -1,5 +1,6 @@
 {
   "settings": {
+    "saveFailed": "设置保存失败",
     "title": "设置",
     "back": "返回",
     "searchPlaceholder": "搜索设置...",

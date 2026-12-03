@@ -5,7 +5,6 @@ import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { projectStore } from "../../../workspace/state/projectStore";
 import { JobRow } from "./JobRow";
 
 vi.mock("@mui/material", async (importOriginal) => {

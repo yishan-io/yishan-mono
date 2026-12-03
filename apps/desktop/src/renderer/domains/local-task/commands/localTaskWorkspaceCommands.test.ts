@@ -1,5 +1,4 @@
 import { sessionStore } from "@renderer/domains/session";
-import { projectStore } from "@renderer/domains/workspace";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -29,11 +28,9 @@ const task: Task = {
   tagRefs: [],
 };
 
-const initialProjectState = projectStore.getState();
 const initialSessionState = sessionStore.getState();
 
 afterEach(() => {
-  projectStore.setState(initialProjectState, true);
   sessionStore.setState(initialSessionState, true);
   vi.clearAllMocks();
 });

@@ -1,4 +1,10 @@
 import { Box, MenuItem, Stack, Typography } from "@mui/material";
+import {
+  type GitBranchPrefixMode,
+  updatePreference,
+  usePreference,
+  workspacePreference,
+} from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { useBranchPrefix } from "../../hooks/useBranchPrefix";
 
@@ -9,7 +15,6 @@ import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { useTranslation } from "react-i18next";
 import { useProjects } from "../../state/projectLookups";
 import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
-import { type GitBranchPrefixMode, workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 
 const GIT_WORKSPACE_PREFIX_SELECT_WIDTH = 200;
 const GIT_WORKSPACE_CUSTOM_PREFIX_WIDTH = 140;
@@ -22,10 +27,8 @@ export function GitWorkspaceSettingsView() {
   const { t } = useTranslation();
   const projects = useProjects();
   const selectedProjectId = workspaceSelectionStore((state) => state.activeProjectId);
-  const prefixMode = workspaceSettingsStore((state) => state.prefixMode);
-  const customPrefix = workspaceSettingsStore((state) => state.customPrefix);
-  const setPrefixMode = workspaceSettingsStore((state) => state.setPrefixMode);
-  const setCustomPrefix = workspaceSettingsStore((state) => state.setCustomPrefix);
+  const settings = usePreference(workspacePreference);
+  const prefixMode = settings?.prefixMode ?? "none";
   const previewRepo = projects.find((repo) => repo.id === selectedProjectId) ?? projects[0];
   const prefix = useBranchPrefix(previewRepo);
   const previewValue = prefix ? `${prefix}/${PREVIEW_BRANCH_SUFFIX}` : PREVIEW_BRANCH_SUFFIX;
@@ -42,7 +45,12 @@ export function GitWorkspaceSettingsView() {
                   select
                   width={GIT_WORKSPACE_PREFIX_SELECT_WIDTH}
                   value={prefixMode}
-                  onChange={(event) => setPrefixMode(event.target.value as GitBranchPrefixMode)}
+                  disabled={!settings}
+                  onChange={(event) =>
+                    void updatePreference(workspacePreference, {
+                      prefixMode: event.target.value as GitBranchPrefixMode,
+                    })
+                  }
                   slotProps={{
                     select: {
                       inputProps: {
@@ -58,8 +66,10 @@ export function GitWorkspaceSettingsView() {
                 {prefixMode === "custom" ? (
                   <SettingsCompactTextField
                     width={GIT_WORKSPACE_CUSTOM_PREFIX_WIDTH}
-                    value={customPrefix}
-                    onChange={(event) => setCustomPrefix(event.target.value)}
+                    value={settings?.customPrefix ?? ""}
+                    onChange={(event) =>
+                      void updatePreference(workspacePreference, { customPrefix: event.target.value })
+                    }
                     slotProps={{
                       htmlInput: {
                         "aria-label": t("settings.git.workspace.customPrefixLabel"),

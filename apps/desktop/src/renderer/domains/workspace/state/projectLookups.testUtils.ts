@@ -11,7 +11,6 @@ import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 export function createProjectLookupsMock(
   readProjects: () => ProjectWithWorkspaces[] | undefined,
   readVisibleIds?: () => string[] | undefined,
-  readLastUsedExternalAppId: () => string | undefined = () => undefined,
 ) {
   const projects = () => readProjects() ?? [];
   const visibleIds = () =>
@@ -34,7 +33,5 @@ export function createProjectLookupsMock(
     getVisibleProjects: visibleProjects,
     useVisibleProjects: visibleProjects,
     useIsProjectsLoaded: () => true,
-    getLastUsedExternalAppId: readLastUsedExternalAppId,
-    useLastUsedExternalAppId: readLastUsedExternalAppId,
   };
 }

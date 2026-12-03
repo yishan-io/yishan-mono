@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
+import { workspacePreference } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { afterEach, beforeEach, vi } from "vitest";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
-import { projectStore } from "../state/projectStore";
-import { workspaceSettingsStore } from "../state/workspaceSettingsStore";
 
 const apiMocks = vi.hoisted(() => ({
   createProject: vi.fn(),
@@ -53,15 +53,14 @@ vi.mock("@renderer/transport/daemon", () => ({
   },
 }));
 
-const initialProjectStoreState = projectStore.getState();
 const initialSessionStoreState = sessionStore.getState();
-const initialWorkspaceSettingsStoreState = workspaceSettingsStore.getState();
 
 /** Seeds and reads project data in org-1 and restores the stores after each test. */
 export function setupProjectDaemonTests() {
   // Project data is cached per session scope; seed and read within org-1.
   beforeEach(() => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
+    seedPreference(workspacePreference);
     // After a create, the daemon lists the projects created so far.
     rpcMocks.listProjects.mockImplementation(() =>
       Promise.all(apiMocks.createProject.mock.results.map((result) => result.value)),
@@ -70,9 +69,7 @@ export function setupProjectDaemonTests() {
 
   afterEach(() => {
     localStorage.clear();
-    projectStore.setState(initialProjectStoreState, true);
     sessionStore.setState(initialSessionStoreState, true);
-    workspaceSettingsStore.setState(initialWorkspaceSettingsStoreState, true);
     vi.clearAllMocks();
   });
 }

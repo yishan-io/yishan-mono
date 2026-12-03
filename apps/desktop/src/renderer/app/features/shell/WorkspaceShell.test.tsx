@@ -2,7 +2,6 @@
 
 import { sessionStore } from "@renderer/domains/session/state/sessionStore";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
-import { projectStore } from "@renderer/domains/workspace/state/projectStore";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";

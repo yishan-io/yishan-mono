@@ -5,7 +5,6 @@ import { getProject } from "../state/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
-import { workspaceSettingsStore } from "../state/workspaceSettingsStore";
 
 type CreateWorkspaceInput = {
   projectId: string;
@@ -49,7 +48,7 @@ export async function createWorkspace(input: CreateWorkspaceInput): Promise<stri
       sourcePath,
       sourceBranch,
       targetBranch: input.targetBranch?.trim() || sourceBranch,
-      contextEnabled: project.contextEnabled ?? workspaceSettingsStore.getState().isDefaultContextEnabled,
+      contextEnabled: project.contextEnabled,
       setupHook: project.setupScript?.trim() || undefined,
       taskRun: input.taskRun,
     },

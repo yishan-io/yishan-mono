@@ -1,7 +1,7 @@
 import type { SidePanes } from "@renderer/app/contracts/sidePanes";
 import { SYSTEM_FILE_MANAGER_APP_ID, fileTreeStore } from "@renderer/domains/files";
+import { externalAppPreference, getPreference } from "@renderer/domains/preferences";
 import {
-  getLastUsedExternalAppId,
   getNavigatorWorkspaceIds,
   getWorkspaces,
   openCreateWorkspace,
@@ -30,15 +30,16 @@ function selectNeighbor(direction: 1 | -1): void {
   }
 }
 
-function openInExternalApp(): void {
+async function openInExternalApp(): Promise<void> {
   const workspaceWorktreePath = getActiveWorkspace()?.localPath;
   if (!workspaceWorktreePath) {
     return;
   }
 
-  void getDesktopHostBridge().apps.openEntry({
+  const { lastUsedId } = await getPreference(externalAppPreference);
+  await getDesktopHostBridge().apps.openEntry({
     workspaceWorktreePath,
-    appId: getLastUsedExternalAppId() ?? SYSTEM_FILE_MANAGER_APP_ID,
+    appId: lastUsedId ?? SYSTEM_FILE_MANAGER_APP_ID,
   });
 }
 
@@ -65,5 +66,5 @@ export function useWorkspaceShortcuts({ onToggleLeftPane, onToggleRightPane }: S
     }
   });
 
-  useHotkey(appHotkeys[ACTIONS.WORKSPACE_OPEN_SELECTED_IN_EXTERNAL_APP], openInExternalApp);
+  useHotkey(appHotkeys[ACTIONS.WORKSPACE_OPEN_SELECTED_IN_EXTERNAL_APP], () => void openInExternalApp());
 }

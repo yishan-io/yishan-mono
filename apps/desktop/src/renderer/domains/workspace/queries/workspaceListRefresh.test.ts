@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 
+import { workspacePreference } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { sessionStore } from "@renderer/domains/session/state/sessionStore";
 import { createProject } from "@renderer/domains/workspace/commands/createProject";
-import { projectStore } from "@renderer/domains/workspace/state/projectStore";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
-import { workspaceSettingsStore } from "../state/workspaceSettingsStore";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceListRefresh";
 
 const apiMocks = vi.hoisted(() => ({
@@ -49,10 +49,8 @@ vi.mock("@renderer/transport/daemon", () => ({
   },
 }));
 
-const initialProjectStoreState = projectStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 const initialSelectionState = workspaceSelectionStore.getState();
-const initialWorkspaceSettingsStoreState = workspaceSettingsStore.getState();
 
 function createDeferredPromise<T>() {
   let resolve!: (value: T) => void;
@@ -86,6 +84,7 @@ function buildSnapshotProject(name: string) {
 
 beforeEach(() => {
   rendererQueryClient.clear();
+  seedPreference(workspacePreference);
   const filters = new Map<string, { found: true; value: { isInitialized: boolean; displayProjectIds?: string[] } }>();
   rpcMocks.filter.mockReset().mockImplementation(
     (
@@ -107,10 +106,8 @@ beforeEach(() => {
 
 afterEach(() => {
   localStorage.clear();
-  projectStore.setState(initialProjectStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
   workspaceSelectionStore.setState(initialSelectionState, true);
-  workspaceSettingsStore.setState(initialWorkspaceSettingsStoreState, true);
   vi.clearAllMocks();
 });
 

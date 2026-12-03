@@ -1,5 +1,4 @@
-import { sessionStore } from "@renderer/domains/session";
-import { projectStore } from "@renderer/domains/workspace";
+import { externalAppPreference, updatePreference } from "@renderer/domains/preferences";
 import { writeClipboardText } from "@renderer/platform/clipboard";
 import { daemonClient } from "@renderer/transport/daemon";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
@@ -242,8 +241,6 @@ export function useCrud({
         return;
       }
 
-      const selectedOrganizationId = sessionStore.getState().selectedOrganizationId ?? "";
-
       try {
         await getDesktopHostBridge().apps.openEntry({
           workspaceWorktreePath: selectedWorkspaceWorktreePath,
@@ -251,7 +248,7 @@ export function useCrud({
           relativePath: input.path?.trim() || undefined,
         });
         if (!isCurrentListing()) return;
-        projectStore.getState().setLastUsedExternalAppId(selectedOrganizationId, input.appId);
+        await updatePreference(externalAppPreference, { lastUsedId: input.appId });
       } catch (error) {
         console.error("Failed to open workspace entry in external app", error);
       }

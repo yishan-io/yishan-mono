@@ -88,9 +88,6 @@ vi.mock("@renderer/ui/project/projectIcons", () => ({
 }));
 vi.mock("@renderer/domains/workspace", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/workspace")>()),
-  projectStore: (
-    selector: (state: { projects: Array<{ id: string; name: string; icon: string; color: string }> }) => unknown,
-  ) => selector({ projects: projectMocks.projects }),
   useProjects: () => projectMocks.projects,
   supportsGitFeatures: (sourceType?: string) => sourceType !== "unknown",
 }));

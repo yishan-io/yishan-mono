@@ -5,7 +5,6 @@ import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscrip
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { layoutStore } from "../../../app/state/layoutStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
-import { projectStore } from "../state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { closeWorkspace } from "./closeWorkspace";
@@ -35,7 +34,6 @@ vi.mock("@renderer/transport/daemon", async () => {
   });
 });
 
-const initialProjectStoreState = projectStore.getState();
 const initialLayoutStoreState = layoutStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 const initialSelectionState = workspaceSelectionStore.getState();
@@ -47,7 +45,6 @@ beforeAll(async () => {
 });
 
 afterEach(() => {
-  projectStore.setState(initialProjectStoreState, true);
   layoutStore.setState(initialLayoutStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
   workspaceSelectionStore.setState(initialSelectionState, true);

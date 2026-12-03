@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { externalAppPreference } from "@renderer/domains/preferences";
+import { cachedPreference, seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { mocked, renderFolderList, renderRepoList, setupNavigatorTests } from "./NavigatorView.testSetup";
 
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -63,7 +65,7 @@ describe("NavigatorView menus", () => {
 
   it("shows delete-folder only (no git rename/delete) for a folder workspace context menu", async () => {
     mocked.listDetectedExternalAppIds.mockResolvedValue(["cursor"]);
-    mocked.stateRef.current.lastUsedExternalAppId = "cursor";
+    seedPreference(externalAppPreference, { lastUsedId: "cursor" });
     renderFolderList();
 
     await waitFor(() => {
@@ -214,7 +216,7 @@ describe("NavigatorView menus", () => {
         workspaceWorktreePath: "/tmp/worktrees/workspace-1",
         appId: "cursor",
       });
-      expect(mocked.setLastUsedExternalAppId).toHaveBeenCalledWith("org-1", "cursor");
+      expect(cachedPreference(externalAppPreference)?.lastUsedId).toBe("cursor");
     });
   });
 

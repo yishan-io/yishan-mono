@@ -236,7 +236,6 @@ Rules:
 - Store instance variable: `<domain>Store` — e.g., `tabStore`, `sessionStore`
 - Store filename: `<domain>Store.ts` — e.g., `tabStore.ts`, `layoutStore.ts`
 - Store state type: `<Domain>StoreState` — e.g., `TabStoreState`
-- Settings stores follow the same convention: `workspaceSettingsStore.ts`
 
 ### User settings live in daemon preferences
 

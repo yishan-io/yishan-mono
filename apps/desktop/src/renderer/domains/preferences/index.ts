@@ -1,6 +1,6 @@
 /**
- * Preferences Domain public API: the user's app-wide preference stores (display, editor,
- * keybindings, theme). Any Domain may read them; the settings pages edit them.
+ * Preferences Domain public API: the user's settings, read and changed with `usePreference`,
+ * `getPreference` and `updatePreference`, and the Stores not moved to them yet (display, editor, keybindings, theme). Any Domain may read them; the settings pages edit them.
  */
 export {
   type AgentChatWidth,
@@ -11,6 +11,10 @@ export {
   displaySettingsStore,
 } from "./state/displaySettingsStore";
 
+export { getPreference, updatePreference } from "./commands/preferenceCommands";
+export { externalAppPreference } from "./externalAppPreference";
+export { usePreference } from "./hooks/usePreference";
+export { type GitBranchPrefixMode, workspacePreference } from "./workspacePreference";
 export { editorSettingsStore } from "./state/editorSettingsStore";
 export { keybindingSettingsStore } from "./state/keybindingSettingsStore";
 export type { AppThemePreference } from "./state/themePreference";

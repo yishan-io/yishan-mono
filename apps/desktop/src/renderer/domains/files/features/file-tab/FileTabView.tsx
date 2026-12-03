@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import { useLastUsedExternalAppId } from "@renderer/domains/workspace";
+import { externalAppPreference, usePreference } from "@renderer/domains/preferences";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { copyToClipboard } from "@renderer/platform/clipboard";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
@@ -27,7 +27,7 @@ export function FileTabView({ sessionKey, active }: FileTabViewProps) {
   const { t } = useTranslation();
   const session = fileSessionStore((state) => state.sessions[sessionKey]);
   const worktreePath = useWorkspace(session?.workspaceId ?? "")?.localPath;
-  const lastUsedAppId = useLastUsedExternalAppId();
+  const lastUsedAppId = usePreference(externalAppPreference)?.lastUsedId;
   const externalApp = lastUsedAppId ? findExternalAppPreset(lastUsedAppId) : null;
   const externalAppLabel = externalApp
     ? t("files.actions.openInExternalAppQuick", { app: externalApp.label })

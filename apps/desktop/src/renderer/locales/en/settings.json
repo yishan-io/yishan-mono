@@ -1,5 +1,6 @@
 {
   "settings": {
+    "saveFailed": "Could not save the setting",
     "title": "Settings",
     "back": "Back",
     "searchPlaceholder": "Search settings...",

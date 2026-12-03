@@ -1,9 +1,7 @@
 /**
  * Workspace Domain public API: projects and the workspaces they group.
  *
- * Exports the stable command surface, models, and the public State surfaces
- * (selectors + actions). External code reads `projectStore` with
- * `projectStore.getState()` or `projectStore(selector)`; other Stores are internal.
+ * Exports the commands, lookups, models and the Stores other Domains read.
  */
 export { getNavigatorWorkspaceIds } from "./state/workspaceOrder";
 export {
@@ -50,15 +48,12 @@ export { isFolderWorkspace } from "./project/localFolder";
 // Projects: a project groups its workspaces (the daemon returns ProjectWithWorkspaces).
 export { isGitWorkspace, projectDefaultBranch, projectPath, supportsGitFeatures } from "./project/projectRules";
 
-export { projectStore } from "./state/projectStore";
 export {
   getProject,
   getProjectOfWorkspace,
   isProjectsLoaded,
   getProjects,
-  getLastUsedExternalAppId,
   useIsProjectsLoaded,
-  useLastUsedExternalAppId,
   useProject,
   useProjects,
   useVisibleProjects,

@@ -7,7 +7,6 @@ import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { getProjects } from "../state/projectLookups";
-import { projectStore } from "../state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { startWorkspaceListSync } from "../subscriptions/workspaceListSync";
@@ -27,7 +26,6 @@ vi.mock("@renderer/transport/daemon", () => ({
 }));
 
 const initial = {
-  project: projectStore.getState(),
   session: sessionStore.getState(),
   navigation: workspaceSelectionStore.getState(),
 };
@@ -63,7 +61,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   stopListSync();
-  projectStore.setState(initial.project, true);
   sessionStore.setState(initial.session, true);
   workspaceSelectionStore.setState(initial.navigation, true);
   localStorage.clear();

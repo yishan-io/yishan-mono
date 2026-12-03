@@ -117,25 +117,8 @@ vi.mock("../../../../domains/workspace/state/projectLookups", async () =>
   (await import("../../../../domains/workspace/state/projectLookups.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as never,
     () => mocked.stateRef.current.displayProjectIds as string[] | undefined,
-    () => mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
   ),
 );
-vi.mock("../../../../domains/workspace/state/projectStore", () => {
-  const projectStore = (selector: (state: { projects: unknown[]; displayProjectIds: string[] }) => unknown) =>
-    selector({
-      projects: (mocked.stateRef.current.projects as unknown[] | undefined) ?? [],
-      displayProjectIds: (mocked.stateRef.current.displayProjectIds as string[] | undefined) ?? [],
-    });
-  (
-    projectStore as unknown as {
-      getState: () => { projects: unknown[]; displayProjectIds: string[] };
-    }
-  ).getState = () => ({
-    projects: (mocked.stateRef.current.projects as unknown[] | undefined) ?? [],
-    displayProjectIds: (mocked.stateRef.current.displayProjectIds as string[] | undefined) ?? [],
-  });
-  return { projectStore };
-});
 
 vi.mock("../../../tabs/state/tabStore", () => ({
   tabStore: Object.assign(mocked.workspaceStore, { getState: () => mocked.stateRef.current }),

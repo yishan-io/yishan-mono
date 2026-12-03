@@ -1,34 +1,38 @@
 // @vitest-environment jsdom
 
-import { WORKSPACE_SETTINGS_STORE_STORAGE_KEY } from "@renderer/domains/workspace/state/workspaceSettingsStore";
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceSettingsView } from "./WorkspaceSettingsView";
 
+const mocked = vi.hoisted(() => ({
+  get: vi.fn(),
+  set: vi.fn(async ({ value }: { value: unknown }) => ({ found: true, value })),
+}));
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "preferences.get": mocked.get, "preferences.set": mocked.set });
+});
+
+afterEach(cleanup);
+
 describe("WorkspaceSettingsView", () => {
-  afterEach(() => {
-    workspaceSettingsStore.setState({ isDefaultContextEnabled: true });
-    window.localStorage.clear();
-    cleanup();
-  });
-
-  it("renders the current default context state", () => {
+  it("shows the stored default context and stores a change", async () => {
+    mocked.get.mockResolvedValue({ found: false });
     renderWithQueryClient(<WorkspaceSettingsView />);
+    const toggle = screen.getByRole("switch", { name: "settings.workspace.defaultContext.label" }) as HTMLInputElement;
+    expect(toggle.disabled).toBe(true);
+    expect(await screen.findByText("settings.workspace.defaultContext.status.enabled")).toBeTruthy();
 
-    expect(screen.getByText("settings.workspace.defaultContext.status.enabled")).toBeTruthy();
-  });
+    fireEvent.click(toggle);
 
-  it("persists default context toggle edits", () => {
-    renderWithQueryClient(<WorkspaceSettingsView />);
-
-    fireEvent.click(screen.getByRole("switch", { name: "settings.workspace.defaultContext.label" }));
-
-    expect(workspaceSettingsStore.getState().isDefaultContextEnabled).toBe(false);
-    expect(window.localStorage.getItem(WORKSPACE_SETTINGS_STORE_STORAGE_KEY)).toContain(
-      '"isDefaultContextEnabled":false',
+    expect(await screen.findByText("settings.workspace.defaultContext.status.disabled")).toBeTruthy();
+    await waitFor(() =>
+      expect(mocked.set).toHaveBeenCalledWith({
+        scope: "user",
+        key: "workspace.settings",
+        value: { isDefaultContextEnabled: false, prefixMode: "none", customPrefix: "" },
+      }),
     );
-    expect(screen.getByText("settings.workspace.defaultContext.status.disabled")).toBeTruthy();
   });
 });

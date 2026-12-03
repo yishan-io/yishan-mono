@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
 import { agentSettingsStore } from "@renderer/domains/agent/state/agentSettingsStore";
+import { workspacePreference } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render } from "@testing-library/react";
@@ -8,8 +10,6 @@ import type { ReactElement, ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, vi } from "vitest";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
-import { projectStore } from "../../state/projectStore";
-import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
@@ -30,8 +30,6 @@ const defaultAgentSettingsState = {
   },
 };
 
-const initialProjectStoreState = projectStore.getState();
-const initialWorkspaceSettingsStoreState = workspaceSettingsStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 
 function Providers({ children }: { children: ReactNode }) {
@@ -101,20 +99,14 @@ export function setupCreateWorkspaceDialogViewTests() {
     getMockedCommands().renameWorkspaceBranch.mockResolvedValue(undefined);
     getMockedCommands().listAgentModels.mockResolvedValue({ models: [] });
     agentSettingsStore.setState(defaultAgentSettingsState);
-    workspaceSettingsStore.setState(
-      {
-        ...initialWorkspaceSettingsStoreState,
-        prefixMode: "none",
-        customPrefix: "",
-      },
-      true,
-    );
+    seedPreference(workspacePreference, {
+      prefixMode: "none",
+      customPrefix: "",
+    });
     sessionStore.setState(initialSessionStoreState, true);
   });
 
   afterEach(() => {
-    projectStore.setState(initialProjectStoreState, true);
-    workspaceSettingsStore.setState(initialWorkspaceSettingsStoreState, true);
     sessionStore.setState(initialSessionStoreState, true);
     agentSettingsStore.setState(defaultAgentSettingsState);
     cleanup();

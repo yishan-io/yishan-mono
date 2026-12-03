@@ -1,14 +1,12 @@
-import { sessionStore } from "@renderer/domains/session";
+import { externalAppPreference, updatePreference } from "@renderer/domains/preferences";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { type ExternalAppId, SYSTEM_FILE_MANAGER_APP_ID } from "../../../externalApps";
-import { projectStore } from "../../../state/projectStore";
 import { getWorkspace } from "../../../state/workspaceLookups";
 
 /** Opens a workspace's folder in an external app, and remembers that app for the quick-open action. */
 export async function openWorkspaceInExternalApp(workspaceId: string, appId: ExternalAppId): Promise<void> {
-  const organizationId = sessionStore.getState().selectedOrganizationId ?? "";
   if (await openFolder(workspaceId, appId)) {
-    projectStore.getState().setLastUsedExternalAppId(organizationId, appId);
+    await updatePreference(externalAppPreference, { lastUsedId: appId });
   }
 }
 

@@ -76,7 +76,6 @@ const mocks = vi.hoisted(() => {
   const subscribeWorkspaceGitChanged = vi.fn<(listener: unknown) => () => void>(() => () => {});
   const openTab = vi.fn();
   const closeTab = vi.fn();
-  const setLastUsedExternalAppId = vi.fn();
   const repoFileTreePropsRef: { current: Record<string, unknown> | null } = {
     current: null,
   };
@@ -93,8 +92,6 @@ const mocks = vi.hoisted(() => {
       tabs: Array<Record<string, unknown>>;
       openTab: typeof openTab;
       closeTab: typeof closeTab;
-      setLastUsedExternalAppId: typeof setLastUsedExternalAppId;
-      lastUsedExternalAppId?: string;
     };
   } = {
     current: {
@@ -107,7 +104,6 @@ const mocks = vi.hoisted(() => {
       tabs: [],
       openTab,
       closeTab,
-      setLastUsedExternalAppId,
     },
   };
 
@@ -145,7 +141,6 @@ const mocks = vi.hoisted(() => {
     subscribeWorkspaceGitChanged,
     openTab,
     closeTab,
-    setLastUsedExternalAppId,
     repoFileTreePropsRef,
     stateRef,
     workspaceStore,

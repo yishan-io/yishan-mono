@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
-import { projectStore } from "@renderer/domains/workspace/state/projectStore";
+import { externalAppPreference } from "@renderer/domains/preferences";
+import { cachedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FileManagerView } from "./FileManagerView";
@@ -91,7 +92,6 @@ const mocks = vi.hoisted(() => {
   const subscribeWorkspaceGitChanged = vi.fn<(listener: unknown) => () => void>(() => () => {});
   const openTab = vi.fn();
   const closeTab = vi.fn();
-  const setLastUsedExternalAppId = vi.fn();
   const repoFileTreePropsRef: { current: Record<string, unknown> | null } = {
     current: null,
   };
@@ -108,8 +108,6 @@ const mocks = vi.hoisted(() => {
       tabs: Array<Record<string, unknown>>;
       openTab: typeof openTab;
       closeTab: typeof closeTab;
-      setLastUsedExternalAppId: typeof setLastUsedExternalAppId;
-      lastUsedExternalAppId?: string;
     };
   } = {
     current: {
@@ -122,7 +120,6 @@ const mocks = vi.hoisted(() => {
       tabs: [],
       openTab,
       closeTab,
-      setLastUsedExternalAppId,
     },
   };
 
@@ -160,7 +157,6 @@ const mocks = vi.hoisted(() => {
     subscribeWorkspaceGitChanged,
     openTab,
     closeTab,
-    setLastUsedExternalAppId,
     repoFileTreePropsRef,
     stateRef,
     workspaceStore,
@@ -188,6 +184,8 @@ vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
+    "preferences.get": () => ({ found: false }),
+    "preferences.set": ({ value }: { value: unknown }) => ({ found: true, value }),
     "file.search": (input: { workspaceId: string; query: string }) => mocks.searchFiles(input),
     "file.read": (input: unknown) => mocks.readFile(input),
     "file.write": (input: unknown) => mocks.createFile(input),
@@ -209,49 +207,11 @@ vi.mock("@renderer/domains/git/commands/gitCommands", () => ({
   getGitAuthorName: vi.fn(),
 }));
 
-vi.mock("@renderer/domains/workspace", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
-  return {
-    ...actual,
-    get setLastUsedExternalAppId() {
-      return mocks.setLastUsedExternalAppId;
-    },
-  };
-});
-
 vi.mock("@renderer/domains/workspace/state/workspaceLookups", async () =>
   (await import("@renderer/domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
     () => mocks.workspaceStore.getState().workspaces as never,
   ),
 );
-vi.mock("@renderer/domains/workspace/state/projectLookups", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/domains/workspace/state/projectLookups")>()),
-  getLastUsedExternalAppId: () => mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
-  useLastUsedExternalAppId: () => mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
-}));
-vi.mock("@renderer/domains/workspace/state/projectStore", () => {
-  const projectStore = (
-    selector: (state: { lastUsedExternalAppId?: string; setLastUsedExternalAppId: (id: string) => void }) => unknown,
-  ) =>
-    selector({
-      lastUsedExternalAppId: mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
-      setLastUsedExternalAppId: mocks.setLastUsedExternalAppId,
-    });
-  (
-    projectStore as unknown as {
-      getState: () => { lastUsedExternalAppId?: string; setLastUsedExternalAppId: (id: string) => void };
-    }
-  ).getState = () => ({
-    lastUsedExternalAppId: mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
-    setLastUsedExternalAppId: mocks.setLastUsedExternalAppId,
-  });
-  return { projectStore };
-});
-
-vi.mock("@renderer/domains/session", () => ({
-  sessionStore: { getState: () => ({ selectedOrganizationId: "org-1" }) },
-}));
-
 vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
   workspaceSelectionStore: mocks.navStore,
 }));
@@ -595,7 +555,7 @@ describe("FileManagerView open in system file manager", () => {
         appId: "cursor",
         relativePath: "src/a.ts",
       });
-      expect(mocks.setLastUsedExternalAppId).toHaveBeenCalledWith("org-1", "cursor");
+      expect(cachedPreference(externalAppPreference)?.lastUsedId).toBe("cursor");
     });
   });
 
