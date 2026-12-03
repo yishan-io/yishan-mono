@@ -1,5 +1,4 @@
 /** Agent domain public API. */
-export { AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION } from "./providers";
 export {
   clearAgentStatusForSession,
   parseObserverSessionKey,

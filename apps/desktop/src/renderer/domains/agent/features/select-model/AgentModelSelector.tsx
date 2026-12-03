@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentModel } from "../../chat/agentChatTypes";
 import { getSupportedThinkingLevels } from "../../providers/agentThinkingLevels";
-import type { AgentDefaultModel } from "../../state/agentSettingsStore";
+import type { DefaultModel } from "../../queries/chatPreference";
 import { ThinkingLevelControl } from "./ThinkingLevelControl";
 
 type AgentModelSelectorProps = {
@@ -19,9 +19,9 @@ type AgentModelSelectorProps = {
   /** Invoked after the popup closes; opens the provider add flow. */
   onAddProvider?: () => void;
   /** Saved chat preference; controls are enabled only with onSetDefaultModel. */
-  defaultModel?: AgentDefaultModel;
+  defaultModel?: DefaultModel;
   /** Updates future-chat preference without selecting a live-session model. */
-  onSetDefaultModel?: (model: AgentDefaultModel) => void;
+  onSetDefaultModel?: (model: DefaultModel) => void;
 };
 
 /** Model selector dropdown with thinking level picker. */

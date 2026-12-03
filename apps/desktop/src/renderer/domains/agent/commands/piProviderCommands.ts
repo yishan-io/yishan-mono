@@ -1,7 +1,6 @@
 import { terminalSessionStore, writeTerminalInput } from "@renderer/domains/terminal";
 import { workspaceStore } from "@renderer/domains/workspace";
 import { delay } from "@shared/async/delay";
-import { DEFAULT_AGENT_COMMANDS } from "../providers/agentSettings";
 
 /** How long to wait after the Pi TUI boots before typing /login. */
 const PI_LOGIN_INPUT_DELAY_MS = 2_000;
@@ -26,7 +25,7 @@ export async function openPiProviderLogin(params: { providerId: string; tabTitle
   const terminalId = terminalSessionStore.getState().open({
     workspaceId,
     title: params.tabTitle,
-    launchCommand: DEFAULT_AGENT_COMMANDS.pi,
+    launchCommand: "pi",
     agentKind: "pi",
   });
 

@@ -1,3 +1,4 @@
+import { getPreference } from "@renderer/domains/preferences";
 import { daemonClient } from "@renderer/transport/daemon";
 import { delay } from "@shared/async/delay";
 
@@ -20,9 +21,9 @@ import { delay } from "@shared/async/delay";
  */
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
+import { chatPreference } from "../queries/chatPreference";
 import { agentChatStore } from "../state/agentChatStore";
 import { type AgentSession, agentSessionStore } from "../state/agentSessionStore";
-import { agentSettingsStore } from "../state/agentSettingsStore";
 import { ensureAgentChatEventRouterReady, registerAgentChatEventRouter } from "../subscriptions/agentChatEventRouter";
 import { handleAgentPiEvent } from "../subscriptions/agentChatPiEventHandler";
 import { clearAgentChatSessionStatsSequence, refreshAgentSessionStats } from "../subscriptions/agentChatPiEventShared";
@@ -122,12 +123,7 @@ export async function ensurePiSession(opts: {
   // back to attaching to a process that is being killed.
   await closingSessions.get(sessionId)?.catch(() => undefined);
   const startPiSession = async (): Promise<{ sessionId: string } | { ok: boolean }> => {
-    // Unhydrated settings are not an absent preference. Keep this await within
-    // the startup promise so failures follow the same handle cleanup path.
-    if (opts.fresh && !agentSettingsStore.persist.hasHydrated()) {
-      await agentSettingsStore.persist.rehydrate();
-    }
-    const defaultModel = opts.fresh ? agentSettingsStore.getState().defaultModel : undefined;
+    const defaultModel = opts.fresh ? (await getPreference(chatPreference)).defaultModel : undefined;
     return await daemonClient.call("pi.start", {
       ...defaultModel,
       sessionId,

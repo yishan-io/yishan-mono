@@ -2,8 +2,11 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
+import { rendererQueryClient } from "@renderer/query/queryClient";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendAgentPrompt } from "../commands/agentChatCommands";
+import { chatPreference } from "../queries/chatPreference";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { ensureAgentChatEventRouterReady, registerAgentChatEventRouter } from "../subscriptions/agentChatEventRouter";
@@ -58,7 +61,10 @@ vi.mock("@renderer/transport/daemon", () =>
   })),
 );
 
+beforeEach(() => seedPreference(chatPreference));
+
 afterEach(() => {
+  rendererQueryClient.clear();
   agentChatStore.setState(initialAgentChatStoreState, true);
   agentSessionStore.setState(initialAgentSessionState, true);
   // The reopen test leaves a deferred pi.stop implementation behind; reset it so

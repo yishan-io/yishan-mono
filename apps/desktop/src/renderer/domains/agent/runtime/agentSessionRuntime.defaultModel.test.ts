@@ -2,15 +2,18 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 // @vitest-environment jsdom
 
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { chatPreference } from "../queries/chatPreference";
 import { agentChatStore } from "../state/agentChatStore";
-import { agentSettingsStore } from "../state/agentSettingsStore";
 import { clearPiSessionHandle, ensurePiSession } from "./agentSessionRuntime";
 
 const initialAgentChatStoreState = agentChatStore.getState();
 
 const mocks = vi.hoisted(() => ({
   start: vi.fn(),
+  getPreference: vi.fn(),
   attach: vi.fn(),
   stop: vi.fn(),
   send: vi.fn(),
@@ -40,6 +43,7 @@ vi.mock("../subscriptions/agentChatEventRouter", () => ({
 
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
+    "preferences.get": mocks.getPreference,
     "pi.attach": mocks.attach,
     "pi.getSessionFile": mocks.getSessionFile,
     "pi.listActiveSessions": mocks.listActiveSessions,
@@ -58,42 +62,24 @@ vi.mock("@renderer/transport/daemon", () =>
 afterEach(() => {
   agentChatStore.setState(initialAgentChatStoreState, true);
   mocks.stop.mockReset();
-  agentSettingsStore.setState({ defaultModel: undefined });
+  rendererQueryClient.clear();
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
 describe("desktop default model startup", () => {
-  it("waits for preference hydration before fresh startup and preserves the model identity", async () => {
-    let finishHydration: (() => void) | undefined;
-    vi.spyOn(agentSettingsStore.persist, "hasHydrated").mockReturnValue(false);
-    vi.spyOn(agentSettingsStore.persist, "rehydrate").mockImplementation(
-      () =>
-        new Promise<void>((resolve) => {
-          finishHydration = () => {
-            agentSettingsStore.setState({
-              defaultModel: { provider: "openrouter", modelId: "anthropic/claude-sonnet-4" },
-            });
-            resolve();
-          };
-        }),
-    );
+  it("starts a fresh chat with the stored default model", async () => {
+    const defaultModel = { provider: "openrouter", modelId: "anthropic/claude-sonnet-4" };
+    mocks.getPreference.mockResolvedValue({ found: true, value: { defaultModel } });
     mocks.start.mockResolvedValue({ sessionId: "generated-session-id" });
-    const startup = ensurePiSession({ sessionId: "default-fresh", workspaceId: "ws", cwd: "/tmp", fresh: true });
-    await vi.waitFor(() => expect(finishHydration).toBeDefined());
-    expect(mocks.start).not.toHaveBeenCalled();
-    finishHydration?.();
-    await startup;
-    expect(mocks.start).toHaveBeenCalledWith(
-      expect.objectContaining({
-        provider: "openrouter",
-        modelId: "anthropic/claude-sonnet-4",
-      }),
-    );
+
+    await ensurePiSession({ sessionId: "default-fresh", workspaceId: "ws", cwd: "/tmp", fresh: true });
+
+    expect(mocks.start).toHaveBeenCalledWith(expect.objectContaining(defaultModel));
     clearPiSessionHandle("default-fresh");
   });
 
   it.each([false, true])("does not override native defaults or history (default model set: %s)", async (hasDefault) => {
-    agentSettingsStore.setState({ defaultModel: hasDefault ? { provider: "openai", modelId: "gpt-5" } : undefined });
+    seedPreference(chatPreference, { defaultModel: hasDefault ? { provider: "openai", modelId: "gpt-5" } : undefined });
     // A history session is not running: attach reports not found, then start resumes it.
     mocks.attach.mockRejectedValue({ code: -32004, message: "agent session not found" });
     mocks.start.mockResolvedValue({ sessionId: "history-session" });

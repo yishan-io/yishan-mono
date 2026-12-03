@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { agentSettingsStore } from "@renderer/domains/agent/state/agentSettingsStore";
 import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -20,18 +19,6 @@ import { getProjects } from "../../queries/projectLookups";
 import { getMockedCommands, resetMockedCommands } from "./CreateWorkspaceDialog.testSetup";
 
 export { getMockedCommands };
-
-const defaultAgentSettingsState = {
-  inUseByAgentKind: {
-    opencode: true,
-    codex: true,
-    claude: true,
-    gemini: true,
-    pi: true,
-    copilot: true,
-    cursor: true,
-  },
-};
 
 const initialSessionStoreState = sessionStore.getState();
 
@@ -115,7 +102,6 @@ export function setupCreateWorkspaceDialogViewTests() {
     getMockedCommands().renameWorkspace.mockResolvedValue(undefined);
     getMockedCommands().renameWorkspaceBranch.mockResolvedValue(undefined);
     getMockedCommands().listAgentModels.mockResolvedValue({ models: [] });
-    agentSettingsStore.setState(defaultAgentSettingsState);
     seedPreference(workspacePreference, {
       prefixMode: "none",
       customPrefix: "",
@@ -125,7 +111,6 @@ export function setupCreateWorkspaceDialogViewTests() {
 
   afterEach(() => {
     sessionStore.setState(initialSessionStoreState, true);
-    agentSettingsStore.setState(defaultAgentSettingsState);
     cleanup();
     rendererQueryClient.clear();
     vi.clearAllMocks();
