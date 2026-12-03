@@ -2,6 +2,7 @@
 
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
+import { daemonClient } from "@renderer/transport/daemon";
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
@@ -13,12 +14,17 @@ import { startTerminalSessionSync } from "./terminalSessionSync";
 
 const mocks = vi.hoisted(() => ({
   closeSession: vi.fn(async (_sessionId: string) => undefined),
-  disposeTerminalRuntime: vi.fn(),
+  disposeTerminal: vi.fn(),
+  reconnectTerminals: vi.fn(),
 }));
 
 vi.mock("../mutations/terminalMutations", () => ({ stopSession: mocks.closeSession }));
-vi.mock("../runtime/registry", () => ({ disposeTerminalRuntime: mocks.disposeTerminalRuntime }));
+vi.mock("../runtime/terminals", () => ({
+  disposeTerminal: mocks.disposeTerminal,
+  reconnectTerminals: mocks.reconnectTerminals,
+}));
 
+type ConnectionStatus = Parameters<Parameters<typeof daemonClient.subscribeConnectionStatus>[0]>[0];
 type SessionChanged = DaemonEventPayload<"terminal.session.changed">;
 
 let testBus = createDaemonEventTestBus();
@@ -254,8 +260,28 @@ describe("startTerminalSessionSync", () => {
     seedWorkspaces([workspace("w1")]);
 
     expect(Object.keys(sessions())).toEqual(["s1"]);
-    expect(mocks.disposeTerminalRuntime).toHaveBeenCalledExactlyOnceWith("s2");
+    expect(mocks.disposeTerminal).toHaveBeenCalledExactlyOnceWith("s2");
     stop();
+  });
+
+  it("connects the terminals again after a lost connection, not on the first one", () => {
+    let report: (status: ConnectionStatus) => void = () => undefined;
+    const spy = vi.spyOn(daemonClient, "subscribeConnectionStatus").mockImplementation((listener) => {
+      report = listener;
+      return () => undefined;
+    });
+    const stop = startTerminalSessionSync(testBus.subscribe);
+
+    report("connecting");
+    report("connected");
+    expect(mocks.reconnectTerminals).not.toHaveBeenCalled();
+
+    report("disconnected");
+    report("connected");
+    report("connected");
+    expect(mocks.reconnectTerminals).toHaveBeenCalledOnce();
+    stop();
+    spy.mockRestore();
   });
 
   it("keeps the detected ports current", () => {

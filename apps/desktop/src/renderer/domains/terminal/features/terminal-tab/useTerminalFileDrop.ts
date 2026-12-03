@@ -1,4 +1,4 @@
-import type { DragEvent, RefObject } from "react";
+import type { DragEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -8,18 +8,9 @@ import {
   parseFileTreeDragEntries,
   resolveInternalFileTreeDragPaths,
 } from "@renderer/domains/files";
-import type { Terminal } from "@xterm/xterm";
-import { getTerminalRuntime } from "../../runtime/registry";
+import { getTerminal } from "../../runtime/terminals";
+import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { escapePathsForShell } from "./pathEscape";
-
-type UseTerminalFileDropOptions = {
-  /** Tab id used to look up the xterm host element from the runtime registry. */
-  tabId: string;
-  /** Ref to the xterm Terminal instance. */
-  xtermRef: RefObject<Terminal | null>;
-  /** Ref to the active session id — drop is only handled when a session is active. */
-  sessionIdRef: RefObject<string | null>;
-};
 
 type UseTerminalFileDropResult = {
   /** True while a valid file drag is hovering over the terminal container. */
@@ -92,9 +83,9 @@ function extractDroppedPaths(dataTransfer: DataTransfer): string[] {
  * their shell-escaped paths at the current cursor position.
  *
  * Design decisions:
- * - Listens on the xterm `hostElement` from the runtime registry rather than
+ * - Listens on the xterm `hostElement` of the terminal's screen rather than
  *   the React placeholder `containerRef`. The xterm host is an absolutely-
- *   positioned element rendered outside the React tree (via runtimeSurfaceLayer)
+ *   positioned element rendered outside the React tree (in a fixed layer)
  *   that sits on top of the placeholder and actually receives pointer/drag
  *   events. The React placeholder box sits behind the host and never receives
  *   dragenter/dragover from the OS or file-tree drags.
@@ -107,11 +98,7 @@ function extractDroppedPaths(dataTransfer: DataTransfer): string[] {
  *   clipboard paste and Shift+Enter already work in TerminalView.
  * - Multiple files are space-separated, each independently escaped.
  */
-export function useTerminalFileDrop({
-  tabId,
-  xtermRef,
-  sessionIdRef,
-}: UseTerminalFileDropOptions): UseTerminalFileDropResult {
+export function useTerminalFileDrop(tabId: string): UseTerminalFileDropResult {
   const [isFileDragOver, setIsFileDragOver] = useState(false);
   const dragEnterCountRef = useRef(0);
 
@@ -152,8 +139,8 @@ export function useTerminalFileDrop({
       dragEnterCountRef.current = 0;
       setIsFileDragOver(false);
 
-      const terminal = xtermRef.current;
-      const sessionId = sessionIdRef.current;
+      const terminal = getTerminal(tabId)?.screen.xterm;
+      const sessionId = terminalSessionStore.getState().sessions[tabId]?.daemonSessionId;
       const dt = event.dataTransfer;
 
       if (!terminal || !sessionId || !dt) {
@@ -176,16 +163,15 @@ export function useTerminalFileDrop({
       terminal.paste(escapedText);
       terminal.focus();
     },
-    [xtermRef, sessionIdRef],
+    [tabId],
   );
 
   useEffect(() => {
-    // Attach listeners to the xterm hostElement from the runtime registry.
+    // Attach listeners to the xterm hostElement of the terminal's screen.
     // The hostElement is an absolutely-positioned DOM node rendered outside
     // the React tree that overlays the placeholder — it is the element that
     // actually receives drag events from the OS and internal file-tree drags.
-    const runtime = getTerminalRuntime(tabId);
-    const hostElement = runtime?.hostElement;
+    const hostElement = getTerminal(tabId)?.screen.hostElement;
     if (!hostElement) {
       return;
     }

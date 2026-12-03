@@ -1,18 +1,8 @@
 import { Box } from "@mui/material";
-import type { SearchAddon } from "@xterm/addon-search";
-import type { Terminal } from "@xterm/xterm";
-import { useTranslation } from "react-i18next";
-import "@xterm/xterm/css/xterm.css";
 import { useTabs } from "@renderer/app/contracts/tabs";
-import { useWorkspace } from "@renderer/domains/workspace";
 import { memo, useEffect, useRef } from "react";
-import { openTerminal } from "../../runtime/openTerminal";
-import {
-  attachTerminalRuntime,
-  detachTerminalRuntime,
-  getTerminalRuntime,
-  requestTerminalRuntimeFocus,
-} from "../../runtime/registry";
+import { useTranslation } from "react-i18next";
+import { getTerminal, openTerminal } from "../../runtime/terminals";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalSearchPanel } from "./TerminalSearchPanel";
 import { useTerminalFileDrop } from "./useTerminalFileDrop";
@@ -24,69 +14,22 @@ type TerminalViewProps = {
   tabId: string;
 };
 
-/**
- * Thin React adapter for a registry-managed terminal runtime.
- *
- * This component does NOT own the xterm Terminal instance. Instead it:
- * 1. Ensures a runtime entry exists in the registry (idempotent).
- * 2. Attaches the runtime's host element to a visible placeholder on mount.
- * 3. Detaches on unmount (terminal stays alive in offscreen parking area).
- * 4. Manages UI-only concerns: search panel, drag/drop overlay, focus, keyboard shortcuts.
- */
+/** Shows a session's terminal, which outlives this view, and adds search and file drop. */
 export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewProps) {
   const { t } = useTranslation();
-  const session = terminalSessionStore((state) => state.sessions[tabId]);
-  const worktreePath = useWorkspace(session?.workspaceId)?.localPath;
-  // Seeds a runtime that does not exist yet; the session keeps the live values.
-  const tabData = {
-    workspaceId: session?.workspaceId ?? "",
-    worktreePath,
-    paneId: session?.paneId,
-    launchCommand: session?.launchCommand,
-    agentKind: session?.agentKind,
-  };
-
   useViewedWhileFocused(tabId);
   const { select: selectTab, focus: tabFocus } = useTabs();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const placeholderRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Stable refs that point into the registry entry — these survive remount.
-  const xtermRef = useRef<Terminal | null>(null);
-  const searchAddonRef = useRef<SearchAddon | null>(null);
-  const sessionIdRef = useRef<string | null>(null);
-
-  // Sync refs from registry on every render (cheap, no allocation).
-  const entry = getTerminalRuntime(tabId);
-  if (entry) {
-    xtermRef.current = entry.terminal;
-    searchAddonRef.current = entry.searchAddon;
-    sessionIdRef.current = entry.sessionId;
-  }
-
-  // ─── Attach/Detach Lifecycle ────────────────────────────────────────────────
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: attach once per tab; tabData only seeds a runtime that does not exist yet, so its changes must not detach and re-attach the terminal.
   useEffect(() => {
     const placeholder = placeholderRef.current;
-    if (!placeholder) {
-      return;
-    }
+    if (!placeholder) return;
 
-    const runtime = openTerminal(tabId, tabData);
-
-    // Sync refs (in case this is the first render).
-    xtermRef.current = runtime.terminal;
-    searchAddonRef.current = runtime.searchAddon;
-    sessionIdRef.current = runtime.sessionId;
-
-    // Attach the terminal host to overlay this placeholder.
-    attachTerminalRuntime(tabId, placeholder);
-
-    return () => {
-      detachTerminalRuntime(tabId, placeholder);
-    };
+    const { screen } = openTerminal(tabId);
+    screen.show(placeholder);
+    return () => screen.hide(placeholder);
   }, [tabId]);
 
   // A terminal tab that was just revealed takes focus; the request waits until this view is mounted.
@@ -94,7 +37,7 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
     const apply = (requestedTabId: string, request: { target: string }) => {
       if (requestedTabId !== tabId || request.target !== "terminal") return;
       tabFocus.consume(tabId);
-      requestTerminalRuntimeFocus(tabId);
+      getTerminal(tabId)?.screen.focus();
     };
     const pending = tabFocus.get(tabId);
     if (pending) apply(tabId, pending);
@@ -102,7 +45,7 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
   }, [tabFocus, tabId]);
 
   useEffect(() => {
-    const hostElement = getTerminalRuntime(tabId)?.hostElement;
+    const hostElement = getTerminal(tabId)?.screen.hostElement;
     if (!hostElement) {
       return;
     }
@@ -119,12 +62,9 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
 
   useTerminalWakeRecovery(tabId);
 
-  // ─── Search ─────────────────────────────────────────────────────────────────
-
   const searchState = useTerminalSearchState({
+    tabId,
     searchInputRef,
-    xtermRef,
-    searchAddonRef,
   });
   const {
     isSearchOpen: isSearchPanelOpen,
@@ -134,15 +74,7 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
     closeSearchPanel,
   } = searchState;
 
-  // ─── File Drop ──────────────────────────────────────────────────────────────
-
-  const { isFileDragOver } = useTerminalFileDrop({
-    tabId,
-    xtermRef,
-    sessionIdRef,
-  });
-
-  // ─── Render ─────────────────────────────────────────────────────────────────
+  const { isFileDragOver } = useTerminalFileDrop(tabId);
 
   return (
     <Box

@@ -1,0 +1,18 @@
+/* xterm's own scrollbar would be a second one. */
+[data-terminal-tab-id] {
+  overflow: hidden !important;
+}
+
+[data-terminal-tab-id] .xterm-screen {
+  width: calc(100% + 16px) !important;
+  height: calc(100% + 16px) !important;
+}
+
+[data-terminal-tab-id] .xterm-viewport {
+  overflow-y: scroll !important;
+  scrollbar-width: none !important;
+}
+
+[data-terminal-tab-id] .xterm-viewport::-webkit-scrollbar {
+  display: none !important;
+}

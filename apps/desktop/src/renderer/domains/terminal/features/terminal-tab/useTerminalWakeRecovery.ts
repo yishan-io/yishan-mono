@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { recoverAttachedTerminalRuntime } from "../../runtime/registry";
+import { getTerminal } from "../../runtime/terminals";
 
 const WAKE_RECOVERY_DELAY_MS = [100, 300] as const;
 
@@ -23,7 +23,7 @@ export function useTerminalWakeRecovery(tabId: string): void {
     retryTimeoutIdsRef.current = [];
   }, []);
 
-  const runWakeRecovery = useCallback(() => recoverAttachedTerminalRuntime(tabId), [tabId]);
+  const runWakeRecovery = useCallback(() => getTerminal(tabId)?.screen.recover(), [tabId]);
 
   const scheduleWakeRecovery = useCallback(() => {
     clearPendingWakeRecovery();

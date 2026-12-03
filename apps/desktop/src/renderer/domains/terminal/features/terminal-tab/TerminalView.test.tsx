@@ -4,15 +4,7 @@ import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { __resetTerminalSessionServiceForTests } from "../../../../domains/terminal/runtime/openTerminal";
-import {
-  __resetTerminalRuntimeRegistryForTests,
-  attachTerminalRuntime,
-  detachTerminalRuntime,
-  ensureTerminalRuntime,
-  getTerminalRuntime,
-  recoverAttachedTerminalRuntime,
-} from "../../../../domains/terminal/runtime/registry";
+import { getTerminal, resetTerminalsForTests } from "../../runtime/terminals";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalView } from "./TerminalView";
 
@@ -124,8 +116,8 @@ vi.mock("@renderer/transport/daemon", async () => {
   });
 });
 
-vi.mock("../../../../domains/terminal/runtime/sessionStream", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../../domains/terminal/runtime/sessionStream")>();
+vi.mock("../../runtime/sessionStream", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../runtime/sessionStream")>();
   return {
     ...actual,
     resizeTerminal: mocked.resizeTerminal,
@@ -211,7 +203,7 @@ vi.mock("@xterm/xterm", () => {
   };
 });
 
-vi.mock("../../../../domains/terminal/runtime/addons", () => ({
+vi.mock("../../runtime/addons", () => ({
   loadTerminalAddons: mocked.loadTerminalAddons,
   startWebgl: mocked.startWebgl,
   createTerminalLinkHandler: () => ({ activate: () => undefined }),
@@ -220,8 +212,7 @@ vi.mock("../../../../domains/terminal/runtime/addons", () => ({
 afterEach(() => {
   cleanup();
   terminalSessionStore.setState(initialSessionState, true);
-  __resetTerminalRuntimeRegistryForTests();
-  __resetTerminalSessionServiceForTests();
+  resetTerminalsForTests();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   mocked.setTerminalCustomKeyEventHandler(undefined);
@@ -323,7 +314,7 @@ describe("TerminalView", () => {
       expect(mocked.createTerminalSession).toHaveBeenCalled();
     });
 
-    const hostElement = getTerminalRuntime("terminal-tab-1")?.hostElement;
+    const hostElement = getTerminal("terminal-tab-1")?.screen.hostElement;
     expect(hostElement).toBeTruthy();
     if (!hostElement) {
       throw new Error("Expected terminal host element");
@@ -546,7 +537,7 @@ describe("TerminalView", () => {
 
     render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
-      expect(errorSpy).toHaveBeenCalledWith("[TerminalRegistry] Failed to connect terminal session", attachError);
+      expect(errorSpy).toHaveBeenCalledWith("[terminal] Failed to connect", attachError);
     });
 
     errorSpy.mockRestore();
@@ -623,8 +614,8 @@ describe("TerminalView", () => {
       expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
     });
 
-    const runtime = getTerminalRuntime("terminal-tab-1");
-    expect(runtime).not.toBeNull();
+    const runtime = getTerminal("terminal-tab-1")?.screen;
+    expect(runtime).toBeDefined();
     if (!runtime) {
       return;
     }
@@ -647,6 +638,7 @@ describe("TerminalView", () => {
 
     mocked.resizeTerminal.mockClear();
     mocked.fitTerminal.mockClear();
+    mocked.xtermRefresh.mockClear();
 
     // Clear pending animation frames from mount before testing wake recovery frame counts.
     animationFrames.length = 0;
@@ -689,8 +681,8 @@ describe("TerminalView", () => {
       expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
     });
 
-    const runtime = getTerminalRuntime("terminal-tab-1");
-    expect(runtime).not.toBeNull();
+    const runtime = getTerminal("terminal-tab-1")?.screen;
+    expect(runtime).toBeDefined();
     if (!runtime) {
       return;
     }
@@ -700,6 +692,7 @@ describe("TerminalView", () => {
 
     mocked.resizeTerminal.mockClear();
     mocked.fitTerminal.mockClear();
+    mocked.xtermRefresh.mockClear();
 
     // Clear pending animation frames from mount before testing visibility recovery frame counts.
     animationFrames.length = 0;
@@ -873,73 +866,5 @@ describe("TerminalView", () => {
     mocked.emitOutput("session-ascii-input", new Uint8Array([0x61]));
 
     expect(mocked.xtermWrite).toHaveBeenCalledWith(new Uint8Array([0x61]), expect.any(Function));
-  });
-});
-
-describe("terminal recovery texture atlas", () => {
-  it("fits to the WebGL renderer's cells, when it starts and when it is loaded again", () => {
-    stubAsyncTerminalBrowserApis();
-    const runtime = ensureTerminalRuntime("webgl-fit");
-    vi.spyOn(runtime.hostElement, "getBoundingClientRect").mockReturnValue(createDomRect(640, 360));
-    const placeholder = document.createElement("div");
-    vi.spyOn(placeholder, "getBoundingClientRect").mockReturnValue(createDomRect(640, 360));
-    mocked.startWebgl.mockClear();
-    mocked.fitTerminal.mockClear();
-
-    attachTerminalRuntime(runtime.tabId, placeholder);
-
-    expect(mocked.fitTerminal).toHaveBeenCalledOnce();
-    expect(mocked.startWebgl.mock.invocationCallOrder[0]).toBeLessThan(
-      mocked.fitTerminal.mock.invocationCallOrder[0] ?? 0,
-    );
-
-    mocked.startWebgl.mock.calls[0]?.[1]();
-    expect(mocked.fitTerminal).toHaveBeenCalledTimes(2);
-  });
-
-  it("does not clear the atlas for missing, idle, invalid, detached, or failed-fit runtimes", () => {
-    stubAsyncTerminalBrowserApis();
-    expect(recoverAttachedTerminalRuntime("missing")).toBe(false);
-    const runtime = ensureTerminalRuntime("atlas-guards");
-    expect(recoverAttachedTerminalRuntime(runtime.tabId)).toBe(false);
-    const placeholder = document.createElement("div");
-    attachTerminalRuntime(runtime.tabId, placeholder);
-    vi.spyOn(runtime.hostElement, "getBoundingClientRect").mockReturnValue(createDomRect(0, 0));
-    expect(recoverAttachedTerminalRuntime(runtime.tabId)).toBe(false);
-    vi.spyOn(runtime.hostElement, "getBoundingClientRect").mockReturnValue(createDomRect(640, 360));
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    mocked.fitTerminal.mockImplementationOnce(() => {
-      throw new Error("fit failed");
-    });
-    expect(recoverAttachedTerminalRuntime(runtime.tabId)).toBe(false);
-    detachTerminalRuntime(runtime.tabId, placeholder);
-    expect(recoverAttachedTerminalRuntime(runtime.tabId)).toBe(false);
-    expect(mocked.xtermClearTextureAtlas).not.toHaveBeenCalled();
-    expect(mocked.xtermRefresh).not.toHaveBeenCalled();
-    errorSpy.mockRestore();
-  });
-
-  it("logs atlas clear errors and still refreshes without changing terminal text", () => {
-    stubAsyncTerminalBrowserApis();
-    const runtime = ensureTerminalRuntime("atlas-error");
-    attachTerminalRuntime(runtime.tabId, document.createElement("div"));
-    vi.spyOn(runtime.hostElement, "getBoundingClientRect").mockReturnValue(createDomRect(640, 360));
-    const atlasError = new Error("atlas clear failed");
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    mocked.xtermClearTextureAtlas.mockImplementationOnce(() => {
-      throw atlasError;
-    });
-
-    expect(recoverAttachedTerminalRuntime(runtime.tabId)).toBe(true);
-    expect(errorSpy).toHaveBeenCalledWith(
-      "[TerminalRegistry] Failed to clear terminal texture atlas after background restore",
-      atlasError,
-    );
-    expect(mocked.xtermRefresh).toHaveBeenCalledWith(0, 29);
-    expect(mocked.xtermClear).not.toHaveBeenCalled();
-    expect(mocked.xtermReset).not.toHaveBeenCalled();
-    expect(mocked.xtermWrite).not.toHaveBeenCalled();
-    expect(mocked.writeTerminalInput).not.toHaveBeenCalled();
-    errorSpy.mockRestore();
   });
 });

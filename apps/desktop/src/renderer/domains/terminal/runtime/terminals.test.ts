@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { terminalSessionStore } from "../state/terminalSessionStore";
 
@@ -10,7 +11,6 @@ type Handlers = {
 };
 
 const mocked = vi.hoisted(() => ({
-  statusListeners: [] as Array<(status: string) => void>,
   start: vi.fn(),
   subscribe: vi.fn(),
   unsubscribe: vi.fn(),
@@ -28,15 +28,7 @@ const mocked = vi.hoisted(() => ({
 
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
-  return {
-    daemonClient: {
-      ...mockDaemonCalls({ "terminal.start": mocked.start, "terminal.stop": mocked.close }).daemonClient,
-      subscribeConnectionStatus: (listener: (status: string) => void) => {
-        mocked.statusListeners.push(listener);
-        return () => {};
-      },
-    },
-  };
+  return mockDaemonCalls({ "terminal.start": mocked.start, "terminal.stop": mocked.close });
 });
 
 vi.mock("./sessionStream", async (importOriginal) => ({
@@ -92,8 +84,7 @@ vi.mock("@xterm/xterm", () => ({
   },
 }));
 
-const { openTerminal, __resetTerminalSessionServiceForTests } = await import("./openTerminal");
-const { __resetTerminalRuntimeRegistryForTests, disposeTerminalRuntime } = await import("./registry");
+const { disposeTerminal, openTerminal, reconnectTerminals, resetTerminalsForTests } = await import("./terminals");
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 const notFound = () => Object.assign(new Error("terminal session not found"), { code: -32004 });
@@ -107,15 +98,7 @@ function seedSession(patch: { daemonSessionId?: string; launchCommand?: string; 
   terminalSessionStore.getState().add({ id: "tab-1", workspaceId: "ws-1", title: "Terminal", ...patch });
 }
 
-function open(tabData: { launchCommand?: string; agentKind?: string } = {}) {
-  return openTerminal("tab-1", { workspaceId: "ws-1", ...tabData });
-}
-
-function reconnect() {
-  for (const status of ["disconnected", "connected"]) {
-    for (const listener of mocked.statusListeners) listener(status);
-  }
-}
+const open = () => openTerminal("tab-1");
 
 const session = () => terminalSessionStore.getState().sessions["tab-1"];
 const terminal = () => {
@@ -151,16 +134,15 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  __resetTerminalRuntimeRegistryForTests();
-  __resetTerminalSessionServiceForTests();
+  resetTerminalsForTests();
   terminalSessionStore.setState({ sessions: {} });
   vi.restoreAllMocks();
 });
 
 describe("connecting a terminal", () => {
   it("starts a session, records its id and runs the launch command", async () => {
-    seedSession();
-    open({ launchCommand: " codex " });
+    seedSession({ launchCommand: " codex " });
+    open();
     await settle();
 
     expect(mocked.start).toHaveBeenCalledWith({
@@ -174,15 +156,37 @@ describe("connecting a terminal", () => {
     expect(mocked.resize).toHaveBeenCalledWith({ sessionId: "started-1", cols: 120, rows: 30 });
   });
 
+  it("keeps the launch input of its start, whatever agent runs later", async () => {
+    seedSession({ launchCommand: "make dev" });
+    open();
+    await settle();
+    terminalSessionStore.getState().update("tab-1", { agentKind: "claude" });
+    running = {};
+    reconnectTerminals();
+    await settle();
+
+    expect(mocked.write).toHaveBeenLastCalledWith({ sessionId: "started-2", data: "make dev\r" });
+  });
+
   it("names a new session after its command or directory, and keeps the title of one that runs", async () => {
+    seedWorkspaces([
+      {
+        id: "ws-1",
+        name: "ws-1",
+        projectId: "repo-1",
+        sourceBranch: "main",
+        branch: "main",
+        localPath: "/work/my:project/",
+      },
+    ]);
     seedSession();
-    openTerminal("tab-1", { workspaceId: "ws-1", worktreePath: "/work/my:project/" });
+    open();
     await settle();
     expect(session()?.title).toBe("my:project");
 
-    disposeTerminalRuntime("tab-1");
-    terminalSessionStore.getState().update("tab-1", { title: "vim" });
-    open({ launchCommand: "codex" });
+    disposeTerminal("tab-1");
+    terminalSessionStore.getState().update("tab-1", { title: "vim", launchCommand: "codex" });
+    open();
     await settle();
     expect(session()?.title).toBe("vim");
   });
@@ -200,8 +204,8 @@ describe("connecting a terminal", () => {
   });
 
   it("replaces the shell with an agent, so the tab ends with it", async () => {
-    seedSession();
-    open({ launchCommand: "codex", agentKind: "codex" });
+    seedSession({ launchCommand: "codex", agentKind: "codex" });
+    open();
     await settle();
 
     expect(mocked.write).toHaveBeenCalledWith({ sessionId: "started-1", data: "exec codex\r" });
@@ -209,8 +213,8 @@ describe("connecting a terminal", () => {
 
   it("shows the output of a session that already runs, without running the command again", async () => {
     running["daemon-1"] = "earlier output";
-    seedSession({ daemonSessionId: "daemon-1" });
-    open({ launchCommand: "codex" });
+    seedSession({ daemonSessionId: "daemon-1", launchCommand: "codex" });
+    open();
     await settle();
 
     expect(terminal().written).toBe("earlier output");
@@ -235,8 +239,8 @@ describe("connecting a terminal", () => {
   });
 
   it("starts a session when the daemon no longer knows the recorded one", async () => {
-    seedSession({ daemonSessionId: "gone" });
-    open({ launchCommand: "codex" });
+    seedSession({ daemonSessionId: "gone", launchCommand: "codex" });
+    open();
     await settle();
 
     expect(session()?.daemonSessionId).toBe("started-1");
@@ -256,7 +260,7 @@ describe("connecting a terminal", () => {
   it("closes the session it started when the tab closed meanwhile", async () => {
     seedSession();
     open();
-    disposeTerminalRuntime("tab-1");
+    disposeTerminal("tab-1");
     await settle();
 
     expect(mocked.close).toHaveBeenCalledWith({ sessionId: "started-1" });
@@ -283,7 +287,7 @@ describe("reconnecting to the daemon", () => {
     open();
     await settle();
     running["started-1"] = "all output";
-    reconnect();
+    reconnectTerminals();
     await settle();
 
     expect(terminal().written).toBe("\u001bcall output");
@@ -291,11 +295,11 @@ describe("reconnecting to the daemon", () => {
   });
 
   it("starts a session and runs its command again when the daemon restarted", async () => {
-    seedSession();
-    open({ launchCommand: "codex" });
+    seedSession({ launchCommand: "codex" });
+    open();
     await settle();
     running = {};
-    reconnect();
+    reconnectTerminals();
     await settle();
 
     expect(session()?.daemonSessionId).toBe("started-2");
@@ -311,7 +315,7 @@ describe("reconnecting to the daemon", () => {
     );
     seedSession();
     open();
-    reconnect();
+    reconnectTerminals();
     running["started-1"] = "";
     answer({ sessionId: "started-1" });
     await settle();
@@ -320,13 +324,12 @@ describe("reconnecting to the daemon", () => {
     expect(mocked.subscribe).toHaveBeenCalledOnce();
   });
 
-  it("does nothing on the first connection, or for a session that ended", async () => {
+  it("does nothing for a session that ended", async () => {
     seedSession();
     open();
     await settle();
-    for (const listener of mocked.statusListeners) listener("connected");
     terminalSessionStore.getState().remove("tab-1");
-    reconnect();
+    reconnectTerminals();
     await settle();
 
     expect(mocked.subscribe).toHaveBeenCalledOnce();

@@ -1,12 +1,10 @@
-import type { SearchAddon } from "@xterm/addon-search";
-import type { Terminal } from "@xterm/xterm";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useState } from "react";
+import { getTerminal } from "../../runtime/terminals";
 
 type UseTerminalSearchStateInput = {
+  tabId: string;
   searchInputRef: RefObject<HTMLInputElement | null>;
-  xtermRef: RefObject<Terminal | null>;
-  searchAddonRef: RefObject<SearchAddon | null>;
 };
 
 const TERMINAL_SEARCH_OPTIONS = {
@@ -16,26 +14,22 @@ const TERMINAL_SEARCH_OPTIONS = {
   incremental: true,
 };
 
-export function useTerminalSearchState({ searchInputRef, xtermRef, searchAddonRef }: UseTerminalSearchStateInput) {
+export function useTerminalSearchState({ tabId, searchInputRef }: UseTerminalSearchStateInput) {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
   const clearTerminalSearchHighlights = useCallback((): void => {
-    const searchAddon = searchAddonRef.current;
+    const searchAddon = getTerminal(tabId)?.screen.searchAddon;
     if (!searchAddon) {
       return;
     }
-    const searchAddonWithClear = searchAddon as unknown as {
-      clearDecorations?: () => void;
-      clearActiveDecoration?: () => void;
-    };
-    searchAddonWithClear.clearDecorations?.();
-    searchAddonWithClear.clearActiveDecoration?.();
-  }, [searchAddonRef]);
+    searchAddon.clearDecorations();
+    searchAddon.clearActiveDecoration();
+  }, [tabId]);
 
   const runTerminalSearch = useCallback(
     (direction: "next" | "previous"): void => {
-      const searchAddon = searchAddonRef.current;
+      const searchAddon = getTerminal(tabId)?.screen.searchAddon;
       const query = searchQuery.trim();
       if (!searchAddon || query.length === 0) {
         return;
@@ -46,20 +40,20 @@ export function useTerminalSearchState({ searchInputRef, xtermRef, searchAddonRe
       }
       searchAddon.findPrevious(query, TERMINAL_SEARCH_OPTIONS);
     },
-    [searchAddonRef, searchQuery],
+    [tabId, searchQuery],
   );
 
   const closeSearchPanel = useCallback((): void => {
     setIsSearchOpen(false);
     setSearchQuery("");
     clearTerminalSearchHighlights();
-    xtermRef.current?.focus();
-  }, [clearTerminalSearchHighlights, xtermRef]);
+    getTerminal(tabId)?.screen.xterm.focus();
+  }, [clearTerminalSearchHighlights, tabId]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       const activeElement = document.activeElement;
-      const terminalInput = xtermRef.current?.textarea ?? null;
+      const terminalInput = getTerminal(tabId)?.screen.xterm.textarea ?? null;
       const isSearchInputFocused = activeElement === searchInputRef.current;
       const isTerminalFocused = activeElement === terminalInput;
 
@@ -76,7 +70,7 @@ export function useTerminalSearchState({ searchInputRef, xtermRef, searchAddonRe
     return () => {
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [searchInputRef, xtermRef]);
+  }, [searchInputRef, tabId]);
 
   useEffect(() => {
     if (!isSearchOpen) {
@@ -87,8 +81,8 @@ export function useTerminalSearchState({ searchInputRef, xtermRef, searchAddonRe
       clearTerminalSearchHighlights();
       return;
     }
-    searchAddonRef.current?.findNext(query, TERMINAL_SEARCH_OPTIONS);
-  }, [clearTerminalSearchHighlights, isSearchOpen, searchAddonRef, searchQuery]);
+    getTerminal(tabId)?.screen.searchAddon?.findNext(query, TERMINAL_SEARCH_OPTIONS);
+  }, [clearTerminalSearchHighlights, isSearchOpen, tabId, searchQuery]);
 
   return {
     isSearchOpen,
