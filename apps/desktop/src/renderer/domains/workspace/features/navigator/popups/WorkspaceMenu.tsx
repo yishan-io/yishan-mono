@@ -4,8 +4,8 @@ import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextM
 import { useTranslation } from "react-i18next";
 import { deleteLocalFolder } from "../../../commands/workspaceCommands";
 import { useExternalAppMenu } from "../../../hooks/useExternalAppMenu";
+import { isLocalCheckout } from "../../../state/isLocalCheckout";
 import { useWorkspaces } from "../../../state/workspaceLookups";
-import { isLocalCheckout } from "./isLocalCheckout";
 import { closePopup, openPopup, usePopup } from "./navigatorPopupStore";
 import { openWorkspaceInExternalApp, openWorkspaceInFileManager } from "./openWorkspaceFolder";
 

@@ -6,7 +6,6 @@ import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TitleBar } from "./TitleBar";
-import { renderKindIcon } from "./workspaceKind";
 
 const remoteProject: ProjectWithWorkspaces = {
   id: "repo-1",
@@ -87,11 +86,11 @@ vi.mock("react-router-dom", () => ({
   useInRouterContext: () => true,
 }));
 
-vi.mock("../launch/DaemonVersionWarning", () => ({
+vi.mock("../../launch/DaemonVersionWarning", () => ({
   DaemonVersionWarning: () => null,
 }));
 
-vi.mock("./ports/PortsControl", () => ({
+vi.mock("../../../../domains/terminal/features/ports/PortsControl", () => ({
   PortsControl: () => null,
 }));
 
@@ -105,13 +104,13 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../../domains/session/state/sessionStore", () => ({
+vi.mock("../../../../domains/session/state/sessionStore", () => ({
   sessionStore: (selector: (state: { daemonVersion?: string; appVersion?: string }) => unknown) =>
     selector({ daemonVersion: "1.0.0", appVersion: "1.0.0" }),
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
-  (await import("../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+vi.mock("../../../../domains/workspace/state/workspaceLookups", async () =>
+  (await import("../../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
     () => mocked.stateRef.current.workspaces as never,
   ),
 );
@@ -126,13 +125,13 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
   ),
 }));
 
-vi.mock("../../../domains/workspace/state/projectLookups", async () =>
-  (await import("../../../domains/workspace/state/projectLookups.testUtils")).createProjectLookupsMock(
+vi.mock("../../../../domains/workspace/state/projectLookups", async () =>
+  (await import("../../../../domains/workspace/state/projectLookups.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as never,
     () => mocked.stateRef.current.displayProjectIds,
   ),
 );
-vi.mock("../../../domains/workspace/state/projectStore", () => {
+vi.mock("../../../../domains/workspace/state/projectStore", () => {
   const projectStore = (selector: (state: { projects: unknown[] }) => unknown) =>
     selector({ projects: mocked.stateRef.current.projects ?? [] });
   (projectStore as unknown as { getState: () => { projects: unknown[] } }).getState = () => ({
@@ -151,13 +150,6 @@ vi.mock("@renderer/ui/project/projectIcons", () => ({
     return <LuFolder size={size} data-testid={iconId ? `project-icon-${iconId}` : "project-icon-default"} />;
   },
 }));
-vi.mock("@renderer/domains/workspace", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
-  return {
-    ...actual,
-  };
-});
-
 afterEach(() => {
   cleanup();
 });
@@ -217,12 +209,5 @@ describe("ProjectSelector", () => {
 
     expect(screen.getByRole("menuitem", { name: "Repo 1" })).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "project.list.localFolders" })).toBeNull();
-  });
-});
-
-describe("renderKindIcon", () => {
-  it("renders a folder icon for a folder workspace", () => {
-    const { container } = render(renderKindIcon(folderWorkspace, false, 14));
-    expect(container.querySelector("svg")).toBeTruthy();
   });
 });

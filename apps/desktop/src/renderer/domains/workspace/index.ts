@@ -22,7 +22,6 @@ export {
   type WorkspaceUnreadTone,
 } from "./state/workspaceStatusStore";
 
-export { workspaceTone } from "./workspaceTone";
 export { startClearSelectedUnread } from "./subscriptions/clearSelectedUnread";
 export { startWorkspaceStatusCleanup, subscribeClosedWorkspaces } from "./subscriptions/closedWorkspaces";
 export { startWorkspaceListSync } from "./subscriptions/workspaceListSync";
@@ -30,11 +29,7 @@ export { invalidateWorkspaceViews, subscribeWorkspaceViewInvalidation } from "./
 export { type WorkspaceSelectionState, workspaceSelectionStore } from "./state/workspaceSelectionStore";
 export { startWorkspaceListReloadOnIdentityChange } from "./subscriptions/workspaceScopeReload";
 export { refreshWorkspaceLists } from "./queries/workspaceListRefresh";
-export {
-  resolveLocalWorkspaceIdForProject,
-  resolveWorkspaceIdForProject,
-  resolveWorkspaceProjectId,
-} from "./workspaceTypes";
+export { resolveLocalWorkspaceIdForProject, resolveWorkspaceProjectId } from "./workspaceTypes";
 
 export {
   workspaceCreateProgressStore,
@@ -57,9 +52,9 @@ export { isFolderWorkspace } from "./local-folder";
 export { listWorkspacePullRequests } from "./daemon/workspacePullRequests";
 
 // Projects: a project groups its workspaces (the daemon returns ProjectWithWorkspaces).
-export { filterVisibleProjects, projectDefaultBranch, projectPath, supportsGitFeatures } from "./projectRules";
+export { projectDefaultBranch, projectPath, supportsGitFeatures } from "./projectRules";
 
-export { deleteProject, updateProjectConfig } from "./commands/projectCommands";
+export { deleteProject } from "./commands/projectCommands";
 
 export { projectStore } from "./state/projectStore";
 export {
@@ -78,6 +73,9 @@ export {
 // Stable UI entry points for cross-feature composition.
 export { NavigatorView } from "./features/navigator/NavigatorView";
 export { ProjectFilter } from "./features/navigator/ProjectFilter";
+export { ProjectSelector } from "./features/select-workspace/ProjectSelector";
+export { WorkspaceSelector } from "./features/select-workspace/WorkspaceSelector";
+export { CommandsMenu } from "./features/project-commands/CommandsMenu";
 export { CreateProjectDialogView } from "./features/create-project/CreateProjectDialogView";
 export { CreateProjectFormView } from "./features/create-project/CreateProjectFormView";
 

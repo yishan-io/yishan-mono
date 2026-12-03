@@ -1,8 +1,11 @@
-import { isFolderWorkspace, useProjects, useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
+import { isFolderWorkspace } from "../local-folder";
+import { useProjects } from "../state/projectLookups";
+import { useWorkspaces } from "../state/workspaceLookups";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 
-/** The project and workspace the title bar shows. */
-export function useTitleBarSelection() {
+/** The active project and workspace; either may be missing. */
+export function useActiveSelection() {
   const projects = useProjects();
   const workspaces = useWorkspaces();
   const projectId = workspaceSelectionStore((state) => state.activeProjectId);

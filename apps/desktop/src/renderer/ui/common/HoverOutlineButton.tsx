@@ -1,7 +1,7 @@
 import { Button, type ButtonProps } from "@mui/material";
 
-/** A title bar button that shows its outline only on hover. */
-export function TitleBarButton({ sx, ...props }: ButtonProps) {
+/** A button that shows its outline only on hover. */
+export function HoverOutlineButton({ sx, ...props }: ButtonProps) {
   return (
     <Button
       size="small"

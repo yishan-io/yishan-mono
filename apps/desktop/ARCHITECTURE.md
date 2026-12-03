@@ -16,7 +16,7 @@ The detailed Domain specification is
 
 | Path | Owner | Examples |
 |---|---|---|
-| `app/` | Assembly and the workspace shell (tabs, panes, layout), no business logic (see [What belongs in app](#what-belongs-in-app)) | `App.tsx`, `routes/`, `features/` (screens that lay out several Domains: the shell, the title bar), `tabs/` (the whole tab system), `state/` (layout and popup Stores), `events/` (starts every event handler), `contracts/` |
+| `app/` | Assembly and the workspace shell (tabs, panes, layout), no business logic (see [What belongs in app](#what-belongs-in-app)) | `App.tsx`, `routes/`, `features/` (the shell, which lays out several Domains, the app menu, startup), `tabs/` (the whole tab system), `state/` (layout and popup Stores), `events/` (starts every event handler), `contracts/` |
 | `domains/` | Product behavior, split by Domain | see the list below |
 | `transport/` | The three outside connections, one directory each | `daemon/` (`daemonClient` from its index, `subscribeDaemonEvent` from `events`), `rest/` (`client`), `host/` (`bridge`, `subscribeHostEvent` from `events`); event payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
 | `query/` | The shared react-query client and reading its cache; imports no other root unit. Query keys and options stay in Domains | `queryClient.ts` (`rendererQueryClient`, `fetchLatestQuery`), `useQueryCacheData.ts` |
@@ -235,7 +235,7 @@ implementations. Nothing deep-imports another Domain's internals.
    shortcuts.
 2. **Routes and page layout**: the routes, and the screens that place several
    Domains' views together (the shell, the
-   title bar, the app menu).
+   app menu).
 3. **Registration**: wiring the parts Domains provide (tab kinds, event
    handlers) together.
 
@@ -259,7 +259,7 @@ The shell follows the same layers as the rest of `app`:
 | `state/` | `layoutStore` (side panes, overlay panel), `popupStore` |
 | `tabs/` | the whole tab system except its Domain-facing interface (`contracts/tabs`): `tabKinds` (the kinds App assembles from the Domains), `tabSessionSync`, `tabActions` and `paneActions` (what the user does), `tabFocus`, `tabsApi` (implements the interface), `state/` (`tabStore`, `splitPaneStore`, pure helpers in `tab-list/` and `split-pane/`), `view/` (split panes, tab bar, tab surfaces) |
 | `events/` | starts every event handler (`index`), and the shell's own syncs: `daemonIdentitySync`, `activationSync`, `workspaceTabSync` |
-| `features/` | `shell/` (app frame, `shortcuts/`, `left-pane/`, `main-pane/`, `right-pane/`, whose `rightPanels` lists the Domains' panels), `title-bar/`, `app-menu/`, `launch/` |
+| `features/` | `shell/` (app frame, `shortcuts/`, `left-pane/`, `main-pane/`, `right-pane/`, whose `rightPanels` lists the Domains' panels), `app-menu/`, `launch/` |
 
 ## Tabs
 

@@ -1,38 +1,41 @@
 import { Box, Divider, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
-import { terminalSessionStore } from "@renderer/domains/terminal";
+import { HoverOutlineButton } from "@renderer/ui/common/HoverOutlineButton";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPlay } from "react-icons/lu";
+import { useActiveSelection } from "../../hooks/useActiveSelection";
 import { AddCommandDialog } from "./AddCommandDialog";
-import { TitleBarButton } from "./TitleBarButton";
-import { useTitleBarSelection } from "./useTitleBarSelection";
+
+type Props = {
+  /** Runs a command line in a workspace. */
+  onRun: (workspaceId: string, command: string) => void;
+};
 
 /** Button and menu that run or add the active project's commands. */
-export function CommandsMenu() {
+export function CommandsMenu({ onRun }: Props) {
   const { t } = useTranslation();
-  const { project, workspaceId } = useTitleBarSelection();
+  const { project, workspaceId } = useActiveSelection();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const commands = (project?.commands ?? []).filter((item) => item.name.trim() && item.command.trim());
   const close = () => setAnchorEl(null);
-  const run = (launchCommand: string) => {
+  const run = (command: string) => {
     close();
-    if (!workspaceId) return;
-    terminalSessionStore.getState().open({ workspaceId, title: t("terminal.title"), launchCommand });
+    if (workspaceId) onRun(workspaceId, command);
   };
 
   return (
     <>
       <Tooltip title={t("project.commands.title")}>
         <span>
-          <TitleBarButton
+          <HoverOutlineButton
             aria-label={t("project.commands.runAria")}
             disabled={!project}
             onClick={(event) => setAnchorEl(event.currentTarget)}
             sx={{ minWidth: 32, px: 0.75 }}
           >
             <LuPlay size={14} />
-          </TitleBarButton>
+          </HoverOutlineButton>
         </span>
       </Tooltip>
       <Menu

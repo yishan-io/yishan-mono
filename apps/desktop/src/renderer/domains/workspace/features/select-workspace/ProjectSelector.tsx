@@ -1,28 +1,25 @@
 import { Typography } from "@mui/material";
-import {
-  filterVisibleProjects,
-  isFolderWorkspace,
-  resolveWorkspaceIdForProject,
-  useProjects,
-  useVisibleProjectIds,
-  useWorkspaces,
-  workspaceName,
-  workspaceSelectionStore,
-} from "@renderer/domains/workspace";
+import { HoverOutlineButton } from "@renderer/ui/common/HoverOutlineButton";
 import { SearchMenu, type SearchMenuItem } from "@renderer/ui/common/SearchMenu";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuFolder } from "react-icons/lu";
-import { TitleBarButton } from "./TitleBarButton";
-import { useTitleBarSelection } from "./useTitleBarSelection";
+import { useActiveSelection } from "../../hooks/useActiveSelection";
+import { isFolderWorkspace } from "../../local-folder";
+import { workspaceName } from "../../naming";
+import { filterVisibleProjects } from "../../projectRules";
+import { useProjects, useVisibleProjectIds } from "../../state/projectLookups";
+import { useWorkspaces } from "../../state/workspaceLookups";
+import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
+import { resolveWorkspaceIdForProject } from "../../workspaceTypes";
 
 /** Shows the active project and picks another one. */
 export function ProjectSelector() {
   const { t } = useTranslation();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-  const { project, projectId, isLocalFolder } = useTitleBarSelection();
+  const { project, projectId, isLocalFolder } = useActiveSelection();
   const visibleProjects = filterVisibleProjects(useProjects(), useVisibleProjectIds() ?? []);
   const workspaces = useWorkspaces();
   const folderWorkspaces = workspaces.filter(isFolderWorkspace);
@@ -53,7 +50,7 @@ export function ProjectSelector() {
 
   return (
     <>
-      <TitleBarButton
+      <HoverOutlineButton
         aria-label={t("project.selected")}
         startIcon={renderProjectIcon(project?.icon ?? undefined, 14)}
         onClick={(event) => setAnchorEl(event.currentTarget)}
@@ -62,7 +59,7 @@ export function ProjectSelector() {
         <Typography variant="body2" noWrap>
           {project?.name ?? (isLocalFolder ? t("project.list.localFolders") : t("project.unknown"))}
         </Typography>
-      </TitleBarButton>
+      </HoverOutlineButton>
       <SearchMenu
         anchorEl={anchorEl}
         placeholder={t("org.menu.search.repo")}

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { SidePanesProvider } from "@renderer/app/contracts/sidePanes";
+import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
 import { layoutStore } from "@renderer/app/state/layoutStore";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -880,7 +881,11 @@ describe("MainPane", () => {
       ]),
     };
 
-    render(<MainPane />);
+    render(
+      <TabsProvider value={{ ...inertTabsApi, select: selectTab }}>
+        <MainPane />
+      </TabsProvider>,
+    );
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "terminal.ports.toggleLabel" })).toBeTruthy();

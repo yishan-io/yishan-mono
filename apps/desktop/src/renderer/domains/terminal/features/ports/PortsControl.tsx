@@ -1,5 +1,4 @@
-import { tabStore } from "@renderer/app/tabs/state/tabStore";
-import { terminalSessionStore, useTerminalSessionsByDaemonId } from "@renderer/domains/terminal";
+import { useTabs } from "@renderer/app/contracts/tabs";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
@@ -8,12 +7,14 @@ import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import type { DetectedPort } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useMemo, useState } from "react";
+import { useTerminalSessionsByDaemonId } from "../../hooks/useTerminalSessionsByDaemonId";
+import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { PortsMenu } from "./PortsMenu";
 
 /** Renders one workspace-scoped ports badge and dropdown with address, pid, and process columns. */
 export function PortsControl() {
   const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
-  const tabs = tabStore((state) => state.tabs);
+  const tabs = useTabs();
   const [detectedPorts, setDetectedPorts] = useState<DetectedPort[]>([]);
   const [closingPids, setClosingPids] = useState<ReadonlySet<number>>(new Set());
   const workspacePorts = useMemo(
@@ -70,7 +71,7 @@ export function PortsControl() {
     const target = terminalSessionByDaemonId.get(port.sessionId);
     if (!target) return;
     workspaceSelectionStore.getState().activateWorkspace({ workspaceId: target.workspaceId });
-    tabStore.getState().selectTab(target.id);
+    tabs.select(target.id);
   };
 
   const closePort = async ({ pid }: DetectedPort) => {

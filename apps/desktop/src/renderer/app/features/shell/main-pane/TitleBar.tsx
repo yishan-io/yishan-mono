@@ -1,16 +1,14 @@
 import { Box } from "@mui/material";
 import { useSidePanes } from "@renderer/app/contracts/sidePanes";
+import { PortsControl, terminalSessionStore } from "@renderer/domains/terminal";
+import { CommandsMenu, ProjectSelector, WorkspaceSelector } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
 import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuPanelLeft } from "react-icons/lu";
-import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
-import { DaemonVersionWarning } from "../launch/DaemonVersionWarning";
-import { CommandsMenu } from "./CommandsMenu";
-import { ProjectSelector } from "./ProjectSelector";
-import { WorkspaceSelector } from "./WorkspaceSelector";
-import { PortsControl } from "./ports/PortsControl";
+import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
+import { DaemonVersionWarning } from "../../launch/DaemonVersionWarning";
 import { useIsFullscreen } from "./useIsFullscreen";
 
 /** The main pane title bar: project and workspace selectors, commands, ports and pane toggle. */
@@ -19,6 +17,9 @@ export function TitleBar() {
   const { leftCollapsed, onToggleLeftPane } = useSidePanes();
   const platform = getRendererPlatform();
   const isFullscreen = useIsFullscreen();
+  const runInTerminal = (workspaceId: string, launchCommand: string) => {
+    terminalSessionStore.getState().open({ workspaceId, title: t("terminal.title"), launchCommand });
+  };
   const toggleLabel = t("layout.toggleLeftSidebar");
   const shortcut = getShortcutDisplayLabelById("toggle-left-pane", platform);
 
@@ -44,7 +45,7 @@ export function TitleBar() {
         <WorkspaceSelector />
       </Box>
       <Box className="electron-webkit-app-region-no-drag" sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-        <CommandsMenu />
+        <CommandsMenu onRun={runInTerminal} />
         <PortsControl />
         <DaemonVersionWarning />
       </Box>

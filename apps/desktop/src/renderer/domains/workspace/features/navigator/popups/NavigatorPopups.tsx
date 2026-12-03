@@ -1,6 +1,7 @@
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { type ReactNode, useEffect } from "react";
 import { subscribeOpenCreateWorkspaceDialog } from "../../../commands/workspaceCommands";
+import { isLocalCheckout } from "../../../state/isLocalCheckout";
 import { useWorkspaces } from "../../../state/workspaceLookups";
 import { CreateWorkspaceDialogView } from "../../create-workspace/CreateWorkspaceDialogView";
 import { DeleteWorkspaceDialog } from "../../delete-workspace/DeleteWorkspaceDialog";
@@ -16,7 +17,6 @@ import {
   resetHoveredWorkspace,
   unhoverWorkspace,
 } from "./hoveredWorkspaceStore";
-import { isLocalCheckout } from "./isLocalCheckout";
 import { closeAllPopups, closePopup, openCreateWorkspace, usePopup } from "./navigatorPopupStore";
 
 /** Renders what Git knows about a workspace in the info popper; Git provides it, App passes it in. */

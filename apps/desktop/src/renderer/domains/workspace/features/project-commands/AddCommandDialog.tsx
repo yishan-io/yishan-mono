@@ -1,10 +1,10 @@
 import { TextField } from "@mui/material";
-import { updateProjectConfig } from "@renderer/domains/workspace";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { updateProjectConfig } from "../../commands/projectCommands";
 
 type Props = {
   project: ProjectWithWorkspaces;

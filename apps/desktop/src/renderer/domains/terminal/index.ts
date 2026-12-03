@@ -36,3 +36,4 @@ export { recordExplicitlyClosedTerminalTabId } from "./runtime/terminalCloseTomb
 export { TerminalView } from "./features/terminal-tab/TerminalView";
 export { createTerminalEventHandlers } from "./subscriptions/terminalEventHandlers";
 export { TerminalSettingsView } from "./features/manage-terminal-sessions/TerminalSettingsView";
+export { PortsControl } from "./features/ports/PortsControl";
