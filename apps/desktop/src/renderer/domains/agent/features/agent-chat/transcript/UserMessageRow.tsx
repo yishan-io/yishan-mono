@@ -4,14 +4,12 @@ import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronUp } from "react-icons/lu";
 import type { DisplayRow } from "../../../chat/transcript/presentation.types";
 import { UserMessageContent } from "./UserMessageContent";
+import { useRememberedToggle } from "./useRememberedToggle";
 
 /** Collapsed height cap for long user messages; taller content gets a gradient + expand overlay. */
 const MAX_COLLAPSED_HEIGHT_PX = 160;
 const OVERFLOW_TOLERANCE_PX = 1;
 const FADE_HEIGHT_PX = 56;
-
-/** Persists expanded user messages across virtualized row unmounts (mirrors collapsedTurnIds). */
-const expandedUserMessageIds = new Set<string>();
 
 type UserMessageRowProps = {
   row: Pick<Extract<DisplayRow, { kind: "user" }>, "id" | "text" | "timestampMs">;
@@ -26,18 +24,7 @@ type UserMessageRowProps = {
  */
 export function UserMessageRow({ row }: UserMessageRowProps) {
   const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(() => expandedUserMessageIds.has(row.id));
-  const handleToggleExpanded = () => {
-    setExpanded((prev) => {
-      const next = !prev;
-      if (next) {
-        expandedUserMessageIds.add(row.id);
-      } else {
-        expandedUserMessageIds.delete(row.id);
-      }
-      return next;
-    });
-  };
+  const [expanded, handleToggleExpanded] = useRememberedToggle(`user-message:${row.id}`);
   const contentRef = useRef<HTMLDivElement>(null);
   const [isOverflowing, setIsOverflowing] = useState(false);
   const messageText = row.text;

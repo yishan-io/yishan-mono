@@ -9,9 +9,7 @@ import { AgentToolCallGroup } from "../tool-calls/AgentToolCallGroup";
 import type { CompletedSubagentOpenTarget } from "../tool-calls/toolCall";
 import { AgentMarkdownContent } from "./AgentMarkdownContent";
 import { formatTurnDuration } from "./turnDuration";
-
-/** Persists per-turn collapse state across virtualized row unmounts (mirrors savedScrollTopByTabId). */
-const collapsedTurnIds = new Set<string>();
+import { useRememberedToggle } from "./useRememberedToggle";
 
 type AgentTurnProps = {
   turn: TurnDisplay;
@@ -28,26 +26,15 @@ type AgentTurnProps = {
  */
 export function AgentTurn({ turn, workspacePath, onOpenCompletedSubagent }: AgentTurnProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(() => !collapsedTurnIds.has(turn.id));
-  const isExpanded = open || turn.isWorking;
+  const [isCollapsed, toggleCollapsed] = useRememberedToggle(`turn:${turn.id}`);
+  const isExpanded = !isCollapsed || turn.isWorking;
   const workedDurationMs = turn.workedDurationMs;
   const startedAtMs = turn.startedAtMs ?? turn.startTimestampMs;
   const now = useLiveNow(turn.isWorking && Number.isFinite(startedAtMs));
   const liveElapsedMs = getLiveElapsedMs(turn, now);
   const collapseLabel = isExpanded ? t("agentChat.turn.collapse") : t("agentChat.turn.expand");
   const handleToggle = () => {
-    if (turn.isWorking) {
-      return;
-    }
-    setOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        collapsedTurnIds.delete(turn.id);
-      } else {
-        collapsedTurnIds.add(turn.id);
-      }
-      return next;
-    });
+    if (!turn.isWorking) toggleCollapsed();
   };
 
   const summaryText = turn.summary?.text;

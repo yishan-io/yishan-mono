@@ -14,7 +14,7 @@ import { agentChatStore } from "../../../state/agentChatStore";
 import { type AgentChatUsageLedger, getAgentChatUsageLedgerTotal } from "../../../state/agentChatUsageLedger";
 import { TokenBar } from "./TokenBar";
 import { UsageDetails } from "./UsageDetails";
-import { formatDetailedTokenCount } from "./usageFormatting";
+import { formatTokenCount } from "./formatTokenCount";
 
 const EMPTY_MESSAGES: AgentMessage[] = [];
 const CONTEXT_PROGRESS_SIZE_PX = 16;
@@ -91,8 +91,8 @@ export function UsageSummary({ tabId, compactDisabled = true, onCompact }: Props
   const isContextUsageUnknown = contextUsage?.tokens === null;
   const contextDisplayPercent =
     isContextUsageUnknown || !Number.isFinite(contextPercent) ? 0 : Math.min(100, Math.max(0, contextPercent));
-  const contextTokensLabel = formatDetailedTokenCount(contextTokens);
-  const contextWindowLabel = formatDetailedTokenCount(contextWindow);
+  const contextTokensLabel = formatTokenCount(contextTokens);
+  const contextWindowLabel = formatTokenCount(contextWindow);
   const contextTooltipLabel = isContextUsageUnknown
     ? `? / ${contextWindowLabel} (?)`
     : `${contextTokensLabel} / ${contextWindowLabel} (${contextPercent}%)`;

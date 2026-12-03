@@ -1,7 +1,7 @@
 import { Box, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import type { AgentChatUsageSummary } from "../../../chat/agentChatUsageSummary";
-import { formatDetailedTokenCount } from "./usageFormatting";
+import { formatTokenCount } from "./formatTokenCount";
 
 const TOKEN_CATEGORIES = [
   { key: "input", field: "inputTokens", color: "primary.main" },
@@ -23,7 +23,7 @@ export function TokenBar({ summary }: Props) {
   const categories = TOKEN_CATEGORIES.map((category) => ({
     ...category,
     label: t(`agentChat.usageSummary.${category.key}`),
-    count: formatDetailedTokenCount(summary[category.field]),
+    count: formatTokenCount(summary[category.field]),
     percent: summary.totalSessionTokens > 0 ? (summary[category.field] / summary.totalSessionTokens) * 100 : 0,
   }));
 
@@ -34,7 +34,7 @@ export function TokenBar({ summary }: Props) {
           {cumulativeLabel}
         </Typography>
         <Typography variant="caption" sx={{ color: "inherit" }}>
-          {formatDetailedTokenCount(summary.totalSessionTokens)}
+          {formatTokenCount(summary.totalSessionTokens)}
         </Typography>
       </Box>
       <Box

@@ -1,14 +1,11 @@
 import { Box, IconButton, Typography } from "@mui/material";
 import { ThinkingBlock } from "@renderer/ui/agent/ThinkingBlock";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight, LuLayers } from "react-icons/lu";
 import type { GroupDisplay, GroupSummaryItem } from "../../../chat/transcript/presentation.types";
+import { useRememberedToggle } from "../transcript/useRememberedToggle";
 import { AgentToolCallCard } from "./AgentToolCallCard";
 import type { CompletedSubagentOpenTarget } from "./toolCall";
-
-/** Persists expanded tool-run groups across virtualized row unmounts (mirrors savedScrollTopByTabId). */
-const expandedToolRunIds = new Set<string>();
 
 type AgentToolCallGroupProps = {
   group: GroupDisplay;
@@ -32,20 +29,8 @@ export function AgentToolCallGroup({
 }: AgentToolCallGroupProps) {
   const { t } = useTranslation();
   const { id, members: blocks } = group;
-  const [open, setOpen] = useState(() => expandedToolRunIds.has(id));
+  const [open, toggleOpen] = useRememberedToggle(`tool-run:${id}`);
   if (blocks.length === 0) return null;
-
-  const toggleOpen = () => {
-    setOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        expandedToolRunIds.add(id);
-      } else {
-        expandedToolRunIds.delete(id);
-      }
-      return next;
-    });
-  };
 
   const summary = formatToolCallSummary(group.summaryItems, t);
   const shownBlocks = open ? blocks : showRunningBlocks ? group.pendingMembers : [];
