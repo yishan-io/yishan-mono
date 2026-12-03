@@ -49,6 +49,11 @@ export function renderDialog(ui: ReactElement) {
   };
 }
 
+/** The daemon's answer for a repository with only local branches. */
+export function branchList(localBranches: string[]) {
+  return { currentBranch: "", branches: localBranches, localBranches };
+}
+
 export function renameTarget() {
   return buildWorkspace({
     id: "workspace-1",
@@ -84,12 +89,12 @@ export function setupCreateWorkspaceDialogViewTests() {
       { id: "workspace-repo-2", projectId: "repo-2", name: "Repo Two", branch: "develop", localPath: "/tmp/repo-2" },
     ]);
 
-    getMockedCommands().listGitBranches.mockImplementation(async (params): Promise<{ branches: string[] }> => {
+    getMockedCommands().listGitBranches.mockImplementation(async (params) => {
       if ((params as { workspaceId: string }).workspaceId === "workspace-repo-2") {
-        return { branches: ["master", "develop", "release/1.0"] };
+        return branchList(["master", "develop", "release/1.0"]);
       }
 
-      return { branches: ["main", "feature/alpha"] };
+      return branchList(["main", "feature/alpha"]);
     });
     getMockedCommands().getGitAuthorName.mockResolvedValue("Alice Chen");
     getMockedCommands().renameWorkspace.mockResolvedValue(undefined);

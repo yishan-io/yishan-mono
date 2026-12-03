@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { getProjects } from "../../state/projectLookups";
 import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import {
+  branchList,
   getMockedCommands,
   renderDialog,
   setupCreateWorkspaceDialogViewTests,
@@ -250,9 +251,7 @@ describe("CreateWorkspaceDialog create flow", () => {
   });
 
   it("prefers main when both main and master branches exist", async () => {
-    getMockedCommands().listGitBranches.mockResolvedValue({
-      branches: ["master", "main", "feature/alpha"],
-    });
+    getMockedCommands().listGitBranches.mockResolvedValue(branchList(["master", "main", "feature/alpha"]));
 
     renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 

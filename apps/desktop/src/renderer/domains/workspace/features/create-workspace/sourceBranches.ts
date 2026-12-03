@@ -1,95 +1,30 @@
 import type { BranchDropdownGroups } from "@renderer/ui/git/BranchDropdown";
+import type { GitBranchList } from "@shared/contracts/generated/daemon";
 
-/** Deduplicates and sorts branch names with preferred branches (main, master) first. */
-export function sortBranches(values: string[]): string[] {
-  const normalizedValues = Array.from(new Set(values.map((value) => value.trim()).filter(Boolean)));
-  const preferredBranchOrder = new Map<string, number>([
-    ["main", 0],
-    ["master", 1],
-    ["origin/main", 0],
-    ["origin/master", 1],
-  ]);
+const MAIN_BRANCHES = ["main", "master", "origin/main", "origin/master"];
 
-  return normalizedValues.sort((left, right) => {
-    const leftRank = preferredBranchOrder.get(left);
-    const rightRank = preferredBranchOrder.get(right);
-    if (leftRank !== undefined || rightRank !== undefined) {
-      return (leftRank ?? Number.MAX_SAFE_INTEGER) - (rightRank ?? Number.MAX_SAFE_INTEGER);
-    }
-
-    return left.localeCompare(right);
-  });
-}
-
-/** Groups flat branch list into local, worktree, and remote categories. */
-export function groupSourceBranches(input: {
-  branches: string[];
-  localBranches?: string[];
-  remoteBranches?: string[];
-  worktreeBranches?: string[];
-}): BranchDropdownGroups {
-  const hasExplicitGroups = Boolean(input.localBranches || input.remoteBranches || input.worktreeBranches);
-  if (hasExplicitGroups) {
-    return {
-      localBranches: sortBranches(input.localBranches ?? []),
-      worktreeBranches: sortBranches(input.worktreeBranches ?? []),
-      remoteBranches: sortBranches(input.remoteBranches ?? []),
-    };
-  }
-
-  const localBranches: string[] = [];
-  const worktreeBranches: string[] = [];
-  const remoteBranches: string[] = [];
-
-  for (const branch of input.branches) {
-    const normalizedBranch = branch.trim();
-    if (!normalizedBranch) {
-      continue;
-    }
-    if (normalizedBranch.includes("/") && !normalizedBranch.startsWith("origin/")) {
-      worktreeBranches.push(normalizedBranch);
-      continue;
-    }
-    if (normalizedBranch.startsWith("origin/")) {
-      remoteBranches.push(normalizedBranch);
-      continue;
-    }
-    localBranches.push(normalizedBranch);
-  }
-
+/** The daemon's branch groups, sorted there, with main and master moved to the top. */
+export function groupSourceBranches(list: Partial<GitBranchList>): BranchDropdownGroups {
   return {
-    localBranches: sortBranches(localBranches),
-    worktreeBranches: sortBranches(worktreeBranches),
-    remoteBranches: sortBranches(remoteBranches),
+    localBranches: mainFirst(list.localBranches ?? []),
+    worktreeBranches: mainFirst(list.worktreeBranches ?? []),
+    remoteBranches: mainFirst(list.remoteBranches ?? []),
   };
 }
 
-/**
- * Resolves source-branch options and default selection.
- * Prefers `main/master` when available, but uses `repoDefaultBranch` when branch data is unavailable.
- */
-export function sourceBranchOptions(
-  branches: string[],
-  repoDefaultBranch: string,
-): { options: string[]; preferred: string } {
-  const uniqueBranches = Array.from(new Set(branches.map((branch) => branch.trim()).filter(Boolean)));
-  const normalizedRepoDefaultBranch = repoDefaultBranch.trim();
-  const primaryBranch = normalizedRepoDefaultBranch === "master" ? "master" : "main";
-  const secondaryBranch = primaryBranch === "main" ? "master" : "main";
-  if (uniqueBranches.length === 0) {
-    const fallbackBranch = normalizedRepoDefaultBranch || primaryBranch;
-    return {
-      options: [fallbackBranch],
-      preferred: fallbackBranch,
-    };
-  }
+function mainFirst(branches: string[]): string[] {
+  const isMain = (branch: string) => MAIN_BRANCHES.includes(branch);
+  return [...branches.filter(isMain), ...branches.filter((branch) => !isMain(branch))];
+}
 
-  const preferredCandidates = [primaryBranch, secondaryBranch, normalizedRepoDefaultBranch];
-  const preferred =
-    preferredCandidates.find((candidate) => candidate && uniqueBranches.includes(candidate)) ?? uniqueBranches[0] ?? "";
+/** The branch to start from: main or master, remote first, else the project's own branch, else any. */
+export function defaultSourceBranch(groups: BranchDropdownGroups, projectBranch: string): string {
+  const branches = allBranches(groups);
+  const local = projectBranch === "master" ? ["master", "main"] : ["main", "master"];
+  const candidates = ["origin/main", "origin/master", ...local, projectBranch];
+  return candidates.find((branch) => branches.includes(branch)) ?? branches[0] ?? "";
+}
 
-  return {
-    options: uniqueBranches,
-    preferred,
-  };
+export function allBranches(groups: BranchDropdownGroups): string[] {
+  return [...groups.localBranches, ...groups.worktreeBranches, ...groups.remoteBranches];
 }

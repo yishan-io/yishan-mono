@@ -1,25 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { sourceBranchOptions } from "./sourceBranches";
+import { defaultSourceBranch, groupSourceBranches } from "./sourceBranches";
 
-describe("sourceBranches", () => {
-  it("prefers main when available", () => {
-    expect(sourceBranchOptions(["feature/a", "master", "main"], "develop")).toEqual({
-      options: ["feature/a", "master", "main"],
-      preferred: "main",
+describe("groupSourceBranches", () => {
+  it("moves main and master to the top and fills the groups the daemon left out", () => {
+    expect(groupSourceBranches({ localBranches: ["feature/a", "main", "master"] })).toEqual({
+      localBranches: ["main", "master", "feature/a"],
+      worktreeBranches: [],
+      remoteBranches: [],
     });
   });
+});
 
-  it("falls back to master when repo default is master and branch list is empty", () => {
-    expect(sourceBranchOptions([], "master")).toEqual({
-      options: ["master"],
-      preferred: "master",
-    });
-  });
+describe("defaultSourceBranch", () => {
+  const choose = (branches: Parameters<typeof groupSourceBranches>[0], projectBranch: string) =>
+    defaultSourceBranch(groupSourceBranches(branches), projectBranch);
 
-  it("falls back to repo default branch when branch list is empty", () => {
-    expect(sourceBranchOptions([], "develop")).toEqual({
-      options: ["develop"],
-      preferred: "develop",
-    });
+  it.each([
+    ["the remote main", { localBranches: ["main"], remoteBranches: ["origin/main"] }, "develop", "origin/main"],
+    ["the local main", { localBranches: ["feature/a", "main", "master"] }, "develop", "main"],
+    ["master when the project is on it", { localBranches: ["main", "master"] }, "master", "master"],
+    ["the project's branch without main or master", { localBranches: ["a", "develop"] }, "develop", "develop"],
+    ["the first branch when nothing else matches", { localBranches: ["a", "b"] }, "gone", "a"],
+    ["nothing without branches", {}, "main", ""],
+  ])("prefers %s", (_label, branches, projectBranch, expected) => {
+    expect(choose(branches, projectBranch)).toBe(expected);
   });
 });

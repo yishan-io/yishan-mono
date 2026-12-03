@@ -5,8 +5,9 @@ import { useState } from "react";
 import { createWorkspace } from "../../commands/createWorkspace";
 import { openNewWorkspace } from "../../commands/openNewWorkspace";
 import { useBranchPrefix } from "../../hooks/useBranchPrefix";
-import { resolveTargetBranch, suggestTargetBranch } from "./targetBranch";
-import { hasBranch, useSourceBranches } from "./useSourceBranches";
+import { allBranches } from "./sourceBranches";
+import { isCompleteBranch, suggestTargetBranch } from "./targetBranch";
+import { useSourceBranches } from "./useSourceBranches";
 
 /**
  * The create-workspace form. Project, source branch and target branch follow
@@ -27,7 +28,7 @@ export function useCreateWorkspaceForm(
   const project = projects.find((candidate) => candidate.id === pickedProjectId) ?? projects[0];
   const projectId = project?.id ?? "";
   const { groups, preferred, isLoading: isLoadingBranches } = useSourceBranches(project);
-  const sourceBranch = hasBranch(groups, pickedSourceBranch) ? pickedSourceBranch : preferred;
+  const sourceBranch = allBranches(groups).includes(pickedSourceBranch) ? pickedSourceBranch : preferred;
   const prefix = useBranchPrefix(project);
   const branchPrefix = prefix && `${prefix}/`;
   const targetBranch = typedTargetBranch ?? suggestTargetBranch(name, branchPrefix);
@@ -38,7 +39,7 @@ export function useCreateWorkspaceForm(
         projectId,
         name: name.trim(),
         sourceBranch,
-        targetBranch: resolveTargetBranch({ workspaceName: name, branchInput: targetBranch, branchPrefix }),
+        targetBranch: targetBranch.trim(),
         // Workspaces are always created on this machine's daemon.
         nodeId: sessionStore.getState().daemonId || undefined,
         taskRun: taskPrompt.trim()
@@ -51,7 +52,7 @@ export function useCreateWorkspaceForm(
     },
   });
 
-  const isComplete = Boolean(projectId && name.trim() && sourceBranch && targetBranch.trim());
+  const isComplete = Boolean(projectId && name.trim() && sourceBranch && isCompleteBranch(targetBranch.trim()));
 
   return {
     projectId,
