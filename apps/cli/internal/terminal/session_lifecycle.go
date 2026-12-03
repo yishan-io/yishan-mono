@@ -229,12 +229,12 @@ func (m *Manager) Subscribe(req SubscribeRequest) (subscription, error) {
 		History: append([]byte{}, s.history.Bytes()...),
 		Running: s.running.Load(),
 	}
-	stream := &subscriber{events: make(chan Event, 256)}
-	sub.Stream = stream
+	subscriber := &subscriber{events: make(chan Event, 256)}
+	sub.Subscriber = subscriber
 	if sub.Running {
-		s.subs[sub.ID] = stream
+		s.subs[sub.ID] = subscriber
 	} else {
-		close(stream.events)
+		close(subscriber.events)
 	}
 	return sub, nil
 }

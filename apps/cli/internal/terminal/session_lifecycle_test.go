@@ -161,7 +161,7 @@ func TestSubscriptionStreamsOutputAndExit(t *testing.T) {
 
 	for !seenOutput || !seenExit {
 		select {
-		case event, ok := <-sub.Stream.events:
+		case event, ok := <-sub.Subscriber.events:
 			if !ok {
 				if !seenExit {
 					t.Fatal("subscription closed before exit event")
@@ -234,7 +234,7 @@ func TestSubscribeContinuesRightAfterItsHistory(t *testing.T) {
 	s.recordExit(0)
 
 	got := sub.History
-	for event := range sub.Stream.events {
+	for event := range sub.Subscriber.events {
 		got = append(got, event.RawChunk...)
 	}
 	if len(got) != 200 {
@@ -268,13 +268,13 @@ func TestASubscriberThatFallsBehindIsEndedInsteadOfLosingOutput(t *testing.T) {
 	}
 
 	received := 0
-	for event := range sub.Stream.events {
+	for event := range sub.Subscriber.events {
 		if event.RawChunk[0] != byte(received) {
 			t.Fatalf("event %d is out of order", received)
 		}
 		received++
 	}
-	if received == total || !sub.Stream.isLagging.Load() {
+	if received == total || !sub.Subscriber.isLagging.Load() {
 		t.Fatalf("expected the stream to end early as lagging, got %d events", received)
 	}
 
@@ -296,7 +296,7 @@ func TestSubscribeToAnExitedSessionEndsAtOnce(t *testing.T) {
 	if sub.Running {
 		t.Fatal("expected the session to be reported as exited")
 	}
-	if _, isOpen := <-sub.Stream.events; isOpen {
+	if _, isOpen := <-sub.Subscriber.events; isOpen {
 		t.Fatal("expected the stream to have ended")
 	}
 }
@@ -350,7 +350,7 @@ func TestResizeAndUnsubscribe(t *testing.T) {
 	}
 
 	select {
-	case _, ok := <-sub.Stream.events:
+	case _, ok := <-sub.Subscriber.events:
 		if ok {
 			t.Fatal("expected subscription channel to be closed")
 		}

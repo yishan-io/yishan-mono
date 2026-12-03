@@ -54,7 +54,7 @@ export type TerminalRuntimeEntry = {
   /** A session's output was written to the terminal, so showing a history starts with a reset. */
   hasShownOutput: boolean;
   /** The history is being written, so what xterm answers to it is not input. */
-  isReplaying: boolean;
+  isWritingHistory: boolean;
   /** ResizeObserver for the host element (disconnected on detach). */
   resizeObserver: ResizeObserver | null;
   /** One-shot MutationObserver waiting for xterm textarea mount. */

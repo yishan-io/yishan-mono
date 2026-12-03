@@ -427,27 +427,6 @@ describe("TerminalView", () => {
     expect(sessionTitle("terminal-tab-1")).toBe("git status");
   });
 
-  it("strips terminal control sequences from xterm titles", async () => {
-    seedTerminalSessions();
-    mocked.createTerminalSession.mockResolvedValueOnce({
-      sessionId: "session-escaped-title",
-      cols: 120,
-      rows: 30,
-    });
-    mocked.resizeTerminal.mockResolvedValue(undefined);
-
-    stubTerminalBrowserApis();
-
-    render(<TerminalView tabId="terminal-tab-1" />);
-    await waitFor(() => {
-      expect(mocked.createTerminalSession).toHaveBeenCalled();
-    });
-
-    mocked.emitTerminalTitle("\u001b[31mpnpm test\u001b[0m\u0007");
-
-    expect(sessionTitle("terminal-tab-1")).toBe("pnpm test");
-  });
-
   it("uses workspace directory title until xterm provides a title", async () => {
     seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
@@ -561,7 +540,7 @@ describe("TerminalView", () => {
     expect(mocked.xtermClearTextureAtlas).not.toHaveBeenCalled();
   });
 
-  it("truncates long command titles and keeps terminal tabs independent", async () => {
+  it("keeps the titles of terminal tabs independent", async () => {
     seedTerminalSessions([{ id: "terminal-tab-1" }, { id: "terminal-tab-2" }]);
     mocked.createTerminalSession
       .mockResolvedValueOnce({ sessionId: "session-title-1", cols: 120, rows: 30 })
@@ -583,7 +562,7 @@ describe("TerminalView", () => {
     mocked.emitTerminalTitle("pnpm test --filter apps/desktop -- --runInBand", 0);
     mocked.emitTerminalTitle("bun lint", 1);
 
-    expect(sessionTitle("terminal-tab-1")).toBe("pnpm test --filter apps/desktop…");
+    expect(sessionTitle("terminal-tab-1")).toBe("pnpm test --filter apps/desktop -- --runInBand");
     expect(sessionTitle("terminal-tab-2")).toBe("bun lint");
   });
 

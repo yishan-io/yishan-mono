@@ -75,7 +75,7 @@ func (s *Service) Subscribe(
 	connection.AttachSubscription(
 		req.SessionID,
 		subscription.ID,
-		func() error { return streamTerminalEvents(connection, req.SessionID, subscription.Stream) },
+		func() error { return streamTerminalEvents(connection, req.SessionID, subscription.Subscriber) },
 		func(sessionID string, subscriptionID uint64) {
 			_, _ = s.deps.Terminals.Unsubscribe(
 				UnsubscribeRequest{SessionID: sessionID, SubscriptionID: subscriptionID},

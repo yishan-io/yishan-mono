@@ -164,6 +164,19 @@ describe("connecting a terminal", () => {
     expect(mocked.resize).toHaveBeenCalledWith({ sessionId: "started-1", cols: 120, rows: 30 });
   });
 
+  it("names a new session after its command or directory, and keeps the title of one that runs", async () => {
+    seedSession();
+    openTerminal("tab-1", { workspaceId: "ws-1", worktreePath: "/work/my:project/" });
+    await settle();
+    expect(session()?.title).toBe("my:project");
+
+    disposeTerminalRuntime("tab-1");
+    terminalSessionStore.getState().update("tab-1", { title: "vim" });
+    open({ launchCommand: "codex" });
+    await settle();
+    expect(session()?.title).toBe("vim");
+  });
+
   it("replaces the shell with an agent, so the tab ends with it", async () => {
     seedSession();
     open({ launchCommand: "codex", agentKind: "codex" });

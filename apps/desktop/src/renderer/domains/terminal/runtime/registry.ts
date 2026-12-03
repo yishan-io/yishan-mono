@@ -83,7 +83,7 @@ export function ensureTerminalRuntime(tabId: string, tabData?: TerminalTabData):
     outputSubscription: null,
     onOutputLost: null,
     hasShownOutput: false,
-    isReplaying: false,
+    isWritingHistory: false,
     resizeObserver: null,
     focusObserver: null,
     lastReportedCols: -1,

@@ -13,7 +13,6 @@ import {
 import { ensureTerminalRuntime, getActiveTerminalRuntimes, getTerminalRuntime } from "./registry";
 import type { TerminalRuntimeEntry, TerminalTabData } from "./runtimeTypes";
 import { writeTerminalInput } from "./sessionStream";
-import { formatTerminalCommandTitle, formatTerminalPathTitle } from "./title";
 
 let daemonReconnectSeen = false;
 
@@ -39,7 +38,9 @@ export function openTerminal(tabId: string, tabData: TerminalTabData): TerminalR
   const entry = ensureTerminalRuntime(tabId, tabData);
   setupKeyboardShortcuts(entry);
   setupInputForwarding(entry);
-  entry.terminal.onTitleChange((title) => applyTitle(tabId, formatTerminalCommandTitle(title)));
+  entry.terminal.onTitleChange((title) => {
+    if (title.trim()) terminalSessionStore.getState().update(tabId, { title: title.trim() });
+  });
   void connectSession(entry);
   return entry;
 }
@@ -97,7 +98,7 @@ function setupInputForwarding(entry: TerminalRuntimeEntry): void {
   entry.terminal.onData((data) => {
     const sessionId = entry.sessionId;
     // While replaying, escape sequences are xterm's answers to old questions; keys still go through.
-    if (!sessionId || (entry.isReplaying && data.startsWith("\u001b"))) {
+    if (!sessionId || (entry.isWritingHistory && data.startsWith("\u001b"))) {
       return;
     }
 
@@ -108,7 +109,7 @@ function setupInputForwarding(entry: TerminalRuntimeEntry): void {
 }
 
 async function connectSession(entry: TerminalRuntimeEntry): Promise<void> {
-  const { tabId, tabData } = entry;
+  const { tabId } = entry;
   try {
     // The shell is gone: the session ends, and its tab with it.
     await attachSession(entry, { onExit: () => terminalSessionStore.getState().remove(tabId), mayStart: true });
@@ -117,13 +118,5 @@ async function connectSession(entry: TerminalRuntimeEntry): Promise<void> {
     if (getTerminalRuntime(tabId) !== entry) return;
     showToast({ severity: "error", title: i18n.t("terminal.notice.createFailed"), message: getErrorMessage(error) });
     terminalSessionStore.getState().remove(tabId);
-    return;
   }
-
-  if (tabData.launchCommand) applyTitle(tabId, formatTerminalCommandTitle(tabData.launchCommand));
-  else applyTitle(tabId, formatTerminalPathTitle(tabData.worktreePath));
-}
-
-function applyTitle(tabId: string, title: string): void {
-  if (title) terminalSessionStore.getState().update(tabId, { title });
 }

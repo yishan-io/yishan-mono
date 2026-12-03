@@ -116,10 +116,10 @@ type Event struct {
 }
 
 type subscription struct {
-	ID      uint64
-	History []byte
-	Running bool
-	Stream  *subscriber
+	ID         uint64
+	History    []byte
+	Running    bool
+	Subscriber *subscriber
 }
 
 type SessionLifecycleEvent struct {

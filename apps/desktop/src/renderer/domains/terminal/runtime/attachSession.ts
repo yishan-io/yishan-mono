@@ -81,6 +81,7 @@ async function attach(entry: TerminalRuntimeEntry, { onExit, mayStart }: AttachO
       return;
     }
     bindSession(entry, sessionId);
+    setInitialTitle(entry);
     subscription = await subscribe(entry, sessionId, { isReplay: false, isLive, onExit });
     const launchCommand = entry.tabData.launchCommand?.trim();
     if (subscription && launchCommand) {
@@ -142,14 +143,14 @@ function writeHistory(entry: TerminalRuntimeEntry, history: Uint8Array, isReplay
 
   // Programs ask the terminal questions in their output. Those in a replay were answered long ago;
   // answering again would type the answers into the shell.
-  entry.isReplaying = isReplay;
+  entry.isWritingHistory = isReplay;
   for (let offset = 0; offset < history.byteLength; offset += HISTORY_WRITE_CHUNK_BYTES) {
     entry.terminal.write(history.subarray(offset, offset + HISTORY_WRITE_CHUNK_BYTES));
   }
 
   if (isReplay) {
     entry.terminal.write("", () => {
-      entry.isReplaying = false;
+      entry.isWritingHistory = false;
     });
   }
 }
@@ -167,6 +168,14 @@ function startSession(entry: TerminalRuntimeEntry): Promise<{ sessionId: string 
 function bindSession(entry: TerminalRuntimeEntry, sessionId: string): void {
   entry.sessionId = sessionId;
   terminalSessionStore.getState().update(entry.tabId, { daemonSessionId: sessionId });
+}
+
+/** What a new session is called until the shell sets a title. */
+function setInitialTitle(entry: TerminalRuntimeEntry): void {
+  const { launchCommand, worktreePath } = entry.tabData;
+  const directoryName = worktreePath?.split(/[\\/]/).filter(Boolean).at(-1);
+  const title = launchCommand?.trim() || directoryName;
+  if (title) terminalSessionStore.getState().update(entry.tabId, { title });
 }
 
 /** Agent tabs end with their agent; other commands keep the shell. */
