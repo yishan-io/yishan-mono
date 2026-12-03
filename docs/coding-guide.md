@@ -241,8 +241,9 @@ Rules:
 ### User settings live in daemon preferences
 
 Everything the user configures (settings pages, and choices the app remembers, such as the
-last used external app) is stored in the daemon's `preferences` table, not in `localStorage`,
-so every window, the CLI and agents can read the same value.
+last used external app) is stored in the local daemon database (the `preferences` table),
+not in `localStorage` and not in api-service, so every window, the CLI and agents can read
+the same value and it can change offline.
 
 - Read and write it with `preferences.get` / `preferences.set`, cached with react-query like
   other server data. Do not copy it into a Zustand store.
@@ -253,7 +254,7 @@ so every window, the CLI and agents can read the same value.
   flags, and a cached copy of a setting the first paint needs (theme, language). The
   preference is the source; the copy only prevents a flash.
 
-Existing settings in `localStorage` move over step by step; do not add new ones.
+Existing settings in `localStorage` or api-service move over step by step; do not add new ones.
 
 ### Where stores live
 Each Domain keeps its stores in `domains/<domain>/state/` (see
