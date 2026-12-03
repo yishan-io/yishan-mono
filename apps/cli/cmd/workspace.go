@@ -92,7 +92,7 @@ the worktree in the background.`,
 			return err
 		}
 		var response any
-		params := map[string]any{"workspaceId": workspaceID, "organizationId": orgID, "projectId": projectID}
+		params := map[string]any{"workspaceId": workspaceID}
 		if err := client.Call(cmd.Context(), "workspace.close", params, &response); err != nil {
 			return fmt.Errorf("failed to close workspace: %w", err)
 		}

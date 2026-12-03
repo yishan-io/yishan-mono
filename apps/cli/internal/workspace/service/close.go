@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
@@ -16,9 +15,6 @@ import (
 // Close accepts a workspace close and cleans up in the background. This machine
 // owns every workspace it lists. An error means nothing changed.
 func (s *Service) Close(ctx context.Context, req workspace.CloseCommand) (rpc.WorkspaceCloseResult, error) {
-	if req.ProjectID == "" {
-		return rpc.WorkspaceCloseResult{}, apperror.New(apperror.InvalidParams, "projectId is required")
-	}
 	item, err := s.acceptClose(ctx, req)
 	if err != nil {
 		return rpc.WorkspaceCloseResult{}, err
@@ -44,8 +40,12 @@ func (s *Service) acceptClose(
 	if err != nil {
 		return workspacestore.PendingCleanup{}, err
 	}
+	branch, err := s.branchToRemove(ctx, req)
+	if err != nil {
+		return workspacestore.PendingCleanup{}, err
+	}
 	item := workspacestore.PendingCleanup{
-		WorkspaceID: ws.ID, Path: ws.Path, Branch: req.Branch, RemoveBranch: req.RemoveBranch,
+		WorkspaceID: ws.ID, Path: ws.Path, Branch: branch, RemoveBranch: req.RemoveBranch,
 		ForceWorktree: req.ForceWorktree, ForceBranch: req.ForceBranch, PostHook: postScript,
 	}
 	if s.deps.CleanupStore != nil {
@@ -59,6 +59,19 @@ func (s *Service) acceptClose(
 		}
 	}
 	return item, nil
+}
+
+// branchToRemove returns the recorded branch. The worktree may have another one
+// checked out, which must not be the one deleted.
+func (s *Service) branchToRemove(ctx context.Context, req workspace.CloseCommand) (string, error) {
+	if !req.RemoveBranch || s.deps.WorkspaceStore == nil {
+		return "", nil
+	}
+	record, err := s.deps.WorkspaceStore.Get(ctx, req.WorkspaceID)
+	if err != nil {
+		return "", fmt.Errorf("read the branch of a closing workspace: %w", err)
+	}
+	return stringValue(record.Branch), nil
 }
 
 // postScript reads the script to run before the worktree is removed. It is

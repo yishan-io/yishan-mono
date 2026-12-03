@@ -291,14 +291,10 @@ type RefreshPullRequestRequest struct {
 
 // CloseCommand is the decoded workspace.close JSON-RPC request.
 type CloseCommand struct {
-	WorkspaceID    string `json:"workspaceId"`
-	OrganizationID string `json:"organizationId,omitempty"`
-	ProjectID      string `json:"projectId,omitempty"`
-	Branch         string `json:"branch,omitempty"`
-	WorktreePath   string `json:"worktreePath,omitempty"`
-	RemoveBranch   bool   `json:"removeBranch,omitempty"`
-	ForceWorktree  bool   `json:"forceWorktree,omitempty"`
-	ForceBranch    bool   `json:"forceBranch,omitempty"`
+	WorkspaceID   string `json:"workspaceId"`
+	RemoveBranch  bool   `json:"removeBranch,omitempty"`
+	ForceWorktree bool   `json:"forceWorktree,omitempty"`
+	ForceBranch   bool   `json:"forceBranch,omitempty"`
 }
 
 // CleanupFailedEvent reports a closed workspace whose cleanup failed. Without

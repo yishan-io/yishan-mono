@@ -91,7 +91,7 @@ func closeWorkspaceAndWait(t *testing.T, app *App, database *sql.DB, workspaceID
 	t.Helper()
 	if _, err := app.svc.Workspaces.Close(
 		context.Background(),
-		workspace.CloseCommand{WorkspaceID: workspaceID, ProjectID: "project-1"},
+		workspace.CloseCommand{WorkspaceID: workspaceID},
 	); err != nil {
 		t.Fatalf("close workspace %q: %v", workspaceID, err)
 	}

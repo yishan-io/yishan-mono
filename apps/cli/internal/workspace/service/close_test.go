@@ -66,7 +66,7 @@ func TestCloseWorkspaceLocally_MakesNoRemoteCallsOnTeardownFailure(t *testing.T)
 	handler.setTestDatabase(database)
 
 	if err := closeAndCleanUp(handler, workspace.CloseCommand{
-		WorkspaceID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1",
+		WorkspaceID: "ws-1",
 	}); err == nil {
 		t.Fatalf("expected close failure (workspace not registered in manager)")
 	}
@@ -82,7 +82,7 @@ func TestCloseWorkspaceLocally_MakesNoRemoteCallsOnTeardownFailure(t *testing.T)
 func TestWorkspaceClose_LocalNode_TakesLocalClosePath(t *testing.T) {
 	s := newCloseRoutingTestHandler(t, "node-1")
 	params, err := json.Marshal(workspace.CloseCommand{
-		WorkspaceID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1",
+		WorkspaceID: "ws-1",
 	})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
@@ -124,7 +124,7 @@ func TestCloseLocalNode_RecordSequence(t *testing.T) {
 	}
 
 	raw, err := json.Marshal(map[string]any{
-		"workspaceId": "ws-close-1", "organizationId": "org-1", "projectId": "project-1", "removeBranch": true,
+		"workspaceId": "ws-close-1", "removeBranch": true,
 	})
 	if err != nil {
 		t.Fatalf("marshal close params: %v", err)
@@ -336,5 +336,25 @@ func TestAcceptClose_ChangesNothingWhenTheProjectCannotBeRead(t *testing.T) {
 	}
 	if items, err := s.deps.CleanupStore.List(); err != nil || len(items) != 0 {
 		t.Fatalf("queued cleanups = %+v, %v, want none", items, err)
+	}
+}
+
+func TestAcceptClose_RemovesTheRecordedBranch(t *testing.T) {
+	s := newBehaviorHandler(t, nil, "node-1", openMigratedTestDB(t))
+	path := t.TempDir()
+	branch := "feature"
+	openLocalWorkspace(t, s, "ws", path)
+	if err := s.deps.WorkspaceStore.Create(context.Background(), &workspace.Record{
+		ID: "ws", ProjectID: "project-1", NodeID: "node-1", Kind: workspace.KindWorktree,
+		Status: workspace.StatusActive, Branch: &branch, LocalPath: path,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	item, err := s.acceptClose(context.Background(), workspace.CloseCommand{WorkspaceID: "ws", RemoveBranch: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if item.Branch != "feature" || !item.RemoveBranch {
+		t.Fatalf("cleanup = %+v, want branch feature removed", item)
 	}
 }

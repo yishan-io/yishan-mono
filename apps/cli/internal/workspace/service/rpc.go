@@ -44,7 +44,6 @@ func (s *Service) registerWorkspace(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodWorkspaceSetActive, onTerminals(s, (*term.Manager).SetActiveWorkspace))
 	rpc.Register(router, rpc.MethodWorkspaceRename, s.Rename)
 	rpc.Register(router, rpc.MethodWorkspaceHealth, s.Health)
-	rpc.Register(router, rpc.MethodWorkspaceCloseProject, s.CloseProject)
 	rpc.RegisterOptionalParams(router, rpc.MethodWorkspaceListLocalFolders, s.ListLocalFolders)
 	rpc.Register(router, rpc.MethodWorkspaceAdoptLocalFolders, s.AdoptLocalFolders)
 	rpc.Register(router, rpc.MethodWorkspaceDeleteLocalFolder, s.DeleteLocalFolder)
@@ -133,21 +132,4 @@ func (s *Service) Health(ctx context.Context, req rpc.WorkspaceHealthParams) (rp
 		Path:        ws.Path,
 		Error:       healthErr,
 	}, nil
-}
-
-// CloseProject stops the terminals of the listed workspaces.
-func (s *Service) CloseProject(
-	_ context.Context,
-	req rpc.WorkspaceCloseProjectParams,
-) (rpc.WorkspaceCloseProjectResult, error) {
-	stopped := []string{}
-	for _, wsID := range req.WorkspaceIDs {
-		if wsID == "" {
-			continue
-		}
-		s.deps.Terminals.StopAllForWorkspace(wsID)
-		stopped = append(stopped, wsID)
-	}
-
-	return rpc.WorkspaceCloseProjectResult{Stopped: stopped}, nil
 }

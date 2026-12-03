@@ -13,7 +13,6 @@ const (
 	MethodWorkspaceSetActive          = "workspace.setActive"
 	MethodWorkspaceRename             = "workspace.rename"
 	MethodWorkspaceHealth             = "workspace.health"
-	MethodWorkspaceCloseProject       = "workspace.closeProject"
 	MethodWorkspaceListLocalFolders   = "workspace.listLocalFolders"
 	MethodWorkspaceAdoptLocalFolders  = "workspace.adoptLocalFolders"
 	MethodWorkspaceDeleteLocalFolder  = "workspace.deleteLocalFolder"

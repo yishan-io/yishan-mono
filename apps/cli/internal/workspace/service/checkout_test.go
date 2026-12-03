@@ -2,14 +2,12 @@ package service
 
 import (
 	"context"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/project"
-	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -174,32 +172,5 @@ func TestSyncContextLinks_FollowsTheProjectSetting(t *testing.T) {
 	s.SyncContextLinks(owner, workspaces)
 	if _, err := os.Lstat(link); !os.IsNotExist(err) {
 		t.Fatalf("expected no context link, got %v", err)
-	}
-}
-
-// TestWorkspaceCloseProject verifies that the handler stops terminals for each
-// listed workspace ID and returns the stopped list.
-func TestWorkspaceCloseProject(t *testing.T) {
-	s := newTestHandler(t)
-
-	params, err := json.Marshal(rpc.WorkspaceCloseProjectParams{
-		WorkspaceIDs: []string{"ws-a", "ws-b", ""},
-	})
-	if err != nil {
-		t.Fatalf("marshal: %v", err)
-	}
-
-	raw, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceCloseProject, params)
-	if err != nil {
-		t.Fatalf("handleWorkspaceCloseProject: %v", err)
-	}
-
-	result := raw.(rpc.WorkspaceCloseProjectResult)
-	// Empty string entry must be filtered out.
-	if len(result.Stopped) != 2 {
-		t.Errorf("expected 2 stopped entries (empty string filtered), got %v", result.Stopped)
-	}
-	if result.Stopped[0] != "ws-a" || result.Stopped[1] != "ws-b" {
-		t.Errorf("unexpected stopped order: %v", result.Stopped)
 	}
 }

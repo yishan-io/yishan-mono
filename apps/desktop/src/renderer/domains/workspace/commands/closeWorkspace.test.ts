@@ -154,9 +154,6 @@ describe("closeWorkspace", () => {
     expect(getWorkspaces()).toEqual([]);
     expect(rpcMocks.closeWorkspace).toHaveBeenCalledWith({
       workspaceId: "workspace-1",
-      organizationId: "org-1",
-      projectId: "repo-1",
-      branch: "feature-a",
       removeBranch: false,
       forceWorktree: true,
       forceBranch: true,
@@ -200,9 +197,6 @@ describe("closeWorkspace", () => {
     await vi.waitFor(() => {
       expect(rpcMocks.closeWorkspace).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        organizationId: "org-1",
-        projectId: "repo-1",
-        branch: "feature-a",
         removeBranch: true,
         forceWorktree: true,
         forceBranch: true,

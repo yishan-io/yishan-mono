@@ -2,7 +2,6 @@ import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 
-import { sessionStore } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { isFolderWorkspace } from "../project/localFolder";
 import { removeWorkspace } from "../queries/workspaceCache";
@@ -42,10 +41,6 @@ export function closeWorkspace(workspaceId: string, options?: { removeBranch?: b
   daemonClient
     .call("workspace.close", {
       workspaceId,
-      organizationId:
-        workspace.organizationId?.trim() || sessionStore.getState().selectedOrganizationId?.trim() || undefined,
-      projectId: workspace.projectId,
-      branch: workspace.branch ?? "",
       removeBranch: options?.removeBranch ?? false,
       forceWorktree: true,
       forceBranch: true,

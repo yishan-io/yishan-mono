@@ -56,8 +56,6 @@ type workspaceCreateArgs struct {
 
 type workspaceCloseArgs struct {
 	WorkspaceID  string `json:"workspaceId"            jsonschema:"The workspace ID to close"`
-	ProjectID    string `json:"projectId"              jsonschema:"Project ID for the workspace (required)"`
-	Branch       string `json:"branch,omitempty"       jsonschema:"Branch name (optional, auto-detected if not provided)"`
 	RemoveBranch bool   `json:"removeBranch,omitempty" jsonschema:"Delete the git branch after closing"`
 }
 
@@ -281,25 +279,16 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 				"Use when an agent is done with a feature or fix.",
 		},
 		func(_ context.Context, _ *mcp.CallToolRequest, args workspaceCloseArgs) (*mcp.CallToolResult, any, error) {
-			if orgID == "" {
-				return textErrorResult("no current organization: open the Yishan app and select one"), nil, nil
-			}
 			if args.WorkspaceID == "" {
 				return textErrorResult("workspaceId is required"), nil, nil
-			}
-			if args.ProjectID == "" {
-				return textErrorResult("projectId is required"), nil, nil
 			}
 
 			var result map[string]any
 			if err := daemonClient.Call("workspace.close", map[string]any{
-				"workspaceId":    args.WorkspaceID,
-				"organizationId": orgID,
-				"projectId":      args.ProjectID,
-				"branch":         args.Branch,
-				"removeBranch":   args.RemoveBranch,
-				"forceWorktree":  true,
-				"forceBranch":    true,
+				"workspaceId":   args.WorkspaceID,
+				"removeBranch":  args.RemoveBranch,
+				"forceWorktree": true,
+				"forceBranch":   true,
 			}, &result); err != nil {
 				return textErrorResult(fmt.Sprintf("failed to close workspace: %v", err)), nil, nil
 			}

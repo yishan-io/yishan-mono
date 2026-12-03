@@ -34,10 +34,6 @@ export type CLIToolMutationResult = {
 
 export type CloseCommand = {
   workspaceId: string;
-  organizationId?: string;
-  projectId?: string;
-  branch?: string;
-  worktreePath?: string;
   removeBranch?: boolean;
   forceWorktree?: boolean;
   forceBranch?: boolean;
@@ -1301,14 +1297,6 @@ export type WorkspaceAdoptLocalFoldersResult = {
   adoptedIds: string[];
 };
 
-export type WorkspaceCloseProjectParams = {
-  workspaceIds: string[];
-};
-
-export type WorkspaceCloseProjectResult = {
-  stopped: string[];
-};
-
 export type WorkspaceCloseResult = {
   workspace: WorkspaceClosedRef;
   workspaceId: string;
@@ -1540,7 +1528,6 @@ export type DaemonMethods = {
   "terminal.unsubscribe": { params: UnsubscribeRequest; result: UnsubscribeResponse };
   "workspace.adoptLocalFolders": { params: WorkspaceAdoptLocalFoldersParams; result: WorkspaceAdoptLocalFoldersResult };
   "workspace.close": { params: CloseCommand; result: WorkspaceCloseResult };
-  "workspace.closeProject": { params: WorkspaceCloseProjectParams; result: WorkspaceCloseProjectResult };
   "workspace.create": { params: CreateCommand; result: WorkspaceCreateResult };
   "workspace.deleteLocalFolder": { params: WorkspaceDeleteLocalFolderParams; result: OKResult };
   "workspace.health": { params: WorkspaceHealthParams; result: WorkspaceHealthResult };

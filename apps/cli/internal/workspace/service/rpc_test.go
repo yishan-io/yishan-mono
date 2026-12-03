@@ -19,7 +19,7 @@ func TestRegister_RegistersListWorkspaceAndFileMethods(t *testing.T) {
 		rpc.MethodWorkspaceCreate, rpc.MethodWorkspaceClose, rpc.MethodWorkspaceRefreshPullRequest,
 		rpc.MethodWorkspaceListPullRequests, rpc.MethodWorkspaceSetActive, rpc.MethodWorkspaceRename,
 		rpc.MethodWorkspaceHealth,
-		rpc.MethodWorkspaceCloseProject, rpc.MethodWorkspaceListLocalFolders,
+		rpc.MethodWorkspaceListLocalFolders,
 		rpc.MethodWorkspaceAdoptLocalFolders, rpc.MethodWorkspaceDeleteLocalFolder,
 		rpc.MethodFileRead, rpc.MethodFileList, rpc.MethodFileSearch, rpc.MethodFileWrite,
 		rpc.MethodFileDelete, rpc.MethodFileMove, rpc.MethodFileMkdir, rpc.MethodFileDiff,

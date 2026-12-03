@@ -146,14 +146,6 @@ type WorkspaceHealthResult struct {
 	Error       string `json:"error,omitempty"`
 }
 
-type WorkspaceCloseProjectParams struct {
-	WorkspaceIDs []string `json:"workspaceIds"`
-}
-
-type WorkspaceCloseProjectResult struct {
-	Stopped []string `json:"stopped"`
-}
-
 // WorkspaceListPullRequestsParams selects the workspace whose recorded pull
 // request history is returned.
 type WorkspaceListPullRequestsParams struct {
