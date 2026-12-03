@@ -8,7 +8,7 @@ import type {
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { updateNotificationPreferences } from "../../mutations/notificationMutations";
-import { getNotificationPreferences } from "../../queries/notificationPreferences";
+import { useNotificationPreferences } from "../../queries/notificationPreferences";
 
 type SoundPreview = { eventType: NotificationEventType; soundId: NotificationSoundId; volume: number };
 type PreviewStatus = "inProgress" | "success" | "failed" | null;
@@ -22,7 +22,9 @@ const PREVIEW_TITLE_KEYS: Record<NotificationEventType, string> = {
 /** The edited preferences, saved on every change, and the notification and sound previews. */
 export function useSettings() {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState(getNotificationPreferences);
+  // Values shown ahead of their save.
+  const [edits, setEdits] = useState<Partial<NotificationPreferences>>({});
+  const draft: NotificationPreferences = { ...useNotificationPreferences(), ...edits };
   const [isSaving, setIsSaving] = useState(false);
   const [errorKey, setErrorKey] = useState<"saveFailed" | "previewFailed" | "previewSoundFailed" | null>(null);
   const [previewStatus, setPreviewStatus] = useState<PreviewStatus>(null);
@@ -37,18 +39,17 @@ export function useSettings() {
   }, [previewStatus]);
 
   const save = async (patch: Partial<NotificationPreferences>) => {
-    const nextDraft = { ...draft, ...patch };
-    setDraft(nextDraft);
+    setEdits(patch);
     setIsSaving(true);
     setErrorKey(null);
     setPreviewStatus(null);
     try {
-      setDraft(await updateNotificationPreferences(nextDraft));
+      await updateNotificationPreferences(patch);
     } catch (error) {
       console.error("Failed to update notification preferences", error);
-      setDraft(getNotificationPreferences());
       setErrorKey("saveFailed");
     } finally {
+      setEdits({});
       setIsSaving(false);
     }
   };
@@ -99,7 +100,7 @@ export function useSettings() {
   return {
     draft,
     /** Shows a value without saving it, while a slider is dragged. */
-    setVolume: (volume: number) => setDraft({ ...draft, volume }),
+    setVolume: (volume: number) => setEdits({ volume }),
     save,
     isSaving,
     errorKey,

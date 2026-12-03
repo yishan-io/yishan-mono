@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
+import { sessionStore } from "@renderer/domains/session";
+import type { NotificationPreferences } from "@shared/notifications/notificationPreferences";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NotificationSettingsView } from "./NotificationSettingsView";
 
 const mocked = vi.hoisted(() => ({
-  getNotificationPreferencesMock: vi.fn(),
   updateNotificationPreferencesMock: vi.fn(),
   previewNotificationMock: vi.fn(),
   playNotificationSoundMock: vi.fn(),
@@ -31,16 +32,30 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../queries/notificationPreferences", () => ({
-  getNotificationPreferences: mocked.getNotificationPreferencesMock,
-}));
 vi.mock("../../mutations/notificationMutations", () => ({
   updateNotificationPreferences: mocked.updateNotificationPreferencesMock,
 }));
 
+const initialSession = sessionStore.getState();
+
+function seedPreferences(preferences: Record<string, unknown>) {
+  sessionStore.setState({
+    currentUser: {
+      id: "user-1",
+      email: "user@example.com",
+      name: null,
+      avatarUrl: null,
+      notificationPreferences: preferences as NotificationPreferences,
+    },
+  });
+}
+
+function answerSave(preferences: Record<string, unknown>) {
+  mocked.updateNotificationPreferencesMock.mockImplementation(async () => seedPreferences(preferences));
+}
+
 describe("NotificationSettingsView", () => {
   beforeEach(() => {
-    mocked.getNotificationPreferencesMock.mockReset();
     mocked.updateNotificationPreferencesMock.mockReset();
     mocked.previewNotificationMock.mockReset();
     mocked.playNotificationSoundMock.mockReset();
@@ -48,12 +63,13 @@ describe("NotificationSettingsView", () => {
 
   afterEach(() => {
     cleanup();
+    sessionStore.setState(initialSession, true);
     vi.useRealTimers();
     vi.clearAllMocks();
   });
 
   it("loads preferences and persists OS-notification toggle edits immediately through RPC", async () => {
-    mocked.getNotificationPreferencesMock.mockReturnValue({
+    seedPreferences({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -64,7 +80,7 @@ describe("NotificationSettingsView", () => {
         "run-failed": "alert",
       },
     });
-    mocked.updateNotificationPreferencesMock.mockResolvedValue({
+    answerSave({
       enabled: false,
       soundEnabled: true,
       volume: 0.5,
@@ -86,10 +102,6 @@ describe("NotificationSettingsView", () => {
 
     render(<NotificationSettingsView />);
 
-    await waitFor(() => {
-      expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
-    });
-
     const switches = await screen.findAllByRole("switch");
     const enabledSwitch = switches[0];
     if (!enabledSwitch) {
@@ -98,12 +110,7 @@ describe("NotificationSettingsView", () => {
     fireEvent.click(enabledSwitch);
 
     await waitFor(() => {
-      expect(mocked.updateNotificationPreferencesMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          enabled: false,
-          volume: 0.5,
-        }),
-      );
+      expect(mocked.updateNotificationPreferencesMock).toHaveBeenCalledWith({ enabled: false });
     });
 
     await waitFor(() => {
@@ -115,7 +122,7 @@ describe("NotificationSettingsView", () => {
   });
 
   it("does not show a run-type section when notifications only support AI tasks", async () => {
-    mocked.getNotificationPreferencesMock.mockReturnValue({
+    seedPreferences({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -137,16 +144,12 @@ describe("NotificationSettingsView", () => {
 
     render(<NotificationSettingsView />);
 
-    await waitFor(() => {
-      expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
-    });
-
     expect(screen.queryByText("org.settings.notifications.runTypes.title")).toBeNull();
     expect(screen.queryByRole("checkbox", { name: "org.settings.notifications.runTypes.items.ai-task" })).toBeNull();
   });
 
   it("hides sound configuration rows when play notification sound is turned off", async () => {
-    mocked.getNotificationPreferencesMock.mockReturnValue({
+    seedPreferences({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -157,7 +160,7 @@ describe("NotificationSettingsView", () => {
         "run-failed": "alert",
       },
     });
-    mocked.updateNotificationPreferencesMock.mockResolvedValue({
+    answerSave({
       enabled: true,
       soundEnabled: false,
       volume: 0.5,
@@ -179,19 +182,11 @@ describe("NotificationSettingsView", () => {
 
     render(<NotificationSettingsView />);
 
-    await waitFor(() => {
-      expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
-    });
-
     const switches = await screen.findAllByRole("switch");
     fireEvent.click(switches[switches.length - 1] as HTMLElement);
 
     await waitFor(() => {
-      expect(mocked.updateNotificationPreferencesMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          soundEnabled: false,
-        }),
-      );
+      expect(mocked.updateNotificationPreferencesMock).toHaveBeenCalledWith({ soundEnabled: false });
     });
 
     await waitFor(() => {
@@ -205,7 +200,7 @@ describe("NotificationSettingsView", () => {
   });
 
   it("triggers preview with current draft preferences", async () => {
-    mocked.getNotificationPreferencesMock.mockReturnValue({
+    seedPreferences({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -216,7 +211,7 @@ describe("NotificationSettingsView", () => {
         "run-failed": "alert",
       },
     });
-    mocked.updateNotificationPreferencesMock.mockResolvedValue({
+    answerSave({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -237,10 +232,6 @@ describe("NotificationSettingsView", () => {
     });
 
     render(<NotificationSettingsView />);
-
-    await waitFor(() => {
-      expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
-    });
 
     fireEvent.click(screen.getByRole("button", { name: "org.settings.notifications.preview.button" }));
 
@@ -258,7 +249,7 @@ describe("NotificationSettingsView", () => {
   });
 
   it("shows zip in sound dropdown options for event sound selection", async () => {
-    mocked.getNotificationPreferencesMock.mockReturnValue({
+    seedPreferences({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -269,7 +260,7 @@ describe("NotificationSettingsView", () => {
         "run-failed": "alert",
       },
     });
-    mocked.updateNotificationPreferencesMock.mockResolvedValue({
+    answerSave({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -290,10 +281,6 @@ describe("NotificationSettingsView", () => {
     });
 
     render(<NotificationSettingsView />);
-
-    await waitFor(() => {
-      expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
-    });
 
     const runFinishedSoundSelect = screen.getByRole("combobox", {
       name: "org.settings.notifications.events.runFinished org.settings.notifications.soundSelection",
@@ -304,7 +291,7 @@ describe("NotificationSettingsView", () => {
   });
 
   it("shows pending question event sound configuration", async () => {
-    mocked.getNotificationPreferencesMock.mockReturnValue({
+    seedPreferences({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -316,7 +303,7 @@ describe("NotificationSettingsView", () => {
         "pending-question": "ping",
       },
     });
-    mocked.updateNotificationPreferencesMock.mockResolvedValue({
+    answerSave({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -339,10 +326,6 @@ describe("NotificationSettingsView", () => {
 
     render(<NotificationSettingsView />);
 
-    await waitFor(() => {
-      expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
-    });
-
     expect(
       screen.getByRole("combobox", {
         name: "org.settings.notifications.events.pendingQuestion org.settings.notifications.soundSelection",
@@ -352,7 +335,7 @@ describe("NotificationSettingsView", () => {
   });
 
   it("shows failed preview status icon when notification preview is blocked", async () => {
-    mocked.getNotificationPreferencesMock.mockReturnValue({
+    seedPreferences({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -363,7 +346,7 @@ describe("NotificationSettingsView", () => {
         "run-failed": "alert",
       },
     });
-    mocked.updateNotificationPreferencesMock.mockResolvedValue({
+    answerSave({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -386,10 +369,6 @@ describe("NotificationSettingsView", () => {
 
     render(<NotificationSettingsView />);
 
-    await waitFor(() => {
-      expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
-    });
-
     fireEvent.click(screen.getByRole("button", { name: "org.settings.notifications.preview.button" }));
 
     await waitFor(() => {
@@ -399,7 +378,7 @@ describe("NotificationSettingsView", () => {
   });
 
   it("auto-hides notification preview status after a short delay", async () => {
-    mocked.getNotificationPreferencesMock.mockReturnValue({
+    seedPreferences({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -410,7 +389,7 @@ describe("NotificationSettingsView", () => {
         "run-failed": "alert",
       },
     });
-    mocked.updateNotificationPreferencesMock.mockResolvedValue({
+    answerSave({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -432,10 +411,6 @@ describe("NotificationSettingsView", () => {
 
     render(<NotificationSettingsView />);
 
-    await waitFor(() => {
-      expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
-    });
-
     fireEvent.click(screen.getByRole("button", { name: "org.settings.notifications.preview.button" }));
 
     await waitFor(() => {
@@ -454,7 +429,7 @@ describe("NotificationSettingsView", () => {
   }, 10000);
 
   it("previews the newly selected sound when dropdown selection changes", async () => {
-    mocked.getNotificationPreferencesMock.mockReturnValue({
+    seedPreferences({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -465,7 +440,7 @@ describe("NotificationSettingsView", () => {
         "run-failed": "alert",
       },
     });
-    mocked.updateNotificationPreferencesMock.mockResolvedValue({
+    answerSave({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -487,10 +462,6 @@ describe("NotificationSettingsView", () => {
 
     render(<NotificationSettingsView />);
 
-    await waitFor(() => {
-      expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
-    });
-
     fireEvent.mouseDown(
       await screen.findByRole("combobox", {
         name: "org.settings.notifications.events.runFailed org.settings.notifications.soundSelection",
@@ -507,7 +478,7 @@ describe("NotificationSettingsView", () => {
   });
 
   it("previews event sound with current draft settings", async () => {
-    mocked.getNotificationPreferencesMock.mockReturnValue({
+    seedPreferences({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -518,7 +489,7 @@ describe("NotificationSettingsView", () => {
         "run-failed": "alert",
       },
     });
-    mocked.updateNotificationPreferencesMock.mockResolvedValue({
+    answerSave({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -539,10 +510,6 @@ describe("NotificationSettingsView", () => {
     });
 
     render(<NotificationSettingsView />);
-
-    await waitFor(() => {
-      expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
-    });
 
     fireEvent.mouseDown(
       screen.getByRole("combobox", {
@@ -567,7 +534,7 @@ describe("NotificationSettingsView", () => {
 
   it("queues the latest sound preview request while one preview is still running", async () => {
     let resolveFirstPreview: (() => void) | undefined;
-    mocked.getNotificationPreferencesMock.mockReturnValue({
+    seedPreferences({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -578,7 +545,7 @@ describe("NotificationSettingsView", () => {
         "run-failed": "alert",
       },
     });
-    mocked.updateNotificationPreferencesMock.mockResolvedValue({
+    answerSave({
       enabled: true,
       soundEnabled: true,
       volume: 0.5,
@@ -605,10 +572,6 @@ describe("NotificationSettingsView", () => {
     });
 
     render(<NotificationSettingsView />);
-
-    await waitFor(() => {
-      expect(mocked.getNotificationPreferencesMock).toHaveBeenCalled();
-    });
 
     fireEvent.mouseDown(
       screen.getByRole("combobox", {
@@ -652,7 +615,7 @@ describe("NotificationSettingsView", () => {
 
   it("restores the saved preferences and shows an error when saving fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    mocked.getNotificationPreferencesMock.mockReturnValue({
+    seedPreferences({
       enabled: true,
       osEnabled: true,
       soundEnabled: false,
@@ -668,9 +631,9 @@ describe("NotificationSettingsView", () => {
     fireEvent.click(checkbox);
 
     expect(await screen.findByText("org.settings.notifications.errors.saveFailed")).toBeTruthy();
-    expect(mocked.updateNotificationPreferencesMock).toHaveBeenCalledWith(
-      expect.objectContaining({ enabledEventTypes: ["run-finished", "run-failed"] }),
-    );
+    expect(mocked.updateNotificationPreferencesMock).toHaveBeenCalledWith({
+      enabledEventTypes: ["run-finished", "run-failed"],
+    });
     expect((checkbox as HTMLInputElement).checked).toBe(false);
   });
 });

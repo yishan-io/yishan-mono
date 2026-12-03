@@ -1,31 +1,19 @@
 import { sessionStore } from "@renderer/domains/session";
-import { NOTIFICATION_PREFERENCES_STORAGE_KEY } from "@shared/notifications/notificationConstants";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
   type NotificationPreferences,
 } from "@shared/notifications/notificationPreferences";
 
-/**
- * The session user's preferences, or the last known ones while no user is loaded.
- * api-service normalizes preferences on read and write, so its values are used as they are.
- */
+type SessionState = ReturnType<typeof sessionStore.getState>;
+
+/** The session user's preferences; api-service normalizes them. The defaults apply until the session loads. */
+const selectPreferences = (state: SessionState): NotificationPreferences =>
+  state.currentUser?.notificationPreferences ?? DEFAULT_NOTIFICATION_PREFERENCES;
+
 export function getNotificationPreferences(): NotificationPreferences {
-  const preferences = sessionStore.getState().currentUser?.notificationPreferences;
-  if (!preferences) return getCachedPreferences();
-  cacheNotificationPreferences(preferences);
-  return preferences;
+  return selectPreferences(sessionStore.getState());
 }
 
-export function cacheNotificationPreferences(preferences: NotificationPreferences): void {
-  localStorage.setItem(NOTIFICATION_PREFERENCES_STORAGE_KEY, JSON.stringify(preferences));
-}
-
-function getCachedPreferences(): NotificationPreferences {
-  try {
-    const cached = JSON.parse(localStorage.getItem(NOTIFICATION_PREFERENCES_STORAGE_KEY) ?? "{}");
-    // The cache may predate newer fields; defaults fill whatever it lacks.
-    return { ...DEFAULT_NOTIFICATION_PREFERENCES, ...(cached as Partial<NotificationPreferences>) };
-  } catch {
-    return DEFAULT_NOTIFICATION_PREFERENCES;
-  }
+export function useNotificationPreferences(): NotificationPreferences {
+  return sessionStore(selectPreferences);
 }
