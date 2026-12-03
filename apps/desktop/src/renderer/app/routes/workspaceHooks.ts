@@ -1,3 +1,4 @@
+import type { SidePanes } from "@renderer/app/contracts/sidePanes";
 import { popupStore } from "@renderer/app/state/popupStore";
 import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { agentSessionStore, restoreAgentChatSessionsFromDaemon } from "@renderer/domains/agent";
@@ -26,8 +27,6 @@ import { parseWorkspacePath } from "./workspacePath";
 /** The command surface the workspace route needs to compose (Desktop 11 Phase 46). */
 export type Commands = {
   activateWorkspace: WorkspaceSelectionState["activateWorkspace"];
-  toggleLeftPane: () => void;
-  toggleRightPane: () => void;
   deleteSelectedFileTreeEntry: () => void;
   undoFileTreeOperation: () => void;
   selectTab: (tabId: string) => void;
@@ -44,8 +43,10 @@ export type Commands = {
 export function useAppActions(input: {
   cmd: Commands;
   navigate: ReturnType<typeof useNavigate>;
+  sidePanes: SidePanes;
 }) {
   const { cmd, navigate } = input;
+  const { onToggleLeftPane, onToggleRightPane } = input.sidePanes;
   const location = useLocation();
   const isWorkspaceRouteRef = useRef(location.pathname === "/");
   isWorkspaceRouteRef.current = location.pathname === "/";
@@ -125,12 +126,12 @@ export function useAppActions(input: {
       }
 
       if (payload.action === ACTIONS.TOGGLE_LEFT_PANE) {
-        cmd.toggleLeftPane();
+        onToggleLeftPane?.();
         return;
       }
 
       if (payload.action === ACTIONS.TOGGLE_RIGHT_PANE) {
-        cmd.toggleRightPane();
+        onToggleRightPane?.();
         return;
       }
 
@@ -165,7 +166,7 @@ export function useAppActions(input: {
         return;
       }
     });
-  }, [cmd, navigate]);
+  }, [cmd, navigate, onToggleLeftPane, onToggleRightPane]);
 }
 
 /** Loads workspace data and brings back the terminal and agent chat sessions the daemon still runs. */

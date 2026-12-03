@@ -1,12 +1,12 @@
 import { getWorkspaces, isFolderWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { layoutStore, selectRightPaneHidden, selectRightPaneTab } from "../../state/layoutStore";
 
-/** Toggles left workspace pane manual visibility state. */
+/** Hides or shows the left pane. */
 export function toggleLeftPane() {
-  layoutStore.getState().setLeftPaneHidden(!layoutStore.getState().isLeftPaneManuallyHidden);
+  layoutStore.getState().setLeftPaneHidden(!layoutStore.getState().leftPaneHidden);
 }
 
-/** Toggles right workspace pane manual visibility state for the selected workspace. */
+/** Hides or shows the right pane of the selected workspace. */
 export function toggleRightPane() {
   const workspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
   const isHidden = selectRightPaneHidden(layoutStore.getState(), workspaceId);
@@ -18,13 +18,8 @@ export function showRightPane() {
   layoutStore.getState().setRightPaneHidden(workspaceSelectionStore.getState().activeWorkspaceId, false);
 }
 
-/** Toggles a workspace pane: opens and switches to it, or collapses if already active. */
-export function togglePane(pane: string) {
-  if (pane === "repo") {
-    toggleLeftPane();
-    return;
-  }
-
+/** Opens the right pane on one panel, or hides it when that panel is already open. */
+export function toggleRightPanel(pane: string) {
   const workspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
   // Folder workspaces have no git state: never open git tabs for them.
   const workspace = getWorkspaces().find((item) => item.id === workspaceId);
@@ -45,7 +40,7 @@ export function togglePane(pane: string) {
 
 /** Focuses the repo file-tree area after making the files pane visible. */
 export function focusFileTree() {
-  togglePane("files");
+  toggleRightPanel("files");
 
   if (typeof document === "undefined") {
     return;

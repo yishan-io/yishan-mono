@@ -31,7 +31,6 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { LeftPane } from "../features/shell/LeftPane";
 import { MainPane } from "../features/shell/MainPane";
-import { toggleLeftPane, toggleRightPane } from "../features/shell/sidePanes";
 import { useWorkspaceShortcuts } from "../features/shell/useWorkspaceShortcuts";
 import { closeTab } from "../tabs/tabActions";
 import { tabsApi } from "../tabs/tabsApi";
@@ -85,8 +84,6 @@ export function WorkspaceView() {
   const cmd: Commands = useMemo(
     () => ({
       activateWorkspace: workspaceSelectionStore.getState().activateWorkspace,
-      toggleLeftPane,
-      toggleRightPane,
       deleteSelectedFileTreeEntry: () => fileTreeStore.getState().requestDeleteSelection(),
       undoFileTreeOperation: () => fileTreeStore.getState().requestUndo(),
       selectTab: (tabId) => tabStore.getState().selectTab(tabId),
@@ -104,8 +101,8 @@ export function WorkspaceView() {
   useGitLocalProjectPromotion();
   const { leftCollapsed, onToggleLeftPane } = sidePanes;
 
-  useAppActions({ cmd, navigate });
-  useWorkspaceShortcuts();
+  useAppActions({ cmd, navigate, sidePanes });
+  useWorkspaceShortcuts(sidePanes);
   useWorkspaceLoad({ cmd, selectedOrganizationId });
   useCloseOverlayOnOrgChange(selectedOrganizationId, closeOverlayPanel);
   useElementWidth({

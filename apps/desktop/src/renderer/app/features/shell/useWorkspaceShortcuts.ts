@@ -1,3 +1,4 @@
+import type { SidePanes } from "@renderer/app/contracts/sidePanes";
 import { fileTreeStore } from "@renderer/domains/files";
 import {
   getLastUsedExternalAppId,
@@ -11,7 +12,7 @@ import { ACTIONS } from "@shared/contracts/actions";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "@shared/contracts/externalApps";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { appHotkeys } from "../../../shortcuts/appHotkeys";
-import { focusFileTree, toggleLeftPane, togglePane } from "./sidePanes";
+import { focusFileTree, toggleRightPanel } from "./sidePanes";
 
 function getActiveWorkspace() {
   const { activeWorkspaceId } = workspaceSelectionStore.getState();
@@ -41,13 +42,20 @@ function openInExternalApp(): void {
   });
 }
 
-/** Registers the workspace page's own shortcuts: panes, workspace switching and creation, file search. */
-export function useWorkspaceShortcuts(): void {
-  useHotkey(appHotkeys["toggle-left-pane"], toggleLeftPane);
-  useHotkey(appHotkeys["activate-repo-pane"], () => togglePane("repo"));
-  useHotkey(appHotkeys["activate-files-pane"], focusFileTree);
-  useHotkey(appHotkeys["activate-changes-pane"], () => togglePane("changes"));
-  useHotkey(appHotkeys["activate-pr-pane"], () => togglePane("pr"));
+/**
+ * Registers the workspace page's own shortcuts: panes, workspace switching and creation, file search.
+ * A pane the window is too narrow for has no toggle, so its shortcuts do nothing.
+ */
+export function useWorkspaceShortcuts({ onToggleLeftPane, onToggleRightPane }: SidePanes): void {
+  const openRightPanel = (open: () => void) => {
+    if (onToggleRightPane) open();
+  };
+
+  useHotkey(appHotkeys["toggle-left-pane"], () => onToggleLeftPane?.());
+  useHotkey(appHotkeys["activate-repo-pane"], () => onToggleLeftPane?.());
+  useHotkey(appHotkeys["activate-files-pane"], () => openRightPanel(focusFileTree));
+  useHotkey(appHotkeys["activate-changes-pane"], () => openRightPanel(() => toggleRightPanel("changes")));
+  useHotkey(appHotkeys["activate-pr-pane"], () => openRightPanel(() => toggleRightPanel("pr")));
   useHotkey(appHotkeys["create-workspace"], () => openCreateWorkspaceDialog());
   useHotkey(appHotkeys["select-previous-workspace"], () => selectNeighbor(-1));
   useHotkey(appHotkeys["select-next-workspace"], () => selectNeighbor(1));

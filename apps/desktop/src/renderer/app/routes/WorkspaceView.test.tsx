@@ -27,8 +27,6 @@ const commandMocks = vi.hoisted(() => ({
   setLeftPaneWidth: vi.fn(),
   activateProject: vi.fn(),
   activateWorkspace: vi.fn(),
-  toggleLeftPane: vi.fn(),
-  toggleRightPane: vi.fn(),
   undoFileTreeOperation: vi.fn(),
 }));
 
@@ -109,8 +107,6 @@ vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   return {
     ...actual,
     deleteSelectedFileTreeEntry: commandMocks.deleteSelectedFileTreeEntry,
-    toggleLeftPane: commandMocks.toggleLeftPane,
-    toggleRightPane: commandMocks.toggleRightPane,
     undoFileTreeOperation: commandMocks.undoFileTreeOperation,
   };
 });

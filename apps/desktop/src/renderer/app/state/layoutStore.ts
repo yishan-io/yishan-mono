@@ -16,7 +16,7 @@ export type LayoutState = {
   // Persisted.
   leftWidth: number;
   rightWidth: number;
-  isLeftPaneManuallyHidden: boolean;
+  leftPaneHidden: boolean;
   // Transient.
   overlayPanel: OverlayPanel | null;
   /** Selected right-pane panel id per workspace; read it with `selectRightPaneTab`. */
@@ -53,7 +53,7 @@ export const layoutStore = create<LayoutState>()(
     immer((set) => ({
       leftWidth: DEFAULT_LEFT_WIDTH,
       rightWidth: DEFAULT_RIGHT_WIDTH,
-      isLeftPaneManuallyHidden: false,
+      leftPaneHidden: false,
       overlayPanel: null,
       rightPaneTabByWorkspaceId: {},
       isRightPaneHiddenByWorkspaceId: {},
@@ -64,8 +64,8 @@ export const layoutStore = create<LayoutState>()(
       setRightPaneWidth: (rightWidth) => {
         set({ rightWidth });
       },
-      setLeftPaneHidden: (isLeftPaneManuallyHidden) => {
-        set({ isLeftPaneManuallyHidden });
+      setLeftPaneHidden: (leftPaneHidden) => {
+        set({ leftPaneHidden });
       },
       setOverlayPanel: (overlayPanel) => {
         set({ overlayPanel });
@@ -93,7 +93,7 @@ export const layoutStore = create<LayoutState>()(
       partialize: (state) => ({
         leftWidth: state.leftWidth,
         rightWidth: state.rightWidth,
-        isLeftPaneManuallyHidden: state.isLeftPaneManuallyHidden,
+        leftPaneHidden: state.leftPaneHidden,
       }),
     },
   ),

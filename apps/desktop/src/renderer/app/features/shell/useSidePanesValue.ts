@@ -17,7 +17,7 @@ export function useSidePanesValue(selectedWorkspaceId: string): SidePanes {
   const theme = useTheme();
   const leftTooNarrow = useMediaQuery(theme.breakpoints.down("md"));
   const rightTooNarrow = useMediaQuery(theme.breakpoints.down("lg"));
-  const leftHidden = layoutStore((state) => state.isLeftPaneManuallyHidden);
+  const leftHidden = layoutStore((state) => state.leftPaneHidden);
   const rightHidden = layoutStore((state) => selectRightPaneHidden(state, selectedWorkspaceId));
 
   return useMemo(
