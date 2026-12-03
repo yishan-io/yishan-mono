@@ -238,6 +238,23 @@ Rules:
 - Store state type: `<Domain>StoreState` — e.g., `TabStoreState`
 - Settings stores follow the same convention: `workspaceSettingsStore.ts`
 
+### User settings live in daemon preferences
+
+Everything the user configures (settings pages, and choices the app remembers, such as the
+last used external app) is stored in the daemon's `preferences` table, not in `localStorage`,
+so every window, the CLI and agents can read the same value.
+
+- Read and write it with `preferences.get` / `preferences.set`, cached with react-query like
+  other server data. Do not copy it into a Zustand store.
+- One key per group of settings that change together: `set` replaces the whole value. Scope
+  by organization only when the setting differs per organization.
+- Never act on a default because the value has not loaded yet: wait for it.
+- `localStorage` stays for what is not a setting: session state, window layout, developer
+  flags, and a cached copy of a setting the first paint needs (theme, language). The
+  preference is the source; the copy only prevents a flash.
+
+Existing settings in `localStorage` move over step by step; do not add new ones.
+
 ### Where stores live
 Each Domain keeps its stores in `domains/<domain>/state/` (see
 `apps/desktop/ARCHITECTURE.md`). A store holds client state only. When a store would only
