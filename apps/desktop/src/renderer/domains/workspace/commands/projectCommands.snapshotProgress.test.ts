@@ -4,7 +4,7 @@ import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "@renderer/domain
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
-import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
+import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 
 const apiMocks = vi.hoisted(() => ({
   listOrganizations: vi.fn(),

@@ -1,7 +1,7 @@
 import { Paper, Popper, Stack, Typography } from "@mui/material";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { ReactNode } from "react";
-import { workspaceName } from "../../naming";
+import { workspaceName } from "../../naming/workspaceDisplayNames";
 
 type WorkspaceInfoPopperViewProps = {
   open: boolean;

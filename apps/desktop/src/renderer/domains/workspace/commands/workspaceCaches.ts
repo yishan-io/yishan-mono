@@ -18,13 +18,6 @@ export function updateLocalFolders(recipe: (draft: WorkspaceRecord[]) => void): 
   rendererQueryClient.setQueryData<WorkspaceRecord[]>(queryKey, (folders) => produce(folders ?? [], recipe));
 }
 
-/** Applies a local change to the workspaces of each cached project. */
-export function updateProjectWorkspaces(recipe: (draft: WorkspaceRecord[]) => void): void {
-  updateCachedProjects((draft) => {
-    for (const project of draft) recipe(project.workspaces);
-  });
-}
-
 /** Applies a local change to the list that holds this workspace: its project's workspaces, or the local folders. */
 export function updateWorkspaceGroup(workspaceId: string, recipe: (draft: WorkspaceRecord[]) => void): void {
   updateCachedProjects((draft) => {

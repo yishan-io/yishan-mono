@@ -6,16 +6,16 @@ import { showToast } from "@renderer/toast/toastStore";
  * invalidation, and reloading the lists after a daemon reconnect. Git, file
  * tree and task-run chat reactions live in their own Domains.
  */
-import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
+import type { DaemonEventPayload } from "@shared/contracts/daemonEvents";
 
 import { daemonClient } from "@renderer/transport/daemon";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 
 import { sessionStore } from "@renderer/domains/session";
-import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import { notifyLifecycleScriptWarnings } from "../commands/lifecycleWarnings";
 import { removeWorkspace } from "../commands/workspaceCaches";
 import { refreshWorkspaceLists } from "../queries/workspaceListRefresh";
+import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 
 const WORKSPACE_SNAPSHOT_REFRESH_DEBOUNCE_MS = 300;

@@ -17,7 +17,7 @@ type RenameWorkspaceDialogViewProps = {
   onClose: () => void;
 };
 
-/** Renders the workspace rename dialog (desktop7 Phase 24 — split from create-workspace). */
+/** Renders the workspace rename dialog. */
 export function RenameWorkspaceDialogView({ open, projectId, workspaceId, onClose }: RenameWorkspaceDialogViewProps) {
   const { t } = useTranslation();
   const organizationId = sessionStore((state) => state.selectedOrganizationId);

@@ -1,7 +1,7 @@
+import type { DaemonEventPayload } from "@shared/contracts/daemonEvents";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
-import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 
 export type WorkspaceCreateProgressStatus = DaemonEventPayload<"workspace.create.progress">["status"];
 

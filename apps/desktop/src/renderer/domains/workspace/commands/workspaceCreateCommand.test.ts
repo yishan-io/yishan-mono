@@ -18,7 +18,7 @@ vi.mock("@renderer/domains/session", () => ({
   sessionStore: { getState: () => mocks.sessionState },
   getQueryScope: () => ({ organizationId: mocks.sessionState.selectedOrganizationId }),
 }));
-vi.mock("../../../domains/workspace/state/workspaceCreateProgressStore", () => ({
+vi.mock("../state/workspaceCreateProgressStore", () => ({
   workspaceCreateProgressStore: {
     getState: () => ({ startWorkspaceCreateProgress: mocks.startWorkspaceCreateProgress }),
   },

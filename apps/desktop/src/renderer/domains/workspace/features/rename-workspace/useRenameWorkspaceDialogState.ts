@@ -1,15 +1,9 @@
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useEffect, useRef, useState } from "react";
 import { renameWorkspace, renameWorkspaceBranch } from "../../commands/workspaceCommands";
-import { workspaceName } from "../../naming";
+import { workspaceName } from "../../naming/workspaceDisplayNames";
 
-/**
- * Rename workspace dialog draft state (desktop7 Phase 24).
- *
- * Split from the create-workspace dialog state: the rename use case owns its
- * workspace name/branch drafts, dirty detection, and submission only. Node,
- * task-run, and branch-prefix autocomplete logic belongs to create-workspace.
- */
+/** The rename dialog's name and branch drafts, and their submission. */
 export function useRenameWorkspaceDialogState({
   open,
   projectId,

@@ -1,8 +1,3 @@
-/**
- * Git branch prefix rules — pure Settings domain logic (Phase 17, desktop6.md).
- * The branch prefix mode and its resolution rules have no store dependency.
- */
-
 export type GitBranchPrefixMode = "none" | "user" | "custom";
 
 export const DEFAULT_GIT_BRANCH_PREFIX_MODE: GitBranchPrefixMode = "none";

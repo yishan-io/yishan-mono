@@ -2,7 +2,8 @@ import { getQueryScope } from "@renderer/domains/session";
 import { fetchLatestQuery, rendererQueryClient } from "@renderer/query/queryClient";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { produce } from "immer";
-import { projectKeys, projectQueries } from "../queries/projectQueries";
+import { projectKeys } from "../queries/projectKeys";
+import { projectQueries } from "../queries/projectQueries";
 
 /** Loads the projects of the current scope from the daemon; the latest call wins. */
 export function refreshProjects(): Promise<ProjectWithWorkspaces[]> {

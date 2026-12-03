@@ -22,7 +22,7 @@ vi.mock("@renderer/transport/daemon", async () => {
   return mockDaemonCalls({ "git.inspectPath": mocks.inspectGitRepositoryPath });
 });
 vi.mock("@renderer/transport/daemon/events", () => ({ subscribeDaemonEvent: mocks.subscribe }));
-vi.mock("../local-folder", () => ({ isFolderWorkspace: () => false }));
+vi.mock("../local-folder/localFolder", () => ({ isFolderWorkspace: () => false }));
 vi.mock("../state/workspaceLookups", () => ({ getWorkspaces: () => mocks.workspaceState.workspaces }));
 vi.mock("../state/projectLookups", () => ({
   getProjects: () => mocks.projectState.projects,

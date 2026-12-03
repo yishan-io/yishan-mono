@@ -8,8 +8,8 @@ import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { projectStore } from "../../../../domains/workspace/state/projectStore";
 import { getProjects } from "../../state/projectLookups";
+import { projectStore } from "../../state/projectStore";
 import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
 
@@ -21,15 +21,9 @@ const listAgentModels = vi.fn();
 const setIsCreatingWorkspace = vi.fn();
 const resetDraftInputs = vi.fn();
 
-vi.mock("../../commands/workspaceCommands", () => ({
+vi.mock("../../commands/workspaceCreateCommand", () => ({
   get createWorkspace() {
     return createWorkspace;
-  },
-  get renameWorkspace() {
-    return renameWorkspace;
-  },
-  get renameWorkspaceBranch() {
-    return renameWorkspaceBranch;
   },
 }));
 

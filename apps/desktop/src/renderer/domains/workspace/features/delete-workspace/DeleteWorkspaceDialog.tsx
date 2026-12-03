@@ -6,7 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { closeWorkspace } from "../../commands/workspaceCloseCommand";
-import { workspaceName } from "../../naming";
+import { workspaceName } from "../../naming/workspaceDisplayNames";
 import { getWorkspace } from "../../state/workspaceLookups";
 
 type Props = {

@@ -8,7 +8,8 @@ import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { projectStore } from "../state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
-import { closeWorkspace, deleteLocalFolder } from "./workspaceCommands";
+import { deleteLocalFolder } from "./localFolderCommands";
+import { closeWorkspace } from "./workspaceCloseCommand";
 
 const rpcMocks = vi.hoisted(() => ({
   openProject: vi.fn(async () => ({ opened: [], skipped: [], errors: [] })),
@@ -66,7 +67,7 @@ describe("workspaceCommands close behavior", () => {
         localPath: "/tmp/worktrees/feature-a",
       },
     ]);
-    rpcMocks.closeWorkspace.mockRejectedValueOnce(new Error("daemon RPC error -32000: server unavailable"));
+    rpcMocks.closeWorkspace.mockRejectedValueOnce(new Error("server unavailable"));
 
     await closeWorkspace("workspace-1");
 

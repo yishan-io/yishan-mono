@@ -1,7 +1,6 @@
 import { Dialog, DialogContent, DialogTitle, Stack } from "@mui/material";
 import { daemonClient } from "@renderer/transport/daemon";
-import { supportsGitFeatures } from "../../projectRules";
-import { filterVisibleProjects } from "../../projectRules";
+import { filterVisibleProjects, supportsGitFeatures } from "../../projectRules";
 import { useProjects, useVisibleProjectIds } from "../../state/projectLookups";
 
 import { getRendererPlatform } from "@renderer/platform/platform";
@@ -13,7 +12,7 @@ import { sessionStore } from "@renderer/domains/session";
 import { WorkspaceDialogSubmitButton } from "@renderer/ui/workspace/WorkspaceDialogSubmitButton";
 import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
 import { openNewWorkspace } from "../../commands/openNewWorkspace";
-import { createWorkspace } from "../../commands/workspaceCommands";
+import { createWorkspace } from "../../commands/workspaceCreateCommand";
 import { useWorkspaceBranchPrefixSettings } from "../../hooks/useWorkspaceBranchPrefixSettings";
 import { getWorkspaceByWorktreePath, useWorkspaces } from "../../state/workspaceLookups";
 import { ProjectSelect } from "./ProjectSelect";
@@ -41,7 +40,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** Renders the create-workspace dialog (desktop7 Phase 24 — rename mode split into rename-workspace). */
+/** Renders the create-workspace dialog. */
 export function CreateWorkspaceDialogView({ open, projectId, onClose }: Props) {
   const { t } = useTranslation();
   const daemonId = sessionStore((state) => state.daemonId);

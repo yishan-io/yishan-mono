@@ -5,8 +5,8 @@ import { getNotificationColor } from "@renderer/ui/notification/notificationTone
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useActiveSelection } from "../../hooks/useActiveSelection";
-import { isFolderWorkspace } from "../../local-folder";
-import { workspaceName } from "../../naming";
+import { isFolderWorkspace } from "../../local-folder/localFolder";
+import { workspaceName } from "../../naming/workspaceDisplayNames";
 import { useWorkspaces } from "../../state/workspaceLookups";
 import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
 import { workspaceStatusStore } from "../../state/workspaceStatusStore";

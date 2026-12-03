@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 
+import type { DaemonEventPayload } from "@shared/contracts/daemonEvents";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import { agentSessionStore } from "../../../domains/agent/state/agentSessionStore";
-import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
   recordExplicitlyClosedTerminalTabId,
 } from "../../terminal/runtime/terminalCloseTombstones";
+import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { toastStore } from "@renderer/toast/toastStore";

@@ -6,7 +6,7 @@ import { projectPath } from "../projectRules";
 import { getProjects } from "../state/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";
-import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
+import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { workspaceSettingsStore } from "../state/workspaceSettingsStore";
 
 type CreateWorkspaceInput = {
@@ -24,10 +24,6 @@ type CreateWorkspaceInput = {
 };
 
 const WORKSPACE_CREATE_TIMEOUT_MS = 40 * 60 * 1_000;
-
-function isReauthRequiredRemoteSyncWarning(message: string): boolean {
-  return /authenticated api session|refresh token|unauthorized|yishan login/i.test(message);
-}
 
 /** Creates one workspace through the daemon and starts progress tracking after acceptance. */
 export async function createWorkspace(input: CreateWorkspaceInput): Promise<string | undefined> {
@@ -88,12 +84,10 @@ export async function createWorkspace(input: CreateWorkspaceInput): Promise<stri
       WORKSPACE_CREATE_TIMEOUT_MS,
     ));
   } catch (error) {
-    const message = getErrorMessage(error) || i18n.t("workspace.notice.createError");
-    const daemonPrefixMatch = message.match(/^daemon RPC error -?\d+:\s*(.*)$/s);
     showToast({
       severity: "error",
       title: i18n.t("workspace.notice.createFailed"),
-      message: daemonPrefixMatch?.[1]?.trim() || message,
+      message: getErrorMessage(error) || i18n.t("workspace.notice.createError"),
     });
     return;
   }

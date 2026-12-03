@@ -212,9 +212,12 @@ vi.mock("../../state/workspaceLookups", async () =>
 
 vi.mock("../../commands/workspaceCommands", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../commands/workspaceCommands")>()),
-  closeWorkspace: mocked.closeWorkspace,
-  deleteLocalFolder: mocked.deleteLocalFolder,
   reorderWorkspace: mocked.reorderWorkspace,
+}));
+
+vi.mock("../../commands/localFolderCommands", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../commands/localFolderCommands")>()),
+  deleteLocalFolder: mocked.deleteLocalFolder,
 }));
 
 vi.mock("../../commands/projectOrderCommands", () => ({ moveProject: mocked.moveProject }));

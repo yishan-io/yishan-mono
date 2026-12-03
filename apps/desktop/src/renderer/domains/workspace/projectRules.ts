@@ -1,15 +1,6 @@
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 
 /**
- * Project domain pure rules.
- *
- * Deterministic rules about the Project concept, named by business meaning:
- * the git-capability gate and the visible-list filter. Random default
- * selection (icons/colors) lives in `state/projectStore` beside the
- * create-project transition.
- */
-
-/**
  * Single gate deciding whether a project supports git-backed features
  * (worktrees, changes/PR panels, commit/push, branch operations).
  *
@@ -19,11 +10,6 @@ import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/g
  */
 export function supportsGitFeatures(sourceType?: string | null): boolean {
   return sourceType !== "unknown";
-}
-
-/** Convenience gate over a project record. */
-export function isGitProject(project: { sourceType?: string | null } | null | undefined): boolean {
-  return supportsGitFeatures(project?.sourceType);
 }
 
 /** Returns projects that are currently visible in UI order, based on `displayProjectIds`. */

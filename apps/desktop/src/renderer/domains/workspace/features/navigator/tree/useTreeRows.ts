@@ -1,7 +1,7 @@
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { resolveWorkspaceListDisplayName } from "../../../naming";
+import { resolveWorkspaceListDisplayName } from "../../../naming/workspaceDisplayNames";
 import { orderNavigatorWorkspaces } from "../../../navigatorOrder";
 import { filterVisibleProjects, supportsGitFeatures } from "../../../projectRules";
 import { useProjects, useVisibleProjectIds } from "../../../state/projectLookups";

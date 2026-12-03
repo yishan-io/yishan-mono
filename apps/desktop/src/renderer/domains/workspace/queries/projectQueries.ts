@@ -4,8 +4,6 @@ import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
 import { EMPTY_PROJECTS, projectKeys } from "./projectKeys";
 
-export { projectKeys } from "./projectKeys";
-
 export const projectQueries = {
   /**
    * The organization's projects with this host's live workspaces, in stored

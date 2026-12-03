@@ -1,6 +1,6 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
-import { isFolderWorkspace } from "../local-folder";
+import { isFolderWorkspace } from "../local-folder/localFolder";
 import { getWorkspaces } from "../state/workspaceLookups";
 
 import { promoteGitLocalProject } from "../commands/projectCommands";
@@ -75,5 +75,3 @@ export function createGitLocalProjectPromotionRuntime() {
     },
   };
 }
-
-export type GitLocalProjectPromotionRuntime = ReturnType<typeof createGitLocalProjectPromotionRuntime>;

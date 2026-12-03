@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterVisibleProjects, isGitProject, moveId, supportsGitFeatures } from "./projectRules";
+import { filterVisibleProjects, moveId, supportsGitFeatures } from "./projectRules";
 
 describe("projectRules", () => {
   it("filters visible projects by display ids while preserving project order", () => {
@@ -25,13 +25,6 @@ describe("projectRules", () => {
     // Missing/null sourceType keeps legacy records git-capable.
     expect(supportsGitFeatures(undefined)).toBe(true);
     expect(supportsGitFeatures(null)).toBe(true);
-  });
-
-  it("gates git capability over a project record", () => {
-    expect(isGitProject({ sourceType: "git" })).toBe(true);
-    expect(isGitProject({ sourceType: "unknown" })).toBe(false);
-    expect(isGitProject(null)).toBe(true);
-    expect(isGitProject(undefined)).toBe(true);
   });
 });
 

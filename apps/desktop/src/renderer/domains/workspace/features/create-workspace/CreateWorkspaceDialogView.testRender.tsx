@@ -8,7 +8,7 @@ import type { ReactElement, ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, vi } from "vitest";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
-import { projectStore } from "../../../../domains/workspace/state/projectStore";
+import { projectStore } from "../../state/projectStore";
 import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";

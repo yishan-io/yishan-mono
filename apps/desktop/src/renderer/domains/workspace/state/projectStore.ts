@@ -4,6 +4,8 @@ import {
   PROJECT_ICON_IDS,
 } from "@renderer/ui/project/projectIconPresets";
 
+import type { ExternalAppId } from "@shared/contracts/externalApps";
+
 /**
  * Project store — the project client preferences.
  *
@@ -15,8 +17,6 @@ import {
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
-import type { ExternalAppId } from "../../../../shared/contracts/externalApps";
-import type { WorkspaceStoreOrganizationPreference } from "../projectTypes";
 
 /** Picks a random icon for a project being created. */
 export function pickRandomProjectIcon(): string {
@@ -32,7 +32,7 @@ export function pickRandomProjectColor(): string {
 
 export type ProjectStoreState = {
   /** Keyed by organization id; "" holds the preferences used without an organization. */
-  organizationPreferencesById?: Record<string, WorkspaceStoreOrganizationPreference>;
+  organizationPreferencesById?: Record<string, { lastUsedExternalAppId?: ExternalAppId }>;
   setLastUsedExternalAppId: (organizationId: string, appId: ExternalAppId) => void;
 };
 

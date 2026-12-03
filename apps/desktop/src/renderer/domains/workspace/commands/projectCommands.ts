@@ -152,7 +152,7 @@ export async function promoteGitLocalProject(projectId: string, remoteUrl: strin
   }
 
   try {
-    const updatedProject = await daemonClient.call("project.promoteGit", {
+    await daemonClient.call("project.promoteGit", {
       organizationId: selectedOrganizationId,
       projectId,
       remoteUrl: remoteUrl.trim(),

@@ -1,19 +1,13 @@
 import { sessionStore } from "@renderer/domains/session";
-import { supportsGitFeatures } from "../projectRules";
-import { filterVisibleProjects } from "../projectRules";
+import { filterVisibleProjects, supportsGitFeatures } from "../projectRules";
 import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
 
-import { isFolderWorkspace } from "../local-folder/localFolder";
-import { workspaceName } from "../naming";
-import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
-
-export { createWorkspace } from "./workspaceCreateCommand";
-export { closeWorkspace } from "./workspaceCloseCommand";
 import { daemonClient } from "@renderer/transport/daemon";
+import { isFolderWorkspace } from "../local-folder/localFolder";
+import { workspaceName } from "../naming/workspaceDisplayNames";
+import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { updateWorkspace, updateWorkspaceGroup } from "./workspaceCaches";
-
-export { deleteLocalFolder } from "./localFolderCommands";
 
 export const OPEN_CREATE_WORKSPACE_DIALOG_EVENT = "workspace:open-create-workspace-dialog";
 

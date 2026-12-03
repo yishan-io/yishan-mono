@@ -60,10 +60,13 @@ vi.mock("../../commands/openNewWorkspace", () => ({
   },
 }));
 
-vi.mock("../../commands/workspaceCommands", () => ({
+vi.mock("../../commands/workspaceCreateCommand", () => ({
   get createWorkspace() {
     return getMockedCommands().createWorkspace;
   },
+}));
+
+vi.mock("../../commands/workspaceCommands", () => ({
   get renameWorkspace() {
     return getMockedCommands().renameWorkspace;
   },

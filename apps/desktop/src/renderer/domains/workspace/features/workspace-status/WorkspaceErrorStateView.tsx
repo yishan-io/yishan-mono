@@ -2,7 +2,7 @@ import { Box, Button, Typography } from "@mui/material";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { LuTriangleAlert } from "react-icons/lu";
-import { closeWorkspace } from "../../../../domains/workspace/commands/workspaceCloseCommand";
+import { closeWorkspace } from "../../commands/workspaceCloseCommand";
 
 type WorkspaceErrorStateViewProps = {
   workspace: WorkspaceRecord;

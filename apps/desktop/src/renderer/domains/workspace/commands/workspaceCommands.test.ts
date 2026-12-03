@@ -5,10 +5,11 @@ import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
-import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import { projectStore } from "../state/projectStore";
+import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { getWorkspaces } from "../state/workspaceLookups";
-import { closeWorkspace, createWorkspace } from "./workspaceCommands";
+import { closeWorkspace } from "./workspaceCloseCommand";
+import { createWorkspace } from "./workspaceCreateCommand";
 
 const rpcMocks = vi.hoisted(() => ({
   createWorkspace: vi.fn(),

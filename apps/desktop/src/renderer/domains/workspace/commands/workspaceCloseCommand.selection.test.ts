@@ -5,8 +5,9 @@ import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { deleteLocalFolder } from "./localFolderCommands";
 import { removeWorkspace } from "./workspaceCaches";
-import { closeWorkspace, deleteLocalFolder } from "./workspaceCommands";
+import { closeWorkspace } from "./workspaceCloseCommand";
 
 const rpcMocks = vi.hoisted(() => ({
   closeWorkspace: vi.fn(),

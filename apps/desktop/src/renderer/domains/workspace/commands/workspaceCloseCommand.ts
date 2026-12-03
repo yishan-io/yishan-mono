@@ -1,7 +1,7 @@
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { workspaceName } from "../naming";
+import { workspaceName } from "../naming/workspaceDisplayNames";
 import { getProjects } from "../state/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";
@@ -13,15 +13,9 @@ import { deleteLocalFolder } from "./localFolderCommands";
 import { selectAfterClose } from "./selectAfterClose";
 import { removeWorkspace } from "./workspaceCaches";
 
-function formatWorkspaceCloseError(error: unknown): string {
-  const message = getErrorMessage(error);
-  const daemonPrefixMatch = message.match(/^daemon RPC error -?\d+:\s*(.*)$/s);
-  return daemonPrefixMatch?.[1]?.trim() || message;
-}
-
 function notifyWorkspaceCloseFailure(input: { workspaceName?: string; error: unknown }): void {
   const workspaceName = input.workspaceName?.trim();
-  const error = formatWorkspaceCloseError(input.error);
+  const error = getErrorMessage(input.error);
 
   showToast({
     severity: "error",
