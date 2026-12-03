@@ -76,7 +76,7 @@ Examples:
 var workspaceCloseCmd = &cobra.Command{
 	Use:     "close",
 	Short:   "Close project workspace",
-	Long:    `Close a workspace, stopping any associated processes and removing its worktree.`,
+	Long:    `Close a workspace. The daemon stops its processes and removes its worktree in the background.`,
 	Example: `  yishan workspace close --project-id <id> --workspace-id <id>`,
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		orgID, projectID, workspaceID, err := workspaceRefFlags(cmd)

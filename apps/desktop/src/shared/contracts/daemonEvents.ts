@@ -96,6 +96,22 @@ export type DaemonEvents = {
     workspaceId: string;
     message: string;
   };
+
+  /** The first failed cleanup of a closed workspace; retries are silent. */
+  "workspace.cleanup.failed": {
+    workspaceId: string;
+    workspaceName: string;
+    message: string;
+    /** False when the worktree is gone and only its branch remains. */
+    willRetry: boolean;
+  };
+
+  /** Processes of a closed workspace the daemon could not stop. */
+  "workspace.cleanup.processesLeft": {
+    workspaceId: string;
+    workspaceName: string;
+    errors: string[];
+  };
   "workspace.pullRequest.updated": {
     workspaceId: string;
     workspaceWorktreePath: string;

@@ -21,45 +21,10 @@ function notifyCloseFailure(name: string, error: unknown): void {
   });
 }
 
-/** Runs backend workspace-close cleanup without blocking UI state updates. */
-async function removeWorkspaceInBackground(input: {
-  workspaceId: string;
-  workspaceName: string;
-  organizationId?: string;
-  projectId?: string;
-  branch?: string;
-  removeBranch?: boolean;
-  postHook?: string;
-}): Promise<void> {
-  const closed = await daemonClient.call("workspace.close", {
-    workspaceId: input.workspaceId,
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    branch: input.branch,
-    removeBranch: input.removeBranch ?? false,
-    forceWorktree: true,
-    forceBranch: true,
-    postHook: input.postHook ?? "",
-  });
-
-  if (closed.terminalCleanupErrors && closed.terminalCleanupErrors.length > 0) {
-    const details = closed.terminalCleanupErrors.join("; ");
-    showToast({
-      severity: "error",
-      title: i18n.t("workspace.notice.processesLeft"),
-      message: i18n.t("workspace.notice.processesLeftDetail", {
-        name: input.workspaceName,
-        total: closed.terminalCleanupErrors.length,
-        details,
-      }),
-    });
-  }
-}
-
 /**
- * Closes one workspace. It leaves the list at once and the daemon cleans up in
- * the background; a local folder leaves the list once the daemon has deleted
- * its row. A failure shows a toast.
+ * Closes one workspace. It leaves the list at once; the daemon accepts the close
+ * and reports a failed cleanup with an event. A local folder leaves the list
+ * once the daemon has deleted its row. A refused close shows a toast.
  */
 export function closeWorkspace(workspaceId: string, options?: { removeBranch?: boolean }): void {
   const workspace = getWorkspace(workspaceId);
@@ -76,14 +41,17 @@ export function closeWorkspace(workspaceId: string, options?: { removeBranch?: b
   selectAfterClose(workspaceId);
   removeWorkspace(workspaceId);
 
-  removeWorkspaceInBackground({
-    workspaceId,
-    workspaceName: name,
-    organizationId:
-      workspace.organizationId?.trim() || sessionStore.getState().selectedOrganizationId?.trim() || undefined,
-    projectId: workspace.projectId,
-    branch: workspace.branch ?? "",
-    removeBranch: options?.removeBranch,
-    postHook: getProject(workspace.projectId)?.postScript?.trim() || undefined,
-  }).catch((error) => notifyCloseFailure(name, error));
+  daemonClient
+    .call("workspace.close", {
+      workspaceId,
+      organizationId:
+        workspace.organizationId?.trim() || sessionStore.getState().selectedOrganizationId?.trim() || undefined,
+      projectId: workspace.projectId,
+      branch: workspace.branch ?? "",
+      removeBranch: options?.removeBranch ?? false,
+      forceWorktree: true,
+      forceBranch: true,
+      postHook: getProject(workspace.projectId)?.postScript?.trim() ?? "",
+    })
+    .catch((error) => notifyCloseFailure(name, error));
 }

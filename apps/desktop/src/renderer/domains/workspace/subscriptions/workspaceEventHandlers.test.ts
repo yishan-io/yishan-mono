@@ -212,3 +212,37 @@ describe("workspace creation", () => {
     expect(toastStore.getState().queue).toEqual([expect.objectContaining({ message: "branch exists" })]);
   });
 });
+
+describe("cleanup of a closed workspace", () => {
+  it.each([
+    [true, 'Workspace "Feature A" is closed, but its files could not be removed. Yishan will try again. locked'],
+    [false, 'Workspace "Feature A" is closed, but its branch could not be deleted. locked'],
+  ])("reports a failure (will retry: %s)", async (willRetry, message) => {
+    const { initI18n, i18n } = await import("@renderer/i18n");
+    await initI18n();
+    await i18n.changeLanguage("en");
+    bus.emit("workspace.cleanup.failed", {
+      workspaceId: "workspace-1",
+      workspaceName: "Feature A",
+      message: "locked",
+      willRetry,
+    });
+
+    expect(toastStore.getState().queue).toEqual([expect.objectContaining({ severity: "error", message })]);
+  });
+
+  it("reports the processes that could not be stopped", async () => {
+    const { initI18n, i18n } = await import("@renderer/i18n");
+    await initI18n();
+    await i18n.changeLanguage("en");
+    bus.emit("workspace.cleanup.processesLeft", {
+      workspaceId: "workspace-1",
+      workspaceName: "Feature A",
+      errors: ["pid 1", "pid 2"],
+    });
+
+    expect(toastStore.getState().queue).toEqual([
+      expect.objectContaining({ message: expect.stringContaining("2 process(es) could not be terminated") }),
+    ]);
+  });
+});

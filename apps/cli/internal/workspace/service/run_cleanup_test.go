@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sync/atomic"
 	"testing"
+	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/memory"
@@ -97,7 +98,7 @@ func TestCleanUp_FinishesOnceAfterFailure(t *testing.T) {
 		)
 	}
 	assertRetryPending(t, svc)
-	if err := svc.cleanUp(ctx, request); err != nil {
+	if _, err := svc.cleanUp(ctx, request); err != nil {
 		t.Fatal(err)
 	}
 	if aborts != 1 || commits != 1 || refreshes != 2 || usage.lists.Load() != 1 || usage.clears != 1 {
@@ -161,7 +162,7 @@ func TestCleanUp_PersistedWorkspaceWithoutHydratedRuntime(t *testing.T) {
 
 	// Startup retries can run before this persisted workspace is hydrated.
 	svc.deps.Registry = nil
-	if err := svc.cleanUp(context.Background(), workspacestore.PendingCleanup{
+	if _, err := svc.cleanUp(context.Background(), workspacestore.PendingCleanup{
 		WorkspaceID: workspaceID,
 		Path:        path,
 	}); err != nil {
@@ -249,4 +250,30 @@ func TestRunCleanup_SkipsWorkspaceAlreadyInCleanup(t *testing.T) {
 		return nil, nil
 	})
 	svc.runCleanup(context.Background(), request)
+}
+
+func TestRunCleanup_ReportsOnlyTheFirstFailure(t *testing.T) {
+	path := createRetryWorktree(t)
+	if err := os.WriteFile(filepath.Join(path, "untracked"), nil, 0o600); err != nil {
+		t.Fatal(err) // git refuses to remove the worktree without force
+	}
+	svc, _, request := newRetryFixture(t, path)
+	svc.deps.Events = eventbus.NewHub()
+	subscriptionID, events := svc.deps.Events.Subscribe()
+	defer svc.deps.Events.Unsubscribe(subscriptionID)
+
+	svc.runCleanup(context.Background(), request)
+	svc.retryPendingCleanups(context.Background())
+
+	event := <-events
+	failed, ok := event.Payload.(workspace.CleanupFailedEvent)
+	if !ok || event.Topic != eventbus.TopicWorkspaceCleanupFailed || !failed.WillRetry ||
+		failed.WorkspaceName != filepath.Base(path) || failed.Message == "" {
+		t.Fatalf("event = %+v, want the cleanup failure", event)
+	}
+	select {
+	case extra := <-events:
+		t.Fatalf("retry published %+v", extra)
+	default:
+	}
 }

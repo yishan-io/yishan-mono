@@ -93,9 +93,8 @@ describe("closeWorkspace", () => {
       },
     ]);
     rpcMocks.closeWorkspace.mockResolvedValueOnce({
-      workspace: { id: "workspace-1", status: "archived" },
+      workspace: { id: "workspace-1", status: "closing" },
       workspaceId: "workspace-1",
-      lifecycleScriptWarnings: [],
     });
 
     closeWorkspace("workspace-1");
@@ -151,9 +150,8 @@ describe("closeWorkspace", () => {
       new Promise((resolve) => {
         resolveClose = () => {
           resolve({
-            workspace: { id: "workspace-1", status: "closed" },
+            workspace: { id: "workspace-1", status: "closing" },
             workspaceId: "workspace-1",
-            lifecycleScriptWarnings: [],
           });
         };
       }),

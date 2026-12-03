@@ -40,6 +40,8 @@ export function startWorkspaceEventHandlers(): () => void {
       removeWorkspace(workspaceId);
       showToast({ severity: "error", title: i18n.t("workspace.notice.createFailed"), message });
     }),
+    subscribeDaemonEvent("workspace.cleanup.failed", notifyCleanupFailed),
+    subscribeDaemonEvent("workspace.cleanup.processesLeft", notifyProcessesLeft),
     subscribeDaemonEvent("workspace.state.changed", () => refreshLists("a workspace changed state")),
     refreshOnSnapshotChange(),
     refreshOnReconnect(),
@@ -47,6 +49,31 @@ export function startWorkspaceEventHandlers(): () => void {
   return () => {
     for (const stop of stops) stop();
   };
+}
+
+function notifyCleanupFailed({
+  workspaceName,
+  message,
+  willRetry,
+}: DaemonEventPayload<"workspace.cleanup.failed">): void {
+  const key = willRetry ? "workspace.notice.cleanupWillRetry" : "workspace.notice.cleanupBranchLeft";
+  showToast({
+    severity: "error",
+    title: i18n.t("workspace.notice.cleanupFailed"),
+    message: i18n.t(key, { name: workspaceName, error: message }),
+  });
+}
+
+function notifyProcessesLeft({ workspaceName, errors }: DaemonEventPayload<"workspace.cleanup.processesLeft">): void {
+  showToast({
+    severity: "error",
+    title: i18n.t("workspace.notice.processesLeft"),
+    message: i18n.t("workspace.notice.processesLeftDetail", {
+      name: workspaceName,
+      total: errors.length,
+      details: errors.join("; "),
+    }),
+  });
 }
 
 /** A burst of snapshot changes becomes one refresh, which starts after all of them. */

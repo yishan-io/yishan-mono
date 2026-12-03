@@ -285,8 +285,8 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 		server,
 		&mcp.Tool{
 			Name: "workspace_close",
-			Description: "Close a yishan workspace and optionally remove its git branch. Use when an agent is done " +
-				"with a feature or fix.",
+			Description: "Close a yishan workspace and optionally remove its git branch. Returns at once; the " +
+				"worktree is removed in the background. Use when an agent is done with a feature or fix.",
 		},
 		func(_ context.Context, _ *mcp.CallToolRequest, args workspaceCloseArgs) (*mcp.CallToolResult, any, error) {
 			if orgID == "" {

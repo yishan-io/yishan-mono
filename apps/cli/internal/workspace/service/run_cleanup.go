@@ -21,7 +21,7 @@ func (s *Service) runCleanup(ctx context.Context, item workspacestore.PendingCle
 	}
 	defer s.releaseCleanup(item.WorkspaceID)
 
-	err := s.cleanUp(ctx, item)
+	finished, err := s.cleanUp(ctx, item)
 	if ctx.Err() != nil {
 		return // The daemon is stopping; the next start retries.
 	}
@@ -30,6 +30,7 @@ func (s *Service) runCleanup(ctx context.Context, item workspacestore.PendingCle
 		return
 	}
 	log.Warn().Err(err).Str("workspaceId", item.WorkspaceID).Str("path", item.Path).Msg("workspace cleanup failed")
+	s.publishCleanupFailed(ctx, item, err, !finished)
 	if markErr := s.markCleanupFailure(item.WorkspaceID, err); markErr != nil {
 		log.Warn().Err(markErr).Str("workspaceId", item.WorkspaceID).Msg("failed to record workspace cleanup failure")
 	}
@@ -52,11 +53,10 @@ func (s *Service) releaseCleanup(workspaceID string) {
 }
 
 // cleanUp stops everything that runs in the workspace and removes its worktree.
-// An error after the worktree is gone (its branch remains) still finishes.
-func (s *Service) cleanUp(ctx context.Context, item workspacestore.PendingCleanup) error {
-	for _, err := range s.stopWorkspaceTerminals(item.WorkspaceID) {
-		log.Warn().Err(err).Str("workspaceId", item.WorkspaceID).Msg("failed to stop a closing workspace terminal")
-	}
+// It reports whether the cleanup is finished: an error after the worktree is
+// gone (its branch remains) still finishes.
+func (s *Service) cleanUp(ctx context.Context, item workspacestore.PendingCleanup) (bool, error) {
+	s.publishProcessesLeft(ctx, item, s.stopWorkspaceTerminals(item.WorkspaceID))
 	handle, err := s.beginAgentCleanup(ctx, item.WorkspaceID)
 	s.scanClosingTokenUsage(item.WorkspaceID)
 	if err == nil {
@@ -72,10 +72,11 @@ func (s *Service) cleanUp(ctx context.Context, item workspacestore.PendingCleanu
 	}
 	if !isRemoved {
 		s.abortAgentCleanup(handle) // The next attempt begins its own.
-		return err
+		return false, err
 	}
 	s.commitAgentCleanup(handle)
-	return errors.Join(err, s.finishCleanup(ctx, item.WorkspaceID))
+	finishErr := s.finishCleanup(ctx, item.WorkspaceID)
+	return finishErr == nil, errors.Join(err, finishErr)
 }
 
 // scanClosingTokenUsage needs the open workspace to attribute its usage.

@@ -1330,7 +1330,6 @@ export type WorkspaceCloseProjectResult = {
 export type WorkspaceCloseResult = {
   workspace: WorkspaceClosedRef;
   workspaceId: string;
-  terminalCleanupErrors?: string[];
 };
 
 export type WorkspaceClosedRef = {

@@ -308,6 +308,23 @@ type CloseCommand struct {
 	PostHook       string `json:"postHook,omitempty"`
 }
 
+// CleanupFailedEvent reports a closed workspace whose cleanup failed. Without
+// WillRetry its worktree is gone and only the branch remains.
+type CleanupFailedEvent struct {
+	WorkspaceID   string `json:"workspaceId"`
+	WorkspaceName string `json:"workspaceName"`
+	Message       string `json:"message"`
+	WillRetry     bool   `json:"willRetry"`
+}
+
+// ProcessesLeftEvent reports the processes of a closed workspace that the
+// daemon could not stop.
+type ProcessesLeftEvent struct {
+	WorkspaceID   string   `json:"workspaceId"`
+	WorkspaceName string   `json:"workspaceName"`
+	Errors        []string `json:"errors"`
+}
+
 // ClosePathRequest removes a worktree by its explicit path.
 type ClosePathRequest struct {
 	WorkspaceID   string

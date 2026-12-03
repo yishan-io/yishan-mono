@@ -373,7 +373,8 @@ func closeAndCleanUp(s *Service, command workspace.CloseCommand) error {
 	if err != nil {
 		return err
 	}
-	return s.cleanUp(context.Background(), item)
+	_, err = s.cleanUp(context.Background(), item)
+	return err
 }
 
 type testAgentCleanup struct{ abort, commit func() }

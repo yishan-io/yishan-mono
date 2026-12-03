@@ -56,7 +56,7 @@ func closeDirectLifecycleWorkspace(svc *Service, _ string) error {
 }
 
 func closeRetryLifecycleWorkspace(svc *Service, path string) error {
-	if err := svc.cleanUp(
+	if _, err := svc.cleanUp(
 		context.Background(),
 		workspacestore.PendingCleanup{WorkspaceID: "matching", Path: path},
 	); err != nil {
