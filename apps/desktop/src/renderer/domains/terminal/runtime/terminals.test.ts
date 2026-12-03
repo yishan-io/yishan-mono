@@ -98,7 +98,7 @@ function seedSession(patch: { daemonSessionId?: string; launchCommand?: string; 
   terminalSessionStore.getState().add({ id: "tab-1", workspaceId: "ws-1", title: "Terminal", ...patch });
 }
 
-const open = () => openTerminal("tab-1");
+const open = () => openTerminal("tab-1", document.createElement("div"));
 
 const session = () => terminalSessionStore.getState().sessions["tab-1"];
 const terminal = () => {

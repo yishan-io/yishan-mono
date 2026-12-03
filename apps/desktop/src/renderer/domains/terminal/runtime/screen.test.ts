@@ -8,6 +8,7 @@ const mocked = vi.hoisted(() => ({
   stopWebgl: vi.fn(),
   refresh: vi.fn(),
   clearTextureAtlas: vi.fn(),
+  wasOpenedInDocument: false,
   size: { width: 0, height: 0 },
 }));
 
@@ -24,6 +25,7 @@ vi.mock("@xterm/xterm", () => ({
     refresh = mocked.refresh;
     clearTextureAtlas = mocked.clearTextureAtlas;
     open(host: HTMLElement) {
+      mocked.wasOpenedInDocument = host.isConnected;
       host.append(this.textarea);
     }
     attachCustomKeyEventHandler() {}
@@ -37,7 +39,9 @@ vi.mock("@xterm/xterm", () => ({
 
 const observers = new Set<() => void>();
 let screen: TerminalScreen;
-const placeholder = document.createElement("div");
+const view = document.createElement("div");
+const nextView = document.createElement("div");
+const host = () => document.querySelector(".terminal-host");
 
 function changeSize(width: number, height: number) {
   mocked.size = { width, height };
@@ -61,19 +65,21 @@ beforeEach(() => {
       }
     },
   );
-  screen = new TerminalScreen("tab-1");
-  vi.spyOn(screen.hostElement, "getBoundingClientRect").mockImplementation(() => mocked.size as DOMRect);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => mocked.size as DOMRect);
+  document.body.append(view, nextView);
+  screen = new TerminalScreen(view);
 });
 
 afterEach(() => {
   screen.dispose();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("size", () => {
   it("fits to the last size, however close it follows the previous fit", () => {
-    screen.show(placeholder);
+    screen.show(view);
 
     changeSize(600, 300);
     vi.advanceTimersByTime(50);
@@ -86,7 +92,7 @@ describe("size", () => {
   });
 
   it("does not fit to a pane that is hidden or still being laid out", () => {
-    screen.show(placeholder);
+    screen.show(view);
 
     changeSize(0, 0);
     vi.advanceTimersByTime(50);
@@ -97,9 +103,9 @@ describe("size", () => {
   });
 
   it("does not fit a terminal that is hidden meanwhile", () => {
-    screen.show(placeholder);
+    screen.show(view);
     changeSize(600, 300);
-    screen.hide(placeholder);
+    screen.hide(view);
     vi.advanceTimersByTime(50);
 
     expect(mocked.fit).not.toHaveBeenCalled();
@@ -107,7 +113,7 @@ describe("size", () => {
 
   it("fits to the WebGL renderer's cells, when it starts and when it is loaded again", () => {
     mocked.size = { width: 600, height: 300 };
-    screen.show(placeholder);
+    screen.show(view);
 
     expect(mocked.fit).toHaveBeenCalledOnce();
     expect(mocked.startWebgl.mock.invocationCallOrder[0]).toBeLessThan(mocked.fit.mock.invocationCallOrder[0] ?? 0);
@@ -118,22 +124,29 @@ describe("size", () => {
 });
 
 describe("showing and hiding", () => {
-  it("cannot be used while it is hidden", () => {
-    expect(screen.hostElement.hasAttribute("inert")).toBe(true);
-    screen.show(placeholder);
-    expect(screen.hostElement.hasAttribute("inert")).toBe(false);
-    screen.hide(placeholder);
-    expect(screen.hostElement.hasAttribute("inert")).toBe(true);
+  it("opens xterm in the document", () => {
+    expect(mocked.wasOpenedInDocument).toBe(true);
+  });
+
+  it("moves the same xterm between the views that show it", () => {
+    screen.show(view);
+    const shown = host();
+    screen.hide(view);
+    expect(host()).toBeNull();
     expect(mocked.stopWebgl).toHaveBeenCalledOnce();
+
+    screen.show(nextView);
+    expect(host()).toBe(shown);
+    expect(host()?.parentElement).toBe(nextView);
+    expect(mocked.startWebgl).toHaveBeenCalledTimes(2);
   });
 
   it("stays shown when an old view goes after a new one took it", () => {
-    const next = document.createElement("div");
-    screen.show(placeholder);
-    screen.show(next);
-    screen.hide(placeholder);
+    screen.show(view);
+    screen.show(nextView);
+    screen.hide(view);
 
-    expect(screen.hostElement.hasAttribute("inert")).toBe(false);
+    expect(host()?.parentElement).toBe(nextView);
     expect(mocked.stopWebgl).not.toHaveBeenCalled();
     expect(mocked.startWebgl).toHaveBeenCalledOnce();
   });
@@ -141,7 +154,7 @@ describe("showing and hiding", () => {
   it("takes the focus it was asked for once it is shown", () => {
     const { textarea } = screen.xterm;
     screen.focus();
-    screen.show(placeholder);
+    screen.show(view);
     expect(document.activeElement).not.toBe(textarea);
 
     changeSize(600, 300);
@@ -159,7 +172,7 @@ describe("recover", () => {
   it("does nothing for a terminal that is hidden, has no size or cannot fit", () => {
     mocked.size = { width: 600, height: 300 };
     screen.recover();
-    screen.show(placeholder);
+    screen.show(view);
     mocked.refresh.mockClear();
     mocked.fit.mockImplementationOnce(() => {
       throw new Error("fit failed");
@@ -174,7 +187,7 @@ describe("recover", () => {
 
   it("draws the terminal again, also when the atlas cannot be cleared", () => {
     mocked.size = { width: 600, height: 300 };
-    screen.show(placeholder);
+    screen.show(view);
     mocked.refresh.mockClear();
     mocked.clearTextureAtlas.mockImplementationOnce(() => {
       throw new Error("atlas clear failed");

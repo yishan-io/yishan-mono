@@ -20,7 +20,7 @@ The detailed Domain specification is
 | `domains/` | Product behavior, split by Domain | see the list below |
 | `transport/` | The three outside connections, one directory each | `daemon/` (`daemonClient` from its index, `subscribeDaemonEvent` from `events`), `rest/` (`client`), `host/` (`bridge`, `subscribeHostEvent` from `events`); event payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
 | `query/` | The shared react-query client and reading its cache; imports no other root unit. Query keys and options stay in Domains | `queryClient.ts` (`rendererQueryClient`, `fetchLatestQuery`), `useQueryCacheData.ts` |
-| `ui/` | Reusable stateless presentation shared by all Domains, grouped by business (see [Root ui](#root-ui)) | `common/` (primitive controls, layout), `settings/`, `task/`, `git/`, `file/`, `agent/`, `project/`, `scheduled-job/`, `notification/`, `workspace/`; typography, code themes, `runtimeLayer/` (fixed layers that keep DOM such as webviews and terminals alive outside the React tree) |
+| `ui/` | Reusable stateless presentation shared by all Domains, grouped by business (see [Root ui](#root-ui)) | `common/` (primitive controls, layout), `settings/`, `task/`, `git/`, `file/`, `agent/`, `project/`, `scheduled-job/`, `notification/`, `workspace/`; typography, code themes, `runtimeLayer/` (fixed layers that keep DOM such as webviews alive outside the React tree) |
 | `platform/` | Host facilities | clipboard, platform detection |
 | `toast/` | App-wide short messages | `showToast` (callable anywhere, also outside React); shown by `app/features/launch/Toaster.tsx` |
 | `shortcuts/` | Keybinding framework | metadata, runner, display, overrides |

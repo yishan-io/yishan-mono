@@ -264,6 +264,12 @@ function createDomRect(width: number, height: number): DOMRect {
   } as DOMRect;
 }
 
+function getHostElement(): HTMLElement {
+  const host = document.querySelector<HTMLElement>(".terminal-host");
+  if (!host) throw new Error("expected a terminal host");
+  return host;
+}
+
 const initialSessionState = terminalSessionStore.getState();
 
 /** Seeds the workspace and the terminal sessions the view renders; defaults to one session. */
@@ -314,7 +320,7 @@ describe("TerminalView", () => {
       expect(mocked.createTerminalSession).toHaveBeenCalled();
     });
 
-    const hostElement = getTerminal("terminal-tab-1")?.screen.hostElement;
+    const hostElement = document.querySelector(".terminal-host");
     expect(hostElement).toBeTruthy();
     if (!hostElement) {
       throw new Error("Expected terminal host element");
@@ -522,6 +528,58 @@ describe("TerminalView", () => {
     expect(terminalSessionStore.getState().sessions["terminal-tab-1"]).toBeDefined();
   });
 
+  it("shows the same terminal after the view was gone, with the output that came meanwhile", async () => {
+    seedTerminalSessions();
+    mocked.createTerminalSession.mockResolvedValueOnce({ sessionId: "session-remount", cols: 120, rows: 30 });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
+    stubTerminalBrowserApis();
+
+    const view = render(<TerminalView tabId="terminal-tab-1" />);
+    await waitFor(() => {
+      expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
+    });
+    const host = getHostElement();
+    view.unmount();
+    expect(document.querySelector(".terminal-host")).toBeNull();
+    mocked.emitOutput("session-remount", bytes("meanwhile"));
+    expect(mocked.xtermWrite).toHaveBeenCalledWith(bytes("meanwhile"), expect.any(Function));
+
+    render(<TerminalView tabId="terminal-tab-1" />);
+
+    expect(getHostElement()).toBe(host);
+    expect(mocked.createTerminalSession).toHaveBeenCalledOnce();
+    expect(mocked.subscribeTerminalOutput).toHaveBeenCalledOnce();
+  });
+
+  it("pastes the paths of dropped files", async () => {
+    seedTerminalSessions();
+    mocked.createTerminalSession.mockResolvedValueOnce({ sessionId: "session-drop", cols: 120, rows: 30 });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
+    stubTerminalBrowserApis();
+
+    render(<TerminalView tabId="terminal-tab-1" />);
+    await waitFor(() => {
+      expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
+    });
+    const dataTransfer = {
+      types: ["text/plain"],
+      files: [],
+      items: [],
+      getData: (type: string) => (type === "text/plain" ? "/tmp/my file.txt" : ""),
+    };
+    fireEvent.dragEnter(getHostElement(), { dataTransfer });
+    expect(screen.getByText("terminal.dropToInsertPath")).toBeTruthy();
+    fireEvent.drop(getHostElement(), { dataTransfer });
+
+    await waitFor(() => {
+      expect(mocked.writeTerminalInput).toHaveBeenCalledWith({
+        sessionId: "session-drop",
+        data: expect.stringContaining("my file.txt"),
+      });
+    });
+    expect(screen.queryByText("terminal.dropToInsertPath")).toBeNull();
+  });
+
   it("handles attach errors without unhandled rejection", async () => {
     seedTerminalSessions();
     const attachError = new Error("attach failed");
@@ -623,7 +681,7 @@ describe("TerminalView", () => {
     const stableHostRect = createDomRect(640, 360);
     const hostRectSequence = [createDomRect(60, 200), stableHostRect];
     let hostRectIndex = 0;
-    vi.spyOn(runtime.hostElement, "getBoundingClientRect").mockImplementation(() => {
+    vi.spyOn(getHostElement(), "getBoundingClientRect").mockImplementation(() => {
       return hostRectSequence[Math.min(hostRectIndex++, hostRectSequence.length - 1)] ?? stableHostRect;
     });
 
@@ -687,7 +745,7 @@ describe("TerminalView", () => {
       return;
     }
 
-    vi.spyOn(runtime.hostElement, "getBoundingClientRect").mockReturnValue(createDomRect(640, 360));
+    vi.spyOn(getHostElement(), "getBoundingClientRect").mockReturnValue(createDomRect(640, 360));
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
 
     mocked.resizeTerminal.mockClear();

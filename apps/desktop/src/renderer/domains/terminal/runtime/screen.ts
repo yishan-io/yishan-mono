@@ -1,4 +1,3 @@
-import { createFixedRuntimeLayer } from "@renderer/ui/runtimeLayer/createFixedRuntimeLayer";
 import type { FitAddon } from "@xterm/addon-fit";
 import type { SearchAddon } from "@xterm/addon-search";
 import { Terminal as Xterm } from "@xterm/xterm";
@@ -31,28 +30,24 @@ const RESIZE_DEBOUNCE_MS = 50;
 const MIN_HOST_WIDTH_PX = 48;
 const MIN_HOST_HEIGHT_PX = 32;
 
-const layer = createFixedRuntimeLayer("terminal-root-host");
-
-/** xterm and the element it draws in, which is laid over a placeholder while the terminal is shown. */
+/** xterm and the element it draws in, which moves into a view while the terminal is shown and outlives it. */
 export class TerminalScreen {
   readonly xterm: Xterm;
-  readonly hostElement = document.createElement("div");
+  private readonly hostElement = document.createElement("div");
   readonly searchAddon: SearchAddon;
   private readonly fitAddon: FitAddon;
-  /** Where the terminal is shown, if it is. */
-  private placeholder: HTMLElement | null = null;
+  /** The view's element the terminal is shown in, if it is. */
+  private container: HTMLElement | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private resizeTimer: ReturnType<typeof setTimeout> | undefined;
   private stopWebgl: (() => void) | null = null;
   /** The terminal was asked to take focus and could not yet. */
   private isFocusPending = false;
 
-  constructor(private readonly id: string) {
-    this.hostElement.setAttribute("data-terminal-tab-id", id);
-    Object.assign(this.hostElement.style, { position: "fixed", zIndex: "1" });
-    this.park();
-    // xterm has to be opened in an element that is in the document.
-    layer.register(id, this.hostElement);
+  /** xterm can only be opened in the document, so it needs the first view's element. */
+  constructor(container: HTMLElement) {
+    this.hostElement.className = "terminal-host";
+    container.append(this.hostElement);
 
     this.xterm = new Xterm({ ...XTERM_OPTIONS, linkHandler: createTerminalLinkHandler() });
     this.xterm.open(this.hostElement);
@@ -62,29 +57,26 @@ export class TerminalScreen {
     this.searchAddon = searchAddon;
   }
 
-  /** Shows the terminal over a placeholder. */
-  show(placeholder: HTMLElement): void {
-    const wasShown = this.placeholder !== null;
-    this.placeholder = placeholder;
-    this.hostElement.removeAttribute("aria-hidden");
-    this.hostElement.removeAttribute("inert");
-    layer.attach(this.id, placeholder);
+  /** Shows the terminal in a view's element. */
+  show(container: HTMLElement): void {
+    const wasShown = this.container !== null;
+    this.container = container;
+    container.append(this.hostElement);
     if (!wasShown) {
       this.observeSize();
       this.stopWebgl = startWebgl(this.xterm, () => this.fit());
     }
     this.fit();
-    if (!wasShown) this.refresh();
+    this.refresh();
     this.focusIfPending();
   }
 
-  /** Hides the terminal, unless it is shown over another placeholder by now. */
-  hide(placeholder: HTMLElement): void {
-    if (this.placeholder !== placeholder) return;
-    this.placeholder = null;
+  /** Takes the terminal out of a view's element, unless another one has it by now. */
+  hide(container: HTMLElement): void {
+    if (this.container !== container) return;
+    this.container = null;
     this.stop();
-    layer.detach(this.id, placeholder);
-    this.park();
+    this.hostElement.remove();
   }
 
   /** Focuses the terminal, as soon as it is shown. */
@@ -95,7 +87,7 @@ export class TerminalScreen {
 
   /** Fits to the host; returns whether the host has a usable size. Does nothing when it already fits. */
   fit(): boolean {
-    if (!this.placeholder) return false;
+    if (!this.container) return false;
 
     const { width, height } = this.hostElement.getBoundingClientRect();
     if (width < MIN_HOST_WIDTH_PX || height < MIN_HOST_HEIGHT_PX) return false;
@@ -111,7 +103,6 @@ export class TerminalScreen {
 
   /** Lays out and draws the terminal again after the window was in the background or the computer slept. */
   recover(): void {
-    layer.refresh(this.id);
     if (!this.fit()) return;
 
     try {
@@ -126,10 +117,10 @@ export class TerminalScreen {
 
   /** Destroys xterm and removes its element. */
   dispose(): void {
-    this.placeholder = null;
+    this.container = null;
     this.stop();
     this.xterm.dispose();
-    layer.remove(this.id);
+    this.hostElement.remove();
   }
 
   private stop(): void {
@@ -138,19 +129,6 @@ export class TerminalScreen {
     this.resizeObserver = null;
     this.stopWebgl?.();
     this.stopWebgl = null;
-  }
-
-  private park(): void {
-    Object.assign(this.hostElement.style, {
-      visibility: "hidden",
-      left: "-10000px",
-      top: "-10000px",
-      width: "0",
-      height: "0",
-      pointerEvents: "none",
-    });
-    this.hostElement.setAttribute("aria-hidden", "true");
-    this.hostElement.setAttribute("inert", "");
   }
 
   /** Fits whenever the size changes, and takes a pending focus once there is one. */
@@ -170,7 +148,7 @@ export class TerminalScreen {
   }
 
   private focusIfPending(): void {
-    if (!this.isFocusPending || !this.placeholder) return;
+    if (!this.isFocusPending || !this.container) return;
     this.xterm.focus();
     if (document.activeElement === this.xterm.textarea) this.isFocusPending = false;
   }

@@ -19,17 +19,16 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
   const { t } = useTranslation();
   useViewedWhileFocused(tabId);
   const { select: selectTab, focus: tabFocus } = useTabs();
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const placeholderRef = useRef<HTMLDivElement | null>(null);
+  const hostRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    const placeholder = placeholderRef.current;
-    if (!placeholder) return;
+    const container = hostRef.current;
+    if (!container) return;
 
-    const { screen } = openTerminal(tabId);
-    screen.show(placeholder);
-    return () => screen.hide(placeholder);
+    const { screen } = openTerminal(tabId, container);
+    screen.show(container);
+    return () => screen.hide(container);
   }, [tabId]);
 
   // A terminal tab that was just revealed takes focus; the request waits until this view is mounted.
@@ -43,22 +42,6 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
     if (pending) apply(tabId, pending);
     return tabFocus.subscribe(apply);
   }, [tabFocus, tabId]);
-
-  useEffect(() => {
-    const hostElement = getTerminal(tabId)?.screen.hostElement;
-    if (!hostElement) {
-      return;
-    }
-
-    const handleMouseDown = () => {
-      selectTab(tabId);
-    };
-
-    hostElement.addEventListener("mousedown", handleMouseDown);
-    return () => {
-      hostElement.removeEventListener("mousedown", handleMouseDown);
-    };
-  }, [selectTab, tabId]);
 
   useTerminalWakeRecovery(tabId);
 
@@ -74,11 +57,12 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
     closeSearchPanel,
   } = searchState;
 
-  const { isFileDragOver } = useTerminalFileDrop(tabId);
+  const { isFileDragOver, dropHandlers } = useTerminalFileDrop(tabId);
 
   return (
     <Box
-      ref={containerRef}
+      onMouseDown={() => selectTab(tabId)}
+      {...dropHandlers}
       sx={{
         flex: 1,
         minHeight: 0,
@@ -125,7 +109,6 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
       ) : null}
       {isSearchPanelOpen ? (
         <TerminalSearchPanel
-          anchorRef={containerRef}
           inputRef={searchInputRef}
           query={terminalSearchQuery}
           onQueryChange={setTerminalSearchQuery}
@@ -138,15 +121,7 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
           onClose={closeSearchPanel}
         />
       ) : null}
-      <Box
-        ref={placeholderRef}
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          overflow: "hidden",
-          pointerEvents: "none",
-        }}
-      />
+      <Box ref={hostRef} sx={{ flex: 1, minHeight: 0, position: "relative", overflow: "hidden" }} />
     </Box>
   );
 });

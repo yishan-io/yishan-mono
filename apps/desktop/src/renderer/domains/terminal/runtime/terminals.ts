@@ -6,12 +6,12 @@ export type Terminal = { screen: TerminalScreen; connection: TerminalConnection 
 
 const terminals = new Map<string, Terminal>();
 
-/** The terminal of a session, created and connected the first time. */
-export function openTerminal(id: string): Terminal {
+/** The terminal of a session, created in a view's element and connected the first time. */
+export function openTerminal(id: string, container: HTMLElement): Terminal {
   const existing = terminals.get(id);
   if (existing) return existing;
 
-  const screen = new TerminalScreen(id);
+  const screen = new TerminalScreen(container);
   const terminal = { screen, connection: new TerminalConnection(id, screen) };
   terminals.set(id, terminal);
   void terminal.connection.connect();
