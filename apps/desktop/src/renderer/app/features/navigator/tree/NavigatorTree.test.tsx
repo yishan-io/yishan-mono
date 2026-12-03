@@ -4,7 +4,7 @@ import { moveProject, reorderWorkspace, workspaceSelectionStore } from "@rendere
 import { cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NavigatorTree } from "./NavigatorTree";
-import { buildTreeRows } from "./treeRows";
+import { buildTreeRows } from "./buildTreeRows";
 import type { TreeProject, TreeWorkspace } from "./types";
 
 vi.mock("@tanstack/react-virtual", () => ({
@@ -107,6 +107,13 @@ describe("NavigatorTree", () => {
     });
 
     drag(row("Project 2"), row("Project 1"));
+    expect(moveProject).toHaveBeenCalledWith("project-2", "project-1", "after");
+
+    // Over another project's workspace it lands after that project; over its own, nowhere.
+    vi.mocked(moveProject).mockClear();
+    drag(row("Project 1"), row("Workspace 1"));
+    expect(moveProject).not.toHaveBeenCalled();
+    drag(row("Project 2"), row("Workspace 1"));
     expect(moveProject).toHaveBeenCalledWith("project-2", "project-1", "after");
   });
 });

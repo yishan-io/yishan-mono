@@ -5,7 +5,7 @@ import { getRendererPlatform } from "@renderer/platform/platform";
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import { useTranslation } from "react-i18next";
 import { isLocalCheckout } from "./isLocalCheckout";
-import { openWorkspaceInExternalApp, openWorkspaceInFileManager } from "./openWorkspaceRoot";
+import { openWorkspaceInExternalApp, openWorkspaceInFileManager } from "./openWorkspaceFolder";
 import { closeOverlay, openOverlay, useOverlay } from "./overlayStore";
 
 /** The context menu of one workspace row. */

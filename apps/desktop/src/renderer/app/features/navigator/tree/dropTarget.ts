@@ -1,102 +1,31 @@
 import { TREE_ROW_HEIGHT } from "./Row";
 import type { TreeRow } from "./types";
 
-export type DropPosition = "before" | "after";
-export type DraggedRowKind = TreeRow["kind"] | null;
+/** Where the dragged row lands: next to one of its siblings. */
+export type DropTarget = { rowId: string; position: "before" | "after" };
 
-/** Find the nearest valid drop target for the hovered row. */
-export function findDropTarget({
-  hoveredRow,
-  draggedRowId,
-  draggedRowKind,
-  draggedParentId,
-  rowById,
-}: {
-  hoveredRow: TreeRow;
-  draggedRowId: string;
-  draggedRowKind: DraggedRowKind;
-  draggedParentId: string | null;
-  rowById: Map<string, TreeRow>;
-}): { targetRow: TreeRow; isDescendant: boolean } | null {
-  if (!draggedRowId || !draggedRowKind || hoveredRow.id === draggedRowId) {
-    return null;
+/** Finds where a row lands when it is dragged over another; null when it can't. */
+export function findDropTarget(dragged: TreeRow, hovered: TreeRow, hoveredHalf: "top" | "bottom"): DropTarget | null {
+  if (hovered.id === dragged.id) return null;
+
+  if (hovered.kind === dragged.kind && hovered.parentId === dragged.parentId) {
+    return { rowId: hovered.id, position: hoveredHalf === "top" ? "before" : "after" };
   }
 
-  if (hoveredRow.kind === draggedRowKind && hoveredRow.parentId === draggedParentId) {
-    return { targetRow: hoveredRow, isDescendant: false };
-  }
-
-  let current: TreeRow = hoveredRow;
-  for (let depth = 0; depth < 8; depth += 1) {
-    const parentId = current.parentId;
-    if (!parentId) {
-      break;
-    }
-
-    const parent = rowById.get(parentId);
-    if (!parent || parent.id === draggedRowId) {
-      break;
-    }
-
-    if (parent.kind === draggedRowKind && parent.parentId === draggedParentId) {
-      return { targetRow: parent, isDescendant: true };
-    }
-
-    current = parent;
+  // A project dragged over another project's workspace lands after that project.
+  if (dragged.kind === "project" && hovered.parentId && hovered.parentId !== dragged.id) {
+    return { rowId: hovered.parentId, position: "after" };
   }
 
   return null;
 }
 
-/** Resolve the drop indicator offset for the current drag target. */
-export function getDropIndicatorTop({
-  draggedRowId,
-  dropTargetPosition,
-  dropTargetRowId,
-  visibleRows,
-}: {
-  draggedRowId: string;
-  dropTargetPosition: DropPosition;
-  dropTargetRowId: string;
-  visibleRows: TreeRow[];
-}): number | null {
-  if (!draggedRowId || !dropTargetRowId) {
-    return null;
-  }
+/** The y position of the drop line; after a project it goes below the project's workspaces. */
+export function getDropIndicatorTop(target: DropTarget, rows: TreeRow[]): number | null {
+  const index = rows.findIndex((row) => row.id === target.rowId);
+  if (index < 0) return null;
+  if (target.position === "before") return index * TREE_ROW_HEIGHT;
 
-  const rowIndex = visibleRows.findIndex((row) => row.id === dropTargetRowId);
-  if (rowIndex < 0) {
-    return null;
-  }
-
-  if (dropTargetPosition === "before") {
-    return rowIndex * TREE_ROW_HEIGHT;
-  }
-
-  const targetRow = visibleRows[rowIndex];
-  if (!targetRow) {
-    return null;
-  }
-
-  const subtreeLastIndex = targetRow.hasChildren ? lastIndexOfSubtree(visibleRows, rowIndex) : rowIndex;
-  return (subtreeLastIndex + 1) * TREE_ROW_HEIGHT;
-}
-
-function lastIndexOfSubtree(visibleRows: TreeRow[], startIndex: number): number {
-  const startRow = visibleRows[startIndex];
-  if (!startRow || !startRow.hasChildren) {
-    return startIndex;
-  }
-
-  let lastIndex = startIndex;
-  for (let index = startIndex + 1; index < visibleRows.length; index += 1) {
-    const candidate = visibleRows[index];
-    if (!candidate || candidate.depth <= startRow.depth) {
-      break;
-    }
-
-    lastIndex = index;
-  }
-
-  return lastIndex;
+  const childCount = rows.filter((row) => row.parentId === target.rowId).length;
+  return (index + childCount + 1) * TREE_ROW_HEIGHT;
 }

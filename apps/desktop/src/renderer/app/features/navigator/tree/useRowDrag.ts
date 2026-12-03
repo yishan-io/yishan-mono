@@ -1,7 +1,7 @@
 import { moveProject, reorderWorkspace } from "@renderer/domains/workspace";
 import type { DOMAttributes, DragEvent } from "react";
-import { useMemo, useRef, useState } from "react";
-import { findDropTarget, getDropIndicatorTop } from "./dropTarget";
+import { useRef, useState } from "react";
+import { type DropTarget, findDropTarget, getDropIndicatorTop } from "./dropTarget";
 import type { TreeRow } from "./types";
 
 /** The drag events of one row. */
@@ -9,94 +9,34 @@ export type RowDragProps = Pick<DOMAttributes<HTMLElement>, "onDragStart" | "onD
   draggable: boolean;
 };
 
-/** Manage row drag-and-drop state for the workspace tree. */
-export function useRowDrag(visibleRows: TreeRow[]) {
-  const rowById = useMemo(() => new Map(visibleRows.map((row) => [row.id, row])), [visibleRows]);
-  const draggedRowIdRef = useRef("");
-  const draggedRowKindRef = useRef<TreeRow["kind"] | null>(null);
-  const draggedParentIdRef = useRef<string | null>(null);
-  const dropTargetRowIdRef = useRef("");
-  const [draggedRowId, setDraggedRowId] = useState("");
-  const [dropTargetRowId, setDropTargetRowId] = useState("");
-  const [dropTargetPosition, setDropTargetPosition] = useState<"before" | "after">("before");
-
-  const resetDragState = () => {
-    draggedRowIdRef.current = "";
-    draggedRowKindRef.current = null;
-    draggedParentIdRef.current = null;
-    dropTargetRowIdRef.current = "";
-    setDraggedRowId("");
-    setDropTargetRowId("");
-    setDropTargetPosition("before");
-  };
-
-  const dropIndicatorTop = useMemo(
-    () =>
-      getDropIndicatorTop({
-        draggedRowId,
-        dropTargetPosition,
-        dropTargetRowId,
-        visibleRows,
-      }),
-    [draggedRowId, dropTargetPosition, dropTargetRowId, visibleRows],
-  );
-
-  const handleDragStart = (row: TreeRow) => {
-    draggedRowIdRef.current = row.id;
-    draggedRowKindRef.current = row.kind;
-    draggedParentIdRef.current = row.parentId;
-    setDraggedRowId(row.id);
-    setDropTargetRowId("");
-    setDropTargetPosition("before");
-  };
+/** Reorders projects and workspaces by dragging their rows. */
+export function useRowDrag(rows: TreeRow[]) {
+  const draggedRef = useRef<TreeRow | null>(null);
+  const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
 
   const handleDragOver = (event: DragEvent<HTMLElement>, row: TreeRow) => {
-    const found = findDropTarget({
-      hoveredRow: row,
-      draggedRowId: draggedRowIdRef.current,
-      draggedRowKind: draggedRowKindRef.current,
-      draggedParentId: draggedParentIdRef.current,
-      rowById,
-    });
-    if (!found) {
-      return;
-    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const half = event.clientY >= rect.top + rect.height / 2 ? "bottom" : "top";
+    const target = draggedRef.current && findDropTarget(draggedRef.current, row, half);
+    // Over a row it can't land on, the last target stays.
+    if (!target) return;
 
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
-
-    const rect = event.currentTarget.getBoundingClientRect();
-    const nextPosition = found.isDescendant
-      ? "after"
-      : event.clientY >= rect.top + rect.height / 2
-        ? "after"
-        : "before";
-
-    dropTargetRowIdRef.current = found.targetRow.id;
-    setDropTargetRowId(found.targetRow.id);
-    setDropTargetPosition(nextPosition);
+    // The browser repeats this event while the pointer rests: keep the state when nothing changed.
+    setDropTarget((current) =>
+      current?.rowId === target.rowId && current.position === target.position ? current : target,
+    );
   };
 
   const handleDrop = (event: DragEvent<HTMLElement>) => {
-    const activeDraggedRowId = draggedRowIdRef.current;
-    const activeDraggedRowKind = draggedRowKindRef.current;
-    const targetRowId = dropTargetRowIdRef.current;
-    if (!activeDraggedRowId || !activeDraggedRowKind || !targetRowId || activeDraggedRowId === targetRowId) {
-      return;
-    }
-
+    if (!draggedRef.current || !dropTarget) return;
     event.preventDefault();
     event.stopPropagation();
 
-    const targetRow = rowById.get(targetRowId);
-    if (!targetRow) {
-      return;
-    }
-
-    reorderRow(activeDraggedRowId, targetRow, dropTargetPosition);
-
-    setDropTargetRowId("");
-    setDropTargetPosition("before");
+    const targetRow = rows.find((row) => row.id === dropTarget.rowId);
+    if (targetRow) moveRow(draggedRef.current, targetRow, dropTarget.position);
+    setDropTarget(null);
   };
 
   const getDragProps = (row: TreeRow): RowDragProps => ({
@@ -104,24 +44,28 @@ export function useRowDrag(visibleRows: TreeRow[]) {
     onDragStart: (event) => {
       event.stopPropagation();
       event.dataTransfer.effectAllowed = "move";
-      handleDragStart(row);
+      draggedRef.current = row;
+      setDropTarget(null);
     },
     onDragOver: (event) => handleDragOver(event, row),
     onDrop: handleDrop,
-    onDragEnd: resetDragState,
+    onDragEnd: () => {
+      draggedRef.current = null;
+      setDropTarget(null);
+    },
   });
 
-  return { dropIndicatorTop, getDragProps };
+  return { dropIndicatorTop: dropTarget && getDropIndicatorTop(dropTarget, rows), getDragProps };
 }
 
-function reorderRow(draggedRowId: string, target: TreeRow, position: "before" | "after"): void {
-  if (target.kind === "workspace") {
+function moveRow(dragged: TreeRow, target: TreeRow, position: DropTarget["position"]): void {
+  if (dragged.kind === "workspace" && target.kind === "workspace") {
     void reorderWorkspace({
-      draggedWorkspaceId: draggedRowId.replace(/^workspace:/, ""),
+      draggedWorkspaceId: dragged.workspace.id,
       targetWorkspaceId: target.workspace.id,
       position,
     });
-    return;
+  } else if (dragged.kind === "project" && target.kind === "project") {
+    void moveProject(dragged.project.id, target.project.id, position);
   }
-  void moveProject(draggedRowId.replace(/^project:/, ""), target.project.id, position);
 }

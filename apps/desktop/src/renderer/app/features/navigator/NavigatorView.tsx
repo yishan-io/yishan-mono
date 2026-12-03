@@ -3,11 +3,11 @@ import { closeWorkspace, workspaceSelectionStore } from "@renderer/domains/works
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useRef } from "react";
 import { appHotkeys } from "../../../shortcuts/appHotkeys";
-import { NavigatorOverlays } from "./NavigatorOverlays";
+import { useFoldedProjects } from "./folding/useFoldedProjects";
+import { NavigatorOverlays } from "./overlays/NavigatorOverlays";
 import { NavigatorTree } from "./tree/NavigatorTree";
-import { useFoldState } from "./useFoldState";
-import { useMarkFocusedRead } from "./useMarkFocusedRead";
-import { useTreeRows } from "./useTreeRows";
+import { useTreeRows } from "./tree/useTreeRows";
+import { useMarkSelectedRead } from "./useMarkSelectedRead";
 
 /**
  * Cross-Domain workspace navigator: renders project rows and nested workspace
@@ -19,7 +19,7 @@ import { useTreeRows } from "./useTreeRows";
 export function NavigatorView() {
   const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const listRef = useRef<HTMLDivElement | null>(null);
-  const { foldedProjectIds, setProjectFolded } = useFoldState();
+  const { foldedProjectIds, setProjectFolded } = useFoldedProjects();
   const rows = useTreeRows(foldedProjectIds);
 
   // Closes the selected workspace only while focus is in the list, so the key means "this one".
@@ -29,7 +29,7 @@ export function NavigatorView() {
     { target: listRef, ignoreInputs: true, enabled: Boolean(selectedWorkspaceId) },
   );
 
-  useMarkFocusedRead(selectedWorkspaceId);
+  useMarkSelectedRead(selectedWorkspaceId);
 
   return (
     <>

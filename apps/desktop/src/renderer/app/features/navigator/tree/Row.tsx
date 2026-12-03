@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuTriangleAlert } from "react-icons/lu";
 import { ProjectRowActions, WorkspaceRowActions } from "./RowActions";
 import { ProjectRowIcon, WorkspaceRowIcon } from "./RowIcon";
-import { getRowHandlers } from "./rowHandlers";
+import { getRowHandlers } from "./getRowHandlers";
 import type { OnFold, TreeRow } from "./types";
 import type { RowDragProps } from "./useRowDrag";
 

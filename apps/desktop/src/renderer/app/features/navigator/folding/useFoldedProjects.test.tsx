@@ -2,7 +2,7 @@
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useFoldState } from "./useFoldState";
+import { useFoldedProjects } from "./useFoldedProjects";
 
 const EMPTY_PREFERENCES = {
   version: 1,
@@ -19,13 +19,13 @@ const mocked = vi.hoisted(() => {
   return { getPreference, setPreference, sessionState, workspaceState };
 });
 
-vi.mock("../../../domains/session/state/sessionStore", () => ({
+vi.mock("../../../../domains/session/state/sessionStore", () => ({
   sessionStore: vi.fn((selector: (state: { selectedOrganizationId: string }) => unknown) =>
     selector(mocked.sessionState),
   ),
 }));
 
-vi.mock("../../../domains/workspace/state/projectStore", () => {
+vi.mock("../../../../domains/workspace/state/projectStore", () => {
   const projectStore = (
     selector: (state: {
       projects: unknown[];
@@ -58,7 +58,7 @@ vi.mock("@renderer/transport/daemon", () => ({
   },
 }));
 
-describe("useFoldState", () => {
+describe("useFoldedProjects", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     mocked.sessionState.selectedOrganizationId = "org-1";
@@ -78,7 +78,7 @@ describe("useFoldState", () => {
       by_project: { foldedProjectIds: ["project-2"] },
     });
 
-    const { result } = renderHook(() => useFoldState());
+    const { result } = renderHook(() => useFoldedProjects());
     await act(async () => {
       await vi.runAllTimersAsync();
     });
@@ -93,7 +93,7 @@ describe("useFoldState", () => {
       by_project: { foldedProjectIds: ["project-2", "project-1"] },
     });
 
-    renderHook(() => useFoldState());
+    renderHook(() => useFoldedProjects());
     await act(async () => {
       await vi.runAllTimersAsync();
     });
@@ -102,14 +102,15 @@ describe("useFoldState", () => {
   });
 
   it("pushes a debounced snapshot after a user change", async () => {
-    const { result } = renderHook(() => useFoldState());
+    const { result } = renderHook(() => useFoldedProjects());
     await act(async () => {
       await vi.runAllTimersAsync();
     });
     mocked.setPreference.mockClear();
 
     act(() => {
-      result.current.setFoldedProjectIds(["project-2", "project-1"]);
+      result.current.setProjectFolded("project-2", true);
+      result.current.setProjectFolded("project-1", true);
     });
 
     await act(async () => {
@@ -132,7 +133,7 @@ describe("useFoldState", () => {
       by_project: { foldedProjectIds: ["project-1"] },
     });
 
-    const { result, rerender } = renderHook(() => useFoldState());
+    const { result, rerender } = renderHook(() => useFoldedProjects());
     await act(async () => {
       await vi.runAllTimersAsync();
     });
@@ -152,7 +153,7 @@ describe("useFoldState", () => {
   it("does not push while the daemon is unreachable, and retries the fetch until it succeeds", async () => {
     mocked.getPreference.mockRejectedValueOnce(new Error("daemon down"));
 
-    const { result } = renderHook(() => useFoldState());
+    const { result } = renderHook(() => useFoldedProjects());
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1100);
     });
@@ -162,7 +163,7 @@ describe("useFoldState", () => {
 
     // Changes are still pushed once hydration completed via the retry.
     act(() => {
-      result.current.setFoldedProjectIds(["project-3"]);
+      result.current.setProjectFolded("project-3", true);
     });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600);
@@ -181,13 +182,13 @@ describe("useFoldState", () => {
   it("never pushes before a successful fetch so persisted state is not overwritten", async () => {
     mocked.getPreference.mockRejectedValue(new Error("daemon down"));
 
-    const { result } = renderHook(() => useFoldState());
+    const { result } = renderHook(() => useFoldedProjects());
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2500);
     });
 
     act(() => {
-      result.current.setFoldedProjectIds(["project-3"]);
+      result.current.setProjectFolded("project-3", true);
     });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600);
@@ -199,17 +200,17 @@ describe("useFoldState", () => {
   });
 
   it("coalesces rapid changes into a single debounced push", async () => {
-    const { result } = renderHook(() => useFoldState());
+    const { result } = renderHook(() => useFoldedProjects());
     await act(async () => {
       await vi.runAllTimersAsync();
     });
     mocked.setPreference.mockClear();
 
     act(() => {
-      result.current.setFoldedProjectIds(["project-1"]);
+      result.current.setProjectFolded("project-1", true);
     });
     act(() => {
-      result.current.setFoldedProjectIds(["project-1", "project-2"]);
+      result.current.setProjectFolded("project-2", true);
     });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600);
@@ -226,14 +227,14 @@ describe("useFoldState", () => {
   });
 
   it("cancels a pending push when the organization switches", async () => {
-    const { result, rerender } = renderHook(() => useFoldState());
+    const { result, rerender } = renderHook(() => useFoldedProjects());
     await act(async () => {
       await vi.runAllTimersAsync();
     });
     mocked.setPreference.mockClear();
 
     act(() => {
-      result.current.setFoldedProjectIds(["project-1"]);
+      result.current.setProjectFolded("project-1", true);
     });
     expect(mocked.setPreference).not.toHaveBeenCalled();
 
@@ -249,14 +250,14 @@ describe("useFoldState", () => {
   });
 
   it("flushes a pending push on unmount so the last fold change survives a restart", async () => {
-    const { result, unmount } = renderHook(() => useFoldState());
+    const { result, unmount } = renderHook(() => useFoldedProjects());
     await act(async () => {
       await vi.runAllTimersAsync();
     });
     mocked.setPreference.mockClear();
 
     act(() => {
-      result.current.setFoldedProjectIds(["project-1"]);
+      result.current.setProjectFolded("project-1", true);
     });
     expect(mocked.setPreference).not.toHaveBeenCalled();
 
@@ -271,5 +272,19 @@ describe("useFoldState", () => {
         by_project: expect.objectContaining({ foldedProjectIds: ["project-1"] }),
       }),
     });
+  });
+
+  it("saves nothing on unmount when a change was undone before it was saved", async () => {
+    const { result, unmount } = renderHook(() => useFoldedProjects());
+    await act(async () => {
+      await vi.runAllTimersAsync();
+    });
+
+    act(() => result.current.setProjectFolded("project-1", true));
+    act(() => result.current.setProjectFolded("project-1", false));
+    unmount();
+    await act(async () => {});
+
+    expect(mocked.setPreference).not.toHaveBeenCalled();
   });
 });

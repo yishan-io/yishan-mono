@@ -1,19 +1,19 @@
+import { agentTone, chatStore } from "@renderer/domains/agent";
+import { gitProjectionStore } from "@renderer/domains/git";
 import {
   filterVisibleProjects,
+  orderNavigatorWorkspaces,
+  resolveWorkspaceListDisplayName,
   supportsGitFeatures,
   useProjects,
   useVisibleProjectIds,
+  useWorkspaces,
 } from "@renderer/domains/workspace";
-
-import { agentTone, chatStore } from "@renderer/domains/agent";
-import { gitProjectionStore } from "@renderer/domains/git";
-import { orderNavigatorWorkspaces, useWorkspaces } from "@renderer/domains/workspace";
-import { resolveWorkspaceListDisplayName } from "@renderer/domains/workspace";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { buildTreeRows } from "./tree/treeRows";
-import type { TreeRow, TreeWorkspace } from "./tree/types";
+import { buildTreeRows } from "./buildTreeRows";
+import type { TreeRow, TreeWorkspace } from "./types";
 
 /** Derives the navigator's visible rows from the projects, workspaces and their live state. */
 export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
@@ -36,7 +36,7 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
       orderNavigatorWorkspaces(filteredProjects, workspaces).map(
         ({ workspace, projectId, localDisplayWorkspaceId }) => {
           if (projectId === LOCAL_FOLDER_PROJECT_ID) {
-            // Folder rows render under the dedicated "Local Folders" group (useVisibleWorkspaceTree).
+            // Folder rows render under the dedicated "Local Folders" group.
             return {
               id: workspace.id,
               name: resolveWorkspaceListDisplayName(workspace, ""),

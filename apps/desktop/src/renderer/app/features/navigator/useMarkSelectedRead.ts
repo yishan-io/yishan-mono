@@ -2,7 +2,7 @@ import { chatStore } from "@renderer/domains/agent";
 import { useEffect, useState } from "react";
 
 /** Marks the selected workspace's notifications read while the app window has focus. */
-export function useMarkFocusedRead(selectedWorkspaceId: string) {
+export function useMarkSelectedRead(selectedWorkspaceId: string) {
   const workspaceUnreadToneByWorkspaceId = chatStore((state) => state.workspaceUnreadToneByWorkspaceId);
   const [isAppFocused, setIsAppFocused] = useState(() => document.hasFocus());
 

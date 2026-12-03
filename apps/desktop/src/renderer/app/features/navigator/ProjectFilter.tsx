@@ -14,46 +14,45 @@ import {
   Typography,
 } from "@mui/material";
 import { projectPath, setVisibleProjectIds, useProjects, useVisibleProjectIds } from "@renderer/domains/workspace";
-
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuEye } from "react-icons/lu";
 
-/** Returns true when a repository row matches the quick-search keyword. */
-function matchesSearch(repoName: string, repoPath: string, keyword: string): boolean {
+/** Returns true when a project matches the quick-search keyword. */
+function matchesSearch(name: string, path: string, keyword: string): boolean {
   const normalizedKeyword = keyword.trim().toLowerCase();
   if (!normalizedKeyword) {
     return true;
   }
 
-  return repoName.toLowerCase().includes(normalizedKeyword) || repoPath.toLowerCase().includes(normalizedKeyword);
+  return name.toLowerCase().includes(normalizedKeyword) || path.toLowerCase().includes(normalizedKeyword);
 }
 
-/** Renders the repo filter trigger and popover with select-all control and quick search. */
+/** Renders the project filter trigger and popover with select-all control and quick search. */
 export function ProjectFilter() {
   const { t } = useTranslation();
-  const repos = useProjects();
-  const displayRepoIds = useVisibleProjectIds() ?? [];
-  const [repoFilterAnchor, setRepoFilterAnchor] = useState<HTMLElement | null>(null);
-  const [repoQuickSearch, setRepoQuickSearch] = useState("");
+  const projects = useProjects();
+  const visibleIds = useVisibleProjectIds() ?? [];
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [search, setSearch] = useState("");
 
   const handleSelectAll = () => {
-    setVisibleProjectIds(repos.map((repo) => repo.id));
+    setVisibleProjectIds(projects.map((project) => project.id));
   };
 
   return (
     <>
       <Tooltip title={t("project.actions.pin")}>
-        <IconButton aria-label={t("project.actions.pin")} onClick={(event) => setRepoFilterAnchor(event.currentTarget)}>
+        <IconButton aria-label={t("project.actions.pin")} onClick={(event) => setAnchor(event.currentTarget)}>
           <LuEye size={15} />
         </IconButton>
       </Tooltip>
       <Popover
-        open={Boolean(repoFilterAnchor)}
-        anchorEl={repoFilterAnchor}
+        open={Boolean(anchor)}
+        anchorEl={anchor}
         onClose={() => {
-          setRepoFilterAnchor(null);
-          setRepoQuickSearch("");
+          setAnchor(null);
+          setSearch("");
         }}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
@@ -100,11 +99,11 @@ export function ProjectFilter() {
             </Button>
           </Stack>
           <TextField
-            value={repoQuickSearch}
+            value={search}
             fullWidth
             autoFocus
             placeholder={t("project.pin.searchPlaceholder")}
-            onChange={(event) => setRepoQuickSearch(event.target.value)}
+            onChange={(event) => setSearch(event.target.value)}
             size="xs"
             slotProps={{
               htmlInput: {
@@ -113,14 +112,14 @@ export function ProjectFilter() {
             }}
           />
           <List dense disablePadding sx={{ mt: 1, maxHeight: 260, overflowY: "auto" }}>
-            {repos
-              .filter((repo) => matchesSearch(repo.name, projectPath(repo), repoQuickSearch))
-              .map((repo) => {
-                const checked = displayRepoIds.includes(repo.id);
-                const isLastSelected = checked && displayRepoIds.length === 1;
+            {projects
+              .filter((project) => matchesSearch(project.name, projectPath(project), search))
+              .map((project) => {
+                const checked = visibleIds.includes(project.id);
+                const isLastSelected = checked && visibleIds.length === 1;
 
                 return (
-                  <ListItem key={repo.id} disablePadding>
+                  <ListItem key={project.id} disablePadding>
                     <ListItemButton
                       disabled={isLastSelected}
                       onClick={() => {
@@ -128,10 +127,10 @@ export function ProjectFilter() {
                           return;
                         }
                         setVisibleProjectIds((currentIds) => {
-                          if (currentIds.includes(repo.id)) {
-                            return currentIds.length === 1 ? currentIds : currentIds.filter((id) => id !== repo.id);
+                          if (currentIds.includes(project.id)) {
+                            return currentIds.length === 1 ? currentIds : currentIds.filter((id) => id !== project.id);
                           }
-                          return [...currentIds, repo.id];
+                          return [...currentIds, project.id];
                         });
                       }}
                       sx={{ py: 0, px: 0.5, minHeight: 28 }}
@@ -144,7 +143,7 @@ export function ProjectFilter() {
                         disableRipple
                         sx={{ p: 0.5, mr: 0.5, "& .MuiSvgIcon-root": { fontSize: 18 } }}
                       />
-                      <ListItemText primary={repo.name} />
+                      <ListItemText primary={project.name} />
                     </ListItemButton>
                   </ListItem>
                 );

@@ -5,7 +5,7 @@ import { GitChangeTotals } from "@renderer/ui/git/GitChangeTotals";
 import { useTranslation } from "react-i18next";
 import { LuArchive, LuEllipsis, LuPlus } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
-import { openCreateWorkspace, openOverlay } from "../overlayStore";
+import { openCreateWorkspace, openOverlay } from "../overlays/overlayStore";
 import type { TreeProject, TreeWorkspace } from "./types";
 
 /** A workspace row's change totals, replaced by its close button on hover. */

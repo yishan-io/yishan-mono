@@ -1,6 +1,6 @@
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { describe, expect, it } from "vitest";
-import { buildTreeRows } from "./treeRows";
+import { buildTreeRows } from "./buildTreeRows";
 import type { TreeProject, TreeWorkspace } from "./types";
 
 const folders: TreeWorkspace[] = [

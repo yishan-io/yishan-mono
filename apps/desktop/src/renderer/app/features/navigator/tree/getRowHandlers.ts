@@ -1,6 +1,6 @@
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import type { MouseEvent } from "react";
-import { hoverWorkspace, openOverlay, unhoverWorkspace } from "../overlayStore";
+import { hoverWorkspace, openOverlay, unhoverWorkspace } from "../overlays/overlayStore";
 import type { OnFold, TreeRow } from "./types";
 
 /** What a click, right click and hover on one row do. */
