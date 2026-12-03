@@ -156,7 +156,6 @@
     "workspaceStatus": {
       "provisioning": "Provisioning",
       "active": "Active",
-      "closing": "Closing",
       "closed": "Closed"
     }
   }

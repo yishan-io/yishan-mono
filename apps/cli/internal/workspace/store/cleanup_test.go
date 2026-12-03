@@ -185,7 +185,7 @@ func TestCleanups_ClaimAgentSummaryIsAtomicAndPersistent(t *testing.T) {
 	}
 }
 
-func TestCleanups_CloseMovesWorkspaceAndQueueTogether(t *testing.T) {
+func TestCleanups_AcceptCloseClosesWorkspaceAndQueuesCleanup(t *testing.T) {
 	ctx := context.Background()
 	database := openCleanupStoreTestDB(t)
 	cleanups, workspaces := NewCleanups(database), NewWorkspaces(database)
@@ -201,7 +201,7 @@ func TestCleanups_CloseMovesWorkspaceAndQueueTogether(t *testing.T) {
 	); err != nil {
 		t.Fatalf("accept close: %v", err)
 	}
-	assertCloseState(t, cleanups, workspaces, workspace.StatusClosing, 1)
+	assertCloseState(t, cleanups, workspaces, workspace.StatusClosed, 1)
 
 	if err := cleanups.ClearPostHook(ctx, "ws"); err != nil {
 		t.Fatalf("clear post hook: %v", err)
@@ -210,8 +210,8 @@ func TestCleanups_CloseMovesWorkspaceAndQueueTogether(t *testing.T) {
 		t.Fatalf("post hook still queued: %+v, %v", items, err)
 	}
 
-	if err := cleanups.FinishClose(ctx, "ws"); err != nil {
-		t.Fatalf("finish close: %v", err)
+	if err := cleanups.Remove("ws"); err != nil {
+		t.Fatalf("remove cleanup: %v", err)
 	}
 	assertCloseState(t, cleanups, workspaces, workspace.StatusClosed, 0)
 }
@@ -220,7 +220,7 @@ func TestCleanups_FailedAcceptLeavesNothingQueued(t *testing.T) {
 	ctx := context.Background()
 	database := openCleanupStoreTestDB(t)
 	cleanups := NewCleanups(database)
-	if _, err := database.Exec(`CREATE TRIGGER block_closing BEFORE UPDATE ON workspaces
+	if _, err := database.Exec(`CREATE TRIGGER block_close BEFORE UPDATE ON workspaces
 		BEGIN SELECT RAISE(ABORT, 'blocked'); END`); err != nil {
 		t.Fatalf("create trigger: %v", err)
 	}

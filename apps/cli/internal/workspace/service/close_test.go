@@ -136,10 +136,10 @@ func TestCloseLocalNode_RecordSequence(t *testing.T) {
 	if !ok || closeResult.WorkspaceID != "ws-close-1" {
 		t.Fatalf("close result = %#v, want workspaceId ws-close-1", result)
 	}
-	if closeResult.Workspace.Status != "closing" {
-		t.Fatalf("close result workspace entry = %#v, want status closing", closeResult.Workspace)
+	if closeResult.Workspace.Status != "closed" {
+		t.Fatalf("close result workspace entry = %#v, want status closed", closeResult.Workspace)
 	}
-	waitForWorkspaceStatus(t, store, "ws-close-1", workspace.StatusClosed)
+	waitForCleanup(t, s)
 
 	// Workspace records are local only: api-service is never told.
 	if statuses := recorder.closeStatuses(); len(statuses) != 0 {
@@ -156,19 +156,19 @@ func TestCloseLocalNode_RecordSequence(t *testing.T) {
 	}
 }
 
-func waitForWorkspaceStatus(t *testing.T, store *workspacestore.Workspaces, id string, want workspace.Status) {
+func waitForCleanup(t *testing.T, s *Service) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		row, err := store.Get(context.Background(), id)
+		items, err := s.deps.CleanupStore.List()
 		if err != nil {
-			t.Fatalf("get persisted workspace: %v", err)
+			t.Fatalf("list pending cleanups: %v", err)
 		}
-		if row.Status == want {
+		if len(items) == 0 {
 			return
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("workspace status = %q, want %q", row.Status, want)
+			t.Fatalf("workspace cleanup did not finish: %+v", items)
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
@@ -189,8 +189,8 @@ func TestAcceptClose_HidesWorkspaceAndUnlinksBeforeCleanup(t *testing.T) {
 	}
 
 	row, err := s.deps.WorkspaceStore.Get(context.Background(), "ws-accept")
-	if err != nil || row.Status != workspace.StatusClosing {
-		t.Fatalf("workspace status = %q, %v, want closing", row.Status, err)
+	if err != nil || row.Status != workspace.StatusClosed {
+		t.Fatalf("workspace status = %q, %v, want closed", row.Status, err)
 	}
 	task, err := taskRepository.Get(context.Background(), "task-1")
 	if err != nil || task.HasActiveWorkspace {

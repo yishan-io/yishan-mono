@@ -14,7 +14,7 @@ import (
 
 // runCleanup runs one queued cleanup, for the close that queued it and for
 // every retry. Cleanups of one workspace never overlap. A failed cleanup stays
-// in the queue and its workspace stays closing.
+// in the queue.
 func (s *Service) runCleanup(ctx context.Context, item workspacestore.PendingCleanup) {
 	if !s.claimCleanup(item.WorkspaceID) {
 		return
@@ -75,7 +75,7 @@ func (s *Service) cleanUp(ctx context.Context, item workspacestore.PendingCleanu
 		return false, err
 	}
 	s.commitAgentCleanup(handle)
-	finishErr := s.finishCleanup(ctx, item.WorkspaceID)
+	finishErr := s.finishCleanup(item.WorkspaceID)
 	return finishErr == nil, errors.Join(err, finishErr)
 }
 
@@ -140,13 +140,10 @@ func (s *Service) runPostHook(ctx context.Context, item workspacestore.PendingCl
 	return nil
 }
 
-func (s *Service) finishCleanup(ctx context.Context, workspaceID string) error {
+func (s *Service) finishCleanup(workspaceID string) error {
 	s.clearAgentUsage(workspaceID)
-	if s.deps.CleanupStore == nil {
-		return s.MarkClosed(ctx, workspaceID)
-	}
-	if err := s.deps.CleanupStore.FinishClose(ctx, workspaceID); err != nil {
-		return fmt.Errorf("finish workspace close: %w", err)
+	if err := s.removeCleanup(workspaceID); err != nil {
+		return fmt.Errorf("remove finished workspace cleanup: %w", err)
 	}
 	return nil
 }

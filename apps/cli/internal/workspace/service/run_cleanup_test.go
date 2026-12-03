@@ -29,7 +29,7 @@ func newRetryFixture(
 		ID:        request.WorkspaceID,
 		LocalPath: path,
 		Kind:      workspace.KindWorktree,
-		Status:    workspace.StatusClosing,
+		Status:    workspace.StatusClosed,
 		State:     workspace.StateActive,
 	}); err != nil {
 		t.Fatal(err)
@@ -147,34 +147,19 @@ func TestSummarizeClosingAgents_OnlyClaimantRunsSideEffect(t *testing.T) {
 	}
 }
 
-func TestCleanUp_PersistedWorkspaceWithoutHydratedRuntime(t *testing.T) {
-	database := openMigratedTestDB(t)
-	svc := newBehaviorHandler(t, nil, "node-1", database)
-	store := workspacestore.NewWorkspaces(database)
-	workspaceID := "persisted-only"
-	path := t.TempDir()
-	if err := store.Create(context.Background(), &workspace.Record{
-		ID: workspaceID, Kind: workspace.KindWorktree, Status: "active",
-		LocalPath: path,
-	}); err != nil {
-		t.Fatalf("create persisted workspace: %v", err)
+func TestCleanUp_WithoutOpenWorkspace(t *testing.T) {
+	path := createRetryWorktree(t)
+	svc, _, request := newRetryFixture(t, path)
+	svc.deps.Registry.Remove(request.WorkspaceID) // a retry after a restart
+	if finished, err := svc.cleanUp(context.Background(), request); err != nil || !finished {
+		t.Fatalf("clean up without runtime: %t, %v", finished, err)
 	}
 
-	// Startup retries can run before this persisted workspace is hydrated.
-	svc.deps.Registry = nil
-	if _, err := svc.cleanUp(context.Background(), workspacestore.PendingCleanup{
-		WorkspaceID: workspaceID,
-		Path:        path,
-	}); err != nil {
-		t.Fatalf("retry persisted cleanup without runtime: %v", err)
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("worktree not removed: %v", err)
 	}
-
-	persisted, err := store.Get(context.Background(), workspaceID)
-	if err != nil {
-		t.Fatalf("get closed workspace: %v", err)
-	}
-	if persisted.Status != workspace.StatusClosed {
-		t.Fatalf("persisted status = %q, want %q", persisted.Status, workspace.StatusClosed)
+	if items, err := svc.deps.CleanupStore.List(); err != nil || len(items) != 0 {
+		t.Fatalf("cleanup still queued: %+v, %v", items, err)
 	}
 }
 
@@ -194,8 +179,8 @@ func TestCleanUp_StopFailureKeepsWorktreeAndDoesNotReopen(t *testing.T) {
 		t.Fatalf("stop failure did not keep the worktree: stat %v, aborts %d", err, aborts)
 	}
 	row, err := store.Get(context.Background(), request.WorkspaceID)
-	if err != nil || row.Status != workspace.StatusClosing {
-		t.Fatalf("workspace status = %q, %v, want closing", row.Status, err)
+	if err != nil || row.Status != workspace.StatusClosed {
+		t.Fatalf("workspace status = %q, %v, want closed", row.Status, err)
 	}
 	if _, found := svc.deps.Registry.Get(request.WorkspaceID); found {
 		t.Fatal("failed cleanup reopened the workspace")

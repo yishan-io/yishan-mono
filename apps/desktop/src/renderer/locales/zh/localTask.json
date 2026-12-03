@@ -156,7 +156,6 @@
     "workspaceStatus": {
       "provisioning": "正在准备",
       "active": "活跃",
-      "closing": "正在关闭",
       "closed": "已关闭"
     }
   }

@@ -23,7 +23,7 @@ func (s *Service) Close(ctx context.Context, req workspace.CloseCommand) (rpc.Wo
 	}
 	go s.runCleanup(s.background, item)
 	return rpc.WorkspaceCloseResult{
-		Workspace:   rpc.WorkspaceClosedRef{ID: req.WorkspaceID, Status: string(workspace.StatusClosing)},
+		Workspace:   rpc.WorkspaceClosedRef{ID: req.WorkspaceID, Status: string(workspace.StatusClosed)},
 		WorkspaceID: req.WorkspaceID,
 	}, nil
 }
@@ -49,7 +49,7 @@ func (s *Service) acceptClose(
 	}
 	if s.deps.UnlinkLocalTaskWorkspace != nil {
 		if err := s.deps.UnlinkLocalTaskWorkspace(ctx, ws.ID); err != nil {
-			log.Warn().Err(err).Str("workspaceId", ws.ID).Msg("failed to unlink the Local Task of a closing workspace")
+			log.Warn().Err(err).Str("workspaceId", ws.ID).Msg("failed to unlink the Local Task of a closed workspace")
 		}
 	}
 	return item, nil

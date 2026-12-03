@@ -21,14 +21,13 @@ const (
 )
 
 // Status is the workspace record lifecycle status, mirroring the api-service
-// transition contract: provisioning → active → closing → closed, with
-// closing → active as the failed-teardown revert.
+// transition contract: provisioning → active → closed. A closed workspace whose
+// worktree is not removed yet has an entry in the pending cleanups.
 type Status string
 
 const (
 	StatusProvisioning Status = "provisioning"
 	StatusActive       Status = "active"
-	StatusClosing      Status = "closing"
 	StatusClosed       Status = "closed"
 )
 

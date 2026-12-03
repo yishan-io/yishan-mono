@@ -131,8 +131,6 @@ func workspaceDisplayStatus(status string) WorkspaceDisplayStatus {
 		return WorkspaceDisplayStatusProvisioning
 	case workspace.StatusActive:
 		return WorkspaceDisplayStatusActive
-	case workspace.StatusClosing:
-		return WorkspaceDisplayStatusClosing
 	default:
 		return WorkspaceDisplayStatusClosed
 	}
