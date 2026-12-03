@@ -7,7 +7,6 @@ import { useFoldedProjects } from "./folding/useFoldedProjects";
 import { NavigatorPopups } from "./popups/NavigatorPopups";
 import { NavigatorTree } from "./tree/NavigatorTree";
 import { useTreeRows } from "./tree/useTreeRows";
-import { useMarkSelectedRead } from "./useMarkSelectedRead";
 
 /**
  * Cross-Domain workspace navigator: renders project rows and nested workspace
@@ -28,8 +27,6 @@ export function NavigatorView() {
     () => void closeWorkspace(workspaceSelectionStore.getState().activeWorkspaceId),
     { target: listRef, ignoreInputs: true, enabled: Boolean(selectedWorkspaceId) },
   );
-
-  useMarkSelectedRead(selectedWorkspaceId);
 
   return (
     <>

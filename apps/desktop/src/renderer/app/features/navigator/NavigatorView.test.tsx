@@ -60,7 +60,6 @@ const mocked = vi.hoisted(() => {
       deleteProject: (input: { projectId: string }) => Promise<void>;
       workspaceAgentStatusByWorkspaceId: Record<string, "running" | "waiting_input">;
       workspaceUnreadToneByWorkspaceId: Record<string, "success" | "error">;
-      markWorkspaceNotificationsRead: (workspaceId: string) => void;
       progressByWorkspaceId: Record<string, { isComplete: boolean }>;
     };
   } = {
@@ -87,21 +86,9 @@ const mocked = vi.hoisted(() => {
       deleteProject: async () => undefined,
       workspaceAgentStatusByWorkspaceId: {},
       workspaceUnreadToneByWorkspaceId: {},
-      markWorkspaceNotificationsRead: () => {},
       progressByWorkspaceId: {},
     },
   };
-
-  const markWorkspaceNotificationsRead = vi.fn((workspaceId: string) => {
-    const trimmedWorkspaceId = workspaceId.trim();
-    if (!trimmedWorkspaceId) {
-      return;
-    }
-
-    const { [trimmedWorkspaceId]: _removed, ...rest } = stateRef.current.workspaceUnreadToneByWorkspaceId;
-    stateRef.current.workspaceUnreadToneByWorkspaceId = rest;
-  });
-  stateRef.current.markWorkspaceNotificationsRead = markWorkspaceNotificationsRead;
 
   const workspaceStore = Object.assign(
     vi.fn((selector: (state: typeof stateRef.current) => unknown) => selector(stateRef.current)),
@@ -118,7 +105,6 @@ const mocked = vi.hoisted(() => {
     setLastUsedExternalAppId,
     openEntryInExternalApp,
     listDetectedExternalAppIds,
-    markWorkspaceNotificationsRead,
     setWorkspaceCurrentBranch: vi.fn((workspaceId: string, branch: string) => {
       stateRef.current.currentBranchByWorkspaceId = {
         ...stateRef.current.currentBranchByWorkspaceId,
@@ -450,7 +436,6 @@ function renderFolderList() {
     deleteProject: mocked.deleteProject,
     workspaceAgentStatusByWorkspaceId: {},
     workspaceUnreadToneByWorkspaceId: {},
-    markWorkspaceNotificationsRead: mocked.markWorkspaceNotificationsRead,
     progressByWorkspaceId: {},
   };
 
@@ -523,7 +508,6 @@ function renderRepoList(
     deleteProject: mocked.deleteProject,
     workspaceAgentStatusByWorkspaceId: {},
     workspaceUnreadToneByWorkspaceId: {},
-    markWorkspaceNotificationsRead: mocked.markWorkspaceNotificationsRead,
     progressByWorkspaceId: {},
   };
 
@@ -670,7 +654,6 @@ describe("NavigatorView", () => {
       deleteProject: mocked.deleteProject,
       workspaceAgentStatusByWorkspaceId: {},
       workspaceUnreadToneByWorkspaceId: {},
-      markWorkspaceNotificationsRead: mocked.markWorkspaceNotificationsRead,
     };
     renderNavigatorView();
 
@@ -1126,21 +1109,6 @@ describe("NavigatorView", () => {
 
     const failedBadge = screen.getByTestId("workspace-status-failed-badge-workspace-1");
     expect(failedBadge).toBeTruthy();
-  });
-
-  it("clears unread indicator after opening that workspace while app is focused", () => {
-    const { rerender } = renderRepoList([], undefined, "workspace-2");
-    mocked.stateRef.current.workspaceUnreadToneByWorkspaceId = { "workspace-1": "success" };
-    rerender(<NavigatorView />);
-    expect(screen.getByTestId("workspace-status-done-badge-workspace-1")).toBeTruthy();
-
-    mocked.stateRef.current.selectedWorkspaceId = "workspace-1";
-    act(() => {
-      window.dispatchEvent(new Event("focus"));
-    });
-    rerender(<NavigatorView />);
-
-    expect(screen.queryByTestId("workspace-status-done-badge-workspace-1")).toBeNull();
   });
 
   it("shows workspace info popover on hover and hides it on mouse leave", async () => {
