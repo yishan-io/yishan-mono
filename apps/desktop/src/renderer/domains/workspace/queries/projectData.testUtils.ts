@@ -1,7 +1,7 @@
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
-import { projectKeys } from "../queries/projectKeys";
+import { projectKeys } from "./projectKeys";
 
 /**
  * Test seeding for project data. Writes the cached projects of the current

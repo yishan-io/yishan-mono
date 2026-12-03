@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { workspaceStore } from "@renderer/domains/workspace";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

@@ -2,7 +2,7 @@ import { getQueryScope, useQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { useQueryCacheData, useQueryCacheLoaded } from "@renderer/query/useQueryCacheData";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
-import { EMPTY_PROJECTS, projectKeys } from "../queries/projectKeys";
+import { EMPTY_PROJECTS, projectKeys } from "./projectKeys";
 
 /**
  * Reads of project data for other Domains and App. The data is the daemon's

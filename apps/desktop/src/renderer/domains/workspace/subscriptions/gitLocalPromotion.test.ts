@@ -23,11 +23,11 @@ vi.mock("@renderer/transport/daemon", async () => {
   return mockDaemonCalls({ "git.inspectPath": mocks.inspectGitRepositoryPath });
 });
 vi.mock("@renderer/transport/daemon/events", () => ({ subscribeDaemonEvent: mocks.subscribe }));
-vi.mock("../state/workspaceLookups", () => ({
+vi.mock("../queries/workspaceLookups", () => ({
   getWorkspaces: () => mocks.workspaceState.workspaces,
   isWorkspaceListLoaded: () => mocks.isLoaded,
 }));
-vi.mock("../state/projectLookups", () => ({
+vi.mock("../queries/projectLookups", () => ({
   getProjects: () => mocks.projectState.projects,
 }));
 vi.mock("../commands/promoteGitLocalProject", () => ({ promoteGitLocalProject: mocks.promoteGitLocalProject }));

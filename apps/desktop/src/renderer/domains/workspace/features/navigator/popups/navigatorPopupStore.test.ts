@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { seedProjects } from "../../../state/projectStore.testUtils";
+import { seedProjects } from "../../../queries/projectData.testUtils";
+import { seedWorkspaces } from "../../../queries/workspaceData.testUtils";
 import { workspaceStore } from "../../../state/workspaceStore";
-import { seedWorkspaces } from "../../../state/workspaceStore.testUtils";
 import { closeAllPopups, navigatorPopupStore, openCreateWorkspace } from "./navigatorPopupStore";
 
 const initialWorkspaceState = workspaceStore.getState();

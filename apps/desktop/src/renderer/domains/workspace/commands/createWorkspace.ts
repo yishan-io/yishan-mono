@@ -1,7 +1,7 @@
 import { i18n } from "@renderer/i18n";
 import { daemonClient } from "@renderer/transport/daemon";
 import { projectPath } from "../project/projectRules";
-import { getProject } from "../state/projectLookups";
+import { getProject } from "../queries/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceStore } from "../state/workspaceStore";

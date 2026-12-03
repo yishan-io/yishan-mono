@@ -202,8 +202,8 @@ vi.mock("@renderer/domains/git/commands/gitCommands", () => ({
   getGitAuthorName: vi.fn(),
 }));
 
-vi.mock("@renderer/domains/workspace/state/workspaceLookups", async () =>
-  (await import("@renderer/domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+vi.mock("@renderer/domains/workspace/queries/workspaceLookups", async () =>
+  (await import("@renderer/domains/workspace/queries/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
     () => mocks.workspaceStore.getState().workspaces as never,
   ),
 );

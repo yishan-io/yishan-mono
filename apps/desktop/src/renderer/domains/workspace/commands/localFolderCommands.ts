@@ -2,7 +2,7 @@ import { getQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { WorkspaceImportLocalPathFolder, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
-import { getWorkspaces } from "../state/workspaceLookups";
+import { getWorkspaces } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
 import { invalidateWorkspaceViews } from "../viewInvalidation";
 import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./openWorkspaceEntries";

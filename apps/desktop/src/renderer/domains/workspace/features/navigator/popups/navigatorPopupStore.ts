@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import { isFolderWorkspace } from "../../../project/localFolder";
 import { supportsGitFeatures } from "../../../project/projectRules";
-import { getProject, getVisibleProjects } from "../../../state/projectLookups";
-import { getWorkspace } from "../../../state/workspaceLookups";
+import { getProject, getVisibleProjects } from "../../../queries/projectLookups";
+import { getWorkspace } from "../../../queries/workspaceLookups";
 import { workspaceStore } from "../../../state/workspaceStore";
 
 /** Where a menu opens: at an element or at the pointer. */

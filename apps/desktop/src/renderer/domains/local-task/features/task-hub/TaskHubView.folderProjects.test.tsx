@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { getProjects } from "@renderer/domains/workspace/state/projectLookups";
-import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
-import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
+import { getProjects } from "@renderer/domains/workspace/queries/projectLookups";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { toastStore } from "@renderer/toast/toastStore";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

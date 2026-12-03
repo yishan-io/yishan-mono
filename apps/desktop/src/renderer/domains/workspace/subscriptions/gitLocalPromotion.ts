@@ -3,8 +3,8 @@ import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
 import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { promoteGitLocalProject } from "../commands/promoteGitLocalProject";
-import { getProjects } from "../state/projectLookups";
-import { getWorkspaces, isWorkspaceListLoaded } from "../state/workspaceLookups";
+import { getProjects } from "../queries/projectLookups";
+import { getWorkspaces, isWorkspaceListLoaded } from "../queries/workspaceLookups";
 
 /**
  * Promotes git-local projects whose checkout got an origin remote. Checks all

@@ -1,6 +1,6 @@
 import { sessionStore } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
-import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
+import { getProjects, getVisibleProjectIds } from "../queries/projectLookups";
 import { updateCachedProjects } from "./projectCache";
 
 function applyHidden(hiddenById: Record<string, boolean>): void {

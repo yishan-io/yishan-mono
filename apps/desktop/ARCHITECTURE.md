@@ -62,7 +62,7 @@ A Domain uses only the directories its responsibilities require:
 |---|---|
 | `features/<use-case>/` | One use case or smart UI group, including its local UI, Hooks, State, types and helpers |
 | `hooks/` | React behavior or lifecycle shared by several Features |
-| `queries/` | react-query keys and `queryOptions` for the Domain's server data (no React) |
+| `queries/` | react-query keys, `queryOptions` and cache lookups for the Domain's server data; no components |
 | `state/` | Client state (selections, filters, streaming data) and synchronous actions |
 | `commands/` | Business operations that add coordination or policy |
 | `subscriptions/` | Reactions to asynchronous facts owned by the Domain |
@@ -119,7 +119,7 @@ Daemon and REST request/response data lives in react-query
 Data that many Domains read outside React follows `domains/workspace`
 (projects and workspaces):
 
-- **Reads** go through lookups in `state/<domain>Lookups.ts`: `getX()` for
+- **Reads** go through lookups in `queries/<domain>Lookups.ts`: `getX()` for
   commands and `useX()` for views, both reading the current scope's cache
   (`useQueryCacheData`, so no provider is needed). Other Domains import the
   lookups, never the query keys. A lookup that combines two queries returns
@@ -141,7 +141,7 @@ Data that many Domains read outside React follows `domains/workspace`
   the cache by a pure function (`workspace/navigation/navigatorOrder.ts`), never written
   back into a Store from a render effect.
 - **Tests** seed the cache with `seedProjects` / `seedWorkspaces`
-  (`state/*Store.testUtils.ts`); the global test setup clears the cache after
+  (`queries/*Data.testUtils.ts`); the global test setup clears the cache after
   each test. Tests that mock a Domain build its lookups with
   `createProjectLookupsMock` / `createWorkspaceLookupsMock`.
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { workspaceStore } from "@renderer/domains/workspace";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";

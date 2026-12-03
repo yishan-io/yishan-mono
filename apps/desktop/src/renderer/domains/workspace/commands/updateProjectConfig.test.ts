@@ -4,9 +4,9 @@ import { apiMocks, rpcMocks, setupProjectDaemonTests } from "./projectDaemon.tes
 
 import { sessionStore } from "@renderer/domains/session";
 import { describe, expect, it, vi } from "vitest";
-import { getProjects } from "../state/projectLookups";
-import { seedProjects } from "../state/projectStore.testUtils";
-import { seedWorkspaces } from "../state/workspaceStore.testUtils";
+import { seedProjects } from "../queries/projectData.testUtils";
+import { getProjects } from "../queries/projectLookups";
+import { seedWorkspaces } from "../queries/workspaceData.testUtils";
 import { updateProjectConfig } from "./updateProjectConfig";
 
 describe("updateProjectConfig", () => {

@@ -7,9 +7,9 @@ import { apiMocks, rpcMocks, setupProjectDaemonTests } from "./projectDaemon.tes
 import { sessionStore } from "@renderer/domains/session";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { describe, expect, it, vi } from "vitest";
-import { getWorkspaces } from "../state/workspaceLookups";
+import { seedWorkspaces } from "../queries/workspaceData.testUtils";
+import { getWorkspaces } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
-import { seedWorkspaces } from "../state/workspaceStore.testUtils";
 import { createProject } from "./createProject";
 
 describe("createProject", () => {

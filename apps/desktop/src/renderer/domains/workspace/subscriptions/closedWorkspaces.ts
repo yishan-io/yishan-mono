@@ -1,6 +1,6 @@
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
-import { getWorkspaces, isWorkspaceListLoaded } from "../state/workspaceLookups";
+import { getWorkspaces, isWorkspaceListLoaded } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
 
 const scopeKey = () => {

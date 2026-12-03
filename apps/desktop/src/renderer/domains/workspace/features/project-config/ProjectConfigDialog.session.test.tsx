@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
-import { buildProject, seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
-import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { buildProject, seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { initI18n } from "@renderer/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { getProjects, useProject } from "../../state/projectLookups";
+import { getProjects, useProject } from "../../queries/projectLookups";
 import { ProjectConfigDialog } from "./ProjectConfigDialog";
 import { useConfigDraft } from "./useConfigDraft";
 

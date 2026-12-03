@@ -2,10 +2,10 @@
 
 import "./CreateWorkspaceDialog.testSetup";
 import { sessionStore } from "@renderer/domains/session";
-import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
+import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { getProjects } from "../../state/projectLookups";
+import { getProjects } from "../../queries/projectLookups";
 import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import {
   branchList,

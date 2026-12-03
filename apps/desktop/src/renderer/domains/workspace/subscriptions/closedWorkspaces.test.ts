@@ -1,7 +1,7 @@
 import { sessionStore } from "@renderer/domains/session";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildWorkspace, seedWorkspaces } from "../queries/workspaceData.testUtils";
 import { workspaceStore } from "../state/workspaceStore";
-import { buildWorkspace, seedWorkspaces } from "../state/workspaceStore.testUtils";
 import { startWorkspaceStatusCleanup } from "./closedWorkspaces";
 
 const initialWorkspaceState = workspaceStore.getState();

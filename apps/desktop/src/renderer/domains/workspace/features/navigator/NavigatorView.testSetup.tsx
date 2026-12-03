@@ -173,15 +173,15 @@ vi.mock("../../commands/updateProjectConfig", () => ({ updateProjectConfig: vi.f
 vi.mock("@renderer/ui/project/projectIcons", () => ({
   renderProjectIcon: () => "R",
 }));
-vi.mock("../../state/projectLookups", async () =>
-  (await import("../../state/projectLookups.testUtils")).createProjectLookupsMock(
+vi.mock("../../queries/projectLookups", async () =>
+  (await import("../../queries/projectLookups.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as unknown as ProjectWithWorkspaces[],
     () => mocked.stateRef.current.displayProjectIds,
   ),
 );
 
-vi.mock("../../state/workspaceLookups", async () =>
-  (await import("../../state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+vi.mock("../../queries/workspaceLookups", async () =>
+  (await import("../../queries/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
     () => mocked.stateRef.current.workspaces as unknown as WorkspaceRecord[],
   ),
 );

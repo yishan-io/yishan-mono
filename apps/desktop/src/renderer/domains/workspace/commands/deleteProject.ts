@@ -1,5 +1,5 @@
 import { daemonClient } from "@renderer/transport/daemon";
-import { getWorkspace } from "../state/workspaceLookups";
+import { getWorkspace } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
 import { updateCachedProjects } from "./projectCache";
 import { trackSessionScope } from "./sessionScope";

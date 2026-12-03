@@ -218,8 +218,8 @@ vi.mock("../../../../domains/git/features/pull-request-tab/PullRequestTabView", 
   PullRequestTabView: () => <div data-testid="mock-pr-tab" />,
 }));
 
-vi.mock("../../../../domains/workspace/state/workspaceLookups", async () =>
-  (await import("../../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+vi.mock("../../../../domains/workspace/queries/workspaceLookups", async () =>
+  (await import("../../../../domains/workspace/queries/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
     () => workspaceStoreState.current.workspaces as never,
   ),
 );

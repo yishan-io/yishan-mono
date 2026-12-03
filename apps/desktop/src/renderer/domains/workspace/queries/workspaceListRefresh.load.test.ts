@@ -5,14 +5,14 @@ import { rpcMocks, setupProjectDaemonTests } from "../commands/projectDaemon.tes
 import { sessionStore } from "@renderer/domains/session";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { describe, expect, it, vi } from "vitest";
-import { getVisibleProjectIds } from "../state/projectLookups";
-import { getProjects } from "../state/projectLookups";
-import { seedProjects } from "../state/projectStore.testUtils";
-import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
-import { seedWorkspaces } from "../state/workspaceStore.testUtils";
 import { followWorkspaceListChanges } from "../subscriptions/workspaceListSync.testUtils";
+import { seedProjects } from "./projectData.testUtils";
+import { getVisibleProjectIds } from "./projectLookups";
+import { getProjects } from "./projectLookups";
+import { seedWorkspaces } from "./workspaceData.testUtils";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceListRefresh";
+import { getWorkspaces } from "./workspaceLookups";
 
 function createDeferredPromise<T>() {
   let resolve!: (value: T) => void;

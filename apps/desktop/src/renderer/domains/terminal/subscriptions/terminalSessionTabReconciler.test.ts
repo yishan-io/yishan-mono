@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import {

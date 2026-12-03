@@ -1,6 +1,6 @@
 import { sessionStore } from "@renderer/domains/session";
-import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
+import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,9 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteProject } from "../commands/deleteProject";
 import { updateProjectConfig } from "../commands/updateProjectConfig";
 import { projectPath } from "../project/projectRules";
-import { getProjects } from "../state/projectLookups";
-import { getWorkspaces } from "../state/workspaceLookups";
+import { getProjects } from "./projectLookups";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceListRefresh";
+import { getWorkspaces } from "./workspaceLookups";
 
 const mocks = vi.hoisted(() => ({
   projectRpc: vi.fn(),

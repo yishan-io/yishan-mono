@@ -1,9 +1,9 @@
-import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // @vitest-environment jsdom
-import { getWorkspaces } from "../state/workspaceLookups";
+import { getWorkspaces } from "../queries/workspaceLookups";
 import { renameWorkspace } from "./workspaceCommands";
 
 const daemon = vi.hoisted(() => ({ rename: vi.fn() }));

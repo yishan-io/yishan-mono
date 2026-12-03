@@ -4,8 +4,8 @@ import { apiMocks, setupProjectDaemonTests } from "./projectDaemon.testSetup";
 
 import { sessionStore } from "@renderer/domains/session";
 import { describe, expect, it, vi } from "vitest";
-import { getProjects } from "../state/projectLookups";
-import { seedProjects } from "../state/projectStore.testUtils";
+import { seedProjects } from "../queries/projectData.testUtils";
+import { getProjects } from "../queries/projectLookups";
 import { copyProjectTaskPrefix } from "./projectTaskPrefix";
 import { ensureProjectTaskPrefix } from "./projectTaskPrefix";
 

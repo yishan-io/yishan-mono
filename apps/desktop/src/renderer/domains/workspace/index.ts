@@ -10,7 +10,7 @@ export {
   isWorkspaceListLoaded,
   useWorkspace,
   useWorkspaces,
-} from "./state/workspaceLookups";
+} from "./queries/workspaceLookups";
 
 export { closeWorkspace } from "./commands/closeWorkspace";
 export { createWorkspace } from "./commands/createWorkspace";
@@ -51,7 +51,7 @@ export {
   useProject,
   useProjects,
   useVisibleProjects,
-} from "./state/projectLookups";
+} from "./queries/projectLookups";
 
 // UI entry points
 export { NavigatorView } from "./features/navigator/NavigatorView";

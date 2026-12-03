@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
+import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getProject } from "../../state/projectLookups";
+import { getProject } from "../../queries/projectLookups";
 import { ProjectConfigDialog } from "./ProjectConfigDialog";
 
 const mocked = vi.hoisted(() => ({

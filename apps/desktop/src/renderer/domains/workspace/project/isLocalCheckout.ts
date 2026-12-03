@@ -1,5 +1,5 @@
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { getProject } from "../state/projectLookups";
+import { getProject } from "../queries/projectLookups";
 import { projectPath } from "./projectRules";
 
 /** Whether a workspace is shown as its project's local checkout. */

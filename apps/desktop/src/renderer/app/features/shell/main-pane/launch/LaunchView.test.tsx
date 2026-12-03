@@ -79,8 +79,8 @@ vi.mock("../../../../../domains/workspace/state/workspaceStore", () => ({
     selector({ createStepsByWorkspaceId: mocks.createStepsByWorkspaceId }),
 }));
 
-vi.mock("../../../../../domains/workspace/state/workspaceLookups", async () =>
-  (await import("../../../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+vi.mock("../../../../../domains/workspace/queries/workspaceLookups", async () =>
+  (await import("../../../../../domains/workspace/queries/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
     () => mocks.workspaces as never,
   ),
 );

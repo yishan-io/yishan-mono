@@ -6,7 +6,7 @@ import { type DaemonEventPayload, subscribeDaemonEvent } from "@renderer/transpo
 import { notifyLifecycleScriptWarnings } from "../commands/lifecycleWarnings";
 import { removeWorkspace } from "../commands/workspaceCaches";
 import { refreshWorkspaceLists } from "../queries/workspaceListRefresh";
-import { getWorkspace } from "../state/workspaceLookups";
+import { getWorkspace } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
 
 const LIST_REFRESH_DELAY_MS = 300;

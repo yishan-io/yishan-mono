@@ -1,7 +1,7 @@
 import { sessionStore } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { moveId } from "../project/projectRules";
-import { getProjects } from "../state/projectLookups";
+import { getProjects } from "../queries/projectLookups";
 import { updateCachedProjects } from "./projectCache";
 
 function applyProjectOrder(projectIds: string[]): void {

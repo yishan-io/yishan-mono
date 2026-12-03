@@ -1,5 +1,5 @@
 import { sessionStore } from "@renderer/domains/session";
-import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
+import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createWorkspaceForLocalTask } from "./localTaskWorkspaceCommands";

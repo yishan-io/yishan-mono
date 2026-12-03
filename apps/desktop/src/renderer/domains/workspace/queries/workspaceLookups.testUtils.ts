@@ -1,10 +1,10 @@
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 
 /**
- * Builds a stand-in for state/workspaceLookups over test-owned data, for
+ * Builds a stand-in for queries/workspaceLookups over test-owned data, for
  * tests that mock the workspace store with their own state. Register it with
- *   vi.mock("<path>/domains/workspace/state/workspaceLookups", async () =>
- *     (await import("<path>/domains/workspace/state/workspaceLookups.testUtils"))
+ *   vi.mock("<path>/domains/workspace/queries/workspaceLookups", async () =>
+ *     (await import("<path>/domains/workspace/queries/workspaceLookups.testUtils"))
  *       .createWorkspaceLookupsMock(() => state.workspaces));
  */
 export function createWorkspaceLookupsMock(readWorkspaces: () => WorkspaceRecord[] | undefined) {

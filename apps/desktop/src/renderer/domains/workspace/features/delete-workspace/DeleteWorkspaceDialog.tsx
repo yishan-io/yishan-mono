@@ -4,7 +4,7 @@ import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { closeWorkspace } from "../../commands/closeWorkspace";
-import { useWorkspace } from "../../state/workspaceLookups";
+import { useWorkspace } from "../../queries/workspaceLookups";
 
 type Props = {
   workspaceId: string;

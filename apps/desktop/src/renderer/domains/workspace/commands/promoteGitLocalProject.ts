@@ -1,7 +1,7 @@
 import { sessionStore } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { getProjects } from "../state/projectLookups";
+import { getProjects } from "../queries/projectLookups";
 import { refreshProjects } from "./projectCache";
 
 /** Promotes one git-local project and applies the authoritative response to local state. */

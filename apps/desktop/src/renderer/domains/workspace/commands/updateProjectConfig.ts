@@ -1,7 +1,7 @@
 import { i18n } from "@renderer/i18n";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
-import { getProject } from "../state/projectLookups";
+import { getProject } from "../queries/projectLookups";
 import { updateCachedProjects } from "./projectCache";
 import { syncProjectContextLinks } from "./projectContextLinks";
 import { prepareProjectPathChange, syncProjectPathChange } from "./projectPathChange";

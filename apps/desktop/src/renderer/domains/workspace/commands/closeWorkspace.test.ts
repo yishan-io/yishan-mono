@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { layoutStore } from "../../../app/state/layoutStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
-import { getWorkspaces } from "../state/workspaceLookups";
+import { getWorkspaces } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
 import { closeWorkspace } from "./closeWorkspace";
 import { deleteLocalFolder } from "./localFolderCommands";

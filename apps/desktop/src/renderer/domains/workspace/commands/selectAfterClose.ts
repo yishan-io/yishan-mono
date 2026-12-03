@@ -1,7 +1,7 @@
 import { resolveWorkspaceAfterClose } from "../navigation/closeSelection";
 import { getNavigatorWorkspaceIds } from "../navigation/navigatorOrder";
 import { resolveWorkspaceProjectId } from "../project/workspaceProject";
-import { getWorkspaces } from "../state/workspaceLookups";
+import { getWorkspaces } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
 
 /**

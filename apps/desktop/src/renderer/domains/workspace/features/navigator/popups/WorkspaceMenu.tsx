@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { closeWorkspace } from "../../../commands/closeWorkspace";
 import { useExternalAppMenu } from "../../../hooks/useExternalAppMenu";
 import { isLocalCheckout } from "../../../project/isLocalCheckout";
-import { useWorkspaces } from "../../../state/workspaceLookups";
+import { useWorkspaces } from "../../../queries/workspaceLookups";
 import { closePopup, openPopup, usePopup } from "./navigatorPopupStore";
 import { openWorkspaceInExternalApp, openWorkspaceInFileManager } from "./openWorkspaceFolder";
 

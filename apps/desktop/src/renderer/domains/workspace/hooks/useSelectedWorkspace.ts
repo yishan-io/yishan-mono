@@ -1,8 +1,8 @@
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { isFolderWorkspace } from "../project/localFolder";
 import { resolveWorkspaceProjectId } from "../project/workspaceProject";
-import { useProject } from "../state/projectLookups";
-import { useWorkspace } from "../state/workspaceLookups";
+import { useProject } from "../queries/projectLookups";
+import { useWorkspace } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
 
 /**

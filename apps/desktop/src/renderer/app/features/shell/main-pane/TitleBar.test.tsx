@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { buildWorkspace } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { buildWorkspace } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -109,8 +109,8 @@ vi.mock("../../../../domains/session/state/sessionStore", () => ({
     selector({ daemonVersion: "1.0.0", appVersion: "1.0.0" }),
 }));
 
-vi.mock("../../../../domains/workspace/state/workspaceLookups", async () =>
-  (await import("../../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+vi.mock("../../../../domains/workspace/queries/workspaceLookups", async () =>
+  (await import("../../../../domains/workspace/queries/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
     () => mocked.stateRef.current.workspaces as never,
   ),
 );
@@ -128,8 +128,8 @@ vi.mock("@renderer/domains/workspace/state/workspaceStore", async (importOrigina
   ),
 }));
 
-vi.mock("../../../../domains/workspace/state/projectLookups", async () =>
-  (await import("../../../../domains/workspace/state/projectLookups.testUtils")).createProjectLookupsMock(
+vi.mock("../../../../domains/workspace/queries/projectLookups", async () =>
+  (await import("../../../../domains/workspace/queries/projectLookups.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as never,
     () => mocked.stateRef.current.displayProjectIds,
   ),

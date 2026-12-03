@@ -4,9 +4,9 @@ import { sessionStore } from "@renderer/domains/session";
 import { toastStore } from "@renderer/toast/toastStore";
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getWorkspaces } from "../state/workspaceLookups";
+import { seedWorkspaces } from "../queries/workspaceData.testUtils";
+import { getWorkspaces } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
-import { seedWorkspaces } from "../state/workspaceStore.testUtils";
 import { startWorkspaceEventHandlers } from "./workspaceEventHandlers";
 
 type ConnectionListener = (status: "connected" | "connecting" | "disconnected") => void;

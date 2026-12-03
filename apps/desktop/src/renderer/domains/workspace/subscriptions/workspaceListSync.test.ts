@@ -1,10 +1,10 @@
-import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
-import { buildWorkspace } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
+import { buildWorkspace } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it } from "vitest";
 import { removeWorkspace } from "../commands/workspaceCaches";
+import { seedWorkspaces } from "../queries/workspaceData.testUtils";
 import { workspaceStore } from "../state/workspaceStore";
-import { seedWorkspaces } from "../state/workspaceStore.testUtils";
 import { startWorkspaceListSync } from "./workspaceListSync";
 
 const workspace = (id: string, extra: Partial<WorkspaceRecord> = {}) =>

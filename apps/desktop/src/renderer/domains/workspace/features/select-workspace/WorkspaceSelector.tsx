@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useSelectedWorkspace } from "../../hooks/useSelectedWorkspace";
 import { isFolderWorkspace } from "../../project/localFolder";
 import { resolveWorkspaceProjectId } from "../../project/workspaceProject";
-import { useWorkspaces } from "../../state/workspaceLookups";
+import { useWorkspaces } from "../../queries/workspaceLookups";
 import { workspaceStore } from "../../state/workspaceStore";
 import { workspaceTone } from "../../state/workspaceStore";
 import { WorkspaceKindIcon } from "./WorkspaceKindIcon";

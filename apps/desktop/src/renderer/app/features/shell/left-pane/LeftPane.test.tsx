@@ -131,8 +131,8 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../../../domains/workspace/state/projectLookups", async () =>
-  (await import("../../../../domains/workspace/state/projectLookups.testUtils")).createProjectLookupsMock(
+vi.mock("../../../../domains/workspace/queries/projectLookups", async () =>
+  (await import("../../../../domains/workspace/queries/projectLookups.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as never,
     () => mocked.stateRef.current.displayProjectIds as string[] | undefined,
   ),

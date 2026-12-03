@@ -6,7 +6,7 @@ import type { ProjectCreateParams, ProjectWithWorkspaces } from "@shared/contrac
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { projectPrimaryWorkspace } from "../project/projectRules";
 import { pickRandomProjectColor, pickRandomProjectIcon } from "../project/randomProjectLook";
-import { getWorkspaces } from "../state/workspaceLookups";
+import { getWorkspaces } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
 import { invalidateWorkspaceViews } from "../viewInvalidation";
 import { applyLocalFolderImport } from "./localFolderCommands";

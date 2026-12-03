@@ -3,7 +3,7 @@ import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
 import { supportsGitFeatures } from "../../project/projectRules";
-import { useVisibleProjects } from "../../state/projectLookups";
+import { useVisibleProjects } from "../../queries/projectLookups";
 import { WorkspaceDialog } from "../workspace-dialog/WorkspaceDialog";
 import { ProjectSelect } from "./ProjectSelect";
 import { SourceBranchSelect } from "./SourceBranchSelect";

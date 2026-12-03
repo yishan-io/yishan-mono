@@ -1,8 +1,8 @@
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { resolveNavigationSelection } from "../navigation/navigationSelection";
-import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
-import { getWorkspaces, isWorkspaceListLoaded } from "../state/workspaceLookups";
+import { getProjects, getVisibleProjectIds } from "../queries/projectLookups";
+import { getWorkspaces, isWorkspaceListLoaded } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
 
 /** Keeps the navigation selection on a project and workspace that are still shown. */

@@ -2,7 +2,7 @@ import { sessionStore } from "@renderer/domains/session";
 import { writeClipboardText } from "@renderer/platform/clipboard";
 import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { getProjects } from "../state/projectLookups";
+import { getProjects } from "../queries/projectLookups";
 import { updateCachedProjects } from "./projectCache";
 
 /** Ensures one project's immutable task prefix and applies it to local state. */

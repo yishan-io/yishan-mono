@@ -1,7 +1,7 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { projectPath } from "../project/projectRules";
-import { getProjects } from "../state/projectLookups";
-import { getWorkspaces } from "../state/workspaceLookups";
+import { getProjects } from "../queries/projectLookups";
+import { getWorkspaces } from "../queries/workspaceLookups";
 
 /**
  * Asks the local daemon to add or remove the `.my-context` link in every

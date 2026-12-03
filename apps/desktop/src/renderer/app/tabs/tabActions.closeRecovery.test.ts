@@ -3,7 +3,7 @@
 import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { restoreAgentChatSessionsFromDaemon } from "@renderer/domains/agent";
 import { agentSessionStore } from "@renderer/domains/agent/state/agentSessionStore";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { closeTab } from "./tabActions";
 

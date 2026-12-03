@@ -15,7 +15,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isFolderWorkspace } from "../../project/localFolder";
 import { resolveWorkspaceProjectId } from "../../project/workspaceProject";
-import { useWorkspaces } from "../../state/workspaceLookups";
+import { useWorkspaces } from "../../queries/workspaceLookups";
 import { CommandsSection } from "./CommandsSection";
 import { GeneralSection } from "./GeneralSection";
 import { ScriptsSection } from "./ScriptsSection";

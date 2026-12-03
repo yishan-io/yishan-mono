@@ -11,9 +11,9 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, vi } from "vitest";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
 
-import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
-import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
-import { getProjects } from "../../state/projectLookups";
+import { seedProjects } from "@renderer/domains/workspace/queries/projectData.testUtils";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import { getProjects } from "../../queries/projectLookups";
 import { getMockedCommands, resetMockedCommands } from "./CreateWorkspaceDialog.testSetup";
 
 export { getMockedCommands };

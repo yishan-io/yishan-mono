@@ -316,5 +316,5 @@ describe("PullRequestTabView", () => {
   });
 });
 
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { gitProjectionStore } from "../../state/gitProjectionStore";

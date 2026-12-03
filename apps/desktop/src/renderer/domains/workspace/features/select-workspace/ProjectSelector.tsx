@@ -9,8 +9,8 @@ import { LuFolder } from "react-icons/lu";
 import { useSelectedWorkspace } from "../../hooks/useSelectedWorkspace";
 import { isFolderWorkspace } from "../../project/localFolder";
 import { resolveWorkspaceIdForProject } from "../../project/workspaceProject";
-import { useVisibleProjects } from "../../state/projectLookups";
-import { useWorkspaces } from "../../state/workspaceLookups";
+import { useVisibleProjects } from "../../queries/projectLookups";
+import { useWorkspaces } from "../../queries/workspaceLookups";
 import { workspaceStore } from "../../state/workspaceStore";
 
 /** Shows the active project and picks another one. */

@@ -13,7 +13,7 @@ import { SettingsCompactTextField } from "@renderer/ui/settings/SettingsCompactT
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { useTranslation } from "react-i18next";
-import { useProjects } from "../../state/projectLookups";
+import { useProjects } from "../../queries/projectLookups";
 import { workspaceStore } from "../../state/workspaceStore";
 
 const GIT_WORKSPACE_PREFIX_SELECT_WIDTH = 200;
