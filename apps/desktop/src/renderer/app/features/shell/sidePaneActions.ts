@@ -3,7 +3,8 @@ import { layoutStore, selectRightPaneHidden, selectRightPaneTab } from "../../st
 
 /** Hides or shows the left pane. */
 export function toggleLeftPane() {
-  layoutStore.getState().setLeftPaneHidden(!layoutStore.getState().leftPaneHidden);
+  const { leftPaneHidden, setLeftPaneHidden } = layoutStore.getState();
+  setLeftPaneHidden(!leftPaneHidden);
 }
 
 /** Shows the left pane. */
@@ -20,7 +21,8 @@ export function toggleRightPane() {
 
 /** Shows the right pane of the selected workspace. */
 export function showRightPane() {
-  layoutStore.getState().setRightPaneHidden(workspaceSelectionStore.getState().activeWorkspaceId, false);
+  const { activeWorkspaceId } = workspaceSelectionStore.getState();
+  layoutStore.getState().setRightPaneHidden(activeWorkspaceId, false);
 }
 
 /** Opens the right pane on one panel, or hides it when that panel is already open. */

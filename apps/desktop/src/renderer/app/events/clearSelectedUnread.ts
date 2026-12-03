@@ -8,7 +8,8 @@ import { workspaceSelectionStore } from "@renderer/domains/workspace";
  */
 export function startClearSelectedUnread(): () => void {
   const clear = () => {
-    chatStore.getState().markWorkspaceNotificationsRead(workspaceSelectionStore.getState().activeWorkspaceId);
+    const { activeWorkspaceId } = workspaceSelectionStore.getState();
+    chatStore.getState().markWorkspaceNotificationsRead(activeWorkspaceId);
   };
 
   const clearIfFocused = () => {
