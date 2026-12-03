@@ -3,18 +3,15 @@ import { useTheme } from "@mui/material/styles";
 import { COLOR_PRIMITIVES, type DesignTokenThemeMode } from "@yishan-io/design-tokens/v1";
 import { type MouseEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { AgentMessage } from "../../../../../domains/agent/chat/agentChatTypes";
+import type { AgentMessage } from "../../../chat/agentChatTypes";
 import {
   type AgentChatUsageSummary,
   buildAgentChatUsageSummary,
   getAgentChatBilledTokenTotal,
   roundContextPercent,
-} from "../../../../../domains/agent/chat/agentChatUsageSummary";
-import { agentChatStore } from "../../../../../domains/agent/state/agentChatStore";
-import {
-  type AgentChatUsageLedger,
-  getAgentChatUsageLedgerTotal,
-} from "../../../../../domains/agent/state/agentChatUsageLedger";
+} from "../../../chat/agentChatUsageSummary";
+import { agentChatStore } from "../../../state/agentChatStore";
+import { type AgentChatUsageLedger, getAgentChatUsageLedgerTotal } from "../../../state/agentChatUsageLedger";
 import { TokenBar } from "./TokenBar";
 import { UsageDetails } from "./UsageDetails";
 import { formatDetailedTokenCount } from "./usageFormatting";
@@ -42,7 +39,7 @@ export function getUsageSummaryColor(contextPercent: number, themeMode: DesignTo
 }
 
 /** Combines retained authoritative parent billing with live parent deltas and completed child usage. */
-export function composeAgentChatUsageSummary(
+function composeAgentChatUsageSummary(
   usageSummary: AgentChatUsageSummary,
   usageLedger: AgentChatUsageLedger,
 ): AgentChatUsageSummary {

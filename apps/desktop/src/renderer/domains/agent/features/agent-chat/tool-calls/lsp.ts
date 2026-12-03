@@ -1,7 +1,7 @@
 import type { ToolBadge } from "@renderer/ui/agent/tool-cards/types";
 
 /** LSP diagnostics totals parsed from the tool result header lines. */
-export type LspDiagnosticsSummary = {
+type LspDiagnosticsSummary = {
   servers: string[];
   totalDiagnostics: number;
   totalFiles: number;
@@ -42,7 +42,7 @@ export function parseLspDiagnosticsSummary(resultText: string): LspDiagnosticsSu
 }
 
 /** LSP fix outcome parsed from the tool result first line. */
-export type LspFixSummary = {
+type LspFixSummary = {
   server: string;
   status: "updated" | "computed" | "unchanged";
   path: string;

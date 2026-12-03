@@ -14,7 +14,7 @@ import { isFileNotFoundError } from "@shared/errors/getErrorMessage";
  * `unavailable` for transient daemon/network failures (never guess a path for
  * those).
  */
-export type ChatFileResolution =
+type ChatFileResolution =
   | { status: "found"; path: string; content: string }
   | { status: "not-found" }
   | { status: "unavailable" };

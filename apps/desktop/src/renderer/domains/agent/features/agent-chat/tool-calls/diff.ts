@@ -3,13 +3,13 @@ import type { FileDiffMetadata } from "@pierre/diffs";
 import type { ResultDisplay } from "../../../chat/transcript/presentation.types";
 
 /** Simple line-change counts derived from a unified diff patch. */
-export type DiffStats = {
+type DiffStats = {
   added: number;
   removed: number;
 };
 
 /** Compact read-tool summary fields rendered in the card header. */
-export type ReadSummary = {
+type ReadSummary = {
   pathLabel: string;
   lineRange: string | null;
 };

@@ -4,7 +4,7 @@ import { ModelMenuButton } from "@renderer/ui/agent/model-picker/ModelMenuButton
 import type { ModelPickerOption } from "@renderer/ui/agent/model-picker/modelOptions";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { AgentModel } from "../../../../domains/agent/chat/agentChatTypes";
+import type { AgentModel } from "../../chat/agentChatTypes";
 import { getSupportedThinkingLevels } from "../../providers/agentThinkingLevels";
 import type { AgentDefaultModel } from "../../state/agentSettingsStore";
 import { ThinkingLevelControl } from "./ThinkingLevelControl";

@@ -40,7 +40,7 @@ vi.mock("@renderer/domains/browser", () => ({
   openLink: mocked.openLink,
 }));
 
-vi.mock("../../../../../domains/agent/commands/agentChatCommands", () => ({
+vi.mock("../../../commands/agentChatCommands", () => ({
   notifyChatFileWorkspaceUnavailable: mocked.notifyChatFileWorkspaceUnavailable,
   openChatFileTab: mocked.openChatFileTab,
 }));

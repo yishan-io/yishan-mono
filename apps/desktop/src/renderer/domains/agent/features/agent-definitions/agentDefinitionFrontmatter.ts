@@ -222,18 +222,3 @@ function tokenizeFrontmatter(lines: string[]): FrontmatterBlock[] {
   }
   return blocks;
 }
-
-/**
- * Rewrites the `model` and `thinking` keys inside an agent definition's
- * leading YAML frontmatter block. Kept as a thin wrapper over
- * applyFrontmatterMetadata for callers that only patch the model/thinking
- * selector.
- *
- * - A non-empty value replaces the key's first line in the block, or is
- *   inserted before the closing `---` when the key is absent.
- * - An empty value drops the key line (field omitted, meaning "inherit").
- * - Content without a frontmatter block is returned unchanged.
- */
-export function applyFrontmatterModelThinking(content: string, model: string, thinking: string): string {
-  return applyFrontmatterMetadata(content, { model, thinking });
-}

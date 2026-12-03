@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { AgentContentBlock, AgentMessage } from "../../../../../domains/agent/chat/agentChatTypes";
+import type { AgentContentBlock, AgentMessage } from "../../../chat/agentChatTypes";
 import { ToolCardFixture as AgentToolCallCard } from "./__tests__/toolCardFixtures";
 
 const CODEGRAPH_TOOLS = [

@@ -2,7 +2,7 @@ import { openWorkspaceFile, resolveRelativePath, toWorkspaceRelativePath } from 
 import { getPathBaseName } from "./diff";
 
 /** Parsed grep output row that can optionally open a file location. */
-export type GrepMatchLine = {
+type GrepMatchLine = {
   filePath: string;
   fileName: string;
   lineNumber: number;

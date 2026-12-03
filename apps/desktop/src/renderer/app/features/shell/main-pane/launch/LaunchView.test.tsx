@@ -84,10 +84,6 @@ vi.mock("../../../../../domains/workspace/queries/workspaceLookups", async () =>
     () => mocks.workspaces as never,
   ),
 );
-vi.mock("@renderer/domains/agent/state/agentSettingsStore", () => ({
-  agentSettingsStore: (selector: (state: { customCommandByAgentKind: Record<string, unknown> }) => unknown) =>
-    selector({ customCommandByAgentKind: {} }),
-}));
 
 describe("LaunchView", () => {
   afterEach(() => {

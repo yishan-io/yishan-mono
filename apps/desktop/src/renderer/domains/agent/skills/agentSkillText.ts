@@ -6,7 +6,7 @@ const LEADING_SLASH_COMMAND_REGEX = /^\/([a-z][\w-]*)(?:\s+([\s\S]*))?$/;
 const MAX_AGENT_SESSION_TITLE_LENGTH = 40;
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type ParsedSkillMessage = {
+type ParsedSkillMessage = {
   skillName: string;
   trailingContent: string;
 };

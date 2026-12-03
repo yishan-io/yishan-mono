@@ -22,7 +22,7 @@ import { useTranslation } from "react-i18next";
 import { LuLogIn } from "react-icons/lu";
 import { NO_ACTIVE_WORKSPACE_LOGIN_ERROR, openPiProviderLogin } from "../../commands/piProviderCommands";
 
-export type ProviderCredentialDialogMode = "add" | "edit";
+type ProviderCredentialDialogMode = "add" | "edit";
 
 export function ProviderCredentialDialog({
   open,

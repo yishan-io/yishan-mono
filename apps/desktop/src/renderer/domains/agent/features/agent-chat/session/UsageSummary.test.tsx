@@ -3,8 +3,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { COLOR_PRIMITIVES } from "@yishan-io/design-tokens/v1";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AgentMessage } from "../../../../../domains/agent/chat/agentChatTypes";
-import { agentChatStore } from "../../../../../domains/agent/state/agentChatStore";
+import type { AgentMessage } from "../../../chat/agentChatTypes";
+import { agentChatStore } from "../../../state/agentChatStore";
 import { UsageSummary, getUsageSummaryColor } from "./UsageSummary";
 
 vi.mock("react-i18next", () => ({

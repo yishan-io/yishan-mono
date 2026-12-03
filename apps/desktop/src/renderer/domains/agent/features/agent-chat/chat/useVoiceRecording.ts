@@ -3,7 +3,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import recordStartSound from "../../../../../../assets/record-start.mp3";
-import { transcribeVoiceForOrganization } from "../../../../../domains/agent/commands/voiceTranscriptionCommands";
+import { transcribeVoiceForOrganization } from "../../../commands/voiceTranscriptionCommands";
 
 const MAX_RECORDING_MS = 60_000;
 const AUDIO_BITS_PER_SECOND = 48_000;
@@ -13,7 +13,7 @@ function resolveAudioMimeType(): string | undefined {
   return candidates.find((candidate) => MediaRecorder.isTypeSupported(candidate));
 }
 
-export type RecordingState = "idle" | "recording" | "ready" | "transcribing";
+type RecordingState = "idle" | "recording" | "ready" | "transcribing";
 
 type UseVoiceRecordingInput = {
   onText: (text: string) => Promise<void> | void;
@@ -21,7 +21,7 @@ type UseVoiceRecordingInput = {
   disabledMessage?: string;
 };
 
-export type UseVoiceRecordingResult = {
+type UseVoiceRecordingResult = {
   recordingState: RecordingState;
   errorMessage: string | null;
   elapsedSeconds: number;

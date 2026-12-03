@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AgentPendingUiRequest } from "../../../chat/agentChatTypes";
 
-export type SelectOption = {
+type SelectOption = {
   index?: number;
   value: string;
   label: string;
   description?: string;
 };
 
-export type ParsedMultiSelectPrompt = {
+type ParsedMultiSelectPrompt = {
   question: string;
   options: Array<SelectOption & { index: number }>;
   allowFreeform: boolean;
 };
 
-export type PendingUiDraft = {
+type PendingUiDraft = {
   draft: string;
   setDraft: (value: string) => void;
   isSelectingCustomResponse: boolean;
@@ -32,7 +32,7 @@ export type PendingUiDraft = {
 };
 
 /** Parses a multi-select draft into the selected option indices. */
-export function parseSelectedMultiSelectIndices(
+function parseSelectedMultiSelectIndices(
   draft: string,
   options: Array<{
     index: number;

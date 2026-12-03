@@ -2,7 +2,7 @@ import type { ResultDisplay } from "../../../chat/transcript/presentation.types"
 import { extractResultText, getPathBaseName } from "./diff";
 
 /** Parsed memory search result row rendered in the expanded memory tool card. */
-export type MemorySearchMatch = {
+type MemorySearchMatch = {
   path: string;
   snippet: string;
   score: number;

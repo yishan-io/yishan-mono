@@ -1,10 +1,9 @@
-import { getComposerCaretOffset, setComposerCaretOffset } from "./composerDom";
 import type { ComposerTokenRange, RichComposerSlashCommand } from "./richComposerTypes";
 
 const TOKEN_REGEX = /(https?:\/\/[^\s]+|\/[a-zA-Z][\w-]*|@[\w./-]+)/g;
 const MENTION_TOKEN_REGEX = /^@[\w./-]*$/;
 
-export function escapeHtml(value: string): string {
+function escapeHtml(value: string): string {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
@@ -14,22 +13,6 @@ function escapeHtmlAttribute(value: string): string {
 
 export function normalizeComposerText(value: string): string {
   return value.replaceAll("\u00A0", " ").replaceAll("\r\n", "\n");
-}
-
-/**
- * Gets the caret offset using the legacy richComposerText API.
- * @deprecated Import getComposerCaretOffset from composerDom instead.
- */
-export function getCaretOffset(root: HTMLElement): number {
-  return getComposerCaretOffset(root);
-}
-
-/**
- * Sets the caret offset using the legacy richComposerText API.
- * @deprecated Import setComposerCaretOffset from composerDom instead.
- */
-export function setCaretOffset(root: HTMLElement, offset: number): void {
-  setComposerCaretOffset(root, offset);
 }
 
 export function renderComposerHtml(value: string, slashCommands: RichComposerSlashCommand[] = []): string {

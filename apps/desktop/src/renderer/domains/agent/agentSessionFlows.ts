@@ -55,7 +55,7 @@ export async function renameAgentSession(id: string, title: string, options: { b
   }
 }
 
-export type OpenSubagentSessionInput = {
+type OpenSubagentSessionInput = {
   parentSessionId: string;
   childSessionId: string;
   title: string;
