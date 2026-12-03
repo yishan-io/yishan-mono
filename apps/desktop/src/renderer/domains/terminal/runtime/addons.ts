@@ -53,8 +53,13 @@ export function loadTerminalAddons(terminal: Pick<Terminal, "loadAddon">, logger
 /**
  * Renders a terminal with WebGL until the returned function is called. Use it only while the terminal
  * is shown: the browser allows few WebGL contexts and takes the oldest away when there are more.
+ * Its cells differ in size from the DOM renderer's, so fit after the call and on `onReload`.
  */
-export function startWebgl(terminal: Pick<Terminal, "loadAddon" | "element">, logger: Logger = console): () => void {
+export function startWebgl(
+  terminal: Pick<Terminal, "loadAddon" | "element">,
+  onReload: () => void,
+  logger: Logger = console,
+): () => void {
   let addon: WebglAddon | null = null;
   let reloadTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -77,7 +82,10 @@ export function startWebgl(terminal: Pick<Terminal, "loadAddon" | "element">, lo
       logger.warn("xterm WebGL context lost, reloading WebGL addon");
       unload();
       // The GPU needs a moment to recover.
-      reloadTimer = setTimeout(load, WEBGL_RELOAD_DELAY_MS);
+      reloadTimer = setTimeout(() => {
+        load();
+        onReload();
+      }, WEBGL_RELOAD_DELAY_MS);
     });
     if (loadAddonSafely(terminal, next, logger, "webgl")) addon = next;
     else isWebglBroken = true;

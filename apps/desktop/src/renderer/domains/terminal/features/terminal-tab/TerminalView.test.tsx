@@ -43,6 +43,7 @@ const mocked = vi.hoisted(() => {
     callback?.();
   });
   const fitTerminal = vi.fn();
+  const startWebgl = vi.fn((_terminal: unknown, _onReload: () => void) => () => undefined);
   const selectTab = vi.fn();
   const searchAddon = {
     findNext: vi.fn(),
@@ -73,6 +74,7 @@ const mocked = vi.hoisted(() => {
     xtermRefresh,
     xtermWrite,
     fitTerminal,
+    startWebgl,
     selectTab,
     searchAddon,
     loadTerminalAddons,
@@ -211,7 +213,7 @@ vi.mock("@xterm/xterm", () => {
 
 vi.mock("../../../../domains/terminal/runtime/addons", () => ({
   loadTerminalAddons: mocked.loadTerminalAddons,
-  startWebgl: () => () => undefined,
+  startWebgl: mocked.startWebgl,
   createTerminalLinkHandler: () => ({ activate: () => undefined }),
 }));
 
@@ -875,6 +877,26 @@ describe("TerminalView", () => {
 });
 
 describe("terminal recovery texture atlas", () => {
+  it("fits to the WebGL renderer's cells, when it starts and when it is loaded again", () => {
+    stubAsyncTerminalBrowserApis();
+    const runtime = ensureTerminalRuntime("webgl-fit");
+    vi.spyOn(runtime.hostElement, "getBoundingClientRect").mockReturnValue(createDomRect(640, 360));
+    const placeholder = document.createElement("div");
+    vi.spyOn(placeholder, "getBoundingClientRect").mockReturnValue(createDomRect(640, 360));
+    mocked.startWebgl.mockClear();
+    mocked.fitTerminal.mockClear();
+
+    attachTerminalRuntime(runtime.tabId, placeholder);
+
+    expect(mocked.fitTerminal).toHaveBeenCalledOnce();
+    expect(mocked.startWebgl.mock.invocationCallOrder[0]).toBeLessThan(
+      mocked.fitTerminal.mock.invocationCallOrder[0] ?? 0,
+    );
+
+    mocked.startWebgl.mock.calls[0]?.[1]();
+    expect(mocked.fitTerminal).toHaveBeenCalledTimes(2);
+  });
+
   it("does not clear the atlas for missing, idle, invalid, detached, or failed-fit runtimes", () => {
     stubAsyncTerminalBrowserApis();
     expect(recoverAttachedTerminalRuntime("missing")).toBe(false);

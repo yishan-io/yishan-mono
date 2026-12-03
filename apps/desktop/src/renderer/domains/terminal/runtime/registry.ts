@@ -124,8 +124,8 @@ export function attachTerminalRuntime(tabId: string, placeholder: HTMLElement): 
 
   // The observer also reports the first size, for a host that has none yet.
   setupResizeObserver(entry);
+  entry.stopWebgl = startWebgl(entry.terminal, () => fitTerminal(entry));
   fitTerminal(entry);
-  entry.stopWebgl = startWebgl(entry.terminal);
 
   // If this was a reattach from detached state, refresh the renderer.
   if (wasDetached) {
