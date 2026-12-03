@@ -1,18 +1,23 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { BlankView } from "@renderer/ui/browser/BlankView";
+import type { BrowserHistoryGroup } from "@shared/contracts/desktopBridge/browser";
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuArrowRight, LuRefreshCcw } from "react-icons/lu";
 import { RxExternalLink } from "react-icons/rx";
-import { normalizeUrl } from "../../normalizeUrl";
+import { addHistoryEntry } from "../../mutations/historyMutations";
+import { browserHistoryQuery } from "../../queries/browserHistory";
 import { browserSessionStore } from "../../state/browserSessionStore";
 import { AddressField } from "./AddressField";
 import { InspectButton } from "./InspectButton";
 import { ToolsMenu } from "./ToolsMenu";
 import { WebviewPane } from "./WebviewPane";
-import { useBrowserHistory } from "./hooks/useBrowserHistory";
 import { useWebviewEvents } from "./hooks/useWebviewEvents";
+import { normalizeUrl } from "./normalizeUrl";
+
+const NO_HISTORY: BrowserHistoryGroup[] = [];
 
 type Props = {
   /** The browser session shown; also the key of its webview. */
@@ -22,7 +27,7 @@ type Props = {
 /** One browser page: the toolbar and the webview, kept in step with the session. */
 export function BrowserView({ sessionKey }: Props) {
   const { t } = useTranslation();
-  const { historyGroups, addHistoryEntry } = useBrowserHistory();
+  const historyGroups = useQuery(browserHistoryQuery).data ?? NO_HISTORY;
   // The page's address when the view mounts; from then on the view owns where it is and reports it to the session.
   const [initialUrl] = useState(() => browserSessionStore.getState().sessions[sessionKey]?.url ?? "");
   // The address asked for; the webview is told to load it.
@@ -42,7 +47,6 @@ export function BrowserView({ sessionKey }: Props) {
     tabId: sessionKey,
     resolvedUrl: requestedUrl,
     pageTitle,
-    addHistoryEntry,
     setPageTitle,
     onNavigated: handleNavigated,
   });

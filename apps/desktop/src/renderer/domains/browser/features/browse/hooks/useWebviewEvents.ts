@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { addHistoryEntry } from "../../../mutations/historyMutations";
 import { browserSessionStore } from "../../../state/browserSessionStore";
 
 export function useWebviewEvents(args: {
   tabId: string;
   resolvedUrl: string;
   pageTitle: string;
-  addHistoryEntry: (url: string, title: string, faviconUrl?: string) => void;
   setPageTitle: (title: string) => void;
   onNavigated?: (url: string) => void;
 }) {
-  const { tabId, resolvedUrl, pageTitle, addHistoryEntry, setPageTitle, onNavigated } = args;
+  const { tabId, resolvedUrl, pageTitle, setPageTitle, onNavigated } = args;
 
   const webviewRef = useRef<Electron.WebviewTag | null>(null);
   const isWebviewReadyRef = useRef(false);
@@ -17,7 +17,6 @@ export function useWebviewEvents(args: {
   const onNavigatedRef = useRef(onNavigated);
   const [canGoBack, setCanGoBack] = useState(false);
   const [canGoForward, setCanGoForward] = useState(false);
-  const [isWebviewReady, setIsWebviewReady] = useState(false);
 
   pageTitleRef.current = pageTitle;
   onNavigatedRef.current = onNavigated;
@@ -25,7 +24,6 @@ export function useWebviewEvents(args: {
   useEffect(() => {
     void resolvedUrl;
     isWebviewReadyRef.current = false;
-    setIsWebviewReady(false);
     setCanGoBack(false);
     setCanGoForward(false);
   }, [resolvedUrl]);
@@ -83,7 +81,6 @@ export function useWebviewEvents(args: {
 
     const handleDomReady = () => {
       isWebviewReadyRef.current = true;
-      setIsWebviewReady(true);
       updateNavigationState();
       persistNavigatedUrl();
     };
@@ -120,11 +117,11 @@ export function useWebviewEvents(args: {
       webview.removeEventListener("did-start-loading", handleDidStartLoading);
       webview.removeEventListener("did-stop-loading", handleDidStopLoading);
     };
-  }, [tabId, resolvedUrl, addHistoryEntry, setPageTitle]);
+  }, [tabId, resolvedUrl, setPageTitle]);
 
   const setWebviewRef = useCallback((element: Electron.WebviewTag | null) => {
     webviewRef.current = element;
   }, []);
 
-  return { webviewRef, setWebviewRef, canGoBack, canGoForward, isWebviewReady };
+  return { webviewRef, setWebviewRef, canGoBack, canGoForward };
 }

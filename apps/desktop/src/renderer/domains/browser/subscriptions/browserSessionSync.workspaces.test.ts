@@ -5,7 +5,7 @@ import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/quer
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { browserSessionStore } from "../state/browserSessionStore";
-import { startBrowserWorkspaceSync } from "./browserWorkspaceSync";
+import { startBrowserSessionSync } from "./browserSessionSync";
 
 const initialSessions = browserSessionStore.getState();
 const initialAuthState = sessionStore.getState();
@@ -23,7 +23,7 @@ function workspace(id: string): WorkspaceRecord {
 const workspaceIds = () =>
   [...new Set(Object.values(browserSessionStore.getState().sessions).map((s) => s.workspaceId))].sort();
 
-describe("browserWorkspaceSync", () => {
+describe("startBrowserSessionSync workspaces", () => {
   let stop: () => void;
 
   beforeEach(() => {
@@ -35,7 +35,7 @@ describe("browserWorkspaceSync", () => {
     ] as const) {
       browserSessionStore.getState().open({ workspaceId, url });
     }
-    stop = startBrowserWorkspaceSync();
+    stop = startBrowserSessionSync();
     // The first list seen is the baseline.
     seedWorkspaces([workspace("w1"), workspace("w2")]);
   });

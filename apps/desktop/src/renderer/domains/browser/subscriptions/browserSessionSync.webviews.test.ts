@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { browserSessionStore } from "../state/browserSessionStore";
-import { startBrowserWebviewSync } from "./browserWebviewSync";
+import { startBrowserSessionSync } from "./browserSessionSync";
 
 const mocks = vi.hoisted(() => ({ removeWebviewsForClosedTabs: vi.fn() }));
 
@@ -13,9 +13,9 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("startBrowserWebviewSync", () => {
+describe("startBrowserSessionSync", () => {
   it("keeps only the webviews of the sessions that are left when a session goes away", () => {
-    const stop = startBrowserWebviewSync();
+    const stop = startBrowserSessionSync();
     const a = browserSessionStore.getState().open({ workspaceId: "w1", url: "https://a.example" });
     const b = browserSessionStore.getState().open({ workspaceId: "w1", url: "https://b.example" });
     mocks.removeWebviewsForClosedTabs.mockClear();
@@ -27,7 +27,7 @@ describe("startBrowserWebviewSync", () => {
   });
 
   it("also cleans up when a workspace's sessions are dropped", () => {
-    const stop = startBrowserWebviewSync();
+    const stop = startBrowserSessionSync();
     browserSessionStore.getState().open({ workspaceId: "w1", url: "https://a.example" });
     mocks.removeWebviewsForClosedTabs.mockClear();
 
@@ -38,7 +38,7 @@ describe("startBrowserWebviewSync", () => {
   });
 
   it("leaves webviews alone when only a page's own details change", () => {
-    const stop = startBrowserWebviewSync();
+    const stop = startBrowserSessionSync();
     const id = browserSessionStore.getState().open({ workspaceId: "w1", url: "" });
     mocks.removeWebviewsForClosedTabs.mockClear();
 
@@ -49,7 +49,7 @@ describe("startBrowserWebviewSync", () => {
   });
 
   it("stops following the store after teardown", () => {
-    startBrowserWebviewSync()();
+    startBrowserSessionSync()();
 
     browserSessionStore.getState().open({ workspaceId: "w1", url: "" });
 

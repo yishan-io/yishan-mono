@@ -9,6 +9,5 @@
  */
 export { browserTabKind } from "./browserTabKind";
 export { reloadWebview } from "./runtime/webviewRegistry";
-export { openLink } from "./commands/browserLinkCommands";
-export { type OpenBrowserInput, openBrowser } from "./commands/browserOpenCommands";
+export { openBrowser, openLink } from "./openLink";
 export { startBrowserSessionSync } from "./subscriptions/browserSessionSync";

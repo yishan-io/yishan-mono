@@ -1,7 +1,7 @@
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { afterEach, describe, expect, it } from "vitest";
 import { browserSessionStore } from "../state/browserSessionStore";
-import { startBrowserEventHandlers } from "./browserEventHandlers";
+import { startBrowserSessionSync } from "./browserSessionSync";
 
 const initial = browserSessionStore.getState();
 
@@ -9,10 +9,10 @@ afterEach(() => {
   browserSessionStore.setState(initial, true);
 });
 
-describe("startBrowserEventHandlers", () => {
+describe("startBrowserSessionSync", () => {
   it("opens a browser page in the workspace when the daemon asks to open a URL", () => {
     const bus = createDaemonEventTestBus();
-    const stop = startBrowserEventHandlers(bus.subscribe);
+    const stop = startBrowserSessionSync(bus.subscribe);
 
     bus.emit("browser.url.open", { workspaceId: "w1", url: "http://localhost:3000", tabId: "t1", paneId: "p1" });
 
@@ -24,7 +24,7 @@ describe("startBrowserEventHandlers", () => {
 
   it("stops listening after teardown", () => {
     const bus = createDaemonEventTestBus();
-    startBrowserEventHandlers(bus.subscribe)();
+    startBrowserSessionSync(bus.subscribe)();
 
     bus.emit("browser.url.open", { workspaceId: "w1", url: "http://localhost:3000", tabId: "t1", paneId: "p1" });
 
