@@ -7,7 +7,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appHotkeys } from "../../../shortcuts/appHotkeys";
-import { ShortcutsProvider, WorkspaceShortcuts } from "./ShortcutsProvider";
+import { ShortcutsProvider, WorkspaceShortcutScope } from "./ShortcutsProvider";
 
 const mocks = vi.hoisted(() => ({
   webviewKeydown: undefined as ((payload: KeyboardEventInit) => void) | undefined,
@@ -43,9 +43,9 @@ function renderApp() {
   return render(
     <MemoryRouter initialEntries={["/"]}>
       <ShortcutsProvider>
-        <WorkspaceShortcuts>
+        <WorkspaceShortcutScope>
           <WorkspaceProbe />
-        </WorkspaceShortcuts>
+        </WorkspaceShortcutScope>
         <RouteProbe />
       </ShortcutsProvider>
     </MemoryRouter>,

@@ -61,7 +61,7 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
  * The scope of workspace shortcuts: they work only on the workspace page (not under the settings
  * overlay) and while no popup is open.
  */
-export function WorkspaceShortcuts({ children }: { children: ReactNode }) {
+export function WorkspaceShortcutScope({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const isPopupOpen = popupStore((state) => state.popupCount > 0);
   return (

@@ -4,7 +4,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AppShell } from "./AppShell";
+import { AppFrame } from "./AppFrame";
 
 const mocks = vi.hoisted(() => ({
   listener: undefined as ((status: string) => void) | undefined,
@@ -28,18 +28,18 @@ vi.mock("@renderer/transport/daemon", () => ({
   },
 }));
 
-vi.mock("../shortcuts/ShortcutsProvider", () => ({
+vi.mock("./ShortcutsProvider", () => ({
   ShortcutsProvider: ({ children }: { children: ReactNode }) => children,
 }));
 
 afterEach(cleanup);
 
-describe("AppShell", () => {
+describe("AppFrame", () => {
   it("renders outlet content", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <Routes>
-          <Route element={<AppShell />}>
+          <Route element={<AppFrame />}>
             <Route path="/" element={<div>workspace-route</div>} />
           </Route>
         </Routes>
@@ -53,7 +53,7 @@ describe("AppShell", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <Routes>
-          <Route element={<AppShell />}>
+          <Route element={<AppFrame />}>
             <Route path="/" element={<div>workspace-route</div>} />
           </Route>
         </Routes>

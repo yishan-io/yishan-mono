@@ -1,6 +1,6 @@
 import { SettingsView } from "@renderer/domains/settings";
 import { HashRouter, Route, Routes } from "react-router-dom";
-import { AppShell } from "../features/app-menu/AppShell";
+import { AppFrame } from "../features/shell/AppFrame";
 import { RouteOverlay } from "./RouteOverlay";
 import { NotFoundView, SessionGate } from "./SessionGate";
 
@@ -14,7 +14,7 @@ export function AppRoutes() {
   return (
     <HashRouter>
       <Routes>
-        <Route element={<AppShell />}>
+        <Route element={<AppFrame />}>
           <Route path="/" element={<SessionGate />}>
             <Route index element={null} />
             <Route

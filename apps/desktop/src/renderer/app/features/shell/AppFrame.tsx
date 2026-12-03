@@ -3,10 +3,10 @@ import { type ConnectionStatus, daemonClient } from "@renderer/transport/daemon"
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router-dom";
-import { ShortcutsProvider } from "../shortcuts/ShortcutsProvider";
+import { ShortcutsProvider } from "./ShortcutsProvider";
 
 /** Renders the app frame and route content. */
-export function AppShell() {
+export function AppFrame() {
   const { t } = useTranslation();
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>("connecting");
   useEffect(() => daemonClient.subscribeConnectionStatus(setConnectionStatus), []);

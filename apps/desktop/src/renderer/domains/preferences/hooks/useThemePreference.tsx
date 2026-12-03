@@ -60,7 +60,7 @@ export function AppThemePreferenceProvider({ children }: { children: ReactNode }
   return <AppThemePreferenceContext.Provider value={value}>{children}</AppThemePreferenceContext.Provider>;
 }
 
-/** Returns shared theme preference state/actions for AppShell and SettingsView. */
+/** Returns shared theme preference state/actions for AppFrame and SettingsView. */
 export function useThemePreference() {
   const context = useOptionalThemePreference();
   if (!context) {

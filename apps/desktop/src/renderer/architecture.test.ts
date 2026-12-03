@@ -36,7 +36,7 @@ const LASTING_NOTICES = new Set([
   "app/features/launch/Toaster.tsx",
   "app/features/launch/UpdateNotice.tsx",
   "app/features/launch/SessionExpiredNotice.tsx",
-  "app/features/app-menu/AppShell.tsx",
+  "app/features/shell/AppFrame.tsx",
 ]);
 
 /** Root directories that were removed and must not return. */

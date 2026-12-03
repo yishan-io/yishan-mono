@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { layoutStore } from "../../state/layoutStore";
-import { ShortcutsProvider, WorkspaceShortcuts } from "../shortcuts/ShortcutsProvider";
+import { ShortcutsProvider, WorkspaceShortcutScope } from "./ShortcutsProvider";
 import { useWorkspaceShortcuts } from "./useWorkspaceShortcuts";
 
 vi.mock("@renderer/transport/host/events", async (importOriginal) => ({
@@ -28,9 +28,9 @@ function tree(sidePanes: Partial<SidePanes>) {
   return (
     <MemoryRouter>
       <ShortcutsProvider>
-        <WorkspaceShortcuts>
+        <WorkspaceShortcutScope>
           <Probe leftCollapsed={false} rightCollapsed={false} {...sidePanes} />
-        </WorkspaceShortcuts>
+        </WorkspaceShortcutScope>
       </ShortcutsProvider>
     </MemoryRouter>
   );
