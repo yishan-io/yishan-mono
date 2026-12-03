@@ -4,7 +4,7 @@ import { SearchMenu } from "@renderer/ui/common/SearchMenu";
 import { getNotificationColor } from "@renderer/ui/notification/notificationTone";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useActiveSelection } from "../../hooks/useActiveSelection";
+import { useSelectedWorkspace } from "../../hooks/useSelectedWorkspace";
 import { isFolderWorkspace } from "../../local-folder/localFolder";
 import { workspaceName } from "../../naming/workspaceDisplayNames";
 import { useWorkspaces } from "../../state/workspaceLookups";
@@ -18,7 +18,7 @@ import { WorkspaceKindIcon } from "./WorkspaceKindIcon";
 export function WorkspaceSelector() {
   const { t } = useTranslation();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-  const { project, workspace, workspaceId, isLocalFolder } = useActiveSelection();
+  const { project, workspace, workspaceId, isLocalFolder } = useSelectedWorkspace();
   const agentStatusById = workspaceStatusStore((state) => state.agentStatusByWorkspaceId);
   const unreadToneById = workspaceStatusStore((state) => state.unreadToneByWorkspaceId);
   const workspaces = useWorkspaces().filter((candidate) =>

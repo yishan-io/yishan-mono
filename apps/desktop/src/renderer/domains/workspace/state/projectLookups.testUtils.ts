@@ -19,6 +19,7 @@ export function createProjectLookupsMock(
     projects()
       .filter((project) => !project.hidden)
       .map((project) => project.id);
+  const visibleProjects = () => projects().filter((project) => visibleIds().includes(project.id));
   const project = (id: string | null | undefined) => (id ? projects().find((item) => item.id === id) : undefined);
   return {
     getProjectSnapshot: () => ({ projects: projects(), workspaces: [] }),
@@ -30,7 +31,8 @@ export function createProjectLookupsMock(
     getProjects: projects,
     useProjects: projects,
     getVisibleProjectIds: visibleIds,
-    useVisibleProjectIds: visibleIds,
+    getVisibleProjects: visibleProjects,
+    useVisibleProjects: visibleProjects,
     useIsProjectsLoaded: () => true,
     getLastUsedExternalAppId: readLastUsedExternalAppId,
     useLastUsedExternalAppId: readLastUsedExternalAppId,

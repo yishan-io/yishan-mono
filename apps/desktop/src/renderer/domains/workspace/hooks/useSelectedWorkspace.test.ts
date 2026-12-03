@@ -23,6 +23,15 @@ describe("useSelectedWorkspace", () => {
     expect(result.current).toMatchObject({ workspaceId: "w1", workspace: { id: "w1" }, project: { id: "p1" } });
 
     act(() => workspaceSelectionStore.setState({ activeWorkspaceId: "not-loaded" }));
-    expect(result.current).toEqual({ workspaceId: "not-loaded", workspace: undefined, project: undefined });
+    expect(result.current).toMatchObject({ workspaceId: "not-loaded", workspace: undefined, project: undefined });
+  });
+
+  it("gives the selected project when it has no workspace", () => {
+    seedProjects([{ id: "p1", name: "Project" }]);
+    seedWorkspaces([]);
+    const { result } = renderHook(() => useSelectedWorkspace());
+
+    act(() => workspaceSelectionStore.setState({ activeProjectId: "p1", activeWorkspaceId: "" }));
+    expect(result.current).toMatchObject({ workspace: undefined, projectId: "p1", project: { id: "p1" } });
   });
 });

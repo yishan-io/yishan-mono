@@ -7,8 +7,7 @@ import {
   ProjectFilter,
   refreshWorkspaceLists,
   useIsProjectsLoaded,
-  useProjects,
-  useVisibleProjectIds,
+  useVisibleProjects,
 } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { showToast } from "@renderer/toast/toastStore";
@@ -29,10 +28,8 @@ type LeftPaneProps = {
 /** Renders repo/workspace navigation and top-level left pane chrome. */
 export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
   const { t } = useTranslation();
-  const repos = useProjects();
-  const displayRepoIds = useVisibleProjectIds() ?? [];
+  const projects = useVisibleProjects();
   const isProjectsLoaded = useIsProjectsLoaded();
-  const filteredRepos = repos.filter((repo) => displayRepoIds.includes(repo.id));
   const toggleLeftShortcutLabel = getShortcutDisplayLabelById("toggle-left-pane", getRendererPlatform());
   const toggleLeftTooltipLabel = toggleLeftShortcutLabel
     ? t("layout.toggleWithShortcut", {
@@ -141,7 +138,7 @@ export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
         <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
           <CircularProgress size={20} />
         </Box>
-      ) : filteredRepos.length === 0 ? (
+      ) : projects.length === 0 ? (
         <Box sx={{ px: 2, pb: 1.5 }}>
           <Typography variant="caption" color="textSecondary">
             {t("project.filter.empty")}

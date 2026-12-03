@@ -13,16 +13,16 @@ import { type ProjectStoreState, projectStore } from "./projectStore";
  * do not depend on where it is kept.
  */
 
-const visibleIdsByProjects = new WeakMap<ProjectWithWorkspaces[], string[]>();
+const visibleByProjects = new WeakMap<ProjectWithWorkspaces[], ProjectWithWorkspaces[]>();
 
-/** The ids of the projects that are not hidden, kept stable per project list. */
-function visibleIdsOf(projects: ProjectWithWorkspaces[]): string[] {
-  let ids = visibleIdsByProjects.get(projects);
-  if (!ids) {
-    ids = projects.filter((project) => !project.hidden).map((project) => project.id);
-    visibleIdsByProjects.set(projects, ids);
+/** The projects that are not hidden, kept stable per project list. */
+function visibleOf(projects: ProjectWithWorkspaces[]): ProjectWithWorkspaces[] {
+  let visible = visibleByProjects.get(projects);
+  if (!visible) {
+    visible = projects.filter((project) => !project.hidden);
+    visibleByProjects.set(projects, visible);
   }
-  return ids;
+  return visible;
 }
 
 /** The project with this id, if it is loaded. */
@@ -57,14 +57,19 @@ export function useProjects(): ProjectWithWorkspaces[] {
   return useQueryCacheData<ProjectWithWorkspaces[]>(projectKeys.listWithWorkspaces(useQueryScope())) ?? EMPTY_PROJECTS;
 }
 
-/** The ids of the projects the navigator shows. */
-export function getVisibleProjectIds(): string[] {
-  return visibleIdsOf(getProjects());
+/** The projects the navigator shows. */
+export function getVisibleProjects(): ProjectWithWorkspaces[] {
+  return visibleOf(getProjects());
 }
 
-/** Subscribes to the ids of the projects the navigator shows. */
-export function useVisibleProjectIds(): string[] {
-  return visibleIdsOf(useProjects());
+/** Subscribes to the projects the navigator shows. */
+export function useVisibleProjects(): ProjectWithWorkspaces[] {
+  return visibleOf(useProjects());
+}
+
+/** The ids of the projects the navigator shows. */
+export function getVisibleProjectIds(): string[] {
+  return getVisibleProjects().map((project) => project.id);
 }
 
 /** True once the current scope's project list has loaded. */

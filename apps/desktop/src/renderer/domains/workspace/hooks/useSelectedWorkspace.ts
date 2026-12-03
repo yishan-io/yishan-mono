@@ -1,12 +1,20 @@
+import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
+import { isFolderWorkspace } from "../local-folder/localFolder";
 import { useProject } from "../state/projectLookups";
 import { useWorkspace } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { resolveWorkspaceProjectId } from "../workspaceTypes";
 
-/** The selected workspace and its project; the id is known before the workspace has loaded. */
+/**
+ * The selected workspace and its project, or the selected project when it has
+ * no workspace. The ids are known before the lists have loaded.
+ */
 export function useSelectedWorkspace() {
   const workspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
+  const activeProjectId = workspaceSelectionStore((state) => state.activeProjectId);
   const workspace = useWorkspace(workspaceId);
-  const project = useProject(workspace ? resolveWorkspaceProjectId(workspace) : undefined);
-  return { workspaceId, workspace, project };
+  const projectId = workspace ? resolveWorkspaceProjectId(workspace) : activeProjectId;
+  const project = useProject(projectId);
+  const isLocalFolder = isFolderWorkspace(workspace) || projectId === LOCAL_FOLDER_PROJECT_ID;
+  return { workspaceId, workspace, projectId, project, isLocalFolder };
 }

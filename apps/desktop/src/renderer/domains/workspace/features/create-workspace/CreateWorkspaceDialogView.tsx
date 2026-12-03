@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogTitle, Stack } from "@mui/material";
 import { daemonClient } from "@renderer/transport/daemon";
-import { filterVisibleProjects, supportsGitFeatures } from "../../projectRules";
-import { useProjects, useVisibleProjectIds } from "../../state/projectLookups";
+import { supportsGitFeatures } from "../../projectRules";
+import { useProjects, useVisibleProjects } from "../../state/projectLookups";
 
 import { getRendererPlatform } from "@renderer/platform/platform";
 import type { KeyboardEvent } from "react";
@@ -45,7 +45,6 @@ export function CreateWorkspaceDialogView({ open, projectId, onClose }: Props) {
   const { t } = useTranslation();
   const daemonId = sessionStore((state) => state.daemonId);
   const projects = useProjects();
-  const displayProjectIds = useVisibleProjectIds() ?? [];
   const workspaces = useWorkspaces();
   const { prefixMode, customPrefix } = useWorkspaceBranchPrefixSettings();
 
@@ -58,9 +57,7 @@ export function CreateWorkspaceDialogView({ open, projectId, onClose }: Props) {
 
   // Create mode: only git-capable projects can receive worktrees, so non-git
   // projects are excluded from the project dropdown.
-  const selectableProjects = filterVisibleProjects(projects, displayProjectIds).filter((project) =>
-    supportsGitFeatures(project.sourceType),
-  );
+  const selectableProjects = useVisibleProjects().filter((project) => supportsGitFeatures(project.sourceType));
   const {
     selectedProjectId,
     setSelectedProjectId,

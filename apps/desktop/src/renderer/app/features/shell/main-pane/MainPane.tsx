@@ -9,7 +9,7 @@ import {
   forceFitTerminalRuntimes,
   terminalFocusStore,
 } from "@renderer/domains/terminal";
-import { isFolderWorkspace, supportsGitFeatures, useSelectedWorkspace } from "@renderer/domains/workspace";
+import { isGitWorkspace, useSelectedWorkspace } from "@renderer/domains/workspace";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
 import { useEffect, useMemo } from "react";
 import { RightArea } from "../right-pane/RightArea";
@@ -27,7 +27,7 @@ export function MainPane() {
   const isErrorWorkspace = selectedWorkspace?.state === "error";
   const tabs = tabStore((state) => state.tabs);
   const selectedTabId = tabStore((state) => state.selectedTabId);
-  const gitCapable = !isFolderWorkspace(selectedWorkspace) && supportsGitFeatures(selectedProject?.sourceType);
+  const gitCapable = isGitWorkspace(selectedWorkspace, selectedProject);
   useTabShortcuts();
 
   useEffect(() => {

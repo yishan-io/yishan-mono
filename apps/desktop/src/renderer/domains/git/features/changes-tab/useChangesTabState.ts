@@ -1,6 +1,10 @@
-import { projectDefaultBranch, supportsGitFeatures, useProject } from "@renderer/domains/workspace";
-import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
-import { isFolderWorkspace } from "@renderer/domains/workspace";
+import {
+  isGitWorkspace,
+  projectDefaultBranch,
+  useProject,
+  useWorkspace,
+  workspaceSelectionStore,
+} from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { CommitComparisonSelection } from "@renderer/ui/git/CommitComparison";
 import type { GitCommit, GitCommitComparison, GitCommitFile } from "@shared/contracts/generated/daemon";
@@ -51,7 +55,7 @@ export function useChangesTabState() {
     // Folder workspaces and non-git projects have no branches: no source
     // branch means the commit comparison path never fires daemon git RPCs
     // from this mounted tab.
-    if (isFolderWorkspace(selectedWorkspace) || !supportsGitFeatures(selectedProject?.sourceType)) {
+    if (!isGitWorkspace(selectedWorkspace, selectedProject)) {
       return "";
     }
     const raw =

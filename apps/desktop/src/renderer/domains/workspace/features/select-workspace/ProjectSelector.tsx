@@ -6,11 +6,10 @@ import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId"
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuFolder } from "react-icons/lu";
-import { useActiveSelection } from "../../hooks/useActiveSelection";
+import { useSelectedWorkspace } from "../../hooks/useSelectedWorkspace";
 import { isFolderWorkspace } from "../../local-folder/localFolder";
 import { workspaceName } from "../../naming/workspaceDisplayNames";
-import { filterVisibleProjects } from "../../projectRules";
-import { useProjects, useVisibleProjectIds } from "../../state/projectLookups";
+import { useVisibleProjects } from "../../state/projectLookups";
 import { useWorkspaces } from "../../state/workspaceLookups";
 import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
 import { resolveWorkspaceIdForProject } from "../../workspaceTypes";
@@ -19,8 +18,8 @@ import { resolveWorkspaceIdForProject } from "../../workspaceTypes";
 export function ProjectSelector() {
   const { t } = useTranslation();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-  const { project, projectId, isLocalFolder } = useActiveSelection();
-  const visibleProjects = filterVisibleProjects(useProjects(), useVisibleProjectIds() ?? []);
+  const { project, projectId, isLocalFolder } = useSelectedWorkspace();
+  const visibleProjects = useVisibleProjects();
   const workspaces = useWorkspaces();
   const folderWorkspaces = workspaces.filter(isFolderWorkspace);
   const activate = (nextProjectId: string) =>

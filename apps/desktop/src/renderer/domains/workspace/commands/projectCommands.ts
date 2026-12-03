@@ -1,19 +1,20 @@
 import { writeClipboardText } from "@renderer/platform/clipboard";
 import { daemonClient } from "@renderer/transport/daemon";
-import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
+import type { ProjectCreateParams, ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 
 import { sessionStore } from "@renderer/domains/session";
-import { projectPath } from "../projectRules";
+import { projectPath, projectPrimaryWorkspace } from "../projectRules";
 import { getProjects } from "../state/projectLookups";
-import { pickRandomProjectColor, pickRandomProjectIcon, projectStore } from "../state/projectStore";
+import { pickRandomProjectColor, pickRandomProjectIcon } from "../state/projectStore";
 import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { workspaceSettingsStore } from "../state/workspaceSettingsStore";
 import { invalidateWorkspaceViews } from "../viewInvalidation";
 import { applyLocalFolderImport } from "./localFolderCommands";
 import { refreshProjects, updateCachedProjects } from "./projectCache";
-import { createProjectConfigScope, prepareProjectPathChange, syncProjectPathChange } from "./projectConfigPath";
+import { prepareProjectPathChange, syncProjectPathChange } from "./projectConfigPath";
+import { trackSessionScope } from "./sessionScope";
 import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./workspaceWarmupCommand";
 
 /** Creates one project in the local daemon, then applies it into the local legacy store shape. */
@@ -36,7 +37,6 @@ export async function createProject(input: {
 
   let inferredSourceTypeHint: "unknown" | "git-local" | "git" = input.sourceTypeHint ?? "git";
   let inferredRemoteUrl = normalizedGitUrl || undefined;
-  let inferredDefaultBranch: string | undefined;
 
   if (isLocalSource) {
     const localPathImport = await daemonClient.call("workspace.importLocalPath", {
@@ -50,85 +50,34 @@ export async function createProject(input: {
     }
     inferredRemoteUrl = localPathImport.remoteUrl;
     inferredSourceTypeHint = inferredRemoteUrl ? "git" : "git-local";
-    inferredDefaultBranch = localPathImport.currentBranch;
   }
 
-  const creationSession = sessionStore.getState();
-  const selectedOrganizationId = creationSession.selectedOrganizationId;
-  if (!selectedOrganizationId) {
-    return;
-  }
-
-  let project: ProjectWithWorkspaces | undefined;
-  const randomIcon = pickRandomProjectIcon();
-  const randomColor = pickRandomProjectColor();
-  let isCurrentCreationScope = true;
-  const unsubscribe = sessionStore.subscribe((current) => {
-    if (
-      current.currentUserId !== creationSession.currentUserId ||
-      current.daemonId !== creationSession.daemonId ||
-      current.selectedOrganizationId !== creationSession.selectedOrganizationId
-    )
-      isCurrentCreationScope = false;
-  });
-
+  const scope = trackSessionScope();
+  const organizationId = scope.organizationId;
+  let project: ProjectWithWorkspaces;
   try {
-    project = await daemonClient.call("project.create", {
-      organizationId: selectedOrganizationId,
+    if (!organizationId) return;
+    project = await createDaemonProject({
+      organizationId,
       name: normalizedName,
       taskPrefix,
       sourceTypeHint: inferredSourceTypeHint,
       repoUrl: inferredRemoteUrl,
-      localPath: isLocalSource ? normalizedPath : undefined,
-      contextEnabled: workspaceSettingsStore.getState().isDefaultContextEnabled,
-      icon: randomIcon,
-      color: randomColor,
+      localPath: normalizedPath || undefined,
     });
-  } catch (error) {
-    console.error("Failed to create backend project", error);
-    throw new Error(getErrorMessage(error));
+    if (!scope.isCurrent()) return;
+
+    // The daemon has the project now: load it with its workspaces, open its
+    // checkout, then select it.
+    await refreshProjects();
+    if (isLocalSource) await openPrimaryWorkspaces(project, organizationId);
+    if (!scope.isCurrent()) return;
+    workspaceSelectionStore.getState().activateProject({
+      projectId: project.id,
+      workspaceId: projectPrimaryWorkspace(project)?.id ?? "",
+    });
   } finally {
-    unsubscribe();
-  }
-
-  if (!project) {
-    throw new Error("Backend project response is empty");
-  }
-
-  const currentSession = sessionStore.getState();
-  if (
-    !isCurrentCreationScope ||
-    currentSession.selectedOrganizationId !== selectedOrganizationId ||
-    currentSession.currentUserId !== creationSession.currentUserId ||
-    currentSession.daemonId !== creationSession.daemonId
-  ) {
-    return;
-  }
-
-  const workspaces = project.workspaces ?? [];
-  const primaryWorkspace = workspaces.find((workspace) => workspace.kind === "primary") ?? workspaces[0];
-  const resolvedProjectLocalPath = isLocalSource
-    ? normalizedPath || undefined
-    : primaryWorkspace?.localPath || undefined;
-  const resolvedProjectDefaultBranch = primaryWorkspace?.branch ?? inferredDefaultBranch ?? null;
-
-  // The daemon has the project now; load it with its workspaces, then
-  // activate it (the active context is the workspace Domain's).
-  await refreshProjects();
-  workspaceSelectionStore.getState().activateProject({ projectId: project.id });
-
-  if (isLocalSource) {
-    const importedPrimaryWorkspaceIds = new Set(
-      workspaces.filter((workspace) => workspace.kind === "primary").map((workspace) => workspace.id),
-    );
-    if (importedPrimaryWorkspaceIds.size > 0) {
-      const importedPrimaryWorkspaces = getWorkspaces().filter((workspace) =>
-        importedPrimaryWorkspaceIds.has(workspace.id),
-      );
-      const openEntries = buildWorkspaceOpenProjectEntries(importedPrimaryWorkspaces, selectedOrganizationId);
-      await openWorkspaceEntries(openEntries);
-      invalidateWorkspaceViews(openEntries.map((entry) => entry.worktreePath));
-    }
+    scope.dispose();
   }
 
   // Ensure the context folder and symlinks are created for the new project's
@@ -141,6 +90,34 @@ export async function createProject(input: {
       enabled: true,
     });
   }
+}
+
+async function createDaemonProject(
+  input: Omit<ProjectCreateParams, "icon" | "color" | "contextEnabled">,
+): Promise<ProjectWithWorkspaces> {
+  try {
+    const project = await daemonClient.call("project.create", {
+      ...input,
+      contextEnabled: workspaceSettingsStore.getState().isDefaultContextEnabled,
+      icon: pickRandomProjectIcon(),
+      color: pickRandomProjectColor(),
+    });
+    if (!project) throw new Error("Backend project response is empty");
+    return project;
+  } catch (error) {
+    console.error("Failed to create backend project", error);
+    throw new Error(getErrorMessage(error));
+  }
+}
+
+/** Has the daemon open the checkout of a project just created from a local path. */
+async function openPrimaryWorkspaces(project: ProjectWithWorkspaces, organizationId: string): Promise<void> {
+  const primaryWorkspaces = getWorkspaces().filter(
+    (workspace) => workspace.projectId === project.id && workspace.kind === "primary",
+  );
+  const openEntries = buildWorkspaceOpenProjectEntries(primaryWorkspaces, organizationId);
+  await openWorkspaceEntries(openEntries);
+  invalidateWorkspaceViews(openEntries.map((entry) => entry.worktreePath));
 }
 
 /** Promotes one git-local project and applies the authoritative response to local state. */
@@ -213,7 +190,7 @@ export async function copyProjectTaskPrefix(projectId: string): Promise<void> {
 /** Deletes one project in the local daemon and then removes it from local store state. */
 export async function deleteProject(projectId: string): Promise<void> {
   if (!projectId.trim()) throw new Error("A project ID is required to delete a project");
-  const scope = createProjectConfigScope();
+  const scope = trackSessionScope();
   try {
     const selectedOrganizationId = scope.organizationId;
     if (!selectedOrganizationId) throw new Error("An organization is required to delete a project");
@@ -260,7 +237,7 @@ export async function updateProjectConfig(
   const { localPath, ...config } = input;
   const previousContextEnabled = project.contextEnabled ?? true;
 
-  const scope = createProjectConfigScope();
+  const scope = trackSessionScope();
   const selectedOrganizationId = scope.organizationId;
   try {
     const pathChange = await prepareProjectPathChange(project, localPath, selectedOrganizationId);

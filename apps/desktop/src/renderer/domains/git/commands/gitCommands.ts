@@ -1,6 +1,4 @@
-import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/workspace";
-
-import { getWorkspace, isFolderWorkspace } from "@renderer/domains/workspace";
+import { getProjectOfWorkspace, getWorkspace, isFolderWorkspace, isGitWorkspace } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { GitChangesBySection } from "@shared/contracts/generated/daemon";
 
@@ -14,8 +12,7 @@ export async function listGitChanges(params: { workspaceId: string }) {
   // hitting the daemon guard, which would surface a noisy RPC error from
   // mount-time consumers (file-tree badges, changes tab).
   const workspace = getWorkspace(workspaceId);
-  const project = getProjectOfWorkspace(workspace);
-  if (isFolderWorkspace(workspace) || !supportsGitFeatures(project?.sourceType)) {
+  if (!isGitWorkspace(workspace, getProjectOfWorkspace(workspace))) {
     return { staged: [], unstaged: [], untracked: [] };
   }
 

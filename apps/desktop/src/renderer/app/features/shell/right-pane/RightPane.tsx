@@ -1,7 +1,6 @@
 import { Box } from "@mui/material";
 import { layoutStore, selectRightPaneTab } from "@renderer/app/state/layoutStore";
-import { supportsGitFeatures } from "@renderer/domains/workspace";
-import { isFolderWorkspace, useSelectedWorkspace } from "@renderer/domains/workspace";
+import { isGitWorkspace, useSelectedWorkspace } from "@renderer/domains/workspace";
 import { pickPanelId, rightPanels } from "./rightPanels";
 
 export type RightPaneProps = {
@@ -22,7 +21,7 @@ export function RightPane({ onToggleRightPane: _onToggleRightPane }: RightPanePr
   // when the persisted selection points at a git-only panel.
   // Folder workspaces have no real project (undefined). Derive git capability
   // from the workspace first so folders never resolve to git-capable.
-  const gitCapable = !isFolderWorkspace(workspace) && supportsGitFeatures(project?.sourceType);
+  const gitCapable = isGitWorkspace(workspace, project);
   const activePanelId = pickPanelId(rightPanels, activeRightPaneTab, gitCapable);
 
   return (

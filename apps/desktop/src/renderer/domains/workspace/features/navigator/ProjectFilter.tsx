@@ -18,7 +18,7 @@ import { useTranslation } from "react-i18next";
 import { LuEye } from "react-icons/lu";
 import { setVisibleProjectIds } from "../../commands/projectVisibilityCommands";
 import { projectPath } from "../../projectRules";
-import { useProjects, useVisibleProjectIds } from "../../state/projectLookups";
+import { useProjects, useVisibleProjects } from "../../state/projectLookups";
 
 /** Returns true when a project matches the quick-search keyword. */
 function matchesSearch(name: string, path: string, keyword: string): boolean {
@@ -34,7 +34,7 @@ function matchesSearch(name: string, path: string, keyword: string): boolean {
 export function ProjectFilter() {
   const { t } = useTranslation();
   const projects = useProjects();
-  const visibleIds = useVisibleProjectIds() ?? [];
+  const visibleIds = useVisibleProjects().map((project) => project.id);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [search, setSearch] = useState("");
 

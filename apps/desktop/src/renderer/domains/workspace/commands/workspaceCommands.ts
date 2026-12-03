@@ -1,6 +1,6 @@
 import { sessionStore } from "@renderer/domains/session";
-import { filterVisibleProjects, supportsGitFeatures } from "../projectRules";
-import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
+import { supportsGitFeatures } from "../projectRules";
+import { getProjects, getVisibleProjects } from "../state/projectLookups";
 
 import { daemonClient } from "@renderer/transport/daemon";
 import { isFolderWorkspace } from "../local-folder/localFolder";
@@ -52,7 +52,7 @@ export function openCreateWorkspaceDialog() {
   }
   const selectedProjectId = workspaceSelectionStore.getState().activeProjectId.trim();
   const selectedWorkspaceProjectId = selectedWorkspace?.projectId;
-  const fallbackProjectId = filterVisibleProjects(getProjects(), getVisibleProjectIds())[0]?.id;
+  const fallbackProjectId = getVisibleProjects()[0]?.id;
   const projectId = selectedProjectId || selectedWorkspaceProjectId || fallbackProjectId;
 
   if (!projectId) {

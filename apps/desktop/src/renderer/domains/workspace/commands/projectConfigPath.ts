@@ -7,25 +7,6 @@ import { updateCachedProjects } from "./projectCache";
 
 type ProjectPathChange = { localPath: string; workspaceId: string; nodeId: string };
 
-/** Tracks the entire save scope, permanently invalidating even an away-and-back change. */
-export function createProjectConfigScope() {
-  const capturedSession = sessionStore.getState();
-  let isCurrent = true;
-  const unsubscribe = sessionStore.subscribe((current) => {
-    if (
-      current.currentUserId !== capturedSession.currentUserId ||
-      current.selectedOrganizationId !== capturedSession.selectedOrganizationId ||
-      current.daemonId !== capturedSession.daemonId
-    )
-      isCurrent = false;
-  });
-  return {
-    organizationId: capturedSession.selectedOrganizationId?.trim(),
-    isCurrent: () => isCurrent,
-    dispose: unsubscribe,
-  };
-}
-
 /** Validates a changed primary path without importing or creating filesystem rows. */
 export async function prepareProjectPathChange(
   project: ProjectWithWorkspaces,

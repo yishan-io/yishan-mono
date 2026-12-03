@@ -51,7 +51,7 @@ export { isFolderWorkspace } from "./local-folder/localFolder";
 export { listWorkspacePullRequests } from "./daemon/workspacePullRequests";
 
 // Projects: a project groups its workspaces (the daemon returns ProjectWithWorkspaces).
-export { projectDefaultBranch, projectPath, supportsGitFeatures } from "./projectRules";
+export { isGitWorkspace, projectDefaultBranch, projectPath, supportsGitFeatures } from "./projectRules";
 
 export { projectStore } from "./state/projectStore";
 export {
@@ -64,7 +64,7 @@ export {
   useLastUsedExternalAppId,
   useProject,
   useProjects,
-  useVisibleProjectIds,
+  useVisibleProjects,
 } from "./state/projectLookups";
 
 // UI entry points

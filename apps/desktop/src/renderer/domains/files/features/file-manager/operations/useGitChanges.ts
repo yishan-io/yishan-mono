@@ -1,9 +1,4 @@
-import {
-  getProjectOfWorkspace,
-  getWorkspace,
-  isFolderWorkspace,
-  supportsGitFeatures,
-} from "@renderer/domains/workspace";
+import { getProjectOfWorkspace, getWorkspace, isGitWorkspace } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef, useState } from "react";
@@ -87,7 +82,7 @@ function areGitChangeMapsEqual(
 /** Loads the workspace's git status; folders and non-git projects have none. */
 async function loadGitChanges(workspaceId: string) {
   const workspace = getWorkspace(workspaceId);
-  if (isFolderWorkspace(workspace) || !supportsGitFeatures(getProjectOfWorkspace(workspace)?.sourceType)) {
+  if (!isGitWorkspace(workspace, getProjectOfWorkspace(workspace))) {
     return { staged: [], unstaged: [], untracked: [] };
   }
   return await daemonClient.call("git.listChanges", { workspaceId });

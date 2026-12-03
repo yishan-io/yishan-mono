@@ -3,7 +3,7 @@ import { HoverOutlineButton } from "@renderer/ui/common/HoverOutlineButton";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPlay } from "react-icons/lu";
-import { useActiveSelection } from "../../hooks/useActiveSelection";
+import { useSelectedWorkspace } from "../../hooks/useSelectedWorkspace";
 import { AddCommandDialog } from "./AddCommandDialog";
 
 type Props = {
@@ -14,7 +14,7 @@ type Props = {
 /** Button and menu that run or add the active project's commands. */
 export function CommandsMenu({ onRun }: Props) {
   const { t } = useTranslation();
-  const { project, workspaceId } = useActiveSelection();
+  const { project, workspaceId } = useSelectedWorkspace();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const commands = (project?.commands ?? []).filter((item) => item.name.trim() && item.command.trim());

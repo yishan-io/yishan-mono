@@ -1,5 +1,3 @@
-import { getProjects, supportsGitFeatures } from "@renderer/domains/workspace";
-
 /**
  * All-workspaces git sync runtime (desktop6-adjust.md W4).
  *
@@ -11,7 +9,7 @@ import { getProjects, supportsGitFeatures } from "@renderer/domains/workspace";
  * because `useSelectedWorkspaceGitSync` handles it.
  */
 
-import { getWorkspaces, isFolderWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { getProjects, getWorkspaces, isGitWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { refreshWorkspaceGitChanges } from "../commands/gitProjectionCommands";
 import { gitProjectionStore } from "../state/gitProjectionStore";
 
@@ -137,11 +135,7 @@ export function createAllWorkspacesGitSyncRuntime() {
 
       // Folder workspaces (kind="folder"/sentinel project id) and non-git
       // projects have no git state to poll.
-      if (isFolderWorkspace(workspace)) {
-        continue;
-      }
-      const project = projectByProjectId.get(workspace.projectId);
-      if (!supportsGitFeatures(project?.sourceType)) {
+      if (!isGitWorkspace(workspace, projectByProjectId.get(workspace.projectId))) {
         continue;
       }
 

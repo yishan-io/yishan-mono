@@ -1,4 +1,5 @@
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import { isFolderWorkspace } from "./local-folder/localFolder";
 
 /**
  * Single gate deciding whether a project supports git-backed features
@@ -12,9 +13,12 @@ export function supportsGitFeatures(sourceType?: string | null): boolean {
   return sourceType !== "unknown";
 }
 
-/** Returns projects that are currently visible in UI order, based on `displayProjectIds`. */
-export function filterVisibleProjects<T extends { id: string }>(projects: T[], displayProjectIds: string[]): T[] {
-  return projects.filter((project) => displayProjectIds.includes(project.id));
+/** Whether a workspace has git: a local folder and a workspace of a non-git project do not. */
+export function isGitWorkspace(
+  workspace: Parameters<typeof isFolderWorkspace>[0],
+  project: { sourceType?: string | null } | undefined,
+): boolean {
+  return !isFolderWorkspace(workspace) && supportsGitFeatures(project?.sourceType);
 }
 
 /** Moves draggedId to just before or after targetId; unknown IDs leave the list unchanged. */
