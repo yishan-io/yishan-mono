@@ -1,6 +1,7 @@
-import { displaySettingsStore } from "@renderer/domains/preferences";
+import { getPreference } from "@renderer/domains/preferences";
 import { workspaceStore } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
+import { linkPreference } from "./queries/linkPreference";
 import { browserSessionStore } from "./state/browserSessionStore";
 
 type OpenBrowserInput = {
@@ -27,8 +28,10 @@ export function openBrowser(input: OpenBrowserInput): string | undefined {
 
 /** Opens a link in a browser tab or in the OS browser, as the user prefers. Only http(s) links open in a tab. */
 export async function openLink({ url }: { url: string }): Promise<OpenLinkResult> {
-  const prefersTab = displaySettingsStore.getState().linkTarget === "built-in";
-  if (prefersTab && /^https?:/i.test(url) && URL.canParse(url) && openBrowser({ url })) return { opened: true };
+  // A link still opens, as by default, when the setting cannot be read.
+  const { target } = await getPreference(linkPreference).catch(() => linkPreference.parse(undefined));
+  if (target === "built-in" && /^https?:/i.test(url) && URL.canParse(url) && openBrowser({ url }))
+    return { opened: true };
 
   try {
     const result = await getDesktopHostBridge().apps.openUrl({ url });

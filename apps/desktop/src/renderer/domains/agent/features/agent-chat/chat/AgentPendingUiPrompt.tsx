@@ -10,13 +10,14 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { displaySettingsStore } from "@renderer/domains/preferences";
+import { useDisplayPreference } from "@renderer/domains/preferences";
 import { CustomResponseInput } from "@renderer/ui/agent/CustomResponseInput";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentPendingUiRequest } from "../../../chat/agentChatTypes";
+import { chatPreference } from "../../../queries/chatPreference";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./ContentLayout";
-import { type SelectOption, usePendingUiDraft } from "./usePendingUiDraft";
+import { usePendingUiDraft } from "./usePendingUiDraft";
 
 type AgentPendingUiPromptProps = {
   request: AgentPendingUiRequest;
@@ -56,8 +57,8 @@ export function AgentPendingUiPrompt({
     return request.title;
   }, [parsedMultiSelectPrompt, request.title]);
 
-  const agentChatWidth = displaySettingsStore((state) => state.agentChatWidth);
-  const isFixedWidth = agentChatWidth === "fixed";
+  const { width } = useDisplayPreference(chatPreference);
+  const isFixedWidth = width === "fixed";
 
   return (
     <Box

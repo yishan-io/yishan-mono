@@ -1,14 +1,19 @@
 // @vitest-environment jsdom
 
-import { displaySettingsStore } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { markdownPreference } from "../../queries/markdownPreference";
 import { MarkdownPreview } from "./MarkdownPreview";
 
 const parseMock = vi.fn<(content: string) => Promise<string>>();
 
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "preferences.set": async ({ value }) => ({ found: true, value }) });
+});
 vi.mock("./markdownService", () => ({
   markdownService: {
     parse: (content: string) => parseMock(content),
@@ -25,7 +30,7 @@ describe("MarkdownPreview outline", () => {
   const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
 
   beforeEach(() => {
-    displaySettingsStore.setState({ isMarkdownOutlineVisible: true, markdownThemePreference: "inherit" });
+    seedPreference(markdownPreference, { isOutlineVisible: true });
     parseMock.mockResolvedValue(`
       <h1>Intro</h1>
       <p>Start</p>
@@ -38,14 +43,14 @@ describe("MarkdownPreview outline", () => {
 
   afterEach(() => {
     cleanup();
-    displaySettingsStore.setState({ isMarkdownOutlineVisible: false, markdownThemePreference: "inherit" });
+    seedPreference(markdownPreference);
     HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
     parseMock.mockReset();
     vi.useRealTimers();
   });
 
   it("stays hidden by default when outline visibility setting is off", async () => {
-    displaySettingsStore.setState({ isMarkdownOutlineVisible: false });
+    seedPreference(markdownPreference);
 
     renderWithAppTheme(<MarkdownPreview content="# placeholder" />);
 

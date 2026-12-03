@@ -1,11 +1,12 @@
 import { Box, CircularProgress, IconButton, Typography } from "@mui/material";
-import { displaySettingsStore } from "@renderer/domains/preferences";
+import { useDisplayPreference } from "@renderer/domains/preferences";
 import { QueuedMessageList } from "@renderer/ui/agent/QueuedMessageList";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown } from "react-icons/lu";
 import type { AgentQueueState } from "../../../chat/agentChatTypes";
 import type { TranscriptDisplay } from "../../../chat/transcript/presentation.types";
+import { chatPreference } from "../../../queries/chatPreference";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "../chat/ContentLayout";
 import type { CompletedSubagentOpenTarget } from "../tool-calls/summary";
 import { EmptyState } from "./EmptyState";
@@ -35,7 +36,7 @@ function AgentMessageListComponent({
   onOpenCompletedSubagent,
   showTip,
 }: Props) {
-  const agentChatWidth = displaySettingsStore((state) => state.agentChatWidth);
+  const { width } = useDisplayPreference(chatPreference);
   const rows = presentation.rows;
   const queuedCount = (queuedMessages?.steering.length ?? 0) + (queuedMessages?.followUp.length ?? 0);
   const hasWorkingTurn = rows.some((row) => row.kind === "turn" && row.turn.isWorking);
@@ -79,7 +80,7 @@ function AgentMessageListComponent({
             flexDirection: "column",
             justifyContent: "flex-start",
             gap: 1,
-            ...(agentChatWidth === "fixed"
+            ...(width === "fixed"
               ? {
                   maxWidth: AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX,
                   mx: "auto",

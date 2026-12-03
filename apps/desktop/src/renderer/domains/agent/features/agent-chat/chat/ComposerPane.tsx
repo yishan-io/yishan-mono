@@ -1,11 +1,12 @@
 import { Box } from "@mui/material";
 import { type TabFocusRequest, useTabs } from "@renderer/app/contracts/tabs";
-import { displaySettingsStore, keybindingSettingsStore } from "@renderer/domains/preferences";
+import { hotkeyPreference, useDisplayPreference } from "@renderer/domains/preferences";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { AttachmentBlock } from "@renderer/ui/agent/AttachmentBlock";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
+import { chatPreference } from "../../../queries/chatPreference";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { ComposerFooter } from "./ComposerFooter";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./ContentLayout";
@@ -25,11 +26,11 @@ type Props = {
 function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAutoFocus }: Props) {
   const { t } = useTranslation();
   const slashCommands = useSlashCommands();
-  const agentChatWidth = displaySettingsStore((state) => state.agentChatWidth);
-  const isFixedWidth = agentChatWidth === "fixed";
+  const { width } = useDisplayPreference(chatPreference);
+  const isFixedWidth = width === "fixed";
   const sessionState = agentChatStore((state) => state.sessionsByTabId[tabId]?.state ?? "starting");
   const compactionReason = agentChatStore((state) => state.sessionsByTabId[tabId]?.compactionReason ?? null);
-  const customHotkeys = keybindingSettingsStore((state) => state.customHotkeys);
+  const { custom: customHotkeys } = useDisplayPreference(hotkeyPreference);
   const focusShortcutHint = useMemo(() => {
     const shortcutLabel = getShortcutDisplayLabelById(
       "focus-agent-chat-composer",

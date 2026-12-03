@@ -1,6 +1,7 @@
 import { Box } from "@mui/material";
-import { displaySettingsStore } from "@renderer/domains/preferences";
+import { useDisplayPreference } from "@renderer/domains/preferences";
 import type { ReactNode } from "react";
+import { chatPreference } from "../../../queries/chatPreference";
 
 export const AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX = 960;
 
@@ -27,11 +28,11 @@ type Props = {
 
 /** Preserves pane geometry while applying the user's agent-chat content width preference. */
 export function ContentLayout({ children }: Props) {
-  const agentChatWidth = displaySettingsStore((state) => state.agentChatWidth);
+  const { width } = useDisplayPreference(chatPreference);
 
   return (
     <Box data-testid="agent-chat-layout-shell" sx={shellSx}>
-      <Box data-testid="agent-chat-content-column" data-width-mode={agentChatWidth} sx={fullWidthContentSx}>
+      <Box data-testid="agent-chat-content-column" data-width-mode={width} sx={fullWidthContentSx}>
         {children}
       </Box>
     </Box>

@@ -1,23 +1,24 @@
 import { MenuItem, Stack, Switch } from "@mui/material";
-import type {
-  MarkdownPreviewFontSize,
-  MarkdownPreviewWidth,
-  MarkdownThemePreference,
-} from "@renderer/domains/preferences";
-import { displaySettingsStore } from "@renderer/domains/preferences";
+import { updatePreference, usePreference } from "@renderer/domains/preferences";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useTranslation } from "react-i18next";
+import {
+  type MarkdownFontSize,
+  type MarkdownTheme,
+  type MarkdownWidth,
+  markdownPreference,
+} from "../../queries/markdownPreference";
 
 /** Renders markdown editor preference controls. */
 export function MarkdownSettingsView() {
   const { t } = useTranslation();
-  const markdownThemePreference = displaySettingsStore((state) => state.markdownThemePreference);
-  const markdownPreviewFontSize = displaySettingsStore((state) => state.markdownPreviewFontSize);
-  const markdownPreviewWidth = displaySettingsStore((state) => state.markdownPreviewWidth);
-  const isMarkdownOutlineVisible = displaySettingsStore((state) => state.isMarkdownOutlineVisible);
+  const settings = usePreference(markdownPreference);
+  if (!settings) return null;
+
+  const save = (change: Partial<typeof settings>) => void updatePreference(markdownPreference, change);
 
   return (
     <>
@@ -32,11 +33,9 @@ export function MarkdownSettingsView() {
           control={
             <SettingsCompactSelect
               width={240}
-              value={markdownThemePreference}
+              value={settings.theme}
               onChange={(event) => {
-                displaySettingsStore
-                  .getState()
-                  .setMarkdownThemePreference(event.target.value as MarkdownThemePreference);
+                save({ theme: event.target.value as MarkdownTheme });
               }}
               slotProps={{
                 input: {
@@ -56,11 +55,9 @@ export function MarkdownSettingsView() {
           control={
             <SettingsCompactSelect
               width={240}
-              value={markdownPreviewFontSize}
+              value={settings.fontSize}
               onChange={(event) => {
-                displaySettingsStore
-                  .getState()
-                  .setMarkdownPreviewFontSize(event.target.value as MarkdownPreviewFontSize);
+                save({ fontSize: event.target.value as MarkdownFontSize });
               }}
               slotProps={{
                 input: {
@@ -80,9 +77,9 @@ export function MarkdownSettingsView() {
           control={
             <SettingsCompactSelect
               width={240}
-              value={markdownPreviewWidth}
+              value={settings.width}
               onChange={(event) => {
-                displaySettingsStore.getState().setMarkdownPreviewWidth(event.target.value as MarkdownPreviewWidth);
+                save({ width: event.target.value as MarkdownWidth });
               }}
               slotProps={{
                 input: {
@@ -101,9 +98,9 @@ export function MarkdownSettingsView() {
           control={
             <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexShrink: 0 }}>
               <Switch
-                checked={isMarkdownOutlineVisible}
+                checked={settings.isOutlineVisible}
                 onChange={(event) => {
-                  displaySettingsStore.getState().setIsMarkdownOutlineVisible(event.target.checked);
+                  save({ isOutlineVisible: event.target.checked });
                 }}
                 slotProps={{
                   input: {

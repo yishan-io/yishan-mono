@@ -1,5 +1,5 @@
 import { popupStore } from "@renderer/app/state/popupStore";
-import { keybindingSettingsStore } from "@renderer/domains/preferences";
+import { hotkeyPreference, updatePreference, usePreference } from "@renderer/domains/preferences";
 import { subscribeHostEvent } from "@renderer/transport/host/events";
 import { HotkeysProvider, type HotkeysProviderOptions, useHotkey } from "@tanstack/react-hotkeys";
 import { type ReactNode, useEffect } from "react";
@@ -15,6 +15,8 @@ const WORKSPACE_ROUTE = "/";
  * as a terminal would otherwise take Ctrl+T on Linux for itself.
  */
 const DEFAULT_OPTIONS: HotkeysProviderOptions = { platform: getHotkeyPlatform(), hotkey: { capture: true } };
+
+const NO_CUSTOM_HOTKEYS = {};
 
 /** Registers the shortcuts that work on every page, and lets keys pressed in a webview reach them. */
 function GlobalShortcuts() {
@@ -43,12 +45,15 @@ function GlobalShortcuts() {
  * makes. Each shortcut is registered by the component that owns its action.
  */
 export function ShortcutsProvider({ children }: { children: ReactNode }) {
-  const customHotkeys = keybindingSettingsStore((state) => state.customHotkeys);
+  const settings = usePreference(hotkeyPreference);
   return (
     <HotkeysProvider
       appHotkeys={appHotkeys}
-      customHotkeys={customHotkeys}
-      onCustomHotkeysChange={(next) => keybindingSettingsStore.getState().setCustomHotkeys(next)}
+      customHotkeys={settings?.custom ?? NO_CUSTOM_HOTKEYS}
+      onCustomHotkeysChange={(custom) => {
+        // A change made before the saved hotkeys are known would replace them.
+        if (settings) void updatePreference(hotkeyPreference, { custom });
+      }}
       defaultOptions={DEFAULT_OPTIONS}
     >
       <GlobalShortcuts />

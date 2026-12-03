@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { AppThemePreferenceProvider } from "@renderer/domains/preferences";
 import en from "@renderer/locales/en/agentChat.json";
 import zh from "@renderer/locales/zh/agentChat.json";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
@@ -68,9 +67,7 @@ async function renderList(
   };
   const rendered = render(
     <I18nextProvider i18n={i18n}>
-      <AppThemePreferenceProvider>
-        <AgentMessageList {...props} />
-      </AppThemePreferenceProvider>
+      <AgentMessageList {...props} />
     </I18nextProvider>,
   );
   return {
@@ -78,13 +75,11 @@ async function renderList(
     rerenderMessages: (next: AgentMessage[], isWorking = false) =>
       rendered.rerender(
         <I18nextProvider i18n={i18n}>
-          <AppThemePreferenceProvider>
-            <AgentMessageList
-              {...props}
-              presentation={presentationFor(next, isWorking)}
-              workingLabel={isWorking ? "working…" : undefined}
-            />
-          </AppThemePreferenceProvider>
+          <AgentMessageList
+            {...props}
+            presentation={presentationFor(next, isWorking)}
+            workingLabel={isWorking ? "working…" : undefined}
+          />
         </I18nextProvider>,
       ),
   };

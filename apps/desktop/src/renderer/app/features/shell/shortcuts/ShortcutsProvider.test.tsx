@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import { popupStore } from "@renderer/app/state/popupStore";
-import { keybindingSettingsStore } from "@renderer/domains/preferences";
+import { hotkeyPreference } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
@@ -59,7 +60,7 @@ function press(key: string, init: KeyboardEventInit = {}) {
 describe("ShortcutsProvider", () => {
   beforeEach(() => {
     toggleLeftPane.mockClear();
-    keybindingSettingsStore.setState({ customHotkeys: {} });
+    seedPreference(hotkeyPreference);
     popupStore.setState({ popupCount: 0 });
   });
 
@@ -102,7 +103,7 @@ describe("ShortcutsProvider", () => {
   });
 
   it("uses the saved custom hotkey in place of the default", () => {
-    keybindingSettingsStore.setState({ customHotkeys: { "toggle-left-pane": "Mod+J" } });
+    seedPreference(hotkeyPreference, { custom: { "toggle-left-pane": "Mod+J" } });
     renderApp();
 
     press("b");

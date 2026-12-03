@@ -1,17 +1,18 @@
 import { MenuItem } from "@mui/material";
-import type { LinkTarget } from "@renderer/domains/preferences";
-import { displaySettingsStore } from "@renderer/domains/preferences";
+import { updatePreference, usePreference } from "@renderer/domains/preferences";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useTranslation } from "react-i18next";
+import { type LinkTarget, linkPreference } from "../../queries/linkPreference";
 
 const LINK_TARGET_OPTIONS: LinkTarget[] = ["built-in", "external"];
 
 export function LinkSettingsView() {
   const { t } = useTranslation();
-  const linkTarget = displaySettingsStore((state) => state.linkTarget);
+  const settings = usePreference(linkPreference);
+  if (!settings) return null;
 
   return (
     <>
@@ -22,14 +23,8 @@ export function LinkSettingsView() {
           control={
             <SettingsCompactSelect
               width={240}
-              value={linkTarget}
-              onChange={(event) => {
-                const nextTarget = event.target.value as LinkTarget;
-                if (nextTarget === linkTarget) {
-                  return;
-                }
-                displaySettingsStore.getState().setLinkTarget(nextTarget);
-              }}
+              value={settings.target}
+              onChange={(event) => void updatePreference(linkPreference, { target: event.target.value as LinkTarget })}
               slotProps={{
                 input: {
                   "aria-label": t("settings.links.targetLabel"),

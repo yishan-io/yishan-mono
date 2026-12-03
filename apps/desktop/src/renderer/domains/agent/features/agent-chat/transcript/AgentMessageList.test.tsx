@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { displaySettingsStore } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { DisplayRow, ToolCardModel, TurnDisplay } from "../../../chat/transcript/presentation.types";
+import { chatPreference } from "../../../queries/chatPreference";
 import { AgentMessageList } from "./AgentMessageList";
 
 const render = renderWithAppTheme;
@@ -114,7 +115,7 @@ describe("AgentMessageList display routing and layout", () => {
   });
 
   it("keeps pane-wide scrolling, fixed width, and top alignment", () => {
-    displaySettingsStore.setState({ agentChatWidth: "fixed" });
+    seedPreference(chatPreference);
     render(<AgentMessageList tabId="fixed" isActive presentation={{ rows: [user("Prompt")] }} />);
     expect(getComputedStyle(screen.getByTestId("agent-message-scroll-container")).width).toBe("100%");
     const style = getComputedStyle(screen.getByTestId("agent-message-list-content"));

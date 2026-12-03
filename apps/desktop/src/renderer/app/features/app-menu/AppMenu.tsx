@@ -1,10 +1,10 @@
 import { ClickAwayListener, Divider, Popper, Stack } from "@mui/material";
+import { themePreference, updatePreference, useThemePreference } from "@renderer/domains/preferences";
 import { sessionStore } from "@renderer/domains/session";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { AppMenuTriggerButton } from "@renderer/ui/common/AppMenuTriggerButton";
 import { FloatingSurface } from "@renderer/ui/common/FloatingSurface";
 import { useTranslation } from "react-i18next";
-import { useThemePreference } from "../../../domains/preferences";
 import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
 import { MenuItems } from "./MenuItems";
 import { ThemeControls } from "./ThemeControls";
@@ -17,7 +17,7 @@ export interface AppMenuViewProps {
 
 /** Renders a compact app menu with horizontal theme controls and route actions. */
 export function AppMenu({ fullWidth = false, iconOnly = false }: AppMenuViewProps = {}) {
-  const { themePreference, setThemePreference } = useThemePreference();
+  const { themePreference: selectedTheme } = useThemePreference();
   const { t } = useTranslation();
   const currentUser = sessionStore((state) => state.currentUser);
   const {
@@ -59,7 +59,11 @@ export function AppMenu({ fullWidth = false, iconOnly = false }: AppMenuViewProp
         <ClickAwayListener onClickAway={closeMenus}>
           <FloatingSurface sx={{ p: 1, minWidth: 168, maxWidth: 220 }}>
             <Stack spacing={1}>
-              <ThemeControls themePreference={themePreference} onChange={setThemePreference} translate={t} />
+              <ThemeControls
+                themePreference={selectedTheme}
+                onChange={(theme) => void updatePreference(themePreference, { theme })}
+                translate={t}
+              />
               <Divider />
               <MenuItems
                 settingsShortcutLabel={settingsShortcutLabel}

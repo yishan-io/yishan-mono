@@ -1,27 +1,17 @@
-import { MenuItem, type SelectChangeEvent } from "@mui/material";
-import type { AgentChatWidth } from "@renderer/domains/preferences";
-import { displaySettingsStore } from "@renderer/domains/preferences";
+import { MenuItem } from "@mui/material";
+import { updatePreference, usePreference } from "@renderer/domains/preferences";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useTranslation } from "react-i18next";
-
-function isAgentChatWidth(value: string): value is AgentChatWidth {
-  return value === "fixed" || value === "full";
-}
-
-function handleAgentChatWidthChange(event: SelectChangeEvent<string>) {
-  const nextWidth = event.target.value;
-  if (isAgentChatWidth(nextWidth)) {
-    displaySettingsStore.getState().setAgentChatWidth(nextWidth);
-  }
-}
+import { type ChatWidth, chatPreference } from "../../queries/chatPreference";
 
 /** Renders the preferred content width control for agent chat. */
 export function AgentChatWidthSettingsView() {
   const { t } = useTranslation();
-  const agentChatWidth = displaySettingsStore((state) => state.agentChatWidth);
+  const settings = usePreference(chatPreference);
+  if (!settings) return null;
 
   return (
     <>
@@ -36,8 +26,8 @@ export function AgentChatWidthSettingsView() {
           control={
             <SettingsCompactSelect
               width={240}
-              value={agentChatWidth}
-              onChange={handleAgentChatWidthChange}
+              value={settings.width}
+              onChange={(event) => void updatePreference(chatPreference, { width: event.target.value as ChatWidth })}
               slotProps={{
                 input: {
                   "aria-label": t("settings.appearance.agentChat.width.label"),

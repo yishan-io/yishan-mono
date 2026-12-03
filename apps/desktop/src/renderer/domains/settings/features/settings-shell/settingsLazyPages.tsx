@@ -1,40 +1,29 @@
 import { lazy } from "react";
 
 /**
- * Settings page registrations.
- *
- * Views with no cross-domain reach and no module-level side effects are
- * imported eagerly. The rest must stay lazy for one of two reasons:
- *
- * - Cross-domain views (agent / workspace / terminal / notification / node /
- *   organization): their domain indexes import the settings index back
- *   (agent chat uses keybindingSettingsStore, files editors use
- * editorPreference / useCodeTheme), so an eager settings→domain edge
- *   closes the eval-time cycle and breaks ~30 tests (TDZ / i18n-mock
- *   ordering errors).
- * - DaemonSettingsView imports the files index (useDialogRegistration route);
- *   files views value-import the settings index — eager loading it closes
- *   settings→files→settings.
- *
- * LanguageSettingsView used to force laziness too: it imports `../../../../i18n`,
- * whose module scope ran `i18n.init()` — that side effect moved to
- * App's explicit initI18n(), so the view is now safe to import
- * eagerly.
+ * Settings pages. Those of other Domains load lazily, as their modules and the settings ones
+ * import each other.
  */
 
 export { AccountSettingsView } from "../account/AccountSettingsView";
-export { AgentChatWidthSettingsView } from "../agent-chat-width/AgentChatWidthSettingsView";
+export const AgentChatWidthSettingsView = lazy(() =>
+  import("@renderer/domains/agent").then((m) => ({ default: m.AgentChatWidthSettingsView })),
+);
 export const DaemonSettingsView = lazy(() =>
   import("../daemon/DaemonSettingsView").then((m) => ({ default: m.DaemonSettingsView })),
 );
 export { EditorSettingsView } from "../editor/EditorSettingsView";
 export { KeybindingsSettingsView } from "../keybindings/KeybindingsSettingsView";
 export { LanguageSettingsView } from "../language/LanguageSettingsView";
-export { LinkSettingsView } from "../link/LinkSettingsView";
+export const LinkSettingsView = lazy(() =>
+  import("@renderer/domains/browser").then((m) => ({ default: m.LinkSettingsView })),
+);
 export const TaskTagsSettingsView = lazy(() =>
   import("@renderer/domains/local-task").then((m) => ({ default: m.TaskTagsSettingsView })),
 );
-export { MarkdownSettingsView } from "../markdown/MarkdownSettingsView";
+export const MarkdownSettingsView = lazy(() =>
+  import("@renderer/domains/files").then((m) => ({ default: m.MarkdownSettingsView })),
+);
 export const NotificationSettingsView = lazy(() =>
   import("@renderer/domains/notification").then((m) => ({ default: m.NotificationSettingsView })),
 );

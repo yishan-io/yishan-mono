@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { AppThemePreferenceProvider } from "@renderer/domains/preferences";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -36,13 +35,11 @@ describe("SettingsView search", () => {
 
   it("shows empty-state text when search has no matching items", () => {
     render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+      <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     fireEvent.change(screen.getByPlaceholderText("settings.searchPlaceholder"), {

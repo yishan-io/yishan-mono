@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import type { SidePanes } from "@renderer/app/contracts/sidePanes";
-import { keybindingSettingsStore } from "@renderer/domains/preferences";
+import { hotkeyPreference } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { workspaceStore } from "@renderer/domains/workspace";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -17,7 +18,6 @@ vi.mock("@renderer/transport/host/events", async (importOriginal) => ({
 
 const initialLayout = layoutStore.getState();
 const initialWorkspaceState = workspaceStore.getState();
-const initialKeybindings = keybindingSettingsStore.getState();
 
 function Probe(props: SidePanes) {
   useWorkspaceShortcuts(props);
@@ -43,8 +43,8 @@ function press(key: string) {
 
 beforeEach(() => {
   workspaceStore.setState({ activeWorkspaceId: "w1" });
-  keybindingSettingsStore.setState({
-    customHotkeys: { "toggle-left-pane": "Control+B", "activate-changes-pane": "Control+G" } as never,
+  seedPreference(hotkeyPreference, {
+    custom: { "toggle-left-pane": "Control+B", "activate-changes-pane": "Control+G" } as never,
   });
 });
 
@@ -52,7 +52,7 @@ afterEach(() => {
   cleanup();
   layoutStore.setState(initialLayout, true);
   workspaceStore.setState(initialWorkspaceState, true);
-  keybindingSettingsStore.setState(initialKeybindings, true);
+  seedPreference(hotkeyPreference);
 });
 
 describe("useWorkspaceShortcuts", () => {

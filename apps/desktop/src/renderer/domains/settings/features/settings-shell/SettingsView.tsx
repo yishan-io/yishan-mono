@@ -96,7 +96,9 @@ export function SettingsView() {
           <Suspense fallback={null}>
             <MarkdownSettingsView />
           </Suspense>
-          <AgentChatWidthSettingsView />
+          <Suspense fallback={null}>
+            <AgentChatWidthSettingsView />
+          </Suspense>
         </Stack>
       ),
       daemon: (

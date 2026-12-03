@@ -17,18 +17,13 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-const { setThemePreference, openExternalUrl, logout } = vi.hoisted(() => ({
-  setThemePreference: vi.fn(),
+const { updatePreference, openExternalUrl, logout } = vi.hoisted(() => ({
+  updatePreference: vi.fn(),
   openExternalUrl: vi.fn(async () => undefined),
   logout: vi.fn(async () => undefined),
 }));
 
-vi.mock("../../../domains/preferences/hooks/useThemePreference", () => ({
-  useThemePreference: () => ({
-    themePreference: "system",
-    setThemePreference,
-  }),
-}));
+vi.mock("@renderer/domains/preferences/updatePreference", () => ({ updatePreference }));
 
 vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "darwin",

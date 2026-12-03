@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { AppThemePreferenceProvider } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SettingsView } from "../settings-shell/SettingsView";
+import { chatPreference } from "../../../agent/queries/chatPreference";
+import { SettingsView } from "./SettingsView";
 
 // Lazy settings tabs load real feature modules under full-suite load; the
 // default 5s per-test timeout is too tight for the first load.
@@ -35,14 +36,13 @@ describe("AgentChatWidthSettings search", () => {
   });
 
   it("matches Agent Chat Width as a distinct Appearance search result", async () => {
+    seedPreference(chatPreference);
     render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+      <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     fireEvent.change(screen.getByPlaceholderText("settings.searchPlaceholder"), {

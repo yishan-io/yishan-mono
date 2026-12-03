@@ -1,7 +1,9 @@
-import { displaySettingsStore } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { workspaceStore } from "@renderer/domains/workspace";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openBrowser, openLink } from "./openLink";
+import { linkPreference } from "./queries/linkPreference";
 import { browserSessionStore } from "./state/browserSessionStore";
 
 const openUrl = vi.hoisted(() => vi.fn());
@@ -10,14 +12,13 @@ vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
   getDesktopHostBridge: () => ({ apps: { openUrl } }),
 }));
 
-const initialSettings = displaySettingsStore.getState();
 const initialSessions = browserSessionStore.getState();
 const initialWorkspaceState = workspaceStore.getState();
 const sessions = () => Object.values(browserSessionStore.getState().sessions);
 
 afterEach(() => {
   openUrl.mockReset();
-  displaySettingsStore.setState(initialSettings, true);
+  rendererQueryClient.clear();
   browserSessionStore.setState(initialSessions, true);
   workspaceStore.setState(initialWorkspaceState, true);
 });
@@ -61,7 +62,7 @@ describe("openBrowser", () => {
 
 describe("openLink", () => {
   it("opens a web link in a tab when the user prefers that", async () => {
-    displaySettingsStore.setState({ linkTarget: "built-in" });
+    seedPreference(linkPreference, { target: "built-in" });
     workspaceStore.setState({ activeWorkspaceId: "w1" });
 
     expect(await openLink({ url: "https://a.example" })).toEqual({ opened: true });
@@ -73,8 +74,8 @@ describe("openLink", () => {
     ["the user prefers the OS browser", "external", "w1", "https://a.example"],
     ["the link is not a web link", "built-in", "w1", "mailto:a@b.example"],
     ["no workspace is active", "built-in", "", "https://a.example"],
-  ] as const)("opens in the OS when %s", async (_name, linkTarget, activeWorkspaceId, url) => {
-    displaySettingsStore.setState({ linkTarget });
+  ] as const)("opens in the OS when %s", async (_name, target, activeWorkspaceId, url) => {
+    seedPreference(linkPreference, { target });
     workspaceStore.setState({ activeWorkspaceId });
     openUrl.mockResolvedValue({ opened: true });
 
@@ -84,7 +85,7 @@ describe("openLink", () => {
   });
 
   it("tells why a link did not open", async () => {
-    displaySettingsStore.setState({ linkTarget: "external" });
+    seedPreference(linkPreference, { target: "external" });
     openUrl.mockResolvedValueOnce({ opened: false, reason: "invalid-url" });
     expect(await openLink({ url: "x" })).toEqual({ opened: false, reason: "invalid-url" });
 

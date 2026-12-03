@@ -4,7 +4,7 @@ import { ScriptOutputDialog } from "@renderer/domains/workspace";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { I18nextProvider } from "react-i18next";
-import { AppThemePreferenceProvider, useThemePreference } from "../domains/preferences";
+import { useDocumentTheme, useThemePreference } from "../domains/preferences";
 import { i18n, initI18n } from "../i18n";
 import { rendererQueryClient } from "../query/queryClient";
 import { createAppTheme } from "../ui/theme";
@@ -41,15 +41,14 @@ if (import.meta.env.DEV) {
 export function App() {
   return (
     <I18nextProvider i18n={i18n}>
-      <AppThemePreferenceProvider>
-        <AppRoot />
-      </AppThemePreferenceProvider>
+      <AppRoot />
     </I18nextProvider>
   );
 }
 
-/** Renders app providers, routes, and global event wiring with a shared theme-preference context. */
+/** Renders app providers, routes, and global event wiring. */
 function AppRoot() {
+  useDocumentTheme();
   const { themeMode } = useThemePreference();
   const appTheme = useMemo(() => createAppTheme(themeMode), [themeMode]);
 

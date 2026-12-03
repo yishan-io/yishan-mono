@@ -41,6 +41,7 @@ export {
 } from "./features/file-manager/file-tree/dataTransfer";
 
 export { FileTree } from "./features/file-manager/file-tree";
+export { MarkdownSettingsView } from "./features/markdown-settings/MarkdownSettingsView";
 export { FileEditor } from "./features/file-editor/FileEditor";
 
 export type { DiffFileChangeKind, FileDiffEntry } from "./features/diff-viewer/diffTypes";

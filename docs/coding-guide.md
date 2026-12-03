@@ -252,9 +252,9 @@ the same value and it can change offline.
   settings shared by several Domains live in `preferences`, which otherwise just provides the
   mechanism (`usePreference`, `getPreference`, `updatePreference`).
 - Never act on a default because the value has not loaded yet: wait for it.
-- `localStorage` stays for what is not a setting: session state, window layout, developer
-  flags, and a cached copy of a setting the first paint needs (theme, language). The
-  preference is the source; the copy only prevents a flash.
+- While a setting loads, only how things look may use its default (`useDisplayPreference`).
+- `localStorage` stays for what is not a setting: session state, window layout and developer
+  flags. Do not keep copies of settings there.
 
 Existing settings in `localStorage` or api-service move over step by step; do not add new ones.
 

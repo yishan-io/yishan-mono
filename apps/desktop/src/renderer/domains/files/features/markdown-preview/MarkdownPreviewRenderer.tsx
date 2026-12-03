@@ -1,10 +1,10 @@
 import { Box, Typography, useTheme } from "@mui/material";
-import { editorPreference, useCodeTheme, useDisplayPreference } from "@renderer/domains/preferences";
-import { displaySettingsStore } from "@renderer/domains/preferences";
+import { editorPreference, updatePreference, useCodeTheme, useDisplayPreference } from "@renderer/domains/preferences";
 import { MarkdownOutline } from "@renderer/ui/file/MarkdownOutline";
 import { MetadataTable } from "@renderer/ui/file/MetadataTable";
 import { memo, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { markdownPreference } from "../../queries/markdownPreference";
 import type { MarkdownPreviewProps } from "./MarkdownPreview";
 import { MermaidPortal } from "./MermaidPortal";
 import { useMarkdownStyles } from "./markdownStyles";
@@ -29,11 +29,10 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
   const { t } = useTranslation();
   const theme = useTheme();
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const markdownPreviewFontSize = displaySettingsStore((state) => state.markdownPreviewFontSize);
-  const markdownPreviewWidth = displaySettingsStore((state) => state.markdownPreviewWidth);
-  const isMarkdownOutlineVisible = displaySettingsStore((state) => state.isMarkdownOutlineVisible);
-  const setIsMarkdownOutlineVisible = displaySettingsStore((state) => state.setIsMarkdownOutlineVisible);
-  const baseFontSize = MARKDOWN_PREVIEW_BASE_FONT_SIZE_BY_MODE[markdownPreviewFontSize];
+  const { fontSize, width, isOutlineVisible } = useDisplayPreference(markdownPreference);
+  const setOutlineVisible = (visible: boolean) =>
+    void updatePreference(markdownPreference, { isOutlineVisible: visible });
+  const baseFontSize = MARKDOWN_PREVIEW_BASE_FONT_SIZE_BY_MODE[fontSize];
   const { palette: codePalette, mode: codeMode } = useCodeTheme();
   const { fontSize: editorFontSize } = useDisplayPreference(editorPreference);
   const styles = useMarkdownStyles(theme, baseFontSize, codePalette, editorFontSize, codeMode);
@@ -56,7 +55,7 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
   });
 
   const floatingOutlineOffsetTop = 8;
-  const shouldShowFloatingOutline = isMarkdownOutlineVisible && outlineData.items.length > 0;
+  const shouldShowFloatingOutline = isOutlineVisible && outlineData.items.length > 0;
   const scrollContainerPaddingRight = useMemo(
     () => (shouldShowFloatingOutline ? `${FLOATING_OUTLINE_WIDTH_PX + FLOATING_OUTLINE_GAP_PX + 24}px` : undefined),
     [shouldShowFloatingOutline],
@@ -85,12 +84,12 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
       data-testid="markdown-preview-root"
       sx={{ flex: 1, minHeight: 0, position: "relative", bgcolor: "background.default" }}
     >
-      {!isMarkdownOutlineVisible && outlineData.items.length > 0 ? (
+      {!isOutlineVisible && outlineData.items.length > 0 ? (
         <Box
           component="button"
           type="button"
           aria-label={t("files.preview.showOutline")}
-          onClick={() => setIsMarkdownOutlineVisible(true)}
+          onClick={() => setOutlineVisible(true)}
           sx={{
             position: "absolute",
             top: 8,
@@ -114,18 +113,18 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
           position: "absolute",
           inset: 0,
           overflow: "auto",
-          px: markdownPreviewWidth === "full" ? 3 : 4,
+          px: width === "full" ? 3 : 4,
           py: 3,
           pr: scrollContainerPaddingRight,
         }}
       >
-        {metadata ? <MetadataTable metadata={metadata} fullWidth={markdownPreviewWidth === "full"} /> : null}
+        {metadata ? <MetadataTable metadata={metadata} fullWidth={width === "full"} /> : null}
         <Box
           ref={containerRef}
           sx={{
             width: "100%",
-            maxWidth: markdownPreviewWidth === "full" ? "none" : 860,
-            mx: markdownPreviewWidth === "full" ? 0 : "auto",
+            maxWidth: width === "full" ? "none" : 860,
+            mx: width === "full" ? 0 : "auto",
             ...styles.container,
           }}
         />
@@ -150,7 +149,7 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
             activeId={activeOutlineId}
             onSelect={handleSelectOutlineItem}
             onToggleCollapse={handleToggleOutlineCollapse}
-            onHide={() => setIsMarkdownOutlineVisible(false)}
+            onHide={() => setOutlineVisible(false)}
           />
         </Box>
       ) : null}
