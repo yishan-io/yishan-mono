@@ -138,6 +138,7 @@
       "outline": "大纲",
       "hideOutline": "隐藏大纲",
       "deleted": "文件已删除",
+      "saveFailed": "保存 {{path}} 失败",
       "empty": "没有可预览的内容",
       "showOutline": "显示大纲",
       "diagramError": "Mermaid 图表错误",

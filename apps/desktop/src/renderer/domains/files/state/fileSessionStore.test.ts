@@ -49,7 +49,7 @@ describe("fileSessionStore", () => {
     fileSessionStore.getState().setContent(key, "b");
     expect(isFileSessionModified(sessions()[key] as FileSession)).toBe(true);
 
-    fileSessionStore.getState().markSaved(key);
+    fileSessionStore.getState().markSaved(key, "b");
     expect(isFileSessionModified(sessions()[key] as FileSession)).toBe(false);
     expect(isFileSessionModified({ ...(sessions()[key] as FileSession), view: "media", content: "x" })).toBe(false);
   });

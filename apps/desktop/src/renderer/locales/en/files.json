@@ -139,6 +139,7 @@
       "outline": "Outline",
       "hideOutline": "Hide outline",
       "deleted": "File deleted",
+      "saveFailed": "Failed to save {{path}}",
       "empty": "No content to preview",
       "showOutline": "Show outline",
       "diagramError": "Mermaid diagram error",

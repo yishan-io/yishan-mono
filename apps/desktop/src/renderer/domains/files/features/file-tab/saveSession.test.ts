@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fileSessionStore } from "../../state/fileSessionStore";
 import { saveSession } from "./saveSession";
 
-const mocks = vi.hoisted(() => ({ writeFile: vi.fn() }));
+const mocks = vi.hoisted(() => ({ writeFile: vi.fn(), showToast: vi.fn() }));
+
+vi.mock("@renderer/toast/toastStore", () => ({ showToast: mocks.showToast }));
 
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
@@ -31,14 +33,32 @@ describe("saveSession", () => {
     expect(sessions()[key]).toMatchObject({ content: "b", savedContent: "b" });
   });
 
-  it("keeps the session modified when the write fails", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  it("keeps edits made during the write, as unsaved", async () => {
+    const key = open();
+    let finish: () => void = () => undefined;
+    mocks.writeFile.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+
+    const saving = saveSession(key, "b");
+    fileSessionStore.getState().setContent(key, "bc");
+    finish();
+    await saving;
+
+    expect(sessions()[key]).toMatchObject({ content: "bc", savedContent: "b" });
+  });
+
+  it("reports a failed write and keeps the content unsaved", async () => {
     const key = open();
     mocks.writeFile.mockRejectedValueOnce(new Error("disk full"));
 
     await saveSession(key, "b");
 
-    expect(sessions()[key]).toMatchObject({ content: "a", savedContent: "a" });
-    expect(error).toHaveBeenCalled();
+    expect(sessions()[key]).toMatchObject({ content: "b", savedContent: "a" });
+    expect(mocks.showToast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ severity: "error", message: "disk full" }),
+    );
   });
 });

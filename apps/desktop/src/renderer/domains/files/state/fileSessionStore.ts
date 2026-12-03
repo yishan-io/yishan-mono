@@ -51,7 +51,8 @@ export type FileSessionState = PathSessionActions<FileSession> & {
   open: (input: OpenFileSessionInput) => string;
   /** Edits the content; a real change promotes a preview. */
   setContent: (key: string, content: string) => void;
-  markSaved: (key: string) => void;
+  /** `content` is what is on disk now; the session may have been edited since. */
+  markSaved: (key: string, content: string) => void;
   /** Takes disk state into the session; a modified session keeps its edits. */
   applyDisk: (key: string, disk: { content: string; deleted: boolean }) => void;
   setUnsupported: (key: string, unsupported: FileSession["unsupported"]) => void;
@@ -109,11 +110,11 @@ export const fileSessionStore = create<FileSessionState>()(
         if (content !== session.savedContent) session.isPreview = false;
       });
     },
-    markSaved: (key) => {
+    markSaved: (key, content) => {
       set((state) => {
         const session = state.sessions[key];
         if (!session) return;
-        session.savedContent = session.content;
+        session.savedContent = content;
         session.isDeleted = false;
       });
     },

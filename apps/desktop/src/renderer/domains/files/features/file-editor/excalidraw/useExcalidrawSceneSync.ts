@@ -185,11 +185,14 @@ export function useExcalidrawSceneSync({
   // ── Save content: serialize fresh (never stale debounce) ──
   const getSaveContent = useCallback((): string => {
     const latest = latestSceneRef.current;
-    return serializeExcalidrawScene({
+    const json = serializeExcalidrawScene({
       elements: latest.elements,
       appState: latest.appState,
       files: latest.files,
     });
+    // The saved content comes back as `content`; it is already on the canvas.
+    appliedSerializationRef.current = json;
+    return json;
   }, []);
 
   // ── Canvas ready callback ──
