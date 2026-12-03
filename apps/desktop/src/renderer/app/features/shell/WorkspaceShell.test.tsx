@@ -108,10 +108,7 @@ describe("WorkspaceShell", () => {
 
     layoutStore.setState({ leftWidth: 280 });
     sessionStore.setState({
-      authStatusResolved: true,
       currentUser: null,
-      isAuthenticated: true,
-      loaded: true,
       organizations: [
         { id: "org-1", name: "Org 1" },
         { id: "org-2", name: "Org 2" },
@@ -156,10 +153,9 @@ describe("WorkspaceShell", () => {
       expect(commandMocks.loadWorkspaceSnapshot).toHaveBeenCalledTimes(1);
     });
 
-    sessionStore.getState().setSessionData({
+    sessionStore.getState().setAccount({
       currentUser: null,
       organizations: [{ id: "org-2", name: "Org 2" }],
-      selectedOrganizationId: "org-2",
     });
 
     await waitFor(() => {
@@ -191,10 +187,9 @@ describe("WorkspaceShell", () => {
       expect(terminalRecoveryMocks.restoreTerminalSessionsFromDaemon).toHaveBeenCalledTimes(1);
     });
 
-    sessionStore.getState().setSessionData({
+    sessionStore.getState().setAccount({
       currentUser: null,
       organizations: [{ id: "org-2", name: "Org 2" }],
-      selectedOrganizationId: "org-2",
     });
 
     await waitFor(() => {

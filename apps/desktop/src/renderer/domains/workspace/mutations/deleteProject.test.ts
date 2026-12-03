@@ -33,7 +33,7 @@ let stopListSync = () => {};
 beforeEach(() => {
   rendererQueryClient.clear();
   vi.resetAllMocks();
-  sessionStore.setState({ selectedOrganizationId: "org", currentUserId: "actor", daemonId: "host" });
+  sessionStore.setState({ selectedOrganizationId: "org", currentUser: { id: "actor" } as never, daemonId: "host" });
   seedProjects([
     { id: "project", name: "Missing" },
     { id: "other", name: "Other" },
@@ -131,7 +131,7 @@ it("rejects a missing organization", async () => {
   sessionStore.setState({ selectedOrganizationId: organizationId });
   expect(getProjects()).toHaveLength(2);
 });
-it.each(["currentUserId", "selectedOrganizationId", "daemonId"] as const)(
+it.each(["currentUser", "selectedOrganizationId", "daemonId"] as const)(
   "protects new scope after %s changes away and back",
   async (key) => {
     let finish!: () => void;
@@ -142,7 +142,7 @@ it.each(["currentUserId", "selectedOrganizationId", "daemonId"] as const)(
     );
     const deleting = deleteProject("project");
     const original = sessionStore.getState()[key];
-    sessionStore.setState({ [key]: "new-scope" });
+    sessionStore.setState({ [key]: key === "currentUser" ? { id: "new-scope" } : "new-scope" });
     sessionStore.setState({ [key]: original });
     finish();
     await deleting;

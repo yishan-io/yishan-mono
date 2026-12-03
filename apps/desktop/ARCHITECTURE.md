@@ -33,7 +33,7 @@ Do not create root `helpers/`, `utils/`, `common/`, `services/`, `stores/`,
 `commands/`, `runtime/`, `components/` or generic `shared/` buckets.
 
 The Renderer has 15 Domains: `agent`, `browser`, `files`, `git`, `local-task`,
-`model`, `notification`, `organization`, `overview`, `preferences`, `scheduled-job`,
+`model`, `notification`, `overview`, `preferences`, `scheduled-job`,
 `session`, `settings`, `terminal`, `workspace`. The tab system is not a Domain: it
 is part of `app/` (see [Tabs](#tabs)).
 
@@ -345,7 +345,7 @@ listed in the architecture test.
   other root units; `app/contracts` is excluded);
 - **R42, no Domain `commands/`**, except in the Domains not moved yet;
 - **R43, `mutations/` only write**: no React, UI, toast, or Domain features, hooks, state or
-  subscriptions;
+  subscriptions (the session Domain's state is the exception: its store is its cache);
 - **R44, `features/` stay on top**: queries, mutations, state and subscriptions never
   import them (checked in the Domains already moved).
 

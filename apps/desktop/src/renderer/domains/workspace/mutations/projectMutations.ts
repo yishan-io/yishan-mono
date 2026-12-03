@@ -1,4 +1,4 @@
-import { sessionStore, trackSessionScope } from "@renderer/domains/session";
+import { sessionStore, trackQueryScope } from "@renderer/domains/session";
 import { i18n } from "@renderer/i18n";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { ProjectCreateParams, ProjectCreateResult, ProjectUpdateParams } from "@shared/contracts/generated/daemon";
@@ -14,7 +14,7 @@ import { toListedFolder } from "../queries/workspaceQueries";
 export async function createProject(
   input: Omit<ProjectCreateParams, "organizationId">,
 ): Promise<ProjectCreateResult | undefined> {
-  const scope = trackSessionScope();
+  const scope = trackQueryScope();
   try {
     const { organizationId } = scope;
     if (!organizationId) throw new Error(i18n.t("project.notice.noOrganization"));
@@ -44,7 +44,7 @@ export async function updateProjectConfig(
   projectId: string,
   config: Omit<ProjectUpdateParams, "organizationId" | "projectId" | "hidden">,
 ): Promise<void> {
-  const scope = trackSessionScope();
+  const scope = trackQueryScope();
   try {
     const { organizationId } = scope;
     if (!organizationId) throw new Error(i18n.t("project.notice.noOrganization"));
@@ -63,7 +63,7 @@ export async function updateProjectConfig(
 /** Deletes one project with its workspaces. The workspace list sync moves the selection off it. */
 export async function deleteProject(projectId: string): Promise<void> {
   if (!projectId.trim()) throw new Error("A project ID is required to delete a project");
-  const scope = trackSessionScope();
+  const scope = trackQueryScope();
   try {
     const { organizationId } = scope;
     if (!organizationId) throw new Error("An organization is required to delete a project");

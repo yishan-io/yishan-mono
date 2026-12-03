@@ -1,7 +1,5 @@
 import { Button, Stack, TextField, Typography } from "@mui/material";
-import { createOrganization } from "@renderer/domains/organization";
-import { sessionQueries, sessionStore } from "@renderer/domains/session";
-import { rendererQueryClient } from "@renderer/query/queryClient";
+import { createFirstOrganization } from "@renderer/domains/session";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBuilding2 } from "react-icons/lu";
@@ -25,20 +23,7 @@ export function OnboardOrgView() {
 
     void (async () => {
       try {
-        const createdOrganization = await createOrganization(normalizedOrganizationName);
-        const currentUser = sessionStore.getState().currentUser;
-
-        sessionStore.getState().setSessionData({
-          currentUser,
-          organizations: [createdOrganization],
-          selectedOrganizationId: createdOrganization.id,
-        });
-
-        // Invalidate the cached session-bootstrap query so any subsequent
-        // re-bootstrap fetches fresh data instead of the stale pre-creation
-        // response that contained an empty organization list.
-        rendererQueryClient.invalidateQueries({ queryKey: sessionQueries.bootstrap().queryKey });
-
+        await createFirstOrganization(normalizedOrganizationName);
         setOrganizationName("");
       } catch {
         setErrorMessage(t("org.menu.newOrganizationFailed"));

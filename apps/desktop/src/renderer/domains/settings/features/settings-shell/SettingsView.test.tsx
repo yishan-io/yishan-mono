@@ -65,7 +65,7 @@ vi.mock("@renderer/domains/local-task", () => ({
 describe("SettingsView", () => {
   afterEach(() => {
     rendererQueryClient.clear();
-    sessionStore.setState({ currentUser: null, organizations: [], selectedOrganizationId: undefined, loaded: false });
+    sessionStore.setState({ currentUser: null, organizations: [], selectedOrganizationId: undefined });
     cleanup();
     vi.clearAllMocks();
   });
@@ -273,7 +273,7 @@ describe("SettingsView", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText("settings.account.loading", {}, { timeout: 30000 })).toBeTruthy();
+    expect(await screen.findByText("settings.account.empty", {}, { timeout: 30000 })).toBeTruthy();
     expect(screen.queryByTestId("computer-use-settings-panel")).toBeNull();
   });
 
@@ -331,7 +331,6 @@ describe("SettingsView", () => {
         },
       ],
       selectedOrganizationId: "org-1",
-      loaded: true,
     });
 
     render(
@@ -365,7 +364,6 @@ describe("SettingsView", () => {
       },
       organizations: [],
       selectedOrganizationId: undefined,
-      loaded: true,
     });
 
     render(
@@ -380,20 +378,8 @@ describe("SettingsView", () => {
     expect(screen.getAllByText("Test User").length).toBeGreaterThan(0);
   });
 
-  it("renders account loading state safely", async () => {
-    render(
-      <MemoryRouter initialEntries={["/settings?tab=account"]}>
-        <Routes>
-          <Route path="/settings" element={<SettingsView />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText("settings.account.loading", {}, { timeout: 30000 })).toBeTruthy();
-  });
-
   it("renders missing account profile state safely", async () => {
-    sessionStore.setState({ currentUser: null, organizations: [], selectedOrganizationId: undefined, loaded: true });
+    sessionStore.setState({ currentUser: null, organizations: [], selectedOrganizationId: undefined });
 
     render(
       <MemoryRouter initialEntries={["/settings?tab=account"]}>

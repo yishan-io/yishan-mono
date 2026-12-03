@@ -4,14 +4,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FaGoogle } from "react-icons/fa";
 import logo from "../../../../../assets/images/yishan-transparent.png";
-import { resetAuthExpiredState } from "../../api/authExpiry";
-import { login } from "../../authFlows";
-import { sessionStore } from "../../state/sessionStore";
+import { login } from "../../mutations/authMutations";
 
 /** Renders one pre-authentication entry screen with Google sign-in action. */
 export function LoginView() {
   const { t } = useTranslation();
-  const setAuthState = sessionStore((state) => state.setAuthState);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -23,11 +20,7 @@ export function LoginView() {
       const loginResult = await login();
       if (!loginResult.authenticated) {
         setErrorMessage(loginResult.error || t("auth.login.errors.commandFailed"));
-        return;
       }
-
-      resetAuthExpiredState();
-      setAuthState(true, true);
     } catch {
       setErrorMessage(t("auth.login.errors.unexpected"));
     } finally {

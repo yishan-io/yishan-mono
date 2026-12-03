@@ -14,7 +14,7 @@ const initialSession = sessionStore.getState();
 let stop = () => {};
 
 function start(session: { daemonId?: string; selectedOrganizationId?: string }) {
-  sessionStore.setState({ currentUserId: "u", ...session });
+  sessionStore.setState({ currentUser: { id: "u" } as never, ...session });
   stop = startWorkspaceListReloadOnIdentityChange();
 }
 

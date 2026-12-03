@@ -79,7 +79,7 @@ beforeEach(() => {
   sessionStore.setState({
     selectedOrganizationId: "org",
     daemonId: "node",
-    currentUserId: "actor",
+    currentUser: { id: "actor" } as never,
     organizations: [{ id: "org", name: "Org" }],
   });
 

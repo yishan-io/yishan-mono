@@ -2,9 +2,7 @@ import { Box, Button, IconButton, Paper, Slide, Snackbar, Stack, Typography } fr
 import type { SlideProps } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { subscribeAuthExpired } from "../../../domains/session";
-import { sessionStore } from "../../../domains/session";
-import { rendererQueryClient } from "../../../query/queryClient";
+import { endSession, sessionStore, subscribeAuthExpired } from "../../../domains/session";
 
 function SlideTransition(props: SlideProps) {
   return <Slide {...props} direction="up" />;
@@ -20,7 +18,7 @@ export function SessionExpiredNotice() {
 
   useEffect(() => {
     const unsubscribe = subscribeAuthExpired(() => {
-      if (sessionStore.getState().isAuthenticated) {
+      if (sessionStore.getState().currentUser) {
         setVisible(true);
       }
     });
@@ -30,9 +28,7 @@ export function SessionExpiredNotice() {
 
   const handleSignIn = () => {
     setVisible(false);
-    sessionStore.getState().setAuthState(false, true);
-    sessionStore.getState().clearSessionData();
-    rendererQueryClient.clear();
+    endSession();
   };
 
   const handleDismiss = () => {

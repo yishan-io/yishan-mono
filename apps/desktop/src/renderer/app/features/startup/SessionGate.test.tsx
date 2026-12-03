@@ -5,23 +5,11 @@ import { cleanup } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getAuthStatus } from "@renderer/domains/session/authFlows";
-import { RestApiError } from "@renderer/transport/rest/client";
-import { createOrganization } from "../../../domains/organization/api/orgApi";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
-import { rendererQueryClient } from "../../../query/queryClient";
 import { NotFoundView } from "../shell/NotFoundView";
 import { SessionGate } from "./SessionGate";
 
-const hostBridge = vi.hoisted(() => ({
-  app: { getVersion: vi.fn(async () => "0.0.0") },
-  daemon: { getInfo: vi.fn(async () => ({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" })) },
-}));
-
-vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/transport/host/bridge")>()),
-  getDesktopHostBridge: () => hostBridge,
-}));
+const mocks = vi.hoisted(() => ({ checkAuthStatus: vi.fn(), requestJson: vi.fn() }));
 
 vi.mock("react-i18next", () => ({
   initReactI18next: {
@@ -33,40 +21,13 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@renderer/domains/session/authFlows", () => ({
-  getAuthStatus: vi.fn(async () => ({ authenticated: false })),
-}));
-
-const { getSessionBootstrapData } = vi.hoisted(() => ({
-  getSessionBootstrapData: vi.fn(async () => ({
-    currentUser: {
-      id: "user-1",
-      email: "user@example.com",
-      name: "User",
-      avatarUrl: null,
-    },
-    organizations: [
-      {
-        id: "org-1",
-        name: "Organization",
-      },
-    ],
-  })),
-}));
-
-vi.mock("../../../domains/session/queries/sessionQueries", () => ({
-  sessionQueries: {
-    bootstrap: () => ({
-      queryKey: ["session-bootstrap"],
-      queryFn: () => getSessionBootstrapData(),
-      staleTime: 30_000,
-      retry: false,
-    }),
-  },
-}));
-
-vi.mock("../../../domains/organization/api/orgApi", () => ({
-  createOrganization: vi.fn(async () => ({ id: "org-2", name: "New Organization" })),
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "app.checkAuthStatus": mocks.checkAuthStatus });
+});
+vi.mock("@renderer/transport/rest/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/rest/client")>()),
+  requestJson: mocks.requestJson,
 }));
 
 vi.mock("../shell/WorkspaceShell", async () => {
@@ -136,46 +97,37 @@ function renderApplicationRouter(initialEntry = "/") {
   );
 }
 
+const initialSessionState = sessionStore.getState();
+const user = { id: "user-1", email: "user@example.com", name: "User", avatarUrl: null };
+
+function mockOrganizations(organizations: Array<{ id: string; name: string }>) {
+  mocks.requestJson.mockImplementation(async (path: string, options?: { method?: string }) => {
+    if (path === "/me") return { user };
+    return options?.method === "POST" ? { organization: { id: "org-2", name: "New Organization" } } : { organizations };
+  });
+}
+
 describe("SessionGate", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    localStorage.clear();
-    rendererQueryClient.clear();
-    sessionStore.setState({ isAuthenticated: false, authStatusResolved: true });
-    sessionStore.getState().clearSessionData();
-    vi.mocked(getAuthStatus).mockResolvedValue({ authenticated: false });
-    hostBridge.daemon.getInfo.mockResolvedValue({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" });
-    hostBridge.app.getVersion.mockResolvedValue("0.0.0");
-    vi.mocked(getSessionBootstrapData).mockResolvedValue({
-      currentUser: {
-        id: "user-1",
-        email: "user@example.com",
-        name: "User",
-        avatarUrl: null,
-      },
-      organizations: [
-        {
-          id: "org-1",
-          name: "Organization",
-        },
-      ],
-    });
-    vi.mocked(createOrganization).mockResolvedValue({ id: "org-2", name: "New Organization" });
+    sessionStore.setState(initialSessionState, true);
+    mocks.checkAuthStatus.mockResolvedValue({ authenticated: true });
+    mockOrganizations([{ id: "org-1", name: "Organization" }]);
   });
 
   afterEach(() => {
     cleanup();
   });
 
-  it("renders login view on / route while user is not authenticated", () => {
+  it("renders login view on / route while user is not authenticated", async () => {
+    mocks.checkAuthStatus.mockResolvedValue({ authenticated: false });
     renderApplicationRouter("/");
 
-    expect(screen.getByTestId("login-view")).toBeTruthy();
+    expect(await screen.findByTestId("login-view")).toBeTruthy();
     expect(screen.queryByTestId("workspace-input")).toBeNull();
   });
 
   it("renders workspace view on / route after user is authenticated", async () => {
-    sessionStore.setState({ isAuthenticated: true, authStatusResolved: true });
     renderApplicationRouter("/");
 
     expect(await screen.findByTestId("workspace-input")).toBeTruthy();
@@ -183,16 +135,7 @@ describe("SessionGate", () => {
   });
 
   it("renders first organization setup when authenticated user has no organizations", async () => {
-    sessionStore.setState({ isAuthenticated: true, authStatusResolved: true });
-    vi.mocked(getSessionBootstrapData).mockResolvedValueOnce({
-      currentUser: {
-        id: "user-1",
-        email: "user@example.com",
-        name: "User",
-        avatarUrl: null,
-      },
-      organizations: [],
-    });
+    mockOrganizations([]);
 
     renderApplicationRouter("/");
 
@@ -201,16 +144,7 @@ describe("SessionGate", () => {
   });
 
   it("creates first organization and enters workspace", async () => {
-    sessionStore.setState({ isAuthenticated: true, authStatusResolved: true });
-    vi.mocked(getSessionBootstrapData).mockResolvedValueOnce({
-      currentUser: {
-        id: "user-1",
-        email: "user@example.com",
-        name: "User",
-        avatarUrl: null,
-      },
-      organizations: [],
-    });
+    mockOrganizations([]);
 
     renderApplicationRouter("/");
 
@@ -219,20 +153,11 @@ describe("SessionGate", () => {
     fireEvent.click(screen.getByRole("button", { name: "onboarding.firstOrganization.submit" }));
 
     expect(await screen.findByTestId("workspace-input")).toBeTruthy();
-    expect(createOrganization).toHaveBeenCalledWith("Acme");
+    expect(mocks.requestJson).toHaveBeenCalledWith("/orgs", { method: "POST", body: { name: "Acme" } });
   });
 
   it("uses created organization directly from create response without extra list call", async () => {
-    sessionStore.setState({ isAuthenticated: true, authStatusResolved: true });
-    vi.mocked(getSessionBootstrapData).mockResolvedValueOnce({
-      currentUser: {
-        id: "user-1",
-        email: "user@example.com",
-        name: "User",
-        avatarUrl: null,
-      },
-      organizations: [],
-    });
+    mockOrganizations([]);
 
     renderApplicationRouter("/");
 
@@ -241,7 +166,7 @@ describe("SessionGate", () => {
     fireEvent.click(screen.getByRole("button", { name: "onboarding.firstOrganization.submit" }));
 
     expect(await screen.findByTestId("workspace-input")).toBeTruthy();
-    expect(createOrganization).toHaveBeenCalledWith("Acme");
+    expect(mocks.requestJson).toHaveBeenCalledWith("/orgs", { method: "POST", body: { name: "Acme" } });
 
     // Session store should contain exactly the created organization from the
     // create response — no separate list call needed.
@@ -250,43 +175,8 @@ describe("SessionGate", () => {
     expect(selectedOrganizationId).toBe("org-2");
   });
 
-  it("invalidates session-bootstrap cache after org creation", async () => {
-    sessionStore.setState({ isAuthenticated: true, authStatusResolved: true });
-    vi.mocked(getSessionBootstrapData).mockResolvedValueOnce({
-      currentUser: {
-        id: "user-1",
-        email: "user@example.com",
-        name: "User",
-        avatarUrl: null,
-      },
-      organizations: [],
-    });
-
-    renderApplicationRouter("/");
-
-    const input = (await screen.findByRole("textbox", { name: "org.menu.newOrganizationPrompt" })) as HTMLInputElement;
-    fireEvent.change(input, { target: { value: "Acme" } });
-    fireEvent.click(screen.getByRole("button", { name: "onboarding.firstOrganization.submit" }));
-
-    await screen.findByTestId("workspace-input");
-
-    // After org creation, the stale session-bootstrap query should be invalidated
-    // so that any subsequent re-fetch returns fresh data.
-    const queryState = rendererQueryClient.getQueryState(["session-bootstrap"]);
-    expect(queryState?.isInvalidated).toBe(true);
-  });
-
   it("does not flash bootstrap loading view when transitioning from org creation to workspace", async () => {
-    sessionStore.setState({ isAuthenticated: true, authStatusResolved: true });
-    vi.mocked(getSessionBootstrapData).mockResolvedValueOnce({
-      currentUser: {
-        id: "user-1",
-        email: "user@example.com",
-        name: "User",
-        avatarUrl: null,
-      },
-      organizations: [],
-    });
+    mockOrganizations([]);
 
     renderApplicationRouter("/");
 
@@ -301,7 +191,6 @@ describe("SessionGate", () => {
   });
 
   it("keeps workspace mounted while showing settings overlay", async () => {
-    sessionStore.setState({ isAuthenticated: true, authStatusResolved: true });
     renderApplicationRouter("/");
 
     const input = (await screen.findByTestId("workspace-input")) as HTMLInputElement;
@@ -318,16 +207,15 @@ describe("SessionGate", () => {
   });
 
   it("shows settings overlay with keybindings tab while preserving workspace state", async () => {
-    sessionStore.setState({ isAuthenticated: true, authStatusResolved: true });
     renderApplicationRouter("/");
 
+    await screen.findByTestId("workspace-input");
     fireEvent.click(screen.getByText("to-settings"));
 
     expect(await screen.findByTestId("settings-overlay")).toBeTruthy();
   });
 
   it("shows not-found state for unknown routes and allows returning", async () => {
-    sessionStore.setState({ isAuthenticated: true, authStatusResolved: true });
     renderApplicationRouter("/unknown");
 
     expect(screen.getByText("routing.notFound.title")).toBeTruthy();

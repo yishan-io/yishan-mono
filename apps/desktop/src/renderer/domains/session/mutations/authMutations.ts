@@ -1,17 +1,21 @@
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
-import type { AuthStatusResult } from "@shared/contracts/desktopBridge/auth";
+import { requestJson, resetAuthExpiredState } from "@renderer/transport/rest/client";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { resetAuthExpiredState } from "./api/authExpiry";
-import { sessionStore } from "./state/sessionStore";
-
-/** Desktop auth flows: login, logout and the auth status read. */
+import { type SessionOrganization, sessionStore } from "../state/sessionStore";
 
 /** The daemon gives up waiting for the OAuth callback after two minutes. */
 const FINISH_LOGIN_TIMEOUT_MS = 150_000;
 
-/** Clears renderer and daemon auth state for one desktop logout flow. */
+/** Forgets the signed-in user and everything loaded for them, which shows the sign-in screen. */
+export function endSession(): void {
+  resetAuthExpiredState();
+  sessionStore.getState().signOut();
+  rendererQueryClient.clear();
+}
+
+/** Signs out on the daemon and in the app. */
 export async function logout(): Promise<void> {
   try {
     await daemonClient.call("app.logout");
@@ -19,23 +23,7 @@ export async function logout(): Promise<void> {
     console.warn("Failed to clear daemon auth state during logout", error);
   }
 
-  resetAuthExpiredState();
-  sessionStore.getState().setAuthState(false, true);
-  sessionStore.getState().clearSessionData();
-  rendererQueryClient.clear();
-}
-
-/** Reads current desktop authentication status from the daemon; unknown counts as signed out. */
-export async function getAuthStatus(): Promise<AuthStatusResult> {
-  try {
-    const result = await daemonClient.call("app.checkAuthStatus");
-    return {
-      authenticated: result.authenticated,
-      expiresAt: result.accessTokenExpiresAt,
-    };
-  } catch {
-    return { authenticated: false };
-  }
+  endSession();
 }
 
 export type LoginResult = { authenticated: boolean; error?: string };
@@ -59,8 +47,20 @@ export async function login(): Promise<LoginResult> {
       const restarted = await host.daemon.restart();
       if (!restarted.success) console.warn("Daemon restart after account switch failed:", restarted.error);
     }
+    resetAuthExpiredState();
+    sessionStore.getState().setStatus("signed-in");
     return { authenticated: true };
   } catch (error) {
     return { authenticated: false, error: getErrorMessage(error) };
   }
+}
+
+/** Creates the signed-in user's first organization and selects it. */
+export async function createFirstOrganization(name: string): Promise<void> {
+  const { organization } = await requestJson<{ organization: SessionOrganization }>("/orgs", {
+    method: "POST",
+    body: { name },
+  });
+  const { currentUser, setAccount } = sessionStore.getState();
+  setAccount({ currentUser, organizations: [organization] });
 }

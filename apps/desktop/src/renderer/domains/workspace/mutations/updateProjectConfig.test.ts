@@ -20,7 +20,7 @@ describe("updateProjectConfig", () => {
   setupProjectDaemonTests();
 
   beforeEach(() => {
-    sessionStore.setState({ currentUserId: "user-1", daemonId: "daemon-1" });
+    sessionStore.setState({ currentUser: { id: "user-1" } as never, daemonId: "daemon-1" });
     seedProjects([
       { id: "repo-1", name: "Old" },
       { id: "repo-2", name: "Other" },
@@ -53,7 +53,7 @@ describe("updateProjectConfig", () => {
     expect(getProject("repo-1")?.name).toBe("Old");
   });
 
-  it.each(["currentUserId", "selectedOrganizationId", "daemonId"] as const)(
+  it.each(["currentUser", "selectedOrganizationId", "daemonId"] as const)(
     "ignores a save that ends after %s changed, even when it changed back",
     async (field) => {
       let finish!: (value: typeof saved) => void;
@@ -65,7 +65,7 @@ describe("updateProjectConfig", () => {
       const original = sessionStore.getState()[field];
 
       const saving = updateProjectConfig("repo-1", { name: "Saved" });
-      sessionStore.setState({ [field]: "changed" });
+      sessionStore.setState({ [field]: field === "currentUser" ? { id: "changed" } : "changed" });
       sessionStore.setState({ [field]: original });
       finish(saved);
       await saving;

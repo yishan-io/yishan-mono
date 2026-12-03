@@ -36,7 +36,6 @@ describe("refreshWorkspaceLists", () => {
     sessionStore.setState({
       organizations: [{ id: "org-1", name: "Org 1" }],
       selectedOrganizationId: "org-1",
-      loaded: true,
     });
     rpcMocks.listProjects.mockResolvedValueOnce([
       {
@@ -66,7 +65,6 @@ describe("refreshWorkspaceLists", () => {
     sessionStore.setState({
       organizations: [{ id: "org-1", name: "Org 1" }],
       selectedOrganizationId: "org-1",
-      loaded: true,
     });
     rpcMocks.listProjects
       .mockResolvedValueOnce([
@@ -152,7 +150,6 @@ describe("refreshWorkspaceLists", () => {
     sessionStore.setState({
       organizations: [{ id: "org-1", name: "Org 1" }],
       selectedOrganizationId: "org-1",
-      loaded: true,
     });
     rpcMocks.listProjects.mockResolvedValueOnce([]);
     rpcMocks.workspaceListLocalFolders.mockResolvedValueOnce([
@@ -179,7 +176,6 @@ describe("refreshWorkspaceLists", () => {
     sessionStore.setState({
       organizations: [],
       selectedOrganizationId: "",
-      loaded: true,
     });
     rpcMocks.workspaceListLocalFolders.mockResolvedValueOnce([
       { id: "folder-1", kind: "folder", localPath: "/tmp/folder-1", name: "Folder 1" },
@@ -238,7 +234,6 @@ describe("refreshWorkspaceLists", () => {
       organizations: [{ id: "org-1", name: "Org 1" }],
       selectedOrganizationId: "org-1",
       daemonId: "node-1",
-      loaded: true,
     });
     seedProjects(getProjects(), { visibleProjectIds: ["project-1"] });
     rpcMocks.listProjects.mockResolvedValueOnce([
@@ -281,7 +276,6 @@ describe("refreshWorkspaceLists", () => {
       organizations: [{ id: "org-1", name: "Org 1" }],
       selectedOrganizationId: "org-1",
       daemonId: "node-1",
-      loaded: true,
     });
     seedProjects(getProjects(), { visibleProjectIds: ["project-1"] });
     rpcMocks.listProjects.mockResolvedValueOnce([
@@ -323,7 +317,6 @@ describe("refreshWorkspaceLists", () => {
     sessionStore.setState({
       organizations: [{ id: "org-1", name: "Org 1" }],
       selectedOrganizationId: "org-1",
-      loaded: true,
     });
 
     const olderSnapshot =

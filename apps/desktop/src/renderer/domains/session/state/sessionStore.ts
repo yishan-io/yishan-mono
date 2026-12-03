@@ -1,119 +1,65 @@
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
-import type { SessionOrganization, SessionUser } from "../sessionTypes";
+
+export type SessionUser = {
+  id: string;
+  email: string;
+  name: string | null;
+  avatarUrl: string | null;
+};
+
+export type SessionOrganization = {
+  id: string;
+  name: string;
+  plan?: "free" | "pro" | "premium";
+  members?: Array<{ userId: string; role: string }>;
+  voiceUsage?: {
+    quotaMinutes: number;
+    usedSeconds: number;
+    remainingSeconds: number;
+  };
+};
 
 type SessionStoreState = {
+  /** "unknown" until the daemon was asked. The user and organizations follow once signed in. */
+  status: "unknown" | "signed-out" | "signed-in";
   currentUser: SessionUser | null;
-  /** Persisted anchor of the last-known account; used to detect account switches across restarts. */
-  currentUserId: string | null;
   organizations: SessionOrganization[];
   selectedOrganizationId?: string;
   daemonId?: string;
-  daemonVersion?: string;
-  appVersion?: string;
-  loaded: boolean;
-  /** True after authentication status has been resolved (replaces authStore). */
-  isAuthenticated: boolean;
-  /** True once the auth check has completed, regardless of outcome. */
-  authStatusResolved: boolean;
-  setSessionData: (input: {
-    currentUser: SessionUser | null;
-    organizations: SessionOrganization[];
-    selectedOrganizationId?: string;
-  }) => void;
 
-  setSelectedOrganizationId: (organizationId: string) => void;
+  setStatus: (status: SessionStoreState["status"]) => void;
+  /** Takes the signed-in user and their organizations, and selects the first one. */
+  setAccount: (account: { currentUser: SessionUser | null; organizations: SessionOrganization[] }) => void;
   setOrganizationVoiceUsage: (
     organizationId: string,
     voiceUsage: NonNullable<SessionOrganization["voiceUsage"]>,
   ) => void;
-  setDaemonInfo: (input: { daemonId: string; daemonVersion: string }) => void;
-  setAppVersion: (appVersion: string) => void;
-  clearSessionData: () => void;
-  /** Sets authentication flags (merged from former authStore). */
-  setAuthState: (isAuthenticated: boolean, authStatusResolved: boolean) => void;
+  setDaemonId: (daemonId: string) => void;
+  signOut: () => void;
 };
 
-/** Stores renderer session metadata (user + organizations + auth state) for remote REST flows. */
+/** Who is signed in, in which organization, on which daemon. Kept in memory: every start asks again. */
 export const sessionStore = create<SessionStoreState>()(
-  persist(
-    immer((set) => ({
-      currentUser: null,
-      currentUserId: null,
-      organizations: [],
-      selectedOrganizationId: undefined,
-      daemonId: undefined,
-      daemonVersion: undefined,
-      appVersion: undefined,
-      loaded: false,
-      isAuthenticated: false,
-      authStatusResolved: false,
-      setSessionData: ({ currentUser, organizations, selectedOrganizationId }) => {
-        const normalizedSelectedOrganizationId =
-          selectedOrganizationId && organizations.some((organization) => organization.id === selectedOrganizationId)
-            ? selectedOrganizationId
-            : organizations[0]?.id;
-
-        set({
-          currentUser,
-          currentUserId: currentUser?.id ?? null,
-          organizations,
-          selectedOrganizationId: normalizedSelectedOrganizationId,
-          loaded: true,
-        });
-      },
-      setSelectedOrganizationId: (organizationId) => {
-        set((state) => {
-          if (!state.organizations.some((organization) => organization.id === organizationId)) {
-            return state;
-          }
-
-          return {
-            ...state,
-            selectedOrganizationId: organizationId,
-          };
-        });
-      },
-      setOrganizationVoiceUsage: (organizationId, voiceUsage) => {
-        set((state) => ({
-          organizations: state.organizations.map((organization) =>
-            organization.id === organizationId ? { ...organization, voiceUsage } : organization,
-          ),
-        }));
-      },
-      setDaemonInfo: ({ daemonId, daemonVersion }) => {
-        set({
-          daemonId,
-          daemonVersion,
-        });
-      },
-      setAppVersion: (appVersion) => {
-        set({ appVersion });
-      },
-      clearSessionData: () => {
-        set({
-          currentUser: null,
-          currentUserId: null,
-          organizations: [],
-          selectedOrganizationId: undefined,
-          loaded: false,
-        });
-      },
-      setAuthState: (isAuthenticated, authStatusResolved) => {
-        set({ isAuthenticated, authStatusResolved });
-      },
-    })),
-    {
-      name: "yishan-session-store",
-      storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
-        selectedOrganizationId: state.selectedOrganizationId,
-        isAuthenticated: state.isAuthenticated,
-        // currentUserId is persisted so account switches are detectable after a
-        // reload; currentUser itself is intentionally never persisted.
-        currentUserId: state.currentUserId,
-      }),
+  immer((set) => ({
+    status: "unknown",
+    currentUser: null,
+    organizations: [],
+    selectedOrganizationId: undefined,
+    daemonId: undefined,
+    setStatus: (status) => set({ status }),
+    setAccount: ({ currentUser, organizations }) => {
+      set({ currentUser, organizations, selectedOrganizationId: organizations[0]?.id });
     },
-  ),
+    setOrganizationVoiceUsage: (organizationId, voiceUsage) => {
+      set((state) => {
+        const organization = state.organizations.find(({ id }) => id === organizationId);
+        if (organization) organization.voiceUsage = voiceUsage;
+      });
+    },
+    setDaemonId: (daemonId) => set({ daemonId }),
+    signOut: () => {
+      set({ status: "signed-out", currentUser: null, organizations: [], selectedOrganizationId: undefined });
+    },
+  })),
 );

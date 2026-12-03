@@ -1,3 +1,5 @@
+import { daemonInfoQueries } from "@renderer/domains/settings";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../domains/session/state/sessionStore";
 import { startDaemonIdentitySync } from "./daemonIdentitySync";
@@ -33,7 +35,7 @@ const connect = () => {
 afterEach(() => {
   mocked.statusListeners.clear();
   vi.clearAllMocks();
-  sessionStore.setState({ daemonId: undefined, daemonVersion: undefined });
+  sessionStore.setState({ daemonId: undefined });
 });
 
 describe("startDaemonIdentitySync", () => {
@@ -44,7 +46,7 @@ describe("startDaemonIdentitySync", () => {
     connect();
 
     await vi.waitFor(() => expect(sessionStore.getState().daemonId).toBe("daemon-2"));
-    expect(sessionStore.getState().daemonVersion).toBe("0.2.0");
+    expect(rendererQueryClient.getQueryData(daemonInfoQueries.info().queryKey)?.version).toBe("0.2.0");
     stop();
   });
 

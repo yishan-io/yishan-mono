@@ -78,9 +78,6 @@ describe("AppMenu", () => {
         { id: "org-2", name: "Organization Two" },
       ],
       selectedOrganizationId: "org-1",
-      loaded: true,
-      isAuthenticated: true,
-      authStatusResolved: true,
     });
   });
 

@@ -1,10 +1,9 @@
 import { Avatar, Box, LinearProgress, Stack, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { SessionUser } from "../../../../domains/session";
 
 import { getVoiceTranscriptionUsage } from "@renderer/domains/agent";
-import { sessionStore } from "@renderer/domains/session";
+import { type SessionUser, sessionStore } from "@renderer/domains/session";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
@@ -54,7 +53,6 @@ export function AccountSettingsView() {
   const currentUser = sessionStore((state) => state.currentUser);
   const organizations = sessionStore((state) => state.organizations);
   const selectedOrganizationId = sessionStore((state) => state.selectedOrganizationId);
-  const loaded = sessionStore((state) => state.loaded);
   const [usageError, setUsageError] = useState<string | null>(null);
   const missingValue = t("settings.account.values.notAvailable");
   const loadUsageErrorText = t("settings.account.usage.loadError");
@@ -72,7 +70,7 @@ export function AccountSettingsView() {
   }
 
   useEffect(() => {
-    if (!loaded || !currentUser || !selectedOrganization || selectedOrganization.voiceUsage) {
+    if (!currentUser || !selectedOrganization || selectedOrganization.voiceUsage) {
       return;
     }
 
@@ -93,26 +91,7 @@ export function AccountSettingsView() {
     return () => {
       isActive = false;
     };
-  }, [currentUser, loaded, loadUsageErrorText, selectedOrganization]);
-
-  if (!loaded) {
-    return (
-      <Box>
-        <SettingsSectionHeader title={t("settings.account.title")} description={t("settings.account.description")} />
-        <SettingsCard>
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-              py: 1.5,
-            }}
-          >
-            {t("settings.account.loading")}
-          </Typography>
-        </SettingsCard>
-      </Box>
-    );
-  }
+  }, [currentUser, loadUsageErrorText, selectedOrganization]);
 
   if (!currentUser) {
     return (

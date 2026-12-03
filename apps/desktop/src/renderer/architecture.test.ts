@@ -283,7 +283,10 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
 
   if (/^domains\/[^/]+\/mutations\//.test(rel)) {
     const isReact = imp.spec === "react" || imp.spec === "react-dom" || imp.spec.startsWith("react/");
-    const isOwnLayer = tgtDomain === srcDomain && /^(features|hooks|state|subscriptions)\//.test(tgtRest);
+    // The session's store is its cache: every query key is scoped by it, so it cannot be a query itself.
+    const isSessionState = tgtDomain === "session" && tgtRest.startsWith("state/");
+    const isOwnLayer =
+      tgtDomain === srcDomain && /^(features|hooks|state|subscriptions)\//.test(tgtRest) && !isSessionState;
     if (isReact || isOwnLayer || isUnder(relT, "ui") || isUnder(relT, "toast")) push("R43-mutations-only-write");
   }
 

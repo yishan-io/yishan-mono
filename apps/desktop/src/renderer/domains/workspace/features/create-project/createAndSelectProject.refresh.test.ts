@@ -13,7 +13,6 @@ import { createAndSelectProject } from "./createAndSelectProject";
 
 const apiMocks = vi.hoisted(() => ({
   createProject: vi.fn(),
-  listOrganizations: vi.fn(),
 }));
 
 const rpcMocks = vi.hoisted(() => ({
@@ -21,10 +20,6 @@ const rpcMocks = vi.hoisted(() => ({
   listProjects: vi.fn(),
   workspaceAdoptLocalFolders: vi.fn(async (_params?: unknown) => undefined),
   workspaceListLocalFolders: vi.fn(async (_params?: unknown) => []),
-}));
-
-vi.mock("@renderer/domains/organization/api/orgApi", () => ({
-  listOrganizations: apiMocks.listOrganizations,
 }));
 
 vi.mock("@renderer/transport/daemon", () => ({
@@ -154,7 +149,6 @@ describe("workspaceSnapshotFlow", () => {
     sessionStore.setState({
       organizations: [{ id: "org-1", name: "Org 1" }],
       selectedOrganizationId: "org-1",
-      loaded: true,
     });
     const pendingSnapshot = createDeferredPromise<Array<Record<string, unknown>>>();
     rpcMocks.listProjects.mockImplementationOnce(() => pendingSnapshot.promise);
@@ -182,7 +176,6 @@ describe("workspaceSnapshotFlow", () => {
     sessionStore.setState({
       organizations: [{ id: "org-1", name: "Org 1" }],
       selectedOrganizationId: "org-1",
-      loaded: true,
     });
     const pendingSnapshot = createDeferredPromise<Array<Record<string, unknown>>>();
     rpcMocks.listProjects.mockImplementationOnce(() => pendingSnapshot.promise);
@@ -260,7 +253,7 @@ describe("workspaceSnapshotFlow", () => {
 
 describe("workspaceSnapshotFlow scope", () => {
   it("ignores a snapshot if the account switches while projects load", async () => {
-    const account = (id: string) => ({ currentUser: { id } as never, currentUserId: id });
+    const account = (id: string) => ({ currentUser: { id } as never });
     sessionStore.setState({
       selectedOrganizationId: "org-1",
       ...account("account-1"),

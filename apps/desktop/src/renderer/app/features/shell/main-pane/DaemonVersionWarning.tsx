@@ -1,18 +1,17 @@
 import { IconButton, Tooltip } from "@mui/material";
-import { sessionStore } from "@renderer/domains/session";
+import { daemonInfoQueries } from "@renderer/domains/settings";
 import { isDaemonVersionOutdated } from "@shared/version/version";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { LuTriangleAlert } from "react-icons/lu";
 import { useNavigate } from "react-router-dom";
-import { useShallow } from "zustand/react/shallow";
 
 /** Renders a warning icon button in the header bar when the daemon version is outdated. */
 export function DaemonVersionWarning() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { daemonVersion, appVersion } = sessionStore(
-    useShallow((state) => ({ daemonVersion: state.daemonVersion, appVersion: state.appVersion })),
-  );
+  const daemonVersion = useQuery(daemonInfoQueries.info()).data?.version;
+  const appVersion = useQuery(daemonInfoQueries.appVersion()).data;
   const isDaemonOutdated = isDaemonVersionOutdated({ daemonVersion, appVersion });
 
   if (!isDaemonOutdated) {

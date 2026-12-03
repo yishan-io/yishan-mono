@@ -7,13 +7,13 @@ import { daemonClient } from "@renderer/transport/daemon";
 async function refreshDaemonIdentity(): Promise<void> {
   try {
     const info = await fetchLatestQuery(daemonInfoQueries.info());
-    sessionStore.getState().setDaemonInfo({ daemonId: info.daemonId, daemonVersion: info.version });
+    sessionStore.getState().setDaemonId(info.daemonId);
   } catch (error) {
     console.error("[daemonIdentity] Failed to read the daemon identity after connecting", error);
   }
 }
 
-/** Records the daemon's id and version in the session on every daemon connection; returns one teardown. */
+/** Reads the daemon's identity again on every daemon connection, and records its id in the session; returns one teardown. */
 export function startDaemonIdentitySync(): () => void {
   return daemonClient.subscribeConnectionStatus((status) => {
     if (status === "connected") {
