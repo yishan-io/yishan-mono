@@ -246,6 +246,7 @@ function AgentChatBody({
       ) : !isReadOnlySubagentDetail ? (
         pendingUiRequest ? (
           <AgentPendingUiPrompt
+            key={pendingUiRequest.id}
             request={pendingUiRequest}
             onCancel={handlePendingUiCancel}
             onConfirm={handlePendingUiConfirm}
