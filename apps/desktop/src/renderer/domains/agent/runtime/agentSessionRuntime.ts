@@ -1,5 +1,6 @@
 import { getPreference } from "@renderer/domains/preferences";
 import { daemonClient } from "@renderer/transport/daemon";
+import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { delay } from "@shared/async/delay";
 
 /**
@@ -18,7 +19,6 @@ import { generateId } from "@shared/ids/generateId";
 import { chatPreference } from "../queries/chatPreference";
 import { agentChatStore } from "../state/agentChatStore";
 import { type AgentSession, agentSessionStore } from "../state/agentSessionStore";
-import { ensureAgentChatEventRouterReady, registerAgentChatEventRouter } from "../subscriptions/agentChatEventRouter";
 import { handleAgentPiEvent } from "../subscriptions/agentChatPiEventHandler";
 import { clearAgentChatSessionStatsSequence, refreshAgentSessionStats } from "../subscriptions/agentChatPiEventShared";
 import { disposeAgentChatStreamBuffer, flushAgentChatStreamBuffer } from "./agentChatStreamBuffer";
@@ -91,10 +91,8 @@ export async function ensurePiSession(opts: {
 
   agentChatStore.getState().initSession(sessionId, sessionId);
   let didAttach = false;
-  const routerDispose = registerAgentChatEventRouter({
-    tabId: sessionId,
-    sessionId,
-    onEvent: (payload) => handleAgentPiEvent(payload),
+  const unsubscribe = subscribeDaemonEvent("agent.pi.event", (payload) => {
+    if (payload.sessionId === sessionId && payload.tabId === sessionId) handleAgentPiEvent(payload);
   });
 
   // Place a deferred startPromise on the handle before any await so that
@@ -104,14 +102,13 @@ export async function ensurePiSession(opts: {
     resolveDeferredStart = resolve;
   });
   const handle: PiSessionHandle = {
-    unsubscribe: routerDispose,
+    unsubscribe,
     state: "starting",
     closeRequested: false,
     ownsSessionOnClose: opts.view !== "subagent",
     startPromise: deferredStartPromise,
   };
   activePiSessions.set(sessionId, handle);
-  await ensureAgentChatEventRouterReady();
   // A previous tab may have just been closed for this session id; wait for its
   // teardown to finish so pi.start spawns a fresh process instead of falling
   // back to attaching to a process that is being killed.

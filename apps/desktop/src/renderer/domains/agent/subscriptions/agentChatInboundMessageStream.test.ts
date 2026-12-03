@@ -29,11 +29,6 @@ function largeAsciiText(sizeBytes: number): string {
   return chars.join("").slice(0, sizeBytes);
 }
 
-// ─── Singleton router: event arrives only at the registered tab ───────────────
-// The per-view direct frontendStream subscriptions were replaced by a single
-// shared router (Task 2). Full contract is tested in agentChatEventRouter.test.ts;
-// this fixture confirms the production integration routes to one tab only.
-
 describe("router delivers events only to the matching registered tab/session", () => {
   it("routes a Pi agent_start event only to the tab whose tabId and sessionId match", () => {
     const tabA = "router-tab-a";

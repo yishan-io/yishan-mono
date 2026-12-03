@@ -36,9 +36,8 @@ vi.mock("@shared/ids/generateId", () => ({
   generateId: vi.fn(() => "generated-session-id"),
 }));
 
-vi.mock("../subscriptions/agentChatEventRouter", () => ({
-  ensureAgentChatEventRouterReady: vi.fn(() => Promise.resolve()),
-  registerAgentChatEventRouter: vi.fn(() => () => {}),
+vi.mock("@renderer/transport/daemon/events", () => ({
+  subscribeDaemonEvent: vi.fn(() => () => {}),
 }));
 
 vi.mock("@renderer/transport/daemon", () =>

@@ -16,9 +16,8 @@ vi.mock("@renderer/transport/daemon", () =>
     "pi.send": rpc.send,
   })),
 );
-vi.mock("./agentChatEventRouter", () => ({
-  ensureAgentChatEventRouterReady: vi.fn(() => Promise.resolve()),
-  registerAgentChatEventRouter: vi.fn(() => () => {}),
+vi.mock("@renderer/transport/daemon/events", () => ({
+  subscribeDaemonEvent: vi.fn(() => () => {}),
 }));
 
 const initialSessions = agentSessionStore.getState();
