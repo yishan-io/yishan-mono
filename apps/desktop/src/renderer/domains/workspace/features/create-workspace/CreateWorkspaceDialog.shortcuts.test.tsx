@@ -33,7 +33,6 @@ describe("CreateWorkspaceDialog keyboard shortcuts", () => {
     await waitFor(() => {
       expect(getMockedCommands().createWorkspace).toHaveBeenCalledWith({
         projectId: "repo-1",
-        nodeId: undefined,
         name: "Shortcut Workspace",
         sourceBranch: "main",
         targetBranch: "shortcut-workspace",
@@ -61,7 +60,6 @@ describe("CreateWorkspaceDialog keyboard shortcuts", () => {
     await waitFor(() => {
       expect(getMockedCommands().createWorkspace).toHaveBeenCalledWith({
         projectId: "repo-1",
-        nodeId: undefined,
         name: "Ctrl Workspace",
         sourceBranch: "main",
         targetBranch: "ctrl-workspace",
@@ -118,7 +116,6 @@ describe("CreateWorkspaceDialog keyboard shortcuts", () => {
     await waitFor(() => {
       expect(getMockedCommands().createWorkspace).toHaveBeenCalledWith({
         projectId: "repo-1",
-        nodeId: undefined,
         name: "2222",
         sourceBranch: "main",
         targetBranch: "2222",

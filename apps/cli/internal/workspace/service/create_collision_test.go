@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace/worktree"
 )
@@ -36,11 +37,12 @@ func TestCreateLocalTask_CollidingTitleResolvesNameAndBranch(t *testing.T) {
 	subscriptionID, eventCh := s.deps.Events.Subscribe()
 	defer s.deps.Events.Unsubscribe(subscriptionID)
 
+	seedCreateProject(t, s, repoKey, sourceRepo, project.Project{})
 	createTaskWorkspace := func(id string) rpc.WorkspaceCreateResult {
 		raw, err := json.Marshal(map[string]any{
-			"id": id, "localTaskId": "task-1", "organizationId": "org-1", "projectId": "project-1", "nodeId": "node-1",
-			"repoKey": repoKey, "workspaceName": "ship-release", "sourcePath": sourceRepo,
-			"targetBranch": "task/ship-release", "sourceBranch": "main",
+			"id": id, "localTaskId": "task-1", "organizationId": "org-1", "projectId": "project-1",
+			"workspaceName": "ship-release",
+			"branch":        "task/ship-release", "sourceBranch": "main",
 		})
 		if err != nil {
 			t.Fatalf("marshal create: %v", err)

@@ -14,6 +14,7 @@ import (
 	domainlocaltask "yishan/apps/cli/internal/localtask"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/contextlink"
@@ -38,10 +39,11 @@ func TestCreateLocalNode_EventSequence(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(worktreePath) })
 
+	seedCreateProject(t, s, "owner/repo", sourceRepo, project.Project{})
 	raw, err := json.Marshal(map[string]any{
-		"id": "ws-seq-1", "organizationId": "org-1", "projectId": "project-1", "nodeId": "node-1",
-		"repoKey": "owner/repo", "workspaceName": "feature-seq", "sourcePath": sourceRepo,
-		"targetBranch": "feature-seq", "sourceBranch": "main",
+		"id": "ws-seq-1", "organizationId": "org-1", "projectId": "project-1",
+		"workspaceName": "feature-seq",
+		"branch":        "feature-seq", "sourceBranch": "main",
 	})
 	if err != nil {
 		t.Fatalf("marshal create params: %v", err)
@@ -140,10 +142,11 @@ func TestCreateLocalNode_WorktreeStepFailureRollsBack(t *testing.T) {
 
 	nonGitSource := t.TempDir() // exists but is not a git repo → worktree step fails
 
+	seedCreateProject(t, s, "owner/repo", nonGitSource, project.Project{})
 	raw, err := json.Marshal(map[string]any{
-		"id": "ws-fail-1", "organizationId": "org-1", "projectId": "project-1", "nodeId": "node-1",
-		"repoKey": "owner/repo", "workspaceName": "feature-fail", "sourcePath": nonGitSource,
-		"targetBranch": "feature-fail", "sourceBranch": "main",
+		"id": "ws-fail-1", "organizationId": "org-1", "projectId": "project-1",
+		"workspaceName": "feature-fail",
+		"branch":        "feature-fail", "sourceBranch": "main",
 	})
 	if err != nil {
 		t.Fatalf("marshal create params: %v", err)
@@ -221,10 +224,11 @@ func TestCreateLocalNode_ContextStepFailureRollsBackWorktree(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(worktreePath) })
 
+	seedCreateProject(t, s, "owner/ctxfail", sourceRepo, project.Project{ContextEnabled: true})
 	raw, err := json.Marshal(map[string]any{
-		"id": "ws-ctxfail", "organizationId": "org-1", "projectId": "project-1", "nodeId": "node-1",
-		"repoKey": "owner/ctxfail", "workspaceName": "feature-ctxfail", "sourcePath": sourceRepo,
-		"targetBranch": "feature-ctxfail", "sourceBranch": "main", "contextEnabled": true,
+		"id": "ws-ctxfail", "organizationId": "org-1", "projectId": "project-1",
+		"workspaceName": "feature-ctxfail",
+		"branch":        "feature-ctxfail", "sourceBranch": "main",
 	})
 	if err != nil {
 		t.Fatalf("marshal create params: %v", err)
@@ -283,10 +287,11 @@ func TestCreateLocalNode_SetupHookWarningCompletes(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(worktreePath) })
 
+	seedCreateProject(t, s, "owner/warnrepo", sourceRepo, project.Project{SetupScript: "false"})
 	raw, err := json.Marshal(map[string]any{
-		"id": "ws-warn", "organizationId": "org-1", "projectId": "project-1", "nodeId": "node-1",
-		"repoKey": "owner/warnrepo", "workspaceName": "feature-warn", "sourcePath": sourceRepo,
-		"targetBranch": "feature-warn", "sourceBranch": "main", "setupHook": "false",
+		"id": "ws-warn", "organizationId": "org-1", "projectId": "project-1",
+		"workspaceName": "feature-warn",
+		"branch":        "feature-warn", "sourceBranch": "main",
 	})
 	if err != nil {
 		t.Fatalf("marshal create params: %v", err)
@@ -340,10 +345,11 @@ func TestCreateLocalNode_CompletesWhenCloudUnavailable(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(worktreePath) })
 
+	seedCreateProject(t, s, "owner/unreachable", sourceRepo, project.Project{})
 	raw, err := json.Marshal(map[string]any{
-		"id": "ws-unreachable", "organizationId": "org-1", "projectId": "project-1", "nodeId": "node-1",
-		"repoKey": "owner/unreachable", "workspaceName": "feature-unreachable", "sourcePath": sourceRepo,
-		"targetBranch": "feature-unreachable", "sourceBranch": "main",
+		"id": "ws-unreachable", "organizationId": "org-1", "projectId": "project-1",
+		"workspaceName": "feature-unreachable",
+		"branch":        "feature-unreachable", "sourceBranch": "main",
 	})
 	if err != nil {
 		t.Fatalf("marshal create params: %v", err)
@@ -380,8 +386,9 @@ func TestCreateLocalTask_LinksBeforeCreateAcceptance(t *testing.T) {
 		return nil
 	}
 
+	seedCreateProject(t, s, "owner/repo", sourceRepo, project.Project{})
 	raw := json.RawMessage(
-		`{"id":"ws-task-link","localTaskId":"task-1","organizationId":"org-1","projectId":"project-1","nodeId":"node-1","repoKey":"owner/repo","workspaceName":"task-link","sourcePath":"` + sourceRepo + `","targetBranch":"task-link","sourceBranch":"main","taskRun":{"agentKind":"pi","prompt":"Implement task"}}`,
+		`{"id":"ws-task-link","localTaskId":"task-1","organizationId":"org-1","projectId":"project-1","workspaceName":"task-link","branch":"task-link","sourceBranch":"main","taskRun":{"agentKind":"pi","prompt":"Implement task"}}`,
 	)
 	result, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceCreate, raw)
 	if err != nil {
@@ -419,8 +426,9 @@ func TestCreateLocalTask_ProvisionFailureUnlinksWorkspace(t *testing.T) {
 	subscriptionID, eventCh := s.deps.Events.Subscribe()
 	defer s.deps.Events.Unsubscribe(subscriptionID)
 
+	seedCreateProject(t, s, "owner/repo", t.TempDir(), project.Project{})
 	raw := json.RawMessage(
-		`{"id":"ws-task-fail","localTaskId":"task-1","organizationId":"org-1","projectId":"project-1","nodeId":"node-1","repoKey":"owner/repo","workspaceName":"task-fail","sourcePath":"` + t.TempDir() + `","targetBranch":"task-fail","sourceBranch":"main"}`,
+		`{"id":"ws-task-fail","localTaskId":"task-1","organizationId":"org-1","projectId":"project-1","workspaceName":"task-fail","branch":"task-fail","sourceBranch":"main"}`,
 	)
 	if _, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceCreate, raw); err != nil {
 		t.Fatalf("workspace create: %v", err)

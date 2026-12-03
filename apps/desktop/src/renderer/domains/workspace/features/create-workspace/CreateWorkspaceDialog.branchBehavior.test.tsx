@@ -46,7 +46,6 @@ describe("CreateWorkspaceDialog branch behavior", () => {
     await waitFor(() => {
       expect(getMockedCommands().createWorkspace).toHaveBeenCalledWith({
         projectId: "repo-1",
-        nodeId: undefined,
         name: "Fix Login Timeout",
         sourceBranch: "main",
         targetBranch: "team-core/fix-login-timeout",
@@ -79,7 +78,6 @@ describe("CreateWorkspaceDialog branch behavior", () => {
     await waitFor(() => {
       expect(getMockedCommands().createWorkspace).toHaveBeenCalledWith({
         projectId: "repo-1",
-        nodeId: undefined,
         name: "Manual Prefix Workspace",
         sourceBranch: "main",
         targetBranch: "team-core/manual-branch",

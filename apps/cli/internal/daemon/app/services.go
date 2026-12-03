@@ -146,9 +146,8 @@ func newWorkspaces(
 		WorkspaceStore: st.Workspaces, PullRequestStore: st.PullRequests, CleanupStore: st.Cleanups,
 		Files: in.Files, Git: in.Git, GitHub: in.GitHub, Terminals: in.Terminals, Events: in.Events,
 		Memory: svc.Memory, TokenUsage: svc.TokenUsage, Usage: svc.AgentUsage,
-		ListProjects: st.Projects.ListByOrganization,
-		Project:      svc.Projects.Project,
-		NodeID:       cfg.NodeID, LogFilePath: cfg.LogFilePath,
+		Project: svc.Projects.Project,
+		NodeID:  cfg.NodeID, LogFilePath: cfg.LogFilePath,
 		WorkspaceAvailabilityChanged: svc.refreshTaskContexts,
 		LinkLocalTaskWorkspace: func(ctx context.Context, taskID string, workspaceID string) error {
 			_, err := svc.LocalTasks.LinkWorkspace(

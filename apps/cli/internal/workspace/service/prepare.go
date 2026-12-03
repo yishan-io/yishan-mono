@@ -9,59 +9,48 @@ import (
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/apperror"
+	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/workspace"
 )
 
-// prepare validates and normalizes a create command into either a direct
-// create (explicit source path) or a project worktree create. Workspaces are
-// always created on this daemon's node. The resulting plan is the single
-// input to execute.
+// prepare validates a create command and completes it from its project. The
+// resulting plan is the single input to execute.
 func (s *Service) prepare(ctx context.Context, command workspace.CreateCommand) (workspace.CreatePlan, error) {
-	normalized := normalizeCreateCommand(command)
-	if normalized.ID == "" {
-		normalized.ID = generateWorkspaceID()
-	}
-	if normalized.WorkspaceName == "" {
-		normalized.WorkspaceName = fallbackWorkspaceName(normalized)
-	}
-	if err := validateTaskRun(normalized.TaskRun); err != nil {
+	command = normalizeCreateCommand(command)
+	if err := validateTaskRun(command.TaskRun); err != nil {
 		return workspace.CreatePlan{}, err
 	}
-	if normalized.Kind == string(workspace.KindPrimary) {
-		return workspace.CreatePlan{}, fmt.Errorf(
-			"workspace create only supports worktree workspaces; create a new project to create a primary workspace",
-		)
-	}
-	if normalized.NodeID != "" && normalized.NodeID != s.deps.NodeID {
+	if command.ProjectID == "" || command.Branch == "" || command.SourceBranch == "" {
 		return workspace.CreatePlan{}, apperror.New(apperror.InvalidParams,
-			"workspaces are created on this machine; nodeId must be this daemon's node")
+			"projectId, branch and sourceBranch are required")
 	}
-	normalized.NodeID = s.deps.NodeID
-	if isDirectCreate(normalized) {
-		return prepareDirectCreate(normalized), nil
-	}
-	prepared, err := s.prepareWorktreeCreate(ctx, normalized)
+	owner, err := s.projectForCreate(ctx, command)
 	if err != nil {
 		return workspace.CreatePlan{}, err
 	}
-	return prepared, nil
+	sourcePath, err := s.createSourcePath(ctx, owner)
+	if err != nil {
+		return workspace.CreatePlan{}, err
+	}
+	return s.newCreatePlan(command, owner, sourcePath), nil
 }
 
 func normalizeCreateCommand(command workspace.CreateCommand) workspace.CreateCommand {
 	command.WorkspaceName = strings.TrimSpace(command.WorkspaceName)
-	command.TargetBranch = strings.TrimSpace(command.TargetBranch)
-	command.SourceBranch = strings.TrimSpace(command.SourceBranch)
-	command.SetupHook = strings.TrimSpace(command.SetupHook)
 	command.Branch = strings.TrimSpace(command.Branch)
+	command.SourceBranch = strings.TrimSpace(command.SourceBranch)
+	if command.ID == "" {
+		command.ID = generateWorkspaceID()
+	}
+	if command.WorkspaceName == "" {
+		command.WorkspaceName = command.Branch
+	}
 	if command.TaskRun != nil {
 		command.TaskRun.Prompt = strings.TrimSpace(command.TaskRun.Prompt)
 		command.TaskRun.Model = strings.TrimSpace(command.TaskRun.Model)
 		if command.TaskRun.AgentKind == "" {
 			command.TaskRun.AgentKind = agentkind.Pi
 		}
-	}
-	if command.Kind == "" {
-		command.Kind = string(workspace.KindWorktree)
 	}
 	return command
 }
@@ -73,182 +62,73 @@ func validateTaskRun(taskRun *workspace.TaskRunConfig) error {
 	return fmt.Errorf("unsupported task-run agent kind %q; only %q is supported", taskRun.AgentKind, agentkind.Pi)
 }
 
-func fallbackWorkspaceName(command workspace.CreateCommand) string {
-	for _, value := range []string{command.Branch, command.TargetBranch, command.ID} {
-		if value != "" {
-			return value
-		}
+// projectForCreate reads the command's project; organizationId, when given,
+// must be the project's.
+func (s *Service) projectForCreate(
+	ctx context.Context, command workspace.CreateCommand,
+) (project.Project, error) {
+	if s.deps.Project == nil {
+		return project.Project{}, errLocalDatabase()
 	}
-	return ""
-}
-
-func isDirectCreate(command workspace.CreateCommand) bool {
-	return command.SourcePath != "" || command.RepoKey != "" || command.TargetBranch != ""
-}
-
-func prepareDirectCreate(command workspace.CreateCommand) workspace.CreatePlan {
-	createReq := workspace.CreateRequest{
-		ID:             command.ID,
-		OrganizationID: command.OrganizationID,
-		NodeID:         command.NodeID,
-		ProjectID:      command.ProjectID,
-		RepoKey:        command.RepoKey,
-		WorkspaceName:  command.WorkspaceName,
-		SourcePath:     command.SourcePath,
-		TargetBranch:   command.TargetBranch,
-		SourceBranch:   command.SourceBranch,
-		ContextEnabled: command.ContextEnabled,
-		SetupHook:      command.SetupHook,
-		TaskRun:        command.TaskRun,
-	}
-	var registration *workspace.Registration
-	if command.OrganizationID != "" && command.ProjectID != "" && command.NodeID != "" {
-		registration = &workspace.Registration{
-			ID:             command.ID,
-			Name:           command.WorkspaceName,
-			NodeID:         command.NodeID,
-			OrganizationID: command.OrganizationID,
-			ProjectID:      command.ProjectID,
-			Kind:           workspace.Kind(command.Kind),
-			Branch:         command.TargetBranch,
-			SourceBranch:   command.SourceBranch,
-		}
-	}
-	return workspace.CreatePlan{
-		WorkspaceID:    command.ID,
-		LocalTaskID:    command.LocalTaskID,
-		OrganizationID: command.OrganizationID,
-		ProjectID:      command.ProjectID,
-		StartedEvent:   buildStartedEvent(command, command.NodeID, command.TargetBranch),
-		LocalCreate:    &createReq,
-		Registration:   registration,
-	}
-}
-
-func (s *Service) prepareWorktreeCreate(
-	ctx context.Context,
-	command workspace.CreateCommand,
-) (workspace.CreatePlan, error) {
-	if command.OrganizationID == "" || command.ProjectID == "" {
-		return workspace.CreatePlan{}, fmt.Errorf("organizationId and projectId are required")
-	}
-	if command.Branch == "" || command.SourceBranch == "" {
-		return workspace.CreatePlan{}, fmt.Errorf("branch and sourceBranch are required")
-	}
-	nodeID := s.deps.NodeID
-	project, err := s.loadProjectForCreate(command.OrganizationID, command.ProjectID)
+	owner, found, err := s.deps.Project(ctx, command.ProjectID)
 	if err != nil {
-		return workspace.CreatePlan{}, err
+		return project.Project{}, fmt.Errorf("read the project of a new workspace: %w", err)
 	}
-	sourcePath, err := s.resolveLocalCreateSourcePath(
-		ctx,
-		command.ProjectID,
-		nodeID,
-		project,
-	)
+	if !found || (command.OrganizationID != "" && command.OrganizationID != owner.OrganizationID) {
+		return project.Project{}, apperror.New(apperror.NotFound, "project not found: "+command.ProjectID)
+	}
+	return owner, nil
+}
+
+// createSourcePath returns the project's checkout on this machine, or a shared
+// clone of its repository.
+func (s *Service) createSourcePath(ctx context.Context, owner project.Project) (string, error) {
+	if s.deps.WorkspaceStore == nil {
+		return "", errLocalDatabase()
+	}
+	primary, found, err := s.deps.WorkspaceStore.Primary(ctx, owner.ID, s.deps.NodeID)
 	if err != nil {
-		return workspace.CreatePlan{}, err
+		return "", err
 	}
-	createReq := workspace.CreateRequest{
-		ID:             command.ID,
-		OrganizationID: command.OrganizationID,
-		NodeID:         nodeID,
-		ProjectID:      command.ProjectID,
-		RepoKey:        project.RepoKey,
-		WorkspaceName:  command.WorkspaceName,
-		SourcePath:     sourcePath,
-		TargetBranch:   command.Branch,
-		SourceBranch:   command.SourceBranch,
-		ContextEnabled: project.ContextEnabled,
-		SetupHook:      project.SetupScript,
-		TaskRun:        command.TaskRun,
-	}
-	registration := workspace.Registration{
-		ID:             command.ID,
-		Name:           command.WorkspaceName,
-		NodeID:         nodeID,
-		OrganizationID: command.OrganizationID,
-		ProjectID:      command.ProjectID,
-		Kind:           workspace.KindWorktree,
-		Branch:         command.Branch,
-		SourceBranch:   command.SourceBranch,
-	}
-	return workspace.CreatePlan{
-		WorkspaceID:    command.ID,
-		LocalTaskID:    command.LocalTaskID,
-		OrganizationID: command.OrganizationID,
-		ProjectID:      command.ProjectID,
-		StartedEvent:   buildStartedEvent(command, nodeID, command.Branch),
-		LocalCreate:    &createReq,
-		Registration:   &registration,
-	}, nil
-}
-
-func buildStartedEvent(command workspace.CreateCommand, nodeID string, branch string) workspace.StartedEvent {
-	return workspace.StartedEvent{
-		WorkspaceID:    command.ID,
-		OrganizationID: command.OrganizationID,
-		ProjectID:      command.ProjectID,
-		WorkspaceName:  command.WorkspaceName,
-		SourceBranch:   command.SourceBranch,
-		Branch:         branch,
-		NodeID:         nodeID,
-	}
-}
-
-func (s *Service) loadProjectForCreate(organizationID string, projectID string) (createProject, error) {
-	projects, err := s.listCreateProjects(context.Background(), organizationID)
-	if err != nil {
-		return createProject{}, fmt.Errorf("load project metadata: %w", err)
-	}
-	for _, project := range projects {
-		if project.ID == projectID {
-			return project, nil
-		}
-	}
-	return createProject{}, fmt.Errorf("project %s not found in organization %s", projectID, organizationID)
-}
-
-func (s *Service) resolveLocalCreateSourcePath(
-	ctx context.Context,
-	projectID string,
-	nodeID string,
-	project createProject,
-) (string, error) {
-	primary, err := s.resolvePrimaryWorkspaceForNode(projectID, nodeID)
-	if err == nil {
+	if found && primary.LocalPath != "" {
 		return primary.LocalPath, nil
 	}
-	if project.RepoURL == "" {
-		return "", fmt.Errorf(
-			"no primary workspace found on node %s for project %s and project has no repo URL; create a primary "+
-				"workspace first",
-			nodeID,
-			projectID,
-		)
+	if stringValue(owner.RepoURL) == "" {
+		return "", apperror.New(apperror.InvalidParams, "the project has no local path and no repository URL")
 	}
-	return ensureSharedRepoClone(ctx, project.RepoKey, project.RepoURL)
+	return ensureSharedRepoClone(ctx, stringValue(owner.RepoKey), stringValue(owner.RepoURL))
 }
 
-func (s *Service) resolvePrimaryWorkspaceForNode(
-	projectID string,
-	nodeID string,
-) (workspace.Record, error) {
-	records, err := s.localWorkspaceRecords(context.Background(), projectID)
-	if err != nil {
-		return workspace.Record{}, fmt.Errorf("load project workspaces: %w", err)
+func (s *Service) newCreatePlan(
+	command workspace.CreateCommand, owner project.Project, sourcePath string,
+) workspace.CreatePlan {
+	repoKey := stringValue(owner.RepoKey)
+	if repoKey == "" {
+		repoKey = owner.ID
 	}
-	for _, record := range records {
-		if record.Kind == workspace.KindPrimary && record.NodeID == nodeID &&
-			record.LocalPath != "" {
-			return record, nil
-		}
+	return workspace.CreatePlan{
+		WorkspaceID:    command.ID,
+		LocalTaskID:    command.LocalTaskID,
+		OrganizationID: owner.OrganizationID,
+		ProjectID:      owner.ID,
+		StartedEvent: workspace.StartedEvent{
+			WorkspaceID: command.ID, OrganizationID: owner.OrganizationID, ProjectID: owner.ID,
+			WorkspaceName: command.WorkspaceName, SourceBranch: command.SourceBranch,
+			Branch: command.Branch, NodeID: s.deps.NodeID,
+		},
+		LocalCreate: &workspace.CreateRequest{
+			ID: command.ID, OrganizationID: owner.OrganizationID, NodeID: s.deps.NodeID, ProjectID: owner.ID,
+			RepoKey: repoKey, WorkspaceName: command.WorkspaceName, SourcePath: sourcePath,
+			TargetBranch: command.Branch, SourceBranch: command.SourceBranch,
+			ContextEnabled: owner.ContextEnabled, SetupHook: strings.TrimSpace(owner.SetupScript),
+			TaskRun: command.TaskRun,
+		},
+		Registration: &workspace.Registration{
+			ID: command.ID, Name: command.WorkspaceName, NodeID: s.deps.NodeID,
+			OrganizationID: owner.OrganizationID, ProjectID: owner.ID, Kind: workspace.KindWorktree,
+			Branch: command.Branch, SourceBranch: command.SourceBranch,
+		},
 	}
-	return workspace.Record{}, fmt.Errorf(
-		"no primary workspace found on node %s for project %s; create one first",
-		nodeID,
-		projectID,
-	)
 }
 
 func generateWorkspaceID() string {
@@ -265,47 +145,6 @@ func generateWorkspaceID() string {
 	id[8] = (id[8] & 0x3f) | 0x80
 	return fmt.Sprintf("%08x-%04x-%04x-%04x-%012x",
 		id[0:4], id[4:6], id[6:8], id[8:10], id[10:16])
-}
-
-// createProject is the domain-shaped project metadata needed for create routing
-// (a transport-free view of the api-service project record).
-type createProject struct {
-	ID             string
-	RepoKey        string
-	RepoURL        string
-	SetupScript    string
-	ContextEnabled bool
-}
-
-// listCreateProjects reads the organization's projects from the local store, which
-// is the source of truth for project metadata.
-func (s *Service) listCreateProjects(ctx context.Context, organizationID string) ([]createProject, error) {
-	if s.deps.ListProjects == nil {
-		return nil, fmt.Errorf("load project metadata: project storage is not available")
-	}
-	stored, err := s.deps.ListProjects(ctx, organizationID)
-	if err != nil {
-		return nil, fmt.Errorf("load project metadata: %w", err)
-	}
-	projects := make([]createProject, 0, len(stored))
-	for _, project := range stored {
-		projects = append(projects, createProject{
-			ID: project.ID, RepoKey: stringValue(project.RepoKey), RepoURL: stringValue(project.RepoURL),
-			SetupScript: project.SetupScript, ContextEnabled: project.ContextEnabled,
-		})
-	}
-	return projects, nil
-}
-
-func (s *Service) localWorkspaceRecords(ctx context.Context, projectID string) ([]workspace.Record, error) {
-	if s.deps.WorkspaceStore == nil {
-		return []workspace.Record{}, nil
-	}
-	rows, err := s.deps.WorkspaceStore.ListLiveByProject(ctx, projectID)
-	if err != nil {
-		return nil, fmt.Errorf("load local project workspaces: %w", err)
-	}
-	return rows, nil
 }
 
 func stringValue(value *string) string {

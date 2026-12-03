@@ -1,4 +1,3 @@
-import { sessionStore } from "@renderer/domains/session";
 import { seedProjects } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -28,17 +27,13 @@ const task: Task = {
   tagRefs: [],
 };
 
-const initialSessionState = sessionStore.getState();
-
 afterEach(() => {
-  sessionStore.setState(initialSessionState, true);
   vi.clearAllMocks();
 });
 
 describe("Local Task workspace commands", () => {
   it("creates a daemon-owned linked workspace and starts Pi for a git project task", async () => {
     const projectTask = { ...task, projectId: "project-1", title: "Ship Task Hub", description: "Desktop UX" };
-    sessionStore.setState({ daemonId: "node-local" });
     seedProjects([
       { id: "project-1", name: "Desktop", sourceType: "git", localPath: "/tmp/desktop", defaultBranch: "develop" },
     ]);
@@ -51,7 +46,6 @@ describe("Local Task workspace commands", () => {
       name: "TASK-1-ship-task-hub",
       sourceBranch: "develop",
       targetBranch: "task/TASK-1-ship-task-hub",
-      nodeId: "node-local",
       localTaskId: "task-1",
       taskRun: {
         agentKind: "pi",

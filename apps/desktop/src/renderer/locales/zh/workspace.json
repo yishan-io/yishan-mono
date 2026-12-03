@@ -117,11 +117,7 @@
       "cleanupBranchLeft": "工作区“{{name}}”已关闭，但分支未能删除。{{error}}",
       "processesLeft": "部分进程未正常退出",
       "processesLeftDetail": "工作区“{{name}}”已关闭，但有 {{total}} 个进程无法终止，端口或资源可能仍被占用。详情：{{details}}",
-      "createFailed": "创建工作区失败",
-      "noOrganization": "创建工作区前请先选择组织。",
-      "noRepoKey": "所选项目缺少仓库标识。",
-      "noLocalPath": "所选项目缺少本地路径。",
-      "noSourceBranch": "创建工作区前请先选择源分支。"
+      "createFailed": "创建工作区失败"
     }
   }
 }

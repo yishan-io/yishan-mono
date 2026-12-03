@@ -117,11 +117,7 @@
       "cleanupBranchLeft": "Workspace \"{{name}}\" is closed, but its branch could not be deleted. {{error}}",
       "processesLeft": "Some processes did not shut down cleanly",
       "processesLeftDetail": "Workspace \"{{name}}\" closed, but {{total}} process(es) could not be terminated. Ports or resources may still be in use. Details: {{details}}",
-      "createFailed": "Failed to create workspace",
-      "noOrganization": "Select an organization before creating a workspace.",
-      "noRepoKey": "The selected project is missing its repository key.",
-      "noLocalPath": "The selected project is missing its local path.",
-      "noSourceBranch": "Select a source branch before creating a workspace."
+      "createFailed": "Failed to create workspace"
     }
   }
 }

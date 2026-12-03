@@ -57,18 +57,11 @@ export type CreateCommand = {
   id?: string;
   localTaskId?: string;
   organizationId?: string;
-  nodeId?: string;
-  projectId?: string;
-  repoKey?: string;
+  projectId: string;
   workspaceName?: string;
-  sourcePath?: string;
-  targetBranch?: string;
-  sourceBranch?: string;
-  contextEnabled?: boolean;
-  setupHook?: string;
+  branch: string;
+  sourceBranch: string;
   taskRun?: TaskRunConfig;
-  kind?: string;
-  branch?: string;
 };
 
 export type CreatedResult = {

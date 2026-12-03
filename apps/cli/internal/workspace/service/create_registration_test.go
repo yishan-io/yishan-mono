@@ -8,43 +8,12 @@ import (
 	"testing"
 	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
 
-func TestWorkspaceCreate_ReturnsPendingWhenAPIRegistrationIsSkipped(t *testing.T) {
-	root := t.TempDir()
-	handler := newTestService(t, nil, "node-1")
-
-	params, err := json.Marshal(map[string]any{
-		"repoKey":       "owner/repo",
-		"workspaceName": "feature-test",
-		"sourcePath":    root,
-		"targetBranch":  "feature-test",
-		"sourceBranch":  "main",
-	})
-	if err != nil {
-		t.Fatalf("marshal params: %v", err)
-	}
-
-	result, err := handler.callRPCForTest(context.Background(), rpc.MethodWorkspaceCreate, params)
-	if err != nil {
-		t.Fatalf("handleWorkspaceCreate returned unexpected error: %v", err)
-	}
-
-	record, ok := result.(rpc.WorkspaceCreateResult)
-	if !ok {
-		t.Fatalf("expected create result, got %T", result)
-	}
-	if record.Status != "pending" {
-		t.Errorf("expected status %q, got %q", "pending", record.Status)
-	}
-	if record.ID == "" {
-		t.Errorf("expected non-empty workspace id in result")
-	}
-}
-
-func TestWorkspaceCreate_UsesAuthoritativeAPIWorkspaceID(t *testing.T) {
+func TestWorkspaceCreate_PublishesTheStartedWorkspace(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || r.URL.Path != "/orgs/org-1/projects/project-1/workspaces" {
 			http.NotFound(w, r)
@@ -60,19 +29,17 @@ func TestWorkspaceCreate_UsesAuthoritativeAPIWorkspaceID(t *testing.T) {
 
 	root := t.TempDir()
 	runtime := account.New(&config.Config{API: config.APIConfig{BaseURL: server.URL, Token: "test-token"}})
-	handler := newTestService(t, runtime, "node-1")
+	handler := newBehaviorHandler(t, runtime, "node-1", openMigratedTestDB(t))
+	seedCreateProject(t, handler, "owner/repo", root, project.Project{})
 	subscriptionID, events := handler.deps.Events.Subscribe()
 	defer handler.deps.Events.Unsubscribe(subscriptionID)
 
 	params, err := json.Marshal(map[string]any{
 		"organizationId": "org-1",
 		"projectId":      "project-1",
-		"repoKey":        "owner/repo",
 		"workspaceName":  "feature-test",
-		"sourcePath":     root,
-		"targetBranch":   "feature-test",
+		"branch":         "feature-test",
 		"sourceBranch":   "main",
-		"nodeId":         "node-1",
 	})
 	if err != nil {
 		t.Fatalf("marshal params: %v", err)

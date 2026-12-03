@@ -57,7 +57,6 @@ type Deps struct {
 	Watchers     *watch.Manager
 	PRTracker    *workspacepr.Tracker
 	CleanupStore *workspacestore.Cleanups
-	ListProjects func(context.Context, string) ([]project.Project, error)
 	// Project returns one stored project, and false when there is none.
 	Project     func(context.Context, string) (project.Project, bool, error)
 	NodeID      string

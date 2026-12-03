@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import "./CreateWorkspaceDialog.testSetup";
-import { sessionStore } from "@renderer/domains/session";
 import { seedProjects } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -69,7 +68,6 @@ describe("CreateWorkspaceDialog create flow", () => {
     await waitFor(() => {
       expect(getMockedCommands().createWorkspace).toHaveBeenCalledWith({
         projectId: "repo-1",
-        nodeId: undefined,
         name: "Feature Workspace",
         sourceBranch: "feature/alpha",
         targetBranch: "feature-workspace",
@@ -102,7 +100,6 @@ describe("CreateWorkspaceDialog create flow", () => {
     await waitFor(() => {
       expect(getMockedCommands().createWorkspace).toHaveBeenCalledWith({
         projectId: "repo-1",
-        nodeId: undefined,
         name: "Task Run Workspace",
         sourceBranch: "main",
         targetBranch: "task-run-workspace",
@@ -170,7 +167,6 @@ describe("CreateWorkspaceDialog create flow", () => {
     await waitFor(() => {
       expect(getMockedCommands().createWorkspace).toHaveBeenCalledWith({
         projectId: "repo-1",
-        nodeId: undefined,
         name: "Visible Repo Workspace",
         sourceBranch: "main",
         targetBranch: "visible-repo-workspace",
@@ -197,21 +193,6 @@ describe("CreateWorkspaceDialog create flow", () => {
     getMockedCommands().createWorkspace.mockResolvedValueOnce("workspace-2");
     fireEvent.click(submit);
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
-  });
-
-  it("creates the workspace on the current daemon node", async () => {
-    sessionStore.setState({ daemonId: "daemon-1" });
-    seedProjects([{ id: "repo-1", name: "Repo One", localPath: "/tmp/repo-1" }]);
-    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
-
-    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), { target: { value: "Node" } });
-    const submit = screen.getByRole("button", { name: /workspace\.actions\.create/ }) as HTMLButtonElement;
-    await waitFor(() => expect(submit.disabled).toBe(false));
-    fireEvent.click(submit);
-
-    await waitFor(() =>
-      expect(getMockedCommands().createWorkspace).toHaveBeenCalledWith(expect.objectContaining({ nodeId: "daemon-1" })),
-    );
   });
 
   it("does not override manual repo selection while dialog stays open", async () => {
@@ -242,7 +223,6 @@ describe("CreateWorkspaceDialog create flow", () => {
     await waitFor(() => {
       expect(getMockedCommands().createWorkspace).toHaveBeenCalledWith({
         projectId: "repo-2",
-        nodeId: undefined,
         name: "Keep Repo Two",
         sourceBranch: "master",
         targetBranch: "keep-repo-two",
@@ -267,7 +247,6 @@ describe("CreateWorkspaceDialog create flow", () => {
     await waitFor(() => {
       expect(getMockedCommands().createWorkspace).toHaveBeenCalledWith({
         projectId: "repo-1",
-        nodeId: undefined,
         name: "Prefer Main Workspace",
         sourceBranch: "main",
         targetBranch: "prefer-main-workspace",

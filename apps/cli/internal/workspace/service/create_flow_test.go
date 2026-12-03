@@ -23,9 +23,7 @@ func TestWorkspaceCreate_RejectsInvalidTaskRunBeforePublishingStart(t *testing.T
 	params, err := json.Marshal(workspace.CreateCommand{
 		OrganizationID: "org-1",
 		ProjectID:      "proj-1",
-		SourcePath:     "/tmp/primary-repo",
-		RepoKey:        "acme/repo",
-		TargetBranch:   "feature/test",
+		Branch:         "feature/test",
 		SourceBranch:   "main",
 		TaskRun:        &workspace.TaskRunConfig{AgentKind: "builder"},
 	})

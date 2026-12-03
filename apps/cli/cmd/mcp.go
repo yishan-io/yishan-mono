@@ -46,14 +46,10 @@ type daemonWorkspace struct {
 }
 
 type workspaceCreateArgs struct {
-	RepoKey       string `json:"repoKey"                 jsonschema:"The project repo key (relative path used for git worktree naming)"`
-	SourcePath    string `json:"sourcePath"              jsonschema:"Source path of the primary workspace or bare repo to branch from"`
 	TargetBranch  string `json:"targetBranch"            jsonschema:"Branch name for the new workspace"`
 	SourceBranch  string `json:"sourceBranch"            jsonschema:"Base branch to create the new branch from"`
-	ProjectID     string `json:"projectId,omitempty"     jsonschema:"Project ID to associate the workspace with"`
-	NodeID        string `json:"nodeId,omitempty"        jsonschema:"Node ID to create the workspace on (defaults to local daemon node)"`
+	ProjectID     string `json:"projectId"               jsonschema:"Project ID to create the workspace in"`
 	WorkspaceName string `json:"workspaceName,omitempty" jsonschema:"Name for the workspace directory (defaults to branch name)"`
-	SetupHook     string `json:"setupHook,omitempty"     jsonschema:"Shell command to run after workspace is created (e.g. npm install)"`
 	TaskRunPrompt string `json:"taskRunPrompt,omitempty" jsonschema:"Initial prompt for the task run agent"`
 	TaskRunModel  string `json:"taskRunModel,omitempty"  jsonschema:"Model override for the task run agent"`
 }
@@ -208,15 +204,15 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 		&mcp.Tool{
 			Name: "workspace_create",
 			Description: "Create a new yishan workspace (git worktree) on a branch. Use this when an agent needs to " +
-				"start work on a feature or fix. Requires repoKey, sourcePath, targetBranch, and sourceBranch. " +
-				"Supports progress notifications during creation.",
+				"start work on a feature or fix. Requires projectId, targetBranch, and sourceBranch. The project's " +
+				"setup script runs after the worktree is created. Supports progress notifications during creation.",
 		},
 		func(_ context.Context, req *mcp.CallToolRequest, args workspaceCreateArgs) (*mcp.CallToolResult, any, error) {
 			if orgID == "" {
 				return textErrorResult("no current organization: open the Yishan app and select one"), nil, nil
 			}
-			if args.RepoKey == "" || args.SourcePath == "" || args.TargetBranch == "" || args.SourceBranch == "" {
-				return textErrorResult("repoKey, sourcePath, targetBranch, and sourceBranch are required"), nil, nil
+			if args.ProjectID == "" || args.TargetBranch == "" || args.SourceBranch == "" {
+				return textErrorResult("projectId, targetBranch, and sourceBranch are required"), nil, nil
 			}
 
 			progressToken := req.Params.GetProgressToken()
@@ -255,15 +251,11 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 			var result map[string]any
 			taskRunArgs := buildMCPWorkspaceTaskRunArgs(args)
 			callArgs := map[string]any{
-				"repoKey":        args.RepoKey,
-				"sourcePath":     args.SourcePath,
-				"targetBranch":   args.TargetBranch,
+				"branch":         args.TargetBranch,
 				"sourceBranch":   args.SourceBranch,
 				"organizationId": orgID,
 				"projectId":      args.ProjectID,
-				"nodeId":         args.NodeID,
 				"workspaceName":  args.WorkspaceName,
-				"setupHook":      args.SetupHook,
 			}
 			if len(taskRunArgs) > 0 {
 				callArgs["taskRun"] = taskRunArgs

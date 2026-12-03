@@ -9,8 +9,11 @@ import (
 	"yishan/apps/cli/internal/workspace"
 )
 
-func newPrepareTestService() *Service {
-	return New(Deps{NodeID: "node-local"})
+func newPrepareTestService(t *testing.T) *Service {
+	t.Helper()
+	service := New(Deps{NodeID: "node-local"})
+	service.setTestDatabase(openMigratedTestDB(t))
+	return service
 }
 
 func TestPrepare_ValidatesAndDefaultsTaskRunAgentKind(t *testing.T) {
@@ -35,15 +38,11 @@ func TestPrepare_ValidatesAndDefaultsTaskRunAgentKind(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			service := newPrepareTestService()
+			service := newPrepareTestService(t)
+			seedCreateProject(t, service, "acme/repo", "/tmp/primary-repo", project.Project{})
 			plan, err := service.prepare(context.Background(), workspace.CreateCommand{
-				OrganizationID: "org-1",
-				ProjectID:      "proj-1",
-				SourcePath:     "/tmp/primary-repo",
-				RepoKey:        "acme/repo",
-				TargetBranch:   "feature/test",
-				SourceBranch:   "main",
-				TaskRun:        &workspace.TaskRunConfig{AgentKind: testCase.agentKind},
+				ProjectID: "project-1", Branch: "feature/test", SourceBranch: "main",
+				TaskRun: &workspace.TaskRunConfig{AgentKind: testCase.agentKind},
 			})
 			if testCase.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), testCase.wantErr) {
@@ -54,140 +53,74 @@ func TestPrepare_ValidatesAndDefaultsTaskRunAgentKind(t *testing.T) {
 			if err != nil {
 				t.Fatalf("prepare: %v", err)
 			}
-			if plan.LocalCreate == nil || plan.LocalCreate.TaskRun == nil {
-				t.Fatal("local task run = nil, want config")
-			}
-			if plan.LocalCreate.TaskRun.AgentKind != testCase.wantAgentKind {
-				t.Fatalf("AgentKind = %q, want %q", plan.LocalCreate.TaskRun.AgentKind, testCase.wantAgentKind)
+			if plan.LocalCreate.TaskRun == nil || plan.LocalCreate.TaskRun.AgentKind != testCase.wantAgentKind {
+				t.Fatalf("task run = %#v, want kind %q", plan.LocalCreate.TaskRun, testCase.wantAgentKind)
 			}
 		})
 	}
 }
 
-func TestPrepare_RejectsPrimaryWorkspaceCreate(t *testing.T) {
-	service := newPrepareTestService()
-	_, err := service.prepare(context.Background(), workspace.CreateCommand{
-		OrganizationID: "org-1",
-		ProjectID:      "proj-1",
-		Kind:           string(workspace.KindPrimary),
+func TestPrepare_CompletesTheCommandFromItsProject(t *testing.T) {
+	service := newPrepareTestService(t)
+	seedCreateProject(t, service, "acme/repo", "/tmp/primary-repo", project.Project{
+		SetupScript: " npm install ", ContextEnabled: true,
 	})
-	want := "workspace create only supports worktree workspaces; create a new project to create a primary workspace"
-	if err == nil || err.Error() != want {
-		t.Fatalf("err = %v, want %q", err, want)
-	}
-}
-
-func TestPrepare_WorktreeCreateUsesPrimaryWorkspacePath(t *testing.T) {
-	service := newPrepareTestService()
-	service.setTestDatabase(openMigratedTestDB(t))
-	repoKey := "acme/repo"
-	repoURL := "https://example.com/repo.git"
-	service.deps.ListProjects = func(context.Context, string) ([]project.Project, error) {
-		return []project.Project{{ID: "proj-1", RepoKey: &repoKey, RepoURL: &repoURL,
-			SetupScript: "npm install", ContextEnabled: true}}, nil
-	}
-	row := workspace.Record{ID: "ws-primary", OrganizationID: "org-1", ProjectID: "proj-1", NodeID: "node-local",
-		Kind: workspace.KindPrimary, Status: "active", State: "active", LocalPath: "/tmp/primary-repo"}
-	if err := service.deps.WorkspaceStore.Create(context.Background(), &row); err != nil {
-		t.Fatal(err)
-	}
 	plan, err := service.prepare(context.Background(), workspace.CreateCommand{
-		OrganizationID: "org-1",
-		ProjectID:      "proj-1",
-		Kind:           string(workspace.KindWorktree),
-		Branch:         "feature/test",
-		SourceBranch:   "main",
+		ProjectID: "project-1", Branch: " feature/test ", SourceBranch: " main ",
 	})
 	if err != nil {
 		t.Fatalf("prepare: %v", err)
 	}
-	if plan.LocalCreate == nil {
-		t.Fatal("localCreate = nil, want local worktree plan")
+	want := workspace.CreateRequest{
+		ID: plan.WorkspaceID, OrganizationID: "org-1", NodeID: "node-local", ProjectID: "project-1",
+		RepoKey: "acme/repo", WorkspaceName: "feature/test", SourcePath: "/tmp/primary-repo",
+		TargetBranch: "feature/test", SourceBranch: "main", ContextEnabled: true, SetupHook: "npm install",
 	}
-	if plan.LocalCreate.SourcePath != "/tmp/primary-repo" {
-		t.Fatalf("SourcePath = %q, want %q", plan.LocalCreate.SourcePath, "/tmp/primary-repo")
+	if *plan.LocalCreate != want || plan.WorkspaceID == "" {
+		t.Fatalf("create = %#v, want %#v", *plan.LocalCreate, want)
 	}
-	if plan.LocalCreate.RepoKey != "acme/repo" {
-		t.Fatalf("RepoKey = %q, want %q", plan.LocalCreate.RepoKey, "acme/repo")
-	}
-	if plan.LocalCreate.SetupHook != "npm install" {
-		t.Fatalf("SetupHook = %q, want %q", plan.LocalCreate.SetupHook, "npm install")
+	if plan.Registration.OrganizationID != "org-1" || plan.Registration.NodeID != "node-local" ||
+		plan.Registration.Branch != "feature/test" || plan.Registration.Kind != workspace.KindWorktree {
+		t.Fatalf("registration = %#v", plan.Registration)
 	}
 }
 
-func TestPrepare_DirectCreateSetsRegistrationWithFallbackNodeID(t *testing.T) {
-	service := newPrepareTestService()
+func TestPrepare_UsesTheProjectIDWithoutARepoKey(t *testing.T) {
+	service := newPrepareTestService(t)
+	seedCreateProject(t, service, "", "/tmp/primary-repo", project.Project{})
 	plan, err := service.prepare(context.Background(), workspace.CreateCommand{
-		OrganizationID: "org-1",
-		ProjectID:      "proj-1",
-		// direct path: sourcePath + repoKey + targetBranch all present
-		SourcePath:   "/tmp/primary-repo",
-		RepoKey:      "acme/repo",
-		TargetBranch: "feature/test",
-		SourceBranch: "main",
-		// nodeId intentionally omitted — the service fills in its own nodeID
+		ProjectID: "project-1", Branch: "feature", SourceBranch: "main",
 	})
-	if err != nil {
-		t.Fatalf("prepare: %v", err)
-	}
-	if plan.LocalCreate == nil {
-		t.Fatal("localCreate = nil, want direct local plan")
-	}
-	if plan.Registration == nil {
-		t.Fatal("registration = nil, want API registration to be set for direct create path")
-	}
-	if plan.Registration.NodeID != "node-local" {
-		t.Fatalf("registration.NodeID = %q, want %q", plan.Registration.NodeID, "node-local")
-	}
-	if plan.Registration.OrganizationID != "org-1" {
-		t.Fatalf("registration.OrganizationID = %q, want %q", plan.Registration.OrganizationID, "org-1")
-	}
-	if plan.Registration.Branch != "feature/test" {
-		t.Fatalf("registration.Branch = %q, want %q", plan.Registration.Branch, "feature/test")
+	if err != nil || plan.LocalCreate.RepoKey != "project-1" {
+		t.Fatalf("plan = %#v, err = %v", plan.LocalCreate, err)
 	}
 }
 
-func TestPrepare_DirectCreateSkipsRegistrationWhenOrgMissing(t *testing.T) {
-	service := newPrepareTestService()
-	plan, err := service.prepare(context.Background(), workspace.CreateCommand{
-		// no organizationId — registration should be nil (offline/unauthenticated use)
-		SourcePath:   "/tmp/primary-repo",
-		RepoKey:      "acme/repo",
-		TargetBranch: "feature/test",
-		SourceBranch: "main",
-	})
-	if err != nil {
-		t.Fatalf("prepare: %v", err)
-	}
-	if plan.LocalCreate == nil {
-		t.Fatal("localCreate = nil")
-	}
-	if plan.Registration != nil {
-		t.Fatalf("registration = %#v, want nil when org is missing", plan.Registration)
-	}
-}
-
-func TestPrepare_RejectsCreateOnAnotherNode(t *testing.T) {
-	service := newPrepareTestService()
+func TestPrepare_RejectsIncompleteCommands(t *testing.T) {
+	service := newPrepareTestService(t)
+	seedCreateProject(t, service, "acme/repo", "/tmp/primary-repo", project.Project{})
 	for _, command := range []workspace.CreateCommand{
-		{
-			OrganizationID: "org-1",
-			ProjectID:      "proj-1",
-			NodeID:         "node-remote",
-			Branch:         "feature/x",
-			SourceBranch:   "main",
-		},
-		{
-			OrganizationID: "org-1",
-			ProjectID:      "proj-1",
-			NodeID:         "node-remote",
-			SourcePath:     "/tmp/repo",
-			TargetBranch:   "feature/x",
-		},
+		{Branch: "feature", SourceBranch: "main"},
+		{ProjectID: "project-1", Branch: " ", SourceBranch: "main"},
+		{ProjectID: "project-1", Branch: "feature"},
+		{ProjectID: "missing", Branch: "feature", SourceBranch: "main"},
+		{ProjectID: "project-1", OrganizationID: "org-2", Branch: "feature", SourceBranch: "main"},
 	} {
-		_, err := service.prepare(context.Background(), command)
-		if err == nil || !strings.Contains(err.Error(), "workspaces are created on this machine") {
-			t.Fatalf("err = %v, want rejection of another node", err)
+		if _, err := service.prepare(context.Background(), command); err == nil {
+			t.Errorf("expected %#v to be rejected", command)
 		}
+	}
+}
+
+func TestPrepare_RejectsAProjectWithoutSource(t *testing.T) {
+	service := newPrepareTestService(t)
+	service.deps.Project = func(context.Context, string) (project.Project, bool, error) {
+		return project.Project{ID: "project-1"}, true, nil
+	}
+	_, err := service.prepare(context.Background(), workspace.CreateCommand{
+		ProjectID: "project-1", Branch: "feature", SourceBranch: "main",
+	})
+	if err == nil || !strings.Contains(err.Error(), "no local path") {
+		t.Fatalf("err = %v, want a missing source", err)
 	}
 }

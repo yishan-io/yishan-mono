@@ -9,11 +9,13 @@ import (
 	"testing"
 	"time"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
+	projectstore "yishan/apps/cli/internal/project/store"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/index"
+	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/contextlink"
 )
@@ -169,10 +171,19 @@ func TestWorkspaceCreate_RegistersProjectTaskThroughCreateLifecycle(t *testing.T
 	planPath := writeTaskPlan(t, taskRoot)
 	sourcePath := t.TempDir()
 	initTaskContextGitRepository(t, sourcePath)
+	owner := project.Project{
+		ID: "project-1", OrganizationID: "org-1", Name: "Project", SourceType: "git",
+		RepoKey: &repoKey, ContextEnabled: true,
+	}
+	primary := project.PrimaryWorkspaceInput{
+		ID: "project-1-primary", NodeID: "node-1", LocalPath: sourcePath,
+	}
+	if err := projectstore.NewProjects(database).Create(context.Background(), owner, &primary); err != nil {
+		t.Fatalf("seed project: %v", err)
+	}
 	if _, err := app.svc.Workspaces.Create(context.Background(), workspace.CreateCommand{
-		ID: "workspace-created", ProjectID: "project-1", RepoKey: repoKey,
-		WorkspaceName: "review-create-refresh", SourcePath: sourcePath,
-		TargetBranch: "review-create-refresh", SourceBranch: "main", ContextEnabled: true,
+		ID: "workspace-created", ProjectID: "project-1", WorkspaceName: "review-create-refresh",
+		Branch: "review-create-refresh", SourceBranch: "main",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}

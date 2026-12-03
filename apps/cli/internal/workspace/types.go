@@ -176,23 +176,17 @@ type TaskRunResult struct {
 	Title     string
 }
 
-// CreateCommand is the decoded workspace.create JSON-RPC request.
+// CreateCommand is the decoded workspace.create JSON-RPC request. The source
+// repository, setup script and context setting come from the project.
 type CreateCommand struct {
 	ID             string         `json:"id,omitempty"`
 	LocalTaskID    string         `json:"localTaskId,omitempty"`
 	OrganizationID string         `json:"organizationId,omitempty"`
-	NodeID         string         `json:"nodeId,omitempty"`
-	ProjectID      string         `json:"projectId,omitempty"`
-	RepoKey        string         `json:"repoKey,omitempty"`
+	ProjectID      string         `json:"projectId"`
 	WorkspaceName  string         `json:"workspaceName,omitempty"`
-	SourcePath     string         `json:"sourcePath,omitempty"`
-	TargetBranch   string         `json:"targetBranch,omitempty"`
-	SourceBranch   string         `json:"sourceBranch,omitempty"`
-	ContextEnabled bool           `json:"contextEnabled,omitempty"`
-	SetupHook      string         `json:"setupHook,omitempty"`
+	Branch         string         `json:"branch"`
+	SourceBranch   string         `json:"sourceBranch"`
 	TaskRun        *TaskRunConfig `json:"taskRun,omitempty"`
-	Kind           string         `json:"kind,omitempty"`
-	Branch         string         `json:"branch,omitempty"`
 }
 
 // Registration describes the local workspace row to persist during creation.

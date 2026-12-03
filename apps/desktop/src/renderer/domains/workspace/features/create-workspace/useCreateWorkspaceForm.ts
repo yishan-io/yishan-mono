@@ -1,4 +1,3 @@
-import { sessionStore } from "@renderer/domains/session";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -40,8 +39,6 @@ export function useCreateWorkspaceForm(
         name: name.trim(),
         sourceBranch,
         targetBranch: targetBranch.trim(),
-        // Workspaces are always created on this machine's daemon.
-        nodeId: sessionStore.getState().daemonId || undefined,
         taskRun: taskPrompt.trim()
           ? { agentKind: "pi", prompt: taskPrompt.trim(), model: taskModel.trim() || undefined }
           : undefined,

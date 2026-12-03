@@ -1,4 +1,3 @@
-import { sessionStore } from "@renderer/domains/session";
 import { getProject, projectDefaultBranch, supportsGitFeatures } from "@renderer/domains/workspace";
 import { createWorkspace } from "@renderer/domains/workspace";
 import type { Task } from "@shared/contracts/generated/daemon";
@@ -36,7 +35,6 @@ async function launchWorkspaceForLocalTask(task: Task): Promise<string> {
     name,
     sourceBranch,
     targetBranch: branch,
-    nodeId: sessionStore.getState().daemonId?.trim() || undefined,
     localTaskId: task.id,
     taskRun: { agentKind: "pi", prompt },
   });
