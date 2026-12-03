@@ -5,6 +5,7 @@ import { type Mock, vi } from "vitest";
 import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";
 
 type MockedCommands = {
+  openNewWorkspace: ReturnType<typeof vi.fn>;
   createWorkspace: ReturnType<typeof vi.fn>;
   renameWorkspace: ReturnType<typeof vi.fn>;
   renameWorkspaceBranch: ReturnType<typeof vi.fn>;
@@ -22,6 +23,7 @@ export function getMockedCommands(): MockedCommands {
   }
 
   mocked = {
+    openNewWorkspace: vi.fn(),
     createWorkspace: vi.fn(),
     renameWorkspace: vi.fn(),
     renameWorkspaceBranch: vi.fn(),
@@ -50,6 +52,12 @@ vi.mock("@tanstack/react-virtual", () => ({
     scrollToIndex: () => {},
     measureElement: () => {},
   }),
+}));
+
+vi.mock("../../commands/openNewWorkspace", () => ({
+  get openNewWorkspace() {
+    return getMockedCommands().openNewWorkspace;
+  },
 }));
 
 vi.mock("../../commands/workspaceCommands", () => ({

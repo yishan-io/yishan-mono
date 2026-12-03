@@ -9,7 +9,6 @@ import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
 import {
   getMockedCommands,
   renderDialog,
-  renderDialogWithLocation,
   seedRenameWorkspace,
   setupCreateWorkspaceDialogViewTests,
 } from "./CreateWorkspaceDialogView.testRender";
@@ -20,7 +19,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
   it("submits create form when Cmd+Enter is pressed and form is valid", async () => {
     const onClose = vi.fn();
     getMockedCommands().createWorkspace.mockResolvedValueOnce("workspace-new");
-    renderDialogWithLocation(<CreateWorkspaceDialogView open projectId="repo-1" onClose={onClose} />);
+    renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={onClose} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -48,7 +47,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
   it("submits create form when Ctrl+Enter is pressed and form is valid", async () => {
     const onClose = vi.fn();
     getMockedCommands().createWorkspace.mockResolvedValueOnce("workspace-ctrl");
-    renderDialogWithLocation(<CreateWorkspaceDialogView open projectId="repo-1" onClose={onClose} />);
+    renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={onClose} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -103,7 +102,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
   it("submits the full name after incremental input changes via Cmd+Enter", async () => {
     const onClose = vi.fn();
     getMockedCommands().createWorkspace.mockResolvedValueOnce("workspace-incremental");
-    renderDialogWithLocation(<CreateWorkspaceDialogView open projectId="repo-1" onClose={onClose} />);
+    renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={onClose} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });

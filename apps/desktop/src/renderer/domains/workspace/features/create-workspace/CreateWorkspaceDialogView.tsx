@@ -7,12 +7,12 @@ import { useProjects, useVisibleProjectIds } from "../../state/projectLookups";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import type { KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
 
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { sessionStore } from "@renderer/domains/session";
 import { WorkspaceDialogSubmitButton } from "@renderer/ui/workspace/WorkspaceDialogSubmitButton";
 import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
+import { openNewWorkspace } from "../../commands/openNewWorkspace";
 import { createWorkspace } from "../../commands/workspaceCommands";
 import { useWorkspaceBranchPrefixSettings } from "../../hooks/useWorkspaceBranchPrefixSettings";
 import { getWorkspaceByWorktreePath, useWorkspaces } from "../../state/workspaceLookups";
@@ -44,7 +44,6 @@ type Props = {
 /** Renders the create-workspace dialog (desktop7 Phase 24 — rename mode split into rename-workspace). */
 export function CreateWorkspaceDialogView({ open, projectId, onClose }: Props) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const daemonId = sessionStore((state) => state.daemonId);
   const projects = useProjects();
   const displayProjectIds = useVisibleProjectIds() ?? [];
@@ -139,11 +138,7 @@ export function CreateWorkspaceDialogView({ open, projectId, onClose }: Props) {
       });
       resetDraftInputs();
       onClose();
-      if (createdWorkspaceId) {
-        // Workspace route paths are owned by app/routes/workspaceNavigation
-        // (desktop8 Phase 30); the create flow navigates with the same shape.
-        navigate(`/?workspaceId=${createdWorkspaceId}`);
-      }
+      if (createdWorkspaceId) await openNewWorkspace(createdWorkspaceId, selectedProjectId);
     } finally {
       setIsCreatingWorkspace(false);
     }

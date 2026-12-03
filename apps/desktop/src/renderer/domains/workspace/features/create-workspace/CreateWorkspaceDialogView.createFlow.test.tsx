@@ -14,7 +14,6 @@ import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
 import {
   getMockedCommands,
   renderDialog,
-  renderDialogWithLocation,
   setupCreateWorkspaceDialogViewTests,
 } from "./CreateWorkspaceDialogView.testRender";
 
@@ -57,7 +56,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
   it("creates workspace using selected repo and source branch", async () => {
     const onClose = vi.fn();
     getMockedCommands().createWorkspace.mockResolvedValueOnce("workspace-2");
-    renderDialogWithLocation(<CreateWorkspaceDialogView open projectId="repo-1" onClose={onClose} />);
+    renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={onClose} />);
 
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
@@ -83,7 +82,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
       expect(onClose).toHaveBeenCalled();
     });
     await waitFor(() => {
-      expect(screen.getByTestId("current-location").textContent).toBe("/?workspaceId=workspace-2");
+      expect(getMockedCommands().openNewWorkspace).toHaveBeenCalledWith("workspace-2", "repo-1");
     });
   });
 

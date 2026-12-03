@@ -5,7 +5,7 @@ import { rendererQueryClient } from "@renderer/query/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, vi } from "vitest";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
 import { projectStore } from "../../../../domains/workspace/state/projectStore";
@@ -47,30 +47,6 @@ export function renderDialog(ui: ReactElement) {
       result.rerender(<MemoryRouter initialEntries={["/"]}>{nextUi}</MemoryRouter>);
     },
   };
-}
-
-function CurrentLocationView() {
-  const location = useLocation();
-  return <div data-testid="current-location">{`${location.pathname}${location.search}`}</div>;
-}
-
-export function renderDialogWithLocation(ui: ReactElement) {
-  return render(
-    <MemoryRouter initialEntries={["/"]}>
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <>
-              {ui}
-              <CurrentLocationView />
-            </>
-          }
-        />
-      </Routes>
-    </MemoryRouter>,
-    { wrapper: Providers },
-  );
 }
 
 export function seedRenameWorkspace() {
