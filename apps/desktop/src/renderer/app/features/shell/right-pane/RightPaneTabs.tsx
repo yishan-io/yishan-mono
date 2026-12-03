@@ -6,7 +6,7 @@ import { getRendererPlatform } from "@renderer/platform/platform";
 import { PANE_HEADER_MIN_HEIGHT } from "@renderer/ui/common/PaneHeader";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
 import { useTranslation } from "react-i18next";
-import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
+import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 import { availableRightPanels, rightPanels } from "./rightPanels";
 
 type Props = { workspaceId: string; gitCapable: boolean };

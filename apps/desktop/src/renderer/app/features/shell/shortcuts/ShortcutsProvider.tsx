@@ -4,8 +4,8 @@ import { subscribeHostEvent } from "@renderer/transport/host/events";
 import { HotkeysProvider, type HotkeysProviderOptions, useHotkey } from "@tanstack/react-hotkeys";
 import { type ReactNode, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { appHotkeys } from "../../../shortcuts/appHotkeys";
-import { getHotkeyPlatform } from "../../../shortcuts/hotkeys";
+import { appHotkeys } from "../../../../shortcuts/appHotkeys";
+import { getHotkeyPlatform } from "../../../../shortcuts/hotkeys";
 
 const SETTINGS_ROUTE = "/settings";
 const WORKSPACE_ROUTE = "/";

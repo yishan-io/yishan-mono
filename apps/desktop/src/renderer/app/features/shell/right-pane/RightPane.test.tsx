@@ -122,7 +122,7 @@ vi.mock("@tanstack/react-virtual", () => ({
   }),
 }));
 
-vi.mock("../../../domains/local-task/features/workspace-tasks/WorkspaceTasksView", () => ({
+vi.mock("../../../../domains/local-task/features/workspace-tasks/WorkspaceTasksView", () => ({
   WorkspaceTasksView: ({ workspaceId }: { workspaceId: string }) => (
     <div data-testid="workspace-tasks-view">{workspaceId}</div>
   ),
@@ -144,8 +144,8 @@ vi.mock("@renderer/transport/daemon", async () => {
   });
 });
 
-vi.mock("../../../domains/files/daemon/daemonFileClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../domains/files/daemon/daemonFileClient")>()),
+vi.mock("../../../../domains/files/daemon/daemonFileClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../domains/files/daemon/daemonFileClient")>()),
   listFiles: (...args: unknown[]) => listFiles(...args),
   listFilesBatch: async (input: {
     workspaceId: string;
@@ -165,7 +165,7 @@ vi.mock("../../../domains/files/daemon/daemonFileClient", async (importOriginal)
   },
 }));
 
-vi.mock("../../../domains/git/commands/gitCommands", () => ({
+vi.mock("../../../../domains/git/commands/gitCommands", () => ({
   listGitChanges: (...args: unknown[]) => listWorkspaceGitChanges(...args),
   listGitBranches: vi.fn(),
   getGitAuthorName: vi.fn(),
@@ -175,10 +175,10 @@ vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "darwin",
 }));
 
-vi.mock("../../../domains/files/features/file-manager/FileManagerView", async () => {
-  const actual = await vi.importActual<typeof import("../../../domains/files/features/file-manager/FileManagerView")>(
-    "../../../domains/files/features/file-manager/FileManagerView",
-  );
+vi.mock("../../../../domains/files/features/file-manager/FileManagerView", async () => {
+  const actual = await vi.importActual<
+    typeof import("../../../../domains/files/features/file-manager/FileManagerView")
+  >("../../../../domains/files/features/file-manager/FileManagerView");
 
   function TrackedFileManagerView() {
     useEffect(() => {
@@ -212,16 +212,16 @@ function TrackedChangesTabView() {
   return <div data-testid="mock-changes-tab" />;
 }
 
-vi.mock("../../../domains/git/features/changes-tab/ChangesTabView", () => ({
+vi.mock("../../../../domains/git/features/changes-tab/ChangesTabView", () => ({
   ChangesTabView: TrackedChangesTabView,
 }));
 
-vi.mock("../../../domains/git/features/pull-request-tab/PullRequestTabView", () => ({
+vi.mock("../../../../domains/git/features/pull-request-tab/PullRequestTabView", () => ({
   PullRequestTabView: () => <div data-testid="mock-pr-tab" />,
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
-  (await import("../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+vi.mock("../../../../domains/workspace/state/workspaceLookups", async () =>
+  (await import("../../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
     () => workspaceStoreState.current.workspaces as never,
   ),
 );
@@ -234,8 +234,8 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
   ),
 }));
 
-vi.mock("../../state/layoutStore", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../state/layoutStore")>()),
+vi.mock("../../../state/layoutStore", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../state/layoutStore")>()),
   layoutStore: Object.assign(
     (selector: (state: Record<string, unknown>) => unknown) => selector(layoutStoreState.current),
     {
@@ -245,7 +245,7 @@ vi.mock("../../state/layoutStore", async (importOriginal) => ({
   ),
 }));
 
-vi.mock("../../../domains/workspace/state/projectStore", () => ({
+vi.mock("../../../../domains/workspace/state/projectStore", () => ({
   projectStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({ projects: workspaceStoreState.current.projects ?? [] }),
 }));

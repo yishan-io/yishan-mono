@@ -9,7 +9,7 @@ import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { i18n, initI18n } from "../../../i18n";
+import { i18n, initI18n } from "../../../../i18n";
 import { MainPane } from "./MainPane";
 
 const commands = vi.hoisted(() => ({
@@ -17,14 +17,14 @@ const commands = vi.hoisted(() => ({
   closeWorkspace: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("../../../domains/workspace/commands/projectCommands", () => ({
+vi.mock("../../../../domains/workspace/commands/projectCommands", () => ({
   deleteProject: commands.deleteProject,
 }));
-vi.mock("../../../domains/workspace/commands/workspaceCloseCommand", () => ({
+vi.mock("../../../../domains/workspace/commands/workspaceCloseCommand", () => ({
   closeWorkspace: commands.closeWorkspace,
 }));
-vi.mock("../title-bar/TitleBar", () => ({ TitleBar: () => null }));
-vi.mock("./RightArea", () => ({ RightArea: () => null }));
+vi.mock("../../title-bar/TitleBar", () => ({ TitleBar: () => null }));
+vi.mock("../right-pane/RightArea", () => ({ RightArea: () => null }));
 vi.mock("@renderer/domains/files", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/files")>()),
   QuickOpen: () => null,

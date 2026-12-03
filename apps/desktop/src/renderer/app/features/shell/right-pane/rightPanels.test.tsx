@@ -10,7 +10,7 @@ vi.mock("@renderer/domains/local-task", () => ({
   tasksRightPanel: { id: "tasks", labelKey: "localTask.title", icon: () => null, render: () => null },
 }));
 vi.mock("@renderer/domains/git", async () => {
-  const { gitProjectionStore } = await import("../../../domains/git/state/gitProjectionStore");
+  const { gitProjectionStore } = await import("../../../../domains/git/state/gitProjectionStore");
   return {
     changesRightPanel: {
       id: "changes",
@@ -31,7 +31,7 @@ vi.mock("@renderer/domains/git", async () => {
   };
 });
 
-import { gitProjectionStore } from "../../../domains/git/state/gitProjectionStore";
+import { gitProjectionStore } from "../../../../domains/git/state/gitProjectionStore";
 import { availableRightPanels, pickPanelId, rightPanels } from "./rightPanels";
 
 afterEach(() => {

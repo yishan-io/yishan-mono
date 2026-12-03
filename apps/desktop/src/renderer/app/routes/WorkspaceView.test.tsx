@@ -133,11 +133,11 @@ vi.mock("@renderer/domains/scheduled-job", () => ({
   ScheduledJobView: () => <div data-testid="scheduled-job-view" />,
 }));
 
-vi.mock("../features/shell/LeftPane", () => ({
+vi.mock("../features/shell/left-pane/LeftPane", () => ({
   LeftPane: () => <div data-testid="left-pane-view" />,
 }));
 
-vi.mock("../features/shell/MainPane", () => ({
+vi.mock("../features/shell/main-pane/MainPane", () => ({
   MainPane: () => {
     useEffect(() => () => mainPaneMocks.unmount(), []);
     return <div data-testid="main-pane-view" />;

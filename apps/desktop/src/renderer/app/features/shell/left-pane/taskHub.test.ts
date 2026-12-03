@@ -2,7 +2,7 @@
 
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { afterEach, describe, expect, it } from "vitest";
-import { layoutStore } from "../../state/layoutStore";
+import { layoutStore } from "../../../state/layoutStore";
 import { toggleTaskHub } from "./taskHub";
 
 const initialSelection = workspaceSelectionStore.getState();

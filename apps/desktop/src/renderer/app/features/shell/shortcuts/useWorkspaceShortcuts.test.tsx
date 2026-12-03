@@ -6,7 +6,7 @@ import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { layoutStore } from "../../state/layoutStore";
+import { layoutStore } from "../../../state/layoutStore";
 import { ShortcutsProvider, WorkspaceShortcutScope } from "./ShortcutsProvider";
 import { useWorkspaceShortcuts } from "./useWorkspaceShortcuts";
 

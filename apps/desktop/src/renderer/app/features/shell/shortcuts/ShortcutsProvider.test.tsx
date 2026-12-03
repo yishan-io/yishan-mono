@@ -6,7 +6,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { appHotkeys } from "../../../shortcuts/appHotkeys";
+import { appHotkeys } from "../../../../shortcuts/appHotkeys";
 import { ShortcutsProvider, WorkspaceShortcutScope } from "./ShortcutsProvider";
 
 const mocks = vi.hoisted(() => ({

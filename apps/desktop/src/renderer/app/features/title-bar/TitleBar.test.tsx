@@ -91,7 +91,7 @@ vi.mock("../launch/DaemonVersionWarning", () => ({
   DaemonVersionWarning: () => null,
 }));
 
-vi.mock("../shell/PortsControl", () => ({
+vi.mock("./ports/PortsControl", () => ({
   PortsControl: () => null,
 }));
 

@@ -6,7 +6,7 @@ import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { tabStore } from "../../tabs/state/tabStore";
+import { tabStore } from "../../../tabs/state/tabStore";
 import { PortsControl } from "./PortsControl";
 
 const mocked = vi.hoisted(() => ({

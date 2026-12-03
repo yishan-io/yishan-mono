@@ -5,7 +5,7 @@ import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { toastStore } from "@renderer/toast/toastStore";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { layoutStore } from "../../state/layoutStore";
+import { layoutStore } from "../../../state/layoutStore";
 import { LeftPane } from "./LeftPane";
 
 const snapshotMock = vi.hoisted(() => vi.fn(async () => {}));
@@ -131,13 +131,13 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../../domains/workspace/state/projectLookups", async () =>
-  (await import("../../../domains/workspace/state/projectLookups.testUtils")).createProjectLookupsMock(
+vi.mock("../../../../domains/workspace/state/projectLookups", async () =>
+  (await import("../../../../domains/workspace/state/projectLookups.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as never,
     () => mocked.stateRef.current.displayProjectIds as string[] | undefined,
   ),
 );
-vi.mock("../../../domains/workspace/commands/projectCache", () => ({
+vi.mock("../../../../domains/workspace/commands/projectCache", () => ({
   refreshProjects: vi.fn(),
   updateCachedProjects: (recipe: (draft: Array<{ id: string; hidden?: boolean }>) => void) => {
     const draft = mocked.stateRef.current.projects.map((project) => ({ ...project }));
@@ -146,7 +146,7 @@ vi.mock("../../../domains/workspace/commands/projectCache", () => ({
     mocked.stateRef.current.displayProjectIds = draft.filter((project) => !project.hidden).map((project) => project.id);
   },
 }));
-vi.mock("../../../domains/workspace/state/projectStore", () => {
+vi.mock("../../../../domains/workspace/state/projectStore", () => {
   const projectStore = (
     selector: (state: {
       projects: unknown[];
@@ -196,7 +196,7 @@ vi.mock("react-router-dom", () => ({
   useInRouterContext: () => true,
 }));
 
-vi.mock("../app-menu/AppMenu", () => ({
+vi.mock("../../app-menu/AppMenu", () => ({
   AppMenu: () => <div data-testid="app-menu-view" />,
 }));
 

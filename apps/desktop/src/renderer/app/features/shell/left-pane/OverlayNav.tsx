@@ -5,7 +5,7 @@ import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChartBar, LuClock3, LuListTodo } from "react-icons/lu";
-import { layoutStore } from "../../state/layoutStore";
+import { layoutStore } from "../../../state/layoutStore";
 import { toggleTaskHub } from "./taskHub";
 
 /** Renders the overview, tasks, and scheduled-job buttons that toggle overlay panels. */

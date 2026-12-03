@@ -1,5 +1,5 @@
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
-import { layoutStore } from "../../state/layoutStore";
+import { layoutStore } from "../../../state/layoutStore";
 
 /** Opens the task hub in place of any workspace, or closes it when it is open. */
 export function toggleTaskHub(): void {

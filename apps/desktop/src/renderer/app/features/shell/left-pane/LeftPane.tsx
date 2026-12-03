@@ -10,10 +10,10 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPanelLeft, LuPlus, LuRefreshCw } from "react-icons/lu";
-import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
-import { AppMenu } from "../app-menu/AppMenu";
-import { NavigatorView } from "../navigator/NavigatorView";
-import { ProjectFilter } from "../navigator/ProjectFilter";
+import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
+import { AppMenu } from "../../app-menu/AppMenu";
+import { NavigatorView } from "../../navigator/NavigatorView";
+import { ProjectFilter } from "../../navigator/ProjectFilter";
 import { OverlayNav } from "./OverlayNav";
 
 type LeftPaneProps = {

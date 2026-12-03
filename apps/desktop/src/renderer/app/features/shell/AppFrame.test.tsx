@@ -28,7 +28,7 @@ vi.mock("@renderer/transport/daemon", () => ({
   },
 }));
 
-vi.mock("./ShortcutsProvider", () => ({
+vi.mock("./shortcuts/ShortcutsProvider", () => ({
   ShortcutsProvider: ({ children }: { children: ReactNode }) => children,
 }));
 

@@ -6,8 +6,8 @@ import { terminalSessionStore } from "@renderer/domains/terminal";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fileSessionKey, fileSessionStore } from "../../../domains/files/state/fileSessionStore";
-import type { SplitPaneNode } from "../../tabs/state/split-pane";
+import { fileSessionKey, fileSessionStore } from "../../../../domains/files/state/fileSessionStore";
+import type { SplitPaneNode } from "../../../tabs/state/split-pane";
 import { MainPane } from "./MainPane";
 
 type MockLeafPane = {
@@ -67,13 +67,13 @@ vi.mock("react-router-dom", () => ({
   useInRouterContext: () => false,
 }));
 
-vi.mock("../../../domains/session/state/sessionStore", () => ({
+vi.mock("../../../../domains/session/state/sessionStore", () => ({
   sessionStore: (selector: (state: { daemonVersion?: string; appVersion?: string }) => unknown) =>
     selector({ daemonVersion: "1.0.0", appVersion: "1.0.0" }),
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
-  (await import("../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+vi.mock("../../../../domains/workspace/state/workspaceLookups", async () =>
+  (await import("../../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
     () => mocked.workspaceStore((state) => state.workspaces) as never,
   ),
 );
@@ -111,14 +111,14 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
   });
   return { workspaceSelectionStore: navStore };
 });
-vi.mock("../../../domains/workspace/state/projectLookups", async () =>
-  (await import("../../../domains/workspace/state/projectLookups.testUtils")).createProjectLookupsMock(
+vi.mock("../../../../domains/workspace/state/projectLookups", async () =>
+  (await import("../../../../domains/workspace/state/projectLookups.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as never,
     () => mocked.stateRef.current.displayProjectIds as string[] | undefined,
     () => mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
   ),
 );
-vi.mock("../../../domains/workspace/state/projectStore", () => {
+vi.mock("../../../../domains/workspace/state/projectStore", () => {
   const projectStore = (selector: (state: { projects: unknown[]; displayProjectIds: string[] }) => unknown) =>
     selector({
       projects: (mocked.stateRef.current.projects as unknown[] | undefined) ?? [],
@@ -135,11 +135,11 @@ vi.mock("../../../domains/workspace/state/projectStore", () => {
   return { projectStore };
 });
 
-vi.mock("../../tabs/state/tabStore", () => ({
+vi.mock("../../../tabs/state/tabStore", () => ({
   tabStore: Object.assign(mocked.workspaceStore, { getState: () => mocked.stateRef.current }),
 }));
 
-vi.mock("../../../domains/agent/state/chatStore", () => ({
+vi.mock("../../../../domains/agent/state/chatStore", () => ({
   chatStore: (
     selector: (state: {
       workspaceUnreadToneByWorkspaceId: Record<string, "success" | "error">;
@@ -172,7 +172,7 @@ vi.mock("@renderer/transport/daemon", async () => {
   });
 });
 
-vi.mock("../../tabs/view/tab-bar/TabBar", () => ({
+vi.mock("../../../tabs/view/tab-bar/TabBar", () => ({
   TabBar: ({ pane }: { pane: { tabIds: string[] } }) => {
     const tabs = mocked.stateRef.current.tabs as { id: string; title: string }[];
     return (
@@ -186,11 +186,11 @@ vi.mock("../../tabs/view/tab-bar/TabBar", () => ({
   },
 }));
 
-vi.mock("./RightPane", () => ({
+vi.mock("../right-pane/RightPane", () => ({
   RightPane: () => <div data-testid="mock-right-pane-view" />,
 }));
 
-vi.mock("../../tabs/state/splitPaneStore", () => {
+vi.mock("../../../tabs/state/splitPaneStore", () => {
   // Builds a root pane for a given workspace from the current test state.
   function buildRootPaneForWorkspace(workspaceId: string): MockLeafPane {
     const state = mocked.stateRef.current as Record<string, unknown>;
@@ -266,7 +266,7 @@ vi.mock("@renderer/ui/file/UnsupportedFileView", () => ({
   ),
 }));
 
-vi.mock("../launch/LaunchView", () => ({
+vi.mock("../../launch/LaunchView", () => ({
   LaunchView: () => <div data-testid="launch-view" />,
 }));
 

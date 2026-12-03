@@ -11,8 +11,8 @@ import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { ACTIONS } from "@shared/contracts/actions";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "@shared/contracts/externalApps";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { appHotkeys } from "../../../shortcuts/appHotkeys";
-import { focusFileTree, toggleRightPanel } from "./sidePanes";
+import { appHotkeys } from "../../../../shortcuts/appHotkeys";
+import { focusFileTree, toggleRightPanel } from "../sidePanes";
 
 function getActiveWorkspace() {
   const { activeWorkspaceId } = workspaceSelectionStore.getState();
