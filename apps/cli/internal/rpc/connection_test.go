@@ -73,6 +73,24 @@ func TestConnection_AttachSubscriptionAfterCloseCancelsImmediately(t *testing.T)
 	}
 }
 
+func TestConnection_DetachSubscriptionWaitsForTheStream(t *testing.T) {
+	connection := NewConnection(nil)
+	cancelled := make(chan struct{})
+	var isStreamDone atomic.Bool
+	connection.AttachSubscription("session-1", 1, func() error {
+		<-cancelled
+		time.Sleep(10 * time.Millisecond)
+		isStreamDone.Store(true)
+		return nil
+	}, func(string, uint64) { close(cancelled) })
+
+	connection.DetachSubscription("session-1")
+
+	if !isStreamDone.Load() {
+		t.Fatal("expected the stream to have ended")
+	}
+}
+
 func TestConnection_AttachEventStreamAfterCloseCancelsImmediately(t *testing.T) {
 	connection := NewConnection(nil)
 	connection.Close()

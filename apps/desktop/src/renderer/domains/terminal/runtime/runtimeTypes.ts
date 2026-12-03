@@ -49,6 +49,10 @@ export type TerminalRuntimeEntry = {
   sessionId: string | null;
   /** Output subscription handle — stays alive across attach/detach. */
   outputSubscription: TerminalSubscription | null;
+  /** Output could not be shown as fast as it came, and some was dropped. */
+  onOutputLost: (() => void) | null;
+  /** A session's output was written to the terminal, so showing a history starts with a reset. */
+  hasShownOutput: boolean;
   /** The history is being written, so what xterm answers to it is not input. */
   isReplaying: boolean;
   /** ResizeObserver for the host element (disconnected on detach). */

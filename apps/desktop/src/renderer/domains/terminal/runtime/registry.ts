@@ -67,7 +67,7 @@ export function ensureTerminalRuntime(tabId: string, tabData?: TerminalTabData):
   const terminal = new Terminal({ ...TERMINAL_OPTIONS, linkHandler: createTerminalLinkHandler() });
   terminal.open(hostElement);
   const { fitAddon, searchAddon } = loadTerminalAddons(terminal);
-  const writeQueue = createTerminalWriteQueue(terminal);
+  const writeQueue = createTerminalWriteQueue(terminal, () => entry.onOutputLost?.());
 
   const entry: TerminalRuntimeEntry = {
     tabId,
@@ -81,6 +81,8 @@ export function ensureTerminalRuntime(tabId: string, tabData?: TerminalTabData):
     writeQueue,
     sessionId: null,
     outputSubscription: null,
+    onOutputLost: null,
+    hasShownOutput: false,
     isReplaying: false,
     resizeObserver: null,
     focusObserver: null,
@@ -236,7 +238,7 @@ export function disposeTerminalRuntime(tabId: string): void {
   // Cleanup in order.
   disconnectResizeObserver(entry);
   disconnectFocusObserver(entry);
-  entry.outputSubscription?.unsubscribe();
+  void entry.outputSubscription?.unsubscribe();
   entry.outputSubscription = null;
   entry.writeQueue.dispose();
   entry.terminal.dispose();

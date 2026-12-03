@@ -119,7 +119,7 @@ type subscription struct {
 	ID      uint64
 	History []byte
 	Running bool
-	Events  <-chan Event
+	Stream  *subscriber
 }
 
 type SessionLifecycleEvent struct {

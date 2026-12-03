@@ -55,9 +55,6 @@ function reconnectAllTerminalSessions(): void {
     if (!terminalSessionStore.getState().sessions[entry.tabId]) continue;
     entry.outputSubscription?.stopListening();
     entry.outputSubscription = null;
-    // The history is written again in full.
-    entry.writeQueue.clear();
-    entry.terminal.reset();
     void connectSession(entry);
   }
 }
@@ -99,7 +96,8 @@ function setupKeyboardShortcuts(entry: TerminalRuntimeEntry): void {
 function setupInputForwarding(entry: TerminalRuntimeEntry): void {
   entry.terminal.onData((data) => {
     const sessionId = entry.sessionId;
-    if (!sessionId || entry.isReplaying) {
+    // While replaying, escape sequences are xterm's answers to old questions; keys still go through.
+    if (!sessionId || (entry.isReplaying && data.startsWith("\u001b"))) {
       return;
     }
 
@@ -113,7 +111,7 @@ async function connectSession(entry: TerminalRuntimeEntry): Promise<void> {
   const { tabId, tabData } = entry;
   try {
     // The shell is gone: the session ends, and its tab with it.
-    await attachSession(entry, () => terminalSessionStore.getState().remove(tabId));
+    await attachSession(entry, { onExit: () => terminalSessionStore.getState().remove(tabId), mayStart: true });
   } catch (error) {
     reportTerminalAsyncError("connect terminal session", error);
     if (getTerminalRuntime(tabId) !== entry) return;

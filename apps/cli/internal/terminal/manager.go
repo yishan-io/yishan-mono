@@ -60,10 +60,18 @@ type session struct {
 	lastActivityUnixNano atomic.Int64
 	streamMu             sync.Mutex // guards history and subs, so a subscriber misses nothing between them
 	history              bytes.Buffer
-	subs                 map[uint64]chan Event
+	subs                 map[uint64]*subscriber
 	portHintFn           func()
 	portScanTail         []byte
 	destroyedPublished   atomic.Bool
+}
+
+type subscriber struct {
+	events chan Event
+	// isLagging is set when the stream ended because it was not read fast enough.
+	isLagging atomic.Bool
+	// isCancelled is set when nobody wants the events that are still queued.
+	isCancelled atomic.Bool
 }
 
 // currentAgentKind returns the agent running in the session, or "" when none.

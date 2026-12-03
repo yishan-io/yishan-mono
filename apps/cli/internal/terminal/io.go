@@ -126,18 +126,23 @@ func (s *session) appendHistory(chunk []byte) {
 
 // broadcast sends an event to every subscriber. The caller holds streamMu.
 func (s *session) broadcast(event Event) {
-	for _, ch := range s.subs {
+	for id, sub := range s.subs {
 		select {
-		case ch <- event:
+		case sub.events <- event:
 		default:
+			// Dropping one event would corrupt the screen. The stream ends instead, and the
+			// subscriber starts again from the history.
+			sub.isLagging.Store(true)
+			delete(s.subs, id)
+			close(sub.events)
 		}
 	}
 }
 
 // closeSubscribers ends every subscriber's stream. The caller holds streamMu.
 func (s *session) closeSubscribers() {
-	for id, ch := range s.subs {
+	for id, sub := range s.subs {
 		delete(s.subs, id)
-		close(ch)
+		close(sub.events)
 	}
 }

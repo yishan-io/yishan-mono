@@ -56,13 +56,16 @@ describe("daemon terminal client", () => {
       onHistory: (history: Uint8Array) => heard.push(`history:${text(history)}`),
       onOutput: (chunk: Uint8Array) => heard.push(`output:${text(chunk)}`),
       onExit: () => heard.push("exit"),
+      onLagged: () => heard.push("lagged"),
     };
   }
 
-  function emitExit(sessionId: string) {
-    const exitListener = subscribeTransportMock.mock.calls.find((entry) => entry[0] === "terminal.exit")?.[2];
-    exitListener?.({ method: "terminal.exit", payload: { sessionId, exitCode: 0 } });
+  function emitEnd(method: "terminal.exit" | "terminal.lagged", sessionId: string) {
+    const listener = subscribeTransportMock.mock.calls.find((entry) => entry[0] === method)?.[2];
+    listener?.({ method, payload: { sessionId } });
   }
+
+  const emitExit = (sessionId: string) => emitEnd("terminal.exit", sessionId);
 
   it("delivers the history, the live output, then the exit", async () => {
     transport.call.mockResolvedValue({ history: btoa("before"), running: true });
@@ -105,6 +108,19 @@ describe("daemon terminal client", () => {
     expect(handlers.heard).toEqual(["history:done", "exit"]);
   });
 
+  it("reports a stream that fell behind, also when that comes before the history", async () => {
+    transport.call.mockResolvedValue({ history: btoa("before"), running: true });
+    const handlers = makeHandlers();
+    const subscribing = client.subscribeTerminalOutput("session-1", handlers);
+    emitEnd("terminal.lagged", "session-1");
+    await subscribing;
+    expect(handlers.heard).toEqual(["history:before", "lagged"]);
+
+    emitEnd("terminal.lagged", "session-2");
+    emitEnd("terminal.lagged", "session-1");
+    expect(handlers.heard).toEqual(["history:before", "lagged", "lagged"]);
+  });
+
   it("recognizes a session the daemon does not know by its error code", async () => {
     transport.call.mockRejectedValue(Object.assign(new Error("any words"), { code: -32004 }));
     const error = await client.subscribeTerminalOutput("session-1", makeHandlers()).catch((reason) => reason);
@@ -118,7 +134,7 @@ describe("daemon terminal client", () => {
     const handlers = makeHandlers();
     const subscription = await client.subscribeTerminalOutput("session-1", handlers);
 
-    subscription.unsubscribe();
+    await subscription.unsubscribe();
     emitOutput("session-1", "late");
     emitExit("session-1");
 

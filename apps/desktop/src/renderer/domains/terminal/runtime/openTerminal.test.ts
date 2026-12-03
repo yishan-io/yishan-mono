@@ -2,19 +2,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { terminalSessionStore } from "../state/terminalSessionStore";
 
-type Handlers = { onHistory: (history: Uint8Array) => void; onOutput: (chunk: Uint8Array) => void; onExit: () => void };
+type Handlers = {
+  onHistory: (history: Uint8Array) => void;
+  onOutput: (chunk: Uint8Array) => void;
+  onExit: () => void;
+  onLagged: () => void;
+};
 
 const mocked = vi.hoisted(() => ({
   statusListeners: [] as Array<(status: string) => void>,
   start: vi.fn(),
   subscribe: vi.fn(),
+  unsubscribe: vi.fn(),
   write: vi.fn(),
   resize: vi.fn(),
   close: vi.fn(),
   showToast: vi.fn(),
   terminals: [] as Array<{
     written: string;
-    reset: ReturnType<typeof vi.fn>;
     type: (data: string) => void;
     finishWrites: () => void;
   }>,
@@ -52,7 +57,6 @@ vi.mock("@xterm/xterm", () => ({
     cols = 120;
     rows = 30;
     written = "";
-    reset = vi.fn();
     private onInput: (data: string) => void = () => undefined;
     private callbacks: Array<() => void> = [];
     constructor() {
@@ -124,6 +128,7 @@ beforeEach(() => {
     return { sessionId };
   });
   mocked.write.mockResolvedValue(undefined);
+  mocked.unsubscribe.mockResolvedValue(undefined);
   mocked.resize.mockResolvedValue(undefined);
   mocked.close.mockResolvedValue(undefined);
   mocked.subscribe.mockImplementation(async (sessionId: string, handlers: Handlers) => {
@@ -131,7 +136,7 @@ beforeEach(() => {
     if (history === undefined) throw notFound();
     handlersBySessionId[sessionId] = handlers;
     handlers.onHistory(bytes(history));
-    return { stopListening: vi.fn(), unsubscribe: vi.fn() };
+    return { stopListening: vi.fn(), unsubscribe: mocked.unsubscribe };
   });
 });
 
@@ -186,10 +191,12 @@ describe("connecting a terminal", () => {
 
     terminal().type("\u001b[?1;2c");
     expect(mocked.write).not.toHaveBeenCalled();
+    terminal().type("\u0003");
+    expect(mocked.write).toHaveBeenCalledWith({ sessionId: "daemon-1", data: "\u0003" });
 
     terminal().finishWrites();
-    terminal().type("ls");
-    expect(mocked.write).toHaveBeenCalledWith({ sessionId: "daemon-1", data: "ls" });
+    terminal().type("\u001b[A");
+    expect(mocked.write).toHaveBeenCalledWith({ sessionId: "daemon-1", data: "\u001b[A" });
   });
 
   it("starts a session when the daemon no longer knows the recorded one", async () => {
@@ -244,8 +251,7 @@ describe("reconnecting to the daemon", () => {
     reconnect();
     await settle();
 
-    expect(terminal().reset).toHaveBeenCalledOnce();
-    expect(terminal().written).toBe("all output");
+    expect(terminal().written).toBe("\u001bcall output");
     expect(mocked.start).toHaveBeenCalledOnce();
   });
 
@@ -290,5 +296,54 @@ describe("reconnecting to the daemon", () => {
 
     expect(mocked.subscribe).toHaveBeenCalledOnce();
     expect(mocked.start).toHaveBeenCalledOnce();
+  });
+});
+
+describe("output that comes faster than it can be shown", () => {
+  it("ends the old stream, then shows the whole output again and keeps the title", async () => {
+    running["daemon-1"] = "start";
+    seedSession({ daemonSessionId: "daemon-1" });
+    open();
+    await settle();
+    terminalSessionStore.getState().update("tab-1", { title: "vim" });
+    running["daemon-1"] = "start, then much more";
+
+    handlersBySessionId["daemon-1"]?.onLagged();
+    handlersBySessionId["daemon-1"]?.onLagged();
+    await settle();
+
+    expect(mocked.unsubscribe).toHaveBeenCalledOnce();
+    expect(mocked.subscribe).toHaveBeenCalledTimes(2);
+    expect(terminal().written).toBe("start\u001bcstart, then much more");
+    expect(session()?.title).toBe("vim");
+  });
+
+  it("does not start a shell when the session is gone by then", async () => {
+    running["daemon-1"] = "";
+    seedSession({ daemonSessionId: "daemon-1" });
+    open();
+    await settle();
+    running = {};
+
+    handlersBySessionId["daemon-1"]?.onLagged();
+    await settle();
+
+    expect(mocked.start).not.toHaveBeenCalled();
+    expect(mocked.showToast).not.toHaveBeenCalled();
+  });
+
+  it("starts again when the terminal's own queue overflows", async () => {
+    vi.useFakeTimers();
+    running["daemon-1"] = "";
+    seedSession({ daemonSessionId: "daemon-1" });
+    const entry = open();
+    await vi.advanceTimersByTimeAsync(0);
+    entry.writeQueue.setDetached(true);
+
+    for (let i = 0; i < 5; i += 1) handlersBySessionId["daemon-1"]?.onOutput(new Uint8Array(1024 * 1024));
+    await vi.advanceTimersByTimeAsync(600);
+    vi.useRealTimers();
+
+    expect(mocked.subscribe).toHaveBeenCalledTimes(2);
   });
 });

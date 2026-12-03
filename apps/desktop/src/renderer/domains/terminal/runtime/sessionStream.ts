@@ -6,12 +6,15 @@ export type TerminalStreamHandlers = {
   onHistory: (history: Uint8Array) => void;
   onOutput: (chunk: Uint8Array) => void;
   onExit: () => void;
+  /** The stream ended because it was not read fast enough; subscribing again brings the history. */
+  onLagged: () => void;
 };
 
 export type TerminalSubscription = {
   /** Stops listening without telling the daemon, for a connection that is already gone. */
   stopListening: () => void;
-  unsubscribe: () => void;
+  /** Resolves once nothing more of this stream can arrive. */
+  unsubscribe: () => Promise<void>;
 };
 
 const terminalFrameTextEncoder = new TextEncoder();
@@ -95,19 +98,21 @@ export async function subscribeTerminalOutput(
   listenersBySessionId.set(sessionId, listeners);
   const isSubscribed = () => listenersBySessionId.get(sessionId)?.has(listener) ?? false;
 
-  let exitedEarly = false;
-  const stopExit = daemonClient.subscribe(
-    "terminal.exit",
-    undefined,
-    (event) => {
-      if ((event.payload as { sessionId: string }).sessionId !== sessionId || !isSubscribed()) return;
-      if (early) exitedEarly = true;
-      else handlers.onExit();
-    },
-    { registerWithDaemon: false },
-  );
+  const earlyEnds: Array<() => void> = [];
+  const listenForEnd = (method: string, onEnd: () => void) =>
+    daemonClient.subscribe(
+      method,
+      undefined,
+      (event) => {
+        if ((event.payload as { sessionId: string }).sessionId !== sessionId || !isSubscribed()) return;
+        if (early) earlyEnds.push(onEnd);
+        else onEnd();
+      },
+      { registerWithDaemon: false },
+    );
+  const stops = [listenForEnd("terminal.exit", handlers.onExit), listenForEnd("terminal.lagged", handlers.onLagged)];
   const stopListening = () => {
-    stopExit();
+    for (const stop of stops) stop();
     listeners.delete(listener);
     if (listeners.size === 0 && listenersBySessionId.get(sessionId) === listeners) {
       listenersBySessionId.delete(sessionId);
@@ -120,7 +125,8 @@ export async function subscribeTerminalOutput(
     const waiting: Uint8Array[] = early;
     early = null;
     for (const chunk of waiting) handlers.onOutput(chunk);
-    if (!running || exitedEarly) handlers.onExit();
+    for (const onEnd of earlyEnds) onEnd();
+    if (!running) handlers.onExit();
   } catch (error) {
     stopListening();
     throw error;
@@ -128,10 +134,10 @@ export async function subscribeTerminalOutput(
 
   return {
     stopListening,
-    unsubscribe: () => {
+    unsubscribe: async () => {
       stopListening();
-      // fire-and-forget: the stream also ends with the connection.
-      void daemonClient.call("terminal.unsubscribe", { sessionId, subscriptionId: 0 }).catch(() => undefined);
+      // A failure means the connection is gone, and the stream with it.
+      await daemonClient.call("terminal.unsubscribe", { sessionId, subscriptionId: 0 }).catch(() => undefined);
     },
   };
 }

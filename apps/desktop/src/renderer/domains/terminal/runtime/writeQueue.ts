@@ -1,6 +1,6 @@
 import type { Terminal } from "@xterm/xterm";
 
-const MAX_TERMINAL_LIVE_WRITE_QUEUE_BYTES = 1024 * 1024;
+const MAX_TERMINAL_LIVE_WRITE_QUEUE_BYTES = 4 * 1024 * 1024;
 const MAX_IMMEDIATE_TERMINAL_CHUNK_BYTES = 256;
 const MAX_ATTACHED_BATCH_BYTES = 32 * 1024;
 const DETACHED_WRITE_INTERVAL_MS = 500;
@@ -17,10 +17,18 @@ export type TerminalWriteQueue = {
   dispose: () => void;
 };
 
-/** Creates one bounded frame-batched writer so small PTY chunks do not spam xterm.write. */
-export function createTerminalWriteQueue(terminal: Terminal): TerminalWriteQueue {
+/**
+ * Creates one bounded frame-batched writer so small PTY chunks do not spam xterm.write. Past its bound
+ * it drops everything until `clear()`, because a gap would corrupt the screen; `onOverflow` runs once
+ * writing is possible again (a hidden window writes nothing).
+ */
+export function createTerminalWriteQueue(
+  terminal: Pick<Terminal, "write">,
+  onOverflow: () => void,
+): TerminalWriteQueue {
   let pendingBytes = 0;
   let disposed = false;
+  let overflow: "none" | "unreported" | "reported" = "none";
   let attachedFlushAnimationFrameId: number | null = null;
   let detachedFlushTimerId: ReturnType<typeof setTimeout> | null = null;
   let writeInFlight = false;
@@ -77,6 +85,11 @@ export function createTerminalWriteQueue(terminal: Terminal): TerminalWriteQueue
   };
 
   const flushNextBatch = (): void => {
+    if (!disposed && overflow === "unreported") {
+      overflow = "reported";
+      onOverflow();
+      return;
+    }
     if (disposed || writeInFlight || chunks.length === 0) {
       return;
     }
@@ -87,7 +100,7 @@ export function createTerminalWriteQueue(terminal: Terminal): TerminalWriteQueue
   };
 
   const flushAllRemaining = (): void => {
-    if (disposed || chunks.length === 0) {
+    if (disposed || (chunks.length === 0 && overflow !== "unreported")) {
       return;
     }
     cancelScheduledFlush();
@@ -98,7 +111,7 @@ export function createTerminalWriteQueue(terminal: Terminal): TerminalWriteQueue
   };
 
   const enqueue = (chunk: TerminalWriteChunk): void => {
-    if (disposed) {
+    if (disposed || overflow !== "none") {
       return;
     }
 
@@ -117,12 +130,11 @@ export function createTerminalWriteQueue(terminal: Terminal): TerminalWriteQueue
     chunks.push(chunk);
     pendingBytes += getTerminalWriteChunkLength(chunk);
 
-    while (pendingBytes > MAX_TERMINAL_LIVE_WRITE_QUEUE_BYTES && chunks.length > 1) {
-      const droppedChunk = chunks.shift();
-      if (!droppedChunk) {
-        break;
-      }
-      pendingBytes = Math.max(0, pendingBytes - getTerminalWriteChunkLength(droppedChunk));
+    if (pendingBytes > MAX_TERMINAL_LIVE_WRITE_QUEUE_BYTES) {
+      // The flush that is scheduled (or follows the write in flight) reports it.
+      overflow = "unreported";
+      chunks.length = 0;
+      pendingBytes = 0;
     }
 
     if (shouldScheduleFlush) {
@@ -131,6 +143,7 @@ export function createTerminalWriteQueue(terminal: Terminal): TerminalWriteQueue
   };
 
   const clear = (): void => {
+    overflow = "none";
     cancelScheduledFlush();
     chunks.length = 0;
     pendingBytes = 0;

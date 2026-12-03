@@ -161,7 +161,7 @@ func TestSubscriptionStreamsOutputAndExit(t *testing.T) {
 
 	for !seenOutput || !seenExit {
 		select {
-		case event, ok := <-sub.Events:
+		case event, ok := <-sub.Stream.events:
 			if !ok {
 				if !seenExit {
 					t.Fatal("subscription closed before exit event")
@@ -215,7 +215,7 @@ func TestHistoryIsCutBetweenCharacters(t *testing.T) {
 
 func TestSubscribeContinuesRightAfterItsHistory(t *testing.T) {
 	m := NewManager()
-	s := &session{id: "session-1", subs: make(map[uint64]chan Event)}
+	s := &session{id: "session-1", subs: make(map[uint64]*subscriber)}
 	s.running.Store(true)
 	m.sessions[s.id] = s
 
@@ -234,7 +234,7 @@ func TestSubscribeContinuesRightAfterItsHistory(t *testing.T) {
 	s.recordExit(0)
 
 	got := sub.History
-	for event := range sub.Events {
+	for event := range sub.Stream.events {
 		got = append(got, event.RawChunk...)
 	}
 	if len(got) != 200 {
@@ -252,9 +252,41 @@ func TestSubscribeContinuesRightAfterItsHistory(t *testing.T) {
 	}
 }
 
+func TestASubscriberThatFallsBehindIsEndedInsteadOfLosingOutput(t *testing.T) {
+	m := NewManager()
+	s := &session{id: "session-1", subs: make(map[uint64]*subscriber)}
+	s.running.Store(true)
+	m.sessions[s.id] = s
+	sub, err := m.Subscribe(SubscribeRequest{SessionID: s.id})
+	if err != nil {
+		t.Fatalf("subscribe: %v", err)
+	}
+
+	const total = 300
+	for i := range total {
+		s.recordOutput([]byte{byte(i)})
+	}
+
+	received := 0
+	for event := range sub.Stream.events {
+		if event.RawChunk[0] != byte(received) {
+			t.Fatalf("event %d is out of order", received)
+		}
+		received++
+	}
+	if received == total || !sub.Stream.isLagging.Load() {
+		t.Fatalf("expected the stream to end early as lagging, got %d events", received)
+	}
+
+	again, err := m.Subscribe(SubscribeRequest{SessionID: s.id})
+	if err != nil || len(again.History) != total {
+		t.Fatalf("expected all output in the history, got %d bytes (%v)", len(again.History), err)
+	}
+}
+
 func TestSubscribeToAnExitedSessionEndsAtOnce(t *testing.T) {
 	m := NewManager()
-	s := &session{id: "session-1", subs: make(map[uint64]chan Event)}
+	s := &session{id: "session-1", subs: make(map[uint64]*subscriber)}
 	m.sessions[s.id] = s
 
 	sub, err := m.Subscribe(SubscribeRequest{SessionID: s.id})
@@ -264,7 +296,7 @@ func TestSubscribeToAnExitedSessionEndsAtOnce(t *testing.T) {
 	if sub.Running {
 		t.Fatal("expected the session to be reported as exited")
 	}
-	if _, isOpen := <-sub.Events; isOpen {
+	if _, isOpen := <-sub.Stream.events; isOpen {
 		t.Fatal("expected the stream to have ended")
 	}
 }
@@ -318,7 +350,7 @@ func TestResizeAndUnsubscribe(t *testing.T) {
 	}
 
 	select {
-	case _, ok := <-sub.Events:
+	case _, ok := <-sub.Stream.events:
 		if ok {
 			t.Fatal("expected subscription channel to be closed")
 		}

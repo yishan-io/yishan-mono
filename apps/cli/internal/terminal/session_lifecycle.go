@@ -40,7 +40,7 @@ func (m *Manager) Start(_ context.Context, cwd string, req StartRequest) (StartR
 		cmd:         cmd,
 		pty:         ptyFile,
 		startedAt:   time.Now().UTC(),
-		subs:        make(map[uint64]chan Event),
+		subs:        make(map[uint64]*subscriber),
 	}
 	s.agentKind.Store(req.AgentKind)
 	s.portHintFn = m.requestPortScanHint
@@ -229,12 +229,12 @@ func (m *Manager) Subscribe(req SubscribeRequest) (subscription, error) {
 		History: append([]byte{}, s.history.Bytes()...),
 		Running: s.running.Load(),
 	}
-	ch := make(chan Event, 256)
-	sub.Events = ch
+	stream := &subscriber{events: make(chan Event, 256)}
+	sub.Stream = stream
 	if sub.Running {
-		s.subs[sub.ID] = ch
+		s.subs[sub.ID] = stream
 	} else {
-		close(ch)
+		close(stream.events)
 	}
 	return sub, nil
 }
@@ -248,12 +248,13 @@ func (m *Manager) Unsubscribe(req UnsubscribeRequest) (UnsubscribeResponse, erro
 	s.streamMu.Lock()
 	defer s.streamMu.Unlock()
 
-	ch, ok := s.subs[req.SubscriptionID]
+	sub, ok := s.subs[req.SubscriptionID]
 	if !ok {
 		return UnsubscribeResponse{}, apperror.New(apperror.NotFound, "terminal subscription not found")
 	}
 	delete(s.subs, req.SubscriptionID)
-	close(ch)
+	sub.isCancelled.Store(true)
+	close(sub.events)
 	return UnsubscribeResponse{Unsubscribed: true}, nil
 }
 
