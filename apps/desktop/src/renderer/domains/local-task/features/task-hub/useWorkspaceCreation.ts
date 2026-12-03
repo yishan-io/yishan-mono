@@ -1,4 +1,4 @@
-import { projectPath } from "@renderer/domains/workspace";
+import { projectPrimaryWorkspace } from "@renderer/domains/workspace";
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
@@ -49,7 +49,7 @@ export function useWorkspaceCreation(tasks: Task[], projects: ProjectWithWorkspa
         if (!task.projectId || !task.key) return task.projectId ? [task.id] : [];
         const project = projectsById.get(task.projectId);
         if (!project) return [task.id];
-        const canStartWorkspace = Boolean(project.repoKey?.trim() || project.id) && Boolean(projectPath(project));
+        const canStartWorkspace = Boolean(projectPrimaryWorkspace(project));
         return canStartWorkspace ? [] : [task.id];
       }),
     );

@@ -35,11 +35,11 @@ export { startWorkspaceEventHandlers } from "./subscriptions/workspaceEventHandl
 export { WorkspaceSettingsView } from "./features/workspace-settings/WorkspaceSettingsView";
 
 // Projects: a project groups its workspaces (the daemon returns ProjectWithWorkspaces).
-export { projectDefaultBranch, projectPath } from "./projectRules";
 
 export {
   getProject,
   getProjectOfWorkspace,
+  projectPrimaryWorkspace,
   isProjectsLoaded,
   getProjects,
   useIsProjectsLoaded,

@@ -86,8 +86,22 @@ export function setupCreateWorkspaceDialogViewTests() {
     ]);
 
     seedWorkspaces([
-      { id: "workspace-repo-1", projectId: "repo-1", name: "Repo One", branch: "main", localPath: "/tmp/repo-1" },
-      { id: "workspace-repo-2", projectId: "repo-2", name: "Repo Two", branch: "develop", localPath: "/tmp/repo-2" },
+      {
+        id: "workspace-repo-1",
+        kind: "primary",
+        projectId: "repo-1",
+        name: "Repo One",
+        branch: "main",
+        localPath: "/tmp/repo-1",
+      },
+      {
+        id: "workspace-repo-2",
+        kind: "primary",
+        projectId: "repo-2",
+        name: "Repo Two",
+        branch: "develop",
+        localPath: "/tmp/repo-2",
+      },
     ]);
 
     getMockedCommands().listGitBranches.mockImplementation(async (params) => {

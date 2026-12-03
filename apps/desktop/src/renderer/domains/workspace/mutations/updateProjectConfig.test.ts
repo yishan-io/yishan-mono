@@ -4,7 +4,7 @@ import { apiMocks, setupProjectDaemonTests } from "../queries/projectDaemon.test
 
 import { sessionStore } from "@renderer/domains/session";
 import { beforeEach, describe, expect, it } from "vitest";
-import { projectPath } from "../projectRules";
+import { projectPrimaryWorkspace } from "../queries/projectLookups";
 import { getProject } from "../queries/projectLookups";
 import { seedProjects } from "../queries/workspaceData.testUtils";
 import { updateProjectConfig } from "./projectMutations";
@@ -41,7 +41,7 @@ describe("updateProjectConfig", () => {
     });
     const project = getProject("repo-1");
     expect(project).toMatchObject({ name: "Saved", contextEnabled: true });
-    expect(projectPath(project ?? { workspaces: [] })).toBe("/new");
+    expect(projectPrimaryWorkspace(project ?? { workspaces: [] })?.localPath).toBe("/new");
     expect(getProject("repo-2")?.name).toBe("Other");
   });
 

@@ -3,7 +3,7 @@ import { seedProjects, seedWorkspaces } from "@renderer/domains/workspace/querie
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { projectPath } from "../projectRules";
+import { projectPrimaryWorkspace } from "../queries/projectLookups";
 import { getProjects } from "../queries/projectLookups";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "../queries/workspaceCache";
 import { getWorkspaces } from "../queries/workspaceLookups";
@@ -121,7 +121,7 @@ beforeEach(() => {
 const savePath = () => updateProjectConfig("project", { name: "Saved", localPath: "/new" });
 const expectSavedPath = () => {
   expect(getProjects()[0]).toMatchObject({ name: "Saved" });
-  expect(projectPath(getProjects()[0] ?? { workspaces: [] })).toBe("/new");
+  expect(projectPrimaryWorkspace(getProjects()[0] ?? { workspaces: [] })?.localPath).toBe("/new");
   expect(getWorkspaces()[0]?.localPath).toBe("/new");
 };
 

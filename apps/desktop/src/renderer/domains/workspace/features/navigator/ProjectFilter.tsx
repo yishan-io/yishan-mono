@@ -17,7 +17,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuEye } from "react-icons/lu";
 import { setVisibleProjectIds } from "../../mutations/projectMutations";
-import { projectPath } from "../../projectRules";
+import { projectPrimaryWorkspace } from "../../queries/projectLookups";
 import { useProjects, useVisibleProjects } from "../../queries/projectLookups";
 
 /** Returns true when a project matches the quick-search keyword. */
@@ -115,7 +115,9 @@ export function ProjectFilter() {
           />
           <List dense disablePadding sx={{ mt: 1, maxHeight: 260, overflowY: "auto" }}>
             {projects
-              .filter((project) => matchesSearch(project.name, projectPath(project), search))
+              .filter((project) =>
+                matchesSearch(project.name, projectPrimaryWorkspace(project)?.localPath ?? "", search),
+              )
               .map((project) => {
                 const checked = visibleIds.includes(project.id);
                 const isLastSelected = checked && visibleIds.length === 1;

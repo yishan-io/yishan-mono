@@ -1,4 +1,4 @@
-import { getProject, projectDefaultBranch } from "@renderer/domains/workspace";
+import { getProject, projectPrimaryWorkspace } from "@renderer/domains/workspace";
 import { createWorkspace } from "@renderer/domains/workspace";
 import type { Task } from "@shared/contracts/generated/daemon";
 
@@ -28,7 +28,7 @@ async function launchWorkspaceForLocalTask(task: Task): Promise<string> {
   }
 
   const { name, branch } = deriveLocalTaskWorkspaceNames(task.key, task.title);
-  const sourceBranch = projectDefaultBranch(project).trim() || "main";
+  const sourceBranch = projectPrimaryWorkspace(project)?.branch || "main";
   const prompt = `Implement this Local Task.\n\nTitle: ${task.title}\n\nDescription:\n${task.description}`;
   return createWorkspace({
     projectId,

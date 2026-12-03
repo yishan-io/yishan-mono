@@ -1,8 +1,8 @@
 import { usePreference, workspacePreference } from "@renderer/domains/preferences";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useQuery } from "@tanstack/react-query";
-import { projectPrimaryWorkspace } from "../projectRules";
 import { branchQueries } from "../queries/branchQueries";
+import { projectPrimaryWorkspace } from "../queries/projectLookups";
 
 /** The prefix the branch settings give new branches of this project; "" for none. */
 export function useBranchPrefix(project: ProjectWithWorkspaces | undefined): string {

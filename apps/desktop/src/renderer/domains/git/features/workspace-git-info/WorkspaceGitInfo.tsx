@@ -12,7 +12,6 @@ import { gitProjectionStore } from "../../state/gitProjectionStore";
 type WorkspaceGitInfoProps = {
   workspace: WorkspaceRecord;
   /** The project's primary checkout: its source branch is not shown. */
-  isPrimaryWorkspace: boolean;
 };
 
 function InfoRow({ children }: { children: ReactNode }) {
@@ -41,7 +40,7 @@ function BranchRow({ label, branch }: { label: string; branch: string }) {
  * The git rows of the workspace info popper: current branch, source branch and pull request.
  * Revalidates the current branch when shown, so a branch switched in a terminal is not stale.
  */
-export function WorkspaceGitInfo({ workspace, isPrimaryWorkspace }: WorkspaceGitInfoProps) {
+export function WorkspaceGitInfo({ workspace }: WorkspaceGitInfoProps) {
   const { t } = useTranslation();
   const isFolder = workspace?.kind === "folder";
   const currentBranch = gitProjectionStore((state) => state.currentBranchByWorkspaceId[workspace.id] ?? "");
@@ -71,7 +70,7 @@ export function WorkspaceGitInfo({ workspace, isPrimaryWorkspace }: WorkspaceGit
   const unavailableLabel = t("workspace.info.unavailable");
   const displayBranch = currentBranch.trim() || workspace.branch?.trim() || unavailableLabel;
   const sourceBranch = workspace.sourceBranch?.trim() || "";
-  const showSourceBranch = !isPrimaryWorkspace && Boolean(sourceBranch) && sourceBranch !== displayBranch;
+  const showSourceBranch = workspace.kind !== "primary" && Boolean(sourceBranch) && sourceBranch !== displayBranch;
 
   return (
     <>

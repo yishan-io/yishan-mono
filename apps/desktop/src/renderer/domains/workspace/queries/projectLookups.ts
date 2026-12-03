@@ -2,7 +2,6 @@ import { getQueryScope, useQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { useQueryCacheData, useQueryCacheLoaded } from "@renderer/query/useQueryCacheData";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { projectPath } from "../projectRules";
 import { projectKeys } from "./projectQueries";
 
 /**
@@ -83,9 +82,9 @@ export function useIsProjectsLoaded(): boolean {
   return useQueryCacheLoaded(projectKeys.listWithWorkspaces(useQueryScope()));
 }
 
-/** Whether a workspace is shown as its project's local checkout. */
-export function isLocalCheckout(workspace: WorkspaceRecord): boolean {
-  if (workspace.kind === "primary") return true;
-  const project = getProject(workspace.projectId);
-  return Boolean(project && workspace.localPath && workspace.localPath === projectPath(project));
+/** The project's own checkout; a project created from a repository URL has none. */
+export function projectPrimaryWorkspace(
+  project: Pick<ProjectWithWorkspaces, "workspaces">,
+): WorkspaceRecord | undefined {
+  return project.workspaces.find((workspace) => workspace.kind === "primary");
 }

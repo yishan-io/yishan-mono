@@ -1,8 +1,8 @@
 import type { BranchDropdownGroups } from "@renderer/ui/git/BranchDropdown";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useQuery } from "@tanstack/react-query";
-import { projectDefaultBranch, projectPrimaryWorkspace } from "../../projectRules";
 import { branchQueries } from "../../queries/branchQueries";
+import { projectPrimaryWorkspace } from "../../queries/projectLookups";
 import { defaultSourceBranch, groupSourceBranches } from "./sourceBranches";
 
 const NO_GROUPS = groupSourceBranches({});
@@ -14,11 +14,11 @@ export function useSourceBranches(project: ProjectWithWorkspaces | undefined): {
   isLoading: boolean;
 } {
   const primary = project && projectPrimaryWorkspace(project);
-  const checkoutId = primary?.localPath ? primary.id : undefined;
+  const checkoutId = primary?.id;
   const { data, isLoading } = useQuery(branchQueries.list(checkoutId));
-  if (!project || !checkoutId || isLoading) return { groups: NO_GROUPS, preferred: "", isLoading };
+  if (!primary || isLoading) return { groups: NO_GROUPS, preferred: "", isLoading };
 
-  const projectBranch = projectDefaultBranch(project) || "main";
+  const projectBranch = primary.branch || "main";
   // Without a branch list, the project's own branch is the only known one.
   const groups = groupSourceBranches(data?.branches.length ? data : { localBranches: [projectBranch] });
   return { groups, preferred: defaultSourceBranch(groups, projectBranch), isLoading };

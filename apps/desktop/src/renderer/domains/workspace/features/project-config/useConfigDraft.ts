@@ -3,7 +3,7 @@ import { findProjectIconOption } from "@renderer/ui/project/projectIcons";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { generateId } from "@shared/ids/generateId";
 import { useState } from "react";
-import { projectPath } from "../../projectRules";
+import { projectPrimaryWorkspace } from "../../queries/projectLookups";
 
 export type CommandDraft = {
   id: string;
@@ -35,7 +35,7 @@ export function createCommandDraft(name: string, command: string): CommandDraft 
 function createConfigDraft(project: ProjectWithWorkspaces): ConfigDraft {
   return {
     name: project.name,
-    localPath: projectPath(project),
+    localPath: projectPrimaryWorkspace(project)?.localPath ?? "",
     contextEnabled: project.contextEnabled,
     icon: findProjectIconOption(project.icon)?.id ?? DEFAULT_PROJECT_ICON_ID,
     color: project.color,

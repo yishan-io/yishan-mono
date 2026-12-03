@@ -119,6 +119,7 @@ describe("NavigatorView workspace info", () => {
       workspaces: [
         {
           id: "workspace-1",
+          kind: "primary",
           projectId: "repo-1",
           name: "Workspace 1",
           sourceBranch: "main",
@@ -183,6 +184,7 @@ describe("NavigatorView workspace info", () => {
       workspaces: [
         {
           id: "workspace-1",
+          kind: "primary",
           projectId: "repo-1",
           name: "Workspace 1",
           sourceBranch: "main",
@@ -231,6 +233,7 @@ describe("NavigatorView workspace info", () => {
       workspaces: [
         {
           id: "workspace-1",
+          kind: "primary",
           projectId: "repo-1",
           name: "Workspace 1",
           sourceBranch: "",

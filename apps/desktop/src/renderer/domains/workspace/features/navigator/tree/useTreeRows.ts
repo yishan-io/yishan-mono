@@ -1,4 +1,3 @@
-import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useVisibleProjects } from "../../../queries/projectLookups";
@@ -21,8 +20,9 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
 
   const treeWorkspaces: TreeWorkspace[] = useMemo(
     () =>
-      orderNavigatorWorkspaces(projects, workspaces).map(({ workspace, projectId, localDisplayWorkspaceId }) => {
-        if (projectId === LOCAL_FOLDER_PROJECT_ID) {
+      orderNavigatorWorkspaces(projects, workspaces).map((workspace) => {
+        const { projectId } = workspace;
+        if (workspace.kind === "folder") {
           // Folder rows render under the dedicated "Local Folders" group.
           return {
             id: workspace.id,
@@ -38,7 +38,7 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
           id: workspace.id,
           name: workspace.name,
           projectId,
-          kind: workspace.kind === "primary" || localDisplayWorkspaceId === workspace.id ? "local" : "managed",
+          kind: workspace.kind === "primary" ? "local" : "managed",
           additions: changeTotalsByWorkspaceId[workspace.id]?.additions ?? 0,
           deletions: changeTotalsByWorkspaceId[workspace.id]?.deletions ?? 0,
           runtimeStatus,

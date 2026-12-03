@@ -129,11 +129,7 @@ export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
           <ProjectFilter />
         </Box>
       </Box>
-      <NavigatorView
-        renderGitInfo={(workspace, isLocalCheckout) => (
-          <WorkspaceGitInfo workspace={workspace} isPrimaryWorkspace={isLocalCheckout} />
-        )}
-      />
+      <NavigatorView renderGitInfo={(workspace) => <WorkspaceGitInfo workspace={workspace} />} />
       {!isProjectsLoaded ? (
         <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
           <CircularProgress size={20} />

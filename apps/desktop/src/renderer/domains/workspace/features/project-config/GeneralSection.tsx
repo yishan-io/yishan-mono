@@ -3,7 +3,7 @@ import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { LuCircleHelp } from "react-icons/lu";
-import { projectPath } from "../../projectRules";
+import { projectPrimaryWorkspace } from "../../queries/projectLookups";
 import { ColorField } from "./ColorField";
 import { IconField } from "./IconField";
 import { PathField } from "./PathField";
@@ -42,7 +42,12 @@ export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
       <ReadOnlyField label={t("project.config.gitUrl")} value={project.repoUrl ?? ""} />
       <ReadOnlyField label={t("project.config.repoKey")} value={project.repoKey ?? project.id ?? ""} />
       <TaskPrefixField projectId={project.id} taskPrefix={project.taskPrefix ?? null} disabled={isSaving} />
-      <PathField draft={draft} isSaving={isSaving} setDraft={setDraft} savedPath={projectPath(project).trim()} />
+      <PathField
+        draft={draft}
+        isSaving={isSaving}
+        setDraft={setDraft}
+        savedPath={projectPrimaryWorkspace(project)?.localPath ?? ""}
+      />
       <Box>
         <Stack
           direction="row"

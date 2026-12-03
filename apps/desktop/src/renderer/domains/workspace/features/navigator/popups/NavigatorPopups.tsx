@@ -1,6 +1,5 @@
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { type ReactNode, useLayoutEffect } from "react";
-import { isLocalCheckout } from "../../../queries/projectLookups";
 import { useProject } from "../../../queries/projectLookups";
 import { useWorkspace } from "../../../queries/workspaceLookups";
 import { CreateWorkspaceDialog } from "../../create-workspace/CreateWorkspaceDialog";
@@ -20,7 +19,7 @@ import {
 import { closeAllPopups, closePopup, usePopup } from "./navigatorPopupStore";
 
 /** Renders what Git knows about a workspace in the info popper; Git provides it, App passes it in. */
-export type RenderGitInfo = (workspace: WorkspaceRecord, isLocalCheckout: boolean) => ReactNode;
+export type RenderGitInfo = (workspace: WorkspaceRecord) => ReactNode;
 
 /** The menus, dialogs and info popper the navigator's rows open. */
 export function NavigatorPopups({ renderGitInfo }: { renderGitInfo: RenderGitInfo }) {
@@ -78,7 +77,7 @@ function HoveredWorkspaceInfo({ renderGitInfo }: { renderGitInfo: RenderGitInfo 
       onMouseEnter={keepWorkspaceHovered}
       onMouseLeave={unhoverWorkspace}
     >
-      {workspace ? renderGitInfo(workspace, isLocalCheckout(workspace)) : null}
+      {workspace ? renderGitInfo(workspace) : null}
     </WorkspaceInfoPopper>
   );
 }

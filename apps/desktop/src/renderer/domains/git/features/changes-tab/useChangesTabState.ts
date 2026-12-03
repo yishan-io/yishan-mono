@@ -1,4 +1,4 @@
-import { projectDefaultBranch, useProject, useWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { projectPrimaryWorkspace, useProject, useWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { CommitComparisonSelection } from "@renderer/ui/git/CommitComparison";
 import type { GitCommit, GitCommitComparison, GitCommitFile } from "@shared/contracts/generated/daemon";
@@ -54,7 +54,7 @@ export function useChangesTabState() {
     }
     const raw =
       selectedWorkspace?.sourceBranch?.trim() ||
-      (selectedProject ? projectDefaultBranch(selectedProject).trim() : "") ||
+      (selectedProject && projectPrimaryWorkspace(selectedProject)?.branch) ||
       "main";
     return raw.includes("/") ? raw : `origin/${raw}`;
   }, [selectedWorkspace, selectedProject]);

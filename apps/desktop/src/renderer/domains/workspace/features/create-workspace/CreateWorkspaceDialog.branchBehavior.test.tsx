@@ -108,6 +108,7 @@ describe("CreateWorkspaceDialog branch behavior", () => {
     seedWorkspaces([
       {
         id: "workspace-author-1",
+        kind: "primary",
         projectId: "repo-1",
         name: "Repo One",
         sourceBranch: "main",

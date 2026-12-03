@@ -269,8 +269,8 @@ vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => mocked.rendererPlatform,
 }));
 
-export const renderGitInfo: ComponentProps<typeof NavigatorView>["renderGitInfo"] = (workspace, isLocalCheckout) => (
-  <WorkspaceGitInfo workspace={workspace} isPrimaryWorkspace={isLocalCheckout} />
+export const renderGitInfo: ComponentProps<typeof NavigatorView>["renderGitInfo"] = (workspace) => (
+  <WorkspaceGitInfo workspace={workspace} />
 );
 
 export function renderNavigatorView() {

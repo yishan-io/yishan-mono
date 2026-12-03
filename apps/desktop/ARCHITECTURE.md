@@ -196,7 +196,7 @@ output) are RPC subscriptions owned by the Domain's `daemon/` module.
 - Server reads go to `queries/` and server writes to `mutations/`. Place other code by
   who uses it: an action or Hook used by one Feature (or subscription) stays there. One
   shared by several goes to the Feature that owns the use case, a Hook to `hooks/`, State
-  to `state/`, and a pure rule to a named file at the Domain root (`projectRules.ts`).
+  to `state/`, and a pure rule to a named file at the Domain root.
   An action that other Domains also call is still exported from the root `index.ts`.
   There is no root `hooks/`; interaction Hooks shared across Domains live in `ui/common/`.
 - Hooks that own timers or subscriptions move to a Runtime with explicit
