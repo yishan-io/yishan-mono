@@ -1,107 +1,94 @@
 // @vitest-environment jsdom
 
+import { sessionStore } from "@renderer/domains/session";
+import { initI18n } from "@renderer/i18n";
 import { daemonClient } from "@renderer/transport/daemon";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-
-const mocks = vi.hoisted(() => ({
-  addWorkspace: vi.fn(),
-  activateWorkspace: vi.fn(),
-  createWorkspace: vi.fn(),
-  projectState: { projects: [] as Array<Record<string, unknown>> },
-  sessionState: { selectedOrganizationId: "org-1" },
-  startWorkspaceCreateProgress: vi.fn(),
-}));
-
-vi.mock("../state/projectLookups", () => ({
-  getProject: (id: string) => mocks.projectState.projects.find((project) => project.id === id),
-}));
-vi.mock("@renderer/domains/session", () => ({
-  sessionStore: { getState: () => mocks.sessionState },
-  getQueryScope: () => ({ organizationId: mocks.sessionState.selectedOrganizationId }),
-}));
-vi.mock("../state/workspaceCreateProgressStore", () => ({
-  workspaceCreateProgressStore: {
-    getState: () => ({ startWorkspaceCreateProgress: mocks.startWorkspaceCreateProgress }),
-  },
-}));
-vi.mock("@renderer/transport/daemon", async () => {
-  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
-  return mockDaemonCalls(() => ({ "workspace.create": mocks.createWorkspace }));
-});
-vi.mock("../state/workspaceSettingsStore", () => ({
-  workspaceSettingsStore: { getState: () => ({ isDefaultContextEnabled: true }) },
-}));
-
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetSeededProjects, seedProjects } from "../state/projectStore.testUtils";
+import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
+import { getWorkspaces } from "../state/workspaceLookups";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { createWorkspace } from "./createWorkspace";
 
+const mocks = vi.hoisted(() => ({ create: vi.fn() }));
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "workspace.create": mocks.create });
+});
+
+const initialSession = sessionStore.getState();
+const initialSelection = workspaceSelectionStore.getState();
+const initialProgress = workspaceCreateProgressStore.getState();
+
 beforeAll(async () => {
-  const { initI18n, i18n } = await import("@renderer/i18n");
   await initI18n();
-  await i18n.changeLanguage("en");
+});
+
+beforeEach(() => {
+  sessionStore.setState({ selectedOrganizationId: "org-1" });
+  seedProjects([{ id: "project-1", repoKey: "repo-1", localPath: "/projects/one" }]);
+  mocks.create.mockResolvedValue({ id: "workspace-created" });
 });
 
 afterEach(() => {
-  mocks.projectState.projects = [];
-  mocks.sessionState.selectedOrganizationId = "org-1";
+  resetSeededProjects();
+  sessionStore.setState(initialSession, true);
+  workspaceSelectionStore.setState(initialSelection, true);
+  workspaceCreateProgressStore.setState(initialProgress, true);
   vi.clearAllMocks();
 });
+
+const input = { projectId: "project-1", name: "  feature-a  ", sourceBranch: " main ", targetBranch: " feature-a " };
 
 describe("createWorkspace", () => {
   it.each([
     [
       "organization",
-      () => {
-        mocks.sessionState.selectedOrganizationId = "";
-      },
+      () => sessionStore.setState({ selectedOrganizationId: undefined }),
       "Select an organization before creating a workspace.",
     ],
-    [
-      "repo key",
-      () => {
-        // A project missing from the list has no repository key to fall back on.
-        mocks.projectState.projects = [];
-      },
-      "The selected project is missing its repository key.",
-    ],
+    ["project", () => seedProjects([]), "The selected project is missing its repository key."],
     [
       "local path",
-      () => {
-        mocks.projectState.projects = [{ id: "project-1", repoKey: "repo-1", workspaces: [] }];
-      },
+      () => seedProjects([{ id: "project-1", localPath: "" }]),
       "The selected project is missing its local path.",
     ],
-  ])("rejects when the %s prerequisite is missing", async (_prerequisite, setup, message) => {
-    setup();
-
-    await expect(
-      createWorkspace({ projectId: "project-1", name: "new-workspace", sourceBranch: "main" }),
-    ).rejects.toThrow(message);
-    expect(mocks.createWorkspace).not.toHaveBeenCalled();
+  ])("rejects without a %s", async (_prerequisite, remove, message) => {
+    remove();
+    await expect(createWorkspace(input)).rejects.toThrow(message);
+    expect(mocks.create).not.toHaveBeenCalled();
   });
 
-  it("accepts creation without adding or activating a renderer workspace row", async () => {
-    mocks.projectState.projects = [
-      { id: "project-1", repoKey: "repo-1", workspaces: [{ kind: "primary", localPath: "/projects/one" }] },
-    ];
-    mocks.createWorkspace.mockResolvedValue({ id: "workspace-created" });
-
-    await expect(
-      createWorkspace({ projectId: "project-1", name: "new-workspace", sourceBranch: "main" }),
-    ).resolves.toBe("workspace-created");
-
-    expect(mocks.startWorkspaceCreateProgress).toHaveBeenCalledWith("workspace-created");
-    expect(mocks.addWorkspace).not.toHaveBeenCalled();
-    expect(mocks.activateWorkspace).not.toHaveBeenCalled();
+  it("rejects without a source branch", async () => {
+    await expect(createWorkspace({ ...input, sourceBranch: " " })).rejects.toThrow("Select a source branch");
   });
 
-  it("passes a Local Task ID to the daemon-owned create workflow with the long create timeout", async () => {
-    mocks.projectState.projects = [
-      { id: "project-1", repoKey: "repo-1", workspaces: [{ kind: "primary", localPath: "/projects/one" }] },
-    ];
-    mocks.createWorkspace.mockResolvedValue({ id: "workspace-created" });
+  it("asks the daemon and tracks progress, leaving the rows and the selection to the list refresh", async () => {
+    workspaceSelectionStore.setState({ activeWorkspaceId: "existing", activeProjectId: "project-1" });
 
-    await createWorkspace({ projectId: "project-1", name: "task-one", sourceBranch: "main", localTaskId: "task-1" });
+    await expect(createWorkspace(input)).resolves.toBe("workspace-created");
 
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: "org-1",
+        projectId: "project-1",
+        repoKey: "repo-1",
+        workspaceName: "feature-a",
+        sourcePath: "/projects/one",
+        sourceBranch: "main",
+        targetBranch: "feature-a",
+        contextEnabled: true,
+      }),
+    );
+    expect(workspaceCreateProgressStore.getState().progressByWorkspaceId["workspace-created"]).toMatchObject({
+      isComplete: false,
+    });
+    expect(getWorkspaces().map((workspace) => workspace.id)).toEqual(["project-1-primary"]);
+    expect(workspaceSelectionStore.getState().activeWorkspaceId).toBe("existing");
+  });
+
+  it("passes the Local Task id and allows the daemon a long time to answer", async () => {
+    await createWorkspace({ ...input, localTaskId: "task-1" });
     expect(daemonClient.call).toHaveBeenCalledWith(
       "workspace.create",
       expect.objectContaining({ localTaskId: "task-1" }),
@@ -109,15 +96,9 @@ describe("createWorkspace", () => {
     );
   });
 
-  it("rejects when a requested node cannot be used", async () => {
-    mocks.projectState.projects = [
-      { id: "project-1", repoKey: "repo-1", workspaces: [{ kind: "primary", localPath: "/projects/one" }] },
-    ];
-    mocks.createWorkspace.mockRejectedValue(new Error("Selected node is offline"));
-
-    await expect(
-      createWorkspace({ projectId: "project-1", name: "new-workspace", sourceBranch: "main", nodeId: "node-1" }),
-    ).rejects.toThrow("Selected node is offline");
-    expect(mocks.startWorkspaceCreateProgress).not.toHaveBeenCalled();
+  it("rejects and tracks nothing when the daemon does not accept", async () => {
+    mocks.create.mockRejectedValue(new Error("Selected node is offline"));
+    await expect(createWorkspace(input)).rejects.toThrow("Selected node is offline");
+    expect(workspaceCreateProgressStore.getState().progressByWorkspaceId).toEqual({});
   });
 });

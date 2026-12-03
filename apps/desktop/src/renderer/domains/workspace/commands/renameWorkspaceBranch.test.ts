@@ -18,7 +18,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("workspace branch rename command", () => {
+describe("renameWorkspaceBranch", () => {
   it("renames one managed workspace branch through backend and store", async () => {
     seedWorkspaces([
       {

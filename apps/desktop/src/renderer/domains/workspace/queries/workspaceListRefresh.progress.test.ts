@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
-import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "@renderer/domains/workspace/queries/workspaceListRefresh";
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
+import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceListRefresh";
 
 const apiMocks = vi.hoisted(() => ({
   listOrganizations: vi.fn(),
@@ -49,7 +49,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("loadWorkspaceSnapshot progress reconciliation", () => {
+describe("refreshWorkspaceLists progress reconciliation", () => {
   it("clears stale create progress for hydrated active workspaces", async () => {
     followWorkspaceListChanges();
     sessionStore.setState({

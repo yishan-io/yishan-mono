@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { updateCachedProjects } from "@renderer/domains/workspace";
+import { getProjects } from "@renderer/domains/workspace/state/projectLookups";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { toastStore } from "@renderer/toast/toastStore";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -259,11 +260,7 @@ describe("TaskHubView folder projects", () => {
 
     expect(screen.getByText("My Folder")).toBeTruthy();
     // A project list reload without workspaces leaves the folders alone.
-    act(() =>
-      updateCachedProjects((draft) => {
-        for (const project of draft) project.workspaces = [];
-      }),
-    );
+    act(() => seedProjects(getProjects().map((project) => ({ ...project, workspaces: [] }))));
 
     expect(screen.getByText("My Folder")).toBeTruthy();
     expect(screen.queryByText("folder-workspace-1")).toBeNull();

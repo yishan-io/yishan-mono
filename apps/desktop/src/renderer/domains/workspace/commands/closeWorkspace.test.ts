@@ -54,7 +54,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("workspaceCommands close behavior", () => {
+describe("closeWorkspace", () => {
   it("shows in-app error notification when background workspace close fails", async () => {
     seedWorkspaces([
       {
@@ -191,6 +191,34 @@ describe("workspaceCommands close behavior", () => {
     followWorkspaceListChanges();
     await deleteLocalFolder("folder-1");
     expect(rpcMocks.deleteLocalFolder).toHaveBeenCalledWith({ id: "folder-1" });
+    expect(getWorkspaces()).toEqual([]);
+  });
+
+  it("forwards removeBranch option to backend close", async () => {
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        organizationId: "org-1",
+        projectId: "repo-1",
+        name: "Feature A",
+        branch: "feature-a",
+        sourceBranch: "main",
+        localPath: "",
+      },
+    ]);
+    closeWorkspace("workspace-1", { removeBranch: true });
+    await vi.waitFor(() => {
+      expect(rpcMocks.closeWorkspace).toHaveBeenCalledWith({
+        workspaceId: "workspace-1",
+        organizationId: "org-1",
+        projectId: "repo-1",
+        branch: "feature-a",
+        removeBranch: true,
+        forceWorktree: true,
+        forceBranch: true,
+        postHook: "",
+      });
+    });
     expect(getWorkspaces()).toEqual([]);
   });
 });
