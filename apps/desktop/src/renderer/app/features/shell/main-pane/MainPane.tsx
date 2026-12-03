@@ -12,10 +12,10 @@ import {
 import { isFolderWorkspace, supportsGitFeatures, useSelectedWorkspace } from "@renderer/domains/workspace";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
 import { useEffect, useMemo } from "react";
-import { LaunchView } from "../../launch/LaunchView";
 import { RightArea } from "../right-pane/RightArea";
 import { ErrorPane } from "./ErrorPane";
 import { TitleBar } from "./TitleBar";
+import { LaunchView } from "./launch/LaunchView";
 
 /** Renders the primary workspace pane with split-pane tabbed content, per-tab views, and pane visibility controls. */
 export function MainPane() {

@@ -250,7 +250,7 @@ vi.mock("@renderer/ui/file/UnsupportedFileView", () => ({
   ),
 }));
 
-vi.mock("../../launch/LaunchView", () => ({
+vi.mock("./launch/LaunchView", () => ({
   LaunchView: () => <div data-testid="launch-view" />,
 }));
 

@@ -6,7 +6,7 @@ import { useWorkspace, workspaceCreateProgressStore } from "@renderer/domains/wo
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { useTranslation } from "react-i18next";
 import { LuGlobe, LuPencil, LuSearch, LuSparkles, LuSquareTerminal } from "react-icons/lu";
-import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
+import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
 import { type LaunchAction, LaunchActions } from "./LaunchActions";
 import { PreparingWorkspace } from "./PreparingWorkspace";
 

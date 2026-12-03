@@ -65,7 +65,7 @@ vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "darwin",
 }));
 
-vi.mock("../../../shortcuts/shortcutDisplay", () => ({
+vi.mock("../../../../../shortcuts/shortcutDisplay", () => ({
   getShortcutDisplayLabelById: (id: string) => {
     if (id === "open-terminal") {
       return "⌘+T";
@@ -81,13 +81,13 @@ vi.mock("../../../shortcuts/shortcutDisplay", () => ({
   },
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceCreateProgressStore", () => ({
+vi.mock("../../../../../domains/workspace/state/workspaceCreateProgressStore", () => ({
   workspaceCreateProgressStore: (selector: (state: { progressByWorkspaceId: Record<string, unknown> }) => unknown) =>
     selector({ progressByWorkspaceId: mocks.progressByWorkspaceId }),
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
-  (await import("../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+vi.mock("../../../../../domains/workspace/state/workspaceLookups", async () =>
+  (await import("../../../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
     () => mocks.workspaces as never,
   ),
 );

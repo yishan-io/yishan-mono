@@ -8,7 +8,7 @@ import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
 import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuPanelLeft } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
-import { DaemonVersionWarning } from "../../launch/DaemonVersionWarning";
+import { DaemonVersionWarning } from "./DaemonVersionWarning";
 import { useIsFullscreen } from "./useIsFullscreen";
 
 /** The main pane title bar: project and workspace selectors, commands, ports and pane toggle. */

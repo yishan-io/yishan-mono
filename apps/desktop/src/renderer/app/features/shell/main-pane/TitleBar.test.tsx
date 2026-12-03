@@ -86,7 +86,7 @@ vi.mock("react-router-dom", () => ({
   useInRouterContext: () => true,
 }));
 
-vi.mock("../../launch/DaemonVersionWarning", () => ({
+vi.mock("./DaemonVersionWarning", () => ({
   DaemonVersionWarning: () => null,
 }));
 
