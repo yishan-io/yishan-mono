@@ -1,6 +1,6 @@
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
-import { isFolderWorkspace } from "./local-folder/localFolder";
+import { isFolderWorkspace } from "./localFolder";
 
 /**
  * Workspace feature vocabulary. Workspaces are the daemon's WorkspaceRecord;

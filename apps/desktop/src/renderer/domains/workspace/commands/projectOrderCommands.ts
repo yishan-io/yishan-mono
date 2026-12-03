@@ -1,6 +1,6 @@
 import { sessionStore } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
-import { moveId } from "../projectRules";
+import { moveId } from "../project/projectRules";
 import { getProjects } from "../state/projectLookups";
 import { updateCachedProjects } from "./projectCache";
 

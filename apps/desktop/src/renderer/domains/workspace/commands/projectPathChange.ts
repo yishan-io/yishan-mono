@@ -1,7 +1,7 @@
 import { sessionStore } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
-import { projectPath } from "../projectRules";
+import { projectPath } from "../project/projectRules";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { updateCachedProjects } from "./projectCache";
 

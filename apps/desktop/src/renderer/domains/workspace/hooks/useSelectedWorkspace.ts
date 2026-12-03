@@ -1,9 +1,9 @@
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
-import { isFolderWorkspace } from "../local-folder/localFolder";
+import { isFolderWorkspace } from "../project/localFolder";
+import { resolveWorkspaceProjectId } from "../project/workspaceProject";
 import { useProject } from "../state/projectLookups";
 import { useWorkspace } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
-import { resolveWorkspaceProjectId } from "../workspaceTypes";
 
 /**
  * The selected workspace and its project, or the selected project when it has

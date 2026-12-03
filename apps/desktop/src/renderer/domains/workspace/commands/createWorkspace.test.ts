@@ -34,7 +34,7 @@ vi.mock("../state/workspaceSettingsStore", () => ({
   workspaceSettingsStore: { getState: () => ({ isDefaultContextEnabled: true }) },
 }));
 
-import { createWorkspace } from "./workspaceCreateCommand";
+import { createWorkspace } from "./createWorkspace";
 
 beforeAll(async () => {
   const { initI18n, i18n } = await import("@renderer/i18n");

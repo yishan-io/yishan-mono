@@ -2,7 +2,7 @@ import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copyProjectTaskPrefix, ensureProjectTaskPrefix } from "../../commands/projectCommands";
+import { copyProjectTaskPrefix, ensureProjectTaskPrefix } from "../../commands/projectTaskPrefix";
 
 type Props = {
   projectId: string;

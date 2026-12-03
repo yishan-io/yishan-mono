@@ -1,8 +1,8 @@
+import { resolveWorkspaceAfterClose } from "../navigation/closeSelection";
+import { resolveWorkspaceProjectId } from "../project/workspaceProject";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { getNavigatorWorkspaceIds } from "../state/workspaceOrder";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
-import { resolveWorkspaceProjectId } from "../workspaceTypes";
-import { resolveWorkspaceAfterClose } from "./workspaceCloseSelection";
 
 /**
  * Moves the selection off a workspace about to be removed, to its navigator

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { sessionStore } from "@renderer/domains/session/state/sessionStore";
-import { createProject } from "@renderer/domains/workspace/commands/projectCommands";
+import { createProject } from "@renderer/domains/workspace/commands/createProject";
 import { projectStore } from "@renderer/domains/workspace/state/projectStore";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

@@ -4,7 +4,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { deleteProject } from "../../commands/projectCommands";
+import { deleteProject } from "../../commands/deleteProject";
 import { getProject } from "../../state/projectLookups";
 
 type Props = {

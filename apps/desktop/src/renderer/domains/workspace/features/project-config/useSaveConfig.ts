@@ -3,7 +3,7 @@ import { findProjectIconOption } from "@renderer/ui/project/projectIcons";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
-import { updateProjectConfig } from "../../commands/projectCommands";
+import { updateProjectConfig } from "../../commands/updateProjectConfig";
 import { type ConfigDraft, DEFAULT_ICON_BG_COLOR } from "./useConfigDraft";
 
 type ProjectLike = {

@@ -38,7 +38,7 @@ vi.mock("@renderer/domains/workspace", async () => {
   };
 });
 
-vi.mock("../../commands/projectCommands", () => ({
+vi.mock("../../commands/projectTaskPrefix", () => ({
   copyProjectTaskPrefix: mocked.copyProjectTaskPrefix,
   ensureProjectTaskPrefix: mocked.ensureProjectTaskPrefix,
 }));

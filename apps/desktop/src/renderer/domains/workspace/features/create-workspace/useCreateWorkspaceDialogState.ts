@@ -1,10 +1,10 @@
 import type { BranchDropdownGroups } from "@renderer/ui/git/BranchDropdown";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useEffect, useRef, useState } from "react";
-import { resolveGitBranchPrefix } from "../../naming/branchPrefix";
-import type { GitBranchPrefixMode } from "../../naming/branchPrefix";
-import { useGitAuthorName } from "../../naming/gitAuthorName";
-import { projectDefaultBranch, projectPath } from "../../projectRules";
+import { resolveGitBranchPrefix } from "../../branch-naming/branchPrefix";
+import type { GitBranchPrefixMode } from "../../branch-naming/branchPrefix";
+import { useGitAuthorName } from "../../branch-naming/gitAuthorName";
+import { projectDefaultBranch, projectPath } from "../../project/projectRules";
 import { resolveSourceBranchGroups } from "./createWorkspaceForm";
 import { resolveSourceBranchState, suggestTargetBranchName } from "./workspaceBranchNaming";
 

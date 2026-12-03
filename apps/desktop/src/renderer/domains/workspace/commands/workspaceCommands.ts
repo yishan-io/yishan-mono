@@ -1,5 +1,5 @@
 import { daemonClient } from "@renderer/transport/daemon";
-import { workspaceName } from "../naming/workspaceDisplayNames";
+import { workspaceName } from "../display/workspaceDisplayNames";
 import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 import { updateWorkspace, updateWorkspaceGroup } from "./workspaceCaches";
 

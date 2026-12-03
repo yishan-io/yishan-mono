@@ -20,7 +20,7 @@ const listAgentModels = vi.fn();
 const setIsCreatingWorkspace = vi.fn();
 const resetDraftInputs = vi.fn();
 
-vi.mock("../../commands/workspaceCreateCommand", () => ({
+vi.mock("../../commands/createWorkspace", () => ({
   get createWorkspace() {
     return createWorkspace;
   },
@@ -29,7 +29,7 @@ vi.mock("../../commands/workspaceCreateCommand", () => ({
 vi.mock("@renderer/domains/workspace", async () => {
   const { workspaceSettingsStore } = await import("../../state/workspaceSettingsStore");
   const { useWorkspaceBranchPrefixSettings } = await import("../../hooks/useWorkspaceBranchPrefixSettings");
-  const { resolveGitBranchPrefix } = await import("../../naming/branchPrefix");
+  const { resolveGitBranchPrefix } = await import("../../branch-naming/branchPrefix");
   return {
     workspaceSettingsStore,
     useWorkspaceBranchPrefixSettings,

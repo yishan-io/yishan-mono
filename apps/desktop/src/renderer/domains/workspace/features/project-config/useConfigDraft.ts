@@ -3,7 +3,7 @@ import { findProjectIconOption } from "@renderer/ui/project/projectIcons";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { generateId } from "@shared/ids/generateId";
 import { useEffect, useEffectEvent, useState } from "react";
-import { projectPath } from "../../projectRules";
+import { projectPath } from "../../project/projectRules";
 
 export type CommandDraft = {
   id: string;

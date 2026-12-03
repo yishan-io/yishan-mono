@@ -12,14 +12,11 @@ import { projectStore } from "../state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { workspaceSettingsStore } from "../state/workspaceSettingsStore";
-import {
-  copyProjectTaskPrefix,
-  createProject,
-  deleteProject,
-  ensureProjectTaskPrefix,
-  promoteGitLocalProject,
-  updateProjectConfig,
-} from "./projectCommands";
+import { createProject } from "./createProject";
+import { deleteProject } from "./deleteProject";
+import { copyProjectTaskPrefix, ensureProjectTaskPrefix } from "./projectTaskPrefix";
+import { promoteGitLocalProject } from "./promoteGitLocalProject";
+import { updateProjectConfig } from "./updateProjectConfig";
 
 const clipboardMocks = vi.hoisted(() => ({
   writeClipboardText: vi.fn(),

@@ -8,8 +8,8 @@ import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { projectStore } from "../state/projectStore";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { getWorkspaces } from "../state/workspaceLookups";
-import { closeWorkspace } from "./workspaceCloseCommand";
-import { createWorkspace } from "./workspaceCreateCommand";
+import { closeWorkspace } from "./closeWorkspace";
+import { createWorkspace } from "./createWorkspace";
 
 const rpcMocks = vi.hoisted(() => ({
   createWorkspace: vi.fn(),

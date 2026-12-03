@@ -2,7 +2,7 @@ import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { projectPath } from "../projectRules";
+import { projectPath } from "../project/projectRules";
 import { getProjects } from "../state/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";

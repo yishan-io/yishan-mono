@@ -8,8 +8,8 @@ import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { projectStore } from "../state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { closeWorkspace } from "./closeWorkspace";
 import { deleteLocalFolder } from "./localFolderCommands";
-import { closeWorkspace } from "./workspaceCloseCommand";
 
 const rpcMocks = vi.hoisted(() => ({
   openProject: vi.fn(async () => ({ opened: [], skipped: [], errors: [] })),

@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogTitle, Stack } from "@mui/material";
 import { daemonClient } from "@renderer/transport/daemon";
-import { supportsGitFeatures } from "../../projectRules";
+import { supportsGitFeatures } from "../../project/projectRules";
 import { useProjects, useVisibleProjects } from "../../state/projectLookups";
 
 import { getRendererPlatform } from "@renderer/platform/platform";
@@ -11,8 +11,8 @@ import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { sessionStore } from "@renderer/domains/session";
 import { WorkspaceDialogSubmitButton } from "@renderer/ui/workspace/WorkspaceDialogSubmitButton";
 import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
+import { createWorkspace } from "../../commands/createWorkspace";
 import { openNewWorkspace } from "../../commands/openNewWorkspace";
-import { createWorkspace } from "../../commands/workspaceCreateCommand";
 import { useWorkspaceBranchPrefixSettings } from "../../hooks/useWorkspaceBranchPrefixSettings";
 import { getWorkspaceByWorktreePath, useWorkspaces } from "../../state/workspaceLookups";
 import { ProjectSelect } from "./ProjectSelect";

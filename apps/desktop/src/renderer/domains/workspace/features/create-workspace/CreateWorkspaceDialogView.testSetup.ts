@@ -59,7 +59,7 @@ vi.mock("../../commands/openNewWorkspace", () => ({
   },
 }));
 
-vi.mock("../../commands/workspaceCreateCommand", () => ({
+vi.mock("../../commands/createWorkspace", () => ({
   get createWorkspace() {
     return getMockedCommands().createWorkspace;
   },
@@ -77,7 +77,7 @@ vi.mock("../../commands/workspaceCommands", () => ({
 vi.mock("@renderer/domains/workspace", async () => {
   const { workspaceSettingsStore } = await import("../../state/workspaceSettingsStore");
   const { useWorkspaceBranchPrefixSettings } = await import("../../hooks/useWorkspaceBranchPrefixSettings");
-  const { resolveGitBranchPrefix } = await import("../../naming/branchPrefix");
+  const { resolveGitBranchPrefix } = await import("../../branch-naming/branchPrefix");
   return {
     workspaceSettingsStore,
     useWorkspaceBranchPrefixSettings,

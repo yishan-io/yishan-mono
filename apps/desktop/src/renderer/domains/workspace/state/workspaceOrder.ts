@@ -1,4 +1,4 @@
-import { orderNavigatorWorkspaces } from "../navigatorOrder";
+import { orderNavigatorWorkspaces } from "../navigation/navigatorOrder";
 import { getVisibleProjects } from "./projectLookups";
 import { getWorkspaces } from "./workspaceLookups";
 

@@ -1,7 +1,7 @@
 import { buildWorkspace } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { describe, expect, it } from "vitest";
-import { resolveWorkspaceAfterClose } from "./workspaceCloseSelection";
+import { resolveWorkspaceAfterClose } from "./closeSelection";
 
 function createWorkspace(id: string): WorkspaceRecord {
   return buildWorkspace({

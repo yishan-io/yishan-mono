@@ -184,14 +184,12 @@ vi.mock("../rename-workspace/RenameWorkspaceDialogView", () => ({
     open ? <div data-testid="rename-workspace-dialog" /> : null,
 }));
 
-vi.mock("../../commands/workspaceCloseCommand", () => ({
+vi.mock("../../commands/closeWorkspace", () => ({
   closeWorkspace: mocked.closeWorkspace,
 }));
 
-vi.mock("../../commands/projectCommands", () => ({
-  deleteProject: mocked.deleteProject,
-  updateProjectConfig: vi.fn(),
-}));
+vi.mock("../../commands/deleteProject", () => ({ deleteProject: mocked.deleteProject }));
+vi.mock("../../commands/updateProjectConfig", () => ({ updateProjectConfig: vi.fn() }));
 
 vi.mock("@renderer/ui/project/projectIcons", () => ({
   renderProjectIcon: () => "R",

@@ -1,7 +1,7 @@
 import { Box, MenuItem, Stack, Typography } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
-import { type GitBranchPrefixMode, resolveGitBranchPrefix } from "../../naming/branchPrefix";
-import { useGitAuthorName } from "../../naming/gitAuthorName";
+import { type GitBranchPrefixMode, resolveGitBranchPrefix } from "../../branch-naming/branchPrefix";
+import { useGitAuthorName } from "../../branch-naming/gitAuthorName";
 
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsCompactTextField } from "@renderer/ui/settings/SettingsCompactTextField";
@@ -9,7 +9,7 @@ import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { projectPath } from "../../projectRules";
+import { projectPath } from "../../project/projectRules";
 import { useProjects } from "../../state/projectLookups";
 import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
 import { workspaceSettingsStore } from "../../state/workspaceSettingsStore";

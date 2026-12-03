@@ -5,8 +5,9 @@ import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // @vitest-environment jsdom
-import { deleteProject, updateProjectConfig } from "../commands/projectCommands";
-import { projectPath } from "../projectRules";
+import { deleteProject } from "../commands/deleteProject";
+import { updateProjectConfig } from "../commands/updateProjectConfig";
+import { projectPath } from "../project/projectRules";
 import { getProjects } from "../state/projectLookups";
 import { projectStore } from "../state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";

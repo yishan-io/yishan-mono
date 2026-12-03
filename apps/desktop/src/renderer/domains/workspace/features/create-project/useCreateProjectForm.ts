@@ -1,7 +1,7 @@
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { createProject } from "../../commands/projectCommands";
+import { createProject } from "../../commands/createProject";
 import { deriveDefaultProjectName } from "./createProjectNameDerivation";
 
 type RepoDraft = {

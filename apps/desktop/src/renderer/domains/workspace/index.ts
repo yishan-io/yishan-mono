@@ -14,8 +14,8 @@ export {
   useWorkspaces,
 } from "./state/workspaceLookups";
 
-export { closeWorkspace } from "./commands/workspaceCloseCommand";
-export { createWorkspace } from "./commands/workspaceCreateCommand";
+export { closeWorkspace } from "./commands/closeWorkspace";
+export { createWorkspace } from "./commands/createWorkspace";
 
 export {
   workspaceStatusStore,
@@ -25,12 +25,13 @@ export {
 
 export { startClearSelectedUnread } from "./subscriptions/clearSelectedUnread";
 export { startWorkspaceStatusCleanup, subscribeClosedWorkspaces } from "./subscriptions/closedWorkspaces";
+export { startGitLocalPromotion } from "./subscriptions/gitLocalPromotion";
 export { startWorkspaceListSync } from "./subscriptions/workspaceListSync";
 export { invalidateWorkspaceViews, subscribeWorkspaceViewInvalidation } from "./viewInvalidation";
 export { workspaceSelectionStore } from "./state/workspaceSelectionStore";
 export { startWorkspaceListReloadOnIdentityChange } from "./subscriptions/workspaceScopeReload";
 export { refreshWorkspaceLists } from "./queries/workspaceListRefresh";
-export { resolveLocalWorkspaceIdForProject, resolveWorkspaceProjectId } from "./workspaceTypes";
+export { resolveLocalWorkspaceIdForProject, resolveWorkspaceProjectId } from "./project/workspaceProject";
 
 export {
   workspaceCreateProgressStore,
@@ -43,14 +44,14 @@ export { WorkspaceErrorStateView } from "./features/workspace-status/WorkspaceEr
 export { ScriptOutputDialog } from "./features/workspace-status/ScriptOutputDialog";
 export { startWorkspaceEventHandlers } from "./subscriptions/workspaceEventHandlers";
 export { WorkspaceSettingsView } from "./features/workspace-preferences/WorkspaceSettingsView";
-export { workspaceName, workspaceTitle } from "./naming/workspaceDisplayNames";
+export { workspaceName, workspaceTitle } from "./display/workspaceDisplayNames";
 
-export { isFolderWorkspace } from "./local-folder/localFolder";
+export { isFolderWorkspace } from "./project/localFolder";
 
 export { listWorkspacePullRequests } from "./daemon/workspacePullRequests";
 
 // Projects: a project groups its workspaces (the daemon returns ProjectWithWorkspaces).
-export { isGitWorkspace, projectDefaultBranch, projectPath, supportsGitFeatures } from "./projectRules";
+export { isGitWorkspace, projectDefaultBranch, projectPath, supportsGitFeatures } from "./project/projectRules";
 
 export { projectStore } from "./state/projectStore";
 export {
@@ -81,6 +82,5 @@ export { DeleteProjectDialog } from "./features/project-delete/DeleteProjectDial
 export { useExternalAppMenu } from "./hooks/useExternalAppMenu";
 export { useSelectedWorkspace } from "./hooks/useSelectedWorkspace";
 export { useReportActiveWorkspace } from "./hooks/useReportActiveWorkspace";
-export { useGitLocalProjectPromotion } from "./hooks/useGitLocalProjectPromotion";
 
 export { updateCachedProjects } from "./commands/projectCache";

@@ -6,9 +6,9 @@ import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId"
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { invalidateWorkspaceViews } from "../viewInvalidation";
+import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./openWorkspaceEntries";
 import { selectAfterClose } from "./selectAfterClose";
 import { removeWorkspace, updateLocalFolders } from "./workspaceCaches";
-import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./workspaceWarmupCommand";
 
 /** The workspace row of a folder the daemon just created, as the folder list would hold it. */
 function toFolderRecord(folder: WorkspaceImportLocalPathFolder, nodeId: string | null | undefined): WorkspaceRecord {

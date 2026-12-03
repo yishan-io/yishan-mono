@@ -2,12 +2,12 @@ import { sessionStore } from "@renderer/domains/session";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { projectPath } from "../projectRules";
+import { projectPath } from "../project/projectRules";
 
 // @vitest-environment jsdom
 import { getProjects } from "../state/projectLookups";
 import { getWorkspaces } from "../state/workspaceLookups";
-import { updateProjectConfig } from "./projectCommands";
+import { updateProjectConfig } from "./updateProjectConfig";
 
 const mocks = vi.hoisted(() => ({ projectRpc: vi.fn(), request: vi.fn() }));
 vi.mock("@renderer/transport/daemon", () => ({

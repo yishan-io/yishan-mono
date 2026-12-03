@@ -1,5 +1,5 @@
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { isFolderWorkspace } from "./local-folder/localFolder";
+import { isFolderWorkspace } from "./localFolder";
 
 /**
  * Single gate deciding whether a project supports git-backed features

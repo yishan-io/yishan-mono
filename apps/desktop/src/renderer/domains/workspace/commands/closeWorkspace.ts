@@ -1,12 +1,12 @@
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { workspaceName } from "../naming/workspaceDisplayNames";
+import { workspaceName } from "../display/workspaceDisplayNames";
 import { getProjects } from "../state/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
-import { isFolderWorkspace } from "../local-folder/localFolder";
+import { isFolderWorkspace } from "../project/localFolder";
 import { getWorkspace } from "../state/workspaceLookups";
 import { deleteLocalFolder } from "./localFolderCommands";
 import { selectAfterClose } from "./selectAfterClose";

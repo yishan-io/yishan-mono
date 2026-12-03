@@ -5,8 +5,8 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { closeWorkspace } from "../../commands/workspaceCloseCommand";
-import { workspaceName } from "../../naming/workspaceDisplayNames";
+import { closeWorkspace } from "../../commands/closeWorkspace";
+import { workspaceName } from "../../display/workspaceDisplayNames";
 import { getWorkspace } from "../../state/workspaceLookups";
 
 type Props = {

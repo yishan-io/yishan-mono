@@ -19,6 +19,7 @@ import { createNotificationEventHandlers } from "@renderer/domains/notification"
 import { createTerminalEventHandlers } from "@renderer/domains/terminal";
 import {
   startClearSelectedUnread,
+  startGitLocalPromotion,
   startWorkspaceEventHandlers,
   startWorkspaceListReloadOnIdentityChange,
   startWorkspaceListSync,
@@ -54,6 +55,7 @@ export function startEvents() {
   const stopOverlayOrgSync = startOverlayOrgSync();
   const stopWorkspaceStatusCleanup = startWorkspaceStatusCleanup();
   const stopClearSelectedUnread = startClearSelectedUnread();
+  const stopGitLocalPromotion = startGitLocalPromotion();
   const stopTabSessionSync = startTabSessionSync(tabKinds);
   const stopScopeReload = startWorkspaceListReloadOnIdentityChange();
   const stopProgressingCountSync = startProgressingCountSync();
@@ -67,6 +69,7 @@ export function startEvents() {
     stopOverlayOrgSync();
     stopWorkspaceStatusCleanup();
     stopClearSelectedUnread();
+    stopGitLocalPromotion();
     stopTabSessionSync();
     stopScopeReload();
     stopProgressingCountSync();

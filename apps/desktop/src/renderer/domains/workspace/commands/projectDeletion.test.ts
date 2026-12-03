@@ -10,7 +10,7 @@ import { projectStore } from "../state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { startWorkspaceListSync } from "../subscriptions/workspaceListSync";
-import { deleteProject } from "./projectCommands";
+import { deleteProject } from "./deleteProject";
 
 const mocks = vi.hoisted(() => ({ projectRpc: vi.fn(), request: vi.fn() }));
 vi.mock("@renderer/transport/daemon", () => ({

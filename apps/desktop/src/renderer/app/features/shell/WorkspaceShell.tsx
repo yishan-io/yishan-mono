@@ -2,7 +2,6 @@ import { Box } from "@mui/material";
 import { SidePanesProvider } from "@renderer/app/contracts/sidePanes";
 import { useAllWorkspacesGitSync, useSelectedWorkspaceGitSync } from "@renderer/domains/git";
 import {
-  useGitLocalProjectPromotion,
   useIsProjectsLoaded,
   useProjects,
   useReportActiveWorkspace,
@@ -22,7 +21,6 @@ export function WorkspaceShell() {
   const hasProjects = useProjects().length > 0;
 
   useAllWorkspacesGitSync();
-  useGitLocalProjectPromotion();
   useMenuActions(sidePanes);
   useWorkspaceShortcuts(sidePanes);
   useLoadWorkspaces();

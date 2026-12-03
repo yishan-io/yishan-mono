@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
-import { DEFAULT_GIT_BRANCH_PREFIX_MODE, type GitBranchPrefixMode } from "../naming/branchPrefix";
+import { DEFAULT_GIT_BRANCH_PREFIX_MODE, type GitBranchPrefixMode } from "../branch-naming/branchPrefix";
 
 export const WORKSPACE_SETTINGS_STORE_STORAGE_KEY = "yishan-workspace-settings-store";
 

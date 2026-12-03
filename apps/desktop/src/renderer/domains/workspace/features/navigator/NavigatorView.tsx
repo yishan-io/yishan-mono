@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useRef } from "react";
 import { appHotkeys } from "../../../../shortcuts/appHotkeys";
-import { closeWorkspace } from "../../commands/workspaceCloseCommand";
+import { closeWorkspace } from "../../commands/closeWorkspace";
 import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
 import { useFoldedProjects } from "./folding/useFoldedProjects";
 import { NavigatorPopups, type RenderGitInfo } from "./popups/NavigatorPopups";

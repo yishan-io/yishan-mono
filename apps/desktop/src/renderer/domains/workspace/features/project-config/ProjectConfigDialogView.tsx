@@ -12,10 +12,10 @@ import {
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { isFolderWorkspace } from "../../local-folder/localFolder";
+import { isFolderWorkspace } from "../../project/localFolder";
+import { resolveWorkspaceProjectId } from "../../project/workspaceProject";
 import { useProjects } from "../../state/projectLookups";
 import { useWorkspaces } from "../../state/workspaceLookups";
-import { resolveWorkspaceProjectId } from "../../workspaceTypes";
 import { CommandsSection } from "./CommandsSection";
 import { GeneralSection } from "./GeneralSection";
 import { ScriptsSection } from "./ScriptsSection";

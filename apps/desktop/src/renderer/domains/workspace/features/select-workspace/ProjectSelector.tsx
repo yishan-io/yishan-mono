@@ -6,13 +6,13 @@ import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId"
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuFolder } from "react-icons/lu";
+import { workspaceName } from "../../display/workspaceDisplayNames";
 import { useSelectedWorkspace } from "../../hooks/useSelectedWorkspace";
-import { isFolderWorkspace } from "../../local-folder/localFolder";
-import { workspaceName } from "../../naming/workspaceDisplayNames";
+import { isFolderWorkspace } from "../../project/localFolder";
+import { resolveWorkspaceIdForProject } from "../../project/workspaceProject";
 import { useVisibleProjects } from "../../state/projectLookups";
 import { useWorkspaces } from "../../state/workspaceLookups";
 import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
-import { resolveWorkspaceIdForProject } from "../../workspaceTypes";
 
 /** Shows the active project and picks another one. */
 export function ProjectSelector() {

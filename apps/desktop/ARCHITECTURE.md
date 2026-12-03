@@ -127,7 +127,7 @@ Data that many Domains read outside React follows `domains/workspace`
 - **Loads** use `fetchLatestQuery` (`query/queryClient.ts`): it cancels a fetch of
   the same key still in flight, so the latest load wins.
 - **Local writes** after a successful daemon call go through the Domain's
-  cache commands (`projectSnapshotCache.ts`, `workspaceCaches.ts`): they
+  cache commands (`projectCache.ts`, `workspaceCaches.ts`): they
   cancel the in-flight fetch first, then `setQueryData` with an immer recipe,
   so an older load never overwrites a newer write. Revert the write when the
   daemon call fails. No separate mutation fence is needed.
@@ -138,7 +138,7 @@ Data that many Domains read outside React follows `domains/workspace`
   (`selectAfterClose`). The cache keeps the old reference when new data is
   deeply equal, so an unchanged list does not notify.
 - **Derived data** such as the navigator's workspace order is computed from
-  the cache by a pure function (`workspace/navigatorOrder.ts`), never written
+  the cache by a pure function (`workspace/navigation/navigatorOrder.ts`), never written
   back into a Store from a render effect.
 - **Tests** seed the cache with `seedProjects` / `seedWorkspaces`
   (`state/*Store.testUtils.ts`); the global test setup clears the cache after

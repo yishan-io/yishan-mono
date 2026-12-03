@@ -3,8 +3,8 @@
  * previous selection when it is still shown, otherwise the first shown one.
  */
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { isFolderWorkspace } from "./local-folder/localFolder";
-import { resolveWorkspaceProjectId } from "./workspaceTypes";
+import { isFolderWorkspace } from "../project/localFolder";
+import { resolveWorkspaceProjectId } from "../project/workspaceProject";
 
 /**
  * Keeps the previous selection when its workspace (or local folder) or

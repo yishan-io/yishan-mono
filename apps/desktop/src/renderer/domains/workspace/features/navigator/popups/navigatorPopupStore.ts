@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import { isFolderWorkspace } from "../../../local-folder/localFolder";
-import { supportsGitFeatures } from "../../../projectRules";
+import { isFolderWorkspace } from "../../../project/localFolder";
+import { supportsGitFeatures } from "../../../project/projectRules";
 import { getProject, getVisibleProjects } from "../../../state/projectLookups";
 import { getWorkspace } from "../../../state/workspaceLookups";
 import { workspaceSelectionStore } from "../../../state/workspaceSelectionStore";

@@ -8,7 +8,7 @@ import { projectStore } from "../state/projectStore";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
-import { createWorkspace } from "./workspaceCreateCommand";
+import { createWorkspace } from "./createWorkspace";
 
 const daemonMocks = vi.hoisted(() => ({
   createWorkspace: vi.fn(),

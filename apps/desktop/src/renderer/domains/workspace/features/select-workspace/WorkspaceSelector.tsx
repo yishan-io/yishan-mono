@@ -4,14 +4,14 @@ import { SearchMenu } from "@renderer/ui/common/SearchMenu";
 import { getNotificationColor } from "@renderer/ui/notification/notificationTone";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { workspaceName } from "../../display/workspaceDisplayNames";
+import { workspaceTone } from "../../display/workspaceTone";
 import { useSelectedWorkspace } from "../../hooks/useSelectedWorkspace";
-import { isFolderWorkspace } from "../../local-folder/localFolder";
-import { workspaceName } from "../../naming/workspaceDisplayNames";
+import { isFolderWorkspace } from "../../project/localFolder";
+import { resolveWorkspaceProjectId } from "../../project/workspaceProject";
 import { useWorkspaces } from "../../state/workspaceLookups";
 import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
 import { workspaceStatusStore } from "../../state/workspaceStatusStore";
-import { workspaceTone } from "../../workspaceTone";
-import { resolveWorkspaceProjectId } from "../../workspaceTypes";
 import { WorkspaceKindIcon } from "./WorkspaceKindIcon";
 
 /** Shows the active workspace and picks another one of the same project. */

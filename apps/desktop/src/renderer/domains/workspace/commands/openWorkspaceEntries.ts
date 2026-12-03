@@ -1,6 +1,6 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { resolveWorkspaceProjectId } from "../workspaceTypes";
+import { resolveWorkspaceProjectId } from "../project/workspaceProject";
 
 type WorkspaceOpenProjectEntry = {
   workspaceId: string;

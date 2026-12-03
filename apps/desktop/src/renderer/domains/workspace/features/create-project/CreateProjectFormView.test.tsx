@@ -30,9 +30,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../commands/projectCommands", () => ({
-  createProject: mocked.createProject,
-}));
+vi.mock("../../commands/createProject", () => ({ createProject: mocked.createProject }));
 
 function renderForm(props: { onCreated?: () => void } = {}) {
   const queryClient = new QueryClient({

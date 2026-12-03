@@ -1,7 +1,7 @@
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useEffect, useRef, useState } from "react";
 import { renameWorkspace, renameWorkspaceBranch } from "../../commands/workspaceCommands";
-import { workspaceName } from "../../naming/workspaceDisplayNames";
+import { workspaceName } from "../../display/workspaceDisplayNames";
 
 /** The rename dialog's name and branch drafts, and their submission. */
 export function useRenameWorkspaceDialogState({
