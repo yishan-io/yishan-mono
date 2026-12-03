@@ -1,6 +1,6 @@
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { projectPath } from "../project/projectRules";
-import { getProject } from "./projectLookups";
+import { getProject } from "../state/projectLookups";
+import { projectPath } from "./projectRules";
 
 /** Whether a workspace is shown as its project's local checkout. */
 export function isLocalCheckout(workspace: WorkspaceRecord): boolean {

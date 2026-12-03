@@ -14,7 +14,7 @@ import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { useTranslation } from "react-i18next";
 import { useProjects } from "../../state/projectLookups";
-import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
+import { workspaceStore } from "../../state/workspaceStore";
 
 const GIT_WORKSPACE_PREFIX_SELECT_WIDTH = 200;
 const GIT_WORKSPACE_CUSTOM_PREFIX_WIDTH = 140;
@@ -26,7 +26,7 @@ const PREVIEW_BRANCH_SUFFIX = "dev-123-settings-polish";
 export function GitWorkspaceSettingsView() {
   const { t } = useTranslation();
   const projects = useProjects();
-  const selectedProjectId = workspaceSelectionStore((state) => state.activeProjectId);
+  const selectedProjectId = workspaceStore((state) => state.activeProjectId);
   const settings = usePreference(workspacePreference);
   const prefixMode = settings?.prefixMode ?? "none";
   const previewRepo = projects.find((repo) => repo.id === selectedProjectId) ?? projects[0];

@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { layoutStore } from "../../../app/state/layoutStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { getWorkspaces } from "../state/workspaceLookups";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStore } from "../state/workspaceStore";
 import { closeWorkspace } from "./closeWorkspace";
 import { deleteLocalFolder } from "./localFolderCommands";
 
@@ -36,7 +36,7 @@ vi.mock("@renderer/transport/daemon", async () => {
 
 const initialLayoutStoreState = layoutStore.getState();
 const initialSessionStoreState = sessionStore.getState();
-const initialSelectionState = workspaceSelectionStore.getState();
+const initialWorkspaceState = workspaceStore.getState();
 
 beforeAll(async () => {
   const { initI18n, i18n } = await import("@renderer/i18n");
@@ -47,7 +47,7 @@ beforeAll(async () => {
 afterEach(() => {
   layoutStore.setState(initialLayoutStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
-  workspaceSelectionStore.setState(initialSelectionState, true);
+  workspaceStore.setState(initialWorkspaceState, true);
   vi.clearAllMocks();
 });
 

@@ -2,13 +2,12 @@ import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { resolveNavigationSelection } from "../navigation/navigationSelection";
 import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
-import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { getWorkspaces, isWorkspaceListLoaded } from "../state/workspaceLookups";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStore } from "../state/workspaceStore";
 
 /** Keeps the navigation selection on a project and workspace that are still shown. */
 function reconcileNavigationSelection(projects: ProjectWithWorkspaces[], workspaces: WorkspaceRecord[]): void {
-  const navigation = workspaceSelectionStore.getState();
+  const navigation = workspaceStore.getState();
   const selection = resolveNavigationSelection({
     projects,
     workspaces,
@@ -16,22 +15,14 @@ function reconcileNavigationSelection(projects: ProjectWithWorkspaces[], workspa
     previousSelectedProjectId: navigation.activeProjectId,
     previousSelectedWorkspaceId: navigation.activeWorkspaceId,
   });
-
-  if (selection.selectedProjectId !== navigation.activeProjectId) {
-    navigation.setActiveProjectId(selection.selectedProjectId);
-  }
-
-  if (selection.selectedWorkspaceId !== navigation.activeWorkspaceId) {
-    navigation.setActiveWorkspaceId(selection.selectedWorkspaceId);
-  }
+  navigation.setSelection({ projectId: selection.selectedProjectId, workspaceId: selection.selectedWorkspaceId });
 }
 
 /**
  * Follows the loaded workspace list, whatever changed it (a refetch, a close,
- * a deletion, a daemon event): the navigation selection moves off projects
- * and workspaces that are no longer shown, and the create progress of
- * workspaces that are now ready is cleared. Nothing runs until the list is
- * loaded, so tabs restored at start survive until the first load.
+ * a deletion, a daemon event): the selection moves off projects and
+ * workspaces that are no longer shown. Nothing runs until the list is loaded,
+ * so tabs restored at start survive until the first load.
  */
 export function startWorkspaceListSync(): () => void {
   // A list already loaded is the baseline; at app start nothing is loaded yet.
@@ -41,13 +32,9 @@ export function startWorkspaceListSync(): () => void {
     if (!isWorkspaceListLoaded()) return;
     const workspaces = getWorkspaces();
     const projects = getProjects();
-    const workspacesChanged = workspaces !== previous;
-    if (!workspacesChanged && projects === previousProjects) return;
+    if (workspaces === previous && projects === previousProjects) return;
     previous = workspaces;
     previousProjects = projects;
-    // Select a replacement before removing the tabs of a closed workspace.
     reconcileNavigationSelection(projects, workspaces);
-    if (!workspacesChanged) return;
-    workspaceCreateProgressStore.getState().reconcileHydratedWorkspaceCreateProgress(workspaces);
   });
 }

@@ -1,5 +1,5 @@
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 import { MetadataField } from "@renderer/ui/task/MetadataField";
@@ -74,7 +74,7 @@ export function LocationFields({ task }: Props) {
                     <ButtonBase
                       data-testid="local-task-workspace-navigation"
                       onClick={() =>
-                        workspaceSelectionStore.getState().activateWorkspace({
+                        workspaceStore.getState().activateWorkspace({
                           workspaceId: workspaceDisplay.id,
                           projectId: workspaceDisplay.projectId,
                         })

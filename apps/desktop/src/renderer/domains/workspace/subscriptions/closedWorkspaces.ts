@@ -1,7 +1,7 @@
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { getWorkspaces, isWorkspaceListLoaded } from "../state/workspaceLookups";
-import { workspaceStatusStore } from "../state/workspaceStatusStore";
+import { workspaceStore } from "../state/workspaceStore";
 
 const scopeKey = () => {
   const scope = getQueryScope();
@@ -29,5 +29,5 @@ export function subscribeClosedWorkspaces(onClosed: (workspaceIds: Set<string>) 
 
 /** Drops the status of closed workspaces. */
 export function startWorkspaceStatusCleanup(): () => void {
-  return subscribeClosedWorkspaces((ids) => workspaceStatusStore.getState().forgetWorkspaces(ids));
+  return subscribeClosedWorkspaces((ids) => workspaceStore.getState().forgetWorkspaces(ids));
 }

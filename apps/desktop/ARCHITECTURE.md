@@ -131,7 +131,7 @@ Data that many Domains read outside React follows `domains/workspace`
   cancel the in-flight fetch first, then `setQueryData` with an immer recipe,
   so an older load never overwrites a newer write. Revert the write when the
   daemon call fails. No separate mutation fence is needed.
-- **Reacting to changes** of the cached list (tab cleanup, create progress) is
+- **Reacting to changes** of the cached list (tab cleanup, the selection) is
   a Subscription on the query cache (`workspace/subscriptions/workspaceListSync.ts`),
   not code in each command. Query cache listeners run synchronously, so a
   command changes the selection *before* it writes the cache

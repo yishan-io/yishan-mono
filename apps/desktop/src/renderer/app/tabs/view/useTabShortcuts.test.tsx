@@ -29,7 +29,7 @@ vi.mock("@renderer/domains/agent", () => ({
 }));
 vi.mock("@renderer/domains/workspace", () => ({
   getWorkspaces: () => [{ id: "w1", localPath: "/repo" }],
-  workspaceSelectionStore: { getState: () => ({ activeWorkspaceId: "w1" }) },
+  workspaceStore: { getState: () => ({ activeWorkspaceId: "w1" }) },
 }));
 
 const TABS = [

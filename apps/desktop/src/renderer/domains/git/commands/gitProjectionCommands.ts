@@ -3,7 +3,7 @@ import {
   getWorkspace,
   isFolderWorkspace,
   isGitWorkspace,
-  workspaceStatusStore,
+  workspaceStore,
 } from "@renderer/domains/workspace";
 
 /**
@@ -95,7 +95,7 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
     if (!branchSummary) {
       // No source branch configured — fall back to uncommitted-only count.
       gitProjectionStore.getState().setWorkspaceGitChangesCount(workspaceId, uncommittedCount);
-      workspaceStatusStore.getState().setChangeTotals(workspaceId, uncommittedTotals);
+      workspaceStore.getState().setChangeTotals(workspaceId, uncommittedTotals);
       return;
     }
 
@@ -106,7 +106,7 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
     };
 
     gitProjectionStore.getState().setWorkspaceGitChangesCount(workspaceId, combinedCount);
-    workspaceStatusStore.getState().setChangeTotals(workspaceId, combinedTotals);
+    workspaceStore.getState().setChangeTotals(workspaceId, combinedTotals);
   } catch (error) {
     if (isWorkspaceNotFoundError(error)) {
       return;

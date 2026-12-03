@@ -8,7 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fileSessionKey, fileSessionStore } from "../../../../domains/files/state/fileSessionStore";
-import { workspaceStatusStore } from "../../../../domains/workspace/state/workspaceStatusStore";
+import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import type { SplitPaneNode } from "../../../tabs/state/split-pane";
 import { MainPane } from "./MainPane";
 
@@ -79,12 +79,15 @@ vi.mock("../../../../domains/workspace/state/workspaceLookups", async () =>
     () => mocked.workspaceStore((state) => state.workspaces) as never,
   ),
 );
-vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
+vi.mock("@renderer/domains/workspace/state/workspaceStore", async (importOriginal) => {
   const navStore = vi.fn((selector: (state: Record<string, unknown>) => unknown) =>
     selector({
       activeProjectId: mocked.stateRef.current.selectedProjectId ?? "",
       activeWorkspaceId: mocked.stateRef.current.selectedWorkspaceId ?? "",
       overlayPanel: null,
+      agentStatusByWorkspaceId: {},
+      unreadToneByWorkspaceId: {},
+      ...(mocked.stateRef.current.workspaceStatus as object | undefined),
     }),
   );
   Object.assign(navStore, {
@@ -92,12 +95,6 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
       activeProjectId: mocked.stateRef.current.selectedProjectId ?? "",
       activeWorkspaceId: mocked.stateRef.current.selectedWorkspaceId ?? "",
       overlayPanel: null,
-      setActiveProjectId: vi.fn((projectId: string) => {
-        mocked.stateRef.current.selectedProjectId = projectId;
-      }),
-      setActiveWorkspaceId: vi.fn((workspaceId: string) => {
-        mocked.stateRef.current.selectedWorkspaceId = workspaceId;
-      }),
       activateProject: (...args: unknown[]) => {
         const fn = mocked.stateRef.current.activateProject as ((...a: unknown[]) => unknown) | undefined;
         if (fn) return fn.apply(null, args);
@@ -111,7 +108,10 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
     }),
     setState: vi.fn(),
   });
-  return { workspaceSelectionStore: navStore };
+  return {
+    ...(await importOriginal<typeof import("@renderer/domains/workspace/state/workspaceStore")>()),
+    workspaceStore: navStore,
+  };
 });
 vi.mock("../../../../domains/workspace/state/projectLookups", async () =>
   (await import("../../../../domains/workspace/state/projectLookups.testUtils")).createProjectLookupsMock(
@@ -264,7 +264,6 @@ const initialTerminalSessionState = terminalSessionStore.getState();
 
 afterEach(() => {
   cleanup();
-  workspaceStatusStore.setState({ agentStatusByWorkspaceId: {}, unreadToneByWorkspaceId: {} });
   terminalSessionStore.setState(initialTerminalSessionState, true);
   vi.clearAllMocks();
   layoutStore.setState({ rightPaneTabByWorkspaceId: {} });
@@ -735,11 +734,13 @@ describe("MainPane", () => {
   });
 
   it("keeps a running workspace notification-tinted in the workspace selector", () => {
-    mocked.stateRef.current = buildStoreState(false);
-    workspaceStatusStore.setState({
-      agentStatusByWorkspaceId: { "workspace-1": "running" },
-      unreadToneByWorkspaceId: { "workspace-1": "success" },
-    });
+    mocked.stateRef.current = {
+      ...buildStoreState(false),
+      workspaceStatus: {
+        agentStatusByWorkspaceId: { "workspace-1": "running" },
+        unreadToneByWorkspaceId: { "workspace-1": "success" },
+      },
+    };
 
     render(<MainPane />);
 

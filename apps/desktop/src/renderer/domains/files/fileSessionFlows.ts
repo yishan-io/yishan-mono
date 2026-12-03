@@ -1,4 +1,4 @@
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import {
   isAudioFile,
@@ -31,7 +31,7 @@ function isMediaFile(path: string): boolean {
  * Returns the session key (the tab id), or null when there is no workspace or path.
  */
 export function openWorkspaceFile(input: OpenWorkspaceFileInput): string | null {
-  const workspaceId = input.workspaceId ?? workspaceSelectionStore.getState().activeWorkspaceId;
+  const workspaceId = input.workspaceId ?? workspaceStore.getState().activeWorkspaceId;
   if (!workspaceId || !input.path.trim()) return null;
   const media = isMediaFile(input.path);
   return fileSessionStore.getState().open({

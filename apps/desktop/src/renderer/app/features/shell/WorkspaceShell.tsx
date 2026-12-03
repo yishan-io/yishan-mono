@@ -5,7 +5,7 @@ import {
   useIsProjectsLoaded,
   useProjects,
   useReportActiveWorkspace,
-  workspaceSelectionStore,
+  workspaceStore,
 } from "@renderer/domains/workspace";
 import { OnboardingView } from "../onboarding/OnboardingView";
 import { PanesLayout } from "./PanesLayout";
@@ -16,7 +16,7 @@ import { useSidePaneState } from "./useSidePaneState";
 
 /** The workspace page of a signed-in user: loads the workspaces, then shows the panes, or onboarding without projects. */
 export function WorkspaceShell() {
-  const sidePanes = useSidePaneState(workspaceSelectionStore((state) => state.activeWorkspaceId));
+  const sidePanes = useSidePaneState(workspaceStore((state) => state.activeWorkspaceId));
   const isProjectsLoaded = useIsProjectsLoaded();
   const hasProjects = useProjects().length > 0;
 

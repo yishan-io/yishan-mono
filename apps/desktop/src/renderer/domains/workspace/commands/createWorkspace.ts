@@ -4,7 +4,7 @@ import { projectPath } from "../project/projectRules";
 import { getProject } from "../state/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";
-import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
+import { workspaceStore } from "../state/workspaceStore";
 
 type CreateWorkspaceInput = {
   projectId: string;
@@ -54,6 +54,6 @@ export async function createWorkspace(input: CreateWorkspaceInput): Promise<stri
     },
     WORKSPACE_CREATE_TIMEOUT_MS,
   );
-  workspaceCreateProgressStore.getState().startWorkspaceCreateProgress(workspaceId);
+  workspaceStore.getState().startCreateSteps(workspaceId);
   return workspaceId;
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -77,7 +77,7 @@ describe("JobDialog", () => {
 
   it("submits with the selected project default on this daemon's node", async () => {
     sessionStore.setState({ selectedOrganizationId: "org-1", daemonId: "node-daemon" });
-    workspaceSelectionStore.setState({
+    workspaceStore.setState({
       activeProjectId: "project-2",
     });
     mocked.createScheduledJob.mockResolvedValue({ id: "job-new" });

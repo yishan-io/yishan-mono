@@ -2,7 +2,7 @@ import { agentSessionStore } from "@renderer/domains/agent";
 import { openBrowser, reloadWebview } from "@renderer/domains/browser";
 import { createNewWhiteboard } from "@renderer/domains/files";
 import { terminalSessionStore } from "@renderer/domains/terminal";
-import { getWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { getWorkspaces, workspaceStore } from "@renderer/domains/workspace";
 import { useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { useTranslation } from "react-i18next";
 import { TAB_INDEX_HOTKEYS, appHotkeys } from "../../../shortcuts/appHotkeys";
@@ -15,7 +15,7 @@ import { closeTab } from "../tabActions";
 import { requestTabFocus } from "../tabFocus";
 
 function getActiveWorkspaceId(): string {
-  return workspaceSelectionStore.getState().activeWorkspaceId;
+  return workspaceStore.getState().activeWorkspaceId;
 }
 
 function getSelectedTab() {

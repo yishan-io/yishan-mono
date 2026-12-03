@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStore } from "../state/workspaceStore";
 import { openNewWorkspace } from "./openNewWorkspace";
 
 const refresh = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("../queries/workspaceListRefresh", () => ({ refreshWorkspaceLists: refresh }));
 
-const initialSelection = workspaceSelectionStore.getState();
+const initialWorkspaceState = workspaceStore.getState();
 
 afterEach(() => {
-  workspaceSelectionStore.setState(initialSelection, true);
+  workspaceStore.setState(initialWorkspaceState, true);
   vi.restoreAllMocks();
 });
 
@@ -23,11 +23,11 @@ describe("openNewWorkspace", () => {
     );
 
     const opened = openNewWorkspace("workspace-2", "project-1");
-    expect(workspaceSelectionStore.getState().activeWorkspaceId).toBe("");
+    expect(workspaceStore.getState().activeWorkspaceId).toBe("");
 
     finishRefresh();
     await opened;
-    expect(workspaceSelectionStore.getState()).toMatchObject({
+    expect(workspaceStore.getState()).toMatchObject({
       activeWorkspaceId: "workspace-2",
       activeProjectId: "project-1",
     });
@@ -39,6 +39,6 @@ describe("openNewWorkspace", () => {
 
     await openNewWorkspace("workspace-2", "project-1");
 
-    expect(workspaceSelectionStore.getState().activeWorkspaceId).toBe("");
+    expect(workspaceStore.getState().activeWorkspaceId).toBe("");
   });
 });

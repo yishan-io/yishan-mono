@@ -51,8 +51,8 @@ const navMock = vi.hoisted(() => {
   };
 });
 
-vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
-  workspaceSelectionStore: navMock.navStore,
+vi.mock("@renderer/domains/workspace/state/workspaceStore", () => ({
+  workspaceStore: navMock.navStore,
 }));
 vi.mock("react-i18next", () => ({
   initReactI18next: {

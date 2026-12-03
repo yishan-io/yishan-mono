@@ -7,7 +7,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { projectPrimaryWorkspace } from "../project/projectRules";
 import { pickRandomProjectColor, pickRandomProjectIcon } from "../project/randomProjectLook";
 import { getWorkspaces } from "../state/workspaceLookups";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStore } from "../state/workspaceStore";
 import { invalidateWorkspaceViews } from "../viewInvalidation";
 import { applyLocalFolderImport } from "./localFolderCommands";
 import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./openWorkspaceEntries";
@@ -70,7 +70,7 @@ export async function createProject(input: {
     await refreshProjects();
     if (isLocalSource) await openPrimaryWorkspaces(project, organizationId);
     if (!scope.isCurrent()) return;
-    workspaceSelectionStore.getState().activateProject({
+    workspaceStore.getState().activateProject({
       projectId: project.id,
       workspaceId: projectPrimaryWorkspace(project)?.id ?? "",
     });

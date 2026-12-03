@@ -5,9 +5,8 @@ import { initI18n } from "@renderer/i18n";
 import { daemonClient } from "@renderer/transport/daemon";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetSeededProjects, seedProjects } from "../state/projectStore.testUtils";
-import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { getWorkspaces } from "../state/workspaceLookups";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStore } from "../state/workspaceStore";
 import { createWorkspace } from "./createWorkspace";
 
 const mocks = vi.hoisted(() => ({ create: vi.fn() }));
@@ -17,8 +16,7 @@ vi.mock("@renderer/transport/daemon", async () => {
 });
 
 const initialSession = sessionStore.getState();
-const initialSelection = workspaceSelectionStore.getState();
-const initialProgress = workspaceCreateProgressStore.getState();
+const initialWorkspaceState = workspaceStore.getState();
 
 beforeAll(async () => {
   await initI18n();
@@ -33,8 +31,7 @@ beforeEach(() => {
 afterEach(() => {
   resetSeededProjects();
   sessionStore.setState(initialSession, true);
-  workspaceSelectionStore.setState(initialSelection, true);
-  workspaceCreateProgressStore.setState(initialProgress, true);
+  workspaceStore.setState(initialWorkspaceState, true);
   vi.clearAllMocks();
 });
 
@@ -64,7 +61,7 @@ describe("createWorkspace", () => {
   });
 
   it("asks the daemon and tracks progress, leaving the rows and the selection to the list refresh", async () => {
-    workspaceSelectionStore.setState({ activeWorkspaceId: "existing", activeProjectId: "project-1" });
+    workspaceStore.setState({ activeWorkspaceId: "existing", activeProjectId: "project-1" });
 
     await expect(createWorkspace(input)).resolves.toBe("workspace-created");
 
@@ -80,11 +77,9 @@ describe("createWorkspace", () => {
         contextEnabled: true,
       }),
     );
-    expect(workspaceCreateProgressStore.getState().progressByWorkspaceId["workspace-created"]).toMatchObject({
-      isComplete: false,
-    });
+    expect(workspaceStore.getState().createStepsByWorkspaceId["workspace-created"]).toHaveLength(4);
     expect(getWorkspaces().map((workspace) => workspace.id)).toEqual(["project-1-primary"]);
-    expect(workspaceSelectionStore.getState().activeWorkspaceId).toBe("existing");
+    expect(workspaceStore.getState().activeWorkspaceId).toBe("existing");
   });
 
   it("passes the Local Task id and allows the daemon a long time to answer", async () => {
@@ -99,6 +94,6 @@ describe("createWorkspace", () => {
   it("rejects and tracks nothing when the daemon does not accept", async () => {
     mocks.create.mockRejectedValue(new Error("Selected node is offline"));
     await expect(createWorkspace(input)).rejects.toThrow("Selected node is offline");
-    expect(workspaceCreateProgressStore.getState().progressByWorkspaceId).toEqual({});
+    expect(workspaceStore.getState().createStepsByWorkspaceId).toEqual({});
   });
 });

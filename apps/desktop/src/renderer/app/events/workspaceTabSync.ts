@@ -1,5 +1,5 @@
 import { fileTreeStore } from "@renderer/domains/files";
-import { getWorkspaces, isWorkspaceListLoaded, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { getWorkspaces, isWorkspaceListLoaded, workspaceStore } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { layoutStore } from "../state/layoutStore";
 import { tabStore } from "../tabs/state/tabStore";
@@ -23,7 +23,7 @@ export function startWorkspaceTabSync(): () => void {
     const removedIds = (previous ?? []).map((workspace) => workspace.id).filter((id) => !nextIds.includes(id));
     previous = workspaces;
 
-    const activeWorkspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
+    const activeWorkspaceId = workspaceStore.getState().activeWorkspaceId;
     tabStore.getState().retainWorkspaceTabs(nextIds, activeWorkspaceId);
     tabStore.getState().selectWorkspaceTab(activeWorkspaceId);
     for (const workspaceId of removedIds) layoutStore.getState().forgetWorkspace(workspaceId);
@@ -34,7 +34,7 @@ export function startWorkspaceTabSync(): () => void {
 export function startFileTreeRevealSync(): () => void {
   return fileTreeStore.subscribe((state, previous) => {
     if (state.selectFolderInFileTreeRequestId === previous.selectFolderInFileTreeRequestId) return;
-    const workspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
+    const workspaceId = workspaceStore.getState().activeWorkspaceId;
     layoutStore.getState().setRightPaneHidden(workspaceId, false);
     layoutStore.getState().setRightPaneTab(workspaceId, "files");
   });

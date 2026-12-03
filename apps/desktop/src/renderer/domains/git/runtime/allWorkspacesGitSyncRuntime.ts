@@ -9,7 +9,7 @@
  * because `useSelectedWorkspaceGitSync` handles it.
  */
 
-import { getProjects, getWorkspaces, isGitWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { getProjects, getWorkspaces, isGitWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { refreshWorkspaceGitChanges } from "../commands/gitProjectionCommands";
 import { gitProjectionStore } from "../state/gitProjectionStore";
 
@@ -96,7 +96,7 @@ export function createAllWorkspacesGitSyncRuntime() {
     lastVersionMap = versionByWorktreePath;
 
     const workspaces = getWorkspaces();
-    const selectedWorkspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
+    const selectedWorkspaceId = workspaceStore.getState().activeWorkspaceId;
     const lastSeen = lastSeenVersionByWorktreePath;
     const activeWorkspaceIds = new Set(workspaces.map((workspace) => workspace.id));
     const projectByProjectId = new Map(getProjects().map((project) => [project.id, project]));

@@ -18,7 +18,7 @@ vi.mock("@renderer/transport/daemon", async () => {
 });
 
 vi.mock("@renderer/domains/workspace", () => ({
-  workspaceSelectionStore: { getState: () => ({ activeWorkspaceId: mocks.activeWorkspaceId }) },
+  workspaceStore: { getState: () => ({ activeWorkspaceId: mocks.activeWorkspaceId }) },
 }));
 
 const initial = fileSessionStore.getState();

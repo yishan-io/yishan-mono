@@ -61,8 +61,8 @@ vi.mock("@renderer/domains/workspace/state/workspaceLookups", async () =>
   ),
 );
 
-vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
-  workspaceSelectionStore: mocks.navStore,
+vi.mock("@renderer/domains/workspace/state/workspaceStore", () => ({
+  workspaceStore: mocks.navStore,
 }));
 
 vi.mock("@renderer/platform/platform", () => ({

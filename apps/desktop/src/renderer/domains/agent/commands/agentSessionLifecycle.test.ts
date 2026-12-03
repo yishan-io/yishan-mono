@@ -4,8 +4,7 @@ import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.test
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import { tabStore } from "../../../app/tabs/state/tabStore";
-import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
-import { workspaceStatusStore } from "../../../domains/workspace/state/workspaceStatusStore";
+import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
   recordExplicitlyClosedTerminalTabId,
@@ -138,18 +137,18 @@ function createTerminalSessionChangedHarness() {
 }
 
 const initialTabStoreState = tabStore.getState();
-const initialWorkspaceCreateProgressStoreState = workspaceCreateProgressStore.getState();
+const initialWorkspaceState = workspaceStore.getState();
 
 describe("clearAgentStatusForSession", () => {
   beforeEach(() => {
     tabStore.setState(initialTabStoreState, true);
-    workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
+    workspaceStore.setState(initialWorkspaceState, true);
     __resetExplicitlyClosedTerminalTabIdsForTests();
   });
 
   afterEach(() => {
     tabStore.setState(initialTabStoreState, true);
-    workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
+    workspaceStore.setState(initialWorkspaceState, true);
     __resetExplicitlyClosedTerminalTabIdsForTests();
   });
 
@@ -164,8 +163,8 @@ describe("clearAgentStatusForSession", () => {
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
 
-    const initialStatusState = workspaceStatusStore.getState();
-    workspaceStatusStore.setState({
+    const initialStatusState = workspaceStore.getState();
+    workspaceStore.setState({
       setAgentStatuses,
     });
 
@@ -200,6 +199,6 @@ describe("clearAgentStatusForSession", () => {
     expect(setAgentStatuses).toHaveBeenLastCalledWith({});
 
     stopBindings();
-    workspaceStatusStore.setState(initialStatusState, true);
+    workspaceStore.setState(initialStatusState, true);
   });
 });

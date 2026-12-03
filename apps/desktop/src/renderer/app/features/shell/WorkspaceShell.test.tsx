@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { sessionStore } from "@renderer/domains/session/state/sessionStore";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -129,11 +129,11 @@ describe("WorkspaceShell", () => {
     seedWorkspaces([]);
     seedProjects([], { loaded: false });
     layoutStore.getState().setOverlayPanel(null);
-    workspaceSelectionStore.setState({
+    workspaceStore.setState({
       activateProject: commandMocks.activateProject,
       activateWorkspace: commandMocks.activateWorkspace,
     });
-    workspaceSelectionStore.getState().setActiveWorkspaceId("");
+    workspaceStore.getState().setSelection({ workspaceId: "" });
   });
 
   afterEach(() => {
@@ -154,7 +154,7 @@ describe("WorkspaceShell", () => {
 
   it("refreshes the progressing-task count once on mount", async () => {
     setWorkspaceProjectsLoaded();
-    workspaceSelectionStore.getState().setActiveWorkspaceId("workspace-1");
+    workspaceStore.getState().setSelection({ workspaceId: "workspace-1" });
 
     render(
       <MemoryRouter>

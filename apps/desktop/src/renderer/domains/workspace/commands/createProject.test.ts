@@ -8,7 +8,7 @@ import { sessionStore } from "@renderer/domains/session";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { describe, expect, it, vi } from "vitest";
 import { getWorkspaces } from "../state/workspaceLookups";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStore } from "../state/workspaceStore";
 import { seedWorkspaces } from "../state/workspaceStore.testUtils";
 import { createProject } from "./createProject";
 
@@ -72,9 +72,9 @@ describe("createProject", () => {
       path: "/tmp/new-folder",
     });
 
-    expect(workspaceSelectionStore.getState().activeWorkspaceId).toBe("folder-new");
-    expect(workspaceSelectionStore.getState().activeProjectId).toBe(LOCAL_FOLDER_PROJECT_ID);
-    expect(workspaceSelectionStore.getState().activation.id).toBe("folder-new");
+    expect(workspaceStore.getState().activeWorkspaceId).toBe("folder-new");
+    expect(workspaceStore.getState().activeProjectId).toBe(LOCAL_FOLDER_PROJECT_ID);
+    expect(workspaceStore.getState().activation.id).toBe("folder-new");
   });
 
   it("creates backend project and then appends store state", async () => {
@@ -310,7 +310,7 @@ describe("createProject", () => {
 
     let selectedWhenOpened: string | undefined;
     rpcMocks.workspaceOpenProject.mockImplementationOnce(async () => {
-      selectedWhenOpened = workspaceSelectionStore.getState().activeProjectId;
+      selectedWhenOpened = workspaceStore.getState().activeProjectId;
       return { opened: [], skipped: [], errors: [] };
     });
 
@@ -334,7 +334,7 @@ describe("createProject", () => {
     });
     // The daemon opens the checkout before it is selected.
     expect(selectedWhenOpened).not.toBe("project-1");
-    expect(workspaceSelectionStore.getState()).toMatchObject({
+    expect(workspaceStore.getState()).toMatchObject({
       activeProjectId: "project-1",
       activeWorkspaceId: "workspace-1",
     });

@@ -3,7 +3,7 @@ import { isFolderWorkspace } from "../../../project/localFolder";
 import { supportsGitFeatures } from "../../../project/projectRules";
 import { getProject, getVisibleProjects } from "../../../state/projectLookups";
 import { getWorkspace } from "../../../state/workspaceLookups";
-import { workspaceSelectionStore } from "../../../state/workspaceSelectionStore";
+import { workspaceStore } from "../../../state/workspaceStore";
 
 /** Where a menu opens: at an element or at the pointer. */
 type MenuAnchor = { anchorEl: HTMLElement } | { anchorPosition: { top: number; left: number } };
@@ -48,7 +48,7 @@ export function openCreateWorkspaceFor(projectId: string): void {
 
 /** Opens the create-workspace dialog for the selected project, else the first one shown. */
 export function openCreateWorkspace(): void {
-  const { activeProjectId, activeWorkspaceId } = workspaceSelectionStore.getState();
+  const { activeProjectId, activeWorkspaceId } = workspaceStore.getState();
   const workspace = getWorkspace(activeWorkspaceId);
   if (isFolderWorkspace(workspace)) return;
   const projectId = activeProjectId || workspace?.projectId || getVisibleProjects()[0]?.id;

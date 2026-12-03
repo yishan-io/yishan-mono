@@ -1,5 +1,5 @@
 import { useTabs } from "@renderer/app/contracts/tabs";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import { daemonClient } from "@renderer/transport/daemon";
@@ -13,7 +13,7 @@ import { PortsMenu } from "./PortsMenu";
 
 /** Renders one workspace-scoped ports badge and dropdown with address, pid, and process columns. */
 export function PortsControl() {
-  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceId = workspaceStore((state) => state.activeWorkspaceId);
   const tabs = useTabs();
   const [detectedPorts, setDetectedPorts] = useState<DetectedPort[]>([]);
   const [closingPids, setClosingPids] = useState<ReadonlySet<number>>(new Set());
@@ -70,7 +70,7 @@ export function PortsControl() {
   const selectPort = (port: DetectedPort) => {
     const target = terminalSessionByDaemonId.get(port.sessionId);
     if (!target) return;
-    workspaceSelectionStore.getState().activateWorkspace({ workspaceId: target.workspaceId });
+    workspaceStore.getState().activateWorkspace({ workspaceId: target.workspaceId });
     tabs.select(target.id);
   };
 

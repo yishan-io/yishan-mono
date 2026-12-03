@@ -4,7 +4,7 @@ import { GitChangeTotals } from "@renderer/ui/git/GitChangeTotals";
 import { useTranslation } from "react-i18next";
 import { LuArchive, LuEllipsis, LuPlus } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
-import { workspaceSelectionStore } from "../../../state/workspaceSelectionStore";
+import { workspaceStore } from "../../../state/workspaceStore";
 import { openCreateWorkspaceFor, openPopup } from "../popups/navigatorPopupStore";
 import type { TreeProject, TreeWorkspace } from "./types";
 
@@ -76,7 +76,7 @@ export function ProjectRowActions({ project }: { project: TreeProject }) {
             aria-label={addLabel}
             onClick={(event) => {
               event.stopPropagation();
-              workspaceSelectionStore.getState().activateProject({ projectId });
+              workspaceStore.getState().activateProject({ projectId });
               openCreateWorkspaceFor(projectId);
             }}
             sx={{ ml: "auto" }}
@@ -90,7 +90,7 @@ export function ProjectRowActions({ project }: { project: TreeProject }) {
         aria-label={t("project.actions.menu")}
         onClick={(event) => {
           event.stopPropagation();
-          workspaceSelectionStore.getState().activateProject({ projectId });
+          workspaceStore.getState().activateProject({ projectId });
           openPopup({ kind: "projectMenu", projectId, anchor: { anchorEl: event.currentTarget } });
         }}
         // With no add-workspace button (non-git projects) the auto margin

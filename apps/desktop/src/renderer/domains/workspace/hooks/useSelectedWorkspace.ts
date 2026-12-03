@@ -3,15 +3,15 @@ import { isFolderWorkspace } from "../project/localFolder";
 import { resolveWorkspaceProjectId } from "../project/workspaceProject";
 import { useProject } from "../state/projectLookups";
 import { useWorkspace } from "../state/workspaceLookups";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStore } from "../state/workspaceStore";
 
 /**
  * The selected workspace and its project, or the selected project when it has
  * no workspace. The ids are known before the lists have loaded.
  */
 export function useSelectedWorkspace() {
-  const workspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
-  const activeProjectId = workspaceSelectionStore((state) => state.activeProjectId);
+  const workspaceId = workspaceStore((state) => state.activeWorkspaceId);
+  const activeProjectId = workspaceStore((state) => state.activeProjectId);
   const workspace = useWorkspace(workspaceId);
   const projectId = workspace ? resolveWorkspaceProjectId(workspace) : activeProjectId;
   const project = useProject(projectId);

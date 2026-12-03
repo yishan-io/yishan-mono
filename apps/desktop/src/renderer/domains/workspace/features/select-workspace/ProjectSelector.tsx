@@ -11,7 +11,7 @@ import { isFolderWorkspace } from "../../project/localFolder";
 import { resolveWorkspaceIdForProject } from "../../project/workspaceProject";
 import { useVisibleProjects } from "../../state/projectLookups";
 import { useWorkspaces } from "../../state/workspaceLookups";
-import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
+import { workspaceStore } from "../../state/workspaceStore";
 
 /** Shows the active project and picks another one. */
 export function ProjectSelector() {
@@ -22,7 +22,7 @@ export function ProjectSelector() {
   const workspaces = useWorkspaces();
   const folderWorkspaces = workspaces.filter(isFolderWorkspace);
   const activate = (nextProjectId: string) =>
-    workspaceSelectionStore.getState().activateProject({
+    workspaceStore.getState().activateProject({
       projectId: nextProjectId,
       workspaceId: resolveWorkspaceIdForProject(workspaces, nextProjectId),
     });

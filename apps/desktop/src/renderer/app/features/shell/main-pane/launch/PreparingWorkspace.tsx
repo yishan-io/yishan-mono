@@ -1,13 +1,13 @@
 import { Box, Typography } from "@mui/material";
-import type { WorkspaceCreateProgressEntry } from "@renderer/domains/workspace";
+import type { WorkspaceCreateStep } from "@renderer/domains/workspace";
 import { useTranslation } from "react-i18next";
 import { StepIcon } from "./StepIcon";
 
 interface LaunchPreparingWorkspaceProps {
-  progress: WorkspaceCreateProgressEntry;
+  steps: WorkspaceCreateStep[];
 }
 
-function PreparingWorkspace({ progress }: LaunchPreparingWorkspaceProps) {
+function PreparingWorkspace({ steps }: LaunchPreparingWorkspaceProps) {
   const { t } = useTranslation();
   return (
     <Box
@@ -40,7 +40,7 @@ function PreparingWorkspace({ progress }: LaunchPreparingWorkspaceProps) {
           "& .spin": { animation: "workspace-create-spin 1s linear infinite" },
         }}
       >
-        {progress.steps.map((step) => (
+        {steps.map((step) => (
           <Box
             key={step.id}
             sx={{

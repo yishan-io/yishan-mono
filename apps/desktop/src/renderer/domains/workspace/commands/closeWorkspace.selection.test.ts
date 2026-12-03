@@ -4,7 +4,7 @@ import { seedProjects } from "@renderer/domains/workspace/state/projectStore.tes
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStore } from "../state/workspaceStore";
 import { closeWorkspace } from "./closeWorkspace";
 import { deleteLocalFolder } from "./localFolderCommands";
 import { removeWorkspace } from "./workspaceCaches";
@@ -27,7 +27,7 @@ vi.mock("@renderer/transport/daemon", async () => {
   });
 });
 
-const initialSelectionState = workspaceSelectionStore.getState();
+const initialWorkspaceState = workspaceStore.getState();
 
 // The workspaces' projects are shown, so the selection may stay on them.
 beforeEach(() => {
@@ -46,13 +46,13 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  workspaceSelectionStore.setState(initialSelectionState, true);
+  workspaceStore.setState(initialWorkspaceState, true);
   vi.clearAllMocks();
 });
 
 // The close selection follows the navigator order; each test sets it.
 const navigatorOrder = vi.hoisted(() => ({ ids: [] as string[] }));
-vi.mock("../state/workspaceOrder", () => ({ getNavigatorWorkspaceIds: () => navigatorOrder.ids }));
+vi.mock("../navigation/navigatorOrder", () => ({ getNavigatorWorkspaceIds: () => navigatorOrder.ids }));
 
 describe("workspace close selection", () => {
   it("activates the ordered managed predecessor before resolving tabs after an active close", async () => {
@@ -73,16 +73,16 @@ describe("workspace close selection", () => {
       },
     ]);
     navigatorOrder.ids = ["workspace-a", "workspace-b"];
-    workspaceSelectionStore.setState({ activeWorkspaceId: "workspace-b", activeProjectId: "project-b" });
+    workspaceStore.setState({ activeWorkspaceId: "workspace-b", activeProjectId: "project-b" });
 
     followWorkspaceListChanges();
     closeWorkspace("workspace-b");
-    expect(workspaceSelectionStore.getState()).toMatchObject({
+    expect(workspaceStore.getState()).toMatchObject({
       activeWorkspaceId: "workspace-a",
       activeProjectId: "project-a",
     });
     // The replacement is activated (the shell shows its tab), then the closed workspace's tabs are resolved.
-    expect(workspaceSelectionStore.getState().activation.id).toBe("workspace-a");
+    expect(workspaceStore.getState().activation.id).toBe("workspace-a");
   });
 
   it("activates a managed replacement with its project after closing an active folder", async () => {
@@ -104,19 +104,19 @@ describe("workspace close selection", () => {
       },
     ]);
     navigatorOrder.ids = ["workspace-managed", "folder-1"];
-    workspaceSelectionStore.setState({ activeWorkspaceId: "folder-1", activeProjectId: "local-folder" });
+    workspaceStore.setState({ activeWorkspaceId: "folder-1", activeProjectId: "local-folder" });
 
     followWorkspaceListChanges();
     closeWorkspace("folder-1");
 
     await vi.waitFor(() => {
-      expect(workspaceSelectionStore.getState()).toMatchObject({
+      expect(workspaceStore.getState()).toMatchObject({
         activeWorkspaceId: "workspace-managed",
         activeProjectId: "project-managed",
       });
     });
     // The replacement is activated (the shell shows its tab), then the closed workspace's tabs are resolved.
-    expect(workspaceSelectionStore.getState().activation.id).toBe("workspace-managed");
+    expect(workspaceStore.getState().activation.id).toBe("workspace-managed");
   });
 
   it("preserves the active context when closing a non-active managed workspace", async () => {
@@ -137,11 +137,11 @@ describe("workspace close selection", () => {
       },
     ]);
     navigatorOrder.ids = ["workspace-active", "workspace-closing"];
-    workspaceSelectionStore.setState({ activeWorkspaceId: "workspace-active", activeProjectId: "project-active" });
+    workspaceStore.setState({ activeWorkspaceId: "workspace-active", activeProjectId: "project-active" });
 
     followWorkspaceListChanges();
     closeWorkspace("workspace-closing");
-    expect(workspaceSelectionStore.getState()).toMatchObject({
+    expect(workspaceStore.getState()).toMatchObject({
       activeWorkspaceId: "workspace-active",
       activeProjectId: "project-active",
     });
@@ -158,11 +158,11 @@ describe("workspace close selection", () => {
       },
     ]);
     navigatorOrder.ids = ["workspace-1"];
-    workspaceSelectionStore.setState({ activeWorkspaceId: "workspace-1", activeProjectId: "project-1" });
+    workspaceStore.setState({ activeWorkspaceId: "workspace-1", activeProjectId: "project-1" });
 
     followWorkspaceListChanges();
     closeWorkspace("workspace-1");
-    expect(workspaceSelectionStore.getState()).toMatchObject({
+    expect(workspaceStore.getState()).toMatchObject({
       activeWorkspaceId: "",
       activeProjectId: "project-1",
     });
@@ -200,15 +200,15 @@ describe("workspace close selection", () => {
       },
     ]);
     navigatorOrder.ids = ["workspace-replacement", "folder-1", "workspace-other"];
-    workspaceSelectionStore.setState({ activeWorkspaceId: "folder-1", activeProjectId: "local-folder" });
+    workspaceStore.setState({ activeWorkspaceId: "folder-1", activeProjectId: "local-folder" });
 
     followWorkspaceListChanges();
     const deletion = deleteLocalFolder("folder-1");
     await vi.waitFor(() => expect(rpcMocks.deleteLocalFolder).toHaveBeenCalledWith({ id: "folder-1" }));
-    workspaceSelectionStore.setState({ activeWorkspaceId: "workspace-other", activeProjectId: "project-other" });
+    workspaceStore.setState({ activeWorkspaceId: "workspace-other", activeProjectId: "project-other" });
     resolveDaemonDelete?.();
     await deletion;
-    expect(workspaceSelectionStore.getState()).toMatchObject({
+    expect(workspaceStore.getState()).toMatchObject({
       activeWorkspaceId: "workspace-other",
       activeProjectId: "project-other",
     });
@@ -239,15 +239,15 @@ describe("workspace close selection", () => {
       },
     ]);
     navigatorOrder.ids = ["workspace-other", "folder-1"];
-    workspaceSelectionStore.setState({ activeWorkspaceId: "workspace-other", activeProjectId: "project-other" });
+    workspaceStore.setState({ activeWorkspaceId: "workspace-other", activeProjectId: "project-other" });
 
     followWorkspaceListChanges();
     const deletion = deleteLocalFolder("folder-1");
     await vi.waitFor(() => expect(rpcMocks.deleteLocalFolder).toHaveBeenCalledWith({ id: "folder-1" }));
-    workspaceSelectionStore.setState({ activeWorkspaceId: "folder-1", activeProjectId: "local-folder" });
+    workspaceStore.setState({ activeWorkspaceId: "folder-1", activeProjectId: "local-folder" });
     resolveDaemonDelete?.();
     await deletion;
-    expect(workspaceSelectionStore.getState()).toMatchObject({
+    expect(workspaceStore.getState()).toMatchObject({
       activeWorkspaceId: "workspace-other",
       activeProjectId: "project-other",
     });
@@ -285,7 +285,7 @@ describe("workspace close selection", () => {
       },
     ]);
     navigatorOrder.ids = ["workspace-a", "folder-1", "workspace-b"];
-    workspaceSelectionStore.setState({ activeWorkspaceId: "folder-1", activeProjectId: "local-folder" });
+    workspaceStore.setState({ activeWorkspaceId: "folder-1", activeProjectId: "local-folder" });
 
     followWorkspaceListChanges();
     const deletion = deleteLocalFolder("folder-1");
@@ -293,7 +293,7 @@ describe("workspace close selection", () => {
     removeWorkspace("workspace-a");
     resolveDaemonDelete?.();
     await deletion;
-    expect(workspaceSelectionStore.getState()).toMatchObject({
+    expect(workspaceStore.getState()).toMatchObject({
       activeWorkspaceId: "workspace-b",
       activeProjectId: "project-b",
     });

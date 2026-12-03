@@ -1,25 +1,25 @@
 // @vitest-environment jsdom
 
 import { fileTreeStore } from "@renderer/domains/files";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { afterEach, describe, expect, it } from "vitest";
 import { layoutStore } from "../../../state/layoutStore";
 import { focusFileTree } from "./focusFileTree";
 
 const initialFileTreeStoreState = fileTreeStore.getState();
 const initialLayoutStoreState = layoutStore.getState();
-const initialSelectionState = workspaceSelectionStore.getState();
+const initialWorkspaceState = workspaceStore.getState();
 
 afterEach(() => {
   fileTreeStore.setState(initialFileTreeStoreState, true);
   layoutStore.setState(initialLayoutStoreState, true);
-  workspaceSelectionStore.setState(initialSelectionState, true);
+  workspaceStore.setState(initialWorkspaceState, true);
   document.body.replaceChildren();
 });
 
 describe("focusFileTree", () => {
   it("shows files pane and focuses file tree when requested", () => {
-    workspaceSelectionStore.setState({
+    workspaceStore.setState({
       activeWorkspaceId: "ws-test",
     });
     layoutStore.setState({

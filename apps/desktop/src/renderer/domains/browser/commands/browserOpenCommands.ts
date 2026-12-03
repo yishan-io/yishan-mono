@@ -1,4 +1,4 @@
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { browserSessionStore } from "../state/browserSessionStore";
 
 export type OpenBrowserInput = {
@@ -16,7 +16,7 @@ export type OpenBrowserInput = {
  * it in.
  */
 export function openBrowser(input: OpenBrowserInput): string | undefined {
-  const workspaceId = input.workspaceId ?? (workspaceSelectionStore.getState().activeWorkspaceId || undefined);
+  const workspaceId = input.workspaceId ?? (workspaceStore.getState().activeWorkspaceId || undefined);
   if (!workspaceId) return undefined;
   return browserSessionStore.getState().open({ workspaceId, url: input.url ?? "", reuseExisting: input.reuseExisting });
 }

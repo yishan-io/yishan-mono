@@ -3,7 +3,7 @@ import { daemonClient } from "@renderer/transport/daemon";
 import type { WorkspaceImportLocalPathFolder, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { getWorkspaces } from "../state/workspaceLookups";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStore } from "../state/workspaceStore";
 import { invalidateWorkspaceViews } from "../viewInvalidation";
 import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./openWorkspaceEntries";
 import { selectAfterClose } from "./selectAfterClose";
@@ -46,7 +46,7 @@ export async function applyLocalFolderImport(folder: WorkspaceImportLocalPathFol
   const openEntries = buildWorkspaceOpenProjectEntries(folderWorkspace ? [folderWorkspace] : [], "");
   await openWorkspaceEntries(openEntries);
   invalidateWorkspaceViews(openEntries.map((entry) => entry.worktreePath));
-  workspaceSelectionStore.getState().activateWorkspace({ workspaceId: folder.id, projectId: LOCAL_FOLDER_PROJECT_ID });
+  workspaceStore.getState().activateWorkspace({ workspaceId: folder.id, projectId: LOCAL_FOLDER_PROJECT_ID });
 }
 
 /** Deletes one local folder workspace on the daemon, then removes it from the list. */

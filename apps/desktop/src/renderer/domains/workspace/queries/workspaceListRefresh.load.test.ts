@@ -9,7 +9,7 @@ import { getVisibleProjectIds } from "../state/projectLookups";
 import { getProjects } from "../state/projectLookups";
 import { seedProjects } from "../state/projectStore.testUtils";
 import { getWorkspaces } from "../state/workspaceLookups";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStore } from "../state/workspaceStore";
 import { seedWorkspaces } from "../state/workspaceStore.testUtils";
 import { followWorkspaceListChanges } from "../subscriptions/workspaceListSync.testUtils";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceListRefresh";
@@ -212,7 +212,7 @@ describe("refreshWorkspaceLists", () => {
     // The user is viewing a folder before the snapshot reload. The snapshot
     // selection only considers project workspaces, so it would otherwise fall
     // back to the first org workspace; it must stay on the folder.
-    workspaceSelectionStore.setState({
+    workspaceStore.setState({
       activeWorkspaceId: "folder-1",
       activeProjectId: LOCAL_FOLDER_PROJECT_ID,
     });
@@ -230,8 +230,8 @@ describe("refreshWorkspaceLists", () => {
 
     await loadWorkspaceSnapshot();
 
-    expect(workspaceSelectionStore.getState().activeWorkspaceId).toBe("folder-1");
-    expect(workspaceSelectionStore.getState().activeProjectId).toBe(LOCAL_FOLDER_PROJECT_ID);
+    expect(workspaceStore.getState().activeWorkspaceId).toBe("folder-1");
+    expect(workspaceStore.getState().activeProjectId).toBe(LOCAL_FOLDER_PROJECT_ID);
   });
 
   it("loads visible hydrated workspaces without reopening them in daemon", async () => {

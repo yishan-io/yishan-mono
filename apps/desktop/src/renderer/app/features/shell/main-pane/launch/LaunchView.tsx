@@ -2,7 +2,7 @@ import { agentSessionStore } from "@renderer/domains/agent";
 import { openBrowser } from "@renderer/domains/browser";
 import { createNewWhiteboard, fileTreeStore } from "@renderer/domains/files";
 import { terminalSessionStore } from "@renderer/domains/terminal";
-import { useWorkspace, workspaceCreateProgressStore } from "@renderer/domains/workspace";
+import { useWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { useTranslation } from "react-i18next";
 import { LuGlobe, LuPencil, LuSearch, LuSparkles, LuSquareTerminal } from "react-icons/lu";
@@ -18,9 +18,8 @@ export type LaunchViewProps = {
 export function LaunchView({ workspaceId }: LaunchViewProps) {
   const { t } = useTranslation();
   const workspace = useWorkspace(workspaceId);
-  const workspaceCreateProgress = workspaceCreateProgressStore((state) => state.progressByWorkspaceId[workspaceId]);
+  const createSteps = workspaceStore((state) => state.createStepsByWorkspaceId[workspaceId]);
   const platform = getRendererPlatform();
-  const isPreparingWorkspace = workspace?.status === "provisioning" && Boolean(workspaceCreateProgress);
 
   const launchActions: LaunchAction[] = [
     {
@@ -68,8 +67,8 @@ export function LaunchView({ workspaceId }: LaunchViewProps) {
     },
   ];
 
-  if (isPreparingWorkspace && workspaceCreateProgress) {
-    return <PreparingWorkspace progress={workspaceCreateProgress} />;
+  if (workspace?.status === "provisioning" && createSteps) {
+    return <PreparingWorkspace steps={createSteps} />;
   }
 
   return <LaunchActions workspaceId={workspaceId} workspacePath={workspace?.localPath} launchActions={launchActions} />;

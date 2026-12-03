@@ -1,12 +1,12 @@
 import type { MouseEvent } from "react";
-import { workspaceSelectionStore } from "../../../state/workspaceSelectionStore";
+import { workspaceStore } from "../../../state/workspaceStore";
 import { hoverWorkspace, unhoverWorkspace } from "../popups/hoveredWorkspaceStore";
 import { openPopup } from "../popups/navigatorPopupStore";
 import type { OnFold, TreeRow } from "./types";
 
 /** What a click, right click and hover on one row do. */
 export function getRowHandlers(row: TreeRow, onFold: OnFold) {
-  const { activateProject, activateWorkspace } = workspaceSelectionStore.getState();
+  const { activateProject, activateWorkspace } = workspaceStore.getState();
 
   if (row.kind === "workspace") {
     const { id: workspaceId, projectId } = row.workspace;

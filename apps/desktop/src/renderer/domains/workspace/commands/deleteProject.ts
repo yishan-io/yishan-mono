@@ -1,6 +1,6 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { getWorkspace } from "../state/workspaceLookups";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStore } from "../state/workspaceStore";
 import { updateCachedProjects } from "./projectCache";
 import { trackSessionScope } from "./sessionScope";
 
@@ -15,13 +15,13 @@ export async function deleteProject(projectId: string): Promise<void> {
     if (!scope.isCurrent()) return;
 
     // Clear the selection first, so the cleanup that follows the removal sees it.
-    const navigation = workspaceSelectionStore.getState();
+    const navigation = workspaceStore.getState();
     if (navigation.activeProjectId === projectId) {
-      navigation.setActiveProjectId("");
+      navigation.setSelection({ projectId: "" });
     }
     const activeWorkspace = getWorkspace(navigation.activeWorkspaceId);
     if (activeWorkspace && activeWorkspace.projectId === projectId) {
-      navigation.setActiveWorkspaceId("");
+      navigation.setSelection({ workspaceId: "" });
     }
     updateCachedProjects((draft) => {
       const index = draft.findIndex((candidate) => candidate.id === projectId);

@@ -2,7 +2,7 @@
 
 import type { SidePanes } from "@renderer/app/contracts/sidePanes";
 import { keybindingSettingsStore } from "@renderer/domains/preferences";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,7 +16,7 @@ vi.mock("@renderer/transport/host/events", async (importOriginal) => ({
 }));
 
 const initialLayout = layoutStore.getState();
-const initialSelection = workspaceSelectionStore.getState();
+const initialWorkspaceState = workspaceStore.getState();
 const initialKeybindings = keybindingSettingsStore.getState();
 
 function Probe(props: SidePanes) {
@@ -42,7 +42,7 @@ function press(key: string) {
 }
 
 beforeEach(() => {
-  workspaceSelectionStore.setState({ activeWorkspaceId: "w1" });
+  workspaceStore.setState({ activeWorkspaceId: "w1" });
   keybindingSettingsStore.setState({
     customHotkeys: { "toggle-left-pane": "Control+B", "activate-changes-pane": "Control+G" } as never,
   });
@@ -51,7 +51,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   layoutStore.setState(initialLayout, true);
-  workspaceSelectionStore.setState(initialSelection, true);
+  workspaceStore.setState(initialWorkspaceState, true);
   keybindingSettingsStore.setState(initialKeybindings, true);
 });
 

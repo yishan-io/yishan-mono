@@ -8,9 +8,8 @@ import { useSelectedWorkspace } from "../../hooks/useSelectedWorkspace";
 import { isFolderWorkspace } from "../../project/localFolder";
 import { resolveWorkspaceProjectId } from "../../project/workspaceProject";
 import { useWorkspaces } from "../../state/workspaceLookups";
-import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
-import { workspaceStatusStore } from "../../state/workspaceStatusStore";
-import { workspaceTone } from "../../state/workspaceTone";
+import { workspaceStore } from "../../state/workspaceStore";
+import { workspaceTone } from "../../state/workspaceStore";
 import { WorkspaceKindIcon } from "./WorkspaceKindIcon";
 
 /** Shows the active workspace and picks another one of the same project. */
@@ -18,8 +17,8 @@ export function WorkspaceSelector() {
   const { t } = useTranslation();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const { project, workspace, workspaceId, isLocalFolder } = useSelectedWorkspace();
-  const agentStatusById = workspaceStatusStore((state) => state.agentStatusByWorkspaceId);
-  const unreadToneById = workspaceStatusStore((state) => state.unreadToneByWorkspaceId);
+  const agentStatusById = workspaceStore((state) => state.agentStatusByWorkspaceId);
+  const unreadToneById = workspaceStore((state) => state.unreadToneByWorkspaceId);
   const workspaces = useWorkspaces().filter((candidate) =>
     isLocalFolder ? isFolderWorkspace(candidate) : candidate.projectId === project?.id,
   );
@@ -33,7 +32,7 @@ export function WorkspaceSelector() {
     ),
     selected: candidate.id === workspaceId,
     onSelect: () =>
-      workspaceSelectionStore
+      workspaceStore
         .getState()
         .activateWorkspace({ workspaceId: candidate.id, projectId: resolveWorkspaceProjectId(candidate) }),
   }));

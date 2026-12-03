@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { startWorkspaceListSync, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { startWorkspaceListSync, workspaceStore } from "@renderer/domains/workspace";
 import { removeWorkspace } from "@renderer/domains/workspace/commands/workspaceCaches";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
@@ -21,7 +21,7 @@ const workspace = (id: string) =>
 
 const initialTabs = tabStore.getState();
 const initialLayout = layoutStore.getState();
-const initialNavigation = workspaceSelectionStore.getState();
+const initialWorkspaceState = workspaceStore.getState();
 let stops: Array<() => void> = [];
 
 afterEach(() => {
@@ -29,7 +29,7 @@ afterEach(() => {
   stops = [];
   tabStore.setState(initialTabs, true);
   layoutStore.setState(initialLayout, true);
-  workspaceSelectionStore.setState(initialNavigation, true);
+  workspaceStore.setState(initialWorkspaceState, true);
 });
 
 function spyOnTabs() {
@@ -69,10 +69,10 @@ describe("startWorkspaceTabSync", () => {
   it("cleans up after the selection moved off the closed workspace", () => {
     seedProjects([{ id: "project-1", name: "One" }]);
     seedWorkspaces([workspace("workspace-1"), workspace("workspace-2")]);
-    workspaceSelectionStore.setState({ activeProjectId: "project-1", activeWorkspaceId: "workspace-2" });
+    workspaceStore.setState({ activeProjectId: "project-1", activeWorkspaceId: "workspace-2" });
     const { retainWorkspaceTabs } = spyOnTabs();
     retainWorkspaceTabs.mockImplementation(() => {
-      expect(workspaceSelectionStore.getState().activeWorkspaceId).toBe("workspace-1");
+      expect(workspaceStore.getState().activeWorkspaceId).toBe("workspace-1");
       return [];
     });
     stops.push(startWorkspaceListSync());
@@ -97,7 +97,7 @@ describe("startWorkspaceTabSync", () => {
 describe("startFileTreeRevealSync", () => {
   it("shows the files panel of the active workspace when a folder is selected in the file tree", async () => {
     const { fileTreeStore } = await import("@renderer/domains/files");
-    workspaceSelectionStore.setState({ activeWorkspaceId: "ws-1" });
+    workspaceStore.setState({ activeWorkspaceId: "ws-1" });
     stops.push(startFileTreeRevealSync());
 
     fileTreeStore.getState().requestSelectFolderInFileTree("src");

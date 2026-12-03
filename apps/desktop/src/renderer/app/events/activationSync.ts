@@ -1,5 +1,5 @@
 import { tabStore } from "@renderer/app/tabs/state/tabStore";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { layoutStore } from "../state/layoutStore";
 
 /**
@@ -8,7 +8,7 @@ import { layoutStore } from "../state/layoutStore";
  * valid does not count as an activation, so it never closes the task hub.
  */
 export function startActivationSync(): () => void {
-  return workspaceSelectionStore.subscribe((state, previous) => {
+  return workspaceStore.subscribe((state, previous) => {
     if (state.activation.count === previous.activation.count) return;
     if (state.activation.id.trim()) layoutStore.getState().setOverlayPanel(null);
     tabStore.getState().selectWorkspaceTab(state.activeWorkspaceId);

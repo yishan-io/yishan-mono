@@ -37,14 +37,11 @@ vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal
 }));
 vi.mock("@renderer/domains/workspace", async (original) => ({
   ...(await original<typeof import("@renderer/domains/workspace")>()),
-  workspaceStore: Object.assign((select: (state: unknown) => unknown) => select({ workspaces: mocks.workspaces }), {
-    getState: () => ({ workspaces: mocks.workspaces }),
-  }),
   useWorkspaces: () => mocks.workspaces,
   getWorkspaces: () => mocks.workspaces,
 }));
-vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
-  workspaceSelectionStore: Object.assign(
+vi.mock("@renderer/domains/workspace/state/workspaceStore", () => ({
+  workspaceStore: Object.assign(
     (select: (state: unknown) => unknown) => select({ activeWorkspaceId: mocks.selectedId }),
     { getState: () => ({ activeWorkspaceId: mocks.selectedId }) },
   ),

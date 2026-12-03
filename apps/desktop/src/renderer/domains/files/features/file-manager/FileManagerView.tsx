@@ -3,7 +3,7 @@ import { FileTreeToolbar } from "./FileTreeToolbar";
 import { FileTree } from "./file-tree";
 import type { FileTreeContextMenuRequest } from "./file-tree/types";
 
-import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { useWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { FileOperationStatus } from "@renderer/ui/file/FileOperationStatus";
 import { useCallback, useEffect, useState } from "react";
 import { fileTreeStore } from "../../state/fileTreeStore";
@@ -19,7 +19,7 @@ import { useReveal } from "./useReveal";
 /** Renders file tree + quick-open and delegates file operations to useFileOperations. */
 export function FileManagerView() {
   const ops = useFileOperations();
-  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceId = workspaceStore((state) => state.activeWorkspaceId);
   const selectedWorkspace = useWorkspace(selectedWorkspaceId);
   const selectedWorkspaceWorktreePath = selectedWorkspace?.localPath ?? "";
   const isSelectedWorkspaceActive = selectedWorkspace?.state === undefined || selectedWorkspace.state === "active";

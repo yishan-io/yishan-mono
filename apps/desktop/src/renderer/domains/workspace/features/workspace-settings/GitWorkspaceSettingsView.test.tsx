@@ -7,7 +7,7 @@ import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
+import { workspaceStore } from "../../state/workspaceStore";
 import { GitWorkspaceSettingsView } from "./GitWorkspaceSettingsView";
 
 const mocked = vi.hoisted(() => ({
@@ -42,7 +42,7 @@ describe("GitWorkspaceSettingsView", () => {
         localPath: "/tmp/repo-1",
       },
     ]);
-    workspaceSelectionStore.setState({ activeProjectId: "repo-1" });
+    workspaceStore.setState({ activeProjectId: "repo-1" });
     seedProjects([
       {
         id: "repo-1",

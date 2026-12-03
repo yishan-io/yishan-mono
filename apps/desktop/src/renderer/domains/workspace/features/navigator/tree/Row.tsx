@@ -1,7 +1,7 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuTriangleAlert } from "react-icons/lu";
-import { workspaceSelectionStore } from "../../../state/workspaceSelectionStore";
+import { workspaceStore } from "../../../state/workspaceStore";
 import { ProjectRowActions, WorkspaceRowActions } from "./RowActions";
 import { ProjectRowIcon, WorkspaceRowIcon } from "./RowIcon";
 import { getRowHandlers } from "./getRowHandlers";
@@ -19,7 +19,7 @@ type Props = {
 /** One project or workspace row of the tree. */
 export function Row({ row, onFold, dragProps }: Props) {
   const { t } = useTranslation();
-  const isSelected = workspaceSelectionStore((state) =>
+  const isSelected = workspaceStore((state) =>
     row.kind === "workspace"
       ? state.activeWorkspaceId === row.workspace.id
       : !state.activeWorkspaceId && state.activeProjectId === row.project.id,

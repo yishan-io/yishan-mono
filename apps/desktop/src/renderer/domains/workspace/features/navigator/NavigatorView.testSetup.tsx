@@ -54,7 +54,7 @@ const mocked = vi.hoisted(() => {
       changeTotalsByWorkspaceId: Record<string, { additions: number; deletions: number }>;
       agentStatusByWorkspaceId: Record<string, "running" | "waiting_input">;
       unreadToneByWorkspaceId: Record<string, "success" | "error">;
-      progressByWorkspaceId: Record<string, { isComplete: boolean }>;
+      createStepsByWorkspaceId: Record<string, unknown[]>;
     };
   } = {
     current: {
@@ -74,7 +74,7 @@ const mocked = vi.hoisted(() => {
       changeTotalsByWorkspaceId: {},
       agentStatusByWorkspaceId: {},
       unreadToneByWorkspaceId: {},
-      progressByWorkspaceId: {},
+      createStepsByWorkspaceId: {},
     },
   };
 
@@ -197,8 +197,9 @@ vi.mock("../project-config/ProjectConfigDialog", () => ({
   ProjectConfigDialog: () => <div data-testid="repo-config-dialog" />,
 }));
 
-vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
+vi.mock("@renderer/domains/workspace/state/workspaceStore", async (importOriginal) => {
   const navState = () => ({
+    ...mocked.stateRef.current,
     activeProjectId: mocked.stateRef.current.selectedProjectId ?? "",
     activeWorkspaceId: mocked.stateRef.current.selectedWorkspaceId ?? "",
     overlayPanel: null,
@@ -223,7 +224,10 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
       activateWorkspace: mocked.activateWorkspace,
     }),
   });
-  return { workspaceSelectionStore: navStore };
+  return {
+    ...(await importOriginal<typeof import("@renderer/domains/workspace/state/workspaceStore")>()),
+    workspaceStore: navStore,
+  };
 });
 
 vi.mock("../../../git/state/gitProjectionStore", () => {
@@ -251,17 +255,6 @@ vi.mock("../../../session/state/sessionStore", () => ({
       selector({ selectedOrganizationId: "org-1" }),
     ),
     { getState: () => ({ selectedOrganizationId: "org-1" }) },
-  ),
-}));
-
-vi.mock("../../state/workspaceStatusStore", () => ({
-  workspaceStatusStore: mocked.workspaceStore,
-}));
-
-vi.mock("../../state/workspaceCreateProgressStore", () => ({
-  workspaceCreateProgressStore: vi.fn(
-    (selector: (state: { progressByWorkspaceId: Record<string, { isComplete: boolean }> }) => unknown) =>
-      selector({ progressByWorkspaceId: mocked.stateRef.current.progressByWorkspaceId }),
   ),
 }));
 
@@ -327,7 +320,7 @@ export function renderFolderList() {
     changeTotalsByWorkspaceId: {},
     agentStatusByWorkspaceId: {},
     unreadToneByWorkspaceId: {},
-    progressByWorkspaceId: {},
+    createStepsByWorkspaceId: {},
   };
 
   renderNavigatorView();
@@ -380,7 +373,7 @@ export function renderRepoList(
     },
     agentStatusByWorkspaceId: {},
     unreadToneByWorkspaceId: {},
-    progressByWorkspaceId: {},
+    createStepsByWorkspaceId: {},
   };
 
   seedPreference(externalAppPreference, { lastUsedId: lastUsedExternalAppId });
@@ -409,7 +402,7 @@ export function setupNavigatorTests() {
     cleanup();
     vi.clearAllMocks();
     mocked.rendererPlatform = "darwin";
-    mocked.stateRef.current.progressByWorkspaceId = {};
+    mocked.stateRef.current.createStepsByWorkspaceId = {};
   });
 }
 

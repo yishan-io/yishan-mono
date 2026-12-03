@@ -1,7 +1,7 @@
 import { Box } from "@mui/material";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, useRef } from "react";
-import { workspaceSelectionStore } from "../../../state/workspaceSelectionStore";
+import { workspaceStore } from "../../../state/workspaceStore";
 import { Row, TREE_ROW_HEIGHT } from "./Row";
 import type { OnFold, TreeRow } from "./types";
 import { useRowDrag } from "./useRowDrag";
@@ -33,7 +33,7 @@ export function NavigatorTree({ rows, onFold }: Props) {
     if (workspaceRows.length === 0) return;
 
     event.preventDefault();
-    const selectedId = workspaceSelectionStore.getState().activeWorkspaceId;
+    const selectedId = workspaceStore.getState().activeWorkspaceId;
     const selectedIndex = workspaceRows.findIndex((row) => row.workspace.id === selectedId);
     const last = workspaceRows.length - 1;
     const nextIndex =
@@ -48,7 +48,7 @@ export function NavigatorTree({ rows, onFold }: Props) {
     if (!next) return;
 
     virtualizer.scrollToIndex(rows.indexOf(next), { align: "auto" });
-    workspaceSelectionStore
+    workspaceStore
       .getState()
       .activateWorkspace({ workspaceId: next.workspace.id, projectId: next.workspace.projectId });
   };

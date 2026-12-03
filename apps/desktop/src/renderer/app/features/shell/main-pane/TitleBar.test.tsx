@@ -114,10 +114,13 @@ vi.mock("../../../../domains/workspace/state/workspaceLookups", async () =>
     () => mocked.stateRef.current.workspaces as never,
   ),
 );
-vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
-  workspaceSelectionStore: Object.assign(
-    (selector: (state: { activeProjectId: string; activeWorkspaceId: string }) => unknown) =>
+vi.mock("@renderer/domains/workspace/state/workspaceStore", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/workspace/state/workspaceStore")>()),
+  workspaceStore: Object.assign(
+    (selector: (state: Record<string, unknown>) => unknown) =>
       selector({
+        agentStatusByWorkspaceId: {},
+        unreadToneByWorkspaceId: {},
         activeProjectId: mocked.stateRef.current.selectedProjectId,
         activeWorkspaceId: mocked.stateRef.current.selectedWorkspaceId,
       }),

@@ -5,7 +5,7 @@ import {
   getNavigatorWorkspaceIds,
   getWorkspaces,
   openCreateWorkspace,
-  workspaceSelectionStore,
+  workspaceStore,
 } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { ACTIONS } from "@renderer/transport/host/events";
@@ -15,14 +15,14 @@ import { toggleRightPanel } from "../sidePaneActions";
 import { focusFileTree } from "./focusFileTree";
 
 function getActiveWorkspace() {
-  const { activeWorkspaceId } = workspaceSelectionStore.getState();
+  const { activeWorkspaceId } = workspaceStore.getState();
   return activeWorkspaceId ? getWorkspaces().find((workspace) => workspace.id === activeWorkspaceId) : undefined;
 }
 
 /** Selects the workspace before or after the active one in navigator order, wrapping around. */
 function selectNeighbor(direction: 1 | -1): void {
   const orderedIds = getNavigatorWorkspaceIds();
-  const { activeWorkspaceId, activateWorkspace } = workspaceSelectionStore.getState();
+  const { activeWorkspaceId, activateWorkspace } = workspaceStore.getState();
   const currentIndex = orderedIds.indexOf(activeWorkspaceId);
   const nextId = orderedIds[(currentIndex + direction + orderedIds.length) % orderedIds.length];
   if (nextId && nextId !== activeWorkspaceId) {

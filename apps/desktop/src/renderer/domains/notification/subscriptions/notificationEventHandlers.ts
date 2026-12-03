@@ -4,7 +4,7 @@ import {
   type WorkspaceAgentStatus,
   type WorkspaceUnreadTone,
   getWorkspace,
-  workspaceStatusStore,
+  workspaceStore,
 } from "@renderer/domains/workspace";
 
 /**
@@ -259,10 +259,10 @@ export function handleInAppNotification(
 
 export const DEFAULT_NOTIFICATION_EVENT_DEPENDENCIES: NotificationEventDependencies = {
   setAgentStatuses: (statusByWorkspaceId) => {
-    workspaceStatusStore.getState().setAgentStatuses(statusByWorkspaceId);
+    workspaceStore.getState().setAgentStatuses(statusByWorkspaceId);
   },
   markUnread: (workspaceId, tone) => {
-    workspaceStatusStore.getState().markUnread(workspaceId, tone);
+    workspaceStore.getState().markUnread(workspaceId, tone);
   },
   dispatchSystemNotification: async (input) => {
     await getDesktopHostBridge().notifications.show(input);

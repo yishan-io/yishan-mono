@@ -1,4 +1,4 @@
-import { useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { useWorkspaces, workspaceStore } from "@renderer/domains/workspace";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { WorkspaceFileEntry } from "../../../externalApps";
@@ -23,7 +23,7 @@ function getIdentity(workspace: WorkspaceRecord | undefined) {
 
 /** Owns listing lifecycle and restores only accepted fresh identity-specific snapshots. */
 export function useListing() {
-  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceId = workspaceStore((state) => state.activeWorkspaceId);
   const workspaces = useWorkspaces();
   const workspace = workspaces.find((candidate) => candidate.id === selectedWorkspaceId);
   const selectedWorkspaceWorktreePath = workspace?.localPath ?? "";

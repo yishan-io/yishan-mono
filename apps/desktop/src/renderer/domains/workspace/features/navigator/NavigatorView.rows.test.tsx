@@ -114,7 +114,7 @@ describe("NavigatorView rows", () => {
           kind: "primary",
         },
       ],
-      progressByWorkspaceId: {},
+      createStepsByWorkspaceId: {},
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-local-1",
       displayProjectIds: ["repo-1"],
@@ -278,8 +278,8 @@ describe("NavigatorView rows", () => {
 
   it("does not render a create spinner for active workspaces with stale progress entries", () => {
     renderRepoList();
-    mocked.stateRef.current.progressByWorkspaceId = {
-      "workspace-1": { isComplete: false },
+    mocked.stateRef.current.createStepsByWorkspaceId = {
+      "workspace-1": [],
     };
     cleanup();
     renderNavigatorView();

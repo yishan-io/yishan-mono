@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { tabStore } from "@renderer/app/tabs/state/tabStore";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
@@ -40,7 +40,7 @@ const missingWorkspace: WorkspaceRecord = buildWorkspace({
 
 function renderError(workspace: WorkspaceRecord = missingWorkspace) {
   seedWorkspaces([workspace]);
-  workspaceSelectionStore.setState({ activeWorkspaceId: workspace.id, activeProjectId: "other-project" });
+  workspaceStore.setState({ activeWorkspaceId: workspace.id, activeProjectId: "other-project" });
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
       <MainPane />
@@ -66,7 +66,7 @@ afterEach(() => {
   vi.clearAllMocks();
   seedProjects([]);
   seedWorkspaces([]);
-  workspaceSelectionStore.setState({ activeWorkspaceId: "", activeProjectId: "" });
+  workspaceStore.setState({ activeWorkspaceId: "", activeProjectId: "" });
 });
 
 describe("missing workspace project deletion", () => {

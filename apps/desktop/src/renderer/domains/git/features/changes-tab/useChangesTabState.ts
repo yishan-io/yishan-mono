@@ -3,7 +3,7 @@ import {
   projectDefaultBranch,
   useProject,
   useWorkspace,
-  workspaceSelectionStore,
+  workspaceStore,
 } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { CommitComparisonSelection } from "@renderer/ui/git/CommitComparison";
@@ -46,7 +46,7 @@ export function useChangesTabState() {
   const retryRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const consecutiveRefreshRetriesRef = useRef(0);
   const loadedWorkspaceRequestKeyRef = useRef<string | null>(null);
-  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceId = workspaceStore((state) => state.activeWorkspaceId);
   const selectedWorkspace = useWorkspace(selectedWorkspaceId);
   const selectedProject = useProject(selectedWorkspace?.projectId);
   const selectedWorkspaceWorktreePath = selectedWorkspace?.localPath;

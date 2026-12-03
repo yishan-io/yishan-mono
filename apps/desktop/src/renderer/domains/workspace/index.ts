@@ -3,7 +3,7 @@
  *
  * Exports the commands, lookups, models and the Stores other Domains read.
  */
-export { getNavigatorWorkspaceIds } from "./state/workspaceOrder";
+export { getNavigatorWorkspaceIds } from "./navigation/navigatorOrder";
 export {
   getWorkspace,
   getWorkspaces,
@@ -16,26 +16,20 @@ export { closeWorkspace } from "./commands/closeWorkspace";
 export { createWorkspace } from "./commands/createWorkspace";
 
 export {
-  workspaceStatusStore,
+  workspaceStore,
   type WorkspaceAgentStatus,
+  type WorkspaceCreateStep,
   type WorkspaceUnreadTone,
-} from "./state/workspaceStatusStore";
+} from "./state/workspaceStore";
 
 export { startClearSelectedUnread } from "./subscriptions/clearSelectedUnread";
 export { startWorkspaceStatusCleanup, subscribeClosedWorkspaces } from "./subscriptions/closedWorkspaces";
 export { startGitLocalPromotion } from "./subscriptions/gitLocalPromotion";
 export { startWorkspaceListSync } from "./subscriptions/workspaceListSync";
 export { invalidateWorkspaceViews, subscribeWorkspaceViewInvalidation } from "./viewInvalidation";
-export { workspaceSelectionStore } from "./state/workspaceSelectionStore";
 export { startWorkspaceListReloadOnIdentityChange } from "./subscriptions/workspaceScopeReload";
 export { refreshWorkspaceLists } from "./queries/workspaceListRefresh";
 export { resolveLocalWorkspaceIdForProject, resolveWorkspaceProjectId } from "./project/workspaceProject";
-
-export {
-  workspaceCreateProgressStore,
-  type WorkspaceCreateProgressEntry,
-  type WorkspaceCreateProgressStep,
-} from "./state/workspaceCreateProgressStore";
 
 // UI entry points
 export { WorkspaceErrorState } from "./features/workspace-error/WorkspaceErrorState";

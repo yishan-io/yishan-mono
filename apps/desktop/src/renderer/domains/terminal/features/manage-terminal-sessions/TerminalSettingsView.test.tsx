@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
@@ -53,7 +53,7 @@ describe("TerminalSettingsView", () => {
     terminalSessionStore
       .getState()
       .add({ id: "terminal-tab-1", workspaceId: "workspace-1", title: "Terminal", daemonSessionId: "term_1" });
-    workspaceSelectionStore.setState({
+    workspaceStore.setState({
       activeWorkspaceId: "workspace-1",
     });
     mocked.listTerminalSessions.mockResolvedValue([

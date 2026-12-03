@@ -1,5 +1,5 @@
 import { terminalSessionStore, writeTerminalInput } from "@renderer/domains/terminal";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { delay } from "@shared/async/delay";
 import { DEFAULT_AGENT_COMMANDS } from "../providers/agentSettings";
 
@@ -18,7 +18,7 @@ export const NO_ACTIVE_WORKSPACE_LOGIN_ERROR = "no-active-workspace";
  * Requires an open workspace (the terminal session is workspace-scoped).
  */
 export async function openPiProviderLogin(params: { providerId: string; tabTitle: string }): Promise<void> {
-  const workspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
+  const workspaceId = workspaceStore.getState().activeWorkspaceId;
   if (!workspaceId) {
     throw new Error(NO_ACTIVE_WORKSPACE_LOGIN_ERROR);
   }

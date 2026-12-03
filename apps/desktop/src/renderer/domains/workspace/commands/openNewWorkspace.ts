@@ -1,5 +1,5 @@
 import { refreshWorkspaceLists } from "../queries/workspaceListRefresh";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStore } from "../state/workspaceStore";
 
 /**
  * Selects a workspace that was just created. The lists are refetched first: a
@@ -13,5 +13,5 @@ export async function openNewWorkspace(workspaceId: string, projectId: string): 
     return;
   }
 
-  workspaceSelectionStore.getState().activateWorkspace({ workspaceId, projectId });
+  workspaceStore.getState().activateWorkspace({ workspaceId, projectId });
 }

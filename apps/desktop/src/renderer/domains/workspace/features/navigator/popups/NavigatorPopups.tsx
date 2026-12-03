@@ -1,6 +1,6 @@
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { type ReactNode, useLayoutEffect } from "react";
-import { isLocalCheckout } from "../../../state/isLocalCheckout";
+import { isLocalCheckout } from "../../../project/isLocalCheckout";
 import { useProject } from "../../../state/projectLookups";
 import { useWorkspace } from "../../../state/workspaceLookups";
 import { CreateWorkspaceDialog } from "../../create-workspace/CreateWorkspaceDialog";

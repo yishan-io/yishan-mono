@@ -1,4 +1,4 @@
-import { type WorkspaceAgentStatus, workspaceStatusStore } from "@renderer/domains/workspace";
+import { type WorkspaceAgentStatus, workspaceStore } from "@renderer/domains/workspace";
 
 /**
  * Agent session lifecycle — the public lifecycle-status surface for the Agent
@@ -130,7 +130,7 @@ export function clearAgentStatusForSession(tabId: string): void {
   }
 
   if (changed) {
-    workspaceStatusStore.getState().setAgentStatuses(deriveWorkspaceAgentStatusByWorkspaceId(lifecycleBySessionKey));
+    workspaceStore.getState().setAgentStatuses(deriveWorkspaceAgentStatusByWorkspaceId(lifecycleBySessionKey));
   }
 }
 

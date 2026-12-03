@@ -3,8 +3,7 @@ import { buildWorkspace } from "@renderer/domains/workspace/state/workspaceStore
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it } from "vitest";
 import { removeWorkspace } from "../commands/workspaceCaches";
-import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStore } from "../state/workspaceStore";
 import { seedWorkspaces } from "../state/workspaceStore.testUtils";
 import { startWorkspaceListSync } from "./workspaceListSync";
 
@@ -18,38 +17,24 @@ const workspace = (id: string, extra: Partial<WorkspaceRecord> = {}) =>
     ...extra,
   });
 
-const initialProgress = workspaceCreateProgressStore.getState();
-const initialNavigation = workspaceSelectionStore.getState();
+const initialWorkspaceState = workspaceStore.getState();
 let stop = () => {};
 
 afterEach(() => {
   stop();
-  workspaceCreateProgressStore.setState(initialProgress, true);
-  workspaceSelectionStore.setState(initialNavigation, true);
+  workspaceStore.setState(initialWorkspaceState, true);
 });
 
 describe("startWorkspaceListSync", () => {
-  it("clears the create progress of a workspace that became ready", () => {
-    seedWorkspaces([workspace("workspace-1", { status: "provisioning" })]);
-    workspaceCreateProgressStore.setState({
-      progressByWorkspaceId: { "workspace-1": { workspaceId: "workspace-1" } as never },
-    });
-    stop = startWorkspaceListSync();
-
-    seedWorkspaces([workspace("workspace-1", { status: "active", localPath: "/tmp/workspace-1" })]);
-
-    expect(workspaceCreateProgressStore.getState().progressByWorkspaceId["workspace-1"]).toBeUndefined();
-  });
-
   it("moves the selection off a workspace that disappears", () => {
     seedProjects([{ id: "project-1", name: "One" }]);
     seedWorkspaces([workspace("workspace-1"), workspace("workspace-2")]);
-    workspaceSelectionStore.setState({ activeProjectId: "project-1", activeWorkspaceId: "workspace-2" });
+    workspaceStore.setState({ activeProjectId: "project-1", activeWorkspaceId: "workspace-2" });
     stop = startWorkspaceListSync();
 
     removeWorkspace("workspace-2");
 
-    expect(workspaceSelectionStore.getState()).toMatchObject({
+    expect(workspaceStore.getState()).toMatchObject({
       activeProjectId: "project-1",
       activeWorkspaceId: "workspace-1",
     });
@@ -61,7 +46,7 @@ describe("startWorkspaceListSync", () => {
       { id: "project-2", name: "Two" },
     ]);
     seedWorkspaces([workspace("workspace-1"), workspace("workspace-2", { projectId: "project-2" })]);
-    workspaceSelectionStore.setState({ activeProjectId: "project-2", activeWorkspaceId: "workspace-2" });
+    workspaceStore.setState({ activeProjectId: "project-2", activeWorkspaceId: "workspace-2" });
     stop = startWorkspaceListSync();
 
     seedProjects(
@@ -72,7 +57,7 @@ describe("startWorkspaceListSync", () => {
       { visibleProjectIds: ["project-1"] },
     );
 
-    expect(workspaceSelectionStore.getState()).toMatchObject({
+    expect(workspaceStore.getState()).toMatchObject({
       activeProjectId: "project-1",
       activeWorkspaceId: "workspace-1",
     });

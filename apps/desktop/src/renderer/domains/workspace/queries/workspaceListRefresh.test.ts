@@ -8,7 +8,7 @@ import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
 import { getWorkspaces } from "../state/workspaceLookups";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStore } from "../state/workspaceStore";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceListRefresh";
 
 const apiMocks = vi.hoisted(() => ({
@@ -50,7 +50,7 @@ vi.mock("@renderer/transport/daemon", () => ({
 }));
 
 const initialSessionStoreState = sessionStore.getState();
-const initialSelectionState = workspaceSelectionStore.getState();
+const initialWorkspaceState = workspaceStore.getState();
 
 function createDeferredPromise<T>() {
   let resolve!: (value: T) => void;
@@ -107,7 +107,7 @@ beforeEach(() => {
 afterEach(() => {
   localStorage.clear();
   sessionStore.setState(initialSessionStoreState, true);
-  workspaceSelectionStore.setState(initialSelectionState, true);
+  workspaceStore.setState(initialWorkspaceState, true);
   vi.clearAllMocks();
 });
 
@@ -175,7 +175,7 @@ describe("workspaceSnapshotFlow", () => {
     await creation;
 
     expect(rpcMocks.listProjects).not.toHaveBeenCalled();
-    expect(workspaceSelectionStore.getState().activeProjectId).not.toBe("project-1");
+    expect(workspaceStore.getState().activeProjectId).not.toBe("project-1");
   });
 
   it("does not let a snapshot started before project creation remove the created project", async () => {
@@ -309,6 +309,6 @@ describe("workspaceSnapshotFlow scope", () => {
     await loading;
     // The other account sees nothing of it: no workspaces and no selection.
     expect(getWorkspaces()).toEqual([]);
-    expect(workspaceSelectionStore.getState().activeProjectId).toBe("");
+    expect(workspaceStore.getState().activeProjectId).toBe("");
   });
 });

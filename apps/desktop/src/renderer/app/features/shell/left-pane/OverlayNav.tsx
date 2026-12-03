@@ -1,7 +1,7 @@
 import { Box, Button } from "@mui/material";
 
 import { useProgressingLocalTaskCount } from "@renderer/domains/local-task";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChartBar, LuClock3, LuListTodo } from "react-icons/lu";
@@ -22,8 +22,7 @@ export function OverlayNav() {
     const willOpen = overlayPanel !== "scheduledJob";
     setOverlayPanel(willOpen ? "scheduledJob" : null);
     if (willOpen) {
-      workspaceSelectionStore.getState().activateProject({ projectId: "", workspaceId: "" });
-      workspaceSelectionStore.getState().activateWorkspace({ workspaceId: "" });
+      workspaceStore.getState().setSelection({ projectId: "", workspaceId: "" });
     }
   }, [overlayPanel, setOverlayPanel]);
 
@@ -31,8 +30,7 @@ export function OverlayNav() {
     const willOpen = overlayPanel !== "overview";
     setOverlayPanel(willOpen ? "overview" : null);
     if (willOpen) {
-      workspaceSelectionStore.getState().activateProject({ projectId: "", workspaceId: "" });
-      workspaceSelectionStore.getState().activateWorkspace({ workspaceId: "" });
+      workspaceStore.getState().setSelection({ projectId: "", workspaceId: "" });
     }
   }, [overlayPanel, setOverlayPanel]);
 

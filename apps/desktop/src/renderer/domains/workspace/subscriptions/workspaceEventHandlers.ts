@@ -6,8 +6,8 @@ import { type DaemonEventPayload, subscribeDaemonEvent } from "@renderer/transpo
 import { notifyLifecycleScriptWarnings } from "../commands/lifecycleWarnings";
 import { removeWorkspace } from "../commands/workspaceCaches";
 import { refreshWorkspaceLists } from "../queries/workspaceListRefresh";
-import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { getWorkspace } from "../state/workspaceLookups";
+import { workspaceStore } from "../state/workspaceStore";
 
 const LIST_REFRESH_DELAY_MS = 300;
 
@@ -25,18 +25,16 @@ function refreshLists(reason: string): void {
 export function startWorkspaceEventHandlers(): () => void {
   const stops = [
     subscribeDaemonEvent("workspace.create.started", ({ workspaceId }) => {
-      workspaceCreateProgressStore.getState().startWorkspaceCreateProgress(workspaceId);
+      workspaceStore.getState().startCreateSteps(workspaceId);
     }),
     subscribeDaemonEvent("workspace.create.progress", (payload) => {
-      workspaceCreateProgressStore.getState().applyWorkspaceCreateProgressEvent(payload);
+      workspaceStore.getState().applyCreateProgress(payload);
     }),
     subscribeDaemonEvent("workspace.create.completed", ({ workspaceId, lifecycleScriptWarnings }) => {
-      workspaceCreateProgressStore.getState().clearWorkspaceCreateProgress(workspaceId);
       notifyLifecycleScriptWarnings(getWorkspace(workspaceId)?.name ?? "", lifecycleScriptWarnings);
       refreshLists("a workspace was created");
     }),
     subscribeDaemonEvent("workspace.create.failed", ({ workspaceId, message }) => {
-      workspaceCreateProgressStore.getState().clearWorkspaceCreateProgress(workspaceId);
       removeWorkspace(workspaceId);
       showToast({ severity: "error", title: i18n.t("workspace.notice.createFailed"), message });
     }),

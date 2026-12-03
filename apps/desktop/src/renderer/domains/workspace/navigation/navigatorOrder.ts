@@ -2,6 +2,8 @@ import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/g
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { isFolderWorkspace } from "../project/localFolder";
 import { projectPath } from "../project/projectRules";
+import { getVisibleProjects } from "../state/projectLookups";
+import { getWorkspaces } from "../state/workspaceLookups";
 
 type NavigatorProject = Pick<ProjectWithWorkspaces, "id" | "workspaces">;
 
@@ -60,3 +62,8 @@ export function orderNavigatorWorkspaces(
 }
 
 const nodeOf = (workspace: WorkspaceRecord) => workspace.nodeId || "unknown";
+
+/** The ids of the workspaces in the navigator, in its order (for next/previous and close selection). */
+export function getNavigatorWorkspaceIds(): string[] {
+  return orderNavigatorWorkspaces(getVisibleProjects(), getWorkspaces()).map((entry) => entry.workspace.id);
+}

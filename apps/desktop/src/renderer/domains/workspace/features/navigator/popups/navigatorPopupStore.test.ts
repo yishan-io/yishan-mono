@@ -2,11 +2,11 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { seedProjects } from "../../../state/projectStore.testUtils";
-import { workspaceSelectionStore } from "../../../state/workspaceSelectionStore";
+import { workspaceStore } from "../../../state/workspaceStore";
 import { seedWorkspaces } from "../../../state/workspaceStore.testUtils";
 import { closeAllPopups, navigatorPopupStore, openCreateWorkspace } from "./navigatorPopupStore";
 
-const initialSelection = workspaceSelectionStore.getState();
+const initialWorkspaceState = workspaceStore.getState();
 
 beforeEach(() => {
   seedProjects([
@@ -18,11 +18,11 @@ beforeEach(() => {
 
 afterEach(() => {
   closeAllPopups();
-  workspaceSelectionStore.setState(initialSelection, true);
+  workspaceStore.setState(initialWorkspaceState, true);
 });
 
 function openWith(activeProjectId: string, activeWorkspaceId = "") {
-  workspaceSelectionStore.setState({ activeProjectId, activeWorkspaceId });
+  workspaceStore.setState({ activeProjectId, activeWorkspaceId });
   openCreateWorkspace();
   return navigatorPopupStore.getState().popup;
 }

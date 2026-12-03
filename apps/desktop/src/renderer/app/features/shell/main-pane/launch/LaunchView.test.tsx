@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
   openWorkspaceFileSearch: vi.fn(),
   createNewWhiteboard: vi.fn(),
   workspaces: [] as Array<{ id: string; status?: "active" | "closed" | "provisioning"; localPath?: string }>,
-  progressByWorkspaceId: {} as Record<string, unknown>,
+  createStepsByWorkspaceId: {} as Record<string, unknown>,
   fetchSessionHistory: vi.fn(),
 }));
 
@@ -74,9 +74,9 @@ vi.mock("../../../../../shortcuts/shortcutDisplay", () => ({
   },
 }));
 
-vi.mock("../../../../../domains/workspace/state/workspaceCreateProgressStore", () => ({
-  workspaceCreateProgressStore: (selector: (state: { progressByWorkspaceId: Record<string, unknown> }) => unknown) =>
-    selector({ progressByWorkspaceId: mocks.progressByWorkspaceId }),
+vi.mock("../../../../../domains/workspace/state/workspaceStore", () => ({
+  workspaceStore: (selector: (state: { createStepsByWorkspaceId: Record<string, unknown> }) => unknown) =>
+    selector({ createStepsByWorkspaceId: mocks.createStepsByWorkspaceId }),
 }));
 
 vi.mock("../../../../../domains/workspace/state/workspaceLookups", async () =>
@@ -97,7 +97,7 @@ describe("LaunchView", () => {
     agentSessionStore.setState(initialAgentSessionState, true);
     browserSessionStore.setState(initialBrowserSessionState, true);
     mocks.workspaces = [];
-    mocks.progressByWorkspaceId = {};
+    mocks.createStepsByWorkspaceId = {};
   });
 
   it("does not show the Start with Agent grid", () => {
@@ -165,13 +165,8 @@ describe("LaunchView", () => {
 
   it("does not show progress detail for active workspaces with stale progress entries", () => {
     mocks.workspaces = [{ id: "workspace-1", status: "active" }];
-    mocks.progressByWorkspaceId = {
-      "workspace-1": {
-        workspaceId: "workspace-1",
-        isComplete: false,
-        updatedAt: "2026-07-01T00:00:00.000Z",
-        steps: [{ id: "worktree", label: "Fetch & create worktree", status: "running" }],
-      },
+    mocks.createStepsByWorkspaceId = {
+      "workspace-1": [{ id: "worktree", label: "Fetch & create worktree", status: "running" }],
     };
 
     render(<LaunchView workspaceId="workspace-1" />);

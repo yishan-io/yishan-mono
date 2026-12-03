@@ -4,7 +4,7 @@ import { cleanup, createEvent, fireEvent, render, screen } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { moveProject } from "../../../commands/projectOrderCommands";
 import { reorderWorkspace } from "../../../commands/workspaceCommands";
-import { workspaceSelectionStore } from "../../../state/workspaceSelectionStore";
+import { workspaceStore } from "../../../state/workspaceStore";
 import { NavigatorTree } from "./NavigatorTree";
 import { buildTreeRows } from "./buildTreeRows";
 import type { TreeProject, TreeWorkspace } from "./types";
@@ -29,7 +29,7 @@ const activateWorkspace = vi.fn();
 const onFold = vi.fn();
 
 beforeEach(() => {
-  workspaceSelectionStore.setState({
+  workspaceStore.setState({
     activeProjectId: "",
     activeWorkspaceId: "",
     activateProject,
@@ -62,7 +62,7 @@ describe("NavigatorTree", () => {
   });
 
   it("moves workspace selection with the arrow keys across project boundaries, wrapping at the ends", () => {
-    workspaceSelectionStore.setState({ activeWorkspaceId: "workspace-1" });
+    workspaceStore.setState({ activeWorkspaceId: "workspace-1" });
     renderTree([project1, project2], [workspace1, workspace2]);
 
     fireEvent.keyDown(screen.getByRole("tree"), { key: "ArrowDown" });

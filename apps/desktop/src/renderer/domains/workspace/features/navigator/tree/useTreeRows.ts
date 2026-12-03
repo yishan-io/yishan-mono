@@ -5,8 +5,8 @@ import { orderNavigatorWorkspaces } from "../../../navigation/navigatorOrder";
 import { supportsGitFeatures } from "../../../project/projectRules";
 import { useVisibleProjects } from "../../../state/projectLookups";
 import { useWorkspaces } from "../../../state/workspaceLookups";
-import { workspaceStatusStore } from "../../../state/workspaceStatusStore";
-import { workspaceTone } from "../../../state/workspaceTone";
+import { workspaceStore } from "../../../state/workspaceStore";
+import { workspaceTone } from "../../../state/workspaceStore";
 import { buildTreeRows } from "./buildTreeRows";
 import type { TreeRow, TreeWorkspace } from "./types";
 
@@ -16,9 +16,9 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
   // Projects and workspaces arrive in the daemon's stored order.
   const projects = useVisibleProjects();
   const workspaces = useWorkspaces() ?? [];
-  const changeTotalsByWorkspaceId = workspaceStatusStore((state) => state.changeTotalsByWorkspaceId);
-  const agentStatusByWorkspaceId = workspaceStatusStore((state) => state.agentStatusByWorkspaceId);
-  const unreadToneByWorkspaceId = workspaceStatusStore((state) => state.unreadToneByWorkspaceId);
+  const changeTotalsByWorkspaceId = workspaceStore((state) => state.changeTotalsByWorkspaceId);
+  const agentStatusByWorkspaceId = workspaceStore((state) => state.agentStatusByWorkspaceId);
+  const unreadToneByWorkspaceId = workspaceStore((state) => state.unreadToneByWorkspaceId);
 
   const treeWorkspaces: TreeWorkspace[] = useMemo(
     () =>

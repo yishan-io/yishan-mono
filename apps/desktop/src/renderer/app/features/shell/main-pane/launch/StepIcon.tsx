@@ -1,9 +1,9 @@
 import { Box } from "@mui/material";
-import type { WorkspaceCreateProgressStep } from "@renderer/domains/workspace";
+import type { WorkspaceCreateStep } from "@renderer/domains/workspace";
 import { LuCircle, LuCircleCheck, LuCircleX, LuLoaderCircle, LuTriangleAlert } from "react-icons/lu";
 
 interface CreateProgressStepIconProps {
-  step: WorkspaceCreateProgressStep;
+  step: WorkspaceCreateStep;
 }
 
 function StepIcon({ step }: CreateProgressStepIconProps) {

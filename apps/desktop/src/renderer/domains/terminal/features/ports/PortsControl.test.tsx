@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Outlet, Route, Routes, useNavigate } from "react-router-dom";
@@ -100,7 +100,7 @@ describe("PortsControl", () => {
       },
     ]);
 
-    workspaceSelectionStore.setState({
+    workspaceStore.setState({
       activeProjectId: "repo-1",
       activeWorkspaceId: "workspace-1",
     });

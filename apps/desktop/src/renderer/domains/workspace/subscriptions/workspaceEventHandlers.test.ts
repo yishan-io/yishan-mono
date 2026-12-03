@@ -4,8 +4,8 @@ import { sessionStore } from "@renderer/domains/session";
 import { toastStore } from "@renderer/toast/toastStore";
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { getWorkspaces } from "../state/workspaceLookups";
+import { workspaceStore } from "../state/workspaceStore";
 import { seedWorkspaces } from "../state/workspaceStore.testUtils";
 import { startWorkspaceEventHandlers } from "./workspaceEventHandlers";
 
@@ -25,7 +25,7 @@ vi.mock("@renderer/transport/daemon", () => ({
 vi.mock("../queries/workspaceListRefresh", () => ({ refreshWorkspaceLists: mocks.refreshWorkspaceLists }));
 
 const initialSession = sessionStore.getState();
-const initialProgress = workspaceCreateProgressStore.getState();
+const initialWorkspaceState = workspaceStore.getState();
 
 let bus = createDaemonEventTestBus();
 let emitConnectionStatus: ConnectionListener = () => {};
@@ -50,11 +50,11 @@ afterEach(() => {
   vi.useRealTimers();
   vi.resetAllMocks();
   sessionStore.setState(initialSession, true);
-  workspaceCreateProgressStore.setState(initialProgress, true);
+  workspaceStore.setState(initialWorkspaceState, true);
   toastStore.setState({ queue: [] });
 });
 
-const progressOf = (workspaceId: string) => workspaceCreateProgressStore.getState().progressByWorkspaceId[workspaceId];
+const progressOf = (workspaceId: string) => workspaceStore.getState().createStepsByWorkspaceId[workspaceId];
 
 function emitSnapshotChanged(overrides: { organizationId?: string; change?: "created" | "closed" } = {}) {
   bus.emit("workspace.snapshot.changed", {
@@ -164,10 +164,9 @@ describe("workspace creation", () => {
       status: "running",
       createdAt: "2026-06-28T01:00:00.000Z",
     });
-    expect(progressOf("workspace-1")?.steps[0]).toMatchObject({ id: "worktree", status: "running" });
+    expect(progressOf("workspace-1")?.[0]).toMatchObject({ id: "worktree", status: "running" });
 
     bus.emit("workspace.create.completed", { workspaceId: "workspace-1", worktreePath: "/tmp/feature-a" });
-    expect(progressOf("workspace-1")).toBeUndefined();
     expect(getWorkspaces()).toEqual([expect.objectContaining({ ...row, localPath: "" })]);
     expect(mocks.refreshWorkspaceLists).toHaveBeenCalledOnce();
   });
@@ -204,10 +203,8 @@ describe("workspace creation", () => {
 
   it("removes the row and reports the error when creation fails", () => {
     seedWorkspaces([{ id: "workspace-1", projectId: "project-1" }]);
-    workspaceCreateProgressStore.getState().startWorkspaceCreateProgress("workspace-1");
     bus.emit("workspace.create.failed", { workspaceId: "workspace-1", message: "branch exists" });
 
-    expect(progressOf("workspace-1")).toBeUndefined();
     expect(getWorkspaces()).toEqual([]);
     expect(toastStore.getState().queue).toEqual([expect.objectContaining({ message: "branch exists" })]);
   });

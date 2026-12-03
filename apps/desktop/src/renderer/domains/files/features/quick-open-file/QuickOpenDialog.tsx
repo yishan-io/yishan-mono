@@ -1,6 +1,6 @@
 import { Box, Dialog, DialogContent, InputAdornment, TextField, Typography } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { useWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { FileResult } from "@renderer/ui/file/FileResult";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,7 +14,7 @@ type Props = { onClose: () => void };
 /** Finds a workspace file by name and opens it. */
 export function QuickOpenDialog({ onClose }: Props) {
   const { t } = useTranslation();
-  const workspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
+  const workspaceId = workspaceStore((state) => state.activeWorkspaceId);
   const worktreePath = useWorkspace(workspaceId)?.localPath;
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState("");

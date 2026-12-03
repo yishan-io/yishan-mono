@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { useShallow } from "zustand/react/shallow";
 import { selectLayout } from "../state/paneSelectors";
 import { splitPaneStore } from "../state/splitPaneStore";
@@ -15,7 +15,7 @@ import { usePlacements } from "./usePlacements";
  * terminals and editors keep their state.
  */
 export function WorkspacePanes({ workspaceId }: { workspaceId: string }) {
-  const isActive = workspaceSelectionStore((state) => state.activeWorkspaceId === workspaceId);
+  const isActive = workspaceStore((state) => state.activeWorkspaceId === workspaceId);
   const tabs = tabStore(useShallow((state) => state.tabs.filter((tab) => tab.workspaceId === workspaceId)));
   const layout = splitPaneStore((state) => selectLayout(state, workspaceId));
   const { placements, registerContent } = usePlacements(layout);

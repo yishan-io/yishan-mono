@@ -13,9 +13,8 @@ vi.mock("@renderer/domains/files", () => ({
   openWorkspaceFile: mocked.openFile,
 }));
 vi.mock("@renderer/domains/workspace", () => ({
-  workspaceSelectionStore: { getState: () => ({ activateWorkspace: mocked.activateWorkspace }) },
+  workspaceStore: { getState: () => ({ activateWorkspace: mocked.activateWorkspace }) },
   selectFolderInFileTree: vi.fn(),
-  workspaceStore: { getState: () => ({ workspaces: mocked.workspaces }) },
   getWorkspaces: () => mocked.workspaces,
   resolveLocalWorkspaceIdForProject: (workspaces: typeof mocked.workspaces, projectId: string) =>
     workspaces.find((workspace) => workspace.kind === "primary" && workspace.projectId === projectId)?.id ?? "",

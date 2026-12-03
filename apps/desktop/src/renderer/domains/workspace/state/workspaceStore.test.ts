@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { workspaceTone } from "./workspaceTone";
+import { workspaceTone } from "./workspaceStore";
 
 describe("workspaceTone", () => {
   it.each([

@@ -1,15 +1,15 @@
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { afterEach, describe, expect, it } from "vitest";
 import { browserSessionStore } from "../state/browserSessionStore";
 import { openBrowser } from "./browserOpenCommands";
 
 const initialSessions = browserSessionStore.getState();
-const initialSelection = workspaceSelectionStore.getState();
+const initialWorkspaceState = workspaceStore.getState();
 const sessions = () => Object.values(browserSessionStore.getState().sessions);
 
 afterEach(() => {
   browserSessionStore.setState(initialSessions, true);
-  workspaceSelectionStore.setState(initialSelection, true);
+  workspaceStore.setState(initialWorkspaceState, true);
 });
 
 describe("openBrowser", () => {
@@ -26,7 +26,7 @@ describe("openBrowser", () => {
   });
 
   it("opens in the active workspace when none is given", () => {
-    workspaceSelectionStore.setState({ activeWorkspaceId: "w9" });
+    workspaceStore.setState({ activeWorkspaceId: "w9" });
 
     openBrowser({ url: "https://a.example" });
 
@@ -34,7 +34,7 @@ describe("openBrowser", () => {
   });
 
   it("does nothing without a workspace to open in", () => {
-    workspaceSelectionStore.setState({ activeWorkspaceId: "" });
+    workspaceStore.setState({ activeWorkspaceId: "" });
 
     expect(openBrowser({ url: "https://a.example" })).toBeUndefined();
     expect(sessions()).toEqual([]);

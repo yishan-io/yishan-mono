@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { getProjects } from "../state/projectLookups";
 import { getWorkspaces } from "../state/workspaceLookups";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStore } from "../state/workspaceStore";
 import { startWorkspaceListSync } from "../subscriptions/workspaceListSync";
 import { deleteProject } from "./deleteProject";
 
@@ -27,7 +27,7 @@ vi.mock("@renderer/transport/daemon", () => ({
 
 const initial = {
   session: sessionStore.getState(),
-  navigation: workspaceSelectionStore.getState(),
+  navigation: workspaceStore.getState(),
 };
 
 let stopListSync = () => {};
@@ -39,8 +39,8 @@ beforeEach(() => {
     { id: "project", name: "Missing" },
     { id: "other", name: "Other" },
   ]);
-  workspaceSelectionStore.getState().setActiveProjectId("project");
-  workspaceSelectionStore.getState().setActiveWorkspaceId("primary");
+  workspaceStore.getState().setSelection({ projectId: "project" });
+  workspaceStore.getState().setSelection({ workspaceId: "primary" });
   seedWorkspaces(
     (
       [
@@ -62,7 +62,7 @@ beforeEach(() => {
 afterEach(() => {
   stopListSync();
   sessionStore.setState(initial.session, true);
-  workspaceSelectionStore.setState(initial.navigation, true);
+  workspaceStore.setState(initial.navigation, true);
   localStorage.clear();
 });
 it("deletes stable IDs without a directory/RPC prerequisite, then removes only owned records", async () => {
@@ -102,12 +102,12 @@ it.each([
       }),
     );
     const deleting = deleteProject("project");
-    workspaceSelectionStore.getState().setActiveProjectId(activeProjectId);
-    workspaceSelectionStore.getState().setActiveWorkspaceId(activeWorkspaceId);
+    workspaceStore.getState().setSelection({ projectId: activeProjectId });
+    workspaceStore.getState().setSelection({ workspaceId: activeWorkspaceId });
     finish();
     await deleting;
-    expect(workspaceSelectionStore.getState().activeProjectId).toBe(expectedProjectId);
-    expect(workspaceSelectionStore.getState().activeWorkspaceId).toBe(expectedWorkspaceId);
+    expect(workspaceStore.getState().activeProjectId).toBe(expectedProjectId);
+    expect(workspaceStore.getState().activeWorkspaceId).toBe(expectedWorkspaceId);
     expect(mocks.request).not.toHaveBeenCalled();
   },
 );
@@ -116,8 +116,8 @@ it("retains all records on API rejection", async () => {
   await expect(deleteProject("project")).rejects.toThrow("offline");
   expect(getProjects()).toHaveLength(2);
   expect(getWorkspaces()).toHaveLength(3);
-  expect(workspaceSelectionStore.getState().activeProjectId).toBe("project");
-  expect(workspaceSelectionStore.getState().activeWorkspaceId).toBe("primary");
+  expect(workspaceStore.getState().activeProjectId).toBe("project");
+  expect(workspaceStore.getState().activeWorkspaceId).toBe("primary");
 });
 it.each(["", "   "])("rejects blank ID %j without local success", async (id) => {
   await expect(deleteProject(id)).rejects.toThrow();
@@ -149,8 +149,8 @@ it.each(["currentUserId", "selectedOrganizationId", "daemonId"] as const)(
     await deleting;
     expect(getProjects()).toHaveLength(2);
     expect(getWorkspaces()).toHaveLength(3);
-    expect(workspaceSelectionStore.getState().activeProjectId).toBe("project");
-    expect(workspaceSelectionStore.getState().activeWorkspaceId).toBe("primary");
+    expect(workspaceStore.getState().activeProjectId).toBe("project");
+    expect(workspaceStore.getState().activeWorkspaceId).toBe("primary");
     expect(mocks.request).not.toHaveBeenCalled();
   },
 );

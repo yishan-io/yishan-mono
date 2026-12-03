@@ -3,7 +3,7 @@
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
-import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
+import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
   recordExplicitlyClosedTerminalTabId,
@@ -135,16 +135,16 @@ function createTerminalSessionChangedHarness() {
   };
 }
 
-const initialWorkspaceCreateProgressStoreState = workspaceCreateProgressStore.getState();
+const initialWorkspaceState = workspaceStore.getState();
 
 describe("createNotificationEventHandlers", () => {
   beforeEach(() => {
-    workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
+    workspaceStore.setState(initialWorkspaceState, true);
     __resetExplicitlyClosedTerminalTabIdsForTests();
   });
 
   afterEach(() => {
-    workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
+    workspaceStore.setState(initialWorkspaceState, true);
     __resetExplicitlyClosedTerminalTabIdsForTests();
   });
 

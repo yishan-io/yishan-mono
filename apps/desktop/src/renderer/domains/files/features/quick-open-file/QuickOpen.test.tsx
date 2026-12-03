@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
@@ -35,7 +35,7 @@ describe("QuickOpen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     seedWorkspaces([{ id: "workspace-1", localPath: "/repo" } as never]);
-    workspaceSelectionStore.setState({ activeWorkspaceId: "workspace-1" });
+    workspaceStore.setState({ activeWorkspaceId: "workspace-1" });
     renderWithAppTheme(<QuickOpen />);
   });
 

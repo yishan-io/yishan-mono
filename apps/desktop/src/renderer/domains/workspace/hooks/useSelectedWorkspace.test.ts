@@ -3,14 +3,14 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { seedProjects } from "../state/projectStore.testUtils";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { workspaceStore } from "../state/workspaceStore";
 import { seedWorkspaces } from "../state/workspaceStore.testUtils";
 import { useSelectedWorkspace } from "./useSelectedWorkspace";
 
-const initialSelection = workspaceSelectionStore.getState();
+const initialWorkspaceState = workspaceStore.getState();
 
 afterEach(() => {
-  workspaceSelectionStore.setState(initialSelection, true);
+  workspaceStore.setState(initialWorkspaceState, true);
 });
 
 describe("useSelectedWorkspace", () => {
@@ -19,10 +19,10 @@ describe("useSelectedWorkspace", () => {
     seedWorkspaces([{ id: "w1", projectId: "p1", name: "w", sourceBranch: "", branch: "" }]);
     const { result } = renderHook(() => useSelectedWorkspace());
 
-    act(() => workspaceSelectionStore.setState({ activeWorkspaceId: "w1" }));
+    act(() => workspaceStore.setState({ activeWorkspaceId: "w1" }));
     expect(result.current).toMatchObject({ workspaceId: "w1", workspace: { id: "w1" }, project: { id: "p1" } });
 
-    act(() => workspaceSelectionStore.setState({ activeWorkspaceId: "not-loaded" }));
+    act(() => workspaceStore.setState({ activeWorkspaceId: "not-loaded" }));
     expect(result.current).toMatchObject({ workspaceId: "not-loaded", workspace: undefined, project: undefined });
   });
 
@@ -31,7 +31,7 @@ describe("useSelectedWorkspace", () => {
     seedWorkspaces([]);
     const { result } = renderHook(() => useSelectedWorkspace());
 
-    act(() => workspaceSelectionStore.setState({ activeProjectId: "p1", activeWorkspaceId: "" }));
+    act(() => workspaceStore.setState({ activeProjectId: "p1", activeWorkspaceId: "" }));
     expect(result.current).toMatchObject({ workspace: undefined, projectId: "p1", project: { id: "p1" } });
   });
 });
