@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
+import { parseSubagentSnapshotMessages } from "../chat/agentChatSubagentSnapshot";
 import { parseSubagentLiveTranscripts } from "./agentChatSubagentEvents";
-import { parseSubagentSnapshotMessages } from "./agentChatSubagentSnapshot";
 
 const filler = () => Array.from({ length: 99 }, (_, index) => ({ id: `f-${index}`, role: "user", content: "f" }));
 const owner = (...ids: string[]) => ({

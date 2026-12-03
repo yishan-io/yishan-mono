@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import { getRetainedToolResultIds, mergeActiveTurnHistory } from "../chat/agentChatRetention";
 import { deriveRunningSubagents } from "../chat/agentChatSubagents";
+import type { ToolExecutionObservation } from "../chat/agentChatToolExecution";
 import type {
   AgentCompactionReason,
   AgentMessage,
@@ -15,11 +16,7 @@ import type {
   AgentSubagentCancelState,
 } from "../chat/agentChatTypes";
 import type { SubagentSnapshotOptions } from "../chat/transcript/subagentSnapshots.types";
-import {
-  type ToolExecutionObservation,
-  applySessionToolExecution,
-  settleSessionToolExecutions,
-} from "./agentChatStoreExecution";
+import { applySessionToolExecution, settleSessionToolExecutions } from "./agentChatStoreExecution";
 import {
   type HistoryResponseOptions,
   createHistoryRequestActions,

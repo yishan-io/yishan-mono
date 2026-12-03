@@ -19,8 +19,8 @@ import { generateId } from "@shared/ids/generateId";
 import { chatPreference } from "../queries/chatPreference";
 import { agentChatStore } from "../state/agentChatStore";
 import { type AgentSession, agentSessionStore } from "../state/agentSessionStore";
-import { handleAgentPiEvent } from "../subscriptions/agentChatPiEventHandler";
-import { clearAgentChatSessionStatsSequence, refreshAgentSessionStats } from "../subscriptions/agentChatPiEventShared";
+import { handleAgentPiEvent } from "./agentChatPiEventHandler";
+import { clearAgentChatSessionStatsSequence, refreshAgentSessionStats } from "./agentChatPiEventShared";
 import { disposeAgentChatStreamBuffer, flushAgentChatStreamBuffer } from "./agentChatStreamBuffer";
 
 /** One handle per Pi session, keyed by the session id (which is also the tab id sent to the daemon). */

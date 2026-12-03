@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AgentContentBlock } from "../chat/agentChatTypes";
-import { disposeAgentChatStreamBuffer, peekAgentChatStreamMessage } from "../runtime/agentChatStreamBuffer";
 import { agentChatStore } from "../state/agentChatStore";
 import { handleAgentPiEvent } from "./agentChatPiEventHandler";
+import { disposeAgentChatStreamBuffer, peekAgentChatStreamMessage } from "./agentChatStreamBuffer";
 
 const store = () => agentChatStore.getState();
 const session = () => store().sessionsByTabId.tab;

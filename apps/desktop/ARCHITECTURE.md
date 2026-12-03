@@ -70,6 +70,10 @@ A Domain uses only the directories its responsibilities require:
 | `daemon/`, `api/`, `host/`, `persistence/` | External boundaries that do real work: DTO mapping, caching, binary framing. Not for one-line forwards |
 | `<named-concept>/` | Optional cohesive internal module named in business vocabulary (`chat/`, `tabs/`, `pull-request/`) |
 
+The agent Domain's `chat/` holds the types of chat data and pure functions on it, such as
+reading pi messages and building the transcript. It imports no other part of the renderer;
+handling a pi event, which writes State, belongs to `agent/runtime/`.
+
 Do not create `model/`, `services/`, `rules/` or `infrastructure/` buckets,
 Domain `events/` directories, or empty layers.
 
@@ -346,7 +350,8 @@ listed in the architecture test.
 - **R43, `mutations/` only write**: no React, UI, toast, or Domain features, hooks, state or
   subscriptions (the session Domain's state is the exception: its store is its cache);
 - **R44, `features/` stay on top**: queries, mutations, state and subscriptions never
-  import them.
+  import them;
+- **R45, `agent/chat/` stays pure**: it imports nothing else from the renderer.
 
 R29, R30 and R31 started with existing violations, recorded in
 `src/renderer/architecture.debt.ts`. Those lists only shrink: the test fails on

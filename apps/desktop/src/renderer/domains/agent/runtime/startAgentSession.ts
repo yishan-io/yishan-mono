@@ -3,7 +3,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { isAgentSessionBusy } from "../chat/agentChatTypes";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
-import { refreshAgentSessionStats } from "../subscriptions/agentChatPiEventShared";
+import { refreshAgentSessionStats } from "./agentChatPiEventShared";
 import {
   ensurePiSession,
   fetchAgentMessages,

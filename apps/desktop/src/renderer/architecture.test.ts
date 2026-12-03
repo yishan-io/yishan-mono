@@ -99,6 +99,8 @@ const RULES = {
     "Domain mutations/ write server data and its cache: no React, UI, toast, or Domain features, hooks, state or subscriptions",
   "R44-features-on-top":
     "Domain queries/, mutations/, state/ and subscriptions/ must not import the Domain's features/",
+  "R45-agent-chat-pure":
+    "domains/agent/chat/ holds types and pure functions: it imports nothing else from the renderer, and no React",
   "R34-tab-store-in-app": "The tab store is imported only inside app (never by Domains or other root units)",
 } as const;
 
@@ -286,6 +288,12 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
   const isBelowFeatures = /^domains\/[^/]+\/(queries|mutations|state|subscriptions)\//.test(rel);
   if (isBelowFeatures && tgtDomain === srcDomain && tgtRest.startsWith("features/")) {
     push("R44-features-on-top");
+  }
+
+  if (rel.startsWith("domains/agent/chat/")) {
+    const isReact = imp.spec === "react" || imp.spec.startsWith("react/");
+    const isOtherRendererCode = relT && !relT.startsWith("../") && !relT.startsWith("domains/agent/chat/");
+    if (isReact || isOtherRendererCode) push("R45-agent-chat-pure");
   }
 
   if (/^domains\/[^/]+\/queries\//.test(rel)) {

@@ -2,11 +2,11 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearPiSessionHandle } from "../runtime/agentSessionRuntime";
-import { startAgentChatSession } from "../runtime/startAgentSession";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { applySubagentLiveTranscripts } from "./agentChatSubagentEvents";
+import { clearPiSessionHandle } from "./agentSessionRuntime";
+import { startAgentChatSession } from "./startAgentSession";
 
 const rpc = vi.hoisted(() => ({ start: vi.fn(), attach: vi.fn(), send: vi.fn() }));
 vi.mock("@renderer/transport/daemon", () =>

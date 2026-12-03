@@ -3,11 +3,11 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { compactAgent, respondToAgentExtensionUiRequest } from "../runtime/piCommands";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
-import { handleAgentPiEvent } from "../subscriptions/agentChatPiEventHandler";
-import { refreshAgentSessionStats } from "../subscriptions/agentChatPiEventShared";
+import { handleAgentPiEvent } from "./agentChatPiEventHandler";
+import { refreshAgentSessionStats } from "./agentChatPiEventShared";
+import { compactAgent, respondToAgentExtensionUiRequest } from "./piCommands";
 
 const initialAgentChatStoreState = agentChatStore.getState();
 const initialAgentSessionState = agentSessionStore.getState();

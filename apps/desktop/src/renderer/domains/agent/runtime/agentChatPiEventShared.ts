@@ -1,5 +1,13 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { generateId } from "@shared/ids/generateId";
+import {
+  PER_MESSAGE_UTF8_BYTES,
+  normalizeBoundedDetails,
+  normalizeIncomingAgentMessage,
+  truncateMessageContent,
+  truncateUtf8Bytes,
+} from "../chat/agentChatInboundMessage";
+import { applyStreamDelta, cloneAgentMessage, cloneContentBlocks } from "../chat/agentChatStreamMessages";
 import type {
   AgentMessage,
   AgentModel,
@@ -8,21 +16,13 @@ import type {
   AgentStreamEvent,
 } from "../chat/agentChatTypes";
 import { isRecord } from "../chat/piPayload";
+import { agentChatStore } from "../state/agentChatStore";
+import { matchesHistoryRequest } from "../state/agentChatStoreHistory";
 import {
   flushAgentChatStreamBuffer,
   peekAgentChatStreamMessage,
   queueAgentChatStreamMessage,
-} from "../runtime/agentChatStreamBuffer";
-import { agentChatStore } from "../state/agentChatStore";
-import { matchesHistoryRequest } from "../state/agentChatStoreHistory";
-import {
-  PER_MESSAGE_UTF8_BYTES,
-  normalizeBoundedDetails,
-  normalizeIncomingAgentMessage,
-  truncateMessageContent,
-  truncateUtf8Bytes,
-} from "./agentChatInboundMessage";
-import { applyStreamDelta, cloneAgentMessage, cloneContentBlocks } from "./agentChatStreamMessages";
+} from "./agentChatStreamBuffer";
 import {
   applySubagentLifecycleWidget,
   applySubagentLiveTranscripts,

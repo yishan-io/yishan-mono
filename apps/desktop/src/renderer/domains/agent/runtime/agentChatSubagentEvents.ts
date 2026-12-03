@@ -1,10 +1,10 @@
 import { MAX_SUBAGENT_CHILDREN } from "../chat/agentChatBudget";
+import { parseSubagentSnapshotMessages } from "../chat/agentChatSubagentSnapshot";
 import type { AgentModel } from "../chat/agentChatTypes";
 import { isRecord } from "../chat/piPayload";
 import type { SubagentLiveTranscript } from "../chat/transcript/subagentSnapshots.types";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
-import { parseSubagentSnapshotMessages } from "./agentChatSubagentSnapshot";
 
 // ─── Subagent event parsers ───────────────────────────────────────────────────
 

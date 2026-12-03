@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentMessage } from "../chat/agentChatTypes";
 import { agentChatStore } from "../state/agentChatStore";
 import { getAgentChatUsageLedgerTotal } from "../state/agentChatUsageLedger";
-import { handlePiResponse } from "../subscriptions/agentChatPiEventShared";
+import { handlePiResponse } from "./agentChatPiEventShared";
 import { fetchAgentMessages } from "./agentSessionRuntime";
 
 const transport = vi.hoisted(() => ({ send: vi.fn() }));

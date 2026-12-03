@@ -3,10 +3,10 @@ import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { normalizeIncomingAgentMessage } from "../../../chat/agentChatInboundMessage";
 import type { AgentMessage } from "../../../chat/agentChatTypes";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
-import { normalizeIncomingAgentMessage } from "../../../subscriptions/agentChatInboundMessage";
 import { MemoizedTranscriptPane as TranscriptPane } from "../chat/TranscriptPane";
 
 const navigation = vi.hoisted(() => ({ open: vi.fn() }));

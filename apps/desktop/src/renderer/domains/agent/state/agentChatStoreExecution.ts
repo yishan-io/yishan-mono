@@ -1,15 +1,9 @@
 import { type Draft, castDraft } from "immer";
+import type { ToolExecutionObservation } from "../chat/agentChatToolExecution";
 import { applyToolCallOperation } from "../chat/transcript/toolCalls";
 import type { ToolExecutionState } from "../chat/transcript/toolCalls.types";
 import type { AgentChatSessionData } from "./agentChatStoreSession";
 import { refreshSessionTranscript } from "./agentChatStoreTranscript";
-
-/** Validated main-session execution observation, independent of result messages. */
-export type ToolExecutionObservation = {
-  readonly callId: string;
-  readonly name: string;
-  readonly state: "running" | "succeeded" | "failed";
-};
 
 /** Applies runtime evidence using the shared reducer and publishes the same retained transcript. */
 export function applySessionToolExecution(

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { AgentMessage } from "../chat/agentChatTypes";
 import { applyStreamDelta, cloneContentBlock } from "./agentChatStreamMessages";
+import type { AgentMessage } from "./agentChatTypes";
 
 describe("agentChatStreamMessageHelpers", () => {
   it("preserves thinking signature summaries when cloning thinking blocks", () => {

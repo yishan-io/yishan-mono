@@ -1,16 +1,18 @@
 import type { DaemonEventPayload } from "@renderer/transport/daemon/events";
 import { generateId } from "@shared/ids/generateId";
-import type { AgentQueueState } from "../chat/agentChatTypes";
-import { flushAgentChatStreamBuffer } from "../runtime/agentChatStreamBuffer";
-import { agentChatStore } from "../state/agentChatStore";
-import { agentSessionStore } from "../state/agentSessionStore";
-import { clearAgentStatus } from "../state/agentStatus";
 import {
   PER_MESSAGE_UTF8_BYTES,
   normalizeIncomingAgentMessage,
   truncateMessageContent,
   truncateUtf8Bytes,
-} from "./agentChatInboundMessage";
+} from "../chat/agentChatInboundMessage";
+import { applyStreamDelta, cloneAgentMessage } from "../chat/agentChatStreamMessages";
+import { parseToolExecution } from "../chat/agentChatToolExecution";
+import type { AgentQueueState } from "../chat/agentChatTypes";
+import { parsePendingUiRequest } from "../chat/agentChatUiRequestParser";
+import { agentChatStore } from "../state/agentChatStore";
+import { agentSessionStore } from "../state/agentSessionStore";
+import { clearAgentStatus } from "../state/agentStatus";
 import {
   cloneIncomingAgentMessage,
   getLatestStreamingMessage,
@@ -20,7 +22,7 @@ import {
   queueStreamingMessageUpdate,
   refreshAgentSessionStats,
 } from "./agentChatPiEventShared";
-import { applyStreamDelta, cloneAgentMessage } from "./agentChatStreamMessages";
+import { flushAgentChatStreamBuffer } from "./agentChatStreamBuffer";
 import {
   applySubagentLifecycleWidget,
   applySubagentLiveTranscripts,
@@ -28,8 +30,6 @@ import {
   parseSubagentLiveTranscripts,
   parseSubagentProgressTargets,
 } from "./agentChatSubagentEvents";
-import { parseToolExecution } from "./agentChatToolExecution";
-import { parsePendingUiRequest } from "./agentChatUiRequestParser";
 
 // ─── Pi event handler ─────────────────────────────────────────────────────────
 

@@ -4,9 +4,9 @@ import {
   MAX_DETAILS_ITEMS,
   MAX_DETAILS_STRING_UTF8_BYTES,
   PER_MESSAGE_UTF8_BYTES,
-} from "../chat/agentChatBudget";
-import type { AgentContentBlock, AgentMessage, AgentThinkingSignature } from "../chat/agentChatTypes";
-import { isRecord } from "../chat/piPayload";
+} from "./agentChatBudget";
+import type { AgentContentBlock, AgentMessage, AgentThinkingSignature } from "./agentChatTypes";
+import { isRecord } from "./piPayload";
 
 // Re-export for callers that import budget constants from this module.
 export {
@@ -14,7 +14,7 @@ export {
   MAX_DETAILS_ITEMS,
   MAX_DETAILS_STRING_UTF8_BYTES,
   PER_MESSAGE_UTF8_BYTES,
-} from "../chat/agentChatBudget";
+} from "./agentChatBudget";
 
 // ─── UTF-8 helpers ───────────────────────────────────────────────────────────
 

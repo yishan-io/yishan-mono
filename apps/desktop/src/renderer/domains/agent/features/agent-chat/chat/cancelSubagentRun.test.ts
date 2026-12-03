@@ -5,8 +5,8 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { splitPaneStore } from "../../../../../app/tabs/state/splitPaneStore";
 import { tabStore } from "../../../../../app/tabs/state/tabStore";
+import { handleAgentPiEvent } from "../../../runtime/agentChatPiEventHandler";
 import { agentChatStore } from "../../../state/agentChatStore";
-import { handleAgentPiEvent } from "../../../subscriptions/agentChatPiEventHandler";
 import { cancelSubagentRun } from "./cancelSubagentRun";
 
 const initialAgentChatStoreState = agentChatStore.getState();

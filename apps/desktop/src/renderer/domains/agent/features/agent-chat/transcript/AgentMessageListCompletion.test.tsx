@@ -7,9 +7,9 @@ import userEvent from "@testing-library/user-event";
 import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { normalizeIncomingAgentMessage } from "../../../chat/agentChatInboundMessage";
 import type { AgentMessage } from "../../../chat/agentChatTypes";
 import { agentChatStore } from "../../../state/agentChatStore";
-import { normalizeIncomingAgentMessage } from "../../../subscriptions/agentChatInboundMessage";
 import type { CompletedSubagentOpenTarget } from "../tool-calls/toolCall";
 import { AgentMessageList } from "./AgentMessageList";
 

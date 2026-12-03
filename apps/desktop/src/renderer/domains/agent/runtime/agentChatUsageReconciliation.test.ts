@@ -4,7 +4,6 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildAgentChatUsageSummary } from "../chat/agentChatUsageSummary";
-import { flushAgentChatStreamBuffer } from "../runtime/agentChatStreamBuffer";
 import { agentChatStore } from "../state/agentChatStore";
 import { getAgentChatUsageLedgerTotal } from "../state/agentChatUsageLedger";
 import { handleAgentPiEvent } from "./agentChatPiEventHandler";
@@ -13,6 +12,7 @@ import {
   handlePiResponse,
   refreshAgentSessionStats,
 } from "./agentChatPiEventShared";
+import { flushAgentChatStreamBuffer } from "./agentChatStreamBuffer";
 
 const mocks = vi.hoisted(() => ({ sendPiCommand: vi.fn() }));
 const initialAgentChatStoreState = agentChatStore.getState();

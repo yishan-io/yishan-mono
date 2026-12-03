@@ -1,5 +1,11 @@
-import { isRecord } from "../chat/piPayload";
-import type { ToolExecutionObservation } from "../state/agentChatStoreExecution";
+import { isRecord } from "./piPayload";
+
+/** Validated main-session execution observation, independent of result messages. */
+export type ToolExecutionObservation = {
+  readonly callId: string;
+  readonly name: string;
+  readonly state: "running" | "succeeded" | "failed";
+};
 
 /** Maximum accepted Pi call identifier length, in UTF-16 code units. */
 export const MAX_EXECUTION_CALL_ID_LENGTH = 1024;
