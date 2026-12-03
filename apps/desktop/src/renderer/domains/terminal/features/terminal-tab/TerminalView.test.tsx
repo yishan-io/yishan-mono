@@ -125,13 +125,11 @@ vi.mock("@renderer/transport/daemon", async () => {
 
 vi.mock("../../../../domains/terminal/daemon/daemonTerminalClient", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../../domains/terminal/daemon/daemonTerminalClient")>();
-  const closeSession = vi.fn().mockResolvedValue(undefined);
   return {
     ...actual,
     resizeTerminal: mocked.resizeTerminal,
     subscribeTerminalOutput: mocked.subscribeTerminalOutput,
     writeTerminalInput: mocked.writeTerminalInput,
-    closeDaemonTerminalSession: closeSession,
   };
 });
 

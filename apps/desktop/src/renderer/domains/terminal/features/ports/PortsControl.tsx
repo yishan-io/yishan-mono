@@ -2,73 +2,35 @@ import { useTabs } from "@renderer/app/contracts/tabs";
 import { workspaceStore } from "@renderer/domains/workspace";
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
-import { daemonClient } from "@renderer/transport/daemon";
-import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import type { DetectedPort } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useEffect, useMemo, useState } from "react";
-import { useTerminalSessionsByDaemonId } from "../../hooks/useTerminalSessionsByDaemonId";
-import { terminalSessionStore } from "../../state/terminalSessionStore";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { killProcess } from "../../mutations/terminalMutations";
+import { terminalQueries } from "../../queries/terminalQueries";
+import { findSessionByDaemonId, terminalSessionStore } from "../../state/terminalSessionStore";
 import { PortsMenu } from "./PortsMenu";
 
 /** Renders one workspace-scoped ports badge and dropdown with address, pid, and process columns. */
 export function PortsControl() {
-  const selectedWorkspaceId = workspaceStore((state) => state.activeWorkspaceId);
+  const workspaceId = workspaceStore((state) => state.activeWorkspaceId);
   const tabs = useTabs();
-  const [detectedPorts, setDetectedPorts] = useState<DetectedPort[]>([]);
   const [closingPids, setClosingPids] = useState<ReadonlySet<number>>(new Set());
+  const hasTerminal = terminalSessionStore((state) =>
+    Object.values(state.sessions).some((session) => session.workspaceId === workspaceId),
+  );
+  const { data: ports } = useQuery({ ...terminalQueries.ports(), enabled: hasTerminal });
   const workspacePorts = useMemo(
-    () => detectedPorts.filter((entry) => entry.workspaceId === selectedWorkspaceId),
-    [detectedPorts, selectedWorkspaceId],
+    () => ports?.filter((port) => port.workspaceId === workspaceId) ?? [],
+    [ports, workspaceId],
   );
-  const hasTerminalTabInSelectedWorkspace = terminalSessionStore((state) =>
-    Object.values(state.sessions).some((session) => session.workspaceId === selectedWorkspaceId),
-  );
-  const terminalSessionByDaemonId = useTerminalSessionsByDaemonId();
 
-  useEffect(() => {
-    if (!selectedWorkspaceId || !hasTerminalTabInSelectedWorkspace) {
-      setDetectedPorts([]);
-      return;
-    }
-
-    let cancelled = false;
-
-    /** Refreshes one latest terminal port snapshot for workspace badge rendering. */
-    const refreshDetectedPorts = async () => {
-      try {
-        const nextPorts = await daemonClient.call("terminal.listDetectedPorts");
-        if (!cancelled) {
-          setDetectedPorts(nextPorts);
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setDetectedPorts([]);
-        }
-        console.error("[PortsControl] Failed to load detected ports", error);
-      }
-    };
-
-    const unsubscribePortsChanged = subscribeDaemonEvent("terminal.detectedPorts.changed", ({ ports }) => {
-      if (!cancelled) {
-        setDetectedPorts(ports);
-      }
-    });
-
-    void refreshDetectedPorts();
-
-    return () => {
-      cancelled = true;
-      unsubscribePortsChanged();
-    };
-  }, [hasTerminalTabInSelectedWorkspace, selectedWorkspaceId]);
-
-  if (workspacePorts.length === 0) {
+  if (!hasTerminal || workspacePorts.length === 0) {
     return null;
   }
 
   const selectPort = (port: DetectedPort) => {
-    const target = terminalSessionByDaemonId.get(port.sessionId);
+    const target = findSessionByDaemonId(port.sessionId);
     if (!target) return;
     workspaceStore.getState().activateWorkspace({ workspaceId: target.workspaceId });
     tabs.select(target.id);
@@ -77,8 +39,7 @@ export function PortsControl() {
   const closePort = async ({ pid }: DetectedPort) => {
     setClosingPids((current) => new Set(current).add(pid));
     try {
-      await daemonClient.call("terminal.killProcess", { pid });
-      setDetectedPorts(await daemonClient.call("terminal.listDetectedPorts"));
+      await killProcess(pid);
     } catch (error) {
       showToast({
         severity: "error",

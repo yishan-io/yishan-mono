@@ -5,12 +5,12 @@ import { resetClosedSessionsForTests, takeClosedSession } from "../../state/clos
 import { terminalSessionStore } from "../../state/terminalSessionStore";
 
 const mocks = vi.hoisted(() => ({
-  closeSession: vi.fn(async (_input: { sessionId: string }) => undefined),
+  closeSession: vi.fn(async (_sessionId: string) => undefined),
   showToast: vi.fn(),
 }));
 
-vi.mock("../../daemon/daemonTerminalClient", () => ({
-  closeDaemonTerminalSession: mocks.closeSession,
+vi.mock("../../mutations/terminalMutations", () => ({
+  stopSession: mocks.closeSession,
 }));
 vi.mock("@renderer/toast/toastStore", () => ({ showToast: mocks.showToast }));
 
@@ -36,7 +36,7 @@ describe("closeSession", () => {
 
     closeSession("a");
 
-    expect(mocks.closeSession).toHaveBeenCalledWith({ sessionId: "d1" });
+    expect(mocks.closeSession).toHaveBeenCalledWith("d1");
     expect(terminalSessionStore.getState().sessions).toEqual({});
     expect(takeClosedSession("a")).toBe(true);
   });

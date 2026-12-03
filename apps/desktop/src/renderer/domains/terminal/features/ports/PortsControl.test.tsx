@@ -3,7 +3,9 @@
 import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
 import { workspaceStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { rendererQueryClient } from "@renderer/query/queryClient";
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
@@ -15,7 +17,6 @@ const mocked = vi.hoisted(() => ({
   listDetectedPorts: vi.fn(),
   setSelectedWorkspaceId: vi.fn(),
   selectTab: vi.fn(),
-  subscribeDetectedPorts: vi.fn(() => () => {}),
 }));
 
 vi.mock("react-i18next", () => ({
@@ -35,17 +36,6 @@ vi.mock("@renderer/transport/daemon", async () => {
     "terminal.listDetectedPorts": mocked.listDetectedPorts,
   });
 });
-
-// Port changes arrive as a daemon event; route them to the test's port subscription.
-vi.mock("@renderer/transport/daemon/events", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/transport/daemon/events")>()),
-  subscribeDaemonEvent: (topic: string, listener: (payload: { ports: unknown[] }) => void) =>
-    topic === "terminal.detectedPorts.changed"
-      ? (mocked.subscribeDetectedPorts as (onPorts: (ports: unknown[]) => void) => () => void)((ports) =>
-          listener({ ports }),
-        )
-      : () => undefined,
-}));
 
 let navigateToSettings: (() => void) | null = null;
 
@@ -68,7 +58,7 @@ function WorkspaceShell() {
 
 /** Mounts the workspace shell with index and settings routes used for menu-close regression coverage. */
 function renderWorkspaceShell() {
-  return render(
+  return renderWithQueryClient(
     <MemoryRouter initialEntries={["/"]}>
       <Routes>
         <Route path="/" element={<WorkspaceShell />}>
@@ -77,6 +67,7 @@ function renderWorkspaceShell() {
         </Route>
       </Routes>
     </MemoryRouter>,
+    rendererQueryClient,
   );
 }
 
@@ -127,6 +118,7 @@ describe("PortsControl", () => {
 
   afterEach(() => {
     cleanup();
+    rendererQueryClient.clear();
     navigateToSettings = null;
     terminalSessionStore.setState(initialSessionState, true);
     vi.clearAllMocks();
@@ -158,6 +150,7 @@ describe("PortsControl", () => {
 
     await waitFor(() => {
       expect(mocked.killTerminalProcess).toHaveBeenCalledWith({ pid: 6510 });
+      expect(mocked.listDetectedPorts).toHaveBeenCalledTimes(2);
     });
   });
 

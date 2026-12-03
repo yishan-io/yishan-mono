@@ -126,17 +126,6 @@ describe("daemon terminal client", () => {
     expect(transport.call).toHaveBeenCalledWith("terminal.unsubscribe", { sessionId: "session-1", subscriptionId: 0 });
   });
 
-  it("does not report the exit of a session closed from here", async () => {
-    transport.call.mockResolvedValue({ history: "", running: true });
-    const handlers = makeHandlers();
-    await client.subscribeTerminalOutput("session-1", handlers);
-
-    await client.closeDaemonTerminalSession({ sessionId: "session-1" });
-    emitExit("session-1");
-
-    expect(handlers.heard).toEqual(["history:"]);
-  });
-
   it("sends input as a binary frame while the socket is open and as an RPC otherwise", async () => {
     await client.writeTerminalInput({ sessionId: "session-1", data: "ls\r" });
     expect(transport.call).toHaveBeenCalledWith("terminal.send", { sessionId: "session-1", input: "ls\r" });

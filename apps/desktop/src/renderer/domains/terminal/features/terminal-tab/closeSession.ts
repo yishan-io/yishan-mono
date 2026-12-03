@@ -1,7 +1,7 @@
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { closeDaemonTerminalSession } from "../../daemon/daemonTerminalClient";
+import { stopSession } from "../../mutations/terminalMutations";
 import { rememberClosedSession } from "../../state/closedSessions";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
 
@@ -12,7 +12,7 @@ export function closeSession(id: string): void {
   rememberClosedSession(id);
   remove(id);
   if (!daemonSessionId) return;
-  void closeDaemonTerminalSession({ sessionId: daemonSessionId }).catch((error) => {
+  void stopSession(daemonSessionId).catch((error) => {
     showToast({
       severity: "error",
       title: i18n.t("terminal.notice.closeFailed"),

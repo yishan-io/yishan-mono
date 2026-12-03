@@ -1,5 +1,8 @@
 import { subscribeClosedWorkspaces } from "@renderer/domains/workspace";
+import { rendererQueryClient } from "@renderer/query/queryClient";
+import { daemonClient } from "@renderer/transport/daemon";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
+import { terminalQueries } from "../queries/terminalQueries";
 import { disposeTerminalRuntime } from "../runtime/terminalRuntimeRegistry";
 import { terminalSessionStore } from "../state/terminalSessionStore";
 import { applySessionChange, toAgentKind } from "./daemonSessions";
@@ -7,9 +10,19 @@ import { applySessionChange, toAgentKind } from "./daemonSessions";
 /** Keeps terminal sessions in step with the daemon and the workspace list, and terminals with their sessions. */
 export function startTerminalSessionSync(subscribe: SubscribeDaemonEvent = subscribeDaemonEvent): () => void {
   const stops = [
-    subscribe("terminal.session.changed", applySessionChange),
+    subscribe("terminal.session.changed", (change) => {
+      applySessionChange(change);
+      void rendererQueryClient.invalidateQueries({ queryKey: terminalQueries.sessions().queryKey });
+    }),
+    subscribe("terminal.detectedPorts.changed", ({ ports }) => {
+      rendererQueryClient.setQueryData(terminalQueries.ports().queryKey, ports);
+    }),
     subscribe("terminal.agent.changed", ({ tabId, agent }) => {
       terminalSessionStore.getState().update(tabId.trim(), { agentKind: toAgentKind(agent) });
+    }),
+    // What changed while there was no connection was not reported.
+    daemonClient.subscribeConnectionStatus((status) => {
+      if (status === "connected") void rendererQueryClient.invalidateQueries({ queryKey: terminalQueries.key });
     }),
     // The daemon stops the shells itself.
     subscribeClosedWorkspaces((closed) => {

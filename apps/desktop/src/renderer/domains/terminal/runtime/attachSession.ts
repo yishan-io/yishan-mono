@@ -2,11 +2,11 @@ import { daemonClient } from "@renderer/transport/daemon";
 import {
   type TerminalStreamHandlers,
   type TerminalSubscription,
-  closeDaemonTerminalSession,
   isSessionNotFoundError,
   subscribeTerminalOutput,
   writeTerminalInput,
 } from "../daemon/daemonTerminalClient";
+import { stopSession } from "../mutations/terminalMutations";
 import { terminalSessionStore } from "../state/terminalSessionStore";
 import { sendTerminalSize } from "./terminalRuntimeGeometry";
 import { type TerminalRuntimeEntry, getTerminalRuntime } from "./terminalRuntimeRegistry";
@@ -42,7 +42,7 @@ async function attach(entry: TerminalRuntimeEntry, onExit: () => void): Promise<
     const { sessionId } = await startSession(entry);
     if (!isLive()) {
       // The tab closed meanwhile; nothing else knows this session, so it ends here.
-      await closeDaemonTerminalSession({ sessionId }).catch(() => undefined);
+      await stopSession(sessionId).catch(() => undefined);
       return;
     }
     bindSession(entry, sessionId);

@@ -33,8 +33,8 @@ vi.mock("../../domains/agent/commands/agentSessionLifecycle", () => ({
 
 vi.mock("@renderer/toast/toastStore", () => ({ showToast: rpcMocks.showToast }));
 
-vi.mock("@renderer/domains/terminal/daemon/daemonTerminalClient", () => ({
-  closeDaemonTerminalSession: rpcMocks.closeSession,
+vi.mock("@renderer/domains/terminal/mutations/terminalMutations", () => ({
+  stopSession: rpcMocks.closeSession,
 }));
 
 const initialTabStoreState = tabStore.getState();
@@ -116,7 +116,7 @@ describe("tabActions", () => {
     closeTab("tab-terminal-1");
     await Promise.resolve();
 
-    expect(rpcMocks.closeSession).toHaveBeenCalledWith({ sessionId: "terminal-session-1" });
+    expect(rpcMocks.closeSession).toHaveBeenCalledWith("terminal-session-1");
     expect(terminalSessionStore.getState().sessions["tab-terminal-1"]).toBeUndefined();
     // The tab closes through the tab-session sync, not directly.
     expect(rpcMocks.removeTab).not.toHaveBeenCalled();
@@ -182,9 +182,9 @@ describe("tabActions", () => {
     closeOtherTabs("tab-terminal-keep");
     await Promise.resolve();
 
-    expect(rpcMocks.closeSession).toHaveBeenCalledWith({ sessionId: "terminal-session-2" });
-    expect(rpcMocks.closeSession).not.toHaveBeenCalledWith({ sessionId: "terminal-session-pinned" });
-    expect(rpcMocks.closeSession).not.toHaveBeenCalledWith({ sessionId: "terminal-session-1" });
+    expect(rpcMocks.closeSession).toHaveBeenCalledWith("terminal-session-2");
+    expect(rpcMocks.closeSession).not.toHaveBeenCalledWith("terminal-session-pinned");
+    expect(rpcMocks.closeSession).not.toHaveBeenCalledWith("terminal-session-1");
     expect(Object.keys(terminalSessionStore.getState().sessions).sort()).toEqual([
       "tab-terminal-keep",
       "tab-terminal-pinned",
@@ -249,9 +249,9 @@ describe("tabActions", () => {
     closeAllTabs("tab-terminal-1");
     await Promise.resolve();
 
-    expect(rpcMocks.closeSession).toHaveBeenCalledWith({ sessionId: "terminal-session-3" });
-    expect(rpcMocks.closeSession).toHaveBeenCalledWith({ sessionId: "terminal-session-4" });
-    expect(rpcMocks.closeSession).not.toHaveBeenCalledWith({ sessionId: "terminal-session-pinned" });
+    expect(rpcMocks.closeSession).toHaveBeenCalledWith("terminal-session-3");
+    expect(rpcMocks.closeSession).toHaveBeenCalledWith("terminal-session-4");
+    expect(rpcMocks.closeSession).not.toHaveBeenCalledWith("terminal-session-pinned");
     expect(Object.keys(terminalSessionStore.getState().sessions)).toEqual(["tab-terminal-pinned"]);
     expect(tabStore.getState().tabs.map((tab) => tab.id)).toEqual(["tab-terminal-pinned"]);
   });

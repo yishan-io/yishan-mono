@@ -5,7 +5,7 @@ import type { SessionSummary } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { type AgentKind, isAgentKind } from "@yishan-io/core";
-import { closeDaemonTerminalSession } from "../daemon/daemonTerminalClient";
+import { stopSession } from "../mutations/terminalMutations";
 import { takeClosedSession } from "../state/closedSessions";
 import {
   DEFAULT_TERMINAL_TITLE,
@@ -69,7 +69,7 @@ export function applySessionChange(change: DaemonEventPayload<"terminal.session.
   const created = toTerminalSession(change);
   const shown = known ?? store.sessions[created.id];
   if (!known && takeClosedSession(created.id)) {
-    void closeDaemonTerminalSession({ sessionId: change.sessionId }).catch((error) => {
+    void stopSession(change.sessionId).catch((error) => {
       console.warn("[terminal] Failed to end a session whose tab is closed", change.sessionId, getErrorMessage(error));
     });
     return;

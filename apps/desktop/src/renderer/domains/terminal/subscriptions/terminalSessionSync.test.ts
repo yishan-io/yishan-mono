@@ -1,20 +1,22 @@
 // @vitest-environment jsdom
 
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import { closeSession } from "../features/terminal-tab/closeSession";
+import { terminalQueries } from "../queries/terminalQueries";
 import { rememberClosedSession, resetClosedSessionsForTests } from "../state/closedSessions";
 import { terminalSessionStore } from "../state/terminalSessionStore";
 import { startTerminalSessionSync } from "./terminalSessionSync";
 
 const mocks = vi.hoisted(() => ({
-  closeSession: vi.fn(async (_input: { sessionId: string }) => undefined),
+  closeSession: vi.fn(async (_sessionId: string) => undefined),
   disposeTerminalRuntime: vi.fn(),
 }));
 
-vi.mock("../daemon/daemonTerminalClient", () => ({ closeDaemonTerminalSession: mocks.closeSession }));
+vi.mock("../mutations/terminalMutations", () => ({ stopSession: mocks.closeSession }));
 vi.mock("../runtime/terminalRuntimeRegistry", () => ({ disposeTerminalRuntime: mocks.disposeTerminalRuntime }));
 
 type SessionChanged = DaemonEventPayload<"terminal.session.changed">;
@@ -115,7 +117,7 @@ describe("startTerminalSessionSync", () => {
     await Promise.resolve();
 
     expect(Object.keys(sessions())).toHaveLength(0);
-    expect(mocks.closeSession).toHaveBeenCalledWith({ sessionId: "term-orphan-1" });
+    expect(mocks.closeSession).toHaveBeenCalledWith("term-orphan-1");
     stop();
   });
 
@@ -131,7 +133,7 @@ describe("startTerminalSessionSync", () => {
     await Promise.resolve();
 
     expect(Object.keys(sessions())).toHaveLength(0);
-    expect(mocks.closeSession).toHaveBeenCalledWith({ sessionId: "sess-2" });
+    expect(mocks.closeSession).toHaveBeenCalledWith("sess-2");
     stop();
   });
 
@@ -253,6 +255,18 @@ describe("startTerminalSessionSync", () => {
 
     expect(Object.keys(sessions())).toEqual(["s1"]);
     expect(mocks.disposeTerminalRuntime).toHaveBeenCalledExactlyOnceWith("s2");
+    stop();
+  });
+
+  it("keeps the detected ports current", () => {
+    const stop = startTerminalSessionSync(testBus.subscribe);
+    const ports = [
+      { sessionId: "d1", workspaceId: "w1", pid: 1, port: 3000, address: "127.0.0.1", processName: "node" },
+    ];
+
+    testBus.emit("terminal.detectedPorts.changed", { ports });
+
+    expect(rendererQueryClient.getQueryData(terminalQueries.ports().queryKey)).toEqual(ports);
     stop();
   });
 });

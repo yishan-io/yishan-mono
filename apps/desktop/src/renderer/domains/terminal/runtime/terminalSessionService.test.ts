@@ -24,7 +24,7 @@ vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return {
     daemonClient: {
-      ...mockDaemonCalls({ "terminal.start": mocked.start }).daemonClient,
+      ...mockDaemonCalls({ "terminal.start": mocked.start, "terminal.stop": mocked.close }).daemonClient,
       subscribeConnectionStatus: (listener: (status: string) => void) => {
         mocked.statusListeners.push(listener);
         return () => {};
@@ -38,7 +38,6 @@ vi.mock("../daemon/daemonTerminalClient", async (importOriginal) => ({
   subscribeTerminalOutput: mocked.subscribe,
   writeTerminalInput: mocked.write,
   resizeTerminal: mocked.resize,
-  closeDaemonTerminalSession: mocked.close,
 }));
 
 vi.mock("@renderer/toast/toastStore", () => ({ showToast: mocked.showToast }));

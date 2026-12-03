@@ -43,7 +43,6 @@ const mocked = vi.hoisted(() => {
     getMainWindowFullscreenState: vi.fn(async () => false),
     activateProject: vi.fn(),
     activateWorkspace: vi.fn(),
-    subscribeDetectedPorts: vi.fn(() => () => {}),
   };
 });
 
@@ -244,17 +243,6 @@ vi.mock("./launch/LaunchView", () => ({
 
 vi.mock("@renderer/domains/terminal/features/terminal-tab/TerminalView", () => ({
   TerminalView: ({ tabId }: { tabId: string }) => <div data-testid="terminal-view" data-tab-id={tabId} />,
-}));
-
-// Port changes arrive as a daemon event; route them to the test's port subscription.
-vi.mock("@renderer/transport/daemon/events", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/transport/daemon/events")>()),
-  subscribeDaemonEvent: (topic: string, listener: (payload: { ports: unknown[] }) => void) => {
-    if (topic !== "terminal.detectedPorts.changed") return () => undefined;
-    const stateFn = mocked.stateRef.current.subscribeDetectedPorts as ((...a: unknown[]) => unknown) | undefined;
-    const onPorts = (ports: unknown[]) => listener({ ports });
-    return (stateFn ?? (mocked.subscribeDetectedPorts as (...a: unknown[]) => unknown))(onPorts);
-  },
 }));
 
 const initialTerminalSessionState = terminalSessionStore.getState();
@@ -905,52 +893,5 @@ describe("MainPane", () => {
     await waitFor(() => {
       expect(listDetectedPorts).not.toHaveBeenCalled();
     });
-  });
-
-  it("loads detected ports once and does not auto-poll", async () => {
-    vi.useFakeTimers();
-    try {
-      terminalSessionStore.getState().add({
-        id: "terminal-tab-1",
-        workspaceId: "workspace-1",
-        title: "Terminal",
-        daemonSessionId: "session-1",
-      });
-      const pendingResolves: Array<(value: Array<unknown>) => void> = [];
-      const listDetectedPorts = vi.fn().mockImplementation(
-        () =>
-          new Promise<Array<unknown>>((resolve) => {
-            pendingResolves.push(resolve);
-          }),
-      );
-
-      mocked.stateRef.current = {
-        ...buildStoreState(false),
-        tabs: [
-          {
-            id: "terminal-tab-1",
-            workspaceId: "workspace-1",
-            title: "Terminal",
-            pinned: false,
-            kind: "terminal",
-          },
-        ],
-        listDetectedPorts,
-      };
-
-      render(<MainPane />);
-
-      await Promise.resolve();
-      expect(listDetectedPorts).toHaveBeenCalledTimes(1);
-
-      await vi.advanceTimersByTimeAsync(9000);
-      expect(listDetectedPorts).toHaveBeenCalledTimes(1);
-
-      const resolveFirst = pendingResolves.shift();
-      resolveFirst?.([]);
-      await Promise.resolve();
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });

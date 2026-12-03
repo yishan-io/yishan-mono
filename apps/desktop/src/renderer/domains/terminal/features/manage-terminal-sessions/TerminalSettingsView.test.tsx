@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 
 import { workspaceStore } from "@renderer/domains/workspace";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { rendererQueryClient } from "@renderer/query/queryClient";
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalSettingsView } from "./TerminalSettingsView";
 
 const mocked = vi.hoisted(() => ({
   closeTerminalSession: vi.fn(),
   listTerminalSessions: vi.fn(),
+  showToast: vi.fn(),
 }));
 
 vi.mock("react-i18next", () => ({
@@ -23,36 +25,27 @@ vi.mock("react-i18next", () => ({
 
 vi.mock("@renderer/transport/daemon", async () => {
   const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
-  return mockDaemonCalls({ "terminal.listSessions": mocked.listTerminalSessions });
+  return mockDaemonCalls({
+    "terminal.listSessions": mocked.listTerminalSessions,
+    "terminal.stop": mocked.closeTerminalSession,
+  });
 });
 
-vi.mock("../../daemon/daemonTerminalClient", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../daemon/daemonTerminalClient")>();
-  return {
-    ...actual,
-    closeDaemonTerminalSession: mocked.closeTerminalSession,
-  };
-});
-
-const initialSessionState = terminalSessionStore.getState();
+vi.mock("@renderer/toast/toastStore", () => ({ showToast: mocked.showToast }));
 
 describe("TerminalSettingsView", () => {
   beforeEach(() => {
     mocked.closeTerminalSession.mockReset();
     mocked.listTerminalSessions.mockReset();
-    terminalSessionStore.setState(initialSessionState, true);
   });
 
   afterEach(() => {
     cleanup();
-    terminalSessionStore.setState(initialSessionState, true);
+    rendererQueryClient.clear();
     vi.clearAllMocks();
   });
 
   it("loads sessions and allows killing a running terminal", async () => {
-    terminalSessionStore
-      .getState()
-      .add({ id: "terminal-tab-1", workspaceId: "workspace-1", title: "Terminal", daemonSessionId: "term_1" });
     workspaceStore.setState({
       activeWorkspaceId: "workspace-1",
     });
@@ -71,7 +64,7 @@ describe("TerminalSettingsView", () => {
     ]);
     mocked.closeTerminalSession.mockResolvedValue(undefined);
 
-    render(<TerminalSettingsView />);
+    renderWithQueryClient(<TerminalSettingsView />);
 
     await waitFor(() => {
       expect(screen.getByText("term_1")).toBeTruthy();
@@ -85,10 +78,21 @@ describe("TerminalSettingsView", () => {
     await waitFor(() => {
       expect(mocked.closeTerminalSession).toHaveBeenCalledWith({ sessionId: "term_1" });
     });
+  });
+
+  it("reports a terminal that cannot be killed", async () => {
+    mocked.listTerminalSessions.mockResolvedValue([
+      { sessionId: "term_1", workspaceId: "workspace-1", pid: 12345, status: "running" },
+    ]);
+    mocked.closeTerminalSession.mockRejectedValue(new Error("denied"));
+    renderWithQueryClient(<TerminalSettingsView />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "settings.terminal.actions.kill" }));
+
     await waitFor(() => {
-      expect(screen.queryByText("term_1")).toBeNull();
-      expect(screen.getByText("settings.terminal.empty")).toBeTruthy();
+      expect(mocked.showToast).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: "error", title: "terminal.notice.closeFailed" }),
+      );
     });
-    expect(terminalSessionStore.getState().sessions["terminal-tab-1"]).toBeUndefined();
   });
 });

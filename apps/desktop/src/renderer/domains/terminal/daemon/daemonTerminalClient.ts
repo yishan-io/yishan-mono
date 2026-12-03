@@ -75,12 +75,6 @@ export async function resizeTerminal({
   });
 }
 
-/** Stops a session; its subscribers hear nothing more. */
-export async function closeDaemonTerminalSession({ sessionId }: { sessionId: string }): Promise<void> {
-  await daemonClient.call("terminal.stop", { sessionId });
-  listenersBySessionId.delete(sessionId);
-}
-
 /**
  * Subscribes to one session's output and exit. Rejects when the daemon does not know the session
  * (see `isSessionNotFoundError`).
