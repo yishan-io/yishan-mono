@@ -63,7 +63,7 @@ const REMOVED_ROOT_DIRECTORIES = [
 
 const RULES = {
   "R1-ui-transport":
-    "UI (ui/, app/routes/, features/, hooks/) must not value-import transport/rest; pure UI (ui/) must not value-import transport/daemon",
+    "UI (ui/, app/features/, features/, hooks/) must not value-import transport/rest; pure UI (ui/) must not value-import transport/daemon",
   "R1-ui-main": "UI must not import electron or main-process code",
   "R1b-ui-shared-contracts": "UI may type-import @shared/contracts but must not import its runtime code",
   "R4-commands-views": "Commands must not import views (ui/)",
@@ -184,7 +184,7 @@ function unitOf(rel: string): string | null {
 
 /** Applies the per-import rules for one import of one file. */
 function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, push: (rule: RuleName) => void): void {
-  const isUi = isUnder(rel, "ui") || isUnder(rel, "app/routes") || /^domains\/[^/]+\/(features|hooks)\//.test(rel);
+  const isUi = isUnder(rel, "ui") || isUnder(rel, "app/features") || /^domains\/[^/]+\/(features|hooks)\//.test(rel);
   const isTransport = isUnder(relT, "transport/rest") || isUnder(relT, "transport/daemon");
   // Daemon RPC is typed end to end by the generated contract, so any layer above State and pure UI may call it.
   const isPureUi = isUnder(rel, "ui");

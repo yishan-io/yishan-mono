@@ -14,3 +14,4 @@ export { login, logout } from "./authFlows";
 export { getQueryScope, type QueryScope } from "./queryScope";
 export { useSessionBootstrap } from "./hooks/useSessionBootstrap";
 export { useQueryScope } from "./hooks/useQueryScope";
+export { LoginView } from "./features/login/LoginView";

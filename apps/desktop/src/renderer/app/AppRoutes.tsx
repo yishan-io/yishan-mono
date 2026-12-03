@@ -1,15 +1,11 @@
 import { SettingsView } from "@renderer/domains/settings";
 import { OverlayPage } from "@renderer/ui/common/OverlayPage";
 import { HashRouter, Route, Routes } from "react-router-dom";
-import { AppFrame } from "../features/shell/AppFrame";
-import { NotFoundView, SessionGate } from "./SessionGate";
+import { AppFrame } from "./features/shell/AppFrame";
+import { NotFoundView } from "./features/shell/NotFoundView";
+import { SessionGate } from "./features/startup/SessionGate";
 
-/**
- * Application route tree — the single owner of route composition (Phase 11,
- * desktop5.md). Route files own route parameters, layout, and page-local
- * display state only; session bootstrap lives in
- * `useSessionBootstrap` (session Domain).
- */
+/** The app's routes. Settings covers the workspace page, which stays mounted below it. */
 export function AppRoutes() {
   return (
     <HashRouter>

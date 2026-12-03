@@ -7,10 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getAuthStatus } from "@renderer/domains/session/authFlows";
 import { RestApiError } from "@renderer/transport/rest/client";
-import { createOrganization } from "../../domains/organization/api/orgApi";
-import { sessionStore } from "../../domains/session/state/sessionStore";
-import { rendererQueryClient } from "../../query/queryClient";
-import { NotFoundView, SessionGate } from "./SessionGate";
+import { createOrganization } from "../../../domains/organization/api/orgApi";
+import { sessionStore } from "../../../domains/session/state/sessionStore";
+import { rendererQueryClient } from "../../../query/queryClient";
+import { NotFoundView } from "../shell/NotFoundView";
+import { SessionGate } from "./SessionGate";
 
 const hostBridge = vi.hoisted(() => ({
   app: { getVersion: vi.fn(async () => "0.0.0") },
@@ -67,7 +68,7 @@ const { getSessionBootstrapData } = vi.hoisted(() => ({
   })),
 }));
 
-vi.mock("../../domains/session/queries/sessionQueries", () => ({
+vi.mock("../../../domains/session/queries/sessionQueries", () => ({
   sessionQueries: {
     bootstrap: () => ({
       queryKey: ["session-bootstrap"],
@@ -78,11 +79,11 @@ vi.mock("../../domains/session/queries/sessionQueries", () => ({
   },
 }));
 
-vi.mock("../../domains/organization/api/orgApi", () => ({
+vi.mock("../../../domains/organization/api/orgApi", () => ({
   createOrganization: vi.fn(async () => ({ id: "org-2", name: "New Organization" })),
 }));
 
-vi.mock("../features/shell/WorkspaceShell", async () => {
+vi.mock("../shell/WorkspaceShell", async () => {
   const reactModule = await import("react");
 
   return {
@@ -106,11 +107,11 @@ vi.mock("../features/shell/WorkspaceShell", async () => {
   };
 });
 
-vi.mock("./LoginView", () => ({
+vi.mock("../../../domains/session/features/login/LoginView", () => ({
   LoginView: () => <div data-testid="login-view">login-view</div>,
 }));
 
-vi.mock("../features/app-menu/AppMenu", () => ({
+vi.mock("../app-menu/AppMenu", () => ({
   AppMenu: () => <div data-testid="app-menu-view" />,
 }));
 

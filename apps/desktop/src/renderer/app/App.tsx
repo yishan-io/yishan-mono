@@ -8,12 +8,12 @@ import { AppThemePreferenceProvider, useThemePreference } from "../domains/prefe
 import { i18n, initI18n } from "../i18n";
 import { rendererQueryClient } from "../query/queryClient";
 import { createAppTheme } from "../ui/theme";
+import { AppRoutes } from "./AppRoutes";
 import { DialogRegistrationContext } from "./contracts/dialogs";
 import { startEvents } from "./events";
 import { SessionExpiredNotice } from "./features/launch/SessionExpiredNotice";
 import { Toaster } from "./features/launch/Toaster";
 import { UpdateNotice } from "./features/launch/UpdateNotice";
-import { AppRoutes } from "./routes/AppRoutes";
 import { dialogRegistration } from "./state/popupStore";
 
 // Initialize the app-wide i18next instance before any provider renders

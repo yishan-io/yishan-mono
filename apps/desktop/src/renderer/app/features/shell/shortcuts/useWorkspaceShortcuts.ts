@@ -1,5 +1,5 @@
 import type { SidePanes } from "@renderer/app/contracts/sidePanes";
-import { fileTreeStore } from "@renderer/domains/files";
+import { SYSTEM_FILE_MANAGER_APP_ID, fileTreeStore } from "@renderer/domains/files";
 import {
   getLastUsedExternalAppId,
   getNavigatorWorkspaceIds,
@@ -8,8 +8,7 @@ import {
   workspaceSelectionStore,
 } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
-import { ACTIONS } from "@shared/contracts/actions";
-import { SYSTEM_FILE_MANAGER_APP_ID } from "@shared/contracts/externalApps";
+import { ACTIONS } from "@renderer/transport/host/events";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { appHotkeys } from "../../../../shortcuts/appHotkeys";
 import { toggleRightPanel } from "../sidePaneActions";
