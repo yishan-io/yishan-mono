@@ -117,7 +117,7 @@ describe("Project config local path", () => {
     await waitFor(() => expect(localPath.getAttribute("value")).toBe("/tmp/current"));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(localPath.hasAttribute("disabled")).toBe(true));
-    for (const name of ["Choose local folder", "Choose worktree folder", "Open local path in Finder", "Cancel"]) {
+    for (const name of ["Choose local folder", "Open local path in Finder", "Cancel"]) {
       expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(true);
     }
     rejectSave(new Error("Path is unavailable"));

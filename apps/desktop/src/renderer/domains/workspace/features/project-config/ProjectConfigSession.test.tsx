@@ -75,18 +75,17 @@ afterEach(() => {
 });
 
 describe("Project config sessions", () => {
-  it("shows the project path in the dialog", async () => {
+  it("shows the project path and picks another one", async () => {
     mocked.openLocalFolderDialog.mockResolvedValueOnce("/tmp/chosen");
     renderDialog();
-    const worktreePath = screen.getByRole("textbox", { name: /worktree/i });
-    await waitFor(() => expect(worktreePath.getAttribute("value")).toBe("/tmp/current"));
-    fireEvent.click(screen.getByRole("button", { name: "Choose worktree folder" }));
+    const localPath = screen.getByRole("textbox", { name: "Local path" });
+    await waitFor(() => expect(localPath.getAttribute("value")).toBe("/tmp/current"));
+    fireEvent.click(screen.getByRole("button", { name: "Choose local folder" }));
     await waitFor(() => expect(mocked.openLocalFolderDialog).toHaveBeenCalledWith("/tmp/current"));
-    await waitFor(() => expect(worktreePath.getAttribute("value")).toBe("/tmp/chosen"));
-    expect(screen.getByRole("textbox", { name: "Local path" }).getAttribute("value")).toBe("/tmp/current");
+    await waitFor(() => expect(localPath.getAttribute("value")).toBe("/tmp/chosen"));
   });
 
-  it("initializes the worktree path from the primary workspace", () => {
+  it("initializes the local path from the primary workspace", () => {
     const project = projectAt("project-1", "Core", "/tmp/checkout");
     project.workspaces.unshift(
       buildWorkspace({ id: "managed", projectId: project.id, kind: "worktree", localPath: "/tmp/feature" }),
@@ -98,7 +97,6 @@ describe("Project config sessions", () => {
         projects: [project],
       }),
     );
-    expect(result.current.draft.worktreePath).toBe("/tmp/checkout");
     expect(result.current.draft.localPath).toBe("/tmp/checkout");
   });
 
@@ -110,7 +108,6 @@ describe("Project config sessions", () => {
         projects: [projectAt("project-1", "Core", "")],
       }),
     );
-    expect(result.current.draft.worktreePath).toBe("");
     expect(result.current.draft.localPath).toBe("");
   });
 
@@ -196,9 +193,7 @@ describe("Project config sessions", () => {
     const refreshed = [projectAt("one", "One", "/one/fresh"), projectAt("two", "Two", "/two/fresh")];
     rerender({ open: true, repoId: "one", projects: refreshed });
     expect(result.current.draft.localPath).toBe("/one/fresh");
-    expect(result.current.draft.worktreePath).toBe("/one/fresh");
     rerender({ open: true, repoId: "two", projects: refreshed });
     expect(result.current.draft.localPath).toBe("/two/fresh");
-    expect(result.current.draft.worktreePath).toBe("/two/fresh");
   });
 });

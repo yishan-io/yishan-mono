@@ -14,7 +14,6 @@ export type CommandDraft = {
 export type ConfigDraft = {
   name: string;
   localPath: string;
-  worktreePath: string;
   contextEnabled: boolean;
   icon: string;
   color: string;
@@ -37,7 +36,6 @@ function getDefaultDraft(): ConfigDraft {
   return {
     name: "",
     localPath: "",
-    worktreePath: "",
     contextEnabled: true,
     icon: DEFAULT_PROJECT_ICON_ID,
     color: DEFAULT_ICON_BG_COLOR,
@@ -62,11 +60,9 @@ export function useConfigDraft({ open, repoId, projects }: Input) {
       return;
     }
 
-    const checkoutPath = projectPath(repo);
     setDraft({
       name: repo.name,
-      localPath: checkoutPath,
-      worktreePath: checkoutPath,
+      localPath: projectPath(repo),
       contextEnabled: repo.contextEnabled,
       icon: findProjectIconOption(repo.icon)?.id ?? DEFAULT_PROJECT_ICON_ID,
       color: repo.color,

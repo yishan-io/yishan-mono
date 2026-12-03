@@ -45,7 +45,6 @@ export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
         <TaskPrefixField projectId={project.id} taskPrefix={project.taskPrefix ?? null} disabled={isSaving} />
       ) : null}
       <PathField
-        kind="local"
         draft={draft}
         isSaving={isSaving}
         setDraft={setDraft}
@@ -96,7 +95,6 @@ export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
           {t("project.config.contextScope")}
         </Typography>
       </Box>
-      <PathField kind="worktree" draft={draft} isSaving={isSaving} setDraft={setDraft} />
       <Stack direction="row" spacing={2}>
         <IconField
           icon={draft.icon}

@@ -6,26 +6,24 @@ import { LuExternalLink, LuFolderOpen } from "react-icons/lu";
 import type { ConfigDraft } from "./useConfigDraft";
 
 type Props = {
-  kind: "local" | "worktree";
   draft: ConfigDraft;
   isSaving: boolean;
   setDraft: Dispatch<SetStateAction<ConfigDraft>>;
-  /** Saved checkout path; set for the local path, which can be opened in the file manager. */
-  savedPath?: string;
+  /** The saved checkout path, which can be opened in the file manager. */
+  savedPath: string;
 };
 
-/** Path controls keep the project checkout separate from the new-workspace root. */
-export function PathField({ kind, draft, isSaving, setDraft, savedPath }: Props) {
+/** Edits the project's checkout path, and opens the saved one in the file manager. */
+export function PathField({ draft, isSaving, setDraft, savedPath }: Props) {
   const { t } = useTranslation();
-  const isLocal = kind === "local";
-  const fieldLabel = t(isLocal ? "project.config.localPath" : "project.config.worktreeLocation");
-  const pickerLabel = t(isLocal ? "project.config.chooseLocalFolder" : "project.config.chooseWorktreeFolder");
-  const field = isLocal ? "localPath" : "worktreePath";
+  const fieldLabel = t("project.config.localPath");
 
   const handlePickFolder = async () => {
-    const selectedPath = await getDesktopHostBridge().window.pickFolder({ startingFolder: draft[field] || undefined });
+    const selectedPath = await getDesktopHostBridge().window.pickFolder({
+      startingFolder: draft.localPath || undefined,
+    });
     if (selectedPath) {
-      setDraft((previous) => ({ ...previous, [field]: selectedPath }));
+      setDraft((previous) => ({ ...previous, localPath: selectedPath }));
     }
   };
 
@@ -51,21 +49,20 @@ export function PathField({ kind, draft, isSaving, setDraft, savedPath }: Props)
       </Typography>
       <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
         <TextField
-          value={draft[field]}
+          value={draft.localPath}
           disabled={isSaving}
           fullWidth
           onChange={(event) => setDraft((previous) => ({ ...previous, localPath: event.target.value }))}
           slotProps={{
             htmlInput: { "aria-label": fieldLabel },
             input: {
-              readOnly: !isLocal,
               endAdornment: (
                 <InputAdornment position="end">
                   <Tooltip title={t("project.form.chooseFolder")}>
                     <IconButton
                       size="medium"
                       edge="end"
-                      aria-label={pickerLabel}
+                      aria-label={t("project.config.chooseLocalFolder")}
                       disabled={isSaving}
                       onClick={() => void handlePickFolder()}
                     >
@@ -77,19 +74,18 @@ export function PathField({ kind, draft, isSaving, setDraft, savedPath }: Props)
             },
           }}
         />
-        {isLocal && (
-          <Tooltip title={t("project.config.openLocalPath")}>
-            <Box component="span">
-              <IconButton
-                aria-label={t("project.config.openLocalPath")}
-                disabled={isSaving || !savedPath}
-                onClick={() => void handleOpen()}
-              >
-                <LuExternalLink size={14} />
-              </IconButton>
-            </Box>
-          </Tooltip>
-        )}
+
+        <Tooltip title={t("project.config.openLocalPath")}>
+          <Box component="span">
+            <IconButton
+              aria-label={t("project.config.openLocalPath")}
+              disabled={isSaving || !savedPath}
+              onClick={() => void handleOpen()}
+            >
+              <LuExternalLink size={14} />
+            </IconButton>
+          </Box>
+        </Tooltip>
       </Stack>
     </Box>
   );
