@@ -1,9 +1,9 @@
 import { Box } from "@mui/material";
+import { useExternalAppMenu } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useExternalAppMenu } from "../../hooks/useExternalAppMenu";
 import { resolveDestinationDirectoryPath } from "./file-tree/treeRows";
 import type { FileTreeContextMenuRequest } from "./file-tree/types";
 import type { UseFileOperationsResult } from "./operations/useFileOperations";

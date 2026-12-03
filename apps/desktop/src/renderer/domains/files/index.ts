@@ -10,7 +10,6 @@ export {
 
 export { resolveChatFilePath } from "./commands/fileCommands";
 export { resolveWorkspaceAbsolutePath } from "./features/file-manager/fileTreeEntries";
-export { useExternalAppMenu } from "./hooks/useExternalAppMenu";
 export { fileTreeStore } from "./state/fileTreeStore";
 export { type FileSession, fileSessionStore } from "./state/fileSessionStore";
 export {

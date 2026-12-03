@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import { useExternalAppMenu } from "@renderer/domains/files";
+import { useExternalAppMenu } from "@renderer/domains/workspace";
 import { deleteLocalFolder, useWorkspaces } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";

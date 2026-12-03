@@ -7,17 +7,10 @@
  * imports shared contracts directly (R1b) or its own root index by value (R17).
  */
 export {
-  EXTERNAL_APP_MENU_ENTRIES,
   SYSTEM_DEFAULT_APP_ID,
   SYSTEM_FILE_MANAGER_APP_ID,
   findExternalAppPreset,
-  getExternalAppMenuEntries,
-  isExternalAppPlatformSupported,
-  isExternalAppPresetReliablyDetectableOnPlatform,
-  isExternalAppPresetSupportedOnPlatform,
   type ExternalAppId,
-  type ExternalAppMenuEntry,
-  type ExternalAppPreset,
 } from "@shared/contracts/externalApps";
 
 export type { ExternalClipboardReadOutcome, WorkspaceFileEntry } from "@shared/contracts/rpcRequestTypes";

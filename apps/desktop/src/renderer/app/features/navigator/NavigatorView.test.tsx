@@ -193,6 +193,11 @@ vi.mock("../../../domains/workspace/commands/projectCommands", () => ({
 vi.mock("@renderer/ui/project/projectIcons", () => ({
   renderProjectIcon: () => "R",
 }));
+vi.mock("../../../domains/workspace/state/projectLookups", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../domains/workspace/state/projectLookups")>()),
+  useLastUsedExternalAppId: () => mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
+}));
+
 vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
   const sharedWorkspace = await import("@shared/workspace/localFolderProjectId");

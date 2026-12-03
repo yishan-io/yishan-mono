@@ -128,6 +128,7 @@ export { CreateProjectFormView } from "./features/create-project/CreateProjectFo
 export { ProjectConfigDialogView } from "./features/project-config/ProjectConfigDialogView";
 export { DeleteProjectDialog } from "./features/project-delete/DeleteProjectDialog";
 
+export { useExternalAppMenu } from "./hooks/useExternalAppMenu";
 export { useSelectedWorkspace } from "./hooks/useSelectedWorkspace";
 export { useGitLocalProjectPromotion } from "./hooks/useGitLocalProjectPromotion";
 

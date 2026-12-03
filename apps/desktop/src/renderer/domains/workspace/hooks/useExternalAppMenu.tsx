@@ -1,5 +1,4 @@
 import { Box } from "@mui/material";
-import { useLastUsedExternalAppId } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import type { ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import {
@@ -11,6 +10,7 @@ import {
   isExternalAppPresetReliablyDetectableOnPlatform,
   isExternalAppPresetSupportedOnPlatform,
 } from "../externalApps";
+import { useLastUsedExternalAppId } from "../state/projectLookups";
 import { useDetectedExternalAppIds } from "./useDetectedExternalAppIds";
 
 type ExternalAppMenu = {
