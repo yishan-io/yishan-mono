@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"path/filepath"
@@ -26,13 +27,14 @@ const modelRefreshTimeout = 60 * time.Second
 // (after the one-time import of pi's credentials), the agent host and the
 // agentSession.* service. It returns nil when cfg.AgentHome is empty, so the
 // agent stays off in compositions that did not ask for it. A failure is
-// logged and leaves the agent off; the rest of the daemon still starts.
+// logged and returned as why the agent is off; the rest of the daemon still
+// starts.
 func newNativeAgent(
 	cfg Config, in infra, st stores, svc *services, lc *lifecycle,
-) (*nativeagentsvc.Service, *nativeagent.Agent) {
+) (*nativeagentsvc.Service, *nativeagent.Agent, error) {
 	workspaces := svc.Workspaces
 	if cfg.AgentHome == "" {
-		return nil, nil
+		return nil, nil, nil
 	}
 	tools := nativeagent.Tools{CodeGraph: nativeagent.CodeGraph()}
 	if svc.LocalTasks != nil { // a nil service must not become a non-nil interface
@@ -47,7 +49,7 @@ func newNativeAgent(
 	agent, err := composeNativeAgent(context.Background(), cfg, st.AgentCredentials, tools)
 	if err != nil {
 		log.Warn().Err(err).Msg("Yishan agent is unavailable")
-		return nil, nil
+		return nil, nil, err
 	}
 	activity := agentActivity{runNotifier: runNotifier{events: in.Events}, runFinished: svc.extractAfterRun}
 	if st.TokenUsage != nil {
@@ -61,7 +63,16 @@ func newNativeAgent(
 		lc.OnStart("Yishan agent model refresh", func() error { go refreshModels(ctx, agent); return nil })
 		lc.OnStop(cancel)
 	}
-	return service, agent
+	return service, agent, nil
+}
+
+// nativeAgentRPC serves agentSession.*: while the agent is off for a reason,
+// a service whose every call fails with it.
+func (svc *services) nativeAgentRPC() *nativeagentsvc.Service {
+	if svc.NativeAgent == nil && svc.NativeAgentOff != nil {
+		return nativeagentsvc.Unavailable(svc.NativeAgentOff)
+	}
+	return svc.NativeAgent
 }
 
 // agentActivity sends the Yishan agent's activity to the daemon's
@@ -182,6 +193,11 @@ const (
 	credentialKeyAccount = "credential-key"
 )
 
+// keyringKeyHint tells a user whose keyring cannot give the key how to go on.
+const keyringKeyHint = "the system keyring did not give the key (is it locked?); " +
+	"to keep the key in a file instead, set YISHAN_CREDENTIAL_KEY=file and restart the daemon; " +
+	"the saved provider credentials are then lost and the providers need signing in again"
+
 // sealedCredentialBackend encrypts the agent's stored credentials with the
 // user's credential key, kept in the keyring or, without one, in a 0600 file
 // in the agent home.
@@ -202,6 +218,9 @@ func sealedCredentialBackend(
 		opts.Keyring = credential.OSKeyring{}
 	}
 	key, source, err := credential.LoadKey(opts)
+	if errors.Is(err, credential.ErrKeyMissing) {
+		return nil, fmt.Errorf("agent credential key: %w; %s", err, keyringKeyHint)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("agent credential key: %w", err)
 	}

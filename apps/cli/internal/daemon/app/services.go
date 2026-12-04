@@ -45,8 +45,11 @@ type services struct {
 	Agents           *agentchat.Service
 	// NativeAgent serves agentSession.*; nil when the Yishan agent is off.
 	NativeAgent *nativeagentsvc.Service
-	Terminals   *terminal.Service
-	Jobs        *scheduledjob.Runtime
+	// NativeAgentOff is why the Yishan agent is off; nil when it is on or
+	// was not asked for.
+	NativeAgentOff error
+	Terminals      *terminal.Service
+	Jobs           *scheduledjob.Runtime
 }
 
 func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*services, error) {
@@ -67,7 +70,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.Projects.SetCheckouts(svc.Workspaces)
 	svc.Agents = newAgents(cfg, in, svc, lc)
 	var agent *nativeagent.Agent
-	svc.NativeAgent, agent = newNativeAgent(cfg, in, st, svc, lc)
+	svc.NativeAgent, agent, svc.NativeAgentOff = newNativeAgent(cfg, in, st, svc, lc)
 	svc.MemoryExtraction = newMemoryExtraction(svc, agent, lc)
 	linkWorkspaceAgents(svc.Workspaces, svc.Agents, svc.NativeAgent)
 	svc.Terminals = newTerminalService(in, svc.Workspaces)

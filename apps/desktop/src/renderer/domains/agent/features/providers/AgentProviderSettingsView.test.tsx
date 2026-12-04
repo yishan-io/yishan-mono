@@ -98,12 +98,14 @@ describe("AgentProviderSettingsView", () => {
     expect(await screen.findByText("settings.providers.empty")).toBeTruthy();
   });
 
-  it("shows load error when listing fails", async () => {
-    mocked.listProviders.mockRejectedValueOnce(new Error("boom"));
+  it("shows load error and its reason when listing fails", async () => {
+    mocked.listProviders.mockRejectedValueOnce(new Error("the Yishan agent is unavailable: key is missing"));
 
     renderWithQueryClient(<AgentProviderSettingsView />, rendererQueryClient);
 
-    expect(await screen.findByText("settings.providers.loadError")).toBeTruthy();
+    expect(
+      await screen.findByText("settings.providers.loadError the Yishan agent is unavailable: key is missing"),
+    ).toBeTruthy();
   });
 
   it("adds a provider through the dialog and refreshes", async () => {

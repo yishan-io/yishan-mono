@@ -130,12 +130,11 @@ func buildHandler(
 		return nil, nil, err
 	}
 
-	agentHome, piAuthFile, err := nativeAgentPaths()
+	appCfg, err := nativeAgentConfig()
 	if err != nil {
 		return nil, nil, err
 	}
-	memoryDirs, err := memoryDirsFor(filepath.Base(envDir), dataDir)
-	if err != nil {
+	if appCfg.Memory, err = memoryDirsFor(filepath.Base(envDir), dataDir); err != nil {
 		return nil, nil, err
 	}
 	database, err := initLocalDatabase(dataDir)
@@ -143,24 +142,11 @@ func buildHandler(
 		return nil, nil, err
 	}
 
-	application, err := app.Bootstrap(app.Config{
-		Memory:                 memoryDirs,
-		AgentHome:              agentHome,
-		AgentCredentialImport:  piAuthFile,
-		AgentModelNetwork:      true,
-		AgentCredentialKeyring: true,
-		Session:                runtime,
-		NodeID:                 daemonID,
-		WSEndpoint:             daemonWSEndpoint,
-		LogFilePath:            cfg.LogFilePath,
-		AgentStderr:            cfg.LogFileWriter,
-		Database:               database,
-		EnvDir:                 envDir,
-		DataDir:                dataDir,
-		RelayEnabled:           cfg.RelayEnabled,
-		RelayURL:               cfg.RelayURL,
-		RelayToken:             cfg.RelayToken,
-	})
+	appCfg.Session, appCfg.NodeID, appCfg.WSEndpoint = runtime, daemonID, daemonWSEndpoint
+	appCfg.LogFilePath, appCfg.AgentStderr = cfg.LogFilePath, cfg.LogFileWriter
+	appCfg.Database, appCfg.EnvDir, appCfg.DataDir = database, envDir, dataDir
+	appCfg.RelayEnabled, appCfg.RelayURL, appCfg.RelayToken = cfg.RelayEnabled, cfg.RelayURL, cfg.RelayToken
+	application, err := app.Bootstrap(appCfg)
 	if err != nil {
 		_ = database.Close() // cleanup after failed daemon bootstrap
 		return nil, nil, err
@@ -193,18 +179,28 @@ func memoryDirsFor(profile, dataDir string) (app.MemoryDirs, error) {
 	return dirs, nil
 }
 
-// nativeAgentPaths returns the Yishan agent's home and the managed pi home's
-// auth.json, whose credentials the agent copies on its first start.
-func nativeAgentPaths() (string, string, error) {
+// nativeAgentConfig sets the Yishan agent's part of the app config: its home,
+// the managed pi home's auth.json, whose credentials the agent copies on its
+// first start, and where its credential key lives.
+func nativeAgentConfig() (app.Config, error) {
 	agentHome, err := nativeagent.HomeDir()
 	if err != nil {
-		return "", "", err
+		return app.Config{}, err
 	}
 	piAgentDir, err := pihome.ManagedPiAgentDir()
 	if err != nil {
-		return "", "", err
+		return app.Config{}, err
 	}
-	return agentHome, filepath.Join(piAgentDir, "auth.json"), nil
+	keyring, err := agentCredentialKeyring()
+	if err != nil {
+		return app.Config{}, err
+	}
+	return app.Config{
+		AgentHome:              agentHome,
+		AgentCredentialImport:  filepath.Join(piAgentDir, "auth.json"),
+		AgentModelNetwork:      true,
+		AgentCredentialKeyring: keyring,
+	}, nil
 }
 
 func initLocalDatabase(dataDir string) (*sql.DB, error) {

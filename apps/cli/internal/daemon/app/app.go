@@ -56,7 +56,8 @@ type Config struct {
 	AgentModelNetwork bool
 	// AgentCredentialKeyring keeps the agent's credential encryption key in the
 	// operating system's keyring. Off uses a key file in AgentHome only, so
-	// tests never touch the user's keyring.
+	// tests never touch the user's keyring. The daemon sets it from
+	// YISHAN_CREDENTIAL_KEY, by default on macOS and Windows only.
 	AgentCredentialKeyring bool
 
 	// TokenUsage overrides the default token-usage collector. Tests inject a

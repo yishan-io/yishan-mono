@@ -48,6 +48,26 @@ func TestBootstrapLeavesTheAgentOffWithoutAHome(t *testing.T) {
 	}
 }
 
+func TestBootstrapSaysWhyTheAgentIsOff(t *testing.T) {
+	agentHome := filepath.Join(t.TempDir(), "agent")
+	if err := os.MkdirAll(agentHome, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(agentHome, "credentials.key"), []byte("junk"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	application := bootstrapForAgent(t, agentHome, "")
+	if application.svc.NativeAgent != nil {
+		t.Fatal("the Yishan agent started with a malformed credential key")
+	}
+	_, err := application.transport.Router.Call(t.Context(), nil, nativeagentsvc.MethodAgentSessionCapabilities, nil)
+	var rpcErr *rpc.Error
+	if !errors.As(err, &rpcErr) || !strings.Contains(rpcErr.Message, "credential key is malformed") ||
+		rpcErr.Data != (nativeagentsvc.AgentSessionErrorData{Reason: nativeagentsvc.ReasonHostFailure}) {
+		t.Fatalf("agentSession.* with the agent off: err = %v; want HOST_FAILURE with the reason", err)
+	}
+}
+
 func TestBootstrapComposesTheAgentAndCopiesPiCredentials(t *testing.T) {
 	authFile := filepath.Join(t.TempDir(), "auth.json")
 	auth := `{"deepseek":{"type":"api_key","key":"sk-imported"},"openai-codex":{"type":"oauth","access":"a","refresh":"r"}}`

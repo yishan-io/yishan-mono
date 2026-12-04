@@ -33,7 +33,8 @@ const (
 // Register binds the agentSession.* methods. Start, Attach and Login are
 // connection-bound: the calling connection receives their events. A nil
 // service (the agent is off) still registers every method, so the method
-// table stays the same; each call then fails with HOST_FAILURE.
+// table stays the same; each call then fails with HOST_FAILURE, as it does
+// in a service from Unavailable.
 func (s *Service) Register(router *rpc.Router) {
 	s.registerSession(router)
 	s.registerDaemon(router)
@@ -71,18 +72,27 @@ func (s *Service) registerDaemon(router *rpc.Router) {
 	rpc.Register(router, MethodAgentSessionRemoveProvider, with(s, (*Service).RemoveProvider))
 }
 
-// errUnavailable is the error of every call while the agent is off.
-func errUnavailable() error {
-	return NewAgentSessionError(rpc.CodeServerError, ReasonHostFailure, "the Yishan agent is unavailable")
+// unavailable is the error of every call while the agent is off: a nil
+// service, or one from Unavailable, which also says why.
+func (s *Service) unavailable() error {
+	message := "the Yishan agent is unavailable"
+	switch {
+	case s == nil:
+	case s.off != nil:
+		message += ": " + s.off.Error()
+	default:
+		return nil
+	}
+	return NewAgentSessionError(rpc.CodeServerError, ReasonHostFailure, message)
 }
 
 func with[Req, Res any](
 	s *Service, fn func(*Service, context.Context, Req) (Res, error),
 ) func(context.Context, Req) (Res, error) {
 	return func(ctx context.Context, req Req) (Res, error) {
-		if s == nil {
+		if err := s.unavailable(); err != nil {
 			var zero Res
-			return zero, errUnavailable()
+			return zero, err
 		}
 		return fn(s, ctx, req)
 	}
@@ -92,9 +102,9 @@ func withConn[Req, Res any](
 	s *Service, fn func(*Service, context.Context, *rpc.Connection, Req) (Res, error),
 ) func(context.Context, *rpc.Connection, Req) (Res, error) {
 	return func(ctx context.Context, connection *rpc.Connection, req Req) (Res, error) {
-		if s == nil {
+		if err := s.unavailable(); err != nil {
 			var zero Res
-			return zero, errUnavailable()
+			return zero, err
 		}
 		return fn(s, ctx, connection, req)
 	}
@@ -105,9 +115,9 @@ func withoutParams[Res any](
 	fn func(*Service, context.Context) (Res, error),
 ) func(context.Context) (Res, error) {
 	return func(ctx context.Context) (Res, error) {
-		if s == nil {
+		if err := s.unavailable(); err != nil {
 			var zero Res
-			return zero, errUnavailable()
+			return zero, err
 		}
 		return fn(s, ctx)
 	}

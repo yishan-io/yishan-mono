@@ -152,6 +152,14 @@ walkthrough.
 - `YISHAN_DAEMON_JWT_REQUIRED` (default: `true`)
 - `YISHAN_API_BASE_URL` (default: `https://api.yishan.io`)
 - `YISHAN_API_TOKEN` (optional Bearer token for protected API routes)
+- `YISHAN_CREDENTIAL_KEY` (where the Yishan agent keeps the key that encrypts its
+  provider credentials; options: `keyring`, `file`; default: `keyring` on macOS
+  and Windows, `file` on Linux). `file` is `~/.yishan/agent/credentials.key`
+  (0600). On Linux the keyring would ask to unlock and wait for an answer, which
+  hangs a daemon on a machine nobody is looking at. If the keyring cannot give
+  the key, the Yishan agent stays off and says so; set `file` to go on without
+  it, and sign in to the providers again, because the credentials the keyring
+  key encrypted cannot be read.
 
 You can also set `--log-level` on any command.
 

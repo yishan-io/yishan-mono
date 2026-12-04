@@ -13,6 +13,10 @@ import (
 // ErrKeyNotFound is what a Keyring returns for a key it does not hold.
 var ErrKeyNotFound = errors.New("credential key not found")
 
+// ErrKeyMissing is LoadKey's error when the keyring cannot give the key that
+// encrypted the stored credentials.
+var ErrKeyMissing = errors.New("credential key is missing")
+
 // Keyring is the operating system's secret store (macOS Keychain, Windows
 // Credential Manager, the Secret Service on Linux).
 type Keyring interface {
@@ -36,7 +40,9 @@ type KeyOptions struct {
 	// FilePath holds the key where the keyring is unavailable.
 	FilePath string
 	// HasSealed says encrypted credentials already exist. A keyring that fails
-	// then stops LoadKey instead of a new key orphaning them.
+	// then stops LoadKey instead of a new key orphaning them. Without a
+	// keyring nothing else could hold their key, so a new one is made and they
+	// stay unreadable until they are saved again.
 	HasSealed bool
 }
 
@@ -56,10 +62,9 @@ func LoadKey(opts KeyOptions) ([]byte, KeySource, error) {
 	if key, err := readKeyFile(opts.FilePath); err == nil || !errors.Is(err, os.ErrNotExist) {
 		return key, KeySourceFile, err
 	}
-	if opts.HasSealed {
+	if opts.HasSealed && opts.Keyring != nil {
 		return nil, "", fmt.Errorf(
-			"credential key is missing (keyring: %w); encrypted credentials cannot be read",
-			keyringErr,
+			"%w (keyring: %w); encrypted credentials cannot be read", ErrKeyMissing, keyringErr,
 		)
 	}
 	return createKey(opts, errors.Is(keyringErr, ErrKeyNotFound))
