@@ -27,19 +27,13 @@ func TestInstallWritesTheSkillsOnceAndReplacesAnOldCopy(t *testing.T) {
 	if err := Install(dir); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{
-		"brainstorm", "code-review", "context-task", "editing-whiteboards", "executing-plans", "finishing-task",
-		"starting-task", "systematic-debugging", "test-driven-development", "writing-plans",
-	}
+	want := []string{"context-task", "editing-whiteboards", "executing-plans", "finishing-task", "starting-task"}
 	if got := installedSkills(t, dir); !slices.Equal(got, want) {
 		t.Fatalf("skills = %v", got)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "systematic-debugging", "root-cause-tracing.md")); err != nil {
-		t.Fatalf("a skill's reference file is missing: %v", err)
-	}
 
 	// An unchanged install writes nothing: a file the user left stays.
-	stray := filepath.Join(dir, "brainstorm", "stray.md")
+	stray := filepath.Join(dir, "starting-task", "stray.md")
 	if err := os.WriteFile(stray, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}

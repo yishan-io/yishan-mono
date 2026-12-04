@@ -1,7 +1,8 @@
-// Package skills holds the Yishan agent's built-in skills (the Local Task and
-// development workflows) and installs them as standard skill files, so the
+// Package skills holds the Yishan agent's built-in skills (the Local Task
+// workflow and whiteboard editing) and installs them as standard skill files, so the
 // agent and other agents read them like any other skill. Their sources were
-// pi-task's and pi-dev-flow's, adapted to the Yishan agent.
+// pi-task's and pi-dev-flow's, adapted to the Yishan agent; pi-dev-flow's
+// development method skills are left out until a lighter set replaces them.
 package skills
 
 import (
