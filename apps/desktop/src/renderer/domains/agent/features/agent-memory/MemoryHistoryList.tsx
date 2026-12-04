@@ -26,7 +26,7 @@ export function MemoryHistoryList({ target }: Props) {
     <Stack spacing={1} sx={{ py: 1 }}>
       {error || undo.error ? <Alert severity="error">{getErrorMessage(error ?? undo.error)}</Alert> : null}
       {data && batches.length === 0 ? (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {t("settings.memory.history.empty")}
         </Typography>
       ) : null}
@@ -40,7 +40,7 @@ export function MemoryHistoryList({ target }: Props) {
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Stack sx={{ alignItems: "center" }} direction="row" spacing={1}>
               <Chip size="small" label={t(`settings.memory.history.actors.${batch.actor}`, batch.actor)} />
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" color="textSecondary">
                 {new Date(batch.at).toLocaleString()}
               </Typography>
             </Stack>

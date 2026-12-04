@@ -18,7 +18,7 @@ export function MemoryEntryList({ entries, error, onOpen }: Props) {
   }
   if (entries && entries.length === 0) {
     return (
-      <Typography variant="body2" color="text.secondary" sx={{ py: 1.5 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ py: 1.5 }}>
         {t("settings.memory.entries.empty")}
       </Typography>
     );
@@ -55,12 +55,12 @@ export function MemoryEntryList({ entries, error, onOpen }: Props) {
               <Chip size="small" variant="outlined" label={t("settings.memory.entries.superseded")} />
             ) : null}
             <Chip size="small" label={t(`settings.memory.entries.types.${entry.type}`, entry.type)} />
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="textSecondary">
               {entry.updated}
             </Typography>
           </Stack>
           {entry.source ? (
-            <Typography variant="caption" color="text.secondary" noWrap component="div">
+            <Typography variant="caption" color="textSecondary" noWrap component="div">
               {entry.source}
             </Typography>
           ) : null}
