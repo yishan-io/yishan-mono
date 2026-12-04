@@ -219,6 +219,7 @@ func TestAppClose_ShutdownOrder(t *testing.T) {
 
 func TestBootstrap_WiresWorkspaceAgentCleanupLifecycle(t *testing.T) {
 	t.Setenv("HOME", t.TempDir()) // the close scans the agent sessions under HOME
+	t.Setenv("YISHAN_HOME", "")
 	database := openTestDB(t)
 	app, err := Bootstrap(Config{
 		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(),

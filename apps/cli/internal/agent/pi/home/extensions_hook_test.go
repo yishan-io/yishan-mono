@@ -11,6 +11,7 @@ import (
 func TestEnsureDefaultPiExtensionsUseManagedPiAgentDir(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	fakePiPath := stubManagedPiEnvWithFakeBinary(t, "pi")
 
 	originalExecCommand := execCommandContext

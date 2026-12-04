@@ -20,6 +20,7 @@ const piSummarizeJobFixture = `{"type":"session","version":3,"id":"session-summa
 func TestReadPiSession_UsesLatestMatchingReadableSession(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	managedRoot := filepath.Join(homeDir, ".yishan", "pi", "agent", "sessions", "workspace-a")
 	legacyRoot := filepath.Join(homeDir, ".pi", "agent", "sessions", "workspace-a")

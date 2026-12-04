@@ -57,6 +57,7 @@ func TestBuildAgentFailureDetail_TruncatesLongOutput(t *testing.T) {
 func TestBuildAgentSubprocessEnv_SetsPiAgentDirAndPreservesEntries(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	wantAgentDir, err := home.ManagedPiAgentDir()
 	if err != nil {
@@ -110,6 +111,7 @@ func TestRunnerSetsPiAgentDirOnSubprocess(t *testing.T) {
 
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	markerPath := filepath.Join(homeDir, "pi-agent-dir.txt")
 	installFakePiBinary(t, markerPath)
@@ -136,6 +138,7 @@ func TestScheduledRunnerSetsPiAgentDirOnSubprocess(t *testing.T) {
 
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	markerPath := filepath.Join(homeDir, "pi-agent-dir.txt")
 	installFakePiBinary(t, markerPath)
@@ -216,6 +219,7 @@ func waitForFileContent(t *testing.T, path string) string {
 func TestBuildAgentSubprocessEnv_OverridesAndClearsDaemonEndpoint(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	base := []string{"YISHAN_DAEMON_WS_URL=stale", "YISHAN_DAEMON_WS_URL=request"}
 
 	env, err := agentenv.Subprocess(base, "ws://127.0.0.1:4312/ws")

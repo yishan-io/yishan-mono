@@ -9,6 +9,7 @@ import (
 func TestSessionMetadata(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	got, err := SessionMetadata([]string{"PATH=/usr/bin"}, SessionContext{
 		WorkspaceID: "workspace-1",
@@ -35,6 +36,7 @@ func TestSessionMetadata(t *testing.T) {
 func TestSessionMetadata_ClearsInheritedIdentityWithoutWorkspaceValues(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	got, err := SessionMetadata([]string{
 		"PATH=/usr/bin",

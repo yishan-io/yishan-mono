@@ -86,6 +86,7 @@ func TestSyncManagedPiAgentFilesPreservesExistingTaskReviewer(t *testing.T) {
 func TestEnsureManagedPiAgentsAlsoInstallsManagedPiRootFiles(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	sourceDir := filepath.Join(
 		homeDir,
@@ -146,6 +147,7 @@ func TestEnsureManagedPiAgentsAlsoInstallsManagedPiRootFiles(t *testing.T) {
 func TestEnsureDefaultPiExtensionSetupInstallsExtensionsAndSyncsManagedPiAgents(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	fakePiPath := stubManagedPiEnvWithFakeBinary(t, "pi")
 
 	sourceDir := filepath.Join(
@@ -237,6 +239,7 @@ func TestEnsureDefaultPiExtensionSetupInstallsExtensionsAndSyncsManagedPiAgents(
 func TestRemoveDefaultPiExtensionSetupRemovesExtensionsAndManagedPiFiles(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	fakePiPath := stubManagedPiEnvWithFakeBinary(t, "pi")
 
 	managedPiAgentDir := filepath.Join(homeDir, ".yishan", "pi", "agent")

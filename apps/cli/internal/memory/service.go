@@ -10,6 +10,7 @@ import (
 
 	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/memory/store"
+	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/preferences"
 )
 
@@ -159,9 +160,10 @@ func shouldIndexPath(filePath string) bool {
 	if !strings.HasSuffix(filepath.Base(filePath), ".md") {
 		return false
 	}
-	// Match canonical context dirs.
 	slashed := filepath.ToSlash(filePath)
-	if strings.Contains(slashed, "/.yishan/contexts/") {
+	homeSegment := "/" + yishanHomeName() + "/"
+	// Match canonical context dirs.
+	if strings.Contains(slashed, homeSegment+"contexts/") {
 		// Canonical context files live directly under the context root (or its
 		// subdirs). A ".my-context" component under a context root is the
 		// nested duplicate created when a writer's project root pointed at the
@@ -169,16 +171,26 @@ func shouldIndexPath(filePath string) bool {
 		// instead of being silently absorbed into search.
 		return !strings.Contains(slashed, "/.my-context/")
 	}
-	// Other paths under the managed ~/.yishan root (e.g. worktree symlink paths)
-	// are never indexed directly — the caller resolves .my-context symlinks to
+	// Other paths under the Yishan home (e.g. worktree symlink paths) are
+	// never indexed directly — the caller resolves .my-context symlinks to
 	// their canonical target first.
-	if strings.Contains(slashed, "/.yishan/") {
+	if strings.Contains(slashed, homeSegment) {
 		return false
 	}
 	// Project-root real `.my-context` directories (non-git projects): index
 	// .md files under `/.my-context/`, except a nested `.my-context` inside
 	// one (the same misplacement pattern, now inside the project dir itself).
 	return strings.Contains(slashed, "/.my-context/") && !strings.Contains(slashed, "/.my-context/.my-context/")
+}
+
+// yishanHomeName is the last path segment of the Yishan home (".yishan" by
+// default), which marks the paths under it.
+func yishanHomeName() string {
+	yishanHome, err := config.HomeDir()
+	if err != nil {
+		return config.DirName
+	}
+	return filepath.Base(yishanHome)
 }
 
 // Marks stores how far extraction has read each source.

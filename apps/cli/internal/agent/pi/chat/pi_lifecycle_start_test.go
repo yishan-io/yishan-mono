@@ -25,6 +25,7 @@ func startDisconnectSurvivalSession(t *testing.T) (*Service, *rpc.Connection, st
 	t.Helper()
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	installBlockingFakePiBinary(t)
 	cwd := filepath.Join(homeDir, "worktrees", "pi-project")
 	if err := os.MkdirAll(cwd, 0o755); err != nil {
@@ -102,6 +103,7 @@ func assertSessionExistsRPCError(t *testing.T, err error) {
 func TestPiStart_OverridesLegacyAgentDirEnv(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	legacyAgentDir := filepath.Join(homeDir, ".yishan")
 	t.Setenv(home.PiAgentDirEnvKey, legacyAgentDir)
 
@@ -143,6 +145,7 @@ func TestPiStart_OverridesLegacyAgentDirEnv(t *testing.T) {
 func TestPiStart_InjectsAuthoritativeWorkspaceIdentityEnv(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	t.Setenv("YISHAN_PROJECT_ID", "forged-project")
 	t.Setenv("YISHAN_ORG_ID", "forged-org")
 
@@ -206,6 +209,7 @@ func assertPiIdentityEnv(t *testing.T, markerPath, homeDir string) {
 func TestPiStart_RejectsUnknownWorkspace(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	installBlockingFakePiBinary(t)
 
 	s := newTestHandler(t)
@@ -259,6 +263,7 @@ func TestPiStart_OverridesAndClearsDaemonWSEndpointForStartAndResume(t *testing.
 		t.Run(test.name, func(t *testing.T) {
 			homeDir := t.TempDir()
 			t.Setenv("HOME", homeDir)
+			t.Setenv("YISHAN_HOME", "")
 			t.Setenv("YISHAN_DAEMON_WS_URL", "stale")
 			markerPath := filepath.Join(homeDir, "daemon-endpoint.txt")
 			fakePiDir := t.TempDir()

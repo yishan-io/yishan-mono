@@ -196,6 +196,7 @@ func TestCreateLocalNode_ContextStepFailureRollsBackWorktree(t *testing.T) {
 	root := t.TempDir()
 	// The context and worktree paths are under the home directory.
 	t.Setenv("HOME", filepath.Join(root, "home"))
+	t.Setenv("YISHAN_HOME", "")
 	sourceRepo := filepath.Join(root, "src-repo")
 	initTestGitRepoWithCommit(t, sourceRepo)
 

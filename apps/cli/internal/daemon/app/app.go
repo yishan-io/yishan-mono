@@ -32,7 +32,7 @@ type Config struct {
 	WSEndpoint string
 	// Database is the account database. The app closes it on Close.
 	Database *sql.DB
-	// EnvDir is the profile (env root) directory: the token-usage pricing
+	// EnvDir is the Yishan home: the token-usage pricing
 	// cache stays machine/runtime-level and does not move with the account.
 	EnvDir string
 	// DataDir is the per-account data dir: settings, memory, and the local

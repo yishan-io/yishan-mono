@@ -6,9 +6,10 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"yishan/apps/cli/internal/platform/config"
 )
 
-const ManagedRuntimeRootDirName = ".yishan"
 const ManagedRuntimeOrigZdotdirEnvKey = "YISHAN_ORIG_ZDOTDIR"
 const loginShellPathTimeout = 10 * time.Second
 
@@ -39,7 +40,10 @@ func ResolveManagedRuntimeEnv(baseEnv []string, command string) []string {
 	if err != nil {
 		return baseEnv
 	}
-	managedRootDir := filepath.Join(homeDir, ManagedRuntimeRootDirName)
+	managedRootDir, err := config.HomeDir()
+	if err != nil {
+		return baseEnv
+	}
 	managedBinDir := filepath.Join(managedRootDir, "bin")
 	env := Upsert(
 		baseEnv,

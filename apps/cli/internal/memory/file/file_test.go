@@ -12,6 +12,7 @@ import (
 func TestResolveProjectRoot_RejectsContextRootAndYishanStores(t *testing.T) {
 	homeDirectory := t.TempDir()
 	t.Setenv("HOME", homeDirectory)
+	t.Setenv("YISHAN_HOME", "")
 	projectRoot := newMemoryTestProject(t)
 	contextRoot, err := ResolveProjectMemoryRoot(projectRoot)
 	if err != nil {
@@ -104,6 +105,7 @@ func isolateMemoryTestHome(t *testing.T) string {
 	t.Helper()
 	homeDirectory := t.TempDir()
 	t.Setenv("HOME", homeDirectory)
+	t.Setenv("YISHAN_HOME", "")
 	t.Setenv("USERPROFILE", homeDirectory)
 	return homeDirectory
 }

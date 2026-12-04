@@ -26,7 +26,7 @@ type Session struct {
 	pendingLogin *login.Pending
 
 	// dataUserID is the account whose data dir this daemon opened at boot
-	// ("" for the profile root). Unlike appCfg.UserID it survives logout.
+	// ("" for the Yishan home). Unlike appCfg.UserID it survives logout.
 	dataUserID string
 }
 
@@ -39,7 +39,7 @@ func (r *Session) SetDataAccount(userID string) {
 }
 
 // dataAccountOf maps a user id to the account its data dir belongs to; ids that
-// cannot be a path segment fall back to the profile root, as ResolveAccountDataDir does.
+// cannot be a path segment fall back to the Yishan home, as ResolveAccountDataDir does.
 func dataAccountOf(userID string) string {
 	if config.IsSafeAccountUserID(userID) {
 		return userID

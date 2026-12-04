@@ -42,11 +42,11 @@ func TestResolveContextPath_RejectsUnsafeTaskID(t *testing.T) {
 }
 
 func TestResolveGlobalContextPath(t *testing.T) {
-	resolvedPath, err := ResolveGlobalContextPath("/Users/test", "task-1")
+	resolvedPath, err := ResolveGlobalContextPath("/Users/test/.yishan", "task-1")
 	if err != nil {
 		t.Fatalf("resolve global context path: %v", err)
 	}
-	want := filepath.Join("/Users/test", ".yishan", "contexts", "local-tasks", "task-1")
+	want := filepath.Join("/Users/test/.yishan", "contexts", "local-tasks", "task-1")
 	if resolvedPath != want {
 		t.Fatalf("resolved path = %q, want %q", resolvedPath, want)
 	}

@@ -108,3 +108,46 @@ func writeTestFile(t *testing.T, path string, content string) {
 		t.Fatalf("WriteFile(%q): %v", path, err)
 	}
 }
+
+func TestHomeDirDefaultsToDotYishan(t *testing.T) {
+	userHome := t.TempDir()
+	t.Setenv("HOME", userHome)
+	t.Setenv("USERPROFILE", userHome)
+	t.Setenv(HomeEnvKey, "")
+
+	got, err := HomeDir()
+	if err != nil {
+		t.Fatalf("HomeDir: %v", err)
+	}
+	if want := filepath.Join(userHome, DirName); got != want {
+		t.Fatalf("HomeDir = %q, want %q", got, want)
+	}
+}
+
+func TestHomeDirUsesYishanHome(t *testing.T) {
+	custom := filepath.Join(t.TempDir(), "yishan-dev")
+	t.Setenv(HomeEnvKey, custom+string(filepath.Separator))
+
+	got, err := HomeDir()
+	if err != nil {
+		t.Fatalf("HomeDir: %v", err)
+	}
+	if got != custom {
+		t.Fatalf("HomeDir = %q, want %q", got, custom)
+	}
+	configPath, err := DefaultConfigPath()
+	if err != nil {
+		t.Fatalf("DefaultConfigPath: %v", err)
+	}
+	if want := filepath.Join(custom, CredentialFileName); configPath != want {
+		t.Fatalf("DefaultConfigPath = %q, want %q", configPath, want)
+	}
+}
+
+func TestHomeDirRejectsRelativeYishanHome(t *testing.T) {
+	t.Setenv(HomeEnvKey, "relative/home")
+
+	if _, err := HomeDir(); err == nil {
+		t.Fatal("HomeDir accepted a relative YISHAN_HOME")
+	}
+}

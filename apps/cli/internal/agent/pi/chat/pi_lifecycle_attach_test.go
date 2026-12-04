@@ -74,6 +74,7 @@ func startPiForAttachTest(t *testing.T) (*Service, *rpc.Connection, string) {
 	t.Helper()
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	installBlockingFakePiBinary(t)
 	cwd := filepath.Join(homeDir, "worktrees", "pi-project")
 	if err := os.MkdirAll(cwd, 0o755); err != nil {

@@ -228,6 +228,7 @@ func (registry contextTestRegistry) List() []workspace.Workspace { return regist
 
 func TestService_GetContextDetailsReturnsGlobalV1DocumentPaths(t *testing.T) {
 	t.Setenv("HOME", t.TempDir()) // the global context path is under the home directory
+	t.Setenv("YISHAN_HOME", "")
 	deps, _, repository := testServiceDeps(t)
 	task := createServiceTask(t, repository, "Global context")
 	service := domain.NewService(deps)
@@ -306,6 +307,7 @@ func createProjectServiceTask(t *testing.T, repository domain.TaskStore, project
 
 func TestService_GetContextDetailsListsOnlyExistingDocuments(t *testing.T) {
 	t.Setenv("HOME", t.TempDir()) // the global context path is under the home directory
+	t.Setenv("YISHAN_HOME", "")
 	deps, _, repository := testServiceDeps(t)
 	task := createServiceTask(t, repository, "Existing context")
 	directory, err := domain.ResolveDefaultGlobalContextPath(task.ID)

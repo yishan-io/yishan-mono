@@ -40,17 +40,17 @@ const (
 )
 
 // startDecision is what StartDaemon must do about an existing daemon before
-// spawning, resolved from the profile lock and state files.
+// spawning, resolved from the daemon lock and state files.
 type startDecision int
 
 const (
-	// startAdopt: a healthy daemon already owns the profile (verified as the
+	// startAdopt: a healthy daemon already owns the Yishan home (verified as the
 	// live lock holder); return its state instead of starting a new one.
 	startAdopt startDecision = iota
-	// startReplace: a live daemon owns the profile but is unhealthy or
+	// startReplace: a live daemon owns the Yishan home but is unhealthy or
 	// unverifiable; stop it and start a fresh one.
 	startReplace
-	// startFresh: no live daemon owns the profile; safe to start a new one.
+	// startFresh: no live daemon owns the Yishan home; safe to start a new one.
 	startFresh
 	// startRefuse: a live holder exists but cannot be identified; starting is
 	// refused because spawning would risk a duplicate daemon.
@@ -100,7 +100,7 @@ func planStart(
 	return startRefuse, 0
 }
 
-// resolveStartAction inspects the profile lock and state files and returns
+// resolveStartAction inspects the daemon lock and state files and returns
 // what StartDaemon must do before spawning, plus the pid to stop when the
 // decision is startReplace.
 func resolveStartAction(
@@ -130,9 +130,9 @@ func resolveStartAction(
 	return decision, pid, state
 }
 
-// Start starts a detached daemon for the profile and returns the state
+// Start starts a detached daemon for the Yishan home and returns the state
 // of the daemon that is now running. Ownership is keyed off the exclusive
-// profile lock, never the state file: a healthy lock holder is adopted, an
+// daemon lock, never the state file: a healthy lock holder is adopted, an
 // unhealthy or unverifiable one is stopped and replaced, and a new daemon is
 // never spawned while a live holder exists — even when daemon.state.json is
 // missing or stale.
@@ -154,7 +154,7 @@ func Start(cfg StartConfig, statePath string) (daemonruntime.State, error) {
 		}
 	case startRefuse:
 		return daemonruntime.State{}, fmt.Errorf(
-			"start daemon: another daemon holds the profile lock %q; run 'yishan daemon status' to inspect",
+			"start daemon: another daemon holds the daemon lock %q; run 'yishan daemon status' to inspect",
 			lockPath,
 		)
 	}
@@ -174,7 +174,7 @@ func Start(cfg StartConfig, statePath string) (daemonruntime.State, error) {
 		}
 
 		// Our child did not become ready, likely because another daemon won
-		// the profile lock. Re-resolve the holder: adopt it, replace it, or
+		// the daemon lock. Re-resolve the holder: adopt it, replace it, or
 		// refuse — never spawn alongside a live holder.
 		decision, pid, existing := resolveStartAction(lockPath, statePath, daemonStartProbeTimeout)
 		switch decision {
@@ -188,7 +188,7 @@ func Start(cfg StartConfig, statePath string) (daemonruntime.State, error) {
 			continue
 		case startRefuse:
 			return daemonruntime.State{}, fmt.Errorf(
-				"start daemon: %w (another daemon holds the profile lock %q; run 'yishan daemon status' to inspect)",
+				"start daemon: %w (another daemon holds the daemon lock %q; run 'yishan daemon status' to inspect)",
 				err,
 				lockPath,
 			)
@@ -222,7 +222,7 @@ func stopProcess(pid int, timeout time.Duration) error {
 	return fmt.Errorf("timed out waiting for daemon process %d to stop", pid)
 }
 
-// Stop stops the daemon recorded in the profile state file and waits for it
+// Stop stops the daemon recorded in the daemon state file and waits for it
 // to exit. It returns ErrNotRunning when the state file is missing or the
 // recorded process is no longer alive. The state file is left in place: it
 // is an address book written at start, and stale entries are cleaned by
@@ -243,7 +243,7 @@ func Stop(statePath string, timeout time.Duration) (daemonruntime.State, error) 
 }
 
 // stopPID stops the daemon process with the given pid — typically the live
-// lock holder resolved from the profile lock file — and waits for it to
+// lock holder resolved from the daemon lock file — and waits for it to
 // exit. It returns ErrNotRunning when the pid is not a live process. It is
 // used when the state file is missing or stale and a state-based Stop cannot
 // resolve the daemon.
@@ -407,7 +407,7 @@ func waitForReady(statePath string, timeout time.Duration) (daemonruntime.State,
 }
 
 // resolveStopPID returns the pid of the daemon that currently owns the
-// profile and must be stopped before a restart: the live lock holder when it
+// Yishan home and must be stopped before a restart: the live lock holder when it
 // can be identified from the lock file, otherwise the state-recorded daemon.
 // It returns 0 when no daemon holds the lock.
 func resolveStopPID(lockPath, statePath string) int {
@@ -425,7 +425,7 @@ func resolveStopPID(lockPath, statePath string) int {
 	return state.PID
 }
 
-// Restart stops the daemon that owns the profile — found via the lock file
+// Restart stops the daemon that owns the Yishan home — found via the lock file
 // when the state file is missing or stale — and starts a fresh one.
 func Restart(
 	cfg StartConfig,

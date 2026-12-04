@@ -109,6 +109,7 @@ func TestEnsureManagedShellSetupWritesShellWrappers(t *testing.T) {
 func TestRemoveManagedAgentRuntimeDoesNotRemovePiExtensions(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	marker := filepath.Join(homeDir, ".yishan", "pi", "agent", "settings.json")
 	if err := os.MkdirAll(filepath.Dir(marker), 0o755); err != nil {

@@ -92,6 +92,7 @@ func TestService_FinishWritesOutcomeThenMarksDone(t *testing.T) {
 	task := createServiceTask(t, repository, "Finish task")
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 	var finished []string
 	deps.TaskFinished = func(_ context.Context, finishedTask domain.Task, outcome string) {
 		finished = append(finished, finishedTask.ID+": "+outcome)
@@ -130,6 +131,7 @@ func TestService_FinishReportsPartialSuccessWhenStatusUpdateFails(t *testing.T) 
 	service := domain.NewService(domain.Deps{TaskStore: failingUpdateTaskStore{TaskStore: repository}})
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 	_, err := service.Finish(context.Background(), domain.FinishParams{ID: task.ID, Outcome: "Archived."})
 	var partial *domain.FinishPartialError
 	if !errors.As(err, &partial) {
@@ -175,6 +177,7 @@ func isolateDocumentTestHome(t *testing.T) string {
 	t.Helper()
 	homeDirectory := t.TempDir()
 	t.Setenv("HOME", homeDirectory)
+	t.Setenv("YISHAN_HOME", "")
 	t.Setenv("USERPROFILE", homeDirectory)
 	return homeDirectory
 }

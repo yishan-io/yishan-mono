@@ -27,6 +27,7 @@ func TestSync_RejectsAbsoluteRepoKey(t *testing.T) {
 
 func TestSync_ResultShape(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 
 	res, err := Sync(SyncRequest{
 		RepoKey:       "repo_abc",
@@ -44,6 +45,7 @@ func TestSync_ResultShape(t *testing.T) {
 func TestSync_RejectsEmptyAndRelativePaths(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 
 	res, err := Sync(SyncRequest{
 		RepoKey:       "repo_abc",
@@ -69,6 +71,7 @@ func TestSync_RejectsEmptyAndRelativePaths(t *testing.T) {
 func TestSync_AcceptsTildePaths(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 
 	worktreeDir := filepath.Join(home, "wt")
 	if err := os.MkdirAll(worktreeDir, 0o755); err != nil {
@@ -94,6 +97,7 @@ func TestSync_AcceptsTildePaths(t *testing.T) {
 func TestSync_AppliesEnabledThenDisabledAcrossWorktrees(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 
 	repoKey := "repo_abc"
 	worktreeA := filepath.Join(home, "wt-a")

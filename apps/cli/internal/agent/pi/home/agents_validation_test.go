@@ -19,6 +19,7 @@ const (
 func TestUpdatePiAgentRejectsInvalidDefinitionPreservingBytes(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 	dir := filepath.Join(home, ".yishan", "pi", "agent", "agents")
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		t.Fatal(err)
@@ -68,6 +69,7 @@ func TestUpdatePiAgentRejectsInvalidDefinitionPreservingBytes(t *testing.T) {
 func TestUpdatePiAgent_ExpectedContent(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 	if err := CreatePiAgent("helper", "Description", "body", "", "", nil); err != nil {
 		t.Fatal(err)
 	}
@@ -92,6 +94,7 @@ func TestUpdatePiAgent_ExpectedContent(t *testing.T) {
 
 func TestCreatePiAgent_RejectsMissingMetadata(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	if err := CreatePiAgent("helper", " ", "body", "", "", nil); !errors.Is(err, ErrInvalidAgentDefinition) {
 		t.Fatalf("expected invalid definition, got %v", err)
 	}
@@ -102,6 +105,7 @@ func TestCreatePiAgent_RejectsMissingMetadata(t *testing.T) {
 
 func TestUpdatePiAgentAcceptsExtensionTool(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	if err := CreatePiAgent("helper", "good", "body", "", "", nil); err != nil {
 		t.Fatal(err)
 	}
@@ -126,6 +130,7 @@ Prompt
 
 func TestUpdatePiAgentAcceptsCoreStringScalars(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	if err := CreatePiAgent("helper", "good", "body", "", "", nil); err != nil {
 		t.Fatal(err)
 	}
@@ -179,6 +184,7 @@ func TestNormalizeAgentCoreValueDoesNotExpandNestedAliases(t *testing.T) {
 
 func TestUpdatePiAgentIgnoresTopLevelMerge(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	if err := CreatePiAgent("helper", "good", "body", "", "", nil); err != nil {
 		t.Fatal(err)
 	}

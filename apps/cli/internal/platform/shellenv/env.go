@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"yishan/apps/cli/internal/platform/config"
 )
 
 func ValueOrDefault(env []string, key string, fallback string) string {
@@ -44,8 +46,10 @@ func CommonUserBinDirectories() []string {
 		return directories
 	}
 
+	if yishanHome, err := config.HomeDir(); err == nil {
+		directories = append(directories, filepath.Join(yishanHome, "bin"))
+	}
 	return append(directories,
-		filepath.Join(homeDir, ManagedRuntimeRootDirName, "bin"),
 		filepath.Join(homeDir, ".opencode", "bin"),
 		filepath.Join(homeDir, ".local", "bin"),
 		filepath.Join(homeDir, ".bun", "bin"),

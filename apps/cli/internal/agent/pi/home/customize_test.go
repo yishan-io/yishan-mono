@@ -37,6 +37,7 @@ func TestAgentWire_EmptyCollectionsKeepTheirJSONShapes(t *testing.T) {
 
 func TestCustomizeExtensionsList_OnCleanHome(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	result, err := extensionsList(context.Background())
 	if err != nil {
 		t.Fatalf("CustomizeExtensionsList: %v", err)
@@ -78,6 +79,7 @@ func TestCustomizeExtensionsRemove_OfficialRejected(t *testing.T) {
 	// Official extensions are rejected even on a clean home (they are listed
 	// as managed defaults by ListPiExtensions).
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	_, err := extensionsRemove(
 		context.Background(),
 		rpc.CustomizeExtensionSourceParams{Source: "npm:@yishan-io/pi-notify"},
@@ -92,6 +94,7 @@ func TestCustomizeToolsList_ReturnsToolsResponse(t *testing.T) {
 	resetPiToolCatalogCache(t)
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	agentDir := filepath.Join(homeDir, ".yishan", "pi", "agent")
 	if err := os.MkdirAll(agentDir, 0o755); err != nil {
 		t.Fatalf("create managed agent directory: %v", err)
@@ -121,6 +124,7 @@ func TestCustomizeToolsList_ReturnsToolsResponse(t *testing.T) {
 
 func TestCustomize_RoutesExtensionsMethods(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	router := customizeTestRouter()
 
 	for _, method := range []string{
@@ -156,6 +160,7 @@ func assertNotRPCErrorCode(t *testing.T, err error, notWantCode int, method stri
 
 func TestCustomizeAgentsList_OnCleanHome(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	result, err := agentsList(context.Background())
 	if err != nil {
 		t.Fatalf("CustomizeAgentsList: %v", err)
@@ -192,6 +197,7 @@ func TestCustomizeAgentsCreate_ManagedNameRejected(t *testing.T) {
 
 func TestCustomizeAgentsCreate_WritesToolsFrontmatter(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	result, err := agentsCreate(context.Background(), rpc.CustomizeAgentCreateParams{
 		Name:        "tool-helper",
 		Description: "Helper",
@@ -215,24 +221,28 @@ func TestCustomizeAgentsCreate_WritesToolsFrontmatter(t *testing.T) {
 
 func TestCustomizeAgentsRemove_OfficialRejected(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	_, err := agentsRemove(context.Background(), rpc.CustomizeAgentNameParams{Name: "general"})
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
 func TestCustomizeAgentsRestore_UserAgentNotManaged(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	_, err := agentsRestore(context.Background(), rpc.CustomizeAgentNameParams{Name: "custom-helper"})
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
 func TestCustomizeAgentsDetail_UnknownName(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	_, err := agentsDetail(context.Background(), rpc.CustomizeAgentNameParams{Name: "missing-agent"})
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
 func TestCustomize_RoutesAgentsMethods(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	router := customizeTestRouter()
 	for _, method := range []string{
 		rpc.MethodCustomizeAgentsList,
@@ -252,6 +262,7 @@ func TestCustomize_RoutesAgentsMethods(t *testing.T) {
 
 func TestCustomizeAgentsUpdate_RejectsStaleContent(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	router := customizeTestRouter()
 	if err := CreatePiAgent("helper", "Description", "original", "", "", nil); err != nil {
 		t.Fatal(err)

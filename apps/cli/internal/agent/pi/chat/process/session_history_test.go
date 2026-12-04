@@ -14,6 +14,7 @@ import (
 func TestListSessionSummaries_SortsByTimestampAndParsesPreview(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	cwd := filepath.Join(homeDir, "worktrees", "pi-project")
 	sessionDir := filepath.Join(homeDir, ".yishan", "pi", "agent", "sessions", encodeSessionCWD(cwd))
@@ -68,6 +69,7 @@ func TestListSessionSummaries_SortsByTimestampAndParsesPreview(t *testing.T) {
 func TestListSessionSummaries_IgnoresLegacyPiRoot(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	cwd := filepath.Join(homeDir, "worktrees", "pi-project")
 	legacySessionDir := filepath.Join(homeDir, ".pi", "agent", "sessions", encodeSessionCWD(cwd))
@@ -92,6 +94,7 @@ func TestListSessionSummaries_IgnoresLegacyPiRoot(t *testing.T) {
 func TestListSessionSummaries_IgnoresSubAgentSessions(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	cwd := filepath.Join(homeDir, "worktrees", "pi-project")
 	sessionDir := filepath.Join(homeDir, ".yishan", "pi", "agent", "sessions", encodeSessionCWD(cwd))
@@ -136,6 +139,7 @@ func TestListSessionSummaries_IgnoresSubAgentSessions(t *testing.T) {
 func TestListSessionSummaries_PrefersHeaderCWDOverDirectoryCWD(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	listingCWD := filepath.Join(homeDir, "worktrees", "legacy-project")
 	headerCWD := filepath.Join(homeDir, "worktrees", "original-project")
@@ -167,6 +171,7 @@ func TestListSessionSummaries_PrefersHeaderCWDOverDirectoryCWD(t *testing.T) {
 func TestFindSessionFile_ReturnsMatchingTranscriptPath(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	cwd := filepath.Join(homeDir, "worktrees", "pi-project")
 	sessionDir := filepath.Join(homeDir, ".yishan", "pi", "agent", "sessions", encodeSessionCWD(cwd))
@@ -203,6 +208,7 @@ func TestFindSessionFile_ReturnsMatchingTranscriptPath(t *testing.T) {
 func TestFindSessionFile_NoMatchReturnsEmpty(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	cwd := filepath.Join(homeDir, "worktrees", "pi-project")
 	sessionDir := filepath.Join(homeDir, ".yishan", "pi", "agent", "sessions", encodeSessionCWD(cwd))
@@ -222,6 +228,7 @@ func TestFindSessionFile_NoMatchReturnsEmpty(t *testing.T) {
 func TestFindSessionFile_MissingDirReturnsEmpty(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	cwd := filepath.Join(homeDir, "worktrees", "pi-project")
 
@@ -275,6 +282,7 @@ func setupSessionLookup(t *testing.T) (string, string) {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 	cwd := filepath.Join(home, "workspace")
 	return cwd, filepath.Join(home, ".yishan", "pi", "agent", "sessions", encodeSessionCWD(cwd))
 }

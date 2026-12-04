@@ -18,9 +18,9 @@ func TestAccountLogFilePath_UsesAccountPathAfterUserIDResolves(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("seed credential: %v", err)
 	}
-	profileLogPath, err := daemonruntime.ProfileLogFilePath(credentialPath)
+	profileLogPath, err := daemonruntime.SystemLogFilePath(credentialPath)
 	if err != nil {
-		t.Fatalf("daemonruntime.ProfileLogFilePath: %v", err)
+		t.Fatalf("daemonruntime.SystemLogFilePath: %v", err)
 	}
 
 	got, err := accountLogFilePath(RunConfig{LogFilePath: profileLogPath}, credentialPath)
@@ -62,9 +62,9 @@ func TestAccountLogFilePath_PreservesCustomPath(t *testing.T) {
 
 func TestAccountLogFilePath_KeepsProfilePathWithoutUserID(t *testing.T) {
 	credentialPath := filepath.Join(t.TempDir(), "credential.yaml")
-	profileLogPath, err := daemonruntime.ProfileLogFilePath(credentialPath)
+	profileLogPath, err := daemonruntime.SystemLogFilePath(credentialPath)
 	if err != nil {
-		t.Fatalf("daemonruntime.ProfileLogFilePath: %v", err)
+		t.Fatalf("daemonruntime.SystemLogFilePath: %v", err)
 	}
 
 	got, err := accountLogFilePath(RunConfig{LogFilePath: profileLogPath}, credentialPath)
@@ -83,9 +83,9 @@ func TestAccountLogFilePath_KeepsProfilePathForUnsafeUserID(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("seed credential: %v", err)
 	}
-	profileLogPath, err := daemonruntime.ProfileLogFilePath(credentialPath)
+	profileLogPath, err := daemonruntime.SystemLogFilePath(credentialPath)
 	if err != nil {
-		t.Fatalf("daemonruntime.ProfileLogFilePath: %v", err)
+		t.Fatalf("daemonruntime.SystemLogFilePath: %v", err)
 	}
 
 	got, err := accountLogFilePath(RunConfig{LogFilePath: profileLogPath}, credentialPath)
@@ -104,9 +104,9 @@ func TestSwitchToAccountLog_ChangesWriterAfterAccountResolution(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("seed credential: %v", err)
 	}
-	profileLogPath, err := daemonruntime.ProfileLogFilePath(credentialPath)
+	profileLogPath, err := daemonruntime.SystemLogFilePath(credentialPath)
 	if err != nil {
-		t.Fatalf("daemonruntime.ProfileLogFilePath: %v", err)
+		t.Fatalf("daemonruntime.SystemLogFilePath: %v", err)
 	}
 	writer, err := logging.NewFileWriter(logging.FileWriterConfig{Path: profileLogPath})
 	if err != nil {

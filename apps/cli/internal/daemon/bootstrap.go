@@ -43,7 +43,7 @@ func bootstrapDaemon(cfg RunConfig, statePath string, runtime *account.Session) 
 	// derived, so db/memory/settings open under accounts/<userId>/. A running
 	// daemon only re-resolves on restart; token syncs update credential.yaml
 	// but open handles stay on the boot-time account.
-	credentialPath := filepath.Join(filepath.Dir(statePath), "credential.yaml")
+	credentialPath := filepath.Join(filepath.Dir(statePath), config.CredentialFileName)
 	account.EnsureUserID(runtime, credentialPath)
 	if runtime != nil {
 		runtime.SetDataAccount(config.ReadUserIDFromConfig(credentialPath))
@@ -124,7 +124,7 @@ func buildHandler(
 	daemonWSEndpoint string,
 ) (*app.App, *relay.Status, error) {
 	envDir := filepath.Dir(statePath)
-	credentialPath := filepath.Join(envDir, "credential.yaml")
+	credentialPath := filepath.Join(envDir, config.CredentialFileName)
 	dataDir, err := config.ResolveAccountDataDir(credentialPath)
 	if err != nil {
 		return nil, nil, err
@@ -134,7 +134,7 @@ func buildHandler(
 	if err != nil {
 		return nil, nil, err
 	}
-	if appCfg.Memory, err = memoryDirsFor(filepath.Base(envDir), dataDir); err != nil {
+	if appCfg.Memory, err = memoryDirsFor(dataDir); err != nil {
 		return nil, nil, err
 	}
 	database, err := initLocalDatabase(dataDir)
@@ -155,28 +155,20 @@ func buildHandler(
 	return application, application.Relay().Status(), nil
 }
 
-// sharedMemoryProfile is the profile that keeps the project memory in the
-// context directories, which every profile shares.
-const sharedMemoryProfile = "default"
-
-// memoryDirsFor places the memory of a profile's account: user and org memory
-// live in the account's memory directory in every profile. The shared profile
-// keeps project memory in the context directories and migrates the 0.27 user
-// memory directory; other profiles get project directories of their own, so a
-// development daemon never changes the shared memory.
-func memoryDirsFor(profile, dataDir string) (app.MemoryDirs, error) {
+// memoryDirsFor places the memory of the account: user and org memory live in
+// the account's memory directory, project memory in the context directories,
+// and the 0.27 user memory directory of the Yishan home is migrated.
+func memoryDirsFor(dataDir string) (app.MemoryDirs, error) {
 	accountMemory := filepath.Join(dataDir, "memory")
-	dirs := app.MemoryDirs{User: filepath.Join(accountMemory, "user"), Orgs: filepath.Join(accountMemory, "orgs")}
-	if profile != sharedMemoryProfile {
-		dirs.Projects = filepath.Join(accountMemory, "projects")
-		return dirs, nil
-	}
 	yishanHome, err := config.HomeDir()
 	if err != nil {
 		return app.MemoryDirs{}, err
 	}
-	dirs.Legacy = filepath.Join(yishanHome, "memory")
-	return dirs, nil
+	return app.MemoryDirs{
+		User:   filepath.Join(accountMemory, "user"),
+		Orgs:   filepath.Join(accountMemory, "orgs"),
+		Legacy: filepath.Join(yishanHome, "memory"),
+	}, nil
 }
 
 // nativeAgentConfig sets the Yishan agent's part of the app config: its home,

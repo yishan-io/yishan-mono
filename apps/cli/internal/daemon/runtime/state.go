@@ -94,7 +94,7 @@ func RemoveState(path string) error {
 
 // RemoveOwnedState removes the daemon state file only when it still records
 // pid as the owner. A dying daemon must never delete the state of a
-// replacement daemon that started on the same profile before this one fully
+// replacement daemon that started on the same Yishan home before this one fully
 // exited: unconditional removal orphans the survivor (state missing while the
 // daemon is alive), which makes the next start/restart unable to find it and
 // — once the lock file is also gone — spawn a twin that fights it over the

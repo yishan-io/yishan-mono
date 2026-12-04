@@ -53,6 +53,7 @@ func TestBuildPiStartArgsDefaultModel(t *testing.T) {
 func TestBuildPiStartExtraEnv_InjectsNotificationSessionEnv(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	extraEnv, err := buildPiStartExtraEnv(rpc.PiStartParams{
 		TabID:       "tab-2",
@@ -71,6 +72,7 @@ func TestBuildPiStartExtraEnv_InjectsNotificationSessionEnv(t *testing.T) {
 func TestBuildPiStartExtraEnv_FallsBackToPaneIDFromTabID(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	extraEnv, err := buildPiStartExtraEnv(rpc.PiStartParams{
 		TabID:       "tab-3",
@@ -88,6 +90,7 @@ func TestBuildPiStartExtraEnv_FallsBackToPaneIDFromTabID(t *testing.T) {
 func TestBuildPiStartExtraEnv_OverridesAndClearsDaemonEndpoint(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	req := rpc.PiStartParams{TabID: "tab", WorkspaceID: "workspace", PaneID: "pane"}
 	workspaceInfo := workspace.Workspace{ProjectID: "project", OrgID: "org"}
 

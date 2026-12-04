@@ -366,6 +366,7 @@ func TestScanPiPreservesExplicitZeroDirectCost(t *testing.T) {
 func TestResolvePiSessionRootPrefersManagedRoot(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	managedRoot := filepath.Join(homeDir, ".yishan", "pi", "agent", "sessions")
 	if err := os.MkdirAll(managedRoot, 0o755); err != nil {
@@ -388,6 +389,7 @@ func TestResolvePiSessionRootPrefersManagedRoot(t *testing.T) {
 func TestResolvePiSessionRootFallsBackToLegacyRoot(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	legacyRoot := filepath.Join(homeDir, ".pi", "agent", "sessions")
 	if err := os.MkdirAll(legacyRoot, 0o755); err != nil {

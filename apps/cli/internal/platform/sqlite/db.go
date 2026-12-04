@@ -19,17 +19,17 @@ const databaseFileName = "yishan.db"
 //go:embed migrations/*.sql
 var migrationFiles embed.FS
 
-// Open opens the profile-local daemon database with the required SQLite settings.
+// Open opens the account daemon database with the required SQLite settings.
 // The database holds agent credentials, so it is readable by its owner only.
-func Open(profileDir string) (*sql.DB, error) {
-	if err := os.MkdirAll(profileDir, 0o700); err != nil {
+func Open(dataDir string) (*sql.DB, error) {
+	if err := os.MkdirAll(dataDir, 0o700); err != nil {
 		return nil, fmt.Errorf("create database directory: %w", err)
 	}
-	if err := restrictDatabaseFiles(filepath.Join(profileDir, databaseFileName)); err != nil {
+	if err := restrictDatabaseFiles(filepath.Join(dataDir, databaseFileName)); err != nil {
 		return nil, err
 	}
 
-	database, err := sql.Open("sqlite", filepath.Join(profileDir, databaseFileName))
+	database, err := sql.Open("sqlite", filepath.Join(dataDir, databaseFileName))
 	if err != nil {
 		return nil, fmt.Errorf("open local database: %w", err)
 	}
@@ -57,9 +57,9 @@ func restrictDatabaseFiles(path string) error {
 	return nil
 }
 
-// OpenReadOnly opens the profile-local daemon database in read-only mode.
-func OpenReadOnly(profileDir string) (*sql.DB, error) {
-	database, err := sql.Open("sqlite", "file:"+filepath.Join(profileDir, databaseFileName)+"?mode=ro")
+// OpenReadOnly opens the account daemon database in read-only mode.
+func OpenReadOnly(dataDir string) (*sql.DB, error) {
+	database, err := sql.Open("sqlite", "file:"+filepath.Join(dataDir, databaseFileName)+"?mode=ro")
 	if err != nil {
 		return nil, fmt.Errorf("open local database read-only: %w", err)
 	}

@@ -98,6 +98,7 @@ func startStoppingPiSession(t *testing.T, sessionID string) (*Service, *rpc.Conn
 	t.Helper()
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	installSlowExitFakePiBinary(t)
 	cwd := filepath.Join(homeDir, "worktrees", "pi-project")
 	if err := os.MkdirAll(cwd, 0o755); err != nil {
@@ -239,6 +240,7 @@ func newPiStartService(t *testing.T) (*Service, *rpc.Connection, string) {
 	t.Helper()
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	installBlockingFakePiBinary(t)
 	cwd := filepath.Join(homeDir, "worktrees", "pi-project")
 	if err := os.MkdirAll(cwd, 0o755); err != nil {

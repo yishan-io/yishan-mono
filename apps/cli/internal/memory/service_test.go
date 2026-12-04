@@ -16,6 +16,7 @@ import (
 // symlink are NOT matched — the resolution burden sits with the caller
 // (forwardMemoryFileChanges in jsonrpc_handler.go).
 func TestShouldIndexPath(t *testing.T) {
+	t.Setenv(config.HomeEnvKey, "")
 	cases := []struct {
 		path string
 		want bool
@@ -47,6 +48,16 @@ func TestShouldIndexPath(t *testing.T) {
 		if got != tc.want {
 			t.Errorf("shouldIndexPath(%q) = %v; want %v", tc.path, got, tc.want)
 		}
+	}
+}
+
+func TestShouldIndexPathFollowsYishanHome(t *testing.T) {
+	t.Setenv(config.HomeEnvKey, "/Users/user/.yishan-dev")
+	if !shouldIndexPath("/Users/user/.yishan-dev/contexts/my-repo/MEMORY.md") {
+		t.Error("a context file of the Yishan home is not indexed")
+	}
+	if shouldIndexPath("/Users/user/.yishan-dev/worktrees/my-repo/ws/.my-context/MEMORY.md") {
+		t.Error("an unresolved worktree path of the Yishan home is indexed")
 	}
 }
 

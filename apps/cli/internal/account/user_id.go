@@ -30,7 +30,7 @@ func EnsureUserID(runtime *Session, configPath string) {
 func resolveAndPersistUserID(runtime *Session, configPath string) {
 	me, err := runtime.APIClient().WhoAmI()
 	if err != nil {
-		log.Warn().Err(err).Msg("could not resolve user id for account data dir; falling back to profile root")
+		log.Warn().Err(err).Msg("could not resolve user id for account data dir; falling back to the Yishan home")
 		return
 	}
 	if me.User.ID == "" {
@@ -40,7 +40,7 @@ func resolveAndPersistUserID(runtime *Session, configPath string) {
 	if err := config.UpdateFile(configPath, func(cfg *viper.Viper) {
 		cfg.Set(config.KeyUserID, me.User.ID)
 	}); err != nil {
-		log.Warn().Err(err).Msg("could not persist resolved user id; falling back to profile root")
+		log.Warn().Err(err).Msg("could not persist resolved user id; falling back to the Yishan home")
 		return
 	}
 	log.Info().Str("userId", me.User.ID).Msg("backfilled user_id for account data resolution")

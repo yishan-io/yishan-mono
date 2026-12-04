@@ -2,7 +2,6 @@ package localtask
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -50,21 +49,22 @@ func ResolveTaskContextPath(task Task, workspaces []ContextWorkspace) (string, e
 	return "", ErrContextUnavailable
 }
 
-// ResolveGlobalContextPath resolves the context directory for a task without a project.
-func ResolveGlobalContextPath(homeDir string, taskID string) (string, error) {
-	if homeDir == "" || !isSafeContextTaskID(taskID) {
+// ResolveGlobalContextPath resolves the context directory for a task without
+// a project, under the given Yishan home.
+func ResolveGlobalContextPath(yishanHome string, taskID string) (string, error) {
+	if yishanHome == "" || !isSafeContextTaskID(taskID) {
 		return "", ErrInvalidTask
 	}
-	return filepath.Join(homeDir, config.DirName, "contexts", "local-tasks", taskID), nil
+	return filepath.Join(yishanHome, "contexts", "local-tasks", taskID), nil
 }
 
-// ResolveDefaultGlobalContextPath resolves the context directory using the current user's home directory.
+// ResolveDefaultGlobalContextPath resolves the context directory under the Yishan home.
 func ResolveDefaultGlobalContextPath(taskID string) (string, error) {
-	homeDir, err := os.UserHomeDir()
+	yishanHome, err := config.HomeDir()
 	if err != nil {
-		return "", fmt.Errorf("resolve user home directory: %w", err)
+		return "", fmt.Errorf("resolve yishan home directory: %w", err)
 	}
-	return ResolveGlobalContextPath(homeDir, taskID)
+	return ResolveGlobalContextPath(yishanHome, taskID)
 }
 
 func isSafeContextTaskID(taskID string) bool {

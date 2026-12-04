@@ -52,6 +52,7 @@ func TestDetectAmbientBedrock(t *testing.T) {
 			t.Fatalf("write credentials: %v", err)
 		}
 		t.Setenv("HOME", home)
+		t.Setenv("YISHAN_HOME", "")
 		if got := detectAmbientBedrock(); got != "AWS_PROFILE: sandbox" {
 			t.Fatalf("source = %q, want AWS_PROFILE: sandbox", got)
 		}
@@ -71,6 +72,7 @@ func TestDetectAmbientBedrock(t *testing.T) {
 			t.Fatalf("write config: %v", err)
 		}
 		t.Setenv("HOME", home)
+		t.Setenv("YISHAN_HOME", "")
 		// pi-ai's amazon-bedrock resolve never reads ~/.aws files, so a
 		// file-only profile must not be reported as ambient.
 		if got := detectAmbientBedrock(); got != "" {
@@ -83,6 +85,7 @@ func TestDetectAmbientBedrock(t *testing.T) {
 		t.Setenv("AWS_ACCESS_KEY_ID", "AKIA...")
 		t.Setenv("AWS_SECRET_ACCESS_KEY", "secret")
 		t.Setenv("HOME", t.TempDir())
+		t.Setenv("YISHAN_HOME", "")
 		if got := detectAmbientBedrock(); got != "AWS access keys" {
 			t.Fatalf("source = %q, want AWS access keys", got)
 		}
@@ -92,6 +95,7 @@ func TestDetectAmbientBedrock(t *testing.T) {
 		clearAWSExt(t)
 		t.Setenv("AWS_CONTAINER_CREDENTIALS_RELATIVE_URI", "/v2/credentials")
 		t.Setenv("HOME", t.TempDir())
+		t.Setenv("YISHAN_HOME", "")
 		if got := detectAmbientBedrock(); got != "ECS task role" {
 			t.Fatalf("source = %q, want ECS task role", got)
 		}
@@ -101,6 +105,7 @@ func TestDetectAmbientBedrock(t *testing.T) {
 		clearAWSExt(t)
 		t.Setenv("AWS_WEB_IDENTITY_TOKEN_FILE", "/tmp/token")
 		t.Setenv("HOME", t.TempDir())
+		t.Setenv("YISHAN_HOME", "")
 		if got := detectAmbientBedrock(); got != "web identity token" {
 			t.Fatalf("source = %q, want web identity token", got)
 		}
@@ -109,6 +114,7 @@ func TestDetectAmbientBedrock(t *testing.T) {
 	t.Run("nothing configured", func(t *testing.T) {
 		clearAWSExt(t)
 		t.Setenv("HOME", t.TempDir())
+		t.Setenv("YISHAN_HOME", "")
 		if got := detectAmbientBedrock(); got != "" {
 			t.Fatalf("source = %q, want empty", got)
 		}
@@ -131,6 +137,7 @@ func TestDetectAmbientVertex(t *testing.T) {
 	t.Run("default ADC file with project and location", func(t *testing.T) {
 		home := writeADC(t)
 		t.Setenv("HOME", home)
+		t.Setenv("YISHAN_HOME", "")
 		t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", "")
 		t.Setenv("GOOGLE_CLOUD_PROJECT", "my-project")
 		t.Setenv("GOOGLE_CLOUD_LOCATION", "us-central1")
@@ -149,6 +156,7 @@ func TestDetectAmbientVertex(t *testing.T) {
 		t.Setenv("GOOGLE_CLOUD_LOCATION", "us-central1")
 		t.Setenv("GCLOUD_PROJECT", "")
 		t.Setenv("HOME", t.TempDir())
+		t.Setenv("YISHAN_HOME", "")
 		if got := detectAmbientVertex(); got != "gcloud application default credentials" {
 			t.Fatalf("source = %q, want gcloud ADC", got)
 		}
@@ -157,6 +165,7 @@ func TestDetectAmbientVertex(t *testing.T) {
 	t.Run("no project env", func(t *testing.T) {
 		home := writeADC(t)
 		t.Setenv("HOME", home)
+		t.Setenv("YISHAN_HOME", "")
 		t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", "")
 		t.Setenv("GOOGLE_CLOUD_PROJECT", "")
 		t.Setenv("GCLOUD_PROJECT", "")
@@ -169,6 +178,7 @@ func TestDetectAmbientVertex(t *testing.T) {
 	t.Run("no location env", func(t *testing.T) {
 		home := writeADC(t)
 		t.Setenv("HOME", home)
+		t.Setenv("YISHAN_HOME", "")
 		t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", "")
 		t.Setenv("GOOGLE_CLOUD_PROJECT", "my-project")
 		t.Setenv("GCLOUD_PROJECT", "")
@@ -186,6 +196,7 @@ func TestDetectAmbientVertex(t *testing.T) {
 		t.Setenv("GCLOUD_PROJECT", "")
 		t.Setenv("GOOGLE_CLOUD_LOCATION", "")
 		t.Setenv("HOME", t.TempDir())
+		t.Setenv("YISHAN_HOME", "")
 		if got := detectAmbientVertex(); got != "" {
 			t.Fatalf("source = %q, want empty", got)
 		}
@@ -198,6 +209,7 @@ func TestStore_ListIncludesAmbientProviders(t *testing.T) {
 	store.ambientDetector = detectAmbientProviderAuth
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 	for _, name := range []string{
 		"AWS_BEARER_TOKEN_BEDROCK", "AWS_PROFILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
 		"AWS_CONTAINER_CREDENTIALS_RELATIVE_URI", "AWS_CONTAINER_CREDENTIALS_FULL_URI", "AWS_WEB_IDENTITY_TOKEN_FILE",

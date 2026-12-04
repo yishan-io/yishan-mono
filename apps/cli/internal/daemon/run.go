@@ -28,7 +28,7 @@ type RunConfig struct {
 	RelayURL     string
 	RelayToken   string // static JWT for local dev; bypasses API token minting
 	// LogFilePath is the initial daemon log file path. Default log output starts
-	// at the profile path and switches to the account path after user_id resolves.
+	// at logs/system.log in the Yishan home and switches to the account path after user_id resolves.
 	LogFilePath string
 	// HasCustomLogFile keeps an explicit --log-file path unchanged for all phases.
 	HasCustomLogFile bool
@@ -70,9 +70,9 @@ func Run(cfg RunConfig, statePath string, runtime *account.Session) error {
 		return fmt.Errorf("runtime is required")
 	}
 
-	// Enforce a single daemon per profile: hold the exclusive profile lock for
+	// Enforce a single daemon per Yishan home: hold the exclusive lock for
 	// the lifetime of this process. If another live daemon holds it, refuse to
-	// start instead of stacking a duplicate on the same profile.
+	// start instead of stacking a duplicate on the same home.
 	lock, err := daemonruntime.AcquireLock(daemonruntime.LockFilePathForState(statePath))
 	if err != nil {
 		return err
