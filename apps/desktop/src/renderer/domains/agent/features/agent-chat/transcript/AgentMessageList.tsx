@@ -5,7 +5,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown } from "react-icons/lu";
 import type { AgentQueueState } from "../../../chat/agentChatTypes";
-import type { TranscriptDisplay } from "../../../chat/transcript/presentation.types";
+import type { TranscriptRow } from "../../../chat/transcript/types";
 import { chatPreference } from "../../../queries/chatPreference";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "../chat/ContentLayout";
 import type { CompletedSubagentOpenTarget } from "../tool-calls/toolCall";
@@ -16,7 +16,7 @@ import { useTranscriptScrollFollow } from "./useTranscriptScrollFollow";
 type Props = {
   tabId: string;
   isActive: boolean;
-  presentation: TranscriptDisplay;
+  rows: readonly TranscriptRow[];
   workspacePath?: string;
   /** Progress text; set while the agent works. */
   workingLabel?: string;
@@ -29,7 +29,7 @@ type Props = {
 function AgentMessageListComponent({
   tabId,
   isActive,
-  presentation,
+  rows,
   workspacePath,
   workingLabel,
   queuedMessages,
@@ -37,9 +37,8 @@ function AgentMessageListComponent({
   showTip,
 }: Props) {
   const { width } = useDisplayPreference(chatPreference);
-  const rows = presentation.rows;
   const queuedCount = (queuedMessages?.steering.length ?? 0) + (queuedMessages?.followUp.length ?? 0);
-  const hasWorkingTurn = rows.some((row) => row.kind === "turn" && row.turn.isWorking);
+  const hasWorkingTurn = rows.some((row) => row.kind === "turn" && row.isWorking);
   const renderedItemCount = rows.length + (workingLabel && !hasWorkingTurn ? 1 : 0) + queuedCount;
   const { t } = useTranslation();
   const {
@@ -51,7 +50,7 @@ function AgentMessageListComponent({
     isScrollToBottomVisible,
     updateSavedScrollState,
     handleScrollToBottomClick,
-  } = useTranscriptScrollFollow({ tabId, isActive, presentation, renderedItemCount });
+  } = useTranscriptScrollFollow({ tabId, isActive, rows, renderedItemCount });
 
   if (rows.length === 0 && queuedCount === 0) {
     return <EmptyState showTip={showTip} />;

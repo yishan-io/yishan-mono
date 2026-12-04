@@ -525,7 +525,7 @@ describe("AgentToolCallCard", () => {
       arguments: { agent: "builder", prompt: "Implement the panel." },
     };
 
-    renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} agentLifecycleState="preparing" />);
+    renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} isTurnWorking />);
 
     expect(screen.getByText("preparing")).toBeTruthy();
   });
@@ -546,6 +546,7 @@ describe("AgentToolCallCard", () => {
         toolName: "Agent",
         content: `${terminalStatus} child result`,
         details: {
+          mode: "foreground",
           status: terminalStatus,
           sessionId: "child-session-1",
         },
@@ -553,12 +554,7 @@ describe("AgentToolCallCard", () => {
       const onOpenCompletedSubagent = vi.fn();
 
       renderWithAppTheme(
-        <AgentToolCallCard
-          toolCall={toolCall}
-          result={result}
-          agentLifecycleState="completed"
-          onOpenCompletedSubagent={onOpenCompletedSubagent}
-        />,
+        <AgentToolCallCard toolCall={toolCall} result={result} onOpenCompletedSubagent={onOpenCompletedSubagent} />,
       );
 
       expect(screen.getByText(terminalStatus)).toBeTruthy();
@@ -712,7 +708,7 @@ describe("AgentToolCallCard", () => {
       },
     };
 
-    renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} result={null} />);
+    renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} result={undefined} />);
 
     expect(screen.getByTestId("tool-chevron-right")).toBeTruthy();
 

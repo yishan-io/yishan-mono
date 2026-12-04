@@ -1,63 +1,37 @@
-import { type Draft, castDraft, current, enableMapSet, isDraft } from "immer";
+import { type Draft, castDraft, current, isDraft } from "immer";
 import { trimSessionMessages } from "../chat/agentChatRetention";
-import { getTranscriptContextTokens, projectTranscript } from "../chat/transcript/presentation";
-import { composeSessionTranscript } from "../chat/transcript/session";
+import { buildTranscriptRows } from "../chat/transcript/rows";
+import { collectSubagentRuns } from "../chat/transcript/subagentRuns";
 import { refreshSubagentSnapshotActivity } from "../chat/transcript/subagentSnapshots";
 import type { AgentChatSessionData } from "./agentChatStoreSession";
 
-enableMapSet();
-
-/** Registers a new immutable live fact before projecting the same transaction. */
-export function registerLiveMessage(session: Draft<AgentChatSessionData>, id: string, isFinal: boolean): void {
-  session.transcriptLiveSources[id] = { revision: session.transcript.update + 1, isFinal };
-}
-
-/** Composes before retention, then atomically synchronizes the retained raw/model windows. */
-export function refreshSessionTranscript(
-  session: Draft<AgentChatSessionData>,
-  shouldRetainOwnerlessRuntime = true,
-): void {
-  // Read current transaction facts once; original() would discard in-flight mutations.
+/** Trims a session's messages and rebuilds what its transcript shows. */
+export function refreshSessionTranscript(session: Draft<AgentChatSessionData>): void {
   const snapshot = isDraft(session) ? current(session) : session;
-  let { messages, streamingMessage, transcriptLiveSources } = snapshot;
-  const compose = (previous = snapshot.transcript) =>
-    composeSessionTranscript(
-      previous,
+  const { state, streamingMessage } = snapshot;
+  const all = streamingMessage ? [...snapshot.messages, streamingMessage] : snapshot.messages;
+  const messages = trimSessionMessages(all);
+  if (messages.length < all.length) {
+    const ids = new Set(messages.map((message) => message.id));
+    session.messages = castDraft(messages.filter((message) => message !== streamingMessage));
+    if (streamingMessage && !ids.has(streamingMessage.id)) session.streamingMessage = null;
+    for (const id of Object.keys(snapshot.unconfirmedMessageIds)) {
+      if (!ids.has(id)) delete session.unconfirmedMessageIds[id];
+    }
+  }
+
+  const subagentRuns = collectSubagentRuns(messages, snapshot.subagentSessionEndedAtMs);
+  session.subagentRuns = castDraft(subagentRuns);
+  session.rows = castDraft(
+    buildTranscriptRows({
       messages,
-      streamingMessage,
-      transcriptLiveSources,
-      snapshot.state === "running" && snapshot.isTurnActive,
-      snapshot.state !== "idle" && snapshot.state !== "error",
-      shouldRetainOwnerlessRuntime,
-      snapshot.subagentSessionEndedAtMs,
-    );
-  let transcript = compose();
-  const candidate = streamingMessage ? [...messages, streamingMessage] : messages;
-  const retained = trimSessionMessages(candidate);
-  const retainedIds = new Set(retained.map((message) => message.id));
-  const hasTrimmed = retained.length !== candidate.length;
-  messages = retained.filter((message) => message.id !== streamingMessage?.id);
-  if (streamingMessage && !retainedIds.has(streamingMessage.id)) streamingMessage = null;
-  transcriptLiveSources = Object.fromEntries(
-    Object.entries(transcriptLiveSources).filter(([id]) => retainedIds.has(id)),
-  );
-  session.messages = castDraft(messages);
-  session.streamingMessage = castDraft(streamingMessage);
-  session.transcriptLiveSources = transcriptLiveSources;
-  session.unconfirmedMessageIds = Object.fromEntries(
-    Object.entries(snapshot.unconfirmedMessageIds).filter(([id]) => retainedIds.has(id)),
-  );
-  if (hasTrimmed) transcript = compose(transcript);
-  session.transcript = castDraft(transcript);
-  session.presentation = castDraft(
-    projectTranscript(transcript, { contextTokens: getTranscriptContextTokens(messages) }),
+      streamingMessage: state === "idle" || state === "error" ? null : streamingMessage,
+      isWorking: state === "running" && snapshot.isTurnActive,
+      executions: snapshot.toolExecutions,
+      subagentRuns,
+    }),
   );
   session.subagentSnapshots = castDraft(
-    refreshSubagentSnapshotActivity(
-      snapshot.subagentSnapshots,
-      transcript,
-      snapshot.subagentSessionEndedAtMs,
-      snapshot.state === "error",
-    ),
+    refreshSubagentSnapshotActivity(snapshot.subagentSnapshots, { ...snapshot, subagentRuns }),
   );
 }

@@ -11,12 +11,9 @@ import type {
   AgentSessionStats,
   AgentSubagentCancelState,
 } from "../chat/agentChatTypes";
-import { createTranscriptState } from "../chat/transcript/compose";
-import { projectTranscript } from "../chat/transcript/presentation";
-import type { TranscriptDisplay } from "../chat/transcript/presentation.types";
-import type { LiveMessageSource } from "../chat/transcript/session";
+import type { SubagentRuns } from "../chat/transcript/subagentRuns";
 import type { SubagentSnapshot } from "../chat/transcript/subagentSnapshots.types";
-import type { TranscriptState } from "../chat/transcript/types";
+import type { ToolExecutionState, TranscriptRow } from "../chat/transcript/types";
 import type { AgentChatStoreState } from "./agentChatStore";
 import type { HistoryRequest } from "./agentChatStoreHistory";
 import { stopSubagentSnapshotDetail } from "./agentChatStoreSubagentSnapshots";
@@ -39,9 +36,11 @@ export type AgentChatSessionData = {
   isTurnActive: boolean;
   activeCoreTurnAssistantId: string | null;
   compactionReason: AgentCompactionReason;
-  transcript: TranscriptState;
-  presentation: TranscriptDisplay;
-  transcriptLiveSources: Record<string, LiveMessageSource>;
+  /** What the transcript shows, derived from the messages and the facts below. */
+  rows: readonly TranscriptRow[];
+  /** What tool execution events reported, by call id. */
+  toolExecutions: Record<string, ToolExecutionState>;
+  subagentRuns: SubagentRuns;
   messages: AgentMessage[];
   streamingMessage: AgentMessage | null;
   availableModels: AgentModel[];
@@ -71,7 +70,6 @@ export type AgentChatSessionData = {
 
 /** Creates state for a newly registered agent-chat session. */
 export function createAgentChatSession(sessionId: string): AgentChatSessionData {
-  const transcript = createTranscriptState({ sessionId, namespace: `local:${sessionId}`, seed: 0 });
   return {
     sessionId,
     historyRequestGeneration: 0,
@@ -80,9 +78,9 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     isTurnActive: false,
     activeCoreTurnAssistantId: null,
     compactionReason: null,
-    transcript,
-    presentation: projectTranscript(transcript),
-    transcriptLiveSources: {},
+    rows: [],
+    toolExecutions: {},
+    subagentRuns: {},
     messages: [],
     streamingMessage: null,
     availableModels: [],

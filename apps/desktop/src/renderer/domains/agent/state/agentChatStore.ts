@@ -35,7 +35,7 @@ import {
   stopSubagentSnapshotDetail,
   synchronizeSubagentSnapshotDetails,
 } from "./agentChatStoreSubagentSnapshots";
-import { refreshSessionTranscript, registerLiveMessage } from "./agentChatStoreTranscript";
+import { refreshSessionTranscript } from "./agentChatStoreTranscript";
 import {
   mergeAgentChatUsageLedgerHistory,
   reconcileAgentChatUsageLedgerStats,
@@ -196,7 +196,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
         // Deduplicate: skip if message with same id already exists.
         if (session.messages.some((m) => m.id === message.id)) return;
         session.messages.push(message);
-        registerLiveMessage(session, message.id, true);
         session.unconfirmedMessageIds[message.id] = true;
         refreshSessionTranscript(session);
         synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
@@ -228,16 +227,13 @@ export const agentChatStore = create<AgentChatStoreState>()(
           !session.hasLoadedMessages,
         );
         session.messages = mergeHistory(historyMessages, session.messages, session.unconfirmedMessageIds);
-        for (const message of historyMessages) {
-          delete session.unconfirmedMessageIds[message.id];
-          delete session.transcriptLiveSources[message.id];
-        }
+        for (const message of historyMessages) delete session.unconfirmedMessageIds[message.id];
         session.hasLoadedMessages = true;
         if (!hasLiveStream) {
           session.streamingMessage = null;
           session.activeCoreTurnAssistantId = null;
         }
-        refreshSessionTranscript(session, false);
+        refreshSessionTranscript(session);
         synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
         setRunningSubagentsIfChanged(
           session,
@@ -255,7 +251,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
         // ID. Once live streaming begins, it is the authoritative source.
         session.messages = session.messages.filter((committedMessage) => committedMessage.id !== message.id);
         session.streamingMessage = message;
-        registerLiveMessage(session, message.id, false);
         refreshSessionTranscript(session);
         synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
         setRunningSubagentsIfChanged(
@@ -271,7 +266,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
         const session = state.sessionsByTabId[tabId];
         if (!session || !session.streamingMessage) return;
         const msg = session.streamingMessage;
-        registerLiveMessage(session, msg.id, true);
         session.usageLedger = recordAgentChatUsageLedgerLiveMessages(session.usageLedger, [msg]);
         const existingMessageIndex = session.messages.findIndex((message) => message.id === msg.id);
         if (existingMessageIndex >= 0) {

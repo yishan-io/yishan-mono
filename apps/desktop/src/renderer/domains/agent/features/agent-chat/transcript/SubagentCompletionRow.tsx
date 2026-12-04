@@ -3,20 +3,18 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPanelRightOpen } from "react-icons/lu";
-import type { CompletionContent } from "../../../chat/transcript/types";
+import type { SubagentCompletion } from "../../../chat/agentChatCompletion";
 import type { CompletedSubagentOpenTarget } from "../tool-calls/toolCall";
 
 type SubagentCompletionRowProps = {
-  completion: CompletionContent;
+  completion: SubagentCompletion;
   onOpenCompletedSubagent?: (target: CompletedSubagentOpenTarget) => void | Promise<void>;
 };
 
 /** A quiet terminal notice linking to the existing child record, never to prose-derived paths. */
 export function SubagentCompletionRow({ completion, onOpenCompletedSubagent }: SubagentCompletionRowProps) {
   const { t } = useTranslation();
-  const { agentId, childSessionId: sessionId, outcome } = completion;
-  const agentName = completion.agentName ?? agentId ?? "agent";
-  const status = outcome === "succeeded" ? "completed" : outcome === "interrupted" ? "cancelled" : outcome;
+  const { agentId, agentName, sessionId, status } = completion;
   const canOpen = Boolean(sessionId && onOpenCompletedSubagent);
   const handleOpen = useCallback(async () => {
     if (!sessionId || !onOpenCompletedSubagent) return;

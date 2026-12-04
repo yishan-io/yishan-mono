@@ -3,12 +3,10 @@ import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { createAppTheme } from "@renderer/ui/theme";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { projectToolCard } from "../../../chat/transcript/presentation";
-import type { ToolCallSource, ToolExecutionState } from "../../../chat/transcript/toolCalls.types";
 import { AgentToolCallCard } from "./AgentToolCallCard";
+import { buildCallCard } from "./__tests__/toolCardFixtures";
 import type { AgentToolCallCardProps } from "./toolCall";
 
-const source: ToolCallSource = { id: "fact", origin: "live", isFinal: true, priority: 1 };
 const cards = [
   { name: "Agent", args: { agent: "builder", prompt: "typed prompt" } },
   { name: "ask_user", args: { question: "Proceed?" } },
@@ -24,18 +22,7 @@ const cards = [
   { name: "workspace_list", args: { projectId: "project-id" } },
 ];
 
-function model(
-  name: string,
-  args: Record<string, unknown>,
-  executionState: ToolExecutionState = "unknown",
-): AgentToolCallCardProps {
-  return projectToolCard({
-    sessionId: "session",
-    callId: "call",
-    executionState,
-    owner: { name, arguments: args, source },
-  });
-}
+const model = buildCallCard;
 afterEach(cleanup);
 
 describe("optional cards slice A: runtime errors", () => {

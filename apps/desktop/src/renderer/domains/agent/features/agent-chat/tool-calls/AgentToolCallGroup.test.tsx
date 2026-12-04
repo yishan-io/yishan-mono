@@ -3,7 +3,7 @@ import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import type { GroupDisplay, ToolCardModel } from "../../../chat/transcript/presentation.types";
+import type { ToolCardModel, ToolGroup } from "../../../chat/transcript/types";
 import { AgentToolCallGroup, buildLiveHeaderGradient } from "./AgentToolCallGroup";
 
 beforeAll(async () => {
@@ -14,25 +14,22 @@ beforeAll(async () => {
 afterEach(cleanup);
 const card: ToolCardModel = {
   kind: "card",
-  sessionId: "s",
   callId: "c",
   toolCall: { id: "c", name: "custom", arguments: {} },
   renderer: { kind: "generic" },
   result: { text: "Available result", isError: false },
   executionState: "succeeded",
-  presentationState: "succeeded",
   isError: false,
   isPending: false,
   isLive: false,
 };
 
-const group: GroupDisplay = {
+const group: ToolGroup = {
   kind: "group",
   id: "g",
   members: [card],
   pendingMembers: [card],
   summaryItems: [{ key: "read", count: 7 }],
-  callCount: 1,
   isLive: true,
 };
 describe("display group", () => {

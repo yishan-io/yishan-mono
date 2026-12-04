@@ -27,8 +27,7 @@ describe("parent snapshot cache", () => {
     const snapshot = childSnapshot();
     expect(snapshot.messages).toBe(parent().subagentLiveTranscripts.child);
     expect(snapshot.messages).toHaveLength(100);
-    expect(snapshot.transcript.sessionId).toBe("child");
-    expect(snapshot.transcript.rows.some((row) => row.kind === "turn" && row.turn.isWorking)).toBe(false);
+    expect(snapshot.rows.some((row) => row.kind === "turn" && row.isWorking)).toBe(false);
     expect(snapshot.activity).toBe("unknown");
     expect(snapshot.messages[0]).not.toBe(messages[1]);
   });
@@ -60,13 +59,13 @@ describe("parent snapshot cache", () => {
       timestamp: 200,
       details: { event: "started", childSessionId: "child", agentId: "agent-child", agentName: "reader" },
     });
-    expect(parent().transcript.childRuns?.get("child")).toMatchObject({ state: "running", isComplete: false });
+    expect(parent().subagentRuns.child).toMatchObject({ state: "running", isComplete: false });
     agentChatStore.getState().setSubagentLiveTranscripts("parent", { child: [message("new")] });
     expect(childSnapshot().activity).toBe("running");
     agentChatStore.getState().initSession("detail", "child");
     agentChatStore.getState().applySubagentDetailSnapshot("detail", "parent", "child");
     expect(detail().messages).toBe(childSnapshot().messages);
-    expect(detail().transcript).toBe(childSnapshot().transcript);
+    expect(detail().rows).toBe(childSnapshot().rows);
     expect(detail()).toMatchObject({
       subagentSnapshotBinding: { parentSessionId: "parent-session", childSessionId: "child" },
       hasLoadedMessages: true,
@@ -93,7 +92,7 @@ describe("parent snapshot cache", () => {
     expect(Object.keys(parent().subagentSnapshots)).toEqual(["b"]);
   });
 
-  it("keeps retained call identities stable without inventing live execution evidence", () => {
+  it("keeps row ids stable", () => {
     const owner: AgentMessage = {
       id: "owner",
       role: "assistant",
@@ -103,10 +102,7 @@ describe("parent snapshot cache", () => {
     const previous = childSnapshot();
     agentChatStore.getState().setSubagentLiveTranscripts("parent", { child: [owner, message("next")] });
     const next = childSnapshot();
-    expect(next.transcript.rows.find((row) => row.kind === "turn")?.turn.id).toBe(
-      previous.transcript.rows.find((row) => row.kind === "turn")?.turn.id,
-    );
-    expect(next.transcript.toolCalls.get("child")?.get("call")?.executionState).toBe("unknown");
+    expect(next.rows.find((row) => row.kind === "turn")?.id).toBe(previous.rows.find((row) => row.kind === "turn")?.id);
   });
 });
 
@@ -135,14 +131,13 @@ describe("detail cache application (slice B)", () => {
     const detail = agentChatStore.getState().sessionsByTabId.detail;
     if (!detail) throw new Error("Expected detail session");
     expect(detail.messages).toBe(childSnapshot().messages);
-    expect(detail.transcript).toBe(childSnapshot().transcript);
+    expect(detail.rows).toBe(childSnapshot().rows);
     expect(detail.subagentSnapshotBinding).toEqual({ parentSessionId: "parent-session", childSessionId: "child" });
     expect(detail).toMatchObject({
       hasLoadedMessages: true,
       streamingMessage: null,
       activeCoreTurnAssistantId: null,
       pendingHistoryRequest: null,
-      transcriptLiveSources: {},
       unconfirmedMessageIds: {},
       state: "running",
       isTurnActive: true,
@@ -218,30 +213,23 @@ describe("detail lifecycle synchronization (slice C)", () => {
     expect(parent().subagentLiveTranscripts).toEqual({});
     expect(detail().messages).toBe(previous.messages);
     expect(detail()).toMatchObject({ state: "idle", isTurnActive: false });
-    expect(detail().transcript.rows.some((row) => row.kind === "turn" && row.turn.isWorking)).toBe(false);
-    expect(detail().transcript.toolCalls.get("child")?.get("call")?.executionState).toBe("unknown");
+    expect(detail().rows.some((row) => row.kind === "turn" && row.isWorking)).toBe(false);
   });
 
   it("terminal parent facts stop details, retain identity and beat late running widgets", () => {
     bindRunningDetail();
-    const previous = childSnapshot().transcript;
+    const previous = childSnapshot().rows;
     const store = agentChatStore.getState();
     store.setSessionState("parent", "running");
     store.setTurnActive("parent", true);
-    expect(childSnapshot().transcript).toBe(previous);
+    expect(childSnapshot().rows).toBe(previous);
     store.appendMessage("parent", lifecycle("completed"));
     expect(childSnapshot().activity).toBe("terminal");
     expect(detail()).toMatchObject({ state: "idle", isTurnActive: false });
-    const next = detail().transcript;
-    expect(next.rows.find((row) => row.kind === "turn")?.turn.id).toBe(
-      previous.rows.find((row) => row.kind === "turn")?.turn.id,
-    );
-    const previousGroup = previous.rows
-      .find((row) => row.kind === "turn")
-      ?.turn.blocks.find((block) => block.kind === "toolGroup");
-    const nextGroup = next.rows
-      .find((row) => row.kind === "turn")
-      ?.turn.blocks.find((block) => block.kind === "toolGroup");
+    const next = detail().rows;
+    expect(next.find((row) => row.kind === "turn")?.id).toBe(previous.find((row) => row.kind === "turn")?.id);
+    const previousGroup = previous.find((row) => row.kind === "turn")?.blocks.find((block) => block.kind === "group");
+    const nextGroup = next.find((row) => row.kind === "turn")?.blocks.find((block) => block.kind === "group");
     expect(nextGroup?.id).toBe(previousGroup?.id);
     store.initSession("history", "child");
     store.replaceMessages("history", [message("completed-history")]);
@@ -282,7 +270,7 @@ describe("detail lifecycle synchronization (slice C)", () => {
       if (exit === "removeMany") store.removeSessions(["parent"]);
       expect(detail()).toMatchObject({ state: "idle", isTurnActive: false });
       expect(detail().messages[0]?.id).toBe("owner");
-      expect(detail().transcript.rows.some((row) => row.kind === "turn" && row.turn.isWorking)).toBe(false);
+      expect(detail().rows.some((row) => row.kind === "turn" && row.isWorking)).toBe(false);
     }
   });
 });
@@ -323,8 +311,7 @@ describe("final source ownership regressions", () => {
     if (action === "removeMany") store.removeSessions(["parent"]);
     expect(detail()).toMatchObject({ state: "idle", isTurnActive: false, subagentSnapshotBinding: null });
     expect(detail().messages).toBe(previous.messages);
-    expect(detail().transcript.rows.some((row) => row.kind === "turn" && row.turn.isWorking)).toBe(false);
-    expect(detail().transcript.toolCalls.get("child")?.get("call")?.executionState).toBe("unknown");
+    expect(detail().rows.some((row) => row.kind === "turn" && row.isWorking)).toBe(false);
     expect(agentChatStore.getState().sessionsByTabId.unrelated?.state).toBe("running");
   });
 });

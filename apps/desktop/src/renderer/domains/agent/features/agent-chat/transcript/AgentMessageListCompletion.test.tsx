@@ -51,18 +51,18 @@ async function renderList(
   });
   const store = agentChatStore.getState();
   store.initSession("completion-test", "parent-completion");
-  const presentationFor = (next: AgentMessage[], isWorking = false) => {
+  const rowsFor = (next: AgentMessage[], isWorking = false) => {
     store.setSessionState("completion-test", isWorking ? "running" : "idle");
     store.setTurnActive("completion-test", isWorking);
     store.replaceMessages("completion-test", next);
     const session = agentChatStore.getState().sessionsByTabId["completion-test"];
     if (!session) throw new Error("Expected completion test session");
-    return session.presentation;
+    return session.rows;
   };
   const props = {
     tabId: "completion-test",
     isActive: true,
-    presentation: presentationFor(messages),
+    rows: rowsFor(messages),
     onOpenCompletedSubagent,
   };
   const rendered = render(
@@ -77,7 +77,7 @@ async function renderList(
         <I18nextProvider i18n={i18n}>
           <AgentMessageList
             {...props}
-            presentation={presentationFor(next, isWorking)}
+            rows={rowsFor(next, isWorking)}
             workingLabel={isWorking ? "working…" : undefined}
           />
         </I18nextProvider>,

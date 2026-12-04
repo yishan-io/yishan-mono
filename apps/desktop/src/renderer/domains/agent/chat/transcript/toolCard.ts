@@ -1,0 +1,145 @@
+import type { AgentContentBlock, AgentMessage } from "../agentChatTypes";
+import { getMessageText } from "../messageText";
+import { isNonBlank, isRecord } from "../piPayload";
+import type { SubagentRun } from "./subagentRuns";
+import type { ToolCardModel, ToolExecutionState, ToolRenderer } from "./types";
+
+type ToolCall = Extract<AgentContentBlock, { type: "toolCall" }>;
+
+export type ToolCardInput = {
+  call: ToolCall;
+  result: AgentMessage | undefined;
+  /** What the tool execution events reported; a result says more than they do. */
+  reported: ToolExecutionState | undefined;
+  /** Sub-agents the call started. */
+  runs: readonly SubagentRun[];
+  isTurnWorking: boolean;
+};
+
+export function buildToolCard({ call, result, reported, runs, isTurnWorking }: ToolCardInput): ToolCardModel {
+  const executionState = result ? (result.isError ? "failed" : "succeeded") : (reported ?? "unknown");
+  const isAgent = call.name === "Agent";
+  // An Agent call's result may only say that the sub-agent was accepted.
+  const state = isAgent ? getAgentState(executionState, result, runs) : executionState;
+  const isError = result?.isError === true || state === "failed";
+  const text = result ? getMessageText(result.content) : "";
+  return {
+    kind: "card",
+    callId: call.id,
+    toolCall: { id: call.id, name: call.name, arguments: call.arguments },
+    renderer: selectRenderer(call.name, call.arguments),
+    result: result && (text || result.details) ? { text, details: result.details, isError } : null,
+    executionState,
+    isError,
+    isPending:
+      state === "pending" ||
+      state === "running" ||
+      (state === "unknown" && !result && !(isAgent && runs.some((run) => run.isComplete))),
+    isLive: state === "running",
+    ...(isAgent ? getAgentFields(call, state, runs, isTurnWorking && !result && runs.length === 0) : {}),
+  };
+}
+
+function getAgentState(
+  executionState: ToolExecutionState,
+  result: AgentMessage | undefined,
+  runs: readonly SubagentRun[],
+): ToolExecutionState {
+  if (runs.some((run) => !run.isComplete)) return "running";
+  if (result?.isError) return "failed";
+  if (runs.length === 0) return result?.details?.mode === "background" ? "pending" : executionState;
+
+  for (const state of ["failed", "interrupted", "unknown"] as const) {
+    if (runs.some((run) => run.state === state)) return state;
+  }
+  return "succeeded";
+}
+
+const AGENT_STATUS_LABELS: Partial<Record<ToolExecutionState, string>> = {
+  succeeded: "completed",
+  interrupted: "cancelled",
+  pending: "queued",
+};
+
+function getAgentFields(
+  call: ToolCall,
+  state: ToolExecutionState,
+  runs: readonly SubagentRun[],
+  isPreparing: boolean,
+): Pick<ToolCardModel, "agentLabel" | "agentStatusLabel" | "navigationTarget"> {
+  const finishedRun = runs.find((run) => run.isComplete);
+  const run = finishedRun ?? runs[0];
+  const agentLabel = run?.agentName ?? (isNonBlank(call.arguments.agent) ? call.arguments.agent : "Agent");
+  return {
+    agentLabel,
+    agentStatusLabel: state === "unknown" && isPreparing ? "preparing" : (AGENT_STATUS_LABELS[state] ?? state),
+    navigationTarget: finishedRun && {
+      childSessionId: finishedRun.childSessionId,
+      agentId: finishedRun.agentId,
+      title: agentLabel,
+    },
+  };
+}
+
+/** A call without the arguments its card needs is shown by the generic card. */
+function selectRenderer(name: string, args: Readonly<Record<string, unknown>>): ToolRenderer {
+  switch (name) {
+    case "read":
+    case "memory_read":
+    case "edit":
+    case "write":
+      if (isNonBlank(args.path))
+        return { kind: name === "read" ? "read" : name === "memory_read" ? "memoryRead" : "diff", path: args.path };
+      break;
+    case "bash":
+      if (isNonBlank(args.command)) return { kind: "bash", command: args.command };
+      break;
+    case "Agent":
+      if (isNonBlank(args.agent) && isNonBlank(args.prompt))
+        return { kind: "agent", agent: args.agent, prompt: args.prompt };
+      break;
+    case "grep":
+      if (isNonBlank(args.pattern)) return { kind: "grep", pattern: args.pattern };
+      break;
+    case "memory_search":
+      if (isNonBlank(args.query)) return { kind: "memorySearch", query: args.query };
+      break;
+    case "web_fetch": {
+      const urls: unknown[] = Array.isArray(args.pages)
+        ? args.pages.map((page: unknown) => (isRecord(page) ? page.url : undefined))
+        : [args.url];
+      const [first, ...rest] = urls;
+      if (isNonBlank(first) && rest.every(isNonBlank)) return { kind: "webFetch", urls: [first, ...rest] };
+      break;
+    }
+    case "ask_user":
+      return { kind: "askUser" };
+    case "memory_store":
+      return { kind: "memoryStore" };
+    case "lsp_diagnostics":
+    case "lsp_fix":
+      return { kind: "lsp" };
+    case "workspace_list":
+    case "workspace_find":
+    case "workspace_create":
+    case "workspace_close":
+      return { kind: "workspace", toolName: name };
+    case "task_start":
+    case "task_list":
+    case "task_read":
+    case "task_write":
+    case "task_append_note":
+    case "task_finish":
+      return { kind: "task" };
+    case "codegraph_search":
+    case "codegraph_callers":
+    case "codegraph_callees":
+    case "codegraph_impact":
+    case "codegraph_explore":
+    case "codegraph_node":
+    case "codegraph_status":
+    case "codegraph_files":
+      return { kind: "codeGraph" };
+  }
+  return { kind: "generic" };
+}

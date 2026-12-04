@@ -2,13 +2,13 @@ import { Box, IconButton, Typography } from "@mui/material";
 import { ThinkingBlock } from "@renderer/ui/agent/ThinkingBlock";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight, LuLayers } from "react-icons/lu";
-import type { GroupDisplay, GroupSummaryItem } from "../../../chat/transcript/presentation.types";
+import type { GroupSummaryItem, ToolGroup } from "../../../chat/transcript/types";
 import { useRememberedToggle } from "../transcript/useRememberedToggle";
 import { AgentToolCallCard } from "./AgentToolCallCard";
 import type { CompletedSubagentOpenTarget } from "./toolCall";
 
 type AgentToolCallGroupProps = {
-  group: GroupDisplay;
+  group: ToolGroup;
   showRunningBlocks: boolean;
   workspacePath?: string;
   onOpenCompletedSubagent?: (target: CompletedSubagentOpenTarget) => void | Promise<void>;

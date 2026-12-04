@@ -1,4 +1,4 @@
-import type { ResultDisplay } from "../../../chat/transcript/presentation.types";
+import type { ResultDisplay } from "../../../chat/transcript/types";
 import { getPathBaseName, getString } from "./toolCall";
 
 /** Parsed memory search result row rendered in the expanded memory tool card. */

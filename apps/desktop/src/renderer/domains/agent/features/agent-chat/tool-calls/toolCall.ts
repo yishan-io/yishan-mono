@@ -1,4 +1,4 @@
-import type { ToolCardModel } from "../../../chat/transcript/presentation.types";
+import type { ToolCardModel } from "../../../chat/transcript/types";
 
 /** Target of one completed subagent open action. */
 export type CompletedSubagentOpenTarget = {

@@ -4,7 +4,7 @@ import { agentChatStore } from "../state/agentChatStore";
 import { handleAgentPiEvent } from "./agentChatPiEventHandler";
 
 const store = () => agentChatStore.getState();
-const call = () => store().sessionsByTabId.tab?.transcript.toolCalls.get("session")?.get("call");
+const execution = () => store().sessionsByTabId.tab?.toolExecutions.call;
 const send = (event: Record<string, unknown>, sessionId = "session") =>
   handleAgentPiEvent({ tabId: "tab", sessionId, workspaceId: "workspace", event });
 const event = (type: string, fields: Record<string, unknown> = {}) => ({
@@ -24,11 +24,9 @@ beforeEach(() => {
   });
 });
 
-it("reduces validated execution only, without manufacturing result content", () => {
+it("records what execution events report without reading their payloads", () => {
   send(event("tool_execution_start", { args: {} }));
-  expect(call()?.executionState).toBe("running");
-  const source = call()?.execution?.source;
-  expect(source).toMatchObject({ origin: "live" });
+  expect(execution()).toBe("running");
   const poison = {
     toJSON() {
       throw new Error("Must not serialize execution payloads");
@@ -36,20 +34,15 @@ it("reduces validated execution only, without manufacturing result content", () 
   };
 
   send(event("tool_execution_update", { args: {}, partialResult: poison }));
-  expect(call()?.executionState).toBe("running");
-  expect(call()?.execution?.source.id).not.toBe(source?.id);
-  expect(call()?.result).toBeUndefined();
+  expect(execution()).toBe("running");
   send(event("tool_execution_end", { isError: false, result: poison }));
-  expect(call()?.executionState).toBe("succeeded");
-  send(event("tool_execution_start"));
-  expect(call()?.executionState).toBe("succeeded");
-  expect(call()?.result).toBeUndefined();
+  expect(execution()).toBe("succeeded");
   expect(store().sessionsByTabId.tab?.messages).toHaveLength(1);
 });
 
 it("maps an explicit error end to failure", () => {
   send(event("tool_execution_end", { isError: true }));
-  expect(call()?.executionState).toBe("failed");
+  expect(execution()).toBe("failed");
 });
 
 it("ignores malformed, nested and foreign-session events", () => {

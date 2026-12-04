@@ -1,5 +1,5 @@
 import type { ToolBadge } from "@renderer/ui/agent/tool-cards/types";
-import type { ToolCardModel } from "../../../chat/transcript/presentation.types";
+import type { ToolCardModel } from "../../../chat/transcript/types";
 import { getString } from "./toolCall";
 
 /** Parses the workspace count from a workspace_list tool result. */

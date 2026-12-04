@@ -3,7 +3,8 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { AgentModel, AgentQueueState } from "../../../chat/agentChatTypes";
-import type { TranscriptDisplay } from "../../../chat/transcript/presentation.types";
+import { getContextTokens } from "../../../chat/transcript/rows";
+import type { TranscriptRow } from "../../../chat/transcript/types";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { thinkingLevelLabelKey } from "../../select-model/ThinkingLevelControl";
 import { formatSupportedThinkingLevels } from "../../select-model/thinkingLevels";
@@ -11,7 +12,7 @@ import { formatTokenCount } from "../session/formatTokenCount";
 import { AgentMessageList } from "../transcript/AgentMessageList";
 import { useOpenSubagentSession } from "./useOpenSubagentSession";
 
-const EMPTY_PRESENTATION: TranscriptDisplay = { rows: [] };
+const NO_ROWS: readonly TranscriptRow[] = [];
 const EMPTY_QUEUE: AgentQueueState = { steering: [], followUp: [] };
 
 type Props = {
@@ -64,7 +65,7 @@ function AgentChatSubagentDetailFooter({ model, contextTokens, thinkingLevel }: 
 function TranscriptPane({ tabId, cwd, isActive, isReadOnlySubagentDetail, parentSessionId }: Props) {
   const { t } = useTranslation();
   const session = agentChatStore((state) => state.sessionsByTabId[tabId]);
-  const presentation = session?.presentation ?? EMPTY_PRESENTATION;
+  const rows = session?.rows ?? NO_ROWS;
   const sessionState = session?.state ?? "starting";
   const compactionReason = session?.compactionReason ?? null;
   const currentModel = session?.currentModel ?? null;
@@ -88,7 +89,7 @@ function TranscriptPane({ tabId, cwd, isActive, isReadOnlySubagentDetail, parent
       <AgentMessageList
         tabId={tabId}
         isActive={isActive}
-        presentation={presentation}
+        rows={rows}
         workspacePath={cwd}
         workingLabel={workingLabel}
         queuedMessages={isReadOnlySubagentDetail ? undefined : queue}
@@ -98,7 +99,7 @@ function TranscriptPane({ tabId, cwd, isActive, isReadOnlySubagentDetail, parent
       {isReadOnlySubagentDetail ? (
         <AgentChatSubagentDetailFooter
           model={footerModel}
-          contextTokens={presentation.contextTokens}
+          contextTokens={session && getContextTokens(session.messages)}
           thinkingLevel={thinkingLevel}
         />
       ) : null}

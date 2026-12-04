@@ -3,8 +3,7 @@ import { ThinkingBlock } from "@renderer/ui/agent/ThinkingBlock";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight } from "react-icons/lu";
-import { getLiveElapsedMs } from "../../../chat/transcript/compose";
-import type { TurnDisplay } from "../../../chat/transcript/presentation.types";
+import type { TurnRow } from "../../../chat/transcript/types";
 import { AgentToolCallGroup } from "../tool-calls/AgentToolCallGroup";
 import type { CompletedSubagentOpenTarget } from "../tool-calls/toolCall";
 import { AgentMarkdownContent } from "./AgentMarkdownContent";
@@ -12,7 +11,7 @@ import { formatTurnDuration } from "./turnDuration";
 import { useRememberedToggle } from "./useRememberedToggle";
 
 type AgentTurnProps = {
-  turn: TurnDisplay;
+  turn: TurnRow;
   workspacePath?: string;
   onOpenCompletedSubagent?: (target: CompletedSubagentOpenTarget) => void | Promise<void>;
 };
@@ -28,10 +27,9 @@ export function AgentTurn({ turn, workspacePath, onOpenCompletedSubagent }: Agen
   const { t } = useTranslation();
   const [isCollapsed, toggleCollapsed] = useRememberedToggle(`turn:${turn.id}`);
   const isExpanded = !isCollapsed || turn.isWorking;
-  const workedDurationMs = turn.workedDurationMs;
-  const startedAtMs = turn.startedAtMs ?? turn.startTimestampMs;
-  const now = useLiveNow(turn.isWorking && Number.isFinite(startedAtMs));
-  const liveElapsedMs = getLiveElapsedMs(turn, now);
+  const { workedDurationMs, startedAtMs } = turn;
+  const now = useLiveNow(turn.isWorking && startedAtMs !== undefined);
+  const liveElapsedMs = turn.isWorking && startedAtMs !== undefined ? Math.max(0, now - startedAtMs) : null;
   const collapseLabel = isExpanded ? t("agentChat.turn.collapse") : t("agentChat.turn.expand");
   const handleToggle = () => {
     if (!turn.isWorking) toggleCollapsed();

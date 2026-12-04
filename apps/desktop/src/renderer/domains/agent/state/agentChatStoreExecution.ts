@@ -1,47 +1,28 @@
-import { type Draft, castDraft } from "immer";
+import type { Draft } from "immer";
 import type { ToolExecutionObservation } from "../chat/agentChatToolExecution";
-import { applyToolCallOperation } from "../chat/transcript/toolCalls";
-import type { ToolExecutionState } from "../chat/transcript/toolCalls.types";
 import type { AgentChatSessionData } from "./agentChatStoreSession";
 import { refreshSessionTranscript } from "./agentChatStoreTranscript";
 
-/** Applies runtime evidence using the shared reducer and publishes the same retained transcript. */
+/** Records what a tool execution event reported. */
 export function applySessionToolExecution(
   session: Draft<AgentChatSessionData>,
-  observation: ToolExecutionObservation,
+  { callId, state }: ToolExecutionObservation,
 ): void {
-  writeExecution(session, observation.callId, observation.state);
+  if (session.toolExecutions[callId] === state) return;
+  session.toolExecutions[callId] = state;
   refreshSessionTranscript(session);
 }
 
-/** Ends only executions actually observed as pending/running; absent results never imply success. */
+/** Ends the executions that still run; without a result nothing says how a settled one went. */
 export function settleSessionToolExecutions(
   session: Draft<AgentChatSessionData>,
   reason: "settled" | "interrupted",
 ): void {
-  for (const entity of session.transcript.toolCalls.get(session.sessionId)?.values() ?? []) {
-    if (entity.executionState === "pending" || entity.executionState === "running")
-      writeExecution(session, entity.callId, reason === "interrupted" ? "interrupted" : "unknown");
+  for (const [callId, state] of Object.entries(session.toolExecutions)) {
+    if (state !== "running") continue;
+    if (reason === "interrupted") session.toolExecutions[callId] = "interrupted";
+    else delete session.toolExecutions[callId];
   }
 
   refreshSessionTranscript(session);
-}
-
-function writeExecution(session: Draft<AgentChatSessionData>, callId: string, state: ToolExecutionState): void {
-  session.transcript.toolCalls = castDraft(
-    applyToolCallOperation(session.transcript.toolCalls, {
-      type: "execution",
-      sessionId: session.sessionId,
-      callId,
-      execution: {
-        state,
-        source: {
-          id: `${String(session.transcript.update + 1).padStart(16, "0")}:execution:${session.transcript.namespace}`,
-          origin: "live",
-          isFinal: true,
-          priority: 2,
-        },
-      },
-    }),
-  );
 }

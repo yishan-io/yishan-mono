@@ -2,7 +2,7 @@ import { Box, IconButton, Paper, Typography } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronUp } from "react-icons/lu";
-import type { DisplayRow } from "../../../chat/transcript/presentation.types";
+import type { UserRow } from "../../../chat/transcript/types";
 import { UserMessageContent } from "./UserMessageContent";
 import { useRememberedToggle } from "./useRememberedToggle";
 
@@ -12,7 +12,7 @@ const OVERFLOW_TOLERANCE_PX = 1;
 const FADE_HEIGHT_PX = 56;
 
 type UserMessageRowProps = {
-  row: Pick<Extract<DisplayRow, { kind: "user" }>, "id" | "text" | "timestampMs">;
+  row: UserRow;
 };
 
 /**

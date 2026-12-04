@@ -141,13 +141,6 @@ describe("history ordering slice B", () => {
   it.each([false, true])(
     "preserves inflight live authority and publishes history atomically (final=%s)",
     async (isFinal) => {
-      // A caller-owned model generation must not be reset by request ordering or later flushes.
-      agentChatStore.setState((state) => ({
-        sessionsByTabId: {
-          ...state.sessionsByTabId,
-          [tabId]: { ...session(), transcript: { ...session().transcript, generation: 7 } },
-        },
-      }));
       agentChatStore.getState().setSessionState(tabId, "running");
       agentChatStore.getState().setTurnActive(tabId, true);
       const id = await request();
@@ -165,11 +158,11 @@ describe("history ordering slice B", () => {
         notifications++;
         expect(session().pendingHistoryRequest).toBeNull();
         expect(session().messages.some((entry) => entry.id === "history")).toBe(true);
-        expect(session().transcript.rows).toContainEqual(expect.objectContaining({ kind: "user", text: "history" }));
-        expect(session().transcript.rows).toContainEqual(
+        expect(session().rows).toContainEqual(expect.objectContaining({ kind: "user", text: "history" }));
+        expect(session().rows).toContainEqual(
           expect.objectContaining({
             kind: "turn",
-            turn: expect.objectContaining({ summary: expect.objectContaining({ text: "live answer" }) }),
+            summary: expect.objectContaining({ text: "live answer" }),
           }),
         );
         expect(getAgentChatUsageLedgerTotal(session().usageLedger)).toEqual(beforeUsage);
@@ -180,13 +173,12 @@ describe("history ordering slice B", () => {
         unsubscribe();
       }
       expect(notifications).toBe(1);
-      expect(session().transcript.generation).toBe(7);
       expect(session().historyRequestGeneration).toBe(1);
       expect(isFinal ? session().messages.at(-1)?.content : session().streamingMessage?.content).toEqual(live.content);
       agentChatStore.getState().updateStreamingMessage(tabId, { id: "next", role: "assistant", content: "next flush" });
-      expect(session().transcript.rows.at(-1)).toMatchObject({
+      expect(session().rows.at(-1)).toMatchObject({
         kind: "turn",
-        turn: { summary: { text: "next flush" } },
+        summary: { text: "next flush" },
       });
     },
   );

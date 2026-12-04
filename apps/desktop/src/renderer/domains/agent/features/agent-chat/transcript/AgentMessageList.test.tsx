@@ -3,7 +3,7 @@ import { seedPreference } from "@renderer/domains/preferences/preference.testUti
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import type { DisplayRow, ToolCardModel, TurnDisplay } from "../../../chat/transcript/presentation.types";
+import type { TranscriptRow, TurnRow, UserRow } from "../../../chat/transcript/types";
 import { chatPreference } from "../../../queries/chatPreference";
 import { AgentMessageList } from "./AgentMessageList";
 
@@ -33,86 +33,32 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function user(id: string): Extract<DisplayRow, { kind: "user" }> {
+function user(id: string): UserRow {
   return { kind: "user", id, text: id };
 }
 
-const turn: TurnDisplay = {
+const turn: TurnRow = {
+  kind: "turn",
   id: "turn-layout",
   blocks: [],
   summary: { text: "Answer", thinking: [], isStreaming: false },
   isWorking: true,
-  timingContinues: false,
   workedDurationMs: null,
 };
 
 describe("AgentMessageList display routing and layout", () => {
-  it("retains unmatched and unresolved bodies without inventing success", () => {
-    const card: ToolCardModel = {
-      kind: "card",
-      sessionId: "parent",
-      callId: "orphan",
-      toolCall: { id: "orphan", name: "read", arguments: {} },
-      renderer: { kind: "generic" },
-      result: { text: "Unresolved body", isError: true },
-      executionState: "unknown",
-      presentationState: "unknown",
-      isError: true,
-      isPending: false,
-      isLive: false,
-    };
-    const rows: DisplayRow[] = [
-      {
-        kind: "unmatched",
-        id: "unmatched",
-        source: { id: "source", stability: "stable", origin: "live" },
-        toolName: "bash",
-        text: "Unmatched body",
-        isError: true,
-      },
-      { kind: "unresolved", id: "unresolved", callId: "orphan", card },
-      {
-        kind: "unresolved",
-        id: "empty",
-        callId: "empty",
-        card: { ...card, result: null, isError: false },
-      },
+  it("shows a tool result whose call is missing", () => {
+    const rows: TranscriptRow[] = [
+      { kind: "toolResult", id: "r", toolName: "bash", text: "Lone body", isError: false },
     ];
-    render(<AgentMessageList tabId="orphan-results" isActive presentation={{ rows }} />);
-    expect(screen.getByText("Unmatched body")).toBeTruthy();
-    expect(screen.getByText("Unresolved body")).toBeTruthy();
-    expect(screen.getAllByText(/read.*unknown/)).toHaveLength(2);
-    expect(screen.queryByText(/succeeded|completed/i)).toBeNull();
+    render(<AgentMessageList tabId="lone-result" isActive rows={rows} />);
+    expect(screen.getByText("Lone body")).toBeTruthy();
     expect(screen.queryByRole("progressbar")).toBeNull();
-  });
-
-  it("labels an unknown completion explicitly without a fabricated child target", () => {
-    const onOpen = vi.fn();
-    render(
-      <AgentMessageList
-        tabId="unknown-completion"
-        isActive
-        presentation={{
-          rows: [
-            {
-              kind: "completion",
-              id: "completion",
-              completion: { agentName: "Reviewer", outcome: "unknown", text: "sessionId=fake-child" },
-            },
-          ],
-        }}
-        onOpenCompletedSubagent={onOpen}
-      />,
-    );
-    expect(screen.getByText("Status unknown")).toBeTruthy();
-    expect(screen.getByText("Record unavailable")).toBeTruthy();
-    expect(screen.queryByRole("button")).toBeNull();
-    expect(onOpen).not.toHaveBeenCalled();
   });
 
   it("keeps pane-wide scrolling, fixed width, and top alignment", () => {
     seedPreference(chatPreference);
-    render(<AgentMessageList tabId="fixed" isActive presentation={{ rows: [user("Prompt")] }} />);
+    render(<AgentMessageList tabId="fixed" isActive rows={[user("Prompt")]} />);
     expect(getComputedStyle(screen.getByTestId("agent-message-scroll-container")).width).toBe("100%");
     const style = getComputedStyle(screen.getByTestId("agent-message-list-content"));
     expect(style.maxWidth).toBe("960px");
@@ -121,10 +67,10 @@ describe("AgentMessageList display routing and layout", () => {
   });
 
   it("renders only measured virtual model rows with model identities", () => {
-    const rows: DisplayRow[] = Array.from({ length: 20 }, (_, index) =>
-      index === 19 ? { kind: "turn", turn } : user(`user-${index}`),
+    const rows: TranscriptRow[] = Array.from({ length: 20 }, (_, index) =>
+      index === 19 ? turn : user(`user-${index}`),
     );
-    render(<AgentMessageList tabId="virtual" isActive presentation={{ rows }} />);
+    render(<AgentMessageList tabId="virtual" isActive rows={rows} />);
     expect(screen.getByText("user-0").closest("[data-index]")?.getAttribute("data-index")).toBe("0");
     expect(screen.queryByText("user-1")).toBeNull();
     expect(screen.getByTestId("agent-turn").closest("[data-index]")?.getAttribute("data-index")).toBe("19");
@@ -135,34 +81,23 @@ describe("AgentMessageList display routing and layout", () => {
   });
 
   it("hides the footer spinner for a working turn, but keeps compaction and pre-chunk feedback", () => {
-    const view = render(
-      <AgentMessageList
-        tabId="working"
-        isActive
-        presentation={{ rows: [{ kind: "turn", turn }] }}
-        workingLabel="working…"
-      />,
-    );
+    const view = render(<AgentMessageList tabId="working" isActive rows={[turn]} workingLabel="working…" />);
     expect(screen.queryByTestId("agent-turn-working-indicator")).toBeNull();
-    view.rerender(
-      <AgentMessageList tabId="working" isActive presentation={{ rows: [user("Prompt")] }} workingLabel="Compacting" />,
-    );
+    view.rerender(<AgentMessageList tabId="working" isActive rows={[user("Prompt")]} workingLabel="Compacting" />);
     expect(screen.getByText("Compacting")).toBeTruthy();
-    view.rerender(
-      <AgentMessageList tabId="working" isActive presentation={{ rows: [user("Prompt")] }} workingLabel="working…" />,
-    );
+    view.rerender(<AgentMessageList tabId="working" isActive rows={[user("Prompt")]} workingLabel="working…" />);
     expect(screen.getByText("working…")).toBeTruthy();
   });
 
   it("keeps queue-only content and empty help gating", () => {
-    const view = render(<AgentMessageList tabId="empty" isActive presentation={{ rows: [] }} showTip />);
+    const view = render(<AgentMessageList tabId="empty" isActive rows={[]} showTip />);
     expect(screen.getAllByTestId("agent-chat-empty-help")).toHaveLength(1);
     expect(screen.getByTestId("agent-chat-empty-help").textContent).toMatch(/^\S+ \S+/);
     view.rerender(
       <AgentMessageList
         tabId="empty"
         isActive
-        presentation={{ rows: [] }}
+        rows={[]}
         queuedMessages={{ steering: ["queued steering"], followUp: ["queued followup"] }}
       />,
     );
@@ -170,12 +105,7 @@ describe("AgentMessageList display routing and layout", () => {
     expect(screen.getByText("queued steering")).toBeTruthy();
     expect(screen.getByText("queued followup")).toBeTruthy();
     view.rerender(
-      <AgentMessageList
-        tabId="empty"
-        isActive
-        presentation={{ rows: [] }}
-        queuedMessages={{ steering: [], followUp: [] }}
-      />,
+      <AgentMessageList tabId="empty" isActive rows={[]} queuedMessages={{ steering: [], followUp: [] }} />,
     );
     expect(screen.getByTestId("agent-chat-empty-state")).toBeTruthy();
   });
@@ -186,7 +116,7 @@ describe("AgentMessageList display routing and layout", () => {
       return 1;
     });
     vi.stubGlobal("cancelAnimationFrame", vi.fn());
-    const view = render(<AgentMessageList tabId="growth" isActive presentation={{ rows: [user("grow")] }} />);
+    const view = render(<AgentMessageList tabId="growth" isActive rows={[user("grow")]} />);
     const element = screen.getByTestId("agent-message-scroll-container");
     Object.defineProperties(element, {
       clientHeight: { value: 80, configurable: true },
@@ -194,16 +124,12 @@ describe("AgentMessageList display routing and layout", () => {
       scrollTop: { value: 320, writable: true, configurable: true },
     });
     Object.defineProperty(element, "scrollHeight", { value: 500, configurable: true });
-    view.rerender(
-      <AgentMessageList tabId="growth" isActive presentation={{ rows: [{ ...user("grow"), text: "Grown" }] }} />,
-    );
+    view.rerender(<AgentMessageList tabId="growth" isActive rows={[{ ...user("grow"), text: "Grown" }]} />);
     expect(element.scrollTop).toBe(500);
     fireEvent.scroll(element); // consume the programmatic scroll
     element.scrollTop = 20;
     fireEvent.scroll(element);
-    view.rerender(
-      <AgentMessageList tabId="growth" isActive presentation={{ rows: [{ ...user("grow"), text: "Grown again" }] }} />,
-    );
+    view.rerender(<AgentMessageList tabId="growth" isActive rows={[{ ...user("grow"), text: "Grown again" }]} />);
     expect(element.scrollTop).toBe(20);
   });
 
@@ -215,9 +141,7 @@ describe("AgentMessageList display routing and layout", () => {
     vi.stubGlobal("cancelAnimationFrame", vi.fn());
 
     const initialMessages = [user("first"), user("second")];
-    const { rerender } = render(
-      <AgentMessageList tabId="tab-manual-scroll" isActive presentation={{ rows: initialMessages }} />,
-    );
+    const { rerender } = render(<AgentMessageList tabId="tab-manual-scroll" isActive rows={initialMessages} />);
     const scrollContainer = screen.getByTestId("agent-message-scroll-container") as HTMLDivElement;
     Object.defineProperties(scrollContainer, {
       clientHeight: { value: 80, configurable: true },
@@ -227,13 +151,7 @@ describe("AgentMessageList display routing and layout", () => {
     // The user scrolls to the top of the transcript (away from the bottom).
     fireEvent.scroll(scrollContainer);
 
-    rerender(
-      <AgentMessageList
-        tabId="tab-manual-scroll"
-        isActive
-        presentation={{ rows: [...initialMessages, user("third")] }}
-      />,
-    );
+    rerender(<AgentMessageList tabId="tab-manual-scroll" isActive rows={[...initialMessages, user("third")]} />);
 
     expect(scrollContainer.scrollTop).toBe(0);
   });
@@ -249,9 +167,7 @@ describe("AgentMessageList display routing and layout", () => {
     const thirdMessage = user("thirdMessage");
     const fourthMessage = user("fourthMessage");
 
-    const { rerender } = render(
-      <AgentMessageList tabId="tab-switch-back" isActive={false} presentation={{ rows: initialMessages }} />,
-    );
+    const { rerender } = render(<AgentMessageList tabId="tab-switch-back" isActive={false} rows={initialMessages} />);
 
     const scrollContainer = screen.getByTestId("agent-message-scroll-container") as HTMLDivElement;
     Object.defineProperties(scrollContainer, {
@@ -262,19 +178,11 @@ describe("AgentMessageList display routing and layout", () => {
 
     // Content arrives while the tab is still inactive: the hidden surface must
     // not scroll (the activation scroll on switch-back handles it).
-    rerender(
-      <AgentMessageList
-        tabId="tab-switch-back"
-        isActive={false}
-        presentation={{ rows: [...initialMessages, thirdMessage] }}
-      />,
-    );
+    rerender(<AgentMessageList tabId="tab-switch-back" isActive={false} rows={[...initialMessages, thirdMessage]} />);
     expect(scrollContainer.scrollTop).toBe(0);
 
     // Switch back: the activation scroll lands at the (estimated) bottom.
-    rerender(
-      <AgentMessageList tabId="tab-switch-back" isActive presentation={{ rows: [...initialMessages, thirdMessage] }} />,
-    );
+    rerender(<AgentMessageList tabId="tab-switch-back" isActive rows={[...initialMessages, thirdMessage]} />);
     expect(scrollContainer.scrollTop).toBe(1000);
 
     // The browser dispatches the scroll event for the programmatic scroll; in
@@ -285,11 +193,7 @@ describe("AgentMessageList display routing and layout", () => {
 
     // A new message arrives while the tab is active and pinned.
     rerender(
-      <AgentMessageList
-        tabId="tab-switch-back"
-        isActive
-        presentation={{ rows: [...initialMessages, thirdMessage, fourthMessage] }}
-      />,
+      <AgentMessageList tabId="tab-switch-back" isActive rows={[...initialMessages, thirdMessage, fourthMessage]} />,
     );
 
     // The pin must survive the programmatic scroll event; the list re-scrolls
@@ -306,9 +210,7 @@ describe("AgentMessageList display routing and layout", () => {
 
     const messages = [user("first"), user("second")];
 
-    const { rerender } = render(
-      <AgentMessageList tabId="tab-noop-activation" isActive={false} presentation={{ rows: messages }} />,
-    );
+    const { rerender } = render(<AgentMessageList tabId="tab-noop-activation" isActive={false} rows={messages} />);
 
     const scrollContainer = screen.getByTestId("agent-message-scroll-container") as HTMLDivElement;
     Object.defineProperties(scrollContainer, {
@@ -321,7 +223,7 @@ describe("AgentMessageList display routing and layout", () => {
 
     // Switch back while already at the bottom: the activation scroll must not
     // leave a programmatic marker behind for the next user scroll.
-    rerender(<AgentMessageList tabId="tab-noop-activation" isActive presentation={{ rows: messages }} />);
+    rerender(<AgentMessageList tabId="tab-noop-activation" isActive rows={messages} />);
     expect(scrollContainer.scrollTop).toBe(320);
 
     // The user scrolls up; this must be evaluated as a user scroll (pinned=false).
@@ -330,9 +232,7 @@ describe("AgentMessageList display routing and layout", () => {
 
     // A message arriving while the user is away from the bottom must not yank
     // the view back to the bottom.
-    rerender(
-      <AgentMessageList tabId="tab-noop-activation" isActive presentation={{ rows: [...messages, user("third")] }} />,
-    );
+    rerender(<AgentMessageList tabId="tab-noop-activation" isActive rows={[...messages, user("third")]} />);
 
     expect(scrollContainer.scrollTop).toBe(200);
   });
@@ -346,7 +246,7 @@ describe("AgentMessageList display routing and layout", () => {
 
     const messages = [user("first"), user("second")];
 
-    const { rerender } = render(<AgentMessageList tabId="tab-scroll" isActive presentation={{ rows: messages }} />);
+    const { rerender } = render(<AgentMessageList tabId="tab-scroll" isActive rows={messages} />);
 
     const scrollContainer = screen.getByTestId("agent-message-scroll-container") as HTMLDivElement;
     Object.defineProperties(scrollContainer, {
@@ -357,9 +257,7 @@ describe("AgentMessageList display routing and layout", () => {
 
     Object.defineProperty(scrollContainer, "scrollHeight", { value: 160, configurable: true });
 
-    rerender(
-      <AgentMessageList tabId="tab-scroll" isActive presentation={{ rows: messages }} workingLabel="working…" />,
-    );
+    rerender(<AgentMessageList tabId="tab-scroll" isActive rows={messages} workingLabel="working…" />);
 
     expect(scrollContainer.scrollTop).toBe(160);
   });
@@ -374,7 +272,7 @@ describe("AgentMessageList display routing and layout", () => {
 
       const messages = [user("first"), user("second")];
 
-      render(<AgentMessageList tabId="tab-scroll-btn-hidden" isActive presentation={{ rows: messages }} />);
+      render(<AgentMessageList tabId="tab-scroll-btn-hidden" isActive rows={messages} />);
 
       const scrollContainer = screen.getByTestId("agent-message-scroll-container") as HTMLDivElement;
       Object.defineProperties(scrollContainer, {
@@ -396,7 +294,7 @@ describe("AgentMessageList display routing and layout", () => {
 
       const messages = [user("first"), user("second")];
 
-      render(<AgentMessageList tabId="tab-scroll-btn-visible" isActive presentation={{ rows: messages }} />);
+      render(<AgentMessageList tabId="tab-scroll-btn-visible" isActive rows={messages} />);
 
       const scrollContainer = screen.getByTestId("agent-message-scroll-container") as HTMLDivElement;
       Object.defineProperties(scrollContainer, {
@@ -418,9 +316,7 @@ describe("AgentMessageList display routing and layout", () => {
 
       const messages = [user("first"), user("second")];
 
-      const { rerender } = render(
-        <AgentMessageList tabId="tab-scroll-btn-click" isActive presentation={{ rows: messages }} />,
-      );
+      const { rerender } = render(<AgentMessageList tabId="tab-scroll-btn-click" isActive rows={messages} />);
 
       const scrollContainer = screen.getByTestId("agent-message-scroll-container") as HTMLDivElement;
       Object.defineProperties(scrollContainer, {
@@ -438,13 +334,7 @@ describe("AgentMessageList display routing and layout", () => {
 
       // The click re-pins: content arriving while pinned keeps the list at the bottom.
       Object.defineProperty(scrollContainer, "scrollHeight", { value: 500, configurable: true });
-      rerender(
-        <AgentMessageList
-          tabId="tab-scroll-btn-click"
-          isActive
-          presentation={{ rows: [...messages, user("third")] }}
-        />,
-      );
+      rerender(<AgentMessageList tabId="tab-scroll-btn-click" isActive rows={[...messages, user("third")]} />);
       expect(scrollContainer.scrollTop).toBe(500);
     });
 
@@ -457,7 +347,7 @@ describe("AgentMessageList display routing and layout", () => {
 
       const messages = [user("first"), user("second")];
 
-      render(<AgentMessageList tabId="tab-scroll-manual-back" isActive presentation={{ rows: messages }} />);
+      render(<AgentMessageList tabId="tab-scroll-manual-back" isActive rows={messages} />);
 
       const scrollContainer = screen.getByTestId("agent-message-scroll-container") as HTMLDivElement;
       Object.defineProperties(scrollContainer, {
@@ -474,7 +364,7 @@ describe("AgentMessageList display routing and layout", () => {
     });
 
     it("is not rendered when there are no messages", () => {
-      render(<AgentMessageList tabId="tab-scroll-btn-empty" isActive presentation={{ rows: [] }} />);
+      render(<AgentMessageList tabId="tab-scroll-btn-empty" isActive rows={[]} />);
 
       expect(screen.queryByTestId("scroll-to-bottom-button")).toBeNull();
     });

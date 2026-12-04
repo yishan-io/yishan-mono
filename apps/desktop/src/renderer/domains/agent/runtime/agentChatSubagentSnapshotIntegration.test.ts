@@ -77,7 +77,7 @@ describe("live detail integration (slice B)", () => {
     await startAgentChatSession("child");
     const seeded = store().sessionsByTabId.child;
     expect(seeded?.messages).toBe(snapshot?.messages);
-    expect(seeded?.transcript).toBe(snapshot?.transcript);
+    expect(seeded?.rows).toBe(snapshot?.rows);
     expect(seeded).toMatchObject({
       subagentSnapshotBinding: { parentSessionId: "parent-session", childSessionId: "child" },
       hasLoadedMessages: true,
@@ -94,8 +94,7 @@ describe("live detail integration (slice B)", () => {
     const unsubscribe = agentChatStore.subscribe((state) => {
       if (state.sessionsByTabId["parent-session"]?.subagentSnapshots.child)
         observed.push(
-          state.sessionsByTabId.child?.transcript ===
-            state.sessionsByTabId["parent-session"].subagentSnapshots.child.transcript,
+          state.sessionsByTabId.child?.rows === state.sessionsByTabId["parent-session"].subagentSnapshots.child.rows,
         );
     });
     applySubagentLiveTranscripts(
@@ -125,7 +124,7 @@ describe("live detail integration (slice B)", () => {
     store().removeSession("child");
     addSubagentView("child", "parent-session");
     await startAgentChatSession("child");
-    expect(store().sessionsByTabId.child?.transcript).toBe(parent.subagentSnapshots.child?.transcript);
+    expect(store().sessionsByTabId.child?.rows).toBe(parent.subagentSnapshots.child?.rows);
     expect(store().sessionsByTabId.child?.thinkingLevel).toBe("high");
     applySubagentLiveTranscripts("parent-session", [{ childSessionId: "child", messages: [] }]);
     expect(store().sessionsByTabId.child?.thinkingLevel).toBe("high");
@@ -161,7 +160,7 @@ describe("final cache-only reopen regressions", () => {
     ]);
     if (boundary === "endedAt") store().setSubagentSessionEndedAt("parent-session", 100);
     else store().setSessionError("parent-session", "disconnected");
-    expect(store().sessionsByTabId["parent-session"]?.transcript.childRuns?.get("child")).toBeUndefined();
+    expect(store().sessionsByTabId["parent-session"]?.subagentRuns.child).toBeUndefined();
     expect(store().sessionsByTabId["parent-session"]?.finishedSubagents).toEqual([]);
     addSubagentView("child", "parent-session");
     await startAgentChatSession("child");

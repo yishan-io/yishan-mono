@@ -212,28 +212,11 @@ describe("real store → transcript Pane → model rows", () => {
       { id: "ownerless", role: "toolResult", toolCallId: "unowned-call", toolName: "read", content: "Ownerless body" },
       missingContent,
     ]);
-    // A lifecycle record without an outcome has neither result content nor execution state.
-    store().appendMessage(PARENT_TAB, {
-      id: "unknown-child",
-      role: "custom",
-      customType: "pi-subagent-child",
-      display: false,
-      content: "",
-      details: {
-        event: "completed",
-        childSessionId: "unknown-child",
-        parentToolCallId: "unknown-call",
-        agentId: "unknown-agent",
-        agentName: "Unknown agent",
-      },
-    });
     store().setSessionState(PARENT_TAB, "idle");
     renderPane();
     expect(screen.getByText("No call ID body")).toBeTruthy();
     expect(screen.getByText("Ownerless body")).toBeTruthy();
-    // Pi toolResult itself supplies terminal success, regardless of content availability.
-    expect(screen.getAllByText(/read.*succeeded/)).toHaveLength(2);
-    expect(screen.getByText(/tool.*unknown/)).toBeTruthy();
+    expect(screen.getAllByText("read")).toHaveLength(2);
     expect(screen.queryByTestId("agent-turn")).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
@@ -349,6 +332,6 @@ describe("real store → transcript Pane → model rows", () => {
     fireEvent.click(screen.getByText("child-owner.ts"));
     expect(screen.getByText("Child output")).toBeTruthy();
     expect(getSession("foreign").hasLoadedMessages).toBe(false);
-    expect(getSession("detail").presentation).toBe(getSession().subagentSnapshots["actual-child"]?.presentation);
+    expect(getSession("detail").rows).toBe(getSession().subagentSnapshots["actual-child"]?.rows);
   });
 });

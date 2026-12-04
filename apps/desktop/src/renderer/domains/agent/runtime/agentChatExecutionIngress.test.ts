@@ -7,7 +7,7 @@ import { disposeAgentChatStreamBuffer, peekAgentChatStreamMessage } from "./agen
 
 const store = () => agentChatStore.getState();
 const session = () => store().sessionsByTabId.tab;
-const call = (id: string) => session()?.transcript.toolCalls.get("session")?.get(id);
+const execution = (id: string) => session()?.toolExecutions[id];
 const send = (event: Record<string, unknown>) =>
   handleAgentPiEvent({ tabId: "tab", sessionId: "session", workspaceId: "workspace", event });
 const tool = (id: string): AgentContentBlock => ({ type: "toolCall", id, name: "read", arguments: {} });
@@ -45,10 +45,10 @@ it.each(["turn_end", "agent_settled", "session_end"])(
     });
     expect(peekAgentChatStreamMessage("tab")).not.toBeNull();
     send({ type });
-    expect(call("running")?.executionState).toBe(type === "session_end" ? "interrupted" : "unknown");
-    expect(call("ownerless")?.executionState).toBe(type === "session_end" ? "interrupted" : "unknown");
-    expect(call("terminal")?.executionState).toBe("succeeded");
-    expect(call("cold")?.executionState).toBe("unknown");
+    expect(execution("running")).toBe(type === "session_end" ? "interrupted" : undefined);
+    expect(execution("ownerless")).toBe(type === "session_end" ? "interrupted" : undefined);
+    expect(execution("terminal")).toBe("succeeded");
+    expect(execution("cold")).toBeUndefined();
     expect(peekAgentChatStreamMessage("tab")).toBeNull();
     expect(session()?.isTurnActive).toBe(false);
     expect(session()?.streamingMessage).toBeNull();
@@ -58,13 +58,13 @@ it.each(["turn_end", "agent_settled", "session_end"])(
     if (type === "turn_end") expect(active?.durationMs).toBe(50);
     expect(
       session()
-        ?.transcript.rows.filter((row) => row.kind === "turn")
-        .every((row) => !row.turn.isWorking),
+        ?.rows.filter((row) => row.kind === "turn")
+        .every((row) => !row.isWorking),
     ).toBe(true);
     if (type === "session_end" || type === "agent_settled") expect(session()?.state).toBe("idle");
-    const settledSource = call("running")?.execution?.source.id;
+    const settled = execution("running");
     send({ type });
-    expect(call("running")?.execution?.source.id).toBe(settledSource);
+    expect(execution("running")).toBe(settled);
     vi.advanceTimersByTime(1000);
     expect(session()?.streamingMessage).toBeNull();
   },
@@ -74,6 +74,6 @@ it("does not leave a working model when the process dies with an active stream a
   send({ type: "message_start", message: { id: "partial", role: "assistant", content: "partial" } });
   store().setSessionError("tab", "previous error");
   send({ type: "session_end" });
-  expect(session()?.transcript.rows.at(-1)).toMatchObject({ kind: "turn", turn: { isWorking: false } });
+  expect(session()?.rows.at(-1)).toMatchObject({ kind: "turn", isWorking: false });
   expect(session()?.isTurnActive).toBe(false);
 });

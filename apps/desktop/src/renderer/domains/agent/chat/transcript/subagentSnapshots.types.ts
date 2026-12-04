@@ -1,6 +1,5 @@
 import type { AgentMessage, AgentModel } from "../agentChatTypes";
-import type { TranscriptDisplay } from "./presentation.types";
-import type { TranscriptState } from "./types";
+import type { TranscriptRow } from "./types";
 
 /** Validated live child transcript and its explicitly reported metadata. */
 export type SubagentLiveTranscript = {
@@ -11,10 +10,9 @@ export type SubagentLiveTranscript = {
   status?: "queued" | "starting" | "running";
 };
 
-/** One bounded child window and its snapshot-only projection. */
+/** One bounded child window and what it shows. */
 export type SubagentSnapshot = SubagentLiveTranscript & {
-  transcript: TranscriptState;
-  presentation: TranscriptDisplay;
+  rows: readonly TranscriptRow[];
   activity: "unknown" | "running" | "terminal" | "interrupted";
 };
 
