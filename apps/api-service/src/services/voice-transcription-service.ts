@@ -1,10 +1,4 @@
-import { and, eq, gte, sql } from "drizzle-orm";
-
-import type { AppDb } from "@/db/client";
-import type { OrganizationMemberRole, OrganizationPlan } from "@/db/schema";
-import { organizations, voiceUsageActivities } from "@/db/schema";
 import {
-  AppError,
   OrganizationNotFoundError,
   SpeechToTextInvalidAudioError,
   SpeechToTextNoSpeechDetectedError,
@@ -13,9 +7,10 @@ import {
   VoiceTranscriptionPlanRequiredError,
   VoiceTranscriptionQuotaExceededError,
 } from "@/errors";
-import { newId } from "@/lib/id";
 import type { OrganizationService } from "@/services/organization-service";
 import { assertOrganizationMember } from "@/services/shared/assertOrganizationMember";
+import type { Stores } from "@/store";
+import type { OrganizationMemberRole, OrganizationPlan, VoiceScope } from "@/store/types";
 import type { ServiceConfig } from "@/types";
 
 const OPENROUTER_API_BASE_URL = "https://openrouter.ai/api/v1";
@@ -84,7 +79,7 @@ type TranscribeInput = {
 
 export class VoiceTranscriptionService {
   constructor(
-    private readonly db: AppDb,
+    private readonly stores: Stores,
     private readonly config: ServiceConfig,
     private readonly organizationService: OrganizationService,
   ) {}
@@ -104,21 +99,14 @@ export class VoiceTranscriptionService {
       input.organizationRole,
     );
 
-    await this.assertQuotaAvailable(input);
+    const quota = await this.assertQuotaAvailable(input);
 
-    try {
-      const transcript = await this.transcribeAudio(input.audioData, input.audioFormat, input.prompt);
-      const optimizedText = await this.optimizeTranscript(transcript, input.prompt);
-      await this.recordUsage(input, "succeeded");
+    const transcript = await this.transcribeAudio(input.audioData, input.audioFormat, input.prompt);
+    const optimizedText = await this.optimizeTranscript(transcript, input.prompt);
+    // Only successful transcriptions count against the quota.
+    await this.stores.voiceQuota.add(this.scopeFor(input, quota.plan), this.currentMonth(), input.durationSeconds);
 
-      return {
-        transcript,
-        optimizedText,
-      };
-    } catch (error) {
-      await this.recordUsage(input, "failed", error instanceof AppError ? error.code : "VOICE_TRANSCRIPTION_FAILED");
-      throw error;
-    }
+    return { transcript, optimizedText };
   }
 
   async getUsage(input: {
@@ -156,12 +144,7 @@ export class VoiceTranscriptionService {
     actorUserId: string;
     organizationId: string;
   }): Promise<VoiceTranscriptionUsageView & { plan: Exclude<OrganizationPlan, "free"> }> {
-    const organizationRows = await this.db
-      .select({ plan: organizations.plan })
-      .from(organizations)
-      .where(eq(organizations.id, input.organizationId))
-      .limit(1);
-    const plan = organizationRows[0]?.plan;
+    const plan = await this.getPlan(input.organizationId);
 
     if (!plan) {
       throw new OrganizationNotFoundError(input.organizationId);
@@ -178,12 +161,7 @@ export class VoiceTranscriptionService {
     actorUserId: string;
     organizationId: string;
   }): Promise<VoiceTranscriptionUsageView> {
-    const organizationRows = await this.db
-      .select({ plan: organizations.plan })
-      .from(organizations)
-      .where(eq(organizations.id, input.organizationId))
-      .limit(1);
-    const plan = organizationRows[0]?.plan;
+    const plan = await this.getPlan(input.organizationId);
 
     if (!plan) {
       throw new OrganizationNotFoundError(input.organizationId);
@@ -212,38 +190,23 @@ export class VoiceTranscriptionService {
     input: { actorUserId: string; organizationId: string },
     plan: Exclude<OrganizationPlan, "free">,
   ): Promise<number> {
-    const monthStart = this.getMonthStart(new Date());
-    const filters = [
-      eq(voiceUsageActivities.organizationId, input.organizationId),
-      eq(voiceUsageActivities.status, "succeeded"),
-      gte(voiceUsageActivities.createdAt, monthStart),
-    ];
-
-    if (plan === "pro") {
-      filters.push(eq(voiceUsageActivities.userId, input.actorUserId));
-    }
-
-    const rows = await this.db
-      .select({ totalSeconds: sql<number>`coalesce(sum(${voiceUsageActivities.durationSeconds}), 0)::int` })
-      .from(voiceUsageActivities)
-      .where(and(...filters));
-
-    return rows[0]?.totalSeconds ?? 0;
+    return (await this.stores.voiceQuota.get(this.scopeFor(input, plan), this.currentMonth())).seconds;
   }
 
-  private getMonthStart(now: Date): Date {
-    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  private async getPlan(organizationId: string): Promise<OrganizationPlan | undefined> {
+    return (await this.stores.organizations.get(organizationId))?.plan;
   }
 
-  private async recordUsage(input: TranscribeInput, status: "succeeded" | "failed", errorCode?: string): Promise<void> {
-    await this.db.insert(voiceUsageActivities).values({
-      id: newId(),
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-      durationSeconds: input.durationSeconds,
-      status,
-      errorCode,
-    });
+  /** Pro quotas are per (org, user); premium quotas are shared by the org. */
+  private scopeFor(input: { actorUserId: string; organizationId: string }, plan: OrganizationPlan): VoiceScope {
+    return plan === "pro"
+      ? { orgId: input.organizationId, userId: input.actorUserId }
+      : { orgId: input.organizationId };
+  }
+
+  /** UTC month, yyyy-mm. */
+  private currentMonth(): string {
+    return new Date().toISOString().slice(0, 7);
   }
 
   private async transcribeAudio(audioData: string, audioFormat: string, prompt?: string): Promise<string> {

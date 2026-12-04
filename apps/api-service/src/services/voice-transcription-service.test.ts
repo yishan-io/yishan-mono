@@ -6,43 +6,32 @@ import {
   VoiceTranscriptionPlanRequiredError,
 } from "@/errors";
 import { VoiceTranscriptionService } from "@/services/voice-transcription-service";
+import { MemoryBlobBucket, createStores } from "@/store";
 import type { ServiceConfig } from "@/types";
 
 const config = {
   openrouterApiKey: "test-openrouter-key",
 } as ServiceConfig;
 
-function makeDb(plan: "free" | "pro" | "premium", usedSeconds = 0) {
-  const insertedValues: unknown[] = [];
-  let selectCalls = 0;
-  const db = {
-    insertedValues,
-    select: vi.fn(() => {
-      selectCalls += 1;
-      if (selectCalls === 1) {
-        return {
-          from: vi.fn(() => ({
-            where: vi.fn(() => ({
-              limit: vi.fn(async () => [{ plan }]),
-            })),
-          })),
-        };
-      }
+const MONTH = new Date().toISOString().slice(0, 7);
 
-      return {
-        from: vi.fn(() => ({
-          where: vi.fn(async () => [{ totalSeconds: usedSeconds }]),
-        })),
-      };
-    }),
-    insert: vi.fn(() => ({
-      values: vi.fn(async (values: unknown) => {
-        insertedValues.push(values);
-      }),
-    })),
-  };
-
-  return db;
+async function makeStores(plan: "free" | "pro" | "premium", usedSeconds = 0) {
+  const stores = createStores(new MemoryBlobBucket());
+  const now = new Date().toISOString();
+  await stores.organizations.create({
+    id: "org-1",
+    name: "Org",
+    plan,
+    createdByUserId: "user-1",
+    createdAt: now,
+    updatedAt: now,
+    members: [],
+    invites: [],
+  });
+  if (usedSeconds > 0) {
+    await stores.voiceQuota.add({ orgId: "org-1", userId: "user-1" }, MONTH, usedSeconds);
+  }
+  return stores;
 }
 
 const organizationService = {
@@ -51,7 +40,7 @@ const organizationService = {
 
 describe("VoiceTranscriptionService", () => {
   it("rejects empty audio files", async () => {
-    const service = new VoiceTranscriptionService(makeDb("pro") as never, config, organizationService);
+    const service = new VoiceTranscriptionService(await makeStores("pro"), config, organizationService);
 
     await expect(
       service.transcribe({
@@ -65,7 +54,7 @@ describe("VoiceTranscriptionService", () => {
   });
 
   it("blocks free organizations", async () => {
-    const service = new VoiceTranscriptionService(makeDb("free") as never, config, organizationService);
+    const service = new VoiceTranscriptionService(await makeStores("free"), config, organizationService);
 
     await expect(
       service.transcribe({
@@ -79,7 +68,7 @@ describe("VoiceTranscriptionService", () => {
   });
 
   it("returns monthly usage for paid organizations", async () => {
-    const service = new VoiceTranscriptionService(makeDb("pro", 90) as never, config, organizationService);
+    const service = new VoiceTranscriptionService(await makeStores("pro", 90), config, organizationService);
 
     await expect(
       service.getUsage({
@@ -94,7 +83,7 @@ describe("VoiceTranscriptionService", () => {
   });
 
   it("returns zero usage for free organizations", async () => {
-    const service = new VoiceTranscriptionService(makeDb("free") as never, config, organizationService);
+    const service = new VoiceTranscriptionService(await makeStores("free"), config, organizationService);
 
     await expect(
       service.getUsage({
@@ -108,7 +97,7 @@ describe("VoiceTranscriptionService", () => {
     });
   });
 
-  it("transcribes audio, optimizes it, and records usage", async () => {
+  it("transcribes audio, optimizes it, and adds the duration to the quota", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
@@ -123,8 +112,8 @@ describe("VoiceTranscriptionService", () => {
       });
     vi.stubGlobal("fetch", fetchMock);
 
-    const db = makeDb("pro");
-    const service = new VoiceTranscriptionService(db as never, config, organizationService);
+    const stores = await makeStores("pro");
+    const service = new VoiceTranscriptionService(stores, config, organizationService);
 
     const result = await service.transcribe({
       actorUserId: "user-1",
@@ -141,14 +130,11 @@ describe("VoiceTranscriptionService", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[0]?.[0]).toBe("https://openrouter.ai/api/v1/audio/transcriptions");
     expect(fetchMock.mock.calls[1]?.[0]).toBe("https://openrouter.ai/api/v1/chat/completions");
-    expect(db.insertedValues).toMatchObject([
-      {
-        organizationId: "org-1",
-        userId: "user-1",
-        durationSeconds: 120,
-        status: "succeeded",
-      },
-    ]);
+    // Pro quotas are per (org, user).
+    expect(await stores.voiceQuota.get({ orgId: "org-1", userId: "user-1" }, MONTH)).toEqual({
+      seconds: 120,
+      requests: 1,
+    });
 
     vi.unstubAllGlobals();
   });
@@ -160,8 +146,8 @@ describe("VoiceTranscriptionService", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const db = makeDb("pro");
-    const service = new VoiceTranscriptionService(db as never, config, organizationService);
+    const stores = await makeStores("pro");
+    const service = new VoiceTranscriptionService(stores, config, organizationService);
 
     await expect(
       service.transcribe({
@@ -172,15 +158,11 @@ describe("VoiceTranscriptionService", () => {
         durationSeconds: 3,
       }),
     ).rejects.toBeInstanceOf(SpeechToTextNoSpeechDetectedError);
-    expect(db.insertedValues).toMatchObject([
-      {
-        organizationId: "org-1",
-        userId: "user-1",
-        durationSeconds: 3,
-        status: "failed",
-        errorCode: "SPEECH_TO_TEXT_NO_SPEECH_DETECTED",
-      },
-    ]);
+    // Failed transcriptions do not count against the quota.
+    expect(await stores.voiceQuota.get({ orgId: "org-1", userId: "user-1" }, MONTH)).toEqual({
+      seconds: 0,
+      requests: 0,
+    });
 
     vi.unstubAllGlobals();
   });

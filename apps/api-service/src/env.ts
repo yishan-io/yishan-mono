@@ -28,16 +28,6 @@ function readEnv(c: Context, key: string): string | undefined {
   return bindings?.[key] ?? RUNTIME_ENV[key];
 }
 
-function readHyperdriveConnectionString(c: Context): string | undefined {
-  const bindings = c.env as { HYPERDRIVE?: { connectionString?: string } } | undefined;
-  return bindings?.HYPERDRIVE?.connectionString;
-}
-
-export function hasHyperdriveBinding(c: Context): boolean {
-  const bindings = c.env as { HYPERDRIVE?: unknown } | undefined;
-  return Boolean(bindings?.HYPERDRIVE);
-}
-
 function requireEnv(c: Context, key: string): string {
   const value = readEnv(c, key);
   if (!value) {
@@ -81,7 +71,6 @@ function buildServiceConfig(c: Context): ServiceConfig {
   const jwtAudience = readEnv(c, "JWT_AUDIENCE") ?? DEFAULT_JWT_AUDIENCE;
 
   return {
-    databaseUrl: readHyperdriveConnectionString(c) ?? requireEnv(c, "DATABASE_URL"),
     appBaseUrl,
     landingBaseUrl,
     relayUrl: readEnv(c, "RELAY_URL"),

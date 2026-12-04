@@ -38,7 +38,7 @@ function xmlUnescape(value: string): string {
 
 /**
  * BlobBucket over the R2 S3-compatible endpoint (SigV4, no SDK dependency).
- * Intended for offline tooling such as the Postgres -> R2 migration script.
+ * Intended for offline tooling that writes to R2 from outside a Worker.
  */
 export class S3BlobBucket implements BlobBucket {
   private readonly host: string;

@@ -7,13 +7,8 @@ import { injectRequestContext } from "@/middlewares/context";
 import { corsMiddleware } from "@/middlewares/cors";
 import { handleAppError } from "@/middlewares/error";
 import { authRouter } from "@/routes/auth";
-import { nodeRouter } from "@/routes/node";
 import { organizationRouter } from "@/routes/organization";
-import { organizationExportRouter } from "@/routes/organization-export";
-import { overviewRouter } from "@/routes/overview";
-import { projectRouter } from "@/routes/project";
 import { systemRouter } from "@/routes/system";
-import { tokenUsageRouter } from "@/routes/token-usage";
 import { userRouter } from "@/routes/user";
 import { voiceTranscriptionRouter } from "@/routes/voice-transcription";
 
@@ -31,11 +26,6 @@ app.route("/auth", authRouter);
 protectedRouter.use("/*", requireAuthUser);
 protectedRouter.route("/", userRouter);
 protectedRouter.route("/", organizationRouter);
-protectedRouter.route("/", organizationExportRouter);
-protectedRouter.route("/", nodeRouter);
-protectedRouter.route("/", projectRouter);
-protectedRouter.route("/", tokenUsageRouter);
-protectedRouter.route("/", overviewRouter);
 protectedRouter.route("/", voiceTranscriptionRouter);
 
 app.route("/", protectedRouter);

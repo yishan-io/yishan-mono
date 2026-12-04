@@ -10,7 +10,6 @@ export type OAuthProfile = {
 };
 
 export type ServiceConfig = {
-  databaseUrl: string;
   appBaseUrl: string;
   landingBaseUrl: string;
   relayUrl?: string;
