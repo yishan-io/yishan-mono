@@ -10,18 +10,12 @@ routes = [
 [observability]
 enabled = true
 
-[triggers]
-crons = ["0 3 * * *"]
-
-# ── Hyperdrive ──────────────────────────────────────────────
-# The Hyperdrive binding connects the Worker to Neon Postgres.
-# The `id` below must match the Hyperdrive config created via:
-#   wrangler hyperdrive create yishan-db --connection-string="<NEON_CONNECTION_STRING>"
-# `localConnectionString` is used only during `wrangler dev`.
-[[hyperdrive]]
-binding = "HYPERDRIVE"
-id = "1ea658ace38348609cf27570666c4c78"
-localConnectionString = "postgres://postgres:postgres@localhost:5432/yishan"
+# ── R2 ──────────────────────────────────────────────────────
+# Object store for users, orgs, auth tokens and voice usage (src/store).
+# Lifecycle rules on auth/session/ and auth/refresh/ expire old tokens.
+[[r2_buckets]]
+binding = "DATA"
+bucket_name = "yishan-data"
 
 # ── Worker Secrets ──────────────────────────────────────────
 # The following secrets must be set via `wrangler secret put <NAME>`:

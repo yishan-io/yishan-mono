@@ -41,12 +41,6 @@ jobs:
         working-directory: apps/api-service
         run: bun run test
 
-      - name: Run DB migrations (Neon)
-        working-directory: apps/api-service
-        run: bun run db:migrate
-        env:
-          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
-
       - name: Deploy to Cloudflare Workers
         working-directory: apps/api-service
         run: bun run deploy:worker

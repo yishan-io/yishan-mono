@@ -1,6 +1,6 @@
-import type { OrganizationMemberRole } from "@/db/schema";
 import { OrganizationMembershipRequiredError } from "@/errors";
 import type { OrganizationService } from "@/services/organization-service";
+import type { OrganizationMemberRole } from "@/store/types";
 
 /**
  * Throws `OrganizationMembershipRequiredError` if `userId` is not a member
@@ -8,7 +8,7 @@ import type { OrganizationService } from "@/services/organization-service";
  * requires authenticated org access.
  *
  * Pass `preResolvedRole` when the middleware has already verified membership
- * (e.g. `c.get("organizationRole")`), which avoids a redundant DB round-trip.
+ * (e.g. `c.get("organizationRole")`), which avoids a second store read.
  */
 export async function assertOrganizationMember(
   organizationService: OrganizationService,

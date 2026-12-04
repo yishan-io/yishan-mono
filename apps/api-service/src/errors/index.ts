@@ -201,6 +201,25 @@ export class NodeScopeUpdatePermissionRequiredError extends AppError {
   }
 }
 
+export class OrganizationDefaultDeleteNotAllowedError extends AppError {
+  constructor(organizationId: string) {
+    super(
+      "The default organization cannot be deleted",
+      StatusCodes.CONFLICT,
+      "ORGANIZATION_DEFAULT_DELETE_NOT_ALLOWED",
+      { organizationId },
+    );
+    this.name = "OrganizationDefaultDeleteNotAllowedError";
+  }
+}
+
+export class DataBucketMissingError extends AppError {
+  constructor() {
+    super("The DATA R2 bucket binding is not configured", StatusCodes.INTERNAL_SERVER_ERROR, "DATA_BUCKET_MISSING");
+    this.name = "DataBucketMissingError";
+  }
+}
+
 export class OrganizationMembershipRequiredError extends AppError {
   constructor() {
     super("You are not a member of this organization", StatusCodes.FORBIDDEN, "ORGANIZATION_MEMBERSHIP_REQUIRED");

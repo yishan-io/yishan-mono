@@ -1,47 +1,70 @@
-import { refreshTokens } from "@/db/schema";
+import { describe, expect, it } from "vitest";
+
 import { AuthService } from "@/services/auth-service";
+import { UserService } from "@/services/user-service";
+import { MemoryBlobBucket, createStores } from "@/store";
 import type { ServiceConfig } from "@/types";
-import { describe, expect, it, vi } from "vitest";
-
-const refreshTokenExpiry = new Date("2026-08-01T00:00:00Z");
-
-function createMockDb() {
-  const mockLimit = vi.fn().mockResolvedValue([{ id: "refresh-1", userId: "user-1", expiresAt: refreshTokenExpiry }]);
-  const mockWhere = vi.fn().mockReturnValue({ limit: mockLimit });
-  const mockFrom = vi.fn().mockReturnValue({ where: mockWhere });
-  const mockSelect = vi.fn().mockReturnValue({ from: mockFrom });
-  const mockInsert = vi.fn();
-  const mockUpdate = vi.fn();
-
-  return {
-    // biome-ignore lint/suspicious/noExplicitAny: mock DB for unit testing
-    db: { select: mockSelect, insert: mockInsert, update: mockUpdate } as any,
-    mockInsert,
-    mockUpdate,
-  };
-}
 
 const serviceConfig = {
   jwtAccessSecret: "test-access-secret",
   jwtAccessTtlSeconds: 900,
+  refreshTokenTtlDays: 30,
   jwtIssuer: "https://api.yishan.test",
   jwtAudience: "api-service",
 } as ServiceConfig;
 
-describe("AuthService.refreshApiTokens", () => {
-  it("retains the existing refresh token and expiry", async () => {
-    const mock = createMockDb();
-    const service = new AuthService(mock.db, serviceConfig, {} as never);
+function setup() {
+  const stores = createStores(new MemoryBlobBucket());
+  const users = new UserService(stores);
+  return { stores, service: new AuthService(stores, serviceConfig, users) };
+}
 
-    const result = await service.refreshApiTokens("existing-refresh-token");
+async function seedUser(stores: ReturnType<typeof createStores>) {
+  const now = new Date().toISOString();
+  await stores.users.createIfAbsent({
+    id: "user-1",
+    email: "a@x.io",
+    name: "A",
+    avatarUrl: null,
+    createdAt: now,
+    updatedAt: now,
+  });
+}
 
-    expect(result).toEqual(
+describe("AuthService", () => {
+  it("refresh keeps the refresh token and its expiry and signs for the same user", async () => {
+    const { service } = setup();
+    const issued = await service.issueApiTokens("user-1");
+
+    const refreshed = await service.refreshApiTokens(issued.refreshToken);
+
+    expect(refreshed).toEqual(
       expect.objectContaining({
-        refreshToken: "existing-refresh-token",
-        refreshTokenExpiresAt: refreshTokenExpiry.toISOString(),
+        refreshToken: issued.refreshToken,
+        refreshTokenExpiresAt: issued.refreshTokenExpiresAt,
       }),
     );
-    expect(mock.mockInsert).not.toHaveBeenCalled();
-    expect(mock.mockUpdate).not.toHaveBeenCalledWith(refreshTokens);
+    expect(await service.getUserFromAccessToken(refreshed?.accessToken ?? "")).toEqual({ id: "user-1" });
+  });
+
+  it("rejects unknown and revoked refresh tokens", async () => {
+    const { service } = setup();
+    const issued = await service.issueApiTokens("user-1");
+
+    expect(await service.refreshApiTokens("unknown")).toBeNull();
+    await service.revokeApiRefreshToken(issued.refreshToken);
+    expect(await service.refreshApiTokens(issued.refreshToken)).toBeNull();
+  });
+
+  it("resolves a web session to its user until it is invalidated", async () => {
+    const { stores, service } = setup();
+    await seedUser(stores);
+    const session = await service.createWebSession("user-1", 30);
+
+    expect(await service.getSessionUserByToken(session.token)).toEqual(
+      expect.objectContaining({ id: "user-1", email: "a@x.io" }),
+    );
+    await service.invalidateWebSession(session.token);
+    expect(await service.getSessionUserByToken(session.token)).toBeNull();
   });
 });

@@ -1,70 +1,90 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { OrganizationService } from "@/services/organization-service";
 import { UserService } from "@/services/user-service";
+import { MemoryBlobBucket, createStores } from "@/store";
+import type { OAuthProfile } from "@/types";
 
-function makePersonalLocalTaskKeyDb(options: { existingKey?: string; counter?: number } = {}) {
-  const lockUser = vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([{ id: "user-1" }]) });
-  const select = vi
-    .fn()
-    .mockReturnValueOnce({
-      from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ for: lockUser }) }),
-    })
-    .mockReturnValueOnce({
-      from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          limit: vi.fn().mockResolvedValue(options.existingKey ? [{ key: options.existingKey }] : []),
-        }),
-      }),
-    });
-  const insert = vi
-    .fn()
-    .mockReturnValueOnce({
-      values: vi.fn().mockReturnValue({
-        onConflictDoUpdate: vi
-          .fn()
-          .mockReturnValue({ returning: vi.fn().mockResolvedValue([{ lastAllocatedNumber: options.counter ?? 1 }]) }),
-      }),
-    })
-    .mockReturnValueOnce({ values: vi.fn().mockResolvedValue(undefined) });
-  const transaction = vi
-    .fn()
-    .mockImplementation((operation: (tx: unknown) => unknown) => operation({ select, insert }));
-
-  // biome-ignore lint/suspicious/noExplicitAny: mock DB for unit testing
-  return { db: { transaction } as any, insert, lockUser };
+function setup() {
+  const stores = createStores(new MemoryBlobBucket());
+  const users = new UserService(stores);
+  const organizations = new OrganizationService(stores);
+  users.setOrganizationService(organizations);
+  return { stores, users, organizations };
 }
 
-describe("UserService.allocatePersonalLocalTaskKey", () => {
-  it("locks the authenticated user before allocating to serialize concurrent personal requests", async () => {
-    const { db, lockUser } = makePersonalLocalTaskKeyDb();
-    const service = new UserService(db);
+const github: OAuthProfile = {
+  provider: "github",
+  providerUserId: "gh-1",
+  email: "A@X.io",
+  emailVerified: true,
+  name: "A",
+  avatarUrl: null,
+};
 
-    await service.allocatePersonalLocalTaskKey({ actorUserId: "user-1", localTaskId: "task-1" });
+describe("UserService.resolveUserIdForOAuthProfile", () => {
+  it("creates the user once and gives them one default organization", async () => {
+    const { stores, users, organizations } = setup();
 
-    expect(lockUser).toHaveBeenCalledWith("update");
+    const first = await users.resolveUserIdForOAuthProfile(github);
+    const second = await users.resolveUserIdForOAuthProfile(github);
+
+    expect(second).toBe(first);
+    const orgs = await organizations.getOrganizationsForUser(first);
+    expect(orgs).toHaveLength(1);
+    expect(orgs[0]?.members).toEqual([expect.objectContaining({ userId: first, role: "owner" })]);
+    expect((await stores.users.get(first))?.defaultOrganizationId).toBe(orgs[0]?.id);
   });
 
-  it("is idempotent for a user's Local Task ID", async () => {
-    const { db, insert } = makePersonalLocalTaskKeyDb({ existingKey: "PERS-3" });
-    const service = new UserService(db);
+  it("keeps the user id when the same email signs in with another provider", async () => {
+    const { users } = setup();
+    const first = await users.resolveUserIdForOAuthProfile(github);
 
-    await expect(
-      service.allocatePersonalLocalTaskKey({ actorUserId: "user-1", localTaskId: "task-1" }),
-    ).resolves.toEqual({
-      key: "PERS-3",
+    const google = await users.resolveUserIdForOAuthProfile({
+      ...github,
+      provider: "google",
+      providerUserId: "g-1",
+      email: "a@x.io",
     });
-    expect(insert).not.toHaveBeenCalled();
+
+    expect(google).toBe(first);
   });
 
-  it("allocates PERS keys from the authenticated user's counter", async () => {
-    const { db, insert } = makePersonalLocalTaskKeyDb({ counter: 2 });
-    const service = new UserService(db);
-
-    await expect(
-      service.allocatePersonalLocalTaskKey({ actorUserId: "user-1", localTaskId: "task-2" }),
-    ).resolves.toEqual({
-      key: "PERS-2",
+  it("keeps a seeded user's id and organization (found by email, no OAuth link yet)", async () => {
+    const { stores, users, organizations } = setup();
+    const now = new Date().toISOString();
+    await stores.users.createIfAbsent({
+      id: "seeded",
+      email: "a@x.io",
+      name: "A",
+      avatarUrl: null,
+      defaultOrganizationId: "org-old",
+      createdAt: now,
+      updatedAt: now,
     });
-    expect(insert).toHaveBeenCalledTimes(2);
+    await stores.identities.linkEmailIfAbsent("a@x.io", "seeded");
+    await stores.organizations.create({
+      id: "org-old",
+      name: "Old",
+      plan: "pro",
+      createdByUserId: "seeded",
+      createdAt: now,
+      updatedAt: now,
+      members: [{ userId: "seeded", role: "owner", name: "A", email: "a@x.io", avatarUrl: null, joinedAt: now }],
+      invites: [],
+    });
+    await stores.organizations.addUserOrganization("seeded", "org-old");
+
+    expect(await users.resolveUserIdForOAuthProfile(github)).toBe("seeded");
+    expect((await organizations.getOrganizationsForUser("seeded")).map((o) => o.id)).toEqual(["org-old"]);
+  });
+
+  it("refreshes name and avatar on later logins", async () => {
+    const { users } = setup();
+    const id = await users.resolveUserIdForOAuthProfile(github);
+
+    await users.resolveUserIdForOAuthProfile({ ...github, name: "B", avatarUrl: "https://a/b.png" });
+
+    expect(await users.getById(id)).toEqual({ id, email: "A@X.io", name: "B", avatarUrl: "https://a/b.png" });
   });
 });
