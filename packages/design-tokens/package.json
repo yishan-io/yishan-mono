@@ -23,5 +23,5 @@
     "@emotion/styled": "^11.14.0",
     "@mui/material": "^9.0.0"
   },
-  "license": "Elastic-2.0"
+  "license": "MIT"
 }

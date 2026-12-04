@@ -10,5 +10,5 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "biome check src"
   },
-  "license": "Elastic-2.0"
+  "license": "MIT"
 }
