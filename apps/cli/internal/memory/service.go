@@ -70,7 +70,7 @@ func (s *Service) ReconcileWithTaskContexts(
 	refs []index.WorkspaceRef,
 	taskContexts []index.TaskContextRef,
 ) (index.ReconcileResult, error) {
-	result, err := s.db.ReconcileWithTaskContexts(refs, taskContexts)
+	result, err := s.db.Reconcile(index.ReconcileInput{Workspaces: refs, TaskContexts: taskContexts})
 	if err != nil {
 		return index.ReconcileResult{}, err
 	}
@@ -104,6 +104,9 @@ func (s *Service) OnFileChanged(filePath string, worktreePath string, projectID 
 		return s.db.IndexTaskContextFileOnDisk(filePath, taskContext, documentType)
 	}
 	contextRoot := index.ResolveContextRoot(worktreePath)
+	if index.IsEntryPath(filePath, contextRoot) {
+		return s.db.IndexEntryFile(filePath, index.ProjectEntryDir(contextRoot, projectID))
+	}
 	if index.IsTopLevelTaskContextPath(filePath, contextRoot) || s.isManagedTaskContextPath(filePath) ||
 		!shouldIndexPath(filePath) {
 		return nil

@@ -26,7 +26,7 @@ func TestDB_UpsertAndGet(t *testing.T) {
 		Path:        "/ctx/MEMORY.md",
 		ProjectPath: "/ctx",
 		ProjectID:   "proj-1",
-		Type:        FileTypeMemory,
+		Type:        FileTypeDoc,
 		Body:        "# Project Memory\n",
 		Fingerprint: "abc123",
 		IndexedAt:   1000,
@@ -39,7 +39,7 @@ func TestDB_UpsertAndGet(t *testing.T) {
 	if err != nil || !found {
 		t.Fatalf("GetByPath: found=%v err=%v", found, err)
 	}
-	if got.ProjectID != "proj-1" || got.Type != FileTypeMemory || got.Body != file.Body {
+	if got.ProjectID != "proj-1" || got.Type != FileTypeDoc || got.Body != file.Body {
 		t.Errorf("unexpected file: %+v", got)
 	}
 }
@@ -50,7 +50,7 @@ func TestDB_UpsertReplaces(t *testing.T) {
 	f1 := memoryFile{
 		Path:        "/ctx/MEMORY.md",
 		ProjectPath: "/ctx",
-		Type:        FileTypeMemory,
+		Type:        FileTypeDoc,
 		Body:        "v1",
 		Fingerprint: "fp1",
 		IndexedAt:   1,
@@ -58,7 +58,7 @@ func TestDB_UpsertReplaces(t *testing.T) {
 	f2 := memoryFile{
 		Path:        "/ctx/MEMORY.md",
 		ProjectPath: "/ctx",
-		Type:        FileTypeMemory,
+		Type:        FileTypeDoc,
 		Body:        "v2",
 		Fingerprint: "fp2",
 		IndexedAt:   2,
@@ -84,7 +84,7 @@ func TestDB_DeleteByPath(t *testing.T) {
 		memoryFile{
 			Path:        "/ctx/x.md",
 			ProjectPath: "/ctx",
-			Type:        FileTypeMemory,
+			Type:        FileTypeDoc,
 			Body:        "x",
 			Fingerprint: "fp",
 			IndexedAt:   1,
@@ -119,7 +119,7 @@ func TestDB_AllPaths(t *testing.T) {
 			memoryFile{
 				Path:        p,
 				ProjectPath: "/ctx",
-				Type:        FileTypeMemory,
+				Type:        FileTypeDoc,
 				Body:        "x",
 				Fingerprint: "fp" + p,
 				IndexedAt:   1,
@@ -152,7 +152,7 @@ func TestOpenReadOnly_SearchWorks(t *testing.T) {
 		Path:        "/ctx/MEMORY.md",
 		ProjectPath: "/ctx",
 		ProjectID:   "proj-1",
-		Type:        FileTypeMemory,
+		Type:        FileTypeDoc,
 		Body:        "authentication module uses JWT tokens",
 		Fingerprint: "abc123",
 		IndexedAt:   1000,
@@ -196,7 +196,7 @@ func TestOpenReadOnly_RejectsWrites(t *testing.T) {
 	err = ro.UpsertFile(memoryFile{
 		Path:        "/ctx/test.md",
 		ProjectPath: "/ctx",
-		Type:        FileTypeMemory,
+		Type:        FileTypeDoc,
 		Body:        "test",
 		Fingerprint: "fp",
 		IndexedAt:   1,

@@ -16,7 +16,7 @@ func TestReconcile_InsertNewFiles(t *testing.T) {
 	os.WriteFile(filepath.Join(ctxDir, "MEMORY.md"), []byte("# Memory\n"), 0o644)
 	os.WriteFile(filepath.Join(ctxDir, "notes.md"), []byte("# Notes\n"), 0o644)
 
-	result, err := db.Reconcile([]WorkspaceRef{{WorktreePath: worktree, ProjectID: "p1"}})
+	result, err := db.Reconcile(ReconcileInput{Workspaces: []WorkspaceRef{{WorktreePath: worktree, ProjectID: "p1"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,11 +36,11 @@ func TestReconcile_UpdateChangedFile(t *testing.T) {
 	memPath := filepath.Join(ctxDir, "MEMORY.md")
 	os.WriteFile(memPath, []byte("v1"), 0o644)
 
-	db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}})
+	db.Reconcile(ReconcileInput{Workspaces: []WorkspaceRef{{WorktreePath: worktree}}})
 
 	// Change content.
 	os.WriteFile(memPath, []byte("v2 updated"), 0o644)
-	result, err := db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}})
+	result, err := db.Reconcile(ReconcileInput{Workspaces: []WorkspaceRef{{WorktreePath: worktree}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,11 +58,11 @@ func TestReconcile_DeleteRemovedFile(t *testing.T) {
 	os.WriteFile(deletedPath, []byte("will be deleted"), 0o644)
 	os.WriteFile(filepath.Join(ctxDir, "keep.md"), []byte("keep"), 0o644)
 
-	db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}})
+	db.Reconcile(ReconcileInput{Workspaces: []WorkspaceRef{{WorktreePath: worktree}}})
 
 	os.Remove(deletedPath)
 
-	result, err := db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}})
+	result, err := db.Reconcile(ReconcileInput{Workspaces: []WorkspaceRef{{WorktreePath: worktree}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,9 +83,9 @@ func TestReconcile_SkipUnchanged(t *testing.T) {
 	os.MkdirAll(ctxDir, 0o755)
 	os.WriteFile(filepath.Join(ctxDir, "MEMORY.md"), []byte("unchanged"), 0o644)
 
-	db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}})
+	db.Reconcile(ReconcileInput{Workspaces: []WorkspaceRef{{WorktreePath: worktree}}})
 
-	result, err := db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}})
+	result, err := db.Reconcile(ReconcileInput{Workspaces: []WorkspaceRef{{WorktreePath: worktree}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestReconcile_ClassifiesTypes(t *testing.T) {
 	os.WriteFile(filepath.Join(ctxDir, "tasks", "t001", "plan.md"), []byte("task"), 0o644)
 	os.WriteFile(filepath.Join(ctxDir, "future-improvement", "idea.md"), []byte("future"), 0o644)
 
-	db.Reconcile([]WorkspaceRef{{WorktreePath: worktree, ProjectID: "p1"}})
+	db.Reconcile(ReconcileInput{Workspaces: []WorkspaceRef{{WorktreePath: worktree, ProjectID: "p1"}}})
 
 	// ResolveContextRoot returns ctxDir directly since it's a real dir (not a symlink) in tests.
 	ctxRoot := ResolveContextRoot(worktree)
@@ -121,7 +121,7 @@ func TestReconcile_ClassifiesTypes(t *testing.T) {
 		relPath string
 		want    fileType
 	}{
-		{"MEMORY.md", FileTypeMemory},
+		{"MEMORY.md", FileTypeDoc},
 		{filepath.Join("architecture", "decisions.md"), FileTypeArchitecture},
 		{filepath.Join("archive", "decisions-20260614.md"), FileTypeArchive},
 		{filepath.Join("tasks", "t001", "plan.md"), FileTypeTask},
@@ -167,7 +167,7 @@ func TestIndexFileOnDisk_DeletesOnNotExist(t *testing.T) {
 		memoryFile{
 			Path:        p,
 			ProjectPath: "/nonexistent",
-			Type:        FileTypeMemory,
+			Type:        FileTypeDoc,
 			Body:        "x",
 			Fingerprint: "fp",
 			IndexedAt:   1,

@@ -93,7 +93,7 @@ func openAndReconcileMemoryDB() (*index.DB, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("load profile memory sources: %w", err)
 	}
-	result, err := db.ReconcileWithTaskContexts(refs, taskContexts)
+	result, err := db.Reconcile(index.ReconcileInput{Workspaces: refs, TaskContexts: taskContexts})
 	if err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("reconcile memory: %w", err)

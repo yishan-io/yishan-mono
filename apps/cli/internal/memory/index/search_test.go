@@ -11,7 +11,7 @@ func TestDB_Search_BasicMatch(t *testing.T) {
 		Path:        "/ctx/MEMORY.md",
 		ProjectPath: "/ctx",
 		ProjectID:   "proj-1",
-		Type:        FileTypeMemory,
+		Type:        FileTypeDoc,
 		Body:        "The deadlock was caused by a mutex ordering issue.",
 		Fingerprint: "fp1",
 		IndexedAt:   1,
@@ -30,7 +30,7 @@ func TestDB_Search_BasicMatch(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	results, err := db.Search("deadlock", "proj-1", "", 10)
+	results, err := db.SearchMemory(SearchInput{Query: "deadlock", ProjectID: "proj-1", Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +49,7 @@ func TestDB_Search_NoMatch(t *testing.T) {
 			Path:        "/ctx/a.md",
 			ProjectPath: "/ctx",
 			ProjectID:   "p1",
-			Type:        FileTypeMemory,
+			Type:        FileTypeDoc,
 			Body:        "hello world",
 			Fingerprint: "fp",
 			IndexedAt:   1,
@@ -57,7 +57,7 @@ func TestDB_Search_NoMatch(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	results, err := db.Search("caveman", "p1", "", 10)
+	results, err := db.SearchMemory(SearchInput{Query: "caveman", ProjectID: "p1", Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestDB_Search_ProjectIDFilter(t *testing.T) {
 			Path:        "/ctx/" + pid + "/MEMORY.md",
 			ProjectPath: "/ctx/" + pid,
 			ProjectID:   pid,
-			Type:        FileTypeMemory,
+			Type:        FileTypeDoc,
 			Body:        "authentication token refresh logic",
 			Fingerprint: "fp-" + pid,
 			IndexedAt:   1,
@@ -83,43 +83,12 @@ func TestDB_Search_ProjectIDFilter(t *testing.T) {
 		}
 	}
 
-	results, err := db.Search("authentication", "proj-a", "", 10)
+	results, err := db.SearchMemory(SearchInput{Query: "authentication", ProjectID: "proj-a", Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(results) != 1 || results[0].Path != "/ctx/proj-a/MEMORY.md" {
 		t.Errorf("project filter failed: %v", results)
-	}
-}
-
-func TestDB_Search_TypeFilter(t *testing.T) {
-	db := openTestDB(t)
-
-	upsert := func(path string, ftype fileType, body string) {
-		t.Helper()
-		if err := db.UpsertFile(
-			memoryFile{
-				Path:        path,
-				ProjectPath: "/ctx",
-				ProjectID:   "p1",
-				Type:        ftype,
-				Body:        body,
-				Fingerprint: "fp" + path,
-				IndexedAt:   1,
-			},
-		); err != nil {
-			t.Fatal(err)
-		}
-	}
-	upsert("/ctx/MEMORY.md", FileTypeMemory, "sqlite fts5 setup notes")
-	upsert("/ctx/architecture/db.md", FileTypeArchitecture, "sqlite fts5 setup notes")
-
-	results, err := db.Search("sqlite", "", FileTypeArchitecture, 10)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(results) != 1 || results[0].Path != "/ctx/architecture/db.md" {
-		t.Errorf("type filter failed: %v", results)
 	}
 }
 
@@ -131,7 +100,7 @@ func TestDB_Search_FTSTriggerSync(t *testing.T) {
 		memoryFile{
 			Path:        "/ctx/a.md",
 			ProjectPath: "/ctx",
-			Type:        FileTypeMemory,
+			Type:        FileTypeDoc,
 			Body:        "original content here",
 			Fingerprint: "fp1",
 			IndexedAt:   1,
@@ -144,7 +113,7 @@ func TestDB_Search_FTSTriggerSync(t *testing.T) {
 		memoryFile{
 			Path:        "/ctx/a.md",
 			ProjectPath: "/ctx",
-			Type:        FileTypeMemory,
+			Type:        FileTypeDoc,
 			Body:        "completely different text now",
 			Fingerprint: "fp2",
 			IndexedAt:   2,
@@ -154,7 +123,7 @@ func TestDB_Search_FTSTriggerSync(t *testing.T) {
 	}
 
 	// Old term should no longer match.
-	old, err := db.Search("original", "", "", 10)
+	old, err := db.SearchMemory(SearchInput{Query: "original", Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,7 +132,7 @@ func TestDB_Search_FTSTriggerSync(t *testing.T) {
 	}
 
 	// New term should match.
-	newR, err := db.Search("different", "", "", 10)
+	newR, err := db.SearchMemory(SearchInput{Query: "different", Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +144,7 @@ func TestDB_Search_FTSTriggerSync(t *testing.T) {
 	if err := db.DeleteByPath("/ctx/a.md"); err != nil {
 		t.Fatal(err)
 	}
-	after, err := db.Search("different", "", "", 10)
+	after, err := db.SearchMemory(SearchInput{Query: "different", Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +189,7 @@ func TestDB_Search_MultiWordORQuery(t *testing.T) {
 		t.Helper()
 		if err := db.UpsertFile(memoryFile{
 			Path: path, ProjectPath: "/ctx", ProjectID: "p1",
-			Type: FileTypeMemory, Body: body, Fingerprint: path, IndexedAt: 1,
+			Type: FileTypeDoc, Body: body, Fingerprint: path, IndexedAt: 1,
 		}); err != nil {
 			t.Fatal(err)
 		}
@@ -229,7 +198,7 @@ func TestDB_Search_MultiWordORQuery(t *testing.T) {
 	upsert("/ctx/b.md", "A deadlock was introduced by the mutex ordering.")
 
 	// "permission deadlock" must match both docs (OR semantics), not zero.
-	results, err := db.Search("permission deadlock", "p1", "", 10)
+	results, err := db.SearchMemory(SearchInput{Query: "permission deadlock", ProjectID: "p1", Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -244,7 +213,7 @@ func TestSearchMemory_DefaultLimit(t *testing.T) {
 		memoryFile{
 			Path:        "/ctx/a.md",
 			ProjectPath: "/ctx",
-			Type:        FileTypeMemory,
+			Type:        FileTypeDoc,
 			Body:        "test content",
 			Fingerprint: "fp",
 			IndexedAt:   1,
@@ -257,5 +226,58 @@ func TestSearchMemory_DefaultLimit(t *testing.T) {
 	}
 	if len(results) == 0 {
 		t.Error("limit=0 should fall back to default, not return empty")
+	}
+}
+
+func TestSearchMemory_FiltersByScope(t *testing.T) {
+	db := openTestDB(t)
+	rows := []memoryFile{
+		{Path: "/u/a.md", Source: SourceEntry, Scope: ScopeUser, Status: "active"},
+		{Path: "/o1/a.md", Source: SourceEntry, Scope: ScopeOrg, OrgID: "o1", Status: "active"},
+		{Path: "/o2/a.md", Source: SourceEntry, Scope: ScopeOrg, OrgID: "o2", Status: "active"},
+		{Path: "/p1/memory/a.md", Source: SourceEntry, Scope: ScopeProject, ProjectID: "p1", Status: "active"},
+		{Path: "/p1/memory/old.md", Source: SourceEntry, Scope: ScopeProject, ProjectID: "p1", Status: "superseded"},
+		{Path: "/p1/doc.md", Source: SourceDoc, ProjectID: "p1"},
+		{Path: "/p2/doc.md", Source: SourceDoc, ProjectID: "p2"},
+	}
+	for _, row := range rows {
+		row.Type, row.Body, row.Fingerprint = FileTypeDoc, "zinnia", row.Path
+		if err := db.UpsertFile(row); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cases := []struct {
+		name  string
+		input SearchInput
+		want  []string
+	}{
+		{"everything", SearchInput{}, []string{"/u/a.md", "/o1/a.md", "/o2/a.md", "/p1/memory/a.md", "/p1/doc.md",
+			"/p2/doc.md"}},
+		{"session", SearchInput{ProjectID: "p1", OrgID: "o1"}, []string{"/u/a.md", "/o1/a.md", "/p1/memory/a.md",
+			"/p1/doc.md"}},
+		{"remote host", SearchInput{ProjectID: "p1", OrgID: "o1", ExcludeUser: true}, []string{"/o1/a.md",
+			"/p1/memory/a.md", "/p1/doc.md"}},
+		{"history", SearchInput{ProjectID: "p1", OrgID: "o9", ExcludeUser: true, IncludeSuperseded: true},
+			[]string{"/p1/memory/a.md", "/p1/memory/old.md", "/p1/doc.md"}},
+	}
+	for _, tc := range cases {
+		tc.input.Query = "zinnia"
+		results, err := db.SearchMemory(tc.input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := map[string]bool{}
+		for _, r := range results {
+			got[r.Path] = true
+		}
+		if len(got) != len(tc.want) {
+			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
+			continue
+		}
+		for _, path := range tc.want {
+			if !got[path] {
+				t.Errorf("%s: missing %s in %v", tc.name, path, got)
+			}
+		}
 	}
 }

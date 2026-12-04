@@ -30,21 +30,14 @@ const (
 // context root (~/.yishan/contexts/<repoKey>/).
 // contextRoot must be the resolved (non-symlink) context directory.
 func classifyFileType(absPath string, contextRoot string) fileType {
-	if contextRoot == "" {
-		return FileTypeGlobal
-	}
 	rel, err := filepath.Rel(contextRoot, absPath)
-	if err != nil {
-		return FileTypeGlobal
+	if contextRoot == "" || err != nil {
+		return FileTypeDoc
 	}
 	parts := strings.SplitN(filepath.ToSlash(rel), "/", 3)
-	if len(parts) == 0 || parts[0] == ".." {
-		// Path is not under contextRoot.
-		return FileTypeGlobal
-	}
-	// Files directly under contextRoot (e.g. MEMORY.md) are type memory.
-	if len(parts) == 1 {
-		return FileTypeMemory
+	if len(parts) < 2 {
+		// Outside contextRoot, or directly under it.
+		return FileTypeDoc
 	}
 	switch parts[0] {
 	case architectureDir:
@@ -56,7 +49,7 @@ func classifyFileType(absPath string, contextRoot string) fileType {
 	case futureDir:
 		return FileTypeFuture
 	default:
-		return FileTypeMemory
+		return FileTypeDoc
 	}
 }
 
@@ -82,56 +75,97 @@ type diskFile struct {
 	Path        string
 	Body        string
 	Fingerprint string
-	// ProjectPath is the canonical context root for this file, used for filtering.
+	// ProjectPath is the directory the file was found under, used for filtering.
 	ProjectPath string
 	ProjectID   string
+	OrgID       string
 	// explicitType overrides classifyFileType when non-empty.
-	// Set for global files which have a known type independent of path structure.
 	explicitType fileType
 	Source       string
+	Scope        string
+	Slug         string
+	Title        string
+	Status       string
 	TaskID       string
 	TaskTitle    string
 	DocumentType string
 }
 
-func scanWorkspaces(refs []WorkspaceRef, taskContexts []TaskContextRef) ([]diskFile, error) {
+func (f diskFile) row(indexedAt int64) memoryFile {
+	fileType := f.explicitType
+	if fileType == "" {
+		fileType = classifyFileType(f.Path, f.ProjectPath)
+	}
+	return memoryFile{
+		Path: f.Path, ProjectPath: f.ProjectPath, ProjectID: f.ProjectID, OrgID: f.OrgID, Source: f.Source,
+		Scope: f.Scope, Slug: f.Slug, Title: f.Title, Status: f.Status, Type: fileType, TaskID: f.TaskID,
+		TaskTitle: f.TaskTitle, DocumentType: f.DocumentType, Body: f.Body, Fingerprint: f.Fingerprint,
+		IndexedAt: indexedAt,
+	}
+}
+
+// ReconcileInput lists everything the index covers. The entry directories of
+// projects come from the workspaces; EntryDirs adds the user and org ones.
+type ReconcileInput struct {
+	Workspaces   []WorkspaceRef
+	TaskContexts []TaskContextRef
+	EntryDirs    []EntryDir
+}
+
+// ReconcileResult counts the changed rows. Invalid lists the entry files that
+// break the entry format; they are left out of the index.
+type ReconcileResult struct {
+	Inserted int
+	Updated  int
+	Deleted  int
+	Invalid  []error
+}
+
+func scanSources(in ReconcileInput) ([]diskFile, []error, error) {
 	var files []diskFile
-	for _, ref := range refs {
+	var invalid []error
+	for _, ref := range in.Workspaces {
 		contextRoot := ResolveContextRoot(ref.WorktreePath)
 		if contextRoot == "" {
 			continue
 		}
-		wtFiles, err := scanContextDir(contextRoot, ref.ProjectID)
-		if err != nil {
-			continue
+		if docs, err := scanContextDir(contextRoot, ref.ProjectID); err == nil {
+			files = append(files, docs...)
 		}
-		files = append(files, wtFiles...)
+		entries, problems := scanEntryDir(ProjectEntryDir(contextRoot, ref.ProjectID))
+		files, invalid = append(files, entries...), append(invalid, problems...)
 	}
-
-	taskFiles, err := scanTaskContexts(taskContexts)
+	for _, dir := range in.EntryDirs {
+		entries, problems := scanEntryDir(dir)
+		files, invalid = append(files, entries...), append(invalid, problems...)
+	}
+	taskFiles, err := scanTaskContexts(in.TaskContexts)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return append(files, taskFiles...), nil
+	return append(files, taskFiles...), invalid, nil
 }
 
+// scanContextDir reads the documents of a context root. The entry and task
+// context directories are scanned on their own.
 func scanContextDir(contextRoot string, projectID string) ([]diskFile, error) {
 	var files []diskFile
-	err := filepath.WalkDir(contextRoot, func(path string, entry os.DirEntry, walkErr error) error {
+	skipped := map[string]bool{
+		filepath.Join(filepath.Clean(contextRoot), taskContextDirectory): true,
+		filepath.Join(filepath.Clean(contextRoot), EntryDirName):         true,
+	}
+	err := filepath.WalkDir(contextRoot, func(path string, item os.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return nil
 		}
-		if entry.IsDir() {
-			if filepath.Clean(path) == filepath.Join(filepath.Clean(contextRoot), taskContextDirectory) {
-				return filepath.SkipDir
-			}
-			// Skip nested .my-context duplicates under the canonical context root.
-			if entry.Name() == config.ContextDirName && path != contextRoot {
+		if item.IsDir() {
+			// Also skip nested .my-context duplicates under the canonical context root.
+			if skipped[filepath.Clean(path)] || item.Name() == config.ContextDirName && path != contextRoot {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		if !strings.HasSuffix(entry.Name(), ".md") {
+		if !strings.HasSuffix(item.Name(), ".md") {
 			return nil
 		}
 		body, readErr := os.ReadFile(path)
@@ -139,11 +173,8 @@ func scanContextDir(contextRoot string, projectID string) ([]diskFile, error) {
 			return nil
 		}
 		files = append(files, diskFile{
-			Path:        path,
-			Body:        string(body),
-			Fingerprint: fingerprint(body),
-			ProjectPath: contextRoot,
-			ProjectID:   projectID,
+			Path: path, Body: string(body), Fingerprint: fingerprint(body), ProjectPath: contextRoot,
+			ProjectID: projectID, Source: SourceDoc,
 		})
 		return nil
 	})
@@ -161,21 +192,10 @@ func fingerprint(body []byte) string {
 	return fmt.Sprintf("%x", sum[:8])
 }
 
-type ReconcileResult struct {
-	Inserted int
-	Updated  int
-	Deleted  int
-}
-
-func (db *DB) Reconcile(refs []WorkspaceRef) (ReconcileResult, error) {
-	return db.ReconcileWithTaskContexts(refs, nil)
-}
-
-func (db *DB) ReconcileWithTaskContexts(
-	refs []WorkspaceRef,
-	taskContexts []TaskContextRef,
-) (ReconcileResult, error) {
-	diskFiles, err := scanWorkspaces(refs, taskContexts)
+// Reconcile makes the index match the files of in: it adds and refreshes
+// rows for files on disk and deletes rows of files that are gone.
+func (db *DB) Reconcile(in ReconcileInput) (ReconcileResult, error) {
+	diskFiles, invalid, err := scanSources(in)
 	if err != nil {
 		return ReconcileResult{}, err
 	}
@@ -184,6 +204,7 @@ func (db *DB) ReconcileWithTaskContexts(
 		return ReconcileResult{}, fmt.Errorf("read db paths: %w", err)
 	}
 	result, diskPaths, err := db.reconcileDiskFiles(diskFiles)
+	result.Invalid = invalid
 	if err != nil {
 		return result, err
 	}
@@ -220,17 +241,7 @@ func (db *DB) reconcileDiskFile(candidate diskFile, indexedAt int64) (bool, bool
 	if wasFound && isUnchanged(existing, candidate) {
 		return true, false, nil
 	}
-	fileType := candidate.explicitType
-	if fileType == "" {
-		fileType = classifyFileType(candidate.Path, candidate.ProjectPath)
-	}
-	err = db.UpsertFile(memoryFile{
-		Path: candidate.Path, ProjectPath: candidate.ProjectPath, ProjectID: candidate.ProjectID,
-		Type: fileType, Source: candidate.Source, TaskID: candidate.TaskID,
-		TaskTitle: candidate.TaskTitle, DocumentType: candidate.DocumentType, Body: candidate.Body,
-		Fingerprint: candidate.Fingerprint, IndexedAt: indexedAt,
-	})
-	if err != nil {
+	if err := db.UpsertFile(candidate.row(indexedAt)); err != nil {
 		return wasFound, false, fmt.Errorf("upsert %s: %w", candidate.Path, err)
 	}
 	return wasFound, true, nil
@@ -249,18 +260,16 @@ func (db *DB) deleteMissingFiles(dbPaths []string, diskPaths map[string]bool, re
 	return nil
 }
 
+// isUnchanged compares what a file's content and location decide; the
+// fingerprint covers everything parsed from the content.
 func isUnchanged(existing memoryFile, disk diskFile) bool {
-	source := disk.Source
-	if source == "" {
-		source = SourceMemory
-	}
-	return existing.Fingerprint == disk.Fingerprint &&
-		existing.ProjectID == disk.ProjectID && existing.Source == source &&
-		existing.TaskID == disk.TaskID && existing.TaskTitle == disk.TaskTitle &&
-		existing.DocumentType == disk.DocumentType
+	return existing.Fingerprint == disk.Fingerprint && existing.ProjectPath == disk.ProjectPath &&
+		existing.ProjectID == disk.ProjectID && existing.OrgID == disk.OrgID && existing.Scope == disk.Scope &&
+		existing.Source == disk.Source && existing.TaskID == disk.TaskID &&
+		existing.TaskTitle == disk.TaskTitle && existing.DocumentType == disk.DocumentType
 }
 
-// IndexFileOnDisk indexes or removes a single file.
+// IndexFileOnDisk indexes or removes a single document.
 // contextRoot is the canonical context directory resolved via EvalSymlinks;
 // the caller derives it from ResolveContextRoot(worktreePath).
 func (db *DB) IndexFileOnDisk(filePath string, contextRoot string, projectID string) error {
@@ -271,17 +280,8 @@ func (db *DB) IndexFileOnDisk(filePath string, contextRoot string, projectID str
 		}
 		return fmt.Errorf("read file %s: %w", filePath, err)
 	}
-
-	now := time.Now().Unix()
-	fileType := classifyFileType(filePath, contextRoot)
-
-	return db.UpsertFile(memoryFile{
-		Path:        filePath,
-		ProjectPath: contextRoot,
-		ProjectID:   projectID,
-		Type:        fileType,
-		Body:        string(body),
-		Fingerprint: fingerprint(body),
-		IndexedAt:   now,
-	})
+	return db.UpsertFile(diskFile{
+		Path: filePath, Body: string(body), Fingerprint: fingerprint(body), ProjectPath: contextRoot,
+		ProjectID: projectID, Source: SourceDoc,
+	}.row(time.Now().Unix()))
 }
