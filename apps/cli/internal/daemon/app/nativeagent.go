@@ -138,6 +138,9 @@ func composeNativeAgent(
 	if err != nil {
 		return nil, fmt.Errorf("open agent credentials: %w", err)
 	}
+	if err := nativeagent.InstallBuiltinSkills(cfg.AgentHome); err != nil {
+		log.Warn().Err(err).Msg("Yishan agent: built-in skills are unavailable")
+	}
 	agent, err := nativeagent.New(ctx, nativeagent.Options{
 		AgentDir:          cfg.AgentHome,
 		SessionsRoot:      nativeagent.SessionsDir(cfg.AgentHome),

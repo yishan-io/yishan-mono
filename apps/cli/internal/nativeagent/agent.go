@@ -16,6 +16,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/resource"
 	"yishan/apps/cli/internal/nativeagent/scope"
 	"yishan/apps/cli/internal/nativeagent/session"
+	"yishan/apps/cli/internal/nativeagent/skills"
 )
 
 var (
@@ -226,4 +227,11 @@ func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
 		extensions = append(extensions, a.opts.ScopedExtensions(sc)...)
 	}
 	return extensions
+}
+
+// InstallBuiltinSkills writes the built-in skills into the agent home, where
+// sessions load them after the user's and the project's own. It writes only
+// when the daemon's built-in skills changed.
+func InstallBuiltinSkills(agentDir string) error {
+	return skills.Install(resource.BuiltinSkillsDir(agentDir))
 }

@@ -19,7 +19,12 @@ type SkillScope string
 const (
 	SkillScopeProject SkillScope = "project"
 	SkillScopeUser    SkillScope = "user"
+	// SkillScopeBuiltin is a skill built into the agent (package skills).
+	SkillScopeBuiltin SkillScope = "builtin"
 )
+
+// BuiltinSkillsDir is where the built-in skills are installed in the agent home.
+func BuiltinSkillsDir(agentDir string) string { return filepath.Join(agentDir, "builtin-skills") }
 
 // SkillInfo is one skill a session in a cwd loads.
 type SkillInfo struct {
@@ -45,8 +50,9 @@ type Finder struct {
 // skillDirs lists, nearest first, the existing directories a session in cwd
 // loads skills from: the project's .agents/skills from cwd up to its git root
 // (the filesystem root outside a repository), then the user's
-// <agent home>/skills and ~/.agents/skills. A skill name found twice keeps
-// the first, so a project skill overrides a user one.
+// <agent home>/skills and ~/.agents/skills, and last the built-in skills. A
+// skill name found twice keeps the first, so a project skill overrides a user
+// one and either overrides a built-in one.
 func (f Finder) skillDirs(cwd string) []skillDir {
 	var dirs []skillDir
 	for dir := filepath.Clean(cwd); ; dir = filepath.Dir(dir) {
@@ -59,6 +65,7 @@ func (f Finder) skillDirs(cwd string) []skillDir {
 	if home := f.userHome(); home != "" {
 		dirs = append(dirs, skillDir{filepath.Join(home, ".agents", "skills"), SkillScopeUser})
 	}
+	dirs = append(dirs, skillDir{BuiltinSkillsDir(f.AgentDir), SkillScopeBuiltin})
 	existing := dirs[:0]
 	seen := map[string]bool{}
 	for _, dir := range dirs {

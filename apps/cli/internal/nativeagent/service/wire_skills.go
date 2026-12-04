@@ -12,7 +12,7 @@ type (
 	AgentSessionListSkillsResult struct {
 		Skills []AgentSkillInfo `json:"skills"`
 	}
-	// AgentSkillInfo is one skill. Scope is "project" or "user";
+	// AgentSkillInfo is one skill. Scope is "project", "user" or "builtin";
 	// ModelInvocable is false for a skill only the user invokes.
 	AgentSkillInfo struct {
 		Name           string `json:"name"`
