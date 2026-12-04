@@ -8,23 +8,22 @@ import (
 
 const (
 	logDirName         = "logs"
-	profileLogFileName = "system.log"
+	systemLogFileName  = "system.log"
 	accountLogFileName = "runtime.log"
 )
 
-// ProfileLogFilePath returns the daemon log used before the account is known:
-// logs/system.log next to the config file (for example
-// ~/.yishan/profiles/<profile>/logs/system.log). An empty configPath uses
-// the yishan home directory.
-func ProfileLogFilePath(configPath string) (string, error) {
+// SystemLogFilePath returns the daemon log used before the account is known:
+// logs/system.log next to the config file, which by default is the Yishan
+// home. An empty configPath uses the Yishan home.
+func SystemLogFilePath(configPath string) (string, error) {
 	if configPath != "" {
-		return filepath.Join(filepath.Dir(configPath), logDirName, profileLogFileName), nil
+		return filepath.Join(filepath.Dir(configPath), logDirName, systemLogFileName), nil
 	}
 	yishanHome, err := config.HomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(yishanHome, logDirName, profileLogFileName), nil
+	return filepath.Join(yishanHome, logDirName, systemLogFileName), nil
 }
 
 // AccountLogFilePath returns the daemon log used once the account is known:

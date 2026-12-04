@@ -5,14 +5,14 @@ import (
 	"testing"
 )
 
-func TestProfileLogFilePath_UsesSystemLogNextToConfig(t *testing.T) {
+func TestSystemLogFilePath_UsesSystemLogNextToConfig(t *testing.T) {
 	profileDir := t.TempDir()
-	got, err := ProfileLogFilePath(filepath.Join(profileDir, "credential.yaml"))
+	got, err := SystemLogFilePath(filepath.Join(profileDir, "credential.yaml"))
 	if err != nil {
-		t.Fatalf("ProfileLogFilePath: %v", err)
+		t.Fatalf("SystemLogFilePath: %v", err)
 	}
 	if want := filepath.Join(profileDir, "logs", "system.log"); got != want {
-		t.Fatalf("ProfileLogFilePath() = %q, want %q", got, want)
+		t.Fatalf("SystemLogFilePath() = %q, want %q", got, want)
 	}
 }
 

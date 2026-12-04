@@ -240,7 +240,7 @@ func TestResolveStopPIDPrefersLiveLockHolder(t *testing.T) {
 	}
 }
 
-// Without a lock holder no daemon owns the profile; a live pid in the state
+// Without a lock holder no daemon owns the Yishan home; a live pid in the state
 // file belongs to some other process and must not be stopped.
 func TestResolveStopPIDIgnoresStateRecordWithoutLock(t *testing.T) {
 	dir := t.TempDir()
@@ -257,7 +257,7 @@ func TestResolveStopPIDIgnoresStateRecordWithoutLock(t *testing.T) {
 	}
 }
 
-func TestResolveStopPIDReturnsZeroWhenNothingOwnsProfile(t *testing.T) {
+func TestResolveStopPIDReturnsZeroWhenNothingOwnsHome(t *testing.T) {
 	dir := t.TempDir()
 	statePath := dir + "/" + daemonruntime.StateFileName
 	if pid := resolveStopPID(daemonruntime.LockFilePathForState(statePath), statePath); pid != 0 {

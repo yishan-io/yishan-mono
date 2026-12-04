@@ -13,19 +13,20 @@ vi.mock("../os/env", () => ({ isDevMode: mocks.isDevMode }));
 
 import {
   accountLogPath,
+  cliEnv,
   healthUrl,
+  homePath,
   idFilePath,
-  profileName,
-  profilePath,
   readActiveUserId,
   readDaemonId,
   stateFilePath,
   systemLogPath,
   webSocketUrl,
   webSocketUrlFromHealthUrl,
+  yishanHome,
 } from "./endpoint";
 
-const daemonEnvironmentKeys = ["YISHAN_DAEMON_HEALTH_URL", "YISHAN_DAEMON_WS_URL", "YISHAN_PROFILE"] as const;
+const daemonEnvironmentKeys = ["YISHAN_DAEMON_HEALTH_URL", "YISHAN_DAEMON_WS_URL", "YISHAN_HOME"] as const;
 const originalDaemonEnvironment = new Map(daemonEnvironmentKeys.map((key) => [key, process.env[key]]));
 
 beforeEach(() => {
@@ -44,32 +45,42 @@ afterEach(() => {
 });
 
 describe("daemon endpoint resolution", () => {
-  it("uses development mode before YISHAN_PROFILE, then the configured and default profiles", () => {
-    expect(profileName()).toBe("default");
+  it("uses ~/.yishan, an absolute YISHAN_HOME, or ~/.yishan-dev in development mode", () => {
+    expect(yishanHome()).toBe(resolve("/test-home", ".yishan"));
 
-    process.env.YISHAN_PROFILE = "  personal  ";
-    expect(profileName()).toBe("personal");
+    process.env.YISHAN_HOME = "  /custom/yishan  ";
+    expect(yishanHome()).toBe(resolve("/custom/yishan"));
 
+    process.env.YISHAN_HOME = "relative/yishan";
+    expect(yishanHome()).toBe(resolve("/test-home", ".yishan"));
+
+    process.env.YISHAN_HOME = "/custom/yishan";
     mocks.isDevMode.mockReturnValue(true);
-    expect(profileName()).toBe("dev");
+    expect(yishanHome()).toBe(resolve("/test-home", ".yishan-dev"));
   });
 
-  it("resolves profile state, id, and log paths", () => {
-    process.env.YISHAN_PROFILE = "personal";
-    const profileDir = resolve("/test-home", ".yishan", "profiles", "personal");
+  it("passes the development home to CLI processes and leaves release builds to inherit", () => {
+    expect(cliEnv()).toBe(process.env);
 
-    expect(profilePath()).toBe(profileDir);
-    expect(stateFilePath()).toBe(resolve(profileDir, "daemon.state.json"));
-    expect(idFilePath()).toBe(resolve(profileDir, "daemon.id"));
-    expect(systemLogPath()).toBe(resolve(profileDir, "logs", "system.log"));
+    mocks.isDevMode.mockReturnValue(true);
+    expect(cliEnv().YISHAN_HOME).toBe(resolve("/test-home", ".yishan-dev"));
+  });
+
+  it("resolves state, id, and log paths in the Yishan home", () => {
+    process.env.YISHAN_HOME = "/custom/yishan";
+    const homeDir = resolve("/custom/yishan");
+
+    expect(homePath()).toBe(homeDir);
+    expect(stateFilePath()).toBe(resolve(homeDir, "daemon.state.json"));
+    expect(idFilePath()).toBe(resolve(homeDir, "daemon.id"));
+    expect(systemLogPath()).toBe(resolve(homeDir, "logs", "system.log"));
   });
 
   it("resolves account log paths only for a safe active account id", async () => {
-    process.env.YISHAN_PROFILE = "personal";
     mocks.readFile.mockResolvedValueOnce("user_id: user_123\napi_token: secret\n");
 
     await expect(readActiveUserId()).resolves.toBe("user_123");
-    expect(accountLogPath("user_123")).toBe("/test-home/.yishan/profiles/personal/accounts/user_123/logs/runtime.log");
+    expect(accountLogPath("user_123")).toBe(resolve("/test-home/.yishan/accounts/user_123/logs/runtime.log"));
 
     mocks.readFile.mockResolvedValueOnce("user_id: ../../other-account\n");
     await expect(readActiveUserId()).resolves.toBeNull();
@@ -92,13 +103,13 @@ describe("daemon endpoint resolution", () => {
   it("ignores inherited endpoint overrides in development mode", async () => {
     mocks.isDevMode.mockReturnValue(true);
     mocks.readFile.mockResolvedValue(JSON.stringify({ host: "127.0.0.1", port: 65000 }));
-    process.env.YISHAN_PROFILE = "default";
+    process.env.YISHAN_HOME = "/custom/yishan";
     process.env.YISHAN_DAEMON_HEALTH_URL = "http://127.0.0.1:59066/healthz";
     process.env.YISHAN_DAEMON_WS_URL = "ws://127.0.0.1:59066/ws";
 
     await expect(healthUrl()).resolves.toBe("http://127.0.0.1:65000/healthz");
     await expect(webSocketUrl()).resolves.toBe("ws://127.0.0.1:65000/ws");
-    expect(mocks.readFile).toHaveBeenCalledWith("/test-home/.yishan/profiles/dev/daemon.state.json", "utf8");
+    expect(mocks.readFile).toHaveBeenCalledWith(resolve("/test-home/.yishan-dev/daemon.state.json"), "utf8");
   });
 
   it("prefers the explicit WebSocket URL over the health URL", async () => {

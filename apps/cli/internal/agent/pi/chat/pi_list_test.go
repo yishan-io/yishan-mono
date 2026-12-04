@@ -14,6 +14,7 @@ import (
 func TestPiListSessions_ReturnsSummaries(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	s := newTestHandler(t)
 	cwd := filepath.Join(homeDir, "worktrees", "pi-project")
@@ -50,6 +51,7 @@ func TestPiListSessions_ReturnsSummaries(t *testing.T) {
 func TestPiListSessions_ReadsSessionInfoName(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	s := newTestHandler(t)
 	cwd := filepath.Join(homeDir, "worktrees", "pi-project")
@@ -145,6 +147,7 @@ func TestPiListSessions_RequiresCWD(t *testing.T) {
 func TestPiGetSessionFile_ReturnsMatchingTranscriptPath(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	s := newTestHandler(t)
 	cwd := filepath.Join(homeDir, "worktrees", "pi-project")
@@ -181,6 +184,7 @@ func TestPiGetSessionFile_ReturnsMatchingTranscriptPath(t *testing.T) {
 func TestPiGetSessionFile_EmptyWhenNoTranscript(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	s := newTestHandler(t)
 	cwd := filepath.Join(homeDir, "worktrees", "pi-project")
@@ -232,6 +236,7 @@ func TestPiGetSessionFile_RequiresCWDAndSessionID(t *testing.T) {
 func TestPiListActiveSessions_ReturnsLiveSessions(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	installBlockingFakePiBinary(t)
 
 	s := newTestHandler(t)

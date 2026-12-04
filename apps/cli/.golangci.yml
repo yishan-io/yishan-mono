@@ -15,12 +15,16 @@ linters:
       rules:
         # Production boundaries do not restrict test fixtures.
         platform-and-leaves:
+          list-mode: lax
           files:
             - '**/internal/platform/**/*.go'
             - '**/internal/apperror/*.go'
             - '**/internal/events/*.go'
             - '**/internal/daemonclient/*.go'
             - '!$test'
+          allow:
+            # The Yishan home (config.HomeDir) places the managed bin and shell dirs.
+            - yishan/apps/cli/internal/platform/config$
           deny:
             - pkg: yishan/apps/cli/internal/
               desc: Keep platform and leaf packages independent of other CLI packages.

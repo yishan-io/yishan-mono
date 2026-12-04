@@ -30,7 +30,7 @@ type FileWriter struct {
 
 // FileWriterConfig configures a FileWriter.
 type FileWriterConfig struct {
-	// Path is the log file path (e.g. ~/.yishan/profiles/default/logs/system.log).
+	// Path is the log file path (e.g. ~/.yishan/logs/system.log).
 	Path string
 	// MaxBytes is the maximum size in bytes before rotation. Default: 10 MB.
 	MaxBytes int64

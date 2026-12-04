@@ -10,13 +10,13 @@ import (
 )
 
 // errDaemonLocked is returned when another live daemon already holds the
-// exclusive per-profile lock.
-var errDaemonLocked = errors.New("daemon already running for this profile")
+// exclusive lock per Yishan home.
+var errDaemonLocked = errors.New("daemon already running for this Yishan home")
 
-// lockFileName is the per-profile lock file, stored next to daemon.state.json.
+// lockFileName is the daemon lock file of a Yishan home, stored next to daemon.state.json.
 const lockFileName = "daemon.lock"
 
-// ResolveLockFilePath returns the profile lock file path for a config path.
+// ResolveLockFilePath returns the daemon lock file path for a config path.
 func ResolveLockFilePath(configPath string) (string, error) {
 	statePath, err := ResolveStateFilePath(configPath)
 	if err != nil {
@@ -30,14 +30,14 @@ func LockFilePathForState(statePath string) string {
 	return filepath.Join(filepath.Dir(statePath), lockFileName)
 }
 
-// daemonLock is an exclusive advisory lock scoped to one daemon profile.
+// daemonLock is an exclusive advisory lock scoped to one Yishan home.
 // The lock is released when Release is called or when the owning process
 // exits, even on SIGKILL, so stale locks never accumulate.
 type daemonLock struct {
 	file *os.File
 }
 
-// AcquireLock takes the profile lock, returning errDaemonLocked when
+// AcquireLock takes the daemon lock, returning errDaemonLocked when
 // another live daemon holds it. The holder PID is written to the lock file
 // for diagnostics; it is best-effort and never relied on for correctness.
 func AcquireLock(path string) (*daemonLock, error) {

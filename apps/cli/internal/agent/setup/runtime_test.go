@@ -109,6 +109,7 @@ func TestEnsureManagedShellSetupWritesShellWrappers(t *testing.T) {
 func TestRemoveManagedAgentRuntimeDoesNotRemovePiExtensions(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	marker := filepath.Join(homeDir, ".yishan", "pi", "agent", "settings.json")
 	if err := os.MkdirAll(filepath.Dir(marker), 0o755); err != nil {
@@ -123,5 +124,20 @@ func TestRemoveManagedAgentRuntimeDoesNotRemovePiExtensions(t *testing.T) {
 	data, err := os.ReadFile(marker)
 	if err != nil || string(data) != `{"packages":["npm:test"]}` {
 		t.Fatalf("pi settings changed: %q, %v", data, err)
+	}
+}
+
+func TestEnsureManagedAgentRuntimeLeavesAgentConfigsToTheDefaultHome(t *testing.T) {
+	userHome := t.TempDir()
+	t.Setenv("HOME", userHome)
+	t.Setenv("YISHAN_HOME", filepath.Join(userHome, ".yishan-dev"))
+
+	EnsureManagedAgentRuntime()
+
+	if _, err := os.Stat(filepath.Join(userHome, ".yishan-dev", "notify.sh")); err != nil {
+		t.Fatalf("the home's hook scripts are missing: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(userHome, ".claude", "settings.json")); !os.IsNotExist(err) {
+		t.Fatalf("another home wrote ~/.claude/settings.json: %v", err)
 	}
 }

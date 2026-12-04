@@ -9,7 +9,7 @@ import (
 
 // accountLogFilePath returns the log file to use once bootstrap knows the
 // active account. A custom log path stays as is. Without a known account,
-// ResolveAccountDataDir returns the profile dir, and the profile log stays.
+// ResolveAccountDataDir returns the Yishan home, and the system log stays.
 func accountLogFilePath(cfg RunConfig, credentialPath string) (string, error) {
 	if cfg.HasCustomLogFile || cfg.LogFilePath == "" {
 		return cfg.LogFilePath, nil
@@ -25,7 +25,7 @@ func accountLogFilePath(cfg RunConfig, credentialPath string) (string, error) {
 }
 
 // switchToAccountLog moves structured daemon output to the account log after
-// identity resolution. Existing profile logs stay where they are.
+// identity resolution. The system log stays where it is.
 func switchToAccountLog(cfg *RunConfig, credentialPath string) error {
 	path, err := accountLogFilePath(*cfg, credentialPath)
 	if err != nil || path == cfg.LogFilePath {

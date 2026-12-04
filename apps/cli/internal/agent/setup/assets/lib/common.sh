@@ -9,6 +9,11 @@ resolve_managed_bin_dir() {
     return
   fi
 
+  if [ -n "${YISHAN_HOME:-}" ]; then
+    printf '%s\n' "${YISHAN_HOME%/}/bin"
+    return
+  fi
+
   if [ -n "${HOME:-}" ]; then
     printf '%s\n' "${HOME%/}/.yishan/bin"
     return

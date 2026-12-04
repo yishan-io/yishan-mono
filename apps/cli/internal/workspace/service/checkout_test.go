@@ -158,6 +158,7 @@ func TestOpenPrimary_OpensMovesAndReleases(t *testing.T) {
 
 func TestSyncContextLinks_FollowsTheProjectSetting(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	s := newTestHandler(t)
 	dir := t.TempDir()
 	repoKey := "acme/repo"

@@ -30,7 +30,7 @@ stopped daemon is started first.`,
 var newMemoryDaemonClient = func(ctx context.Context) (persistentDaemonRPCClient, error) {
 	wsURL, err := daemonctl.Locate(appConfig.ConfigPath)
 	if errors.Is(err, daemonctl.ErrNotRunning) {
-		state, _, startErr := startProfileDaemon()
+		state, _, startErr := startHomeDaemon()
 		if startErr != nil {
 			return nil, fmt.Errorf("start daemon for memory: %w", startErr)
 		}

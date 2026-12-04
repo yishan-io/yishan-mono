@@ -17,12 +17,32 @@ import (
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/daemonclient"
 	"yishan/apps/cli/internal/daemonctl"
+	"yishan/apps/cli/internal/platform/config"
 )
 
 var daemonCmd = &cobra.Command{
-	Use:   "daemon",
-	Short: "Manage workspace daemon service",
-	Long:  `Manage the workspace daemon service that serves operations over WebSocket JSON-RPC.`,
+	Use:               "daemon",
+	Short:             "Manage workspace daemon service",
+	Long:              `Manage the workspace daemon service that serves operations over WebSocket JSON-RPC.`,
+	PersistentPreRunE: migrateLegacyProfile,
+}
+
+// migrateLegacyProfile moves the pre-0.28 profiles/default/ up to the Yishan
+// home before a command looks for or starts the daemon, and rereads the
+// credential file when it moved. It does nothing once the move is done.
+func migrateLegacyProfile(_ *cobra.Command, _ []string) error {
+	yishanHome, err := config.HomeDir()
+	if err != nil {
+		return err
+	}
+	moved, err := daemonctl.MigrateLegacyProfile(yishanHome)
+	if err != nil {
+		return fmt.Errorf("migrate %s: %w", daemonctl.LegacyProfileDir(yishanHome), err)
+	}
+	if !moved {
+		return nil
+	}
+	return readAppConfig()
 }
 
 var daemonStartCmd = &cobra.Command{
@@ -100,7 +120,7 @@ func runDaemon(_ *cobra.Command, _ []string) error {
 }
 
 func startDaemon(_ *cobra.Command, _ []string) error {
-	state, logFile, err := startProfileDaemon()
+	state, logFile, err := startHomeDaemon()
 	if err != nil {
 		return err
 	}
@@ -112,9 +132,12 @@ func startDaemon(_ *cobra.Command, _ []string) error {
 	return nil
 }
 
-// startProfileDaemon starts the profile's daemon detached, or adopts the one
+// startHomeDaemon starts the Yishan home's daemon detached, or adopts the one
 // already running, and returns its state and log file.
-func startProfileDaemon() (daemonruntime.State, string, error) {
+func startHomeDaemon() (daemonruntime.State, string, error) {
+	if err := migrateLegacyProfile(nil, nil); err != nil {
+		return daemonruntime.State{}, "", err
+	}
 	statePath, err := daemonruntime.ResolveStateFilePath(appConfig.ConfigPath)
 	if err != nil {
 		return daemonruntime.State{}, "", err
@@ -209,12 +232,12 @@ func buildRunConfig(logFilePath string, hasCustomLogFile bool) daemon.RunConfig 
 }
 
 // resolveLogFilePath returns the daemon log file path from the --log-file flag
-// or falls back to the profile-default path.
+// or falls back to the default path in the Yishan home.
 func resolveLogFilePath() (string, bool, error) {
 	if logFile := viper.GetString("daemon_log_file"); logFile != "" {
 		return logFile, true, nil
 	}
-	logFile, err := daemonruntime.ProfileLogFilePath(appConfig.ConfigPath)
+	logFile, err := daemonruntime.SystemLogFilePath(appConfig.ConfigPath)
 	return logFile, false, err
 }
 
@@ -305,7 +328,7 @@ func init() {
 	daemonCmd.PersistentFlags().String("relay-url", "https://relay.yishan.io", "relay websocket URL (wss://.../ws)")
 	daemonCmd.PersistentFlags().String("relay-token", "", "static relay JWT for local dev (bypasses API token minting)")
 	daemonCmd.PersistentFlags().
-		String("log-file", "", "daemon log file path (default: ~/.yishan/profiles/<profile>/logs/system.log)")
+		String("log-file", "", "daemon log file path (default: logs/system.log in the Yishan home)")
 
 	cobra.CheckErr(viper.BindPFlag("daemon_host", daemonCmd.PersistentFlags().Lookup("host")))
 	cobra.CheckErr(viper.BindPFlag("daemon_port", daemonCmd.PersistentFlags().Lookup("port")))

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/spf13/viper"
@@ -15,12 +14,20 @@ import (
 const (
 	DirName = ".yishan"
 
+	// HomeEnvKey names the environment variable that replaces the Yishan
+	// home (~/.yishan) with another absolute directory, such as the
+	// development app's ~/.yishan-dev.
+	HomeEnvKey = "YISHAN_HOME"
+
+	// CredentialFileName is the credential file at the root of the Yishan home.
+	CredentialFileName = "credential.yaml"
+
 	// ContextDirName is the per-project context directory, linked into each
 	// worktree and stored under ~/.yishan/contexts.
 	ContextDirName = ".my-context"
 
-	// AccountDirName is the per-account layer under a profile (env sandbox).
-	// profiles/<env>/accounts/<userId>/ holds the account-scoped data files.
+	// AccountDirName is the per-account layer under the Yishan home:
+	// accounts/<userId>/ holds the account-scoped data files.
 	AccountDirName = "accounts"
 
 	// KeyUserID records the active account in credential.yaml. It is the
@@ -39,12 +46,45 @@ const (
 	KeyMemorySummarizerModel   = "memory.summarizer.model"
 )
 
+// HomeDir returns the Yishan home: $YISHAN_HOME when it is set, which must be
+// an absolute path, else ~/.yishan. Every file Yishan keeps lives under it.
 func HomeDir() (string, error) {
+	if custom := strings.TrimSpace(os.Getenv(HomeEnvKey)); custom != "" {
+		if !filepath.IsAbs(custom) {
+			return "", fmt.Errorf("%s must be an absolute path, got %q", HomeEnvKey, custom)
+		}
+		return filepath.Clean(custom), nil
+	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("resolve user home dir: %w", err)
 	}
 	return filepath.Join(home, DirName), nil
+}
+
+// IsDefaultHome reports whether the Yishan home is ~/.yishan. What every home
+// shares is written by the default home only: the agent hooks in the user's
+// agent configs, and the context links in the user's own clones.
+func IsDefaultHome() bool {
+	yishanHome, err := HomeDir()
+	if err != nil {
+		return false
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return false
+	}
+	return yishanHome == filepath.Join(home, DirName)
+}
+
+// IsInHome reports whether path lies inside the Yishan home.
+func IsInHome(path string) bool {
+	yishanHome, err := HomeDir()
+	if err != nil {
+		return false
+	}
+	rel, err := filepath.Rel(yishanHome, path)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 type APIConfig struct {
@@ -112,48 +152,23 @@ func ResolveConfigPath(v *viper.Viper, explicitConfigPath string) (string, error
 		return explicitConfigPath, nil
 	}
 
-	profile, err := resolveProfile(v)
-	if err != nil {
-		return "", err
-	}
-
-	configPath, err := defaultConfigPath(profile)
-	if err != nil {
-		return "", err
-	}
-
-	return configPath, nil
+	return DefaultConfigPath()
 }
 
-var profileNamePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
-
-func resolveProfile(v *viper.Viper) (string, error) {
-	raw := strings.TrimSpace(v.GetString("profile"))
-	if raw == "" {
-		return "default", nil
-	}
-	if !profileNamePattern.MatchString(raw) {
-		return "", fmt.Errorf("invalid profile %q: use letters, numbers, dash, or underscore", raw)
-	}
-
-	return strings.ToLower(raw), nil
-}
-
-func defaultConfigPath(profile string) (string, error) {
+// DefaultConfigPath returns the credential file at the root of the Yishan home.
+func DefaultConfigPath() (string, error) {
 	yishanHome, err := HomeDir()
 	if err != nil {
 		return "", err
 	}
-
-	return filepath.Join(yishanHome, "profiles", profile, "credential.yaml"), nil
+	return filepath.Join(yishanHome, CredentialFileName), nil
 }
 
 // ResolveAccountDataDir returns the per-account data directory for the given
-// credential file path: profiles/<env>/accounts/<userId>/. When user_id is
+// credential file path: accounts/<userId>/ next to it. When user_id is
 // unknown (first login, env-var credentials) or the credential file is missing
-// or unreadable, it falls back to the profile (env root) directory — the
-// legacy shared layout. It never returns an error; callers treat the returned
-// dir as authoritative.
+// or unreadable, it falls back to the credential file's directory. It never
+// returns an error; callers treat the returned dir as authoritative.
 func ResolveAccountDataDir(configPath string) (string, error) {
 	userID := ReadUserIDFromConfig(configPath)
 	if !IsSafeAccountUserID(userID) {

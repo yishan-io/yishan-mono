@@ -26,7 +26,7 @@ export async function terminateChildProcess(child: ChildProcess, graceMs: number
  */
 export function runCommand(
   command: string[],
-  options: { cwd?: string; timeoutMs?: number } = {},
+  options: { cwd?: string; env?: NodeJS.ProcessEnv; timeoutMs?: number } = {},
 ): Promise<CommandResult> {
   const [executable, ...args] = command;
   if (!executable) return Promise.resolve({ exitCode: null, stdout: "", stderr: "", error: "missing executable" });
@@ -46,7 +46,11 @@ export function runCommand(
 
     let child: ChildProcess;
     try {
-      child = spawn(executable, args, { stdio: ["ignore", "pipe", "pipe"], env: process.env, cwd: options.cwd });
+      child = spawn(executable, args, {
+        stdio: ["ignore", "pipe", "pipe"],
+        env: options.env ?? process.env,
+        cwd: options.cwd,
+      });
     } catch (error: unknown) {
       complete({ exitCode: null, error: getErrorMessage(error) });
       return;

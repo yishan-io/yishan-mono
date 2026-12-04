@@ -10,6 +10,7 @@ import (
 
 func TestMemoryReadCommand(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	projectRoot := newMemoryCommandProject(t)
 	content := "# Notes\n\nNotes live with the task.\n"
 	memoryRoot, err := memoryfile.ResolveProjectMemoryRoot(projectRoot)
@@ -34,6 +35,7 @@ func TestMemoryReadCommand(t *testing.T) {
 
 func TestMemoryCommands_ClassifyFailures(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	projectRoot := newMemoryCommandProject(t)
 
 	missingRead := newTestTaskCommand("read", runMemoryRead, registerMemoryReadFlags)

@@ -1,11 +1,11 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { profilePath } from "./endpoint";
+import { homePath } from "./endpoint";
 
 type DaemonSettings = { quitOnExit: boolean };
 
 function settingsFilePath(): string {
-  return profilePath("daemon.settings.json");
+  return homePath("daemon.settings.json");
 }
 
 async function readDaemonSettings(): Promise<DaemonSettings> {

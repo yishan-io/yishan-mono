@@ -121,6 +121,7 @@ func assertTaskContextResultCount(t *testing.T, service *memory.Service, expecte
 
 func TestLocalTaskCreate_RegistersNewTaskContext(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	database := openTestDB(t)
 	app := bootstrapTaskContextApp(t, database)
 
@@ -158,6 +159,7 @@ func TestWorkspaceOpen_RegistersProjectTaskThatBecomesResolvable(t *testing.T) {
 
 func TestWorkspaceCreate_RegistersProjectTaskThroughCreateLifecycle(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	database := openTestDB(t)
 	seedProjectTask(t, database, "created-workspace-task")
 	app := bootstrapTaskContextApp(t, database)
@@ -212,6 +214,7 @@ func TestWorkspaceCreate_RegistersProjectTaskThroughCreateLifecycle(t *testing.T
 
 func TestLocalTaskUpdate_RefreshesIndexedAndIncrementalTaskTitles(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	database := openTestDB(t)
 	app := bootstrapTaskContextApp(t, database)
 

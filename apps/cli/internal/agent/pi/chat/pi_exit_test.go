@@ -14,6 +14,7 @@ import (
 func TestPiSessionExit_ForwardsSessionEndOnProcessExit(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	installBlockingFakePiBinary(t)
 
 	s := newTestHandler(t)
@@ -87,6 +88,7 @@ func TestPiSessionExit_ForwardsSessionEndOnProcessExit(t *testing.T) {
 func TestPiSessionExit_SkipsSessionSupersededByNewerProcess(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	installBlockingFakePiBinary(t)
 
 	s := newTestHandler(t)

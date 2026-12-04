@@ -29,6 +29,6 @@ Quitting asks for confirmation, then `shutdown()` prunes browser history and sto
 
 ## Daemon and login
 
-`daemon/daemon.ts` (`Daemon`) is the only daemon lifecycle owner: start (CLI `daemon start`, or the dev foreground child in `devProcess.ts`), stop, restart, info, and the stop-on-quit setting (`settings.ts` persists it). `daemon/cli.ts` resolves the yishan CLI and its `--profile` flag; `endpoint.ts` resolves profile paths, URLs, and the active account; `health.ts` polls health.
+`daemon/daemon.ts` (`Daemon`) is the only daemon lifecycle owner: start (CLI `daemon start`, or the dev foreground child in `devProcess.ts`), stop, restart, info, and the stop-on-quit setting (`settings.ts` persists it). `daemon/cli.ts` resolves the yishan CLI; `endpoint.ts` resolves the Yishan home (`~/.yishan-dev` in development mode, which it passes to the CLI as `YISHAN_HOME`), its paths, URLs, and the active account; `health.ts` polls health.
 
 The daemon owns the browser login (`app.startLogin` / `app.finishLogin`). The renderer opens the authorization URL with `openExternalUrl`, calls `focusMainWindow` when it completes, and restarts the daemon only when the account that owns its open data changed. Main has no auth code and registers no URL protocol.

@@ -19,11 +19,13 @@ type runtimeState struct {
 }
 
 func main() {
-	profile := "benchcpu"
-	if value := os.Getenv("YISHAN_BENCH_PROFILE"); value != "" {
-		profile = value
+	// The benchmark daemon runs in a Yishan home of its own: start it with
+	// YISHAN_HOME set, and run this tool with the same YISHAN_HOME.
+	yishanHome := os.Getenv("YISHAN_HOME")
+	if yishanHome == "" {
+		yishanHome = filepath.Join(os.Getenv("HOME"), ".yishan-benchcpu")
 	}
-	statePath := filepath.Join(os.Getenv("HOME"), ".yishan", "profiles", profile, "daemon.state.json")
+	statePath := filepath.Join(yishanHome, "daemon.state.json")
 	raw, err := os.ReadFile(statePath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "read state: %v\n", err)

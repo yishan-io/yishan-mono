@@ -12,6 +12,7 @@ import (
 func TestResolveIdentity_PrefersExistingLinkTarget(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 
 	contextKey := "01a06fd1-69bc-7407-ab05-632820f90ab4"
 	contextPath := filepath.Join(home, ".yishan", "contexts", contextKey)
@@ -40,6 +41,7 @@ func TestResolveIdentity_PrefersExistingLinkTarget(t *testing.T) {
 func TestResolveIdentity_UsesExistingProjectDirectoryWhenNoLink(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 
 	projectID := "01a06fd1-69bc-7407-ab05-632820f90ab4"
 	if err := os.MkdirAll(filepath.Join(home, ".yishan", "contexts", projectID), 0o755); err != nil {
@@ -62,6 +64,7 @@ func TestResolveIdentity_UsesExistingProjectDirectoryWhenNoLink(t *testing.T) {
 func TestResolveIdentity_FallsBackToRepoKeyThenProjectID(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 
 	if got, err := ResolveIdentity("owner/repo", "project-1", nil); err != nil {
 		t.Fatalf("repoKey fallback: %v", err)
@@ -85,6 +88,7 @@ func TestResolveIdentity_FallsBackToRepoKeyThenProjectID(t *testing.T) {
 func TestResolveIdentity_IgnoresForeignSymlink(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 
 	otherTarget := filepath.Join(home, "somewhere-else")
 	if err := os.MkdirAll(otherTarget, 0o755); err != nil {
@@ -112,6 +116,7 @@ func TestResolveIdentity_IgnoresForeignSymlink(t *testing.T) {
 func TestSync_KeepsPromotedProjectContextDirectory(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 
 	contextKey := "01a06fd1-69bc-7407-ab05-632820f90ab4"
 	contextPath := filepath.Join(home, ".yishan", "contexts", contextKey)

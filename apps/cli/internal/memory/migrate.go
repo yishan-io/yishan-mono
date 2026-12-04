@@ -28,12 +28,8 @@ const legacyLockSuffix = ".lock"
 // project context directory the daemon knows becomes project entries. Each
 // file is migrated as one batch and then renamed with legacy.MigratedSuffix,
 // so it is never migrated twice. A file that fails is rolled back and left in
-// place for the next start. The archive/ files stay as documents. A sandbox
-// migrates nothing: the legacy files belong to the shared memory.
+// place for the next start. The archive/ files stay as documents.
 func (s *Service) MigrateLegacy(ctx context.Context) {
-	if s.sandboxed() {
-		return
-	}
 	if s.userDir != "" && s.legacyDir != "" {
 		s.migrateLegacyUserDir(ctx)
 	}

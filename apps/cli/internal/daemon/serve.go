@@ -14,6 +14,7 @@ import (
 	hook "yishan/apps/cli/internal/agent/hook"
 	agentsetup "yishan/apps/cli/internal/agent/setup"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
+	"yishan/apps/cli/internal/platform/config"
 
 	"github.com/rs/zerolog/log"
 )
@@ -28,8 +29,22 @@ func saveDaemonState(cfg RunConfig, dr *daemonRuntime) error {
 		return fmt.Errorf("save daemon state: %w", err)
 	}
 	_ = os.Setenv(agentenv.HookIngressURLKey, "http://"+dr.actualAddr+hook.IngestPath)
+	exportYishanHome()
 	agentsetup.EnsureManagedAgentRuntime()
 	return nil
+}
+
+// exportYishanHome gives the daemon's children (terminals, hooks, agents) the
+// daemon's Yishan home, so the CLI they run talks to this daemon. A daemon of
+// the default home leaves YISHAN_HOME unset, as it found it; another home
+// passes its absolute, cleaned path on.
+func exportYishanHome() {
+	if os.Getenv(config.HomeEnvKey) == "" {
+		return
+	}
+	if yishanHome, err := config.HomeDir(); err == nil {
+		_ = os.Setenv(config.HomeEnvKey, yishanHome)
+	}
 }
 
 func startServing(cfg RunConfig, dr *daemonRuntime) (*shutdownContext, error) {

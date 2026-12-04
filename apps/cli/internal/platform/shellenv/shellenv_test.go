@@ -33,6 +33,7 @@ func TestResolveExecutablePathFromEnvExpandsTildePathEntries(t *testing.T) {
 
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	binDir := filepath.Join(homeDir, ".opencode", "bin")
 	if err := os.MkdirAll(binDir, 0o755); err != nil {

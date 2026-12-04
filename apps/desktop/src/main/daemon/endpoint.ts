@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { resolve } from "node:path";
+import { isAbsolute, resolve } from "node:path";
 import { isDevMode } from "../os/env";
 
 const stateFileName = "daemon.state.json";
@@ -9,38 +9,48 @@ const systemLogFileName = "system.log";
 const runtimeLogFileName = "runtime.log";
 type DaemonState = { host: string; port: number };
 
-/** Resolves the CLI profile with development mode taking precedence over YISHAN_PROFILE. */
-export function profileName(): string {
-  return isDevMode() ? "dev" : process.env.YISHAN_PROFILE?.trim() || "default";
+/**
+ * Resolves the Yishan home, which holds every file of the CLI and daemon. Development mode always uses
+ * ~/.yishan-dev and ignores an inherited YISHAN_HOME; otherwise YISHAN_HOME (absolute) replaces ~/.yishan.
+ */
+export function yishanHome(): string {
+  if (isDevMode()) return resolve(homedir(), ".yishan-dev");
+  const custom = process.env.YISHAN_HOME?.trim();
+  return custom && isAbsolute(custom) ? resolve(custom) : resolve(homedir(), ".yishan");
 }
 
-/** Resolves a file in the current CLI profile. */
-export function profilePath(...segments: string[]): string {
-  return resolve(homedir(), ".yishan", "profiles", profileName(), ...segments);
+/** Resolves a file in the Yishan home. */
+export function homePath(...segments: string[]): string {
+  return resolve(yishanHome(), ...segments);
+}
+
+/** The environment for CLI processes: development mode passes its home, release builds inherit YISHAN_HOME. */
+export function cliEnv(): NodeJS.ProcessEnv {
+  return isDevMode() ? { ...process.env, YISHAN_HOME: yishanHome() } : process.env;
 }
 
 export function stateFilePath(): string {
-  return profilePath(stateFileName);
+  return homePath(stateFileName);
 }
 
 export function idFilePath(): string {
-  return profilePath(idFileName);
+  return homePath(idFileName);
 }
 
 export function systemLogPath(): string {
-  return profilePath("logs", systemLogFileName);
+  return homePath("logs", systemLogFileName);
 }
 
 /** Resolves an account-scoped daemon log path when the user id is a safe path segment. */
 export function accountLogPath(userId: string): string | null {
   if (!isSafeAccountUserId(userId)) return null;
-  return profilePath("accounts", userId, "logs", runtimeLogFileName);
+  return homePath("accounts", userId, "logs", runtimeLogFileName);
 }
 
-/** Reads the active account id from the profile credential file without exposing credential contents. */
+/** Reads the active account id from the credential file without exposing credential contents. */
 export async function readActiveUserId(): Promise<string | null> {
   try {
-    return parseCredentialUserId(await readFile(profilePath("credential.yaml"), "utf8"));
+    return parseCredentialUserId(await readFile(homePath("credential.yaml"), "utf8"));
   } catch {
     return null;
   }

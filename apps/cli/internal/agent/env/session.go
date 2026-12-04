@@ -3,7 +3,6 @@ package env
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"runtime"
 
@@ -21,11 +20,11 @@ const notifyScriptPathEnvKey = "YISHAN_NOTIFY_SCRIPT_PATH"
 
 // ManagedBashRCFile returns the rcfile for an interactive Bash session.
 func ManagedBashRCFile() string {
-	homeDir, err := os.UserHomeDir()
+	yishanHome, err := config.HomeDir()
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(homeDir, shellenv.ManagedRuntimeRootDirName, "shell", "bash", "rcfile")
+	return filepath.Join(yishanHome, "shell", "bash", "rcfile")
 }
 
 // SessionContext holds the identity of a managed child process.

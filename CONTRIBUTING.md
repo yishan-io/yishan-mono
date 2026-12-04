@@ -70,7 +70,7 @@ Daemon endpoints:
 - `/ws`: WebSocket JSON-RPC API
 - `/healthz`: health and daemon identity
 
-Daemon state is written to `~/.yishan/profiles/<profile>/daemon.state.json`.
+Daemon state is written to `daemon.state.json` in the Yishan home (`~/.yishan`, or `$YISHAN_HOME`).
 
 ## Agent Runtime Setup
 
@@ -117,7 +117,7 @@ bun --cwd apps/api-service run check
 
 The CLI reads `YISHAN_`-prefixed environment variables:
 
-- `YISHAN_PROFILE`: profile name (default: `default`).
+- `YISHAN_HOME`: the Yishan home, an absolute path (default: `~/.yishan`). The desktop app in development mode uses `~/.yishan-dev`.
 - `YISHAN_API_BASE_URL`: API service URL (default: `https://api.yishan.io`).
 - `YISHAN_API_TOKEN`: API bearer token.
 - `YISHAN_DAEMON_HOST`: daemon host (default: `127.0.0.1`).

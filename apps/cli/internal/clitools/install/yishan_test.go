@@ -17,6 +17,7 @@ func TestYishanInstallCreatesManagedSymlink(t *testing.T) {
 
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 
 	installer := YishanInstaller{}
 	installPath := yishanInstallPath()
@@ -57,6 +58,7 @@ func TestYishanInstallRefusesToOverwriteRegularFile(t *testing.T) {
 
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 
 	installPath := yishanInstallPath()
 	if err := os.MkdirAll(filepath.Dir(installPath), 0o755); err != nil {
@@ -79,6 +81,7 @@ func TestCurrentYishan_NotManagedForForeignSymlink(t *testing.T) {
 
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("YISHAN_HOME", "")
 
 	installPath := yishanInstallPath()
 	if err := os.MkdirAll(filepath.Dir(installPath), 0o755); err != nil {

@@ -13,6 +13,7 @@ import (
 // when no pi source dirs and no registry exist yet.
 func TestSkillListEmptyOnCleanHome(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 
 	handler := skillRPC(nil)
 	result, err := handler.List(context.Background())
@@ -62,6 +63,7 @@ func TestSkillUpdate_OfficialSkillRejected(t *testing.T) {
 func withOfficialPackageSkillHome(t *testing.T) {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	homeDir, _ := os.UserHomeDir()
 	agentDir := filepath.Join(homeDir, ".yishan", "pi", "agent")
 	skillDir := filepath.Join(agentDir, "npm", "node_modules", "@yishan-io", "pi-task", "skills", "starting-task")

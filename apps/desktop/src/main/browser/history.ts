@@ -1,8 +1,7 @@
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { BrowserHistoryEntry, BrowserHistoryGroup } from "../../shared/contracts/desktopBridge/browser";
-import { profilePath, readActiveUserId } from "../daemon/endpoint";
-import { isDevMode } from "../os/env";
+import { homePath, readActiveUserId } from "../daemon/endpoint";
 
 const MAX_ENTRIES = 500;
 const PRUNE_THRESHOLD = 1000;
@@ -11,23 +10,21 @@ const PRUNE_CHECK_MIN_INTERVAL_MS = 2 * 60 * 1000;
 let appendCountSincePruneCheck = 0;
 let lastPruneCheckAtMs = 0;
 
-function historyFileName(): string {
-  return isDevMode() ? "browser-history.dev.jsonl" : "browser-history.jsonl";
-}
+const historyFileName = "browser-history.jsonl";
 
 /**
- * Resolves the account-scoped data dir: profiles/<env>/accounts/<userId>/ when
- * credential.yaml records a user_id, else the profile (env root) directory.
+ * Resolves the account-scoped data dir: accounts/<userId>/ in the Yishan home when
+ * credential.yaml records a user_id, else the Yishan home.
  * Resolved lazily on every access so an account switch takes effect without a
  * restart — the file read is cheap and the path can never go stale.
  */
 async function resolveAccountDataDir(): Promise<string> {
   const userId = await readActiveUserId();
-  return userId ? profilePath("accounts", userId) : profilePath();
+  return userId ? homePath("accounts", userId) : homePath();
 }
 
 async function resolveHistoryFilePath(): Promise<string> {
-  return join(await resolveAccountDataDir(), historyFileName());
+  return join(await resolveAccountDataDir(), historyFileName);
 }
 
 function extractHost(url: string): string {

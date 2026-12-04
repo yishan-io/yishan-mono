@@ -36,6 +36,7 @@ func withPiHome(t *testing.T) string {
 	t.Helper()
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 	agentDir := filepath.Join(homeDir, ".yishan", "pi", "agent")
 	if err := os.MkdirAll(filepath.Join(agentDir, "npm", "node_modules"), 0o755); err != nil {
 		t.Fatalf("create agent dirs: %v", err)

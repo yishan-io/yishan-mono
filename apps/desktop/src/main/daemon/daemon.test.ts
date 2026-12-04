@@ -18,21 +18,21 @@ describe("Daemon", () => {
 
     await expect(manager.ensureStarted()).rejects.toThrow("Daemon did not become healthy after start");
 
-    expect(run).toHaveBeenCalledWith(["daemon", "start", "--profile", "default"]);
+    expect(run).toHaveBeenCalledWith(["daemon", "start"]);
   });
 
-  it("stops the profile daemon through the CLI before starting a dev foreground child", async () => {
+  it("stops the CLI daemon before starting a dev foreground child", async () => {
     process.env.NODE_ENV = "development";
     const run = vi.fn().mockResolvedValue({ exitCode: 0, stdout: "", stderr: "" });
-    const start = vi.fn(async (_waitForHealthy: () => Promise<void>, stopProfileDaemon: () => Promise<void>) => {
-      await stopProfileDaemon();
+    const start = vi.fn(async (_waitForHealthy: () => Promise<void>, stopCliDaemon: () => Promise<void>) => {
+      await stopCliDaemon();
     });
     const devProcess = { start, stop: vi.fn() } as unknown as DevDaemon;
     const manager = new Daemon({ run, devProcess, preferCli: false });
 
     await manager.ensureStarted();
 
-    expect(run).toHaveBeenCalledWith(["daemon", "stop", "--profile", "dev"]);
+    expect(run).toHaveBeenCalledWith(["daemon", "stop"]);
     expect(start).toHaveBeenCalledOnce();
   });
 
@@ -59,7 +59,7 @@ describe("Daemon", () => {
 
     await manager.stop();
 
-    expect(run).toHaveBeenCalledWith(["daemon", "stop", "--profile", "default"]);
+    expect(run).toHaveBeenCalledWith(["daemon", "stop"]);
     expect(logger.warn).not.toHaveBeenCalled();
   });
 

@@ -104,6 +104,7 @@ func TestResolveCommand(t *testing.T) {
 
 func TestResolveEnvDefaults(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("YISHAN_HOME", "")
 	got := resolveEnv([]string{"PATH=/usr/bin"}, []string{"TERM=screen-256color"})
 	joined := strings.Join(got, "\n")
 
@@ -127,6 +128,7 @@ func TestResolveEnvDefaults(t *testing.T) {
 func TestResolveManagedRuntimeEnvResolvesOrigZdotdirWhenAlreadyManaged(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	managedZshDir := filepath.Join(homeDir, ".yishan", "shell", "zsh")
 
@@ -151,6 +153,7 @@ func TestResolveManagedRuntimeEnvResolvesOrigZdotdirWhenAlreadyManaged(t *testin
 func TestResolveManagedRuntimeEnvPreservesCustomZdotdir(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
+	t.Setenv("YISHAN_HOME", "")
 
 	customZdotdir := filepath.Join(homeDir, ".config", "zsh")
 

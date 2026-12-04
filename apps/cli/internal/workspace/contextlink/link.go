@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -12,7 +13,14 @@ import (
 // links it from `<worktreePath>/.my-context`. It is idempotent: if the link is
 // already correct, it is left in place; existing non-symlink entries at the
 // link path are left untouched to avoid clobbering user data.
+//
+// A Yishan home other than the default links only the worktrees inside it: a
+// directory outside, such as the user's own clone, has one link, and it is the
+// default home's.
 func EnsureLink(contextPath string, worktreePath string) error {
+	if !config.IsDefaultHome() && !config.IsInHome(worktreePath) {
+		return nil
+	}
 	if err := os.MkdirAll(contextPath, 0o755); err != nil {
 		return fmt.Errorf("ensure context dir: %w", err)
 	}
