@@ -18,6 +18,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/credential"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 	credentialstore "yishan/apps/cli/internal/nativeagent/store"
+	"yishan/apps/cli/internal/platform/config"
 )
 
 // modelRefreshTimeout bounds the background model catalog refresh at start-up.
@@ -186,8 +187,8 @@ func importPiCredentials(ctx context.Context, backend *credential.SealedBackend,
 	}
 }
 
-// The credential key is one per OS user: a keyring item under this service
-// and account, or a key file in the agent home.
+// The credential key is one per Yishan home: a keyring item under this
+// service and account, or a key file in the agent home.
 const (
 	credentialKeyService = "Yishan Agent"
 	credentialKeyAccount = "credential-key"
@@ -197,6 +198,17 @@ const (
 const keyringKeyHint = "the system keyring did not give the key (is it locked?); " +
 	"to keep the key in a file instead, set YISHAN_CREDENTIAL_KEY=file and restart the daemon; " +
 	"the saved provider credentials are then lost and the providers need signing in again"
+
+// credentialKeyAccountFor names the keyring item of the key of an agent home.
+// The default Yishan home keeps the name it had before homes could be
+// replaced; another home adds its agent home's path, so two homes never share
+// a key.
+func credentialKeyAccountFor(isDefaultHome bool, agentHome string) string {
+	if isDefaultHome {
+		return credentialKeyAccount
+	}
+	return credentialKeyAccount + " " + agentHome
+}
 
 // sealedCredentialBackend encrypts the agent's stored credentials with the
 // user's credential key, kept in the keyring or, without one, in a 0600 file
@@ -210,7 +222,7 @@ func sealedCredentialBackend(
 	}
 	opts := credential.KeyOptions{
 		Service:   credentialKeyService,
-		Account:   credentialKeyAccount,
+		Account:   credentialKeyAccountFor(config.IsDefaultHome(), cfg.AgentHome),
 		FilePath:  filepath.Join(cfg.AgentHome, "credentials.key"),
 		HasSealed: slices.ContainsFunc(slices.Collect(maps.Values(stored)), credential.IsSealed),
 	}

@@ -219,3 +219,31 @@ func TestRemoveContextLink_NoOpWhenMissing(t *testing.T) {
 		t.Fatalf("removeContextLink missing should be no-op, got %v", err)
 	}
 }
+
+func TestEnsureLink_OtherHomeLinksOnlyItsOwnWorktrees(t *testing.T) {
+	root := t.TempDir()
+	yishanHome := filepath.Join(root, "yishan-dev")
+	t.Setenv("YISHAN_HOME", yishanHome)
+	contextPath := filepath.Join(yishanHome, "contexts", "repo_abc")
+	ownWorktree := filepath.Join(yishanHome, "worktrees", "repo_abc", "feature-x")
+	userClone := filepath.Join(root, "code", "repo")
+	for _, dir := range []string{ownWorktree, userClone} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := EnsureLink(contextPath, ownWorktree); err != nil {
+		t.Fatalf("EnsureLink(own worktree): %v", err)
+	}
+	if err := EnsureLink(contextPath, userClone); err != nil {
+		t.Fatalf("EnsureLink(user clone): %v", err)
+	}
+
+	if _, err := os.Lstat(filepath.Join(ownWorktree, workspace.ContextLinkName)); err != nil {
+		t.Fatalf("own worktree has no context link: %v", err)
+	}
+	if _, err := os.Lstat(filepath.Join(userClone, workspace.ContextLinkName)); !os.IsNotExist(err) {
+		t.Fatalf("user clone has a context link from another home: %v", err)
+	}
+}

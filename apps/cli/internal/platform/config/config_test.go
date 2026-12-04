@@ -151,3 +151,29 @@ func TestHomeDirRejectsRelativeYishanHome(t *testing.T) {
 		t.Fatal("HomeDir accepted a relative YISHAN_HOME")
 	}
 }
+
+func TestIsDefaultHomeAndIsInHome(t *testing.T) {
+	userHome := t.TempDir()
+	t.Setenv("HOME", userHome)
+	t.Setenv("USERPROFILE", userHome)
+	t.Setenv(HomeEnvKey, "")
+	if !IsDefaultHome() {
+		t.Fatal("~/.yishan is not the default home")
+	}
+	t.Setenv(HomeEnvKey, filepath.Join(userHome, DirName))
+	if !IsDefaultHome() {
+		t.Fatal("YISHAN_HOME=~/.yishan is not the default home")
+	}
+
+	devHome := filepath.Join(userHome, ".yishan-dev")
+	t.Setenv(HomeEnvKey, devHome)
+	if IsDefaultHome() {
+		t.Fatal("~/.yishan-dev is the default home")
+	}
+	if !IsInHome(filepath.Join(devHome, "worktrees", "repo", "ws")) || !IsInHome(devHome) {
+		t.Fatal("a path inside the home is outside it")
+	}
+	if IsInHome(filepath.Join(userHome, DirName, "worktrees")) || IsInHome(devHome+"-other") {
+		t.Fatal("a path outside the home is inside it")
+	}
+}

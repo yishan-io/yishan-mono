@@ -34,6 +34,13 @@ func EnsureManagedAgentRuntime() {
 		notifyScriptPath, memoryHookScriptPath = assets.notifyPowerShellScriptPath, assets.memoryHookPowerShellPath
 	}
 
+	if !config.IsDefaultHome() {
+		// The agent configs (~/.claude/settings.json, ...) are one per user:
+		// the default home's hooks serve every home, since the hook scripts
+		// follow the terminal's environment to its daemon.
+		log.Debug().Str("home", managedRootDir).Msg("agent hooks are installed by the default Yishan home only")
+		return
+	}
 	if err := hooksetup.Ensure(hooksetup.Config{
 		NotifyScriptPath:     notifyScriptPath,
 		MemoryHookScriptPath: memoryHookScriptPath,
@@ -41,7 +48,6 @@ func EnsureManagedAgentRuntime() {
 	}); err != nil {
 		log.Warn().Err(err).Msg("failed to install agent hook setup")
 	}
-
 }
 
 // RemoveManagedAgentRuntime removes managed hook entries from all agent configs.

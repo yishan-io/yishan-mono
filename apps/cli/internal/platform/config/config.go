@@ -62,6 +62,31 @@ func HomeDir() (string, error) {
 	return filepath.Join(home, DirName), nil
 }
 
+// IsDefaultHome reports whether the Yishan home is ~/.yishan. What every home
+// shares is written by the default home only: the agent hooks in the user's
+// agent configs, and the context links in the user's own clones.
+func IsDefaultHome() bool {
+	yishanHome, err := HomeDir()
+	if err != nil {
+		return false
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return false
+	}
+	return yishanHome == filepath.Join(home, DirName)
+}
+
+// IsInHome reports whether path lies inside the Yishan home.
+func IsInHome(path string) bool {
+	yishanHome, err := HomeDir()
+	if err != nil {
+		return false
+	}
+	rel, err := filepath.Rel(yishanHome, path)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
 type APIConfig struct {
 	BaseURL               string
 	Token                 string
