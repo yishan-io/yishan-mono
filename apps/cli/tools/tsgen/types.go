@@ -20,7 +20,7 @@ var knownTypes = map[reflect.Type]string{
 	reflect.TypeFor[time.Duration]():   "number", // nanoseconds (v1 semantics)
 	reflect.TypeFor[json.RawMessage](): "unknown",
 	// A tagged union of session events; the desktop keeps the event types next
-	// to the code that applies them (daemonAgentSessionTypes.ts).
+	// to the event contract (src/shared/contracts/agentSession.ts).
 	reflect.TypeFor[nativeagentsvc.SessionEventEnvelope](): "unknown",
 }
 
