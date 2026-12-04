@@ -2,8 +2,8 @@ import { Alert, Box, CircularProgress, Typography } from "@mui/material";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { memo, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { getAgentChatBackend } from "../../../runtime/agentChatBackend";
 import { setAgentChatStreamTabVisible } from "../../../runtime/agentChatStreamBuffer";
-import { respondToAgentExtensionUiRequest } from "../../../runtime/piCommands";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 
 import { AgentPendingUiPrompt } from "./AgentPendingUiPrompt";
@@ -15,7 +15,7 @@ import { useMarkViewed } from "./useMarkViewed";
 import { useSessionLifecycle } from "./useSessionLifecycle";
 
 type AgentChatViewProps = {
-  /** The chat's Pi session id; the chat itself comes from the agent session store. */
+  /** The chat's session id; the chat itself comes from the agent session store. */
   sessionId: string;
   isActive?: boolean;
 };
@@ -91,12 +91,7 @@ function AgentChatBody({
 
     agentChatStore.getState().clearPendingUiAutoResponse(tabId);
 
-    await respondToAgentExtensionUiRequest({
-      tabId,
-      sessionId: liveSessionId,
-      requestId: pendingUiRequest.id,
-      cancelled: true,
-    });
+    await getAgentChatBackend(tabId).respondToUiRequest(liveSessionId, pendingUiRequest.id, { cancelled: true });
   }, [liveSessionId, pendingUiRequest, tabId]);
 
   const handlePendingUiConfirm = useCallback(
@@ -105,13 +100,7 @@ function AgentChatBody({
         return;
       }
 
-      await respondToAgentExtensionUiRequest({
-        tabId,
-        sessionId: liveSessionId,
-        requestId: pendingUiRequest.id,
-        value: input.value,
-        confirmed: input.confirmed,
-      });
+      await getAgentChatBackend(tabId).respondToUiRequest(liveSessionId, pendingUiRequest.id, input);
     },
     [liveSessionId, pendingUiRequest, tabId],
   );
@@ -122,18 +111,7 @@ function AgentChatBody({
         return;
       }
 
-      agentChatStore.getState().setPendingUiAutoResponse(tabId, {
-        sourceRequestId: pendingUiRequest.id,
-        targetMethod: "input",
-        value,
-      });
-
-      await respondToAgentExtensionUiRequest({
-        tabId,
-        sessionId: liveSessionId,
-        requestId: pendingUiRequest.id,
-        value: "__ask_user_freeform__",
-      });
+      await getAgentChatBackend(tabId).respondWithCustomText(liveSessionId, pendingUiRequest.id, value);
     },
     [liveSessionId, pendingUiRequest, tabId],
   );
@@ -154,10 +132,7 @@ function AgentChatBody({
 
     void (async () => {
       try {
-        await respondToAgentExtensionUiRequest({
-          tabId,
-          sessionId: liveSessionId,
-          requestId: pendingUiRequest.id,
+        await getAgentChatBackend(tabId).respondToUiRequest(liveSessionId, pendingUiRequest.id, {
           value: pendingUiAutoResponse.value,
         });
         agentChatStore.getState().clearPendingUiAutoResponse(tabId);

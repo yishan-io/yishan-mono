@@ -51,7 +51,9 @@ function seedAgentChat(
 ) {
   const workspaceId = options.workspaceId ?? "workspace-1";
   const view = options.view ?? "full";
-  agentSessionStore.getState().add({ id, workspaceId, cwd: "/tmp/project", title: "Agent Chat", view, status: "live" });
+  agentSessionStore
+    .getState()
+    .add({ id, workspaceId, cwd: "/tmp/project", title: "Agent Chat", view, agent: "pi", status: "live" });
   return {
     id,
     workspaceId,

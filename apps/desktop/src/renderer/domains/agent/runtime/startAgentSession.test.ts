@@ -72,6 +72,7 @@ function seedChat(id: string, overrides: Partial<AgentSession> = {}) {
     cwd: "/tmp/project",
     title: "Agent Chat",
     view: "full",
+    agent: "pi",
     status: "live",
     ...overrides,
   });

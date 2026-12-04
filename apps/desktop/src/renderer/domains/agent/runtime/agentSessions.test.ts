@@ -42,6 +42,7 @@ function addChat(id: string, overrides: Partial<AgentSession> = {}) {
     cwd: "/tmp",
     title: "Agent Chat",
     view: "full",
+    agent: "pi",
     status: "live",
     ...overrides,
   });

@@ -3,7 +3,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
 import { LuArrowUp } from "react-icons/lu";
 import { isAgentSessionBusy } from "../../../chat/types";
-import { abortAgent } from "../../../runtime/piCommands";
+import { getAgentChatBackend } from "../../../runtime/agentChatBackend";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { UsageSummary } from "../session/UsageSummary";
 import { RoundButton } from "./RoundButton";
@@ -12,8 +12,6 @@ import { VoiceButton } from "./VoiceButton";
 
 type Props = {
   tabId: string;
-  workspaceId: string;
-  cwd: string;
   /** Whether there is a draft or an attachment to send. */
   hasContent: boolean;
   isManualCompactPending: boolean;
@@ -23,23 +21,14 @@ type Props = {
 };
 
 /** The composer action bar: model selector, usage details, voice, stop/submit. */
-export function ComposerFooter({
-  tabId,
-  workspaceId,
-  cwd,
-  hasContent,
-  isManualCompactPending,
-  onCompact,
-  onSubmit,
-  onVoiceText,
-}: Props) {
+export function ComposerFooter({ tabId, hasContent, isManualCompactPending, onCompact, onSubmit, onVoiceText }: Props) {
   const { t } = useTranslation();
   const sessionId = agentChatStore((state) => state.sessionsByTabId[tabId]?.sessionId ?? null);
   const sessionState = agentChatStore((state) => state.sessionsByTabId[tabId]?.state ?? "starting");
   const handleAbort = async () => {
     if (!sessionId) return;
     try {
-      await abortAgent({ tabId, sessionId });
+      await getAgentChatBackend(tabId).abort(sessionId);
     } catch (error) {
       agentChatStore.getState().setTurnError(tabId, getErrorMessage(error));
     }
@@ -47,7 +36,7 @@ export function ComposerFooter({
 
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 4, px: 1, minHeight: 18 }}>
-      <SessionModelSelector tabId={tabId} workspaceId={workspaceId} cwd={cwd} />
+      <SessionModelSelector tabId={tabId} />
       <UsageSummary
         tabId={tabId}
         compactDisabled={sessionState !== "idle" || !sessionId || isManualCompactPending}

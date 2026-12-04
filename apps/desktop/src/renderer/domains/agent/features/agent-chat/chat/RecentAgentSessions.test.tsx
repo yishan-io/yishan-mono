@@ -12,7 +12,12 @@ const mocks = vi.hoisted(() => ({
   fetchSessionHistory: vi.fn(),
 }));
 
-vi.mock("@renderer/transport/daemon", () => mockDaemonCalls(() => ({ "pi.listSessions": mocks.fetchSessionHistory })));
+vi.mock("@renderer/transport/daemon", () =>
+  mockDaemonCalls(() => ({
+    "pi.listSessions": mocks.fetchSessionHistory,
+    "agentSession.listSessions": async () => ({ sessions: [] }),
+  })),
+);
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({

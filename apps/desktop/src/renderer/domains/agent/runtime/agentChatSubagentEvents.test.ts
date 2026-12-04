@@ -354,6 +354,7 @@ describe("applySubagentLiveTranscripts", () => {
       title: "Builder detail",
       view: "subagent",
       parentSessionId: "parent-session",
+      agent: "pi",
       status: "live",
     });
     agentChatStore.getState().initSession("child-session-1", "child-session-1");

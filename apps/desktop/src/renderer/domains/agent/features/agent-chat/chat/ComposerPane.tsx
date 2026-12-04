@@ -146,8 +146,6 @@ function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAu
       )}
       <ComposerFooter
         tabId={tabId}
-        workspaceId={workspaceId}
-        cwd={cwd}
         hasContent={draft.trim().length > 0 || attachments.length > 0}
         isManualCompactPending={isManualCompactPending}
         onCompact={handleCompact}

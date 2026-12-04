@@ -1,9 +1,8 @@
 import { Box, Menu, MenuItem, Typography } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
-import type { PiSessionSummary } from "@shared/contracts/generated/daemon";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { sessionQueries } from "../../../queries/sessionQueries";
+import { type AgentChatSummary, sessionQueries } from "../../../queries/sessionQueries";
 import { formatAgentSessionTitle } from "../skillText";
 import { formatSessionAge } from "./formatSessionAge";
 
@@ -11,7 +10,7 @@ type SessionHistoryMenuProps = {
   cwd: string;
   anchorEl: HTMLElement | null;
   onClose: () => void;
-  onSelectSession?: (session: PiSessionSummary, title: string) => void;
+  onSelectSession?: (session: AgentChatSummary, title: string) => void;
 };
 
 /** Popover menu listing past session summaries for one workspace. */

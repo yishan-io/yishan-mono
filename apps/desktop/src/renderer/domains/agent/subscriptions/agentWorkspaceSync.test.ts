@@ -26,7 +26,7 @@ function workspace(id: string): WorkspaceRecord {
 }
 
 function addChat(id: string, workspaceId: string, view: "full" | "subagent" = "full") {
-  agentSessionStore.getState().add({ id, workspaceId, cwd: "/tmp", title: id, view, status: "live" });
+  agentSessionStore.getState().add({ id, workspaceId, cwd: "/tmp", title: id, view, agent: "pi", status: "live" });
 }
 
 const sessionIds = () => Object.keys(agentSessionStore.getState().sessions).sort();

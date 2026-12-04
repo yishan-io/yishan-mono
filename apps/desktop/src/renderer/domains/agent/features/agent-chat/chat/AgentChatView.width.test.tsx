@@ -44,6 +44,7 @@ function renderChat(sessionView: "full" | "subagent-detail" = "full") {
     cwd: "/tmp/project",
     title: "Agent Chat",
     view: sessionView === "full" ? "full" : "subagent",
+    agent: "pi",
     status: "live",
     fresh: true,
   });

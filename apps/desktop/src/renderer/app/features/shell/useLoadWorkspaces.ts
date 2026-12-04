@@ -2,7 +2,6 @@ import { restoreAgentChatSessionsFromDaemon } from "@renderer/domains/agent";
 import { sessionStore } from "@renderer/domains/session";
 import { loadTerminalSessions } from "@renderer/domains/terminal";
 import { refreshWorkspaceLists } from "@renderer/domains/workspace";
-import { daemonClient } from "@renderer/transport/daemon";
 import { useEffect } from "react";
 
 /**
@@ -20,7 +19,7 @@ export function useLoadWorkspaces(): void {
       await refreshWorkspaceLists();
       if (disposed) return;
       await loadTerminalSessions();
-      await restoreAgentChatSessionsFromDaemon(() => daemonClient.call("pi.listActiveSessions"));
+      await restoreAgentChatSessionsFromDaemon();
     };
 
     void load();

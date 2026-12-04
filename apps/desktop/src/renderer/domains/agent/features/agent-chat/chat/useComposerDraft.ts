@@ -1,7 +1,7 @@
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useState } from "react";
+import { getAgentChatBackend } from "../../../runtime/agentChatBackend";
 import { renameAgentSession } from "../../../runtime/agentSessions";
-import { compactAgent, sendAgentPrompt } from "../../../runtime/piCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { formatAgentSessionTitle } from "../skillText";
 import type { SlashCommand } from "./composer/composerText";
@@ -55,7 +55,7 @@ export function useComposerDraft(input: Input) {
         const images = attachments.flatMap((a) =>
           a.kind === "image" && a.data ? [{ type: "image" as const, data: a.data, mimeType: a.mimeType }] : [],
         );
-        await sendAgentPrompt({ tabId, sessionId, message: finalMessage, ...(images.length ? { images } : {}) });
+        await getAgentChatBackend(tabId).sendPrompt(sessionId, finalMessage, images);
       } catch (error) {
         agentChatStore.getState().setTurnError(tabId, getErrorMessage(error));
         return false;
@@ -72,7 +72,7 @@ export function useComposerDraft(input: Input) {
 
     setIsManualCompactPending(true);
     try {
-      await compactAgent({ sessionId });
+      await getAgentChatBackend(tabId).compact(sessionId);
     } catch (error) {
       agentChatStore.getState().setTurnError(tabId, getErrorMessage(error));
       setIsManualCompactPending(false);

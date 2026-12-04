@@ -118,6 +118,7 @@ describe("agentSessionRuntime.ensurePiSession", () => {
       ...base,
       title: "Agent Chat",
       view: "full",
+      agent: "pi",
       status: "live",
       fresh: true,
     });
@@ -363,6 +364,7 @@ describe("agentSessionRuntime.ensurePiSession", () => {
         title: "Builder detail",
         view: "subagent",
         parentSessionId: "parent-1",
+        agent: "pi",
         status: "live",
       });
     };

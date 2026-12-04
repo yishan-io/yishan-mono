@@ -96,6 +96,7 @@ beforeEach(() => {
     cwd: "/project",
     title: "Parent",
     view: "full",
+    agent: "pi",
     status: "live",
   });
 });

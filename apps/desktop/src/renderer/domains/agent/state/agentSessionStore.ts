@@ -5,7 +5,7 @@ import { immer } from "zustand/middleware/immer";
 /**
  * The agent chats the renderer shows, one tab each.
  *
- * `id` is the Pi session id and the identity of everything about the chat: it
+ * `id` is the session id and the identity of everything about the chat: it
  * is the tab id, the key of the transcript data in `agentChatStore`, the key of
  * the runtime's session handle, and the tab id sent to the daemon (the Pi
  * `--name` and the `YISHAN_TAB_ID` the agent hooks report back). The daemon is
@@ -14,17 +14,19 @@ import { immer } from "zustand/middleware/immer";
  */
 export type AgentSession = {
   id: string;
+  /** What serves the chat: a Pi process or the Yishan agent in the daemon. */
+  agent: "pi" | "ys";
   workspaceId: string;
-  /** Working directory of the Pi process. */
+  /** Working directory of the session. */
   cwd: string;
   title: string;
   /** A full chat, or the read-only detail of a sub-agent's child session. */
   view: "full" | "subagent";
   /** The chat that started the sub-agent (sub-agent views only). */
   parentSessionId?: string;
-  /** `ended`: the daemon reported the Pi process gone while the user kept the tab. */
+  /** `ended`: the daemon reported the session gone while the user kept the tab. */
   status: "live" | "ended";
-  /** A chat that was never started: its first start creates the Pi session instead of resuming one. */
+  /** A chat that was never started: its first start creates the session instead of resuming one. */
   fresh?: boolean;
   /** The user named the chat, so the first prompt does not title it. */
   userRenamed?: boolean;
@@ -38,8 +40,10 @@ export type OpenAgentSessionInput = {
   workspaceId: string;
   cwd: string;
   title?: string;
-  /** An existing Pi session to resume or follow; omitted for a new chat, which gets a new id. */
+  /** An existing session to resume or follow; omitted for a new chat, which gets a new id. */
   sessionId?: string;
+  /** Defaults to the Yishan agent. */
+  agent?: AgentSession["agent"];
   view?: AgentSession["view"];
   parentSessionId?: string;
 };
@@ -74,6 +78,7 @@ export const agentSessionStore = create<AgentSessionState>()(
       set((state) => {
         state.sessions[id] = {
           id,
+          agent: input.agent ?? "ys",
           workspaceId: input.workspaceId,
           cwd: input.cwd,
           title: input.title?.trim() || DEFAULT_AGENT_CHAT_TITLE,

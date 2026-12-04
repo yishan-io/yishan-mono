@@ -128,8 +128,6 @@ describe("Compact in usage details", () => {
     render(
       <ComposerFooter
         tabId="usage-tab"
-        workspaceId="workspace"
-        cwd="/workspace"
         hasContent={false}
         isManualCompactPending={pending}
         onCompact={onCompact}

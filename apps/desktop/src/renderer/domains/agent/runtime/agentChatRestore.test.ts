@@ -1,10 +1,21 @@
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
-import type { PiActiveSessionSummary } from "@shared/contracts/generated/daemon";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { AgentSessionActive, PiActiveSessionSummary } from "@shared/contracts/generated/daemon";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { restoreAgentChatSessionsFromDaemon } from "./agentChatRestore";
+
+const daemon = vi.hoisted(() => ({
+  listPi: vi.fn<() => Promise<unknown>>(),
+  listYs: vi.fn<() => Promise<unknown>>(),
+}));
+
+vi.mock("@renderer/transport/daemon", () =>
+  mockDaemonCalls(() => ({ "pi.listActiveSessions": daemon.listPi, "agentSession.listActive": daemon.listYs })),
+);
 
 const initialSessionState = agentSessionStore.getState();
 const sessions = () => agentSessionStore.getState().sessions;
@@ -27,6 +38,12 @@ function summary(overrides: Partial<PiActiveSessionSummary> = {}): PiActiveSessi
   return { sessionId: "pi-1", tabId: "pi-1", workspaceId: "workspace-1", cwd: "/work/workspace-1", ...overrides };
 }
 
+async function restore(pi: PiActiveSessionSummary[], ys: AgentSessionActive[] = []) {
+  daemon.listPi.mockResolvedValue(pi);
+  daemon.listYs.mockResolvedValue({ sessions: ys });
+  await restoreAgentChatSessionsFromDaemon();
+}
+
 describe("restoreAgentChatSessionsFromDaemon", () => {
   beforeEach(() => {
     agentSessionStore.setState(initialSessionState, true);
@@ -39,11 +56,12 @@ describe("restoreAgentChatSessionsFromDaemon", () => {
   });
 
   it("restores live daemon sessions under their session id with the daemon's title, without revealing them", async () => {
-    await restoreAgentChatSessionsFromDaemon(async () => [summary({ title: "Fix the build" })]);
+    await restore([summary({ title: "Fix the build" })]);
 
     expect(sessions()).toEqual({
       "pi-1": {
         id: "pi-1",
+        agent: "pi",
         workspaceId: "workspace-1",
         cwd: "/work/workspace-1",
         title: "Fix the build",
@@ -57,7 +75,7 @@ describe("restoreAgentChatSessionsFromDaemon", () => {
   });
 
   it("defaults the title and falls back to the workspace directory for the cwd", async () => {
-    await restoreAgentChatSessionsFromDaemon(async () => [summary({ title: "", cwd: "" })]);
+    await restore([summary({ title: "", cwd: "" })]);
 
     expect(sessions()["pi-1"]).toMatchObject({ title: "Agent Chat", cwd: "/work/workspace-1" });
   });
@@ -69,10 +87,11 @@ describe("restoreAgentChatSessionsFromDaemon", () => {
       cwd: "/work/workspace-1",
       title: "Mine",
       view: "full",
+      agent: "pi",
       status: "live",
     });
 
-    await restoreAgentChatSessionsFromDaemon(async () => [
+    await restore([
       summary({ title: "Daemon" }),
       summary({ sessionId: "pi-2", tabId: "pi-2", workspaceId: "gone" }),
       summary({ sessionId: "pi-3", tabId: "pi-3", workspaceId: "workspace-2", cwd: "/work/workspace-2" }),
@@ -84,13 +103,25 @@ describe("restoreAgentChatSessionsFromDaemon", () => {
 
   it("restores nothing before workspaces are loaded or when the daemon listing fails", async () => {
     seedWorkspaces([]);
-    await restoreAgentChatSessionsFromDaemon(async () => [summary()]);
+    await restore([summary()]);
     expect(sessions()).toEqual({});
 
     seed("workspace-1");
-    await restoreAgentChatSessionsFromDaemon(async () => {
-      throw new Error("daemon unavailable");
-    });
+    daemon.listPi.mockRejectedValue(new Error("daemon unavailable"));
+    daemon.listYs.mockRejectedValue(new Error("daemon unavailable"));
+    await restoreAgentChatSessionsFromDaemon();
     expect(sessions()).toEqual({});
+  });
+
+  it("restores the Yishan agent's chats, without their child sessions, also when pi's list fails", async () => {
+    daemon.listPi.mockRejectedValue(new Error("pi is not installed"));
+    const chat = { sessionId: "ys-1", tabId: "ys-1", workspaceId: "workspace-1", cwd: "/work/workspace-1" };
+    daemon.listYs.mockResolvedValue({
+      sessions: [chat, { ...chat, sessionId: "ys-2", tabId: "ys-2", parentSessionId: "ys-1" }],
+    });
+
+    await restoreAgentChatSessionsFromDaemon();
+
+    expect(Object.values(sessions())).toMatchObject([{ id: "ys-1", agent: "ys", title: "Agent Chat" }]);
   });
 });

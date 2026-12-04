@@ -11,7 +11,12 @@ const mocks = vi.hoisted(() => ({
   fetchSessionHistory: vi.fn(),
 }));
 
-vi.mock("@renderer/transport/daemon", () => mockDaemonCalls(() => ({ "pi.listSessions": mocks.fetchSessionHistory })));
+vi.mock("@renderer/transport/daemon", () =>
+  mockDaemonCalls(() => ({
+    "pi.listSessions": mocks.fetchSessionHistory,
+    "agentSession.listSessions": async () => ({ sessions: [] }),
+  })),
+);
 
 describe("SessionHistoryMenu", () => {
   let anchorEl: HTMLButtonElement;
@@ -53,7 +58,7 @@ describe("SessionHistoryMenu", () => {
 
     fireEvent.click(screen.getByText("Recover this chat"));
 
-    expect(onSelectSession).toHaveBeenCalledWith(session, "Recover this chat");
+    expect(onSelectSession).toHaveBeenCalledWith({ ...session, agent: "pi" }, "Recover this chat");
     expect(onClose).toHaveBeenCalled();
   });
 });

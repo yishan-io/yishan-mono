@@ -16,7 +16,7 @@ type RecentAgentSessionsProps = {
   cwd?: string;
 };
 
-/** Lists recent Pi sessions for a workspace when no tabs are open. */
+/** Lists recent chats of a workspace when no tabs are open. */
 export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsProps) {
   const { t } = useTranslation();
   const {
@@ -73,7 +73,9 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
                 variant="text"
                 color="inherit"
                 onClick={() =>
-                  agentSessionStore.getState().open({ workspaceId, title, cwd, sessionId: session.sessionId })
+                  agentSessionStore
+                    .getState()
+                    .open({ workspaceId, title, cwd, sessionId: session.sessionId, agent: session.agent })
                 }
                 sx={{ justifyContent: "space-between", textAlign: "left" }}
               >

@@ -24,7 +24,7 @@ const input = {
 
 beforeEach(() => {
   agentChatStore.getState().removeSession("image-tab");
-  agentChatStore.getState().initSession("image-tab", "session");
+  agentChatStore.getState().initSession("image-tab", "image-tab");
   // Not the first prompt, so sending does not title the chat.
   agentChatStore.setState((state) => ({
     sessionsByTabId: {
@@ -63,7 +63,7 @@ it("blocks pending reads, previews/removes images, sends image-only raw data and
 
   expect(sendAgentPrompt).toHaveBeenLastCalledWith({
     tabId: "image-tab",
-    sessionId: "session",
+    sessionId: "image-tab",
     message: "",
     images: [{ type: "image", data: "aW1hZ2U=", mimeType: "image/png" }],
   });

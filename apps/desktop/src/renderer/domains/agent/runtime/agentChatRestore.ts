@@ -1,22 +1,43 @@
 import { getWorkspaces } from "@renderer/domains/workspace";
-import type { PiActiveSessionSummary } from "@shared/contracts/generated/daemon";
-import { DEFAULT_AGENT_CHAT_TITLE, agentSessionStore } from "../state/agentSessionStore";
+import { daemonClient } from "@renderer/transport/daemon";
+import { type AgentSession, DEFAULT_AGENT_CHAT_TITLE, agentSessionStore } from "../state/agentSessionStore";
+
+type ActiveAgentChat = Pick<AgentSession, "agent" | "workspaceId" | "cwd"> & { sessionId: string; title?: string };
 
 /**
- * Brings back the agent chats the daemon still runs: each live Pi session of a
+ * The chats the daemon holds open, of both agents. Child sessions of the Yishan
+ * agent belong to their parent chat and are left out. Fails only when neither
+ * agent's list loads.
+ */
+async function listActiveAgentChats(): Promise<ActiveAgentChat[]> {
+  const [pi, ys] = await Promise.allSettled([
+    daemonClient.call("pi.listActiveSessions"),
+    daemonClient.call("agentSession.listActive"),
+  ]);
+  if (pi.status === "rejected" && ys.status === "rejected") throw pi.reason;
+  const chats: ActiveAgentChat[] = [];
+  if (pi.status === "fulfilled") chats.push(...pi.value.map((session) => ({ ...session, agent: "pi" as const })));
+  if (ys.status === "fulfilled") {
+    for (const session of ys.value.sessions) {
+      if (!session.parentSessionId) chats.push({ ...session, agent: "ys" });
+    }
+  }
+  return chats;
+}
+
+/**
+ * Brings back the agent chats the daemon still runs: each live session of a
  * known workspace that the renderer does not show yet becomes a chat again,
- * under its session id (so its views attach to the running process). The
+ * under its session id (so its views attach to the running session). The
  * daemon is the source of truth; nothing is read from local storage.
  */
-export async function restoreAgentChatSessionsFromDaemon(
-  listActivePiSessions: () => Promise<PiActiveSessionSummary[]>,
-): Promise<void> {
+export async function restoreAgentChatSessionsFromDaemon(): Promise<void> {
   const workspaces = new Map(getWorkspaces().map((workspace) => [workspace.id, workspace]));
   if (workspaces.size === 0) return;
 
-  let daemonSessions: PiActiveSessionSummary[];
+  let daemonSessions: ActiveAgentChat[];
   try {
-    daemonSessions = await listActivePiSessions();
+    daemonSessions = await listActiveAgentChats();
   } catch {
     return;
   }
@@ -28,6 +49,7 @@ export async function restoreAgentChatSessionsFromDaemon(
     if (!workspace || store.sessions[id]) continue;
     store.add({
       id,
+      agent: daemonSession.agent,
       workspaceId: workspace.id,
       cwd: daemonSession.cwd || workspace.localPath,
       title: daemonSession.title || DEFAULT_AGENT_CHAT_TITLE,

@@ -88,6 +88,7 @@ describe("agentChatPiEventHandler.handleAgentPiEvent", () => {
       cwd: "/tmp/project",
       title: "Agent Chat",
       view: "full",
+      agent: "pi",
       status: "live",
     });
     const tabId = "tab-session-end";
@@ -714,6 +715,7 @@ describe("agentChatPiEventHandler.handleAgentPiEvent", () => {
       cwd: "/tmp/project",
       title: "Builder",
       view: "subagent",
+      agent: "pi",
       status: "live",
     });
     agentChatStore.getState().initSession("child-session-1", "child-session-1");
