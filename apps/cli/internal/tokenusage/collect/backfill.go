@@ -76,7 +76,8 @@ func (c *Collector) maybeBackfillHistoricalCost(source string, force bool) {
 // them from the raw input count; other agents use the raw input count.
 func reconstructedUncachedInputTokens(row tokenusage.HourlyUsageRow) int64 {
 	inputTokens := row.InputTokens
-	if slices.Contains(agentkind.WithTokenTracking, row.AgentKind) {
+	// Rows of these agents count cached tokens in their input tokens.
+	if slices.Contains(agentkind.WithTokenTracking, row.AgentKind) || row.AgentKind == agentkind.Yishan {
 		inputTokens -= row.CachedInputTokens + row.CachedWriteTokens
 	}
 	return max(inputTokens, 0)

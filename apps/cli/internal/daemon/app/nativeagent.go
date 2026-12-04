@@ -39,7 +39,10 @@ func newNativeAgent(
 		return nil
 	}
 	service := nativeagentsvc.NewService(nativeagentsvc.Deps{
-		Agent: agent, Workspaces: workspaces, Activity: runNotifier{events: in.Events},
+		Agent: agent, Workspaces: workspaces, Activity: agentActivity{
+			runNotifier: runNotifier{events: in.Events},
+			usage:       messageUsageRecorder{usage: st.TokenUsage, workspaces: workspaces},
+		},
 	})
 	lc.OnStop(service.Shutdown)
 	if cfg.AgentModelNetwork {
@@ -49,6 +52,15 @@ func newNativeAgent(
 	}
 	return service
 }
+
+// agentActivity sends the Yishan agent's activity to the daemon's
+// notifications and token usage.
+type agentActivity struct {
+	runNotifier
+	usage messageUsageRecorder
+}
+
+func (a agentActivity) MessageUsed(use nativeagentsvc.MessageUse) { a.usage.record(use) }
 
 // runNotifier publishes the Yishan agent's run state changes as the same
 // notifications agent hooks produce, so the desktop shows them alike.

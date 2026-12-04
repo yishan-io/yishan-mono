@@ -8,12 +8,15 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/nativeagent/credential"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 	credentialstore "yishan/apps/cli/internal/nativeagent/store"
 	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/tokenusage"
+	"yishan/apps/cli/internal/workspace"
 )
 
 func bootstrapForAgent(t *testing.T, agentHome, credentialImport string) *App {
@@ -139,5 +142,46 @@ func TestRunNotifierPublishesTheChatsStatusAsANotification(t *testing.T) {
 	if payload["agent"] != "ys" || payload["workspaceId"] != "w1" ||
 		status["normalizedEventType"] != "wait_input" || status["sessionKey"] != "w1:s1:pane-s1" {
 		t.Fatalf("payload = %+v", payload)
+	}
+}
+
+type oneWorkspace struct{ ws workspace.Workspace }
+
+func (o oneWorkspace) GetWorkspace(id string) (workspace.Workspace, error) {
+	if id != o.ws.ID {
+		return workspace.Workspace{}, errors.New("workspace not found")
+	}
+	return o.ws, nil
+}
+
+func TestMessageUsageRecorderAttributesTheAnswerToItsWorkspaceAndHour(t *testing.T) {
+	cost := 0.0123
+	recorder := messageUsageRecorder{
+		workspaces: oneWorkspace{workspace.Workspace{ID: "w1", Path: "/repo", ProjectID: "p1", OrgID: "o1"}},
+	}
+	at := time.Date(2026, 12, 4, 15, 42, 0, 0, time.UTC)
+	row := recorder.hourlyRow(nativeagentsvc.MessageUse{
+		WorkspaceID: "w1",
+		SessionID:   "s1",
+		EntryID:     "e1",
+		At:          at,
+		Model:       "flash",
+		ToolCalls:   2,
+		StartsTurn:  true,
+		Usage: nativeagentsvc.Usage{
+			Input:       10,
+			Output:      5,
+			CacheRead:   100,
+			CacheWrite:  1,
+			TotalTokens: 116,
+			CostUSD:     &cost,
+		},
+	}, at)
+	if row.ProjectID != "p1" || row.WorkspacePath != "/repo" || row.OrganizationID != "o1" || row.AgentKind != "ys" ||
+		row.BucketStartHourUTC != time.Date(2026, 12, 4, 15, 0, 0, 0, time.UTC).UnixMilli() ||
+		row.InputTokens != 111 || row.CachedInputTokens != 100 || row.TotalTokens != 116 ||
+		row.TotalCostMicrosUSD != 12300 || row.CostSource != tokenusage.CostSourceDirect ||
+		row.TurnCount != 1 || row.ToolCallCount != 2 || row.AttributionConfidence != tokenusage.AttributionExact {
+		t.Fatalf("row = %+v", row)
 	}
 }

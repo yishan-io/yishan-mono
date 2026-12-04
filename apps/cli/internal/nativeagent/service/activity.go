@@ -1,6 +1,9 @@
 package service
 
-import "sync"
+import (
+	"sync"
+	"time"
+)
 
 // RunState is where a session's run is.
 type RunState string
@@ -19,11 +22,26 @@ type RunChange struct {
 	State       RunState
 }
 
-// Activity receives what sessions do, for the daemon's agent status and
-// notifications. It is called on the session's event goroutine and must not
-// block.
+// MessageUse is the token usage of one assistant message, reported once it
+// is stored in the session (EntryID set).
+type MessageUse struct {
+	WorkspaceID string
+	SessionID   string
+	EntryID     string
+	At          time.Time
+	Model       string
+	Usage       Usage
+	ToolCalls   int
+	// StartsTurn marks the first answer to a user message.
+	StartsTurn bool
+}
+
+// Activity receives what sessions do, for the daemon's agent status,
+// notifications and token usage. It is called on the session's event
+// goroutine and must return quickly.
 type Activity interface {
 	RunChanged(change RunChange)
+	MessageUsed(use MessageUse)
 }
 
 // runWatcher turns one session's events into run state changes.
@@ -33,6 +51,7 @@ type runWatcher struct {
 	mu         sync.Mutex
 	running    bool
 	lastFailed bool // the run's last assistant message stopped with an error
+	newTurn    bool // a user message waits for its first answer
 }
 
 func newRunWatcher(activity Activity) *runWatcher {
@@ -41,11 +60,47 @@ func newRunWatcher(activity Activity) *runWatcher {
 
 // observe is called with every event of the session, in seq order.
 func (w *runWatcher) observe(envelope SessionEventEnvelope) {
+	if use, ok := w.messageUse(envelope); ok {
+		w.activity.MessageUsed(use)
+	}
 	if state, ok := w.next(envelope.Event); ok {
 		w.activity.RunChanged(RunChange{
 			WorkspaceID: envelope.WorkspaceID, SessionID: envelope.SessionID, State: state,
 		})
 	}
+}
+
+func (w *runWatcher) messageUse(envelope SessionEventEnvelope) (MessageUse, bool) {
+	end, ok := envelope.Event.(MessageEndEvent)
+	if !ok {
+		return MessageUse{}, false
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if _, ok := end.Message.(UserMessage); ok {
+		w.newTurn = true
+	}
+	message, ok := end.Message.(AssistantMessage)
+	if !ok || message.Usage == nil || message.EntryID == "" {
+		return MessageUse{}, false
+	}
+	use := MessageUse{
+		WorkspaceID: envelope.WorkspaceID, SessionID: envelope.SessionID, EntryID: message.EntryID,
+		At: time.UnixMilli(message.Timestamp), Model: message.Model, Usage: *message.Usage,
+		ToolCalls: countToolCalls(message.Content), StartsTurn: w.newTurn,
+	}
+	w.newTurn = false
+	return use, true
+}
+
+func countToolCalls(content []ContentBlock) int {
+	count := 0
+	for _, block := range content {
+		if _, ok := block.(ToolCallBlock); ok {
+			count++
+		}
+	}
+	return count
 }
 
 func (w *runWatcher) next(event SessionEvent) (RunState, bool) {

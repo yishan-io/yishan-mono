@@ -5,9 +5,14 @@ import (
 	"testing"
 )
 
-type recordedActivity struct{ changes []RunChange }
+type recordedActivity struct {
+	changes []RunChange
+	uses    []MessageUse
+}
 
 func (a *recordedActivity) RunChanged(change RunChange) { a.changes = append(a.changes, change) }
+
+func (a *recordedActivity) MessageUsed(use MessageUse) { a.uses = append(a.uses, use) }
 
 func (a *recordedActivity) states() []RunState {
 	states := make([]RunState, 0, len(a.changes))
@@ -78,5 +83,39 @@ func TestRunWatcherReportsASessionThatEndedOnItsOwn(t *testing.T) {
 	}
 	if got := watch(SessionEndEvent{Reason: "crashed"}).states(); !slices.Equal(got, []RunState{RunFailed}) {
 		t.Fatalf("a crashed session: %v", got)
+	}
+}
+
+func TestRunWatcherReportsTheUsageOfStoredAnswers(t *testing.T) {
+	usage := &Usage{Input: 10, Output: 5, TotalTokens: 15}
+	answer := func(entryID string, toolCalls int) AssistantMessage {
+		content := []ContentBlock{TextBlock{Text: "ok"}}
+		for range toolCalls {
+			content = append(content, ToolCallBlock{ID: "c", Name: "bash"})
+		}
+		return AssistantMessage{
+			MessageIdentity: MessageIdentity{EntryID: entryID, Timestamp: 1_700_000_000_000},
+			Model:           "flash", Usage: usage, Content: content,
+		}
+	}
+	activity := watch(
+		MessageEndEvent{Message: UserMessage{}},
+		MessageEndEvent{Message: answer("e1", 2)},
+		MessageEndEvent{Message: answer("e2", 0)},
+		MessageEndEvent{
+			Message: answer("", 0),
+		}, // not stored: no entry yet
+		MessageEndEvent{Message: AssistantMessage{MessageIdentity: MessageIdentity{EntryID: "e3"}}}, // no usage
+	)
+	if len(activity.uses) != 2 {
+		t.Fatalf("uses = %+v", activity.uses)
+	}
+	first, second := activity.uses[0], activity.uses[1]
+	if !first.StartsTurn || first.ToolCalls != 2 || first.EntryID != "e1" || first.Model != "flash" ||
+		first.SessionID != "s" || first.WorkspaceID != "w" || first.At.UnixMilli() != 1_700_000_000_000 {
+		t.Fatalf("first = %+v", first)
+	}
+	if second.StartsTurn || second.ToolCalls != 0 || second.Usage.TotalTokens != 15 {
+		t.Fatalf("second = %+v", second)
 	}
 }
