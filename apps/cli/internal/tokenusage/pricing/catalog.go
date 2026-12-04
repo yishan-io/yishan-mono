@@ -1,6 +1,7 @@
 package pricing
 
 import (
+	"context"
 	"math"
 	"regexp"
 	"strings"
@@ -28,9 +29,10 @@ type Catalog interface {
 	) int64
 	// HasPrices reports whether the catalog currently holds any prices.
 	HasPrices() bool
-	// RefreshIfStaleAsync refreshes the remote prices when stale, invoking
-	// onSuccess after a successful refresh.
-	RefreshIfStaleAsync(onSuccess func())
+	// RefreshIfStale refreshes the remote prices when they are stale and no
+	// refresh is running, and reports whether it did. The caller owns the
+	// goroutine it runs on; ctx ends the fetch.
+	RefreshIfStale(ctx context.Context) (bool, error)
 }
 
 // Price is the per-token cost of a model in USD.

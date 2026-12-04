@@ -139,35 +139,27 @@ func shouldPreferCanonicalModelKey(candidate string, existing string) bool {
 	return candidate < existing
 }
 
-func (catalog *priceCatalog) RefreshIfStaleAsync(onSuccess func()) {
+// RefreshIfStale implements Catalog.
+func (catalog *priceCatalog) RefreshIfStale(ctx context.Context) (bool, error) {
 	catalog.mu.Lock()
 	if catalog.refreshing || !catalog.shouldRefreshLocked(time.Now().UTC()) {
 		catalog.mu.Unlock()
-		return
+		return false, nil
 	}
 	catalog.refreshing = true
 	catalog.mu.Unlock()
-
-	go func() {
-		defer func() {
-			catalog.mu.Lock()
-			catalog.refreshing = false
-			catalog.mu.Unlock()
-		}()
-
-		ctx, cancel := context.WithTimeout(context.Background(), fetchTimeout)
-		defer cancel()
-		if err := catalog.refresh(ctx); err != nil {
-			log.Warn().
-				Err(err).
-				Str("url", catalogURL).
-				Msg("failed to refresh token usage model pricing cache")
-			return
-		}
-		if onSuccess != nil {
-			onSuccess()
-		}
+	defer func() {
+		catalog.mu.Lock()
+		catalog.refreshing = false
+		catalog.mu.Unlock()
 	}()
+
+	ctx, cancel := context.WithTimeout(ctx, fetchTimeout)
+	defer cancel()
+	if err := catalog.refresh(ctx); err != nil {
+		return false, fmt.Errorf("refresh model pricing from %s: %w", catalogURL, err)
+	}
+	return true, nil
 }
 
 func (catalog *priceCatalog) shouldRefreshLocked(now time.Time) bool {

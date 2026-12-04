@@ -1,6 +1,7 @@
 package collect
 
 import (
+	"context"
 	"sync"
 	"time"
 
@@ -33,7 +34,10 @@ type Collector struct {
 	wake           chan struct{}
 	done           chan struct{}
 	loopDone       sync.WaitGroup
-	scanWG         sync.WaitGroup // in-flight scans launched by the loop
+	scanWG         sync.WaitGroup // in-flight scans and pricing refreshes
+	// ctx ends with Close, cancelling a pricing refresh in flight.
+	ctx    context.Context
+	cancel context.CancelFunc
 }
 
 // NewCollector builds the collector with an explicit pricing catalog (the
@@ -60,6 +64,7 @@ func NewCollector(
 		wake:           make(chan struct{}, 1),
 		done:           make(chan struct{}),
 	}
+	c.ctx, c.cancel = context.WithCancel(context.Background())
 	c.loopDone.Add(1)
 	go c.loop()
 	return c
@@ -119,6 +124,7 @@ func (c *Collector) Close() {
 	c.mu.Unlock()
 
 	close(c.done)
+	c.cancel()
 	c.loopDone.Wait()
 	c.scanWG.Wait()
 }
