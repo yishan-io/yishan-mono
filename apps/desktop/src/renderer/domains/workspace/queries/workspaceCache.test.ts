@@ -8,10 +8,10 @@ import { describe, expect, it, vi } from "vitest";
 import { workspaceStore } from "../state/workspaceStore";
 import { followWorkspaceListChanges } from "../subscriptions/workspaceListSync.testUtils";
 import { getVisibleProjectIds } from "./projectLookups";
-import { getProjects } from "./projectLookups";
+import { getProjects, isProjectsLoaded } from "./projectLookups";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceCache";
 import { seedProjects, seedWorkspaces } from "./workspaceData.testUtils";
-import { getWorkspaces } from "./workspaceLookups";
+import { getWorkspaces, isWorkspaceListLoaded } from "./workspaceLookups";
 
 function createDeferredPromise<T>() {
   let resolve!: (value: T) => void;
@@ -59,6 +59,26 @@ describe("refreshWorkspaceLists", () => {
     // the workspace store (D8: workspace store no longer holds projects).
     expect(getProjects()).toEqual([expect.objectContaining({ id: "project-1", name: "Project 1" })]);
     expect(getWorkspaces()).toEqual([]);
+  });
+
+  it("keeps the lists cached however long no refresh follows", async () => {
+    vi.useFakeTimers();
+    try {
+      sessionStore.setState({
+        organizations: [{ id: "org-1", name: "Org 1" }],
+        selectedOrganizationId: "org-1",
+      });
+      rpcMocks.listProjects.mockResolvedValueOnce([]);
+      await loadWorkspaceSnapshot();
+      expect(isWorkspaceListLoaded()).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+
+      expect(isProjectsLoaded()).toBe(true);
+      expect(isWorkspaceListLoaded()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("leaves a project the daemon reports hidden out of the navigator while hydrating its workspaces", async () => {

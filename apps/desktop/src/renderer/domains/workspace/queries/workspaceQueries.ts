@@ -22,6 +22,8 @@ export const workspaceQueries = {
   localFolders: (scope: QueryScope) =>
     queryOptions({
       queryKey: workspaceKeys.localFolders(scope),
+      // Read through useQueryCacheData, which is no observer: collecting it would empty the app.
+      gcTime: Number.POSITIVE_INFINITY,
       queryFn: async (): Promise<WorkspaceRecord[]> => {
         if (scope.organizationId)
           await daemonClient.call("workspace.adoptLocalFolders", { organizationId: scope.organizationId });
