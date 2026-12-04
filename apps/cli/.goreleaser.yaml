@@ -62,7 +62,7 @@ brews:
     directory: Formula
     homepage: "https://github.com/yishan-io/yishan-mono"
     description: "CLI and local daemon for Yishan"
-    license: "Elastic-2.0"
+    license: "MIT"
     install: |
       bin.install "yishan"
 

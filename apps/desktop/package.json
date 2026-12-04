@@ -181,7 +181,7 @@
       }
     ]
   },
-  "license": "Elastic-2.0",
+  "license": "MIT",
   "dependencies": {
     "@tanstack/hotkeys": "^0.40.2",
     "@tanstack/react-hotkeys": "^0.29.6",

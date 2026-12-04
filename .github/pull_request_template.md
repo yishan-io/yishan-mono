@@ -39,5 +39,4 @@ Describe how you verified this PR. Include key commands, scenarios, or screensho
 ## Compliance
 
 - [x] I have read `CONTRIBUTING.md`
-- [x] I agree to the Contributor License Agreement terms in `docs/legal/ICLA.md` or `docs/legal/CCLA.md`
 - [x] I agree this contribution may be licensed under this repository's license terms
