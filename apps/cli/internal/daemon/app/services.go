@@ -72,7 +72,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.Workspaces = newWorkspaces(cfg, st, in, s, svc, lc)
 	svc.Projects.SetCheckouts(svc.Workspaces)
 	svc.Agents = newAgents(cfg, in, svc, lc)
-	svc.NativeAgent = newNativeAgent(cfg, st, svc.Workspaces, lc)
+	svc.NativeAgent = newNativeAgent(cfg, in, st, svc.Workspaces, lc)
 	linkWorkspaceAgents(svc.Workspaces, svc.Agents, svc.NativeAgent)
 	svc.Terminals = newTerminalService(in, svc.Workspaces)
 	indexFileChanges(in, s, svc.Memory, lc)

@@ -10,6 +10,9 @@ import (
 
 	"github.com/rs/zerolog/log"
 
+	"yishan/apps/cli/internal/agent/hook"
+	agentkind "yishan/apps/cli/internal/agent/kind"
+	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/nativeagent"
 	"yishan/apps/cli/internal/nativeagent/credential"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
@@ -25,7 +28,7 @@ const modelRefreshTimeout = 60 * time.Second
 // agent stays off in compositions that did not ask for it. A failure is
 // logged and leaves the agent off; the rest of the daemon still starts.
 func newNativeAgent(
-	cfg Config, st stores, workspaces nativeagentsvc.WorkspaceResolver, lc *lifecycle,
+	cfg Config, in infra, st stores, workspaces nativeagentsvc.WorkspaceResolver, lc *lifecycle,
 ) *nativeagentsvc.Service {
 	if cfg.AgentHome == "" {
 		return nil
@@ -35,7 +38,9 @@ func newNativeAgent(
 		log.Warn().Err(err).Msg("Yishan agent is unavailable")
 		return nil
 	}
-	service := nativeagentsvc.NewService(nativeagentsvc.Deps{Agent: agent, Workspaces: workspaces})
+	service := nativeagentsvc.NewService(nativeagentsvc.Deps{
+		Agent: agent, Workspaces: workspaces, Activity: runNotifier{events: in.Events},
+	})
 	lc.OnStop(service.Shutdown)
 	if cfg.AgentModelNetwork {
 		ctx, cancel := context.WithCancel(context.Background())
@@ -43,6 +48,31 @@ func newNativeAgent(
 		lc.OnStop(cancel)
 	}
 	return service
+}
+
+// runNotifier publishes the Yishan agent's run state changes as the same
+// notifications agent hooks produce, so the desktop shows them alike.
+type runNotifier struct{ events *eventbus.Hub }
+
+var runEventTypes = map[nativeagentsvc.RunState]string{
+	nativeagentsvc.RunStarted:  "start",
+	nativeagentsvc.RunWaiting:  "wait_input",
+	nativeagentsvc.RunFinished: "stop",
+	nativeagentsvc.RunFailed:   "stop",
+}
+
+func (n runNotifier) RunChanged(change nativeagentsvc.RunChange) {
+	// The session id is the chat's tab id; its pane is named after it.
+	notification := hook.StatusNotification(hook.RunStatus{
+		Agent:       agentkind.Yishan,
+		WorkspaceID: change.WorkspaceID,
+		SessionKey:  change.WorkspaceID + ":" + change.SessionID + ":pane-" + change.SessionID,
+		EventType:   runEventTypes[change.State],
+		Failed:      change.State == nativeagentsvc.RunFailed,
+	})
+	if notification != nil {
+		n.events.Publish(eventbus.Event{Topic: eventbus.TopicNotificationEvent, Payload: notification})
+	}
 }
 
 func composeNativeAgent(

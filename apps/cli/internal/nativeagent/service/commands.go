@@ -30,6 +30,9 @@ func (s *Service) Start(
 		)
 	}
 	events := newEventLog(req.SessionID, req.TabID, req.WorkspaceID, sinkOf(connection))
+	if s.deps.Activity != nil {
+		events.observe(newRunWatcher(s.deps.Activity).observe)
+	}
 	port := newUIPort(events)
 	opts := session.OpenOptions{SessionID: req.SessionID, CWD: req.CWD, ThinkingLevel: req.ThinkingLevel, UI: port}
 	if req.Model != nil {

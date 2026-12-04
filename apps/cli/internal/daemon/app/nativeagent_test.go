@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/nativeagent/credential"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 	credentialstore "yishan/apps/cli/internal/nativeagent/store"
@@ -119,5 +120,24 @@ func TestBootstrapEncryptsTheAgentCredentials(t *testing.T) {
 	info, err := os.Stat(filepath.Join(agentHome, "credentials.key"))
 	if err != nil || (runtime.GOOS != "windows" && info.Mode().Perm() != 0o600) {
 		t.Fatalf("key file: %v, %v", info, err)
+	}
+}
+
+func TestRunNotifierPublishesTheChatsStatusAsANotification(t *testing.T) {
+	events := eventbus.NewHub()
+	id, received := events.Subscribe()
+	defer events.Unsubscribe(id)
+	runNotifier{events: events}.RunChanged(
+		nativeagentsvc.RunChange{WorkspaceID: "w1", SessionID: "s1", State: nativeagentsvc.RunWaiting},
+	)
+	event := <-received
+	payload, ok := event.Payload.(map[string]any)
+	if event.Topic != eventbus.TopicNotificationEvent || !ok {
+		t.Fatalf("event = %+v", event)
+	}
+	status, _ := payload["observerStatus"].(map[string]string)
+	if payload["agent"] != "ys" || payload["workspaceId"] != "w1" ||
+		status["normalizedEventType"] != "wait_input" || status["sessionKey"] != "w1:s1:pane-s1" {
+		t.Fatalf("payload = %+v", payload)
 	}
 }

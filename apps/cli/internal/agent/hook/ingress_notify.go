@@ -13,13 +13,36 @@ func buildHookNotificationPayload(event normalizedEvent) map[string]any {
 	if strings.Contains(strings.ToLower(event.rawEventType), "taskcomplete") {
 		return nil
 	}
+	return StatusNotification(RunStatus{
+		Agent:       event.agent,
+		WorkspaceID: event.workspaceID,
+		SessionKey:  event.sessionKey,
+		EventType:   event.eventType,
+		Failed:      isFailedHookEvent(strings.ToLower(event.rawEventType)),
+	})
+}
 
-	switch event.eventType {
+// RunStatus is a change in what an agent run does, as hooks and the built-in
+// agent report it. EventType is "start", "wait_input" or "stop"; Failed marks
+// a stop with an error. SessionKey is "workspaceId:tabId:paneId".
+type RunStatus struct {
+	Agent       string
+	WorkspaceID string
+	SessionKey  string
+	EventType   string
+	Failed      bool
+}
+
+// StatusNotification is the notification.event payload of a run status
+// change: the desktop shows it and keeps the workspace's agent status from
+// it. Other event types have none (nil).
+func StatusNotification(event RunStatus) map[string]any {
+	switch event.EventType {
 	case "start":
 		return hookNotificationPayload(
 			event,
 			"Run Started",
-			"Workspace "+event.workspaceID+" is running.",
+			"Workspace "+event.WorkspaceID+" is running.",
 			"success",
 			true,
 			"",
@@ -28,17 +51,17 @@ func buildHookNotificationPayload(event normalizedEvent) map[string]any {
 		return hookNotificationPayload(
 			event,
 			"Input Required",
-			"Workspace "+event.workspaceID+" is waiting for your approval or input.",
+			"Workspace "+event.WorkspaceID+" is waiting for your approval or input.",
 			"error",
 			false,
 			"pending-question",
 		)
 	case "stop":
-		if isFailedHookEvent(strings.ToLower(event.rawEventType)) {
+		if event.Failed {
 			return hookNotificationPayload(
 				event,
 				"Run Failed",
-				"Workspace "+event.workspaceID+" has stopped with an error.",
+				"Workspace "+event.WorkspaceID+" has stopped with an error.",
 				"error",
 				false,
 				"run-failed",
@@ -47,7 +70,7 @@ func buildHookNotificationPayload(event normalizedEvent) map[string]any {
 		return hookNotificationPayload(
 			event,
 			"Run Completed",
-			"Workspace "+event.workspaceID+" has completed successfully.",
+			"Workspace "+event.WorkspaceID+" has completed successfully.",
 			"success",
 			false,
 			"run-finished",
@@ -58,7 +81,7 @@ func buildHookNotificationPayload(event normalizedEvent) map[string]any {
 }
 
 func hookNotificationPayload(
-	event normalizedEvent,
+	event RunStatus,
 	title string,
 	body string,
 	tone string,
@@ -71,12 +94,12 @@ func hookNotificationPayload(
 		"body":        body,
 		"tone":        tone,
 		"createdAt":   time.Now().UTC().Format(time.RFC3339Nano),
-		"agent":       event.agent,
-		"workspaceId": event.workspaceID,
+		"agent":       event.Agent,
+		"workspaceId": event.WorkspaceID,
 		"silent":      silent,
 		"observerStatus": map[string]string{
-			"normalizedEventType": event.eventType,
-			"sessionKey":          event.sessionKey,
+			"normalizedEventType": event.EventType,
+			"sessionKey":          event.SessionKey,
 		},
 	}
 	if notificationEventType != "" {

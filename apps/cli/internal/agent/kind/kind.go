@@ -10,6 +10,10 @@ const (
 	Pi       = "pi"
 	Copilot  = "copilot"
 	Cursor   = "cursor"
+
+	// Yishan is the agent built into the daemon. It is not a CLI, so it is in
+	// none of the lists below.
+	Yishan = "ys"
 )
 
 // All is the full list of supported agent kinds.

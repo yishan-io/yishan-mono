@@ -26,6 +26,8 @@ type WorkspaceResolver interface {
 type Deps struct {
 	Agent      *nativeagent.Agent
 	Workspaces WorkspaceResolver
+	// Activity receives the sessions' run state changes; nil for none.
+	Activity Activity
 }
 
 // Service serves the agentSession.* methods (Register).

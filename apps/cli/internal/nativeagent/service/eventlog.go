@@ -51,8 +51,13 @@ type eventLog struct {
 	events      []loggedEvent // oldest first
 	bytes       int
 	sink        eventSink
-	nextSeq     uint64 // the next seq the sink should receive
-	closed      bool
+	// observers see every event after it is stored; they are set before the
+	// session starts and run on the appending goroutine.
+	observers []func(SessionEventEnvelope)
+	// observing keeps the observers in seq order when two goroutines append.
+	observing sync.Mutex
+	nextSeq   uint64 // the next seq the sink should receive
+	closed    bool
 
 	wake chan struct{}
 	done chan struct{} // closed when the dispatcher exits
@@ -100,8 +105,18 @@ func (l *eventLog) append(event SessionEvent) {
 		l.bytes -= len(l.events[0].raw)
 		l.events = l.events[1:]
 	}
+	l.observing.Lock() // taken before mu is released, so seq order holds
 	l.mu.Unlock()
 	l.signal()
+	defer l.observing.Unlock()
+	for _, observe := range l.observers {
+		observe(envelope)
+	}
+}
+
+// observe adds an observer; call it before the session can emit events.
+func (l *eventLog) observe(observer func(SessionEventEnvelope)) {
+	l.observers = append(l.observers, observer)
 }
 
 func (l *eventLog) signal() {
