@@ -21,14 +21,14 @@ describe("readDaemonLog", () => {
     mocks.readFile.mockReset();
     mocks.readActiveUserId.mockReset();
     mocks.accountLogPath.mockReset();
-    mocks.systemLogPath.mockReset().mockReturnValue("/profile/logs/system.log");
+    mocks.systemLogPath.mockReset().mockReturnValue("/yishan-home/logs/system.log");
   });
 
-  it("reads the system log from the profile log path", async () => {
+  it("reads the system log from the Yishan home log path", async () => {
     mocks.readFile.mockResolvedValue("system log");
 
     await expect(readDaemonLog("system")).resolves.toEqual({ ok: true, content: "system log" });
-    expect(mocks.readFile).toHaveBeenCalledWith("/profile/logs/system.log", "utf8");
+    expect(mocks.readFile).toHaveBeenCalledWith("/yishan-home/logs/system.log", "utf8");
     expect(mocks.readFile).toHaveBeenCalledTimes(1);
   });
 

@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { terminateChildProcess } from "../os/process";
-import { profileArgs, resolveCli } from "./cli";
+import { resolveCli } from "./cli";
+import { cliEnv } from "./endpoint";
 
 const relayUrl = "http://127.0.0.1:8788";
 
@@ -13,7 +14,7 @@ export class DevDaemon {
   private child: ChildProcess | null = null;
 
   /** Starts a healthy foreground daemon, recycling an unhealthy owned child. */
-  async start(waitForHealthy: () => Promise<void>, stopProfileDaemon: () => Promise<void>): Promise<void> {
+  async start(waitForHealthy: () => Promise<void>, stopCliDaemon: () => Promise<void>): Promise<void> {
     if (this.child && !this.child.killed && this.child.exitCode === null && this.child.signalCode === null) {
       try {
         await waitForHealthy();
@@ -23,21 +24,12 @@ export class DevDaemon {
       }
     }
 
-    await stopProfileDaemon();
+    await stopCliDaemon();
     const invocation = resolveCli();
     const child = spawn(
       invocation.executablePath,
-      [
-        ...invocation.prefixArgs,
-        "daemon",
-        "run",
-        "--relay-url",
-        relayUrl,
-        "--api-base-url",
-        devApiBaseUrl(),
-        ...profileArgs(),
-      ],
-      { stdio: "ignore", env: process.env, cwd: invocation.cwd },
+      [...invocation.prefixArgs, "daemon", "run", "--relay-url", relayUrl, "--api-base-url", devApiBaseUrl()],
+      { stdio: "ignore", env: cliEnv(), cwd: invocation.cwd },
     );
     this.child = child;
     child.once("exit", () => {

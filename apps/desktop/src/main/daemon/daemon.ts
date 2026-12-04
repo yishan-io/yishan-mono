@@ -2,7 +2,7 @@ import type { DaemonRestartResult } from "../../shared/contracts/desktopBridge/d
 import { getErrorMessage } from "../../shared/errors/getErrorMessage";
 import { isDevMode } from "../os/env";
 import { delay } from "../os/process";
-import { type CliCommandResult, type CliCommandRunner, profileArgs, runCli } from "./cli";
+import { type CliCommandResult, type CliCommandRunner, runCli } from "./cli";
 import { DevDaemon } from "./devProcess";
 import { type DaemonInfo, fetchInfo, waitUntilHealthy } from "./health";
 import { readStopDaemonOnQuit, writeStopDaemonOnQuit } from "./settings";
@@ -66,8 +66,8 @@ export class Daemon {
     await waitUntilHealthy(this.fetchFn, delay, options);
   }
 
-  private async stopProfileDaemon(): Promise<void> {
-    const result = await this.run(["daemon", "stop", ...profileArgs()]);
+  private async stopCliDaemon(): Promise<void> {
+    const result = await this.run(["daemon", "stop"]);
     if (result.error) {
       this.logger.warn(`Failed to stop daemon: ${result.error}`);
       return;
@@ -90,7 +90,7 @@ export class Daemon {
     if (isDevMode() && !this.preferCli) {
       await this.devProcess.start(
         () => this.wait({ retryCount: devStartRetryCount }),
-        () => this.stopProfileDaemon(),
+        () => this.stopCliDaemon(),
       );
       return;
     }
@@ -101,7 +101,7 @@ export class Daemon {
       });
       return;
     } catch {}
-    const result = await this.run(["daemon", "start", ...profileArgs()]);
+    const result = await this.run(["daemon", "start"]);
     if (result.error) throw new Error(`Failed to start daemon: ${result.error}`);
     if (result.exitCode !== 0) throw new Error(formatFailure("start", result));
     try {
@@ -128,7 +128,7 @@ export class Daemon {
 
   async stop(): Promise<void> {
     if (isDevMode() && (await this.devProcess.stop())) return;
-    await this.stopProfileDaemon();
+    await this.stopCliDaemon();
   }
 
   async getInfo(): Promise<DaemonInfo> {

@@ -8,10 +8,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("node:child_process", () => ({ spawn: mocks.spawn }));
-vi.mock("./cli", () => ({
-  resolveCli: mocks.resolveCli,
-  profileArgs: () => ["--profile", "dev"],
-}));
+vi.mock("./cli", () => ({ resolveCli: mocks.resolveCli }));
+vi.mock("./endpoint", () => ({ cliEnv: () => ({ YISHAN_HOME: "/test-home/.yishan-dev" }) }));
 
 import { DevDaemon } from "./devProcess";
 
@@ -57,18 +55,18 @@ describe("DevDaemon", () => {
       return asChildProcess(child);
     });
     const waitForHealthy = vi.fn().mockResolvedValue(undefined);
-    const stopProfileDaemon = vi.fn().mockImplementation(async () => {
-      lifecycleEvents.push("stop-profile");
+    const stopCliDaemon = vi.fn().mockImplementation(async () => {
+      lifecycleEvents.push("stop-cli-daemon");
     });
     const daemonProcess = new DevDaemon();
 
-    await daemonProcess.start(waitForHealthy, stopProfileDaemon);
-    await daemonProcess.start(waitForHealthy, stopProfileDaemon);
+    await daemonProcess.start(waitForHealthy, stopCliDaemon);
+    await daemonProcess.start(waitForHealthy, stopCliDaemon);
 
     expect(mocks.spawn).toHaveBeenCalledOnce();
     expect(waitForHealthy).toHaveBeenCalledTimes(2);
-    expect(stopProfileDaemon).toHaveBeenCalledOnce();
-    expect(lifecycleEvents).toEqual(["stop-profile", "spawn"]);
+    expect(stopCliDaemon).toHaveBeenCalledOnce();
+    expect(lifecycleEvents).toEqual(["stop-cli-daemon", "spawn"]);
   });
 
   it("stops an unhealthy owned child before starting a replacement", async () => {
@@ -82,15 +80,15 @@ describe("DevDaemon", () => {
       .mockResolvedValueOnce(undefined)
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValueOnce(undefined);
-    const stopProfileDaemon = vi.fn().mockResolvedValue(undefined);
+    const stopCliDaemon = vi.fn().mockResolvedValue(undefined);
     const daemonProcess = new DevDaemon();
 
-    await daemonProcess.start(waitForHealthy, stopProfileDaemon);
-    await daemonProcess.start(waitForHealthy, stopProfileDaemon);
+    await daemonProcess.start(waitForHealthy, stopCliDaemon);
+    await daemonProcess.start(waitForHealthy, stopCliDaemon);
 
     expect(unhealthyChild.kill).toHaveBeenCalledWith(process.platform === "win32" ? undefined : "SIGTERM");
     expect(mocks.spawn).toHaveBeenCalledTimes(2);
-    expect(stopProfileDaemon).toHaveBeenCalledTimes(2);
+    expect(stopCliDaemon).toHaveBeenCalledTimes(2);
   });
 
   it("force-kills a child that does not exit after termination", async () => {

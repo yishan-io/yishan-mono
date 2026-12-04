@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { delimiter, resolve } from "node:path";
 import { isDevMode } from "../os/env";
 import { type CommandResult, runCommand } from "../os/process";
-import { profileName } from "./endpoint";
+import { cliEnv } from "./endpoint";
 
 export type CliCommandResult = CommandResult;
 export type CliCommandRunner = (args: string[]) => Promise<CliCommandResult>;
@@ -49,16 +49,12 @@ export function resolveCli(): Invocation {
     : { executablePath: "go", prefixArgs: ["run", "."], cwd: resolveDevCliDir() };
 }
 
-/** Global flags that select the active CLI profile. */
-export function profileArgs(): string[] {
-  return ["--profile", profileName()];
-}
-
 /** Runs one CLI command and captures output, timing out safely. */
 export async function runCli(args: string[]): Promise<CliCommandResult> {
   const invocation = resolveCli();
   return await runCommand([invocation.executablePath, ...invocation.prefixArgs, ...args], {
     cwd: invocation.cwd,
+    env: cliEnv(),
     timeoutMs: cliCommandTimeoutMs,
   });
 }
