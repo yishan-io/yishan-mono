@@ -303,7 +303,7 @@ func TestEventsFlowToTheConnectionAndReplayOnAttach(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Replay == nil || len(result.Replay) != 1 || result.Replay[0].Seq != 2 || result.Snapshot.Seq != 2 ||
+	if !result.IsReplayComplete || len(result.Replay) != 1 || result.Replay[0].Seq != 2 || result.Snapshot.Seq != 2 ||
 		result.Snapshot.Name != "two" {
 		t.Fatalf("attach = %+v", result)
 	}
@@ -319,6 +319,34 @@ func TestEventsFlowToTheConnectionAndReplayOnAttach(t *testing.T) {
 		err,
 	) != ReasonSessionNotFound {
 		t.Fatalf("attach after stop: %v", err)
+	}
+}
+
+// An incomplete replay must be told apart from an empty one on the wire, where
+// a nil list is [].
+func TestAttachReportsAnIncompleteReplay(t *testing.T) {
+	f := newFixture(t)
+	f.start(t, "long")
+	for i := range maxBufferedEvents + 10 {
+		f.service.sessions["long"].events.append(TurnStartEvent{TurnIndex: i})
+	}
+	attach := func(afterSeq uint64) AgentSessionAttachResult {
+		result, err := f.service.Attach(
+			t.Context(),
+			nil,
+			AgentSessionAttachParams{Protocol: AgentSessionProtocol, SessionID: "long", AfterSeq: &afterSeq},
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+	if dropped := attach(0); dropped.IsReplayComplete || len(dropped.Replay) != 0 {
+		t.Fatalf("attach before the kept events: complete=%v len=%d", dropped.IsReplayComplete, len(dropped.Replay))
+	}
+	last := attach(0).Snapshot.Seq
+	if current := attach(last); !current.IsReplayComplete || len(current.Replay) != 0 {
+		t.Fatalf("attach at the last event: complete=%v len=%d", current.IsReplayComplete, len(current.Replay))
 	}
 }
 

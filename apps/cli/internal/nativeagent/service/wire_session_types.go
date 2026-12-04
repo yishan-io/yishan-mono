@@ -135,12 +135,14 @@ type AgentSessionAttachParams struct {
 	AfterSeq    *uint64 `json:"afterSeq,omitempty"`
 }
 
-// AgentSessionAttachResult carries the events after AfterSeq. A nil Replay
-// (JSON null) means the daemon no longer holds them; the client resyncs with
-// getMessages.
+// AgentSessionAttachResult carries the events after AfterSeq. An incomplete
+// replay is empty: the daemon no longer holds every event, and the client
+// resyncs with getMessages. An empty list alone cannot say so, because a nil
+// list is also [] on the wire.
 type AgentSessionAttachResult struct {
-	Snapshot SessionSnapshot        `json:"snapshot"`
-	Replay   []SessionEventEnvelope `json:"replay"`
+	Snapshot         SessionSnapshot        `json:"snapshot"`
+	Replay           []SessionEventEnvelope `json:"replay"`
+	IsReplayComplete bool                   `json:"isReplayComplete"`
 }
 
 // AgentSessionRef is the params of commands that only name a session.

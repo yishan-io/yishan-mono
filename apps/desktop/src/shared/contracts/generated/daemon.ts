@@ -49,6 +49,7 @@ export type AgentSessionAttachParams = {
 export type AgentSessionAttachResult = {
   snapshot: SessionSnapshot;
   replay: unknown[];
+  isReplayComplete: boolean;
 };
 
 export type AgentSessionCancelLoginParams = {

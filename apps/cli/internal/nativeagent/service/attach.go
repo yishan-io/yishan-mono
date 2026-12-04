@@ -7,8 +7,8 @@ import (
 )
 
 // Attach binds the calling connection to an open session and returns the
-// events after AfterSeq. A nil replay means some were already dropped; the
-// client resyncs with getMessages. The connection receives every later event.
+// events after AfterSeq. When some were already dropped the replay is incomplete
+// and empty; the client resyncs with getMessages. The connection receives every later event.
 func (s *Service) Attach(
 	_ context.Context,
 	connection *rpc.Connection,
@@ -31,7 +31,7 @@ func (s *Service) Attach(
 	if !complete {
 		replay = nil
 	}
-	return AgentSessionAttachResult{Snapshot: snapshot, Replay: replay}, nil
+	return AgentSessionAttachResult{Snapshot: snapshot, Replay: replay, IsReplayComplete: complete}, nil
 }
 
 // reassign moves a session to another tab or workspace when the attach names one.
