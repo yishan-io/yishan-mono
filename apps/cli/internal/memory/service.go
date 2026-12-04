@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/memory/index"
+	"yishan/apps/cli/internal/memory/store"
 	"yishan/apps/cli/internal/preferences"
 )
 
@@ -39,6 +40,7 @@ type Deps struct {
 type Service struct {
 	preferences preferences.Store
 	db          *index.DB
+	history     *store.History
 	homeDir     string
 	projects    ProjectResolver
 	now         func() time.Time
@@ -59,12 +61,18 @@ func NewService(deps Deps) (*Service, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open memory db: %w", err)
 	}
+	history, err := store.NewHistory(db.Conn())
+	if err != nil {
+		_ = db.Close() // the history error is the one to report
+		return nil, err
+	}
 	now := deps.Now
 	if now == nil {
 		now = time.Now
 	}
 	return &Service{
-		preferences: deps.Preferences, db: db, homeDir: deps.HomeDir, projects: deps.Projects, now: now,
+		preferences: deps.Preferences, db: db, history: history, homeDir: deps.HomeDir, projects: deps.Projects,
+		now:    now,
 		config: deps.Config, taskContexts: make(map[string]index.TaskContextRef),
 	}, nil
 }

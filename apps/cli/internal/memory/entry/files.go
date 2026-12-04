@@ -82,6 +82,16 @@ func Save(dir string, e Entry) error {
 	return writeAtomic(Path(dir, e.Slug), data)
 }
 
+// Restore writes data, the whole content of an entry file, as the entry
+// slug in dir. The content must parse as that entry; it is written as given,
+// so a restored file matches the recorded one byte for byte.
+func Restore(dir string, slug string, data []byte) error {
+	if _, err := Parse(slug, data); err != nil {
+		return err
+	}
+	return writeAtomic(Path(dir, slug), data)
+}
+
 // Remove deletes the entry slug from dir.
 func Remove(dir string, slug string) error {
 	if err := ValidateSlug(slug); err != nil {

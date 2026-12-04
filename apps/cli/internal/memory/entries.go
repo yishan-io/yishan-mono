@@ -13,6 +13,7 @@ import (
 
 	"yishan/apps/cli/internal/memory/entry"
 	"yishan/apps/cli/internal/memory/index"
+	"yishan/apps/cli/internal/memory/store"
 )
 
 // SaveRequest creates or replaces one entry. An empty Slug creates a new
@@ -20,6 +21,7 @@ import (
 // keeps its created date and status, and a new Slug creates it under that
 // name.
 type SaveRequest struct {
+	Origin Origin
 	Target Target
 	Slug   string
 	Type   entry.Type
@@ -72,25 +74,29 @@ func (s *Service) Save(ctx context.Context, req SaveRequest) (entry.Entry, error
 		Slug: req.Slug, Type: req.Type, Title: req.Title, Created: today, Updated: today, Source: req.Source,
 		Status: entry.StatusActive, Pinned: req.Pinned, Body: strings.TrimSpace(req.Body),
 	}
+	op := store.OpUpdate
 	existing, err := entry.Load(dir.Dir, req.Slug)
 	switch {
 	case err == nil:
 		saved.Created, saved.Status, saved.SupersededBy = existing.Created, existing.Status, existing.SupersededBy
 	case req.Slug == "":
-		saved.Slug = entry.UniqueSlug(entry.Slugify(req.Title), func(slug string) bool {
+		op, saved.Slug = store.OpCreate, entry.UniqueSlug(entry.Slugify(req.Title), func(slug string) bool {
 			return fileExists(entry.Path(dir.Dir, slug))
 		})
-	case !errors.Is(err, entry.ErrNotFound):
+	case errors.Is(err, entry.ErrNotFound):
+		op = store.OpCreate
+	default:
 		return entry.Entry{}, err
 	}
-	if err := s.writeEntry(dir, saved); err != nil {
+	if err := s.writeEntry(ctx, dir, saved, req.Origin, op); err != nil {
 		return entry.Entry{}, err
 	}
 	return saved, nil
 }
 
 // Supersede marks slug as replaced by the active entry by of the same target.
-func (s *Service) Supersede(ctx context.Context, t Target, slug string, by string) (entry.Entry, error) {
+func (s *Service) Supersede(ctx context.Context, origin Origin, t Target, slug string, by string) (entry.Entry,
+	error) {
 	dir, err := s.entryDir(ctx, t)
 	if err != nil {
 		return entry.Entry{}, err
@@ -108,34 +114,49 @@ func (s *Service) Supersede(ctx context.Context, t Target, slug string, by strin
 		return entry.Entry{}, fmt.Errorf("%w: %s must be another active entry", ErrSupersede, by)
 	}
 	replaced.Status, replaced.SupersededBy, replaced.Updated = entry.StatusSuperseded, by, s.today()
-	if err := s.writeEntry(dir, replaced); err != nil {
+	if err := s.writeEntry(ctx, dir, replaced, origin, store.OpSupersede); err != nil {
 		return entry.Entry{}, err
 	}
 	return replaced, nil
 }
 
 // Delete removes one entry of t.
-func (s *Service) Delete(ctx context.Context, t Target, slug string) error {
+func (s *Service) Delete(ctx context.Context, origin Origin, t Target, slug string) error {
 	dir, err := s.entryDir(ctx, t)
 	if err != nil {
 		return err
 	}
 	defer s.lockDir(dir.Dir)()
+	before := readEntryFile(dir, slug)
 	if err := entry.Remove(dir.Dir, slug); err != nil {
 		return err
 	}
 	s.refreshDirIndex(dir)
+	s.recordChange(ctx, origin, changeIn(dir, slug, store.OpDelete, before, ""))
 	return s.db.DeleteByPath(entry.Path(dir.Dir, slug))
 }
 
-// writeEntry writes e, then brings INDEX.md and the search index up to date.
-// The caller holds the directory lock.
-func (s *Service) writeEntry(dir index.EntryDir, e entry.Entry) error {
+// writeEntry writes e, records the change, then brings INDEX.md and the
+// search index up to date. The caller holds the directory lock.
+func (s *Service) writeEntry(ctx context.Context, dir index.EntryDir, e entry.Entry, origin Origin,
+	op store.Op) error {
+	before := readEntryFile(dir, e.Slug)
 	if err := entry.Save(dir.Dir, e); err != nil {
 		return err
 	}
+	s.recordChange(ctx, origin, changeIn(dir, e.Slug, op, before, readEntryFile(dir, e.Slug)))
 	s.refreshDirIndex(dir)
 	return s.db.IndexEntryFile(entry.Path(dir.Dir, e.Slug), dir)
+}
+
+// readEntryFile returns the content of an entry file, or "" when it is
+// missing or unreadable.
+func readEntryFile(dir index.EntryDir, slug string) string {
+	data, err := os.ReadFile(entry.Path(dir.Dir, slug))
+	if err != nil {
+		return ""
+	}
+	return string(data)
 }
 
 // refreshDirIndex rewrites INDEX.md of dir when the directory exists. A

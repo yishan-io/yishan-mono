@@ -27,6 +27,24 @@ type Target struct {
 	ProjectID string
 }
 
+// Actors that change memory, as recorded in the history.
+const (
+	ActorUser       = "user"
+	ActorAgent      = "agent"
+	ActorExtraction = "extraction"
+	ActorCuration   = "curation"
+	ActorMigration  = "migration"
+	ActorUndo       = "undo"
+)
+
+// Origin says who makes a change. Changes that share a BatchID are undone
+// together, so a curation run passes one BatchID to all its changes; an empty
+// BatchID makes the change a batch of its own.
+type Origin struct {
+	Actor   string
+	BatchID string
+}
+
 // ProjectInfo is what memory needs to know about a project. ContextRoot is
 // empty when the project has no local context directory.
 type ProjectInfo struct {
@@ -47,6 +65,10 @@ var (
 	// ErrScopeUnavailable marks the user or org scope of a service built
 	// without a Yishan home.
 	ErrScopeUnavailable = apperror.NewSentinel(apperror.ToolUnavailable, "memory scope unavailable")
+	// ErrNothingToUndo marks a batch that is unknown or already undone.
+	ErrNothingToUndo = apperror.NewSentinel(apperror.NotFound, "no memory change to undo")
+	// ErrUndoConflict marks an undo whose files changed after the batch.
+	ErrUndoConflict = apperror.NewSentinel(apperror.InvalidParams, "memory changed since; cannot undo")
 	// ErrSupersede marks a supersede whose replacement cannot take over.
 	ErrSupersede = apperror.NewSentinel(apperror.InvalidParams, "cannot supersede memory entry")
 )

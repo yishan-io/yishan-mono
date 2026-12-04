@@ -13,6 +13,7 @@ import (
 )
 
 var (
+	userOrigin    = Origin{Actor: ActorUser}
 	userTarget    = Target{Scope: ScopeUser}
 	orgTarget     = Target{Scope: ScopeOrg, OrgID: "o1"}
 	projectTarget = Target{Scope: ScopeProject, ProjectID: "p1"}
@@ -20,7 +21,8 @@ var (
 
 func saveRequest(target Target, title string) SaveRequest {
 	return SaveRequest{
-		Target: target, Type: entry.TypeDecision, Title: title, Body: "  " + title + " body.\n", Source: "user",
+		Origin: userOrigin, Target: target, Type: entry.TypeDecision, Title: title,
+		Body: "  " + title + " body.\n", Source: "user",
 	}
 }
 
@@ -88,19 +90,24 @@ func TestSupersedeListAndDelete(t *testing.T) {
 	f := newServiceFixture(t)
 	ctx := context.Background()
 	old, _ := f.svc.Save(ctx, saveRequest(projectTarget, "Merge commits on main"))
-	replacement, _ := f.svc.Save(ctx, saveRequest(projectTarget, "Squash merge on main"))
+	replacement, err := f.svc.Save(ctx, saveRequest(projectTarget, "Squash merge on main"))
+	if err != nil {
+		t.Fatal(err)
+	}
 
-	if _, err := f.svc.Supersede(ctx, projectTarget, old.Slug, old.Slug); !errors.Is(err, ErrSupersede) {
+	if _, err = f.svc.Supersede(ctx, userOrigin, projectTarget, old.Slug, old.Slug); !errors.Is(err, ErrSupersede) {
 		t.Fatalf("Supersede by itself = %v, want ErrSupersede", err)
 	}
-	if _, err := f.svc.Supersede(ctx, projectTarget, old.Slug, "absent"); !errors.Is(err, entry.ErrNotFound) {
+	_, err = f.svc.Supersede(ctx, userOrigin, projectTarget, old.Slug, "absent")
+	if !errors.Is(err, entry.ErrNotFound) {
 		t.Fatalf("Supersede by a missing entry = %v, want ErrNotFound", err)
 	}
-	superseded, err := f.svc.Supersede(ctx, projectTarget, old.Slug, replacement.Slug)
+	superseded, err := f.svc.Supersede(ctx, userOrigin, projectTarget, old.Slug, replacement.Slug)
 	if err != nil || superseded.Status != entry.StatusSuperseded || superseded.SupersededBy != replacement.Slug {
 		t.Fatalf("Supersede = %+v, %v", superseded, err)
 	}
-	if _, err := f.svc.Supersede(ctx, projectTarget, replacement.Slug, old.Slug); !errors.Is(err, ErrSupersede) {
+	_, err = f.svc.Supersede(ctx, userOrigin, projectTarget, replacement.Slug, old.Slug)
+	if !errors.Is(err, ErrSupersede) {
 		t.Fatalf("Supersede by a superseded entry = %v, want ErrSupersede", err)
 	}
 
@@ -110,13 +117,13 @@ func TestSupersedeListAndDelete(t *testing.T) {
 		t.Fatalf("List = %v / %v", active, all)
 	}
 
-	if err := f.svc.Delete(ctx, projectTarget, replacement.Slug); err != nil {
+	if err := f.svc.Delete(ctx, userOrigin, projectTarget, replacement.Slug); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.svc.Get(ctx, projectTarget, replacement.Slug); !errors.Is(err, entry.ErrNotFound) {
 		t.Fatalf("Get after Delete = %v, want ErrNotFound", err)
 	}
-	if err := f.svc.Delete(ctx, projectTarget, replacement.Slug); !errors.Is(err, entry.ErrNotFound) {
+	if err := f.svc.Delete(ctx, userOrigin, projectTarget, replacement.Slug); !errors.Is(err, entry.ErrNotFound) {
 		t.Fatalf("second Delete = %v, want ErrNotFound", err)
 	}
 }
