@@ -82,7 +82,7 @@ export type DaemonEvents = {
     /** Setup script problems; the daemon builds these in `hookResultToWarning`. */
     lifecycleScriptWarnings?: WorkspaceLifecycleScriptWarning[];
     taskRunStatus?: "started" | "failed";
-    /** Present when the task run started as a Pi session (agent chat tab). */
+    /** Present when the task run started as a Yishan agent session (agent chat tab). */
     taskRunSessionId?: string;
     taskRunTitle?: string;
   };

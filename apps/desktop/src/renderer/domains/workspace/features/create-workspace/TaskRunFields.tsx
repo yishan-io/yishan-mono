@@ -11,7 +11,7 @@ type Props = {
   disabled: boolean;
 };
 
-/** The optional task Pi runs in the new workspace: what to do, and with which model. */
+/** The optional task the agent runs in the new workspace: what to do, and with which model. */
 export function TaskRunFields({ prompt, onPromptChange, model, onModelChange, disabled }: Props) {
   const { t } = useTranslation();
 

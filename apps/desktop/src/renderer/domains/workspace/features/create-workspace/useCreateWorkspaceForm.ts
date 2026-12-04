@@ -40,7 +40,7 @@ export function useCreateWorkspaceForm(
         sourceBranch,
         targetBranch: targetBranch.trim(),
         taskRun: taskPrompt.trim()
-          ? { agentKind: "pi", prompt: taskPrompt.trim(), model: taskModel.trim() || undefined }
+          ? { agentKind: "ys", prompt: taskPrompt.trim(), model: taskModel.trim() || undefined }
           : undefined,
       }),
     onSuccess: (workspaceId) => {

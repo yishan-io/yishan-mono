@@ -48,7 +48,7 @@ describe("Local Task workspace commands", () => {
       targetBranch: "task/TASK-1-ship-task-hub",
       localTaskId: "task-1",
       taskRun: {
-        agentKind: "pi",
+        agentKind: "ys",
         prompt: "Implement this Local Task.\n\nTitle: Ship Task Hub\n\nDescription:\nDesktop UX",
       },
     });

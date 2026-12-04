@@ -159,18 +159,17 @@ func newTestServiceWithAgentAndInspectResolver(
 
 	var agentSvc *agentchat.Service
 	svc := New(Deps{
-		Registry:       registry,
-		Files:          fileSystem,
-		Git:            gitClient,
-		Terminals:      terminals,
-		Events:         events,
-		Watchers:       watchers,
-		PRTracker:      prTracker,
-		NodeID:         nodeID,
-		LogFilePath:    filepath.Join(root, "daemon.log"),
-		ServerCtx:      context.Background(),
-		CreateFollowUp: agentSvc,
-		Usage:          collect.NewUsageTracker(),
+		Registry:    registry,
+		Files:       fileSystem,
+		Git:         gitClient,
+		Terminals:   terminals,
+		Events:      events,
+		Watchers:    watchers,
+		PRTracker:   prTracker,
+		NodeID:      nodeID,
+		LogFilePath: filepath.Join(root, "daemon.log"),
+		ServerCtx:   context.Background(),
+		Usage:       collect.NewUsageTracker(),
 	})
 	agentSvc = agentchat.NewService(agentchat.Deps{
 		Workspace:         svc,

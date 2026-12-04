@@ -32,7 +32,7 @@ async function launchWorkspaceForLocalTask(task: Task): Promise<string> {
     sourceBranch,
     targetBranch: branch,
     localTaskId: task.id,
-    taskRun: { agentKind: "pi", prompt },
+    taskRun: { agentKind: "ys", prompt },
   });
 }
 

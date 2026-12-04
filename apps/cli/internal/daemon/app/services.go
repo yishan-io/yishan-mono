@@ -189,7 +189,7 @@ func newAgents(cfg Config, in infra, svc *services, lc *lifecycle) *agentchat.Se
 func linkWorkspaceAgents(
 	workspaces *workspacesvc.Service, agents *agentchat.Service, native *nativeagentsvc.Service,
 ) {
-	workspaces.SetCreateFollowUp(agents)
+	workspaces.SetCreateFollowUp(native) // nil (the agent is off) fails task runs
 	workspaces.SetAgentCleanupLifecycle(
 		func(ctx context.Context, workspaceID string) (workspacesvc.AgentCleanup, error) {
 			handle, err := agents.BeginWorkspaceAgentCleanup(ctx, workspaceID)

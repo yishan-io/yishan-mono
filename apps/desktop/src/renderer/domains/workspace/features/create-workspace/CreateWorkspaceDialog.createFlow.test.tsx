@@ -104,7 +104,7 @@ describe("CreateWorkspaceDialog create flow", () => {
         sourceBranch: "main",
         targetBranch: "task-run-workspace",
         taskRun: {
-          agentKind: "pi",
+          agentKind: "ys",
           prompt: "Investigate flaky tests",
           model: undefined,
         },
