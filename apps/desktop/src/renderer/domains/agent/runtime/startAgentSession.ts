@@ -26,9 +26,7 @@ export async function startAgentChatSession(sessionId: string): Promise<void> {
     const parentId = chat.parentSessionId;
     const parentSession = parentId ? agentChatStore.getState().sessionsByTabId[parentId] : undefined;
     const cachedActivity = parentSession?.subagentSnapshots[sessionId]?.activity;
-    const isChildFinished =
-      parentSession?.subagentRuns[sessionId]?.isComplete ||
-      parentSession?.finishedSubagents.some((subagent) => subagent.childSessionId === sessionId);
+    const isChildFinished = parentSession?.subagentRuns[sessionId]?.isComplete;
     const isParentTrackingChild =
       !isChildFinished &&
       cachedActivity !== "terminal" &&

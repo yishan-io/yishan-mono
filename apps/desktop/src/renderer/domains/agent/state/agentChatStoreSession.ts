@@ -1,5 +1,4 @@
 import type { Draft } from "immer";
-import { type RunningSubagentSummary, deriveFinishedSubagents } from "../chat/agentChatSubagents";
 import type {
   AgentCompactionReason,
   AgentMessage,
@@ -11,7 +10,7 @@ import type {
   AgentSessionStats,
   AgentSubagentCancelState,
 } from "../chat/agentChatTypes";
-import type { SubagentRuns } from "../chat/transcript/subagentRuns";
+import type { RunningSubagent, SubagentRuns } from "../chat/subagentRuns";
 import type { SubagentSnapshot } from "../chat/transcript/subagentSnapshots.types";
 import type { ToolExecutionState, TranscriptRow } from "../chat/transcript/types";
 import type { AgentChatStoreState } from "./agentChatStore";
@@ -53,8 +52,7 @@ export type AgentChatSessionData = {
   queue: AgentQueueState;
   pendingUiRequest: AgentPendingUiRequest | null;
   pendingUiAutoResponse: AgentPendingUiAutoResponse | null;
-  runningSubagents: RunningSubagentSummary[];
-  finishedSubagents: RunningSubagentSummary[];
+  runningSubagents: RunningSubagent[];
   subagentProgressTargets: AgentSubagentProgressTarget[];
   subagentLiveTranscripts: Record<string, AgentMessage[]>;
   subagentSnapshots: Record<string, SubagentSnapshot>;
@@ -93,7 +91,6 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     pendingUiRequest: null,
     pendingUiAutoResponse: null,
     runningSubagents: [],
-    finishedSubagents: [],
     subagentProgressTargets: [],
     subagentLiveTranscripts: {},
     subagentSnapshots: {},
@@ -106,54 +103,6 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     error: null,
     turnError: null,
   };
-}
-
-/** Updates running sub-agent state only when its display fields changed. */
-export function setRunningSubagentsIfChanged(
-  session: AgentChatSessionData,
-  nextRunning: RunningSubagentSummary[],
-): void {
-  if (
-    session.runningSubagents.length === nextRunning.length &&
-    session.runningSubagents.every((subagent, index) => {
-      const nextSubagent = nextRunning[index];
-      return (
-        nextSubagent &&
-        subagent.rowId === nextSubagent.rowId &&
-        subagent.agentId === nextSubagent.agentId &&
-        subagent.agentName === nextSubagent.agentName &&
-        subagent.childSessionId === nextSubagent.childSessionId &&
-        subagent.title === nextSubagent.title &&
-        subagent.promptSummary === nextSubagent.promptSummary &&
-        subagent.state === nextSubagent.state &&
-        subagent.startedAtMs === nextSubagent.startedAtMs
-      );
-    })
-  )
-    return;
-  session.runningSubagents = nextRunning;
-}
-
-/** Re-derives finished sub-agent display state from the retained transcript. */
-export function setFinishedSubagents(session: AgentChatSessionData): void {
-  const nextFinished = deriveFinishedSubagents(session.messages);
-  if (
-    session.finishedSubagents.length === nextFinished.length &&
-    session.finishedSubagents.every((subagent, index) => {
-      const nextSubagent = nextFinished[index];
-      return (
-        nextSubagent &&
-        subagent.rowId === nextSubagent.rowId &&
-        subagent.agentId === nextSubagent.agentId &&
-        subagent.agentName === nextSubagent.agentName &&
-        subagent.childSessionId === nextSubagent.childSessionId &&
-        subagent.title === nextSubagent.title &&
-        subagent.promptSummary === nextSubagent.promptSummary
-      );
-    })
-  )
-    return;
-  session.finishedSubagents = nextFinished;
 }
 
 /** Removes parent sessions while stopping their same-store live detail views. */

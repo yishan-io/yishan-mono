@@ -1,7 +1,7 @@
 import { trimSubagentLiveTranscripts } from "../agentChatRetention";
 import type { AgentMessage } from "../agentChatTypes";
+import { type SubagentRuns, collectSubagentRuns } from "../subagentRuns";
 import { buildTranscriptRows } from "./rows";
-import { type SubagentRuns, collectSubagentRuns } from "./subagentRuns";
 import type { SubagentSnapshot, SubagentSnapshotOptions } from "./subagentSnapshots.types";
 
 /** What a parent session knows about whether its sub-agents still run. */

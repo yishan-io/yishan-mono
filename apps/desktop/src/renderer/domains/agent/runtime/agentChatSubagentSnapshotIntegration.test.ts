@@ -161,7 +161,6 @@ describe("final cache-only reopen regressions", () => {
     if (boundary === "endedAt") store().setSubagentSessionEndedAt("parent-session", 100);
     else store().setSessionError("parent-session", "disconnected");
     expect(store().sessionsByTabId["parent-session"]?.subagentRuns.child).toBeUndefined();
-    expect(store().sessionsByTabId["parent-session"]?.finishedSubagents).toEqual([]);
     addSubagentView("child", "parent-session");
     await startAgentChatSession("child");
     expect(rpc.start).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "child" }));

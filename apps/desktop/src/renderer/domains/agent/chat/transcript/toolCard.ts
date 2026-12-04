@@ -1,7 +1,7 @@
 import type { AgentContentBlock, AgentMessage } from "../agentChatTypes";
 import { getMessageText } from "../messageText";
 import { isNonBlank, isRecord } from "../piPayload";
-import type { SubagentRun } from "./subagentRuns";
+import type { SubagentRun } from "../subagentRuns";
 import type { ToolCardModel, ToolExecutionState, ToolRenderer } from "./types";
 
 type ToolCall = Extract<AgentContentBlock, { type: "toolCall" }>;

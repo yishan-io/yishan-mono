@@ -75,9 +75,7 @@ const mocked = vi.hoisted(() => {
       if (chat.view === "subagent" && chat.parentSessionId) {
         const parentSession = agentChatStore.getState().sessionsByTabId[chat.parentSessionId];
         const initialMessages = parentSession?.subagentLiveTranscripts[sessionId] ?? [];
-        const isChildFinished = parentSession?.finishedSubagents.some(
-          (subagent) => subagent.childSessionId === sessionId,
-        );
+        const isChildFinished = parentSession?.subagentRuns[sessionId]?.isComplete;
         const isParentTrackingChild =
           !isChildFinished &&
           Boolean(
@@ -270,7 +268,6 @@ vi.mock("react-i18next", () => ({
         "agentChat.session.thinking": "Thinking: {{value}}",
         "agentChat.thinkingLevel.levels.low": "Low",
         "agentChat.subagent.title": "Sub-agents",
-        "agentChat.subagent.interrupted": "Interrupted",
         "agentChat.subagent.cancelNamed": "Cancel sub-agent {{name}}",
         "agentChat.subagent.states.preparing": "Preparing",
         "agentChat.voice.start": "Click to record voice input",
@@ -1151,7 +1148,6 @@ describe("AgentChatView", () => {
     render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
 
     // Interrupted history is no longer a live "Running sub-agents" row.
-    expect(screen.queryByTestId("subagent-row-interrupted-child-session-old")).toBeNull();
     expect(screen.queryByTestId("subagent-row-button-child-session-old")).toBeNull();
     expect(screen.queryByText("Sub-agents")).toBeNull();
   });
@@ -1178,7 +1174,6 @@ describe("AgentChatView", () => {
 
     render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
 
-    expect(screen.queryByTestId("subagent-row-interrupted-child-session-new")).toBeNull();
     expect(screen.getByLabelText("Cancel sub-agent Builder")).toBeTruthy();
   });
 

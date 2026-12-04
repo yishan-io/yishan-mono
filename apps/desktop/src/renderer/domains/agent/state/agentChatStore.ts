@@ -1,7 +1,6 @@
 import { castDraft } from "immer";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
-import { deriveRunningSubagents } from "../chat/agentChatSubagents";
 import type { ToolExecutionObservation } from "../chat/agentChatToolExecution";
 import type {
   AgentCompactionReason,
@@ -27,8 +26,6 @@ import {
   type AgentSubagentProgressTarget,
   createAgentChatSession,
   createSessionRemovalActions,
-  setFinishedSubagents,
-  setRunningSubagentsIfChanged,
 } from "./agentChatStoreSession";
 import {
   createSubagentSnapshotActions,
@@ -199,11 +196,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
         session.unconfirmedMessageIds[message.id] = true;
         refreshSessionTranscript(session);
         synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
-        setRunningSubagentsIfChanged(
-          session,
-          deriveRunningSubagents(session.messages, session.streamingMessage, session.subagentSessionEndedAtMs),
-        );
-        setFinishedSubagents(session);
       });
     },
 
@@ -235,11 +227,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
         }
         refreshSessionTranscript(session);
         synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
-        setRunningSubagentsIfChanged(
-          session,
-          deriveRunningSubagents(session.messages, session.streamingMessage, session.subagentSessionEndedAtMs),
-        );
-        setFinishedSubagents(session);
       });
     },
 
@@ -253,11 +240,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
         session.streamingMessage = message;
         refreshSessionTranscript(session);
         synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
-        setRunningSubagentsIfChanged(
-          session,
-          deriveRunningSubagents(session.messages, session.streamingMessage, session.subagentSessionEndedAtMs),
-        );
-        setFinishedSubagents(session);
       });
     },
 
@@ -277,11 +259,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
         session.streamingMessage = null;
         refreshSessionTranscript(session);
         synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
-        setRunningSubagentsIfChanged(
-          session,
-          deriveRunningSubagents(session.messages, undefined, session.subagentSessionEndedAtMs),
-        );
-        setFinishedSubagents(session);
       });
     },
 
@@ -414,10 +391,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
         session.subagentSessionEndedAtMs = endedAtMs;
         refreshSessionTranscript(session);
         synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
-        setRunningSubagentsIfChanged(
-          session,
-          deriveRunningSubagents(session.messages, session.streamingMessage, endedAtMs),
-        );
       });
     },
 

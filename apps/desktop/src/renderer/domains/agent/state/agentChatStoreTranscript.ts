@@ -1,7 +1,7 @@
 import { type Draft, castDraft, current, isDraft } from "immer";
 import { trimSessionMessages } from "../chat/agentChatRetention";
+import { collectSubagentRuns, listRunningSubagents } from "../chat/subagentRuns";
 import { buildTranscriptRows } from "../chat/transcript/rows";
-import { collectSubagentRuns } from "../chat/transcript/subagentRuns";
 import { refreshSubagentSnapshotActivity } from "../chat/transcript/subagentSnapshots";
 import type { AgentChatSessionData } from "./agentChatStoreSession";
 
@@ -21,6 +21,10 @@ export function refreshSessionTranscript(session: Draft<AgentChatSessionData>): 
   }
 
   const subagentRuns = collectSubagentRuns(messages, snapshot.subagentSessionEndedAtMs);
+  const runningSubagents = listRunningSubagents(messages, subagentRuns, snapshot.subagentSessionEndedAtMs);
+  // Most refreshes change nothing here; an unchanged list keeps its identity.
+  if (JSON.stringify(runningSubagents) !== JSON.stringify(snapshot.runningSubagents))
+    session.runningSubagents = runningSubagents;
   session.subagentRuns = castDraft(subagentRuns);
   session.rows = castDraft(
     buildTranscriptRows({

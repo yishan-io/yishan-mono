@@ -1,5 +1,5 @@
 import type { AgentContentBlock, AgentMessage } from "../agentChatTypes";
-import type { SubagentRun } from "./subagentRuns";
+import type { SubagentRun } from "../subagentRuns";
 import { buildThinking } from "./thinking";
 import { buildToolCard } from "./toolCard";
 import type { GroupSummaryItem, ThinkingDisplay, ToolCardModel, ToolExecutionState, ToolGroup, TurnRow } from "./types";

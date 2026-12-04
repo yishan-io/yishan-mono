@@ -176,7 +176,6 @@
     "subagent": {
       "title": "子代理",
       "running": "子代理运行中",
-      "interrupted": "已中断",
       "cancelNamed": "取消子代理 {{name}}",
       "states": {
         "queued": "排队中",
@@ -186,8 +185,7 @@
       "cancelling": "正在取消子代理…",
       "noLiveRun": "没有可取消的运行",
       "cancelFailed": "无法中断子代理，点击重试",
-      "cancel": "取消子代理",
-      "preparingControls": "正在准备子代理控制…"
+      "cancel": "取消子代理"
     },
     "thinkingLevel": {
       "supported": "支持的级别：{{levels}}",

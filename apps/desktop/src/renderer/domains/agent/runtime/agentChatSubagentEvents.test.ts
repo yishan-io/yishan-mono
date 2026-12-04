@@ -124,7 +124,6 @@ describe("applySubagentLifecycleWidget", () => {
         state: "running",
         title: "Builder — implement row",
         promptSummary: "implement row",
-        startedAtMs: expect.any(Number),
       },
     ]);
   });
@@ -152,9 +151,9 @@ describe("applySubagentLifecycleWidget", () => {
     ]);
 
     expect(agentChatStore.getState().sessionsByTabId[tabId]?.runningSubagents).toEqual([]);
-    expect(agentChatStore.getState().sessionsByTabId[tabId]?.finishedSubagents).toEqual([
-      expect.objectContaining({ rowId: "child-session-1", childSessionId: "child-session-1" }),
-    ]);
+    expect(agentChatStore.getState().sessionsByTabId[tabId]?.subagentRuns["child-session-1"]).toMatchObject({
+      isComplete: true,
+    });
   });
 });
 

@@ -548,7 +548,7 @@ describe("agentChatStore", () => {
       session = agentChatStore.getState().sessionsByTabId[tabId];
       expect(session?.messages).toEqual([startedMessage, completedMessage]);
       expect(session?.runningSubagents).toEqual([]);
-      expect(session?.finishedSubagents).toEqual([expect.objectContaining({ childSessionId: "child-session-1" })]);
+      expect(session?.subagentRuns["child-session-1"]).toMatchObject({ isComplete: true });
     });
 
     it("updates an existing Agent row from preparing to queued when its background result arrives", () => {

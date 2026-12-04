@@ -182,7 +182,6 @@
     "subagent": {
       "title": "Sub-agents",
       "running": "Sub-agent running",
-      "interrupted": "Interrupted",
       "cancelNamed": "Cancel sub-agent {{name}}",
       "states": {
         "queued": "Queued",
@@ -192,8 +191,7 @@
       "cancelling": "Cancelling sub-agent…",
       "noLiveRun": "No live run to cancel",
       "cancelFailed": "Unable to interrupt sub-agent; click to retry",
-      "cancel": "Cancel sub-agent",
-      "preparingControls": "Preparing sub-agent controls…"
+      "cancel": "Cancel sub-agent"
     },
     "thinkingLevel": {
       "supported": "Supported levels: {{levels}}",

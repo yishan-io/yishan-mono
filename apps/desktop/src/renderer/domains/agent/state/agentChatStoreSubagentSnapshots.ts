@@ -17,7 +17,6 @@ function applyDetailSnapshot(
   const snapshot = parent.subagentSnapshots[childSessionId];
   const isKnownTerminal =
     parent.subagentRuns[childSessionId]?.isComplete ||
-    parent.finishedSubagents.some((child) => child.childSessionId === childSessionId) ||
     snapshot?.activity === "terminal" ||
     snapshot?.activity === "interrupted" ||
     parent.state === "error";
