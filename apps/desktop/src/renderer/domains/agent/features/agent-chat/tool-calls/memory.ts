@@ -1,60 +1,59 @@
 import type { ResultDisplay } from "../../../chat/transcript/types";
-import { getPathBaseName, getString } from "./toolCall";
+import { getString } from "./toolCall";
 
-/** Parsed memory search result row rendered in the expanded memory tool card. */
-type MemorySearchMatch = {
-  path: string;
+/** One memory_search result, as the expanded card lists it. */
+export type MemorySearchMatch = {
+  key: string;
+  label: string;
   snippet: string;
-  score: number;
 };
 
-/** Parses memory-search JSON output into structured matches when possible. */
-export function parseMemorySearchMatches(resultText: string): MemorySearchMatch[] {
-  if (!resultText.trim()) {
-    return [];
-  }
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
-  try {
-    const parsed = JSON.parse(resultText);
-    if (!Array.isArray(parsed)) {
-      return [];
+/** Labels a search result: an entry by scope and slug, a task document by its task, a document by path. */
+function matchLabel(result: Record<string, unknown>): string | null {
+  const path = getString(result, "path");
+  switch (getString(result, "source")) {
+    case "entry": {
+      const where = `${getString(result, "scope") ?? ""}: ${getString(result, "slug") ?? ""}`;
+      const title = getString(result, "title");
+      return title ? `${where} — ${title}` : where;
     }
-
-    return parsed.flatMap((candidate) => {
-      if (
-        !candidate ||
-        typeof candidate !== "object" ||
-        typeof candidate.path !== "string" ||
-        typeof candidate.snippet !== "string" ||
-        typeof candidate.score !== "number"
-      ) {
-        return [];
-      }
-
-      return [
-        {
-          path: candidate.path,
-          snippet: candidate.snippet,
-          score: candidate.score,
-        },
-      ];
-    });
-  } catch {
-    return [];
+    case "task_context": {
+      const task = getString(result, "taskTitle") ?? getString(result, "taskId");
+      const document = getString(result, "documentType");
+      return task && document ? `${task} · ${document}` : path;
+    }
+    default:
+      return path;
   }
 }
 
-const MEMORY_STORE_PREFIX = "Stored memory entry in ";
+/** Reads the matches a memory_search call returned in its result details. */
+export function parseMemorySearchMatches(details: ResultDisplay["details"] | undefined): MemorySearchMatch[] {
+  const results = details?.results;
+  if (!Array.isArray(results)) return [];
+  return results.flatMap((result, index) => {
+    if (!isRecord(result)) return [];
+    const label = matchLabel(result);
+    if (!label) return [];
+    return [{ key: `${index}:${label}`, label, snippet: getString(result, "snippet") ?? "" }];
+  });
+}
 
-/** Reads where a memory_store call put its entry. */
-export function parseMemoryStore(args: Readonly<Record<string, unknown>>, result: ResultDisplay | null) {
-  const text = result?.text ?? "";
-  const path =
-    getString(result?.details, "path") ??
-    (text.startsWith(MEMORY_STORE_PREFIX) ? text.slice(MEMORY_STORE_PREFIX.length).trim() : null);
-
+/** Reads what a memory_save call saved: the result's details, else its arguments. */
+export function parseMemorySave(args: Readonly<Record<string, unknown>>, result: ResultDisplay | null) {
+  const details = result?.details;
   return {
-    fileName: path ? getPathBaseName(path) : "MEMORY.md",
-    section: getString(result?.details, "section") ?? getString(args, "section"),
+    title: getString(details, "title") ?? getString(args, "title") ?? "",
+    scope: getString(details, "scope") ?? getString(args, "scope") ?? "project",
+    type: getString(details, "type") ?? getString(args, "type"),
   };
+}
+
+/** Reads the title of the entry a memory_read call returned. */
+export function parseMemoryReadTitle(result: ResultDisplay | null): string | null {
+  return getString(result?.details, "title");
 }

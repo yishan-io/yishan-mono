@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "query"
+  ],
+  "properties": {
+    "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "A few specific keywords."
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "The most results to return; 10 by default."
+    },
+    "includeSuperseded": {
+      "type": "boolean",
+      "description": "Also return entries replaced by newer ones."
+    }
+  }
+}

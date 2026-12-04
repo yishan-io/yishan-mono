@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "slug"
+  ],
+  "properties": {
+    "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "The entry's slug, as the memory section or a search names it."
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "project",
+        "org",
+        "user"
+      ],
+      "description": "The entry's scope; project by default."
+    }
+  }
+}

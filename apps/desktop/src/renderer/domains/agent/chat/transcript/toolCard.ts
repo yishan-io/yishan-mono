@@ -85,11 +85,13 @@ function getAgentFields(
 function selectRenderer(name: string, args: Readonly<Record<string, unknown>>): ToolRenderer {
   switch (name) {
     case "read":
-    case "memory_read":
     case "edit":
     case "write":
-      if (isNonBlank(args.path))
-        return { kind: name === "read" ? "read" : name === "memory_read" ? "memoryRead" : "diff", path: args.path };
+      if (isNonBlank(args.path)) return { kind: name === "read" ? "read" : "diff", path: args.path };
+      break;
+    case "memory_read":
+      if (isNonBlank(args.slug))
+        return { kind: "memoryRead", slug: args.slug, scope: isNonBlank(args.scope) ? args.scope : "project" };
       break;
     case "bash":
       if (isNonBlank(args.command)) return { kind: "bash", command: args.command };
@@ -114,8 +116,8 @@ function selectRenderer(name: string, args: Readonly<Record<string, unknown>>): 
     }
     case "ask_user":
       return { kind: "askUser" };
-    case "memory_store":
-      return { kind: "memoryStore" };
+    case "memory_save":
+      return { kind: "memorySave" };
     case "lsp_diagnostics":
     case "lsp_fix":
       return { kind: "lsp" };

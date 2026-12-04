@@ -6,20 +6,26 @@ import { ToolOutput } from "../ToolSection";
 import type { ToolResultProps } from "./types";
 
 type Props = ToolResultProps & {
-  fileName: string;
-  section: string | null;
+  title: string;
+  scope: string;
+  type: string | null;
 };
 
-/** An entry stored in memory. */
-export function MemoryStoreToolCard({ fileName, section, output, isError }: Props) {
+/** A fact saved as a memory entry: its title, scope and type. */
+export function MemorySaveToolCard({ title, scope, type, output, isError }: Props) {
   return (
     <ToolCard
       isError={isError}
       summary={
         <ToolPathSummary
           icon={<LuDatabase size={14} />}
-          path={fileName}
-          suffix={section ? <ToolSummaryBadge label={section} color="secondary.main" /> : null}
+          path={title}
+          suffix={
+            <>
+              <ToolSummaryBadge label={scope} color="secondary.main" />
+              {type ? <ToolSummaryBadge label={type} color="info.main" /> : null}
+            </>
+          }
         />
       }
     >

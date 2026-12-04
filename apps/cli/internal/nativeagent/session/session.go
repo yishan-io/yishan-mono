@@ -158,11 +158,12 @@ func build(ctx context.Context, deps Deps, opts OpenOptions) (session *Session, 
 	}, nil
 }
 
-// sessionExtensions returns the native extensions bound to one session: the
-// system prompt, ask_user when the session has a UI, then the agent's own and
-// those built for the session's scope.
+// sessionExtensions returns the native extensions bound to one session:
+// ask_user when the session has a UI, the agent's own, those built for the
+// session's scope, and last the system prompt, which renders the sections the
+// others add before each run.
 func sessionExtensions(deps Deps, opts OpenOptions) []extension.InlineExtension {
-	extensions := []extension.InlineExtension{prompt.Extension()}
+	var extensions []extension.InlineExtension
 	if opts.UI != nil {
 		extensions = append(extensions, ask.Extension(opts.UI))
 	}
@@ -172,7 +173,7 @@ func sessionExtensions(deps Deps, opts OpenOptions) []extension.InlineExtension 
 		sc.CWD = opts.CWD
 		extensions = append(extensions, deps.ScopedExtensions(sc)...)
 	}
-	return extensions
+	return append(extensions, prompt.Extension())
 }
 
 func createServices(

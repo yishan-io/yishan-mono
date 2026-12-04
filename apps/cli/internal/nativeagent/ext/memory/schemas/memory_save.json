@@ -1,0 +1,53 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "title",
+    "body"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "decision",
+        "discovery",
+        "convention",
+        "preference"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "The fact in one line."
+    },
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "description": "The fact, then Why: and How to apply: lines."
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "project",
+        "org",
+        "user"
+      ],
+      "description": "project (default) for this repository, org for the organization's conventions, user for the user's own preferences."
+    },
+    "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Update this existing entry instead of creating one."
+    },
+    "supersedes": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "The slug of an entry in the same scope that this one replaces."
+    }
+  }
+}

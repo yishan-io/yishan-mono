@@ -47,7 +47,6 @@ Core expectations:
 - Do not make unrelated refactors.
 - Default to the shortest reliable path: inspect the relevant code, implement the scoped change, and run focused verification. Multiple steps or files alone do not require a formal plan, a tracked task, or subagents.
 - When work should be tracked durably, prefer `context-task` for `.my-context/tasks/` state. <!-- if skill context-task -->
-- Use `context-memory` for memory that should outlive one task. <!-- if skill context-memory -->
 - Before using `starting-task`, classify the request: use it only for independently meaningful, outcome-oriented engineering work that needs durable tracking. Do not create a task merely because an operation has multiple steps or files; simple operational actions such as `git rebase`, commit, push, branch switching, status checks, or known commands are not tasks. When uncertain, begin without a task and create one only if investigation identifies a distinct bugfix, feature, refactor, improvement, migration, security issue, or investigation with a durable conclusion. <!-- if skill starting-task -->
 - When planning or executing tracked work, follow the Task record rules above so that the task's notes, plan, and outcome match the real state of the work instead of leaving that context only in chat history. <!-- if tasks -->
 - Close tracked work with `finishing-task` only when the user explicitly requests completion. <!-- if skill finishing-task -->
@@ -85,7 +84,6 @@ Communication expectations:
 Default bias:
 - use the least process that preserves correctness and verification
 - use `context-task` for task-local persistence when the work is tracked <!-- if skill context-task -->
-- use `context-memory` before reopening prior decisions or when a discovery should survive beyond one task <!-- if skill context-memory -->
 - use subagents when specialization or isolation outweighs handoff cost <!-- if tool Agent -->
 - keep context narrow
 - optimize for clarity, correctness, and maintainability

@@ -14,6 +14,12 @@ var notifyShellScript string
 //go:embed assets/notify.ps1
 var notifyPowerShellScript string
 
+//go:embed assets/memory_hook.sh
+var memoryHookShellScript string
+
+//go:embed assets/memory_hook.ps1
+var memoryHookPowerShellScript string
+
 //go:embed assets/bin/claude
 var claudeWrapperScript string
 
@@ -45,6 +51,8 @@ type hookAssetPaths struct {
 	managedBinDir              string
 	notifyScriptPath           string
 	notifyPowerShellScriptPath string
+	memoryHookScriptPath       string
+	memoryHookPowerShellPath   string
 }
 
 func ensureManagedHookAssets(managedRootDir string) (hookAssetPaths, error) {
@@ -52,6 +60,8 @@ func ensureManagedHookAssets(managedRootDir string) (hookAssetPaths, error) {
 		managedBinDir:              filepath.Join(managedRootDir, "bin"),
 		notifyScriptPath:           filepath.Join(managedRootDir, "notify.sh"),
 		notifyPowerShellScriptPath: filepath.Join(managedRootDir, "notify.ps1"),
+		memoryHookScriptPath:       filepath.Join(managedRootDir, "memory_hook.sh"),
+		memoryHookPowerShellPath:   filepath.Join(managedRootDir, "memory_hook.ps1"),
 	}
 
 	assets := []struct {
@@ -68,6 +78,8 @@ func ensureManagedHookAssets(managedRootDir string) (hookAssetPaths, error) {
 		{path: filepath.Join(managedRootDir, "bin", "cursor"), content: genericAgentWrapperScript, mode: 0o755},
 		{path: filepath.Join(managedRootDir, "lib", "common.sh"), content: commonLibScript, mode: 0o755},
 		{path: filepath.Join(managedRootDir, "lib", "hook_ingress.sh"), content: hookIngressLibScript, mode: 0o755},
+		{path: paths.memoryHookScriptPath, content: memoryHookShellScript, mode: 0o755},
+		{path: paths.memoryHookPowerShellPath, content: memoryHookPowerShellScript, mode: 0o755},
 	}
 	if runtime.GOOS == "darwin" {
 		assets = append(assets, struct {

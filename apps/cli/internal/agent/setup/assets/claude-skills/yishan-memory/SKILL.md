@@ -7,6 +7,8 @@ description: Use when you need durable Yishan memory: search past decisions and 
 
 Yishan memory keeps durable facts as entries, one fact per entry. The daemon is the only writer: always use the `yishan memory` CLI, never edit memory files by hand. Add `--output json` when you parse the result.
 
+A session in a Yishan terminal starts with a `<memory>` block: user preferences and pinned entries in full, then one line per other entry naming its scope and slug. Read such an entry with `yishan memory get <slug> --scope <scope>` before you rely on it.
+
 ## Scopes
 
 | Scope | What goes there |

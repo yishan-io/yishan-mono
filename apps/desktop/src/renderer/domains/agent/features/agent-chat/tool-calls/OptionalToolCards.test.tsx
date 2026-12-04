@@ -14,7 +14,7 @@ const cards = [
   { name: "custom_tool", args: { custom: "retained" } },
   { name: "lsp_diagnostics", args: {} },
   { name: "lsp_fix", args: {} },
-  { name: "memory_store", args: { section: "Notes" } },
+  { name: "memory_save", args: { title: "Use bun", scope: "project" } },
   { name: "task_start", args: { title: "Local task" } },
   { name: "workspace_close", args: { workspaceId: "workspace-id" } },
   { name: "workspace_create", args: { branch: "feature" } },

@@ -16,7 +16,7 @@ const cards = [
   { name: "edit", args: { path: "src/edit.ts" }, label: "src/edit.ts" },
   { name: "write", args: { path: "src/write.ts" }, label: "src/write.ts" },
   { name: "grep", args: { pattern: "validated-pattern" }, label: "validated-pattern" },
-  { name: "memory_read", args: { path: "notes/validated.md" }, label: "notes/validated.md" },
+  { name: "memory_read", args: { slug: "validated-slug" }, label: "validated-slug" },
   { name: "memory_search", args: { query: "validated-query" }, label: "validated-query" },
   {
     name: "web_fetch",

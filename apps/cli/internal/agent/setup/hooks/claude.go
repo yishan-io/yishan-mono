@@ -22,11 +22,38 @@ type claudeDefinition struct {
 
 type claudeInstaller struct{}
 
+// claudeMemoryHookMatcher names the session starts that get the memory block:
+// a new or cleared session, and one whose context was just compacted. A
+// resumed session still has it in its transcript.
+const claudeMemoryHookMatcher = "startup|clear|compact"
+
+// claudeMemoryHookTimeout bounds the memory hook, in seconds.
+const claudeMemoryHookTimeout = 15
+
 func (claudeInstaller) Install(ctx installContext) error {
-	return ensureClaudeHookSettings(ctx.notifyScriptPath, ctx.homeDir, ctx.goos)
+	events := buildManagedClaudeEvents(ctx.notifyScriptPath, ctx.goos)
+	if ctx.memoryHookScriptPath != "" {
+		events = append(events, claudeMemoryEvent(ctx.memoryHookScriptPath, ctx.goos))
+	}
+	return ensureClaudeHookSettings(events, ctx.homeDir)
 }
 
-func ensureClaudeHookSettings(notifyScriptPath string, homeDir string, goos string) error {
+// claudeMemoryEvent prints the session's memory at session start; Claude
+// adds a SessionStart hook's output to the session's context.
+func claudeMemoryEvent(scriptPath string, goos string) claudeEvent {
+	timeout := claudeMemoryHookTimeout
+	return claudeEvent{
+		name: "SessionStart",
+		definition: claudeDefinition{
+			Matcher: claudeMemoryHookMatcher,
+			Hooks: []claudeCommand{
+				{Type: "command", Command: buildClaudeScriptCommand(scriptPath, goos), Timeout: &timeout},
+			},
+		},
+	}
+}
+
+func ensureClaudeHookSettings(events []claudeEvent, homeDir string) error {
 	settingsPath := filepath.Join(homeDir, ".claude", "settings.json")
 	settings, err := readJSONObject(settingsPath)
 	if err != nil {
@@ -39,7 +66,7 @@ func ensureClaudeHookSettings(notifyScriptPath string, homeDir string, goos stri
 		settings["hooks"] = hooksValue
 	}
 
-	for _, event := range buildManagedClaudeEvents(notifyScriptPath, goos) {
+	for _, event := range events {
 		currentDefinitions, _ := hooksValue[event.name].([]any)
 		filteredDefinitions := make([]any, 0, len(currentDefinitions)+1)
 		for _, definition := range currentDefinitions {
@@ -55,14 +82,14 @@ func ensureClaudeHookSettings(notifyScriptPath string, homeDir string, goos stri
 	return writeJSONObject(settingsPath, settings)
 }
 
-func buildManagedClaudeEvents(notifyScriptPath string, goos string) []struct {
+// claudeEvent is one managed hook of a Claude settings event.
+type claudeEvent struct {
 	name       string
 	definition claudeDefinition
-} {
-	return []struct {
-		name       string
-		definition claudeDefinition
-	}{
+}
+
+func buildManagedClaudeEvents(notifyScriptPath string, goos string) []claudeEvent {
+	return []claudeEvent{
 		{
 			name: "UserPromptSubmit",
 			definition: claudeDefinition{
@@ -110,21 +137,22 @@ func buildManagedClaudeEvents(notifyScriptPath string, goos string) []struct {
 }
 
 func buildClaudeManagedCommand(notifyScriptPath string, goos string, eventName string) string {
+	return buildClaudeScriptCommand(notifyScriptPath, goos) + " --agent claude --event " + eventName
+}
+
+// buildClaudeScriptCommand runs a managed script, marked so Remove finds it.
+func buildClaudeScriptCommand(scriptPath string, goos string) string {
 	if goos == "windows" {
 		return claudeManagedCommandMarker + " powershell.exe -NoProfile -ExecutionPolicy Bypass " +
-			"-File " + quotePowerShellPath(
-			notifyScriptPath,
-		) + " --agent claude --event " + eventName
+			"-File " + quotePowerShellPath(scriptPath)
 	}
-	return claudeManagedCommandMarker + " bash " + quoteShellPath(
-		notifyScriptPath,
-	) + " --agent claude --event " + eventName
+	return claudeManagedCommandMarker + " bash " + quoteShellPath(scriptPath)
 }
 
 func (claudeInstaller) Remove(ctx installContext) error {
 	return removeManagedCommandsFromConfig(
 		filepath.Join(ctx.homeDir, ".claude", "settings.json"),
-		[]string{"UserPromptSubmit", "Stop", "PostToolUse", "PostToolUseFailure", "PermissionRequest"},
+		[]string{"SessionStart", "UserPromptSubmit", "Stop", "PostToolUse", "PostToolUseFailure", "PermissionRequest"},
 		claudeManagedCommandMarker,
 	)
 }

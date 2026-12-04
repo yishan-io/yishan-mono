@@ -33,10 +33,21 @@ type scopedEntry struct {
 }
 
 // Render returns the <memory> block injected at the start of a session, or
-// "" when there is no memory. Pinned entries and user preferences come in
-// full, then a catalog line per org and project entry, newest first, until the
-// budget runs out; what does not fit is counted at the end.
+// "" when there is no memory: RenderContent wrapped in its tag.
 func (s *Service) Render(ctx context.Context, req RenderRequest) (string, error) {
+	content, err := s.RenderContent(ctx, req)
+	if content == "" || err != nil {
+		return "", err
+	}
+	return "<memory>\n" + content + "\n</memory>\n", nil
+}
+
+// RenderContent returns the memory a session starts with, without the tag
+// around it, or "" when there is no memory. Pinned entries and user
+// preferences come in full, then a catalog line per org and project entry,
+// newest first, until the budget runs out; what does not fit is counted at
+// the end.
+func (s *Service) RenderContent(ctx context.Context, req RenderRequest) (string, error) {
 	if req.Budget <= 0 {
 		req.Budget = DefaultRenderBudget
 	}
@@ -148,13 +159,11 @@ func (r *renderer) writeCatalog(entries []scopedEntry) {
 
 func (r *renderer) finish() string {
 	var out strings.Builder
-	out.WriteString("<memory>\n")
 	out.WriteString("Durable memory saved by Yishan. Each item names its scope and slug; " +
 		"read an item in full or search for more with the memory tools.\n\n")
 	out.WriteString(strings.TrimRight(r.b.String(), "\n"))
 	if r.omitted > 0 {
 		fmt.Fprintf(&out, "\n\n%d more entries did not fit; search memory to find them.", r.omitted)
 	}
-	out.WriteString("\n</memory>\n")
 	return out.String()
 }

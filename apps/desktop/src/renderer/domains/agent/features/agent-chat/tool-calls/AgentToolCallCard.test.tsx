@@ -248,9 +248,10 @@ describe("AgentToolCallCard", () => {
       role: "toolResult",
       toolCallId: "tool-memory-search",
       toolName: "memory_search",
-      content: "[]",
+      content: "No memory matches. Try other keywords.",
       details: {
-        count: 0,
+        query: "app flow mermaid",
+        results: [],
       },
     } as AgentMessage;
 
@@ -266,11 +267,7 @@ describe("AgentToolCallCard", () => {
       type: "toolCall",
       id: "tool-memory-search-results",
       name: "memory_search",
-      arguments: {
-        query: "pi-subagents runtime",
-        scope: "project",
-        limit: 2,
-      },
+      arguments: { query: "pi-subagents runtime" },
     };
 
     const result = {
@@ -278,24 +275,30 @@ describe("AgentToolCallCard", () => {
       role: "toolResult",
       toolCallId: "tool-memory-search-results",
       toolName: "memory_search",
-      content: JSON.stringify(
-        [
-          {
-            path: "/tmp/project/.my-context/MEMORY.md",
-            snippet: "...<mark>pi-subagents</mark> <mark>runtime</mark> fixes...",
-            score: -6.573408187559598,
-          },
-          {
-            path: "/tmp/project/.my-context/archive/open-questions.md",
-            snippet: "...Should <mark>runtime</mark> changes land first?...",
-            score: -5.7031485978176315,
-          },
-        ],
-        null,
-        2,
-      ),
+      content: "- entry project: subagent-runtime — Subagents run in the daemon",
       details: {
-        count: 2,
+        query: "pi-subagents runtime",
+        results: [
+          {
+            source: "entry",
+            scope: "project",
+            slug: "subagent-runtime",
+            title: "Subagents run in the daemon",
+            path: "/tmp/ctx/memory/subagent-runtime.md",
+            snippet: "...<mark>pi-subagents</mark> <mark>runtime</mark> fixes...",
+            score: -6.57,
+          },
+          {
+            source: "task_context",
+            taskId: "task-1",
+            taskTitle: "Move subagents",
+            documentType: "plan",
+            path: "/tmp/ctx/task-context/task-1/plan.md",
+            snippet: "...Should <mark>runtime</mark> changes land first?...",
+            score: -5.7,
+          },
+          { source: "doc", path: "/tmp/ctx/architecture/runtime.md", snippet: "", score: -4.1 },
+        ],
       },
     } as AgentMessage;
 
@@ -304,52 +307,43 @@ describe("AgentToolCallCard", () => {
     fireEvent.click(screen.getByText("pi-subagents runtime"));
 
     expect(screen.getByText("agentChat.toolCard.labels.results")).toBeTruthy();
-    expect(screen.getByText("/tmp/project/.my-context/MEMORY.md")).toBeTruthy();
-    expect(screen.getByText("agentChat.toolCard.rank -6.573")).toBeTruthy();
+    expect(screen.getByText("project: subagent-runtime — Subagents run in the daemon")).toBeTruthy();
+    expect(screen.getByText("Move subagents · plan")).toBeTruthy();
+    expect(screen.getByText("/tmp/ctx/architecture/runtime.md")).toBeTruthy();
     expect(screen.getByText("...<mark>pi-subagents</mark> <mark>runtime</mark> fixes...")).toBeTruthy();
-    expect(screen.queryByText("[")).toBeNull();
   });
 
-  it("shows a compact memory store summary with section and file", () => {
+  it("shows a compact memory save summary with title, scope and type", () => {
     const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
       type: "toolCall",
-      id: "tool-memory-store",
-      name: "memory_store",
-      arguments: {
-        section: "durable_discoveries",
-        entry: "Important discovery",
-        date: "2026-07-12",
-      },
+      id: "tool-memory-save",
+      name: "memory_save",
+      arguments: { type: "decision", title: "Use bun", body: "Bun runs the scripts.", scope: "org" },
     };
 
     const result = {
-      id: "result-memory-store",
+      id: "result-memory-save",
       role: "toolResult",
-      toolCallId: "tool-memory-store",
-      toolName: "memory_store",
-      content: "Stored memory entry in /tmp/project/.my-context/MEMORY.md",
-      details: {
-        path: "/tmp/project/.my-context/MEMORY.md",
-        section: "durable_discoveries",
-      },
+      toolCallId: "tool-memory-save",
+      toolName: "memory_save",
+      content: "Saved org entry use-bun.",
+      details: { scope: "org", slug: "use-bun", type: "decision", title: "Use bun" },
     } as AgentMessage;
 
     renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} result={result} />);
 
-    expect(screen.getByText("MEMORY.md")).toBeTruthy();
-    expect(screen.getByText("durable_discoveries")).toBeTruthy();
+    expect(screen.getByText("Use bun")).toBeTruthy();
+    expect(screen.getByText("org")).toBeTruthy();
+    expect(screen.getByText("decision")).toBeTruthy();
     expect(screen.queryByText("agentChat.toolCard.labels.arguments")).toBeNull();
   });
 
-  it("shows a compact memory read summary that expands to show file contents", () => {
+  it("shows a compact memory read summary that expands to show the entry", () => {
     const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
       type: "toolCall",
       id: "tool-memory-read",
       name: "memory_read",
-      arguments: {
-        projectRoot: "/tmp/project",
-        path: "MEMORY.md",
-      },
+      arguments: { slug: "use-bun" },
     };
 
     const result = {
@@ -357,26 +351,20 @@ describe("AgentToolCallCard", () => {
       role: "toolResult",
       toolCallId: "tool-memory-read",
       toolName: "memory_read",
-      content: "## Locked Decisions\n\n- entry 1",
-      details: {
-        path: "/tmp/project/.my-context/MEMORY.md",
-      },
+      content: "# Use bun\n\nuse-bun, decision, updated 2026-12-04\n\nBun runs the scripts.",
+      details: { scope: "project", slug: "use-bun", title: "Use bun" },
     } as AgentMessage;
 
     renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} result={result} />);
 
-    // Summary shows file path
-    expect(screen.getByText("MEMORY.md")).toBeTruthy();
+    // Summary shows the entry's title and scope
+    expect(screen.getByText("project")).toBeTruthy();
     expect(screen.queryByText("agentChat.toolCard.labels.arguments")).toBeNull();
 
-    // Content is collapsed
-    expect(screen.queryByText("## Locked Decisions")).toBeNull();
-
-    // Expand
-    fireEvent.click(screen.getByText("MEMORY.md"));
+    fireEvent.click(screen.getByText("Use bun"));
 
     expect(screen.getByText("agentChat.toolCard.labels.contents")).toBeTruthy();
-    expect(screen.getByText(/- entry 1/)).toBeTruthy();
+    expect(screen.getByText(/Bun runs the scripts/)).toBeTruthy();
   });
 
   it("shows a compact ask_user summary with question and selected answer", () => {

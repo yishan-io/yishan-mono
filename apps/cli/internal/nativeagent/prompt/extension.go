@@ -9,7 +9,9 @@ import (
 
 // Extension renders the whole system prompt before every agent run from the
 // SDK's resolved inputs (active tools with their snippets and rules, project
-// context files, skills, cwd), replacing the SDK's own prompt.
+// context files, skills, the sections other extensions added, cwd), replacing
+// the SDK's own prompt. It must be bound after every extension that adds a
+// section, since handlers run in binding order.
 func Extension() extension.InlineExtension {
 	return extension.NamedInlineExtension{
 		Name:   "ys-system-prompt",
@@ -44,6 +46,13 @@ func FromOptions(opts extension.BuildSystemPromptOptions) Input {
 	}
 	for _, file := range opts.ContextFiles {
 		in.ContextFiles = append(in.ContextFiles, ContextFile{Path: file.Path, Content: file.Content})
+	}
+	if opts.Sections != nil {
+		for _, contributed := range *opts.Sections {
+			if contributed.Value != nil {
+				in.Sections = append(in.Sections, Section{Name: contributed.Name, Content: *contributed.Value})
+			}
+		}
 	}
 	for _, skill := range opts.Skills {
 		if !skill.DisableModelInvocation {
