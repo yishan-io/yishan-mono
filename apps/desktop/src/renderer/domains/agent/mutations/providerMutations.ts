@@ -1,3 +1,4 @@
+import { modelKeys } from "@renderer/domains/model";
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
@@ -19,7 +20,9 @@ export async function removeProvider(provider: string): Promise<void> {
   refreshProviders();
 }
 
-/** Re-reads the providers, e.g. after a sign-in stored a credential. */
+/** Re-reads the providers and the models they offer, e.g. after a sign-in stored a credential. */
 export function refreshProviders(): void {
-  void rendererQueryClient.invalidateQueries({ queryKey: providerKeys.list(getQueryScope()) });
+  const scope = getQueryScope();
+  void rendererQueryClient.invalidateQueries({ queryKey: providerKeys.list(scope) });
+  void rendererQueryClient.invalidateQueries({ queryKey: modelKeys.list(scope, "ys") });
 }

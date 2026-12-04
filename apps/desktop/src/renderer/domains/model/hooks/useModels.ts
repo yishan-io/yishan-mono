@@ -1,12 +1,11 @@
 import { useQueryScope } from "@renderer/domains/session";
-import type { ModelInfo } from "@shared/contracts/generated/daemon";
 import { useQuery } from "@tanstack/react-query";
-import { modelQueries } from "../queries/modelQueries";
+import { type ModelAgent, type ModelChoice, modelQueries } from "../queries/modelQueries";
 
-const NO_MODELS: ModelInfo[] = [];
+const NO_MODELS: ModelChoice[] = [];
 
-/** The models the user can choose from. */
-export function useModels() {
-  const { data = NO_MODELS, isPending, error } = useQuery(modelQueries.list(useQueryScope()));
+/** The models the user can choose from for what an agent runs. */
+export function useModels(agent: ModelAgent) {
+  const { data = NO_MODELS, isPending, error } = useQuery(modelQueries.list(useQueryScope(), agent));
   return { models: data, isLoading: isPending, error };
 }

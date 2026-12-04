@@ -56,7 +56,7 @@ export function ModelThinkingSelector({
 }: ModelThinkingSelectorProps) {
   const { t } = useTranslation();
   // When the list is unavailable the menu is empty, and thinking can still be chosen.
-  const { models: listedModels } = useModels();
+  const { models: listedModels } = useModels("pi");
   const models = useMemo<AgentModel[]>(
     () =>
       listedModels.map((entry) => ({
