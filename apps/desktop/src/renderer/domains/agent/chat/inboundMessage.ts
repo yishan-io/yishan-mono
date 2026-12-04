@@ -225,14 +225,23 @@ function normalizeMessageUsage(usage: unknown): AgentMessage["usage"] | undefine
  * The same id for a message each time it is received. Pi's messages carry none, but their
  * timestamp is the same in live events, in history and after the session is opened again.
  */
-function getMessageId(message: Record<string, unknown>): string {
+function getMessageId(message: Record<string, unknown>, content: AgentMessage["content"]): string {
   if (typeof message.id === "string") return message.id;
   if (typeof message.timestamp !== "number") return generateId();
 
   const details = isRecord(message.details) ? message.details : {};
-  // Tool results and sub-agent completions can arrive several in one millisecond.
-  const parts = [message.role, message.toolCallId, message.customType, details.agentId, message.timestamp];
-  return parts.filter((part) => typeof part === "string" || typeof part === "number").join(":");
+  // All but answers can arrive several in one millisecond. An answer's content grows while it streams.
+  const hash = message.role === "user" || message.role === "custom" ? hashText(JSON.stringify(content)) : undefined;
+  const parts = [message.role, message.toolCallId, message.customType, details.agentId, details.event];
+  return [...parts, message.timestamp, hash]
+    .filter((part) => typeof part === "string" || typeof part === "number")
+    .join(":");
+}
+
+function hashText(text: string): string {
+  let hash = 0;
+  for (let index = 0; index < text.length; index++) hash = (Math.imul(hash, 31) + text.charCodeAt(index)) >>> 0;
+  return hash.toString(36);
 }
 
 // ─── Main normalization entry point ──────────────────────────────────────────
@@ -249,7 +258,7 @@ export function normalizeIncomingAgentMessage(rawMessage: unknown): AgentMessage
 
   const content = normalizeMessageContent(rawMessage.content, rawMessage.role === "user");
   const message: AgentMessage = {
-    id: getMessageId(rawMessage),
+    id: getMessageId(rawMessage, content),
     role: rawMessage.role,
     content,
   };
