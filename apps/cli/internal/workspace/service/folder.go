@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 
 	"yishan/apps/cli/internal/rpc"
@@ -93,8 +94,14 @@ func (s *Service) isFolder(ctx context.Context, workspaceID string) (bool, error
 }
 
 // closeFolder stops what runs in a folder and deletes its row, so the path can
-// be added again. The directory is left alone: it is not a worktree.
+// be added again. The directory is left alone: it is not a worktree. A folder
+// whose agents do not stop stays open, so the close can be tried again.
 func (s *Service) closeFolder(ctx context.Context, workspaceID string) error {
+	handle, err := s.beginAgentCleanup(ctx, workspaceID)
+	if err != nil {
+		s.abortAgentCleanup(handle)
+		return fmt.Errorf("stop the agents of a closing folder: %w", err)
+	}
 	if ws, err := s.GetWorkspace(workspaceID); err == nil {
 		s.deps.Terminals.StopAllForWorkspace(workspaceID)
 		s.deps.Watchers.Unwatch(ws.Path)
@@ -103,5 +110,10 @@ func (s *Service) closeFolder(ctx context.Context, workspaceID string) error {
 		s.deps.Registry.Remove(workspaceID)
 	}
 	s.clearAgentUsage(workspaceID)
-	return s.deps.WorkspaceStore.Delete(ctx, workspaceID)
+	if err := s.deps.WorkspaceStore.Delete(ctx, workspaceID); err != nil {
+		s.abortAgentCleanup(handle)
+		return err
+	}
+	s.commitAgentCleanup(handle)
+	return nil
 }
