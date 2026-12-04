@@ -1,8 +1,8 @@
-import { MAX_SUBAGENT_CHILDREN } from "../chat/agentChatBudget";
-import { parseSubagentSnapshotMessages } from "../chat/agentChatSubagentSnapshot";
-import type { AgentModel } from "../chat/agentChatTypes";
+import { MAX_SUBAGENT_CHILDREN } from "../chat/budget";
+import { normalizeIncomingAgentMessage } from "../chat/inboundMessage";
 import { isRecord } from "../chat/piPayload";
 import type { SubagentLiveTranscript } from "../chat/transcript/subagentSnapshots.types";
+import type { AgentModel } from "../chat/types";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
 
@@ -93,7 +93,7 @@ export function parseSubagentLiveTranscripts(event: Record<string, unknown>): Su
       return [
         {
           childSessionId,
-          messages: parseSubagentSnapshotMessages(messages),
+          messages: messages.flatMap((raw) => normalizeIncomingAgentMessage(raw) ?? []),
           status: status === "queued" || status === "starting" || status === "running" ? status : undefined,
           thinkingLevel: typeof thinkingLevel === "string" ? thinkingLevel : undefined,
           model: parseLiveTranscriptModel(model),

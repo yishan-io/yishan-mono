@@ -13,7 +13,7 @@ import {
 import { useDisplayPreference } from "@renderer/domains/preferences";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { AgentPendingUiRequest } from "../../../chat/agentChatTypes";
+import type { AgentPendingUiRequest } from "../../../chat/types";
 import { chatPreference } from "../../../queries/chatPreference";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./ContentLayout";
 

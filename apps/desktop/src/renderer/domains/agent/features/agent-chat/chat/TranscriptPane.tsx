@@ -2,9 +2,9 @@ import { Box, Typography } from "@mui/material";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { AgentModel, AgentQueueState } from "../../../chat/agentChatTypes";
 import { getContextTokens } from "../../../chat/transcript/rows";
 import type { TranscriptRow } from "../../../chat/transcript/types";
+import type { AgentModel, AgentQueueState } from "../../../chat/types";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { thinkingLevelLabelKey } from "../../select-model/ThinkingLevelControl";
 import { formatSupportedThinkingLevels } from "../../select-model/thinkingLevels";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { AgentMessage } from "./agentChatTypes";
 import { mergeHistory } from "./mergeHistory";
+import type { AgentMessage } from "./types";
 
 const message = (id: string, extra: Partial<AgentMessage> = {}): AgentMessage => ({
   id,

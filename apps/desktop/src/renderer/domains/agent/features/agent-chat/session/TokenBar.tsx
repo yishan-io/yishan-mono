@@ -1,6 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import type { AgentChatUsageSummary } from "../../../chat/agentChatUsageSummary";
+import type { AgentChatUsageSummary } from "../../../chat/usageSummary";
 import { formatTokenCount } from "./formatTokenCount";
 
 const TOKEN_CATEGORIES = [

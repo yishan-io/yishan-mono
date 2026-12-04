@@ -6,7 +6,7 @@ export {
   resetAgentStatuses,
 } from "./state/agentStatus";
 
-export { formatAgentSessionTitle } from "./chat/agentSkillText";
+export { formatAgentSessionTitle } from "./features/agent-chat/skillText";
 export { agentChatStore } from "./state/agentChatStore";
 export { RecentAgentSessions } from "./features/agent-chat/chat/RecentAgentSessions";
 export { SessionHistoryMenu } from "./features/agent-chat/session/SessionHistoryMenu";

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { MAX_SUBAGENT_AGGREGATE_UTF8_BYTES } from "../chat/agentChatBudget";
-import type { AgentMessage } from "../chat/agentChatTypes";
+import { MAX_SUBAGENT_AGGREGATE_UTF8_BYTES } from "../chat/budget";
+import type { AgentMessage } from "../chat/types";
 import { agentChatStore } from "./agentChatStore";
 
 const message = (id: string, content = id): AgentMessage => ({ id, role: "assistant", content });

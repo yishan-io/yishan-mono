@@ -1,7 +1,7 @@
 import { Box, Typography } from "@mui/material";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import type { AgentChatUsageSummary } from "../../../chat/agentChatUsageSummary";
+import type { AgentChatUsageSummary } from "../../../chat/usageSummary";
 import { TokenBar } from "./TokenBar";
 import { formatTokenCount } from "./formatTokenCount";
 

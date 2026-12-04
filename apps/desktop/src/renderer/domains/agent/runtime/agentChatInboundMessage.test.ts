@@ -1,12 +1,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  MAX_DETAILS_ITEMS,
-  MAX_DETAILS_STRING_UTF8_BYTES,
-  PER_MESSAGE_UTF8_BYTES,
-} from "../chat/agentChatInboundMessage";
-import type { AgentMessage } from "../chat/agentChatTypes";
+import { MAX_DETAILS_ITEMS, MAX_DETAILS_STRING_UTF8_BYTES, PER_MESSAGE_UTF8_BYTES } from "../chat/inboundMessage";
+import type { AgentMessage } from "../chat/types";
 import { agentChatStore } from "../state/agentChatStore";
 import { handleAgentPiEvent } from "./agentChatPiEventHandler";
 import { flushAgentChatStreamBuffer, setAgentChatStreamTabVisible } from "./agentChatStreamBuffer";
@@ -79,7 +75,7 @@ function makeAssistantMessage(opts: {
 
 // ── Tests ────────────────────────────────────────────────────────────────────
 
-describe("agentChatInboundMessage — bounded normalization behavior", () => {
+describe("inboundMessage — bounded normalization behavior", () => {
   // ─── Large tool results are now truncated ──────────────────────────────────
 
   describe("large tool results", () => {

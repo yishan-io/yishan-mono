@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { AgentContentBlock } from "../chat/agentChatTypes";
+import type { AgentContentBlock } from "../chat/types";
 import { agentChatStore } from "../state/agentChatStore";
 import { handleAgentPiEvent } from "./agentChatPiEventHandler";
 import { disposeAgentChatStreamBuffer, peekAgentChatStreamMessage } from "./agentChatStreamBuffer";

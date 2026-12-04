@@ -2,7 +2,7 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AgentMessage } from "../chat/agentChatTypes";
+import type { AgentMessage } from "../chat/types";
 import { agentChatStore } from "../state/agentChatStore";
 import { getAgentChatUsageLedgerTotal } from "../state/agentChatUsageLedger";
 import { handleAgentPiEvent } from "./agentChatPiEventHandler";

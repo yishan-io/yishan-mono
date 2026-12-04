@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { AgentMessage } from "./agentChatTypes";
 import { parseSubagentLifecycleMessage } from "./subagentLifecycle";
+import type { AgentMessage } from "./types";
 
 describe("parseSubagentLifecycleMessage completed usage", () => {
   const completedLifecycle = (usage: unknown): AgentMessage => ({

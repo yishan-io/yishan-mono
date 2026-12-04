@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { MAX_PER_TAB_AGGREGATE_UTF8_BYTES } from "../chat/agentChatBudget";
-import { MAX_MESSAGES_PER_TAB } from "../chat/agentChatRetention";
-import type { AgentMessage } from "../chat/agentChatTypes";
+import { MAX_PER_TAB_AGGREGATE_UTF8_BYTES } from "../chat/budget";
+import { MAX_MESSAGES_PER_TAB } from "../chat/trim";
+import type { AgentMessage } from "../chat/types";
 import { agentChatStore } from "./agentChatStore";
 
 const store = () => agentChatStore.getState();

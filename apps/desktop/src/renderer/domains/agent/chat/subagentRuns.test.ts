@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { AgentMessage } from "./agentChatTypes";
 import { collectSubagentRuns, listRunningSubagents } from "./subagentRuns";
+import type { AgentMessage } from "./types";
 
 const lifecycle = (childSessionId: string, details: Record<string, unknown> = {}): AgentMessage => ({
   id: `${childSessionId}:${String(details.event ?? "started")}`,

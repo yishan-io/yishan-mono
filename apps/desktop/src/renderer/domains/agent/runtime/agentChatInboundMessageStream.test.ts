@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MAX_DETAILS_ITEMS, MAX_DETAILS_STRING_UTF8_BYTES } from "../chat/agentChatInboundMessage";
+import { MAX_DETAILS_ITEMS, MAX_DETAILS_STRING_UTF8_BYTES } from "../chat/inboundMessage";
 import { agentChatStore } from "../state/agentChatStore";
 import { handleAgentPiEvent } from "./agentChatPiEventHandler";
 import { flushAgentChatStreamBuffer, setAgentChatStreamTabVisible } from "./agentChatStreamBuffer";

@@ -6,16 +6,10 @@ import {
   normalizeIncomingAgentMessage,
   truncateMessageContent,
   truncateUtf8Bytes,
-} from "../chat/agentChatInboundMessage";
-import { applyStreamDelta, cloneAgentMessage, cloneContentBlocks } from "../chat/agentChatStreamMessages";
-import type {
-  AgentMessage,
-  AgentModel,
-  AgentQueueState,
-  AgentSessionStats,
-  AgentStreamEvent,
-} from "../chat/agentChatTypes";
+} from "../chat/inboundMessage";
 import { isRecord } from "../chat/piPayload";
+import { applyStreamDelta, cloneAgentMessage, cloneContentBlocks } from "../chat/streamMessages";
+import type { AgentMessage, AgentModel, AgentQueueState, AgentSessionStats, AgentStreamEvent } from "../chat/types";
 import { agentChatStore } from "../state/agentChatStore";
 import { matchesHistoryRequest } from "../state/agentChatStoreHistory";
 import {

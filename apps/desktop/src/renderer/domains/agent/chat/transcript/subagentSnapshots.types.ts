@@ -1,4 +1,4 @@
-import type { AgentMessage, AgentModel } from "../agentChatTypes";
+import type { AgentMessage, AgentModel } from "../types";
 import type { TranscriptRow } from "./types";
 
 /** Validated live child transcript and its explicitly reported metadata. */

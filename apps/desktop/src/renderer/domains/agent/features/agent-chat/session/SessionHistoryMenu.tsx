@@ -3,8 +3,8 @@ import { useQueryScope } from "@renderer/domains/session";
 import type { PiSessionSummary } from "@shared/contracts/generated/daemon";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { formatAgentSessionTitle } from "../../../chat/agentSkillText";
 import { sessionQueries } from "../../../queries/sessionQueries";
+import { formatAgentSessionTitle } from "../skillText";
 import { formatSessionAge } from "./formatSessionAge";
 
 type SessionHistoryMenuProps = {

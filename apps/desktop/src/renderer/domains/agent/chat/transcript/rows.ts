@@ -1,8 +1,8 @@
-import { projectSubagentCompletion } from "../agentChatCompletion";
-import type { AgentMessage } from "../agentChatTypes";
 import { getMessageText } from "../messageText";
 import { isNonBlank } from "../piPayload";
+import { projectSubagentCompletion } from "../subagentCompletion";
 import type { SubagentRun, SubagentRuns } from "../subagentRuns";
+import type { AgentMessage } from "../types";
 import { type ToolFacts, buildTurn } from "./turn";
 import type { ToolExecutionState, TranscriptRow } from "./types";
 

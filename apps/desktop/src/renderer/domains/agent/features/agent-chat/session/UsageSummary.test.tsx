@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { COLOR_PRIMITIVES } from "@yishan-io/design-tokens/v1";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AgentMessage } from "../../../chat/agentChatTypes";
+import type { AgentMessage } from "../../../chat/types";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { UsageSummary, getUsageSummaryColor } from "./UsageSummary";
 

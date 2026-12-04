@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { MAX_MESSAGES_PER_TAB } from "../chat/agentChatRetention";
-import type { AgentMessage } from "../chat/agentChatTypes";
+import { MAX_MESSAGES_PER_TAB } from "../chat/trim";
+import type { AgentMessage } from "../chat/types";
 import { agentChatStore } from "./agentChatStore";
 import { getAgentChatUsageLedgerTotal } from "./agentChatUsageLedger";
 

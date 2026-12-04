@@ -3,7 +3,7 @@
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AgentContentBlock, AgentMessage } from "../../../chat/agentChatTypes";
+import type { AgentContentBlock, AgentMessage } from "../../../chat/types";
 import { ToolCardFixture as AgentToolCallCard } from "./__tests__/toolCardFixtures";
 
 const { openFileMock } = vi.hoisted(() => ({

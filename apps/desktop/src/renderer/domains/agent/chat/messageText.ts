@@ -1,4 +1,4 @@
-import type { AgentMessage } from "./agentChatTypes";
+import type { AgentMessage } from "./types";
 
 /** The text of a message without its thinking and tool calls. */
 export function getMessageText(content: AgentMessage["content"]): string {

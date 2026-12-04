@@ -1,5 +1,5 @@
-import { MAX_DETAILS_STRING_UTF8_BYTES, PER_MESSAGE_UTF8_BYTES, truncateUtf8Bytes } from "./agentChatInboundMessage";
-import type { AgentPendingUiOption, AgentPendingUiRequest } from "./agentChatTypes";
+import { MAX_DETAILS_STRING_UTF8_BYTES, PER_MESSAGE_UTF8_BYTES, truncateUtf8Bytes } from "./inboundMessage";
+import type { AgentPendingUiOption, AgentPendingUiRequest } from "./types";
 
 // ─── Pending UI request parser ────────────────────────────────────────────────
 

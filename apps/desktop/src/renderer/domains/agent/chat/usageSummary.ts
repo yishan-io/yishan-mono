@@ -1,4 +1,4 @@
-import type { AgentContentBlock, AgentMessage, AgentModel } from "./agentChatTypes";
+import type { AgentContentBlock, AgentMessage, AgentModel } from "./types";
 
 const CHARS_PER_TOKEN = 4;
 

@@ -4,10 +4,10 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { LuHistory } from "react-icons/lu";
-import { formatAgentSessionTitle } from "../../../chat/agentSkillText";
 import { sessionQueries } from "../../../queries/sessionQueries";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import { formatSessionAge } from "../session/formatSessionAge";
+import { formatAgentSessionTitle } from "../skillText";
 
 const RECENT_SESSION_LIMIT = 5;
 

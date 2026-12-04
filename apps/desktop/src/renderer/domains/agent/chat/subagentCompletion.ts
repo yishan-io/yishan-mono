@@ -1,4 +1,4 @@
-import type { AgentMessage } from "./agentChatTypes";
+import type { AgentMessage } from "./types";
 
 /** Validated terminal child record, independent of custom-message prose and usage. */
 export type SubagentCompletion = {

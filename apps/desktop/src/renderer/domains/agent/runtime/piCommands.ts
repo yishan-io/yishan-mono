@@ -1,6 +1,6 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { generateId } from "@shared/ids/generateId";
-import { isAgentSessionBusy } from "../chat/agentChatTypes";
+import { isAgentSessionBusy } from "../chat/types";
 import { agentChatStore } from "../state/agentChatStore";
 import { flushAgentChatStreamBuffer } from "./agentChatStreamBuffer";
 

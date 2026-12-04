@@ -1,4 +1,7 @@
 import type { Draft } from "immer";
+import type { RunningSubagent, SubagentRuns } from "../chat/subagentRuns";
+import type { SubagentSnapshot } from "../chat/transcript/subagentSnapshots.types";
+import type { ToolExecutionState, TranscriptRow } from "../chat/transcript/types";
 import type {
   AgentCompactionReason,
   AgentMessage,
@@ -9,10 +12,7 @@ import type {
   AgentSessionState,
   AgentSessionStats,
   AgentSubagentCancelState,
-} from "../chat/agentChatTypes";
-import type { RunningSubagent, SubagentRuns } from "../chat/subagentRuns";
-import type { SubagentSnapshot } from "../chat/transcript/subagentSnapshots.types";
-import type { ToolExecutionState, TranscriptRow } from "../chat/transcript/types";
+} from "../chat/types";
 import type { AgentChatStoreState } from "./agentChatStore";
 import type { HistoryRequest } from "./agentChatStoreHistory";
 import { stopSubagentSnapshotDetail } from "./agentChatStoreSubagentSnapshots";

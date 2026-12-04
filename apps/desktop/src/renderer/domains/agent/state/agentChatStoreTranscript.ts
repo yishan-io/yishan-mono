@@ -1,8 +1,8 @@
 import { type Draft, castDraft, current, isDraft } from "immer";
-import { trimSessionMessages } from "../chat/agentChatRetention";
 import { collectSubagentRuns, listRunningSubagents } from "../chat/subagentRuns";
 import { buildTranscriptRows } from "../chat/transcript/rows";
 import { refreshSubagentSnapshotActivity } from "../chat/transcript/subagentSnapshots";
+import { trimSessionMessages } from "../chat/trim";
 import type { AgentChatSessionData } from "./agentChatStoreSession";
 
 /** Trims a session's messages and rebuilds what its transcript shows. */

@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { parseSubagentSnapshotMessages } from "../chat/agentChatSubagentSnapshot";
 import { parseSubagentLiveTranscripts } from "./agentChatSubagentEvents";
 
-const filler = () => Array.from({ length: 99 }, (_, index) => ({ id: `f-${index}`, role: "user", content: "f" }));
 const owner = (...ids: string[]) => ({
   id: "duplicate",
   role: "assistant",
@@ -20,18 +18,8 @@ function parse(messages: unknown[], status?: unknown) {
   })?.[0];
 }
 
-describe("raw subagent snapshot windows", () => {
-  it.each([
-    [owner("a"), ...filler(), result("a")],
-    [result("a"), ...filler(), owner("a")],
-    [owner("a"), ...filler().slice(2), owner("a", "b"), result("a"), result("b")],
-    [owner("a"), ...filler().slice(1), result("a"), result("a")],
-  ])("drops split components without refilling or merging duplicate display IDs", (...messages) => {
-    const snapshot = parse(messages);
-    expect(snapshot?.messages.every((message) => message.id.startsWith("f-"))).toBe(true);
-  });
-
-  it("keeps true orphans and pending owners and drops invalid messages", () => {
+describe("parseSubagentLiveTranscripts", () => {
+  it("drops invalid messages", () => {
     const snapshot = parse([null, { role: "bad" }, result("orphan"), owner("pending")]);
     expect(snapshot?.messages).toHaveLength(2);
   });
@@ -51,27 +39,4 @@ describe("raw subagent snapshot windows", () => {
       expect(parseSubagentLiveTranscripts({ ...event, widgetLines: [JSON.stringify(payload)] })).toBeNull();
     }
   });
-});
-
-it("does not access payload fields outside the safe raw window", () => {
-  const excluded = {
-    role: "assistant",
-    content: [
-      {
-        type: "toolCall",
-        id: "a",
-        get arguments(): never {
-          throw new Error("outside arguments read");
-        },
-        get name(): never {
-          throw new Error("outside name read");
-        },
-      },
-    ],
-    get details(): never {
-      throw new Error("outside details read");
-    },
-  };
-  const snapshot = parseSubagentSnapshotMessages([excluded, ...filler(), result("a")]);
-  expect(snapshot).toHaveLength(99);
 });

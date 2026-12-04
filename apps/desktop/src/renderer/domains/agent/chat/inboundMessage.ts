@@ -1,12 +1,7 @@
 import { generateId } from "@shared/ids/generateId";
-import {
-  MAX_DETAILS_DEPTH,
-  MAX_DETAILS_ITEMS,
-  MAX_DETAILS_STRING_UTF8_BYTES,
-  PER_MESSAGE_UTF8_BYTES,
-} from "./agentChatBudget";
-import type { AgentContentBlock, AgentMessage, AgentThinkingSignature } from "./agentChatTypes";
+import { MAX_DETAILS_DEPTH, MAX_DETAILS_ITEMS, MAX_DETAILS_STRING_UTF8_BYTES, PER_MESSAGE_UTF8_BYTES } from "./budget";
 import { isRecord } from "./piPayload";
+import type { AgentContentBlock, AgentMessage, AgentThinkingSignature } from "./types";
 
 // Re-export for callers that import budget constants from this module.
 export {
@@ -14,7 +9,7 @@ export {
   MAX_DETAILS_ITEMS,
   MAX_DETAILS_STRING_UTF8_BYTES,
   PER_MESSAGE_UTF8_BYTES,
-} from "./agentChatBudget";
+} from "./budget";
 
 // ─── UTF-8 helpers ───────────────────────────────────────────────────────────
 

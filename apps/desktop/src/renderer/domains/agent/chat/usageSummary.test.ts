@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { AgentMessage, AgentModel, AgentSessionStats } from "./agentChatTypes";
-import {
-  buildAgentChatUsageSummary,
-  getAgentChatBilledTokenTotal,
-  sumAgentChatBilledUsage,
-} from "./agentChatUsageSummary";
+import type { AgentMessage, AgentModel, AgentSessionStats } from "./types";
+import { buildAgentChatUsageSummary, getAgentChatBilledTokenTotal, sumAgentChatBilledUsage } from "./usageSummary";
 
 function buildModel(contextWindow?: number): AgentModel {
   return {

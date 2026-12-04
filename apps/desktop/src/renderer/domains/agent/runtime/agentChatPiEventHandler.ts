@@ -5,11 +5,11 @@ import {
   normalizeIncomingAgentMessage,
   truncateMessageContent,
   truncateUtf8Bytes,
-} from "../chat/agentChatInboundMessage";
-import { applyStreamDelta, cloneAgentMessage } from "../chat/agentChatStreamMessages";
-import { parseToolExecution } from "../chat/agentChatToolExecution";
-import type { AgentQueueState } from "../chat/agentChatTypes";
-import { parsePendingUiRequest } from "../chat/agentChatUiRequestParser";
+} from "../chat/inboundMessage";
+import { applyStreamDelta, cloneAgentMessage } from "../chat/streamMessages";
+import { parseToolExecution } from "../chat/toolExecution";
+import type { AgentQueueState } from "../chat/types";
+import { parsePendingUiRequest } from "../chat/uiRequest";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { clearAgentStatus } from "../state/agentStatus";

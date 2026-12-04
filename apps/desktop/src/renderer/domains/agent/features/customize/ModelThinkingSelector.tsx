@@ -2,7 +2,7 @@ import { Box, Typography } from "@mui/material";
 import { splitModelId, toModelOption, useModels } from "@renderer/domains/model";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { AgentModel } from "../../chat/agentChatTypes";
+import type { AgentModel } from "../../chat/types";
 import { AgentModelSelector } from "../select-model/AgentModelSelector";
 import {
   clampThinkingLevel,

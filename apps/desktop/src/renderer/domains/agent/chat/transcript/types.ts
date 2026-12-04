@@ -1,4 +1,4 @@
-import type { SubagentCompletion } from "../agentChatCompletion";
+import type { SubagentCompletion } from "../subagentCompletion";
 
 export type ToolExecutionState = "unknown" | "pending" | "running" | "succeeded" | "failed" | "interrupted";
 

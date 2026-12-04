@@ -1,8 +1,8 @@
 import { Box, IconButton, Paper, Tooltip, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { LuBot, LuLoaderCircle, LuRefreshCw, LuTriangleAlert, LuX } from "react-icons/lu";
-import type { AgentSubagentCancelState } from "../../../chat/agentChatTypes";
 import type { RunningSubagent } from "../../../chat/subagentRuns";
+import type { AgentSubagentCancelState } from "../../../chat/types";
 
 type Props = {
   subagent: RunningSubagent;

@@ -3,7 +3,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPanelRightOpen } from "react-icons/lu";
-import type { SubagentCompletion } from "../../../chat/agentChatCompletion";
+import type { SubagentCompletion } from "../../../chat/subagentCompletion";
 import type { CompletedSubagentOpenTarget } from "../tool-calls/toolCall";
 
 type SubagentCompletionRowProps = {

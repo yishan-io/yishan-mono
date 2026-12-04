@@ -3,7 +3,7 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildAgentChatUsageSummary } from "../chat/agentChatUsageSummary";
+import { buildAgentChatUsageSummary } from "../chat/usageSummary";
 import { agentChatStore } from "../state/agentChatStore";
 import { getAgentChatUsageLedgerTotal } from "../state/agentChatUsageLedger";
 import { handleAgentPiEvent } from "./agentChatPiEventHandler";

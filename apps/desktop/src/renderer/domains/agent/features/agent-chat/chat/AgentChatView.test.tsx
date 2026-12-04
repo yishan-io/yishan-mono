@@ -5,7 +5,7 @@ import { requestTabFocus, tabFocusApi } from "@renderer/app/tabs/tabFocus";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AgentMessage, AgentModel } from "../../../chat/agentChatTypes";
+import type { AgentMessage, AgentModel } from "../../../chat/types";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import { AgentChatView as RealAgentChatView } from "./AgentChatView";

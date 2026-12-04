@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { projectSubagentCompletion } from "./agentChatCompletion";
-import { normalizeIncomingAgentMessage } from "./agentChatInboundMessage";
-import type { AgentMessage } from "./agentChatTypes";
+import { normalizeIncomingAgentMessage } from "./inboundMessage";
+import { projectSubagentCompletion } from "./subagentCompletion";
+import type { AgentMessage } from "./types";
 
 const details = { version: 1, agentId: "run-1", agentName: "code-reviewer", status: "completed", sessionId: "child-1" };
 const message: AgentMessage = {

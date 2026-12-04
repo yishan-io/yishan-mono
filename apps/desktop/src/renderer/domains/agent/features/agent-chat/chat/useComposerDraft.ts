@@ -1,9 +1,9 @@
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useState } from "react";
-import { formatAgentSessionTitle } from "../../../chat/agentSkillText";
 import { renameAgentSession } from "../../../runtime/agentSessions";
 import { compactAgent, sendAgentPrompt } from "../../../runtime/piCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
+import { formatAgentSessionTitle } from "../skillText";
 import type { SlashCommand } from "./composer/composerText";
 import { expandSkillCommand } from "./slashCommands";
 import { useAttachments } from "./useAttachments";

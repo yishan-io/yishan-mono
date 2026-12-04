@@ -1,4 +1,4 @@
-import type { AgentMessage } from "./agentChatTypes";
+import type { AgentMessage } from "./types";
 
 /**
  * Merges a history response into the messages the chat already has. History decides what the

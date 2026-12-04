@@ -1,5 +1,5 @@
 import type { Draft } from "immer";
-import type { ToolExecutionObservation } from "../chat/agentChatToolExecution";
+import type { ToolExecutionObservation } from "../chat/toolExecution";
 import type { AgentChatSessionData } from "./agentChatStoreSession";
 import { refreshSessionTranscript } from "./agentChatStoreTranscript";
 

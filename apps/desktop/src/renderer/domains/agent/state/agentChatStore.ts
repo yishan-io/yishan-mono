@@ -1,7 +1,9 @@
 import { castDraft } from "immer";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
-import type { ToolExecutionObservation } from "../chat/agentChatToolExecution";
+import { mergeHistory } from "../chat/mergeHistory";
+import type { ToolExecutionObservation } from "../chat/toolExecution";
+import type { SubagentSnapshotOptions } from "../chat/transcript/subagentSnapshots.types";
 import type {
   AgentCompactionReason,
   AgentMessage,
@@ -12,9 +14,7 @@ import type {
   AgentSessionState,
   AgentSessionStats,
   AgentSubagentCancelState,
-} from "../chat/agentChatTypes";
-import { mergeHistory } from "../chat/mergeHistory";
-import type { SubagentSnapshotOptions } from "../chat/transcript/subagentSnapshots.types";
+} from "../chat/types";
 import { applySessionToolExecution, settleSessionToolExecutions } from "./agentChatStoreExecution";
 import {
   type HistoryResponseOptions,

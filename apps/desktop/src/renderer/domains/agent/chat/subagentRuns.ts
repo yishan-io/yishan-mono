@@ -1,7 +1,7 @@
-import type { AgentMessage } from "./agentChatTypes";
 import { isNonBlank } from "./piPayload";
 import { parseSubagentLifecycleMessage } from "./subagentLifecycle";
 import type { ToolExecutionState } from "./transcript/types";
+import type { AgentMessage } from "./types";
 
 /** One sub-agent session, as its parent's messages describe it. */
 export type SubagentRun = {

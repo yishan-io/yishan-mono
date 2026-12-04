@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
 import { LuArrowUp } from "react-icons/lu";
-import { isAgentSessionBusy } from "../../../chat/agentChatTypes";
+import { isAgentSessionBusy } from "../../../chat/types";
 import { abortAgent } from "../../../runtime/piCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { UsageSummary } from "../session/UsageSummary";

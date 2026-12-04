@@ -1,4 +1,4 @@
-import type { AgentContentBlock, AgentMessage, AgentStreamEvent } from "./agentChatTypes";
+import type { AgentContentBlock, AgentMessage, AgentStreamEvent } from "./types";
 
 export function cloneContentBlock(block: AgentContentBlock): AgentContentBlock {
   switch (block.type) {
