@@ -1,0 +1,138 @@
+package task
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/MichaelKinsy/PiG/ai"
+	"github.com/MichaelKinsy/PiG/coding/extension"
+
+	"yishan/apps/cli/internal/localtask"
+)
+
+// tool is one task tool: its definition and what it does.
+type tool struct {
+	name, label, description, schema string
+	run                              func(ctx context.Context, raw json.RawMessage) (string, any, error)
+}
+
+func (o operations) tools() []extension.ToolDefinition {
+	tools := []tool{
+		{"task_start", "Start Task", "Create a Local Task in the current project scope.", startSchema, o.runStart},
+		{"task_link_workspace", "Link Task Workspace", "Associate an existing Local Task with a workspace " +
+			"in the current scope without starting a run.", linkSchema, o.runLink},
+		{"task_list", "List Tasks", "List Local Tasks in the current project scope.", listSchema, o.runList},
+		{"task_search", "Search Tasks", "Search Local Tasks in the current project scope.", searchSchema, o.runSearch},
+		{"task_read", "Read Task", "Read synthetic task metadata or a daemon-derived context document.",
+			readSchema, o.runRead},
+		{"task_update", "Update Task", "Update Local Task metadata and set new, progressing, or cancelled " +
+			"status. Use task_finish to mark done.", updateSchema, o.runUpdate},
+		{"task_write", "Write Task Document", "Replace a daemon-derived plan, notes, or outcome document.",
+			writeSchema, o.runWrite},
+		{"task_append_note", "Append Task Note", "Append content to a daemon-derived task notes document.",
+			appendSchema, o.runAppend},
+		{"task_finish", "Finish Task", "Write the outcome, then mark a Local Task done.", finishSchema, o.runFinish},
+		{"task_template_read", "Read Task Template", "Read the Agent default task description template structure.",
+			templateSchema, o.runTemplate},
+	}
+	definitions := make([]extension.ToolDefinition, 0, len(tools))
+	for _, t := range tools {
+		definitions = append(definitions, t.definition())
+	}
+	return definitions
+}
+
+func (t tool) definition() extension.ToolDefinition {
+	return extension.ToolDefinition{
+		Name: t.name, Label: t.label, Description: t.description, Parameters: json.RawMessage(t.schema),
+		Execute: func(
+			ctx context.Context, _ string, raw json.RawMessage, _ extension.AgentToolUpdateCallback,
+		) (extension.AgentToolResult, error) {
+			text, details, err := t.run(ctx, raw)
+			if err != nil {
+				return extension.AgentToolResult{}, fmt.Errorf("%s: %w", t.name, err)
+			}
+			return result(text, details), nil
+		},
+	}
+}
+
+// maxResultBytes bounds a result's text, as pi's truncateHead does by default.
+const maxResultBytes = 50 * 1024
+
+func result(text string, details any) extension.AgentToolResult {
+	truncated := len(text) > maxResultBytes
+	if truncated {
+		text = truncateUTF8(text, maxResultBytes)
+	}
+	merged := map[string]any{}
+	if raw, err := json.Marshal(details); err == nil {
+		_ = json.Unmarshal(raw, &merged)
+	}
+	merged["truncated"] = truncated
+	return extension.AgentToolResult{
+		Content: []ai.ToolResultMessageContent{ai.TextContent{Text: text}},
+		Details: merged,
+	}
+}
+
+func truncateUTF8(text string, limit int) string {
+	for limit > 0 && limit < len(text) && text[limit]&0xC0 == 0x80 {
+		limit--
+	}
+	return text[:limit]
+}
+
+func (o operations) runStart(ctx context.Context, raw json.RawMessage) (string, any, error) {
+	in, err := decode[startInput](raw)
+	if err != nil {
+		return "", nil, err
+	}
+	created, err := o.start(ctx, in)
+	return "Started task " + created.ID + ".", created, err
+}
+
+func (o operations) runLink(ctx context.Context, raw json.RawMessage) (string, any, error) {
+	in, err := decode[linkInput](raw)
+	if err != nil {
+		return "", nil, err
+	}
+	found, err := o.get(ctx, in.ID)
+	if err != nil {
+		return "", nil, err
+	}
+	link, err := o.backend.LinkWorkspace(
+		ctx,
+		localtask.LinkWorkspaceParams{TaskID: found.ID, WorkspaceID: in.WorkspaceID},
+	)
+	text := fmt.Sprintf("Linked task %s to workspace %s.", link.LocalTaskID, link.WorkspaceID)
+	return text, map[string]any{"id": link.LocalTaskID, "workspaceId": link.WorkspaceID, "link": link}, err
+}
+
+func (o operations) runList(ctx context.Context, raw json.RawMessage) (string, any, error) {
+	in, err := decode[listInput](raw)
+	if err != nil {
+		return "", nil, err
+	}
+	tasks, err := o.list(ctx, in)
+	return taskLines(tasks), map[string]any{"tasks": tasks}, err
+}
+
+func (o operations) runSearch(ctx context.Context, raw json.RawMessage) (string, any, error) {
+	in, err := decode[searchInput](raw)
+	if err != nil {
+		return "", nil, err
+	}
+	tasks, err := o.search(ctx, in)
+	return taskLines(tasks), map[string]any{"tasks": tasks}, err
+}
+
+func (o operations) runUpdate(ctx context.Context, raw json.RawMessage) (string, any, error) {
+	in, err := decode[updateInput](raw)
+	if err != nil {
+		return "", nil, err
+	}
+	updated, err := o.update(ctx, in)
+	return "Updated task " + updated.ID + ".", updated, err
+}

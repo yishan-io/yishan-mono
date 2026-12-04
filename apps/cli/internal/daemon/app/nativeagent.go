@@ -28,12 +28,17 @@ const modelRefreshTimeout = 60 * time.Second
 // agent stays off in compositions that did not ask for it. A failure is
 // logged and leaves the agent off; the rest of the daemon still starts.
 func newNativeAgent(
-	cfg Config, in infra, st stores, workspaces nativeagentsvc.WorkspaceResolver, lc *lifecycle,
+	cfg Config, in infra, st stores, svc *services, lc *lifecycle,
 ) *nativeagentsvc.Service {
+	workspaces := svc.Workspaces
 	if cfg.AgentHome == "" {
 		return nil
 	}
-	agent, err := composeNativeAgent(context.Background(), cfg, st.AgentCredentials)
+	var tools nativeagent.Tools
+	if svc.LocalTasks != nil { // a nil service must not become a non-nil interface
+		tools.Tasks = svc.LocalTasks
+	}
+	agent, err := composeNativeAgent(context.Background(), cfg, st.AgentCredentials, tools)
 	if err != nil {
 		log.Warn().Err(err).Msg("Yishan agent is unavailable")
 		return nil
@@ -117,6 +122,7 @@ func (n runNotifier) RunChanged(change nativeagentsvc.RunChange) {
 
 func composeNativeAgent(
 	ctx context.Context, cfg Config, stored *credentialstore.Credentials,
+	tools nativeagent.Tools,
 ) (*nativeagent.Agent, error) {
 	backend, err := sealedCredentialBackend(ctx, cfg, stored)
 	if err != nil {
@@ -135,6 +141,7 @@ func composeNativeAgent(
 		Credentials:       credentials,
 		AllowModelNetwork: cfg.AgentModelNetwork,
 		DeviceID:          cfg.NodeID,
+		Tools:             tools,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create agent host: %w", err)

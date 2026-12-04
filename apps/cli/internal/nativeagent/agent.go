@@ -9,6 +9,7 @@ import (
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
+	"yishan/apps/cli/internal/nativeagent/ext/task"
 	"yishan/apps/cli/internal/nativeagent/history"
 	"yishan/apps/cli/internal/nativeagent/provider"
 	"yishan/apps/cli/internal/nativeagent/resource"
@@ -40,6 +41,9 @@ type Options struct {
 	Extensions []extension.InlineExtension
 	// ScopedExtensions builds native extensions for one session from its scope.
 	ScopedExtensions func(scope.Scope) []extension.InlineExtension
+	// Tools are the daemon services behind the tools that act on the user's
+	// work; a nil service leaves its tools out.
+	Tools Tools
 	// StopGrace overrides session.DefaultStopGrace.
 	StopGrace time.Duration
 	// DeviceID identifies this installation to sign-ins that ask for one
@@ -114,7 +118,7 @@ func (a *Agent) Open(ctx context.Context, opts session.OpenOptions) (*session.Se
 		History:          a.history,
 		Resources:        a.resources,
 		Extensions:       a.opts.Extensions,
-		ScopedExtensions: a.opts.ScopedExtensions,
+		ScopedExtensions: a.scopedExtensions,
 		StopGrace:        a.opts.StopGrace,
 		OnStop:           a.release,
 	}
@@ -199,4 +203,22 @@ func (a *Agent) release(s *session.Session) {
 	if current, exists := a.sessions[s.ID()]; exists && current == s {
 		delete(a.sessions, s.ID())
 	}
+}
+
+// Tools are the services the agent's own tools call.
+type Tools struct {
+	Tasks task.Backend
+}
+
+// scopedExtensions builds one session's extensions: its tools, then the
+// caller's own.
+func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
+	var extensions []extension.InlineExtension
+	if a.opts.Tools.Tasks != nil {
+		extensions = append(extensions, task.Extension(a.opts.Tools.Tasks, sc))
+	}
+	if a.opts.ScopedExtensions != nil {
+		extensions = append(extensions, a.opts.ScopedExtensions(sc)...)
+	}
+	return extensions
 }
