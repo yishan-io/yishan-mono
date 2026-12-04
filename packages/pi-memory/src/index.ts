@@ -1,1 +1,0 @@
-export { createPiMemoryExtension } from "./extension";

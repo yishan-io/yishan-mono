@@ -417,20 +417,70 @@
     },
     "memory": {
       "title": "Memory",
-      "description": "Configure project memory summarization and indexing for your workspaces.",
+      "description": "Durable memory your agents start with: user preferences, org conventions and project decisions.",
       "summarizer": {
-        "title": "Session Summarizer",
-        "description": "When enabled, the daemon will automatically summarize each agent session with the built-in Pi agent and update your .my-context/MEMORY.md file.",
+        "title": "Automatic Extraction",
+        "description": "A model reads new parts of Yishan agent and Claude Code sessions, and the outcomes of finished tasks, and saves what is worth remembering as memory entries. Every change is recorded and can be undone.",
         "enabled": {
-          "label": "Enable session summarization",
-          "description": "After each agent session, extract technical decisions, discoveries, and errors into the project memory file."
+          "label": "Extract memory automatically",
+          "description": "When a session has been quiet for a few minutes, or a task finishes, save new decisions, conventions, discoveries and preferences."
         },
         "model": {
           "label": "Model",
-          "description": "Optional Pi model override. Leave empty to use Pi's default model.",
+          "description": "The Yishan agent model that reads the sessions. Leave empty to use the agent's default model.",
           "placeholder": "e.g. gpt-4o-mini",
           "defaultOption": "Use agent default",
           "refresh": "Refresh model list"
+        }
+      },
+      "entries": {
+        "title": "Entries",
+        "description": "What your agents remember. Edit or delete an entry; every change is recorded in History and can be undone.",
+        "scope": "Memory scope",
+        "scopes": {
+          "user": "Personal",
+          "org": "Organization"
+        },
+        "tab": "Entries",
+        "showSuperseded": "Show superseded",
+        "new": "New entry",
+        "empty": "No entries yet.",
+        "editTitle": "Edit memory entry",
+        "newTitle": "New memory entry",
+        "type": "Type",
+        "types": {
+          "decision": "Decision",
+          "convention": "Convention",
+          "discovery": "Discovery",
+          "preference": "Preference"
+        },
+        "pinned": "Always in full",
+        "titleLabel": "Title",
+        "body": "Body",
+        "delete": "Delete",
+        "cancel": "Cancel",
+        "save": "Save",
+        "superseded": "Superseded"
+      },
+      "history": {
+        "tab": "History",
+        "empty": "No changes yet.",
+        "undo": "Undo",
+        "redo": "Redo",
+        "actors": {
+          "user": "You",
+          "agent": "Agent",
+          "extraction": "Extraction",
+          "curation": "Curation",
+          "migration": "Migration",
+          "undo": "Undo"
+        },
+        "ops": {
+          "create": "Created",
+          "update": "Updated",
+          "supersede": "Superseded",
+          "delete": "Deleted",
+          "undo": "Restored"
         }
       }
     },

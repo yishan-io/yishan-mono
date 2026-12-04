@@ -16,17 +16,13 @@ type recordingTokenUsage struct {
 	triggers []string
 }
 
-type stubUsageRecorder struct{}
-
-func (stubUsageRecorder) Record(string, string) {}
-
 func (r *recordingTokenUsage) Trigger(agentKind string, source string) {
 	r.triggers = append(r.triggers, agentKind+":"+source)
 }
 
 func TestServeAgentHookTriggersTokenUsageOnlyOnStop(t *testing.T) {
 	tokenUsage := &recordingTokenUsage{}
-	ingress := NewIngress(IngressDeps{Events: eventbus.NewHub(), TokenUsage: tokenUsage, Usage: stubUsageRecorder{}})
+	ingress := NewIngress(IngressDeps{Events: eventbus.NewHub(), TokenUsage: tokenUsage})
 
 	for _, event := range []string{"Start", "PostToolUse", "Stop"} {
 		response := postHookPayload(t, ingress, map[string]any{
@@ -272,11 +268,8 @@ func drainHookEvents(t *testing.T, events <-chan eventbus.Event) []eventbus.Even
 	}
 }
 
-// newIngressForTest builds a hook ingress with an event hub (token usage,
-// memory, and registry are nil; the ingress guards them).
+// newIngressForTest builds a hook ingress with an event hub (token usage is
+// nil; the ingress guards it).
 func newIngressForTest(events *eventbus.Hub) *Ingress {
-	return NewIngress(IngressDeps{
-		Events: events,
-		Usage:  stubUsageRecorder{},
-	})
+	return NewIngress(IngressDeps{Events: events})
 }

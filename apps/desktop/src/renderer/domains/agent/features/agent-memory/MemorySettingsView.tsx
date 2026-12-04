@@ -12,6 +12,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { memoryQueries } from "../../queries/memoryQueries";
+import { MemoryEntriesView } from "./MemoryEntriesView";
 
 type MemoryConfig = Pick<MemoryConfigResult, "enabled" | "model">;
 
@@ -20,7 +21,7 @@ export function MemorySettingsView() {
   const queryClient = useQueryClient();
   const configQuery = memoryQueries.config(useQueryScope());
   const { data, error: loadError } = useQuery(configQuery);
-  const { error: modelsError } = useModels("pi");
+  const { error: modelsError } = useModels("ys");
   const save = useMutation({
     networkMode: "always",
     scope: { id: "memory-config" },
@@ -62,7 +63,7 @@ export function MemorySettingsView() {
                 description={t("settings.memory.summarizer.model.description")}
                 control={
                   <ModelSelect
-                    agent="pi"
+                    agent="ys"
                     value={config.model}
                     emptyLabel={t("settings.memory.summarizer.model.defaultOption")}
                     onChange={(model) => save.mutate({ ...config, model })}
@@ -84,6 +85,8 @@ export function MemorySettingsView() {
           {getErrorMessage(error)}
         </Alert>
       ) : null}
+
+      <MemoryEntriesView />
     </Stack>
   );
 }

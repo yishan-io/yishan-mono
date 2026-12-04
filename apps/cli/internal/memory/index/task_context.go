@@ -127,10 +127,5 @@ func (db *DB) IndexTaskContextFileOnDisk(path string, ref TaskContextRef, docume
 	if taskFile.Path == "" {
 		return db.DeleteByPath(path)
 	}
-	return db.UpsertFile(memoryFile{
-		Path: taskFile.Path, ProjectPath: taskFile.ProjectPath, ProjectID: taskFile.ProjectID,
-		Type: taskFile.explicitType, Source: taskFile.Source, TaskID: taskFile.TaskID,
-		TaskTitle: taskFile.TaskTitle, DocumentType: taskFile.DocumentType, Body: taskFile.Body,
-		Fingerprint: taskFile.Fingerprint, IndexedAt: time.Now().Unix(),
-	})
+	return db.UpsertFile(taskFile.row(time.Now().Unix()))
 }

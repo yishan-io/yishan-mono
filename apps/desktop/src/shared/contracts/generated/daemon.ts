@@ -782,11 +782,148 @@ export type LocalTaskWriteDocumentParams = {
   content: string;
 };
 
+export type MemoryChangeView = {
+  id: number;
+  batchId: string;
+  at: number;
+  actor: string;
+  op: string;
+  slug: string;
+  before: string;
+  after: string;
+  undoes?: number;
+  undoneBy?: number;
+};
+
 export type MemoryConfigResult = {
   enabled: boolean;
-  personaEnabled: boolean;
-  agentKind: string;
   model: string;
+};
+
+export type MemoryDeleteParams = {
+  scope: string;
+  orgId?: string;
+  projectId?: string;
+  actor?: string;
+  batchId?: string;
+  slug: string;
+};
+
+export type MemoryEntryParams = {
+  scope: string;
+  orgId?: string;
+  projectId?: string;
+  slug: string;
+};
+
+export type MemoryEntryView = {
+  slug: string;
+  type: string;
+  title: string;
+  created: string;
+  updated: string;
+  source?: string;
+  status: string;
+  supersededBy?: string;
+  pinned: boolean;
+  body: string;
+};
+
+export type MemoryExtractClaudeParams = {
+  sessionId: string;
+  transcriptPath: string;
+  projectId?: string;
+  orgId?: string;
+};
+
+export type MemoryHistoryParams = {
+  scope: string;
+  orgId?: string;
+  projectId?: string;
+  beforeId?: number;
+  limit?: number;
+};
+
+export type MemoryListParams = {
+  scope: string;
+  orgId?: string;
+  projectId?: string;
+  includeSuperseded?: boolean;
+};
+
+export type MemoryReconcileResult = {
+  inserted: number;
+  updated: number;
+  deleted: number;
+  invalid: number;
+};
+
+export type MemoryRenderParams = {
+  projectId?: string;
+  orgId?: string;
+  remoteHost?: boolean;
+  budget?: number;
+};
+
+export type MemoryRenderResult = {
+  text: string;
+};
+
+export type MemorySaveParams = {
+  scope: string;
+  orgId?: string;
+  projectId?: string;
+  actor?: string;
+  batchId?: string;
+  slug?: string;
+  type: string;
+  title: string;
+  body: string;
+  source?: string;
+  pinned?: boolean;
+};
+
+export type MemorySearchParams = {
+  query: string;
+  projectId?: string;
+  orgId?: string;
+  remoteHost?: boolean;
+  includeSuperseded?: boolean;
+  limit?: number;
+};
+
+export type MemorySearchResult = {
+  path: string;
+  snippet: string;
+  score: number;
+  source: string;
+  scope?: string;
+  slug?: string;
+  title?: string;
+  status?: string;
+  projectId?: string;
+  orgId?: string;
+  taskId?: string;
+  taskTitle?: string;
+  documentType?: string;
+};
+
+export type MemorySupersedeParams = {
+  scope: string;
+  orgId?: string;
+  projectId?: string;
+  actor?: string;
+  batchId?: string;
+  slug: string;
+  by: string;
+};
+
+export type MemoryUndoParams = {
+  batchId: string;
+};
+
+export type MemoryUndoResult = {
+  batchId: string;
 };
 
 export type MemoryUpdateConfigParams = {
@@ -1774,7 +1911,18 @@ export type DaemonMethods = {
   "localTask.updateTagColor": { params: LocalTaskUpdateTagColorParams; result: Tag };
   "localTask.updateWorkspaceLinkStatus": { params: LocalTaskUpdateLinkStatusParams; result: WorkspaceLink };
   "localTask.writeDocument": { params: LocalTaskWriteDocumentParams; result: LocalTaskDocumentWriteResult };
+  "memory.delete": { params: MemoryDeleteParams; result: OKResult };
+  "memory.extract": { params: MemoryExtractClaudeParams; result: OKResult };
+  "memory.get": { params: MemoryEntryParams; result: MemoryEntryView };
   "memory.getConfig": { params: undefined; result: MemoryConfigResult };
+  "memory.history": { params: MemoryHistoryParams; result: MemoryChangeView[] };
+  "memory.list": { params: MemoryListParams; result: MemoryEntryView[] };
+  "memory.reconcile": { params: undefined; result: MemoryReconcileResult };
+  "memory.render": { params: MemoryRenderParams; result: MemoryRenderResult };
+  "memory.save": { params: MemorySaveParams; result: MemoryEntryView };
+  "memory.search": { params: MemorySearchParams; result: MemorySearchResult[] };
+  "memory.supersede": { params: MemorySupersedeParams; result: MemoryEntryView };
+  "memory.undo": { params: MemoryUndoParams; result: MemoryUndoResult };
   "memory.updateConfig": { params: MemoryUpdateConfigParams; result: OKResult };
   "overview.modelBreakdown": { params: OverviewQueryParams; result: OverviewModelBreakdownResult };
   "overview.tokenUsage": { params: OverviewTokenUsageParams; result: OverviewTokenUsageResult };

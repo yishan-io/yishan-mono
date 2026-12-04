@@ -4,18 +4,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"time"
+	"yishan/apps/cli/internal/memory/extract"
+	"yishan/apps/cli/internal/nativeagent"
 
 	agentcatalog "yishan/apps/cli/internal/agent/catalog"
 	agentchat "yishan/apps/cli/internal/agent/pi/chat"
 	pihome "yishan/apps/cli/internal/agent/pi/home"
 	agentrun "yishan/apps/cli/internal/agent/run"
 	"yishan/apps/cli/internal/analytics"
-	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
-	"yishan/apps/cli/internal/memory/summarize"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 	"yishan/apps/cli/internal/preferences"
 	"yishan/apps/cli/internal/project"
@@ -25,12 +24,7 @@ import (
 	"yishan/apps/cli/internal/tokenusage/collect"
 	"yishan/apps/cli/internal/workspace"
 	workspacesvc "yishan/apps/cli/internal/workspace/service"
-
-	"github.com/rs/zerolog/log"
 )
-
-// fileChangeBacklog bounds the file change events waiting for memory indexing.
-const fileChangeBacklog = 128
 
 // services holds the feature services. Each one serves RPC methods or a use
 // case and depends on stores, infra, state, and the services built before it.
@@ -40,14 +34,15 @@ type services struct {
 	Preferences *preferences.Service
 	Analytics   *analytics.Service
 	TokenUsage  tokenusage.Collector
-	// AgentUsage records which agents ran in each workspace.
-	AgentUsage *collect.UsageTracker
 	// Memory is nil when the memory database cannot be opened.
-	Memory     *memory.Service
-	Projects   *project.Service
-	LocalTasks *localtask.Service
-	Workspaces *workspacesvc.Service
-	Agents     *agentchat.Service
+	Memory *memory.Service
+	// MemoryExtraction reads sessions and task outcomes into memory; nil
+	// without the agent.
+	MemoryExtraction *extract.Runner
+	Projects         *project.Service
+	LocalTasks       *localtask.Service
+	Workspaces       *workspacesvc.Service
+	Agents           *agentchat.Service
 	// NativeAgent serves agentSession.*; nil when the Yishan agent is off.
 	NativeAgent *nativeagentsvc.Service
 	Terminals   *terminal.Service
@@ -60,22 +55,24 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 		Preferences: preferences.NewService(preferences.Deps{Store: st.Preferences}),
 		Analytics:   analytics.NewService(analytics.Deps{Store: st.Analytics}),
 		TokenUsage:  newTokenUsage(cfg, st, s, lc),
-		AgentUsage:  collect.NewUsageTracker(),
-		Memory:      newMemory(cfg, st, lc),
 	}
 	lc.OnStop(agentcatalog.ShutdownShell)
 	svc.PiAuth, _ = pihome.NewManagedStore() // A nil store reports unavailable through RPC.
 	svc.Projects = project.NewService(project.Deps{
 		Store: st.Projects, ListWorkspaces: listProjectWorkspaces(st, s), NodeID: cfg.NodeID,
 	})
+	svc.Memory = newMemory(cfg, st, svc, lc)
 	svc.LocalTasks = newLocalTasks(cfg, st, in, s, svc)
 	svc.Workspaces = newWorkspaces(cfg, st, in, s, svc, lc)
 	svc.Projects.SetCheckouts(svc.Workspaces)
 	svc.Agents = newAgents(cfg, in, svc, lc)
-	svc.NativeAgent = newNativeAgent(cfg, in, st, svc, lc)
+	var agent *nativeagent.Agent
+	svc.NativeAgent, agent = newNativeAgent(cfg, in, st, svc, lc)
+	svc.MemoryExtraction = newMemoryExtraction(svc, agent, lc)
 	linkWorkspaceAgents(svc.Workspaces, svc.Agents, svc.NativeAgent)
 	svc.Terminals = newTerminalService(in, svc.Workspaces)
 	indexFileChanges(in, s, svc.Memory, lc)
+	reconcileMemoryOnStart(st, svc, lc)
 	jobs, err := newScheduledJobs(cfg, st, svc.Projects, lc)
 	if err != nil {
 		return nil, err
@@ -103,21 +100,6 @@ func newTokenUsage(cfg Config, st stores, s state, lc *lifecycle) tokenusage.Col
 	return usage
 }
 
-func newMemory(cfg Config, st stores, lc *lifecycle) *memory.Service {
-	mem := initMemoryService(
-		cfg.DataDir, memory.LoadConfig(context.Background(), st.Preferences), cfg.WSEndpoint, st.Preferences,
-	)
-	if mem == nil {
-		return nil
-	}
-	lc.OnStop(func() {
-		if err := mem.Close(); err != nil {
-			log.Warn().Err(err).Msg("failed to close memory service")
-		}
-	})
-	return mem
-}
-
 // listProjectWorkspaces lists a project's live workspace rows with the runtime
 // state and health of their open instances applied.
 func listProjectWorkspaces(st stores, s state) func(context.Context, string) ([]workspace.Record, error) {
@@ -140,6 +122,7 @@ func newLocalTasks(cfg Config, st stores, in infra, s state, svc *services) *loc
 		TaskTitleChanged: func(ctx context.Context, taskID string, taskTitle string) {
 			svc.Memory.RefreshTaskContextTitle(ctx, svc.taskContexts(), taskID, taskTitle)
 		},
+		TaskFinished: svc.extractOutcome,
 	})
 }
 
@@ -150,7 +133,7 @@ func newWorkspaces(
 		Registry: s.Registry, Watchers: in.Watcher, PRTracker: s.PRTracker,
 		WorkspaceStore: st.Workspaces, PullRequestStore: st.PullRequests, CleanupStore: st.Cleanups,
 		Files: in.Files, Git: in.Git, GitHub: in.GitHub, Terminals: in.Terminals, Events: in.Events,
-		Memory: svc.Memory, TokenUsage: svc.TokenUsage, Usage: svc.AgentUsage,
+		Memory: svc.Memory, TokenUsage: svc.TokenUsage,
 		Project: svc.Projects.Project,
 		NodeID:  cfg.NodeID, LogFilePath: cfg.LogFilePath,
 		WorkspaceAvailabilityChanged: svc.refreshTaskContexts,
@@ -214,51 +197,6 @@ func newTerminalService(in infra, workspaces *workspacesvc.Service) *terminal.Se
 	})
 }
 
-// indexFileChanges feeds workspace file changes to memory indexing on its own
-// goroutine, so slow indexing never holds up the watcher.
-func indexFileChanges(in infra, s state, mem *memory.Service, lc *lifecycle) {
-	if mem == nil {
-		return
-	}
-	changes := make(chan watch.FilesChanged, fileChangeBacklog)
-	stop, done := make(chan struct{}), make(chan struct{})
-	in.Watcher.OnFilesChanged(func(event watch.FilesChanged) {
-		if len(event.Paths) == 0 {
-			return // a full refresh names no files to index
-		}
-		select {
-		case changes <- event:
-		case <-stop:
-		default:
-			log.Warn().Str("root", event.Root).Msg("memory indexing backlog full; dropping file changes")
-		}
-	})
-	lc.OnStart("memory file indexing", func() error {
-		go indexChanges(s, mem, changes, stop, done)
-		return nil
-	})
-	lc.OnStop(func() {
-		close(stop)
-		<-done
-	})
-}
-
-func indexChanges(s state, mem *memory.Service, changes <-chan watch.FilesChanged, stop, done chan struct{}) {
-	defer close(done)
-	for {
-		select {
-		case <-stop:
-			return
-		case event := <-changes:
-			var projectID string
-			if ws, ok := s.Registry.GetByPath(event.Root); ok {
-				projectID = ws.ProjectID
-			}
-			mem.OnWorkspaceFilesChanged(event.Root, projectID, event.Paths)
-		}
-	}
-}
-
 func newScheduledJobs(cfg Config, st stores, projects *project.Service, lc *lifecycle) (*scheduledjob.Runtime, error) {
 	runner := agentrun.Runner{DaemonWSEndpoint: cfg.WSEndpoint, Timeout: 5 * time.Minute, Scheduled: true}
 	jobs, err := scheduledjob.NewRuntime(scheduledjob.Deps{
@@ -284,20 +222,4 @@ func newScheduledJobs(cfg Config, st stores, projects *project.Service, lc *life
 	lc.OnStart("scheduled jobs", jobs.Start)
 	lc.OnStop(jobs.Close)
 	return jobs, nil
-}
-
-// initMemoryService opens the memory service on <dataDir>/memory/memory.db. A
-// failed init is non-fatal: memory features are disabled but the daemon keeps
-// running.
-func initMemoryService(
-	dataDir string, summarizer summarize.Config, daemonWSEndpoint string, preferences preferences.Store,
-) *memory.Service {
-	dbPath := filepath.Join(dataDir, "memory", "memory.db")
-	runner := agentrun.Runner{DaemonWSEndpoint: daemonWSEndpoint}
-	memSvc, memErr := memory.NewService(dbPath, summarizer, runner.Run, preferences)
-	if memErr != nil {
-		log.Warn().Err(memErr).Msg("memory service initialization failed, memory features disabled")
-		return nil
-	}
-	return memSvc
 }

@@ -121,7 +121,6 @@ func (s *Service) cleanupCreateFailure(ctx context.Context, closeReq workspace.C
 			return s.removeCleanup(workspaceID)
 		},
 		RemoveWorkspaceFromMemory: s.removeFromMemory,
-		ClearAgentUsage:           s.clearAgentUsage,
 		Warn:                      warnCreateCleanup,
 	}, closeReq)
 }

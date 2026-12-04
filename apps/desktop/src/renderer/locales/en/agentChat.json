@@ -160,7 +160,6 @@
       "webFetch": "Web Fetch:",
       "resultCount_one": "{{count}} result",
       "resultCount_other": "{{count}} results",
-      "rank": "rank",
       "pageCount_one": "{{count}} page",
       "pageCount_other": "{{count}} pages"
     },

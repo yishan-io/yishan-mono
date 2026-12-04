@@ -149,4 +149,15 @@ const (
 
 	MethodMemoryUpdateConfig = "memory.updateConfig"
 	MethodMemoryGetConfig    = "memory.getConfig"
+	MethodMemoryList         = "memory.list"
+	MethodMemoryGet          = "memory.get"
+	MethodMemorySave         = "memory.save"
+	MethodMemorySupersede    = "memory.supersede"
+	MethodMemoryDelete       = "memory.delete"
+	MethodMemorySearch       = "memory.search"
+	MethodMemoryRender       = "memory.render"
+	MethodMemoryHistory      = "memory.history"
+	MethodMemoryUndo         = "memory.undo"
+	MethodMemoryReconcile    = "memory.reconcile"
+	MethodMemoryExtract      = "memory.extract"
 )

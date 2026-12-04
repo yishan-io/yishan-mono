@@ -81,8 +81,6 @@ func classifyMemoryError(err error) string {
 		return "not_found"
 	case errors.Is(err, memoryfile.ErrUnsafePath):
 		return "permission_denied"
-	case errors.Is(err, memoryfile.ErrInvalidEntry):
-		return "validation_error"
 	default:
 		return ""
 	}

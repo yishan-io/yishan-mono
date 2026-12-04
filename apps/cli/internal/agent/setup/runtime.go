@@ -29,14 +29,15 @@ func EnsureManagedAgentRuntime() {
 	}
 	managedOpenCodeConfigHome := filepath.Join(managedRootDir, "opencode-config-home")
 
-	notifyScriptPath := assets.notifyScriptPath
+	notifyScriptPath, memoryHookScriptPath := assets.notifyScriptPath, assets.memoryHookScriptPath
 	if runtime.GOOS == "windows" {
-		notifyScriptPath = assets.notifyPowerShellScriptPath
+		notifyScriptPath, memoryHookScriptPath = assets.notifyPowerShellScriptPath, assets.memoryHookPowerShellPath
 	}
 
 	if err := hooksetup.Ensure(hooksetup.Config{
-		NotifyScriptPath: notifyScriptPath,
-		XDGConfigHome:    managedOpenCodeConfigHome,
+		NotifyScriptPath:     notifyScriptPath,
+		MemoryHookScriptPath: memoryHookScriptPath,
+		XDGConfigHome:        managedOpenCodeConfigHome,
 	}); err != nil {
 		log.Warn().Err(err).Msg("failed to install agent hook setup")
 	}

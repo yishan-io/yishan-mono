@@ -11,7 +11,7 @@ type Props = ToolResultProps & {
   query: string;
   count: number | null;
   /** Shown in place of the plain output when there are any. */
-  matches: { path: string; snippet: string; score: number }[];
+  matches: { key: string; label: string; snippet: string }[];
 };
 
 /** A memory search and its matches. */
@@ -38,7 +38,7 @@ export function MemorySearchToolCard({ query, count, matches, output, isError }:
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
             {matches.map((match) => (
               <Box
-                key={`${match.path}:${match.score}`}
+                key={match.key}
                 sx={{
                   display: "flex",
                   flexDirection: "column",
@@ -58,10 +58,7 @@ export function MemorySearchToolCard({ query, count, matches, output, isError }:
                     color: "text.primary",
                   }}
                 >
-                  {match.path}
-                </Typography>
-                <Typography variant="caption" color="textSecondary">
-                  {t("agentChat.toolCard.rank")} {match.score.toFixed(3)}
+                  {match.label}
                 </Typography>
                 <Typography
                   variant="body2"

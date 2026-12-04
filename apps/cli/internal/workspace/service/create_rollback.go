@@ -14,7 +14,6 @@ type rollbackDeps struct {
 	MarkCleanupFailure        func(workspaceID string, cleanupErr error) error
 	RemoveRegisteredCleanup   func(workspaceID string) error
 	RemoveWorkspaceFromMemory func(workspaceID string)
-	ClearAgentUsage           func(workspaceID string)
 	Warn                      func(workspaceID string, path string, message string, err error)
 }
 
@@ -80,8 +79,5 @@ func rollbackLocalCreate(
 
 	if deps.RemoveWorkspaceFromMemory != nil {
 		deps.RemoveWorkspaceFromMemory(closeReq.WorkspaceID)
-	}
-	if deps.ClearAgentUsage != nil {
-		deps.ClearAgentUsage(closeReq.WorkspaceID)
 	}
 }

@@ -1,0 +1,56 @@
+package cmd
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+
+	"github.com/spf13/cobra"
+
+	"yishan/apps/cli/internal/memory/extract"
+	"yishan/apps/cli/internal/rpc"
+)
+
+// claudeHookInput is the part of a Claude Code hook's stdin the command reads.
+type claudeHookInput struct {
+	SessionID      string `json:"session_id"`
+	TranscriptPath string `json:"transcript_path"`
+}
+
+var memoryExtractCmd = &cobra.Command{
+	Use:   "extract",
+	Short: "Ask the daemon to read a Claude Code session into memory",
+	Long: `Read a Claude Code hook's JSON input from stdin and ask the daemon to extract
+memory from that session's transcript once it has been quiet for a while. The
+Stop hook Yishan installs runs it; extraction must be turned on in settings.`,
+	Example: `  echo '{"session_id":"…","transcript_path":"…"}' | yishan memory extract --claude-hook`,
+	Args:    cobra.NoArgs,
+	RunE:    runMemoryExtract,
+}
+
+func runMemoryExtract(command *cobra.Command, _ []string) error {
+	if hook, _ := command.Flags().GetBool("claude-hook"); !hook {
+		return newUsageError("pass --claude-hook and the hook input on stdin")
+	}
+	raw, err := io.ReadAll(io.LimitReader(os.Stdin, 1<<20))
+	if err != nil {
+		return fmt.Errorf("read hook input: %w", err)
+	}
+	var input claudeHookInput
+	if err := json.Unmarshal(raw, &input); err != nil {
+		return newUsageError("decode hook input: %v", err)
+	}
+	projectID, orgID := memoryProject(command)
+	params := extract.ClaudeParams{
+		SessionID: input.SessionID, TranscriptPath: input.TranscriptPath, ProjectID: projectID, OrgID: orgID,
+	}
+	var result rpc.OKResult
+	return callMemory(rpc.MethodMemoryExtract, params, &result)
+}
+
+func init() {
+	addMemoryProjectFlags(memoryExtractCmd)
+	memoryExtractCmd.Flags().Bool("claude-hook", false, "read a Claude Code hook's input from stdin")
+	memoryCmd.AddCommand(memoryExtractCmd)
+}

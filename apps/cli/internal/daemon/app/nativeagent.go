@@ -29,14 +29,17 @@ const modelRefreshTimeout = 60 * time.Second
 // logged and leaves the agent off; the rest of the daemon still starts.
 func newNativeAgent(
 	cfg Config, in infra, st stores, svc *services, lc *lifecycle,
-) *nativeagentsvc.Service {
+) (*nativeagentsvc.Service, *nativeagent.Agent) {
 	workspaces := svc.Workspaces
 	if cfg.AgentHome == "" {
-		return nil
+		return nil, nil
 	}
 	tools := nativeagent.Tools{CodeGraph: nativeagent.CodeGraph()}
 	if svc.LocalTasks != nil { // a nil service must not become a non-nil interface
 		tools.Tasks = svc.LocalTasks
+	}
+	if svc.Memory != nil {
+		tools.Memory = svc.Memory
 	}
 	if svc.Projects != nil && svc.Workspaces != nil {
 		tools.Workspaces = agentWorkspaces{projects: svc.Projects, workspaces: svc.Workspaces, events: in.Events}
@@ -44,9 +47,9 @@ func newNativeAgent(
 	agent, err := composeNativeAgent(context.Background(), cfg, st.AgentCredentials, tools)
 	if err != nil {
 		log.Warn().Err(err).Msg("Yishan agent is unavailable")
-		return nil
+		return nil, nil
 	}
-	activity := agentActivity{runNotifier: runNotifier{events: in.Events}}
+	activity := agentActivity{runNotifier: runNotifier{events: in.Events}, runFinished: svc.extractAfterRun}
 	if st.TokenUsage != nil {
 		activity.usage = newUsageBatcher(st.TokenUsage, workspaces)
 		startUsageBatcher(activity.usage, lc) // registered first, so it stops after the sessions
@@ -58,7 +61,7 @@ func newNativeAgent(
 		lc.OnStart("Yishan agent model refresh", func() error { go refreshModels(ctx, agent); return nil })
 		lc.OnStop(cancel)
 	}
-	return service
+	return service, agent
 }
 
 // agentActivity sends the Yishan agent's activity to the daemon's
@@ -66,6 +69,8 @@ func newNativeAgent(
 type agentActivity struct {
 	runNotifier
 	usage *usageBatcher // nil without a database
+	// runFinished is told every run change, for memory extraction.
+	runFinished func(nativeagentsvc.RunChange)
 }
 
 func (a agentActivity) MessageUsed(use nativeagentsvc.MessageUse) {
@@ -77,6 +82,9 @@ func (a agentActivity) MessageUsed(use nativeagentsvc.MessageUse) {
 // RunChanged also writes the usage of a run that ended.
 func (a agentActivity) RunChanged(change nativeagentsvc.RunChange) {
 	a.runNotifier.RunChanged(change)
+	if a.runFinished != nil {
+		a.runFinished(change)
+	}
 	if a.usage != nil && (change.State == nativeagentsvc.RunFinished || change.State == nativeagentsvc.RunFailed) {
 		a.usage.flushSoon()
 	}

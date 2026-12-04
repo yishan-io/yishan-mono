@@ -5,7 +5,7 @@ import { CodeGraphToolCard } from "@renderer/ui/agent/tool-cards/CodeGraphToolCa
 import { DefaultToolCard } from "@renderer/ui/agent/tool-cards/DefaultToolCard";
 import { LspToolCard } from "@renderer/ui/agent/tool-cards/LspToolCard";
 import { MemoryReadToolCard } from "@renderer/ui/agent/tool-cards/MemoryReadToolCard";
-import { MemoryStoreToolCard } from "@renderer/ui/agent/tool-cards/MemoryStoreToolCard";
+import { MemorySaveToolCard } from "@renderer/ui/agent/tool-cards/MemorySaveToolCard";
 import { ReadToolCard } from "@renderer/ui/agent/tool-cards/ReadToolCard";
 import { TaskToolCard } from "@renderer/ui/agent/tool-cards/TaskToolCard";
 import { WebFetchToolCard } from "@renderer/ui/agent/tool-cards/WebFetchToolCard";
@@ -21,7 +21,7 @@ import { parseAskUserCall } from "./askUser";
 import { parseCodeGraphCall } from "./codeGraph";
 import { buildReadSummary, getSkillName } from "./diff";
 import { parseLspCall } from "./lsp";
-import { parseMemoryStore } from "./memory";
+import { parseMemoryReadTitle, parseMemorySave } from "./memory";
 import { parseTaskCall } from "./task";
 import { type AgentToolCallCardProps, getString } from "./toolCall";
 import { getWorkspaceListLabel, parseWorkspaceCreateCall } from "./workspace";
@@ -65,11 +65,18 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
         />
       );
     case "memoryRead":
-      return <MemoryReadToolCard path={renderer.path} {...outcome} />;
+      return (
+        <MemoryReadToolCard
+          slug={renderer.slug}
+          scope={renderer.scope}
+          title={parseMemoryReadTitle(result)}
+          {...outcome}
+        />
+      );
     case "memorySearch":
       return <MemorySearchToolCall {...props} query={renderer.query} />;
-    case "memoryStore":
-      return <MemoryStoreToolCard {...parseMemoryStore(args, result)} {...outcome} />;
+    case "memorySave":
+      return <MemorySaveToolCard {...parseMemorySave(args, result)} {...outcome} />;
     case "askUser":
       return <AskUserToolCard {...parseAskUserCall(args, result)} isError={isError} />;
     case "lsp":

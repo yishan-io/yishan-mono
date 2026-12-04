@@ -1,4 +1,4 @@
-// Package file reads and writes project memory files.
+// Package file reads project memory files.
 package file
 
 import (
@@ -7,20 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"yishan/apps/cli/internal/platform/config"
-	"yishan/apps/cli/internal/platform/lockfile"
-)
-
-// Section identifies one MEMORY.md section that accepts stored entries.
-type Section string
-
-const (
-	// SectionDecisions is the dated decisions section.
-	SectionDecisions Section = "locked_decisions"
-	// SectionDiscoveries is the durable discoveries section.
-	SectionDiscoveries Section = "durable_discoveries"
 )
 
 var (
@@ -28,22 +16,7 @@ var (
 	ErrUnsafePath = errors.New("unsafe memory path")
 	// ErrNotFound indicates a requested memory file does not exist.
 	ErrNotFound = errors.New("memory file not found")
-	// ErrInvalidEntry indicates an empty entry, section, or malformed date.
-	ErrInvalidEntry = errors.New("invalid memory entry")
 )
-
-const (
-	memoryFileName       = "MEMORY.md"
-	memoryLockFileSuffix = ".lock"
-	memoryLockTimeout    = 10 * time.Second
-	memoryFileMode       = 0o644
-	memoryDirectoryMode  = 0o755
-)
-
-var sectionHeadings = map[Section]string{
-	SectionDecisions:   "## Decisions",
-	SectionDiscoveries: "## Durable Discoveries",
-}
 
 // ResolveProjectRoot resolves the project root a memory command operates on. An
 // explicit root wins; otherwise the working directory walks up to the nearest
@@ -102,113 +75,6 @@ func Read(memoryRoot string, relativePath string) (string, error) {
 		return "", fmt.Errorf("read memory file: %w", err)
 	}
 	return string(content), nil
-}
-
-// StoreEntry appends one entry to MEMORY.md. The read-modify-write runs
-// inside the cross-process memory lock with a re-read, so a concurrent store or
-// summarizer run never loses the other writer's content.
-func StoreEntry(projectRoot string, section Section, entry string, date string) (string, error) {
-	if _, ok := sectionHeadings[section]; !ok {
-		return "", fmt.Errorf("%w: section %q must be locked_decisions or durable_discoveries",
-			ErrInvalidEntry, section)
-	}
-	if entry == "" {
-		return "", fmt.Errorf("%w: entry must not be empty", ErrInvalidEntry)
-	}
-	if _, err := time.Parse("2006-01-02", date); err != nil {
-		return "", fmt.Errorf("%w: date %q must be YYYY-MM-DD", ErrInvalidEntry, date)
-	}
-	memoryRoot, err := ResolveProjectMemoryRoot(projectRoot)
-	if err != nil {
-		return "", err
-	}
-	memoryPath := filepath.Join(memoryRoot, memoryFileName)
-	if err := WithLock(memoryPath, func() error {
-		return storeEntryLocked(memoryPath, section, entry, date)
-	}); err != nil {
-		return "", err
-	}
-	return memoryPath, nil
-}
-
-// WithLock runs one MEMORY.md mutation under the cross-process lock.
-func WithLock(memoryPath string, operation func() error) error {
-	if err := os.MkdirAll(filepath.Dir(memoryPath), memoryDirectoryMode); err != nil {
-		return fmt.Errorf("create memory directory: %w", err)
-	}
-	lock, err := lockfile.Acquire(memoryPath+memoryLockFileSuffix, memoryLockTimeout)
-	if err != nil {
-		return fmt.Errorf("lock memory file: %w", err)
-	}
-	defer lock.Release()
-	return operation()
-}
-
-func storeEntryLocked(memoryPath string, section Section, entry string, date string) error {
-	existing, err := readMemoryFileIfPresent(memoryPath)
-	if err != nil {
-		return err
-	}
-	content, err := updateMemoryMarkdown(existing, section, entry, date)
-	if err != nil {
-		return err
-	}
-	return WriteAtomic(memoryPath, content)
-}
-
-func readMemoryFileIfPresent(memoryPath string) (string, error) {
-	content, err := os.ReadFile(memoryPath)
-	if errors.Is(err, os.ErrNotExist) {
-		return "", nil
-	}
-	if err != nil {
-		return "", fmt.Errorf("read memory file: %w", err)
-	}
-	return string(content), nil
-}
-
-// WriteAtomic replaces the file without exposing a partial write.
-// Hold the memory lock across any read-modify-write operation.
-func WriteAtomic(memoryPath string, content string) error {
-	directory := filepath.Dir(memoryPath)
-	if err := os.MkdirAll(directory, memoryDirectoryMode); err != nil {
-		return fmt.Errorf("create memory directory: %w", err)
-	}
-	if info, err := os.Lstat(memoryPath); err == nil && info.Mode()&os.ModeSymlink != 0 {
-		return fmt.Errorf("%w: %s must not be a symbolic link", ErrUnsafePath, memoryFileName)
-	}
-	temporaryFile, err := os.CreateTemp(directory, ".MEMORY.md-*")
-	if err != nil {
-		return fmt.Errorf("create temporary memory file: %w", err)
-	}
-	temporaryPath := temporaryFile.Name()
-	defer func() { _ = os.Remove(temporaryPath) }()
-	if err := writeTemporaryContent(temporaryFile, content); err != nil {
-		return err
-	}
-	if err := os.Rename(temporaryPath, memoryPath); err != nil {
-		return fmt.Errorf("replace memory file: %w", err)
-	}
-	return nil
-}
-
-func writeTemporaryContent(file *os.File, content string) error {
-	if err := file.Chmod(memoryFileMode); err != nil {
-		_ = file.Close()
-		return fmt.Errorf("set temporary memory file mode: %w", err)
-	}
-	if _, err := file.WriteString(content); err != nil {
-		_ = file.Close()
-		return fmt.Errorf("write temporary memory file: %w", err)
-	}
-	if err := file.Sync(); err != nil {
-		_ = file.Close()
-		return fmt.Errorf("sync temporary memory file: %w", err)
-	}
-	if err := file.Close(); err != nil {
-		return fmt.Errorf("close temporary memory file: %w", err)
-	}
-	return nil
 }
 
 func resolveMemoryPath(memoryRoot string, relativePath string) (string, error) {

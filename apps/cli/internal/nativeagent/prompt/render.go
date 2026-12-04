@@ -36,6 +36,15 @@ type Input struct {
 	Guidelines   []string // prompt-level rules contributed by extensions
 	ContextFiles []ContextFile
 	Skills       []Skill
+	// Sections are tagged blocks other extensions contribute, such as the
+	// session's memory, in the order they were added.
+	Sections []Section
+}
+
+// Section is one tagged block of the prompt; an empty one is left out.
+type Section struct {
+	Name    string
+	Content string
 }
 
 // section is one tagged block; empty sections are left out.
@@ -52,7 +61,7 @@ func BasePrompt() string { return identity }
 // Render returns the system prompt. Stable sections come first so a change
 // in tools or skills invalidates as little of the cached prefix as possible.
 func Render(in Input) string {
-	sections := make([]section, 0, len(blocks)+5)
+	sections := make([]section, 0, len(blocks)+len(in.Sections)+5)
 	for _, b := range blocks {
 		sections = append(sections, section{b.name, renderIf(in.satisfies(b.when), b.lines, in)})
 	}
@@ -61,8 +70,11 @@ func Render(in Input) string {
 		{"rules", renderRules(in)},
 		{"project_context", renderContextFiles(in.ContextFiles)},
 		{"skills", renderSkills(in)},
-		{"cwd", strings.ReplaceAll(in.CWD, `\`, "/")},
 	}...)
+	for _, contributed := range in.Sections {
+		sections = append(sections, section{contributed.Name, strings.TrimSpace(contributed.Content)})
+	}
+	sections = append(sections, section{"cwd", strings.ReplaceAll(in.CWD, `\`, "/")})
 	var out strings.Builder
 	out.WriteString(identity)
 	for _, s := range sections {

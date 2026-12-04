@@ -4,14 +4,13 @@ import (
 	"context"
 	"encoding/json"
 
-	"yishan/apps/cli/internal/memory/summarize"
 	"yishan/apps/cli/internal/preferences"
 	"yishan/apps/cli/internal/rpc"
 
 	"github.com/rs/zerolog/log"
 )
 
-// The summarizer settings live in the account's preferences table.
+// The memory settings live in the account's preferences table.
 const (
 	configPreferenceScope = "account"
 	configPreferenceKey   = "memory.summarizer"
@@ -22,28 +21,28 @@ type storedConfig struct {
 	Model   string `json:"model"`
 }
 
-// LoadConfig reads the stored summarizer settings. A missing store, a missing
-// entry or an unreadable value all mean the defaults (summarizer off).
-func LoadConfig(ctx context.Context, store preferences.Store) summarize.Config {
+// LoadConfig reads the stored memory settings. A missing store, a missing
+// entry or an unreadable value all mean the defaults (extraction off).
+func LoadConfig(ctx context.Context, store preferences.Store) Config {
 	if store == nil {
-		return summarize.Config{}
+		return Config{}
 	}
 	pref, err := store.Get(ctx, configPreferenceScope, configPreferenceKey)
 	if err != nil || !pref.Found {
 		if err != nil {
 			log.Warn().Err(err).Msg("read memory config; using defaults")
 		}
-		return summarize.Config{}
+		return Config{}
 	}
 	var stored storedConfig
 	if err := json.Unmarshal(pref.Value, &stored); err != nil {
 		log.Warn().Err(err).Msg("decode memory config; using defaults")
-		return summarize.Config{}
+		return Config{}
 	}
-	return summarize.Config{Enabled: stored.Enabled, Model: stored.Model}
+	return Config{Enabled: stored.Enabled, Model: stored.Model}
 }
 
-func saveConfig(ctx context.Context, store preferences.Store, cfg summarize.Config) error {
+func saveConfig(ctx context.Context, store preferences.Store, cfg Config) error {
 	raw, err := json.Marshal(storedConfig{Enabled: cfg.Enabled, Model: cfg.Model})
 	if err != nil {
 		return err
@@ -54,40 +53,33 @@ func saveConfig(ctx context.Context, store preferences.Store, cfg summarize.Conf
 
 // ConfigResult is the memory configuration exposed to desktop clients.
 type ConfigResult struct {
-	Enabled        bool `json:"enabled"`
-	PersonaEnabled bool `json:"personaEnabled"`
-	// AgentKind stays fixed until desktops that read it have been replaced.
-	AgentKind string `json:"agentKind"`
-	Model     string `json:"model"`
+	Enabled bool   `json:"enabled"`
+	Model   string `json:"model"`
 }
 
-// Register binds the memory configuration methods. A nil service registers
-// them for contract generation and answers "not available".
+// Register binds the memory methods. A nil service registers them for
+// contract generation and answers "not available".
 func (s *Service) Register(router *rpc.Router) {
 	rpc.RegisterNoParams(router, rpc.MethodMemoryGetConfig, s.configRPC)
 	rpc.Register(router, rpc.MethodMemoryUpdateConfig, s.setConfigRPC)
+	s.registerEntries(router)
 }
 
 func (s *Service) configRPC(context.Context) (ConfigResult, error) {
 	if s == nil {
-		return ConfigResult{}, rpc.NewError(rpc.CodeServerError, "memory service not available")
+		return ConfigResult{}, errUnavailable
 	}
 	cfg := s.Config()
 	log.Debug().
 		Bool("enabled", cfg.Enabled).
 		Str("model", cfg.Model).
 		Msg("memory config requested")
-	return ConfigResult{
-		Enabled:        cfg.Enabled,
-		PersonaEnabled: s.PersonaEnabled(),
-		AgentKind:      "pi",
-		Model:          cfg.Model,
-	}, nil
+	return ConfigResult{Enabled: cfg.Enabled, Model: cfg.Model}, nil
 }
 
 func (s *Service) setConfigRPC(ctx context.Context, req rpc.MemoryUpdateConfigParams) (rpc.OKResult, error) {
 	if s == nil {
-		return rpc.OKResult{}, rpc.NewError(rpc.CodeServerError, "memory service not available")
+		return rpc.OKResult{}, errUnavailable
 	}
 	cfg := s.Config()
 	cfg.Enabled = req.Enabled

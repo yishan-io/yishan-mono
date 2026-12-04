@@ -123,68 +123,6 @@ func TestCleanups_MarkFailureIncrementsAttempts(t *testing.T) {
 	}
 }
 
-func TestCleanups_ClaimAgentSummaryIsAtomicAndPersistent(t *testing.T) {
-	profileDir := t.TempDir()
-	database, err := sqlite.Open(profileDir)
-	if err != nil {
-		t.Fatalf("open database: %v", err)
-	}
-	if err := sqlite.Migrate(database); err != nil {
-		t.Fatalf("migrate database: %v", err)
-	}
-	store := NewCleanups(database)
-	if err := store.Add(PendingCleanup{WorkspaceID: "workspace-1", Path: "/tmp/ws-1"}); err != nil {
-		t.Fatalf("add: %v", err)
-	}
-
-	secondStore := NewCleanups(database)
-	claims := make(chan bool, 2)
-	errs := make(chan error, 2)
-	for _, concurrentStore := range []*Cleanups{store, secondStore} {
-		go func(candidate *Cleanups) {
-			claimed, claimErr := candidate.ClaimAgentSummary("workspace-1")
-			claims <- claimed
-			errs <- claimErr
-		}(concurrentStore)
-	}
-	claimedCount := 0
-	for range 2 {
-		if claimErr := <-errs; claimErr != nil {
-			t.Fatalf("claim agent summary: %v", claimErr)
-		}
-		if <-claims {
-			claimedCount++
-		}
-	}
-	if claimedCount != 1 {
-		t.Fatalf("summary claims = %d, want exactly one", claimedCount)
-	}
-	if err := database.Close(); err != nil {
-		t.Fatalf("close database: %v", err)
-	}
-
-	reloadedDatabase, err := sqlite.Open(profileDir)
-	if err != nil {
-		t.Fatalf("reopen database: %v", err)
-	}
-	defer reloadedDatabase.Close()
-	reloadedStore := NewCleanups(reloadedDatabase)
-	items, err := reloadedStore.List()
-	if err != nil {
-		t.Fatalf("list reloaded store: %v", err)
-	}
-	if len(items) != 1 || !items[0].AgentSummaryDone {
-		t.Fatalf("reloaded cleanup = %+v, want persisted summary marker", items)
-	}
-	claimed, err := reloadedStore.ClaimAgentSummary("workspace-1")
-	if err != nil {
-		t.Fatalf("claim persisted marker: %v", err)
-	}
-	if claimed {
-		t.Fatal("reloaded cleanup claimed summary twice")
-	}
-}
-
 func TestCleanups_AcceptCloseClosesWorkspaceAndQueuesCleanup(t *testing.T) {
 	ctx := context.Background()
 	database := openCleanupStoreTestDB(t)

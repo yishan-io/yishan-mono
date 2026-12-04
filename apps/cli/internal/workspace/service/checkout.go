@@ -143,7 +143,6 @@ func (s *Service) ReleasePrimary(workspaceID string) {
 	s.unwatch(ws.Path)
 	s.stopTracking(workspaceID)
 	s.deps.Registry.Remove(workspaceID)
-	s.clearAgentUsage(workspaceID)
 	if s.deps.WorkspaceAvailabilityChanged != nil {
 		s.deps.WorkspaceAvailabilityChanged()
 	}

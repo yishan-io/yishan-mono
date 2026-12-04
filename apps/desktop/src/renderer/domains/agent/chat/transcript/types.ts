@@ -4,12 +4,13 @@ export type ToolExecutionState = "unknown" | "pending" | "running" | "succeeded"
 
 /** Which card shows a tool call, with the arguments that card needs. */
 export type ToolRenderer =
-  | { readonly kind: "generic" | "askUser" | "memoryStore" | "lsp" | "task" | "codeGraph" }
+  | { readonly kind: "generic" | "askUser" | "memorySave" | "lsp" | "task" | "codeGraph" }
   | {
       readonly kind: "workspace";
       readonly toolName: "workspace_list" | "workspace_find" | "workspace_create" | "workspace_close";
     }
-  | { readonly kind: "read" | "memoryRead" | "diff"; readonly path: string }
+  | { readonly kind: "read" | "diff"; readonly path: string }
+  | { readonly kind: "memoryRead"; readonly slug: string; readonly scope: string }
   | { readonly kind: "bash"; readonly command: string }
   | { readonly kind: "agent"; readonly agent: string; readonly prompt: string }
   | { readonly kind: "grep"; readonly pattern: string }

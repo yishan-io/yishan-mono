@@ -44,9 +44,11 @@ vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
     "memory.getConfig": mocked.getConfig,
     "memory.updateConfig": mocked.updateConfig,
-    "agent.listModels": mocked.listModels,
+    "agentSession.listModels": mocked.listModels,
   })),
 );
+
+vi.mock("./MemoryEntriesView", () => ({ MemoryEntriesView: () => null }));
 
 describe("MemorySettingsView", () => {
   beforeEach(() => {
@@ -61,8 +63,8 @@ describe("MemorySettingsView", () => {
     mocked.updateConfig.mockResolvedValue({ ok: true });
     mocked.listModels.mockResolvedValue({
       models: [
-        { id: "anthropic/claude-sonnet-4", name: "anthropic/claude-sonnet-4" },
-        { id: "openai/gpt-5", name: "openai/gpt-5" },
+        { provider: "anthropic", id: "claude-sonnet-4", name: "claude-sonnet-4", reasoning: true },
+        { provider: "openai", id: "gpt-5", name: "gpt-5", reasoning: true },
       ],
     });
   });
@@ -72,11 +74,11 @@ describe("MemorySettingsView", () => {
     vi.clearAllMocks();
   });
 
-  it("uses the popup picker and always loads Pi models", async () => {
+  it("uses the popup picker and loads the Yishan agent's models", async () => {
     renderWithQueryClient(<MemorySettingsView />);
 
     await waitFor(() => {
-      expect(mocked.listModels).toHaveBeenCalledWith({ agentKind: "pi" });
+      expect(mocked.listModels).toHaveBeenCalled();
     });
 
     expect(screen.queryByText("settings.memory.summarizer.agentKind.label")).toBeNull();
@@ -95,7 +97,7 @@ describe("MemorySettingsView", () => {
     expect(screen.queryByText("common.modelPicker.addProvider")).toBeNull();
   });
 
-  it("shows provider-stripped model names in the popup and persists the selected Pi model", async () => {
+  it("shows provider-stripped model names in the popup and persists the selected model", async () => {
     renderWithQueryClient(<MemorySettingsView />);
 
     const trigger = await screen.findByRole("button", {
@@ -120,11 +122,11 @@ describe("MemorySettingsView", () => {
   });
 
   it("shows model fetch errors in the settings UI", async () => {
-    mocked.listModels.mockRejectedValue(new Error("pi model fetch failed"));
+    mocked.listModels.mockRejectedValue(new Error("model fetch failed"));
 
     renderWithQueryClient(<MemorySettingsView />);
 
-    expect(await screen.findByText("pi model fetch failed")).toBeTruthy();
+    expect(await screen.findByText("model fetch failed")).toBeTruthy();
   });
 
   it("goes back to the saved value when a change could not be saved", async () => {

@@ -35,6 +35,8 @@ type Deps struct {
 	Events              *eventbus.Hub
 	TaskContextsChanged func()
 	TaskTitleChanged    func(context.Context, string, string)
+	// TaskFinished is told the outcome a finished task recorded.
+	TaskFinished func(ctx context.Context, task Task, outcome string)
 	// DataDir is the account data dir that holds task-templates.json.
 	DataDir string
 }

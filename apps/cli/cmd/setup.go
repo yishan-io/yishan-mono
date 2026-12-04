@@ -113,11 +113,6 @@ func runSetupAll(_ *cobra.Command, _ []string) error {
 		allErrors = append(allErrors, "claude skills: "+err.Error())
 	}
 
-	if err := setup.EnsurePersona(); err != nil {
-		log.Warn().Err(err).Msg("setup: persona template install failed")
-		allErrors = append(allErrors, "persona: "+err.Error())
-	}
-
 	if len(allErrors) > 0 {
 		return output.PrintAny(map[string]any{
 			"action":  "partial",

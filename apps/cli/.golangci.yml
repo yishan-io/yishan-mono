@@ -114,20 +114,18 @@ linters:
             - yishan/apps/cli/internal/daemon/runtime$
             - yishan/apps/cli/internal/events$
             - yishan/apps/cli/internal/localtask$
-            - yishan/apps/cli/internal/localtask/store$
+            - yishan/apps/cli/internal/memory$ # RPC params and results
+            - yishan/apps/cli/internal/memory/entry$
+            - yishan/apps/cli/internal/memory/extract$
             - yishan/apps/cli/internal/memory/file$
             - yishan/apps/cli/internal/memory/index$
-            - yishan/apps/cli/internal/memory/persona$
-            - yishan/apps/cli/internal/memory/summarize$
             - yishan/apps/cli/internal/platform/config$
             - yishan/apps/cli/internal/platform/logging$
-            - yishan/apps/cli/internal/platform/sqlite$
             - yishan/apps/cli/internal/platform/version$
             - yishan/apps/cli/internal/rpc$
             - yishan/apps/cli/internal/selfupdate$
             - yishan/apps/cli/internal/terminal$
             - yishan/apps/cli/internal/workspace$
-            - yishan/apps/cli/internal/workspace/store$
           deny:
             - pkg: yishan/apps/cli/internal/
               desc: Prefer daemonctl or daemonclient for new CLI dependencies.
@@ -136,9 +134,8 @@ linters:
             - '!$test'
             - '!**/internal/**/store/*.go'
             - '!**/internal/**/store/**/*.go'
-            # The composition root and the offline task command open databases.
+            # The composition root opens the databases.
             - '!**/internal/daemon/bootstrap.go'
-            - '!**/cmd/task.go'
           deny:
             - pkg: yishan/apps/cli/internal/platform/sqlite$
               desc: Open databases at the composition boundary and inject the SQL handle.

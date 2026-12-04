@@ -417,20 +417,70 @@
     },
     "memory": {
       "title": "记忆",
-      "description": "配置工作区的项目记忆总结和索引功能。",
+      "description": "智能体开局就带上的长期记忆：用户偏好、组织约定和项目决定。",
       "summarizer": {
-        "title": "会话总结器",
-        "description": "启用后，守护进程会在每个智能体会话结束后自动使用内置 Pi 智能体进行总结，并更新 .my-context/MEMORY.md 文件。",
+        "title": "自动提取",
+        "description": "由模型读取 Yishan 智能体和 Claude Code 会话的新内容，以及已完成任务的结果，把值得记住的内容保存为记忆条目。每次改动都有记录，可以撤销。",
         "enabled": {
-          "label": "启用会话总结",
-          "description": "在每次智能体会话结束后，提取技术决策、发现和错误，写入项目记忆文件。"
+          "label": "自动提取记忆",
+          "description": "会话安静几分钟后，或任务完成时，保存新的决定、约定、发现和偏好。"
         },
         "model": {
           "label": "模型",
-          "description": "可选 Pi 模型覆盖。留空使用 Pi 的默认模型。",
+          "description": "用来读取会话的 Yishan 智能体模型。留空使用智能体的默认模型。",
           "placeholder": "例如 gpt-4o-mini",
           "defaultOption": "使用智能体默认",
           "refresh": "刷新模型列表"
+        }
+      },
+      "entries": {
+        "title": "条目",
+        "description": "智能体记住的内容。可以编辑或删除条目；每次改动都记在历史里，可以撤销。",
+        "scope": "记忆范围",
+        "scopes": {
+          "user": "个人",
+          "org": "组织"
+        },
+        "tab": "条目",
+        "showSuperseded": "显示已作废",
+        "new": "新建条目",
+        "empty": "还没有条目。",
+        "editTitle": "编辑记忆条目",
+        "newTitle": "新建记忆条目",
+        "type": "类型",
+        "types": {
+          "decision": "决定",
+          "convention": "约定",
+          "discovery": "发现",
+          "preference": "偏好"
+        },
+        "pinned": "总是给全文",
+        "titleLabel": "标题",
+        "body": "正文",
+        "delete": "删除",
+        "cancel": "取消",
+        "save": "保存",
+        "superseded": "已作废"
+      },
+      "history": {
+        "tab": "历史",
+        "empty": "还没有改动。",
+        "undo": "撤销",
+        "redo": "重做",
+        "actors": {
+          "user": "你",
+          "agent": "智能体",
+          "extraction": "自动提取",
+          "curation": "整理",
+          "migration": "迁移",
+          "undo": "撤销"
+        },
+        "ops": {
+          "create": "新建",
+          "update": "更新",
+          "supersede": "作废",
+          "delete": "删除",
+          "undo": "恢复"
         }
       }
     },

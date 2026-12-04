@@ -41,7 +41,6 @@ func TestEnsureDefaultPiExtensionsUseManagedPiAgentDir(t *testing.T) {
 	expectedArgs := [][]string{
 		{"install", piExtensionInstallSource(piNotifyExtensionName)},
 		{"install", piExtensionInstallSource(piSubagentsExtensionName)},
-		{"install", piExtensionInstallSource(piMemoryExtensionName)},
 		{"install", piExtensionInstallSource(piTaskExtensionName)},
 		{"install", piExtensionInstallSource(piDevFlowExtensionName)},
 		{"install", piExtensionInstallSource(piWorkspaceExtensionName)},

@@ -10,4 +10,7 @@ type Scope struct {
 	WorkspaceID    string
 	ProjectID      string
 	OrganizationID string
+	// RemoteHost marks a session a cloud agent runs for a task: it sees no
+	// user-scope memory.
+	RemoteHost bool
 }

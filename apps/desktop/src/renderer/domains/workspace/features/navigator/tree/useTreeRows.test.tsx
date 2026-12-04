@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { seedProjects, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
-import { renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { useTreeRows } from "./useTreeRows";
 
 function workspace(id: string, createdAt?: string, projectId = "project-a", nodeId = "node-a") {
@@ -16,6 +16,12 @@ function workspace(id: string, createdAt?: string, projectId = "project-a", node
     branch: "main",
   };
 }
+
+// Unmount the hook, so its cache subscription cannot render after the test
+// environment is torn down.
+afterEach(() => {
+  cleanup();
+});
 
 function loadProjects() {
   seedProjects([

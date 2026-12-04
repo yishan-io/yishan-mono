@@ -8,18 +8,20 @@ import (
 
 type Config struct {
 	NotifyScriptPath string
-	HomeDir          string
-	XDGConfigHome    string
-	GOOS             string
-	DisablePersona   bool
+	// MemoryHookScriptPath prints a session's memory when an agent session
+	// starts; empty installs no memory hook.
+	MemoryHookScriptPath string
+	HomeDir              string
+	XDGConfigHome        string
+	GOOS                 string
 }
 
 type installContext struct {
-	notifyScriptPath string
-	homeDir          string
-	configHome       string
-	goos             string
-	disablePersona   bool
+	notifyScriptPath     string
+	memoryHookScriptPath string
+	homeDir              string
+	configHome           string
+	goos                 string
 }
 
 type installer interface {
@@ -102,11 +104,11 @@ func buildHookContext(cfg Config) (installContext, error) {
 	}
 
 	return installContext{
-		notifyScriptPath: notifyScriptPath,
-		homeDir:          homeDir,
-		configHome:       configHome,
-		goos:             goos,
-		disablePersona:   cfg.DisablePersona,
+		notifyScriptPath:     notifyScriptPath,
+		memoryHookScriptPath: cfg.MemoryHookScriptPath,
+		homeDir:              homeDir,
+		configHome:           configHome,
+		goos:                 goos,
 	}, nil
 }
 

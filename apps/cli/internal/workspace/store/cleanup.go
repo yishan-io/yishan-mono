@@ -14,18 +14,17 @@ import (
 // queue: a closed workspace whose worktree is not removed yet. It is retried on
 // the next cleanup tick or daemon restart.
 type PendingCleanup struct {
-	WorkspaceID      string `json:"workspaceId"`
-	Path             string `json:"path"`
-	Branch           string `json:"branch,omitempty"`
-	RemoveBranch     bool   `json:"removeBranch,omitempty"`
-	ForceWorktree    bool   `json:"forceWorktree,omitempty"`
-	ForceBranch      bool   `json:"forceBranch,omitempty"`
-	PostHook         string `json:"postHook,omitempty"`
-	AgentSummaryDone bool   `json:"agentSummaryDone,omitempty"`
-	CreatedAt        string `json:"createdAt"`
-	UpdatedAt        string `json:"updatedAt"`
-	Attempts         int    `json:"attempts"`
-	LastError        string `json:"lastError,omitempty"`
+	WorkspaceID   string `json:"workspaceId"`
+	Path          string `json:"path"`
+	Branch        string `json:"branch,omitempty"`
+	RemoveBranch  bool   `json:"removeBranch,omitempty"`
+	ForceWorktree bool   `json:"forceWorktree,omitempty"`
+	ForceBranch   bool   `json:"forceBranch,omitempty"`
+	PostHook      string `json:"postHook,omitempty"`
+	CreatedAt     string `json:"createdAt"`
+	UpdatedAt     string `json:"updatedAt"`
+	Attempts      int    `json:"attempts"`
+	LastError     string `json:"lastError,omitempty"`
 }
 
 // Cleanups persists the pending workspace cleanup retry queue in
@@ -118,27 +117,6 @@ func upsertCleanup(ctx context.Context, db execer, item PendingCleanup) error {
 	return nil
 }
 
-// ClaimAgentSummary atomically records that this cleanup owns agent
-// summarization. Only the caller that changes the false marker may summarize.
-func (s *Cleanups) ClaimAgentSummary(workspaceID string) (bool, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	result, err := s.db.Exec(`
-		UPDATE pending_workspace_cleanups
-		SET agent_summary_done = 1, updated_at = ?
-		WHERE workspace_id = ? AND agent_summary_done = 0
-	`, time.Now().UTC().Format(time.RFC3339Nano), workspaceID)
-	if err != nil {
-		return false, err
-	}
-	rows, err := result.RowsAffected()
-	if err != nil {
-		return false, err
-	}
-	return rows == 1, nil
-}
-
 // Remove drops a pending cleanup entry.
 func (s *Cleanups) Remove(workspaceID string) error {
 	s.mu.Lock()
@@ -155,7 +133,7 @@ func (s *Cleanups) List() ([]PendingCleanup, error) {
 
 	rows, err := s.db.Query(`
 		SELECT workspace_id, path, branch, remove_branch, force_worktree, force_branch,
-			post_hook, agent_summary_done, created_at, updated_at, attempts, last_error
+			post_hook, created_at, updated_at, attempts, last_error
 		FROM pending_workspace_cleanups
 	`)
 	if err != nil {
@@ -166,11 +144,11 @@ func (s *Cleanups) List() ([]PendingCleanup, error) {
 	var items []PendingCleanup
 	for rows.Next() {
 		var item PendingCleanup
-		var removeBranch, forceWorktree, forceBranch, agentSummaryDone int
+		var removeBranch, forceWorktree, forceBranch int
 		var branch, postHook, lastError sql.NullString
 		if err := rows.Scan(
 			&item.WorkspaceID, &item.Path, &branch, &removeBranch, &forceWorktree, &forceBranch,
-			&postHook, &agentSummaryDone, &item.CreatedAt, &item.UpdatedAt, &item.Attempts, &lastError,
+			&postHook, &item.CreatedAt, &item.UpdatedAt, &item.Attempts, &lastError,
 		); err != nil {
 			return nil, err
 		}
@@ -179,7 +157,6 @@ func (s *Cleanups) List() ([]PendingCleanup, error) {
 		item.ForceWorktree = forceWorktree != 0
 		item.ForceBranch = forceBranch != 0
 		item.PostHook = postHook.String
-		item.AgentSummaryDone = agentSummaryDone != 0
 		item.LastError = lastError.String
 		items = append(items, item)
 	}

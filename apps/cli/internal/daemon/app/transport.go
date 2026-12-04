@@ -24,10 +24,6 @@ func newTransport(cfg Config, in infra, s state, svc *services) transport {
 	if cfg.Session != nil {
 		tokens = cfg.Session
 	}
-	var hookMemory hook.MemorySummarizer
-	if svc.Memory != nil {
-		hookMemory = svc.Memory
-	}
 	return transport{
 		Router: router,
 		Server: server,
@@ -35,8 +31,7 @@ func newTransport(cfg Config, in infra, s state, svc *services) transport {
 			Session: tokens, NodeID: cfg.NodeID, URL: cfg.RelayURL, StaticToken: cfg.RelayToken, Server: server,
 		}),
 		Hook: hook.NewIngress(hook.IngressDeps{
-			Events: in.Events, TokenUsage: svc.TokenUsage, Memory: hookMemory,
-			Registry: s.Registry, Usage: svc.AgentUsage, Terminals: in.Terminals,
+			Events: in.Events, TokenUsage: svc.TokenUsage, Terminals: in.Terminals,
 		}),
 	}
 }

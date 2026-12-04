@@ -96,6 +96,9 @@ func (s *Service) Finish(ctx context.Context, req FinishParams) (FinishResult, e
 	if err := WriteDocument(directory, DocumentOutcome, req.Outcome); err != nil {
 		return FinishResult{}, err
 	}
+	if s.deps.TaskFinished != nil {
+		defer s.deps.TaskFinished(ctx, task, req.Outcome)
+	}
 	if task.Status == StatusDone {
 		return FinishResult{ID: task.ID, Status: task.Status}, nil
 	}

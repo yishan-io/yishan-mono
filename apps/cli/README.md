@@ -138,8 +138,7 @@ profile root; account-scoped data lives under `accounts/<userId>/`:
 env-credential logins, and is backfilled on the first daemon
 boot when tokens exist. When no account is known yet, data resolves to the
 profile root (legacy layout) and is migrated into `accounts/<userId>/` on the
-first boot that knows the account. The persona file stays global at
-`~/.yishan/memory/PERSONA.md`. A running daemon only re-resolves the account
+first boot that knows the account. A running daemon only re-resolves the account
 data dir on restart, so stop the daemon before switching accounts in a CLI
 walkthrough.
 

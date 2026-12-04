@@ -59,9 +59,6 @@ func (s *Service) cleanUp(ctx context.Context, item workspacestore.PendingCleanu
 	s.publishProcessesLeft(ctx, item, s.stopWorkspaceTerminals(item.WorkspaceID))
 	handle, err := s.beginAgentCleanup(ctx, item.WorkspaceID)
 	s.scanClosingTokenUsage(item.WorkspaceID)
-	if err == nil {
-		err = s.summarizeClosingAgents(ctx, item)
-	}
 	// Agents and terminals start only in an open workspace, so none can start
 	// any more, even if this attempt fails.
 	s.removeFromMemory(item.WorkspaceID)
@@ -141,7 +138,6 @@ func (s *Service) runPostHook(ctx context.Context, item workspacestore.PendingCl
 }
 
 func (s *Service) finishCleanup(workspaceID string) error {
-	s.clearAgentUsage(workspaceID)
 	if err := s.removeCleanup(workspaceID); err != nil {
 		return fmt.Errorf("remove finished workspace cleanup: %w", err)
 	}
