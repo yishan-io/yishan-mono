@@ -10,6 +10,9 @@ import (
 // orgIDEnvKey is set by the daemon in Yishan terminals and agent sessions.
 const orgIDEnvKey = "YISHAN_ORG_ID"
 
+// projectIDEnvKey is set by the daemon in Yishan terminals and agent sessions.
+const projectIDEnvKey = "YISHAN_PROJECT_ID"
+
 // addOrgIDFlag registers the --org-id flag on a command. Use this helper for
 // every subcommand that accepts an organization ID so the description and flag
 // name stay consistent.

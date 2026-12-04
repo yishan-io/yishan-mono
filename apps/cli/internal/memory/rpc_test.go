@@ -102,6 +102,12 @@ func TestRegisterConfigRPC_MissingServiceReportsUnavailable(t *testing.T) {
 	}{
 		{rpc.MethodMemoryGetConfig, nil},
 		{rpc.MethodMemoryUpdateConfig, json.RawMessage(`{"enabled":true,"model":"test"}`)},
+		{rpc.MethodMemoryList, json.RawMessage(`{"scope":"user"}`)},
+		{rpc.MethodMemorySave, json.RawMessage(`{"scope":"user","type":"decision","title":"t","body":"b"}`)},
+		{rpc.MethodMemorySearch, json.RawMessage(`{"query":"x"}`)},
+		{rpc.MethodMemoryRender, json.RawMessage(`{}`)},
+		{rpc.MethodMemoryUndo, json.RawMessage(`{"batchId":"b"}`)},
+		{rpc.MethodMemoryReconcile, nil},
 	} {
 		_, err := router.Call(context.Background(), nil, test.method, test.params)
 		if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeServerError ||

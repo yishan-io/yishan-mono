@@ -20,13 +20,14 @@ const fileChangeBacklog = 128
 // newMemory opens the memory service on <dataDir>/memory/memory.db. A failed
 // open is non-fatal: memory features are disabled but the daemon keeps
 // running.
-func newMemory(cfg Config, st stores, projects *project.Service, lc *lifecycle) *memory.Service {
+func newMemory(cfg Config, st stores, svc *services, lc *lifecycle) *memory.Service {
 	mem, err := memory.NewService(memory.Deps{
 		DBPath:      filepath.Join(cfg.DataDir, "memory", "memory.db"),
 		Config:      memory.LoadConfig(context.Background(), st.Preferences),
 		Preferences: st.Preferences,
 		HomeDir:     cfg.MemoryHome,
-		Projects:    memoryProjects{projects: projects, workspaces: st.Workspaces, nodeID: cfg.NodeID},
+		Projects:    memoryProjects{projects: svc.Projects, workspaces: st.Workspaces, nodeID: cfg.NodeID},
+		Sources:     memorySources(st, svc),
 	})
 	if err != nil {
 		log.Warn().Err(err).Msg("memory service initialization failed, memory features disabled")
@@ -86,24 +87,32 @@ func reconcileMemoryOnStart(st stores, svc *services, lc *lifecycle) {
 }
 
 func reconcileMemory(ctx context.Context, st stores, svc *services) {
-	records, err := st.Workspaces.List(ctx)
-	if err != nil {
-		log.Warn().Err(err).Msg("memory reconcile: list workspaces failed")
-		return
-	}
-	refs := make([]index.WorkspaceRef, 0, len(records))
-	for _, record := range records {
-		if record.LocalPath != "" {
-			refs = append(refs, index.WorkspaceRef{WorktreePath: record.LocalPath, ProjectID: record.ProjectID})
-		}
-	}
-	taskContexts, err := svc.taskContexts().ListTaskContexts(ctx)
-	if err != nil {
-		log.Warn().Err(err).Msg("memory reconcile: list task contexts failed")
-		return
-	}
-	if _, err := svc.Memory.Reconcile(refs, taskContexts); err != nil {
+	if _, err := svc.Memory.ReconcileAll(ctx); err != nil {
 		log.Warn().Err(err).Msg("memory reconcile failed")
+	}
+}
+
+// memorySources lists the local workspaces and the Local Task context
+// directories the memory index covers. It reads svc.LocalTasks when called,
+// after the services are built.
+func memorySources(st stores, svc *services) func(context.Context) ([]index.WorkspaceRef, []index.TaskContextRef,
+	error) {
+	return func(ctx context.Context) ([]index.WorkspaceRef, []index.TaskContextRef, error) {
+		records, err := st.Workspaces.List(ctx)
+		if err != nil {
+			return nil, nil, fmt.Errorf("list workspaces: %w", err)
+		}
+		refs := make([]index.WorkspaceRef, 0, len(records))
+		for _, record := range records {
+			if record.LocalPath != "" {
+				refs = append(refs, index.WorkspaceRef{WorktreePath: record.LocalPath, ProjectID: record.ProjectID})
+			}
+		}
+		taskContexts, err := svc.taskContexts().ListTaskContexts(ctx)
+		if err != nil {
+			return nil, nil, fmt.Errorf("list task contexts: %w", err)
+		}
+		return refs, taskContexts, nil
 	}
 }
 

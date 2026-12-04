@@ -84,8 +84,23 @@ var tsNames = map[string]string{
 	// preferences: params renamed to drop the Preferences prefix keep their TS names.
 	"yishan/apps/cli/internal/preferences.GetParams": "PreferencesGetParams",
 	"yishan/apps/cli/internal/preferences.SetParams": "PreferencesSetParams",
-	// memory: the config result renamed to drop the Memory prefix keeps its TS name.
-	"yishan/apps/cli/internal/memory.ConfigResult": "MemoryConfigResult",
+	// memory: types without the Memory prefix get it in TS.
+	"yishan/apps/cli/internal/memory.ConfigResult":       "MemoryConfigResult",
+	"yishan/apps/cli/internal/memory.ListParams":         "MemoryListParams",
+	"yishan/apps/cli/internal/memory.EntryParams":        "MemoryEntryParams",
+	"yishan/apps/cli/internal/memory.SaveParams":         "MemorySaveParams",
+	"yishan/apps/cli/internal/memory.SupersedeParams":    "MemorySupersedeParams",
+	"yishan/apps/cli/internal/memory.DeleteParams":       "MemoryDeleteParams",
+	"yishan/apps/cli/internal/memory.SearchParams":       "MemorySearchParams",
+	"yishan/apps/cli/internal/memory.RenderParams":       "MemoryRenderParams",
+	"yishan/apps/cli/internal/memory.RenderResult":       "MemoryRenderResult",
+	"yishan/apps/cli/internal/memory.HistoryParams":      "MemoryHistoryParams",
+	"yishan/apps/cli/internal/memory.UndoParams":         "MemoryUndoParams",
+	"yishan/apps/cli/internal/memory.UndoResult":         "MemoryUndoResult",
+	"yishan/apps/cli/internal/memory.ReconcileResult":    "MemoryReconcileResult",
+	"yishan/apps/cli/internal/memory.EntryView":          "MemoryEntryView",
+	"yishan/apps/cli/internal/memory.ChangeView":         "MemoryChangeView",
+	"yishan/apps/cli/internal/memory/index.SearchResult": "MemorySearchResult",
 	// clitools: the mutation result renamed to drop the CLITool prefix keeps its TS name.
 	"yishan/apps/cli/internal/clitools.MutationResult": "CLIToolMutationResult",
 	// daemon: the ping result renamed to drop the Daemon prefix keeps its TS name.

@@ -1,6 +1,7 @@
 package memory
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -32,6 +33,9 @@ type Deps struct {
 	Projects ProjectResolver
 	// Now dates entries; nil means time.Now.
 	Now func() time.Time
+	// Sources lists the workspaces and task contexts ReconcileAll indexes.
+	// Without it ReconcileAll indexes the user and org entries only.
+	Sources func(context.Context) ([]index.WorkspaceRef, []index.TaskContextRef, error)
 }
 
 // Service is the only writer of memory entries. It owns the entry files of
@@ -44,6 +48,7 @@ type Service struct {
 	homeDir     string
 	projects    ProjectResolver
 	now         func() time.Time
+	sources     func(context.Context) ([]index.WorkspaceRef, []index.TaskContextRef, error)
 
 	configMu sync.RWMutex
 	config   Config
@@ -72,7 +77,7 @@ func NewService(deps Deps) (*Service, error) {
 	}
 	return &Service{
 		preferences: deps.Preferences, db: db, history: history, homeDir: deps.HomeDir, projects: deps.Projects,
-		now:    now,
+		now: now, sources: deps.Sources,
 		config: deps.Config, taskContexts: make(map[string]index.TaskContextRef),
 	}, nil
 }

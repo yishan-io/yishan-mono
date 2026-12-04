@@ -36,7 +36,7 @@ func resolveTaskScope(projectFlag string, globalFlag bool, organizationFlag stri
 	}
 	projectID := explicitProjectID
 	if projectID == "" {
-		projectID = strings.TrimSpace(os.Getenv("YISHAN_PROJECT_ID"))
+		projectID = strings.TrimSpace(os.Getenv(projectIDEnvKey))
 	}
 	if projectID == "" {
 		return taskScope{}, newUsageError(

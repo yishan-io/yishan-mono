@@ -18,7 +18,8 @@ const (
 	orgsDirName   = "orgs"
 )
 
-// entryDir resolves the memory directory of t.
+// entryDir resolves the memory directory of t. An org target with no OrgID
+// takes the org of its ProjectID.
 func (s *Service) entryDir(ctx context.Context, t Target) (index.EntryDir, error) {
 	if s.homeDir == "" && (t.Scope == ScopeUser || t.Scope == ScopeOrg) {
 		return index.EntryDir{}, fmt.Errorf("%w: %s", ErrScopeUnavailable, t.Scope)
@@ -27,6 +28,13 @@ func (s *Service) entryDir(ctx context.Context, t Target) (index.EntryDir, error
 	case ScopeUser:
 		return s.userEntryDir(), nil
 	case ScopeOrg:
+		if t.OrgID == "" && t.ProjectID != "" && s.projects != nil {
+			info, err := s.projects.ResolveProject(ctx, t.ProjectID)
+			if err != nil {
+				return index.EntryDir{}, fmt.Errorf("resolve project %s: %w", t.ProjectID, err)
+			}
+			t.OrgID = info.OrgID
+		}
 		if err := validatePathSegment(t.OrgID); err != nil {
 			return index.EntryDir{}, fmt.Errorf("%w: org id: %w", ErrInvalidTarget, err)
 		}

@@ -100,16 +100,29 @@ func runDaemon(_ *cobra.Command, _ []string) error {
 }
 
 func startDaemon(_ *cobra.Command, _ []string) error {
+	state, logFile, err := startProfileDaemon()
+	if err != nil {
+		return err
+	}
+	log.Info().
+		Int("pid", state.PID).
+		Str("address", net.JoinHostPort(state.Host, strconv.Itoa(state.Port))).
+		Str("log_file", logFile).
+		Msg("daemon running")
+	return nil
+}
+
+// startProfileDaemon starts the profile's daemon detached, or adopts the one
+// already running, and returns its state and log file.
+func startProfileDaemon() (daemonruntime.State, string, error) {
 	statePath, err := daemonruntime.ResolveStateFilePath(appConfig.ConfigPath)
 	if err != nil {
-		return err
+		return daemonruntime.State{}, "", err
 	}
-
 	logFile, hasCustomLogFile, err := resolveLogFilePath()
 	if err != nil {
-		return err
+		return daemonruntime.State{}, "", err
 	}
-
 	state, err := daemonctl.Start(daemonctl.StartConfig{
 		Host:             appConfig.Daemon.Host,
 		Port:             appConfig.Daemon.Port,
@@ -120,16 +133,7 @@ func startDaemon(_ *cobra.Command, _ []string) error {
 		LogFile:          logFile,
 		HasCustomLogFile: hasCustomLogFile,
 	}, statePath)
-	if err != nil {
-		return err
-	}
-
-	log.Info().
-		Int("pid", state.PID).
-		Str("address", net.JoinHostPort(state.Host, strconv.Itoa(state.Port))).
-		Str("log_file", logFile).
-		Msg("daemon running")
-	return nil
+	return state, logFile, err
 }
 
 func stopDaemon(_ *cobra.Command, _ []string) error {

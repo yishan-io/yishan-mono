@@ -57,16 +57,17 @@ type ConfigResult struct {
 	Model   string `json:"model"`
 }
 
-// Register binds the memory configuration methods. A nil service registers
-// them for contract generation and answers "not available".
+// Register binds the memory methods. A nil service registers them for
+// contract generation and answers "not available".
 func (s *Service) Register(router *rpc.Router) {
 	rpc.RegisterNoParams(router, rpc.MethodMemoryGetConfig, s.configRPC)
 	rpc.Register(router, rpc.MethodMemoryUpdateConfig, s.setConfigRPC)
+	s.registerEntries(router)
 }
 
 func (s *Service) configRPC(context.Context) (ConfigResult, error) {
 	if s == nil {
-		return ConfigResult{}, rpc.NewError(rpc.CodeServerError, "memory service not available")
+		return ConfigResult{}, errUnavailable
 	}
 	cfg := s.Config()
 	log.Debug().
@@ -78,7 +79,7 @@ func (s *Service) configRPC(context.Context) (ConfigResult, error) {
 
 func (s *Service) setConfigRPC(ctx context.Context, req rpc.MemoryUpdateConfigParams) (rpc.OKResult, error) {
 	if s == nil {
-		return rpc.OKResult{}, rpc.NewError(rpc.CodeServerError, "memory service not available")
+		return rpc.OKResult{}, errUnavailable
 	}
 	cfg := s.Config()
 	cfg.Enabled = req.Enabled

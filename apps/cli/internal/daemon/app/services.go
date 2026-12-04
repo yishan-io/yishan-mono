@@ -56,7 +56,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.Projects = project.NewService(project.Deps{
 		Store: st.Projects, ListWorkspaces: listProjectWorkspaces(st, s), NodeID: cfg.NodeID,
 	})
-	svc.Memory = newMemory(cfg, st, svc.Projects, lc)
+	svc.Memory = newMemory(cfg, st, svc, lc)
 	svc.LocalTasks = newLocalTasks(cfg, st, in, s, svc)
 	svc.Workspaces = newWorkspaces(cfg, st, in, s, svc, lc)
 	svc.Projects.SetCheckouts(svc.Workspaces)

@@ -2,6 +2,7 @@ package memory
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/rs/zerolog/log"
 
@@ -67,6 +68,20 @@ func (s *Service) Reconcile(refs []index.WorkspaceRef, taskContexts []index.Task
 	log.Debug().Int("inserted", result.Inserted).Int("updated", result.Updated).Int("deleted", result.Deleted).
 		Int("invalid", len(result.Invalid)).Msg("memory index reconciled")
 	return result, nil
+}
+
+// ReconcileAll rebuilds the whole index from the sources the service was
+// built with.
+func (s *Service) ReconcileAll(ctx context.Context) (index.ReconcileResult, error) {
+	var refs []index.WorkspaceRef
+	var taskContexts []index.TaskContextRef
+	if s.sources != nil {
+		var err error
+		if refs, taskContexts, err = s.sources(ctx); err != nil {
+			return index.ReconcileResult{}, fmt.Errorf("list memory sources: %w", err)
+		}
+	}
+	return s.Reconcile(refs, taskContexts)
 }
 
 // syncEntryDir brings INDEX.md and the index rows of one directory up to

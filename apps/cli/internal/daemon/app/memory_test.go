@@ -9,7 +9,7 @@ import (
 func TestNewMemory_OpensDatabaseUnderMemoryDir(t *testing.T) {
 	root := t.TempDir()
 	lc := &lifecycle{}
-	mem := newMemory(Config{DataDir: root}, newStores(openTestDB(t)), nil, lc)
+	mem := newMemory(Config{DataDir: root}, newStores(openTestDB(t)), &services{}, lc)
 	if mem == nil {
 		t.Fatal("memory service not built")
 	}

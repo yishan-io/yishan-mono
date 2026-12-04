@@ -12,11 +12,6 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// ErrSchemaMigrationRequired indicates that a writable open must upgrade the memory index.
-var ErrSchemaMigrationRequired = errors.New(
-	"memory index schema is outdated; run 'yishan memory reconcile' to upgrade it",
-)
-
 // fileType classifies an indexed file: a document by its location inside the
 // context dir, an entry by its entry type, a task document as task_context.
 type fileType string
@@ -75,23 +70,6 @@ func Open(dbPath string) (*DB, error) {
 	if err := migrate(conn); err != nil {
 		_ = conn.Close() // the migration error is the one to report
 		return nil, fmt.Errorf("migrate memory database: %w", err)
-	}
-	return &DB{conn: conn, path: dbPath}, nil
-}
-
-func OpenReadOnly(dbPath string) (*DB, error) {
-	conn, err := sql.Open("sqlite", "file:"+dbPath+"?mode=ro")
-	if err != nil {
-		return nil, fmt.Errorf("open read-only memory database: %w", err)
-	}
-	conn.SetMaxOpenConns(1)
-	version, err := readSchemaVersion(conn)
-	if err == nil && version != schemaVersion {
-		err = ErrSchemaMigrationRequired
-	}
-	if err != nil {
-		_ = conn.Close() // the schema error is the one to report
-		return nil, err
 	}
 	return &DB{conn: conn, path: dbPath}, nil
 }
