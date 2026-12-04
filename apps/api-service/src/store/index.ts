@@ -2,6 +2,12 @@ import { type AuthTokenStore, BlobAuthTokenStore } from "@/store/auth-token-stor
 import type { BlobBucket } from "@/store/blob/types";
 import { BlobIdentityIndexStore, type IdentityIndexStore } from "@/store/identity-index-store";
 import { BlobOrganizationStore, type OrganizationStore } from "@/store/organization-store";
+import { SqlAuthTokenStore } from "@/store/sql/auth-token-store";
+import { SqlIdentityIndexStore } from "@/store/sql/identity-index-store";
+import { SqlOrganizationStore } from "@/store/sql/organization-store";
+import type { SqlDatabase } from "@/store/sql/types";
+import { SqlUserStore } from "@/store/sql/user-store";
+import { SqlVoiceQuotaStore } from "@/store/sql/voice-quota-store";
 import { BlobTokenUsageStore, type TokenUsageStore } from "@/store/token-usage-store";
 import { BlobUserStore, type UserStore } from "@/store/user-store";
 import { BlobVoiceQuotaStore, type VoiceQuotaStore } from "@/store/voice-quota-store";
@@ -12,10 +18,24 @@ export type Stores = {
   authTokens: AuthTokenStore;
   organizations: OrganizationStore;
   voiceQuota: VoiceQuotaStore;
-  tokenUsage: TokenUsageStore;
 };
 
-export function createStores(bucket: BlobBucket, options: { now?: () => Date } = {}): Stores {
+/** The stores the services use, on D1 (or any SqlDatabase). */
+export function createSqlStores(db: SqlDatabase, options: { now?: () => Date } = {}): Stores {
+  return {
+    users: new SqlUserStore(db),
+    identities: new SqlIdentityIndexStore(db),
+    authTokens: new SqlAuthTokenStore(db, options.now),
+    organizations: new SqlOrganizationStore(db),
+    voiceQuota: new SqlVoiceQuotaStore(db),
+  };
+}
+
+/** The R2 object-store implementation (used before D1; kept, not wired). */
+export function createStores(
+  bucket: BlobBucket,
+  options: { now?: () => Date } = {},
+): Stores & { tokenUsage: TokenUsageStore } {
   return {
     users: new BlobUserStore(bucket),
     identities: new BlobIdentityIndexStore(bucket),
@@ -29,5 +49,7 @@ export function createStores(bucket: BlobBucket, options: { now?: () => Date } =
 export * from "@/store/blob/cas";
 export { MemoryBlobBucket } from "@/store/blob/memory-bucket";
 export { R2BlobBucket } from "@/store/blob/r2-bucket";
+export { D1SqlDatabase } from "@/store/sql/d1-database";
+export type { SqlDatabase } from "@/store/sql/types";
 export type { BlobBucket } from "@/store/blob/types";
 export * from "@/store/types";

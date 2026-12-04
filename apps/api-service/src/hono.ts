@@ -7,8 +7,8 @@ import type { OAuthProvider, ServiceConfig } from "@/types";
 
 export type AppEnv = {
   Bindings: {
-    /** R2 bucket for the object store (src/store). */
-    DATA?: R2Bucket;
+    /** D1 database for users, orgs, sign-in and voice usage (src/store/sql, migrations/). */
+    DB?: D1Database;
   };
   Variables: {
     config: ServiceConfig;

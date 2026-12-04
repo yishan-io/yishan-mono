@@ -1,20 +1,19 @@
 import type { Next } from "hono";
 
 import { getServiceConfig } from "@/env";
-import { DataBucketMissingError } from "@/errors";
+import { DatabaseBindingMissingError } from "@/errors";
 import type { AppContext } from "@/hono";
 import { createServices } from "@/services";
-import { createStores } from "@/store";
-import { R2BlobBucket } from "@/store/blob/r2-bucket";
+import { D1SqlDatabase, createSqlStores } from "@/store";
 
 export async function injectRequestContext(c: AppContext, next: Next) {
   const config = getServiceConfig(c);
-  const bucket = c.env?.DATA;
-  if (!bucket) {
-    throw new DataBucketMissingError();
+  const db = c.env?.DB;
+  if (!db) {
+    throw new DatabaseBindingMissingError();
   }
 
   c.set("config", config);
-  c.set("services", createServices({ stores: createStores(new R2BlobBucket(bucket)), config }));
+  c.set("services", createServices({ stores: createSqlStores(new D1SqlDatabase(db)), config }));
   await next();
 }

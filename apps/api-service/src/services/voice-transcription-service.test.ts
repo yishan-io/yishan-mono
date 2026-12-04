@@ -6,7 +6,8 @@ import {
   VoiceTranscriptionPlanRequiredError,
 } from "@/errors";
 import { VoiceTranscriptionService } from "@/services/voice-transcription-service";
-import { MemoryBlobBucket, createStores } from "@/store";
+import { createSqlStores } from "@/store";
+import { NodeSqliteDatabase } from "@/store/sql/node-sqlite-database";
 import type { ServiceConfig } from "@/types";
 
 const config = {
@@ -16,7 +17,7 @@ const config = {
 const MONTH = new Date().toISOString().slice(0, 7);
 
 async function makeStores(plan: "free" | "pro" | "premium", usedSeconds = 0) {
-  const stores = createStores(new MemoryBlobBucket());
+  const stores = createSqlStores(new NodeSqliteDatabase());
   const now = new Date().toISOString();
   await stores.organizations.create({
     id: "org-1",

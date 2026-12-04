@@ -6,26 +6,26 @@ API service built with Hono, deployed to Cloudflare Workers. It keeps only what 
 
 - Runtime: Cloudflare Workers
 - Router/API: Hono
-- Storage: Cloudflare R2 (`DATA` binding), JSON objects with conditional writes (`src/store`)
+- Storage: Cloudflare D1 (`DB` binding, SQLite); schema in `migrations/`
 - Auth: Google OAuth + GitHub OAuth
 
 ## Storage
 
-Layering: handlers → services → `src/store` → R2. Keys are in `src/store/keys.ts`:
+Layering: handlers → services → store interfaces (`src/store/*-store.ts`) → D1 implementation (`src/store/sql/`).
 
-| Key | Content |
+| Table | Content |
 |---|---|
-| `users/{userId}.json` | user record, including `defaultOrganizationId` |
-| `users/{userId}/orgs.json` | org ids the user belongs to (index) |
-| `idx/oauth/{provider}/{providerUserId}` | `{ userId }` |
-| `idx/email/{email}` | `{ userId }`; login falls back to it, so a user keeps their id across providers |
-| `orgs/{orgId}.json` | org with plan, members and invites |
-| `auth/session/{tokenHash}.json`, `auth/refresh/{tokenHash}.json` | web sessions and refresh tokens |
-| `voice/{orgId}/{yyyy-mm}.json`, `voice/{orgId}/u/{userId}/{yyyy-mm}.json` | voice usage (premium per org, pro per org and user) |
+| `users` | user, including `default_organization_id` |
+| `oauth_accounts`, `user_emails` | login lookups; login falls back to email, so a user keeps their id across providers |
+| `organizations`, `organization_members`, `organization_invites` | orgs with plan, members and invites |
+| `sessions`, `refresh_tokens` | web sessions and refresh tokens, keyed by token hash |
+| `voice_usage` | voice seconds and requests per (org, user, month); `user_id` is `''` for premium's org-wide quota |
 
-R2 has no cross-object transactions: the primary object is written first and indexes after, and readers re-check the primary object. Expired sessions and refresh tokens are rejected on read; add R2 lifecycle rules on `auth/session/` and `auth/refresh/` to delete them.
+Read-modify-write updates of a user or an org compare and bump a `version` column and retry on conflict; an org and its members and invites are written in one D1 batch (a transaction). Expired sessions and refresh tokens are rejected on read and deleted by the daily cron.
 
-`TokenUsageStore` and `S3BlobBucket` are kept but not used by any route.
+Tests run the same stores and migrations on `node:sqlite` (`src/store/sql/node-sqlite-database.ts`).
+
+The earlier R2 implementation (`createStores` over `src/store/blob`, `TokenUsageStore`, `S3BlobBucket`) is kept but not wired. The `yishan-data` bucket still exists.
 
 ## Environment Variables
 
@@ -49,9 +49,9 @@ Copy `.dev.vars.example` to `.dev.vars` (Wrangler local dev):
 
 ## Scripts
 
-- `bun run dev:worker` - run the Worker locally with Wrangler (R2 is emulated locally)
+- `bun run dev:worker` - run the Worker locally with Wrangler (D1 is emulated locally; apply the schema with `wrangler d1 migrations apply yishan --local`)
 - `bun run check` - typecheck
-- `bun run test` - unit tests (stores run on an in-memory bucket)
+- `bun run test` - unit tests (stores run on in-memory SQLite)
 - `bun run deploy:worker` - deploy to Cloudflare Workers
 
 ## Routes
@@ -75,17 +75,18 @@ Notes:
 - `POST /orgs` accepts `{ "name": string, "memberUserIds"?: string[] }` and always includes the authenticated user as an `owner` member.
 - `DELETE /orgs/:orgId` is owner-only and refuses the user's default organization.
 - Org-scoped routes reject users who are not members of the org.
-- The org plan (`free`, `pro`, `premium`) is set by editing `orgs/{orgId}.json` in R2.
+- The org plan (`free`, `pro`, `premium`) is set by hand: `wrangler d1 execute yishan --remote --command "UPDATE organizations SET plan = 'pro' WHERE id = '<orgId>'"`.
 
 ## Production Deployment
 
-### 1. R2 bucket
+### 1. D1 database
 
 ```sh
-wrangler r2 bucket create yishan-data
+wrangler d1 create yishan
+wrangler d1 migrations apply yishan --remote
 ```
 
-The `[[r2_buckets]]` section in `wrangler.toml` binds it as `DATA`.
+The `[[d1_databases]]` section in `wrangler.toml` binds it as `DB`. CI applies new migrations before each deploy. `scripts/seed-d1.ts` prints SQL that seeds a user and their default org with existing ids.
 
 ### 2. Set Worker Secrets
 
@@ -136,12 +137,12 @@ After deployment, confirm the Worker is healthy:
 curl https://api.yishan.io/health
 ```
 
-A successful response confirms the Worker is running. An authenticated request (e.g. `GET /me`) checks the R2 binding.
+A successful response confirms the Worker is running. An authenticated request (e.g. `GET /me`) checks the D1 binding.
 
 ### CI/CD Pipeline
 
-Pushes to `main` that change files under `apps/api-service/` automatically trigger the **Deploy API Service** workflow (`.github/workflows/deploy-api-service.yml`). The pipeline runs typecheck and tests before deploying. It can also be triggered manually via `workflow_dispatch`.
+Pushes to `main` that change files under `apps/api-service/` automatically trigger the **Deploy API Service** workflow (`.github/workflows/deploy-api-service.yml`). The pipeline runs typecheck and tests, applies D1 migrations, then deploys. It can also be triggered manually via `workflow_dispatch`.
 
 Required GitHub repository secret:
 
-- `CLOUDFLARE_API_TOKEN` -- a Cloudflare API token with **Workers Scripts:Edit** permission. Create one at [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens).
+- `CLOUDFLARE_API_TOKEN` -- a Cloudflare API token with **Workers Scripts:Edit** and **D1:Edit** permissions. Create one at [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens).

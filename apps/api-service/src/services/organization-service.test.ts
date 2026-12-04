@@ -8,10 +8,11 @@ import {
   OrganizationOwnerRequiredError,
 } from "@/errors";
 import { OrganizationService } from "@/services/organization-service";
-import { MemoryBlobBucket, createStores } from "@/store";
+import { createSqlStores } from "@/store";
+import { NodeSqliteDatabase } from "@/store/sql/node-sqlite-database";
 
 async function setup(userIds = ["u1", "u2"]) {
-  const stores = createStores(new MemoryBlobBucket());
+  const stores = createSqlStores(new NodeSqliteDatabase());
   const now = new Date().toISOString();
   for (const id of userIds) {
     await stores.users.createIfAbsent({

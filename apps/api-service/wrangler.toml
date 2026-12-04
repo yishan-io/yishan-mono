@@ -10,12 +10,18 @@ routes = [
 [observability]
 enabled = true
 
-# ── R2 ──────────────────────────────────────────────────────
-# Object store for users, orgs, auth tokens and voice usage (src/store).
-# Lifecycle rules on auth/session/ and auth/refresh/ expire old tokens.
-[[r2_buckets]]
-binding = "DATA"
-bucket_name = "yishan-data"
+[triggers]
+# Daily: delete expired sessions and refresh tokens.
+crons = ["0 3 * * *"]
+
+# ── D1 ──────────────────────────────────────────────────────
+# Users, orgs, sign-in and voice usage (src/store/sql). Schema: migrations/.
+# Apply with `wrangler d1 migrations apply yishan --remote`.
+[[d1_databases]]
+binding = "DB"
+database_name = "yishan"
+database_id = "a6253eef-eab9-45f7-9b2c-444b20470d2b"
+migrations_dir = "migrations"
 
 # ── Worker Secrets ──────────────────────────────────────────
 # The following secrets must be set via `wrangler secret put <NAME>`:
