@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+	"yishan/apps/cli/internal/memory/extract"
+	"yishan/apps/cli/internal/nativeagent"
 
 	agentcatalog "yishan/apps/cli/internal/agent/catalog"
 	agentchat "yishan/apps/cli/internal/agent/pi/chat"
@@ -33,11 +35,14 @@ type services struct {
 	Analytics   *analytics.Service
 	TokenUsage  tokenusage.Collector
 	// Memory is nil when the memory database cannot be opened.
-	Memory     *memory.Service
-	Projects   *project.Service
-	LocalTasks *localtask.Service
-	Workspaces *workspacesvc.Service
-	Agents     *agentchat.Service
+	Memory *memory.Service
+	// MemoryExtraction reads sessions and task outcomes into memory; nil
+	// without the agent.
+	MemoryExtraction *extract.Runner
+	Projects         *project.Service
+	LocalTasks       *localtask.Service
+	Workspaces       *workspacesvc.Service
+	Agents           *agentchat.Service
 	// NativeAgent serves agentSession.*; nil when the Yishan agent is off.
 	NativeAgent *nativeagentsvc.Service
 	Terminals   *terminal.Service
@@ -61,7 +66,9 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.Workspaces = newWorkspaces(cfg, st, in, s, svc, lc)
 	svc.Projects.SetCheckouts(svc.Workspaces)
 	svc.Agents = newAgents(cfg, in, svc, lc)
-	svc.NativeAgent = newNativeAgent(cfg, in, st, svc, lc)
+	var agent *nativeagent.Agent
+	svc.NativeAgent, agent = newNativeAgent(cfg, in, st, svc, lc)
+	svc.MemoryExtraction = newMemoryExtraction(svc, agent, lc)
 	linkWorkspaceAgents(svc.Workspaces, svc.Agents, svc.NativeAgent)
 	svc.Terminals = newTerminalService(in, svc.Workspaces)
 	indexFileChanges(in, s, svc.Memory, lc)
@@ -115,6 +122,7 @@ func newLocalTasks(cfg Config, st stores, in infra, s state, svc *services) *loc
 		TaskTitleChanged: func(ctx context.Context, taskID string, taskTitle string) {
 			svc.Memory.RefreshTaskContextTitle(ctx, svc.taskContexts(), taskID, taskTitle)
 		},
+		TaskFinished: svc.extractOutcome,
 	})
 }
 

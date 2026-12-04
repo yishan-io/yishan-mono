@@ -55,7 +55,8 @@ var (
 	ErrNotFound = apperror.NewSentinel(apperror.NotFound, "memory entry not found")
 )
 
-func (t Type) valid() bool {
+// Valid reports whether t is a known entry type.
+func (t Type) Valid() bool {
 	switch t {
 	case TypeDecision, TypeDiscovery, TypePreference, TypeConvention:
 		return true

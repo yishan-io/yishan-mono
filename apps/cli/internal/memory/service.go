@@ -45,6 +45,7 @@ type Service struct {
 	preferences preferences.Store
 	db          *index.DB
 	history     *store.History
+	marks       *store.Marks
 	homeDir     string
 	projects    ProjectResolver
 	now         func() time.Time
@@ -71,13 +72,19 @@ func NewService(deps Deps) (*Service, error) {
 		_ = db.Close() // the history error is the one to report
 		return nil, err
 	}
+	marks, err := store.NewMarks(db.Conn())
+	if err != nil {
+		_ = db.Close() // the marks error is the one to report
+		return nil, err
+	}
 	now := deps.Now
 	if now == nil {
 		now = time.Now
 	}
 	return &Service{
-		preferences: deps.Preferences, db: db, history: history, homeDir: deps.HomeDir, projects: deps.Projects,
-		now: now, sources: deps.Sources,
+		preferences: deps.Preferences, db: db, history: history, marks: marks, homeDir: deps.HomeDir,
+		projects: deps.Projects,
+		now:      now, sources: deps.Sources,
 		config: deps.Config, taskContexts: make(map[string]index.TaskContextRef),
 	}, nil
 }
@@ -151,3 +158,6 @@ func shouldIndexPath(filePath string) bool {
 	// one (the same misplacement pattern, now inside the project dir itself).
 	return strings.Contains(slashed, "/.my-context/") && !strings.Contains(slashed, "/.my-context/.my-context/")
 }
+
+// Marks stores how far extraction has read each source.
+func (s *Service) Marks() *store.Marks { return s.marks }

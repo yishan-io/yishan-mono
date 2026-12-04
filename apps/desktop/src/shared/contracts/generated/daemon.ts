@@ -829,6 +829,13 @@ export type MemoryEntryView = {
   body: string;
 };
 
+export type MemoryExtractClaudeParams = {
+  sessionId: string;
+  transcriptPath: string;
+  projectId?: string;
+  orgId?: string;
+};
+
 export type MemoryHistoryParams = {
   scope: string;
   orgId?: string;
@@ -1905,6 +1912,7 @@ export type DaemonMethods = {
   "localTask.updateWorkspaceLinkStatus": { params: LocalTaskUpdateLinkStatusParams; result: WorkspaceLink };
   "localTask.writeDocument": { params: LocalTaskWriteDocumentParams; result: LocalTaskDocumentWriteResult };
   "memory.delete": { params: MemoryDeleteParams; result: OKResult };
+  "memory.extract": { params: MemoryExtractClaudeParams; result: OKResult };
   "memory.get": { params: MemoryEntryParams; result: MemoryEntryView };
   "memory.getConfig": { params: undefined; result: MemoryConfigResult };
   "memory.history": { params: MemoryHistoryParams; result: MemoryChangeView[] };

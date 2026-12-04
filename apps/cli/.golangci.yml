@@ -116,6 +116,7 @@ linters:
             - yishan/apps/cli/internal/localtask$
             - yishan/apps/cli/internal/memory$ # RPC params and results
             - yishan/apps/cli/internal/memory/entry$
+            - yishan/apps/cli/internal/memory/extract$
             - yishan/apps/cli/internal/memory/file$
             - yishan/apps/cli/internal/memory/index$
             - yishan/apps/cli/internal/platform/config$

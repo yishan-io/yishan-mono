@@ -159,4 +159,5 @@ const (
 	MethodMemoryHistory      = "memory.history"
 	MethodMemoryUndo         = "memory.undo"
 	MethodMemoryReconcile    = "memory.reconcile"
+	MethodMemoryExtract      = "memory.extract"
 )

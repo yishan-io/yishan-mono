@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// The Claude memory hook runs at session start, and Remove takes it out
-// while the user's own SessionStart hooks stay.
+// The Claude memory hooks run at session start and at each turn's end, beside
+// the notify hook, and Remove takes them out while the user's own hooks stay.
 func TestClaudeMemoryHookIsInstalledAndRemoved(t *testing.T) {
 	homeDir := t.TempDir()
 	settingsPath := filepath.Join(homeDir, ".claude", "settings.json")
@@ -25,6 +25,12 @@ func TestClaudeMemoryHookIsInstalledAndRemoved(t *testing.T) {
 		if err := (claudeInstaller{}).Install(ctx); err != nil {
 			t.Fatal(err)
 		}
+	}
+	stops := eventHooks(t, settingsPath, "Stop")
+	notifyStop := buildClaudeManagedCommand("/m/notify.sh", "darwin", "Stop")
+	if len(stops) != 2 || commandFromDefinition(t, stops[0]) != notifyStop ||
+		commandFromDefinition(t, stops[1]) != "YISHAN_MANAGED_HOOK=claude bash '/m/memory_hook.sh' stop" {
+		t.Fatalf("Stop = %v", stops)
 	}
 	starts := sessionStartHooks(t, settingsPath)
 	if len(starts) != 2 {
@@ -43,9 +49,17 @@ func TestClaudeMemoryHookIsInstalledAndRemoved(t *testing.T) {
 		commandFromDefinition(t, starts[0]) != "custom-start" {
 		t.Fatalf("after Remove, SessionStart = %v", starts)
 	}
+	if stops := eventHooks(t, settingsPath, "Stop"); len(stops) != 0 {
+		t.Fatalf("after Remove, Stop = %v", stops)
+	}
 }
 
 func sessionStartHooks(t *testing.T, settingsPath string) []any {
+	t.Helper()
+	return eventHooks(t, settingsPath, "SessionStart")
+}
+
+func eventHooks(t *testing.T, settingsPath, event string) []any {
 	t.Helper()
 	data, err := os.ReadFile(settingsPath)
 	if err != nil {
@@ -57,5 +71,5 @@ func sessionStartHooks(t *testing.T, settingsPath string) []any {
 	if err := json.Unmarshal(data, &settings); err != nil {
 		t.Fatal(err)
 	}
-	return settings.Hooks["SessionStart"]
+	return settings.Hooks[event]
 }

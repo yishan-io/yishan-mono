@@ -33,21 +33,29 @@ const claudeMemoryHookTimeout = 15
 func (claudeInstaller) Install(ctx installContext) error {
 	events := buildManagedClaudeEvents(ctx.notifyScriptPath, ctx.goos)
 	if ctx.memoryHookScriptPath != "" {
-		events = append(events, claudeMemoryEvent(ctx.memoryHookScriptPath, ctx.goos))
+		events = append(events, claudeMemoryEvents(ctx.memoryHookScriptPath, ctx.goos)...)
 	}
 	return ensureClaudeHookSettings(events, ctx.homeDir)
 }
 
-// claudeMemoryEvent prints the session's memory at session start; Claude
-// adds a SessionStart hook's output to the session's context.
-func claudeMemoryEvent(scriptPath string, goos string) claudeEvent {
+// claudeMemoryEvents print the session's memory at session start, which
+// Claude adds to the session's context, and hand each finished turn to the
+// daemon's memory extraction.
+func claudeMemoryEvents(scriptPath string, goos string) []claudeEvent {
 	timeout := claudeMemoryHookTimeout
-	return claudeEvent{
-		name: "SessionStart",
-		definition: claudeDefinition{
-			Matcher: claudeMemoryHookMatcher,
-			Hooks: []claudeCommand{
-				{Type: "command", Command: buildClaudeScriptCommand(scriptPath, goos), Timeout: &timeout},
+	command := buildClaudeScriptCommand(scriptPath, goos)
+	return []claudeEvent{
+		{
+			name: "SessionStart",
+			definition: claudeDefinition{
+				Matcher: claudeMemoryHookMatcher,
+				Hooks:   []claudeCommand{{Type: "command", Command: command, Timeout: &timeout}},
+			},
+		},
+		{
+			name: "Stop",
+			definition: claudeDefinition{
+				Hooks: []claudeCommand{{Type: "command", Command: command + " stop", Timeout: &timeout}},
 			},
 		},
 	}
@@ -66,20 +74,32 @@ func ensureClaudeHookSettings(events []claudeEvent, homeDir string) error {
 		settings["hooks"] = hooksValue
 	}
 
+	// Strip the managed commands of each event once, then add this install's:
+	// an event may get more than one (Stop notifies and extracts memory).
+	cleaned := map[string]bool{}
 	for _, event := range events {
-		currentDefinitions, _ := hooksValue[event.name].([]any)
-		filteredDefinitions := make([]any, 0, len(currentDefinitions)+1)
-		for _, definition := range currentDefinitions {
-			cleaned, keep := removeManagedHookCommands(definition, claudeManagedCommandMarker)
-			if keep {
-				filteredDefinitions = append(filteredDefinitions, cleaned)
-			}
+		if !cleaned[event.name] {
+			hooksValue[event.name] = withoutManagedClaudeCommands(hooksValue[event.name])
+			cleaned[event.name] = true
 		}
-		filteredDefinitions = append(filteredDefinitions, event.definition)
-		hooksValue[event.name] = filteredDefinitions
+		definitions, _ := hooksValue[event.name].([]any)
+		hooksValue[event.name] = append(definitions, event.definition)
 	}
 
 	return writeJSONObject(settingsPath, settings)
+}
+
+// withoutManagedClaudeCommands drops Yishan's commands from one event's
+// definitions, keeping the user's own.
+func withoutManagedClaudeCommands(value any) []any {
+	current, _ := value.([]any)
+	kept := make([]any, 0, len(current)+2)
+	for _, definition := range current {
+		if cleaned, keep := removeManagedHookCommands(definition, claudeManagedCommandMarker); keep {
+			kept = append(kept, cleaned)
+		}
+	}
+	return kept
 }
 
 // claudeEvent is one managed hook of a Claude settings event.

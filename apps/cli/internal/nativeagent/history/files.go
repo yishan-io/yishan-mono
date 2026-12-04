@@ -53,3 +53,19 @@ func findSessionFile(dir string, sessionID string) (string, error) {
 	}
 	return "", nil
 }
+
+// FindByID returns sessionID's transcript in any cwd's directory, or "" when
+// the session has none.
+func (s Store) FindByID(sessionID string) (string, error) {
+	if sessionID == "" || strings.ContainsAny(sessionID, `/\*?[`) {
+		return "", fmt.Errorf("invalid session id %q", sessionID)
+	}
+	matches, err := filepath.Glob(filepath.Join(s.Root, "*", "*_"+sessionID+".jsonl"))
+	if err != nil {
+		return "", fmt.Errorf("find session %s: %w", sessionID, err)
+	}
+	if len(matches) == 0 {
+		return "", nil
+	}
+	return matches[0], nil
+}

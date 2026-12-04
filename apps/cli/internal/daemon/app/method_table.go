@@ -25,6 +25,7 @@ func registerMethods(router *rpc.Router, svc *services, session *account.Session
 	svc.Models.Register(router)
 	clitools.Register(router)
 	svc.Memory.Register(router)
+	svc.MemoryExtraction.Register(router)
 	svc.Preferences.Register(router)
 	session.Register(router)
 	svc.Terminals.Register(router)

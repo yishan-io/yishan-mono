@@ -20,7 +20,7 @@ export function MemorySettingsView() {
   const queryClient = useQueryClient();
   const configQuery = memoryQueries.config(useQueryScope());
   const { data, error: loadError } = useQuery(configQuery);
-  const { error: modelsError } = useModels("pi");
+  const { error: modelsError } = useModels("ys");
   const save = useMutation({
     networkMode: "always",
     scope: { id: "memory-config" },
@@ -62,7 +62,7 @@ export function MemorySettingsView() {
                 description={t("settings.memory.summarizer.model.description")}
                 control={
                   <ModelSelect
-                    agent="pi"
+                    agent="ys"
                     value={config.model}
                     emptyLabel={t("settings.memory.summarizer.model.defaultOption")}
                     onChange={(model) => save.mutate({ ...config, model })}

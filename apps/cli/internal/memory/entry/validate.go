@@ -16,7 +16,7 @@ func (e Entry) Validate() error {
 	if err := ValidateSlug(e.Slug); err != nil {
 		return err
 	}
-	if !e.Type.valid() {
+	if !e.Type.Valid() {
 		return fmt.Errorf("%w: %s: unknown type %q", ErrInvalid, e.Slug, e.Type)
 	}
 	if err := validateTitle(e.Title); err != nil {

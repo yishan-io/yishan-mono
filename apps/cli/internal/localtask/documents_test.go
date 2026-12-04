@@ -92,6 +92,10 @@ func TestService_FinishWritesOutcomeThenMarksDone(t *testing.T) {
 	task := createServiceTask(t, repository, "Finish task")
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	var finished []string
+	deps.TaskFinished = func(_ context.Context, finishedTask domain.Task, outcome string) {
+		finished = append(finished, finishedTask.ID+": "+outcome)
+	}
 	service := domain.NewService(deps)
 	finishValue, err := service.Finish(
 		context.Background(),
@@ -114,6 +118,9 @@ func TestService_FinishWritesOutcomeThenMarksDone(t *testing.T) {
 	)
 	if err != nil || repeatValue.Status != domain.StatusDone {
 		t.Fatalf("repeat Finish = %#v, %v", repeatValue, err)
+	}
+	if len(finished) != 2 || finished[0] != task.ID+": Done." {
+		t.Fatalf("TaskFinished calls = %v", finished)
 	}
 }
 
