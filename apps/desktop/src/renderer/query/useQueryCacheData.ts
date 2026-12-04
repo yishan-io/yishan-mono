@@ -7,6 +7,9 @@ import { rendererQueryClient } from "./queryClient";
  * that an owner loads explicitly (the workspace snapshot), so readers need
  * neither a QueryClientProvider nor their own observer. Returns undefined
  * until the data is cached.
+ *
+ * Not an observer, so it does not keep the data alive: the query needs an
+ * infinite `gcTime`, or it is collected five minutes after its last load.
  */
 export function useQueryCacheData<T>(queryKey: QueryKey): T | undefined {
   const hash = hashKey(queryKey);

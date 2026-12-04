@@ -16,6 +16,8 @@ export const projectQueries = {
   listWithWorkspaces: (scope: QueryScope) =>
     queryOptions({
       queryKey: projectKeys.listWithWorkspaces(scope),
+      // Read through useQueryCacheData, which is no observer: collecting it would empty the app.
+      gcTime: Number.POSITIVE_INFINITY,
       queryFn: async (): Promise<ProjectWithWorkspaces[]> =>
         scope.organizationId
           ? await daemonClient.call("project.listWithWorkspaces", { organizationId: scope.organizationId })
