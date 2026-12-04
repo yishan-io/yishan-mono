@@ -339,7 +339,7 @@ allowed imports and existing exceptions.
   builds stores, infra, state, services and transport, restores workspaces,
   and starts the registered lifecycle; `App.Close` stops it in reverse.
 - `daemonctl` starts, stops, and finds the daemon from the CLI. It shares
-  the state file format, profile lock, and log paths in `daemon/runtime`.
+  the state file format, daemon lock, and log paths in `daemon/runtime`.
 - `daemonclient` sends RPC calls and receives notifications over WebSocket.
   The CLI supplies the address from `daemonctl`.
 - Feature packages register their RPC methods with typed functions. The daemon

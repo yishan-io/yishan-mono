@@ -117,27 +117,37 @@ Terminal subscriptions stream server notifications:
 
 The CLI reads env vars with the `YISHAN_` prefix.
 
-- `YISHAN_PROFILE` (default: `default`; config path: `~/.yishan/profiles/<profile>/credential.yaml`)
+- `YISHAN_HOME` (default: `~/.yishan`; must be an absolute path): the Yishan home,
+  which holds every file of the CLI and the daemon. The desktop app in development
+  mode sets it to `~/.yishan-dev`.
 
 ### Local data layout
 
-Each profile is an environment sandbox. Credential and runtime state live at the
-profile root; account-scoped data lives under `accounts/<userId>/`:
+One Yishan home is one complete environment: the API it signs in to, the daemon,
+logs, databases, worktrees, contexts, the Yishan agent and memory. Two homes share
+no writable directory. Credential and runtime state live at the root;
+account-scoped data lives under `accounts/<userId>/`:
 
 ```
-~/.yishan/profiles/<profile>/
-  credential.yaml            # tokens + user_id (active account pointer)
-  daemon.state.json, daemon.id, daemon.lock
+$YISHAN_HOME/                # default ~/.yishan
+  credential.yaml            # API URL, tokens, user_id (active account pointer)
+  daemon.state.json, daemon.id, daemon.lock, daemon.settings.json
   logs/
   accounts/<userId>/         # per logged-in account
     yishan.db
     memory/memory.db
+  repos/ worktrees/ contexts/ agent/
+  bin/ lib/ shell/           # CLI wrappers and shell integration
 ```
+
+Before 0.28 the default home kept the root files and `accounts/` in
+`profiles/default/`. The first daemon command of 0.28 stops a daemon still
+running from there and moves the entries up one level.
 
 `user_id` comes from the JWT `sub` claim on browser login, from `WhoAmI` for
 env-credential logins, and is backfilled on the first daemon
 boot when tokens exist. When no account is known yet, data resolves to the
-profile root (legacy layout) and is migrated into `accounts/<userId>/` on the
+home's root (legacy layout) and is migrated into `accounts/<userId>/` on the
 first boot that knows the account. A running daemon only re-resolves the account
 data dir on restart, so stop the daemon before switching accounts in a CLI
 walkthrough.
