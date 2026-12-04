@@ -41,6 +41,12 @@ jobs:
         working-directory: apps/api-service
         run: bun run test
 
+      - name: Apply D1 migrations
+        working-directory: apps/api-service
+        run: bunx wrangler d1 migrations apply yishan --remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
       - name: Deploy to Cloudflare Workers
         working-directory: apps/api-service
         run: bun run deploy:worker

@@ -213,10 +213,10 @@ export class OrganizationDefaultDeleteNotAllowedError extends AppError {
   }
 }
 
-export class DataBucketMissingError extends AppError {
+export class DatabaseBindingMissingError extends AppError {
   constructor() {
-    super("The DATA R2 bucket binding is not configured", StatusCodes.INTERNAL_SERVER_ERROR, "DATA_BUCKET_MISSING");
-    this.name = "DataBucketMissingError";
+    super("The DB (D1) binding is not configured", StatusCodes.INTERNAL_SERVER_ERROR, "DATABASE_BINDING_MISSING");
+    this.name = "DatabaseBindingMissingError";
   }
 }
 

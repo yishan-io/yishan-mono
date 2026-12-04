@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { OrganizationService } from "@/services/organization-service";
 import { UserService } from "@/services/user-service";
-import { MemoryBlobBucket, createStores } from "@/store";
+import { createSqlStores } from "@/store";
+import { NodeSqliteDatabase } from "@/store/sql/node-sqlite-database";
 import type { OAuthProfile } from "@/types";
 
 function setup() {
-  const stores = createStores(new MemoryBlobBucket());
+  const stores = createSqlStores(new NodeSqliteDatabase());
   const users = new UserService(stores);
   const organizations = new OrganizationService(stores);
   users.setOrganizationService(organizations);

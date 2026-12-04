@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { AuthService } from "@/services/auth-service";
 import { UserService } from "@/services/user-service";
-import { MemoryBlobBucket, createStores } from "@/store";
+import { createSqlStores } from "@/store";
+import { NodeSqliteDatabase } from "@/store/sql/node-sqlite-database";
 import type { ServiceConfig } from "@/types";
 
 const serviceConfig = {
@@ -14,12 +15,12 @@ const serviceConfig = {
 } as ServiceConfig;
 
 function setup() {
-  const stores = createStores(new MemoryBlobBucket());
+  const stores = createSqlStores(new NodeSqliteDatabase());
   const users = new UserService(stores);
   return { stores, service: new AuthService(stores, serviceConfig, users) };
 }
 
-async function seedUser(stores: ReturnType<typeof createStores>) {
+async function seedUser(stores: ReturnType<typeof createSqlStores>) {
   const now = new Date().toISOString();
   await stores.users.createIfAbsent({
     id: "user-1",
