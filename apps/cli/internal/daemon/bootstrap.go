@@ -169,19 +169,19 @@ func buildHandler(
 	return application, application.Relay().Status(), nil
 }
 
-// sharedMemoryProfile is the profile that keeps the shared memory: the user's
-// entries in ~/.yishan/memory and each project's in its context directory.
+// sharedMemoryProfile is the profile that keeps the project memory in the
+// context directories, which every profile shares.
 const sharedMemoryProfile = "default"
 
-// memoryDirsFor places the memory of a profile's account. Org memory is the
-// account's in every profile, since org ids belong to one API environment.
-// Other profiles than the shared one get a sandbox of their own for the user
-// and project scopes, so a development daemon never changes the shared memory.
+// memoryDirsFor places the memory of a profile's account: user and org memory
+// live in the account's memory directory in every profile. The shared profile
+// keeps project memory in the context directories and migrates the 0.27 user
+// memory directory; other profiles get project directories of their own, so a
+// development daemon never changes the shared memory.
 func memoryDirsFor(profile, dataDir string) (app.MemoryDirs, error) {
 	accountMemory := filepath.Join(dataDir, "memory")
-	dirs := app.MemoryDirs{Orgs: filepath.Join(accountMemory, "orgs")}
+	dirs := app.MemoryDirs{User: filepath.Join(accountMemory, "user"), Orgs: filepath.Join(accountMemory, "orgs")}
 	if profile != sharedMemoryProfile {
-		dirs.User = filepath.Join(accountMemory, "user")
 		dirs.Projects = filepath.Join(accountMemory, "projects")
 		return dirs, nil
 	}
@@ -189,7 +189,7 @@ func memoryDirsFor(profile, dataDir string) (app.MemoryDirs, error) {
 	if err != nil {
 		return app.MemoryDirs{}, err
 	}
-	dirs.User = filepath.Join(yishanHome, "memory")
+	dirs.Legacy = filepath.Join(yishanHome, "memory")
 	return dirs, nil
 }
 

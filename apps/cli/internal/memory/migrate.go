@@ -24,7 +24,7 @@ const legacyGlobalDirName = "global"
 const legacyLockSuffix = ".lock"
 
 // MigrateLegacy turns the memory files of Yishan 0.27 into entries, once:
-// the user's PERSONA.md becomes user preferences, and the MEMORY.md of every
+// the user's PERSONA.md (in LegacyDir) becomes user preferences, and the MEMORY.md of every
 // project context directory the daemon knows becomes project entries. Each
 // file is migrated as one batch and then renamed with legacy.MigratedSuffix,
 // so it is never migrated twice. A file that fails is rolled back and left in
@@ -34,15 +34,33 @@ func (s *Service) MigrateLegacy(ctx context.Context) {
 	if s.sandboxed() {
 		return
 	}
-	if s.userDir != "" {
-		s.migrateLegacyFile(ctx, filepath.Join(s.userDir, legacy.PersonaFileName), s.userEntryDir(),
-			legacy.ParsePersona)
-		removeEmptyDir(filepath.Join(s.userDir, legacyGlobalDirName))
+	if s.userDir != "" && s.legacyDir != "" {
+		s.migrateLegacyUserDir(ctx)
 	}
 	for _, dir := range s.contextProjectDirs(ctx) {
 		contextRoot := filepath.Dir(dir.Dir)
 		s.migrateLegacyFile(ctx, filepath.Join(contextRoot, legacy.ProjectFileName), dir, legacy.ParseProject)
 	}
+}
+
+// migrateLegacyUserDir migrates the 0.27 PERSONA.md into user entries, keeps
+// the migrated copy in the user directory and removes the old directory,
+// with its empty global/ directory, once nothing else is left in it.
+func (s *Service) migrateLegacyUserDir(ctx context.Context) {
+	persona := filepath.Join(s.legacyDir, legacy.PersonaFileName)
+	s.migrateLegacyFile(ctx, persona, s.userEntryDir(), legacy.ParsePersona)
+	migrated := persona + legacy.MigratedSuffix
+	if _, err := os.Stat(migrated); err == nil {
+		if err := os.MkdirAll(s.userDir, 0o755); err != nil {
+			log.Warn().Err(err).Msg("memory migration: create user memory directory failed")
+			return
+		}
+		if err := os.Rename(migrated, filepath.Join(s.userDir, filepath.Base(migrated))); err != nil {
+			log.Warn().Err(err).Str("path", migrated).Msg("memory migration: move migrated persona failed")
+		}
+	}
+	removeEmptyDir(filepath.Join(s.legacyDir, legacyGlobalDirName))
+	removeEmptyDir(s.legacyDir)
 }
 
 // contextProjectDirs lists the project entry directory of every context root

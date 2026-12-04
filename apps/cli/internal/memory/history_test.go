@@ -25,7 +25,7 @@ func TestUndo_RestoresAnUpdateByteForByte(t *testing.T) {
 	f := newServiceFixture(t)
 	ctx := context.Background()
 	saved, _ := f.svc.Save(ctx, saveRequest(userTarget, "Reply tone"))
-	path := entry.Path(filepath.Join(f.home, "memory"), saved.Slug)
+	path := entry.Path(filepath.Join(f.home, "user"), saved.Slug)
 	original := readFile(t, path)
 
 	update := saveRequest(userTarget, "Reply tone, revised")
@@ -96,9 +96,9 @@ func TestUndo_RefusesWhenTheFileChangedSince(t *testing.T) {
 	f := newServiceFixture(t)
 	ctx := context.Background()
 	saved, _ := f.svc.Save(ctx, saveRequest(userTarget, "Reply tone"))
-	path := entry.Path(filepath.Join(f.home, "memory"), saved.Slug)
+	path := entry.Path(filepath.Join(f.home, "user"), saved.Slug)
 	saved.Body = "Edited by hand after the save."
-	if err := entry.Save(filepath.Join(f.home, "memory"), saved); err != nil {
+	if err := entry.Save(filepath.Join(f.home, "user"), saved); err != nil {
 		t.Fatal(err)
 	}
 	edited := readFile(t, path)

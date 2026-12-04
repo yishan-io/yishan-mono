@@ -30,7 +30,7 @@ func TestSave_CreatesEntriesInEachScope(t *testing.T) {
 	f := newServiceFixture(t)
 	ctx := context.Background()
 	wantDirs := map[Scope]string{
-		ScopeUser:    filepath.Join(f.home, "memory"),
+		ScopeUser:    filepath.Join(f.home, "user"),
 		ScopeOrg:     filepath.Join(f.home, "orgs", "o1"),
 		ScopeProject: filepath.Join(f.contextRoot, "memory"),
 	}

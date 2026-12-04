@@ -53,13 +53,13 @@ func TestMigrateLegacy_TurnsMemoryAndPersonaIntoEntriesOnce(t *testing.T) {
 	if len(user) != 1 || user[0].Type != entry.TypePreference || user[0].Created != "2026-12-04" {
 		t.Fatalf("user entries = %+v", user)
 	}
-	for _, path := range []string{projectFile + ".migrated", personaFile + ".migrated"} {
+	for _, path := range []string{projectFile + ".migrated", filepath.Join(f.home, "user", "PERSONA.md.migrated")} {
 		if _, err := os.Stat(path); err != nil {
 			t.Errorf("%s: %v", path, err)
 		}
 	}
-	for _, path := range []string{projectFile, projectFile + ".lock", personaFile,
-		filepath.Join(f.home, "memory", "global")} {
+	// The 0.27 user memory directory is gone; the persona's copy moved along.
+	for _, path := range []string{projectFile, projectFile + ".lock", filepath.Join(f.home, "memory")} {
 		if _, err := os.Stat(path); !os.IsNotExist(err) {
 			t.Errorf("%s still exists: %v", path, err)
 		}

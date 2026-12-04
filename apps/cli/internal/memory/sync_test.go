@@ -56,7 +56,7 @@ func TestSearch_IsolatesOrgsAndHonorsRemoteHost(t *testing.T) {
 func TestSearch_PicksUpHandEditsInUserMemory(t *testing.T) {
 	f := newServiceFixture(t)
 	saved := savePhrase(t, f, userTarget, "Tone")
-	dir := filepath.Join(f.home, "memory")
+	dir := filepath.Join(f.home, "user")
 	saved.Body, saved.Title = "Now it says marjoram.", "Edited by hand"
 	if err := entry.Save(dir, saved); err != nil {
 		t.Fatal(err)
@@ -91,7 +91,7 @@ func TestReconcile_IndexesAllScopesAndRefreshesIndexFiles(t *testing.T) {
 			t.Fatalf("INDEX.md missing in %s: %v", dir, err)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(f.home, "memory")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(f.home, "user")); !os.IsNotExist(err) {
 		t.Fatalf("Reconcile created the empty user memory directory: %v", err)
 	}
 	scopes := searchScopes(t, f, SearchRequest{ProjectID: "p1"})
