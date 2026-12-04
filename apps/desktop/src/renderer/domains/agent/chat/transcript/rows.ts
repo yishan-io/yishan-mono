@@ -15,7 +15,12 @@ export type TranscriptInput = {
   /** What tool execution events reported, by call id. */
   executions?: Readonly<Record<string, ToolExecutionState>>;
   subagentRuns?: SubagentRuns;
+  /** The rows built before; those with nothing new are used again. */
+  previousRows?: readonly TranscriptRow[];
 };
+
+/** What each row was built from. */
+const sourcesByRow = new WeakMap<TranscriptRow, readonly unknown[]>();
 
 /** A turn before it is laid out. */
 type Turn = {
@@ -27,30 +32,47 @@ type Turn = {
   isContinued: boolean;
 };
 
-type Entry = Turn | Exclude<TranscriptRow, { kind: "turn" }>;
+type Entry = Turn | { kind: "user" | "toolResult" | "completion"; message: AgentMessage };
 
-/** Turns the messages of a chat into the rows its transcript shows. */
+/**
+ * Turns the messages of a chat into the rows its transcript shows. Most calls follow a change to
+ * the last message only, so a row keeps its identity until something it was built from changes.
+ */
 export function buildTranscriptRows(input: TranscriptInput): TranscriptRow[] {
   const { messages, streamingMessage = null } = input;
   const facts = collectToolFacts(messages, input);
   const entries = splitEntries(messages);
   const last = entries.filter((entry) => entry.kind === "turn" || entry.kind === "user").at(-1);
+  const previousById = new Map(input.previousRows?.map((row) => [row.id, row]));
+  const reuse = (id: string, sources: readonly unknown[], build: () => TranscriptRow): TranscriptRow => {
+    const previous = previousById.get(id);
+    if (previous && isSame(sourcesByRow.get(previous), sources)) return previous;
+    const row = build();
+    sourcesByRow.set(row, sources);
+    return row;
+  };
+
   return entries.map((entry) => {
-    if (entry.kind !== "turn") return entry;
+    if (entry.kind !== "turn") return reuse(entry.message.id, [entry.message], () => buildMessageRow(entry));
 
     const isStreaming = streamingMessage !== null && entry.messages.includes(streamingMessage);
     const isWorking = !entry.isContinued && (isStreaming || (input.isWorking === true && entry === last));
-    return buildTurn(
-      {
-        messages: entry.messages,
-        streamingMessage,
-        isWorking,
-        startedAtMs: isWorking ? getStartedAt(entry) : undefined,
-        workedDurationMs: isWorking || entry.isContinued ? null : getWorkedDuration(entry),
-      },
-      facts,
+    const startedAtMs = isWorking ? getStartedAt(entry) : undefined;
+    const workedDurationMs = isWorking || entry.isContinued ? null : getWorkedDuration(entry);
+    const { messages: turnMessages } = entry;
+    const toolFacts = turnMessages
+      .flatMap(getCallIds)
+      .flatMap((id) => [facts.resultsByCallId.get(id), facts.executions[id], ...(facts.runsByCallId.get(id) ?? [])]);
+    return reuse(
+      turnMessages[0]?.id ?? "",
+      [isWorking, startedAtMs, workedDurationMs, isStreaming, ...turnMessages, ...toolFacts],
+      () => buildTurn({ messages: turnMessages, streamingMessage, isWorking, startedAtMs, workedDurationMs }, facts),
     );
   });
+}
+
+function isSame(left: readonly unknown[] | undefined, right: readonly unknown[]): boolean {
+  return left?.length === right.length && left.every((value, index) => value === right[index]);
 }
 
 function collectToolFacts(messages: readonly AgentMessage[], input: TranscriptInput): ToolFacts {
@@ -83,27 +105,33 @@ function splitEntries(messages: readonly AgentMessage[]): Entry[] {
       }
       timed.push(message);
     } else if (message.role === "user") {
-      const { id, content, timestamp } = message;
-      entries.push({ kind: "user", id, text: getMessageText(content), timestampMs: timestamp });
+      entries.push({ kind: "user", message });
       timed = [];
-      askedAtMs = timestamp;
+      askedAtMs = message.timestamp;
       lastTurn = undefined;
     } else if (message.role === "toolResult") {
-      if (message.toolCallId && callIds.has(message.toolCallId)) continue;
-      entries.push({
-        kind: "toolResult",
-        id: message.id,
-        toolName: isNonBlank(message.toolName) ? message.toolName : "tool",
-        text: getMessageText(message.content),
-        isError: message.isError === true,
-      });
-    } else {
-      const completion = projectSubagentCompletion(message);
-      if (completion) entries.push({ kind: "completion", id: message.id, completion });
+      if (!message.toolCallId || !callIds.has(message.toolCallId)) entries.push({ kind: "toolResult", message });
+    } else if (projectSubagentCompletion(message)) {
+      entries.push({ kind: "completion", message });
     }
   }
 
   return entries;
+}
+
+function buildMessageRow({ kind, message }: Exclude<Entry, Turn>): TranscriptRow {
+  const { id, timestamp, toolName, isError } = message;
+  const text = getMessageText(message.content);
+  const completion = kind === "completion" ? projectSubagentCompletion(message) : null;
+  if (completion) return { kind: "completion", id, completion };
+  if (kind === "user") return { kind, id, text, timestampMs: timestamp };
+  return {
+    kind: "toolResult",
+    id,
+    toolName: isNonBlank(toolName) ? toolName : "tool",
+    text,
+    isError: isError === true,
+  };
 }
 
 function getCallIds({ role, content }: AgentMessage): string[] {

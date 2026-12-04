@@ -26,7 +26,7 @@ export function composeSubagentSnapshots(
       const snapshot: SubagentSnapshot = {
         childSessionId,
         messages,
-        rows: buildSnapshotRows(messages, activity),
+        rows: buildSnapshotRows(messages, activity, prior?.rows),
         activity,
         status: reported?.status,
         thinkingLevel: reported?.thinkingLevel ?? prior?.thinkingLevel,
@@ -47,7 +47,11 @@ export function refreshSubagentSnapshotActivity(
     const activity = resolveActivity(parent, childSessionId, snapshot.status, snapshot.activity);
     if (snapshot.activity === activity) continue;
     if (next === snapshots) next = { ...snapshots };
-    next[childSessionId] = { ...snapshot, activity, rows: buildSnapshotRows(snapshot.messages, activity) };
+    next[childSessionId] = {
+      ...snapshot,
+      activity,
+      rows: buildSnapshotRows(snapshot.messages, activity, snapshot.rows),
+    };
   }
   return next;
 }
@@ -66,10 +70,15 @@ function resolveActivity(
   return endedAtMs === null && status === "running" ? "running" : "unknown";
 }
 
-function buildSnapshotRows(messages: AgentMessage[], activity: SubagentSnapshot["activity"]) {
+function buildSnapshotRows(
+  messages: AgentMessage[],
+  activity: SubagentSnapshot["activity"],
+  previousRows: SubagentSnapshot["rows"] | undefined,
+) {
   return buildTranscriptRows({
     messages,
     isWorking: activity === "running",
     subagentRuns: collectSubagentRuns(messages, null),
+    previousRows,
   });
 }

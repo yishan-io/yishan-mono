@@ -150,3 +150,26 @@ it("takes the context size from the latest answer that reported usage", () => {
     getContextTokens([answer("a", "x", { usage }), answer("b", "x", { usage: { input: 1, output: 1 } })]),
   ).toBeUndefined();
 });
+
+describe("unchanged rows", () => {
+  const messages = [user("u"), answer("a", [call("c")]), user("v"), answer("b", "hi")];
+  const keptIds = (before: TranscriptRow[], next: AgentMessage[], input: Partial<TranscriptInput> = {}) =>
+    build(next, { previousRows: before, ...input })
+      .filter((row) => before.includes(row))
+      .map((row) => row.id);
+
+  it("are the same objects while the last answer grows", () => {
+    const before = build(messages);
+    expect(keptIds(before, messages)).toEqual(["u", "a", "v", "b"]);
+    expect(keptIds(before, [...messages.slice(0, -1), answer("b", "hi there")])).toEqual(["u", "a", "v"]);
+  });
+
+  it("are built again when a call's result, execution or sub-agent arrives, or the turn ends", () => {
+    const before = build(messages, { isWorking: true });
+    const run = { childSessionId: "s", parentCallId: "c", isComplete: false, state: "running" } as const;
+    expect(keptIds(before, [...messages, result("c")], { isWorking: true })).toEqual(["u", "v", "b"]);
+    expect(keptIds(before, messages, { isWorking: true, executions: { c: "running" } })).toEqual(["u", "v", "b"]);
+    expect(keptIds(before, messages, { isWorking: true, subagentRuns: { s: run } })).toEqual(["u", "v", "b"]);
+    expect(keptIds(before, messages)).toEqual(["u", "a", "v"]);
+  });
+});

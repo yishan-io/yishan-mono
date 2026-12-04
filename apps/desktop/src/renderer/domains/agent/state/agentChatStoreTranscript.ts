@@ -20,12 +20,13 @@ export function refreshSessionTranscript(session: Draft<AgentChatSessionData>): 
     }
   }
 
-  const subagentRuns = collectSubagentRuns(messages, snapshot.subagentSessionEndedAtMs);
-  const runningSubagents = listRunningSubagents(messages, subagentRuns, snapshot.subagentSessionEndedAtMs);
-  // Most refreshes change nothing here; an unchanged list keeps its identity.
-  if (JSON.stringify(runningSubagents) !== JSON.stringify(snapshot.runningSubagents))
-    session.runningSubagents = runningSubagents;
+  const endedAtMs = snapshot.subagentSessionEndedAtMs;
+  const subagentRuns = keepIfEqual(snapshot.subagentRuns, collectSubagentRuns(messages, endedAtMs));
   session.subagentRuns = castDraft(subagentRuns);
+  session.runningSubagents = keepIfEqual(
+    snapshot.runningSubagents,
+    listRunningSubagents(messages, subagentRuns, endedAtMs),
+  );
   session.rows = castDraft(
     buildTranscriptRows({
       messages,
@@ -33,9 +34,15 @@ export function refreshSessionTranscript(session: Draft<AgentChatSessionData>): 
       isWorking: state === "running" && snapshot.isTurnActive,
       executions: snapshot.toolExecutions,
       subagentRuns,
+      previousRows: snapshot.rows,
     }),
   );
   session.subagentSnapshots = castDraft(
     refreshSubagentSnapshotActivity(snapshot.subagentSnapshots, { ...snapshot, subagentRuns }),
   );
+}
+
+/** Most refreshes change no sub-agent; keeping the old value keeps what depends on it. */
+function keepIfEqual<T>(previous: T, next: T): T {
+  return JSON.stringify(previous) === JSON.stringify(next) ? previous : next;
 }
