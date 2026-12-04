@@ -23,8 +23,7 @@ type SearchRequest struct {
 }
 
 // Search returns the matches of req, best first. The user and org entry
-// directories, and a sandbox's project directory, are synced first, since no
-// watcher follows hand edits there.
+// directories are synced first, since no watcher follows hand edits there.
 func (s *Service) Search(ctx context.Context, req SearchRequest) ([]index.SearchResult, error) {
 	if req.ProjectID != "" && req.OrgID == "" && s.projects != nil {
 		if info, err := s.projects.ResolveProject(ctx, req.ProjectID); err == nil {
@@ -37,9 +36,6 @@ func (s *Service) Search(ctx context.Context, req SearchRequest) ([]index.Search
 	if s.orgsDir != "" && validatePathSegment(req.OrgID) == nil {
 		s.syncEntryDir(s.orgEntryDir(req.OrgID))
 	}
-	if s.sandboxed() && validatePathSegment(req.ProjectID) == nil {
-		s.syncEntryDir(s.sandboxProjectEntryDir(req.ProjectID))
-	}
 	return s.db.SearchMemory(index.SearchInput{
 		Query: req.Query, ProjectID: req.ProjectID, OrgID: req.OrgID, ExcludeUser: req.RemoteHost,
 		IncludeSuperseded: req.IncludeSuperseded, Limit: req.Limit,
@@ -47,7 +43,7 @@ func (s *Service) Search(ctx context.Context, req SearchRequest) ([]index.Search
 }
 
 // Reconcile rebuilds the index from disk: the documents and project entries
-// of refs (a sandbox's project entries instead of theirs), the task
+// of refs, the task
 // documents of taskContexts, and the user and org entries.
 // It also rewrites stale INDEX.md files. It registers taskContexts for the
 // watcher.
@@ -55,7 +51,7 @@ func (s *Service) Reconcile(refs []index.WorkspaceRef, taskContexts []index.Task
 	error) {
 	entryDirs := s.ownEntryDirs()
 	result, err := s.db.Reconcile(index.ReconcileInput{
-		Workspaces: refs, TaskContexts: taskContexts, EntryDirs: entryDirs, SkipContextEntries: s.sandboxed(),
+		Workspaces: refs, TaskContexts: taskContexts, EntryDirs: entryDirs,
 	})
 	if err != nil {
 		return result, err
@@ -63,9 +59,6 @@ func (s *Service) Reconcile(refs []index.WorkspaceRef, taskContexts []index.Task
 	s.registerTaskContexts(taskContexts)
 	logInvalidEntries(result.Invalid)
 	for _, ref := range refs {
-		if s.sandboxed() {
-			break
-		}
 		if contextRoot := index.ResolveContextRoot(ref.WorktreePath); contextRoot != "" {
 			entryDirs = append(entryDirs, index.ProjectEntryDir(contextRoot, ref.ProjectID))
 		}

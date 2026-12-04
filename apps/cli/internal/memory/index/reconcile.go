@@ -110,10 +110,6 @@ type ReconcileInput struct {
 	Workspaces   []WorkspaceRef
 	TaskContexts []TaskContextRef
 	EntryDirs    []EntryDir
-	// SkipContextEntries leaves out the memory/ directories of the
-	// workspaces' context roots: a sandbox keeps its project entries in
-	// EntryDirs.
-	SkipContextEntries bool
 }
 
 // ReconcileResult counts the changed rows. Invalid lists the entry files that
@@ -136,10 +132,8 @@ func scanSources(in ReconcileInput) ([]diskFile, []error, error) {
 		if docs, err := scanContextDir(contextRoot, ref.ProjectID); err == nil {
 			files = append(files, docs...)
 		}
-		if !in.SkipContextEntries {
-			entries, problems := scanEntryDir(ProjectEntryDir(contextRoot, ref.ProjectID))
-			files, invalid = append(files, entries...), append(invalid, problems...)
-		}
+		entries, problems := scanEntryDir(ProjectEntryDir(contextRoot, ref.ProjectID))
+		files, invalid = append(files, entries...), append(invalid, problems...)
 	}
 	for _, dir := range in.EntryDirs {
 		entries, problems := scanEntryDir(dir)

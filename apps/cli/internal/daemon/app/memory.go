@@ -28,7 +28,6 @@ func newMemory(cfg Config, st stores, svc *services, lc *lifecycle) *memory.Serv
 		UserDir:     cfg.Memory.User,
 		LegacyDir:   cfg.Memory.Legacy,
 		OrgsDir:     cfg.Memory.Orgs,
-		ProjectsDir: cfg.Memory.Projects,
 		Projects:    memoryProjects{projects: svc.Projects, workspaces: st.Workspaces, nodeID: cfg.NodeID},
 		Sources:     memorySources(st, svc),
 	})
@@ -46,10 +45,9 @@ func newMemory(cfg Config, st stores, svc *services, lc *lifecycle) *memory.Serv
 
 // MemoryDirs places the memory entry directories; see memory.Deps.
 type MemoryDirs struct {
-	User     string
-	Legacy   string
-	Orgs     string
-	Projects string
+	User   string
+	Legacy string
+	Orgs   string
 }
 
 // memoryProjects resolves a project's org, and its context directory through
