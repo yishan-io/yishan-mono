@@ -43,9 +43,12 @@ type SearchResult struct {
 	DocumentType string  `json:"documentType,omitempty"`
 }
 
-// SearchInput filters a search. An empty ProjectID or OrgID does not
-// restrict that dimension; ExcludeUser leaves out user-scope entries (a remote
-// host session), and superseded entries are left out unless asked for.
+// SearchInput filters a search. An empty ProjectID does not restrict
+// projects. Org entries are restricted to OrgID; with a ProjectID and no
+// OrgID there are none, so a session never sees another org's entries, and
+// with neither every org's entries match. ExcludeUser leaves out user-scope
+// entries (a remote host session), and superseded entries are left out
+// unless asked for.
 type SearchInput struct {
 	Query             string
 	ProjectID         string
@@ -95,9 +98,12 @@ func searchFilter(input SearchInput) (string, []any) {
 		userClause = `0`
 	}
 	orgClause := `m.scope = 'org'`
-	if input.OrgID != "" {
+	switch {
+	case input.OrgID != "":
 		orgClause += ` AND m.org_id = ?`
 		args = append(args, input.OrgID)
+	case input.ProjectID != "":
+		orgClause = `0`
 	}
 	projectClause := `m.scope NOT IN ('user', 'org')`
 	if input.ProjectID != "" {

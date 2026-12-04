@@ -134,12 +134,17 @@ func buildHandler(
 	if err != nil {
 		return nil, nil, err
 	}
+	memoryHome, err := config.HomeDir()
+	if err != nil {
+		return nil, nil, err
+	}
 	database, err := initLocalDatabase(dataDir)
 	if err != nil {
 		return nil, nil, err
 	}
 
 	application, err := app.Bootstrap(app.Config{
+		MemoryHome:             memoryHome,
 		AgentHome:              agentHome,
 		AgentCredentialImport:  piAuthFile,
 		AgentModelNetwork:      true,

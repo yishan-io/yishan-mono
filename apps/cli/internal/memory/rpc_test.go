@@ -14,11 +14,9 @@ import (
 
 func newMemoryConfigRouter(t *testing.T, store preferences.Store) (*Service, *rpc.Router) {
 	t.Helper()
-	mem, err := NewService(
-		filepath.Join(t.TempDir(), "memory.db"),
-		Config{Model: "before"},
-		store,
-	)
+	mem, err := NewService(Deps{
+		DBPath: filepath.Join(t.TempDir(), "memory.db"), Config: Config{Model: "before"}, Preferences: store,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

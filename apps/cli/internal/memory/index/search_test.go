@@ -259,6 +259,7 @@ func TestSearchMemory_FiltersByScope(t *testing.T) {
 			"/p1/memory/a.md", "/p1/doc.md"}},
 		{"history", SearchInput{ProjectID: "p1", OrgID: "o9", ExcludeUser: true, IncludeSuperseded: true},
 			[]string{"/p1/memory/a.md", "/p1/memory/old.md", "/p1/doc.md"}},
+		{"project without org", SearchInput{ProjectID: "p1"}, []string{"/u/a.md", "/p1/memory/a.md", "/p1/doc.md"}},
 	}
 	for _, tc := range cases {
 		tc.input.Query = "zinnia"

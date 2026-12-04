@@ -1,0 +1,176 @@
+package memory
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"strings"
+	"sync"
+
+	"github.com/rs/zerolog/log"
+
+	"yishan/apps/cli/internal/memory/entry"
+	"yishan/apps/cli/internal/memory/index"
+)
+
+// SaveRequest creates or replaces one entry. An empty Slug creates a new
+// entry named after the title; a Slug that exists replaces that entry and
+// keeps its created date and status, and a new Slug creates it under that
+// name.
+type SaveRequest struct {
+	Target Target
+	Slug   string
+	Type   entry.Type
+	Title  string
+	Body   string
+	Source string
+	Pinned bool
+}
+
+// List returns the entries of t sorted by slug, active ones only unless
+// includeSuperseded is set. Files that break the format are logged and left
+// out.
+func (s *Service) List(ctx context.Context, t Target, includeSuperseded bool) ([]entry.Entry, error) {
+	dir, err := s.entryDir(ctx, t)
+	if err != nil {
+		return nil, err
+	}
+	entries, problems := entry.LoadAll(dir.Dir)
+	logInvalidEntries(problems)
+	if includeSuperseded {
+		return entries, nil
+	}
+	active := entries[:0]
+	for _, e := range entries {
+		if e.Status == entry.StatusActive {
+			active = append(active, e)
+		}
+	}
+	return active, nil
+}
+
+// Get returns one entry of t.
+func (s *Service) Get(ctx context.Context, t Target, slug string) (entry.Entry, error) {
+	dir, err := s.entryDir(ctx, t)
+	if err != nil {
+		return entry.Entry{}, err
+	}
+	return entry.Load(dir.Dir, slug)
+}
+
+// Save creates or replaces one entry and returns it as written.
+func (s *Service) Save(ctx context.Context, req SaveRequest) (entry.Entry, error) {
+	dir, err := s.entryDir(ctx, req.Target)
+	if err != nil {
+		return entry.Entry{}, err
+	}
+	defer s.lockDir(dir.Dir)()
+	today := s.today()
+	saved := entry.Entry{
+		Slug: req.Slug, Type: req.Type, Title: req.Title, Created: today, Updated: today, Source: req.Source,
+		Status: entry.StatusActive, Pinned: req.Pinned, Body: strings.TrimSpace(req.Body),
+	}
+	existing, err := entry.Load(dir.Dir, req.Slug)
+	switch {
+	case err == nil:
+		saved.Created, saved.Status, saved.SupersededBy = existing.Created, existing.Status, existing.SupersededBy
+	case req.Slug == "":
+		saved.Slug = entry.UniqueSlug(entry.Slugify(req.Title), func(slug string) bool {
+			return fileExists(entry.Path(dir.Dir, slug))
+		})
+	case !errors.Is(err, entry.ErrNotFound):
+		return entry.Entry{}, err
+	}
+	if err := s.writeEntry(dir, saved); err != nil {
+		return entry.Entry{}, err
+	}
+	return saved, nil
+}
+
+// Supersede marks slug as replaced by the active entry by of the same target.
+func (s *Service) Supersede(ctx context.Context, t Target, slug string, by string) (entry.Entry, error) {
+	dir, err := s.entryDir(ctx, t)
+	if err != nil {
+		return entry.Entry{}, err
+	}
+	defer s.lockDir(dir.Dir)()
+	replaced, err := entry.Load(dir.Dir, slug)
+	if err != nil {
+		return entry.Entry{}, err
+	}
+	replacement, err := entry.Load(dir.Dir, by)
+	if err != nil {
+		return entry.Entry{}, err
+	}
+	if replacement.Slug == replaced.Slug || replacement.Status != entry.StatusActive {
+		return entry.Entry{}, fmt.Errorf("%w: %s must be another active entry", ErrSupersede, by)
+	}
+	replaced.Status, replaced.SupersededBy, replaced.Updated = entry.StatusSuperseded, by, s.today()
+	if err := s.writeEntry(dir, replaced); err != nil {
+		return entry.Entry{}, err
+	}
+	return replaced, nil
+}
+
+// Delete removes one entry of t.
+func (s *Service) Delete(ctx context.Context, t Target, slug string) error {
+	dir, err := s.entryDir(ctx, t)
+	if err != nil {
+		return err
+	}
+	defer s.lockDir(dir.Dir)()
+	if err := entry.Remove(dir.Dir, slug); err != nil {
+		return err
+	}
+	s.refreshDirIndex(dir)
+	return s.db.DeleteByPath(entry.Path(dir.Dir, slug))
+}
+
+// writeEntry writes e, then brings INDEX.md and the search index up to date.
+// The caller holds the directory lock.
+func (s *Service) writeEntry(dir index.EntryDir, e entry.Entry) error {
+	if err := entry.Save(dir.Dir, e); err != nil {
+		return err
+	}
+	s.refreshDirIndex(dir)
+	return s.db.IndexEntryFile(entry.Path(dir.Dir, e.Slug), dir)
+}
+
+// refreshDirIndex rewrites INDEX.md of dir when the directory exists. A
+// failure is logged: the entry files stay the source of truth. The caller
+// holds the directory lock.
+func (s *Service) refreshDirIndex(dir index.EntryDir) {
+	if !fileExists(dir.Dir) {
+		return
+	}
+	entries, problems := entry.LoadAll(dir.Dir)
+	logInvalidEntries(problems)
+	if err := entry.WriteIndex(dir.Dir, entries); err != nil {
+		log.Warn().Err(err).Str("dir", dir.Dir).Msg("memory INDEX.md update failed")
+	}
+}
+
+// lockDir locks the memory directory dir and returns its unlock.
+func (s *Service) lockDir(dir string) func() {
+	value, _ := s.dirLocks.LoadOrStore(dir, &sync.Mutex{})
+	mu := value.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
+}
+
+func (s *Service) today() string {
+	return s.now().Format(entry.DateLayout)
+}
+
+func fileExists(path string) bool {
+	_, err := os.Lstat(path)
+	return !errors.Is(err, fs.ErrNotExist)
+}
+
+func logInvalidEntries(problems []error) {
+	for _, problem := range problems {
+		log.Warn().Err(problem).Msg("memory entry file skipped")
+	}
+}

@@ -1,13 +1,11 @@
 package memory
 
 import (
-	"context"
 	"fmt"
 	"path/filepath"
 	"strings"
 	"sync"
-
-	"github.com/rs/zerolog/log"
+	"time"
 
 	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/preferences"
@@ -20,33 +18,55 @@ type Config struct {
 	Model   string
 }
 
-// Service is the application facade for the memory workflows: index storage
-// (index.DB) and the reconciliation and search entry points.
+// Deps are the dependencies of the memory service.
+type Deps struct {
+	DBPath string
+	Config Config
+	// Preferences persists configuration changes; nil keeps them in memory.
+	Preferences preferences.Store
+	// HomeDir is the Yishan home; user and org memory live under it.
+	HomeDir string
+	// Projects resolves a project's org and context directory. Without it the
+	// project scope is unavailable.
+	Projects ProjectResolver
+	// Now dates entries; nil means time.Now.
+	Now func() time.Time
+}
+
+// Service is the only writer of memory entries. It owns the entry files of
+// every scope, their INDEX.md files and the search index (index.DB), and it
+// serializes the writes to each memory directory.
 type Service struct {
-	// preferences persists configuration changes; nil keeps them in memory.
 	preferences preferences.Store
 	db          *index.DB
+	homeDir     string
+	projects    ProjectResolver
+	now         func() time.Time
 
 	configMu sync.RWMutex
 	config   Config
+
+	// dirLocks serializes writes per memory directory.
+	// key: directory path  value: *sync.Mutex
+	dirLocks sync.Map
 
 	taskContextsMu sync.RWMutex
 	taskContexts   map[string]index.TaskContextRef
 }
 
-func NewService(dbPath string, config Config, preferences preferences.Store) (*Service, error) {
-	db, err := index.Open(dbPath)
+func NewService(deps Deps) (*Service, error) {
+	db, err := index.Open(deps.DBPath)
 	if err != nil {
 		return nil, fmt.Errorf("open memory db: %w", err)
 	}
-
-	svc := &Service{
-		db:           db,
-		config:       config,
-		taskContexts: make(map[string]index.TaskContextRef),
-		preferences:  preferences,
+	now := deps.Now
+	if now == nil {
+		now = time.Now
 	}
-	return svc, nil
+	return &Service{
+		preferences: deps.Preferences, db: db, homeDir: deps.HomeDir, projects: deps.Projects, now: now,
+		config: deps.Config, taskContexts: make(map[string]index.TaskContextRef),
+	}, nil
 }
 
 func (s *Service) Close() error {
@@ -65,38 +85,6 @@ func (s *Service) UpdateConfig(cfg Config) {
 	s.config = cfg
 }
 
-// ReconcileWithTaskContexts refreshes existing Memory roots and registered Local Task contexts.
-func (s *Service) ReconcileWithTaskContexts(
-	refs []index.WorkspaceRef,
-	taskContexts []index.TaskContextRef,
-) (index.ReconcileResult, error) {
-	result, err := s.db.Reconcile(index.ReconcileInput{Workspaces: refs, TaskContexts: taskContexts})
-	if err != nil {
-		return index.ReconcileResult{}, err
-	}
-	s.registerTaskContexts(taskContexts)
-	log.Debug().
-		Int("inserted", result.Inserted).
-		Int("updated", result.Updated).
-		Int("deleted", result.Deleted).
-		Msg("memory index reconciled")
-	return result, nil
-}
-
-func (s *Service) Search(
-	ctx context.Context,
-	query string,
-	projectID string,
-	limit int,
-) ([]index.SearchResult, error) {
-	_ = ctx
-	return s.db.SearchMemory(index.SearchInput{
-		Query:     query,
-		ProjectID: projectID,
-		Limit:     limit,
-	})
-}
-
 // OnFileChanged re-indexes a single file. worktreePath is the git worktree
 // directory; the canonical context root is resolved internally.
 func (s *Service) OnFileChanged(filePath string, worktreePath string, projectID string) error {
@@ -105,7 +93,7 @@ func (s *Service) OnFileChanged(filePath string, worktreePath string, projectID 
 	}
 	contextRoot := index.ResolveContextRoot(worktreePath)
 	if index.IsEntryPath(filePath, contextRoot) {
-		return s.db.IndexEntryFile(filePath, index.ProjectEntryDir(contextRoot, projectID))
+		return s.onEntryFileChanged(filePath, index.ProjectEntryDir(contextRoot, projectID))
 	}
 	if index.IsTopLevelTaskContextPath(filePath, contextRoot) || s.isManagedTaskContextPath(filePath) ||
 		!shouldIndexPath(filePath) {

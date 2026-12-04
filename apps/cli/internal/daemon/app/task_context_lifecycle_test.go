@@ -39,7 +39,7 @@ func TestBootstrap_RegistersPersistedTaskContextsAfterWorkspaceHydration(t *test
 	)
 	deadline := time.Now().Add(2 * time.Second)
 	for {
-		results, err := app.svc.Memory.Search(context.Background(), "lifecycle registration phrase", "", 10)
+		results, err := app.svc.Memory.Search(context.Background(), lifecycleSearch)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -113,7 +113,7 @@ func closeWorkspaceAndWait(t *testing.T, app *App, database *sql.DB, workspaceID
 
 func assertTaskContextResultCount(t *testing.T, service *memory.Service, expected int) {
 	t.Helper()
-	results, err := service.Search(context.Background(), "lifecycle registration phrase", "", 10)
+	results, err := service.Search(context.Background(), lifecycleSearch)
 	if err != nil || len(results) != expected {
 		t.Fatalf("Task Context search results = %#v, %v, want %d", results, err, expected)
 	}
@@ -193,7 +193,7 @@ func TestWorkspaceCreate_RegistersProjectTaskThroughCreateLifecycle(t *testing.T
 		if err := app.svc.Memory.OnFileChanged(planPath, "", "project-1"); err != nil {
 			t.Fatalf("incremental index: %v", err)
 		}
-		results, searchErr := app.svc.Memory.Search(context.Background(), "lifecycle registration phrase", "", 10)
+		results, searchErr := app.svc.Memory.Search(context.Background(), lifecycleSearch)
 		if searchErr != nil {
 			t.Fatalf("search: %v", searchErr)
 		}
@@ -265,7 +265,7 @@ func initTaskContextGitRepository(t *testing.T, root string) {
 
 func assertTaskContextSearchTitle(t *testing.T, service *memory.Service, query string, wantTitle string) {
 	t.Helper()
-	results, err := service.Search(context.Background(), query, "", 10)
+	results, err := service.Search(context.Background(), memory.SearchRequest{Query: query, Limit: 10})
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}
@@ -351,7 +351,7 @@ func assertIncrementalTaskContextAttribution(
 	if err := service.OnFileChanged(planPath, worktree, "project-1"); err != nil {
 		t.Fatalf("incremental index: %v", err)
 	}
-	results, err := service.Search(context.Background(), "lifecycle registration phrase", "", 10)
+	results, err := service.Search(context.Background(), lifecycleSearch)
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}
@@ -359,3 +359,6 @@ func assertIncrementalTaskContextAttribution(
 		t.Fatalf("incremental result = %#v, want attributed task %q", results, taskID)
 	}
 }
+
+// lifecycleSearch finds the phrase the lifecycle tests write.
+var lifecycleSearch = memory.SearchRequest{Query: "lifecycle registration phrase", Limit: 10}

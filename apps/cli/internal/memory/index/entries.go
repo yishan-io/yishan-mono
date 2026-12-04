@@ -97,3 +97,41 @@ func (db *DB) IndexEntryFile(path string, dir EntryDir) error {
 func IsEntryPath(path string, contextRoot string) bool {
 	return contextRoot != "" && filepath.Dir(filepath.Clean(path)) == filepath.Join(contextRoot, EntryDirName)
 }
+
+// ReconcileEntryDir makes the index rows of one entry directory match its
+// files, without touching rows of other directories.
+func (db *DB) ReconcileEntryDir(dir EntryDir) (ReconcileResult, error) {
+	files, invalid := scanEntryDir(dir)
+	dbPaths, err := db.pathsUnder(dir.Dir, SourceEntry)
+	if err != nil {
+		return ReconcileResult{}, fmt.Errorf("read indexed entries of %s: %w", dir.Dir, err)
+	}
+	result, diskPaths, err := db.reconcileDiskFiles(files)
+	result.Invalid = invalid
+	if err != nil {
+		return result, err
+	}
+	err = db.deleteMissingFiles(dbPaths, diskPaths, &result)
+	return result, err
+}
+
+// pathsUnder lists the indexed paths of one source found under projectPath.
+func (db *DB) pathsUnder(projectPath string, source string) ([]string, error) {
+	db.mu.RLock()
+	defer db.mu.RUnlock()
+	rows, err := db.conn.Query(`SELECT path FROM memory_files WHERE project_path = ? AND source = ?`,
+		projectPath, source)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var paths []string
+	for rows.Next() {
+		var path string
+		if err := rows.Scan(&path); err != nil {
+			return nil, err
+		}
+		paths = append(paths, path)
+	}
+	return paths, rows.Err()
+}
