@@ -74,8 +74,8 @@ describe("agentChatSubagentCommands subagent helpers", () => {
     await cancelSubagentRun({
       tabId: "parent-tab",
       sessionId: "parent-session",
-      rowKey: "agent-1",
-      agentId: "agent-1",
+      childSessionId: "agent-1",
+      agentName: "Builder",
     });
 
     expect(mocks.send).toHaveBeenCalledTimes(1);
@@ -99,8 +99,7 @@ describe("agentChatSubagentCommands subagent helpers", () => {
     await cancelSubagentRun({
       tabId: "parent-tab-running",
       sessionId: "parent-session-running",
-      rowKey: "agent-running",
-      agentId: "agent-running",
+      childSessionId: "agent-running",
       agentName: "Builder",
     });
 
@@ -120,42 +119,6 @@ describe("agentChatSubagentCommands subagent helpers", () => {
           "The user cancelled sub-agent Builder. Do not retry that sub-agent. Continue without it and explain any missing work if needed.",
         streamingBehavior: "steer",
       },
-    });
-  });
-
-  it("prefers child session ids as the stop target when available", async () => {
-    agentChatStore.getState().initSession("parent-tab-child", "parent-session-child");
-
-    await cancelSubagentRun({
-      tabId: "parent-tab-child",
-      sessionId: "parent-session-child",
-      rowKey: "child-session-1",
-      agentId: "agent-1",
-      childSessionId: "child-session-1",
-    });
-
-    expect(mocks.send).toHaveBeenCalledWith({
-      sessionId: "parent-session-child",
-      command: {
-        type: "prompt",
-        message: "/agent-stop child-session-1",
-        streamingBehavior: undefined,
-      },
-    });
-  });
-
-  it("surfaces an explicit failure instead of a silent no-op when no live run id is available", async () => {
-    agentChatStore.getState().initSession("parent-tab-missing", "parent-session-missing");
-
-    await cancelSubagentRun({
-      tabId: "parent-tab-missing",
-      sessionId: "parent-session-missing",
-      rowKey: "tool-call-1",
-    });
-
-    expect(mocks.send).not.toHaveBeenCalled();
-    expect(agentChatStore.getState().sessionsByTabId["parent-tab-missing"]?.subagentCancelStates).toEqual({
-      "tool-call-1": { status: "failed", reason: "missing" },
     });
   });
 
@@ -182,16 +145,14 @@ describe("agentChatSubagentCommands subagent helpers", () => {
     const cancelPromise = cancelSubagentRun({
       tabId: "parent-tab-stuck",
       sessionId: "parent-session-stuck",
-      rowKey: "child-session-stuck",
-      agentId: "agent-stuck",
-      agentName: "Builder",
       childSessionId: "child-session-stuck",
+      agentName: "Builder",
     });
     await vi.advanceTimersByTimeAsync(5_000);
     await cancelPromise;
 
     expect(agentChatStore.getState().sessionsByTabId["parent-tab-stuck"]?.subagentCancelStates).toEqual({
-      "child-session-stuck": { status: "failed", reason: "timeout" },
+      "child-session-stuck": { status: "failed" },
     });
     vi.useRealTimers();
   });
@@ -219,10 +180,8 @@ describe("agentChatSubagentCommands subagent helpers", () => {
     const cancelPromise = cancelSubagentRun({
       tabId: "parent-tab-confirmed",
       sessionId: "parent-session-confirmed",
-      rowKey: "child-session-cancel",
-      agentId: "agent-cancel",
-      agentName: "Builder",
       childSessionId: "child-session-cancel",
+      agentName: "Builder",
     });
 
     // The extension force-settles the hung run and writes the terminal entry.
@@ -250,93 +209,6 @@ describe("agentChatSubagentCommands subagent helpers", () => {
     await cancelPromise;
 
     expect(agentChatStore.getState().sessionsByTabId["parent-tab-confirmed"]?.subagentCancelStates).toEqual({});
-    vi.useRealTimers();
-  });
-
-  it("does not confirm cancel while a pending row has been replaced by its lifecycle row", async () => {
-    vi.useFakeTimers();
-    agentChatStore.getState().initSession("tab-cancel-replace", "session-cancel-replace");
-    agentChatStore.getState().appendMessage("tab-cancel-replace", {
-      id: "assistant-agent",
-      role: "assistant",
-      content: [
-        {
-          type: "toolCall",
-          id: "tool-agent-1",
-          name: "Agent",
-          arguments: { agent: "Builder", prompt: "build the row" },
-        },
-      ],
-    });
-
-    const cancelPromise = cancelSubagentRun({
-      tabId: "tab-cancel-replace",
-      sessionId: "session-cancel-replace",
-      rowKey: "tool-agent-1",
-      agentId: "agent-1",
-      agentName: "Builder",
-    });
-    // Flush the send chain so the confirmation wait is armed before the
-    // lifecycle entry arrives.
-    await Promise.resolve();
-    await Promise.resolve();
-
-    // The lifecycle started entry replaces the pending tool-call row with a
-    // lifecycle row carrying the same agentId — the run is still alive, so the
-    // cancel must stay in-flight instead of being confirmed.
-    handleAgentPiEvent({
-      sessionId: "session-cancel-replace",
-      tabId: "tab-cancel-replace",
-      workspaceId: "workspace-1",
-      event: {
-        type: "message_end",
-        message: {
-          id: "started-entry",
-          role: "custom",
-          customType: "pi-subagent-child",
-          content: "",
-          details: {
-            event: "started",
-            agentId: "agent-1",
-            agentName: "Builder",
-            childSessionId: "child-session-1",
-            parentToolCallId: "tool-agent-1",
-            summary: "build the row",
-          },
-        },
-      },
-    });
-    expect(agentChatStore.getState().sessionsByTabId["tab-cancel-replace"]?.subagentCancelStates).toEqual({
-      "tool-agent-1": { status: "cancelling" },
-    });
-
-    // The terminal entry removes the replacement row; only now is the cancel
-    // confirmed and the feedback cleared.
-    handleAgentPiEvent({
-      sessionId: "session-cancel-replace",
-      tabId: "tab-cancel-replace",
-      workspaceId: "workspace-1",
-      event: {
-        type: "message_end",
-        message: {
-          id: "completed-entry",
-          role: "custom",
-          customType: "pi-subagent-child",
-          content: "",
-          details: {
-            event: "completed",
-            agentId: "agent-1",
-            agentName: "Builder",
-            childSessionId: "child-session-1",
-            parentToolCallId: "tool-agent-1",
-            status: "cancelled",
-          },
-        },
-      },
-    });
-    await cancelPromise;
-
-    expect(agentChatStore.getState().sessionsByTabId["tab-cancel-replace"]?.subagentCancelStates).toEqual({});
     vi.useRealTimers();
   });
 });

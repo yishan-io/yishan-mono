@@ -189,7 +189,6 @@
         "running": "Running"
       },
       "cancelling": "Cancelling sub-agent…",
-      "noLiveRun": "No live run to cancel",
       "cancelFailed": "Unable to interrupt sub-agent; click to retry",
       "cancel": "Cancel sub-agent"
     },

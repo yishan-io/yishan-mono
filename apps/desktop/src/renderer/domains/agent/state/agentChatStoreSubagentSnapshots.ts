@@ -60,9 +60,6 @@ export function createSubagentSnapshotActions(
         parent.subagentSnapshots = castDraft(
           composeSubagentSnapshots(owned, parent.subagentSnapshots, parent, metadata),
         );
-        parent.subagentLiveTranscripts = Object.fromEntries(
-          Object.entries(parent.subagentSnapshots).map(([id, snapshot]) => [id, snapshot.messages]),
-        );
         synchronizeSubagentSnapshotDetails(state.sessionsByTabId, parent);
         for (const target of options.detailTargets ?? []) {
           if (target.subagentParentSessionId && target.subagentParentSessionId !== parent.sessionId) continue;

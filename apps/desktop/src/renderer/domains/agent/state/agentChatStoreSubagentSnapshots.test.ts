@@ -25,7 +25,6 @@ describe("parent snapshot cache", () => {
     const messages = Array.from({ length: 101 }, (_, i) => message(`m${i}`));
     agentChatStore.getState().setSubagentLiveTranscripts("parent", { child: messages });
     const snapshot = childSnapshot();
-    expect(snapshot.messages).toBe(parent().subagentLiveTranscripts.child);
     expect(snapshot.messages).toHaveLength(100);
     expect(snapshot.rows.some((row) => row.kind === "turn" && row.isWorking)).toBe(false);
     expect(snapshot.activity).toBe("unknown");
@@ -210,7 +209,6 @@ describe("detail lifecycle synchronization (slice C)", () => {
     const previous = detail();
     agentChatStore.getState().setSubagentLiveTranscripts("parent", {});
     expect(parent().subagentSnapshots).toEqual({});
-    expect(parent().subagentLiveTranscripts).toEqual({});
     expect(detail().messages).toBe(previous.messages);
     expect(detail()).toMatchObject({ state: "idle", isTurnActive: false });
     expect(detail().rows.some((row) => row.kind === "turn" && row.isWorking)).toBe(false);

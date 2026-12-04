@@ -696,11 +696,13 @@ describe("agentChatPiEventHandler.handleAgentPiEvent", () => {
       });
     }).not.toThrow();
 
-    expect(agentChatStore.getState().sessionsByTabId["parent-tab-malformed-live"]?.subagentLiveTranscripts).toEqual({
-      "child-session-malformed-live": [
-        { id: "malformed-content", role: "custom", content: "" },
-        { id: "omitted-content", role: "assistant", content: "" },
-      ],
+    expect(agentChatStore.getState().sessionsByTabId["parent-tab-malformed-live"]?.subagentSnapshots).toMatchObject({
+      "child-session-malformed-live": {
+        messages: [
+          { id: "malformed-content", role: "custom", content: "" },
+          { id: "omitted-content", role: "assistant", content: "" },
+        ],
+      },
     });
   });
 

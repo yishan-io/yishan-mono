@@ -183,7 +183,6 @@
         "running": "运行中"
       },
       "cancelling": "正在取消子代理…",
-      "noLiveRun": "没有可取消的运行",
       "cancelFailed": "无法中断子代理，点击重试",
       "cancel": "取消子代理"
     },

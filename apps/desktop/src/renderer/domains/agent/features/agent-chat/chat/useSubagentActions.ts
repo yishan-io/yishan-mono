@@ -27,9 +27,8 @@ export function useSubagentActions(tabId: string) {
   };
 
   const handleCancelSubagent = async (subagent: RunningSubagent) => {
-    if (!sessionId) return;
-    const { rowId: rowKey, agentId, agentName, childSessionId } = subagent;
-    await cancelSubagentRun({ tabId, sessionId, rowKey, agentId, agentName, childSessionId });
+    const { agentName, childSessionId } = subagent;
+    if (sessionId && childSessionId) await cancelSubagentRun({ tabId, sessionId, childSessionId, agentName });
   };
 
   return { runningSubagents, subagentCancelStates, handleOpenSubagent, handleCancelSubagent };

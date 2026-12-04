@@ -54,7 +54,6 @@ export type AgentChatSessionData = {
   pendingUiAutoResponse: AgentPendingUiAutoResponse | null;
   runningSubagents: RunningSubagent[];
   subagentProgressTargets: AgentSubagentProgressTarget[];
-  subagentLiveTranscripts: Record<string, AgentMessage[]>;
   subagentSnapshots: Record<string, SubagentSnapshot>;
   subagentSnapshotBinding: { parentSessionId: string; childSessionId: string } | null;
   subagentCancelStates: Record<string, AgentSubagentCancelState>;
@@ -92,7 +91,6 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     pendingUiAutoResponse: null,
     runningSubagents: [],
     subagentProgressTargets: [],
-    subagentLiveTranscripts: {},
     subagentSnapshots: {},
     subagentSnapshotBinding: null,
     subagentCancelStates: {},

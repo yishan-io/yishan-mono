@@ -1,6 +1,6 @@
 import { Box, IconButton, Paper, Tooltip, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import { LuBot, LuLoaderCircle, LuRefreshCw, LuTriangleAlert, LuX } from "react-icons/lu";
+import { LuBot, LuLoaderCircle, LuRefreshCw, LuX } from "react-icons/lu";
 import type { RunningSubagent } from "../../../chat/subagentRuns";
 import type { AgentSubagentCancelState } from "../../../chat/types";
 
@@ -102,7 +102,7 @@ export function SubagentRow({ subagent, cancelState, onOpen, onCancel }: Props) 
           <span>
             <IconButton
               aria-label={t("agentChat.subagent.cancelNamed", { name: subagent.agentName })}
-              disabled={isCancelUnavailable(cancelState)}
+              disabled={cancelState?.status === "cancelling"}
               onClick={(event) => {
                 event.stopPropagation();
                 void onCancel(subagent);
@@ -129,8 +129,6 @@ export function SubagentRow({ subagent, cancelState, onOpen, onCancel }: Props) 
                 >
                   <LuLoaderCircle size={14} />
                 </Box>
-              ) : cancelState?.status === "failed" && cancelState.reason === "missing" ? (
-                <LuTriangleAlert size={14} aria-hidden />
               ) : cancelState?.status === "failed" ? (
                 <LuRefreshCw size={14} aria-hidden />
               ) : (
@@ -144,12 +142,7 @@ export function SubagentRow({ subagent, cancelState, onOpen, onCancel }: Props) 
   );
 }
 
-function isCancelUnavailable(cancelState: AgentSubagentCancelState | undefined): boolean {
-  return cancelState?.status === "cancelling" || cancelState?.reason === "missing";
-}
-
 function cancelFeedbackKey(cancelState: AgentSubagentCancelState | undefined): string {
   if (cancelState?.status === "cancelling") return "agentChat.subagent.cancelling";
-  if (cancelState?.status !== "failed") return "agentChat.subagent.cancel";
-  return cancelState.reason === "missing" ? "agentChat.subagent.noLiveRun" : "agentChat.subagent.cancelFailed";
+  return cancelState?.status === "failed" ? "agentChat.subagent.cancelFailed" : "agentChat.subagent.cancel";
 }

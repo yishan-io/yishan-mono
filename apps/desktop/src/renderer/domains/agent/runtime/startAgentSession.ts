@@ -33,7 +33,7 @@ export async function startAgentChatSession(sessionId: string): Promise<void> {
       cachedActivity !== "interrupted" &&
       parentSession?.state !== "error" &&
       Boolean(
-        parentSession?.subagentLiveTranscripts[sessionId] ||
+        parentSession?.subagentSnapshots[sessionId] ||
           parentSession?.subagentProgressTargets.some((target) => target.childSessionId === sessionId),
       );
 

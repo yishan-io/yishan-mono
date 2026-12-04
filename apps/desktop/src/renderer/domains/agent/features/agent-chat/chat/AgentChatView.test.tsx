@@ -74,12 +74,12 @@ const mocked = vi.hoisted(() => {
       // parent session, so no Pi session is started.
       if (chat.view === "subagent" && chat.parentSessionId) {
         const parentSession = agentChatStore.getState().sessionsByTabId[chat.parentSessionId];
-        const initialMessages = parentSession?.subagentLiveTranscripts[sessionId] ?? [];
+        const initialMessages = parentSession?.subagentSnapshots[sessionId]?.messages ?? [];
         const isChildFinished = parentSession?.subagentRuns[sessionId]?.isComplete;
         const isParentTrackingChild =
           !isChildFinished &&
           Boolean(
-            parentSession?.subagentLiveTranscripts[sessionId] ||
+            parentSession?.subagentSnapshots[sessionId] ||
               parentSession?.subagentProgressTargets.some((target) => target.childSessionId === sessionId),
           );
         if (isParentTrackingChild) {
@@ -1117,8 +1117,6 @@ describe("AgentChatView", () => {
     expect(mocked.cancelSubagentRun).toHaveBeenCalledWith({
       tabId: "tab-1",
       sessionId: "session-1",
-      rowKey: "child-session-1",
-      agentId: "agent-1",
       agentName: "Builder",
       childSessionId: "child-session-1",
     });

@@ -339,7 +339,7 @@ describe("agentChatStore", () => {
 
       agentChatStore.getState().setSubagentLiveTranscripts(tabId, transcripts);
 
-      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentLiveTranscripts ?? {};
+      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentSnapshots ?? {};
       const childIds = Object.keys(stored);
 
       // Only MAX_SUBAGENT_CHILDREN retained (newest by sorted key order).
@@ -347,7 +347,7 @@ describe("agentChatStore", () => {
 
       // Each retained child keeps its messages (all 100 each are within per-child budget).
       for (const childId of childIds) {
-        expect(stored[childId]?.length).toBeLessThanOrEqual(MSG_PER_CHILD);
+        expect(stored[childId]?.messages.length).toBeLessThanOrEqual(MSG_PER_CHILD);
       }
     });
 
@@ -361,7 +361,7 @@ describe("agentChatStore", () => {
         "child-b": [makeMessage("b-msg-1")],
       });
 
-      expect(Object.keys(agentChatStore.getState().sessionsByTabId[tabId]?.subagentLiveTranscripts ?? {})).toEqual([
+      expect(Object.keys(agentChatStore.getState().sessionsByTabId[tabId]?.subagentSnapshots ?? {})).toEqual([
         "child-a",
         "child-b",
       ]);
@@ -371,7 +371,7 @@ describe("agentChatStore", () => {
         "child-c": [makeMessage("c-msg-1")],
       });
 
-      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentLiveTranscripts ?? {};
+      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentSnapshots ?? {};
       expect(Object.keys(stored)).toEqual(["child-c"]);
       expect(stored["child-a"]).toBeUndefined();
       expect(stored["child-b"]).toBeUndefined();
@@ -387,8 +387,8 @@ describe("agentChatStore", () => {
         "child-large": [makeMessage("large-child-msg", contentSize)],
       });
 
-      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentLiveTranscripts ?? {};
-      const content = stored["child-large"]?.[0]?.content;
+      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentSnapshots ?? {};
+      const content = stored["child-large"]?.messages[0]?.content;
       if (!Array.isArray(content)) throw new Error("expected array");
       if (content[0]?.type !== "text") throw new Error("expected text block");
 
@@ -402,7 +402,7 @@ describe("agentChatStore", () => {
 
       agentChatStore.getState().setSubagentLiveTranscripts(tabId, {});
 
-      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentLiveTranscripts ?? {};
+      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentSnapshots ?? {};
       expect(stored).toEqual({});
     });
   });
@@ -479,11 +479,9 @@ describe("agentChatStore", () => {
         "child-session-1": { status: "cancelling" },
       });
 
-      agentChatStore
-        .getState()
-        .setSubagentCancelState(tabId, "child-session-1", { status: "failed", reason: "timeout" });
+      agentChatStore.getState().setSubagentCancelState(tabId, "child-session-1", { status: "failed" });
       expect(agentChatStore.getState().sessionsByTabId[tabId]?.subagentCancelStates).toEqual({
-        "child-session-1": { status: "failed", reason: "timeout" },
+        "child-session-1": { status: "failed" },
       });
 
       agentChatStore.getState().clearSubagentCancelState(tabId, "child-session-1");
@@ -555,6 +553,7 @@ describe("agentChatStore", () => {
       const tabId = "tab-background-subagent";
       agentChatStore.getState().initSession(tabId, "session-background-subagent");
 
+      agentChatStore.getState().setSessionState(tabId, "running");
       agentChatStore.getState().appendMessage(tabId, {
         id: "assistant-agent-call",
         role: "assistant",
