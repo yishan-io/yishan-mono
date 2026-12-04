@@ -86,8 +86,8 @@ func TestLoadKeyNeverReplacesAKeyThatEncryptedCredentials(t *testing.T) {
 	ring.getErr = errors.New("keychain is locked")
 	opts := keyOptions(t, ring)
 	opts.HasSealed = true
-	if _, _, err := LoadKey(opts); err == nil {
-		t.Fatal("a new key was made while encrypted credentials exist")
+	if _, _, err := LoadKey(opts); !errors.Is(err, ErrKeyMissing) {
+		t.Fatalf("a new key was made while encrypted credentials exist: %v", err)
 	}
 	if _, err := os.Stat(opts.FilePath); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("a key file was written: %v", err)
@@ -104,5 +104,14 @@ func TestLoadKeyUsesTheFileWhenTheKeyringCannotStore(t *testing.T) {
 	_, source, err = LoadKey(keyOptions(t, nil))
 	if err != nil || source != KeySourceFile {
 		t.Fatalf("without a keyring: %s, %v", source, err)
+	}
+}
+
+func TestLoadKeyWithoutAKeyringReplacesALostKeyFile(t *testing.T) {
+	opts := keyOptions(t, nil)
+	opts.HasSealed = true
+	key, source, err := LoadKey(opts)
+	if err != nil || source != KeySourceFile || len(key) != KeySize {
+		t.Fatalf("key = %d bytes, %s, %v", len(key), source, err)
 	}
 }

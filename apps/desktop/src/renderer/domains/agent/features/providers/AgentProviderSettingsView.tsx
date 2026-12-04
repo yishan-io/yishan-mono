@@ -6,6 +6,7 @@ import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { type ComponentProps, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -80,7 +81,7 @@ export function AgentProviderSettingsView() {
   const [credentialTarget, setCredentialTarget] = useState<CredentialTarget | null>(null);
   const [removeTarget, setRemoveTarget] = useState<ProviderCredential | null>(null);
 
-  const { data: providers, isLoading, isError } = useQuery(providerQueries.list(useQueryScope()));
+  const { data: providers, isLoading, error } = useQuery(providerQueries.list(useQueryScope()));
 
   return (
     <Box>
@@ -100,8 +101,10 @@ export function AgentProviderSettingsView() {
         }
       />
       <SettingsCard>
-        {isError ? (
-          <Alert severity="error">{t("settings.providers.loadError")}</Alert>
+        {error ? (
+          <Alert severity="error">
+            {t("settings.providers.loadError")} {getErrorMessage(error)}
+          </Alert>
         ) : providers && providers.length === 0 ? (
           <Typography variant="body2" sx={{ color: "text.secondary", py: 1 }}>
             {t("settings.providers.empty")}

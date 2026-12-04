@@ -39,7 +39,14 @@ type Service struct {
 	closing  map[string]int // workspace id -> cleanups in progress
 
 	logins *loginRegistry
+
+	// off is why the agent is unavailable, in a service from Unavailable.
+	off error
 }
+
+// Unavailable is a service for a Yishan agent that could not start: every
+// call fails with HOST_FAILURE and the reason.
+func Unavailable(reason error) *Service { return &Service{off: reason} }
 
 // openSession is one session and who owns it.
 type openSession struct {
