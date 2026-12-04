@@ -118,7 +118,6 @@ describe("association retention slice B", () => {
 
     expect(trimSessionMessages(messages)).toEqual([...fillers, ...tail]);
     expect(messages).toEqual(before);
-    expect(trimSessionMessages(tail, new Set([orphan.id, noCallId.id]))).toEqual([pending, noCallId, noTool]);
     expect(trimSessionMessages([])).toEqual([]);
   });
 

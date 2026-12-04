@@ -274,39 +274,9 @@ describe("usage ledger retention", () => {
     agentChatStore.getState().updateStreamingMessage(tabId, finalMessage);
     agentChatStore.getState().finalizeStreamingMessage(tabId);
     agentChatStore.getState().appendMessage(tabId, liveResult);
-    agentChatStore
-      .getState()
-      .replaceMessages(tabId, [
-        { id: "live-final", role: "assistant", content: [{ type: "text", text: "stale history" }] },
-      ]);
+    agentChatStore.getState().replaceMessages(tabId, [finalMessage]);
 
     expect(agentChatStore.getState().sessionsByTabId[tabId]?.messages).toEqual([finalMessage, liveResult]);
-  });
-
-  it("compacts renderer-final IDs at a stats boundary while retaining post-boundary replay protection", () => {
-    const tabId = "tab-ledger-renderer-final-compaction";
-    agentChatStore.getState().initSession(tabId, "session-ledger-renderer-final-compaction");
-    agentChatStore.getState().updateStreamingMessage(tabId, makeBilledAssistant("before-request", 3));
-    agentChatStore.getState().finalizeStreamingMessage(tabId);
-    agentChatStore.getState().recordSessionStatsRequest(tabId, "stats-request");
-    const afterRequest = makeBilledAssistant("after-request", 7);
-    agentChatStore.getState().updateStreamingMessage(tabId, afterRequest);
-    agentChatStore.getState().finalizeStreamingMessage(tabId);
-
-    agentChatStore
-      .getState()
-      .setSessionStats(
-        tabId,
-        { tokens: { input: 20, output: 0, cacheRead: 0, cacheWrite: 0, total: 20 }, cost: 0.2 },
-        "stats-request",
-      );
-
-    const session = agentChatStore.getState().sessionsByTabId[tabId];
-    expect(session?.rendererFinalAssistantIds).toEqual({ "after-request": true });
-    agentChatStore
-      .getState()
-      .replaceMessages(tabId, [{ id: afterRequest.id, role: "assistant", content: [{ type: "text", text: "stale" }] }]);
-    expect(agentChatStore.getState().sessionsByTabId[tabId]?.messages).toContainEqual(afterRequest);
   });
 
   it("accepts a settled baseline that includes live final usage before initial history", () => {

@@ -226,6 +226,20 @@ function normalizeMessageUsage(usage: unknown): AgentMessage["usage"] | undefine
   return normalizedUsage;
 }
 
+/**
+ * The same id for a message each time it is received. Pi's messages carry none, but their
+ * timestamp is the same in live events, in history and after the session is opened again.
+ */
+function getMessageId(message: Record<string, unknown>): string {
+  if (typeof message.id === "string") return message.id;
+  if (typeof message.timestamp !== "number") return generateId();
+
+  const details = isRecord(message.details) ? message.details : {};
+  // Tool results and sub-agent completions can arrive several in one millisecond.
+  const parts = [message.role, message.toolCallId, message.customType, details.agentId, message.timestamp];
+  return parts.filter((part) => typeof part === "string" || typeof part === "number").join(":");
+}
+
 // ─── Main normalization entry point ──────────────────────────────────────────
 
 /**
@@ -240,7 +254,7 @@ export function normalizeIncomingAgentMessage(rawMessage: unknown): AgentMessage
 
   const content = normalizeMessageContent(rawMessage.content, rawMessage.role === "user");
   const message: AgentMessage = {
-    id: typeof rawMessage.id === "string" ? rawMessage.id : generateId(),
+    id: getMessageId(rawMessage),
     role: rawMessage.role,
     content,
   };

@@ -122,32 +122,3 @@ it("does not revive formerly owned execution after its orphan result leaves the 
   store().setTurnActive("tab", false);
   expect(calls()?.has("old") ?? false).toBe(false);
 }, 120_000);
-
-it.each([true, false])("history removal preserves only independent execution (runtime %s)", (hasRuntime) => {
-  store().replaceMessages("tab", [owner("call")]);
-  if (hasRuntime) execute("call", "failed");
-  const independent = calls()?.get("call")?.execution;
-  store().appendMessage("tab", {
-    id: "error-result",
-    role: "toolResult",
-    toolCallId: "call",
-    content: "failed",
-    isError: true,
-  });
-
-  expect(calls()?.get("call")).toMatchObject({
-    executionState: "failed",
-    execution: { derivedFrom: "result" },
-    result: { outcome: "failed" },
-  });
-
-  expect(store().recordHistoryRequest("tab", "session", "history")).toBe(true);
-  expect(session()?.pendingHistoryRequest?.requestId).toBe("history");
-  store().replaceMessages("tab", [owner("call")], { requestId: "history", sessionId: "session" });
-  expect(session()?.pendingHistoryRequest).toBeNull();
-  expect(session()?.messages).toEqual([owner("call")]);
-  expect(session()?.transcriptLiveSources["error-result"]).toBeUndefined();
-  expect(calls()?.get("call")?.result).toBeUndefined();
-  expect(calls()?.get("call")?.executionState).toBe(hasRuntime ? "failed" : "unknown");
-  expect(calls()?.get("call")?.execution).toEqual(independent);
-});

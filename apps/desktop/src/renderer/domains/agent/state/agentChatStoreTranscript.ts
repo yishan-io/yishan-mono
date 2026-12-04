@@ -1,6 +1,5 @@
 import { type Draft, castDraft, current, enableMapSet, isDraft } from "immer";
 import { trimSessionMessages } from "../chat/agentChatRetention";
-import type { AgentMessage } from "../chat/agentChatTypes";
 import { getTranscriptContextTokens, projectTranscript } from "../chat/transcript/presentation";
 import { composeSessionTranscript } from "../chat/transcript/session";
 import { refreshSubagentSnapshotActivity } from "../chat/transcript/subagentSnapshots";
@@ -16,7 +15,6 @@ export function registerLiveMessage(session: Draft<AgentChatSessionData>, id: st
 /** Composes before retention, then atomically synchronizes the retained raw/model windows. */
 export function refreshSessionTranscript(
   session: Draft<AgentChatSessionData>,
-  transientToolResultIds?: ReadonlySet<string>,
   shouldRetainOwnerlessRuntime = true,
 ): void {
   // Read current transaction facts once; original() would discard in-flight mutations.
@@ -35,7 +33,7 @@ export function refreshSessionTranscript(
     );
   let transcript = compose();
   const candidate = streamingMessage ? [...messages, streamingMessage] : messages;
-  const retained = trimSessionMessages(candidate, transientToolResultIds);
+  const retained = trimSessionMessages(candidate);
   const retainedIds = new Set(retained.map((message) => message.id));
   const hasTrimmed = retained.length !== candidate.length;
   messages = retained.filter((message) => message.id !== streamingMessage?.id);
@@ -46,11 +44,8 @@ export function refreshSessionTranscript(
   session.messages = castDraft(messages);
   session.streamingMessage = castDraft(streamingMessage);
   session.transcriptLiveSources = transcriptLiveSources;
-  session.rendererFinalAssistantIds = Object.fromEntries(
-    Object.entries(snapshot.rendererFinalAssistantIds).filter(([id]) => retainedIds.has(id)),
-  );
-  session.rendererFinalToolCallAssistantIds = Object.fromEntries(
-    Object.entries(snapshot.rendererFinalToolCallAssistantIds).filter(([id]) => retainedIds.has(id)),
+  session.unconfirmedMessageIds = Object.fromEntries(
+    Object.entries(snapshot.unconfirmedMessageIds).filter(([id]) => retainedIds.has(id)),
   );
   if (hasTrimmed) transcript = compose(transcript);
   session.transcript = castDraft(transcript);
@@ -64,48 +59,5 @@ export function refreshSessionTranscript(
       snapshot.subagentSessionEndedAtMs,
       snapshot.state === "error",
     ),
-  );
-}
-
-/** Revokes live authority when history replaces the actual fact, even with the same message ID. */
-export function reconcileLiveMessages(
-  session: Draft<AgentChatSessionData>,
-  nextMessages: readonly AgentMessage[],
-): void {
-  const previousMessages = new Map(session.messages.map((message) => [message.id, message]));
-  for (const message of nextMessages) {
-    if (!session.transcriptLiveSources[message.id]) continue;
-    const previous = previousMessages.get(message.id);
-    if (
-      !previous ||
-      previous.role !== message.role ||
-      previous.toolCallId !== message.toolCallId ||
-      previous.isError !== message.isError ||
-      previous.customType !== message.customType ||
-      previous.display !== message.display ||
-      !equalFactValue(previous.content, message.content) ||
-      !equalFactValue(previous.details, message.details)
-    )
-      delete session.transcriptLiveSources[message.id];
-  }
-}
-
-// Compare the retained facts directly; never cache serialized payloads or historical copies.
-function equalFactValue(left: unknown, right: unknown): boolean {
-  if (Object.is(left, right)) return true;
-  if (left === null || right === null || typeof left !== "object" || typeof right !== "object") return false;
-  if (Array.isArray(left) || Array.isArray(right)) {
-    return (
-      Array.isArray(left) &&
-      Array.isArray(right) &&
-      left.length === right.length &&
-      left.every((value, index) => equalFactValue(value, right[index]))
-    );
-  }
-  const rightFields = new Map(Object.entries(right));
-  const leftFields = Object.entries(left);
-  return (
-    leftFields.length === rightFields.size &&
-    leftFields.every(([key, value]) => rightFields.has(key) && equalFactValue(value, rightFields.get(key)))
   );
 }

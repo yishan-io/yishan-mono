@@ -37,7 +37,7 @@ export function composeSessionTranscript(
       return {
         message,
         isStreaming: canStream && message === streamingMessage,
-        source: { id: `local:${identity}`, stability: live ? "stable" : "generated", origin },
+        source: { id: `local:${identity}`, stability: "stable", origin },
         toolSource: {
           id: `${String(live?.revision ?? update).padStart(16, "0")}:${index}:${identity}`,
           origin,

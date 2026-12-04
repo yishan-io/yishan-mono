@@ -153,16 +153,14 @@ describe("current transaction plain transcript inputs", () => {
       session.streamingMessage = { id: "result", role: "toolResult", toolCallId: "call", content: "ok" };
       registerLiveMessage(session, "owner", true);
       registerLiveMessage(session, "result", false);
-      session.rendererFinalAssistantIds.owner = true;
-      session.rendererFinalToolCallAssistantIds.owner = true;
-      refreshSessionTranscript(session, new Set(["result"]));
+      session.unconfirmedMessageIds.owner = true;
+      refreshSessionTranscript(session);
     });
     // The split owner/result component is removed, not reinterpreted as an orphan history result.
     expect(next.messages).toHaveLength(retention.MAX_MESSAGES_PER_TAB - 1);
     expect(next.streamingMessage).toBeNull();
     expect(next.transcriptLiveSources).toEqual({});
-    expect(next.rendererFinalAssistantIds).toEqual({});
-    expect(next.rendererFinalToolCallAssistantIds).toEqual({});
+    expect(next.unconfirmedMessageIds).toEqual({});
     expect(next.transcript.toolCalls.size).toBe(0);
     expect(next.transcript.rows).toHaveLength(next.messages.length);
     expect(next.presentation.rows).toHaveLength(next.messages.length);
@@ -215,7 +213,7 @@ describe("current transaction plain transcript inputs", () => {
       ]),
     };
     const observed = observeInputs();
-    refreshSessionTranscript(castDraft(session), undefined, false);
+    refreshSessionTranscript(castDraft(session), false);
     expect(session.transcript.toolCalls.size).toBe(0);
     expect(session.subagentSnapshots.child?.activity).toBe("interrupted");
     expect(observed.boundaries.filter((entry) => entry.hasDraft)).toEqual([]);

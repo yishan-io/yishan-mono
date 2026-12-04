@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentMessage } from "../chat/agentChatTypes";
 import { agentChatStore } from "../state/agentChatStore";
 import { getAgentChatUsageLedgerTotal } from "../state/agentChatUsageLedger";
+import { handleAgentPiEvent } from "./agentChatPiEventHandler";
 import { handlePiResponse } from "./agentChatPiEventShared";
 import { fetchAgentMessages } from "./agentSessionRuntime";
 
@@ -174,7 +175,7 @@ describe("history ordering slice B", () => {
         expect(getAgentChatUsageLedgerTotal(session().usageLedger)).toEqual(beforeUsage);
       });
       try {
-        respond(id, { messages: [message("history"), { ...live, content: "stale partial" }] });
+        respond(id, { messages: [message("history"), isFinal ? live : { ...live, content: "stale partial" }] });
       } finally {
         unsubscribe();
       }
@@ -189,4 +190,30 @@ describe("history ordering slice B", () => {
       });
     },
   );
+});
+
+it("shows each message once when history is loaded during a run and pi's messages have no ids", async () => {
+  const text = (role: string, content: string, timestamp: number) => ({
+    role,
+    content: [{ type: "text", text: content }],
+    timestamp,
+  });
+  const messages = [
+    text("user", "one", 1),
+    text("assistant", "answer one", 2),
+    text("user", "two", 3),
+    text("assistant", "answer two", 4),
+  ];
+  agentChatStore.getState().setSessionState(tabId, "running");
+  agentChatStore.getState().setTurnActive(tabId, true);
+  for (const entry of messages) {
+    for (const type of ["message_start", "message_end"]) {
+      handleAgentPiEvent({ sessionId, tabId, workspaceId: "workspace", event: { type, message: entry } });
+    }
+  }
+
+  const before = session().messages.map(({ id }) => id);
+  respond(await request(), { messages });
+  expect(session().messages.map(({ id }) => id)).toEqual(before);
+  expect(session().messages).toHaveLength(4);
 });

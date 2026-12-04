@@ -45,8 +45,8 @@ describe("slice A: atomic live composition", () => {
     const entity = session().transcript.toolCalls.get("session")?.get("call");
     expect(entity?.owner?.source).toMatchObject({ origin: "live", isFinal: true });
     expect(entity?.executionState).toBe("unknown");
-    store().replaceMessages("tab", [owner(0)]);
-    expect(session().transcript.toolCalls.get("session")?.get("call")?.owner?.arguments).toEqual({ value: 2 });
+    store().replaceMessages("tab", [owner(2)]);
+    expect(session().messages).toEqual([owner(2)]);
     store().appendMessage("tab", { id: "answer", role: "assistant", content: "done" });
     expect(session().transcript.rows.at(-1)).toMatchObject({ kind: "turn", turn: { summary: { text: "done" } } });
   });
@@ -102,70 +102,6 @@ describe("slice B: retained session projection", () => {
     store().replaceMessages("tab", [{ id: "result", role: "toolResult", toolCallId: "call", content: "ok" }]);
     expect(session().transcript.rows.some((row) => row.kind === "unresolved")).toBe(false);
     expect(session().transcript.toolCalls.get("session")?.get("call")?.executionState).toBe("succeeded");
-  });
-
-  it.each(["content", "isError", "details"] as const)(
-    "demotes changed same-ID live result %s to a new snapshot fact",
-    (field) => {
-      const result: AgentMessage = {
-        id: "r",
-        role: "toolResult",
-        toolCallId: "call",
-        content: "live",
-        details: { nested: { value: 1 } },
-      };
-      store().appendMessage("tab", result);
-      const fact = () => session().transcript.toolCalls.get("session")?.get("call")?.result;
-      const liveId = fact()?.source.id;
-      store().replaceMessages("tab", [structuredClone(result)]);
-      expect(fact()?.source).toMatchObject({ id: liveId, origin: "live" });
-      const changed = {
-        ...result,
-        [field]: field === "content" ? "history" : field === "isError" ? true : { nested: { value: 2 } },
-      };
-      store().replaceMessages("tab", [changed]);
-      expect(fact()?.source.origin).toBe("snapshot");
-      expect(fact()?.source.id).not.toBe(liveId);
-      expect(fact()?.outcome).toBe(field === "isError" ? "failed" : "succeeded");
-      expect(session().transcriptLiveSources).toEqual({});
-      store().replaceMessages("tab", []);
-      expect(session().transcript.toolCalls.size).toBe(0);
-    },
-  );
-
-  it.each([
-    { liveResult: "failed", changeContent: false },
-    { liveResult: "success", changeContent: false },
-    { liveResult: "failed", changeContent: true },
-    { liveResult: "success", changeContent: true },
-  ])("rebuilds competing result evidence: %o", ({ liveResult, changeContent }) => {
-    const failed: AgentMessage = {
-      id: "failed",
-      role: "toolResult",
-      toolCallId: "call",
-      content: "failure",
-      isError: true,
-    };
-    const success: AgentMessage = { id: "success", role: "toolResult", toolCallId: "call", content: "ok" };
-    store().appendMessage("tab", liveResult === "failed" ? failed : success);
-    store().replaceMessages("tab", [owner(1), failed, success]);
-    const call = () => session().transcript.toolCalls.get("session")?.get("call");
-    expect(call()?.result?.outcome).toBe(liveResult === "failed" ? "failed" : "succeeded");
-    expect(call()?.dispatchState).toBe("failed");
-    const remaining = changeContent ? { ...success, content: "updated content only" } : success;
-    store().replaceMessages("tab", [owner(1), remaining]);
-    expect(call()?.result?.content).toMatchObject({ text: remaining.content });
-    expect(call()?.executionState).toBe("succeeded");
-    expect(call()?.dispatch).toBeUndefined();
-    expect(call()?.dispatchState).toBe("unknown");
-    store().replaceMessages("tab", [owner(1)]);
-    expect(call()?.owner).toBeDefined();
-    expect(call()?.executionState).toBe("unknown");
-    expect(call()?.execution).toBeUndefined();
-    expect(call()?.dispatch).toBeUndefined();
-    expect(call()?.result).toBeUndefined();
-    store().replaceMessages("tab", []);
-    expect(session().transcript.toolCalls.size).toBe(0);
   });
 
   it("uses running AND active while treating an eligible stream independently", () => {

@@ -49,8 +49,8 @@ export type AgentChatSessionData = {
   thinkingLevel: string | null;
   sessionStats: AgentSessionStats | null;
   usageLedger: ReturnType<typeof createAgentChatUsageLedger>;
-  rendererFinalAssistantIds: Record<string, true>;
-  rendererFinalToolCallAssistantIds: Record<string, true>;
+  /** Messages received live that no history response has contained yet. */
+  unconfirmedMessageIds: Record<string, true>;
   queue: AgentQueueState;
   pendingUiRequest: AgentPendingUiRequest | null;
   pendingUiAutoResponse: AgentPendingUiAutoResponse | null;
@@ -90,8 +90,7 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     thinkingLevel: null,
     sessionStats: null,
     usageLedger: createAgentChatUsageLedger(),
-    rendererFinalAssistantIds: {},
-    rendererFinalToolCallAssistantIds: {},
+    unconfirmedMessageIds: {},
     queue: { steering: [], followUp: [] },
     pendingUiRequest: null,
     pendingUiAutoResponse: null,

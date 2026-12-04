@@ -39,8 +39,7 @@ function applyDetailSnapshot(
   detail.streamingMessage = null;
   detail.activeCoreTurnAssistantId = null;
   detail.transcriptLiveSources = {};
-  detail.rendererFinalAssistantIds = {};
-  detail.rendererFinalToolCallAssistantIds = {};
+  detail.unconfirmedMessageIds = {};
   detail.pendingHistoryRequest = null;
   detail.state = snapshot.activity === "running" ? "running" : "idle";
   detail.isTurnActive = snapshot.activity === "running";

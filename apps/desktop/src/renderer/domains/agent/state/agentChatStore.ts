@@ -1,7 +1,6 @@
 import { castDraft } from "immer";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
-import { getRetainedToolResultIds, mergeActiveTurnHistory } from "../chat/agentChatRetention";
 import { deriveRunningSubagents } from "../chat/agentChatSubagents";
 import type { ToolExecutionObservation } from "../chat/agentChatToolExecution";
 import type {
@@ -15,6 +14,7 @@ import type {
   AgentSessionStats,
   AgentSubagentCancelState,
 } from "../chat/agentChatTypes";
+import { mergeHistory } from "../chat/mergeHistory";
 import type { SubagentSnapshotOptions } from "../chat/transcript/subagentSnapshots.types";
 import { applySessionToolExecution, settleSessionToolExecutions } from "./agentChatStoreExecution";
 import {
@@ -35,7 +35,7 @@ import {
   stopSubagentSnapshotDetail,
   synchronizeSubagentSnapshotDetails,
 } from "./agentChatStoreSubagentSnapshots";
-import { reconcileLiveMessages, refreshSessionTranscript, registerLiveMessage } from "./agentChatStoreTranscript";
+import { refreshSessionTranscript, registerLiveMessage } from "./agentChatStoreTranscript";
 import {
   mergeAgentChatUsageLedgerHistory,
   reconcileAgentChatUsageLedgerStats,
@@ -93,14 +93,6 @@ export type AgentChatStoreState = {
   removeSession: (tabId: string) => void;
   removeSessions: (tabIds: string[]) => void;
 };
-
-function hasToolCall(message: AgentMessage): boolean {
-  return (
-    message.role === "assistant" &&
-    Array.isArray(message.content) &&
-    message.content.some((block) => block.type === "toolCall")
-  );
-}
 
 export const agentChatStore = create<AgentChatStoreState>()(
   immer((set) => ({
@@ -205,12 +197,7 @@ export const agentChatStore = create<AgentChatStoreState>()(
         if (session.messages.some((m) => m.id === message.id)) return;
         session.messages.push(message);
         registerLiveMessage(session, message.id, true);
-        if (message.role === "assistant") {
-          session.rendererFinalAssistantIds[message.id] = true;
-        }
-        if (hasToolCall(message)) {
-          session.rendererFinalToolCallAssistantIds[message.id] = true;
-        }
+        session.unconfirmedMessageIds[message.id] = true;
         refreshSessionTranscript(session);
         synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
         setRunningSubagentsIfChanged(
@@ -240,26 +227,17 @@ export const agentChatStore = create<AgentChatStoreState>()(
           historyMessages,
           !session.hasLoadedMessages,
         );
-        const retainedToolResultIds = getRetainedToolResultIds(
-          historyMessages,
-          session.messages,
-          session.rendererFinalAssistantIds,
-          session.rendererFinalToolCallAssistantIds,
-        );
-        const nextMessages = mergeActiveTurnHistory(
-          historyMessages,
-          session.messages,
-          session.rendererFinalAssistantIds,
-          session.rendererFinalToolCallAssistantIds,
-        );
-        reconcileLiveMessages(session, nextMessages);
-        session.messages = nextMessages;
+        session.messages = mergeHistory(historyMessages, session.messages, session.unconfirmedMessageIds);
+        for (const message of historyMessages) {
+          delete session.unconfirmedMessageIds[message.id];
+          delete session.transcriptLiveSources[message.id];
+        }
         session.hasLoadedMessages = true;
         if (!hasLiveStream) {
           session.streamingMessage = null;
           session.activeCoreTurnAssistantId = null;
         }
-        refreshSessionTranscript(session, retainedToolResultIds, false);
+        refreshSessionTranscript(session, false);
         synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
         setRunningSubagentsIfChanged(
           session,
@@ -301,12 +279,7 @@ export const agentChatStore = create<AgentChatStoreState>()(
         } else {
           session.messages.push(msg);
         }
-        if (msg.role === "assistant") {
-          session.rendererFinalAssistantIds[msg.id] = true;
-        }
-        if (hasToolCall(msg)) {
-          session.rendererFinalToolCallAssistantIds[msg.id] = true;
-        }
+        session.unconfirmedMessageIds[msg.id] = true;
         session.streamingMessage = null;
         refreshSessionTranscript(session);
         synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
@@ -387,7 +360,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
           session.sessionStats = stats;
           if (stats) {
             session.usageLedger = reconcileAgentChatUsageLedgerStats(session.usageLedger, stats, requestId);
-            session.rendererFinalAssistantIds = { ...session.usageLedger.liveParentAssistantIds };
           }
         }
       });
