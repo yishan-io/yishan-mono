@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -16,6 +17,7 @@ import (
 	credentialstore "yishan/apps/cli/internal/nativeagent/store"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/tokenusage"
+	tokenusagestore "yishan/apps/cli/internal/tokenusage/store"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -183,5 +185,49 @@ func TestMessageUsageRecorderAttributesTheAnswerToItsWorkspaceAndHour(t *testing
 		row.TotalCostMicrosUSD != 12300 || row.CostSource != tokenusage.CostSourceDirect ||
 		row.TurnCount != 1 || row.ToolCallCount != 2 || row.AttributionConfidence != tokenusage.AttributionExact {
 		t.Fatalf("row = %+v", row)
+	}
+}
+
+func TestUsageBatcherWritesWhenARunEndsAndWhenItStops(t *testing.T) {
+	database := openTestDB(t)
+	usage := tokenusagestore.NewUsage(database)
+	batcher := newUsageBatcher(usage, oneWorkspace{workspace.Workspace{ID: "w1", ProjectID: "p1"}})
+	activity := agentActivity{runNotifier: runNotifier{events: eventbus.NewHub()}, usage: batcher}
+	ctx, cancel := context.WithCancel(t.Context())
+	go batcher.run(ctx)
+	answer := func(entryID string) nativeagentsvc.MessageUse {
+		return nativeagentsvc.MessageUse{
+			WorkspaceID: "w1", SessionID: "s1", EntryID: entryID, At: time.Now(), Model: "flash",
+			Usage: nativeagentsvc.Usage{Input: 10, Output: 5, TotalTokens: 15},
+		}
+	}
+	totalTokens := func() int64 {
+		var total int64
+		if err := database.QueryRow(`SELECT COALESCE(SUM(total_tokens), 0) FROM token_usage_hourly`).
+			Scan(&total); err != nil {
+			t.Fatal(err)
+		}
+		return total
+	}
+
+	activity.MessageUsed(answer("e1"))
+	activity.MessageUsed(answer("e2"))
+	if total := totalTokens(); total != 0 {
+		t.Fatalf("written before the run ended: %d tokens", total)
+	}
+	activity.RunChanged(nativeagentsvc.RunChange{WorkspaceID: "w1", SessionID: "s1", State: nativeagentsvc.RunFinished})
+	deadline := time.Now().Add(5 * time.Second)
+	for totalTokens() != 30 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if total := totalTokens(); total != 30 {
+		t.Fatalf("after the run: %d tokens, want 30", total)
+	}
+
+	activity.MessageUsed(answer("e3"))
+	cancel()
+	<-batcher.stopped
+	if total := totalTokens(); total != 45 {
+		t.Fatalf("after stopping: %d tokens, want 45", total)
 	}
 }

@@ -18,16 +18,27 @@ type MessageUsage struct {
 	Row       tokenusage.HourlyUsageRow
 }
 
-// RecordMessage adds a message's usage to its hour, once: recording the same
-// session entry again changes nothing. The first message of a session in an
-// hour also counts the session.
-func (s *Usage) RecordMessage(ctx context.Context, message MessageUsage) error {
+// RecordMessages adds each message's usage to its hour, once: a session
+// entry recorded before changes nothing. The first message of a session in an
+// hour also counts the session. All messages go in one transaction.
+func (s *Usage) RecordMessages(ctx context.Context, messages []MessageUsage) error {
+	if len(messages) == 0 {
+		return nil
+	}
 	tx, err := s.database.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin message usage: %w", err)
 	}
 	defer tx.Rollback()
+	for _, message := range messages {
+		if err := recordMessage(ctx, tx, message); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
 
+func recordMessage(ctx context.Context, tx *sql.Tx, message MessageUsage) error {
 	isNew, isFirstInHour, err := claimMessage(ctx, tx, message)
 	if err != nil || !isNew {
 		return err
@@ -37,13 +48,7 @@ func (s *Usage) RecordMessage(ctx context.Context, message MessageUsage) error {
 	if isFirstInHour {
 		row.SessionCount = 1
 	}
-	if err := addHourlyUsageRow(ctx, tx, row); err != nil {
-		return err
-	}
-	if err := pruneExpiredMessages(ctx, tx, time.Now().UTC()); err != nil {
-		return err
-	}
-	return tx.Commit()
+	return addHourlyUsageRow(ctx, tx, row)
 }
 
 func claimMessage(ctx context.Context, tx *sql.Tx, message MessageUsage) (isNew, isFirstInHour bool, err error) {
@@ -95,9 +100,11 @@ func addHourlyUsageRow(ctx context.Context, tx *sql.Tx, row tokenusage.HourlyUsa
 	return nil
 }
 
-func pruneExpiredMessages(ctx context.Context, tx *sql.Tx, now time.Time) error {
+// PruneMessages forgets the messages older than the retention window; their
+// hours are pruned with the hourly rows.
+func (s *Usage) PruneMessages(ctx context.Context, now time.Time) error {
 	cutoff := now.Add(-tokenusage.RetentionWindow).UnixMilli()
-	if _, err := tx.ExecContext(ctx, `DELETE FROM token_usage_messages WHERE bucket_start_hour_utc < ?`,
+	if _, err := s.database.ExecContext(ctx, `DELETE FROM token_usage_messages WHERE bucket_start_hour_utc < ?`,
 		cutoff); err != nil {
 		return fmt.Errorf("prune expired message usage: %w", err)
 	}

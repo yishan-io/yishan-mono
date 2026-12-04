@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"math"
+	"sync"
 	"time"
 
 	"github.com/rs/zerolog/log"
@@ -14,24 +15,96 @@ import (
 	tokenusagestore "yishan/apps/cli/internal/tokenusage/store"
 )
 
-// messageUsageRecorder records the token usage the Yishan agent reports for
-// each answer, so its usage needs no transcript scan and is attributed
-// exactly to the session's workspace.
-type messageUsageRecorder struct {
-	usage      *tokenusagestore.Usage
-	workspaces nativeagentsvc.WorkspaceResolver
+const (
+	// usageFlushInterval bounds how long the usage of a long run waits in memory.
+	usageFlushInterval = 30 * time.Second
+	// usagePruneInterval spaces out forgetting expired messages.
+	usagePruneInterval = time.Hour
+)
+
+// usageBatcher records the token usage the Yishan agent reports for each
+// answer, so its usage needs no transcript scan and is attributed exactly to
+// the session's workspace. Answers wait in memory and are written together
+// when a run ends, at the latest every usageFlushInterval, and when the
+// daemon stops; a crash loses at most what waits.
+type usageBatcher struct {
+	recorder messageUsageRecorder
+	usage    *tokenusagestore.Usage
+
+	mu      sync.Mutex
+	pending []tokenusagestore.MessageUsage
+	flushes chan struct{}
+	stopped chan struct{}
 }
 
-func (r messageUsageRecorder) record(use nativeagentsvc.MessageUse) {
-	if r.usage == nil {
-		return
+func newUsageBatcher(usage *tokenusagestore.Usage, workspaces nativeagentsvc.WorkspaceResolver) *usageBatcher {
+	return &usageBatcher{
+		recorder: messageUsageRecorder{workspaces: workspaces}, usage: usage,
+		flushes: make(chan struct{}, 1), stopped: make(chan struct{}),
 	}
+}
+
+// add keeps an answer's usage until the next write. Its workspace is looked
+// up now, while it is open.
+func (b *usageBatcher) add(use nativeagentsvc.MessageUse) {
 	message := tokenusagestore.MessageUsage{
-		SessionID: use.SessionID, EntryID: use.EntryID, Row: r.hourlyRow(use, time.Now().UTC()),
+		SessionID: use.SessionID, EntryID: use.EntryID, Row: b.recorder.hourlyRow(use, time.Now().UTC()),
 	}
-	if err := r.usage.RecordMessage(context.Background(), message); err != nil {
-		log.Warn().Err(err).Str("sessionId", use.SessionID).Msg("failed to record Yishan agent token usage")
+	b.mu.Lock()
+	b.pending = append(b.pending, message)
+	b.mu.Unlock()
+}
+
+// flushSoon asks for a write without waiting for it.
+func (b *usageBatcher) flushSoon() {
+	select {
+	case b.flushes <- struct{}{}:
+	default:
 	}
+}
+
+// run writes the waiting usage until ctx ends, then writes the rest.
+func (b *usageBatcher) run(ctx context.Context) {
+	defer close(b.stopped)
+	flushTicker := time.NewTicker(usageFlushInterval)
+	defer flushTicker.Stop()
+	pruneTicker := time.NewTicker(usagePruneInterval)
+	defer pruneTicker.Stop()
+	b.prune()
+	for {
+		select {
+		case <-ctx.Done():
+			b.flush()
+			return
+		case <-b.flushes:
+			b.flush()
+		case <-flushTicker.C:
+			b.flush()
+		case <-pruneTicker.C:
+			b.prune()
+		}
+	}
+}
+
+func (b *usageBatcher) flush() {
+	b.mu.Lock()
+	pending := b.pending
+	b.pending = nil
+	b.mu.Unlock()
+	if err := b.usage.RecordMessages(context.Background(), pending); err != nil {
+		log.Warn().Err(err).Int("answers", len(pending)).Msg("failed to record Yishan agent token usage")
+	}
+}
+
+func (b *usageBatcher) prune() {
+	if err := b.usage.PruneMessages(context.Background(), time.Now().UTC()); err != nil {
+		log.Warn().Err(err).Msg("failed to prune Yishan agent token usage")
+	}
+}
+
+// messageUsageRecorder turns an answer's usage into a row of its hour.
+type messageUsageRecorder struct {
+	workspaces nativeagentsvc.WorkspaceResolver
 }
 
 // hourlyRow is the message's usage as a row of its hour. Input tokens include

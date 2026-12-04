@@ -19,15 +19,18 @@ func messageUsage(sessionID, entryID string, hour int64, cost int64, source toke
 func TestRecordMessage_AddsEachMessageOnceAndCountsSessionsPerHour(t *testing.T) {
 	store, _ := openMigratedStore(t)
 	hour := time.Now().UTC().Truncate(time.Hour).UnixMilli()
-	for _, message := range []MessageUsage{
+	if err := store.RecordMessages(t.Context(), []MessageUsage{
 		messageUsage("s1", "e1", hour, 100, tokenusage.CostSourceDirect),
-		messageUsage("s1", "e1", hour, 100, tokenusage.CostSourceDirect), // recorded again
+		messageUsage("s1", "e1", hour, 100, tokenusage.CostSourceDirect), // the same entry twice in a batch
 		messageUsage("s1", "e2", hour, 100, tokenusage.CostSourceDirect),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.RecordMessages(t.Context(), []MessageUsage{
+		messageUsage("s1", "e2", hour, 100, tokenusage.CostSourceDirect), // recorded by an earlier batch
 		messageUsage("s2", "e1", hour, 0, tokenusage.CostSourceUnknown),
-	} {
-		if err := store.RecordMessage(t.Context(), message); err != nil {
-			t.Fatal(err)
-		}
+	}); err != nil {
+		t.Fatal(err)
 	}
 	rows := listAllHourlyRows(t, store)
 	if len(rows) != 1 {
@@ -44,13 +47,36 @@ func TestRecordMessage_KeepsADirectCostDirect(t *testing.T) {
 	store, _ := openMigratedStore(t)
 	hour := time.Now().UTC().Truncate(time.Hour).UnixMilli()
 	for _, entryID := range []string{"e1", "e2"} {
-		if err := store.RecordMessage(
-			t.Context(), messageUsage("s1", entryID, hour, 100, tokenusage.CostSourceDirect),
+		if err := store.RecordMessages(
+			t.Context(), []MessageUsage{messageUsage("s1", entryID, hour, 100, tokenusage.CostSourceDirect)},
 		); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if row := listAllHourlyRows(t, store)[0]; row.CostSource != tokenusage.CostSourceDirect || row.SessionCount != 1 {
 		t.Fatalf("row = %+v", row)
+	}
+}
+
+func TestPruneMessages_ForgetsOnlyExpiredMessages(t *testing.T) {
+	store, database := openMigratedStore(t)
+	now := time.Now().UTC()
+	old := now.Add(-tokenusage.RetentionWindow - time.Hour).Truncate(time.Hour).UnixMilli()
+	recent := now.Truncate(time.Hour).UnixMilli()
+	if err := store.RecordMessages(t.Context(), []MessageUsage{
+		messageUsage("s1", "old", old, 0, tokenusage.CostSourceUnknown),
+		messageUsage("s1", "new", recent, 0, tokenusage.CostSourceUnknown),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.PruneMessages(t.Context(), now); err != nil {
+		t.Fatal(err)
+	}
+	var kept string
+	if err := database.QueryRow(`SELECT group_concat(entry_id) FROM token_usage_messages`).Scan(&kept); err != nil {
+		t.Fatal(err)
+	}
+	if kept != "new" {
+		t.Fatalf("kept = %q", kept)
 	}
 }

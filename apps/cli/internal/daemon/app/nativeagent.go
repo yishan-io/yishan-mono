@@ -38,12 +38,12 @@ func newNativeAgent(
 		log.Warn().Err(err).Msg("Yishan agent is unavailable")
 		return nil
 	}
-	service := nativeagentsvc.NewService(nativeagentsvc.Deps{
-		Agent: agent, Workspaces: workspaces, Activity: agentActivity{
-			runNotifier: runNotifier{events: in.Events},
-			usage:       messageUsageRecorder{usage: st.TokenUsage, workspaces: workspaces},
-		},
-	})
+	activity := agentActivity{runNotifier: runNotifier{events: in.Events}}
+	if st.TokenUsage != nil {
+		activity.usage = newUsageBatcher(st.TokenUsage, workspaces)
+		startUsageBatcher(activity.usage, lc) // registered first, so it stops after the sessions
+	}
+	service := nativeagentsvc.NewService(nativeagentsvc.Deps{Agent: agent, Workspaces: workspaces, Activity: activity})
 	lc.OnStop(service.Shutdown)
 	if cfg.AgentModelNetwork {
 		ctx, cancel := context.WithCancel(context.Background())
@@ -57,10 +57,38 @@ func newNativeAgent(
 // notifications and token usage.
 type agentActivity struct {
 	runNotifier
-	usage messageUsageRecorder
+	usage *usageBatcher // nil without a database
 }
 
-func (a agentActivity) MessageUsed(use nativeagentsvc.MessageUse) { a.usage.record(use) }
+func (a agentActivity) MessageUsed(use nativeagentsvc.MessageUse) {
+	if a.usage != nil {
+		a.usage.add(use)
+	}
+}
+
+// RunChanged also writes the usage of a run that ended.
+func (a agentActivity) RunChanged(change nativeagentsvc.RunChange) {
+	a.runNotifier.RunChanged(change)
+	if a.usage != nil && (change.State == nativeagentsvc.RunFinished || change.State == nativeagentsvc.RunFailed) {
+		a.usage.flushSoon()
+	}
+}
+
+func startUsageBatcher(batcher *usageBatcher, lc *lifecycle) {
+	ctx, cancel := context.WithCancel(context.Background())
+	started := false // start and stop run on one goroutine
+	lc.OnStart("Yishan agent token usage", func() error {
+		started = true
+		go batcher.run(ctx)
+		return nil
+	})
+	lc.OnStop(func() {
+		cancel()
+		if started {
+			<-batcher.stopped // the last answers are written
+		}
+	})
+}
 
 // runNotifier publishes the Yishan agent's run state changes as the same
 // notifications agent hooks produce, so the desktop shows them alike.
