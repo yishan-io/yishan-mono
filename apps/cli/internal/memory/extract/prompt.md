@@ -24,7 +24,7 @@ Write each entry as:
 - body: the fact in one to three sentences, then "Why: ..." and "How to apply: ..." lines when they add something.
 Write in the language most existing entries use; if there are none, in the language of the conversation.
 
-Most conversations hold nothing worth remembering. Return at most 5 operations, and none when nothing qualifies.
+Most conversations hold nothing worth remembering. Return at most 10 operations, the most important first (later ones beyond the limit are dropped), and none when nothing qualifies.
 
 Answer with JSON only, no prose and no code fence:
 {"operations": [

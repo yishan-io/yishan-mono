@@ -15,7 +15,7 @@ import (
 
 // Operation limits: what one answer may change.
 const (
-	maxExtractOperations = 5
+	maxExtractOperations = 10
 	maxCurateOperations  = 10
 )
 

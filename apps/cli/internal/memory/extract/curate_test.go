@@ -2,6 +2,7 @@ package extract
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -166,5 +167,27 @@ func TestArchiveTurnsCutAtLineEnds(t *testing.T) {
 		if len([]rune(turn.Text)) > archiveTurnRunes || !strings.HasSuffix(turn.Text, "\n") {
 			t.Fatalf("turn of %d runes", len([]rune(turn.Text)))
 		}
+	}
+}
+
+func TestCurationThatHitsTheLimitLooksAgainNextRun(t *testing.T) {
+	var entries []entry.Entry
+	var ops []string
+	for i := range maxCurateOperations {
+		slug := fmt.Sprintf("entry-%d", i)
+		entries = append(entries, entry.Entry{Slug: slug, Type: entry.TypeDecision, Title: "Long title…", Body: "B."})
+		ops = append(ops, fmt.Sprintf(`{"action": "update", "scope": "project", "slug": %q, "type": "decision",
+			"title": "Short", "body": "B."}`, slug))
+	}
+	mem := &fakeMemory{config: memory.Config{Enabled: true},
+		entries: map[memory.Scope][]entry.Entry{memory.ScopeProject: entries}}
+	completer := &fakeCompleter{answer: `{"operations": [` + strings.Join(ops, ",") + `]}`}
+	cur := &fakeCuration{scopes: []memory.CurationScope{projectScope}, latest: 7}
+	r, marks := newCurationRunner(mem, completer, cur)
+	if err := r.run(t.Context(), Job{Source: SourceCurate}); err != nil {
+		t.Fatal(err)
+	}
+	if len(mem.saved) != maxCurateOperations || marks["curate:/ctx/memory"] != "" {
+		t.Fatalf("saved %d, marks %v", len(mem.saved), marks)
 	}
 }

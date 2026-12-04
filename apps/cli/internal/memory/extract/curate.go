@@ -114,6 +114,9 @@ func (r *Runner) tidy(ctx context.Context, scope memory.CurationScope) error {
 		}
 		applied := apply(ctx, r.deps.Memory, sc, ops, memory.ActorCuration, "curation")
 		log.Info().Str("dir", scope.Dir).Int("operations", len(ops)).Int("applied", applied).Msg("memory curation")
+		if len(ops) >= sc.limit { // the model may have stopped at the limit: look again next run
+			return nil
+		}
 	}
 	return r.deps.Marks.Set(ctx, SourceCurate, scope.Dir, mark, r.deps.Now())
 }
