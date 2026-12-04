@@ -203,7 +203,6 @@ func TestEnsureDefaultPiExtensionSetupInstallsExtensionsAndSyncsManagedPiAgents(
 	expectedArgs := [][]string{
 		{"install", piExtensionInstallSource(piNotifyExtensionName)},
 		{"install", piExtensionInstallSource(piSubagentsExtensionName)},
-		{"install", piExtensionInstallSource(piMemoryExtensionName)},
 		{"install", piExtensionInstallSource(piTaskExtensionName)},
 		{"install", piExtensionInstallSource(piDevFlowExtensionName)},
 		{"install", piExtensionInstallSource(piWorkspaceExtensionName)},
@@ -299,7 +298,6 @@ func TestRemoveDefaultPiExtensionSetupRemovesExtensionsAndManagedPiFiles(t *test
 	expectedArgs := [][]string{
 		{"uninstall", piExtensionInstallSource(piNotifyExtensionName)},
 		{"uninstall", piExtensionInstallSource(piSubagentsExtensionName)},
-		{"uninstall", piExtensionInstallSource(piMemoryExtensionName)},
 		{"uninstall", piExtensionInstallSource(piTaskExtensionName)},
 		{"uninstall", piExtensionInstallSource(piDevFlowExtensionName)},
 		{"uninstall", piExtensionInstallSource(piWorkspaceExtensionName)},

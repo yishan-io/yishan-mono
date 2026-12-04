@@ -11,7 +11,6 @@ type Config struct {
 	HomeDir          string
 	XDGConfigHome    string
 	GOOS             string
-	DisablePersona   bool
 }
 
 type installContext struct {
@@ -19,7 +18,6 @@ type installContext struct {
 	homeDir          string
 	configHome       string
 	goos             string
-	disablePersona   bool
 }
 
 type installer interface {
@@ -106,7 +104,6 @@ func buildHookContext(cfg Config) (installContext, error) {
 		homeDir:          homeDir,
 		configHome:       configHome,
 		goos:             goos,
-		disablePersona:   cfg.DisablePersona,
 	}, nil
 }
 

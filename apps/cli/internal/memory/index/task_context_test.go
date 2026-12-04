@@ -22,7 +22,7 @@ func TestReconcileWithTaskContexts_IndexesOnlySupportedDocuments(t *testing.T) {
 	}
 
 	result, err := db.ReconcileWithTaskContexts(
-		[]WorkspaceRef{{WorktreePath: workspaceWithContext(t, contextRoot), ProjectID: "project-1"}}, "",
+		[]WorkspaceRef{{WorktreePath: workspaceWithContext(t, contextRoot), ProjectID: "project-1"}},
 		[]TaskContextRef{{Directory: taskRoot, TaskID: "task-1", TaskTitle: "Index task", ProjectID: "project-1"}},
 	)
 	if err != nil {
@@ -57,7 +57,7 @@ func TestReconcileWithTaskContexts_SkipsOrphanTopLevelTaskContext(t *testing.T) 
 	}
 
 	if _, err := db.ReconcileWithTaskContexts(
-		[]WorkspaceRef{{WorktreePath: workspaceWithContext(t, contextRoot), ProjectID: "project-1"}}, "", nil,
+		[]WorkspaceRef{{WorktreePath: workspaceWithContext(t, contextRoot), ProjectID: "project-1"}}, nil,
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestPurgeUnregisteredTaskContexts_PurgesOnlyUnregisteredTaskContextRows(t *
 		{Directory: projectRoot, TaskID: "project-task", ProjectID: "project-1"},
 		{Directory: globalRoot, TaskID: "global-task"},
 	}
-	if _, err := db.ReconcileWithTaskContexts(nil, "", refs); err != nil {
+	if _, err := db.ReconcileWithTaskContexts(nil, refs); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.PurgeUnregisteredTaskContexts(refs[1:]); err != nil {
@@ -126,7 +126,7 @@ func TestSearch_TaskContextAttributionAndMetadataFTSIsolation(t *testing.T) {
 		TaskTitle: "Unsearchable title",
 		ProjectID: "project-7",
 	}
-	if _, err := db.ReconcileWithTaskContexts(nil, "", []TaskContextRef{ref}); err != nil {
+	if _, err := db.ReconcileWithTaskContexts(nil, []TaskContextRef{ref}); err != nil {
 		t.Fatal(err)
 	}
 

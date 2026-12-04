@@ -80,7 +80,7 @@ restored; stop runs in reverse build order, and the database closes last.
 | `project`, `project/store` | Projects, primary workspace transactions, and SQLite project records |
 | `localtask`, `localtask/store` | Local task lifecycle, workspace links, task templates (`task-templates.json` with an embedded built-in), SQLite records, and key counters |
 | `scheduledjob`, `scheduledjob/store` | Cron scheduling, job runs, and SQLite job and run records |
-| `memory` | Memory service and configuration RPCs. `file`, `index`, `summarize`, and `persona` handle file access, indexing, summaries, and persona extraction |
+| `memory` | Memory service and configuration RPCs. `file` and `index` handle file access and indexing |
 | `tokenusage` | Hourly usage types. `pricing`, `scanner`, `collect`, and `store` handle costs, transcript scans, the background collector (`tokenusage.Collector`), and SQLite persistence |
 | `analytics`, `analytics/store` | `overview.*` RPCs and read-only SQLite reports |
 | `preferences`, `preferences/store` | `preferences.*` RPCs and SQLite preferences |

@@ -117,8 +117,6 @@ linters:
             - yishan/apps/cli/internal/localtask/store$
             - yishan/apps/cli/internal/memory/file$
             - yishan/apps/cli/internal/memory/index$
-            - yishan/apps/cli/internal/memory/persona$
-            - yishan/apps/cli/internal/memory/summarize$
             - yishan/apps/cli/internal/platform/config$
             - yishan/apps/cli/internal/platform/logging$
             - yishan/apps/cli/internal/platform/sqlite$

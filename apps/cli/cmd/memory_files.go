@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/spf13/cobra"
 
@@ -20,25 +19,9 @@ var memoryReadCmd = &cobra.Command{
 The path is relative to .my-context/ and must stay inside it. The project root
 comes from --project-root or the nearest ancestor of the working directory that
 contains .my-context or .git.`,
-	Example: `  yishan memory read MEMORY.md
-  yishan memory read architecture/db.md --project-root ~/code/app --output json`,
-	Args: cobra.ExactArgs(1),
-	RunE: runMemoryRead,
-}
-
-var memoryStoreCmd = &cobra.Command{
-	Use:   "store",
-	Short: "Store one durable memory entry in MEMORY.md",
-	Long: `Append one entry to a MEMORY.md section under the cross-process memory lock.
-
-Entries are appended at the end of the section in chronological order. Run
-"yishan memory reconcile" afterwards to make the new entry searchable; search
-never rebuilds the index itself.`,
-	Example: `  yishan memory store --section locked_decisions --entry "Prefer CLI over MCP first. Why: one shared ` +
-		`implementation."
-  yishan memory store --section durable_discoveries --file - < discovery.md`,
-	Args: cobra.NoArgs,
-	RunE: runMemoryStore,
+	Example: `  yishan memory read architecture/db.md --project-root ~/code/app --output json`,
+	Args:    cobra.ExactArgs(1),
+	RunE:    runMemoryRead,
 }
 
 func runMemoryRead(command *cobra.Command, args []string) error {
@@ -56,36 +39,6 @@ func runMemoryRead(command *cobra.Command, args []string) error {
 	}
 	printContent(content)
 	return nil
-}
-
-func runMemoryStore(command *cobra.Command, _ []string) error {
-	projectRoot, err := resolveCommandProjectRoot(command)
-	if err != nil {
-		return err
-	}
-	section, err := readMemorySection(command)
-	if err != nil {
-		return err
-	}
-	entry, err := readContentInput(command, "entry")
-	if err != nil {
-		return err
-	}
-	entry = strings.TrimSpace(entry)
-	date, err := readMemoryEntryDate(command)
-	if err != nil {
-		return err
-	}
-	memoryPath, err := memoryfile.StoreEntry(projectRoot, section, entry, date)
-	if err != nil {
-		return err
-	}
-	return output.PrintAny(map[string]any{
-		"status":  "stored",
-		"path":    memoryPath,
-		"section": string(section),
-		"date":    date,
-	})
 }
 
 func resolveCommandProjectRoot(command *cobra.Command) (string, error) {
@@ -108,51 +61,12 @@ func resolveCommandMemoryRoot(command *cobra.Command) (string, error) {
 	return memoryfile.ResolveProjectMemoryRoot(projectRoot)
 }
 
-func readMemorySection(command *cobra.Command) (memoryfile.Section, error) {
-	raw, err := flagString(command, "section")
-	if err != nil {
-		return "", err
-	}
-	section := memoryfile.Section(raw)
-	switch section {
-	case memoryfile.SectionDecisions, memoryfile.SectionDiscoveries:
-		return section, nil
-	default:
-		return "", newUsageError("--section %q must be locked_decisions or durable_discoveries", raw)
-	}
-}
-
-// readMemoryEntryDate defaults to today's UTC date; an explicit date is validated.
-func readMemoryEntryDate(command *cobra.Command) (string, error) {
-	date, err := flagString(command, "date")
-	if err != nil {
-		return "", err
-	}
-	if date == "" {
-		return time.Now().UTC().Format("2006-01-02"), nil
-	}
-	if _, parseErr := time.Parse("2006-01-02", date); parseErr != nil {
-		return "", newUsageError("--date %q must be YYYY-MM-DD", date)
-	}
-	return date, nil
-}
-
 // registerMemoryReadFlags registers the memory read flags.
 func registerMemoryReadFlags(command *cobra.Command) {
 	command.Flags().String("project-root", "", "project root containing .my-context")
 }
 
-// registerMemoryStoreFlags registers the memory store flags.
-func registerMemoryStoreFlags(command *cobra.Command) {
-	command.Flags().String("project-root", "", "project root containing .my-context")
-	command.Flags().String("section", "", "MEMORY.md section: locked_decisions or durable_discoveries")
-	command.Flags().String("entry", "", "memory entry text")
-	command.Flags().String("file", "", "read the entry from a file, or - for stdin")
-	command.Flags().String("date", "", "entry date in YYYY-MM-DD (defaults to today, UTC)")
-}
-
 func init() {
-	memoryCmd.AddCommand(memoryReadCmd, memoryStoreCmd)
+	memoryCmd.AddCommand(memoryReadCmd)
 	registerMemoryReadFlags(memoryReadCmd)
-	registerMemoryStoreFlags(memoryStoreCmd)
 }

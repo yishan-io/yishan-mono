@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"path/filepath"
 	"testing"
-	"yishan/apps/cli/internal/memory/summarize"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/preferences"
 	preferencestore "yishan/apps/cli/internal/preferences/store"
@@ -17,8 +16,7 @@ func newMemoryConfigRouter(t *testing.T, store preferences.Store) (*Service, *rp
 	t.Helper()
 	mem, err := NewService(
 		filepath.Join(t.TempDir(), "memory.db"),
-		summarize.Config{Model: "before"},
-		nil,
+		Config{Model: "before"},
 		store,
 	)
 	if err != nil {
@@ -57,15 +55,14 @@ func TestRegisterConfigRPC_PreservesFullResponse(t *testing.T) {
 	if err := json.Unmarshal(wire, &fields); err != nil {
 		t.Fatal(err)
 	}
-	if len(fields) != 4 || fields["agentKind"] != "pi" || fields["enabled"] != false ||
-		fields["personaEnabled"] != false || fields["model"] != "before" {
+	if len(fields) != 2 || fields["enabled"] != false || fields["model"] != "before" {
 		t.Fatalf("configuration wire fields = %#v", fields)
 	}
 }
 
 func TestRegisterConfigRPC_PersistsToPreferencesAndLoadsBack(t *testing.T) {
 	store := preferencestore.NewPreferences(openPreferenceDB(t))
-	if cfg := LoadConfig(context.Background(), store); cfg != (summarize.Config{}) {
+	if cfg := LoadConfig(context.Background(), store); cfg != (Config{}) {
 		t.Fatalf("default configuration = %+v, want zero", cfg)
 	}
 	mem, router := newMemoryConfigRouter(t, store)
@@ -74,7 +71,7 @@ func TestRegisterConfigRPC_PersistsToPreferencesAndLoadsBack(t *testing.T) {
 	if err != nil || response != (rpc.OKResult{OK: true}) {
 		t.Fatalf("update response = %#v, %v", response, err)
 	}
-	want := summarize.Config{Enabled: true, Model: "after"}
+	want := Config{Enabled: true, Model: "after"}
 	if cfg := mem.Config(); cfg != want {
 		t.Fatalf("updated configuration = %+v", cfg)
 	}

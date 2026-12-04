@@ -12,13 +12,11 @@ import (
 //go:embed assets/opencode-plugin.js.tmpl
 var openCodePluginTemplate string
 
-//go:embed assets/opencode-memory-plugin.ts.tmpl
-var openCodeMemoryPluginTemplate string
-
 const (
-	openCodePluginMarker         = "// Yishan opencode plugin v1"
-	openCodePluginFileName       = "yishan-notify.js"
-	openCodeMemoryPluginMarker   = "// Yishan memory plugin v1"
+	openCodePluginMarker   = "// Yishan opencode plugin v1"
+	openCodePluginFileName = "yishan-notify.js"
+	// openCodeMemoryPluginFileName is the retired memory plugin. Install and
+	// Remove delete it from existing OpenCode config homes.
 	openCodeMemoryPluginFileName = "ys-memory.ts"
 )
 
@@ -31,7 +29,7 @@ func (openCodeInstaller) Install(ctx installContext) error {
 	if err := ensureOpenCodePlugin(ctx.notifyScriptPath, ctx.configHome, ctx.goos); err != nil {
 		return err
 	}
-	return ensureOpenCodeMemoryPlugin(ctx.configHome, ctx.disablePersona)
+	return removeOpenCodeMemoryPlugin(ctx.configHome)
 }
 
 func ensureOpenCodePlugin(notifyScriptPath string, configHome string, goos string) error {
@@ -72,22 +70,12 @@ func buildOpenCodePluginContent(notifyScriptPath string, tabIDEnvKey string, plu
 	return rendered.String()
 }
 
-func ensureOpenCodeMemoryPlugin(configHome string, disablePersona bool) error {
-	pluginPath := filepath.Join(configHome, "plugin", openCodeMemoryPluginFileName)
-	content := buildOpenCodeMemoryPluginContent(openCodeMemoryPluginMarker, disablePersona)
-	return writeTextFileIfChanged(pluginPath, content, 0o644)
-}
-
-func buildOpenCodeMemoryPluginContent(pluginMarker string, disablePersona bool) string {
-	var rendered bytes.Buffer
-	tmpl := template.Must(template.New("opencode-memory-plugin").Parse(openCodeMemoryPluginTemplate))
-	if err := tmpl.Execute(&rendered, map[string]any{
-		"PluginMarker":   pluginMarker,
-		"DisablePersona": disablePersona,
-	}); err != nil {
-		panic(err)
+func removeOpenCodeMemoryPlugin(configHome string) error {
+	memoryPluginPath := filepath.Join(configHome, "plugin", openCodeMemoryPluginFileName)
+	if err := os.Remove(memoryPluginPath); err != nil && !os.IsNotExist(err) {
+		return err
 	}
-	return rendered.String()
+	return nil
 }
 
 func (openCodeInstaller) Remove(ctx installContext) error {
@@ -95,9 +83,5 @@ func (openCodeInstaller) Remove(ctx installContext) error {
 	if err := os.Remove(pluginPath); err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	memoryPluginPath := filepath.Join(ctx.configHome, "plugin", openCodeMemoryPluginFileName)
-	if err := os.Remove(memoryPluginPath); err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	return nil
+	return removeOpenCodeMemoryPlugin(ctx.configHome)
 }

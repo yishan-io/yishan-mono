@@ -361,70 +361,25 @@ func commandFromDefinition(t *testing.T, definition any) string {
 	return command
 }
 
-// ── opencode memory plugin persona injection ──────────────────────────────────
+func TestOpenCodeInstall_RemovesRetiredMemoryPlugin(t *testing.T) {
+	configHome := t.TempDir()
+	memoryPluginPath := filepath.Join(configHome, "plugin", openCodeMemoryPluginFileName)
+	if err := os.MkdirAll(filepath.Dir(memoryPluginPath), 0o755); err != nil {
+		t.Fatalf("create plugin dir: %v", err)
+	}
+	if err := os.WriteFile(memoryPluginPath, []byte("// Yishan memory plugin v1\n"), 0o644); err != nil {
+		t.Fatalf("write memory plugin: %v", err)
+	}
 
-func TestOpenCodeMemoryPlugin_ContainsPersonaMarker(t *testing.T) {
-	content := buildOpenCodeMemoryPluginContent(openCodeMemoryPluginMarker, false)
+	ctx := installContext{notifyScriptPath: "/tmp/notify.sh", configHome: configHome, goos: "darwin"}
+	if err := (openCodeInstaller{}).Install(ctx); err != nil {
+		t.Fatalf("install: %v", err)
+	}
 
-	if !strings.Contains(content, "PERSONA_MARKER") {
-		t.Error("memory plugin should define PERSONA_MARKER constant")
+	if _, err := os.Stat(memoryPluginPath); !os.IsNotExist(err) {
+		t.Fatalf("retired memory plugin still present: %v", err)
 	}
-	if !strings.Contains(content, ".yishan/memory/PERSONA.md") {
-		t.Error("memory plugin should reference PERSONA.md path")
-	}
-	if !strings.Contains(content, "PERSONA_PATH") {
-		t.Error("memory plugin should define PERSONA_PATH")
-	}
-}
-
-func TestOpenCodeMemoryPlugin_DoubleInjectionGuardCoversPersonaMarker(t *testing.T) {
-	content := buildOpenCodeMemoryPluginContent(openCodeMemoryPluginMarker, false)
-
-	// The guard must check for PERSONA_MARKER, not just CONTEXT_MARKER,
-	// so sessions that only have persona (no project context) are also guarded.
-	if !strings.Contains(content, "PERSONA_MARKER") {
-		t.Error("memory plugin guard should reference PERSONA_MARKER")
-	}
-	// Verify it does NOT only check CONTEXT_MARKER (old single-marker guard).
-	// It should check both.
-	if !strings.Contains(content, "CONTEXT_MARKER") {
-		t.Error("memory plugin guard should still reference CONTEXT_MARKER")
-	}
-}
-
-func TestOpenCodeMemoryPlugin_PersonaPrependedBeforeProjectContext(t *testing.T) {
-	content := buildOpenCodeMemoryPluginContent(openCodeMemoryPluginMarker, false)
-
-	// Verify the persona prepend pattern: persona wraps around contextBlock.
-	// The template should have: contextBlock = `${PERSONA_MARKER}...\n\n---\n\n${contextBlock}`
-	// This ensures persona comes before project context in the injected message.
-	if !strings.Contains(content, "${PERSONA_MARKER}") {
-		t.Error("memory plugin should embed persona marker in injected block")
-	}
-	// The persona prepend line should include both the persona marker and a reference
-	// to the existing contextBlock, meaning persona + separator + project context.
-	// Check for the "---" separator that signals persona ends and project begins.
-	if !strings.Contains(content, "---") {
-		t.Error("memory plugin should use a separator between persona and project context")
-	}
-}
-
-func TestOpenCodeMemoryPlugin_DisablePersonaRemovesPersonaInjection(t *testing.T) {
-	content := buildOpenCodeMemoryPluginContent(openCodeMemoryPluginMarker, true)
-
-	if !strings.Contains(content, "const CONTEXT_MARKER") {
-		t.Fatal("expected persona-disabled plugin to still define context marker")
-	}
-	if !strings.Contains(content, "Remote Host Policy") {
-		t.Fatal("expected persona-disabled plugin to inject remote host policy note")
-	}
-	if !strings.Contains(content, "YISHAN_REMOTE_HOST_POLICY") {
-		t.Fatal("expected persona-disabled plugin to reference remote host policy env key")
-	}
-	if strings.Contains(content, "PERSONA_MARKER") {
-		t.Fatal("expected persona-disabled plugin not to define persona marker")
-	}
-	if strings.Contains(content, "PERSONA_PATH") {
-		t.Fatal("expected persona-disabled plugin not to define persona path")
+	if _, err := os.Stat(filepath.Join(configHome, "plugin", openCodePluginFileName)); err != nil {
+		t.Fatalf("notify plugin missing: %v", err)
 	}
 }

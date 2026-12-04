@@ -106,10 +106,8 @@ func (s *Service) closeFolder(ctx context.Context, workspaceID string) error {
 		s.deps.Terminals.StopAllForWorkspace(workspaceID)
 		s.deps.Watchers.Unwatch(ws.Path)
 		s.deps.PRTracker.StopTracking(workspaceID)
-		s.summarizeUsedAgents(ctx, workspaceID, ws.Path)
 		s.deps.Registry.Remove(workspaceID)
 	}
-	s.clearAgentUsage(workspaceID)
 	if err := s.deps.WorkspaceStore.Delete(ctx, workspaceID); err != nil {
 		s.abortAgentCleanup(handle)
 		return err

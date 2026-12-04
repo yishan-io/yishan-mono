@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"yishan/apps/cli/internal/memory/summarize"
+	"yishan/apps/cli/internal/memory"
 )
 
 func TestInitMemory_NewPathOnly(t *testing.T) {
@@ -13,7 +13,7 @@ func TestInitMemory_NewPathOnly(t *testing.T) {
 	oldPath := filepath.Join(root, "memory.db")
 	newPath := filepath.Join(root, "memory", "memory.db")
 
-	_ = initMemoryService(root, summarize.Config{}, "", nil)
+	_ = initMemoryService(root, memory.Config{}, nil)
 
 	if _, err := os.Stat(oldPath); !os.IsNotExist(err) {
 		t.Fatal("expected old memory.db to not exist")

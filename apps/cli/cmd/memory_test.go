@@ -238,7 +238,7 @@ func seedDaemonTaskContext(t *testing.T, paths testTaskContextPaths, canonicalPl
 	}
 	ref := index.TaskContextRef{Directory: canonicalTaskRoot, TaskID: "task-1",
 		TaskTitle: "CLI reconcile", ProjectID: "project-1"}
-	if _, err := daemonDB.ReconcileWithTaskContexts(nil, "", []index.TaskContextRef{ref}); err != nil {
+	if _, err := daemonDB.ReconcileWithTaskContexts(nil, []index.TaskContextRef{ref}); err != nil {
 		t.Fatal(err)
 	}
 	indexed, found, err := daemonDB.GetByPath(canonicalPlanPath)

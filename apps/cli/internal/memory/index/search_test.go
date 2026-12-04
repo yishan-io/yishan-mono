@@ -238,41 +238,6 @@ func TestDB_Search_MultiWordORQuery(t *testing.T) {
 	}
 }
 
-func TestSearchMemory_ScopeGlobal(t *testing.T) {
-	db := openTestDB(t)
-
-	db.UpsertFile(
-		memoryFile{
-			Path:        "/ctx/MEMORY.md",
-			ProjectPath: "/ctx",
-			ProjectID:   "p1",
-			Type:        FileTypeMemory,
-			Body:        "authentication flow",
-			Fingerprint: "fp1",
-			IndexedAt:   1,
-		},
-	)
-	db.UpsertFile(
-		memoryFile{
-			Path:        "/global/MEMORY.md",
-			ProjectPath: "/global",
-			ProjectID:   "",
-			Type:        FileTypeGlobal,
-			Body:        "authentication preference",
-			Fingerprint: "fp2",
-			IndexedAt:   1,
-		},
-	)
-
-	results, err := db.SearchMemory(SearchInput{Query: "authentication", Scope: "global", Limit: 10})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(results) != 1 || results[0].Path != "/global/MEMORY.md" {
-		t.Errorf("global scope filter failed: %v", results)
-	}
-}
-
 func TestSearchMemory_DefaultLimit(t *testing.T) {
 	db := openTestDB(t)
 	db.UpsertFile(

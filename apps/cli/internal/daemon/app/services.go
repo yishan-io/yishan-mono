@@ -15,7 +15,6 @@ import (
 	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
-	"yishan/apps/cli/internal/memory/summarize"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 	"yishan/apps/cli/internal/preferences"
 	"yishan/apps/cli/internal/project"
@@ -40,8 +39,6 @@ type services struct {
 	Preferences *preferences.Service
 	Analytics   *analytics.Service
 	TokenUsage  tokenusage.Collector
-	// AgentUsage records which agents ran in each workspace.
-	AgentUsage *collect.UsageTracker
 	// Memory is nil when the memory database cannot be opened.
 	Memory     *memory.Service
 	Projects   *project.Service
@@ -60,7 +57,6 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 		Preferences: preferences.NewService(preferences.Deps{Store: st.Preferences}),
 		Analytics:   analytics.NewService(analytics.Deps{Store: st.Analytics}),
 		TokenUsage:  newTokenUsage(cfg, st, s, lc),
-		AgentUsage:  collect.NewUsageTracker(),
 		Memory:      newMemory(cfg, st, lc),
 	}
 	lc.OnStop(agentcatalog.ShutdownShell)
@@ -104,9 +100,7 @@ func newTokenUsage(cfg Config, st stores, s state, lc *lifecycle) tokenusage.Col
 }
 
 func newMemory(cfg Config, st stores, lc *lifecycle) *memory.Service {
-	mem := initMemoryService(
-		cfg.DataDir, memory.LoadConfig(context.Background(), st.Preferences), cfg.WSEndpoint, st.Preferences,
-	)
+	mem := initMemoryService(cfg.DataDir, memory.LoadConfig(context.Background(), st.Preferences), st.Preferences)
 	if mem == nil {
 		return nil
 	}
@@ -150,7 +144,7 @@ func newWorkspaces(
 		Registry: s.Registry, Watchers: in.Watcher, PRTracker: s.PRTracker,
 		WorkspaceStore: st.Workspaces, PullRequestStore: st.PullRequests, CleanupStore: st.Cleanups,
 		Files: in.Files, Git: in.Git, GitHub: in.GitHub, Terminals: in.Terminals, Events: in.Events,
-		Memory: svc.Memory, TokenUsage: svc.TokenUsage, Usage: svc.AgentUsage,
+		Memory: svc.Memory, TokenUsage: svc.TokenUsage,
 		Project: svc.Projects.Project,
 		NodeID:  cfg.NodeID, LogFilePath: cfg.LogFilePath,
 		WorkspaceAvailabilityChanged: svc.refreshTaskContexts,
@@ -289,12 +283,9 @@ func newScheduledJobs(cfg Config, st stores, projects *project.Service, lc *life
 // initMemoryService opens the memory service on <dataDir>/memory/memory.db. A
 // failed init is non-fatal: memory features are disabled but the daemon keeps
 // running.
-func initMemoryService(
-	dataDir string, summarizer summarize.Config, daemonWSEndpoint string, preferences preferences.Store,
-) *memory.Service {
+func initMemoryService(dataDir string, config memory.Config, preferences preferences.Store) *memory.Service {
 	dbPath := filepath.Join(dataDir, "memory", "memory.db")
-	runner := agentrun.Runner{DaemonWSEndpoint: daemonWSEndpoint}
-	memSvc, memErr := memory.NewService(dbPath, summarizer, runner.Run, preferences)
+	memSvc, memErr := memory.NewService(dbPath, config, preferences)
 	if memErr != nil {
 		log.Warn().Err(memErr).Msg("memory service initialization failed, memory features disabled")
 		return nil

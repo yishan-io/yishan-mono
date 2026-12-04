@@ -784,8 +784,6 @@ export type LocalTaskWriteDocumentParams = {
 
 export type MemoryConfigResult = {
   enabled: boolean;
-  personaEnabled: boolean;
-  agentKind: string;
   model: string;
 };
 

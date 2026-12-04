@@ -3,7 +3,7 @@ package index
 const defaultSearchLimit = 20
 
 const (
-	// SourceMemory identifies existing .my-context and global Memory results.
+	// SourceMemory identifies .my-context Memory results.
 	SourceMemory = "memory"
 	// SourceTaskContext identifies Local Task Context document results.
 	SourceTaskContext = "task_context"
@@ -23,7 +23,6 @@ type SearchResult struct {
 type SearchInput struct {
 	Query     string
 	ProjectID string
-	Scope     string
 	Limit     int
 }
 
@@ -33,10 +32,5 @@ func (db *DB) SearchMemory(input SearchInput) ([]SearchResult, error) {
 		limit = defaultSearchLimit
 	}
 
-	var fileType fileType
-	if input.Scope == "global" {
-		fileType = FileTypeGlobal
-	}
-
-	return db.Search(input.Query, input.ProjectID, fileType, limit)
+	return db.Search(input.Query, input.ProjectID, "", limit)
 }

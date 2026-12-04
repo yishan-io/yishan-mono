@@ -26,12 +26,6 @@ import (
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
-// AgentUsage lists and clears agents recorded for a workspace.
-type AgentUsage interface {
-	List(workspaceID string) []string
-	Clear(workspaceID string)
-}
-
 // CreateFollowUp handles the optional task run before completion is published.
 type CreateFollowUp interface {
 	AfterCreate(plan workspace.CreatePlan, created workspace.Workspace) workspace.TaskRunResult
@@ -64,8 +58,6 @@ type Deps struct {
 
 	// CreateFollowUp is attached after the agent service is composed.
 	CreateFollowUp CreateFollowUp
-	// Usage tracks which agents ran per workspace for close-time summarization.
-	Usage AgentUsage
 
 	// WorkspaceAvailabilityChanged refreshes consumers whose roots depend on
 	// the set of resolvable local workspaces.
@@ -133,19 +125,6 @@ func (s *Service) SetCreateFollowUp(followUp CreateFollowUp) {
 // SetAgentCleanupLifecycle attaches agent cleanup after the agent service is composed.
 func (s *Service) SetAgentCleanupLifecycle(begin func(context.Context, string) (AgentCleanup, error)) {
 	s.deps.BeginAgentCleanup = begin
-}
-
-// clearAgentUsage drops the recorded agents for a workspace (close-time
-// cleanup).
-func (s *Service) clearAgentUsage(workspaceID string) {
-	if s.deps.Usage != nil {
-		s.deps.Usage.Clear(workspaceID)
-	}
-}
-
-// getAgentUsage returns the agents recorded for a workspace.
-func (s *Service) getAgentUsage(workspaceID string) []string {
-	return s.deps.Usage.List(workspaceID)
 }
 
 func (s *Service) serverContext() context.Context {

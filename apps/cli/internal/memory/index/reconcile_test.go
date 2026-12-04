@@ -16,7 +16,7 @@ func TestReconcile_InsertNewFiles(t *testing.T) {
 	os.WriteFile(filepath.Join(ctxDir, "MEMORY.md"), []byte("# Memory\n"), 0o644)
 	os.WriteFile(filepath.Join(ctxDir, "notes.md"), []byte("# Notes\n"), 0o644)
 
-	result, err := db.Reconcile([]WorkspaceRef{{WorktreePath: worktree, ProjectID: "p1"}}, "")
+	result, err := db.Reconcile([]WorkspaceRef{{WorktreePath: worktree, ProjectID: "p1"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,11 +36,11 @@ func TestReconcile_UpdateChangedFile(t *testing.T) {
 	memPath := filepath.Join(ctxDir, "MEMORY.md")
 	os.WriteFile(memPath, []byte("v1"), 0o644)
 
-	db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}}, "")
+	db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}})
 
 	// Change content.
 	os.WriteFile(memPath, []byte("v2 updated"), 0o644)
-	result, err := db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}}, "")
+	result, err := db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,11 +58,11 @@ func TestReconcile_DeleteRemovedFile(t *testing.T) {
 	os.WriteFile(deletedPath, []byte("will be deleted"), 0o644)
 	os.WriteFile(filepath.Join(ctxDir, "keep.md"), []byte("keep"), 0o644)
 
-	db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}}, "")
+	db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}})
 
 	os.Remove(deletedPath)
 
-	result, err := db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}}, "")
+	result, err := db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,9 +83,9 @@ func TestReconcile_SkipUnchanged(t *testing.T) {
 	os.MkdirAll(ctxDir, 0o755)
 	os.WriteFile(filepath.Join(ctxDir, "MEMORY.md"), []byte("unchanged"), 0o644)
 
-	db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}}, "")
+	db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}})
 
-	result, err := db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}}, "")
+	result, err := db.Reconcile([]WorkspaceRef{{WorktreePath: worktree}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestReconcile_ClassifiesTypes(t *testing.T) {
 	os.WriteFile(filepath.Join(ctxDir, "tasks", "t001", "plan.md"), []byte("task"), 0o644)
 	os.WriteFile(filepath.Join(ctxDir, "future-improvement", "idea.md"), []byte("future"), 0o644)
 
-	db.Reconcile([]WorkspaceRef{{WorktreePath: worktree, ProjectID: "p1"}}, "")
+	db.Reconcile([]WorkspaceRef{{WorktreePath: worktree, ProjectID: "p1"}})
 
 	// ResolveContextRoot returns ctxDir directly since it's a real dir (not a symlink) in tests.
 	ctxRoot := ResolveContextRoot(worktree)
@@ -140,34 +140,6 @@ func TestReconcile_ClassifiesTypes(t *testing.T) {
 		}
 	}
 }
-
-func TestReconcile_GlobalDir(t *testing.T) {
-	db := openTestDB(t)
-	globalDir := t.TempDir()
-	globalMemPath := filepath.Join(globalDir, "MEMORY.md")
-	os.WriteFile(globalMemPath, []byte("global memory"), 0o644)
-
-	result, err := db.Reconcile(nil, globalDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.Inserted != 1 {
-		t.Errorf("expected 1 global file inserted, got %d", result.Inserted)
-	}
-
-	f, found, _ := db.GetByPath(globalMemPath)
-	if !found {
-		t.Fatal("global file not found in DB")
-	}
-	if f.Type != FileTypeGlobal {
-		t.Errorf("expected FileTypeGlobal, got %q", f.Type)
-	}
-	if f.ProjectID != "" {
-		t.Errorf("expected empty projectID for global, got %q", f.ProjectID)
-	}
-}
-
-// ── IndexFileOnDisk ───────────────────────────────────────────────────────────
 
 func TestIndexFileOnDisk_NewFile(t *testing.T) {
 	db := openTestDB(t)

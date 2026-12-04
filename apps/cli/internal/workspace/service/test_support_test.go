@@ -48,7 +48,6 @@ import (
 	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/terminal"
-	"yishan/apps/cli/internal/tokenusage/collect"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
 	workspacepr "yishan/apps/cli/internal/workspace/pr"
@@ -169,7 +168,6 @@ func newTestServiceWithAgentAndInspectResolver(
 		NodeID:      nodeID,
 		LogFilePath: filepath.Join(root, "daemon.log"),
 		ServerCtx:   context.Background(),
-		Usage:       collect.NewUsageTracker(),
 	})
 	agentSvc = agentchat.NewService(agentchat.Deps{
 		Workspace:         svc,

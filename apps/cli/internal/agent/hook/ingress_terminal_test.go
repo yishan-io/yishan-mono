@@ -208,7 +208,7 @@ func (f *fakeTerminalAgentRecorder) SetAgentKindForTab(tabID, agentKind string) 
 
 func TestServeAgentHookRecordsTheTerminalAgentOnStartAndStop(t *testing.T) {
 	terminals := &fakeTerminalAgentRecorder{}
-	ingress := NewIngress(IngressDeps{Events: eventbus.NewHub(), Usage: stubUsageRecorder{}, Terminals: terminals})
+	ingress := NewIngress(IngressDeps{Events: eventbus.NewHub(), Terminals: terminals})
 
 	for _, event := range []string{"Start", "Stop"} {
 		response := postHookPayload(t, ingress, map[string]any{

@@ -47,7 +47,6 @@ var memorySearchCmd = &cobra.Command{
 	Long: `Search the FTS5 memory index. Open read-only — run 'yishan memory reconcile' separately to refresh the ` +
 		`index.`,
 	Example: `  yishan memory search --output json "permission deadlock"
-  yishan memory search --output json --scope global "coding style"
   yishan memory search --output json --project-id proj_abc123 "auth"`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cobraCmd *cobra.Command, args []string) error {
@@ -59,13 +58,11 @@ var memorySearchCmd = &cobra.Command{
 
 		query := args[0]
 		projectID, _ := cobraCmd.Flags().GetString("project-id")
-		scope, _ := cobraCmd.Flags().GetString("scope")
 		limit, _ := cobraCmd.Flags().GetInt("limit")
 
 		results, err := db.SearchMemory(index.SearchInput{
 			Query:     query,
 			ProjectID: projectID,
-			Scope:     scope,
 			Limit:     limit,
 		})
 		if err != nil {
@@ -96,8 +93,7 @@ func openAndReconcileMemoryDB() (*index.DB, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("load profile memory sources: %w", err)
 	}
-	globalDir, _ := index.GlobalMemoryDir()
-	result, err := db.ReconcileWithTaskContexts(refs, globalDir, taskContexts)
+	result, err := db.ReconcileWithTaskContexts(refs, taskContexts)
 	if err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("reconcile memory: %w", err)
@@ -207,7 +203,6 @@ func resolveMemoryDBPath() (string, error) {
 
 func init() {
 	memorySearchCmd.Flags().String("project-id", "", "Limit search to a specific project ID")
-	memorySearchCmd.Flags().String("scope", "", "Limit to project or global scope")
 	memorySearchCmd.Flags().Int("limit", 20, "Maximum number of results")
 
 	memoryCmd.AddCommand(memoryReconcileCmd)

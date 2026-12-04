@@ -94,7 +94,7 @@ type diskFile struct {
 	DocumentType string
 }
 
-func scanWorkspaces(refs []WorkspaceRef, globalMemoryDir string, taskContexts []TaskContextRef) ([]diskFile, error) {
+func scanWorkspaces(refs []WorkspaceRef, taskContexts []TaskContextRef) ([]diskFile, error) {
 	var files []diskFile
 	for _, ref := range refs {
 		contextRoot := ResolveContextRoot(ref.WorktreePath)
@@ -106,13 +106,6 @@ func scanWorkspaces(refs []WorkspaceRef, globalMemoryDir string, taskContexts []
 			continue
 		}
 		files = append(files, wtFiles...)
-	}
-
-	if globalMemoryDir != "" {
-		globalFiles, err := scanGlobalDir(globalMemoryDir)
-		if err == nil {
-			files = append(files, globalFiles...)
-		}
 	}
 
 	taskFiles, err := scanTaskContexts(taskContexts)
@@ -163,42 +156,6 @@ func scanContextDir(contextRoot string, projectID string) ([]diskFile, error) {
 	return files, nil
 }
 
-func scanGlobalDir(globalDir string) ([]diskFile, error) {
-	var files []diskFile
-	err := filepath.WalkDir(globalDir, func(path string, entry os.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return nil
-		}
-		if entry.IsDir() {
-			// Skip nested .my-context duplicates, mirroring scanContextDir.
-			if entry.Name() == config.ContextDirName && path != globalDir {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if !strings.HasSuffix(entry.Name(), ".md") {
-			return nil
-		}
-		body, readErr := os.ReadFile(path)
-		if readErr != nil {
-			return nil
-		}
-		files = append(files, diskFile{
-			Path:         path,
-			Body:         string(body),
-			Fingerprint:  fingerprint(body),
-			ProjectPath:  globalDir,
-			ProjectID:    "",
-			explicitType: FileTypeGlobal,
-		})
-		return nil
-	})
-	if err != nil && !os.IsNotExist(err) {
-		return nil, fmt.Errorf("walk global dir %s: %w", globalDir, err)
-	}
-	return files, nil
-}
-
 func fingerprint(body []byte) string {
 	sum := sha256.Sum256(body)
 	return fmt.Sprintf("%x", sum[:8])
@@ -210,16 +167,15 @@ type ReconcileResult struct {
 	Deleted  int
 }
 
-func (db *DB) Reconcile(refs []WorkspaceRef, globalMemoryDir string) (ReconcileResult, error) {
-	return db.ReconcileWithTaskContexts(refs, globalMemoryDir, nil)
+func (db *DB) Reconcile(refs []WorkspaceRef) (ReconcileResult, error) {
+	return db.ReconcileWithTaskContexts(refs, nil)
 }
 
 func (db *DB) ReconcileWithTaskContexts(
 	refs []WorkspaceRef,
-	globalMemoryDir string,
 	taskContexts []TaskContextRef,
 ) (ReconcileResult, error) {
-	diskFiles, err := scanWorkspaces(refs, globalMemoryDir, taskContexts)
+	diskFiles, err := scanWorkspaces(refs, taskContexts)
 	if err != nil {
 		return ReconcileResult{}, err
 	}
@@ -328,13 +284,4 @@ func (db *DB) IndexFileOnDisk(filePath string, contextRoot string, projectID str
 		Fingerprint: fingerprint(body),
 		IndexedAt:   now,
 	})
-}
-
-// GlobalMemoryDir returns the path to the user's global memory files.
-func GlobalMemoryDir() (string, error) {
-	yishanHome, err := config.HomeDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(yishanHome, "memory", "global"), nil
 }
