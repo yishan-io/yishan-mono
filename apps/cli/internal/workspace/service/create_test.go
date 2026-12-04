@@ -194,6 +194,8 @@ func TestCreateLocalNode_WorktreeStepFailureRollsBack(t *testing.T) {
 // created worktree must be cleaned up.
 func TestCreateLocalNode_ContextStepFailureRollsBackWorktree(t *testing.T) {
 	root := t.TempDir()
+	// The context and worktree paths are under the home directory.
+	t.Setenv("HOME", filepath.Join(root, "home"))
 	sourceRepo := filepath.Join(root, "src-repo")
 	initTestGitRepoWithCommit(t, sourceRepo)
 
@@ -205,7 +207,7 @@ func TestCreateLocalNode_ContextStepFailureRollsBackWorktree(t *testing.T) {
 	defer s.deps.Events.Unsubscribe(subscriptionID)
 
 	// Block the context dir path with a regular file so ensureContextLink's
-	// MkdirAll fails deterministically. Cleaned up after the test.
+	// MkdirAll fails deterministically.
 	blockedContextPath, err := contextlink.DefaultPath("owner/ctxfail")
 	if err != nil {
 		t.Fatalf("DefaultContextPath: %v", err)
@@ -216,13 +218,11 @@ func TestCreateLocalNode_ContextStepFailureRollsBackWorktree(t *testing.T) {
 	if err := os.WriteFile(blockedContextPath, []byte("block"), 0o644); err != nil {
 		t.Fatalf("write blocking context file: %v", err)
 	}
-	t.Cleanup(func() { _ = os.Remove(blockedContextPath) })
 
 	worktreePath, err := worktree.DefaultPath("owner/ctxfail", "feature-ctxfail")
 	if err != nil {
 		t.Fatalf("DefaultWorktreePath: %v", err)
 	}
-	t.Cleanup(func() { _ = os.RemoveAll(worktreePath) })
 
 	seedCreateProject(t, s, "owner/ctxfail", sourceRepo, project.Project{ContextEnabled: true})
 	raw, err := json.Marshal(map[string]any{

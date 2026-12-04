@@ -58,6 +58,7 @@ func TestService_ListContextRootsSkipsProjectWithoutResolvableWorkspace(t *testi
 }
 
 func TestService_ListContextRootsUsesGlobalResolverForProjectlessTask(t *testing.T) {
+	t.Setenv("HOME", t.TempDir()) // the global context path is under the home directory
 	deps, _, repository := testServiceDeps(t)
 	task := createServiceTask(t, repository, "Global task context")
 
