@@ -12,6 +12,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/history"
 	"yishan/apps/cli/internal/nativeagent/provider"
 	"yishan/apps/cli/internal/nativeagent/resource"
+	"yishan/apps/cli/internal/nativeagent/scope"
 	"yishan/apps/cli/internal/nativeagent/session"
 )
 
@@ -37,6 +38,8 @@ type Options struct {
 	AllowModelNetwork bool
 	// Extensions are native extensions bound to every session.
 	Extensions []extension.InlineExtension
+	// ScopedExtensions builds native extensions for one session from its scope.
+	ScopedExtensions func(scope.Scope) []extension.InlineExtension
 	// StopGrace overrides session.DefaultStopGrace.
 	StopGrace time.Duration
 	// DeviceID identifies this installation to sign-ins that ask for one
@@ -106,8 +109,14 @@ func (a *Agent) Open(ctx context.Context, opts session.OpenOptions) (*session.Se
 		return nil, err
 	}
 	deps := session.Deps{
-		Models: a.providers.Runtime(), AgentDir: a.opts.AgentDir, History: a.history, Resources: a.resources,
-		Extensions: a.opts.Extensions, StopGrace: a.opts.StopGrace, OnStop: a.release,
+		Models:           a.providers.Runtime(),
+		AgentDir:         a.opts.AgentDir,
+		History:          a.history,
+		Resources:        a.resources,
+		Extensions:       a.opts.Extensions,
+		ScopedExtensions: a.opts.ScopedExtensions,
+		StopGrace:        a.opts.StopGrace,
+		OnStop:           a.release,
 	}
 	opened, err := session.Open(ctx, deps, opts)
 	if err != nil {

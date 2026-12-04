@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/nativeagent/conversation"
+	"yishan/apps/cli/internal/nativeagent/scope"
 	"yishan/apps/cli/internal/nativeagent/session"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -19,7 +20,8 @@ func (s *Service) Start(
 	if err := validateStart(req); err != nil {
 		return SessionSnapshot{}, err
 	}
-	if _, err := s.deps.Workspaces.GetWorkspace(req.WorkspaceID); err != nil {
+	ws, err := s.deps.Workspaces.GetWorkspace(req.WorkspaceID)
+	if err != nil {
 		return SessionSnapshot{}, invalidParams(fmt.Sprintf("unknown workspace %s: %v", req.WorkspaceID, err))
 	}
 	if s.isClosing(req.WorkspaceID) {
@@ -34,7 +36,10 @@ func (s *Service) Start(
 		events.observe(newRunWatcher(s.deps.Activity).observe)
 	}
 	port := newUIPort(events)
-	opts := session.OpenOptions{SessionID: req.SessionID, CWD: req.CWD, ThinkingLevel: req.ThinkingLevel, UI: port}
+	opts := session.OpenOptions{
+		SessionID: req.SessionID, CWD: req.CWD, ThinkingLevel: req.ThinkingLevel, UI: port,
+		Scope: scope.Scope{WorkspaceID: ws.ID, ProjectID: ws.ProjectID, OrganizationID: ws.OrgID},
+	}
 	if req.Model != nil {
 		opts.Model = session.ModelRef{Provider: req.Model.Provider, ID: req.Model.ID}
 	}

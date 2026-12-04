@@ -19,6 +19,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/history"
 	"yishan/apps/cli/internal/nativeagent/prompt"
 	"yishan/apps/cli/internal/nativeagent/resource"
+	"yishan/apps/cli/internal/nativeagent/scope"
 	"yishan/apps/cli/internal/nativeagent/ui"
 )
 
@@ -43,6 +44,8 @@ type Deps struct {
 	Resources resource.Finder
 	// Extensions are native extensions bound to every session.
 	Extensions []extension.InlineExtension
+	// ScopedExtensions builds native extensions for one session from its scope.
+	ScopedExtensions func(scope.Scope) []extension.InlineExtension
 	// StopGrace is how long Stop waits for a run to settle; zero is
 	// DefaultStopGrace.
 	StopGrace time.Duration
@@ -65,6 +68,8 @@ type OpenOptions struct {
 	ThinkingLevel string
 	// NoBuiltinTools leaves out read/bash/edit/write and the other built-ins.
 	NoBuiltinTools bool
+	// Scope is where the session works, for the tools that act on it.
+	Scope scope.Scope
 	// UI delivers the session's questions and notices to the user. Without it
 	// the session has no ask_user tool and SDK dialogs answer nothing.
 	UI ui.Port
@@ -122,7 +127,7 @@ func ValidateOpenOptions(opts OpenOptions) error {
 
 func build(ctx context.Context, deps Deps, opts OpenOptions) (session *Session, err error) {
 	defer recoverInto(&err, "open")
-	services, err := createServices(deps, opts.CWD, sessionExtensions(deps, opts.UI))
+	services, err := createServices(deps, opts.CWD, sessionExtensions(deps, opts))
 	if err != nil {
 		return nil, err
 	}
@@ -154,13 +159,18 @@ func build(ctx context.Context, deps Deps, opts OpenOptions) (session *Session, 
 }
 
 // sessionExtensions returns the native extensions bound to one session: the
-// system prompt, ask_user when the session has a UI, then the agent's own.
-func sessionExtensions(deps Deps, port ui.Port) []extension.InlineExtension {
+// system prompt, ask_user when the session has a UI, then the agent's own and
+// those built for the session's scope.
+func sessionExtensions(deps Deps, opts OpenOptions) []extension.InlineExtension {
 	extensions := []extension.InlineExtension{prompt.Extension()}
-	if port != nil {
-		extensions = append(extensions, ask.Extension(port))
+	if opts.UI != nil {
+		extensions = append(extensions, ask.Extension(opts.UI))
 	}
-	return append(extensions, deps.Extensions...)
+	extensions = append(extensions, deps.Extensions...)
+	if deps.ScopedExtensions != nil {
+		extensions = append(extensions, deps.ScopedExtensions(opts.Scope)...)
+	}
+	return extensions
 }
 
 func createServices(
