@@ -306,7 +306,6 @@ describe("real store → transcript Pane → model rows", () => {
             status: "running",
             model: { id: "child-model", name: "Child Model", contextWindow: 8000 },
             thinkingLevel: "high",
-            coverage: { completeness: "unknown", omittedMessages: 0, reasons: [] },
           },
         },
       },

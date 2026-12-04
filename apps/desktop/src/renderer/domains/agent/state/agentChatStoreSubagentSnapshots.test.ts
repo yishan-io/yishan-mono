@@ -21,7 +21,7 @@ beforeEach(() => {
 });
 
 describe("parent snapshot cache", () => {
-  it("atomically composes only retained raw, records local omissions and detaches input aliases", () => {
+  it("atomically composes only retained raw and detaches input aliases", () => {
     const messages = Array.from({ length: 101 }, (_, i) => message(`m${i}`));
     agentChatStore.getState().setSubagentLiveTranscripts("parent", { child: messages });
     const snapshot = childSnapshot();
@@ -30,23 +30,10 @@ describe("parent snapshot cache", () => {
     expect(snapshot.transcript.sessionId).toBe("child");
     expect(snapshot.transcript.rows.some((row) => row.kind === "turn" && row.turn.isWorking)).toBe(false);
     expect(snapshot.activity).toBe("unknown");
-    expect(snapshot.coverage).toEqual({ completeness: "partial", omittedMessages: 1, reasons: ["cacheRetention"] });
     expect(snapshot.messages[0]).not.toBe(messages[1]);
   });
 
-  it("counts retention loss for the current repeated window only", () => {
-    const messages = Array.from({ length: 101 }, (_, i) => message(`m${i}`));
-    for (let update = 0; update < 3; update++) {
-      agentChatStore.getState().setSubagentLiveTranscripts("parent", { child: messages });
-      expect(childSnapshot().coverage).toEqual({
-        completeness: "partial",
-        omittedMessages: 1,
-        reasons: ["cacheRetention"],
-      });
-    }
-  });
-
-  it("resets coverage when a new full window omits parser metadata", () => {
+  it("keeps reported metadata when a new full window omits it", () => {
     agentChatStore.getState().setSubagentLiveTranscripts(
       "parent",
       { child: [message("old")] },
@@ -54,13 +41,11 @@ describe("parent snapshot cache", () => {
         metadata: {
           child: {
             thinkingLevel: "high",
-            coverage: { completeness: "partial", omittedMessages: 4, reasons: ["messageLimit"] },
           },
         },
       },
     );
     agentChatStore.getState().setSubagentLiveTranscripts("parent", { child: [message("new")] });
-    expect(childSnapshot().coverage).toEqual({ completeness: "unknown", omittedMessages: 0, reasons: [] });
     expect(childSnapshot().thinkingLevel).toBe("high");
   });
 
@@ -122,7 +107,6 @@ describe("parent snapshot cache", () => {
       previous.transcript.rows.find((row) => row.kind === "turn")?.turn.id,
     );
     expect(next.transcript.toolCalls.get("child")?.get("call")?.executionState).toBe("unknown");
-    expect(next.coverage.completeness).toBe("unknown");
   });
 });
 
@@ -143,7 +127,6 @@ describe("detail cache application (slice B)", () => {
             status: "running",
             thinkingLevel: "high",
             model: { id: "model", name: "Model" },
-            coverage: { completeness: "partial", omittedMessages: 2, reasons: ["messageLimit"] },
           },
         },
       },
@@ -153,11 +136,6 @@ describe("detail cache application (slice B)", () => {
     if (!detail) throw new Error("Expected detail session");
     expect(detail.messages).toBe(childSnapshot().messages);
     expect(detail.transcript).toBe(childSnapshot().transcript);
-    expect(detail.subagentSnapshotCoverage).toEqual({
-      completeness: "partial",
-      omittedMessages: 3,
-      reasons: ["messageLimit", "cacheRetention"],
-    });
     expect(detail.subagentSnapshotBinding).toEqual({ parentSessionId: "parent-session", childSessionId: "child" });
     expect(detail).toMatchObject({
       hasLoadedMessages: true,
@@ -233,14 +211,13 @@ const detail = () => {
 };
 
 describe("detail lifecycle synchronization (slice C)", () => {
-  it("clear drops parent caches but preserves the bound body and coverage without working or success", () => {
+  it("clear drops parent caches but preserves the bound body without working or success", () => {
     bindRunningDetail();
     const previous = detail();
     agentChatStore.getState().setSubagentLiveTranscripts("parent", {});
     expect(parent().subagentSnapshots).toEqual({});
     expect(parent().subagentLiveTranscripts).toEqual({});
     expect(detail().messages).toBe(previous.messages);
-    expect(detail().subagentSnapshotCoverage).toEqual(previous.subagentSnapshotCoverage);
     expect(detail()).toMatchObject({ state: "idle", isTurnActive: false });
     expect(detail().transcript.rows.some((row) => row.kind === "turn" && row.turn.isWorking)).toBe(false);
     expect(detail().transcript.toolCalls.get("child")?.get("call")?.executionState).toBe("unknown");
@@ -276,7 +253,6 @@ describe("detail lifecycle synchronization (slice C)", () => {
         metadata: {
           child: {
             status: "running",
-            coverage: { completeness: "unknown", omittedMessages: 0, reasons: [] },
           },
         },
         detailTargets: [
@@ -334,7 +310,6 @@ describe("final source ownership regressions", () => {
     store.setSessionState("parent", "idle");
     expect(detail().messages.map((entry) => entry.id)).toEqual(["full-history"]);
     expect(detail().subagentSnapshotBinding).toBeNull();
-    expect(detail().subagentSnapshotCoverage).toBeNull();
   });
 
   it.each(["different", "same", "remove", "removeMany"])("tears down the old parent: %s", (action) => {
@@ -349,7 +324,6 @@ describe("final source ownership regressions", () => {
     if (action === "removeMany") store.removeSessions(["parent"]);
     expect(detail()).toMatchObject({ state: "idle", isTurnActive: false, subagentSnapshotBinding: null });
     expect(detail().messages).toBe(previous.messages);
-    expect(detail().subagentSnapshotCoverage).toEqual(previous.subagentSnapshotCoverage);
     expect(detail().transcript.rows.some((row) => row.kind === "turn" && row.turn.isWorking)).toBe(false);
     expect(detail().transcript.toolCalls.get("child")?.get("call")?.executionState).toBe("unknown");
     expect(agentChatStore.getState().sessionsByTabId.unrelated?.state).toBe("running");

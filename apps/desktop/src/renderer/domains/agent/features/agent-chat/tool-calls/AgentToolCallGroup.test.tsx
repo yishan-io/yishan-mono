@@ -17,17 +17,13 @@ const card: ToolCardModel = {
   sessionId: "s",
   callId: "c",
   toolCall: { id: "c", name: "custom", arguments: {} },
-  rendererKind: "generic",
   renderer: { kind: "generic" },
   result: { text: "Available result", isError: false },
   executionState: "succeeded",
   presentationState: "succeeded",
   isError: false,
-  hasResult: true,
-  completeness: "complete",
   isPending: false,
   isLive: false,
-  agentStatus: null,
 };
 
 const group: GroupDisplay = {

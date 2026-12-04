@@ -3,12 +3,9 @@ import { normalizeIncomingAgentMessage } from "./agentChatInboundMessage";
 import type { AgentMessage } from "./agentChatTypes";
 import { isRecord } from "./piPayload";
 import { removeIncompleteAssociations } from "./transcript/associations";
-import type { SubagentLiveTranscript, SubagentSnapshotCoverage } from "./transcript/subagentSnapshots.types";
 
 /** Selects a safe raw suffix using identity headers before normalizing retained payloads. */
-export function parseSubagentSnapshotMessages(
-  rawMessages: unknown[],
-): Pick<SubagentLiveTranscript, "messages" | "coverage"> {
+export function parseSubagentSnapshotMessages(rawMessages: unknown[]): AgentMessage[] {
   const suffixStart = Math.max(0, rawMessages.length - MAX_SUBAGENT_MESSAGES_PER_CHILD);
   // Position tokens never escape selection or replace incoming display IDs.
   const headers: AgentMessage[] = rawMessages.map((raw, index) => {
@@ -28,18 +25,8 @@ export function parseSubagentSnapshotMessages(
     return header;
   });
   const selected = removeIncompleteAssociations(headers, suffixStart);
-  const reasons: SubagentSnapshotCoverage["reasons"] = [];
-  if (suffixStart > 0) reasons.push("messageLimit");
-  if (selected.length < rawMessages.length - suffixStart) reasons.push("association");
-  const messages = selected.flatMap((header) => {
+  return selected.flatMap((header) => {
     const normalized = normalizeIncomingAgentMessage(rawMessages[Number(header.id)]);
     return normalized ? [normalized] : [];
   });
-
-  if (messages.length < selected.length) reasons.push("invalidMessage");
-  const omittedMessages = rawMessages.length - messages.length;
-  return {
-    messages,
-    coverage: { completeness: omittedMessages > 0 ? "partial" : "unknown", omittedMessages, reasons },
-  };
 }

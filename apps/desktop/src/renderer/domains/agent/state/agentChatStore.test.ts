@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { resolveAgentToolCallLifecycleStates } from "../chat/agentChatSubagents";
 import type { AgentMessage } from "../chat/agentChatTypes";
 import { agentChatStore } from "./agentChatStore";
 
@@ -362,7 +361,6 @@ describe("agentChatStore", () => {
 
       const session = agentChatStore.getState().sessionsByTabId[tabId];
       expect(session?.messages).toEqual([finalizedAssistant, toolResult]);
-      expect(resolveAgentToolCallLifecycleStates(session?.messages ?? []).get("tool-call-1")).toBe("completed");
       expect(session?.runningSubagents).toEqual([]);
     });
 

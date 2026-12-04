@@ -93,7 +93,7 @@ export function parseSubagentLiveTranscripts(event: Record<string, unknown>): Su
       return [
         {
           childSessionId,
-          ...parseSubagentSnapshotMessages(messages),
+          messages: parseSubagentSnapshotMessages(messages),
           status: status === "queued" || status === "starting" || status === "running" ? status : undefined,
           thinkingLevel: typeof thinkingLevel === "string" ? thinkingLevel : undefined,
           model: parseLiveTranscriptModel(model),
@@ -105,10 +105,7 @@ export function parseSubagentLiveTranscripts(event: Record<string, unknown>): Su
   }
 }
 
-export function applySubagentLiveTranscripts(
-  parentTabId: string,
-  transcripts: (Omit<SubagentLiveTranscript, "coverage"> & Partial<Pick<SubagentLiveTranscript, "coverage">>)[],
-): void {
+export function applySubagentLiveTranscripts(parentTabId: string, transcripts: SubagentLiveTranscript[]): void {
   const detailTargets = Object.values(agentSessionStore.getState().sessions).flatMap((session) =>
     session.view === "subagent"
       ? [{ tabId: session.id, childSessionId: session.id, subagentParentSessionId: session.parentSessionId }]
@@ -128,7 +125,6 @@ export function applySubagentLiveTranscripts(
               status: transcript.status,
               model: transcript.model,
               thinkingLevel: transcript.thinkingLevel,
-              coverage: transcript.coverage ?? { completeness: "unknown", omittedMessages: 0, reasons: [] },
             },
           ]),
         ),

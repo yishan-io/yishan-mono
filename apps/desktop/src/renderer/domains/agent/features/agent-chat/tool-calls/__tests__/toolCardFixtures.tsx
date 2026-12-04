@@ -1,5 +1,4 @@
 // Test-only fixtures. Do not import from production code or export from an index.
-import type { AgentToolCallLifecycleState } from "@renderer/domains/agent/chat/agentChatSubagents";
 import type { AgentContentBlock, AgentMessage } from "@renderer/domains/agent/chat/agentChatTypes";
 import { projectToolCard } from "@renderer/domains/agent/chat/transcript/presentation";
 import type { ToolCardModel } from "@renderer/domains/agent/chat/transcript/presentation.types";
@@ -16,7 +15,7 @@ import type { AgentToolCallCardProps } from "../toolCall";
 type ToolCardFixtureInput = {
   toolCall: Extract<AgentContentBlock, { type: "toolCall" }>;
   result?: AgentMessage | null;
-  agentLifecycleState?: AgentToolCallLifecycleState;
+  agentLifecycleState?: "queued" | "preparing" | "running" | "completed";
 };
 
 function terminalState(status: unknown): ToolExecutionState | undefined {

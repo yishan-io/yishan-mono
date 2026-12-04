@@ -187,7 +187,6 @@ describe("parseSubagentLiveTranscripts", () => {
         ],
         thinkingLevel: "low",
         status: "running",
-        coverage: { completeness: "unknown", omittedMessages: 0, reasons: [] },
       },
     ]);
   });

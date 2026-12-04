@@ -32,7 +32,6 @@ function applyDetailSnapshot(
   detail.messages = snapshot.messages;
   detail.transcript = snapshot.transcript;
   detail.presentation = snapshot.presentation;
-  detail.subagentSnapshotCoverage = snapshot.coverage;
   detail.subagentSnapshotBinding = { parentSessionId: parent.sessionId, childSessionId };
   detail.currentModel = snapshot.model ?? detail.currentModel;
   detail.thinkingLevel = snapshot.thinkingLevel ?? detail.thinkingLevel;

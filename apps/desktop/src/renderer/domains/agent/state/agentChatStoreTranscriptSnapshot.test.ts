@@ -70,7 +70,7 @@ describe("current transaction plain transcript inputs", () => {
       {},
       base.transcript,
       null,
-      { child: { status: "running", coverage: { completeness: "unknown", omittedMessages: 0, reasons: [] } } },
+      { child: { status: "running" } },
     );
     const observed = observeInputs();
     const next = produce(base, (session) => {
@@ -189,7 +189,7 @@ describe("current transaction plain transcript inputs", () => {
       {},
       session.transcript,
       null,
-      { child: { status: "running", coverage: { completeness: "unknown", omittedMessages: 0, reasons: [] } } },
+      { child: { status: "running" } },
     );
     session.state = "error";
     session.transcript = {

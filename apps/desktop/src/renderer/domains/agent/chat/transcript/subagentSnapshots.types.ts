@@ -2,13 +2,6 @@ import type { AgentMessage, AgentModel } from "../agentChatTypes";
 import type { TranscriptDisplay } from "./presentation.types";
 import type { TranscriptState } from "./types";
 
-/** Local evidence only: sender omissions and per-field truncation remain unknown. */
-export type SubagentSnapshotCoverage = {
-  completeness: "unknown" | "partial";
-  omittedMessages: number;
-  reasons: ("messageLimit" | "association" | "invalidMessage" | "cacheRetention")[];
-};
-
 /** Validated live child transcript and its explicitly reported metadata. */
 export type SubagentLiveTranscript = {
   childSessionId: string;
@@ -16,7 +9,6 @@ export type SubagentLiveTranscript = {
   thinkingLevel?: string;
   model?: AgentModel;
   status?: "queued" | "starting" | "running";
-  coverage: SubagentSnapshotCoverage;
 };
 
 /** One bounded child window and its snapshot-only projection. */

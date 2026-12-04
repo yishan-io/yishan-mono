@@ -53,17 +53,13 @@ describe("AgentMessageList display routing and layout", () => {
       sessionId: "parent",
       callId: "orphan",
       toolCall: { id: "orphan", name: "read", arguments: {} },
-      rendererKind: "generic",
       renderer: { kind: "generic" },
       result: { text: "Unresolved body", isError: true },
       executionState: "unknown",
       presentationState: "unknown",
       isError: true,
-      hasResult: true,
-      completeness: "unknown",
       isPending: false,
       isLive: false,
-      agentStatus: null,
     };
     const rows: DisplayRow[] = [
       {
@@ -79,7 +75,7 @@ describe("AgentMessageList display routing and layout", () => {
         kind: "unresolved",
         id: "empty",
         callId: "empty",
-        card: { ...card, result: null, hasResult: false, isError: false },
+        card: { ...card, result: null, isError: false },
       },
     ];
     render(<AgentMessageList tabId="orphan-results" isActive presentation={{ rows }} />);

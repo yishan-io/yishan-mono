@@ -3,7 +3,6 @@ import type { AgentMessage, AgentModel, AgentSessionStats } from "./agentChatTyp
 import {
   buildAgentChatUsageSummary,
   getAgentChatBilledTokenTotal,
-  getCompactContextPercent,
   sumAgentChatBilledUsage,
 } from "./agentChatUsageSummary";
 
@@ -203,28 +202,5 @@ describe("buildAgentChatUsageSummary (desktop8 Phase 29: numeric calculation sta
     ];
 
     expect(buildAgentChatUsageSummary(messages, buildModel(128_000))?.cacheRatePercent).toBe(75);
-  });
-});
-
-describe("getCompactContextPercent", () => {
-  const statsWithPercent = (percent: number): AgentSessionStats => ({
-    tokens: { input: 10, output: 20, cacheRead: 30, cacheWrite: 40, total: 100 },
-    cost: 0.5,
-    contextUsage: { tokens: 100, contextWindow: 128_000, percent },
-  });
-
-  it("prefers the authoritative snapshot percent when present", () => {
-    const messages: AgentMessage[] = [buildAssistantMessage({ totalTokens: 80, costTotal: 0.25 })];
-    expect(getCompactContextPercent(messages, buildModel(128_000), statsWithPercent(91))).toBe(91);
-  });
-
-  it("falls back to the committed-messages estimate when the snapshot is absent", () => {
-    const messages: AgentMessage[] = [buildAssistantMessage({ totalTokens: 64_000, costTotal: 0.25 })];
-    expect(getCompactContextPercent(messages, buildModel(128_000), null)).toBe(50);
-  });
-
-  it("returns 0 when no snapshot and no model context window are available", () => {
-    const messages: AgentMessage[] = [buildAssistantMessage({ totalTokens: 64_000, costTotal: 0.25 })];
-    expect(getCompactContextPercent(messages, buildModel(), null)).toBe(0);
   });
 });

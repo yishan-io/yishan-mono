@@ -15,7 +15,7 @@ import { createTranscriptState } from "../chat/transcript/compose";
 import { projectTranscript } from "../chat/transcript/presentation";
 import type { TranscriptDisplay } from "../chat/transcript/presentation.types";
 import type { LiveMessageSource } from "../chat/transcript/session";
-import type { SubagentSnapshot, SubagentSnapshotCoverage } from "../chat/transcript/subagentSnapshots.types";
+import type { SubagentSnapshot } from "../chat/transcript/subagentSnapshots.types";
 import type { TranscriptState } from "../chat/transcript/types";
 import type { AgentChatStoreState } from "./agentChatStore";
 import type { HistoryRequest } from "./agentChatStoreHistory";
@@ -60,7 +60,6 @@ export type AgentChatSessionData = {
   subagentLiveTranscripts: Record<string, AgentMessage[]>;
   subagentSnapshots: Record<string, SubagentSnapshot>;
   subagentSnapshotBinding: { parentSessionId: string; childSessionId: string } | null;
-  subagentSnapshotCoverage: SubagentSnapshotCoverage | null;
   subagentCancelStates: Record<string, AgentSubagentCancelState>;
   subagentSessionEndedAtMs: number | null;
   hasLoadedMessages: boolean;
@@ -102,7 +101,6 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     subagentLiveTranscripts: {},
     subagentSnapshots: {},
     subagentSnapshotBinding: null,
-    subagentSnapshotCoverage: null,
     subagentCancelStates: {},
     subagentSessionEndedAtMs: null,
     hasLoadedMessages: false,

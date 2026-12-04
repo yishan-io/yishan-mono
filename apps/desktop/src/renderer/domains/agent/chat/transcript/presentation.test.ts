@@ -15,7 +15,7 @@ function entity(name = "read", args: Record<string, unknown> = { path: "src/a.ts
 }
 
 describe("presentation slice A", () => {
-  it("projects descriptors, explicit running/error and content completeness independently", () => {
+  it("projects descriptors, explicit running and error state independently", () => {
     const call: ToolCallEntity = {
       ...entity(),
       executionState: "running",
@@ -31,12 +31,9 @@ describe("presentation slice A", () => {
       callId: "c",
       toolCall: { id: "c", name: "read", arguments: { path: "src/a.ts" } },
       renderer: { kind: "read", path: "src/a.ts" },
-      rendererKind: "read",
       executionState: "running",
       presentationState: "running",
       isError: true,
-      hasResult: true,
-      completeness: "partial",
       isPending: true,
       isLive: true,
       result: { text: "failure", details: { reason: "bad" }, isError: true },
@@ -45,8 +42,6 @@ describe("presentation slice A", () => {
     expect(projectToolCard(entity())).toMatchObject({
       presentationState: "unknown",
       result: null,
-      completeness: "missing",
-      hasResult: false,
       isPending: true,
       isLive: false,
     });
@@ -124,7 +119,7 @@ describe("presentation slice B", () => {
         },
       },
     };
-    expect(projectToolCard(agent)).toMatchObject({ agentStatus: "pending", isLive: false, isPending: true });
+    expect(projectToolCard(agent)).toMatchObject({ presentationState: "pending", isLive: false, isPending: true });
     expect(projectToolCard(agent).navigationTarget).toBeUndefined();
     for (const [state, complete] of [
       ["running", false],
@@ -135,16 +130,16 @@ describe("presentation slice B", () => {
     ] satisfies [SubagentRun["state"], boolean][]) {
       const run = child(state, complete);
       const card = projectToolCard(agent, new Map([["child", run]]));
-      expect(card.agentStatus).toBe(state);
+      expect(card.presentationState).toBe(state);
       expect(card.isLive).toBe(!complete);
       expect(card.navigationTarget).toEqual(
         complete ? { childSessionId: "child", agentId: "real-agent", title: "Builder" } : undefined,
       );
     }
     const failed = child("failed", true);
-    expect(projectToolCard({ ...agent, children: new Map([["child", failed]]) }).agentStatus).toBe("failed");
+    expect(projectToolCard({ ...agent, children: new Map([["child", failed]]) }).presentationState).toBe("failed");
     expect(projectToolCard({ ...agent, owner: { name: "Agent", arguments: {}, source } }).agentLabel).toBe("Agent");
-    expect(projectToolCard(agent, new Map([["other", { ...failed, parentCallId: "other" }]])).agentStatus).toBe(
+    expect(projectToolCard(agent, new Map([["other", { ...failed, parentCallId: "other" }]])).presentationState).toBe(
       "pending",
     );
   });
@@ -372,7 +367,6 @@ describe("card pending compatibility", () => {
     expect(projectToolCard({ ...agent, children: new Map([["child", child("unknown", true)]]) })).toMatchObject({
       isPending: false,
       isLive: false,
-      agentStatus: "unknown",
       agentStatusLabel: "unknown",
     });
   });

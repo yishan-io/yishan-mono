@@ -37,14 +37,6 @@ function getSharedDecoder(): TextDecoder {
 }
 
 /**
- * Counts the UTF-8 byte length of a string.
- * Safe for empty strings and multi-byte characters.
- */
-export function countUtf8Bytes(text: string): number {
-  return getSharedEncoder().encode(text).length;
-}
-
-/**
  * Truncates `text` to fit within `limit` UTF-8 bytes, appending `…[truncated]`
  * when truncation occurs. Walks back to a safe UTF-8 boundary so multi-byte
  * characters are never split. If the limit is smaller than the notice itself,

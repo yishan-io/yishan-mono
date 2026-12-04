@@ -19,12 +19,6 @@ export function composeSubagentSnapshots(
     Object.entries(retained).map(([childSessionId, messages]) => {
       const prior = previous[childSessionId];
       const reported = metadata[childSessionId];
-      const lost = (transcripts[childSessionId]?.length ?? 0) - messages.length;
-      const coverage = reported?.coverage ?? {
-        completeness: "unknown" as const,
-        omittedMessages: 0,
-        reasons: [],
-      };
       const status = reported?.status;
       const activity = resolveActivity(parent, endedAtMs, childSessionId, status, prior?.activity);
       const transcript = composeSessionTranscript(
@@ -46,11 +40,6 @@ export function composeSubagentSnapshots(
         status,
         thinkingLevel: reported?.thinkingLevel ?? prior?.thinkingLevel,
         model: reported?.model ?? prior?.model,
-        coverage: {
-          completeness: lost > 0 ? "partial" : coverage.completeness,
-          omittedMessages: coverage.omittedMessages + lost,
-          reasons: lost > 0 ? [...new Set([...coverage.reasons, "cacheRetention" as const])] : [...coverage.reasons],
-        },
       };
       return [childSessionId, snapshot];
     }),

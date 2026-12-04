@@ -29,17 +29,11 @@ describe("raw subagent snapshot windows", () => {
   ])("drops split components without refilling or merging duplicate display IDs", (...messages) => {
     const snapshot = parse(messages);
     expect(snapshot?.messages.every((message) => message.id.startsWith("f-"))).toBe(true);
-    expect(snapshot?.coverage).toEqual({
-      completeness: "partial",
-      omittedMessages: messages.length - (snapshot?.messages.length ?? 0),
-      reasons: ["messageLimit", "association"],
-    });
   });
 
-  it("keeps true orphans and pending owners, counting only locally omitted messages", () => {
+  it("keeps true orphans and pending owners and drops invalid messages", () => {
     const snapshot = parse([null, { role: "bad" }, result("orphan"), owner("pending")]);
     expect(snapshot?.messages).toHaveLength(2);
-    expect(snapshot?.coverage).toEqual({ completeness: "partial", omittedMessages: 2, reasons: ["invalidMessage"] });
   });
 
   it.each(["queued", "starting", "running", "bad", undefined, null])(
@@ -47,17 +41,8 @@ describe("raw subagent snapshot windows", () => {
     (status) => {
       const snapshot = parse([], status);
       expect(snapshot?.status).toBe(["queued", "starting", "running"].includes(String(status)) ? status : undefined);
-      expect(snapshot?.coverage).toEqual({ completeness: "unknown", omittedMessages: 0, reasons: [] });
     },
   );
-
-  it("preserves unknown sender and field-loss boundaries", () => {
-    expect(parse([{ role: "user", content: "…[truncated]" }])?.coverage).toEqual({
-      completeness: "unknown",
-      omittedMessages: 0,
-      reasons: [],
-    });
-  });
 
   it("distinguishes a widget clear from malformed input", () => {
     const event = { method: "setWidget", widgetKey: "pi-subagents-live-transcripts" };
@@ -88,6 +73,5 @@ it("does not access payload fields outside the safe raw window", () => {
     },
   };
   const snapshot = parseSubagentSnapshotMessages([excluded, ...filler(), result("a")]);
-  expect(snapshot.messages).toHaveLength(99);
-  expect(snapshot.coverage.omittedMessages).toBe(2);
+  expect(snapshot).toHaveLength(99);
 });

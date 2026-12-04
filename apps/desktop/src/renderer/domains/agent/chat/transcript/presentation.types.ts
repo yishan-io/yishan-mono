@@ -56,17 +56,13 @@ export type ToolCardModel = {
     readonly arguments: Readonly<Record<string, unknown>>;
   };
 
-  readonly rendererKind: ToolRendererPayload["kind"];
   readonly renderer: ToolRendererPayload;
   readonly result: ResultDisplay | null;
   readonly executionState: ToolExecutionState;
   readonly presentationState: ToolExecutionState;
   readonly isError: boolean;
-  readonly hasResult: boolean;
-  readonly completeness: "missing" | "unknown" | "partial" | "complete";
   readonly isPending: boolean;
   readonly isLive: boolean;
-  readonly agentStatus: ToolExecutionState | null;
   /** Canonical display label only; does not change execution state. */
   readonly agentStatusLabel?: string;
   readonly agentLabel?: string;

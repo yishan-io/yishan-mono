@@ -103,7 +103,7 @@ describe("model Agent slice B", () => {
     });
     renderWithAppTheme(<AgentToolCallCard {...model} />);
     expect(screen.getByText(label)).toBeTruthy();
-    expect(model.agentStatus).toBe(label === "queued" ? "pending" : "unknown");
+    expect(model.presentationState).toBe(label === "queued" ? "pending" : "unknown");
     expect(model.isLive).toBe(false);
   });
   it.each([

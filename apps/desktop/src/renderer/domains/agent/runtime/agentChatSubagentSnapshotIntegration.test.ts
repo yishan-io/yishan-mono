@@ -86,7 +86,7 @@ describe("live detail integration (slice B)", () => {
     });
   });
 
-  it("updates all valid targets atomically from retained cache, preserves parser coverage and seeds commands", async () => {
+  it("updates all valid targets atomically from retained cache and seeds commands", async () => {
     seedDetail("child", "parent-session");
     seedDetail("child-legacy");
     seedDetail("child-foreign", "someone-else");
@@ -105,7 +105,6 @@ describe("live detail integration (slice B)", () => {
         status: "running" as const,
         thinkingLevel: "high",
         model: { id: "model", name: "Model" },
-        coverage: { completeness: "partial" as const, omittedMessages: 7, reasons: ["messageLimit" as const] },
         messages: Array.from({ length: 101 }, (_, i) => ({
           id: `m${i}`,
           role: "assistant" as const,
@@ -119,7 +118,6 @@ describe("live detail integration (slice B)", () => {
     if (!parent) throw new Error("Expected parent session");
     for (const id of ["child", "child-legacy"]) {
       expect(store().sessionsByTabId[id]?.messages).toBe(parent.subagentSnapshots[id]?.messages);
-      expect(store().sessionsByTabId[id]?.subagentSnapshotCoverage?.omittedMessages).toBe(8);
     }
     expect(store().sessionsByTabId["child-foreign"]?.hasLoadedMessages).toBe(false);
     // A view opened later is seeded from the parent's retained cache.

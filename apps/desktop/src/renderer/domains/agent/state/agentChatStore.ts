@@ -230,7 +230,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
           session.pendingHistoryRequest = null;
         }
         session.subagentSnapshotBinding = null;
-        session.subagentSnapshotCoverage = null;
         const hasLiveStream =
           Boolean(session.streamingMessage) && (session.isTurnActive || session.state === "running");
         const historyMessages = hasLiveStream

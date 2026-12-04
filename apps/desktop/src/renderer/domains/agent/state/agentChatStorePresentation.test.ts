@@ -83,7 +83,7 @@ function bindDetail() {
     { child: [owner] },
     {
       metadata: {
-        child: { status: "running", coverage: { completeness: "unknown", omittedMessages: 0, reasons: [] } },
+        child: { status: "running" },
       },
     },
   );

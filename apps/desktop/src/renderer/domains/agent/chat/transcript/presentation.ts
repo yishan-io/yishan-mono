@@ -42,7 +42,6 @@ export function projectToolCard(
   const content = entity.result?.content;
   const isError = entity.result?.outcome === "failed" || presentationState === "failed";
   return {
-    agentStatus: isAgent ? presentationState : null,
     ...(isAgent
       ? {
           agentLabel,
@@ -75,12 +74,9 @@ export function projectToolCard(
     callId: entity.callId,
     toolCall,
     renderer,
-    rendererKind: renderer.kind,
     executionState: entity.executionState,
     presentationState,
     isError,
-    hasResult: entity.result !== undefined,
-    completeness: content?.availability === "available" ? content.completeness : "missing",
     result:
       content?.availability === "available"
         ? { text: content.text ?? "", ...(content.details !== undefined ? { details: content.details } : {}), isError }

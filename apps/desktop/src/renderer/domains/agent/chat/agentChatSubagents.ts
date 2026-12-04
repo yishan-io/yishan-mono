@@ -7,9 +7,6 @@ export type AgentSubagentLifecycleEvent = "started" | "completed";
 /** Display state for one active sub-agent panel row. */
 export type AgentSubagentPanelState = "queued" | "preparing" | "running";
 
-/** Lifecycle state for an Agent tool call in the transcript. */
-export type AgentToolCallLifecycleState = AgentSubagentPanelState | "completed";
-
 /** Structured metadata attached to hidden `pi-subagent-child` parent-session entries. */
 export type AgentSubagentLifecycleDetails = {
   event: AgentSubagentLifecycleEvent;
@@ -147,39 +144,6 @@ export function deriveRunningSubagents(
 
   if (sessionEndedAtMs == null) return activeSubagents;
   return activeSubagents.filter((subagent) => (subagent.startedAtMs ?? 0) >= sessionEndedAtMs);
-}
-
-/**
- * Resolves each Agent tool call to its composer lifecycle state. Exact parent
- * tool-call IDs take precedence; older lifecycle entries are matched in source
- * order so identical serial delegations consume one call each deterministically.
- */
-export function resolveAgentToolCallLifecycleStates(
-  messages: AgentMessage[],
-  trailingMessage?: AgentMessage | null,
-): Map<string, AgentToolCallLifecycleState> {
-  const toolCalls = collectAgentToolCalls(messages, trailingMessage);
-  const backgroundAcceptedToolCallIds = collectBackgroundAcceptedToolCallIds(messages);
-  const completedForegroundToolCallIds = collectCompletedForegroundToolCallIds(messages);
-  const lifecycleByToolCallId = matchLifecycleRunsToToolCalls(
-    collectLifecycleRuns(messages),
-    toolCalls,
-    completedForegroundToolCallIds,
-  );
-  const states = new Map<string, AgentToolCallLifecycleState>();
-
-  for (const toolCall of toolCalls) {
-    const lifecycleRun = lifecycleByToolCallId.get(toolCall.rowId);
-    if (lifecycleRun) {
-      states.set(toolCall.rowId, lifecycleRun.event === "started" ? "running" : "completed");
-    } else if (completedForegroundToolCallIds.has(toolCall.rowId)) {
-      states.set(toolCall.rowId, "completed");
-    } else {
-      states.set(toolCall.rowId, backgroundAcceptedToolCallIds.has(toolCall.rowId) ? "queued" : "preparing");
-    }
-  }
-
-  return states;
 }
 
 type LifecycleRun = {

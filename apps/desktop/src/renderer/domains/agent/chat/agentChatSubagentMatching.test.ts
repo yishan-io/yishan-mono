@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { matchLifecycleRunsToToolCalls } from "./agentChatSubagentMatching";
-import { deriveRunningSubagents, resolveAgentToolCallLifecycleStates } from "./agentChatSubagents";
+import { deriveRunningSubagents } from "./agentChatSubagents";
 import type { AgentMessage } from "./agentChatTypes";
 
 describe("matchLifecycleRunsToToolCalls", () => {
@@ -108,13 +108,11 @@ describe("background dispatch compatibility", () => {
   it("removes a failed background dispatch from active rows instead of leaving it queued", () => {
     const messages = createMessages(true);
     expect(deriveRunningSubagents(messages)).toEqual([]);
-    expect(resolveAgentToolCallLifecycleStates(messages).get("call")).toBe("completed");
   });
 
   it("keeps a successful background dispatch queued until child lifecycle arrives", () => {
     const messages = createMessages(false);
     expect(deriveRunningSubagents(messages)).toMatchObject([{ rowId: "call", state: "queued" }]);
-    expect(resolveAgentToolCallLifecycleStates(messages).get("call")).toBe("queued");
   });
 
   it.each([false, true])("does not complete a started child from dispatch result (isError=%s)", (isError) => {
@@ -133,6 +131,5 @@ describe("background dispatch compatibility", () => {
       },
     });
     expect(deriveRunningSubagents(messages)).toMatchObject([{ rowId: "child", state: "running" }]);
-    expect(resolveAgentToolCallLifecycleStates(messages).get("call")).toBe("running");
   });
 });
