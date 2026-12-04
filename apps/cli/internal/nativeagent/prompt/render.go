@@ -52,19 +52,17 @@ func BasePrompt() string { return identity }
 // Render returns the system prompt. Stable sections come first so a change
 // in tools or skills invalidates as little of the cached prefix as possible.
 func Render(in Input) string {
-	sections := []section{
-		{"working_agreement", renderLines(workingAgreement, in)},
-		{"task_record", renderIf(in.hasTaskTools(), taskRecord, in)},
-		{"core_expectations", renderLines(coreExpectations, in)},
-		{"subagents", renderIf(in.hasTool(AgentToolName), subagentExpectations, in)},
-		{"communication", renderLines(communicationExpectations, in)},
-		{"default_bias", renderLines(defaultBias, in)},
+	sections := make([]section, 0, len(blocks)+5)
+	for _, b := range blocks {
+		sections = append(sections, section{b.name, renderIf(in.satisfies(b.when), b.lines, in)})
+	}
+	sections = append(sections, []section{
 		{"tools", renderTools(in.Tools)},
 		{"rules", renderRules(in)},
 		{"project_context", renderContextFiles(in.ContextFiles)},
 		{"skills", renderSkills(in)},
 		{"cwd", strings.ReplaceAll(in.CWD, `\`, "/")},
-	}
+	}...)
 	var out strings.Builder
 	out.WriteString(identity)
 	for _, s := range sections {

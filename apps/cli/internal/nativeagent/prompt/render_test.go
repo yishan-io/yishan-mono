@@ -127,3 +127,17 @@ func TestFromOptionsDropsHiddenToolsAndDisabledSkills(t *testing.T) {
 		t.Fatalf("skills = %+v", in.Skills)
 	}
 }
+
+func TestInstructionsParseIntoTheirSections(t *testing.T) {
+	var names []string
+	for _, b := range blocks {
+		names = append(names, b.name)
+	}
+	want := "working_agreement task_record core_expectations subagents communication default_bias"
+	if got := strings.Join(names, " "); got != want || !strings.HasPrefix(identity, "You are Yishan's coding agent") {
+		t.Fatalf("sections = %s, identity = %q", got, identity)
+	}
+	if _, _, err := parseInstructions("## a\n- x <!-- if weather sunny -->\n"); err == nil {
+		t.Fatal("an unknown condition was accepted")
+	}
+}
