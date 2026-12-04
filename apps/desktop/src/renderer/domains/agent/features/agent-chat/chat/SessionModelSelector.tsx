@@ -2,33 +2,24 @@ import { updatePreference, useDisplayPreference } from "@renderer/domains/prefer
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { type AgentModel, isAgentSessionBusy } from "../../../chat/types";
+import type { AgentModel } from "../../../chat/types";
 import { chatPreference } from "../../../queries/chatPreference";
-import { fetchAgentModels } from "../../../runtime/agentSessionRuntime";
-import { setAgentModel, setAgentThinkingLevel } from "../../../runtime/piCommands";
-import { restartAgentSessionForProvider } from "../../../runtime/startAgentSession";
+import { getAgentChatBackend } from "../../../runtime/agentChatBackend";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { ProviderCredentialDialog } from "../../providers/ProviderCredentialDialog";
 import { AgentModelSelector } from "../../select-model/AgentModelSelector";
 
 const NO_MODELS: AgentModel[] = [];
 
-type Props = {
-  tabId: string;
-  workspaceId: string;
-  cwd: string;
-};
-
 /** Picks the model and thinking level of one chat session, and adds providers. */
-export function SessionModelSelector({ tabId, workspaceId, cwd }: Props) {
+export function SessionModelSelector({ tabId }: { tabId: string }) {
   const [isAddingProvider, setIsAddingProvider] = useState(false);
   const { defaultModel } = useDisplayPreference(chatPreference);
-  const { sessionId, sessionState, models, currentModel, thinkingLevel } = agentChatStore(
+  const { sessionId, models, currentModel, thinkingLevel } = agentChatStore(
     useShallow((state) => {
       const session = state.sessionsByTabId[tabId];
       return {
         sessionId: session?.sessionId ?? null,
-        sessionState: session?.state ?? "starting",
         models: session?.availableModels ?? NO_MODELS,
         currentModel: session?.currentModel ?? null,
         thinkingLevel: session?.thinkingLevel ?? "medium",
@@ -43,16 +34,9 @@ export function SessionModelSelector({ tabId, workspaceId, cwd }: Props) {
       agentChatStore.getState().setTurnError(tabId, getErrorMessage(error));
     }
   };
-  const handleProviderSaved = async (providerId?: string) => {
+  const handleProviderSaved = () => {
     setIsAddingProvider(false);
-    if (!sessionId) return;
-    // The credential is saved; a busy session is left running and the
-    // provider applies to new sessions.
-    if (!providerId || isAgentSessionBusy(sessionState)) {
-      await fetchAgentModels({ tabId, sessionId });
-      return;
-    }
-    await restartAgentSessionForProvider({ tabId, workspaceId, cwd, sessionId, providerId });
+    if (sessionId) void run(getAgentChatBackend(tabId).onProviderSaved(sessionId));
   };
 
   return (
@@ -63,11 +47,10 @@ export function SessionModelSelector({ tabId, workspaceId, cwd }: Props) {
           currentModel={currentModel}
           thinkingLevel={thinkingLevel}
           onModelChange={(model) => {
-            if (sessionId)
-              void run(setAgentModel({ tabId, sessionId, provider: model.provider ?? "", modelId: model.id }));
+            if (sessionId) void run(getAgentChatBackend(tabId).setModel(sessionId, model.provider ?? "", model.id));
           }}
           onThinkingLevelSelect={(level) => {
-            if (sessionId) void run(setAgentThinkingLevel({ tabId, sessionId, level }));
+            if (sessionId) void run(getAgentChatBackend(tabId).setThinkingLevel(sessionId, level));
           }}
           onAddProvider={() => setIsAddingProvider(true)}
           defaultModel={defaultModel}

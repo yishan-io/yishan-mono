@@ -1,4 +1,6 @@
 import type { NotificationEventType } from "../notifications/notificationTypes";
+import type { AgentLoginEvent } from "./agentLogin";
+import type { AgentSessionEventEnvelope } from "./agentSession";
 
 /** One port a terminal process listens on (`apps/cli/internal/terminal/types.go`). */
 export type TerminalDetectedPort = {
@@ -80,7 +82,7 @@ export type DaemonEvents = {
     /** Setup script problems; the daemon builds these in `hookResultToWarning`. */
     lifecycleScriptWarnings?: WorkspaceLifecycleScriptWarning[];
     taskRunStatus?: "started" | "failed";
-    /** Present when the task run started as a Pi session (agent chat tab). */
+    /** Present when the task run started as a Yishan agent session (agent chat tab). */
     taskRunSessionId?: string;
     taskRunTitle?: string;
   };
@@ -188,6 +190,16 @@ export type DaemonEvents = {
     workspaceId: string;
     /** The pi process's own event; its shape is pi's protocol. */
     event: Record<string, unknown>;
+  };
+
+  /** One Yishan agent session event, sent only to the connection bound to the session. */
+  "agent.session.event": AgentSessionEventEnvelope;
+
+  /** One event of a subscription sign-in, sent only to the connection that started it. */
+  "agent.login.event": {
+    loginId: string;
+    provider: string;
+    event: AgentLoginEvent;
   };
 };
 

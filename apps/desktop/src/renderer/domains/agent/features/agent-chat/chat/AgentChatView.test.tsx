@@ -52,7 +52,7 @@ const mocked = vi.hoisted(() => {
   return {
     stateRef,
     abortAgent: vi.fn(),
-    ensurePiSession: vi.fn().mockResolvedValue("session-1"),
+    ensurePiSession: vi.fn().mockResolvedValue("tab-1"),
     openInOppositePane: vi.fn(),
     cancelSubagentRun: vi.fn(),
     clearPiSessionHandle: vi.fn(),
@@ -111,35 +111,6 @@ const mocked = vi.hoisted(() => {
         await mocked.refreshAgentSessionStats(opts.sessionId);
       },
     ),
-    restartAgentSessionForProvider: vi.fn(
-      async (opts: {
-        tabId: string;
-        workspaceId: string;
-        cwd: string;
-        sessionId: string;
-        providerId: string;
-      }) => {
-        await mocked.fetchAgentModels({ tabId: opts.tabId, sessionId: opts.sessionId });
-        const models = agentChatStore.getState().sessionsByTabId[opts.tabId]?.availableModels ?? [];
-        const providerVisible = models.some(
-          (model) => model.provider?.trim().toLowerCase() === opts.providerId.trim().toLowerCase(),
-        );
-        if (providerVisible) {
-          return;
-        }
-        await mocked.stopPiSession(opts.tabId);
-        try {
-          await mocked.ensurePiSession({ sessionId: opts.sessionId, workspaceId: opts.workspaceId, cwd: opts.cwd });
-          const sessionId = opts.sessionId;
-          await mocked.fetchAgentState({ tabId: opts.tabId, sessionId });
-          await mocked.fetchAgentMessages({ tabId: opts.tabId, sessionId });
-          await mocked.fetchAgentModels({ tabId: opts.tabId, sessionId });
-          await mocked.refreshAgentSessionStats(sessionId);
-        } catch (error) {
-          agentChatStore.getState().setSessionError(opts.tabId, error instanceof Error ? error.message : String(error));
-        }
-      },
-    ),
     getDaemonClient: vi.fn().mockResolvedValue({
       events: {
         frontendStream: {
@@ -156,7 +127,6 @@ const mocked = vi.hoisted(() => {
 
 vi.mock("../../../runtime/startAgentSession", () => ({
   startAgentChatSession: mocked.startAgentChatSession,
-  restartAgentSessionForProvider: mocked.restartAgentSessionForProvider,
 }));
 
 vi.mock("../../../runtime/piCommands", () => ({
@@ -309,7 +279,7 @@ function seedSession(input?: {
 }): void {
   const store = agentChatStore.getState();
   store.removeSession("tab-1");
-  store.initSession("tab-1", "session-1");
+  store.initSession("tab-1", "tab-1");
 
   const model = input?.currentModel ??
     input?.availableModels?.[0] ?? {
@@ -435,6 +405,7 @@ function AgentChatView(props: LegacyChatViewProps): ReactElement {
       title: "Agent Chat",
       view: isSubagent ? "subagent" : "full",
       parentSessionId: isSubagent ? props.subagentParentSessionId : undefined,
+      agent: "pi",
       status: "live",
       fresh: props.sessionId ? undefined : true,
     });
@@ -525,6 +496,7 @@ describe("AgentChatView", () => {
       cwd: "/tmp/project",
       title: "Agent Chat",
       view: "full",
+      agent: "pi",
       status: "ended",
       fresh: true,
     });
@@ -661,7 +633,7 @@ describe("AgentChatView", () => {
     await waitFor(() => {
       expect(mocked.sendAgentPrompt).toHaveBeenCalledWith({
         tabId: "tab-1",
-        sessionId: "session-1",
+        sessionId: "tab-1",
         message: "hello",
       });
     });
@@ -697,7 +669,7 @@ describe("AgentChatView", () => {
     await waitFor(() => {
       expect(mocked.setAgentThinkingLevel).toHaveBeenCalledWith({
         tabId: "tab-1",
-        sessionId: "session-1",
+        sessionId: "tab-1",
         level: "high",
       });
     });
@@ -768,7 +740,7 @@ describe("AgentChatView", () => {
     await waitFor(() => {
       expect(mocked.respondToAgentExtensionUiRequest).toHaveBeenCalledWith({
         tabId: "tab-1",
-        sessionId: "session-1",
+        sessionId: "tab-1",
         requestId: "request-select-1",
         cancelled: true,
       });
@@ -812,7 +784,7 @@ describe("AgentChatView", () => {
     await waitFor(() => {
       expect(mocked.respondToAgentExtensionUiRequest).toHaveBeenCalledWith({
         tabId: "tab-1",
-        sessionId: "session-1",
+        sessionId: "tab-1",
         requestId: "request-select-custom-1",
         value: "__ask_user_freeform__",
       });
@@ -830,7 +802,7 @@ describe("AgentChatView", () => {
     await waitFor(() => {
       expect(mocked.respondToAgentExtensionUiRequest).toHaveBeenCalledWith({
         tabId: "tab-1",
-        sessionId: "session-1",
+        sessionId: "tab-1",
         requestId: "request-select-custom-2",
         value: "Custom request",
         confirmed: undefined,
@@ -876,7 +848,7 @@ describe("AgentChatView", () => {
     await waitFor(() => {
       expect(mocked.respondToAgentExtensionUiRequest).toHaveBeenCalledWith({
         tabId: "tab-1",
-        sessionId: "session-1",
+        sessionId: "tab-1",
         requestId: "request-input-1",
         value: "1, 2",
         confirmed: undefined,
@@ -921,7 +893,7 @@ describe("AgentChatView", () => {
     await waitFor(() => {
       expect(mocked.respondToAgentExtensionUiRequest).toHaveBeenCalledWith({
         tabId: "tab-1",
-        sessionId: "session-1",
+        sessionId: "tab-1",
         requestId: "request-input-custom-1",
         value: "Something else entirely",
         confirmed: undefined,
@@ -954,7 +926,7 @@ describe("AgentChatView", () => {
 
     expect(mocked.setAgentModel).toHaveBeenCalledWith({
       tabId: "tab-1",
-      sessionId: "session-1",
+      sessionId: "tab-1",
       provider: "openrouter",
       modelId: "google/gemini-2.5-pro",
     });
@@ -1116,7 +1088,7 @@ describe("AgentChatView", () => {
     fireEvent.click(screen.getByLabelText("Cancel sub-agent Builder"));
     expect(mocked.cancelSubagentRun).toHaveBeenCalledWith({
       tabId: "tab-1",
-      sessionId: "session-1",
+      sessionId: "tab-1",
       agentName: "Builder",
       childSessionId: "child-session-1",
     });
@@ -1178,15 +1150,15 @@ describe("AgentChatView", () => {
   it("uses pushed parent-session data without starting a second Pi session for a running subagent", async () => {
     agentChatStore.getState().initSession("parent-session-1", "parent-session-1");
     agentChatStore.getState().setSubagentLiveTranscripts("parent-session-1", {
-      "session-1": [{ id: "child-message-1", role: "assistant", content: [{ type: "text", text: "Working" }] }],
+      "tab-1": [{ id: "child-message-1", role: "assistant", content: [{ type: "text", text: "Working" }] }],
     });
 
     render(
       <AgentChatView
-        tabId="session-1"
+        tabId="tab-1"
         workspaceId="workspace-1"
         cwd="/tmp/project"
-        sessionId="session-1"
+        sessionId="tab-1"
         sessionView="subagent-detail"
         subagentParentSessionId="parent-session-1"
         isActive
@@ -1194,7 +1166,7 @@ describe("AgentChatView", () => {
     );
 
     await waitFor(() => {
-      expect(agentChatStore.getState().sessionsByTabId["session-1"]?.messages).toEqual([
+      expect(agentChatStore.getState().sessionsByTabId["tab-1"]?.messages).toEqual([
         { id: "child-message-1", role: "assistant", content: [{ type: "text", text: "Working" }] },
       ]);
     });
@@ -1208,7 +1180,7 @@ describe("AgentChatView", () => {
       provider: "Anthropic",
     };
     const store = agentChatStore.getState();
-    store.initSession("tab-1", "session-1");
+    store.initSession("tab-1", "tab-1");
     store.initSession("parent-session-1", "parent-session-1");
     store.setCurrentModel("parent-session-1", parentModel);
 
@@ -1235,7 +1207,7 @@ describe("AgentChatView", () => {
       provider: "Anthropic",
     };
     const store = agentChatStore.getState();
-    store.initSession("tab-1", "session-1");
+    store.initSession("tab-1", "tab-1");
     store.initSession("parent-session-1", "parent-session-1");
     store.setCurrentModel("parent-session-1", parentModel);
     store.setCurrentModel("tab-1", {
@@ -1306,7 +1278,7 @@ describe("AgentChatView", () => {
           id: "child-session-meta-1",
           agentId: "agent-1",
           agentName: "Builder",
-          childSessionId: "session-1",
+          childSessionId: "tab-1",
           parentSessionId: "parent-session-1",
         }),
         {
@@ -1341,7 +1313,7 @@ describe("AgentChatView", () => {
           id: "child-session-meta-idle-1",
           agentId: "agent-1",
           agentName: "Builder",
-          childSessionId: "session-1",
+          childSessionId: "tab-1",
           parentSessionId: "parent-session-1",
         }),
       ],
@@ -1416,7 +1388,7 @@ describe("AgentChatView", () => {
     expect(mocked.stateRef.current.latestProviderCredentialDialogProps?.mode).toBe("add");
   });
 
-  it("refreshes models after a provider save without restarting the session when the provider is visible", async () => {
+  it("refreshes models after a provider save without restarting the session", async () => {
     seedSession({
       state: "idle",
       availableModels: [{ id: "deepseek/deepseek-chat", provider: "deepseek", name: "deepseek-chat" }],
@@ -1437,88 +1409,8 @@ describe("AgentChatView", () => {
       await dialogProps?.onSaved("deepseek");
     });
 
-    expect(mocked.fetchAgentModels).toHaveBeenCalledWith({ tabId: "tab-1", sessionId: "session-1" });
+    expect(mocked.fetchAgentModels).toHaveBeenCalledWith({ tabId: "tab-1", sessionId: "tab-1" });
     expect(mocked.stopPiSession).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
-  it("restarts the pi session when the saved provider's models are still invisible", async () => {
-    seedSession({
-      state: "idle",
-      availableModels: [{ id: "anthropic/claude-sonnet-4", provider: "anthropic", name: "Claude Sonnet 4" }],
-      currentModel: { id: "anthropic/claude-sonnet-4", provider: "anthropic", name: "Claude Sonnet 4" },
-    });
-
-    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
-
-    await waitFor(() => {
-      expect(screen.getByTestId("add-provider-button")).toBeTruthy();
-    });
-
-    fireEvent.click(screen.getByTestId("add-provider-button"));
-    const dialogProps = mocked.stateRef.current.latestProviderCredentialDialogProps;
-
-    await act(async () => {
-      await dialogProps?.onSaved("deepseek");
-    });
-
-    expect(mocked.stopPiSession).toHaveBeenCalledWith("tab-1");
-    expect(mocked.ensurePiSession).toHaveBeenCalledWith({
-      sessionId: "session-1",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-    });
-    expect(mocked.fetchAgentModels).toHaveBeenCalled();
-  });
-
-  it("never restarts a busy session after a provider save", async () => {
-    seedSession({
-      state: "running",
-      availableModels: [{ id: "anthropic/claude-sonnet-4", provider: "anthropic", name: "Claude Sonnet 4" }],
-      currentModel: { id: "anthropic/claude-sonnet-4", provider: "anthropic", name: "Claude Sonnet 4" },
-    });
-
-    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
-
-    await waitFor(() => {
-      expect(screen.getByTestId("add-provider-button")).toBeTruthy();
-    });
-
-    fireEvent.click(screen.getByTestId("add-provider-button"));
-    const dialogProps = mocked.stateRef.current.latestProviderCredentialDialogProps;
-
-    await act(async () => {
-      await dialogProps?.onSaved("deepseek");
-    });
-
-    expect(mocked.stopPiSession).not.toHaveBeenCalled();
-    expect(mocked.fetchAgentModels).toHaveBeenCalled();
-  });
-
-  it("surfaces a session error when the restart fails mid-way", async () => {
-    seedSession({
-      state: "idle",
-      availableModels: [{ id: "anthropic/claude-sonnet-4", provider: "anthropic", name: "Claude Sonnet 4" }],
-      currentModel: { id: "anthropic/claude-sonnet-4", provider: "anthropic", name: "Claude Sonnet 4" },
-    });
-
-    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
-
-    await waitFor(() => {
-      expect(mocked.ensurePiSession).toHaveBeenCalledTimes(1);
-    });
-    // The next ensurePiSession call is the restart's; make it fail.
-    mocked.ensurePiSession.mockRejectedValueOnce(new Error("restart boom"));
-
-    fireEvent.click(screen.getByTestId("add-provider-button"));
-    const dialogProps = mocked.stateRef.current.latestProviderCredentialDialogProps;
-
-    await act(async () => {
-      await dialogProps?.onSaved("deepseek");
-    });
-
-    expect(mocked.stopPiSession).toHaveBeenCalledWith("tab-1");
-    expect(agentChatStore.getState().sessionsByTabId["tab-1"]?.state).toBe("error");
-    expect(agentChatStore.getState().sessionsByTabId["tab-1"]?.error).toBe("restart boom");
   });
 });

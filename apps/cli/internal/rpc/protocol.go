@@ -44,7 +44,7 @@ func asJSONID(raw json.RawMessage) any {
 func MapError(err error) *relayprotocol.RPCError {
 	var e *Error
 	if errors.As(err, &e) {
-		return &relayprotocol.RPCError{Code: e.Code, Message: e.Message}
+		return &relayprotocol.RPCError{Code: e.Code, Message: e.Message, Data: e.Data}
 	}
 	var appErr *apperror.Error
 	if errors.As(err, &appErr) {

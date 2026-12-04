@@ -1,13 +1,13 @@
 import { getProviderName } from "@renderer/domains/model";
-import { daemonClient } from "@renderer/transport/daemon";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
-import type { Entry } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { removeProvider } from "../../mutations/providerMutations";
+import type { ProviderCredential } from "../../queries/providerQueries";
 
 type Props = {
-  provider: Entry;
+  provider: ProviderCredential;
   onClose: () => void;
   onRemoved: () => void;
 };
@@ -22,7 +22,7 @@ export function RemoveProviderDialog({ provider, onClose, onRemoved }: Props) {
     setIsRemoving(true);
     setError(null);
     try {
-      await daemonClient.call("pi.removeProvider", { provider: provider.provider });
+      await removeProvider(provider.provider);
       onRemoved();
     } catch (removeError) {
       setError(getErrorMessage(removeError));

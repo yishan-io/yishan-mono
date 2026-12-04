@@ -1,6 +1,7 @@
 package collect
 
 import (
+	"github.com/rs/zerolog/log"
 	"slices"
 	"time"
 
@@ -158,10 +159,31 @@ func (c *Collector) periodicTick() {
 	c.maybeBackfillHistoricalCost("periodic", false)
 }
 
+// refreshPricingAndBackfill refreshes stale prices in the background and then
+// recomputes estimated costs. Close cancels the refresh and waits for it, so
+// nothing writes the cache or the store after the collector closed.
 func (c *Collector) refreshPricingAndBackfill() {
-	if c.pricingCatalog != nil {
-		c.pricingCatalog.RefreshIfStaleAsync(func() {
-			c.maybeBackfillHistoricalCost("pricing-refresh", true)
-		})
+	if c.pricingCatalog == nil {
+		return
 	}
+	c.mu.Lock()
+	if c.closed {
+		c.mu.Unlock()
+		return
+	}
+	c.scanWG.Add(1)
+	c.mu.Unlock()
+	go func() {
+		defer c.scanWG.Done()
+		refreshed, err := c.pricingCatalog.RefreshIfStale(c.ctx)
+		if err != nil {
+			if c.ctx.Err() == nil {
+				log.Warn().Err(err).Msg("failed to refresh token usage model pricing cache")
+			}
+			return
+		}
+		if refreshed {
+			c.maybeBackfillHistoricalCost("pricing-refresh", true)
+		}
+	}()
 }

@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "required": [
+    "query"
+  ],
+  "properties": {
+    "query": {
+      "type": "string",
+      "description": "Structural-code query to explore."
+    },
+    "maxFiles": {
+      "type": "number",
+      "default": 12
+    },
+    "projectPath": {
+      "type": "string",
+      "description": "Absolute project path. Defaults to the session's working directory."
+    }
+  }
+}

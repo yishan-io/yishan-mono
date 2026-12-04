@@ -25,7 +25,7 @@ type Props = {
 
 function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAutoFocus }: Props) {
   const { t } = useTranslation();
-  const slashCommands = useSlashCommands();
+  const slashCommands = useSlashCommands(tabId);
   const { width } = useDisplayPreference(chatPreference);
   const isFixedWidth = width === "fixed";
   const sessionState = agentChatStore((state) => state.sessionsByTabId[tabId]?.state ?? "starting");
@@ -146,8 +146,6 @@ function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAu
       )}
       <ComposerFooter
         tabId={tabId}
-        workspaceId={workspaceId}
-        cwd={cwd}
         hasContent={draft.trim().length > 0 || attachments.length > 0}
         isManualCompactPending={isManualCompactPending}
         onCompact={handleCompact}

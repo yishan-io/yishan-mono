@@ -192,6 +192,13 @@ linters:
           deny:
             - pkg: yishan/apps/cli/internal/scheduledjob/store
               desc: Inject scheduled job storage from daemon.
+        nativeagent-ownership:
+          files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/nativeagent/**']
+          deny:
+            - pkg: yishan/apps/cli/internal/nativeagent/service
+              desc: Compose the Yishan agent service in daemon.
+            - pkg: yishan/apps/cli/internal/nativeagent/store
+              desc: Inject agent credential storage from daemon.
         pig-sdk:
           files: ['!**/internal/nativeagent/**']
           deny:

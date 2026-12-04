@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "required": [
+    "branch"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Project id. Defaults to the session's project when available."
+    },
+    "orgId": {
+      "type": "string",
+      "description": "Organization id. Defaults to the session's organization when available."
+    },
+    "branch": {
+      "type": "string",
+      "description": "New worktree branch name."
+    },
+    "sourceBranch": {
+      "type": "string",
+      "description": "Source branch used to create the worktree. Defaults to main."
+    },
+    "name": {
+      "type": "string",
+      "description": "Workspace name used for the local worktree path."
+    },
+    "taskRunPrompt": {
+      "type": "string",
+      "description": "Optional Task ID reference for the launched agent chat."
+    },
+    "taskRunModel": {
+      "type": "string",
+      "description": "Optional model override for the launched agent."
+    }
+  }
+}

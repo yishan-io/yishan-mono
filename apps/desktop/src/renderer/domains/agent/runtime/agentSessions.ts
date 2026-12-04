@@ -1,37 +1,38 @@
 import { i18n } from "@renderer/i18n";
 import { showToast } from "@renderer/toast/toastStore";
-import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { clearAgentStatus } from "../state/agentStatus";
-import { clearPiSessionHandle, releasePiSession, stopPiSession } from "./agentSessionRuntime";
-import { startAgentChatSession } from "./startAgentSession";
+import { getAgentChatBackend } from "./agentChatBackend";
 
-/** The user closed the chat's tab: the Pi process stops (when this window started it) and the chat ends. */
+/** The user closed the chat's tab: its session stops (a Pi process only when this window started it) and the chat ends. */
 export function closeAgentSession(id: string): void {
-  // stopPiSession reads the chat before its first await, so removing it right after is safe.
-  void stopPiSession(id).catch(() => {});
+  // stop reads the chat before its first await, so removing it right after is safe.
+  void getAgentChatBackend(id)
+    .stop(id)
+    .catch(() => {});
   clearAgentStatus(id);
   agentSessionStore.getState().remove(id);
 }
 
 /**
- * The chat's workspace was closed: the daemon stops its Pi process itself, so
- * the renderer only drops its hold (no pi.stop) and forgets the chat.
+ * The chat's workspace was closed: the daemon stops its session itself, so
+ * the renderer only drops its hold (no stop call) and forgets the chat.
  */
 export function releaseAgentSession(id: string): void {
-  releasePiSession(id);
+  getAgentChatBackend(id).release(id);
   clearAgentStatus(id);
   agentSessionStore.getState().remove(id);
 }
 
-/** Starts again a chat whose Pi process ended: Pi resumes the session from its file. */
+/** Starts again a chat whose session ended: the agent resumes it from its file. */
 export async function continueAgentSession(id: string): Promise<void> {
   const session = agentSessionStore.getState().sessions[id];
   if (!session || session.status !== "ended") return;
-  clearPiSessionHandle(id);
+  const backend = getAgentChatBackend(id);
+  backend.reset(id);
   agentSessionStore.getState().update(id, { status: "live" });
-  await startAgentChatSession(id);
+  await backend.start(id);
 }
 
 /** Names a chat; the daemon keeps the name (it comes back in its session listing). */
@@ -42,7 +43,7 @@ export async function renameAgentSession(id: string, title: string, options: { b
   if (!options.byUser && session.userRenamed) return;
   agentSessionStore.getState().update(id, options.byUser ? { title: trimmed, userRenamed: true } : { title: trimmed });
   try {
-    await daemonClient.call("pi.rename", { sessionId: id, title: trimmed });
+    await getAgentChatBackend(id).rename(id, trimmed);
   } catch (error) {
     // The local title still shows; only the daemon's copy (used after a restart) is behind.
     if (options.byUser) {
@@ -75,6 +76,7 @@ export function openSubagentSession(input: OpenSubagentSessionInput): string | u
     cwd: parent.cwd,
     title: input.title,
     sessionId: input.childSessionId,
+    agent: parent.agent,
     view: "subagent",
     parentSessionId: parent.id,
   });
@@ -87,6 +89,5 @@ export function openSubagentSession(input: OpenSubagentSessionInput): string | u
 export async function fetchAgentSessionFilePath(sessionId: string): Promise<string> {
   const cwd = agentSessionStore.getState().sessions[sessionId]?.cwd;
   if (!cwd) return "";
-  const result = await daemonClient.call("pi.getSessionFile", { sessionId, cwd });
-  return result.filePath;
+  return await getAgentChatBackend(sessionId).fetchFilePath(sessionId, cwd);
 }

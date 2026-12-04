@@ -149,32 +149,7 @@ func upsertHourlyUsageRow(ctx context.Context, tx *sql.Tx, row tokenusage.Hourly
 		attribution_confidence = excluded.attribution_confidence, scanner_source_kind = excluded.scanner_source_kind,
 		scanner_source_id = excluded.scanner_source_id, ingested_at = excluded.ingested_at, run_id = excluded.run_id,
 		updated_at = excluded.updated_at`,
-		row.ProjectID,
-		row.WorkspaceID,
-		row.WorkspacePath,
-		row.OrganizationID,
-		row.AgentKind,
-		row.Model,
-		row.ModelNormalized,
-		row.BucketStartHourUTC,
-		row.InputTokens,
-		row.OutputTokens,
-		row.CachedInputTokens,
-		row.CachedWriteTokens,
-		row.ReasoningTokens,
-		row.TotalTokens,
-		row.TotalCostMicrosUSD,
-		tokenusage.NormalizedCostSource(row.CostSource),
-		row.EventCount,
-		row.SessionCount,
-		row.TurnCount,
-		row.ToolCallCount,
-		row.AttributionConfidence,
-		row.ScannerSourceKind,
-		row.ScannerSourceID,
-		row.IngestedAt,
-		row.RunID,
-		row.UpdatedAt,
+		hourlyUsageValues(row)...,
 	)
 	if err != nil {
 		return fmt.Errorf("upsert usage row: %w", err)
@@ -191,6 +166,18 @@ func pruneExpiredHourlyUsageRows(ctx context.Context, tx *sql.Tx, now time.Time)
 		return fmt.Errorf("prune expired usage rows: %w", err)
 	}
 	return nil
+}
+
+// hourlyUsageValues lists row's values in hourlyUsageColumns order.
+func hourlyUsageValues(row tokenusage.HourlyUsageRow) []any {
+	return []any{
+		row.ProjectID, row.WorkspaceID, row.WorkspacePath, row.OrganizationID, row.AgentKind, row.Model,
+		row.ModelNormalized, row.BucketStartHourUTC, row.InputTokens, row.OutputTokens, row.CachedInputTokens,
+		row.CachedWriteTokens, row.ReasoningTokens, row.TotalTokens, row.TotalCostMicrosUSD,
+		tokenusage.NormalizedCostSource(row.CostSource), row.EventCount, row.SessionCount, row.TurnCount,
+		row.ToolCallCount, row.AttributionConfidence, row.ScannerSourceKind, row.ScannerSourceID, row.IngestedAt,
+		row.RunID, row.UpdatedAt,
+	}
 }
 
 func boolToInteger(value bool) int {

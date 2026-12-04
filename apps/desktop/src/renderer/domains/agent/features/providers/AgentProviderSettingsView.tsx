@@ -6,52 +6,34 @@ import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
-import type { Entry } from "@shared/contracts/generated/daemon";
 import { useQuery } from "@tanstack/react-query";
 import { type ComponentProps, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuPencil, LuPin, LuPlus, LuTrash2 } from "react-icons/lu";
-import { providerQueries } from "../../queries/providerQueries";
+import { LuPencil, LuPlus, LuTrash2 } from "react-icons/lu";
+import { type ProviderCredential, providerQueries } from "../../queries/providerQueries";
 import { ProviderCredentialDialog } from "./ProviderCredentialDialog";
 import { RemoveProviderDialog } from "./RemoveProviderDialog";
-import { getProviderPinEnv } from "./providerPinEnv";
 
-type CredentialTarget = Pick<
-  ComponentProps<typeof ProviderCredentialDialog>,
-  "mode" | "initialProviderId" | "initialEnv" | "storedEnvVars"
->;
+type CredentialTarget = Pick<ComponentProps<typeof ProviderCredentialDialog>, "mode" | "initialProviderId">;
 
 function ProviderRow({
   entry,
   onEdit,
   onRemove,
-  onPin,
 }: {
-  entry: Entry;
+  entry: ProviderCredential;
   onEdit: () => void;
   onRemove: () => void;
-  onPin: () => void;
 }) {
   const { t } = useTranslation();
+  // An environment credential is not stored, so it can be neither edited nor removed here.
   const isAmbient = entry.type === "ambient";
-  const canPin = isAmbient && getProviderPinEnv(entry.provider, entry.source) !== null;
-  const canEdit = entry.type === "api_key" || entry.type === "env";
   const typeLabel =
     entry.type === "api_key"
       ? t("settings.providers.credentialType.apiKey")
       : entry.type === "oauth"
         ? t("settings.providers.credentialType.oauth")
-        : isAmbient || entry.type === "env"
-          ? t("settings.providers.credentialType.ambient")
-          : entry.type || t("settings.providers.credentialType.unknown");
-
-  const typeChip = entry.source ? (
-    <Tooltip title={entry.source}>
-      <Chip size="small" variant="outlined" label={typeLabel} />
-    </Tooltip>
-  ) : (
-    <Chip size="small" variant="outlined" label={typeLabel} />
-  );
+        : t("settings.providers.credentialType.ambient");
 
   return (
     <SettingsControlRow
@@ -63,8 +45,8 @@ function ProviderRow({
       }
       control={
         <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-          {typeChip}
-          {canEdit ? (
+          <Chip size="small" variant="outlined" label={typeLabel} />
+          {entry.type === "api_key" ? (
             <Tooltip title={t("settings.providers.actions.edit")}>
               <IconButton
                 size="small"
@@ -72,17 +54,6 @@ function ProviderRow({
                 aria-label={`${t("settings.providers.actions.edit")} ${getProviderName(entry.provider)}`}
               >
                 <LuPencil size={14} />
-              </IconButton>
-            </Tooltip>
-          ) : null}
-          {canPin ? (
-            <Tooltip title={t("settings.providers.actions.pin")}>
-              <IconButton
-                size="small"
-                onClick={onPin}
-                aria-label={`${t("settings.providers.actions.pin")} ${getProviderName(entry.provider)}`}
-              >
-                <LuPin size={14} />
               </IconButton>
             </Tooltip>
           ) : null}
@@ -103,23 +74,13 @@ function ProviderRow({
   );
 }
 
-/** Renders providers registered in the yishan pi agent with add/edit/remove. */
+/** Renders providers the Yishan agent can use, with add/edit/remove of stored credentials. */
 export function AgentProviderSettingsView() {
   const { t } = useTranslation();
   const [credentialTarget, setCredentialTarget] = useState<CredentialTarget | null>(null);
-  const [removeTarget, setRemoveTarget] = useState<Entry | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<ProviderCredential | null>(null);
 
-  const { data: providers, isLoading, isError, refetch } = useQuery(providerQueries.list(useQueryScope()));
-
-  const handleSaved = () => {
-    setCredentialTarget(null);
-    void refetch();
-  };
-
-  const handleRemoved = () => {
-    setRemoveTarget(null);
-    void refetch();
-  };
+  const { data: providers, isLoading, isError } = useQuery(providerQueries.list(useQueryScope()));
 
   return (
     <Box>
@@ -154,21 +115,8 @@ export function AgentProviderSettingsView() {
                 <ProviderRow
                   key={entry.provider}
                   entry={entry}
-                  onEdit={() =>
-                    setCredentialTarget({
-                      mode: "edit",
-                      initialProviderId: entry.provider,
-                      storedEnvVars: entry.envVars,
-                    })
-                  }
+                  onEdit={() => setCredentialTarget({ mode: "edit", initialProviderId: entry.provider })}
                   onRemove={() => setRemoveTarget(entry)}
-                  onPin={() =>
-                    setCredentialTarget({
-                      mode: "add",
-                      initialProviderId: entry.provider,
-                      initialEnv: getProviderPinEnv(entry.provider, entry.source) ?? undefined,
-                    })
-                  }
                 />
               ))}
           </SettingsRows>
@@ -181,11 +129,15 @@ export function AgentProviderSettingsView() {
         <ProviderCredentialDialog
           {...credentialTarget}
           onClose={() => setCredentialTarget(null)}
-          onSaved={handleSaved}
+          onSaved={() => setCredentialTarget(null)}
         />
       ) : null}
       {removeTarget ? (
-        <RemoveProviderDialog provider={removeTarget} onClose={() => setRemoveTarget(null)} onRemoved={handleRemoved} />
+        <RemoveProviderDialog
+          provider={removeTarget}
+          onClose={() => setRemoveTarget(null)}
+          onRemoved={() => setRemoveTarget(null)}
+        />
       ) : null}
     </Box>
   );

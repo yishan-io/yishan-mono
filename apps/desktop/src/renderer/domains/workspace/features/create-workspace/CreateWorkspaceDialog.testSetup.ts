@@ -73,7 +73,7 @@ vi.mock("../../mutations/workspaceMutations", () => ({
 
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
-    "agent.listModels": (params) => getMockedCommands().listAgentModels(params),
+    "agentSession.listModels": () => getMockedCommands().listAgentModels(undefined),
     "git.branches": (params) => getMockedCommands().listGitBranches(params),
     "git.authorName": (params) => getMockedCommands().getGitAuthorName(params),
   })),

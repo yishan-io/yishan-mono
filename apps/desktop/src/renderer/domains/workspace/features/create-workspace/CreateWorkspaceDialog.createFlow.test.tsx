@@ -88,7 +88,7 @@ describe("CreateWorkspaceDialog create flow", () => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
     });
 
-    expect(getMockedCommands().listAgentModels).toHaveBeenCalledWith({ agentKind: "pi" });
+    expect(getMockedCommands().listAgentModels).toHaveBeenCalled();
     fireEvent.change(screen.getByPlaceholderText("workspace.create.taskPrompt"), {
       target: { value: "Investigate flaky tests" },
     });
@@ -104,7 +104,7 @@ describe("CreateWorkspaceDialog create flow", () => {
         sourceBranch: "main",
         targetBranch: "task-run-workspace",
         taskRun: {
-          agentKind: "pi",
+          agentKind: "ys",
           prompt: "Investigate flaky tests",
           model: undefined,
         },

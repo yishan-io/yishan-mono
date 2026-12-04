@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "required": [
+    "symbol"
+  ],
+  "properties": {
+    "symbol": {
+      "type": "string",
+      "description": "Symbol whose impact to analyze."
+    },
+    "depth": {
+      "type": "number",
+      "default": 2
+    },
+    "projectPath": {
+      "type": "string",
+      "description": "Absolute project path. Defaults to the session's working directory."
+    }
+  }
+}

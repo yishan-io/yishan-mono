@@ -32,6 +32,7 @@ function addSubagentView(childId: string, parentSessionId?: string) {
     title: childId,
     view: "subagent",
     parentSessionId,
+    agent: "pi",
     status: "live",
   });
 }

@@ -1,18 +1,17 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import { useEffect } from "react";
-import { recoverAgentSessionAfterReconnect } from "../../../runtime/agentSessionRuntime";
-import { startAgentChatSession } from "../../../runtime/startAgentSession";
+import { getAgentChatBackend } from "../../../runtime/agentChatBackend";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 
 /**
- * Initializes an agent chat's Pi session and restores its daemon connection
+ * Initializes an agent chat's session and restores its daemon connection
  * after reconnects. React binding only — the session start and recovery races
- * live in AgentSessionRuntime via the AgentChatCommands surface.
+ * live in the agents' runtimes, behind the chat backend.
  */
 export function useSessionLifecycle(sessionId: string): void {
   useEffect(() => {
-    void startAgentChatSession(sessionId);
+    void getAgentChatBackend(sessionId).start(sessionId);
   }, [sessionId]);
 
   useEffect(() => {
@@ -35,12 +34,7 @@ export function useSessionLifecycle(sessionId: string): void {
           if (!agentChatStore.getState().sessionsByTabId[sessionId]) return;
 
           // fire-and-forget: the connection-status subscription cannot await recovery.
-          void recoverAgentSessionAfterReconnect({
-            sessionId,
-            workspaceId: chat.workspaceId,
-            cwd: chat.cwd,
-            view: chat.view,
-          });
+          void getAgentChatBackend(sessionId).recoverAfterReconnect(sessionId);
         }
       }
     });

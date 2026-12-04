@@ -23,6 +23,9 @@ const (
 type Error struct {
 	Code    int
 	Message string
+	// Data is the error object's optional data member, such as the reason of
+	// an agentSession.* error.
+	Data any
 }
 
 // Error implements error.

@@ -437,10 +437,10 @@
     "comingSoon": "This settings page is coming soon.",
     "providers": {
       "title": "Agent Providers",
-      "description": "Providers registered in the Pi agent, with credentials stored in ~/.yishan/pi/agent/auth.json.",
+      "description": "Model providers the agent can use. API keys are stored on this device; keys found in environment variables are used automatically.",
       "loadError": "Failed to load providers.",
       "empty": "No providers registered yet.",
-      "appliesToNewSessions": "Changes take effect for new Pi sessions.",
+      "appliesToNewSessions": "Changes apply to agent chats right away.",
       "keywords": {
         "provider": "provider",
         "apiKey": "API key",
@@ -448,7 +448,6 @@
       },
       "actions": {
         "add": "Add Provider",
-        "pin": "Pin to auth.json",
         "edit": "Edit",
         "remove": "Remove",
         "cancel": "Cancel",
@@ -457,8 +456,7 @@
       "credentialType": {
         "apiKey": "API key",
         "oauth": "OAuth",
-        "ambient": "Environment",
-        "unknown": "Unknown"
+        "ambient": "Environment"
       },
       "dialog": {
         "addTitle": "Add Provider",
@@ -467,28 +465,38 @@
         "keyLabel": "API Key",
         "keyPlaceholder": "Paste your API key",
         "envSection": "Environment variables",
-        "envStoredWarning": "Stored environment variables ({{names}}) will be removed unless re-entered above.",
         "keyRequired": "API key is required.",
         "editKeyHelper": "Enter a new API key to replace the existing one.",
         "oauthOnlyHint": "This provider is subscription-only. Sign in with your account.",
         "envVarHint": "Equivalent environment variable: {{envVar}}",
         "saving": "Saving...",
         "removing": "Removing...",
-        "subscriptionHint": "Supports subscription sign-in via Pi /login, or use an API key below.",
+        "subscriptionHint": "Sign in with your subscription, or use an API key below.",
         "signInWithSubscription": "Sign in with subscription",
-        "openingSignIn": "Opening Pi sign-in...",
-        "loginTabTitle": "Pi login — {{provider}}",
         "signInWithAccount": "Sign in with account",
         "subscriptionTag": "Subscription"
       },
       "removeDialog": {
         "title": "Remove Provider",
-        "description": "Remove the credential for {{provider}}? The provider will no longer be available in Pi.",
+        "description": "Remove the credential for {{provider}}? The provider will no longer be available to the agent.",
         "confirm": "Remove"
       },
-      "errors": {
-        "noWorkspace": "Open a workspace first to sign in.",
-        "loginLaunchFailed": "Failed to open Pi sign-in: {{message}}"
+      "signIn": {
+        "starting": "Starting sign-in...",
+        "browserOpened": "Your browser opened the sign-in page. Finish signing in there.",
+        "openAgain": "Open the sign-in page again",
+        "waiting": "Waiting for you to finish signing in...",
+        "pasteCodeHint": "If the browser does not return here, paste the full address from its address bar (or the code it shows):",
+        "deviceCodeHint": "Enter this code on the sign-in page:",
+        "copyCode": "Copy",
+        "copied": "Copied",
+        "submit": "Continue",
+        "failed": {
+          "cancelled": "Sign-in was cancelled.",
+          "timeout": "Sign-in took too long and was stopped. Try again.",
+          "failed": "Sign-in failed.",
+          "start": "Could not start sign-in."
+        }
       }
     },
     "customize": {

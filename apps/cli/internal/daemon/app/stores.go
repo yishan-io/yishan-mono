@@ -5,6 +5,7 @@ import (
 
 	analyticsstore "yishan/apps/cli/internal/analytics/store"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
+	credentialstore "yishan/apps/cli/internal/nativeagent/store"
 	preferencestore "yishan/apps/cli/internal/preferences/store"
 	projectstore "yishan/apps/cli/internal/project/store"
 	scheduledjobstore "yishan/apps/cli/internal/scheduledjob/store"
@@ -24,19 +25,22 @@ type stores struct {
 	Jobs         *scheduledjobstore.Jobs
 	TokenUsage   *tokenusagestore.Usage
 	Analytics    *analyticsstore.Analytics
+	// AgentCredentials holds the Yishan agent's sealed provider credentials.
+	AgentCredentials *credentialstore.Credentials
 }
 
 // newStores builds the stores over the account database.
 func newStores(database *sql.DB) stores {
 	return stores{
-		Workspaces:   workspacestore.NewWorkspaces(database),
-		PullRequests: workspacestore.NewPullRequests(database),
-		Cleanups:     workspacestore.NewCleanups(database),
-		Projects:     projectstore.NewProjects(database),
-		Preferences:  preferencestore.NewPreferences(database),
-		Tasks:        localtaskstore.NewTasks(database),
-		Jobs:         scheduledjobstore.NewJobs(database),
-		TokenUsage:   tokenusagestore.NewUsage(database),
-		Analytics:    analyticsstore.NewAnalytics(database),
+		Workspaces:       workspacestore.NewWorkspaces(database),
+		PullRequests:     workspacestore.NewPullRequests(database),
+		Cleanups:         workspacestore.NewCleanups(database),
+		Projects:         projectstore.NewProjects(database),
+		Preferences:      preferencestore.NewPreferences(database),
+		Tasks:            localtaskstore.NewTasks(database),
+		Jobs:             scheduledjobstore.NewJobs(database),
+		TokenUsage:       tokenusagestore.NewUsage(database),
+		Analytics:        analyticsstore.NewAnalytics(database),
+		AgentCredentials: credentialstore.NewCredentials(database),
 	}
 }

@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "required": [
+    "query"
+  ],
+  "properties": {
+    "query": {
+      "type": "string",
+      "description": "Symbol or structural-code query."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "function",
+        "method",
+        "class",
+        "interface",
+        "type",
+        "variable",
+        "route",
+        "component"
+      ]
+    },
+    "limit": {
+      "type": "number",
+      "default": 10
+    },
+    "projectPath": {
+      "type": "string",
+      "description": "Absolute project path. Defaults to the session's working directory."
+    }
+  }
+}

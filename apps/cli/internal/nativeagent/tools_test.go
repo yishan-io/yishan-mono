@@ -1,0 +1,65 @@
+package nativeagent
+
+import (
+	"context"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/MichaelKinsy/PiG/ai"
+	"github.com/MichaelKinsy/PiG/coding/extension"
+
+	"yishan/apps/cli/internal/localtask"
+	"yishan/apps/cli/internal/nativeagent/conversation"
+	"yishan/apps/cli/internal/nativeagent/ext/task"
+	"yishan/apps/cli/internal/nativeagent/scope"
+	"yishan/apps/cli/internal/nativeagent/session"
+)
+
+type listedTasks struct {
+	task.Backend
+	projectID string
+}
+
+func (l *listedTasks) List(_ context.Context, req localtask.ListParams) ([]localtask.Task, error) {
+	l.projectID = *req.ProjectID
+	return []localtask.Task{{ID: "t1", ProjectID: req.ProjectID, Title: "Ship it", Status: localtask.StatusNew}}, nil
+}
+
+// The model can call the task tools, scoped to the session's project.
+func TestSessionRunsTheTaskToolsInItsScope(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("PIG_HOME", filepath.Join(root, "pighome"))
+	backend := &listedTasks{}
+	agent, err := New(t.Context(), Options{
+		AgentDir: filepath.Join(root, "agent"), SessionsRoot: filepath.Join(root, "sessions"),
+		UserHome: filepath.Join(root, "home"), Credentials: ai.NewInMemoryCredentialStore(),
+		ScopedExtensions: func(sc scope.Scope) []extension.InlineExtension {
+			return []extension.InlineExtension{task.Extension(backend, sc)}
+		},
+	})
+	mustNoErr(t, err)
+	t.Cleanup(agent.Close)
+	f := &fixture{agent: agent, root: root}
+	model := f.fauxModel(t, callTool("task_list", map[string]any{"status": "new"}), reply("listed"))
+	opened, err := agent.Open(t.Context(), session.OpenOptions{
+		SessionID: "s1", CWD: f.workspace(t, "w"), Model: model, Scope: scope.Scope{ProjectID: "p1"},
+	})
+	mustNoErr(t, err)
+	t.Cleanup(func() { opened.Stop() })
+	promptAndWait(t, opened, "what is open?")
+
+	page, err := opened.Messages(t.Context(), "", 0)
+	mustNoErr(t, err)
+	var toolResult string
+	for _, message := range page.Messages {
+		if message.Role == conversation.RoleToolResult {
+			for _, block := range message.Content {
+				toolResult += block.Text
+			}
+		}
+	}
+	if backend.projectID != "p1" || !strings.Contains(toolResult, "t1 — new — Ship it") {
+		t.Fatalf("project %q, tool result %q", backend.projectID, toolResult)
+	}
+}

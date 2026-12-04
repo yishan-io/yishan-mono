@@ -1,5 +1,5 @@
 /**
- * Opens the agent chat of a task run: a workspace created to run a task reports the run's pi
+ * Opens the agent chat of a task run: a workspace created to run a task reports the run's
  * session in `workspace.create.completed`, and the chat for it opens in that workspace.
  */
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
@@ -13,6 +13,6 @@ export function startAgentTaskRunSessions(subscribe: SubscribeDaemonEvent = subs
     }
     agentSessionStore
       .getState()
-      .open({ workspaceId, title: taskRunTitle, cwd: worktreePath, sessionId: taskRunSessionId });
+      .open({ workspaceId, title: taskRunTitle, cwd: worktreePath, sessionId: taskRunSessionId, agent: "ys" });
   });
 }

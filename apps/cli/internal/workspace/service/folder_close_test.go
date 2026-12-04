@@ -148,3 +148,36 @@ func TestCloseFolder_UnknownID(t *testing.T) {
 		t.Fatal("expected error for unknown id")
 	}
 }
+
+func TestCloseFolder_StopsAgents(t *testing.T) {
+	s, store := newFolderHandler(t)
+	folder := importFolder(t, s, "", "", t.TempDir())
+	var began, committed, aborted int
+	stopErr := errors.New("agent does not stop")
+	s.SetAgentCleanupLifecycle(func(_ context.Context, workspaceID string) (AgentCleanup, error) {
+		if workspaceID != folder.ID {
+			t.Errorf("cleanup of %q, want %q", workspaceID, folder.ID)
+		}
+		began++
+		return testAgentCleanup{abort: func() { aborted++ }, commit: func() { committed++ }}, stopErr
+	})
+
+	_, err := s.Close(t.Context(), workspace.CloseCommand{WorkspaceID: folder.ID})
+	if !errors.Is(err, stopErr) || began != 1 || aborted != 1 || committed != 0 {
+		t.Fatalf("failed close: err %v, began %d, aborted %d, committed %d", err, began, aborted, committed)
+	}
+	if _, err := s.GetWorkspace(folder.ID); err != nil {
+		t.Fatalf("folder must stay open when its agents do not stop: %v", err)
+	}
+
+	stopErr = nil
+	if _, err := s.Close(t.Context(), workspace.CloseCommand{WorkspaceID: folder.ID}); err != nil {
+		t.Fatalf("close folder: %v", err)
+	}
+	if began != 2 || aborted != 1 || committed != 1 {
+		t.Fatalf("close: began %d, aborted %d, committed %d", began, aborted, committed)
+	}
+	if _, err := store.Get(t.Context(), folder.ID); !errors.Is(err, workspace.ErrNotFound) {
+		t.Fatalf("stored folder lookup error = %v, want workspace not found", err)
+	}
+}

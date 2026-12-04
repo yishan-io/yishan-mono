@@ -7,7 +7,6 @@ import (
 
 	"yishan/apps/cli/internal/agent/pi/chat/process"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/workspace"
 )
 
 func TestPiStart_BeginCleanupWaitsForRPCStartAndStopsCrossingProcess(t *testing.T) {
@@ -99,34 +98,6 @@ func assertConcurrentStartsAreStopped(t *testing.T, startDone, cleanupDone <-cha
 		if err := <-startDone; err == nil {
 			t.Fatal("expected start crossing cleanup to be rejected")
 		}
-	}
-	if err := <-cleanupDone; err != nil {
-		t.Fatalf("cleanup error = %v", err)
-	}
-}
-
-func TestTaskRun_BeginCleanupWaitsForTaskRunStart(t *testing.T) {
-	installBlockingFakePiBinary(t)
-	s := newTestHandler(t)
-	registerTestDesktopConn(s)
-	entered := make(chan struct{})
-	release := make(chan struct{})
-	cleanupMarkerInstalled := make(chan struct{})
-	s.piSessions.SetAfterWorkspaceCleanupMarkerInstalledForTest(func() { close(cleanupMarkerInstalled) })
-	s.afterProcessStart = func() { close(entered); <-release }
-	result := make(chan string, 1)
-	workspaceState := workspace.Workspace{ID: "ws", Path: t.TempDir()}
-	go func() {
-		run := s.startTaskRunChatSession(workspaceState, &workspace.TaskRunConfig{Prompt: "run"})
-		result <- run.Status
-	}()
-	<-entered
-	cleanupDone := make(chan error, 1)
-	go func() { cleanupDone <- s.StopWorkspaceSessions(context.Background(), "ws") }()
-	<-cleanupMarkerInstalled // Cleanup blocks admissions before the task run is released.
-	close(release)
-	if status := <-result; status != "failed" {
-		t.Fatalf("task run status = %q, want failed", status)
 	}
 	if err := <-cleanupDone; err != nil {
 		t.Fatalf("cleanup error = %v", err)

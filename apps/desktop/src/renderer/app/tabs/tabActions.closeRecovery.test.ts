@@ -1,3 +1,5 @@
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 
 import { tabStore } from "@renderer/app/tabs/state/tabStore";
@@ -21,6 +23,13 @@ vi.mock("@renderer/domains/agent/runtime/agentSessionRuntime", async (importOrig
   ...(await importOriginal<typeof import("@renderer/domains/agent/runtime/agentSessionRuntime")>()),
   stopPiSession: daemon.stopPiSession,
 }));
+
+vi.mock("@renderer/transport/daemon", () =>
+  mockDaemonCalls(() => ({
+    "pi.listActiveSessions": async () => Array.from(daemon.activeSessions.values()),
+    "agentSession.listActive": async () => ({ sessions: [] }),
+  })),
+);
 
 const initialTabStoreState = tabStore.getState();
 const initialAgentSessionState = agentSessionStore.getState();
@@ -48,6 +57,7 @@ describe("tab close recovery", () => {
       cwd: "/tmp/workspace-1",
       title: "Agent Chat",
       view: "full",
+      agent: "pi",
       status: "live",
     });
     tabStore.setState({
@@ -59,7 +69,7 @@ describe("tab close recovery", () => {
       expect(daemon.stopPiSession).toHaveBeenCalledWith("chat-1");
     });
 
-    await restoreAgentChatSessionsFromDaemon(async () => Array.from(daemon.activeSessions.values()));
+    await restoreAgentChatSessionsFromDaemon();
 
     expect(agentSessionStore.getState().sessions).toEqual({});
   });

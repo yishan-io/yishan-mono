@@ -255,10 +255,10 @@ func TestBootstrap_WiresWorkspaceAgentCleanupLifecycle(t *testing.T) {
 	}
 }
 
-// TestBootstrap_WiresCreateFollowUpToAgentService guards against wiring the
-// follow-up before the agent service exists: a typed-nil interface passes the
-// nil check and panics on the first create that carries a task run.
-func TestBootstrap_WiresCreateFollowUpToAgentService(t *testing.T) {
+// TestBootstrap_WiresCreateFollowUpToTheYishanAgent checks that task runs go
+// to the Yishan agent service, and that with the agent off (a nil service) a
+// task run fails instead of panicking.
+func TestBootstrap_WiresCreateFollowUpToTheYishanAgent(t *testing.T) {
 	database := openTestDB(t)
 	app, err := Bootstrap(Config{
 		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(),
@@ -269,11 +269,12 @@ func TestBootstrap_WiresCreateFollowUpToAgentService(t *testing.T) {
 	defer app.Close()
 
 	followUp := reflect.ValueOf(app.svc.Workspaces).Elem().FieldByName("deps").FieldByName("CreateFollowUp")
-	if followUp.IsNil() || followUp.Elem().IsNil() {
-		t.Fatal("workspace create follow-up is not wired to a live agent service")
+	if followUp.IsNil() || followUp.Elem().Pointer() != reflect.ValueOf(app.svc.NativeAgent).Pointer() {
+		t.Fatal("workspace create follow-up is not the Yishan agent service")
 	}
-	if followUp.Elem().Pointer() != reflect.ValueOf(app.svc.Agents).Pointer() {
-		t.Fatal("workspace create follow-up is not the composed agent service")
+	plan := workspace.CreatePlan{LocalCreate: &workspace.CreateRequest{TaskRun: &workspace.TaskRunConfig{Prompt: "go"}}}
+	if result := app.svc.NativeAgent.AfterCreate(plan, workspace.Workspace{ID: "w1"}); result.Status != "failed" {
+		t.Fatalf("task run with the agent off = %+v, want failed", result)
 	}
 }
 

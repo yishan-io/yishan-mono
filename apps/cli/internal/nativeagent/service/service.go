@@ -1,0 +1,143 @@
+// Package service is the daemon service of the Yishan agent: it serves the
+// agentSession.* RPC methods over the agent host and tracks which tab,
+// workspace and connection own each open session. It shares nothing with the
+// pi.* service in agent/pi/chat.
+package service
+
+import (
+	"sync"
+	"time"
+
+	"yishan/apps/cli/internal/nativeagent"
+	"yishan/apps/cli/internal/nativeagent/session"
+	"yishan/apps/cli/internal/workspace"
+)
+
+// abortTimeout bounds how long agentSession.abort waits for the session to
+// settle before reporting ABORT_TIMEOUT.
+const abortTimeout = 10 * time.Second
+
+// WorkspaceResolver resolves the workspace a session is started in.
+type WorkspaceResolver interface {
+	GetWorkspace(workspaceID string) (workspace.Workspace, error)
+}
+
+// Deps are the service's explicit dependencies.
+type Deps struct {
+	Agent      *nativeagent.Agent
+	Workspaces WorkspaceResolver
+	// Activity receives the sessions' run state changes; nil for none.
+	Activity Activity
+}
+
+// Service serves the agentSession.* methods (Register).
+type Service struct {
+	deps Deps
+
+	mu       sync.Mutex
+	sessions map[string]*openSession
+	closing  map[string]int // workspace id -> cleanups in progress
+
+	logins *loginRegistry
+}
+
+// openSession is one session and who owns it.
+type openSession struct {
+	session     *session.Session
+	tabID       string
+	paneID      string
+	workspaceID string
+	cwd         string
+	// events numbers the session's events and delivers them to its connection.
+	events      *eventLog
+	ui          *uiPort
+	unsubscribe func()
+}
+
+// snapshot is the session's state with the last event seq and any question
+// still waiting for an answer.
+func (o *openSession) snapshot(id string, lastSeq uint64) SessionSnapshot {
+	snapshot := toSnapshot(id, o.session.State())
+	snapshot.Seq = lastSeq
+	snapshot.PendingUIRequest = o.ui.oldestPending()
+	return snapshot
+}
+
+// close ends the session's event stream: the last held message, then
+// session_end, then the queued events drain to the connection.
+func (o *openSession) close(reason string) {
+	o.unsubscribe()
+	o.events.append(SessionEndEvent{Reason: reason})
+	o.events.close()
+}
+
+// NewService creates the service.
+func NewService(deps Deps) *Service {
+	return &Service{
+		deps:     deps,
+		sessions: map[string]*openSession{},
+		closing:  map[string]int{},
+		logins:   newLoginRegistry(),
+	}
+}
+
+// Shutdown stops every open session, ending its event stream, then closes
+// the host.
+func (s *Service) Shutdown() {
+	s.logins.cancelAll()
+	s.mu.Lock()
+	open := s.sessions
+	s.sessions = map[string]*openSession{}
+	s.mu.Unlock()
+	var wg sync.WaitGroup
+	for _, session := range open {
+		wg.Go(func() {
+			session.session.Stop()
+			session.close("stopped")
+		})
+	}
+	wg.Wait()
+	s.deps.Agent.Close()
+}
+
+func (s *Service) lookup(sessionID string) (*openSession, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	open, ok := s.sessions[sessionID]
+	if !ok {
+		return nil, sessionNotFound(sessionID)
+	}
+	return open, nil
+}
+
+// trackUnlessClosing registers open unless its workspace started closing
+// while the session was being opened.
+func (s *Service) trackUnlessClosing(id string, open *openSession) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closing[open.workspaceID] > 0 {
+		return false
+	}
+	s.sessions[id] = open
+	return true
+}
+
+// untrack removes id only while it still names open: a session reopened under
+// the same id meanwhile stays tracked.
+func (s *Service) untrack(id string, open *openSession) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.sessions[id] == open {
+		delete(s.sessions, id)
+	}
+}
+
+func (s *Service) snapshotAll() map[string]*openSession {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make(map[string]*openSession, len(s.sessions))
+	for id, open := range s.sessions {
+		out[id] = open
+	}
+	return out
+}

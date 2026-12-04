@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "Project-relative path to list."
+    },
+    "pattern": {
+      "type": "string",
+      "description": "Glob pattern to filter files."
+    },
+    "format": {
+      "type": "string",
+      "enum": [
+        "tree",
+        "flat",
+        "grouped"
+      ],
+      "default": "tree"
+    },
+    "includeMetadata": {
+      "type": "boolean",
+      "default": true
+    },
+    "maxDepth": {
+      "type": "number"
+    },
+    "projectPath": {
+      "type": "string",
+      "description": "Absolute project path. Defaults to the session's working directory."
+    }
+  }
+}
