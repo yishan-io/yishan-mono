@@ -48,6 +48,8 @@ vi.mock("@renderer/transport/daemon", () =>
   })),
 );
 
+vi.mock("./MemoryEntriesView", () => ({ MemoryEntriesView: () => null }));
+
 describe("MemorySettingsView", () => {
   beforeEach(() => {
     mocked.getConfig.mockReset();

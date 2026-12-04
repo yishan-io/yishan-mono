@@ -352,6 +352,8 @@ export const MEMORY_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.memory.summarizer.title",
       "settings.memory.summarizer.enabled.label",
       "settings.memory.summarizer.model.label",
+      "settings.memory.entries.title",
+      "settings.memory.history.tab",
     ],
   },
 ];

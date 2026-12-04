@@ -12,6 +12,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { memoryQueries } from "../../queries/memoryQueries";
+import { MemoryEntriesView } from "./MemoryEntriesView";
 
 type MemoryConfig = Pick<MemoryConfigResult, "enabled" | "model">;
 
@@ -84,6 +85,8 @@ export function MemorySettingsView() {
           {getErrorMessage(error)}
         </Alert>
       ) : null}
+
+      <MemoryEntriesView />
     </Stack>
   );
 }

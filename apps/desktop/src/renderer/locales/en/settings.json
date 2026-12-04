@@ -432,6 +432,56 @@
           "defaultOption": "Use agent default",
           "refresh": "Refresh model list"
         }
+      },
+      "entries": {
+        "title": "Entries",
+        "description": "What your agents remember. Edit or delete an entry; every change is recorded in History and can be undone.",
+        "scope": "Memory scope",
+        "scopes": {
+          "user": "Personal",
+          "org": "Organization"
+        },
+        "tab": "Entries",
+        "showSuperseded": "Show superseded",
+        "new": "New entry",
+        "empty": "No entries yet.",
+        "editTitle": "Edit memory entry",
+        "newTitle": "New memory entry",
+        "type": "Type",
+        "types": {
+          "decision": "Decision",
+          "convention": "Convention",
+          "discovery": "Discovery",
+          "preference": "Preference"
+        },
+        "pinned": "Always in full",
+        "titleLabel": "Title",
+        "body": "Body",
+        "delete": "Delete",
+        "cancel": "Cancel",
+        "save": "Save",
+        "superseded": "Superseded"
+      },
+      "history": {
+        "tab": "History",
+        "empty": "No changes yet.",
+        "undo": "Undo",
+        "redo": "Redo",
+        "actors": {
+          "user": "You",
+          "agent": "Agent",
+          "extraction": "Extraction",
+          "curation": "Curation",
+          "migration": "Migration",
+          "undo": "Undo"
+        },
+        "ops": {
+          "create": "Created",
+          "update": "Updated",
+          "supersede": "Superseded",
+          "delete": "Deleted",
+          "undo": "Restored"
+        }
       }
     },
     "comingSoon": "This settings page is coming soon.",

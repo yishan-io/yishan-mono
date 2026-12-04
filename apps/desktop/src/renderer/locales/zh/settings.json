@@ -432,6 +432,56 @@
           "defaultOption": "使用智能体默认",
           "refresh": "刷新模型列表"
         }
+      },
+      "entries": {
+        "title": "条目",
+        "description": "智能体记住的内容。可以编辑或删除条目；每次改动都记在历史里，可以撤销。",
+        "scope": "记忆范围",
+        "scopes": {
+          "user": "个人",
+          "org": "组织"
+        },
+        "tab": "条目",
+        "showSuperseded": "显示已作废",
+        "new": "新建条目",
+        "empty": "还没有条目。",
+        "editTitle": "编辑记忆条目",
+        "newTitle": "新建记忆条目",
+        "type": "类型",
+        "types": {
+          "decision": "决定",
+          "convention": "约定",
+          "discovery": "发现",
+          "preference": "偏好"
+        },
+        "pinned": "总是给全文",
+        "titleLabel": "标题",
+        "body": "正文",
+        "delete": "删除",
+        "cancel": "取消",
+        "save": "保存",
+        "superseded": "已作废"
+      },
+      "history": {
+        "tab": "历史",
+        "empty": "还没有改动。",
+        "undo": "撤销",
+        "redo": "重做",
+        "actors": {
+          "user": "你",
+          "agent": "智能体",
+          "extraction": "自动提取",
+          "curation": "整理",
+          "migration": "迁移",
+          "undo": "撤销"
+        },
+        "ops": {
+          "create": "新建",
+          "update": "更新",
+          "supersede": "作废",
+          "delete": "删除",
+          "undo": "恢复"
+        }
       }
     },
     "comingSoon": "该设置项即将上线。",
