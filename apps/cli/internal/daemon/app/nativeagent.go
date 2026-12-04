@@ -34,7 +34,7 @@ func newNativeAgent(
 	if cfg.AgentHome == "" {
 		return nil
 	}
-	var tools nativeagent.Tools
+	tools := nativeagent.Tools{CodeGraph: nativeagent.CodeGraph()}
 	if svc.LocalTasks != nil { // a nil service must not become a non-nil interface
 		tools.Tasks = svc.LocalTasks
 	}

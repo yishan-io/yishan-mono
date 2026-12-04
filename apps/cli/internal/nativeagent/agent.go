@@ -9,6 +9,7 @@ import (
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
+	"yishan/apps/cli/internal/nativeagent/ext/codegraph"
 	"yishan/apps/cli/internal/nativeagent/ext/task"
 	workspacetool "yishan/apps/cli/internal/nativeagent/ext/workspace"
 	"yishan/apps/cli/internal/nativeagent/history"
@@ -211,6 +212,8 @@ func (a *Agent) release(s *session.Session) {
 type Tools struct {
 	Tasks      task.Backend
 	Workspaces workspacetool.Backend
+	// CodeGraph runs CodeGraph calls; its tools are left out while it is unavailable.
+	CodeGraph codegraph.Caller
 }
 
 // scopedExtensions builds one session's extensions: its tools, then the
@@ -222,6 +225,9 @@ func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
 	}
 	if a.opts.Tools.Workspaces != nil {
 		extensions = append(extensions, workspacetool.Extension(a.opts.Tools.Workspaces, sc))
+	}
+	if a.opts.Tools.CodeGraph != nil && a.opts.Tools.CodeGraph.Available() {
+		extensions = append(extensions, codegraph.Extension(a.opts.Tools.CodeGraph, sc.CWD))
 	}
 	if a.opts.ScopedExtensions != nil {
 		extensions = append(extensions, a.opts.ScopedExtensions(sc)...)
@@ -235,3 +241,7 @@ func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
 func InstallBuiltinSkills(agentDir string) error {
 	return skills.Install(resource.BuiltinSkillsDir(agentDir))
 }
+
+// CodeGraph is the CodeGraph caller sessions use: a short-lived `codegraph
+// serve --mcp` per call.
+func CodeGraph() codegraph.Caller { return codegraph.MCPCaller{} }

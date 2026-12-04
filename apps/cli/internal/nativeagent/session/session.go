@@ -168,7 +168,9 @@ func sessionExtensions(deps Deps, opts OpenOptions) []extension.InlineExtension 
 	}
 	extensions = append(extensions, deps.Extensions...)
 	if deps.ScopedExtensions != nil {
-		extensions = append(extensions, deps.ScopedExtensions(opts.Scope)...)
+		sc := opts.Scope
+		sc.CWD = opts.CWD
+		extensions = append(extensions, deps.ScopedExtensions(sc)...)
 	}
 	return extensions
 }
