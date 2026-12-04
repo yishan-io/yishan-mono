@@ -4,17 +4,27 @@ import { queryOptions } from "@tanstack/react-query";
 
 const PROVIDER_LIST_TIMEOUT_MS = 10_000;
 
+/** A provider the Yishan agent can use; an "ambient" credential comes from the environment, not from storage. */
+export type ProviderCredential = { provider: string; type: "api_key" | "oauth" | "ambient" };
+
 export const providerKeys = {
   list: (scope: QueryScope) => [scope, "agent-providers"] as const,
 };
 
 export const providerQueries = {
-  /** Providers registered in pi. Credentials also change outside the app (a terminal sign-in), so always re-read. */
+  /** Providers that have a credential. The environment also changes outside the app, so always re-read. */
   list: (scope: QueryScope) =>
     queryOptions({
       queryKey: providerKeys.list(scope),
-      queryFn: async () => (await daemonClient.call("pi.listProviders", undefined, PROVIDER_LIST_TIMEOUT_MS)).providers,
+      queryFn: listProviderCredentials,
       staleTime: 0,
       networkMode: "always",
     }),
 };
+
+async function listProviderCredentials(): Promise<ProviderCredential[]> {
+  const { providers } = await daemonClient.call("agentSession.listProviders", undefined, PROVIDER_LIST_TIMEOUT_MS);
+  return providers
+    .filter(({ configured }) => configured)
+    .map(({ provider, type }) => ({ provider, type: type === "api_key" || type === "oauth" ? type : "ambient" }));
+}

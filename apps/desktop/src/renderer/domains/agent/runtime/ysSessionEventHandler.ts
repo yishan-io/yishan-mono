@@ -145,6 +145,7 @@ function applyCompactionEnd(tabId: string, event: EventOf<"compaction_end">, eff
   if (errorMessage) {
     store.setTurnError(tabId, errorMessage);
   }
+
   // Automatic compaction runs inside a run, which agent_settled ends; manual
   // compaction is the whole operation.
   if (event.reason === "manual") {

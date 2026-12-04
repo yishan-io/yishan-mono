@@ -26,10 +26,13 @@ export type AgentSessionErrorReason =
 
 /** Text content. */
 type AgentTextBlock = { type: "text"; text: string };
+
 /** Model reasoning content. */
 type AgentThinkingBlock = { type: "thinking"; thinking: string; redacted?: boolean };
+
 /** A tool call made by the model. */
 type AgentToolCallBlock = { type: "toolCall"; id: string; name: string; arguments: unknown };
+
 /** Image content. */
 type AgentImageBlock = { type: "image"; data: string; mimeType: string };
 

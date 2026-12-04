@@ -14,6 +14,7 @@ import { toAgentMessage, toAgentModel, toPendingUiRequest, toSessionStats } from
 
 /** The daemon's largest page. */
 const MESSAGE_PAGE_SIZE = 500;
+
 /** Pages loaded when a chat opens; older messages stay out of the chat. */
 const MAX_MESSAGE_PAGES = 4;
 
@@ -32,12 +33,14 @@ export function applyYsSnapshot(sessionId: string, snapshot: SessionSnapshot): v
   if (snapshot.name && chat?.title === DEFAULT_AGENT_CHAT_TITLE) {
     agentSessionStore.getState().update(sessionId, { title: snapshot.name });
   }
+
   if (snapshot.isStreaming) {
     store.setSessionState(sessionId, "running");
   } else {
     store.setCompactionReason(sessionId, null);
     store.setSessionState(sessionId, "idle");
   }
+
   if (snapshot.pendingUiRequest) {
     store.setPendingUiRequest(sessionId, toPendingUiRequest(snapshot.pendingUiRequest));
   } else {

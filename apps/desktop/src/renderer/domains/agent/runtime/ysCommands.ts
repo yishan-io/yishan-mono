@@ -89,6 +89,7 @@ export async function respondToYsUiRequest(
   } catch (error) {
     if (getAgentSessionErrorReason(error) !== "UI_REQUEST_EXPIRED") throw error;
   }
+
   if (agentChatStore.getState().sessionsByTabId[sessionId]?.pendingUiRequest?.id === requestId) {
     agentChatStore.getState().clearPendingUiRequest(sessionId);
   }

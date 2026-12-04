@@ -96,6 +96,7 @@ export function releaseYsSession(sessionId: string): void {
     unsubscribe(handle);
     return;
   }
+
   dropYsSessionHandle(sessionId);
   forgetChat(sessionId);
 }
@@ -206,6 +207,7 @@ async function openHandle(handle: YsSessionHandle, chat: AgentSession): Promise<
     if (handle.closeRequested) forgetChat(sessionId);
     throw error;
   }
+
   if (chat.fresh) agentSessionStore.getState().update(sessionId, { fresh: undefined });
   if (await endIfClosed(handle)) return;
   handle.state = "running";
@@ -222,6 +224,7 @@ async function openHandle(handle: YsSessionHandle, chat: AgentSession): Promise<
     dropHandle(handle);
     throw error;
   }
+
   if (await endIfClosed(handle)) return;
   handle.sequencer.finishResync(snapshot.seq);
   if (!chat.fresh) {

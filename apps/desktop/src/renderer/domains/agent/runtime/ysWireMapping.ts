@@ -54,6 +54,7 @@ export function toAgentStreamEvent(delta: MessageDeltaEvent): AgentStreamEvent |
     if (kind === "thinking") return { type: "thinking_start", contentIndex };
     return { type: "toolcall_start", contentIndex, toolCallId: delta.toolCallId ?? "", toolName: delta.toolName ?? "" };
   }
+
   if (phase === "delta" && delta.delta !== undefined) {
     if (kind === "text") return { type: "text_delta", contentIndex, delta: delta.delta };
     if (kind === "thinking") return { type: "thinking_delta", contentIndex, delta: delta.delta };
@@ -73,9 +74,11 @@ export function toPendingUiRequest(request: UIRequest): AgentPendingUiRequest {
     title: question.text,
     ...(question.context ? { message: question.context } : {}),
   };
+
   if (question.kind === "confirm") {
     return { ...base, method: "confirm" };
   }
+
   if (question.kind === "text") {
     return { ...base, method: "input", ...(question.placeholder ? { placeholder: question.placeholder } : {}) };
   }
@@ -99,15 +102,19 @@ export function toUiAnswer(request: AgentPendingUiRequest, response: PendingUiRe
   if (response.cancelled) {
     return { cancelled: true };
   }
+
   if (request.method === "confirm") {
     return { confirmed: response.confirmed === true };
   }
+
   if (response.customText !== undefined) {
     return { text: response.customText };
   }
+
   if (request.method === "select") {
     return response.value ? { selections: [response.value] } : { cancelled: true };
   }
+
   if (request.selectionMode === "multiple") {
     return multiSelectAnswer(request, response.value ?? "");
   }
@@ -125,6 +132,7 @@ function multiSelectAnswer(request: AgentPendingUiRequest, value: string): UIAns
       selections.push(match.value);
     }
   }
+
   if (selections.length > 0) {
     return { selections };
   }
@@ -156,6 +164,7 @@ export function toSessionStats(stats: WireSessionStats, contextWindow: number | 
     },
     cost: tokens.costUsd ?? 0,
   };
+
   if (stats.contextWindowUsed !== undefined && contextWindow) {
     out.contextUsage = {
       tokens: stats.contextWindowUsed,

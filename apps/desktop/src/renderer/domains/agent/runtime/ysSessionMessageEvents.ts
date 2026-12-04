@@ -56,6 +56,7 @@ export function applyMessageStart(tabId: string, event: EventOf<"message_start">
     id: event.message.messageId,
     startedAtMs: Date.now(),
   });
+
   if (store.sessionsByTabId[tabId]?.isTurnActive) {
     store.setActiveCoreTurnAssistantId(tabId, event.message.messageId);
   }
