@@ -17,12 +17,32 @@ import (
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/daemonclient"
 	"yishan/apps/cli/internal/daemonctl"
+	"yishan/apps/cli/internal/platform/config"
 )
 
 var daemonCmd = &cobra.Command{
-	Use:   "daemon",
-	Short: "Manage workspace daemon service",
-	Long:  `Manage the workspace daemon service that serves operations over WebSocket JSON-RPC.`,
+	Use:               "daemon",
+	Short:             "Manage workspace daemon service",
+	Long:              `Manage the workspace daemon service that serves operations over WebSocket JSON-RPC.`,
+	PersistentPreRunE: migrateLegacyProfile,
+}
+
+// migrateLegacyProfile moves the pre-0.28 profiles/default/ up to the Yishan
+// home before a command looks for or starts the daemon, and rereads the
+// credential file when it moved. It does nothing once the move is done.
+func migrateLegacyProfile(_ *cobra.Command, _ []string) error {
+	yishanHome, err := config.HomeDir()
+	if err != nil {
+		return err
+	}
+	moved, err := daemonctl.MigrateLegacyProfile(yishanHome)
+	if err != nil {
+		return fmt.Errorf("migrate %s: %w", daemonctl.LegacyProfileDir(yishanHome), err)
+	}
+	if !moved {
+		return nil
+	}
+	return readAppConfig()
 }
 
 var daemonStartCmd = &cobra.Command{
@@ -115,6 +135,9 @@ func startDaemon(_ *cobra.Command, _ []string) error {
 // startHomeDaemon starts the Yishan home's daemon detached, or adopts the one
 // already running, and returns its state and log file.
 func startHomeDaemon() (daemonruntime.State, string, error) {
+	if err := migrateLegacyProfile(nil, nil); err != nil {
+		return daemonruntime.State{}, "", err
+	}
 	statePath, err := daemonruntime.ResolveStateFilePath(appConfig.ConfigPath)
 	if err != nil {
 		return daemonruntime.State{}, "", err

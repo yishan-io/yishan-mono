@@ -63,25 +63,7 @@ func initConfig() {
 		cobra.CheckErr(err)
 	}
 
-	if cfgFile != "" {
-		viper.SetConfigFile(cfgFile)
-	} else {
-		resolvedConfigPath, err := config.ResolveConfigPath(viper.GetViper(), cfgFile)
-		cobra.CheckErr(err)
-		viper.SetConfigFile(resolvedConfigPath)
-	}
-
-	if err := viper.ReadInConfig(); err == nil {
-	} else if _, ok := err.(viper.ConfigFileNotFoundError); !ok && !os.IsNotExist(err) {
-		cobra.CheckErr(err)
-	}
-
-	loaded, err := config.Load(viper.GetViper(), cfgFile)
-	if err != nil {
-		cobra.CheckErr(err)
-	}
-	appConfig = loaded
-	apiClient = cloudapi.NewRuntimeClient(&appConfig)
+	cobra.CheckErr(readAppConfig())
 
 	if err := configureLogger(appConfig.LogLevel, appConfig.LogFormat); err != nil {
 		cobra.CheckErr(err)
@@ -94,6 +76,34 @@ func initConfig() {
 	if used := viper.ConfigFileUsed(); used != "" {
 		log.Debug().Str("file", used).Msg("using config file")
 	}
+}
+
+// readAppConfig reads the credential file into appConfig and builds the API
+// client from it.
+func readAppConfig() error {
+	if cfgFile != "" {
+		viper.SetConfigFile(cfgFile)
+	} else {
+		resolvedConfigPath, err := config.DefaultConfigPath()
+		if err != nil {
+			return err
+		}
+		viper.SetConfigFile(resolvedConfigPath)
+	}
+
+	if err := viper.ReadInConfig(); err != nil {
+		if _, ok := err.(viper.ConfigFileNotFoundError); !ok && !os.IsNotExist(err) {
+			return err
+		}
+	}
+
+	loaded, err := config.Load(viper.GetViper(), cfgFile)
+	if err != nil {
+		return err
+	}
+	appConfig = loaded
+	apiClient = cloudapi.NewRuntimeClient(&appConfig)
+	return nil
 }
 
 // activeLogFileWriter holds the current daemon log file writer so it can be
