@@ -133,8 +133,11 @@ func (r *renderer) writeFull(entries []scopedEntry) {
 
 func (r *renderer) writeCatalog(entries []scopedEntry) {
 	for i, se := range entries {
-		line := fmt.Sprintf("- %s — %s (%s: %s)\n", se.entry.Title, entry.Summary(se.entry.Body), se.scope,
-			se.entry.Slug)
+		line := "- " + se.entry.Title
+		if gist := se.entry.Gist(); gist != "" {
+			line += " — " + gist
+		}
+		line += fmt.Sprintf(" (%s: %s)\n", se.scope, se.entry.Slug)
 		if !r.fits(line) {
 			r.omitted += len(entries) - i
 			return

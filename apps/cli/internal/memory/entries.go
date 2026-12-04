@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"strings"
 	"sync"
@@ -185,9 +184,12 @@ func (s *Service) today() string {
 	return s.now().Format(entry.DateLayout)
 }
 
+// fileExists reports whether path names an existing file. Any other error
+// (a parent that is not a directory, no permission) reads as absent; the
+// write that follows reports it.
 func fileExists(path string) bool {
 	_, err := os.Lstat(path)
-	return !errors.Is(err, fs.ErrNotExist)
+	return err == nil
 }
 
 func logInvalidEntries(problems []error) {

@@ -80,7 +80,7 @@ restored; stop runs in reverse build order, and the database closes last.
 | `project`, `project/store` | Projects, primary workspace transactions, and SQLite project records |
 | `localtask`, `localtask/store` | Local task lifecycle, workspace links, task templates (`task-templates.json` with an embedded built-in), SQLite records, and key counters |
 | `scheduledjob`, `scheduledjob/store` | Cron scheduling, job runs, and SQLite job and run records |
-| `memory` | Memory service and configuration RPCs. `entry` owns the entry file format (one fact per Markdown file) and the generated `INDEX.md`; `index` is the rebuildable search index; `store` keeps the change history used for undo; `file` reads context files |
+| `memory` | Memory service and configuration RPCs. `entry` owns the entry file format (one fact per Markdown file) and the generated `INDEX.md`; `index` is the rebuildable search index; `store` keeps the change history used for undo; `legacy` reads the 0.27 `MEMORY.md` and `PERSONA.md` for the one-time migration; `file` reads context files |
 | `tokenusage` | Hourly usage types. `pricing`, `scanner`, `collect`, and `store` handle costs, transcript scans, the background collector (`tokenusage.Collector`), and SQLite persistence |
 | `analytics`, `analytics/store` | `overview.*` RPCs and read-only SQLite reports |
 | `preferences`, `preferences/store` | `preferences.*` RPCs and SQLite preferences |

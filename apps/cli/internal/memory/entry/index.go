@@ -30,6 +30,16 @@ func Summary(body string) string {
 	return line
 }
 
+// Gist returns the summary of the body, or "" when the title already holds
+// it, so a listing does not show the same sentence twice.
+func (e Entry) Gist() string {
+	summary := Summary(e.Body)
+	if strings.Contains(e.Title, strings.TrimSuffix(summary, "…")) {
+		return ""
+	}
+	return summary
+}
+
 // firstTextLine returns the first line of body that is not blank or a
 // heading, without its list or quote marker.
 func firstTextLine(body string) string {
@@ -65,7 +75,11 @@ func RenderIndex(entries []Entry) []byte {
 		out.WriteString("No active entries.\n")
 	}
 	for _, e := range active {
-		out.WriteString("- " + indexLink(e) + " (" + indexTags(e) + ") — " + Summary(e.Body) + "\n")
+		line := "- " + indexLink(e) + " (" + indexTags(e) + ")"
+		if gist := e.Gist(); gist != "" {
+			line += " — " + gist
+		}
+		out.WriteString(line + "\n")
 	}
 	if len(superseded) > 0 {
 		out.WriteString("\n## Superseded\n\n")
