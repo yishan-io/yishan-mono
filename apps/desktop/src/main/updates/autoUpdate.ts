@@ -1,22 +1,24 @@
 import { resolve } from "node:path";
 import type { App } from "electron";
-import { autoUpdater } from "electron-updater";
+import { type AppUpdater, autoUpdater } from "electron-updater";
 import type { DesktopUpdateEventPayload } from "../../shared/contracts/desktopBridge/updates";
 import { getErrorMessage } from "../../shared/errors/getErrorMessage";
 import { isDevMode } from "../os/env";
 
-type AutoUpdaterLike = {
-  autoDownload: boolean;
-  autoInstallOnAppQuit: boolean;
-  forceDevUpdateConfig?: boolean;
-  updateConfigPath?: string;
-  allowDowngrade?: boolean;
-  checkForUpdates: () => Promise<unknown>;
-  download: () => Promise<unknown>;
-  on: (event: string, listener: (...args: unknown[]) => void) => unknown;
-  once: (event: string, listener: (...args: unknown[]) => void) => unknown;
-  removeListener: (event: string, listener: (...args: unknown[]) => void) => unknown;
-};
+/** The part of electron-updater used here, taken from its own type so a wrong name does not compile. */
+type AutoUpdaterLike = Pick<
+  AppUpdater,
+  | "autoDownload"
+  | "autoInstallOnAppQuit"
+  | "forceDevUpdateConfig"
+  | "updateConfigPath"
+  | "allowDowngrade"
+  | "checkForUpdates"
+  | "downloadUpdate"
+  | "on"
+  | "once"
+  | "removeListener"
+>;
 
 type AutoUpdateLogger = Pick<Console, "info" | "warn">;
 
@@ -66,7 +68,7 @@ function prepareUpdater(
   const shouldAllowDevUpdates = resolveAllowDevUpdates(allowDevUpdates);
   if (devMode && !shouldAllowDevUpdates) return { available: false, reason: "development" };
   if (!app.isPackaged && !shouldAllowDevUpdates) return { available: false, reason: "unpackaged" };
-  const updater = inputUpdater ?? (autoUpdater as unknown as AutoUpdaterLike);
+  const updater = inputUpdater ?? autoUpdater;
   if (shouldAllowDevUpdates) {
     updater.forceDevUpdateConfig = true;
     updater.updateConfigPath = resolve(process.cwd(), "dev-app-update.yml");
@@ -163,10 +165,10 @@ export async function download({
 }: {
   updater?: AutoUpdaterLike;
 } = {}): Promise<{ ok: true } | { ok: false; error: string }> {
-  const updater = inputUpdater ?? (autoUpdater as unknown as AutoUpdaterLike);
+  const updater = inputUpdater ?? autoUpdater;
 
   try {
-    await updater.download();
+    await updater.downloadUpdate();
     return { ok: true };
   } catch (error: unknown) {
     return { ok: false, error: getErrorMessage(error) };

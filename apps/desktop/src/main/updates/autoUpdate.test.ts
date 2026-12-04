@@ -6,10 +6,10 @@ function createUpdater() {
     autoDownload: false,
     autoInstallOnAppQuit: false,
     forceDevUpdateConfig: false,
-    updateConfigPath: undefined as string | undefined,
+    updateConfigPath: null as string | null,
     allowDowngrade: false,
     checkForUpdates: vi.fn().mockResolvedValue(undefined),
-    download: vi.fn().mockResolvedValue(undefined),
+    downloadUpdate: vi.fn().mockResolvedValue(undefined),
     on: vi.fn(),
     once: vi.fn(),
     removeListener: vi.fn(),
@@ -132,7 +132,7 @@ describe("download", () => {
     const result = await download({ updater });
 
     expect(result).toEqual({ ok: true });
-    expect(updater.download).toHaveBeenCalledTimes(1);
+    expect(updater.downloadUpdate).toHaveBeenCalledTimes(1);
   });
 });
 
