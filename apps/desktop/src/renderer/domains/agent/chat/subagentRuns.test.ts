@@ -73,8 +73,8 @@ describe("listRunningSubagents", () => {
     timestamp,
     content: [{ type: "toolCall", id, name: "Agent", arguments: { agent: "reader", prompt: "Read  it" } }],
   });
-  const list = (messages: AgentMessage[], endedAtMs: number | null = null) =>
-    listRunningSubagents(messages, collectSubagentRuns(messages, endedAtMs), endedAtMs);
+  const list = (messages: AgentMessage[], endedAtMs: number | null = null, isBusy = true) =>
+    listRunningSubagents(messages, collectSubagentRuns(messages, endedAtMs), { isBusy, endedAtMs });
 
   it("follows a call from its arrival to the end of its sub-agent", () => {
     const messages = [call("call")];
@@ -101,6 +101,13 @@ describe("listRunningSubagents", () => {
   it("drops calls that returned without starting a sub-agent in the background", () => {
     expect(list([call("call"), result({ mode: "foreground" })])).toEqual([]);
     expect(list([call("call"), { ...result({ mode: "background" }), isError: true }])).toEqual([]);
+  });
+
+  it("drops interrupted calls, but not those accepted in the background", () => {
+    expect(list([call("call")], null, false)).toEqual([]);
+    expect(list([call("call"), { id: "u", role: "user", content: "go on" }])).toEqual([]);
+    expect(list([call("call"), call("next")])).toMatchObject([{ rowId: "next" }]);
+    expect(list([call("call"), result({ mode: "background" })], null, false)).toMatchObject([{ state: "queued" }]);
   });
 
   it("drops calls made before the session ended", () => {

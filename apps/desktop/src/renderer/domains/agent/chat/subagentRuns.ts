@@ -97,12 +97,16 @@ export type RunningSubagent = {
   state: "queued" | "preparing" | "running";
 };
 
-/** Lists the sub-agents that run and the `Agent` calls whose sub-agent has not started yet. */
+/**
+ * Lists the sub-agents that run and the `Agent` calls whose sub-agent has not started yet. A call
+ * without a result is only still at work in a busy session, before any later answer or user message.
+ */
 export function listRunningSubagents(
   messages: readonly AgentMessage[],
   runs: SubagentRuns,
-  sessionEndedAtMs: number | null,
+  { isBusy, endedAtMs }: { isBusy: boolean; endedAtMs: number | null },
 ): RunningSubagent[] {
+  const latest = messages.filter(({ role }) => role === "assistant" || role === "user").at(-1);
   const results = new Map(messages.map((message) => [message.toolCallId, message]));
   const startedCallIds = new Set(Object.values(runs).map((run) => run.parentCallId));
   const running = Object.values(runs)
@@ -110,7 +114,7 @@ export function listRunningSubagents(
     .map(describeRun);
   const waiting = messages.flatMap((message) => {
     if (message.role !== "assistant" || typeof message.content === "string") return [];
-    if (sessionEndedAtMs !== null && (message.timestamp ?? message.startedAtMs ?? 0) < sessionEndedAtMs) return [];
+    if (endedAtMs !== null && (message.timestamp ?? message.startedAtMs ?? 0) < endedAtMs) return [];
 
     return message.content.flatMap((block): RunningSubagent[] => {
       if (block.type !== "toolCall" || block.name !== "Agent" || startedCallIds.has(block.id)) return [];
@@ -119,7 +123,7 @@ export function listRunningSubagents(
 
       const result = results.get(block.id);
       const isAccepted = result?.details?.mode === "background" && !result.isError;
-      if (result && !isAccepted) return [];
+      if (!isAccepted && (result || !isBusy || message !== latest)) return [];
 
       const agentName = agent.trim();
       const promptSummary = prompt.replace(/\s+/g, " ").trim();
