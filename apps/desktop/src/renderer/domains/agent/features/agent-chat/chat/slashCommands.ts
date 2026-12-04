@@ -2,17 +2,27 @@ import { useQueryScope } from "@renderer/domains/session";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { customizeQueries } from "../../../queries/customizeQueries";
+import { agentSessionStore } from "../../../state/agentSessionStore";
 import type { SlashCommand } from "./composer/composerText";
 
 const LEADING_COMMAND_REGEX = /^\/([a-zA-Z][\w-]*)(?=\s|$)([\s\S]*)$/;
 
-/** The installed skills and agents as slash commands. */
-export function useSlashCommands(): SlashCommand[] {
+/**
+ * A chat's slash commands: for a pi chat the installed skills and agents, for a
+ * Yishan agent chat the skills its folder loads (it has no sub-agents yet).
+ */
+export function useSlashCommands(sessionId: string): SlashCommand[] {
   const scope = useQueryScope();
-  const { data: skills } = useQuery(customizeQueries.skills(scope));
-  const { data: agents } = useQuery(customizeQueries.agents(scope));
+  const isYs = agentSessionStore((state) => state.sessions[sessionId]?.agent === "ys");
+  const cwd = agentSessionStore((state) => state.sessions[sessionId]?.cwd ?? "");
+  const { data: piSkills } = useQuery({ ...customizeQueries.skills(scope), enabled: !isYs });
+  const { data: agents } = useQuery({ ...customizeQueries.agents(scope), enabled: !isYs });
+  const { data: ysSkills } = useQuery({ ...customizeQueries.sessionSkills(scope, cwd), enabled: isYs && cwd !== "" });
 
-  return useMemo(() => [...toCommands("skill", skills), ...toCommands("agent", agents)], [skills, agents]);
+  return useMemo(
+    () => (isYs ? toCommands("skill", ysSkills) : [...toCommands("skill", piSkills), ...toCommands("agent", agents)]),
+    [isYs, ysSkills, piSkills, agents],
+  );
 }
 
 function toCommands(
@@ -24,7 +34,7 @@ function toCommands(
     .sort((left, right) => left.title.localeCompare(right.title));
 }
 
-/** Turns a leading skill command into the `/skill:` form pi expands. */
+/** Turns a leading skill command into the `/skill:` form the agents expand. */
 export function expandSkillCommand(prompt: string, commands: SlashCommand[]): string {
   const trimmed = prompt.trim();
   const [, name, rest = ""] = LEADING_COMMAND_REGEX.exec(trimmed) ?? [];

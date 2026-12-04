@@ -32,6 +32,15 @@ export const customizeQueries = {
       staleTime: 0,
       networkMode: "always",
     }),
+  /** The skills a Yishan agent session in a folder loads: the project's, then the user's. */
+  sessionSkills: (scope: QueryScope, cwd: string) =>
+    queryOptions({
+      queryKey: [...customizeKeys.all(scope), "session-skills", cwd],
+      queryFn: async () => (await daemonClient.call("agentSession.listSkills", { cwd })).skills,
+      staleTime: 0,
+      networkMode: "always",
+    }),
+
   skillDetail: (scope: QueryScope, name: string) =>
     queryOptions({
       queryKey: [...customizeKeys.all(scope), "skill-detail", name],
