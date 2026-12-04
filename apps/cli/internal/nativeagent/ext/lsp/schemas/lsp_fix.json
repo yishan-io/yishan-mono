@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "File to process. The server is selected from configured file extensions."
+    },
+    "root": {
+      "type": "string",
+      "description": "Workspace root for language servers. Defaults to cwd."
+    },
+    "write": {
+      "type": "boolean",
+      "description": "Write changed text back to the file. Defaults to false."
+    },
+    "kind": {
+      "type": "string",
+      "description": "Source action kind. Defaults to source.fixAll."
+    },
+    "server": {
+      "type": "string",
+      "description": "Optional configured LSP server name. Defaults to extension-based inference."
+    }
+  },
+  "required": ["path"]
+}

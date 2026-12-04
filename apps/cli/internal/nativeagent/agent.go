@@ -10,6 +10,7 @@ import (
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/nativeagent/ext/codegraph"
+	"yishan/apps/cli/internal/nativeagent/ext/lsp"
 	"yishan/apps/cli/internal/nativeagent/ext/task"
 	workspacetool "yishan/apps/cli/internal/nativeagent/ext/workspace"
 	"yishan/apps/cli/internal/nativeagent/history"
@@ -229,6 +230,7 @@ func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
 	if a.opts.Tools.CodeGraph != nil && a.opts.Tools.CodeGraph.Available() {
 		extensions = append(extensions, codegraph.Extension(a.opts.Tools.CodeGraph, sc.CWD))
 	}
+	extensions = append(extensions, lsp.Extension(a.opts.AgentDir, sc.CWD))
 	if a.opts.ScopedExtensions != nil {
 		extensions = append(extensions, a.opts.ScopedExtensions(sc)...)
 	}

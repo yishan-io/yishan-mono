@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "properties": {
+    "paths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Files or directories to check. Defaults to the workspace root and routes by configured server extensions."
+    },
+    "root": {
+      "type": "string",
+      "description": "Workspace root for language servers. Defaults to cwd."
+    },
+    "limit": {
+      "type": "number",
+      "description": "Maximum files to open per selected server."
+    },
+    "server": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } }
+      ],
+      "description": "Optional configured LSP server name, or names for diagnostics. Defaults to all servers matching the file extension."
+    }
+  }
+}
