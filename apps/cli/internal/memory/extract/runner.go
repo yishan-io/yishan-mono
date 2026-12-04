@@ -12,8 +12,10 @@ const (
 	// DefaultDelay is how long a conversation stays quiet before it is read:
 	// one extraction covers several turns instead of one per turn.
 	DefaultDelay = 3 * time.Minute
-	// jobTimeout bounds one job, model calls included.
-	jobTimeout = 5 * time.Minute
+	// jobTimeout bounds one job, model calls included; the curation makes
+	// several calls and has longer.
+	jobTimeout      = 5 * time.Minute
+	curationTimeout = 30 * time.Minute
 	// queueSize bounds the jobs waiting for the worker; a job that does not
 	// fit is dropped and its text read with the source's next job.
 	queueSize = 64
@@ -31,6 +33,10 @@ type Deps struct {
 	Workspaces Workspaces
 	// HomeDir is the user's home, under which Claude transcripts live.
 	HomeDir string
+	// Curation, when set, runs the curation every CurationInterval
+	// (DefaultCurationInterval when zero).
+	Curation         Curation
+	CurationInterval time.Duration
 	// Delay overrides DefaultDelay.
 	Delay time.Duration
 	Now   func() time.Time
@@ -55,6 +61,9 @@ func NewRunner(deps Deps) *Runner {
 	if deps.Delay <= 0 {
 		deps.Delay = DefaultDelay
 	}
+	if deps.CurationInterval <= 0 {
+		deps.CurationInterval = DefaultCurationInterval
+	}
 	if deps.Now == nil {
 		deps.Now = time.Now
 	}
@@ -66,6 +75,15 @@ func (r *Runner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	r.cancel, r.done = cancel, make(chan struct{})
 	go r.work(ctx)
+	if r.deps.Curation != nil {
+		r.scheduleCuration(curationStartDelay)
+	}
+}
+
+// scheduleCuration queues the curation after delay; after each run it is
+// queued again for the interval.
+func (r *Runner) scheduleCuration(delay time.Duration) {
+	r.after(Job{Source: SourceCurate}, delay)
 }
 
 // Stop drops the waiting jobs and waits for the running one to end.
@@ -125,11 +143,18 @@ func (r *Runner) work(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case job := <-r.queue:
-			jobCtx, cancel := context.WithTimeout(ctx, jobTimeout)
+			timeout := jobTimeout
+			if job.Source == SourceCurate {
+				timeout = curationTimeout
+			}
+			jobCtx, cancel := context.WithTimeout(ctx, timeout)
 			if err := r.run(jobCtx, job); err != nil {
 				log.Warn().Err(err).Str("source", job.Source).Str("key", job.Key).Msg("memory extraction failed")
 			}
 			cancel()
+			if job.Source == SourceCurate {
+				r.scheduleCuration(r.deps.CurationInterval)
+			}
 		}
 	}
 }

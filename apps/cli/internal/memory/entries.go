@@ -78,6 +78,9 @@ func (s *Service) Save(ctx context.Context, req SaveRequest) (entry.Entry, error
 	switch {
 	case err == nil:
 		saved.Created, saved.Status, saved.SupersededBy = existing.Created, existing.Status, existing.SupersededBy
+		if saved.Source == "" { // an edit that names no source keeps the entry's
+			saved.Source = existing.Source
+		}
 	case req.Slug == "":
 		op, saved.Slug = store.OpCreate, entry.UniqueSlug(entry.Slugify(req.Title), func(slug string) bool {
 			return fileExists(entry.Path(dir.Dir, slug))

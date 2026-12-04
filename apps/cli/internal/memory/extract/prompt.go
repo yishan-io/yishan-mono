@@ -28,8 +28,7 @@ const (
 )
 
 // targetsFor returns the scopes a job may write: its project, its org (the
-// project's when the job names none) and, except for a task outcome, the
-// user's.
+// project's when the job names none) and, for a conversation, the user's.
 func targetsFor(job Job) map[memory.Scope]memory.Target {
 	targets := map[memory.Scope]memory.Target{}
 	if job.ProjectID != "" {
@@ -39,7 +38,7 @@ func targetsFor(job Job) map[memory.Scope]memory.Target {
 	if job.ProjectID != "" || job.OrgID != "" {
 		targets[memory.ScopeOrg] = memory.Target{Scope: memory.ScopeOrg, ProjectID: job.ProjectID, OrgID: job.OrgID}
 	}
-	if job.Source != SourceTask {
+	if job.Source == SourceYs || job.Source == SourceClaude {
 		targets[memory.ScopeUser] = memory.Target{Scope: memory.ScopeUser}
 	}
 	return targets
@@ -49,7 +48,10 @@ func targetsFor(job Job) map[memory.Scope]memory.Target {
 // model sees and the slugs operations may name. A scope that cannot be read
 // is left out.
 func loadScopes(ctx context.Context, mem Memory, job Job) (scopes, string) {
-	sc := scopes{targets: map[memory.Scope]memory.Target{}, slugs: map[memory.Scope]map[string]bool{}}
+	sc := scopes{
+		targets: map[memory.Scope]memory.Target{}, slugs: map[memory.Scope]map[string]bool{},
+		actions: map[string]bool{actionCreate: true, actionUpdate: true}, limit: maxExtractOperations,
+	}
 	var catalog strings.Builder
 	for _, scope := range []memory.Scope{memory.ScopeUser, memory.ScopeOrg, memory.ScopeProject} {
 		target, ok := targetsFor(job)[scope]
@@ -97,6 +99,8 @@ const (
 	roleUser      = "user"
 	roleAssistant = "assistant"
 	roleOutcome   = "outcome"
+	// roleNotes is archived memory notes being distilled.
+	roleNotes = "notes"
 )
 
 // chunk is the text of consecutive turns and the id of the last one.
@@ -127,7 +131,8 @@ func chunks(turns []Turn) []chunk {
 		role = turn.Role
 		current.text += part
 		current.lastID = turn.ID
-		current.hasUser = current.hasUser || turn.Role == roleUser || turn.Role == roleOutcome
+		current.hasUser = current.hasUser || turn.Role == roleUser || turn.Role == roleOutcome ||
+			turn.Role == roleNotes
 		size += runes
 	}
 	if size > 0 {

@@ -150,3 +150,30 @@ func (h *History) query(ctx context.Context, stmt string, args ...any) ([]Change
 	}
 	return changes, rows.Err()
 }
+
+// LatestID returns the id of dir's newest change not made by one of the
+// excluded actors, or 0 when there is none.
+func (h *History) LatestID(ctx context.Context, dir string, exclude ...string) (int64, error) {
+	query := `SELECT MAX(id) FROM memory_history WHERE dir = ?`
+	args := []any{dir}
+	if len(exclude) > 0 {
+		query += ` AND actor NOT IN (?` + strings.Repeat(`, ?`, len(exclude)-1) + `)`
+		for _, actor := range exclude {
+			args = append(args, actor)
+		}
+	}
+	var id sql.NullInt64
+	if err := h.db.QueryRowContext(ctx, query, args...).Scan(&id); err != nil {
+		return 0, fmt.Errorf("read latest memory change of %s: %w", dir, err)
+	}
+	return id.Int64, nil
+}
+
+// Prune deletes the changes recorded before before and returns how many.
+func (h *History) Prune(ctx context.Context, before time.Time) (int64, error) {
+	result, err := h.db.ExecContext(ctx, `DELETE FROM memory_history WHERE at < ?`, before.UnixMilli())
+	if err != nil {
+		return 0, fmt.Errorf("prune memory history: %w", err)
+	}
+	return result.RowsAffected()
+}

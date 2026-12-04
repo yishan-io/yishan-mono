@@ -5,14 +5,20 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"path/filepath"
 
 	"github.com/rs/zerolog/log"
+
+	"yishan/apps/cli/internal/memory"
 )
 
 // run reads what job's source added since its mark, extracts from it chunk
 // by chunk and moves the mark past each chunk it finished. Nothing runs while
 // extraction is off, so turning it on later does not read the past.
 func (r *Runner) run(ctx context.Context, job Job) error {
+	if job.Source == SourceCurate {
+		return r.curate(ctx)
+	}
 	if !r.deps.Memory.Config().Enabled {
 		return nil
 	}
@@ -67,8 +73,7 @@ func (r *Runner) read(job Job, mark string) ([]Turn, string, error) {
 	case SourceClaude:
 		return readClaudeTranscript(job.TranscriptPath, mark)
 	case SourceTask:
-		sum := sha256.Sum256([]byte(job.Text))
-		digest := hex.EncodeToString(sum[:])
+		digest := outcomeDigest(job.Text)
 		if digest == mark {
 			return nil, mark, nil
 		}
@@ -86,9 +91,9 @@ func (r *Runner) extract(ctx context.Context, job Job, text string) error {
 	if len(sc.targets) == 0 {
 		return nil
 	}
-	what := "conversation"
-	if job.Source == SourceTask {
-		what = "task_outcome"
+	what := map[string]string{SourceTask: "task_outcome", sourceArchive: "archived_notes"}[job.Source]
+	if what == "" {
+		what = "conversation"
 	}
 	answer, err := r.deps.Completer.Complete(ctx, r.deps.Memory.Config().Model, systemPrompt,
 		request(sc, catalog, what, text))
@@ -99,10 +104,17 @@ func (r *Runner) extract(ctx context.Context, job Job, text string) error {
 	if err != nil {
 		return err
 	}
-	applied := apply(ctx, r.deps.Memory, sc, ops, sourceLabel(job))
+	applied := apply(ctx, r.deps.Memory, sc, ops, memory.ActorExtraction, sourceLabel(job))
 	log.Info().Str("source", job.Source).Str("key", job.Key).Int("operations", len(ops)).Int("applied", applied).
 		Msg("memory extraction")
 	return nil
+}
+
+// outcomeDigest is a task outcome's mark: the outcome is read again only
+// when it changes.
+func outcomeDigest(text string) string {
+	sum := sha256.Sum256([]byte(text))
+	return hex.EncodeToString(sum[:])
 }
 
 func (r *Runner) setMark(ctx context.Context, job Job, mark string) error {
@@ -117,6 +129,8 @@ func sourceLabel(job Job) string {
 	switch job.Source {
 	case SourceTask:
 		return "extraction: task " + job.Key + " outcome"
+	case sourceArchive:
+		return "curation: archive " + filepath.Base(job.Key)
 	case SourceClaude:
 		return "extraction: Claude session " + job.Key
 	default:

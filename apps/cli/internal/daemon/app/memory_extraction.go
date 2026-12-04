@@ -13,8 +13,9 @@ import (
 )
 
 // newMemoryExtraction composes the memory extractor: it reads ys sessions,
-// Claude sessions and task outcomes, and asks the Yishan agent's models what
-// to remember. It is nil without the memory service or the agent.
+// Claude sessions and task outcomes, asks the Yishan agent's models what to
+// remember, and runs the daily curation. It is nil without the memory service
+// or the agent.
 func newMemoryExtraction(svc *services, agent *nativeagent.Agent, lc *lifecycle) *extract.Runner {
 	if svc.Memory == nil || agent == nil {
 		return nil
@@ -24,7 +25,7 @@ func newMemoryExtraction(svc *services, agent *nativeagent.Agent, lc *lifecycle)
 		log.Warn().Err(err).Msg("memory extraction: no home directory; Claude sessions are not read")
 	}
 	runner := extract.NewRunner(extract.Deps{
-		Memory: svc.Memory, Completer: agent, Marks: svc.Memory.Marks(), HomeDir: home,
+		Memory: svc.Memory, Completer: agent, Marks: svc.Memory.Marks(), HomeDir: home, Curation: svc.Memory,
 		Ys: func(sessionID, after string) ([]extract.Turn, string, error) {
 			stored, last, err := agent.TranscriptSince(sessionID, after)
 			turns := make([]extract.Turn, 0, len(stored))
