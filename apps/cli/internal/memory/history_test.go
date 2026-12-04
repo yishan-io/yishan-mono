@@ -116,7 +116,7 @@ func TestUndo_BringsBackADeletedEntry(t *testing.T) {
 	f := newServiceFixture(t)
 	ctx := context.Background()
 	saved, _ := f.svc.Save(ctx, saveRequest(orgTarget, "Review rule"))
-	path := entry.Path(filepath.Join(f.home, "orgs", "o1", "memory"), saved.Slug)
+	path := entry.Path(filepath.Join(f.home, "orgs", "o1"), saved.Slug)
 	content := readFile(t, path)
 	if err := f.svc.Delete(ctx, userOrigin, orgTarget, saved.Slug); err != nil {
 		t.Fatal(err)

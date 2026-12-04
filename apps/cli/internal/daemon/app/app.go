@@ -39,10 +39,10 @@ type Config struct {
 	// database live here.
 	DataDir string
 
-	// MemoryHome is the Yishan home (~/.yishan), where user and org memory
-	// live. Empty leaves those scopes off, so compositions that do not set it
-	// touch no memory files there.
-	MemoryHome string
+	// Memory places the memory entry directories. Empty directories leave
+	// their scopes off, so compositions that do not set them touch no memory
+	// files there.
+	Memory MemoryDirs
 
 	// AgentHome is the Yishan agent's home (~/.yishan/agent). Empty leaves the
 	// agent off, so compositions that do not set it touch no agent files.

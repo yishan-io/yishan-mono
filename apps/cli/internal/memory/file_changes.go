@@ -19,6 +19,9 @@ func (s *Service) OnWorkspaceFilesChanged(worktreePath string, projectID string,
 		// even when the file itself is gone.
 		resolved := index.CanonicalTaskContextRoot(abs)
 		if index.IsEntryPath(resolved, contextRoot) {
+			if s.sandboxed() {
+				continue
+			}
 			if err := s.onEntryFileChanged(resolved, index.ProjectEntryDir(contextRoot, projectID)); err != nil {
 				log.Warn().Err(err).Str("path", resolved).Msg("memory entry index update failed")
 			}

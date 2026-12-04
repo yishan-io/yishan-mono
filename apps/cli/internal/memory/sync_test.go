@@ -74,7 +74,7 @@ func TestSearch_PicksUpHandEditsInUserMemory(t *testing.T) {
 func TestReconcile_IndexesAllScopesAndRefreshesIndexFiles(t *testing.T) {
 	f := newServiceFixture(t)
 	projectDir := filepath.Join(f.contextRoot, "memory")
-	orgDir := filepath.Join(f.home, "orgs", "o1", "memory")
+	orgDir := filepath.Join(f.home, "orgs", "o1")
 	for _, dir := range []string{projectDir, orgDir} {
 		e := entry.Entry{Slug: "hand-made", Type: entry.TypeConvention, Title: "Hand made", Created: "2026-12-01",
 			Updated: "2026-12-01", Status: entry.StatusActive, Body: "Written while lavender bloomed."}

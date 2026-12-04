@@ -28,22 +28,26 @@ const legacyLockSuffix = ".lock"
 // project context directory the daemon knows becomes project entries. Each
 // file is migrated as one batch and then renamed with legacy.MigratedSuffix,
 // so it is never migrated twice. A file that fails is rolled back and left in
-// place for the next start. The archive/ files stay as documents.
+// place for the next start. The archive/ files stay as documents. A sandbox
+// migrates nothing: the legacy files belong to the shared memory.
 func (s *Service) MigrateLegacy(ctx context.Context) {
-	if s.homeDir != "" {
-		s.migrateLegacyFile(ctx, filepath.Join(s.homeDir, memoryDirName, legacy.PersonaFileName), s.userEntryDir(),
-			legacy.ParsePersona)
-		removeEmptyDir(filepath.Join(s.homeDir, memoryDirName, legacyGlobalDirName))
+	if s.sandboxed() {
+		return
 	}
-	for _, dir := range s.legacyProjectDirs(ctx) {
+	if s.userDir != "" {
+		s.migrateLegacyFile(ctx, filepath.Join(s.userDir, legacy.PersonaFileName), s.userEntryDir(),
+			legacy.ParsePersona)
+		removeEmptyDir(filepath.Join(s.userDir, legacyGlobalDirName))
+	}
+	for _, dir := range s.contextProjectDirs(ctx) {
 		contextRoot := filepath.Dir(dir.Dir)
 		s.migrateLegacyFile(ctx, filepath.Join(contextRoot, legacy.ProjectFileName), dir, legacy.ParseProject)
 	}
 }
 
-// legacyProjectDirs lists the project entry directory of every context root
+// contextProjectDirs lists the project entry directory of every context root
 // the daemon's workspaces link, once each.
-func (s *Service) legacyProjectDirs(ctx context.Context) []index.EntryDir {
+func (s *Service) contextProjectDirs(ctx context.Context) []index.EntryDir {
 	if s.sources == nil {
 		return nil
 	}

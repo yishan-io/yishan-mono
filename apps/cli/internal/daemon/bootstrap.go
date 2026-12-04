@@ -134,7 +134,7 @@ func buildHandler(
 	if err != nil {
 		return nil, nil, err
 	}
-	memoryHome, err := config.HomeDir()
+	memoryDirs, err := memoryDirsFor(filepath.Base(envDir), dataDir)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -144,7 +144,7 @@ func buildHandler(
 	}
 
 	application, err := app.Bootstrap(app.Config{
-		MemoryHome:             memoryHome,
+		Memory:                 memoryDirs,
 		AgentHome:              agentHome,
 		AgentCredentialImport:  piAuthFile,
 		AgentModelNetwork:      true,
@@ -167,6 +167,30 @@ func buildHandler(
 	}
 
 	return application, application.Relay().Status(), nil
+}
+
+// sharedMemoryProfile is the profile that keeps the shared memory: the user's
+// entries in ~/.yishan/memory and each project's in its context directory.
+const sharedMemoryProfile = "default"
+
+// memoryDirsFor places the memory of a profile's account. Org memory is the
+// account's in every profile, since org ids belong to one API environment.
+// Other profiles than the shared one get a sandbox of their own for the user
+// and project scopes, so a development daemon never changes the shared memory.
+func memoryDirsFor(profile, dataDir string) (app.MemoryDirs, error) {
+	accountMemory := filepath.Join(dataDir, "memory")
+	dirs := app.MemoryDirs{Orgs: filepath.Join(accountMemory, "orgs")}
+	if profile != sharedMemoryProfile {
+		dirs.User = filepath.Join(accountMemory, "user")
+		dirs.Projects = filepath.Join(accountMemory, "projects")
+		return dirs, nil
+	}
+	yishanHome, err := config.HomeDir()
+	if err != nil {
+		return app.MemoryDirs{}, err
+	}
+	dirs.User = filepath.Join(yishanHome, "memory")
+	return dirs, nil
 }
 
 // nativeAgentPaths returns the Yishan agent's home and the managed pi home's

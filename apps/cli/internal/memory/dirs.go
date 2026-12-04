@@ -11,17 +11,10 @@ import (
 	"yishan/apps/cli/internal/memory/index"
 )
 
-const (
-	// memoryDirName holds entries under the Yishan home (user scope) and
-	// under each org directory.
-	memoryDirName = "memory"
-	orgsDirName   = "orgs"
-)
-
 // entryDir resolves the memory directory of t. An org target with no OrgID
 // takes the org of its ProjectID.
 func (s *Service) entryDir(ctx context.Context, t Target) (index.EntryDir, error) {
-	if s.homeDir == "" && (t.Scope == ScopeUser || t.Scope == ScopeOrg) {
+	if (t.Scope == ScopeUser && s.userDir == "") || (t.Scope == ScopeOrg && s.orgsDir == "") {
 		return index.EntryDir{}, fmt.Errorf("%w: %s", ErrScopeUnavailable, t.Scope)
 	}
 	switch t.Scope {
@@ -46,18 +39,32 @@ func (s *Service) entryDir(ctx context.Context, t Target) (index.EntryDir, error
 	}
 }
 
+// sandboxed reports whether project memory lives in the service's own
+// directory instead of the shared context directories.
+func (s *Service) sandboxed() bool { return s.projectsDir != "" }
+
 func (s *Service) userEntryDir() index.EntryDir {
-	return index.EntryDir{Dir: filepath.Join(s.homeDir, memoryDirName), Scope: index.ScopeUser}
+	return index.EntryDir{Dir: s.userDir, Scope: index.ScopeUser}
 }
 
 func (s *Service) orgEntryDir(orgID string) index.EntryDir {
-	return index.EntryDir{Dir: filepath.Join(s.homeDir, orgsDirName, orgID, memoryDirName), Scope: index.ScopeOrg,
-		OrgID: orgID}
+	return index.EntryDir{Dir: filepath.Join(s.orgsDir, orgID), Scope: index.ScopeOrg, OrgID: orgID}
+}
+
+func (s *Service) sandboxProjectEntryDir(projectID string) index.EntryDir {
+	return index.EntryDir{Dir: filepath.Join(s.projectsDir, projectID), Scope: index.ScopeProject,
+		ProjectID: projectID}
 }
 
 func (s *Service) projectEntryDir(ctx context.Context, projectID string) (index.EntryDir, error) {
 	if projectID == "" {
 		return index.EntryDir{}, fmt.Errorf("%w: project id is required", ErrInvalidTarget)
+	}
+	if s.sandboxed() {
+		if err := validatePathSegment(projectID); err != nil {
+			return index.EntryDir{}, fmt.Errorf("%w: project id: %w", ErrInvalidTarget, err)
+		}
+		return s.sandboxProjectEntryDir(projectID), nil
 	}
 	if s.projects == nil {
 		return index.EntryDir{}, fmt.Errorf("%w: %s", ErrNoContextRoot, projectID)
@@ -72,23 +79,42 @@ func (s *Service) projectEntryDir(ctx context.Context, projectID string) (index.
 	return index.ProjectEntryDir(info.ContextRoot, projectID), nil
 }
 
-// homeEntryDirs lists the user directory and the org directories that exist
-// on disk; none without a Yishan home.
-func (s *Service) homeEntryDirs() []index.EntryDir {
-	if s.homeDir == "" {
-		return nil
+// ownEntryDirs lists the entry directories the service keeps itself: the
+// user's, those of the orgs on disk and, in a sandbox, those of the projects
+// on disk.
+func (s *Service) ownEntryDirs() []index.EntryDir {
+	var dirs []index.EntryDir
+	if s.userDir != "" {
+		dirs = append(dirs, s.userEntryDir())
 	}
-	dirs := []index.EntryDir{s.userEntryDir()}
-	items, err := os.ReadDir(filepath.Join(s.homeDir, orgsDirName))
-	if err != nil {
-		return dirs
+	for _, orgID := range subdirectories(s.orgsDir) {
+		dirs = append(dirs, s.orgEntryDir(orgID))
 	}
-	for _, item := range items {
-		if item.IsDir() && validatePathSegment(item.Name()) == nil {
-			dirs = append(dirs, s.orgEntryDir(item.Name()))
+	if s.sandboxed() {
+		for _, projectID := range subdirectories(s.projectsDir) {
+			dirs = append(dirs, s.sandboxProjectEntryDir(projectID))
 		}
 	}
 	return dirs
+}
+
+// subdirectories lists the directories in dir whose names are plain path
+// segments; none when dir is empty or missing.
+func subdirectories(dir string) []string {
+	if dir == "" {
+		return nil
+	}
+	items, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	var names []string
+	for _, item := range items {
+		if item.IsDir() && validatePathSegment(item.Name()) == nil {
+			names = append(names, item.Name())
+		}
+	}
+	return names
 }
 
 // validatePathSegment accepts an id that names exactly one directory.

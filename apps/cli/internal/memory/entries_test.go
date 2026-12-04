@@ -31,7 +31,7 @@ func TestSave_CreatesEntriesInEachScope(t *testing.T) {
 	ctx := context.Background()
 	wantDirs := map[Scope]string{
 		ScopeUser:    filepath.Join(f.home, "memory"),
-		ScopeOrg:     filepath.Join(f.home, "orgs", "o1", "memory"),
+		ScopeOrg:     filepath.Join(f.home, "orgs", "o1"),
 		ScopeProject: filepath.Join(f.contextRoot, "memory"),
 	}
 	for _, target := range []Target{userTarget, orgTarget, projectTarget} {

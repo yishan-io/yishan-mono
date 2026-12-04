@@ -32,19 +32,24 @@ type TaskOutcome struct {
 
 // CurationScopes lists the scopes the curation looks at: the user's, every
 // project with a context directory the daemon's workspaces link, and those
-// projects' orgs.
+// projects' orgs. A sandbox's projects have no ContextRoot: their archives
+// belong to the shared memory.
 func (s *Service) CurationScopes(ctx context.Context) []CurationScope {
 	var scopes []CurationScope
-	if s.homeDir != "" {
+	if s.userDir != "" {
 		scopes = append(scopes, CurationScope{Target: Target{Scope: ScopeUser}, Dir: s.userEntryDir().Dir})
 	}
 	orgs := map[string]bool{}
-	for _, dir := range s.legacyProjectDirs(ctx) {
-		scopes = append(scopes, CurationScope{
+	for _, dir := range s.contextProjectDirs(ctx) {
+		scope := CurationScope{
 			Target: Target{Scope: ScopeProject, ProjectID: dir.ProjectID}, Dir: dir.Dir,
 			ContextRoot: filepath.Dir(dir.Dir),
-		})
-		if s.projects == nil || s.homeDir == "" {
+		}
+		if s.sandboxed() {
+			scope.Dir, scope.ContextRoot = s.sandboxProjectEntryDir(dir.ProjectID).Dir, ""
+		}
+		scopes = append(scopes, scope)
+		if s.projects == nil || s.orgsDir == "" {
 			continue
 		}
 		info, err := s.projects.ResolveProject(ctx, dir.ProjectID)

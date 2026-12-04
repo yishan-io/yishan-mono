@@ -26,8 +26,19 @@ type Deps struct {
 	Config Config
 	// Preferences persists configuration changes; nil keeps them in memory.
 	Preferences preferences.Store
-	// HomeDir is the Yishan home; user and org memory live under it.
-	HomeDir string
+	// UserDir holds the user's entries; empty leaves the user scope
+	// unavailable.
+	UserDir string
+	// OrgsDir holds one entry directory per org, named by the org id; empty
+	// leaves the org scope unavailable.
+	OrgsDir string
+	// ProjectsDir, when set, holds one entry directory per project, named by
+	// the project id, in place of the memory/ directory of the project's
+	// context: a sandbox that leaves the memory in the shared context
+	// directories alone. A sandboxed service neither migrates legacy memory
+	// files nor distills archives, and it does not index the entries of the
+	// context directories.
+	ProjectsDir string
 	// Projects resolves a project's org and context directory. Without it the
 	// project scope is unavailable.
 	Projects ProjectResolver
@@ -46,7 +57,9 @@ type Service struct {
 	db          *index.DB
 	history     *store.History
 	marks       *store.Marks
-	homeDir     string
+	userDir     string
+	orgsDir     string
+	projectsDir string
 	projects    ProjectResolver
 	now         func() time.Time
 	sources     func(context.Context) ([]index.WorkspaceRef, []index.TaskContextRef, error)
@@ -82,9 +95,9 @@ func NewService(deps Deps) (*Service, error) {
 		now = time.Now
 	}
 	return &Service{
-		preferences: deps.Preferences, db: db, history: history, marks: marks, homeDir: deps.HomeDir,
-		projects: deps.Projects,
-		now:      now, sources: deps.Sources,
+		preferences: deps.Preferences, db: db, history: history, marks: marks, userDir: deps.UserDir,
+		orgsDir: deps.OrgsDir, projectsDir: deps.ProjectsDir, projects: deps.Projects,
+		now: now, sources: deps.Sources,
 		config: deps.Config, taskContexts: make(map[string]index.TaskContextRef),
 	}, nil
 }
@@ -113,6 +126,9 @@ func (s *Service) OnFileChanged(filePath string, worktreePath string, projectID 
 	}
 	contextRoot := index.ResolveContextRoot(worktreePath)
 	if index.IsEntryPath(filePath, contextRoot) {
+		if s.sandboxed() {
+			return nil
+		}
 		return s.onEntryFileChanged(filePath, index.ProjectEntryDir(contextRoot, projectID))
 	}
 	if index.IsTopLevelTaskContextPath(filePath, contextRoot) || s.isManagedTaskContextPath(filePath) ||
