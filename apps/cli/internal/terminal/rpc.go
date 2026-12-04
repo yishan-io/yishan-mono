@@ -22,11 +22,6 @@ func (s *Service) Register(router *rpc.Router) {
 	) (SendResponse, error) {
 		return s.deps.Terminals.Send(req)
 	})
-	rpc.Register(router, rpc.MethodTerminalRead, func(
-		_ context.Context, req ReadRequest,
-	) (ReadResponse, error) {
-		return s.deps.Terminals.Read(req)
-	})
 	rpc.Register(router, rpc.MethodTerminalStop, func(
 		_ context.Context, req StopRequest,
 	) (StopResponse, error) {
@@ -80,14 +75,14 @@ func (s *Service) Subscribe(
 	connection.AttachSubscription(
 		req.SessionID,
 		subscription.ID,
-		func() error { return streamTerminalEvents(connection, req.SessionID, subscription.Events) },
+		func() error { return streamTerminalEvents(connection, req.SessionID, subscription.Subscriber) },
 		func(sessionID string, subscriptionID uint64) {
 			_, _ = s.deps.Terminals.Unsubscribe(
 				UnsubscribeRequest{SessionID: sessionID, SubscriptionID: subscriptionID},
 			)
 		},
 	)
-	return SubscribeResponse{Subscribed: true}, nil
+	return SubscribeResponse{History: subscription.History, Running: subscription.Running}, nil
 }
 
 func (s *Service) Unsubscribe(
@@ -95,11 +90,12 @@ func (s *Service) Unsubscribe(
 	connection *rpc.Connection,
 	req UnsubscribeRequest,
 ) (UnsubscribeResponse, error) {
+	// Once this is answered nothing of the stream follows, so the subscriber can start a new one.
 	connection.DetachSubscription(req.SessionID)
 	return UnsubscribeResponse{Unsubscribed: true}, nil
 }
 
-func streamTerminalEvents(c *rpc.Connection, sessionID string, events <-chan Event) error {
+func streamTerminalEvents(c *rpc.Connection, sessionID string, sub *subscriber) error {
 	batcher := newTerminalOutputBatcher(sessionID)
 	flushTimer := time.NewTimer(terminalOutputFlushInterval)
 	if !flushTimer.Stop() {
@@ -119,9 +115,12 @@ func streamTerminalEvents(c *rpc.Connection, sessionID string, events <-chan Eve
 			if err := batcher.flush(c); err != nil {
 				return err
 			}
-		case event, ok := <-events:
+		case event, ok := <-sub.events:
+			if sub.isCancelled.Load() {
+				return nil
+			}
 			if !ok {
-				return batcher.flush(c)
+				return endStream(c, batcher, sub)
 			}
 			shouldArmFlush, err := handleTerminalEvent(c, event, batcher)
 			if err != nil {
@@ -137,6 +136,17 @@ func streamTerminalEvents(c *rpc.Connection, sessionID string, events <-chan Eve
 			flushTimerC = flushTimer.C
 		}
 	}
+}
+
+// endStream sends what is left, and tells a subscriber that fell behind to start again.
+func endStream(c *rpc.Connection, batcher *outputBatcher, sub *subscriber) error {
+	if err := batcher.flush(c); err != nil {
+		return err
+	}
+	if !sub.isLagging.Load() {
+		return nil
+	}
+	return c.Notify("terminal.lagged", map[string]any{"sessionId": batcher.sessionID})
 }
 
 func handleTerminalEvent(c *rpc.Connection, event Event, batcher *outputBatcher) (bool, error) {

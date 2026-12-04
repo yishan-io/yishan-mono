@@ -1,5 +1,7 @@
 import type { Draft } from "immer";
-import { type RunningSubagentSummary, deriveFinishedSubagents } from "../chat/agentChatSubagents";
+import type { RunningSubagent, SubagentRuns } from "../chat/subagentRuns";
+import type { SubagentSnapshot } from "../chat/transcript/subagentSnapshots.types";
+import type { ToolExecutionState, TranscriptRow } from "../chat/transcript/types";
 import type {
   AgentCompactionReason,
   AgentMessage,
@@ -10,13 +12,7 @@ import type {
   AgentSessionState,
   AgentSessionStats,
   AgentSubagentCancelState,
-} from "../chat/agentChatTypes";
-import { createTranscriptState } from "../chat/transcript/compose";
-import { projectTranscript } from "../chat/transcript/presentation";
-import type { TranscriptDisplay } from "../chat/transcript/presentation.types";
-import type { LiveMessageSource } from "../chat/transcript/session";
-import type { SubagentSnapshot, SubagentSnapshotCoverage } from "../chat/transcript/subagentSnapshots.types";
-import type { TranscriptState } from "../chat/transcript/types";
+} from "../chat/types";
 import type { AgentChatStoreState } from "./agentChatStore";
 import type { HistoryRequest } from "./agentChatStoreHistory";
 import { stopSubagentSnapshotDetail } from "./agentChatStoreSubagentSnapshots";
@@ -39,9 +35,11 @@ export type AgentChatSessionData = {
   isTurnActive: boolean;
   activeCoreTurnAssistantId: string | null;
   compactionReason: AgentCompactionReason;
-  transcript: TranscriptState;
-  presentation: TranscriptDisplay;
-  transcriptLiveSources: Record<string, LiveMessageSource>;
+  /** What the transcript shows, derived from the messages and the facts below. */
+  rows: readonly TranscriptRow[];
+  /** What tool execution events reported, by call id. */
+  toolExecutions: Record<string, ToolExecutionState>;
+  subagentRuns: SubagentRuns;
   messages: AgentMessage[];
   streamingMessage: AgentMessage | null;
   availableModels: AgentModel[];
@@ -49,18 +47,15 @@ export type AgentChatSessionData = {
   thinkingLevel: string | null;
   sessionStats: AgentSessionStats | null;
   usageLedger: ReturnType<typeof createAgentChatUsageLedger>;
-  rendererFinalAssistantIds: Record<string, true>;
-  rendererFinalToolCallAssistantIds: Record<string, true>;
+  /** Messages received live that no history response has contained yet. */
+  unconfirmedMessageIds: Record<string, true>;
   queue: AgentQueueState;
   pendingUiRequest: AgentPendingUiRequest | null;
   pendingUiAutoResponse: AgentPendingUiAutoResponse | null;
-  runningSubagents: RunningSubagentSummary[];
-  finishedSubagents: RunningSubagentSummary[];
+  runningSubagents: RunningSubagent[];
   subagentProgressTargets: AgentSubagentProgressTarget[];
-  subagentLiveTranscripts: Record<string, AgentMessage[]>;
   subagentSnapshots: Record<string, SubagentSnapshot>;
   subagentSnapshotBinding: { parentSessionId: string; childSessionId: string } | null;
-  subagentSnapshotCoverage: SubagentSnapshotCoverage | null;
   subagentCancelStates: Record<string, AgentSubagentCancelState>;
   subagentSessionEndedAtMs: number | null;
   hasLoadedMessages: boolean;
@@ -72,7 +67,6 @@ export type AgentChatSessionData = {
 
 /** Creates state for a newly registered agent-chat session. */
 export function createAgentChatSession(sessionId: string): AgentChatSessionData {
-  const transcript = createTranscriptState({ sessionId, namespace: `local:${sessionId}`, seed: 0 });
   return {
     sessionId,
     historyRequestGeneration: 0,
@@ -81,9 +75,9 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     isTurnActive: false,
     activeCoreTurnAssistantId: null,
     compactionReason: null,
-    transcript,
-    presentation: projectTranscript(transcript),
-    transcriptLiveSources: {},
+    rows: [],
+    toolExecutions: {},
+    subagentRuns: {},
     messages: [],
     streamingMessage: null,
     availableModels: [],
@@ -91,18 +85,14 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     thinkingLevel: null,
     sessionStats: null,
     usageLedger: createAgentChatUsageLedger(),
-    rendererFinalAssistantIds: {},
-    rendererFinalToolCallAssistantIds: {},
+    unconfirmedMessageIds: {},
     queue: { steering: [], followUp: [] },
     pendingUiRequest: null,
     pendingUiAutoResponse: null,
     runningSubagents: [],
-    finishedSubagents: [],
     subagentProgressTargets: [],
-    subagentLiveTranscripts: {},
     subagentSnapshots: {},
     subagentSnapshotBinding: null,
-    subagentSnapshotCoverage: null,
     subagentCancelStates: {},
     subagentSessionEndedAtMs: null,
     hasLoadedMessages: false,
@@ -111,54 +101,6 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     error: null,
     turnError: null,
   };
-}
-
-/** Updates running sub-agent state only when its display fields changed. */
-export function setRunningSubagentsIfChanged(
-  session: AgentChatSessionData,
-  nextRunning: RunningSubagentSummary[],
-): void {
-  if (
-    session.runningSubagents.length === nextRunning.length &&
-    session.runningSubagents.every((subagent, index) => {
-      const nextSubagent = nextRunning[index];
-      return (
-        nextSubagent &&
-        subagent.rowId === nextSubagent.rowId &&
-        subagent.agentId === nextSubagent.agentId &&
-        subagent.agentName === nextSubagent.agentName &&
-        subagent.childSessionId === nextSubagent.childSessionId &&
-        subagent.title === nextSubagent.title &&
-        subagent.promptSummary === nextSubagent.promptSummary &&
-        subagent.state === nextSubagent.state &&
-        subagent.startedAtMs === nextSubagent.startedAtMs
-      );
-    })
-  )
-    return;
-  session.runningSubagents = nextRunning;
-}
-
-/** Re-derives finished sub-agent display state from the retained transcript. */
-export function setFinishedSubagents(session: AgentChatSessionData): void {
-  const nextFinished = deriveFinishedSubagents(session.messages);
-  if (
-    session.finishedSubagents.length === nextFinished.length &&
-    session.finishedSubagents.every((subagent, index) => {
-      const nextSubagent = nextFinished[index];
-      return (
-        nextSubagent &&
-        subagent.rowId === nextSubagent.rowId &&
-        subagent.agentId === nextSubagent.agentId &&
-        subagent.agentName === nextSubagent.agentName &&
-        subagent.childSessionId === nextSubagent.childSessionId &&
-        subagent.title === nextSubagent.title &&
-        subagent.promptSummary === nextSubagent.promptSummary
-      );
-    })
-  )
-    return;
-  session.finishedSubagents = nextFinished;
 }
 
 /** Removes parent sessions while stopping their same-store live detail views. */

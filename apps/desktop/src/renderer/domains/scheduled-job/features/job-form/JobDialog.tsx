@@ -1,7 +1,7 @@
 import { Box, Divider, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { sessionStore } from "@renderer/domains/session";
-import { useProjects, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { useProjects, workspaceStore } from "@renderer/domains/workspace";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 import type { Job } from "@shared/contracts/generated/daemon";
@@ -36,7 +36,7 @@ export function JobDialog(props: Props) {
 function JobDialogForm({ job, open, onClose }: Props) {
   const { t } = useTranslation();
   const daemonId = sessionStore((state) => state.daemonId);
-  const activeProjectId = workspaceSelectionStore((state) => state.activeProjectId);
+  const activeProjectId = workspaceStore((state) => state.activeProjectId);
   const projects = useProjects();
   const form = useJobForm(job, activeProjectId ?? "");
   const { draft, update } = form;

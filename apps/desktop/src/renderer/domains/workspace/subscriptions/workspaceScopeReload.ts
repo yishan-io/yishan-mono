@@ -1,32 +1,19 @@
-import { type QueryScope, getQueryScope, sessionStore } from "@renderer/domains/session";
-import { refreshWorkspaceLists } from "../queries/workspaceListRefresh";
+import { getQueryScope, sessionStore } from "@renderer/domains/session";
+import { refreshWorkspaceLists } from "../queries/workspaceCache";
 
 /**
  * Refetches the workspace lists when the user or the daemon identity changes.
  * The lists are cached per scope, so data loaded before the daemon identity
- * arrived would otherwise not show. Organization switches already reload
- * through the workspace bootstrap.
+ * arrived would otherwise not show. The shell loads the lists itself when the
+ * organization changes.
  */
-export function reloadListsOnIdentityChange(dependencies: {
-  getScope: () => QueryScope;
-  subscribe: (listener: () => void) => () => void;
-  reload: () => Promise<void>;
-}): () => void {
-  let previous = dependencies.getScope();
-  return dependencies.subscribe(() => {
-    const scope = dependencies.getScope();
+export function startWorkspaceListReloadOnIdentityChange(): () => void {
+  let previous = getQueryScope();
+  return sessionStore.subscribe(() => {
+    const scope = getQueryScope();
     const identityChanged = scope.userId !== previous.userId || scope.daemonId !== previous.daemonId;
     previous = scope;
-    if (identityChanged && scope.organizationId) void dependencies.reload();
-  });
-}
-
-/** Starts the identity-change refetch of the workspace lists. */
-export function startWorkspaceListReloadOnIdentityChange(): () => void {
-  return reloadListsOnIdentityChange({
-    getScope: getQueryScope,
-    subscribe: (listener) => sessionStore.subscribe(listener),
-    reload: () =>
-      refreshWorkspaceLists().catch((error) => console.error("Failed to refresh the workspace lists", error)),
+    if (!identityChanged || !scope.organizationId) return;
+    void refreshWorkspaceLists().catch((error) => console.error("Failed to refresh the workspace lists", error));
   });
 }

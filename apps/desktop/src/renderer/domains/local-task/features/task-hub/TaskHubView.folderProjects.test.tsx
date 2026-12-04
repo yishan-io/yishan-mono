@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 
-import { updateCachedProjects } from "@renderer/domains/workspace";
-import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { getProjects } from "@renderer/domains/workspace/queries/projectLookups";
+import {
+  buildWorkspace,
+  seedProjects,
+  seedWorkspaces,
+} from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import { toastStore } from "@renderer/toast/toastStore";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,9 +41,6 @@ const projectMocks = vi.hoisted(() => ({
 
 const commands = vi.hoisted(() => ({
   createLocalTaskTag: vi.fn(),
-  refreshLocalTaskContext: vi.fn(async () => undefined),
-  navigateToLocalTaskProject: vi.fn(),
-  openLocalTaskContextInFileTree: vi.fn(),
   setLocalTaskHubFilters: vi.fn(async () => undefined),
   updateLocalTask: vi.fn(async () => undefined),
   updateLocalTaskTagColor: vi.fn(async () => undefined),
@@ -58,14 +60,13 @@ vi.mock("../../hooks/useLocalTaskDetail", async () => {
 vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
-vi.mock("../../commands/localTaskCommands", () => commands);
-vi.mock("../../hooks/useLocalTaskMutations", async () =>
+vi.mock("../../hooks/useLocalTaskMutation", async () =>
   (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(commands),
 );
 const workspaceCommands = vi.hoisted(() => ({
   createWorkspaceForLocalTask: vi.fn((): Promise<string> => Promise.resolve("workspace-1")),
 }));
-vi.mock("../../commands/localTaskWorkspaceCommands", () => workspaceCommands);
+vi.mock("./createWorkspaceForLocalTask", () => workspaceCommands);
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, options?: { field?: string; page?: number; title?: string; taskId?: string }) =>
@@ -86,11 +87,7 @@ vi.mock("@renderer/ui/project/projectIcons", () => ({
 }));
 vi.mock("@renderer/domains/workspace", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/workspace")>()),
-  projectStore: (
-    selector: (state: { projects: Array<{ id: string; name: string; icon: string; color: string }> }) => unknown,
-  ) => selector({ projects: projectMocks.projects }),
   useProjects: () => projectMocks.projects,
-  supportsGitFeatures: (sourceType?: string) => sourceType !== "unknown",
 }));
 vi.mock("../tags/TagsEditor", () => ({
   TagsEditor: () => null,
@@ -198,6 +195,20 @@ describe("TaskHubView folder projects", () => {
     expect(screen.queryByText("localTask.workspace.details")).toBeNull();
   });
 
+  it("reports a rejected launch and lets the user start again", async () => {
+    workspaceCommands.createWorkspaceForLocalTask.mockRejectedValueOnce(new Error("Branch exists"));
+    render(<TaskHubView />);
+    const startButton = screen.getByRole("button", { name: "localTask.actions.startWorkspaceForTask: Ship Task Hub" });
+
+    await userEvent.setup().click(startButton);
+
+    await waitFor(() =>
+      expect(toastStore.getState().queue).toEqual([expect.objectContaining({ message: "Branch exists" })]),
+    );
+    await waitFor(() => expect(startButton.getAttribute("disabled")).toBeNull());
+    toastStore.setState({ queue: [] });
+  });
+
   it("keeps each task's create action busy while concurrent launches are in progress", async () => {
     const secondTask = { ...task, id: "task-2", title: "Ship Workspace" };
     const resolveLaunches: Array<() => void> = [];
@@ -244,11 +255,7 @@ describe("TaskHubView folder projects", () => {
 
     expect(screen.getByText("My Folder")).toBeTruthy();
     // A project list reload without workspaces leaves the folders alone.
-    act(() =>
-      updateCachedProjects((draft) => {
-        for (const project of draft) project.workspaces = [];
-      }),
-    );
+    act(() => seedProjects(getProjects().map((project) => ({ ...project, workspaces: [] }))));
 
     expect(screen.getByText("My Folder")).toBeTruthy();
     expect(screen.queryByText("folder-workspace-1")).toBeNull();

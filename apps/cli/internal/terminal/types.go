@@ -26,16 +26,6 @@ type SendResponse struct {
 	Written int `json:"written"`
 }
 
-type ReadRequest struct {
-	SessionID string `json:"sessionId"`
-}
-
-type ReadResponse struct {
-	Output   string `json:"output"`
-	ExitCode *int   `json:"exitCode,omitempty"`
-	Running  bool   `json:"running"`
-}
-
 type StopRequest struct {
 	SessionID string `json:"sessionId"`
 }
@@ -103,7 +93,9 @@ type SubscribeRequest struct {
 }
 
 type SubscribeResponse struct {
-	Subscribed bool `json:"subscribed"`
+	// History is the output before the stream: the stream continues right after it.
+	History []byte `json:"history"`
+	Running bool   `json:"running"`
 }
 
 type UnsubscribeRequest struct {
@@ -118,16 +110,16 @@ type UnsubscribeResponse struct {
 type Event struct {
 	SessionID string `json:"sessionId"`
 	Type      string `json:"type"`
-	Chunk     string `json:"chunk,omitempty"`
 	ExitCode  *int   `json:"exitCode,omitempty"`
-	// RawChunk carries the original PTY bytes for binary WebSocket delivery,
-	// avoiding the []byte → string → JSON marshal overhead on the hot path.
+	// RawChunk carries the PTY bytes, delivered as a binary WebSocket frame.
 	RawChunk []byte `json:"-"`
 }
 
 type subscription struct {
-	ID     uint64
-	Events <-chan Event
+	ID         uint64
+	History    []byte
+	Running    bool
+	Subscriber *subscriber
 }
 
 type SessionLifecycleEvent struct {

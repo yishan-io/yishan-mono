@@ -128,7 +128,7 @@ func TestWorkspaceDisplayStatus_MapsPersistedLifecycleToDetailWireContract(t *te
 	}{
 		{name: "provisioning", status: "provisioning", want: WorkspaceDisplayStatusProvisioning},
 		{name: "active", status: "active", want: WorkspaceDisplayStatusActive},
-		{name: "closing", status: "closing", want: WorkspaceDisplayStatusClosing},
+		{name: "legacy closing", status: "closing", want: WorkspaceDisplayStatusClosed},
 		{name: "closed", status: "closed", want: WorkspaceDisplayStatusClosed},
 		{name: "unknown legacy status is closed", status: "legacy", want: WorkspaceDisplayStatusClosed},
 	}

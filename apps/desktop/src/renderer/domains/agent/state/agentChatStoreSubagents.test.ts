@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { MAX_MESSAGES_PER_TAB } from "../chat/agentChatRetention";
-import type { AgentMessage } from "../chat/agentChatTypes";
+import { MAX_MESSAGES_PER_TAB } from "../chat/trim";
+import type { AgentMessage } from "../chat/types";
 import { agentChatStore } from "./agentChatStore";
 import { getAgentChatUsageLedgerTotal } from "./agentChatUsageLedger";
 
@@ -11,8 +11,7 @@ const session = () => {
   return current;
 };
 
-const child = (id = "c") => session().transcript.childRuns?.get(id);
-const call = () => session().transcript.toolCalls.get("parent")?.get("one");
+const child = (id = "c") => session().subagentRuns[id];
 const owner: AgentMessage = {
   id: "owner",
   role: "assistant",
@@ -49,7 +48,7 @@ beforeEach(() => {
 });
 
 describe("slice C: atomic store subagent projection", () => {
-  it("projects widget-equivalent hidden custom appends and demotes changed same-ID history", () => {
+  it("follows lifecycle messages until they are trimmed", () => {
     store().appendMessage("tab", owner);
     store().appendMessage("tab", {
       id: "dispatch",
@@ -62,7 +61,6 @@ describe("slice C: atomic store subagent projection", () => {
     let notifications = 0;
     const unsubscribe = agentChatStore.subscribe(() => {
       notifications++;
-      expect(call()?.children?.get("c")).toEqual(child());
       expect(session().messages.some((message) => message.id === "widget")).toBe(true);
     });
     store().appendMessage("tab", lifecycle("widget", {}, { timestamp: 100 }));
@@ -74,16 +72,13 @@ describe("slice C: atomic store subagent projection", () => {
       agentName: "reader",
       title: "Inspect",
       summary: "Read the source",
-      mode: "background",
       parentCallId: "one",
-      source: { origin: "live" },
     });
     store().replaceMessages("tab", [owner, lifecycle("widget", { event: "completed", status: "failed" })]);
-    expect(child()).toMatchObject({ state: "failed", source: { origin: "snapshot" } });
-    expect(call()?.children?.get("c")).toEqual(child());
+    expect(child()).toMatchObject({ state: "failed" });
     store().replaceMessages("tab", [owner]);
     // The existing history merge retains hidden metadata until raw-window eviction.
-    expect(session().transcript.childRuns?.size).toBe(1);
+    expect(Object.keys(session().subagentRuns)).toEqual(["c"]);
     store().replaceMessages("tab", [
       ...Array.from(
         { length: MAX_MESSAGES_PER_TAB },
@@ -96,16 +91,14 @@ describe("slice C: atomic store subagent projection", () => {
       owner,
     ]);
     expect(session().messages.some((message) => message.id === "widget")).toBe(false);
-    expect(session().transcript.childRuns?.size).toBe(0);
-    expect(call()?.children?.size ?? 0).toBe(0);
+    expect(session().subagentRuns).toEqual({});
   });
 
   it("refreshes on parent end, honors createdAt before delivery timing, and leaves terminals intact", () => {
     store().appendMessage("tab", owner);
     store().appendMessage("tab", lifecycle("old", { createdAt: new Date(100).toISOString() }, { timestamp: 900 }));
     store().setSubagentSessionEndedAt("tab", 500);
-    expect(child()).toMatchObject({ state: "interrupted", isComplete: true, outcome: "interrupted" });
-    expect(call()?.children?.get("c")).toEqual(child());
+    expect(child()).toMatchObject({ state: "interrupted", isComplete: true });
     store().appendMessage(
       "tab",
       lifecycle("new", { childSessionId: "new", createdAt: new Date(600).toISOString() }, { timestamp: 50 }),
@@ -147,12 +140,10 @@ describe("slice C: atomic store subagent projection", () => {
     store().setTurnActive("tab", false);
     store().setSessionState("tab", "idle");
     expect(child()?.state).toBe("running");
-    expect(call()).toMatchObject({ executionState: "succeeded", dispatchState: "accepted" });
-    const turn = session().transcript.rows.find((row) => row.kind === "turn");
-    expect(turn?.kind === "turn" && turn.turn.blocks[0]).toMatchObject({
-      kind: "toolGroup",
-      callCount: 1,
-      stateCounts: { running: 1, succeeded: 0 },
+    expect(session().rows.find((row) => row.kind === "turn")?.blocks[0]).toMatchObject({
+      kind: "group",
+      isLive: true,
+      members: [{ executionState: "succeeded", agentStatusLabel: "running" }],
     });
   });
 
@@ -184,7 +175,7 @@ describe("slice C: atomic store subagent projection", () => {
     store().replaceMessages("tab", [completed, notice]);
     expect(total).toMatchObject({ input: 2, output: 3, cacheRead: 4, cacheWrite: 5, cost: 0.05 });
     expect(getAgentChatUsageLedgerTotal(session().usageLedger)).toEqual(total);
-    expect(session().transcript.childRuns?.size).toBe(1);
-    expect(session().transcript.rows.filter((row) => row.kind === "completion")).toHaveLength(1);
+    expect(Object.keys(session().subagentRuns)).toEqual(["c"]);
+    expect(session().rows.filter((row) => row.kind === "completion")).toHaveLength(1);
   });
 });

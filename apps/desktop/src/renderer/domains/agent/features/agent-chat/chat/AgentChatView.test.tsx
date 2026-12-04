@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
 import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
-import { requestTabFocus, tabFocusApi } from "@renderer/app/runtime/tabFocusIntent";
+import { requestTabFocus, tabFocusApi } from "@renderer/app/tabs/tabFocus";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AgentMessage, AgentModel } from "../../../chat/agentChatTypes";
+import type { AgentMessage, AgentModel } from "../../../chat/types";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import { AgentChatView as RealAgentChatView } from "./AgentChatView";
@@ -24,7 +24,6 @@ const mocked = vi.hoisted(() => {
         onThinkingLevelSelect: ((level: string) => void) | null;
       };
       latestProviderCredentialDialogProps: {
-        open: boolean;
         mode: "add" | "edit";
         onClose: () => void;
         onSaved: (providerId?: string) => void;
@@ -75,14 +74,12 @@ const mocked = vi.hoisted(() => {
       // parent session, so no Pi session is started.
       if (chat.view === "subagent" && chat.parentSessionId) {
         const parentSession = agentChatStore.getState().sessionsByTabId[chat.parentSessionId];
-        const initialMessages = parentSession?.subagentLiveTranscripts[sessionId] ?? [];
-        const isChildFinished = parentSession?.finishedSubagents.some(
-          (subagent) => subagent.childSessionId === sessionId,
-        );
+        const initialMessages = parentSession?.subagentSnapshots[sessionId]?.messages ?? [];
+        const isChildFinished = parentSession?.subagentRuns[sessionId]?.isComplete;
         const isParentTrackingChild =
           !isChildFinished &&
           Boolean(
-            parentSession?.subagentLiveTranscripts[sessionId] ||
+            parentSession?.subagentSnapshots[sessionId] ||
               parentSession?.subagentProgressTargets.some((target) => target.childSessionId === sessionId),
           );
         if (isParentTrackingChild) {
@@ -157,18 +154,17 @@ const mocked = vi.hoisted(() => {
   };
 });
 
-vi.mock("../../../commands/agentChatCommands", () => ({
-  abortAgent: mocked.abortAgent,
-  clearPiSessionHandle: mocked.clearPiSessionHandle,
-  ensurePiSession: mocked.ensurePiSession,
-  handleAgentPiEvent: vi.fn(),
-  reattachPiSession: mocked.reattachPiSession,
-  refreshAgentSessionStats: mocked.refreshAgentSessionStats,
-  respondToAgentExtensionUiRequest: mocked.respondToAgentExtensionUiRequest,
-  sendAgentPrompt: mocked.sendAgentPrompt,
-  stopPiSession: mocked.stopPiSession,
+vi.mock("../../../runtime/startAgentSession", () => ({
   startAgentChatSession: mocked.startAgentChatSession,
   restartAgentSessionForProvider: mocked.restartAgentSessionForProvider,
+}));
+
+vi.mock("../../../runtime/piCommands", () => ({
+  abortAgent: mocked.abortAgent,
+  respondToAgentExtensionUiRequest: mocked.respondToAgentExtensionUiRequest,
+  sendAgentPrompt: mocked.sendAgentPrompt,
+  setAgentModel: mocked.setAgentModel,
+  setAgentThinkingLevel: mocked.setAgentThinkingLevel,
 }));
 
 vi.mock("../../../runtime/agentSessionRuntime", () => ({
@@ -177,13 +173,11 @@ vi.mock("../../../runtime/agentSessionRuntime", () => ({
   recoverAgentSessionAfterReconnect: mocked.recoverAgentSessionAfterReconnect,
 }));
 
-vi.mock("../../../subscriptions/agentChatPiEventShared", () => ({
+vi.mock("../../../runtime/agentChatStreamBuffer", () => ({
   setAgentChatStreamTabVisible: mocked.setAgentChatStreamTabVisible,
-  setAgentModel: mocked.setAgentModel,
-  setAgentThinkingLevel: mocked.setAgentThinkingLevel,
 }));
 
-vi.mock("../../../commands/agentChatSubagentCommands", () => ({
+vi.mock("./cancelSubagentRun", () => ({
   cancelSubagentRun: mocked.cancelSubagentRun,
 }));
 
@@ -244,15 +238,14 @@ vi.mock("@renderer/domains/agent/features/select-model/AgentModelSelector", () =
   },
 }));
 
-vi.mock("../../provider-credentials/ProviderCredentialDialog", () => ({
+vi.mock("../../providers/ProviderCredentialDialog", () => ({
   ProviderCredentialDialog: (props: {
-    open: boolean;
     mode: "add" | "edit";
     onClose: () => void;
     onSaved: (providerId?: string) => void;
   }) => {
     mocked.stateRef.current.latestProviderCredentialDialogProps = props;
-    return props.open ? <div role="dialog" data-testid="provider-credential-dialog" /> : null;
+    return <div role="dialog" data-testid="provider-credential-dialog" />;
   },
 }));
 
@@ -275,7 +268,6 @@ vi.mock("react-i18next", () => ({
         "agentChat.session.thinking": "Thinking: {{value}}",
         "agentChat.thinkingLevel.levels.low": "Low",
         "agentChat.subagent.title": "Sub-agents",
-        "agentChat.subagent.interrupted": "Interrupted",
         "agentChat.subagent.cancelNamed": "Cancel sub-agent {{name}}",
         "agentChat.subagent.states.preparing": "Preparing",
         "agentChat.voice.start": "Click to record voice input",
@@ -290,7 +282,8 @@ vi.mock("./skillPromptTransform", () => ({
   transformAgentChatPromptForSkills: vi.fn(async (prompt: string) => prompt),
 }));
 
-vi.mock("./useSlashCommands", () => ({
+vi.mock("./slashCommands", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./slashCommands")>()),
   useSlashCommands: () => [],
 }));
 
@@ -1124,8 +1117,6 @@ describe("AgentChatView", () => {
     expect(mocked.cancelSubagentRun).toHaveBeenCalledWith({
       tabId: "tab-1",
       sessionId: "session-1",
-      rowKey: "child-session-1",
-      agentId: "agent-1",
       agentName: "Builder",
       childSessionId: "child-session-1",
     });
@@ -1155,7 +1146,6 @@ describe("AgentChatView", () => {
     render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
 
     // Interrupted history is no longer a live "Running sub-agents" row.
-    expect(screen.queryByTestId("subagent-row-interrupted-child-session-old")).toBeNull();
     expect(screen.queryByTestId("subagent-row-button-child-session-old")).toBeNull();
     expect(screen.queryByText("Sub-agents")).toBeNull();
   });
@@ -1182,7 +1172,6 @@ describe("AgentChatView", () => {
 
     render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
 
-    expect(screen.queryByTestId("subagent-row-interrupted-child-session-new")).toBeNull();
     expect(screen.getByLabelText("Cancel sub-agent Builder")).toBeTruthy();
   });
 

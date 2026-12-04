@@ -10,17 +10,13 @@ const healthCheckInterval = 15 * time.Second
 // StartBackground starts cleanup retry and workspace health checks.
 // The daemon calls it once after restoring workspaces.
 func (s *Service) StartBackground() {
-	ctx, cancel := context.WithCancel(context.Background())
-	s.cancelBackground = cancel
-	s.startCleanupRetry(ctx)
-	s.startHealthMonitor(ctx)
+	s.startCleanupRetry(s.background)
+	s.startHealthMonitor(s.background)
 }
 
-// StopBackground cancels the background loops without waiting for in-flight checks.
+// StopBackground cancels the background loops and cleanups without waiting for them.
 func (s *Service) StopBackground() {
-	if s.cancelBackground != nil {
-		s.cancelBackground()
-	}
+	s.cancelBackground()
 }
 
 func (s *Service) startHealthMonitor(ctx context.Context) {

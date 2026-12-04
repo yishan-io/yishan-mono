@@ -1,17 +1,17 @@
 import { Box } from "@mui/material";
-import { useLastUsedExternalAppId } from "@renderer/domains/workspace";
+import { externalAppPreference, usePreference } from "@renderer/domains/preferences";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { copyToClipboard } from "@renderer/platform/clipboard";
-import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { UnsupportedFileView } from "@renderer/ui/file/UnsupportedFileView";
+import { SYSTEM_FILE_MANAGER_APP_ID, findExternalAppPreset } from "@shared/external-apps/externalApps";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { SYSTEM_FILE_MANAGER_APP_ID, findExternalAppPreset } from "../../externalApps";
-import { saveFileSession } from "../../fileSessionFlows";
 import { fileSessionStore } from "../../state/fileSessionStore";
-import { buildWorkspaceFileUrl } from "../../workspaceFileUrl";
 import { FileEditor } from "../file-editor/FileEditor";
 import { MediaPreview } from "./MediaPreview";
+import { saveSession } from "./saveSession";
+import { buildWorkspaceFileUrl } from "./workspaceFileUrl";
 
 type FileTabViewProps = {
   sessionKey: string;
@@ -27,7 +27,7 @@ export function FileTabView({ sessionKey, active }: FileTabViewProps) {
   const { t } = useTranslation();
   const session = fileSessionStore((state) => state.sessions[sessionKey]);
   const worktreePath = useWorkspace(session?.workspaceId ?? "")?.localPath;
-  const lastUsedAppId = useLastUsedExternalAppId();
+  const lastUsedAppId = usePreference(externalAppPreference)?.lastUsedId;
   const externalApp = lastUsedAppId ? findExternalAppPreset(lastUsedAppId) : null;
   const externalAppLabel = externalApp
     ? t("files.actions.openInExternalAppQuick", { app: externalApp.label })
@@ -81,7 +81,7 @@ export function FileTabView({ sessionKey, active }: FileTabViewProps) {
         isDeleted={session.isDeleted}
         isIgnored={session.isIgnored}
         onContentChange={(next) => fileSessionStore.getState().setContent(sessionKey, next)}
-        onSave={(next) => saveFileSession(sessionKey, next)}
+        onSave={(next) => saveSession(sessionKey, next)}
         {...shared}
       />
     );

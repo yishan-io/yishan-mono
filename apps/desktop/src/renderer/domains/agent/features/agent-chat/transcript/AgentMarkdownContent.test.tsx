@@ -2,7 +2,7 @@
 
 import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
 import { fileTreeStore } from "@renderer/domains/files";
-import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentMarkdownContent } from "./AgentMarkdownContent";
@@ -10,7 +10,7 @@ import { AgentMarkdownContent } from "./AgentMarkdownContent";
 const initialFileTreeState = fileTreeStore.getState();
 
 beforeEach(() => {
-  fileTreeStore.setState({ requestSelectFolderInFileTree: mocked.selectFolderInFileTree });
+  fileTreeStore.setState({ ask: mocked.askFileTree });
 });
 
 const mocked = vi.hoisted(() => ({
@@ -19,16 +19,14 @@ const mocked = vi.hoisted(() => ({
   openChatFileTab: vi.fn(async (): Promise<string | null> => null),
   openInOppositePane: vi.fn(),
   notifyChatFileWorkspaceUnavailable: vi.fn(),
-  selectFolderInFileTree: vi.fn(),
+  askFileTree: vi.fn(),
   parse: vi.fn<(content: string) => Promise<string>>(),
   renderMermaid: vi.fn<(code: string, options: { isDark: boolean; fontFamily: string }) => Promise<string>>(),
   workspaceState: { workspaces: [] as Array<{ id: string; localPath?: string | null }>, selectedWorkspaceId: "" },
 }));
 
-vi.mock("@renderer/domains/files/features/markdown-preview/markdownService", () => ({
-  markdownService: {
-    parse: mocked.parse,
-  },
+vi.mock("@renderer/domains/files/features/markdown-preview/markdownParser", () => ({
+  parseMarkdownToHtml: mocked.parse,
 }));
 
 vi.mock("@renderer/domains/files/features/markdown-preview/mermaidIframeRenderer", () => ({
@@ -42,13 +40,13 @@ vi.mock("@renderer/domains/browser", () => ({
   openLink: mocked.openLink,
 }));
 
-vi.mock("../../../../../domains/agent/commands/agentChatCommands", () => ({
+vi.mock("./openChatFile", () => ({
   notifyChatFileWorkspaceUnavailable: mocked.notifyChatFileWorkspaceUnavailable,
   openChatFileTab: mocked.openChatFileTab,
 }));
 
-vi.mock("../../../../../domains/workspace/state/workspaceLookups", async () =>
-  (await import("../../../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+vi.mock("../../../../workspace/queries/workspaceLookups", async () =>
+  (await import("../../../../workspace/queries/lookupsMock.testUtils")).createWorkspaceLookupsMock(
     () => mocked.workspaceState.workspaces as never,
   ),
 );
@@ -155,7 +153,7 @@ describe("AgentMarkdownContent", () => {
     const fileLink = container.querySelector(".file-link") as HTMLElement;
     fireEvent.click(fileLink);
 
-    expect(mocked.selectFolderInFileTree).toHaveBeenCalledWith("apps/desktop/src");
+    expect(mocked.askFileTree).toHaveBeenCalledWith({ kind: "reveal", path: "apps/desktop/src" });
   });
 
   it("selects a path without extension as a folder in the file tree", async () => {
@@ -172,7 +170,7 @@ describe("AgentMarkdownContent", () => {
     const fileLink = container.querySelector(".file-link") as HTMLElement;
     fireEvent.click(fileLink);
 
-    expect(mocked.selectFolderInFileTree).toHaveBeenCalledWith("apps/desktop/src");
+    expect(mocked.askFileTree).toHaveBeenCalledWith({ kind: "reveal", path: "apps/desktop/src" });
   });
 
   it("selects .my-context/ path as a folder in the file tree", async () => {
@@ -189,7 +187,7 @@ describe("AgentMarkdownContent", () => {
     const fileLink = container.querySelector(".file-link") as HTMLElement;
     fireEvent.click(fileLink);
 
-    expect(mocked.selectFolderInFileTree).toHaveBeenCalledWith(".my-context/tasks");
+    expect(mocked.askFileTree).toHaveBeenCalledWith({ kind: "reveal", path: ".my-context/tasks" });
   });
 
   it("keeps opening file tabs for paths with known extensions", async () => {
@@ -211,7 +209,7 @@ describe("AgentMarkdownContent", () => {
       workspaceId: "workspace-1",
       relativePath: "apps/desktop/src/index.ts",
     });
-    expect(mocked.selectFolderInFileTree).not.toHaveBeenCalled();
+    expect(mocked.askFileTree).not.toHaveBeenCalled();
   });
 
   it("resolves chat file opens through the workspace before opening the tab", async () => {
@@ -334,7 +332,7 @@ describe("AgentMarkdownContent", () => {
     const anchor = container.querySelector("a") as HTMLElement;
     fireEvent.click(anchor);
 
-    expect(mocked.selectFolderInFileTree).not.toHaveBeenCalled();
+    expect(mocked.askFileTree).not.toHaveBeenCalled();
   });
 
   it("treats extensionless dotfiles like .eslintrc as files, not folders", async () => {
@@ -351,7 +349,7 @@ describe("AgentMarkdownContent", () => {
     fireEvent.click(fileLink);
 
     expect(mocked.openChatFileTab).toHaveBeenCalledWith({ workspaceId: "workspace-1", relativePath: ".eslintrc" });
-    expect(mocked.selectFolderInFileTree).not.toHaveBeenCalled();
+    expect(mocked.askFileTree).not.toHaveBeenCalled();
   });
 
   it("resolves ../ in folder paths before selecting in tree", async () => {
@@ -370,7 +368,7 @@ describe("AgentMarkdownContent", () => {
 
     // When the resolved path starts with workspacePath, the prefix is stripped.
     // For ../ paths that go above workspacePath, the full resolved absolute path is passed.
-    expect(mocked.selectFolderInFileTree).toHaveBeenCalledWith("/project/apps/sibling-dir");
+    expect(mocked.askFileTree).toHaveBeenCalledWith({ kind: "reveal", path: "/project/apps/sibling-dir" });
   });
 
   it("opens a plain web link through the link setting and a cmd+click one in a browser tab beside the chat", async () => {

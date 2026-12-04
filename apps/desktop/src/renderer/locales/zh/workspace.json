@@ -112,16 +112,12 @@
       "postFailed": "工作区 post 脚本失败",
       "closeFailed": "关闭工作区失败",
       "namedNotClosed": "工作区“{{name}}”未关闭，请重试。{{error}}",
-      "notClosed": "工作区未关闭，请重试。{{error}}",
+      "cleanupFailed": "工作区清理失败",
+      "cleanupWillRetry": "工作区“{{name}}”已关闭，但清理失败，稍后会自动重试。{{error}}",
+      "cleanupBranchLeft": "工作区“{{name}}”已关闭，但分支未能删除。{{error}}",
       "processesLeft": "部分进程未正常退出",
       "processesLeftDetail": "工作区“{{name}}”已关闭，但有 {{total}} 个进程无法终止，端口或资源可能仍被占用。详情：{{details}}",
-      "createFailed": "创建工作区失败",
-      "noOrganization": "创建工作区前请先选择组织。",
-      "noRepoKey": "所选项目缺少仓库标识。",
-      "noLocalPath": "所选项目缺少本地路径。",
-      "noSourceBranch": "创建工作区前请先选择源分支。",
-      "noTargetBranch": "创建工作区前请先填写目标分支。",
-      "createError": "工作区创建失败。"
+      "createFailed": "创建工作区失败"
     }
   }
 }

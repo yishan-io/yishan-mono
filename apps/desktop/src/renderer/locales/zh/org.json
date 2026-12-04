@@ -48,7 +48,6 @@
           "alert": "下降提示音"
         },
         "volume": "通知音量",
-        "focusOnClick": "点击通知时聚焦应用",
         "events": {
           "title": "触发事件",
           "hint": "选择哪些事件会触发通知。",
@@ -57,8 +56,6 @@
           "pendingQuestion": "待处理问题"
         },
         "errors": {
-          "loadFailed": "加载通知设置失败。",
-          "saveFailed": "保存通知设置失败。",
           "previewFailed": "通知预览失败。",
           "previewSoundFailed": "声音预览失败。"
         },
@@ -79,7 +76,6 @@
         "searchKeywords": {
           "enabled": "通知 关闭通知 静音 notifications mute",
           "osEnabled": "系统通知 os 通知中心 横幅 notification center banner",
-          "focusOnClick": "点击通知 聚焦应用 前台 打开应用 focus app click notification",
           "soundEnabled": "声音 播放声音 静音 sound mute",
           "volume": "音量 通知音量 声音大小 volume",
           "soundRunFinished": "完成声音 成功声音 run finished success sound",

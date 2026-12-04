@@ -1,11 +1,10 @@
-import type { Task } from "@shared/contracts/generated/daemon";
+import type { LocalTaskListParams, Task } from "@shared/contracts/generated/daemon";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { LocalTaskFilters } from "../../localTaskTypes";
 
 export const TASK_HUB_PAGE_SIZE = 20;
 
 /** Pages the Task Hub list and returns to page one when the filters or search text change. */
-export function usePagination(tasks: Task[], filters: LocalTaskFilters, searchQuery: string) {
+export function usePagination(tasks: Task[], filters: LocalTaskListParams, searchQuery: string) {
   const [currentPage, setCurrentPage] = useState(1);
   const previousHubQueryRef = useRef({ filters, searchQuery });
   const pageCount = Math.ceil(tasks.length / TASK_HUB_PAGE_SIZE);

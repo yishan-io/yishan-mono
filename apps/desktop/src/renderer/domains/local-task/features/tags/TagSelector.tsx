@@ -2,28 +2,36 @@ import { Box, TextField } from "@mui/material";
 import { TagColorPicker } from "@renderer/ui/task/TagColorPicker";
 import { TaskTagCheckbox } from "@renderer/ui/task/TaskTagCheckbox";
 import { findTaskTag } from "@renderer/ui/task/taskTagColors";
+import type { Tag } from "@shared/contracts/generated/daemon";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
-import { useUpdateLocalTaskTagColor } from "../../hooks/useLocalTaskMutations";
-import { getLocalTaskTagsValidationError, normalizeLocalTaskTag } from "../../localTaskTags";
-import { isLocalTaskTagSelected, toggleLocalTaskTagSelection } from "../../localTaskTags";
-import { sortLocalTaskTagsSelectedFirst } from "../../localTaskTags";
+import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
+import { updateLocalTaskTagColor } from "../../mutations/tagMutations";
 
 const TAG_OPTION_HEIGHT = 36;
 
+// The daemon enforces both limits.
+const MAX_TAGS = 12;
+const MAX_TAG_LENGTH = 32;
+
+type TagOption = { id: string; name: string };
+
 type Props = {
-  tags: string[];
+  /** The selected tags. */
+  tags: TagOption[];
   disabled: boolean;
-  onChange: (tags: string[]) => void;
+  onChange: (tagIds: string[]) => void;
+  /** Creates and selects a tag; null when that failed. */
+  onCreate: (name: string) => Promise<TagOption | null>;
 };
 
 /** Renders the plain search and selection list used by the anchored tag selector. */
-export function TagSelector({ tags, disabled, onChange }: Props) {
+export function TagSelector({ tags, disabled, onChange, onCreate }: Props) {
   const { t } = useTranslation();
   const { catalog: tagCatalog } = useLocalTaskTagCatalog();
-  const { mutateAsync: updateTagColor } = useUpdateLocalTaskTagColor();
+  const { mutateAsync: updateTagColor } = useLocalTaskMutation(updateLocalTaskTagColor);
   const label = t("localTask.fields.tags");
   const inputId = useId();
   const listboxId = `${inputId}-listbox`;
@@ -33,14 +41,15 @@ export function TagSelector({ tags, disabled, onChange }: Props) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [colorAnchor, setColorAnchor] = useState<HTMLElement | null>(null);
-  const [colorTagName, setColorTagName] = useState<string | null>(null);
-  const normalizedQuery = normalizeLocalTaskTag(query);
+  const [colorTag, setColorTag] = useState<TagOption | null>(null);
+  const selectedIds = useMemo(() => tags.map((tag) => tag.id), [tags]);
   const candidateTags = useMemo(() => {
     const queryText = query.trim().toLocaleLowerCase();
-    const availableTags = [...new Set([...tagCatalog.map((entry) => entry.name), ...tags])];
-    const filteredTags = availableTags.filter((tag) => tag.toLocaleLowerCase().includes(queryText));
-    return sortLocalTaskTagsSelectedFirst(filteredTags, (tag) => isLocalTaskTagSelected(tag, tags, tagCatalog));
-  }, [query, tagCatalog, tags]);
+    const uncatalogedTags = tags.filter((tag) => !tagCatalog.some((entry) => entry.id === tag.id));
+    return [...tagCatalog, ...uncatalogedTags]
+      .filter((tag) => tag.name.toLocaleLowerCase().includes(queryText))
+      .sort((a, b) => Number(selectedIds.includes(b.id)) - Number(selectedIds.includes(a.id)));
+  }, [query, selectedIds, tagCatalog, tags]);
 
   useEffect(() => {
     setActiveIndex((previousIndex) => {
@@ -68,29 +77,22 @@ export function TagSelector({ tags, disabled, onChange }: Props) {
   }, [disabled]);
 
   const commitToggle = useCallback(
-    (tag: string) => {
+    (id: string) => {
       if (disabled) return;
-      onChange(toggleLocalTaskTagSelection(tag, tags, tagCatalog));
+      onChange(selectedIds.includes(id) ? selectedIds.filter((selectedId) => selectedId !== id) : [...selectedIds, id]);
     },
-    [disabled, onChange, tagCatalog, tags],
+    [disabled, onChange, selectedIds],
   );
-  const openNewTagColorPicker = useCallback(
-    (tag: string) => {
-      if (disabled) return;
-      setColorTagName(tag);
-      setColorAnchor(inputRef.current);
-    },
-    [disabled],
-  );
-  const createTag = useCallback(() => {
-    if (disabled || !normalizedQuery || findTaskTag(normalizedQuery, tagCatalog)) return;
-    const nextTags = [...tags, normalizedQuery];
-    if (getLocalTaskTagsValidationError(nextTags)) return;
-    onChange(nextTags);
+  const createTag = useCallback(async () => {
+    const name = query.trim().normalize("NFC");
+    if (disabled || !canCreateTag(name, tags, tagCatalog)) return;
+    const tag = await onCreate(name);
+    if (!tag) return;
     setQuery("");
     setActiveIndex(null);
-    openNewTagColorPicker(normalizedQuery);
-  }, [disabled, normalizedQuery, onChange, openNewTagColorPicker, tagCatalog, tags]);
+    setColorTag(tag);
+    setColorAnchor(inputRef.current);
+  }, [disabled, onCreate, query, tagCatalog, tags]);
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -107,12 +109,12 @@ export function TagSelector({ tags, disabled, onChange }: Props) {
       if (event.key !== "Enter" && event.key !== " ") return;
       if (activeIndex !== null && candidateTags[activeIndex]) {
         event.preventDefault();
-        commitToggle(candidateTags[activeIndex]);
+        commitToggle(candidateTags[activeIndex].id);
         return;
       }
       if (event.key === "Enter") {
         event.preventDefault();
-        createTag();
+        void createTag();
       }
     },
     [activeIndex, candidateTags, commitToggle, createTag],
@@ -163,11 +165,11 @@ export function TagSelector({ tags, disabled, onChange }: Props) {
             {virtualizer.getVirtualItems().map((virtualItem) => {
               const tag = candidateTags[virtualItem.index];
               if (!tag) return null;
-              const entry = findTaskTag(tag, tagCatalog);
-              const isSelected = isLocalTaskTagSelected(tag, tags, tagCatalog);
+              const color = tagCatalog.find((entry) => entry.id === tag.id)?.color;
+              const isSelected = selectedIds.includes(tag.id);
               return (
                 <Box
-                  key={tag}
+                  key={tag.id}
                   aria-selected={isSelected}
                   component="li"
                   data-local-task-tag-option
@@ -191,7 +193,7 @@ export function TagSelector({ tags, disabled, onChange }: Props) {
                   onMouseDown={(event) => event.stopPropagation()}
                   onClick={(event) => {
                     event.stopPropagation();
-                    commitToggle(tag);
+                    commitToggle(tag.id);
                   }}
                 >
                   <TaskTagCheckbox compact selected={isSelected} />
@@ -199,14 +201,14 @@ export function TagSelector({ tags, disabled, onChange }: Props) {
                     component="span"
                     aria-hidden="true"
                     sx={(theme) => ({
-                      bgcolor: entry?.color ?? theme.palette.text.disabled,
+                      bgcolor: color ?? theme.palette.text.disabled,
                       borderRadius: "50%",
                       height: 8,
                       width: 8,
                     })}
                   />
                   <Box component="span" sx={{ ml: 1 }}>
-                    {tag}
+                    {tag.name}
                   </Box>
                 </Box>
               );
@@ -218,13 +220,21 @@ export function TagSelector({ tags, disabled, onChange }: Props) {
         anchorEl={colorAnchor}
         disabled={disabled}
         tagCatalog={tagCatalog}
-        tagName={colorTagName}
+        tagId={colorTag?.id ?? null}
+        tagName={colorTag?.name ?? null}
         onClose={() => {
           setColorAnchor(null);
-          setColorTagName(null);
+          setColorTag(null);
         }}
         onTagColorChange={(id, color) => updateTagColor({ id, color })}
       />
     </>
   );
+}
+
+/** Whether a name fits the limits and is not the name of a listed or selected tag. */
+function canCreateTag(name: string, tags: TagOption[], tagCatalog: Tag[]): boolean {
+  if (!name || Array.from(name).length > MAX_TAG_LENGTH || tags.length >= MAX_TAGS) return false;
+  if (findTaskTag(name, tagCatalog)) return false;
+  return !tags.some((tag) => tag.name.toLowerCase() === name.toLowerCase());
 }

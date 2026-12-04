@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
 import { HotkeysProvider } from "@tanstack/react-hotkeys";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { appHotkeys } from "../../../../../shortcuts/appHotkeys";
+import { fileTreeStore } from "../../../state/fileTreeStore";
 import { useSignalHandlers } from "./useSignalHandlers";
 
 const handleRequestFileDeletion = vi.fn();
@@ -11,9 +12,7 @@ const onUndoLastEntryOperation = vi.fn();
 
 function Probe() {
   useSignalHandlers({
-    selectedEntryPath: "src/index.ts",
-    deleteSelectionRequestId: 0,
-    undoRequestId: 0,
+    selectedPath: "src/index.ts",
     canUndoLastEntryOperation: true,
     handleRequestFileDeletion,
     onUndoLastEntryOperation,
@@ -43,7 +42,7 @@ function pressFrom(target: HTMLElement, key: string, code: string) {
   fireEvent.keyDown(target, { key, code, metaKey: true });
 }
 
-describe("useSignalHandlers shortcuts", () => {
+describe("useSignalHandlers", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
@@ -69,5 +68,18 @@ describe("useSignalHandlers shortcuts", () => {
 
     expect(handleRequestFileDeletion).not.toHaveBeenCalled();
     expect(onUndoLastEntryOperation).not.toHaveBeenCalled();
+  });
+
+  it("answers each request from the app menu once", () => {
+    const view = renderProbe();
+
+    act(() => fileTreeStore.getState().ask({ kind: "delete" }));
+    act(() => fileTreeStore.getState().ask({ kind: "undo" }));
+    view.unmount();
+    renderProbe();
+
+    expect(handleRequestFileDeletion).toHaveBeenCalledExactlyOnceWith("src/index.ts");
+    expect(onUndoLastEntryOperation).toHaveBeenCalledOnce();
+    expect(fileTreeStore.getState().request).toBeNull();
   });
 });

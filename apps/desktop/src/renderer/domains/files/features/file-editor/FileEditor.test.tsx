@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 
+import { editorPreference, themePreference } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { createElement, forwardRef, useImperativeHandle } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { displaySettingsStore } from "../../../../domains/preferences/state/displaySettingsStore";
-import { editorSettingsStore } from "../../../../domains/preferences/state/editorSettingsStore";
-import { renderWithAppTheme } from "../../../../testUtils/renderWithAppTheme";
 import { FileEditor } from "./FileEditor";
 
-// Stub useMediaQuery so AppThemePreferenceProvider resolves themeMode
+// Stub useMediaQuery so useThemePreference resolves themeMode
 // deterministically. Default: no dark preference → system resolves to "light".
 vi.mock("@mui/material", async () => {
   const actual = await vi.importActual("@mui/material");
@@ -133,13 +133,7 @@ vi.mock("./monaco/editorLanguage", () => ({
     if (path.endsWith(".md") || path.endsWith(".mdx")) return "markdown";
     return "plaintext";
   },
-  isMarkdownFile: (path: string) => {
-    return path.endsWith(".md") || path.endsWith(".mdx");
-  },
-  isExcalidrawFile: (path: string) => path.endsWith(".excalidraw"),
 }));
-
-vi.mock("../../../../domains/git/commands/gitCommands", () => ({}));
 
 const capturedExcalidrawProps: { current: Record<string, unknown> } = { current: {} };
 vi.mock("./excalidraw/ExcalidrawFileEditor", () => ({
@@ -197,8 +191,8 @@ afterEach(() => {
   mockEditorState.setThemeCalls = [];
   vi.unstubAllGlobals();
   vi.clearAllMocks();
-  // Reset layout store to defaults between tests
-  displaySettingsStore.setState({ themePreference: "system" });
+  // Reset the theme between tests
+  seedPreference(themePreference);
 });
 
 describe("FileEditor", () => {
@@ -289,7 +283,7 @@ describe("FileEditor", () => {
   });
 
   it("uses dark theme when app theme mode is dark", async () => {
-    displaySettingsStore.setState({ themePreference: "dark" });
+    seedPreference(themePreference, { theme: "dark" });
 
     renderWithAppTheme(<FileEditor path="src/a.ts" content="initial" />);
 
@@ -299,7 +293,7 @@ describe("FileEditor", () => {
   });
 
   it("uses light theme when app theme mode is light", async () => {
-    // layoutStore default is "system" + useMediaQuery → false = "light"
+    // The default theme is "system" + useMediaQuery → false = "light"
     renderWithAppTheme(<FileEditor path="src/a.ts" content="initial" />, { mode: "light" });
 
     await waitFor(() => {
@@ -308,7 +302,7 @@ describe("FileEditor", () => {
   });
 
   it("updates theme/font/wrap without recreating the editor", async () => {
-    displaySettingsStore.setState({ themePreference: "light" });
+    seedPreference(themePreference, { theme: "light" });
     renderWithAppTheme(<FileEditor path="src/a.ts" content="initial" />);
     await waitFor(() => {
       expect(mockEditorState.createCount).toBeGreaterThan(0);
@@ -317,19 +311,21 @@ describe("FileEditor", () => {
     expect(createCountAfterMount).toBeGreaterThan(0);
 
     act(() => {
-      editorSettingsStore.setState({ editorFontSize: 15, wordWrap: false });
-      displaySettingsStore.setState({ themePreference: "dark" });
+      seedPreference(editorPreference, { fontSize: 15, wordWrap: false });
+      seedPreference(themePreference, { theme: "dark" });
     });
 
+    await waitFor(() => {
+      expect(mockEditorState.updateOptionsCalls.at(-1)).toMatchObject({ fontSize: 15, wordWrap: "off" });
+    });
     expect(mockEditorState.createCount).toBe(createCountAfterMount);
-    expect(mockEditorState.updateOptionsCalls.at(-1)).toMatchObject({ fontSize: 15, wordWrap: "off" });
     await waitFor(() => {
       expect(mockEditorState.setThemeCalls).toContain("yishan-dark");
     });
 
     // Restore stores so later tests see defaults.
-    displaySettingsStore.setState({ themePreference: "system" });
-    editorSettingsStore.setState({ editorFontSize: 13, wordWrap: true });
+    seedPreference(themePreference);
+    seedPreference(editorPreference);
   });
 
   it("recreates editor when path changes", async () => {

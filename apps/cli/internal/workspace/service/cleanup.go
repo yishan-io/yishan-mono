@@ -42,31 +42,8 @@ func (s *Service) retryPendingCleanups(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		s.retryPendingCleanup(ctx, item)
+		s.runCleanup(ctx, item)
 	}
-}
-
-func (s *Service) retryPendingCleanup(ctx context.Context, item workspacestore.PendingCleanup) {
-	cleanupErr := s.RetryClose(ctx, item)
-	if cleanupErr != nil {
-		s.recordRetryFailure(item, cleanupErr)
-		return
-	}
-	log.Info().Str("workspaceId", item.WorkspaceID).Str("path", item.Path).Msg("pending workspace cleanup completed")
-}
-
-func (s *Service) recordRetryFailure(item workspacestore.PendingCleanup, cleanupErr error) {
-	if markErr := s.deps.CleanupStore.MarkFailure(item.WorkspaceID, cleanupErr); markErr != nil {
-		log.Warn().
-			Err(markErr).
-			Str("workspaceId", item.WorkspaceID).
-			Msg("failed to mark workspace cleanup retry failure")
-	}
-	log.Warn().
-		Err(cleanupErr).
-		Str("workspaceId", item.WorkspaceID).
-		Str("path", item.Path).
-		Msg("pending workspace cleanup retry failed")
 }
 
 func (s *Service) registerCleanup(req workspace.ClosePathRequest) error {
@@ -76,7 +53,7 @@ func (s *Service) registerCleanup(req workspace.ClosePathRequest) error {
 	return s.deps.CleanupStore.Add(workspacestore.PendingCleanup{
 		WorkspaceID: req.WorkspaceID, Path: req.Path, Branch: req.Branch,
 		RemoveBranch: req.RemoveBranch, ForceWorktree: req.ForceWorktree,
-		ForceBranch: req.ForceBranch, PostHook: req.PostHook,
+		ForceBranch: req.ForceBranch,
 	})
 }
 

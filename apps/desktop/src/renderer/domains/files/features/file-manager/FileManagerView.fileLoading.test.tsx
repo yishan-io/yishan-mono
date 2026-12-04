@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 
-import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
-import { projectStore } from "@renderer/domains/workspace/state/projectStore";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FileManagerView } from "./FileManagerView";
+import { emitFilesChanged } from "./daemonEvents.testUtils";
 
 type TestFileTreeContextMenuRequest = {
   mouseX: number;
@@ -87,11 +86,9 @@ const mocks = vi.hoisted(() => {
   const readExternalClipboardSourcePaths = vi.fn();
   const copyFiles = vi.fn();
   const writeFileBase64 = vi.fn();
-  const listGitChanges = vi.fn();
   const subscribeWorkspaceGitChanged = vi.fn<(listener: unknown) => () => void>(() => () => {});
   const openTab = vi.fn();
   const closeTab = vi.fn();
-  const setLastUsedExternalAppId = vi.fn();
   const repoFileTreePropsRef: { current: Record<string, unknown> | null } = {
     current: null,
   };
@@ -100,28 +97,19 @@ const mocks = vi.hoisted(() => {
     current: {
       selectedWorkspaceId: string;
       workspaces: Array<{ id: string; localPath: string }>;
-      fileTreeRefreshVersion: number;
-      fileTreeChangedRelativePathsByWorktreePath: Record<string, string[]>;
-      gitRefreshVersionByWorktreePath: Record<string, number>;
       selectedTabId: string;
       tabs: Array<Record<string, unknown>>;
       openTab: typeof openTab;
       closeTab: typeof closeTab;
-      setLastUsedExternalAppId: typeof setLastUsedExternalAppId;
-      lastUsedExternalAppId?: string;
     };
   } = {
     current: {
       selectedWorkspaceId: "workspace-1",
       workspaces: [{ id: "workspace-1", localPath: "/tmp/repo" }],
-      fileTreeRefreshVersion: 0,
-      fileTreeChangedRelativePathsByWorktreePath: {},
-      gitRefreshVersionByWorktreePath: {},
       selectedTabId: "",
       tabs: [],
       openTab,
       closeTab,
-      setLastUsedExternalAppId,
     },
   };
 
@@ -155,11 +143,9 @@ const mocks = vi.hoisted(() => {
     readExternalClipboardSourcePaths,
     copyFiles,
     writeFileBase64,
-    listGitChanges,
     subscribeWorkspaceGitChanged,
     openTab,
     closeTab,
-    setLastUsedExternalAppId,
     repoFileTreePropsRef,
     stateRef,
     workspaceStore,
@@ -167,8 +153,8 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/bridge")>()),
   getDesktopHostBridge: () => ({
     apps: {
       openEntry: (input: unknown) => mocks.openEntryInExternalApp(input),
@@ -184,8 +170,10 @@ vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   }),
 }));
 
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon/events", () => import("./daemonEvents.testUtils"));
+
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "file.search": (input: { workspaceId: string; query: string }) => mocks.searchFiles(input),
     "file.read": (input: unknown) => mocks.readFile(input),
@@ -196,54 +184,20 @@ vi.mock("@renderer/rpc", async () => {
   });
 });
 
-vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/domains/files/daemon/daemonFileClient")>()),
+vi.mock("@renderer/domains/files/queries/listFiles", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/files/queries/listFiles")>()),
   listFiles: (input: unknown) => mocks.listFiles(input),
   listFilesBatch: (input: ListFilesBatchInput) => mocks.listFilesBatch(input),
 }));
 
-vi.mock("@renderer/domains/git/commands/gitCommands", () => ({
-  listGitChanges: (...args: unknown[]) => mocks.listGitChanges(...args),
-  listGitBranches: vi.fn(),
-  getGitAuthorName: vi.fn(),
-}));
-
-vi.mock("@renderer/domains/workspace", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
-  return {
-    ...actual,
-    get setLastUsedExternalAppId() {
-      return mocks.setLastUsedExternalAppId;
-    },
-  };
-});
-
-vi.mock("@renderer/domains/workspace/state/workspaceLookups", async () =>
-  (await import("@renderer/domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+vi.mock("@renderer/domains/workspace/queries/workspaceLookups", async () =>
+  (await import("@renderer/domains/workspace/queries/lookupsMock.testUtils")).createWorkspaceLookupsMock(
     () => mocks.workspaceStore.getState().workspaces as never,
   ),
 );
-vi.mock("@renderer/domains/workspace/state/projectStore", () => {
-  const projectStore = (
-    selector: (state: { lastUsedExternalAppId?: string; setLastUsedExternalAppId: (id: string) => void }) => unknown,
-  ) =>
-    selector({
-      lastUsedExternalAppId: mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
-      setLastUsedExternalAppId: mocks.setLastUsedExternalAppId,
-    });
-  (
-    projectStore as unknown as {
-      getState: () => { lastUsedExternalAppId?: string; setLastUsedExternalAppId: (id: string) => void };
-    }
-  ).getState = () => ({
-    lastUsedExternalAppId: mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
-    setLastUsedExternalAppId: mocks.setLastUsedExternalAppId,
-  });
-  return { projectStore };
-});
 
-vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
-  workspaceSelectionStore: mocks.navStore,
+vi.mock("@renderer/domains/workspace/state/workspaceStore", () => ({
+  workspaceStore: mocks.navStore,
 }));
 
 vi.mock("@renderer/platform/platform", () => ({
@@ -392,11 +346,6 @@ function createDeferred<T>() {
 describe("FileManagerView file loading", () => {
   beforeEach(() => {
     mocks.subscribeWorkspaceGitChanged.mockImplementation(() => () => {});
-    mocks.listGitChanges.mockResolvedValue({
-      unstaged: [],
-      staged: [],
-      untracked: [],
-    });
     mocks.readExternalClipboardSourcePaths.mockResolvedValue({
       kind: "empty",
       sourcePaths: [],
@@ -415,7 +364,7 @@ describe("FileManagerView file loading", () => {
       files: asEntries(["src/", "src/index.ts", "docs/", "docs/guide.md", "README.md"]),
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalledWith({
@@ -450,7 +399,7 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    const { rerender } = render(<FileManagerView />);
+    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/new-name.ts"]);
@@ -464,14 +413,9 @@ describe("FileManagerView file loading", () => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/new-name.ts"]);
     });
 
-    fileTreeStore.setState({
-      fileTreeChangedRelativePathsByWorktreePath: {
-        "/tmp/repo": ["src/old-name.ts", "src/new-name.ts"],
-      },
-    });
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+    emitFilesChanged("workspace-1", ["src/old-name.ts", "src/new-name.ts"]);
 
-    rerender(<FileManagerView />);
+    rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     // Shallow refresh returns new-name.ts; old-name.ts is in changedPaths
     // but absent from the response so it's evicted. new-name.ts survives.
@@ -501,7 +445,7 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    const { rerender } = render(<FileManagerView />);
+    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
@@ -521,14 +465,9 @@ describe("FileManagerView file loading", () => {
       ]);
     });
 
-    fileTreeStore.setState({
-      fileTreeChangedRelativePathsByWorktreePath: {
-        "/tmp/repo": [".my-context", ".my-context/sub"],
-      },
-    });
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+    emitFilesChanged("workspace-1", [".my-context", ".my-context/sub"]);
 
-    rerender(<FileManagerView />);
+    rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
@@ -560,7 +499,7 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    const { rerender } = render(<FileManagerView />);
+    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([".opencode/"]);
@@ -576,8 +515,8 @@ describe("FileManagerView file loading", () => {
       ]);
     });
 
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
-    rerender(<FileManagerView />);
+    emitFilesChanged("workspace-1");
+    rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
@@ -611,7 +550,7 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
@@ -652,14 +591,14 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    const { rerender } = render(<FileManagerView />);
+    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(getFileTreeProps().ignoredPaths ?? []).toContain(".opencode/");
     });
 
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
-    rerender(<FileManagerView />);
+    emitFilesChanged("workspace-1");
+    rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(getFileTreeProps().ignoredPaths ?? []).toContain(".opencode/");
@@ -691,7 +630,7 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    const { rerender } = render(<FileManagerView />);
+    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/a.txt"]);
@@ -706,14 +645,9 @@ describe("FileManagerView file loading", () => {
     // After mv a.txt -> b.txt: daemon now returns b.txt on shallow read.
     recursiveLeafName = "b.txt";
     loadedLeafName = "b.txt";
-    fileTreeStore.setState({
-      fileTreeChangedRelativePathsByWorktreePath: {
-        "/tmp/repo": ["src/a.txt", "src/b.txt"],
-      },
-    });
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+    emitFilesChanged("workspace-1", ["src/a.txt", "src/b.txt"]);
 
-    rerender(<FileManagerView />);
+    rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/b.txt"]);
@@ -746,7 +680,7 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    const { rerender } = render(<FileManagerView />);
+    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
@@ -760,14 +694,9 @@ describe("FileManagerView file loading", () => {
     // "src" was never explicitly loaded (no onEnsurePathLoaded call), so the
     // refresh resolves to the root directory.
     deleted = true;
-    fileTreeStore.setState({
-      fileTreeChangedRelativePathsByWorktreePath: {
-        "/tmp/repo": ["src/foo.ts"],
-      },
-    });
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
+    emitFilesChanged("workspace-1", ["src/foo.ts"]);
 
-    rerender(<FileManagerView />);
+    rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/", "src/bar.ts"]);
@@ -779,7 +708,7 @@ describe("FileManagerView file loading", () => {
       files: asEntries(["node_modules/", "node_modules/pkg/index.js", "src/", "src/index.ts"], ["node_modules/"]),
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalledWith({
@@ -805,7 +734,7 @@ describe("FileManagerView file loading", () => {
       ]),
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalledWith({
@@ -849,7 +778,7 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual(["src/"]);
@@ -895,7 +824,7 @@ describe("FileManagerView file loading", () => {
       },
     );
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([".opencode/"]);

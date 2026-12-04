@@ -6,83 +6,122 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/workspace"
 
 	"github.com/google/uuid"
 )
 
-// Create stores a new project, and this node's primary workspace when a
-// local path is given.
-func (s *Service) Create(ctx context.Context, req rpc.ProjectCreateParams) (WithWorkspaces, error) {
-	project, primary, err := s.buildNewProject(req)
-	if err != nil {
-		return WithWorkspaces{}, err
-	}
-	if err := s.deps.Store.Create(ctx, project, primary); err != nil {
-		return WithWorkspaces{}, mapStoreError(err, project.ID)
-	}
-	return s.loadWithWorkspaces(ctx, project.ID)
+// CreateResult holds the project that was created, or the local folder when the
+// path is not a git repository.
+type CreateResult struct {
+	Project *WithWorkspaces   `json:"project,omitempty"`
+	Folder  *workspace.Record `json:"folder,omitempty"`
 }
 
-func (s *Service) buildNewProject(req rpc.ProjectCreateParams) (Project, *PrimaryWorkspaceInput, error) {
-	organizationID, name, prefix := req.OrganizationID, strings.TrimSpace(req.Name), strings.TrimSpace(req.TaskPrefix)
+// Create creates a project from a local checkout or a repository URL and opens
+// its primary workspace. A local path without git becomes a local folder.
+func (s *Service) Create(ctx context.Context, req rpc.ProjectCreateParams) (CreateResult, error) {
 	if s.deps.Store == nil {
-		return Project{}, nil, fmt.Errorf("project storage is not available")
+		return CreateResult{}, fmt.Errorf("project storage is not available")
 	}
-	if organizationID == "" || name == "" {
-		return Project{}, nil, invalidParams("organizationId and name are required")
+	req.Name = strings.TrimSpace(req.Name)
+	if req.OrganizationID == "" || req.Name == "" {
+		return CreateResult{}, invalidParams("organizationId and name are required")
 	}
+	s.checkoutMu.Lock()
+	defer s.checkoutMu.Unlock()
+	if req.LocalPath == "" {
+		return s.createProject(ctx, req)
+	}
+	checkout, err := s.deps.Checkouts.InspectCheckout(ctx, req.LocalPath)
+	if err != nil {
+		return CreateResult{}, err
+	}
+	if !checkout.IsGitRepository {
+		folder, err := s.deps.Checkouts.CreateFolder(ctx, req.OrganizationID, req.Name, checkout.Path)
+		if err != nil {
+			return CreateResult{}, err
+		}
+		return CreateResult{Folder: &folder}, nil
+	}
+	if err := s.deps.Checkouts.CheckPathFree(ctx, checkout.Path, ""); err != nil {
+		return CreateResult{}, err
+	}
+	req.LocalPath, req.RepoURL = checkout.Path, checkout.RemoteURL
+	return s.createProject(ctx, req)
+}
+
+func (s *Service) createProject(ctx context.Context, req rpc.ProjectCreateParams) (CreateResult, error) {
+	project, err := buildNewProject(req)
+	if err != nil {
+		return CreateResult{}, err
+	}
+	var primary *PrimaryWorkspaceInput
+	if req.LocalPath != "" {
+		input := s.newPrimary(req.LocalPath)
+		primary = &input
+	}
+	if err := s.deps.Store.Create(ctx, project, primary); err != nil {
+		return CreateResult{}, mapStoreError(err, project.ID)
+	}
+	created, err := s.loadWithWorkspaces(ctx, project.ID)
+	if err != nil {
+		return CreateResult{}, err
+	}
+	if primary != nil {
+		s.openPrimary(created.Workspaces)
+		if created.ContextEnabled {
+			s.deps.Checkouts.SyncContextLinks(created.Project, created.Workspaces)
+		}
+	}
+	return CreateResult{Project: &created}, nil
+}
+
+func buildNewProject(req rpc.ProjectCreateParams) (Project, error) {
+	prefix := strings.TrimSpace(req.TaskPrefix)
 	if err := validateTaskPrefix(prefix); err != nil {
-		return Project{}, nil, invalidParams(err.Error())
+		return Project{}, invalidParams(err.Error())
 	}
 	project := Project{
-		ID: uuid.Must(uuid.NewV7()).String(), OrganizationID: organizationID, Name: name, TaskPrefix: &prefix,
+		ID: uuid.Must(uuid.NewV7()).String(), OrganizationID: req.OrganizationID, Name: req.Name, TaskPrefix: &prefix,
 		Icon: req.Icon, Color: req.Color, ContextEnabled: true,
 		Commands: []Command{},
 	}
 	if req.ContextEnabled != nil {
 		project.ContextEnabled = *req.ContextEnabled
 	}
-	if err := applySource(&project, req.SourceTypeHint, req.RepoURL); err != nil {
-		return Project{}, nil, err
+	if err := applySource(&project, req); err != nil {
+		return Project{}, err
 	}
-	localPath := req.LocalPath
-	if localPath == "" {
-		return project, nil, nil
-	}
-	return project, &PrimaryWorkspaceInput{
-		ID:        uuid.Must(uuid.NewV7()).String(),
-		NodeID:    s.deps.NodeID,
-		LocalPath: localPath,
-	}, nil
+	return project, nil
 }
 
-// applySource derives source type and repository identity the way
-// api-service does: a remote URL makes a git project, a git-local project is
-// keyed by its own ID, anything else is a plain folder.
-func applySource(project *Project, sourceTypeHint string, repoURL string) error {
-	repoURL = strings.TrimSpace(repoURL)
-	if repoURL != "" {
+// applySource derives source type and repository identity: a repository URL
+// makes a git project, a local checkout without one is keyed by its own ID.
+// A project has one of the two.
+func applySource(project *Project, req rpc.ProjectCreateParams) error {
+	repoURL := strings.TrimSpace(req.RepoURL)
+	switch {
+	case repoURL != "":
 		source, err := inferRepoSource(repoURL)
 		if err != nil {
 			return invalidParams(err.Error())
 		}
 		project.SourceType, project.RepoURL = "git", &repoURL
 		project.RepoProvider, project.RepoKey = &source.Provider, &source.Key
-		return nil
-	}
-	switch sourceTypeHint {
-	case "git-local":
+	case req.LocalPath != "":
 		project.SourceType, project.RepoKey = "git-local", &project.ID
-	case "", "unknown":
-		project.SourceType = "unknown"
 	default:
-		return invalidParams("a git project needs a repository URL")
+		return invalidParams("a project needs a local path or a repository URL")
 	}
 	return nil
 }
 
-// Update applies configuration changes and an optional primary path move.
+// Update applies configuration changes and an optional primary path move, and
+// brings the open workspace and the context links in line with them.
 func (s *Service) Update(ctx context.Context, req rpc.ProjectUpdateParams) (WithWorkspaces, error) {
+	s.checkoutMu.Lock()
+	defer s.checkoutMu.Unlock()
 	project, err := s.ownedProject(ctx, req.OrganizationID, req.ProjectID)
 	if err != nil {
 		return WithWorkspaces{}, err
@@ -91,14 +130,30 @@ func (s *Service) Update(ctx context.Context, req rpc.ProjectUpdateParams) (With
 	if err != nil {
 		return WithWorkspaces{}, err
 	}
-	if req.LocalPath != nil {
-		if err := s.movePrimaryWorkspace(ctx, project, *req.LocalPath); err != nil {
-			return WithWorkspaces{}, err
-		}
+	newPath, err := s.resolveMove(ctx, project, req.LocalPath)
+	if err != nil {
+		return WithWorkspaces{}, err
 	}
 	if _, err := s.deps.Store.Update(ctx, project.ID, update); err != nil {
 		return WithWorkspaces{}, mapStoreError(err, project.ID)
 	}
+	if newPath != "" {
+		if err := s.movePrimary(ctx, project, newPath); err != nil {
+			return WithWorkspaces{}, err
+		}
+	}
+	updated, err := s.loadWithWorkspaces(ctx, project.ID)
+	if err != nil {
+		return WithWorkspaces{}, err
+	}
+	isMoved := newPath != ""
+	if isMoved {
+		s.openPrimary(updated.Workspaces)
+	}
+	if updated.ContextEnabled != project.ContextEnabled || (isMoved && updated.ContextEnabled) {
+		s.deps.Checkouts.SyncContextLinks(updated.Project, updated.Workspaces)
+	}
+	// Load again: a moved workspace may have left the error state.
 	return s.loadWithWorkspaces(ctx, project.ID)
 }
 
@@ -131,33 +186,6 @@ func buildProjectUpdate(req rpc.ProjectUpdateParams) (Update, error) {
 		update.Commands = &commands
 	}
 	return update, nil
-}
-
-func (s *Service) movePrimaryWorkspace(ctx context.Context, project Project, localPath string) error {
-	if localPath == "" {
-		return invalidParams("localPath cannot be empty")
-	}
-	primary := PrimaryWorkspaceInput{
-		ID:        uuid.Must(uuid.NewV7()).String(),
-		NodeID:    s.deps.NodeID,
-		LocalPath: localPath,
-	}
-	if err := s.deps.Store.SetPrimaryWorkspace(ctx, project, primary); err != nil {
-		return fmt.Errorf("move primary workspace: %w", err)
-	}
-	return nil
-}
-
-// Delete removes the project and this node's primary workspace row.
-func (s *Service) Delete(ctx context.Context, req rpc.ProjectRefParams) (rpc.OKResult, error) {
-	project, err := s.ownedProject(ctx, req.OrganizationID, req.ProjectID)
-	if err != nil {
-		return rpc.OKResult{}, err
-	}
-	if err := s.deps.Store.Delete(ctx, project.ID); err != nil {
-		return rpc.OKResult{}, mapStoreError(err, project.ID)
-	}
-	return rpc.OKResult{OK: true}, nil
 }
 
 // PromoteGit turns a git-local project into a git project once its checkout

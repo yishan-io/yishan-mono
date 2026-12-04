@@ -6,20 +6,16 @@ import {
   extractMermaidBlocks,
   fileTreeStore,
   isAbsoluteUrl,
-  markdownService,
+  parseMarkdownToHtml,
   resolveRelativePath,
   toWorkspaceRelativePath,
   useMarkdownStyles,
 } from "@renderer/domains/files";
-import { editorSettingsStore } from "@renderer/domains/preferences";
-import { useCodeTheme } from "@renderer/domains/preferences";
+import { editorPreference, useCodeTheme, useDisplayPreference } from "@renderer/domains/preferences";
 import { getWorkspaces } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef, useState } from "react";
-import {
-  notifyChatFileWorkspaceUnavailable,
-  openChatFileTab,
-} from "../../../../../domains/agent/commands/agentChatCommands";
+import { notifyChatFileWorkspaceUnavailable, openChatFileTab } from "./openChatFile";
 
 type AgentMarkdownContentProps = {
   content: string;
@@ -108,7 +104,7 @@ function looksLikeFolderPath(text: string): boolean {
 function openFolderInFileTree(href: string, workspacePath: string): void {
   const resolvedPath = resolveRelativePath(workspacePath, getFilePath(href));
   // Strip workspacePath prefix to get the workspace-relative path expected by the file tree.
-  fileTreeStore.getState().requestSelectFolderInFileTree(toWorkspaceRelativePath(resolvedPath, workspacePath));
+  fileTreeStore.getState().ask({ kind: "reveal", path: toWorkspaceRelativePath(resolvedPath, workspacePath) });
 }
 
 /** Renders assistant response text as sanitized markdown HTML. */
@@ -116,7 +112,7 @@ export function AgentMarkdownContent({ content, workspacePath, renderMode = "fin
   const theme = useTheme();
   const tabs = useTabs();
   const { palette: codePalette, mode: codeMode } = useCodeTheme();
-  const editorFontSize = editorSettingsStore((state) => state.editorFontSize);
+  const { fontSize: editorFontSize } = useDisplayPreference(editorPreference);
   const styles = useMarkdownStyles(theme, 14, codePalette, editorFontSize, codeMode);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [html, setHtml] = useState("");
@@ -132,7 +128,7 @@ export function AgentMarkdownContent({ content, workspacePath, renderMode = "fin
 
     const parse = async (): Promise<void> => {
       try {
-        const parsed = await markdownService.parse(content);
+        const parsed = await parseMarkdownToHtml(content);
         if (!isCancelled) {
           setHtml(parsed);
         }

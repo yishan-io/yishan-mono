@@ -1,12 +1,22 @@
-import { useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { useWorkspaces, workspaceStore } from "@renderer/domains/workspace";
+import { daemonClient } from "@renderer/transport/daemon";
+import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import type { WorkspaceFileEntry } from "@shared/contracts/rpcRequestTypes";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { WorkspaceFileEntry } from "../../../externalApps";
 import { fileTreeStore } from "../../../state/fileTreeStore";
-import { mapIgnoredWorkspaceEntryPaths, mapWorkspaceEntryPaths } from "../fileTreeEntries";
 import { FileTreeRefreshCancelledError, FileTreeRefreshRuntime, type FileTreeSnapshot } from "./fileTreeRefreshRuntime";
 
-const EMPTY_PATHS: string[] = [];
+function mapWorkspaceEntryPaths(entries: WorkspaceFileEntry[]): string[] {
+  return entries.map((entry) => entry.path).sort((left, right) => left.localeCompare(right));
+}
+
+function mapIgnoredWorkspaceEntryPaths(entries: WorkspaceFileEntry[]): string[] {
+  return entries
+    .filter((entry) => entry.isIgnored)
+    .map((entry) => entry.path)
+    .sort((left, right) => left.localeCompare(right));
+}
 
 function getIdentity(workspace: WorkspaceRecord | undefined) {
   return workspace?.localPath
@@ -23,7 +33,7 @@ function getIdentity(workspace: WorkspaceRecord | undefined) {
 
 /** Owns listing lifecycle and restores only accepted fresh identity-specific snapshots. */
 export function useListing() {
-  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceId = workspaceStore((state) => state.activeWorkspaceId);
   const workspaces = useWorkspaces();
   const workspace = workspaces.find((candidate) => candidate.id === selectedWorkspaceId);
   const selectedWorkspaceWorktreePath = workspace?.localPath ?? "";
@@ -47,7 +57,7 @@ export function useListing() {
       identity,
       workspaceId: selectedWorkspaceId ?? "",
       snapshot: cache.current.get(identity),
-      expandedPaths: fileTreeStore.getState().expandedFileTreeItemsByWorkspaceId[selectedWorkspaceId ?? ""] ?? [],
+      expandedPaths: fileTreeStore.getState().expandedPaths[selectedWorkspaceId ?? ""] ?? [],
       publish: (entries) => setVisible({ identity, entries }),
       cache: (snapshot) => {
         if (snapshot) cache.current.set(identity, snapshot);
@@ -56,22 +66,27 @@ export function useListing() {
     });
     runtime.current = listing;
     setVisible({ identity, entries: listing.entries });
-    const unsubscribe = fileTreeStore.subscribe((state, previous) => {
-      const paths = state.fileTreeChangedRelativePathsByWorktreePath[selectedWorkspaceWorktreePath];
-      if (
-        state.fileTreeRefreshVersion !== previous.fileTreeRefreshVersion ||
-        paths !== previous.fileTreeChangedRelativePathsByWorktreePath[selectedWorkspaceWorktreePath]
-      ) {
-        // fire-and-forget: synchronously merge every event before React can batch renders.
-        void listing.refresh(paths ?? EMPTY_PATHS);
+    // fire-and-forget: every event merges synchronously, before React can batch renders.
+    const stopFiles = subscribeDaemonEvent("workspace.files.changed", (payload) => {
+      if (payload.workspaceId === selectedWorkspaceId) void listing.refresh(payload.changedRelativePaths);
+    });
+    let wasDisconnected = false;
+    const stopConnection = daemonClient.subscribeConnectionStatus((status) => {
+      if (status === "disconnected") {
+        wasDisconnected = true;
+      } else if (status === "connected" && wasDisconnected) {
+        // File events were missed while the daemon was away.
+        wasDisconnected = false;
+        void listing.refresh();
       }
     });
     return () => {
-      unsubscribe();
+      stopFiles();
+      stopConnection();
       listing.dispose();
       runtime.current = null;
     };
-  }, [identity, selectedWorkspaceId, selectedWorkspaceWorktreePath, runtime]);
+  }, [identity, selectedWorkspaceId, runtime]);
 
   useEffect(() => {
     const identities = new Set(workspaces.map(getIdentity));
@@ -81,24 +96,17 @@ export function useListing() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new workspace identity refreshes its fresh runtime.
   useEffect(() => {
     // fire-and-forget: runtime logs failures and handles the returned rejection.
-    void runtime.current?.refresh(
-      fileTreeStore.getState().fileTreeChangedRelativePathsByWorktreePath[selectedWorkspaceWorktreePath] ?? EMPTY_PATHS,
-    );
-  }, [identity, selectedWorkspaceWorktreePath, runtime]);
+    void runtime.current?.refresh();
+  }, [identity, runtime]);
 
-  const loadAllRepoFiles = useCallback(() => {
+  const refresh = useCallback(() => {
     const promise = (runtime.current?.refresh() ?? Promise.reject(new FileTreeRefreshCancelledError())).then(
-      mapWorkspaceEntryPaths,
+      () => undefined,
     );
     // fire-and-forget callers are safe; awaiters still receive the failure.
     promise.catch(() => undefined);
     return promise;
   }, [runtime]);
-  const refreshAllRepoFiles = useCallback(() => {
-    const promise = loadAllRepoFiles().then(() => undefined);
-    promise.catch(() => undefined);
-    return promise;
-  }, [loadAllRepoFiles]);
   const ensurePathLoaded = useCallback(
     (path: string) => {
       const promise = runtime.current?.ensurePathLoaded(path) ?? Promise.reject(new FileTreeRefreshCancelledError());
@@ -117,8 +125,7 @@ export function useListing() {
     repoEntries,
     repoFiles,
     ignoredRepoPaths,
-    loadAllRepoFiles,
-    refreshAllRepoFiles,
+    refresh,
     ensurePathLoaded,
     isCurrentListing,
   };

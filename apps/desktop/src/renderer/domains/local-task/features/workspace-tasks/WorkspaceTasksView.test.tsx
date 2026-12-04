@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
 import {
+  refetchContextMock,
   requestedTaskIdsMock,
   resetMockLocalTaskDetails,
   setMockTaskById,
@@ -38,17 +39,12 @@ const commands = vi.hoisted(() => ({
     aliases: [name],
     color: null,
   })),
-  refreshLocalTaskContext: vi.fn(async () => undefined),
-  navigateToLocalTaskProject: vi.fn(),
   linkLocalTaskWorkspace: vi.fn(),
   createAndLinkLocalTask: vi.fn(),
-  openLocalTaskContextInFileTree: vi.fn(),
-  openLocalTaskContextFile: vi.fn(),
   selectWorkspaceLocalTask: vi.fn(),
   unlinkLocalTaskWorkspace: vi.fn(),
   updateLocalTask: vi.fn(async () => undefined),
   updateLocalTaskTagColor: vi.fn(async () => undefined),
-  updateLocalTaskLinkStatus: vi.fn(async () => undefined),
 }));
 vi.mock("../../hooks/useLocalTaskMutationState", async () => {
   return (await import("../../hooks/taskHubHooks.testUtils")).mockLocalTaskMutationStateHooks;
@@ -65,8 +61,7 @@ vi.mock("../../hooks/useLocalTaskDetail", async () => {
 vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
-vi.mock("../../commands/localTaskCommands", () => commands);
-vi.mock("../../hooks/useLocalTaskMutations", async () =>
+vi.mock("../../hooks/useLocalTaskMutation", async () =>
   (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(commands),
 );
 vi.mock("react-i18next", () => ({
@@ -140,7 +135,6 @@ describe("WorkspaceTasksView", () => {
     commands.createAndLinkLocalTask.mockResolvedValue({ status: "linked", task: primaryTask });
     commands.linkLocalTaskWorkspace.mockResolvedValue(undefined);
     commands.unlinkLocalTaskWorkspace.mockResolvedValue(undefined);
-    commands.updateLocalTaskLinkStatus.mockResolvedValue(undefined);
     // Selection goes to the real store; the spy keeps its behavior and records the calls.
     commands.selectWorkspaceLocalTask = vi.spyOn(localTaskStore.getState(), "selectWorkspaceTask") as never;
     setMockTaskDetailsMap({
@@ -530,7 +524,7 @@ describe("WorkspaceTasksView", () => {
     fireEvent.click(screen.getByRole("button", { name: /Primary task/ }));
     expect(screen.getByRole("alert").textContent).toContain("context failed");
     fireEvent.click(screen.getByRole("button", { name: "common.actions.retry" }));
-    expect(commands.refreshLocalTaskContext).toHaveBeenCalledWith("task-primary");
+    expect(refetchContextMock).toHaveBeenCalledWith("task-primary");
   });
 
   it("renders loading, empty, and error workspace states", () => {

@@ -1,4 +1,9 @@
-import type { FileDiffEntry } from "@renderer/domains/files";
+import {
+  type PathSession,
+  type PathSessionActions,
+  pathSessionActions,
+  takePreviewSlot,
+} from "@renderer/domains/files";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
@@ -16,22 +21,23 @@ export type DiffSource =
   | { kind: "commit"; commitHash: string }
   | { kind: "branch"; targetBranch: string };
 
-export type DiffSession = {
-  key: string;
-  workspaceId: string;
+/** One file of a multi-file diff. */
+export type FileDiffEntry = {
   path: string;
-  /** Where the content is read from when it is refreshed; fixed when the session is created. */
+  oldContent: string;
+  newContent: string;
+  changeKind: "added" | "modified" | "deleted" | "renamed";
+  additions: number;
+  deletions: number;
+};
+
+export type DiffSession = PathSession & {
+  /** Where the content is read from when it is refreshed. */
   source: DiffSource;
   oldContent: string;
   newContent: string;
   /** Set for a multi-file diff. */
   files?: FileDiffEntry[];
-  /** The workspace's preview slot: replaced by the next preview, promoted by pinning or double click. */
-  preview: boolean;
-  /** Select the tab when it appears. */
-  reveal: boolean;
-  /** The session this one took over from (a replaced preview, or the file before a rename); its tab hands over its place. */
-  replaces?: string;
 };
 
 export type OpenDiffSessionInput = {
@@ -41,36 +47,28 @@ export type OpenDiffSessionInput = {
   oldContent: string;
   newContent: string;
   files?: FileDiffEntry[];
-  preview: boolean;
+  isPreview: boolean;
 };
 
-export type DiffSessionState = {
+export type DiffSessionState = PathSessionActions<DiffSession> & {
   sessions: Record<string, DiffSession>;
   /**
    * Opens the session for a path, or reveals the one that exists (taking the
-   * new content, keeping its source and never turning a real tab back into a
+   * new content and source, and never turning a real tab back into a
    * preview). A new preview replaces the workspace's current diff preview.
    * Returns the session key.
    */
   open: (input: OpenDiffSessionInput) => string;
   /** Takes refreshed content from the repository. */
   setContent: (key: string, content: { oldContent: string; newContent: string }) => void;
-  promote: (key: string) => void;
-  /** Re-keys every session at or under `fromPath` to the renamed path; each new session replaces its old one. */
-  renamePath: (workspaceId: string, fromPath: string, toPath: string) => void;
-  update: (key: string, patch: Partial<Omit<DiffSession, "key">>) => void;
-  remove: (key: string) => void;
-  /** Removes the sessions of the file at `path` (or, for a directory, under it). */
-  removeUnderPath: (workspaceId: string, path: string, isDirectory: boolean) => void;
-  removeWorkspace: (workspaceId: string) => void;
 };
 
 export function diffSessionKey(workspaceId: string, path: string): string {
   return `diff:${workspaceId}:${path}`;
 }
 
-function trimSlashes(path: string): string {
-  return path.replace(/\\/g, "/").replace(/\/+$/, "");
+export function isMultiFileDiff(session: DiffSession): boolean {
+  return Boolean(session.files?.length);
 }
 
 export const diffSessionStore = create<DiffSessionState>()(
@@ -81,22 +79,14 @@ export const diffSessionStore = create<DiffSessionState>()(
       set((state) => {
         const existing = state.sessions[key];
         if (existing) {
-          existing.reveal = true;
+          existing.shouldSelect = true;
+          existing.source = input.source;
           existing.oldContent = input.oldContent;
           existing.newContent = input.newContent;
           existing.files = input.files;
           return;
         }
-        let replaces: string | undefined;
-        if (input.preview) {
-          const old = Object.values(state.sessions).find(
-            (session) => session.workspaceId === input.workspaceId && session.preview,
-          );
-          if (old) {
-            replaces = old.key;
-            delete state.sessions[old.key];
-          }
-        }
+        const replaces = input.isPreview ? takePreviewSlot(state.sessions, input.workspaceId) : undefined;
         state.sessions[key] = {
           key,
           workspaceId: input.workspaceId,
@@ -105,8 +95,8 @@ export const diffSessionStore = create<DiffSessionState>()(
           oldContent: input.oldContent,
           newContent: input.newContent,
           files: input.files,
-          preview: input.preview,
-          reveal: true,
+          isPreview: input.isPreview,
+          shouldSelect: true,
           replaces,
         };
       });
@@ -120,55 +110,11 @@ export const diffSessionStore = create<DiffSessionState>()(
         if (session.newContent !== content.newContent) session.newContent = content.newContent;
       });
     },
-    promote: (key) => {
-      set((state) => {
-        const session = state.sessions[key];
-        if (session) session.preview = false;
-      });
-    },
-    renamePath: (workspaceId, fromPath, toPath) => {
-      if (!workspaceId || !fromPath || !toPath || fromPath === toPath) return;
-      set((state) => {
-        for (const session of Object.values(state.sessions)) {
-          if (session.workspaceId !== workspaceId) continue;
-          const isSame = session.path === fromPath;
-          if (!isSame && !session.path.startsWith(`${fromPath}/`)) continue;
-          const nextPath = `${toPath}${session.path.slice(fromPath.length)}`;
-          const nextKey = diffSessionKey(workspaceId, nextPath);
-          delete state.sessions[session.key];
-          state.sessions[nextKey] = { ...session, key: nextKey, path: nextPath, reveal: false, replaces: session.key };
-        }
-      });
-    },
-    update: (key, patch) => {
-      set((state) => {
-        const session = state.sessions[key];
-        if (session) Object.assign(session, patch);
-      });
-    },
-    remove: (key) => {
-      set((state) => {
-        delete state.sessions[key];
-      });
-    },
-    removeUnderPath: (workspaceId, path, isDirectory) => {
-      const base = trimSlashes(path);
-      set((state) => {
-        for (const session of Object.values(state.sessions)) {
-          if (session.workspaceId !== workspaceId) continue;
-          const sessionPath = trimSlashes(session.path);
-          if (sessionPath === base || (isDirectory && sessionPath.startsWith(`${base}/`))) {
-            delete state.sessions[session.key];
-          }
-        }
-      });
-    },
-    removeWorkspace: (workspaceId) => {
-      set((state) => {
-        for (const session of Object.values(state.sessions)) {
-          if (session.workspaceId === workspaceId) delete state.sessions[session.key];
-        }
-      });
-    },
+    ...pathSessionActions<DiffSession>({
+      change: (apply) => set((state) => apply(state.sessions)),
+      keyOf: diffSessionKey,
+      // A commit keeps its own paths, and the path of a multi-file diff is a label.
+      followsEntry: (session) => session.source.kind !== "commit" && !isMultiFileDiff(session),
+    }),
   })),
 );

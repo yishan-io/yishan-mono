@@ -1,15 +1,32 @@
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
+
 // @vitest-environment jsdom
 
 import { FILETREE_DRAG_MIME } from "@renderer/domains/files";
-import { act, cleanup, createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createRef, useState } from "react";
+import { createTestQueryClient } from "@renderer/testing/renderWithQueryClient";
+import type { FileSearchResult } from "@shared/contracts/generated/daemon";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, createEvent, fireEvent, render as renderPlain, screen, waitFor } from "@testing-library/react";
+import { type ReactElement, createRef, useState } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { RichComposer, type RichComposerHandle, type RichComposerSlashCommand } from "./RichComposer";
+import { RichComposer, type RichComposerHandle } from "./RichComposer";
 import { getComposerCaretOffset, setComposerCaretOffset } from "./composerDom";
-import { renderComposerHtml } from "./richComposerText";
-import type { FileMentionResult } from "./richComposerTypes";
+import { type SlashCommand, renderComposerHtml } from "./composerText";
 
-const SLASH_COMMANDS: RichComposerSlashCommand[] = [
+const mocks = vi.hoisted(() => ({ searchFiles: vi.fn() }));
+
+vi.mock("@renderer/transport/daemon", () =>
+  mockDaemonCalls(() => ({ "file.search": ({ query }: { query: string }) => mocks.searchFiles(query) })),
+);
+
+function render(ui: ReactElement) {
+  const client = createTestQueryClient();
+  return renderPlain(ui, {
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  });
+}
+
+const SLASH_COMMANDS: SlashCommand[] = [
   {
     id: "skill:brainstorm",
     category: "skill",
@@ -51,6 +68,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  mocks.searchFiles.mockReset();
 });
 
 describe("RichComposer", () => {
@@ -346,12 +364,12 @@ describe("RichComposer", () => {
   });
 
   it("closes suggestion menus and leaves navigation keys native during composition", async () => {
-    const fileMentionSearch = vi.fn(async () => [{ path: "src/main.ts", highlightedPathIndexes: [] }]);
+    mocks.searchFiles.mockImplementation(async () => [{ path: "src/main.ts", highlightedPathIndexes: [] }]);
     render(
       <RichComposer
         placeholder="Type a message…"
         slashCommands={SLASH_COMMANDS}
-        fileMentionSearch={fileMentionSearch}
+        mentionWorkspaceId="workspace-1"
         onMentionFile={vi.fn()}
       />,
     );
@@ -800,15 +818,11 @@ describe("RichComposer", () => {
     }
 
     it("shows file results after typing @ and searches with the typed query", async () => {
-      const fileMentionSearch = vi.fn(mockFileMentionSearch);
+      mocks.searchFiles.mockImplementation(mockFileMentionSearch);
       const onMentionFile = vi.fn();
 
       render(
-        <RichComposer
-          placeholder="Type a message…"
-          fileMentionSearch={fileMentionSearch}
-          onMentionFile={onMentionFile}
-        />,
+        <RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={onMentionFile} />,
       );
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });
@@ -816,7 +830,7 @@ describe("RichComposer", () => {
       fireEvent.input(textbox);
 
       expect(await screen.findByRole("button", { name: "src/renderer/main.tsx" })).toBeTruthy();
-      expect(fileMentionSearch).toHaveBeenCalledWith("main");
+      expect(mocks.searchFiles).toHaveBeenCalledWith("main");
     });
 
     it("does not open the mention menu when no provider is wired", () => {
@@ -830,7 +844,7 @@ describe("RichComposer", () => {
     });
 
     it("selects a file with ArrowDown and inserts it on Enter, removing the @ token", async () => {
-      const fileMentionSearch = vi.fn(mockFileMentionSearch);
+      mocks.searchFiles.mockImplementation(mockFileMentionSearch);
       const onMentionFile = vi.fn();
       const onChange = vi.fn();
 
@@ -838,7 +852,7 @@ describe("RichComposer", () => {
         <RichComposer
           placeholder="Type a message…"
           onChange={onChange}
-          fileMentionSearch={fileMentionSearch}
+          mentionWorkspaceId="workspace-1"
           onMentionFile={onMentionFile}
         />,
       );
@@ -857,15 +871,11 @@ describe("RichComposer", () => {
     });
 
     it("wraps selection from the last result back to the first on ArrowDown", async () => {
-      const fileMentionSearch = vi.fn(mockFileMentionSearch);
+      mocks.searchFiles.mockImplementation(mockFileMentionSearch);
       const onMentionFile = vi.fn();
 
       render(
-        <RichComposer
-          placeholder="Type a message…"
-          fileMentionSearch={fileMentionSearch}
-          onMentionFile={onMentionFile}
-        />,
+        <RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={onMentionFile} />,
       );
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });
@@ -881,15 +891,11 @@ describe("RichComposer", () => {
     });
 
     it("inserts the selected file with Tab", async () => {
-      const fileMentionSearch = vi.fn(mockFileMentionSearch);
+      mocks.searchFiles.mockImplementation(mockFileMentionSearch);
       const onMentionFile = vi.fn();
 
       render(
-        <RichComposer
-          placeholder="Type a message…"
-          fileMentionSearch={fileMentionSearch}
-          onMentionFile={onMentionFile}
-        />,
+        <RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={onMentionFile} />,
       );
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });
@@ -904,15 +910,11 @@ describe("RichComposer", () => {
     });
 
     it("closes the mention menu on Escape without inserting", async () => {
-      const fileMentionSearch = vi.fn(mockFileMentionSearch);
+      mocks.searchFiles.mockImplementation(mockFileMentionSearch);
       const onMentionFile = vi.fn();
 
       render(
-        <RichComposer
-          placeholder="Type a message…"
-          fileMentionSearch={fileMentionSearch}
-          onMentionFile={onMentionFile}
-        />,
+        <RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={onMentionFile} />,
       );
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });
@@ -932,11 +934,9 @@ describe("RichComposer", () => {
     });
 
     it("shows the empty state when no files match", async () => {
-      const fileMentionSearch = vi.fn(async () => []);
+      mocks.searchFiles.mockImplementation(async () => []);
 
-      render(
-        <RichComposer placeholder="Type a message…" fileMentionSearch={fileMentionSearch} onMentionFile={vi.fn()} />,
-      );
+      render(<RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={vi.fn()} />);
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });
       textbox.innerText = "@zzz";
@@ -946,13 +946,11 @@ describe("RichComposer", () => {
     });
 
     it("shows the failed state when the file search fails", async () => {
-      const fileMentionSearch = vi.fn(async () => {
+      mocks.searchFiles.mockImplementation(async () => {
         throw new Error("daemon unavailable");
       });
 
-      render(
-        <RichComposer placeholder="Type a message…" fileMentionSearch={fileMentionSearch} onMentionFile={vi.fn()} />,
-      );
+      render(<RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={vi.fn()} />);
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });
       textbox.innerText = "@src";
@@ -962,30 +960,24 @@ describe("RichComposer", () => {
     });
 
     it("does not search on a bare @ token", async () => {
-      const fileMentionSearch = vi.fn(mockFileMentionSearch);
+      mocks.searchFiles.mockImplementation(mockFileMentionSearch);
 
-      render(
-        <RichComposer placeholder="Type a message…" fileMentionSearch={fileMentionSearch} onMentionFile={vi.fn()} />,
-      );
+      render(<RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={vi.fn()} />);
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });
       textbox.innerText = "@";
       fireEvent.input(textbox);
 
       expect(await screen.findByText("No matching files")).toBeTruthy();
-      expect(fileMentionSearch).not.toHaveBeenCalled();
+      expect(mocks.searchFiles).not.toHaveBeenCalled();
     });
 
     it("inserts the full token when the caret is mid-token", async () => {
-      const fileMentionSearch = vi.fn(mockFileMentionSearch);
+      mocks.searchFiles.mockImplementation(mockFileMentionSearch);
       const onMentionFile = vi.fn();
 
       render(
-        <RichComposer
-          placeholder="Type a message…"
-          fileMentionSearch={fileMentionSearch}
-          onMentionFile={onMentionFile}
-        />,
+        <RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={onMentionFile} />,
       );
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });
@@ -1002,13 +994,13 @@ describe("RichComposer", () => {
 
     it("closes the mention menu and submits when Enter is pressed with no results", async () => {
       const onSubmit = vi.fn();
-      const fileMentionSearch = vi.fn(async () => []);
+      mocks.searchFiles.mockImplementation(async () => []);
 
       render(
         <RichComposer
           placeholder="Type a message…"
           onSubmit={onSubmit}
-          fileMentionSearch={fileMentionSearch}
+          mentionWorkspaceId="workspace-1"
           onMentionFile={vi.fn()}
         />,
       );
@@ -1026,7 +1018,7 @@ describe("RichComposer", () => {
 
     it("does not submit when Enter is pressed after the search failed", async () => {
       const onSubmit = vi.fn();
-      const fileMentionSearch = vi.fn(async () => {
+      mocks.searchFiles.mockImplementation(async () => {
         throw new Error("daemon unavailable");
       });
 
@@ -1034,7 +1026,7 @@ describe("RichComposer", () => {
         <RichComposer
           placeholder="Type a message…"
           onSubmit={onSubmit}
-          fileMentionSearch={fileMentionSearch}
+          mentionWorkspaceId="workspace-1"
           onMentionFile={vi.fn()}
         />,
       );
@@ -1052,13 +1044,13 @@ describe("RichComposer", () => {
 
     it("does not submit while mention results are still loading", async () => {
       const onSubmit = vi.fn();
-      const fileMentionSearch = vi.fn(() => new Promise<FileMentionResult[]>(() => {}));
+      mocks.searchFiles.mockImplementation(() => new Promise<FileSearchResult[]>(() => {}));
 
       render(
         <RichComposer
           placeholder="Type a message…"
           onSubmit={onSubmit}
-          fileMentionSearch={fileMentionSearch}
+          mentionWorkspaceId="workspace-1"
           onMentionFile={vi.fn()}
         />,
       );
@@ -1075,11 +1067,9 @@ describe("RichComposer", () => {
     });
 
     it("shows the searching state while results are pending", async () => {
-      const fileMentionSearch = vi.fn(() => new Promise<FileMentionResult[]>(() => {}));
+      mocks.searchFiles.mockImplementation(() => new Promise<FileSearchResult[]>(() => {}));
 
-      render(
-        <RichComposer placeholder="Type a message…" fileMentionSearch={fileMentionSearch} onMentionFile={vi.fn()} />,
-      );
+      render(<RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={vi.fn()} />);
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });
       textbox.innerText = "@src";
@@ -1089,16 +1079,14 @@ describe("RichComposer", () => {
     });
 
     it("clears stale results while a new query is in flight", async () => {
-      const fileMentionSearch = vi.fn((query: string) => {
+      mocks.searchFiles.mockImplementation((query: string) => {
         if (query === "main") {
           return Promise.resolve([{ path: "src/renderer/main.tsx", highlightedPathIndexes: [] }]);
         }
-        return new Promise<FileMentionResult[]>(() => {});
+        return new Promise<FileSearchResult[]>(() => {});
       });
 
-      render(
-        <RichComposer placeholder="Type a message…" fileMentionSearch={fileMentionSearch} onMentionFile={vi.fn()} />,
-      );
+      render(<RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={vi.fn()} />);
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });
       textbox.innerText = "@main";
@@ -1114,15 +1102,11 @@ describe("RichComposer", () => {
     });
 
     it("wraps ArrowUp from the first result to the last", async () => {
-      const fileMentionSearch = vi.fn(mockFileMentionSearch);
+      mocks.searchFiles.mockImplementation(mockFileMentionSearch);
       const onMentionFile = vi.fn();
 
       render(
-        <RichComposer
-          placeholder="Type a message…"
-          fileMentionSearch={fileMentionSearch}
-          onMentionFile={onMentionFile}
-        />,
+        <RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={onMentionFile} />,
       );
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });
@@ -1137,15 +1121,11 @@ describe("RichComposer", () => {
     });
 
     it("clamps the selection when results shrink", async () => {
-      const fileMentionSearch = vi.fn(mockFileMentionSearch);
+      mocks.searchFiles.mockImplementation(mockFileMentionSearch);
       const onMentionFile = vi.fn();
 
       render(
-        <RichComposer
-          placeholder="Type a message…"
-          fileMentionSearch={fileMentionSearch}
-          onMentionFile={onMentionFile}
-        />,
+        <RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={onMentionFile} />,
       );
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });
@@ -1165,11 +1145,9 @@ describe("RichComposer", () => {
     });
 
     it("closes the mention menu when the @ token is removed", async () => {
-      const fileMentionSearch = vi.fn(mockFileMentionSearch);
+      mocks.searchFiles.mockImplementation(mockFileMentionSearch);
 
-      render(
-        <RichComposer placeholder="Type a message…" fileMentionSearch={fileMentionSearch} onMentionFile={vi.fn()} />,
-      );
+      render(<RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={vi.fn()} />);
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });
       textbox.innerText = "@main";
@@ -1183,15 +1161,11 @@ describe("RichComposer", () => {
     });
 
     it("inserts the mentioned file when a result is clicked", async () => {
-      const fileMentionSearch = vi.fn(mockFileMentionSearch);
+      mocks.searchFiles.mockImplementation(mockFileMentionSearch);
       const onMentionFile = vi.fn();
 
       render(
-        <RichComposer
-          placeholder="Type a message…"
-          fileMentionSearch={fileMentionSearch}
-          onMentionFile={onMentionFile}
-        />,
+        <RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={onMentionFile} />,
       );
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });
@@ -1205,17 +1179,13 @@ describe("RichComposer", () => {
     });
 
     it("inserts a folder mention with isDirectory true", async () => {
-      const fileMentionSearch = vi.fn(async () => [
+      mocks.searchFiles.mockImplementation(async () => [
         { path: "src/components", highlightedPathIndexes: [0, 1, 2], isDirectory: true },
       ]);
       const onMentionFile = vi.fn();
 
       render(
-        <RichComposer
-          placeholder="Type a message…"
-          fileMentionSearch={fileMentionSearch}
-          onMentionFile={onMentionFile}
-        />,
+        <RichComposer placeholder="Type a message…" mentionWorkspaceId="workspace-1" onMentionFile={onMentionFile} />,
       );
 
       const textbox = screen.getByRole("textbox", { name: "Type a message…" });

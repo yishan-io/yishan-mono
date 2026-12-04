@@ -8,9 +8,8 @@ import { TagsEditor } from "./TagsEditor";
 
 const createTag = vi.hoisted(() => vi.fn());
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../../hooks/useLocalTaskMutations", () => ({
-  useCreateLocalTaskTag: () => ({ mutateAsync: createTag }),
-  useUpdateLocalTaskTagColor: () => ({ mutateAsync: vi.fn() }),
+vi.mock("../../hooks/useLocalTaskMutation", () => ({
+  useLocalTaskMutation: () => ({ mutateAsync: createTag }),
 }));
 vi.mock("../../hooks/useLocalTaskMutationState", async () => {
   return (await import("../../hooks/taskHubHooks.testUtils")).mockLocalTaskMutationStateHooks;
@@ -37,9 +36,9 @@ function renderEditor(tagIds: string[]) {
   return { onTagIdsChange, onError };
 }
 
-function enterNewTag() {
+function enterNewTag(name = "New") {
   const input = screen.getByRole("textbox", { name: "localTask.fields.tags" });
-  fireEvent.change(input, { target: { value: "New" } });
+  fireEvent.change(input, { target: { value: name } });
   fireEvent.keyDown(input, { key: "Enter" });
 }
 
@@ -85,5 +84,55 @@ describe("TagsEditor", () => {
     enterNewTag();
     await waitFor(() => expect(onError).toHaveBeenCalledWith("catalog unavailable"));
     expect(onTagIdsChange).not.toHaveBeenCalled();
+  });
+
+  it("deselects a tag with the keyboard", async () => {
+    const { onTagIdsChange } = renderEditor(["tag-backend", "tag-frontend"]);
+    const input = screen.getByRole("textbox", { name: "localTask.fields.tags" });
+
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    await waitFor(() => expect(onTagIdsChange).toHaveBeenCalledWith(["tag-backend"]));
+  });
+
+  it("opens the color picker for a created tag, and keeps the name when creation fails", async () => {
+    renderEditor([]);
+    enterNewTag();
+    fireEvent.click(await screen.findByRole("button", { name: "localTask.tags.color.blue", hidden: true }));
+    await waitFor(() => expect(createTag).toHaveBeenLastCalledWith({ id: "new-New", color: "#3B82F6" }));
+    cleanup();
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    createTag.mockRejectedValue(new Error("offline"));
+    const { onError } = renderEditor([]);
+    enterNewTag();
+    await waitFor(() => expect(onError).toHaveBeenCalledWith("offline"));
+    expect(screen.getByDisplayValue("New")).toBeTruthy();
+  });
+
+  it.each([
+    ["blank", "  ", []],
+    ["too long", "a".repeat(33), []],
+    ["already listed", "Backend", []],
+    ["selected in another case", "backend", ["tag-backend"]],
+    ["over the tag limit", "New", Array.from({ length: 12 }, (_, index) => `tag-${index}`)],
+  ])("does not create a tag that is %s", (_name, name, tagIds) => {
+    renderEditor(tagIds);
+    enterNewTag(name);
+    expect(createTag).not.toHaveBeenCalled();
+  });
+
+  it("creates a trimmed, NFC-normalized tag at the length limit", async () => {
+    renderEditor([]);
+    enterNewTag(`  e\u0301${"🧪".repeat(31)}  `);
+    await waitFor(() => expect(createTag).toHaveBeenCalledWith(`é${"🧪".repeat(31)}`));
+  });
+
+  it("selects an existing tag the daemon answers with only once", async () => {
+    createTag.mockResolvedValue(backend);
+    const { onTagIdsChange } = renderEditor(["tag-backend"]);
+    enterNewTag("Back end");
+    await waitFor(() => expect(onTagIdsChange).toHaveBeenCalledWith(["tag-backend"]));
   });
 });

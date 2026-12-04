@@ -1,8 +1,9 @@
-import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import { RecentAgentSessions } from "./RecentAgentSessions";
@@ -11,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   fetchSessionHistory: vi.fn(),
 }));
 
-vi.mock("@renderer/rpc", () => mockDaemonCalls(() => ({ "pi.listSessions": mocks.fetchSessionHistory })));
+vi.mock("@renderer/transport/daemon", () => mockDaemonCalls(() => ({ "pi.listSessions": mocks.fetchSessionHistory })));
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -20,7 +21,7 @@ vi.mock("react-i18next", () => ({
         ({
           "launch.recent.title": "Recent agent sessions",
           "launch.recent.defaultTitle": "Agent Chat",
-          "launch.recent.now": "now",
+          "common.time.now": "now",
         }) as Record<string, string>
       )[key] ?? key,
   }),
@@ -38,7 +39,7 @@ describe("RecentAgentSessions", () => {
       { sessionId: "history-1", timestamp: new Date().toISOString(), previewText: "Review the implementation" },
     ]);
 
-    render(<RecentAgentSessions workspaceId="workspace-1" cwd="/tmp/project" />);
+    renderWithQueryClient(<RecentAgentSessions workspaceId="workspace-1" cwd="/tmp/project" />);
 
     fireEvent.click(await screen.findByRole("button", { name: /Review the implementation/ }));
 
@@ -49,7 +50,7 @@ describe("RecentAgentSessions", () => {
       cwd: "/tmp/project",
       view: "full",
       status: "live",
-      reveal: true,
+      shouldSelect: true,
     });
     // A history session resumes; it is not a fresh chat.
     expect(agentSessionStore.getState().sessions["history-1"]?.fresh).toBeUndefined();

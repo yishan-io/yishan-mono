@@ -3,14 +3,13 @@
 import { Box } from "@mui/material";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { MAX_LOCAL_TASK_TAG_CODE_POINTS } from "../../domains/local-task/localTaskTags";
 import { TaskTags } from "./TaskTags";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 describe("TaskTags", () => {
   it("shows full compact labels and excludes the overflow count from tag styling", () => {
-    const maximumLengthTag = "a".repeat(MAX_LOCAL_TASK_TAG_CODE_POINTS);
+    const maximumLengthTag = "a".repeat(32);
     render(
       <Box sx={{ width: 80 }}>
         <TaskTags

@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
 
-import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
-import { projectStore } from "@renderer/domains/workspace/state/projectStore";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FileManagerView } from "./FileManagerView";
@@ -87,11 +85,9 @@ const mocks = vi.hoisted(() => {
   const readExternalClipboardSourcePaths = vi.fn();
   const copyFiles = vi.fn();
   const writeFileBase64 = vi.fn();
-  const listGitChanges = vi.fn();
   const subscribeWorkspaceGitChanged = vi.fn<(listener: unknown) => () => void>(() => () => {});
   const openTab = vi.fn();
   const closeTab = vi.fn();
-  const setLastUsedExternalAppId = vi.fn();
   const repoFileTreePropsRef: { current: Record<string, unknown> | null } = {
     current: null,
   };
@@ -101,28 +97,19 @@ const mocks = vi.hoisted(() => {
       selectedWorkspaceId: string;
       selectedProjectId?: string;
       workspaces: Array<{ id: string; localPath: string }>;
-      fileTreeRefreshVersion: number;
-      fileTreeChangedRelativePathsByWorktreePath: Record<string, string[]>;
-      gitRefreshVersionByWorktreePath: Record<string, number>;
       selectedTabId: string;
       tabs: Array<Record<string, unknown>>;
       openTab: typeof openTab;
       closeTab: typeof closeTab;
-      setLastUsedExternalAppId: typeof setLastUsedExternalAppId;
-      lastUsedExternalAppId?: string;
     };
   } = {
     current: {
       selectedWorkspaceId: "workspace-1",
       workspaces: [{ id: "workspace-1", localPath: "/tmp/repo" }],
-      fileTreeRefreshVersion: 0,
-      fileTreeChangedRelativePathsByWorktreePath: {},
-      gitRefreshVersionByWorktreePath: {},
       selectedTabId: "",
       tabs: [],
       openTab,
       closeTab,
-      setLastUsedExternalAppId,
     },
   };
 
@@ -156,11 +143,9 @@ const mocks = vi.hoisted(() => {
     readExternalClipboardSourcePaths,
     copyFiles,
     writeFileBase64,
-    listGitChanges,
     subscribeWorkspaceGitChanged,
     openTab,
     closeTab,
-    setLastUsedExternalAppId,
     repoFileTreePropsRef,
     stateRef,
     workspaceStore,
@@ -168,8 +153,8 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/bridge")>()),
   getDesktopHostBridge: () => ({
     apps: {
       openEntry: (input: unknown) => mocks.openEntryInExternalApp(input),
@@ -185,8 +170,8 @@ vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   }),
 }));
 
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "file.search": (input: { workspaceId: string; query: string }) => mocks.searchFiles(input),
     "file.read": (input: unknown) => mocks.readFile(input),
@@ -197,54 +182,20 @@ vi.mock("@renderer/rpc", async () => {
   });
 });
 
-vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/domains/files/daemon/daemonFileClient")>()),
+vi.mock("@renderer/domains/files/queries/listFiles", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/files/queries/listFiles")>()),
   listFiles: (input: unknown) => mocks.listFiles(input),
   listFilesBatch: (input: ListFilesBatchInput) => mocks.listFilesBatch(input),
 }));
 
-vi.mock("@renderer/domains/git/commands/gitCommands", () => ({
-  listGitChanges: (...args: unknown[]) => mocks.listGitChanges(...args),
-  listGitBranches: vi.fn(),
-  getGitAuthorName: vi.fn(),
-}));
-
-vi.mock("@renderer/domains/workspace", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
-  return {
-    ...actual,
-    get setLastUsedExternalAppId() {
-      return mocks.setLastUsedExternalAppId;
-    },
-  };
-});
-
-vi.mock("@renderer/domains/workspace/state/workspaceLookups", async () =>
-  (await import("@renderer/domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+vi.mock("@renderer/domains/workspace/queries/workspaceLookups", async () =>
+  (await import("@renderer/domains/workspace/queries/lookupsMock.testUtils")).createWorkspaceLookupsMock(
     () => mocks.workspaceStore.getState().workspaces as never,
   ),
 );
-vi.mock("@renderer/domains/workspace/state/projectStore", () => {
-  const projectStore = (
-    selector: (state: { lastUsedExternalAppId?: string; setLastUsedExternalAppId: (id: string) => void }) => unknown,
-  ) =>
-    selector({
-      lastUsedExternalAppId: mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
-      setLastUsedExternalAppId: mocks.setLastUsedExternalAppId,
-    });
-  (
-    projectStore as unknown as {
-      getState: () => { lastUsedExternalAppId?: string; setLastUsedExternalAppId: (id: string) => void };
-    }
-  ).getState = () => ({
-    lastUsedExternalAppId: mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
-    setLastUsedExternalAppId: mocks.setLastUsedExternalAppId,
-  });
-  return { projectStore };
-});
 
-vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
-  workspaceSelectionStore: mocks.navStore,
+vi.mock("@renderer/domains/workspace/state/workspaceStore", () => ({
+  workspaceStore: mocks.navStore,
 }));
 
 vi.mock("@renderer/platform/platform", () => ({
@@ -393,11 +344,6 @@ function createDeferred<T>() {
 describe("FileManagerView external clipboard paste", () => {
   beforeEach(() => {
     mocks.subscribeWorkspaceGitChanged.mockImplementation(() => () => {});
-    mocks.listGitChanges.mockResolvedValue({
-      unstaged: [],
-      staged: [],
-      untracked: [],
-    });
     mocks.readExternalClipboardSourcePaths.mockResolvedValue({
       kind: "empty",
       sourcePaths: [],
@@ -408,7 +354,7 @@ describe("FileManagerView external clipboard paste", () => {
       files: asEntries(["src/a.ts", "docs/"]),
     });
     mocks.copyFiles.mockResolvedValue({ ok: true, copiedPaths: [] });
-    mocks.writeFileBase64.mockResolvedValue({ ok: true });
+    mocks.writeFileBase64.mockResolvedValue({ ok: true, writtenPath: "/tmp/repo/pasted-1.png" });
   });
 
   afterEach(() => {
@@ -430,7 +376,7 @@ describe("FileManagerView external clipboard paste", () => {
       },
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -464,7 +410,7 @@ describe("FileManagerView external clipboard paste", () => {
       },
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -495,7 +441,7 @@ describe("FileManagerView external clipboard paste", () => {
       },
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -505,7 +451,7 @@ describe("FileManagerView external clipboard paste", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("file-operation-error")).toBeTruthy();
-      expect(screen.getByText("files.operations.failed")).toBeTruthy();
+      expect(screen.getByText("Not allowed")).toBeTruthy();
       expect(mocks.copyFiles).not.toHaveBeenCalled();
       expect(mocks.writeFileBase64).not.toHaveBeenCalled();
     });
@@ -527,17 +473,13 @@ describe("FileManagerView external clipboard paste", () => {
         strategy: "test-native",
       });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
     });
 
-    const initialOnPasteEntries = getFileTreeProps().onPasteEntries;
     await getFileTreeProps().onCopyEntry?.("src/a.ts");
-    await waitFor(() => {
-      expect(getFileTreeProps().onPasteEntries).not.toBe(initialOnPasteEntries);
-    });
     await getFileTreeProps().onPasteEntries?.("");
 
     await waitFor(() => {
@@ -557,17 +499,13 @@ describe("FileManagerView external clipboard paste", () => {
       strategy: "test-native",
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
     });
 
-    const initialOnPasteEntries = getFileTreeProps().onPasteEntries;
     await getFileTreeProps().onCopyEntry?.("src/a.ts");
-    await waitFor(() => {
-      expect(getFileTreeProps().onPasteEntries).not.toBe(initialOnPasteEntries);
-    });
     await getFileTreeProps().onPasteEntries?.("");
 
     await waitFor(() => {
@@ -586,7 +524,7 @@ describe("FileManagerView external clipboard paste", () => {
       strategy: "test",
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -614,7 +552,7 @@ describe("FileManagerView external clipboard paste", () => {
         }),
     );
 
-    await getFileTreeProps().onCopyEntry?.("cover.png");
+    void getFileTreeProps().onCopyEntry?.("cover.png");
     await waitFor(() => {
       expect(getFileTreeProps()).toMatchObject({
         canPasteEntries: true,
@@ -650,17 +588,13 @@ describe("FileManagerView external clipboard paste", () => {
       strategy: "test-native",
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
     });
 
-    const initialOnPasteEntries = getFileTreeProps().onPasteEntries;
     await getFileTreeProps().onCutEntry?.("src/a.ts");
-    await waitFor(() => {
-      expect(getFileTreeProps().onPasteEntries).not.toBe(initialOnPasteEntries);
-    });
     await getFileTreeProps().onPasteEntries?.("docs");
 
     await waitFor(() => {
@@ -676,7 +610,7 @@ describe("FileManagerView external clipboard paste", () => {
     let hasPastedEntry = false;
     mocks.copyFiles.mockImplementation(async () => {
       hasPastedEntry = true;
-      return { ok: true, copiedPaths: [] };
+      return { ok: true, copiedPaths: ["/tmp/repo/src/a-1.ts"] };
     });
     mocks.listFiles.mockImplementation(async (params: { relativePath?: string; recursive?: boolean }) => {
       if (params.relativePath === "src") {
@@ -694,17 +628,13 @@ describe("FileManagerView external clipboard paste", () => {
       };
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
     });
 
-    const initialOnPasteEntries = getFileTreeProps().onPasteEntries;
     await getFileTreeProps().onCopyEntry?.("src/a.ts");
-    await waitFor(() => {
-      expect(getFileTreeProps().onPasteEntries).not.toBe(initialOnPasteEntries);
-    });
 
     await getFileTreeProps().onPasteEntries?.("src");
 
@@ -730,7 +660,7 @@ describe("FileManagerView external clipboard paste", () => {
       },
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -761,7 +691,7 @@ describe("FileManagerView external clipboard paste", () => {
     });
     mocks.copyFiles.mockImplementationOnce(() => firstImport).mockResolvedValue({ ok: true, copiedPaths: [] });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();

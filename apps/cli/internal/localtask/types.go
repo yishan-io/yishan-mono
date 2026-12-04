@@ -294,7 +294,6 @@ type WorkspaceDisplayStatus string
 const (
 	WorkspaceDisplayStatusProvisioning WorkspaceDisplayStatus = "provisioning"
 	WorkspaceDisplayStatusActive       WorkspaceDisplayStatus = "active"
-	WorkspaceDisplayStatusClosing      WorkspaceDisplayStatus = "closing"
 	WorkspaceDisplayStatusClosed       WorkspaceDisplayStatus = "closed"
 )
 

@@ -1,11 +1,13 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"testing"
 
 	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/workspace"
 )
 
 func openCleanupStoreTestDB(t *testing.T) *sql.DB {
@@ -180,5 +182,71 @@ func TestCleanups_ClaimAgentSummaryIsAtomicAndPersistent(t *testing.T) {
 	}
 	if claimed {
 		t.Fatal("reloaded cleanup claimed summary twice")
+	}
+}
+
+func TestCleanups_AcceptCloseClosesWorkspaceAndQueuesCleanup(t *testing.T) {
+	ctx := context.Background()
+	database := openCleanupStoreTestDB(t)
+	cleanups, workspaces := NewCleanups(database), NewWorkspaces(database)
+	if err := workspaces.Create(ctx, &workspace.Record{
+		ID: "ws", NodeID: "node-1", Kind: workspace.KindWorktree, Status: workspace.StatusActive, LocalPath: "/tmp/ws",
+	}); err != nil {
+		t.Fatalf("create workspace: %v", err)
+	}
+
+	if err := cleanups.AcceptClose(
+		ctx,
+		PendingCleanup{WorkspaceID: "ws", Path: "/tmp/ws", PostHook: "hook"},
+	); err != nil {
+		t.Fatalf("accept close: %v", err)
+	}
+	assertCloseState(t, cleanups, workspaces, workspace.StatusClosed, 1)
+
+	if err := cleanups.ClearPostHook(ctx, "ws"); err != nil {
+		t.Fatalf("clear post hook: %v", err)
+	}
+	if items, err := cleanups.List(); err != nil || items[0].PostHook != "" {
+		t.Fatalf("post hook still queued: %+v, %v", items, err)
+	}
+
+	if err := cleanups.Remove("ws"); err != nil {
+		t.Fatalf("remove cleanup: %v", err)
+	}
+	assertCloseState(t, cleanups, workspaces, workspace.StatusClosed, 0)
+}
+
+func TestCleanups_FailedAcceptLeavesNothingQueued(t *testing.T) {
+	ctx := context.Background()
+	database := openCleanupStoreTestDB(t)
+	cleanups := NewCleanups(database)
+	if _, err := database.Exec(`CREATE TRIGGER block_close BEFORE UPDATE ON workspaces
+		BEGIN SELECT RAISE(ABORT, 'blocked'); END`); err != nil {
+		t.Fatalf("create trigger: %v", err)
+	}
+	workspaces := NewWorkspaces(database)
+	if err := workspaces.Create(ctx, &workspace.Record{
+		ID: "ws", NodeID: "node-1", Kind: workspace.KindWorktree, Status: workspace.StatusActive, LocalPath: "/tmp/ws",
+	}); err != nil {
+		t.Fatalf("create workspace: %v", err)
+	}
+
+	if err := cleanups.AcceptClose(ctx, PendingCleanup{WorkspaceID: "ws", Path: "/tmp/ws"}); err == nil {
+		t.Fatal("accept close succeeded")
+	}
+	assertCloseState(t, cleanups, workspaces, workspace.StatusActive, 0)
+}
+
+func assertCloseState(
+	t *testing.T, cleanups *Cleanups, workspaces *Workspaces, status workspace.Status, queued int,
+) {
+	t.Helper()
+	row, err := workspaces.Get(context.Background(), "ws")
+	if err != nil || row.Status != status {
+		t.Fatalf("workspace status = %q, %v, want %q", row.Status, err, status)
+	}
+	items, err := cleanups.List()
+	if err != nil || len(items) != queued {
+		t.Fatalf("queued cleanups = %+v, %v, want %d", items, err, queued)
 	}
 }

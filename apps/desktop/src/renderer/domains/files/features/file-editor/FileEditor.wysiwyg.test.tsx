@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 
+import { themePreference } from "@renderer/domains/preferences";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { createElement, forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { displaySettingsStore } from "../../../../domains/preferences/state/displaySettingsStore";
-import { editorSettingsStore } from "../../../../domains/preferences/state/editorSettingsStore";
 import { i18n, initI18n } from "../../../../i18n";
-import { renderWithAppTheme } from "../../../../testUtils/renderWithAppTheme";
 import { FileEditor } from "./FileEditor";
 
-// Stub useMediaQuery so AppThemePreferenceProvider resolves themeMode
+// Stub useMediaQuery so useThemePreference resolves themeMode
 // deterministically. Default: no dark preference → system resolves to "light".
 vi.mock("@mui/material", async () => {
   const actual = await vi.importActual("@mui/material");
@@ -126,7 +126,7 @@ vi.mock("./monaco/monacoSetup", () => ({
   },
 }));
 
-vi.mock("../../editorLanguage", () => ({
+vi.mock("./monaco/editorLanguage", () => ({
   getLanguageId: (path: string) => {
     if (path.endsWith(".unknown")) return null;
     if (path.endsWith(".ts")) return "typescript";
@@ -134,13 +134,7 @@ vi.mock("../../editorLanguage", () => ({
     if (path.endsWith(".md") || path.endsWith(".mdx")) return "markdown";
     return "plaintext";
   },
-  isMarkdownFile: (path: string) => {
-    return path.endsWith(".md") || path.endsWith(".mdx");
-  },
-  isExcalidrawFile: (path: string) => path.endsWith(".excalidraw"),
 }));
-
-vi.mock("../../../../domains/git/commands/gitCommands", () => ({}));
 
 const capturedExcalidrawProps: { current: Record<string, unknown> } = { current: {} };
 vi.mock("./excalidraw/ExcalidrawFileEditor", () => ({
@@ -197,8 +191,8 @@ afterEach(() => {
   mockEditorState.setThemeCalls = [];
   vi.unstubAllGlobals();
   vi.clearAllMocks();
-  // Reset layout store to defaults between tests
-  displaySettingsStore.setState({ themePreference: "system" });
+  // Reset the theme between tests
+  seedPreference(themePreference);
 });
 
 describe("FileEditor WYSIWYG (markdown always uses the Vditor editor)", () => {

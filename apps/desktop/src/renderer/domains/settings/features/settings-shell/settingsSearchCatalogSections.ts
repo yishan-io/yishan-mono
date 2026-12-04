@@ -1,4 +1,6 @@
-import { NOTIFICATION_SETTINGS_SEARCH_ITEMS } from "@renderer/domains/notification";
+import { NOTIFICATION_SETTINGS } from "@renderer/domains/notification";
+import { AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "@renderer/ui/agent/agentIconPresentation";
+import { AGENT_KINDS } from "@yishan-io/core";
 import {
   BiBell,
   BiBot,
@@ -256,10 +258,14 @@ export const CLI_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.agents.inUse",
     ],
   },
-  // Agent-kind search entries load lazily from settingsSearchCatalogAgent
-  // (desktop7 Phase 22): the Settings index must not evaluate the Agent index
-  // at module-load time (Agent features import the Settings index back, and
-  // the re-entrancy cycle breaks mocked test graphs).
+  ...AGENT_KINDS.filter((agentKind) => agentKind !== "pi").map((agentKind) => ({
+    id: `cli-agent-${agentKind}`,
+    tab: "cli" as const,
+    icon: BiBot,
+    labelKey: AGENT_SETTINGS_LABEL_KEY_BY_KIND[agentKind],
+    sectionLabelKey: "settings.items.cli",
+    keywordKeys: ["settings.agents.inUse", "settings.agents.status.detected", "settings.agents.status.notDetected"],
+  })),
 ];
 export const PROVIDERS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
@@ -308,17 +314,15 @@ export const GIT_WORKSPACE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   },
 ];
 
-export const NOTIFICATION_SEARCH_ITEMS: SettingsSearchCatalogItem[] = NOTIFICATION_SETTINGS_SEARCH_ITEMS.map(
-  (item) => ({
-    id: `notification-item-${item.id}`,
-    tab: "notifications",
-    icon: BiBell,
-    labelKey: item.labelKey,
-    sectionLabelKey: "settings.items.notifications",
-    keywordKeys: item.keywordKeys,
-    focusItemId: item.id,
-  }),
-);
+export const NOTIFICATION_SEARCH_ITEMS: SettingsSearchCatalogItem[] = NOTIFICATION_SETTINGS.map((item) => ({
+  id: `notification-item-${item.id}`,
+  tab: "notifications",
+  icon: BiBell,
+  labelKey: item.labelKey,
+  sectionLabelKey: "settings.items.notifications",
+  keywordKeys: item.keywordKeys,
+  focusItemId: item.id,
+}));
 
 export const LOCAL_TAGS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {

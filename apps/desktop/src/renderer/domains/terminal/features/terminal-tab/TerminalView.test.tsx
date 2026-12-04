@@ -1,45 +1,30 @@
 // @vitest-environment jsdom
 
 import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  __resetTerminalRuntimeRegistryForTests,
-  attachTerminalRuntime,
-  detachTerminalRuntime,
-  ensureTerminalRuntime,
-  forceFitTerminalRuntimes,
-  getTerminalRuntime,
-  recoverAttachedTerminalRuntime,
-} from "../../../../domains/terminal/runtime/terminalRuntimeRegistry";
-import { __resetTerminalSessionServiceForTests } from "../../../../domains/terminal/runtime/terminalSessionService";
+import { getTerminal, resetTerminalsForTests } from "../../runtime/terminals";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalView } from "./TerminalView";
 
-type TerminalOutputEvent =
-  | { type: "output"; sessionId: string; chunk: string | Uint8Array; nextIndex: number }
-  | { type: "exit"; sessionId: string; exitCode: number | null; signalCode: string | number | null };
+type Handlers = { onHistory: (history: Uint8Array) => void; onOutput: (chunk: Uint8Array) => void; onExit: () => void };
+
+const bytes = (text: string) => new TextEncoder().encode(text);
 
 const mocked = vi.hoisted(() => {
-  const subscriptions = new Map<string, { onData: (event: TerminalOutputEvent) => void }>();
+  const subscriptions = new Map<string, Handlers>();
   const createTerminalSession = vi.fn();
   const listTerminalSessions = vi.fn().mockResolvedValue([]);
-  const readTerminalOutput = vi.fn();
   const resizeTerminal = vi.fn();
-  const subscribeTerminalOutput = vi.fn(
-    async (input: {
-      sessionId: string;
-      onData: (event: TerminalOutputEvent) => void;
-    }) => {
-      subscriptions.set(input.sessionId, { onData: input.onData });
-      return {
-        unsubscribe: () => {
-          subscriptions.delete(input.sessionId);
-        },
-      };
-    },
-  );
+  const subscribeTerminalOutput = vi.fn(async (sessionId: string, handlers: Handlers) => {
+    subscriptions.set(sessionId, handlers);
+    handlers.onHistory(new Uint8Array());
+    const unsubscribe = () => {
+      subscriptions.delete(sessionId);
+    };
+    return { stopListening: unsubscribe, unsubscribe };
+  });
   const writeTerminalInput = vi.fn().mockResolvedValue(undefined);
   const xtermFocus = vi.fn();
   const xtermClear = vi.fn();
@@ -50,6 +35,7 @@ const mocked = vi.hoisted(() => {
     callback?.();
   });
   const fitTerminal = vi.fn();
+  const startWebgl = vi.fn((_terminal: unknown, _onReload: () => void) => () => undefined);
   const selectTab = vi.fn();
   const searchAddon = {
     findNext: vi.fn(),
@@ -70,7 +56,6 @@ const mocked = vi.hoisted(() => {
   return {
     createTerminalSession,
     listTerminalSessions,
-    readTerminalOutput,
     resizeTerminal,
     subscribeTerminalOutput,
     writeTerminalInput,
@@ -81,6 +66,7 @@ const mocked = vi.hoisted(() => {
     xtermRefresh,
     xtermWrite,
     fitTerminal,
+    startWebgl,
     selectTab,
     searchAddon,
     loadTerminalAddons,
@@ -95,8 +81,11 @@ const mocked = vi.hoisted(() => {
     emitTerminalTitle: (title: string, terminalIndex = terminalTitleHandlers.length - 1) => {
       terminalTitleHandlers[terminalIndex]?.(title);
     },
-    emitTerminalEvent: (sessionId: string, event: TerminalOutputEvent) => {
-      subscriptions.get(sessionId)?.onData(event);
+    emitOutput: (sessionId: string, chunk: Uint8Array) => {
+      subscriptions.get(sessionId)?.onOutput(chunk);
+    },
+    emitExit: (sessionId: string) => {
+      subscriptions.get(sessionId)?.onExit();
     },
     addTerminalDataHandler: (handler: (data: string) => void) => {
       terminalDataHandlers.push(handler);
@@ -119,25 +108,21 @@ const mocked = vi.hoisted(() => {
   };
 });
 
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "terminal.start": mocked.createTerminalSession,
     "terminal.listSessions": mocked.listTerminalSessions,
   });
 });
 
-vi.mock("../../../../domains/terminal/daemon/daemonTerminalClient", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../../domains/terminal/daemon/daemonTerminalClient")>();
-  const closeSession = vi.fn().mockResolvedValue(undefined);
+vi.mock("../../runtime/sessionStream", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../runtime/sessionStream")>();
   return {
     ...actual,
-    readTerminalOutput: mocked.readTerminalOutput,
     resizeTerminal: mocked.resizeTerminal,
-    subscribeTerminalOutput: (input: { sessionId: string }, handlers: object) =>
-      mocked.subscribeTerminalOutput({ sessionId: input.sessionId, ...handlers } as never),
+    subscribeTerminalOutput: mocked.subscribeTerminalOutput,
     writeTerminalInput: mocked.writeTerminalInput,
-    closeDaemonTerminalSession: closeSession,
   };
 });
 
@@ -200,6 +185,7 @@ vi.mock("@xterm/xterm", () => {
         },
       };
     }
+    onResize() {}
     onTitleChange(handler: (title: string) => void) {
       this.onTitleChangeHandlerIndex = mocked.addTerminalTitleHandler(handler);
       return {
@@ -217,16 +203,16 @@ vi.mock("@xterm/xterm", () => {
   };
 });
 
-vi.mock("../../../../domains/terminal/runtime/terminalAddons", () => ({
+vi.mock("../../runtime/addons", () => ({
   loadTerminalAddons: mocked.loadTerminalAddons,
+  startWebgl: mocked.startWebgl,
   createTerminalLinkHandler: () => ({ activate: () => undefined }),
 }));
 
 afterEach(() => {
   cleanup();
   terminalSessionStore.setState(initialSessionState, true);
-  __resetTerminalRuntimeRegistryForTests();
-  __resetTerminalSessionServiceForTests();
+  resetTerminalsForTests();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   mocked.setTerminalCustomKeyEventHandler(undefined);
@@ -278,6 +264,12 @@ function createDomRect(width: number, height: number): DOMRect {
   } as DOMRect;
 }
 
+function getHostElement(): HTMLElement {
+  const host = document.querySelector<HTMLElement>(".terminal-host");
+  if (!host) throw new Error("expected a terminal host");
+  return host;
+}
+
 const initialSessionState = terminalSessionStore.getState();
 
 /** Seeds the workspace and the terminal sessions the view renders; defaults to one session. */
@@ -315,13 +307,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
@@ -335,7 +320,7 @@ describe("TerminalView", () => {
       expect(mocked.createTerminalSession).toHaveBeenCalled();
     });
 
-    const hostElement = getTerminalRuntime("terminal-tab-1")?.hostElement;
+    const hostElement = document.querySelector(".terminal-host");
     expect(hostElement).toBeTruthy();
     if (!hostElement) {
       throw new Error("Expected terminal host element");
@@ -351,13 +336,6 @@ describe("TerminalView", () => {
       sessionId: "session-1",
       cols: 120,
       rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
     });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
@@ -376,12 +354,7 @@ describe("TerminalView", () => {
       expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
     });
 
-    mocked.emitTerminalEvent("session-1", {
-      type: "exit",
-      sessionId: "session-1",
-      exitCode: 0,
-      signalCode: null,
-    });
+    mocked.emitExit("session-1");
 
     expect(terminalSessionStore.getState().sessions["terminal-tab-1"]).toBeUndefined();
   });
@@ -392,13 +365,6 @@ describe("TerminalView", () => {
       sessionId: "session-2",
       cols: 120,
       rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
     });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
@@ -417,13 +383,6 @@ describe("TerminalView", () => {
   it("marks the session viewed while mounted in a focused visible window", () => {
     seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({ sessionId: "session-viewed", cols: 120, rows: 30 });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
     stubTerminalBrowserApis();
     const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
@@ -454,13 +413,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
@@ -475,47 +427,12 @@ describe("TerminalView", () => {
     expect(sessionTitle("terminal-tab-1")).toBe("git status");
   });
 
-  it("strips terminal control sequences from xterm titles", async () => {
-    seedTerminalSessions();
-    mocked.createTerminalSession.mockResolvedValueOnce({
-      sessionId: "session-escaped-title",
-      cols: 120,
-      rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
-    mocked.resizeTerminal.mockResolvedValue(undefined);
-
-    stubTerminalBrowserApis();
-
-    render(<TerminalView tabId="terminal-tab-1" />);
-    await waitFor(() => {
-      expect(mocked.createTerminalSession).toHaveBeenCalled();
-    });
-
-    mocked.emitTerminalTitle("\u001b[31mpnpm test\u001b[0m\u0007");
-
-    expect(sessionTitle("terminal-tab-1")).toBe("pnpm test");
-  });
-
   it("uses workspace directory title until xterm provides a title", async () => {
     seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-default-title",
       cols: 120,
       rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
     });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
@@ -537,13 +454,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
@@ -553,130 +463,16 @@ describe("TerminalView", () => {
       expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
     });
 
-    mocked.emitTerminalEvent("session-osc-title", {
-      type: "output",
-      sessionId: "session-osc-title",
-      chunk: "\u001b]0;zhex@mac:/Users/zhex/code/work/vestin/yishan\u0007",
-      nextIndex: 1,
-    });
+    mocked.emitOutput("session-osc-title", bytes("\u001b]0;zhex@mac:/Users/zhex/code/work/vestin/yishan\u0007"));
 
     expect(sessionTitle("terminal-tab-1")).not.toBe("yishan");
   });
 
-  it("drains queued live terminal output chunks without frame gaps", async () => {
-    seedTerminalSessions();
-    mocked.createTerminalSession.mockResolvedValueOnce({
-      sessionId: "session-output",
-      cols: 120,
-      rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
-    mocked.resizeTerminal.mockResolvedValue(undefined);
-
-    const animationFrames = stubAsyncTerminalBrowserApis();
-
-    render(<TerminalView tabId="terminal-tab-1" />);
-    while (animationFrames.length > 0) {
-      animationFrames.shift()?.(0);
-    }
-    await waitFor(() => {
-      expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
-    });
-    mocked.xtermWrite.mockClear();
-
-    mocked.emitTerminalEvent("session-output", {
-      type: "output",
-      sessionId: "session-output",
-      chunk: "hel",
-      nextIndex: 1,
-    });
-    mocked.emitTerminalEvent("session-output", {
-      type: "output",
-      sessionId: "session-output",
-      chunk: "lo",
-      nextIndex: 2,
-    });
-
-    while (animationFrames.length > 0) {
-      animationFrames.shift()?.(0);
-    }
-
-    expect(mocked.xtermWrite).toHaveBeenCalledTimes(2);
-    expect(mocked.xtermWrite).toHaveBeenNthCalledWith(1, "hel", expect.any(Function));
-    expect(mocked.xtermWrite).toHaveBeenNthCalledWith(2, "lo", expect.any(Function));
-    expect(animationFrames).toHaveLength(0);
-    expect(mocked.xtermClearTextureAtlas).not.toHaveBeenCalled();
-  });
-
-  it("flushes output queued while xterm write is in flight immediately after completion", async () => {
-    seedTerminalSessions();
-    mocked.createTerminalSession.mockResolvedValueOnce({
-      sessionId: "session-output-queued",
-      cols: 120,
-      rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
-    mocked.resizeTerminal.mockResolvedValue(undefined);
-
-    const animationFrames = stubAsyncTerminalBrowserApis();
-    let completeFirstWrite: (() => void) | undefined;
-    mocked.xtermWrite.mockImplementationOnce((_chunk, callback) => {
-      completeFirstWrite = callback;
-    });
-
-    render(<TerminalView tabId="terminal-tab-1" />);
-    while (animationFrames.length > 0) {
-      animationFrames.shift()?.(0);
-    }
-    await waitFor(() => {
-      expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
-    });
-    mocked.xtermWrite.mockClear();
-
-    mocked.emitTerminalEvent("session-output-queued", {
-      type: "output",
-      sessionId: "session-output-queued",
-      chunk: "h",
-      nextIndex: 1,
-    });
-    mocked.emitTerminalEvent("session-output-queued", {
-      type: "output",
-      sessionId: "session-output-queued",
-      chunk: "i",
-      nextIndex: 2,
-    });
-
-    expect(mocked.xtermWrite).toHaveBeenCalledTimes(1);
-    expect(mocked.xtermWrite).toHaveBeenNthCalledWith(1, "h", expect.any(Function));
-
-    completeFirstWrite?.();
-
-    expect(mocked.xtermWrite).toHaveBeenCalledTimes(2);
-    expect(mocked.xtermWrite).toHaveBeenNthCalledWith(2, "i", expect.any(Function));
-    expect(animationFrames).toHaveLength(0);
-    expect(mocked.xtermClearTextureAtlas).not.toHaveBeenCalled();
-  });
-
-  it("truncates long command titles and keeps terminal tabs independent", async () => {
+  it("keeps the titles of terminal tabs independent", async () => {
     seedTerminalSessions([{ id: "terminal-tab-1" }, { id: "terminal-tab-2" }]);
     mocked.createTerminalSession
       .mockResolvedValueOnce({ sessionId: "session-title-1", cols: 120, rows: 30 })
       .mockResolvedValueOnce({ sessionId: "session-title-2", cols: 120, rows: 30 });
-    mocked.readTerminalOutput
-      .mockResolvedValueOnce({ nextIndex: 0, output: "", exited: false, exitCode: null, signalCode: null })
-      .mockResolvedValueOnce({ nextIndex: 0, output: "", exited: false, exitCode: null, signalCode: null });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
@@ -694,7 +490,7 @@ describe("TerminalView", () => {
     mocked.emitTerminalTitle("pnpm test --filter apps/desktop -- --runInBand", 0);
     mocked.emitTerminalTitle("bun lint", 1);
 
-    expect(sessionTitle("terminal-tab-1")).toBe("pnpm test --filter apps/desktop…");
+    expect(sessionTitle("terminal-tab-1")).toBe("pnpm test --filter apps/desktop -- --runInBand");
     expect(sessionTitle("terminal-tab-2")).toBe("bun lint");
   });
 
@@ -706,13 +502,6 @@ describe("TerminalView", () => {
       resolveCreate = resolve;
     });
     mocked.createTerminalSession.mockReturnValueOnce(createPromise);
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: true,
-      exitCode: 0,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     class MockResizeObserver {
@@ -739,6 +528,58 @@ describe("TerminalView", () => {
     expect(terminalSessionStore.getState().sessions["terminal-tab-1"]).toBeDefined();
   });
 
+  it("shows the same terminal after the view was gone, with the output that came meanwhile", async () => {
+    seedTerminalSessions();
+    mocked.createTerminalSession.mockResolvedValueOnce({ sessionId: "session-remount", cols: 120, rows: 30 });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
+    stubTerminalBrowserApis();
+
+    const view = render(<TerminalView tabId="terminal-tab-1" />);
+    await waitFor(() => {
+      expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
+    });
+    const host = getHostElement();
+    view.unmount();
+    expect(document.querySelector(".terminal-host")).toBeNull();
+    mocked.emitOutput("session-remount", bytes("meanwhile"));
+    expect(mocked.xtermWrite).toHaveBeenCalledWith(bytes("meanwhile"), expect.any(Function));
+
+    render(<TerminalView tabId="terminal-tab-1" />);
+
+    expect(getHostElement()).toBe(host);
+    expect(mocked.createTerminalSession).toHaveBeenCalledOnce();
+    expect(mocked.subscribeTerminalOutput).toHaveBeenCalledOnce();
+  });
+
+  it("pastes the paths of dropped files", async () => {
+    seedTerminalSessions();
+    mocked.createTerminalSession.mockResolvedValueOnce({ sessionId: "session-drop", cols: 120, rows: 30 });
+    mocked.resizeTerminal.mockResolvedValue(undefined);
+    stubTerminalBrowserApis();
+
+    render(<TerminalView tabId="terminal-tab-1" />);
+    await waitFor(() => {
+      expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
+    });
+    const dataTransfer = {
+      types: ["text/plain"],
+      files: [],
+      items: [],
+      getData: (type: string) => (type === "text/plain" ? "/tmp/my file.txt" : ""),
+    };
+    fireEvent.dragEnter(getHostElement(), { dataTransfer });
+    expect(screen.getByText("terminal.dropToInsertPath")).toBeTruthy();
+    fireEvent.drop(getHostElement(), { dataTransfer });
+
+    await waitFor(() => {
+      expect(mocked.writeTerminalInput).toHaveBeenCalledWith({
+        sessionId: "session-drop",
+        data: expect.stringContaining("my file.txt"),
+      });
+    });
+    expect(screen.queryByText("terminal.dropToInsertPath")).toBeNull();
+  });
+
   it("handles attach errors without unhandled rejection", async () => {
     seedTerminalSessions();
     const attachError = new Error("attach failed");
@@ -754,10 +595,7 @@ describe("TerminalView", () => {
 
     render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
-      expect(errorSpy).toHaveBeenCalledWith(
-        "[TerminalRegistry] Failed to init terminal session lifecycle",
-        attachError,
-      );
+      expect(errorSpy).toHaveBeenCalledWith("[terminal] Failed to connect", attachError);
     });
 
     errorSpy.mockRestore();
@@ -769,13 +607,6 @@ describe("TerminalView", () => {
       sessionId: "session-search-1",
       cols: 120,
       rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
     });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
@@ -832,13 +663,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     const animationFrames = stubAsyncTerminalBrowserApis();
@@ -848,8 +672,8 @@ describe("TerminalView", () => {
       expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
     });
 
-    const runtime = getTerminalRuntime("terminal-tab-1");
-    expect(runtime).not.toBeNull();
+    const runtime = getTerminal("terminal-tab-1")?.screen;
+    expect(runtime).toBeDefined();
     if (!runtime) {
       return;
     }
@@ -857,7 +681,7 @@ describe("TerminalView", () => {
     const stableHostRect = createDomRect(640, 360);
     const hostRectSequence = [createDomRect(60, 200), stableHostRect];
     let hostRectIndex = 0;
-    vi.spyOn(runtime.hostElement, "getBoundingClientRect").mockImplementation(() => {
+    vi.spyOn(getHostElement(), "getBoundingClientRect").mockImplementation(() => {
       return hostRectSequence[Math.min(hostRectIndex++, hostRectSequence.length - 1)] ?? stableHostRect;
     });
 
@@ -872,14 +696,13 @@ describe("TerminalView", () => {
 
     mocked.resizeTerminal.mockClear();
     mocked.fitTerminal.mockClear();
+    mocked.xtermRefresh.mockClear();
 
-    // Clear pending animation frames from initial mount (e.g., attach safety-fit)
-    // before testing wake recovery frame counts.
+    // Clear pending animation frames from mount before testing wake recovery frame counts.
     animationFrames.length = 0;
 
     window.dispatchEvent(new FocusEvent("focus"));
     expect(mocked.fitTerminal).toHaveBeenCalledTimes(1);
-    expect(mocked.resizeTerminal).toHaveBeenCalledTimes(1);
     expect(animationFrames).toHaveLength(1);
     expect(scheduledTimeouts).toHaveLength(2);
 
@@ -891,12 +714,6 @@ describe("TerminalView", () => {
     firstRetryTimeout?.callback();
 
     expect(mocked.fitTerminal).toHaveBeenCalledTimes(3);
-    expect(mocked.resizeTerminal).toHaveBeenCalledTimes(1);
-    expect(mocked.resizeTerminal).toHaveBeenCalledWith({
-      sessionId: "session-wake-focus",
-      cols: 120,
-      rows: 30,
-    });
 
     const delayedRetryTimeout = scheduledTimeouts.find((scheduledTimeout) => scheduledTimeout?.delayMs === 300);
     expect(delayedRetryTimeout).toBeTruthy();
@@ -913,13 +730,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     const animationFrames = stubAsyncTerminalBrowserApis();
@@ -929,23 +739,20 @@ describe("TerminalView", () => {
       expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
     });
 
-    const runtime = getTerminalRuntime("terminal-tab-1");
-    expect(runtime).not.toBeNull();
+    const runtime = getTerminal("terminal-tab-1")?.screen;
+    expect(runtime).toBeDefined();
     if (!runtime) {
       return;
     }
 
-    vi.spyOn(runtime.hostElement, "getBoundingClientRect").mockReturnValue(createDomRect(640, 360));
+    vi.spyOn(getHostElement(), "getBoundingClientRect").mockReturnValue(createDomRect(640, 360));
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
-
-    forceFitTerminalRuntimes([runtime.tabId]);
-    expect(mocked.xtermClearTextureAtlas).not.toHaveBeenCalled();
 
     mocked.resizeTerminal.mockClear();
     mocked.fitTerminal.mockClear();
+    mocked.xtermRefresh.mockClear();
 
-    // Clear pending animation frames from initial mount (e.g., attach safety-fit)
-    // before testing visibility recovery frame counts.
+    // Clear pending animation frames from mount before testing visibility recovery frame counts.
     animationFrames.length = 0;
 
     document.dispatchEvent(new Event("visibilitychange"));
@@ -970,13 +777,6 @@ describe("TerminalView", () => {
       sessionId: "session-mac-close",
       cols: 120,
       rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
     });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
@@ -1004,13 +804,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     class MockResizeObserver {
@@ -1035,13 +828,6 @@ describe("TerminalView", () => {
       sessionId: "session-cmd-k",
       cols: 120,
       rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
     });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
@@ -1072,13 +858,6 @@ describe("TerminalView", () => {
       sessionId: "session-shift-enter",
       cols: 120,
       rows: 30,
-    });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
     });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
@@ -1124,13 +903,6 @@ describe("TerminalView", () => {
       cols: 120,
       rows: 30,
     });
-    mocked.readTerminalOutput.mockResolvedValueOnce({
-      nextIndex: 0,
-      output: "",
-      exited: false,
-      exitCode: null,
-      signalCode: null,
-    });
     mocked.resizeTerminal.mockResolvedValue(undefined);
 
     stubTerminalBrowserApis();
@@ -1149,61 +921,8 @@ describe("TerminalView", () => {
     expect(mocked.xtermWrite).not.toHaveBeenCalledWith("a", expect.any(Function));
     mocked.xtermWrite.mockClear();
 
-    mocked.emitTerminalEvent("session-ascii-input", {
-      type: "output",
-      sessionId: "session-ascii-input",
-      chunk: new Uint8Array([0x61]),
-      nextIndex: 1,
-    });
+    mocked.emitOutput("session-ascii-input", new Uint8Array([0x61]));
 
     expect(mocked.xtermWrite).toHaveBeenCalledWith(new Uint8Array([0x61]), expect.any(Function));
-  });
-});
-
-describe("terminal recovery texture atlas", () => {
-  it("does not clear the atlas for missing, idle, invalid, detached, or failed-fit runtimes", () => {
-    stubAsyncTerminalBrowserApis();
-    expect(recoverAttachedTerminalRuntime("missing")).toBe(false);
-    const runtime = ensureTerminalRuntime("atlas-guards");
-    expect(recoverAttachedTerminalRuntime(runtime.tabId)).toBe(false);
-    const placeholder = document.createElement("div");
-    attachTerminalRuntime(runtime.tabId, placeholder);
-    vi.spyOn(runtime.hostElement, "getBoundingClientRect").mockReturnValue(createDomRect(0, 0));
-    expect(recoverAttachedTerminalRuntime(runtime.tabId)).toBe(false);
-    vi.spyOn(runtime.hostElement, "getBoundingClientRect").mockReturnValue(createDomRect(640, 360));
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    mocked.fitTerminal.mockImplementationOnce(() => {
-      throw new Error("fit failed");
-    });
-    expect(recoverAttachedTerminalRuntime(runtime.tabId)).toBe(false);
-    detachTerminalRuntime(runtime.tabId, placeholder);
-    expect(recoverAttachedTerminalRuntime(runtime.tabId)).toBe(false);
-    expect(mocked.xtermClearTextureAtlas).not.toHaveBeenCalled();
-    expect(mocked.xtermRefresh).not.toHaveBeenCalled();
-    errorSpy.mockRestore();
-  });
-
-  it("logs atlas clear errors and still refreshes without changing terminal text", () => {
-    stubAsyncTerminalBrowserApis();
-    const runtime = ensureTerminalRuntime("atlas-error");
-    attachTerminalRuntime(runtime.tabId, document.createElement("div"));
-    vi.spyOn(runtime.hostElement, "getBoundingClientRect").mockReturnValue(createDomRect(640, 360));
-    const atlasError = new Error("atlas clear failed");
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    mocked.xtermClearTextureAtlas.mockImplementationOnce(() => {
-      throw atlasError;
-    });
-
-    expect(recoverAttachedTerminalRuntime(runtime.tabId)).toBe(true);
-    expect(errorSpy).toHaveBeenCalledWith(
-      "[TerminalRegistry] Failed to clear terminal texture atlas after background restore",
-      atlasError,
-    );
-    expect(mocked.xtermRefresh).toHaveBeenCalledWith(0, 29);
-    expect(mocked.xtermClear).not.toHaveBeenCalled();
-    expect(mocked.xtermReset).not.toHaveBeenCalled();
-    expect(mocked.xtermWrite).not.toHaveBeenCalled();
-    expect(mocked.writeTerminalInput).not.toHaveBeenCalled();
-    errorSpy.mockRestore();
   });
 });

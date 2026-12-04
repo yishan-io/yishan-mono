@@ -1,6 +1,8 @@
 import { Box } from "@mui/material";
-import { FileDiffViewer, MultiFileDiffViewer, openWorkspaceFile } from "@renderer/domains/files";
+import { openWorkspaceFile } from "@renderer/domains/files";
 import { diffSessionStore } from "../../state/diffSessionStore";
+import { FileDiffViewer } from "./FileDiffViewer";
+import { MultiFileDiffViewer } from "./MultiFileDiffViewer";
 
 type DiffTabViewProps = {
   sessionKey: string;
@@ -13,7 +15,7 @@ export function DiffTabView({ sessionKey, active }: DiffTabViewProps) {
   if (!session) return null;
 
   const openFileFromDiff = (filePath: string) =>
-    openWorkspaceFile({ workspaceId: session.workspaceId, path: filePath, preview: true });
+    openWorkspaceFile({ workspaceId: session.workspaceId, path: filePath, isPreview: true });
 
   return (
     <Box sx={{ position: "absolute", inset: 0, display: active ? "flex" : "none", flexDirection: "column" }}>

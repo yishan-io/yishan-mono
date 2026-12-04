@@ -1,51 +1,89 @@
 import type { RefObject, SyntheticEvent } from "react";
-import { useCallback } from "react";
-import { getComposerCaretOffset, getComposerText } from "./composerDom";
-import type { RichComposerSlashCommand } from "./richComposerTypes";
+import { useCallback, useEffect, useRef } from "react";
+import {
+  focusComposer,
+  getComposerCaretOffset,
+  getComposerText,
+  hasComposerHtml,
+  setComposerCaretOffset,
+  setComposerContent,
+} from "./composerDom";
+import { type SlashCommand, renderComposerHtml } from "./composerText";
 import { useComposerComposition } from "./useComposerComposition";
-import { useSyncValue } from "./useSyncValue";
 
-type SynchronizeSuggestionMenus = (editable: HTMLDivElement, value: string, caretOffset: number) => void;
-
-type UseComposerSynchronizationOptions = {
+type Input = {
   composerRef: RefObject<HTMLDivElement | null>;
   disabled: boolean;
   value?: string;
   onChange?: (value: string) => void;
-  slashCommands: RichComposerSlashCommand[];
-  shouldMoveCaretToEndAfterFileDropRef: RefObject<boolean>;
-  syncSuggestionMenusRef: RefObject<SynchronizeSuggestionMenus>;
-  closeSuggestionMenusRef: RefObject<() => void>;
+  slashCommands: SlashCommand[];
+  syncSuggestions: (value: string, caretOffset: number) => void;
+  closeSuggestions: () => void;
 };
 
-/** Facade retaining RichComposer's event handlers while delegating IME and controlled-value concerns. */
+/** Keeps the composer's text and markup in step with its value, without disturbing an IME composition. */
 export function useComposerSync({
   composerRef,
   disabled,
   value,
   onChange,
   slashCommands,
-  shouldMoveCaretToEndAfterFileDropRef,
-  syncSuggestionMenusRef,
-  closeSuggestionMenusRef,
-}: UseComposerSynchronizationOptions) {
+  syncSuggestions,
+  closeSuggestions,
+}: Input) {
+  const shouldMoveCaretToEndAfterFileDropRef = useRef(false);
   const composition = useComposerComposition({
     composerRef,
     disabled,
     value,
     onChange,
-    closeSuggestionMenus: () => closeSuggestionMenusRef.current(),
+    closeSuggestions,
   });
-  const { synchronizeComposer } = useSyncValue({
+
+  const synchronizeComposer = useCallback(
+    (editable: HTMLDivElement, nextValue: string, caretOffset: number) => {
+      const nextHtml = renderComposerHtml(nextValue, slashCommands);
+      if (shouldSynchronizeComposerMarkup(editable, nextHtml) && !hasComposerHtml(editable, nextHtml)) {
+        setComposerContent(editable, nextValue, slashCommands);
+        setComposerCaretOffset(editable, caretOffset);
+      }
+      syncSuggestions(nextValue, caretOffset);
+    },
+    [slashCommands, syncSuggestions],
+  );
+
+  useEffect(() => {
+    const editable = composerRef.current;
+    if (
+      !editable ||
+      value === undefined ||
+      composition.queueExternalValue(value) ||
+      !composition.isReadyToSynchronizeControlledValue
+    )
+      return;
+    const nextHtml = renderComposerHtml(value, slashCommands);
+    const shouldMoveCaretToEndAfterFileDrop = shouldMoveCaretToEndAfterFileDropRef.current;
+    const shouldSynchronizeDom =
+      getComposerText(editable) !== value || shouldSynchronizeComposerMarkup(editable, nextHtml);
+    if (!shouldSynchronizeDom || hasComposerHtml(editable, nextHtml)) {
+      if (shouldMoveCaretToEndAfterFileDrop) restoreComposerFocusAndCaret(editable, value.length);
+      shouldMoveCaretToEndAfterFileDropRef.current = false;
+      return;
+    }
+    if (document.activeElement === editable || shouldMoveCaretToEndAfterFileDrop) {
+      setComposerContent(editable, value, slashCommands);
+      restoreComposerFocusAndCaret(editable, value.length);
+    } else {
+      setComposerContent(editable, value, slashCommands);
+    }
+    shouldMoveCaretToEndAfterFileDropRef.current = false;
+  }, [
     composerRef,
-    value,
+    composition.isReadyToSynchronizeControlledValue,
+    composition.queueExternalValue,
     slashCommands,
-    shouldMoveCaretToEndAfterFileDropRef,
-    isReadyToSynchronizeControlledValue: composition.isReadyToSynchronizeControlledValue,
-    queueExternalValue: composition.queueExternalValue,
-    syncSuggestionMenus: (editable, nextValue, caretOffset) =>
-      syncSuggestionMenusRef.current(editable, nextValue, caretOffset),
-  });
+    value,
+  ]);
 
   const handleComposerInput = useCallback(
     (event: SyntheticEvent<HTMLDivElement>) => {
@@ -63,19 +101,12 @@ export function useComposerSync({
       const nextValue = getComposerText(editable);
       if (!inputResult.isDuplicateCompositionEndInput) onChange?.(nextValue);
       if (inputResult.isFinalCompositionInput) {
-        syncSuggestionMenusRef.current(editable, nextValue, caretOffset);
+        syncSuggestions(nextValue, caretOffset);
       } else {
         synchronizeComposer(editable, nextValue, caretOffset);
       }
     },
-    [
-      composition,
-      disabled,
-      onChange,
-      shouldMoveCaretToEndAfterFileDropRef,
-      syncSuggestionMenusRef,
-      synchronizeComposer,
-    ],
+    [composition, disabled, onChange, syncSuggestions, synchronizeComposer],
   );
 
   return {
@@ -84,4 +115,18 @@ export function useComposerSync({
     handleComposerCompositionEnd: composition.handleComposerCompositionEnd,
     handleComposerInput,
   };
+}
+
+function restoreComposerFocusAndCaret(editable: HTMLDivElement, caretOffset: number): void {
+  focusComposer(editable);
+  setComposerCaretOffset(editable, caretOffset);
+}
+
+function shouldSynchronizeComposerMarkup(editable: HTMLDivElement, nextHtml: string): boolean {
+  return (
+    nextHtml.includes("<a ") ||
+    nextHtml.includes("<span ") ||
+    nextHtml.includes("<br>") ||
+    editable.querySelector("a.composer-link, span.composer-slash, span.composer-mention") !== null
+  );
 }

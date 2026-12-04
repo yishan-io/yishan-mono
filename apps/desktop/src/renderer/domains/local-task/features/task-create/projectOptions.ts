@@ -1,4 +1,3 @@
-import { isFolderWorkspace, workspaceName } from "@renderer/domains/workspace";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 
 /** A synthetic Local Task project mapped from a folder workspace. */
@@ -13,11 +12,11 @@ export type FolderWorkspaceProjectOption = {
 /** Maps folder workspaces to their synthetic Local Task project records. */
 export function getFolderWorkspaceProjectOptions(workspaces: WorkspaceRecord[]): FolderWorkspaceProjectOption[] {
   return workspaces.flatMap((workspace) =>
-    isFolderWorkspace(workspace)
+    workspace.kind === "folder"
       ? [
           {
             id: workspace.id,
-            name: workspaceName(workspace),
+            name: workspace.name,
             icon: "folder",
             color: "text.secondary",
           },

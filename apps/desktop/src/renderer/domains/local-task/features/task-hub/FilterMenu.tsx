@@ -5,20 +5,18 @@ import { TaskPriorityLabel } from "@renderer/ui/task/TaskPriorityLabel";
 import { TaskStatusLabel } from "@renderer/ui/task/TaskStatusLabel";
 import { TaskTagCheckbox } from "@renderer/ui/task/TaskTagCheckbox";
 import { TASK_PRIORITIES, TASK_STATUSES } from "@renderer/ui/task/taskOptions";
-import type { Tag } from "@shared/contracts/generated/daemon";
+import type { LocalTaskListParams, Tag, Task } from "@shared/contracts/generated/daemon";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuBox, LuChartNoAxesColumnIncreasing, LuChevronRight, LuCircleDot, LuTag } from "react-icons/lu";
-import { useSetLocalTaskHubFilters } from "../../hooks/useLocalTaskMutations";
-import { sortLocalTaskTagsSelectedFirst } from "../../localTaskTags";
-import type { LocalTaskFilters, LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
+import { useSetLocalTaskHubFilters } from "../../hooks/useLocalTaskMutation";
 
 type ProjectFilterOption = { id: string; name: string; icon?: string };
 type FilterField = "projectId" | "status" | "priority" | "tagIds";
 
 type Props = {
   anchorEl: HTMLElement | null;
-  filters: LocalTaskFilters;
+  filters: LocalTaskListParams;
   projects: ProjectFilterOption[];
   tagCatalog: Tag[];
   onClose: () => void;
@@ -43,7 +41,7 @@ export function FilterMenu({ anchorEl, filters, projects, tagCatalog, onClose }:
     const matchingTags = tagCatalog.filter(
       (tag) => !normalizedQuery || tag.name.toLocaleLowerCase().includes(normalizedQuery),
     );
-    return sortLocalTaskTagsSelectedFirst(matchingTags, (tag) => selectedTagIds.has(tag.id));
+    return matchingTags.sort((a, b) => Number(selectedTagIds.has(b.id)) - Number(selectedTagIds.has(a.id)));
   }, [filters.tagIds, tagCatalog, tagSearchQuery]);
   const handleClose = useCallback(() => {
     setSelectedField(null);
@@ -63,7 +61,7 @@ export function FilterMenu({ anchorEl, filters, projects, tagCatalog, onClose }:
     [handleClose, setLocalTaskHubFilters],
   );
   const handleSelectStatus = useCallback(
-    (status: LocalTaskStatus) => {
+    (status: Task["status"]) => {
       void setLocalTaskHubFilters((current) => {
         const selectedStatuses = current.status ?? [];
         const statuses = selectedStatuses.includes(status)

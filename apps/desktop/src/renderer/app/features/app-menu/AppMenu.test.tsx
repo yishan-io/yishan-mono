@@ -1,0 +1,100 @@
+// @vitest-environment jsdom
+
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sessionStore } from "../../../domains/session/state/sessionStore";
+import { AppMenu } from "./AppMenu";
+
+vi.mock("react-i18next", () => ({
+  initReactI18next: {
+    type: "3rdParty",
+    init: () => undefined,
+  },
+  useTranslation: () => ({
+    t: (key: string) => key,
+  }),
+}));
+
+const { updatePreference, openExternalUrl, logout } = vi.hoisted(() => ({
+  updatePreference: vi.fn(),
+  openExternalUrl: vi.fn(async () => undefined),
+  logout: vi.fn(async () => undefined),
+}));
+
+vi.mock("@renderer/domains/preferences/updatePreference", () => ({ updatePreference }));
+
+vi.mock("@renderer/platform/platform", () => ({
+  getRendererPlatform: () => "darwin",
+}));
+
+vi.mock("../../../shortcuts/shortcutDisplay", () => ({
+  getShortcutDisplayLabelById: () => "⌘+K",
+}));
+
+/** Exposes route changes to exercise AppMenu location-driven close behavior. */
+function RouterControls() {
+  const navigate = useNavigate();
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        navigate("/settings");
+      }}
+    >
+      go-settings
+    </button>
+  );
+}
+
+/** Renders AppMenu inside a memory router for focused behavior tests. */
+function renderAppMenuView() {
+  return render(
+    <MemoryRouter initialEntries={["/"]}>
+      <RouterControls />
+      <Routes>
+        <Route path="/" element={<AppMenu />} />
+        <Route path="/settings" element={<AppMenu />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+describe("AppMenu", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    sessionStore.setState({
+      currentUser: {
+        id: "user-1",
+        email: "user@example.com",
+        name: "User Example",
+        avatarUrl: null,
+      },
+      organizations: [
+        { id: "org-1", name: "Organization One" },
+        { id: "org-2", name: "Organization Two" },
+      ],
+      selectedOrganizationId: "org-1",
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("closes the main menu when the route changes", async () => {
+    renderAppMenuView();
+
+    fireEvent.click(screen.getByRole("button", { name: "org.menu.trigger" }));
+    expect(screen.getByRole("button", { name: "org.menu.settings" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "go-settings" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "org.menu.settings" })).toBeNull();
+    });
+  });
+});

@@ -4,7 +4,7 @@
  *
  * The component file (`components/projectIcons.tsx`) derives its icon options
  * from `PROJECT_ICON_IDS`; the default-selection policy (random pick) lives in
- * `state/projectStore` (the random default policy).
+ * `project/randomProjectLook` of the workspace Domain.
  */
 
 /** Available project icon ids, in display order. */

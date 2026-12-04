@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { getQueryScope } from "@renderer/domains/session";
-import { rendererQueryClient } from "@renderer/queryClient";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -42,8 +42,8 @@ const rpc = vi.hoisted(() => ({
   "localTask.listWorkspaceLinks": vi.fn(),
   "localTask.listTaskLinks": vi.fn(),
 }));
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls(() => rpc);
 });
 vi.mock("react-i18next", () => ({

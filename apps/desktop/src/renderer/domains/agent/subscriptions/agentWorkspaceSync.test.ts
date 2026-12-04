@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 
 import { sessionStore } from "@renderer/domains/session";
-import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { agentSessionStore } from "../state/agentSessionStore";
-import { chatStore } from "../state/chatStore";
 import { startAgentWorkspaceSync } from "./agentWorkspaceSync";
 
 const runtime = vi.hoisted(() => ({
@@ -21,7 +20,6 @@ vi.mock("../runtime/agentSessionRuntime", async (importOriginal) => ({
 
 const initialSessionState = agentSessionStore.getState();
 const initialAuthState = sessionStore.getState();
-const initialChatState = chatStore.getState();
 
 function workspace(id: string): WorkspaceRecord {
   return buildWorkspace({ id, name: id, projectId: `repo-${id}`, sourceBranch: "main", branch: "main" });
@@ -50,7 +48,6 @@ describe("agentWorkspaceSync", () => {
     stop();
     agentSessionStore.setState(initialSessionState, true);
     sessionStore.setState(initialAuthState, true);
-    chatStore.setState(initialChatState, true);
     seedWorkspaces([]);
     vi.clearAllMocks();
   });
@@ -63,17 +60,6 @@ describe("agentWorkspaceSync", () => {
     expect(runtime.releasePiSession).toHaveBeenCalledWith("c1");
     expect(runtime.releasePiSession).toHaveBeenCalledWith("child-1");
     expect(runtime.stopPiSession).not.toHaveBeenCalled();
-  });
-
-  it("drops the task counts of a workspace that leaves the list", () => {
-    chatStore.setState({
-      workspaceAgentStatusByWorkspaceId: { w1: "running", w2: "idle" },
-      workspaceUnreadToneByWorkspaceId: { w1: "success", w2: "error" },
-    });
-    seedWorkspaces([workspace("w2")]);
-
-    expect(chatStore.getState().workspaceAgentStatusByWorkspaceId).toEqual({ w2: "idle" });
-    expect(chatStore.getState().workspaceUnreadToneByWorkspaceId).toEqual({ w2: "error" });
   });
 
   it("keeps chats when the list only grows", () => {

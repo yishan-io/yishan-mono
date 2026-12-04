@@ -88,7 +88,6 @@ export type DesktopBridge = {
   events: DesktopRpcEventBridge;
 };
 
-export type { AuthStatusResult } from "./auth";
 export type { DesktopUpdateEventPayload } from "./updates";
 export type {
   AppendBrowserHistoryInput,

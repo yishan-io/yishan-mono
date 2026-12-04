@@ -18,7 +18,7 @@ export type BrowserSession = {
   title: string;
   faviconUrl?: string;
   /** Select the tab when it appears. */
-  reveal: boolean;
+  shouldSelect: boolean;
 };
 
 export type OpenBrowserSessionInput = {
@@ -38,7 +38,7 @@ export type BrowserSessionState = {
   setFaviconUrl: (id: string, faviconUrl: string | undefined) => void;
   clearReveal: (id: string) => void;
   remove: (id: string) => void;
-  removeWorkspace: (workspaceId: string) => void;
+  removeWhere: (matches: (session: BrowserSession) => boolean) => void;
 };
 
 /** The title a page has until the site names it. */
@@ -57,7 +57,7 @@ export const browserSessionStore = create<BrowserSessionState>()(
       if (existing) {
         set((state) => {
           const session = state.sessions[existing.id];
-          if (session) session.reveal = true;
+          if (session) session.shouldSelect = true;
         });
         return existing.id;
       }
@@ -68,7 +68,7 @@ export const browserSessionStore = create<BrowserSessionState>()(
           workspaceId: input.workspaceId,
           url: input.url.trim(),
           title: DEFAULT_BROWSER_TITLE,
-          reveal: true,
+          shouldSelect: true,
         };
       });
       return id;
@@ -95,7 +95,7 @@ export const browserSessionStore = create<BrowserSessionState>()(
     clearReveal: (id) => {
       set((state) => {
         const session = state.sessions[id];
-        if (session?.reveal) session.reveal = false;
+        if (session?.shouldSelect) session.shouldSelect = false;
       });
     },
     remove: (id) => {
@@ -103,10 +103,10 @@ export const browserSessionStore = create<BrowserSessionState>()(
         delete state.sessions[id];
       });
     },
-    removeWorkspace: (workspaceId) => {
+    removeWhere: (matches) => {
       set((state) => {
         for (const session of Object.values(state.sessions)) {
-          if (session.workspaceId === workspaceId) delete state.sessions[session.id];
+          if (matches(session)) delete state.sessions[session.id];
         }
       });
     },

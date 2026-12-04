@@ -1,6 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import { openLink } from "@renderer/domains/browser";
-import { isAbsoluteUrl, markdownService } from "@renderer/domains/files";
+import { isAbsoluteUrl, parseMarkdownToHtml } from "@renderer/domains/files";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef, useState } from "react";
@@ -17,8 +17,7 @@ export function DescriptionMarkdown({ content }: Props) {
   useEffect(() => {
     let cancelled = false;
     setHtml("");
-    void markdownService
-      .parse(content)
+    void parseMarkdownToHtml(content)
       .then((parsedHtml) => {
         if (!cancelled) setHtml(parsedHtml);
       })

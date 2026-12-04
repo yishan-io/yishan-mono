@@ -1,9 +1,9 @@
 import { Box, Typography } from "@mui/material";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import type { AgentChatUsageSummary } from "../../../chat/agentChatUsageSummary";
+import type { AgentChatUsageSummary } from "../../../chat/usageSummary";
 import { TokenBar } from "./TokenBar";
-import { formatDetailedTokenCount } from "./usageFormatting";
+import { formatTokenCount } from "./formatTokenCount";
 
 const usdFormatter = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -23,7 +23,7 @@ export function UsageDetails({ summary, contextLabel }: Props) {
   const rows = [
     ["currentContext", contextLabel],
     ["cacheRate", `${summary.cacheRatePercent}%`],
-    ...(summary.reasoningTokens > 0 ? [["reasoning", formatDetailedTokenCount(summary.reasoningTokens)]] : []),
+    ...(summary.reasoningTokens > 0 ? [["reasoning", formatTokenCount(summary.reasoningTokens)]] : []),
     ["cost", usdFormatter.format(summary.totalCostUsd)],
   ];
   return (

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { toastStore } from "@renderer/toast/toastStore";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
 import { DaemonSettingsView } from "./DaemonSettingsView";
 
 const mocked = vi.hoisted(() => ({
@@ -29,8 +29,8 @@ vi.mock("./daemonSettings/closeTerminalTabsForDaemonRestart", () => ({
   closeTerminalTabsForDaemonRestart: mocked.closeTerminalTabsForDaemonRestart,
 }));
 
-vi.mock("@renderer/platform/hostBridge", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/platform/hostBridge")>();
+vi.mock("@renderer/transport/host/bridge", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@renderer/transport/host/bridge")>();
   return {
     ...actual,
     getDesktopHostBridge: () => ({

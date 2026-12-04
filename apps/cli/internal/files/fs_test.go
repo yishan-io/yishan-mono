@@ -3,6 +3,7 @@ package files
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -72,6 +73,38 @@ func TestFS_CRUD(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, "dir/sub/b.txt")); !os.IsNotExist(err) {
 		t.Fatalf("expected deleted file to not exist, got err=%v", err)
+	}
+}
+
+func TestFS_KeepsExistingEntries(t *testing.T) {
+	root := t.TempDir()
+	svc := NewFS(nil)
+	for _, path := range []string{"a.txt", "b.txt", "dir/c.txt"} {
+		if _, err := svc.Create(root, path, path, 0); err != nil {
+			t.Fatalf("create %s: %v", path, err)
+		}
+	}
+
+	attempts := map[string]func() error{
+		"create":    func() error { _, err := svc.Create(root, "a.txt", "new", 0); return err },
+		"move":      func() error { return svc.Move(root, "b.txt", "a.txt") },
+		"move dir":  func() error { return svc.Move(root, "dir", "a.txt") },
+		"make dir":  func() error { return svc.Mkdir(root, "dir", false, 0) },
+		"move onto": func() error { return svc.Move(root, "a.txt", "dir") },
+	}
+	for name, attempt := range attempts {
+		var appErr *apperror.Error
+		if err := attempt(); !errors.As(err, &appErr) || appErr.Code != apperror.InvalidParams {
+			t.Errorf("%s: expected an already-exists error, got %v", name, err)
+		}
+	}
+	for _, path := range []string{"a.txt", "b.txt", "dir/c.txt"} {
+		if content, err := svc.Read(root, path); err != nil || content != path {
+			t.Errorf("%s changed: %q, %v", path, content, err)
+		}
+	}
+	if err := svc.Move(root, "a.txt", "A.txt"); err != nil {
+		t.Errorf("change of case: %v", err)
 	}
 }
 

@@ -1,22 +1,18 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { displaySettingsStore } from "../../../../preferences/state/displaySettingsStore";
+import { chatPreference } from "../../../queries/chatPreference";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import { AgentChatView } from "./AgentChatView";
 
-vi.mock("@renderer/domains/settings", async () => {
-  const settings = await import("../../../../preferences/state/displaySettingsStore");
-  return { displaySettingsStore: settings.displaySettingsStore };
-});
-
-vi.mock("../../../commands/agentChatCommands", () => ({
+vi.mock("../../../runtime/piCommands", () => ({
   respondToAgentExtensionUiRequest: vi.fn(),
 }));
 
-vi.mock("../../../subscriptions/agentChatPiEventShared", () => ({
+vi.mock("../../../runtime/agentChatStreamBuffer", () => ({
   setAgentChatStreamTabVisible: vi.fn(),
 }));
 
@@ -58,7 +54,7 @@ afterEach(() => {
   cleanup();
   agentChatStore.getState().removeSession("tab-1");
   agentSessionStore.getState().remove("tab-1");
-  displaySettingsStore.setState({ agentChatWidth: "fixed" });
+  seedPreference(chatPreference, { width: "fixed" });
 });
 
 describe("AgentChatView content width", () => {
@@ -74,7 +70,7 @@ describe("AgentChatView content width", () => {
   });
 
   it("uses the available pane width in full mode", () => {
-    displaySettingsStore.setState({ agentChatWidth: "full" });
+    seedPreference(chatPreference, { width: "full" });
     seedEmptySession();
     renderChat();
 
@@ -86,23 +82,23 @@ describe("AgentChatView content width", () => {
     expect(getComputedStyle(contentColumn).marginLeft).toBe("0");
   });
 
-  it("updates the mounted chat when the width setting changes", () => {
+  it("updates the mounted chat when the width setting changes", async () => {
     seedEmptySession();
     renderChat();
 
     act(() => {
-      displaySettingsStore.getState().setAgentChatWidth("full");
+      seedPreference(chatPreference, { width: "full" });
     });
 
     const contentColumn = screen.getByTestId("agent-chat-content-column");
-    expect(contentColumn.getAttribute("data-width-mode")).toBe("full");
+    await waitFor(() => expect(contentColumn.getAttribute("data-width-mode")).toBe("full"));
     expect(getComputedStyle(contentColumn).maxWidth).toBe("none");
   });
 
   it.each(["fixed", "full"] as const)(
     "keeps pending UI, turn errors, and the subagent footer in the %s content column",
-    (agentChatWidth) => {
-      displaySettingsStore.setState({ agentChatWidth });
+    (width) => {
+      seedPreference(chatPreference, { width });
       seedEmptySession();
       agentChatStore.getState().setPendingUiRequest("tab-1", {
         id: "request-1",

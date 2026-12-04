@@ -12,11 +12,10 @@ func TestApplyRuntime_ReportsErrorInstancesOnly(t *testing.T) {
 	registry.Open(workspace.Workspace{
 		ID: "broken", Path: "/tmp/broken", State: workspace.StateError, Health: workspace.HealthPathMissing,
 	})
-	registry.Open(workspace.Workspace{ID: "closing", Path: "/tmp/closing", State: workspace.StateClosing})
 
-	records := registry.ApplyRuntime([]workspace.Record{{ID: "ok"}, {ID: "broken"}, {ID: "closing"}, {ID: "closed"}})
+	records := registry.ApplyRuntime([]workspace.Record{{ID: "ok"}, {ID: "broken"}, {ID: "closed"}})
 
-	for _, id := range []string{"ok", "closing", "closed"} {
+	for _, id := range []string{"ok", "closed"} {
 		for _, record := range records {
 			if record.ID == id && (record.State != workspace.StateActive || record.Health != nil) {
 				t.Fatalf("%s = %q/%v, want active without health", id, record.State, record.Health)

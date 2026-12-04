@@ -10,13 +10,12 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { displaySettingsStore } from "@renderer/domains/preferences";
-import { CustomResponseInput } from "@renderer/ui/agent/CustomResponseInput";
-import { useMemo } from "react";
+import { useDisplayPreference } from "@renderer/domains/preferences";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { AgentPendingUiRequest } from "../../../chat/agentChatTypes";
+import type { AgentPendingUiRequest } from "../../../chat/types";
+import { chatPreference } from "../../../queries/chatPreference";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./ContentLayout";
-import { type SelectOption, usePendingUiDraft } from "./usePendingUiDraft";
 
 type AgentPendingUiPromptProps = {
   request: AgentPendingUiRequest;
@@ -25,39 +24,11 @@ type AgentPendingUiPromptProps = {
   onSelectCustomResponse: (value: string) => Promise<void> | void;
 };
 
-/** Renders one pending extension UI request inline in the agent chat tab. */
-export function AgentPendingUiPrompt({
-  request,
-  onCancel,
-  onConfirm,
-  onSelectCustomResponse,
-}: AgentPendingUiPromptProps) {
-  const { t } = useTranslation();
-  const {
-    draft,
-    setDraft,
-    isSelectingCustomResponse,
-    selectedMultiSelectIndices,
-    parsedMultiSelectPrompt,
-    renderedSelectOptions,
-    handleSubmit,
-    handleSelectOption,
-    handleBeginCustomResponse,
-    handleBackToOptions,
-    handleToggleMultiSelectIndex,
-    handleConfirmMultiSelect,
-  } = usePendingUiDraft({ request, onCancel, onConfirm, onSelectCustomResponse });
-
-  const displayTitle = useMemo(() => {
-    if (parsedMultiSelectPrompt) {
-      return parsedMultiSelectPrompt.question;
-    }
-
-    return request.title;
-  }, [parsedMultiSelectPrompt, request.title]);
-
-  const agentChatWidth = displaySettingsStore((state) => state.agentChatWidth);
-  const isFixedWidth = agentChatWidth === "fixed";
+/** Asks the user what the agent wants to know, inside the chat. One prompt answers one request. */
+export function AgentPendingUiPrompt(props: AgentPendingUiPromptProps) {
+  const { request } = props;
+  const { width } = useDisplayPreference(chatPreference);
+  const isFixedWidth = width === "fixed";
 
   return (
     <Box
@@ -108,7 +79,7 @@ export function AgentPendingUiPrompt({
         <Stack spacing={2} sx={{ width: "100%", minWidth: 0 }}>
           <Box>
             <Typography variant="body2" sx={{ whiteSpace: "pre-wrap" }}>
-              {displayTitle}
+              {request.title}
             </Typography>
             {request.message ? (
               <Typography
@@ -124,169 +95,193 @@ export function AgentPendingUiPrompt({
             ) : null}
           </Box>
 
-          {request.method === "select" ? (
-            isSelectingCustomResponse ? (
-              <CustomResponseInput
-                placeholder={request.placeholder}
-                draft={draft}
-                onDraftChange={setDraft}
-                onSubmit={handleSubmit}
-                onBack={handleBackToOptions}
-                onCancel={() => void onCancel()}
-              />
-            ) : (
-              <Stack spacing={1}>
-                <List
-                  disablePadding
-                  sx={{ border: 1, borderColor: "divider", borderRadius: 1, overflow: "hidden", width: "100%" }}
-                >
-                  {renderedSelectOptions?.map((option) => (
-                    <ListItemButton
-                      key={option.value}
-                      onClick={() => void handleSelectOption(option.value)}
-                      divider
-                      sx={{ width: "100%", alignItems: "flex-start", px: 1.5 }}
-                    >
-                      <ListItemText
-                        primary={option.label}
-                        secondary={option.description?.trim() ? option.description : undefined}
-                        slotProps={{
-                          primary: { variant: "body2" },
-                          secondary: { variant: "caption", color: "text.secondary" },
-                        }}
-                        sx={{ my: 0 }}
-                      />
-                    </ListItemButton>
-                  ))}
-                  {request.allowFreeform ? (
-                    <ListItemButton
-                      onClick={handleBeginCustomResponse}
-                      sx={{ width: "100%", alignItems: "flex-start", px: 1.5 }}
-                    >
-                      <ListItemText
-                        primary={t("agentChat.askUser.prompt.customResponse")}
-                        slotProps={{ primary: { variant: "body2" } }}
-                        sx={{ my: 0 }}
-                      />
-                    </ListItemButton>
-                  ) : null}
-                </List>
-                <Box>
-                  <Button size="small" variant="text" color="inherit" onClick={() => void onCancel()}>
-                    {t("common.actions.cancel")}
-                  </Button>
-                </Box>
-              </Stack>
-            )
-          ) : null}
-
-          {request.method === "confirm" ? (
-            <Stack direction="row" spacing={1}>
-              <Button size="small" variant="contained" onClick={() => void onConfirm({ confirmed: true })}>
-                {t("common.actions.confirm")}
-              </Button>
-              <Button size="small" variant="outlined" onClick={() => void onConfirm({ confirmed: false })}>
-                {t("agentChat.askUser.prompt.decline")}
-              </Button>
-              <Button size="small" variant="text" color="inherit" onClick={() => void onCancel()}>
-                {t("common.actions.cancel")}
-              </Button>
-            </Stack>
-          ) : null}
-
-          {parsedMultiSelectPrompt ? (
-            isSelectingCustomResponse ? (
-              <CustomResponseInput
-                placeholder={request.placeholder}
-                draft={draft}
-                onDraftChange={setDraft}
-                onSubmit={handleSubmit}
-                onBack={handleBackToOptions}
-                onCancel={() => void onCancel()}
-              />
-            ) : (
-              <Stack spacing={1}>
-                <List
-                  disablePadding
-                  sx={{ border: 1, borderColor: "divider", borderRadius: 1, overflow: "hidden", width: "100%" }}
-                >
-                  {parsedMultiSelectPrompt.options.map((option) => {
-                    const isSelected = selectedMultiSelectIndices.includes(option.index);
-
-                    return (
-                      <ListItemButton
-                        key={option.index}
-                        onClick={() => handleToggleMultiSelectIndex(option.index)}
-                        divider
-                        sx={{ width: "100%", alignItems: "flex-start", px: 1.5 }}
-                      >
-                        <ListItemIcon sx={{ minWidth: 36 }}>
-                          <Checkbox edge="start" checked={isSelected} tabIndex={-1} disableRipple />
-                        </ListItemIcon>
-                        <ListItemText
-                          primary={option.label}
-                          secondary={option.description?.trim() ? option.description : undefined}
-                          slotProps={{
-                            primary: { variant: "body2" },
-                            secondary: { variant: "caption", color: "text.secondary" },
-                          }}
-                          sx={{ my: 0 }}
-                        />
-                      </ListItemButton>
-                    );
-                  })}
-                  {parsedMultiSelectPrompt.allowFreeform ? (
-                    <ListItemButton
-                      onClick={handleBeginCustomResponse}
-                      sx={{ width: "100%", alignItems: "flex-start", px: 1.5 }}
-                    >
-                      <ListItemText
-                        primary={t("agentChat.askUser.prompt.customResponse")}
-                        slotProps={{ primary: { variant: "body2" } }}
-                        sx={{ my: 0 }}
-                      />
-                    </ListItemButton>
-                  ) : null}
-                </List>
-                <Stack direction="row" spacing={1}>
-                  <Button
-                    size="small"
-                    variant="contained"
-                    disabled={selectedMultiSelectIndices.length === 0}
-                    onClick={() => void handleConfirmMultiSelect()}
-                  >
-                    {t("common.actions.confirm")}
-                  </Button>
-                  <Button size="small" variant="text" color="inherit" onClick={() => void onCancel()}>
-                    {t("common.actions.cancel")}
-                  </Button>
-                </Stack>
-              </Stack>
-            )
-          ) : null}
-
-          {(request.method === "input" || request.method === "editor") && !parsedMultiSelectPrompt ? (
-            <Stack spacing={1}>
-              <TextField
-                fullWidth
-                multiline={request.method === "editor"}
-                minRows={request.method === "editor" ? 6 : 3}
-                placeholder={request.placeholder}
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-              />
-              <Stack direction="row" spacing={1}>
-                <Button size="small" variant="contained" onClick={() => void handleSubmit()}>
-                  {t("common.actions.submit")}
-                </Button>
-                <Button size="small" variant="text" color="inherit" onClick={() => void onCancel()}>
-                  {t("common.actions.cancel")}
-                </Button>
-              </Stack>
-            </Stack>
-          ) : null}
+          <PromptBody {...props} />
         </Stack>
       </Stack>
     </Box>
+  );
+}
+
+function PromptBody({ request, onCancel, onConfirm, onSelectCustomResponse }: AgentPendingUiPromptProps) {
+  const { t } = useTranslation();
+  // Kept here so that the ticks are still there after a look at the custom response.
+  const [picked, setPicked] = useState<number[]>([]);
+  const [isCustomResponse, setIsCustomResponse] = useState(false);
+  const isMultiple = request.method === "input" && request.selectionMode === "multiple" && Boolean(request.options);
+
+  if (request.method === "confirm") {
+    return (
+      <Stack direction="row" spacing={1}>
+        <Button size="small" variant="contained" onClick={() => void onConfirm({ confirmed: true })}>
+          {t("common.actions.confirm")}
+        </Button>
+        <Button size="small" variant="outlined" onClick={() => void onConfirm({ confirmed: false })}>
+          {t("agentChat.askUser.prompt.decline")}
+        </Button>
+        <CancelButton onCancel={onCancel} />
+      </Stack>
+    );
+  }
+
+  if (isCustomResponse) {
+    return (
+      <TextResponse
+        request={request}
+        isMultiline
+        onSubmit={(value) => void (request.method === "select" ? onSelectCustomResponse(value) : onConfirm({ value }))}
+        onBack={() => setIsCustomResponse(false)}
+        onCancel={onCancel}
+      />
+    );
+  }
+
+  if (request.method === "select" || isMultiple) {
+    return (
+      <Choices
+        request={request}
+        isMultiple={isMultiple}
+        picked={picked}
+        onPick={setPicked}
+        onChoose={(value) => void onConfirm({ value })}
+        onCustomResponse={() => setIsCustomResponse(true)}
+        onCancel={onCancel}
+      />
+    );
+  }
+
+  return (
+    <TextResponse
+      request={request}
+      isMultiline={request.method === "editor"}
+      onSubmit={(value) => void onConfirm({ value })}
+      onCancel={onCancel}
+    />
+  );
+}
+
+type ChoicesProps = {
+  request: AgentPendingUiRequest;
+  isMultiple: boolean;
+  picked: number[];
+  onPick: (picked: number[]) => void;
+  onChoose: (value: string) => void;
+  onCustomResponse: () => void;
+  onCancel: () => void;
+};
+
+/** The options to pick from. One pick answers a single choice; several are ticked and then confirmed. */
+function Choices({ request, isMultiple, picked, onPick, onChoose, onCustomResponse, onCancel }: ChoicesProps) {
+  const { t } = useTranslation();
+
+  const toggle = (index: number) =>
+    onPick(
+      picked.includes(index) ? picked.filter((other) => other !== index) : [...picked, index].sort((a, b) => a - b),
+    );
+
+  return (
+    <Stack spacing={1}>
+      <List
+        disablePadding
+        sx={{ border: 1, borderColor: "divider", borderRadius: 1, overflow: "hidden", width: "100%" }}
+      >
+        {request.options?.map(({ index, value, label, description }) => {
+          // Several picks are answered by number, so an option without one cannot be picked.
+          if (isMultiple && index === undefined) return null;
+          return (
+            <ListItemButton
+              key={value}
+              onClick={() => (isMultiple && index !== undefined ? toggle(index) : onChoose(value))}
+              divider
+              sx={{ width: "100%", alignItems: "flex-start", px: 1.5 }}
+            >
+              {isMultiple && index !== undefined ? (
+                <ListItemIcon sx={{ minWidth: 36 }}>
+                  <Checkbox edge="start" checked={picked.includes(index)} tabIndex={-1} disableRipple />
+                </ListItemIcon>
+              ) : null}
+              <ListItemText
+                primary={label}
+                secondary={description?.trim() ? description : undefined}
+                slotProps={{
+                  primary: { variant: "body2" },
+                  secondary: { variant: "caption", color: "text.secondary" },
+                }}
+                sx={{ my: 0 }}
+              />
+            </ListItemButton>
+          );
+        })}
+        {request.allowFreeform ? (
+          <ListItemButton onClick={onCustomResponse} sx={{ width: "100%", alignItems: "flex-start", px: 1.5 }}>
+            <ListItemText
+              primary={t("agentChat.askUser.prompt.customResponse")}
+              slotProps={{ primary: { variant: "body2" } }}
+              sx={{ my: 0 }}
+            />
+          </ListItemButton>
+        ) : null}
+      </List>
+      <Stack direction="row" spacing={1}>
+        {isMultiple ? (
+          <Button
+            size="small"
+            variant="contained"
+            disabled={picked.length === 0}
+            onClick={() => onChoose(picked.join(", "))}
+          >
+            {t("common.actions.confirm")}
+          </Button>
+        ) : null}
+        <CancelButton onCancel={onCancel} />
+      </Stack>
+    </Stack>
+  );
+}
+
+type TextResponseProps = {
+  request: AgentPendingUiRequest;
+  isMultiline: boolean;
+  onSubmit: (value: string) => void;
+  /** Returns to the options the request also offers. */
+  onBack?: () => void;
+  onCancel: () => void;
+};
+
+function TextResponse({ request, isMultiline, onSubmit, onBack, onCancel }: TextResponseProps) {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState(request.prefill ?? "");
+
+  return (
+    <Stack spacing={1}>
+      <TextField
+        fullWidth
+        multiline={isMultiline}
+        minRows={request.method === "editor" ? 6 : 3}
+        placeholder={request.placeholder}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+      />
+      <Stack direction="row" spacing={1}>
+        <Button size="small" variant="contained" onClick={() => onSubmit(draft)}>
+          {t("common.actions.submit")}
+        </Button>
+        {onBack ? (
+          <Button size="small" variant="text" color="inherit" onClick={onBack}>
+            {t("common.actions.back")}
+          </Button>
+        ) : null}
+        <CancelButton onCancel={onCancel} />
+      </Stack>
+    </Stack>
+  );
+}
+
+function CancelButton({ onCancel }: { onCancel: () => void }) {
+  const { t } = useTranslation();
+
+  return (
+    <Button size="small" variant="text" color="inherit" onClick={() => void onCancel()}>
+      {t("common.actions.cancel")}
+    </Button>
   );
 }

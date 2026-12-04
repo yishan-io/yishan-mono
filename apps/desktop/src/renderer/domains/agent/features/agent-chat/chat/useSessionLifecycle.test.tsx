@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   recoverAgentSessionAfterReconnect: vi.fn(async () => {}),
 }));
 
-vi.mock("../../../commands/agentChatCommands", () => ({
+vi.mock("../../../runtime/startAgentSession", () => ({
   startAgentChatSession: mocks.startAgentChatSession,
 }));
 
@@ -22,14 +22,16 @@ vi.mock("../../../runtime/agentSessionRuntime", () => ({
   recoverAgentSessionAfterReconnect: mocks.recoverAgentSessionAfterReconnect,
 }));
 
-vi.mock("@renderer/rpc", () => ({
-  subscribeConnectionStatus: (listener: (status: ConnectionStatus) => void) => {
-    mocks.statusListener = listener;
-    return () => {
-      if (mocks.statusListener === listener) {
-        mocks.statusListener = null;
-      }
-    };
+vi.mock("@renderer/transport/daemon", () => ({
+  daemonClient: {
+    subscribeConnectionStatus: (listener: (status: ConnectionStatus) => void) => {
+      mocks.statusListener = listener;
+      return () => {
+        if (mocks.statusListener === listener) {
+          mocks.statusListener = null;
+        }
+      };
+    },
   },
 }));
 

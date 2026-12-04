@@ -11,6 +11,8 @@ const (
 	TopicTerminalAgentChanged        = "terminal.agent.changed"
 	TopicTerminalDetectedPortsChange = "terminal.detectedPorts.changed"
 	TopicTerminalSessionChanged      = "terminal.session.changed"
+	TopicWorkspaceCleanupFailed      = "workspace.cleanup.failed"
+	TopicWorkspaceProcessesLeft      = "workspace.cleanup.processesLeft"
 	TopicWorkspaceCreateStarted      = "workspace.create.started"
 	TopicWorkspaceCreateProgress     = "workspace.create.progress"
 	TopicWorkspaceCreateCompleted    = "workspace.create.completed"

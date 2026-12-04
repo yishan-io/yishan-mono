@@ -3,8 +3,8 @@ import { ChartCard, Stat } from "@renderer/ui/common/ChartCard";
 import type { OverviewTokenUsageSeriesItem } from "@shared/contracts/generated/daemon";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { OverviewTimeRange } from "../../daemon/overviewDaemonTypes";
 import { useOverviewTokenUsage } from "../../hooks/useOverviewData";
+import type { OverviewTimeRange } from "../../overviewTypes";
 import { overviewStore } from "../../state/overviewStore";
 
 const usdFormatter = new Intl.NumberFormat("en-US", {

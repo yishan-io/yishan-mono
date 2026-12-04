@@ -1,148 +1,113 @@
-import type { SubagentRun } from "./subagents";
-import type { ToolCallEntity, ToolCallOperation, ToolCallsState, ToolExecutionState } from "./toolCalls.types";
+import type { SubagentCompletion } from "../subagentCompletion";
 
-/** Provenance supplied by the adapter; generated IDs are not cross-snapshot anchors. */
-export type TranscriptSource = {
-  readonly id: string;
-  readonly stability: "stable" | "generated";
-  readonly origin: "live" | "snapshot";
-};
+export type ToolExecutionState = "unknown" | "pending" | "running" | "succeeded" | "failed" | "interrupted";
 
-/** Normalized content, not a protocol payload. Tool ownership comes from typed operations. */
-export type ContentObservation =
-  | { readonly kind: "text"; readonly text: string; readonly source?: TranscriptSource }
+/** Which card shows a tool call, with the arguments that card needs. */
+export type ToolRenderer =
+  | { readonly kind: "generic" | "askUser" | "memoryStore" | "lsp" | "task" | "codeGraph" }
   | {
-      readonly kind: "thinking";
-      readonly text: string;
-      readonly signature?: string | Readonly<Record<string, unknown>>;
-      readonly source?: TranscriptSource;
+      readonly kind: "workspace";
+      readonly toolName: "workspace_list" | "workspace_find" | "workspace_create" | "workspace_close";
     }
-  | { readonly kind: "tool"; readonly callId: string; readonly source?: TranscriptSource };
+  | { readonly kind: "read" | "memoryRead" | "diff"; readonly path: string }
+  | { readonly kind: "bash"; readonly command: string }
+  | { readonly kind: "agent"; readonly agent: string; readonly prompt: string }
+  | { readonly kind: "grep"; readonly pattern: string }
+  | { readonly kind: "memorySearch"; readonly query: string }
+  | { readonly kind: "webFetch"; readonly urls: readonly [string, ...string[]] };
 
-/** Assistant content and renderer/history timing observations. */
-export type AssistantObservation = {
-  readonly kind: "assistant";
-  readonly source: TranscriptSource;
-  readonly blocks: readonly ContentObservation[];
-  readonly isStreaming: boolean;
-  readonly timestampMs?: number;
-  readonly startedAtMs?: number;
-  readonly durationMs?: number;
-};
-
-/** Already validated child notice; it does not contribute to parent timing or summary. */
-export type CompletionContent = {
-  readonly childSessionId?: string;
-  readonly agentId?: string;
-  readonly agentName?: string;
+export type ResultDisplay = {
   readonly text: string;
-  readonly outcome: "unknown" | "succeeded" | "failed" | "interrupted";
-};
-
-/** An unowned result with no protocol call identity; source is presentation provenance only. */
-export type UnmatchedResultContent = {
-  readonly text: string;
-  readonly toolName?: string;
-  readonly isError: boolean;
   readonly details?: Readonly<Record<string, unknown>>;
+  readonly isError: boolean;
 };
 
-/** Chronological typed observations. Unresolved references explicitly retain orphan facts. */
-export type TranscriptObservation =
-  | AssistantObservation
-  | ({ readonly kind: "unmatched"; readonly source: TranscriptSource } & UnmatchedResultContent)
-  | { readonly kind: "user"; readonly source: TranscriptSource; readonly text: string; readonly timestampMs?: number }
-  | { readonly kind: "completion"; readonly source: TranscriptSource; readonly completion: CompletionContent }
-  | { readonly kind: "unresolved"; readonly source: TranscriptSource; readonly callId: string };
+/** One tool call with everything its card shows. */
+export type ToolCardModel = {
+  readonly kind: "card";
+  readonly callId: string;
+  readonly toolCall: {
+    readonly id: string;
+    readonly name: string;
+    readonly arguments: Readonly<Record<string, unknown>>;
+  };
 
-/**
- * A complete current window. generation/update are caller-local ordering and authority,
- * not upstream revisions. Higher generation wins; within it higher update wins.
- * Replaying the same pair is idempotent (its observations/operations must be immutable).
- * Every accepted window authoritatively defines retained calls by tool/unresolved refs.
- */
-export type TranscriptSnapshot = {
-  readonly sessionId: string;
-  readonly generation: number;
-  readonly update: number;
-  readonly authority: "current" | "stale";
-  readonly observations: readonly TranscriptObservation[];
-  readonly toolOperations: readonly ToolCallOperation[];
-  readonly isWorking: boolean;
+  readonly renderer: ToolRenderer;
+  readonly result: ResultDisplay | null;
+  readonly executionState: ToolExecutionState;
+  readonly isError: boolean;
+  readonly isPending: boolean;
+  readonly isLive: boolean;
+  /** Only for `Agent` calls. */
+  readonly agentStatusLabel?: string;
+  readonly agentLabel?: string;
+  readonly navigationTarget?: { readonly childSessionId: string; readonly agentId?: string; readonly title: string };
 };
 
-/** Display-only thinking content. */
-export type ThinkingBlock = {
+export type ThinkingDisplay = {
   readonly kind: "thinking";
+  readonly key: string;
   readonly text: string;
-  readonly signature?: string | Readonly<Record<string, unknown>>;
-  readonly source?: TranscriptSource;
+  readonly summary: string | null;
+  readonly hasDetails: boolean;
   readonly isStreaming: boolean;
 };
 
-/** Ordered group member; execution is owned exclusively by the tool-call reducer. */
-export type GroupMember = ThinkingBlock | { readonly kind: "tool"; readonly callId: string };
-
-/** First-class group with unique-call counts (not counts of duplicate references). */
-export type ToolCallGroup = {
-  readonly kind: "toolGroup";
-  readonly id: string;
-  readonly members: readonly GroupMember[];
-  readonly callCount: number;
-  readonly stateCounts: Readonly<Record<ToolExecutionState, number>>;
+/** One entry of a group's header text, translated where it is shown. */
+export type GroupSummaryItem = {
+  readonly key: "read" | "bash" | "edited" | "searched" | "used";
+  readonly count: number;
+  readonly toolName?: string;
 };
 
-/** Ordered turn body; no protocol messages are retained. */
+/** Tool calls in a row, with the thinking between them. */
+export type ToolGroup = {
+  readonly kind: "group";
+  readonly id: string;
+  readonly members: readonly (ThinkingDisplay | ToolCardModel)[];
+  readonly pendingMembers: readonly (ThinkingDisplay | ToolCardModel)[];
+  readonly summaryItems: readonly GroupSummaryItem[];
+  readonly isLive: boolean;
+};
+
 export type TurnBlock =
-  | ThinkingBlock
-  | ToolCallGroup
+  | ThinkingDisplay
+  | ToolGroup
   | { readonly kind: "text"; readonly text: string; readonly isStreaming: boolean };
 
-/** Last assistant's trailing text and pure-answer thinking. */
-export type TurnSummary = {
-  readonly text: string | null;
-  readonly thinking: readonly ThinkingBlock[];
-  readonly isStreaming: boolean;
-};
-
-/** One completion-separated display segment with logical-parent timing. */
-export type TranscriptTurn = {
+/** What the agent did and said between two other rows. */
+export type TurnRow = {
+  readonly kind: "turn";
   readonly id: string;
   readonly blocks: readonly TurnBlock[];
-  readonly summary: TurnSummary | null;
+  /** The last message's text after its tool calls; its thinking too when it made no calls. */
+  readonly summary: {
+    readonly text: string | null;
+    readonly thinking: readonly ThinkingDisplay[];
+    readonly isStreaming: boolean;
+  } | null;
+
   readonly isWorking: boolean;
-  readonly timingContinues: boolean;
   readonly startedAtMs?: number;
-  readonly startTimestampMs?: number;
   readonly workedDurationMs: number | null;
 };
 
-/** Session-level rows; orphan results are visible without a fake successful tool card. */
-export type TranscriptRow =
-  | ({ readonly kind: "unmatched"; readonly id: string; readonly source: TranscriptSource } & UnmatchedResultContent)
-  | { readonly kind: "user"; readonly id: string; readonly text: string; readonly timestampMs?: number }
-  | { readonly kind: "turn"; readonly turn: TranscriptTurn }
-  | { readonly kind: "completion"; readonly id: string; readonly completion: CompletionContent }
-  | { readonly kind: "unresolved"; readonly id: string; readonly callId: string; readonly entity?: ToolCallEntity };
-
-/** Active identity registration; removed entities do not retain registrations. */
-export type IdentityEntry = {
+export type UserRow = {
+  readonly kind: "user";
   readonly id: string;
-  readonly kind: string;
-  readonly scope: string;
-  readonly anchors: readonly string[];
+  readonly text: string;
+  readonly timestampMs?: number;
 };
 
-/** Caller-owned immutable composition state, isolated to one session. */
-export type TranscriptState = {
-  readonly sessionId: string;
-  readonly namespace: string;
-  readonly counter: number;
-  readonly generation: number;
-  readonly update: number;
-  readonly registry: readonly IdentityEntry[];
-  readonly toolCalls: ToolCallsState;
-  readonly rows: readonly TranscriptRow[];
-  /** Current raw-window child sessions, keyed only by real child identity. */
-  readonly childRuns?: ReadonlyMap<string, SubagentRun>;
-};
+export type TranscriptRow =
+  | UserRow
+  | TurnRow
+  | { readonly kind: "completion"; readonly id: string; readonly completion: SubagentCompletion }
+  /** A tool result whose call is not in the transcript. */
+  | {
+      readonly kind: "toolResult";
+      readonly id: string;
+      readonly toolName: string;
+      readonly text: string;
+      readonly isError: boolean;
+    };

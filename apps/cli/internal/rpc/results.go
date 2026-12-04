@@ -78,12 +78,11 @@ type WorkspaceClosedRef struct {
 	Status string `json:"status"`
 }
 
-// WorkspaceCloseResult is the result of workspace.close. TerminalCleanupErrors
-// lists processes the daemon could not stop; it is absent when every one stopped.
+// WorkspaceCloseResult is the result of workspace.close: the close was accepted;
+// the cleanup runs in the background and is retried until it succeeds.
 type WorkspaceCloseResult struct {
-	Workspace             WorkspaceClosedRef `json:"workspace"`
-	WorkspaceID           string             `json:"workspaceId"`
-	TerminalCleanupErrors []string           `json:"terminalCleanupErrors,omitempty"`
+	Workspace   WorkspaceClosedRef `json:"workspace"`
+	WorkspaceID string             `json:"workspaceId"`
 }
 
 // WorkspaceRenameResult is the result of workspace.rename.

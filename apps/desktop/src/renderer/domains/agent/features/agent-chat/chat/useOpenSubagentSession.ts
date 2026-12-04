@@ -1,6 +1,6 @@
 import { useTabs } from "@renderer/app/contracts/tabs";
 import { useCallback } from "react";
-import { openSubagentSession } from "../../../agentSessionFlows";
+import { openSubagentSession } from "../../../runtime/agentSessions";
 
 /**
  * Opens a sub-agent's child session of the given parent chat as a read-only

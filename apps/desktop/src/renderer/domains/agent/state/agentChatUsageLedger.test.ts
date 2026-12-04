@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AgentMessage, AgentSessionStats } from "../chat/agentChatTypes";
+import type { AgentMessage, AgentSessionStats } from "../chat/types";
 import {
   createAgentChatUsageLedger,
   getAgentChatUsageLedgerTotal,

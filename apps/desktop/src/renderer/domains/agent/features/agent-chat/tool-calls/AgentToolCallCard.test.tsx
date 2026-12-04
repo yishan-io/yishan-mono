@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 
-import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AgentContentBlock, AgentMessage } from "../../../../../domains/agent/chat/agentChatTypes";
+import type { AgentContentBlock, AgentMessage } from "../../../chat/types";
 import { ToolCardFixture as AgentToolCallCard } from "./__tests__/toolCardFixtures";
 
 const { openFileMock } = vi.hoisted(() => ({
   openFileMock: vi.fn(),
 }));
 
-vi.mock("../../../../files/fileSessionFlows", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../files/fileSessionFlows")>()),
+vi.mock("../../../../files/features/file-tab/openFile", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../files/features/file-tab/openFile")>()),
   openWorkspaceFile: openFileMock,
 }));
 
@@ -525,7 +525,7 @@ describe("AgentToolCallCard", () => {
       arguments: { agent: "builder", prompt: "Implement the panel." },
     };
 
-    renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} agentLifecycleState="preparing" />);
+    renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} isTurnWorking />);
 
     expect(screen.getByText("preparing")).toBeTruthy();
   });
@@ -546,6 +546,7 @@ describe("AgentToolCallCard", () => {
         toolName: "Agent",
         content: `${terminalStatus} child result`,
         details: {
+          mode: "foreground",
           status: terminalStatus,
           sessionId: "child-session-1",
         },
@@ -553,12 +554,7 @@ describe("AgentToolCallCard", () => {
       const onOpenCompletedSubagent = vi.fn();
 
       renderWithAppTheme(
-        <AgentToolCallCard
-          toolCall={toolCall}
-          result={result}
-          agentLifecycleState="completed"
-          onOpenCompletedSubagent={onOpenCompletedSubagent}
-        />,
+        <AgentToolCallCard toolCall={toolCall} result={result} onOpenCompletedSubagent={onOpenCompletedSubagent} />,
       );
 
       expect(screen.getByText(terminalStatus)).toBeTruthy();
@@ -712,7 +708,7 @@ describe("AgentToolCallCard", () => {
       },
     };
 
-    renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} result={null} />);
+    renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} result={undefined} />);
 
     expect(screen.getByTestId("tool-chevron-right")).toBeTruthy();
 

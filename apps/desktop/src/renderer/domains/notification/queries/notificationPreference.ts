@@ -1,0 +1,44 @@
+import { type Preference, toFields } from "@renderer/domains/preferences";
+import {
+  NOTIFICATION_EVENT_TYPES,
+  NOTIFICATION_SOUND_IDS,
+  type NotificationEventType,
+  type NotificationSoundId,
+} from "@shared/notifications/notificationTypes";
+
+type NotificationSettings = {
+  enabled: boolean;
+  osEnabled: boolean;
+  soundEnabled: boolean;
+  /** From 0 to 1. */
+  volume: number;
+  enabledEventTypes: NotificationEventType[];
+  eventSounds: Record<NotificationEventType, NotificationSoundId>;
+};
+
+const DEFAULT_SOUNDS = { "run-finished": "chime", "run-failed": "alert", "pending-question": "ping" } as const;
+
+/** Which events notify the user, and how. */
+export const notificationPreference: Preference<NotificationSettings> = {
+  key: "notification.settings",
+  parse: (stored) => {
+    const { enabled, osEnabled, soundEnabled, volume, enabledEventTypes, eventSounds } = toFields(stored);
+    const sounds = toFields(eventSounds);
+    const soundOf = (type: NotificationEventType) =>
+      NOTIFICATION_SOUND_IDS.find((id) => id === sounds[type]) ?? DEFAULT_SOUNDS[type];
+    return {
+      enabled: enabled !== false,
+      osEnabled: osEnabled !== false,
+      soundEnabled: soundEnabled !== false,
+      volume: typeof volume === "number" ? Math.min(1, Math.max(0, volume)) : 1,
+      enabledEventTypes: NOTIFICATION_EVENT_TYPES.filter(
+        (type) => !Array.isArray(enabledEventTypes) || enabledEventTypes.includes(type),
+      ),
+      eventSounds: {
+        "run-finished": soundOf("run-finished"),
+        "run-failed": soundOf("run-failed"),
+        "pending-question": soundOf("pending-question"),
+      },
+    };
+  },
+};

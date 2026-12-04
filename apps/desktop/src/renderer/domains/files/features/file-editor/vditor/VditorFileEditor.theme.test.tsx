@@ -5,10 +5,10 @@
  * Split from the main test file to keep both under the 500-line limit.
  */
 
-import { render, waitFor } from "@testing-library/react";
-import { act } from "react";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { displaySettingsStore } from "../../../../../domains/preferences/state/displaySettingsStore";
+import { markdownPreference } from "../../../queries/markdownPreference";
 import { VditorFileEditor } from "./VditorFileEditor";
 
 // ---------------------------------------------------------------------------
@@ -101,14 +101,12 @@ describe("VditorFileEditor theme", () => {
     onMarkdownChangeFromFactory = null;
     mockGetValue.mockReturnValue("# test");
     // Reset markdown settings to their defaults so tests are isolated.
-    displaySettingsStore.setState({
-      markdownThemePreference: "inherit",
-      markdownPreviewFontSize: "medium",
-    });
+    seedPreference(markdownPreference);
     styleEl = addEditorStyles();
   });
 
   afterEach(() => {
+    cleanup();
     styleEl.remove();
   });
 
@@ -217,9 +215,7 @@ describe("VditorFileEditor theme", () => {
   // ── Markdown theme override (settings view) ──
 
   it("forces dark when the markdown theme override is dark even if the app is light", async () => {
-    act(() => {
-      displaySettingsStore.getState().setMarkdownThemePreference("dark");
-    });
+    seedPreference(markdownPreference, { theme: "dark" });
 
     const { container } = render(
       <VditorFileEditor path="/test.md" content={HELLO} isDeleted={false} isDark={false} onContentChange={vi.fn()} />,
@@ -230,14 +226,11 @@ describe("VditorFileEditor theme", () => {
 
     await waitFor(() => {
       expect(capturedCreationOptions?.isDark).toBe(true);
-      expect(mockSetTheme).toHaveBeenCalledWith("dark", undefined, "github-dark");
     });
   });
 
   it("forces light when the markdown theme override is light even if the app is dark", async () => {
-    act(() => {
-      displaySettingsStore.getState().setMarkdownThemePreference("light");
-    });
+    seedPreference(markdownPreference, { theme: "light" });
 
     const { container } = render(
       <VditorFileEditor path="/test.md" content={HELLO} isDeleted={false} isDark={true} onContentChange={vi.fn()} />,
@@ -248,7 +241,6 @@ describe("VditorFileEditor theme", () => {
 
     await waitFor(() => {
       expect(capturedCreationOptions?.isDark).toBe(false);
-      expect(mockSetTheme).toHaveBeenCalledWith("classic", undefined, "github");
     });
   });
 
@@ -263,9 +255,7 @@ describe("VditorFileEditor theme", () => {
   // ── Markdown preview font size (settings view) ──
 
   it("exposes the markdown preview font size setting as data-font-size", () => {
-    act(() => {
-      displaySettingsStore.getState().setMarkdownPreviewFontSize("large");
-    });
+    seedPreference(markdownPreference, { fontSize: "large" });
 
     const { container } = render(
       <VditorFileEditor path="/test.md" content={HELLO} isDeleted={false} isDark={false} onContentChange={vi.fn()} />,

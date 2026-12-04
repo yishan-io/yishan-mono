@@ -1,111 +1,49 @@
-import { type Draft, castDraft, current, enableMapSet, isDraft } from "immer";
-import { trimSessionMessages } from "../chat/agentChatRetention";
-import type { AgentMessage } from "../chat/agentChatTypes";
-import { getTranscriptContextTokens, projectTranscript } from "../chat/transcript/presentation";
-import { composeSessionTranscript } from "../chat/transcript/session";
+import { type Draft, castDraft, current, isDraft } from "immer";
+import { collectSubagentRuns, listRunningSubagents } from "../chat/subagentRuns";
+import { buildTranscriptRows } from "../chat/transcript/rows";
 import { refreshSubagentSnapshotActivity } from "../chat/transcript/subagentSnapshots";
+import { trimSessionMessages } from "../chat/trim";
+import { isAgentSessionBusy } from "../chat/types";
 import type { AgentChatSessionData } from "./agentChatStoreSession";
 
-enableMapSet();
-
-/** Registers a new immutable live fact before projecting the same transaction. */
-export function registerLiveMessage(session: Draft<AgentChatSessionData>, id: string, isFinal: boolean): void {
-  session.transcriptLiveSources[id] = { revision: session.transcript.update + 1, isFinal };
-}
-
-/** Composes before retention, then atomically synchronizes the retained raw/model windows. */
-export function refreshSessionTranscript(
-  session: Draft<AgentChatSessionData>,
-  transientToolResultIds?: ReadonlySet<string>,
-  shouldRetainOwnerlessRuntime = true,
-): void {
-  // Read current transaction facts once; original() would discard in-flight mutations.
+/** Trims a session's messages and rebuilds what its transcript shows. */
+export function refreshSessionTranscript(session: Draft<AgentChatSessionData>): void {
   const snapshot = isDraft(session) ? current(session) : session;
-  let { messages, streamingMessage, transcriptLiveSources } = snapshot;
-  const compose = (previous = snapshot.transcript) =>
-    composeSessionTranscript(
-      previous,
+  const { state, streamingMessage } = snapshot;
+  const all = streamingMessage ? [...snapshot.messages, streamingMessage] : snapshot.messages;
+  const messages = trimSessionMessages(all);
+  if (messages.length < all.length) {
+    const ids = new Set(messages.map((message) => message.id));
+    session.messages = castDraft(messages.filter((message) => message !== streamingMessage));
+    if (streamingMessage && !ids.has(streamingMessage.id)) session.streamingMessage = null;
+    for (const id of Object.keys(snapshot.unconfirmedMessageIds)) {
+      if (!ids.has(id)) delete session.unconfirmedMessageIds[id];
+    }
+  }
+
+  const endedAtMs = snapshot.subagentSessionEndedAtMs;
+  const subagentRuns = keepIfEqual(snapshot.subagentRuns, collectSubagentRuns(messages, endedAtMs));
+  session.subagentRuns = castDraft(subagentRuns);
+  session.runningSubagents = keepIfEqual(
+    snapshot.runningSubagents,
+    listRunningSubagents(messages, subagentRuns, { isBusy: isAgentSessionBusy(state), endedAtMs }),
+  );
+  session.rows = castDraft(
+    buildTranscriptRows({
       messages,
-      streamingMessage,
-      transcriptLiveSources,
-      snapshot.state === "running" && snapshot.isTurnActive,
-      snapshot.state !== "idle" && snapshot.state !== "error",
-      shouldRetainOwnerlessRuntime,
-      snapshot.subagentSessionEndedAtMs,
-    );
-  let transcript = compose();
-  const candidate = streamingMessage ? [...messages, streamingMessage] : messages;
-  const retained = trimSessionMessages(candidate, transientToolResultIds);
-  const retainedIds = new Set(retained.map((message) => message.id));
-  const hasTrimmed = retained.length !== candidate.length;
-  messages = retained.filter((message) => message.id !== streamingMessage?.id);
-  if (streamingMessage && !retainedIds.has(streamingMessage.id)) streamingMessage = null;
-  transcriptLiveSources = Object.fromEntries(
-    Object.entries(transcriptLiveSources).filter(([id]) => retainedIds.has(id)),
-  );
-  session.messages = castDraft(messages);
-  session.streamingMessage = castDraft(streamingMessage);
-  session.transcriptLiveSources = transcriptLiveSources;
-  session.rendererFinalAssistantIds = Object.fromEntries(
-    Object.entries(snapshot.rendererFinalAssistantIds).filter(([id]) => retainedIds.has(id)),
-  );
-  session.rendererFinalToolCallAssistantIds = Object.fromEntries(
-    Object.entries(snapshot.rendererFinalToolCallAssistantIds).filter(([id]) => retainedIds.has(id)),
-  );
-  if (hasTrimmed) transcript = compose(transcript);
-  session.transcript = castDraft(transcript);
-  session.presentation = castDraft(
-    projectTranscript(transcript, { contextTokens: getTranscriptContextTokens(messages) }),
+      streamingMessage: state === "idle" || state === "error" ? null : streamingMessage,
+      isWorking: state === "running" && snapshot.isTurnActive,
+      executions: snapshot.toolExecutions,
+      subagentRuns,
+      previousRows: snapshot.rows,
+    }),
   );
   session.subagentSnapshots = castDraft(
-    refreshSubagentSnapshotActivity(
-      snapshot.subagentSnapshots,
-      transcript,
-      snapshot.subagentSessionEndedAtMs,
-      snapshot.state === "error",
-    ),
+    refreshSubagentSnapshotActivity(snapshot.subagentSnapshots, { ...snapshot, subagentRuns }),
   );
 }
 
-/** Revokes live authority when history replaces the actual fact, even with the same message ID. */
-export function reconcileLiveMessages(
-  session: Draft<AgentChatSessionData>,
-  nextMessages: readonly AgentMessage[],
-): void {
-  const previousMessages = new Map(session.messages.map((message) => [message.id, message]));
-  for (const message of nextMessages) {
-    if (!session.transcriptLiveSources[message.id]) continue;
-    const previous = previousMessages.get(message.id);
-    if (
-      !previous ||
-      previous.role !== message.role ||
-      previous.toolCallId !== message.toolCallId ||
-      previous.isError !== message.isError ||
-      previous.customType !== message.customType ||
-      previous.display !== message.display ||
-      !equalFactValue(previous.content, message.content) ||
-      !equalFactValue(previous.details, message.details)
-    )
-      delete session.transcriptLiveSources[message.id];
-  }
-}
-
-// Compare the retained facts directly; never cache serialized payloads or historical copies.
-function equalFactValue(left: unknown, right: unknown): boolean {
-  if (Object.is(left, right)) return true;
-  if (left === null || right === null || typeof left !== "object" || typeof right !== "object") return false;
-  if (Array.isArray(left) || Array.isArray(right)) {
-    return (
-      Array.isArray(left) &&
-      Array.isArray(right) &&
-      left.length === right.length &&
-      left.every((value, index) => equalFactValue(value, right[index]))
-    );
-  }
-  const rightFields = new Map(Object.entries(right));
-  const leftFields = Object.entries(left);
-  return (
-    leftFields.length === rightFields.size &&
-    leftFields.every(([key, value]) => rightFields.has(key) && equalFactValue(value, rightFields.get(key)))
-  );
+/** Most refreshes change no sub-agent; keeping the old value keeps what depends on it. */
+function keepIfEqual<T>(previous: T, next: T): T {
+  return JSON.stringify(previous) === JSON.stringify(next) ? previous : next;
 }

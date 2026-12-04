@@ -39,7 +39,6 @@
     "voice": {
       "start": "点击开始语音输入",
       "recording": "正在录音",
-      "ready": "语音输入已就绪",
       "transcribing": "正在转录语音",
       "transcribingProgress": "正在转录...",
       "cancel": "取消语音输入",
@@ -65,7 +64,6 @@
       }
     },
     "subagentCompletion": {
-      "unknown": "状态未知",
       "completed": "已完成",
       "failed": "失败",
       "cancelled": "已取消",
@@ -178,7 +176,6 @@
     "subagent": {
       "title": "子代理",
       "running": "子代理运行中",
-      "interrupted": "已中断",
       "cancelNamed": "取消子代理 {{name}}",
       "states": {
         "queued": "排队中",
@@ -186,10 +183,8 @@
         "running": "运行中"
       },
       "cancelling": "正在取消子代理…",
-      "noLiveRun": "没有可取消的运行",
       "cancelFailed": "无法中断子代理，点击重试",
-      "cancel": "取消子代理",
-      "preparingControls": "正在准备子代理控制…"
+      "cancel": "取消子代理"
     },
     "thinkingLevel": {
       "supported": "支持的级别：{{levels}}",

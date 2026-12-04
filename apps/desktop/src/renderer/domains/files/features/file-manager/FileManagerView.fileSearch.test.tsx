@@ -4,8 +4,6 @@ import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
 
 const selectedFileTab = { kind: "file", key: "tab-file-1", workspaceId: "workspace-1" };
 import { fileSessionStore } from "@renderer/domains/files/state/fileSessionStore";
-import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
-import { projectStore } from "@renderer/domains/workspace/state/projectStore";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FileManagerView } from "./FileManagerView";
@@ -91,11 +89,9 @@ const mocks = vi.hoisted(() => {
   const readExternalClipboardSourcePaths = vi.fn();
   const copyFiles = vi.fn();
   const writeFileBase64 = vi.fn();
-  const listGitChanges = vi.fn();
   const subscribeWorkspaceGitChanged = vi.fn<(listener: unknown) => () => void>(() => () => {});
   const openTab = vi.fn();
   const closeTab = vi.fn();
-  const setLastUsedExternalAppId = vi.fn();
   const repoFileTreePropsRef: { current: Record<string, unknown> | null } = {
     current: null,
   };
@@ -104,28 +100,19 @@ const mocks = vi.hoisted(() => {
     current: {
       selectedWorkspaceId: string;
       workspaces: Array<{ id: string; localPath: string }>;
-      fileTreeRefreshVersion: number;
-      fileTreeChangedRelativePathsByWorktreePath: Record<string, string[]>;
-      gitRefreshVersionByWorktreePath: Record<string, number>;
       selectedTabId: string;
       tabs: Array<Record<string, unknown>>;
       openTab: typeof openTab;
       closeTab: typeof closeTab;
-      setLastUsedExternalAppId: typeof setLastUsedExternalAppId;
-      lastUsedExternalAppId?: string;
     };
   } = {
     current: {
       selectedWorkspaceId: "workspace-1",
       workspaces: [{ id: "workspace-1", localPath: "/tmp/repo" }],
-      fileTreeRefreshVersion: 0,
-      fileTreeChangedRelativePathsByWorktreePath: {},
-      gitRefreshVersionByWorktreePath: {},
       selectedTabId: "",
       tabs: [],
       openTab,
       closeTab,
-      setLastUsedExternalAppId,
     },
   };
 
@@ -159,11 +146,9 @@ const mocks = vi.hoisted(() => {
     readExternalClipboardSourcePaths,
     copyFiles,
     writeFileBase64,
-    listGitChanges,
     subscribeWorkspaceGitChanged,
     openTab,
     closeTab,
-    setLastUsedExternalAppId,
     repoFileTreePropsRef,
     stateRef,
     workspaceStore,
@@ -171,8 +156,8 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/bridge")>()),
   getDesktopHostBridge: () => ({
     apps: {
       openEntry: (input: unknown) => mocks.openEntryInExternalApp(input),
@@ -188,8 +173,8 @@ vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   }),
 }));
 
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "file.search": (input: { workspaceId: string; query: string }) => mocks.searchFiles(input),
     "file.read": (input: unknown) => mocks.readFile(input),
@@ -200,54 +185,20 @@ vi.mock("@renderer/rpc", async () => {
   });
 });
 
-vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/domains/files/daemon/daemonFileClient")>()),
+vi.mock("@renderer/domains/files/queries/listFiles", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/files/queries/listFiles")>()),
   listFiles: (input: unknown) => mocks.listFiles(input),
   listFilesBatch: (input: ListFilesBatchInput) => mocks.listFilesBatch(input),
 }));
 
-vi.mock("@renderer/domains/git/commands/gitCommands", () => ({
-  listGitChanges: (...args: unknown[]) => mocks.listGitChanges(...args),
-  listGitBranches: vi.fn(),
-  getGitAuthorName: vi.fn(),
-}));
-
-vi.mock("@renderer/domains/workspace", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
-  return {
-    ...actual,
-    get setLastUsedExternalAppId() {
-      return mocks.setLastUsedExternalAppId;
-    },
-  };
-});
-
-vi.mock("@renderer/domains/workspace/state/workspaceLookups", async () =>
-  (await import("@renderer/domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+vi.mock("@renderer/domains/workspace/queries/workspaceLookups", async () =>
+  (await import("@renderer/domains/workspace/queries/lookupsMock.testUtils")).createWorkspaceLookupsMock(
     () => mocks.workspaceStore.getState().workspaces as never,
   ),
 );
-vi.mock("@renderer/domains/workspace/state/projectStore", () => {
-  const projectStore = (
-    selector: (state: { lastUsedExternalAppId?: string; setLastUsedExternalAppId: (id: string) => void }) => unknown,
-  ) =>
-    selector({
-      lastUsedExternalAppId: mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
-      setLastUsedExternalAppId: mocks.setLastUsedExternalAppId,
-    });
-  (
-    projectStore as unknown as {
-      getState: () => { lastUsedExternalAppId?: string; setLastUsedExternalAppId: (id: string) => void };
-    }
-  ).getState = () => ({
-    lastUsedExternalAppId: mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
-    setLastUsedExternalAppId: mocks.setLastUsedExternalAppId,
-  });
-  return { projectStore };
-});
 
-vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
-  workspaceSelectionStore: mocks.navStore,
+vi.mock("@renderer/domains/workspace/state/workspaceStore", () => ({
+  workspaceStore: mocks.navStore,
 }));
 
 vi.mock("@renderer/platform/platform", () => ({
@@ -396,11 +347,6 @@ function createDeferred<T>() {
 describe("FileManagerView file search", () => {
   beforeEach(() => {
     mocks.subscribeWorkspaceGitChanged.mockImplementation(() => () => {});
-    mocks.listGitChanges.mockResolvedValue({
-      unstaged: [],
-      staged: [],
-      untracked: [],
-    });
     mocks.readExternalClipboardSourcePaths.mockResolvedValue({
       kind: "empty",
       sourcePaths: [],
@@ -435,7 +381,7 @@ describe("FileManagerView file search", () => {
       ),
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
@@ -454,7 +400,7 @@ describe("FileManagerView file search", () => {
       ),
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect((mocks.repoFileTreePropsRef.current?.files as string[]) ?? []).toEqual([
@@ -469,7 +415,7 @@ describe("FileManagerView file search", () => {
     Object.values(fileSessionStore.getState().sessions).find((session) => session.path === path);
 
   it("opens single-click file selections as preview file sessions", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -483,13 +429,13 @@ describe("FileManagerView file search", () => {
     expect(sessionAt("src/readme.md")).toMatchObject({
       workspaceId: "workspace-1",
       view: "file",
-      preview: true,
+      isPreview: true,
       isIgnored: false,
     });
   });
 
   it("opens explicit file open actions as permanent file sessions", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -500,11 +446,11 @@ describe("FileManagerView file search", () => {
       isDirectory: false,
     });
 
-    expect(sessionAt("src/readme.md")).toMatchObject({ workspaceId: "workspace-1", view: "file", preview: false });
+    expect(sessionAt("src/readme.md")).toMatchObject({ workspaceId: "workspace-1", view: "file", isPreview: false });
   });
 
   it("opens unsupported file types without reading them", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -523,7 +469,7 @@ describe("FileManagerView file search", () => {
   });
 
   it("opens media files as media sessions", async () => {
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
@@ -531,7 +477,7 @@ describe("FileManagerView file search", () => {
 
     getFileTreeProps().onOpenEntry?.({ path: "assets/logo.png", isDirectory: false });
 
-    expect(sessionAt("assets/logo.png")).toMatchObject({ view: "media", preview: false });
+    expect(sessionAt("assets/logo.png")).toMatchObject({ view: "media", isPreview: false });
   });
 
   it("reveals the selected file tab in the tree", async () => {
@@ -542,8 +488,8 @@ describe("FileManagerView file search", () => {
           workspaceId: "workspace-1",
           path: "src/components/Button.tsx",
           view: "file",
-          preview: false,
-          reveal: false,
+          isPreview: false,
+          shouldSelect: false,
           isLoaded: true,
           content: "",
           savedContent: "",
@@ -555,7 +501,7 @@ describe("FileManagerView file search", () => {
 
     render(
       <TabsProvider value={{ ...inertTabsApi, getSelectedTab: () => selectedFileTab }}>
-        <FileManagerView />
+        <FileManagerView useChangeKinds={() => ({})} />
       </TabsProvider>,
     );
 
@@ -566,38 +512,5 @@ describe("FileManagerView file search", () => {
         focus: false,
       });
     });
-  });
-
-  it("keeps changed-path selector fallback stable when workspace path is unavailable", async () => {
-    const originalSelectedWorkspaceId = mocks.stateRef.current.selectedWorkspaceId;
-    const originalWorkspaces = mocks.stateRef.current.workspaces;
-
-    try {
-      mocks.stateRef.current.selectedWorkspaceId = "workspace-1";
-      mocks.stateRef.current.workspaces = [{ id: "workspace-1", localPath: "" }];
-
-      render(<FileManagerView />);
-
-      await waitFor(() => {
-        expect(screen.getByTestId("repo-file-tree")).toBeTruthy();
-      });
-
-      const markerChangedPaths = ["src/changed.ts"];
-      // The changed-paths selector lives on the real fileTreeStore. Drive it
-      // through the real store and assert the composed read stays stable.
-      fileTreeStore.getState().setExpandedFileTreeItems("workspace-1", []);
-      fileTreeStore.getState().incrementFileTreeRefreshVersion("/tmp/repo", markerChangedPaths);
-      expect(fileTreeStore.getState().fileTreeChangedRelativePathsByWorktreePath["/tmp/repo"]).toEqual(
-        markerChangedPaths,
-      );
-
-      const firstResult = fileTreeStore.getState().fileTreeChangedRelativePathsByWorktreePath["/tmp/repo"];
-      const secondResult = fileTreeStore.getState().fileTreeChangedRelativePathsByWorktreePath["/tmp/repo"];
-      expect(firstResult).toEqual(markerChangedPaths);
-      expect(firstResult).toBe(secondResult);
-    } finally {
-      mocks.stateRef.current.selectedWorkspaceId = originalSelectedWorkspaceId;
-      mocks.stateRef.current.workspaces = originalWorkspaces;
-    }
   });
 });

@@ -20,7 +20,7 @@ describe("browserSessionStore", () => {
         workspaceId: "w1",
         url: "https://a.example",
         title: "Browser",
-        reveal: true,
+        shouldSelect: true,
       });
     });
 
@@ -32,7 +32,7 @@ describe("browserSessionStore", () => {
 
       expect(second).toBe(first);
       expect(sessions()).toHaveLength(1);
-      expect(sessions()[0]?.reveal).toBe(true);
+      expect(sessions()[0]?.shouldSelect).toBe(true);
     });
 
     it("shows an existing blank page when a blank one is opened again", () => {
@@ -120,10 +120,10 @@ describe("browserSessionStore", () => {
 
     browserSessionStore.getState().clearReveal(id);
 
-    expect(browserSessionStore.getState().sessions[id]?.reveal).toBe(false);
+    expect(browserSessionStore.getState().sessions[id]?.shouldSelect).toBe(false);
   });
 
-  it("removes one session or every session of a workspace", () => {
+  it("removes one session or those that match", () => {
     const a = open("https://a.example");
     open("https://b.example");
     open("https://c.example", { workspaceId: "w2" });
@@ -131,7 +131,7 @@ describe("browserSessionStore", () => {
     browserSessionStore.getState().remove(a);
     expect(sessions().map((session) => session.url)).toEqual(["https://b.example", "https://c.example"]);
 
-    browserSessionStore.getState().removeWorkspace("w1");
+    browserSessionStore.getState().removeWhere((session) => session.workspaceId === "w1");
     expect(sessions().map((session) => session.url)).toEqual(["https://c.example"]);
   });
 });

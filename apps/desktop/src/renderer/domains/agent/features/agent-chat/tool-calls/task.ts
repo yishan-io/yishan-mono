@@ -1,112 +1,67 @@
-import type { ToolBadge } from "@renderer/ui/agent/tool-cards/types";
+import { getString } from "./toolCall";
 
-type TaskToolName = "task_start" | "task_list" | "task_read" | "task_write" | "task_append_note" | "task_finish";
+type Args = Readonly<Record<string, unknown>>;
 
-interface TaskSummary {
-  label: string;
-  badge?: ToolBadge;
-}
+type TaskCall = {
+  /** Where the label comes from, and what it is when the call does not say. */
+  label: (args: Args) => string;
+  /** A fixed badge, or the argument it shows. */
+  badge: { text?: string; argument?: string; color: string };
+  /** The arguments listed in the card. */
+  args: string[];
+};
 
-function buildTaskSummary(toolName: string, args: Record<string, unknown>): TaskSummary {
-  switch (toolName as TaskToolName) {
-    case "task_start": {
-      const title = typeof args.title === "string" ? args.title : "new task";
-      return { label: title, badge: { label: "start", color: "success.main" } };
-    }
-    case "task_list": {
-      const status = typeof args.status === "string" ? args.status : null;
-      return { label: "List tasks", badge: status ? { label: status, color: "info.main" } : undefined };
-    }
-    case "task_read": {
-      const id = typeof args.id === "string" ? args.id : "?";
-      const document = typeof args.document === "string" ? args.document : null;
-      return { label: id, badge: document ? { label: document, color: "secondary.main" } : undefined };
-    }
-    case "task_write": {
-      const id = typeof args.id === "string" ? args.id : "?";
-      const document = typeof args.document === "string" ? args.document : null;
-      return { label: id, badge: document ? { label: document, color: "primary.main" } : undefined };
-    }
-    case "task_append_note": {
-      const id = typeof args.id === "string" ? args.id : "?";
-      return { label: id, badge: { label: "note", color: "warning.main" } };
-    }
-    case "task_finish": {
-      const id = typeof args.id === "string" ? args.id : "?";
-      return { label: id, badge: { label: "finish", color: "warning.main" } };
-    }
-    default:
-      return { label: toolName };
-  }
-}
+const PREVIEW_LENGTH = 200;
 
-function buildArgumentsEntries(toolName: string, args: Record<string, unknown>): [string, string][] {
-  switch (toolName as TaskToolName) {
-    case "task_start": {
-      const entries: [string, string][] = [];
-      if (typeof args.title === "string") entries.push(["title", args.title]);
-      if (typeof args.id === "string") entries.push(["id", args.id]);
-      if (typeof args.ticket === "string") entries.push(["ticket", args.ticket]);
-      if (typeof args.goal === "string") entries.push(["goal", args.goal]);
-      if (typeof args.created === "string") entries.push(["created", args.created]);
-      if (Array.isArray(args.acceptanceCriteria) && args.acceptanceCriteria.length > 0) {
-        entries.push(["acceptanceCriteria", args.acceptanceCriteria.join(", ")]);
-      }
-      return entries;
-    }
-    case "task_list": {
-      const entries: [string, string][] = [];
-      if (typeof args.status === "string") entries.push(["status", args.status]);
-      return entries;
-    }
-    case "task_read": {
-      const entries: [string, string][] = [];
-      if (typeof args.id === "string") entries.push(["id", args.id]);
-      if (typeof args.document === "string") entries.push(["document", args.document]);
-      return entries;
-    }
-    case "task_write": {
-      const entries: [string, string][] = [];
-      if (typeof args.id === "string") entries.push(["id", args.id]);
-      if (typeof args.document === "string") entries.push(["document", args.document]);
-      // content is typically long — show truncated preview
-      if (typeof args.content === "string") {
-        entries.push(["content", args.content.length > 200 ? `${args.content.slice(0, 200)}…` : args.content]);
-      }
-      return entries;
-    }
-    case "task_append_note": {
-      const entries: [string, string][] = [];
-      if (typeof args.id === "string") entries.push(["id", args.id]);
-      if (typeof args.date === "string") entries.push(["date", args.date]);
-      if (typeof args.content === "string") {
-        entries.push(["content", args.content.length > 200 ? `${args.content.slice(0, 200)}…` : args.content]);
-      }
-      return entries;
-    }
-    case "task_finish": {
-      const entries: [string, string][] = [];
-      if (typeof args.id === "string") entries.push(["id", args.id]);
-      if (typeof args.completed === "string") entries.push(["completed", args.completed]);
-      if (typeof args.outcome === "string") {
-        entries.push(["outcome", args.outcome.length > 200 ? `${args.outcome.slice(0, 200)}…` : args.outcome]);
-      }
-      return entries;
-    }
-    default:
-      return [];
-  }
-}
+/** Arguments that can be long, so only their start is shown. */
+const LONG_ARGS = new Set(["content", "outcome"]);
 
-function trimToolName(name: string): string {
-  return name.startsWith("task_") ? name.slice(5) : name;
-}
+const getId = (args: Args) => getString(args, "id") ?? "?";
+
+const TASK_CALLS: Record<string, TaskCall> = {
+  task_start: {
+    label: (args) => getString(args, "title") ?? "new task",
+    badge: { text: "start", color: "success.main" },
+    args: ["title", "id", "ticket", "goal", "created", "acceptanceCriteria"],
+  },
+  task_list: { label: () => "List tasks", badge: { argument: "status", color: "info.main" }, args: ["status"] },
+  task_read: { label: getId, badge: { argument: "document", color: "secondary.main" }, args: ["id", "document"] },
+  task_write: {
+    label: getId,
+    badge: { argument: "document", color: "primary.main" },
+    args: ["id", "document", "content"],
+  },
+  task_append_note: { label: getId, badge: { text: "note", color: "warning.main" }, args: ["id", "date", "content"] },
+  task_finish: {
+    label: getId,
+    badge: { text: "finish", color: "warning.main" },
+    args: ["id", "completed", "outcome"],
+  },
+};
 
 /** Describes a task_* call from its arguments. */
-export function parseTaskCall(toolName: string, args: Readonly<Record<string, unknown>>) {
+export function parseTaskCall(toolName: string, args: Args) {
+  const operation = toolName.replace(/^task_/, "");
+  const call = TASK_CALLS[toolName];
+  if (!call) {
+    return { operation, label: toolName, args: [] };
+  }
+
+  const { text, argument, color } = call.badge;
+  const badgeLabel = text ?? (argument ? getString(args, argument) : null);
   return {
-    operation: trimToolName(toolName),
-    ...buildTaskSummary(toolName, args),
-    args: buildArgumentsEntries(toolName, args),
+    operation,
+    label: call.label(args),
+    badge: badgeLabel ? { label: badgeLabel, color } : undefined,
+    args: call.args.flatMap((name): [string, string][] => {
+      const value = formatArgument(name, args[name]);
+      return value ? [[name, value]] : [];
+    }),
   };
+}
+
+function formatArgument(name: string, value: unknown): string | null {
+  if (Array.isArray(value)) return value.join(", ");
+  if (typeof value !== "string") return null;
+  return LONG_ARGS.has(name) && value.length > PREVIEW_LENGTH ? `${value.slice(0, PREVIEW_LENGTH)}…` : value;
 }

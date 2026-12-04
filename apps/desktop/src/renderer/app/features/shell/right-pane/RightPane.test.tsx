@@ -1,0 +1,614 @@
+// @vitest-environment jsdom
+
+import { layoutStore } from "@renderer/app/state/layoutStore";
+import { quickOpenStore } from "@renderer/domains/files";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useEffect } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RightPane } from "./RightPane";
+
+const listFiles = vi.fn();
+const readFile = vi.fn();
+const createFile = vi.fn();
+const createFolder = vi.fn();
+const renameEntry = vi.fn();
+const deleteEntry = vi.fn();
+const openEntryInExternalApp = vi.fn();
+const listDetectedExternalAppIds = vi.fn(async () => {
+  throw new Error("unavailable");
+});
+
+const readExternalClipboardSourcePaths = vi.fn();
+const copyFiles = vi.fn();
+const writeFileBase64 = vi.fn();
+const writeClipboardText = vi.fn();
+const readWorkspaceDiff = vi.fn();
+const openTab = vi.fn();
+const closeTab = vi.fn();
+const fileManagerMountTracker = vi.fn();
+const fileManagerUnmountTracker = vi.fn();
+const changesMountTracker = vi.fn();
+const changesUnmountTracker = vi.fn();
+const prTabState = {
+  pullRequest: undefined as unknown,
+  isLoading: false,
+};
+
+const layoutStoreState: { current: Record<string, unknown> } = {
+  current: {
+    rightPaneTabByWorkspaceId: {},
+    isRightPaneHiddenByWorkspaceId: {},
+    setRightPaneTab: (workspaceId: string, tab: string) => {
+      layoutStoreState.current.rightPaneTabByWorkspaceId = {
+        ...(layoutStoreState.current.rightPaneTabByWorkspaceId as Record<string, string>),
+        [workspaceId]: tab,
+      };
+    },
+    setRightPaneHidden: (workspaceId: string, hidden: boolean) => {
+      layoutStoreState.current.isRightPaneHiddenByWorkspaceId = {
+        ...(layoutStoreState.current.isRightPaneHiddenByWorkspaceId as Record<string, boolean>),
+        [workspaceId]: hidden,
+      };
+    },
+  },
+};
+
+const navStoreState: { current: { activeProjectId: string; activeWorkspaceId: string } } = {
+  current: { activeProjectId: "project-1", activeWorkspaceId: "workspace-1" },
+};
+
+const workspaceStoreState: { current: Record<string, unknown> } = {
+  current: {
+    workspaces: [{ id: "workspace-1", localPath: "/tmp/repo" }],
+    projects: [],
+    gitChangesCountByWorkspaceId: {},
+    tabs: [
+      {
+        id: "tab-file-a",
+        workspaceId: "workspace-1",
+        title: "a.ts",
+        pinned: false,
+        kind: "file",
+        data: {
+          path: "a.ts",
+          content: "",
+          savedContent: "",
+          isDirty: false,
+          isTemporary: false,
+        },
+      },
+    ],
+    openTab: (...args: unknown[]) => openTab(...args),
+    closeTab: (...args: unknown[]) => closeTab(...args),
+  },
+};
+
+function asEntries(paths: string[]) {
+  return paths.map((path) => ({ path, isIgnored: false }));
+}
+
+vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/bridge")>()),
+  getDesktopHostBridge: () => ({
+    apps: {
+      openEntry: (...args: unknown[]) => openEntryInExternalApp(...args),
+      list: () => listDetectedExternalAppIds(),
+    },
+    clipboard: {
+      readFiles: (...args: unknown[]) => readExternalClipboardSourcePaths(...args),
+    },
+    files: {
+      copy: (...args: unknown[]) => copyFiles(...args),
+      writeBase64: (...args: unknown[]) => writeFileBase64(...args),
+    },
+  }),
+}));
+
+vi.mock("@tanstack/react-virtual", () => ({
+  useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * 28,
+    getVirtualItems: () =>
+      Array.from({ length: count }, (_, i) => ({
+        index: i,
+        key: i,
+        start: i * 28,
+        size: 28,
+      })),
+    scrollToIndex: vi.fn(),
+    measureElement: vi.fn(),
+  }),
+}));
+
+vi.mock("../../../../domains/local-task/features/workspace-tasks/WorkspaceTasksView", () => ({
+  WorkspaceTasksView: ({ workspaceId }: { workspaceId: string }) => (
+    <div data-testid="workspace-tasks-view">{workspaceId}</div>
+  ),
+}));
+
+vi.mock("@renderer/platform/clipboard", () => ({
+  writeClipboardText: (...args: unknown[]) => writeClipboardText(...args),
+}));
+
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
+  return mockDaemonCalls({
+    "file.search": vi.fn(async () => ({ files: [] })),
+    "file.read": (...args: unknown[]) => readFile(...args),
+    "file.write": (...args: unknown[]) => createFile(...args),
+    "file.mkdir": (...args: unknown[]) => createFolder(...args),
+    "file.move": (...args: unknown[]) => renameEntry(...args),
+    "file.delete": (...args: unknown[]) => deleteEntry(...args),
+  });
+});
+
+vi.mock("../../../../domains/files/queries/listFiles", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../domains/files/queries/listFiles")>()),
+  listFiles: (...args: unknown[]) => listFiles(...args),
+  listFilesBatch: async (input: {
+    workspaceId: string;
+    requests: Array<{ relativePath?: string; recursive?: boolean }>;
+  }) => {
+    const results = await Promise.all(
+      input.requests.map(async (request) => {
+        const response = await listFiles({
+          workspaceId: input.workspaceId,
+          relativePath: request.relativePath,
+          recursive: request.recursive,
+        });
+        return { request, files: (response as { files: unknown[] }).files };
+      }),
+    );
+    return { results };
+  },
+}));
+
+vi.mock("@renderer/platform/platform", () => ({
+  getRendererPlatform: () => "darwin",
+}));
+
+vi.mock("../../../../domains/files/features/file-manager/FileManagerView", async () => {
+  const actual = await vi.importActual<
+    typeof import("../../../../domains/files/features/file-manager/FileManagerView")
+  >("../../../../domains/files/features/file-manager/FileManagerView");
+
+  function TrackedFileManagerView({
+    useChangeKinds,
+  }: { useChangeKinds: import("../../../../domains/files/features/file-manager/FileManagerView").UseChangeKinds }) {
+    useEffect(() => {
+      fileManagerMountTracker();
+      return () => {
+        fileManagerUnmountTracker();
+      };
+    }, []);
+
+    return (
+      <div data-testid="mock-file-manager">
+        <actual.FileManagerView useChangeKinds={useChangeKinds} />
+      </div>
+    );
+  }
+
+  return {
+    ...actual,
+    FileManagerView: TrackedFileManagerView,
+  };
+});
+
+function TrackedChangesTabView() {
+  useEffect(() => {
+    changesMountTracker();
+    return () => {
+      changesUnmountTracker();
+    };
+  }, []);
+
+  return <div data-testid="mock-changes-tab" />;
+}
+
+vi.mock("../../../../domains/git/features/change-kinds/useChangeKinds", () => ({ useChangeKinds: () => ({}) }));
+
+vi.mock("../../../../domains/git/features/changes-tab/ChangesTabView", () => ({
+  ChangesTabView: TrackedChangesTabView,
+}));
+
+vi.mock("../../../../domains/git/features/pull-request-tab/PullRequestTabView", () => ({
+  PullRequestTabView: () => <div data-testid="mock-pr-tab" />,
+}));
+
+vi.mock("../../../../domains/workspace/queries/workspaceLookups", async () =>
+  (await import("../../../../domains/workspace/queries/lookupsMock.testUtils")).createWorkspaceLookupsMock(
+    () => workspaceStoreState.current.workspaces as never,
+  ),
+);
+vi.mock("@renderer/domains/workspace/state/workspaceStore", () => ({
+  workspaceStore: Object.assign(
+    vi.fn((selector: (state: { activeProjectId: string; activeWorkspaceId: string }) => unknown) =>
+      selector(navStoreState.current),
+    ),
+    { getState: () => navStoreState.current },
+  ),
+}));
+
+vi.mock("../../../state/layoutStore", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../state/layoutStore")>()),
+  layoutStore: Object.assign(
+    (selector: (state: Record<string, unknown>) => unknown) => selector(layoutStoreState.current),
+    {
+      getState: () => layoutStoreState.current,
+      setState: (partial: Record<string, unknown>) => Object.assign(layoutStoreState.current, partial),
+    },
+  ),
+}));
+
+vi.mock("react-i18next", () => ({
+  initReactI18next: {
+    type: "3rdParty",
+    init: () => undefined,
+  },
+  useTranslation: () => ({
+    t: (key: string, params?: { path?: string; count?: number }) => {
+      const translations: Record<string, string> = {
+        "files.files": "Files",
+        "files.changes": `Changes ${params?.count ?? 0}`,
+        "workspace.pr.tab": "PR",
+        "files.actions.createFile": "Create File",
+        "files.actions.createFolder": "Create Folder",
+        "files.actions.rename": "Rename",
+        "files.actions.delete": "Delete",
+        "files.actions.copy": "Copy",
+        "files.actions.cut": "Cut",
+        "files.actions.paste": "Paste",
+        "files.actions.copyPath": "Copy Path",
+        "files.actions.copyRelativePath": "Copy Relative Path",
+        "files.actions.openInFinder": "Open in Finder",
+        "files.actions.openInExplorer": "Open in Explorer",
+        "files.actions.openInExternalApp": "Open in...",
+        "files.actions.refresh": "Refresh",
+        "files.createFile.prompt": "New file name",
+        "files.createFolder.prompt": "New folder name",
+        "files.delete.confirmFile": `Delete file '${params?.path ?? ""}'?`,
+        "files.delete.confirmDirectory": `Delete folder '${params?.path ?? ""}' and all contents?`,
+        "files.git.unstaged": "Unstaged",
+        "files.git.staged": "Staged",
+        "files.git.untracked": "Untracked",
+        "files.operations.failed": "File operation failed.",
+        "files.operations.modes.copy": "Copying",
+        "files.operations.modes.move": "Moving",
+        "files.operations.modes.import": "Importing",
+        "files.operations.progress": "Progress",
+        "files.operations.progressWithPath": "Progress Path",
+        "files.search.title": "Search files",
+        "files.search.placeholder": "Search files...",
+        "files.search.empty": "No matching files.",
+        "terminal.title": "Terminal",
+        "common.actions.cancel": "Cancel",
+      };
+
+      return translations[key] ?? key;
+    },
+  }),
+}));
+
+describe("RightPane delete flow", () => {
+  beforeEach(() => {
+    listFiles.mockResolvedValue({ files: asEntries(["a.ts"]) });
+    deleteEntry.mockResolvedValue({ ok: true });
+    readFile.mockResolvedValue({ content: "" });
+    readExternalClipboardSourcePaths.mockResolvedValue({
+      kind: "empty",
+      sourcePaths: [],
+      clipboardFormats: [],
+      strategy: "test",
+    });
+    copyFiles.mockResolvedValue({ ok: true, copiedPaths: [] });
+    writeFileBase64.mockResolvedValue({ ok: true });
+    openTab.mockReset();
+    closeTab.mockReset();
+    fileManagerMountTracker.mockReset();
+    fileManagerUnmountTracker.mockReset();
+    changesMountTracker.mockReset();
+    changesUnmountTracker.mockReset();
+    prTabState.pullRequest = undefined;
+    prTabState.isLoading = false;
+    layoutStore.setState({
+      rightPaneTabByWorkspaceId: { "workspace-1": "files" },
+      isRightPaneHiddenByWorkspaceId: {},
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("deletes selected file immediately from context menu", async () => {
+    render(<RightPane />);
+
+    fireEvent.contextMenu(await screen.findByText("a.ts"), {
+      clientX: 20,
+      clientY: 20,
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+
+    // Confirmation dialog should appear; confirm the deletion.
+    const confirmButton = await screen.findByRole("button", { name: "Delete" });
+    fireEvent.click(confirmButton);
+
+    await waitFor(() => {
+      expect(deleteEntry).toHaveBeenCalledWith({
+        workspaceId: "workspace-1",
+        path: "a.ts",
+        recursive: true,
+      });
+    });
+  });
+
+  it("renders the right pane container", () => {
+    render(<RightPane />);
+
+    expect(screen.getByTestId("dashboard-sidebar")).toBeTruthy();
+  });
+
+  it("copies absolute file path from context menu", async () => {
+    render(<RightPane />);
+
+    fireEvent.contextMenu(await screen.findByText("a.ts"), {
+      clientX: 20,
+      clientY: 20,
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Copy Path" }));
+
+    await waitFor(() => {
+      expect(writeClipboardText).toHaveBeenCalledWith("/tmp/repo/a.ts");
+    });
+  });
+
+  it("copies relative file path from context menu", async () => {
+    render(<RightPane />);
+
+    fireEvent.contextMenu(await screen.findByText("a.ts"), {
+      clientX: 20,
+      clientY: 20,
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Copy Relative Path" }));
+
+    await waitFor(() => {
+      expect(writeClipboardText).toHaveBeenCalledWith("a.ts");
+    });
+  });
+
+  it("opens file in Finder from context menu", async () => {
+    render(<RightPane />);
+
+    fireEvent.contextMenu(await screen.findByText("a.ts"), {
+      clientX: 20,
+      clientY: 20,
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Open in Finder" }));
+
+    await waitFor(() => {
+      expect(openEntryInExternalApp).toHaveBeenCalledWith({
+        workspaceWorktreePath: "/tmp/repo",
+        appId: "system-file-manager",
+        relativePath: "a.ts",
+      });
+    });
+  });
+
+  it("opens file in one external app from context menu", async () => {
+    render(<RightPane />);
+
+    fireEvent.contextMenu(await screen.findByText("a.ts"), {
+      clientX: 20,
+      clientY: 20,
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Open in..." }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Cursor" }));
+
+    await waitFor(() => {
+      expect(openEntryInExternalApp).toHaveBeenCalledWith({
+        workspaceWorktreePath: "/tmp/repo",
+        appId: "cursor",
+        relativePath: "a.ts",
+      });
+    });
+  });
+
+  it("pastes copied entries into the tree", async () => {
+    render(<RightPane />);
+
+    fireEvent.contextMenu(await screen.findByText("a.ts"), {
+      clientX: 20,
+      clientY: 20,
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^Copy$/ }));
+
+    fireEvent.contextMenu(screen.getByTestId("repo-file-tree-area"), {
+      clientX: 8,
+      clientY: 8,
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Paste" }));
+
+    await waitFor(() => {
+      expect(copyFiles).toHaveBeenCalledWith({
+        sourcePaths: ["/tmp/repo/a.ts"],
+        destinationDirectory: "/tmp/repo",
+      });
+    });
+  });
+
+  it("pastes external clipboard files into the tree from context menu", async () => {
+    const copiedPath = "/Users/test/Desktop/copied-from-finder.md";
+    const readClipboardItems = vi.fn().mockResolvedValue([
+      {
+        types: ["text/uri-list"],
+        getType: vi.fn().mockResolvedValue(new Blob([`file://${copiedPath}`], { type: "text/uri-list" })),
+      },
+    ]);
+    Object.assign(navigator, {
+      clipboard: {
+        read: readClipboardItems,
+      },
+    });
+
+    render(<RightPane />);
+
+    fireEvent.contextMenu(screen.getByTestId("repo-file-tree-area"), {
+      clientX: 8,
+      clientY: 8,
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Paste" }));
+
+    await waitFor(() => {
+      expect(readExternalClipboardSourcePaths).toHaveBeenCalled();
+      expect(copyFiles).toHaveBeenCalledWith({
+        sourcePaths: [copiedPath],
+        destinationDirectory: "/tmp/repo",
+      });
+    });
+  });
+
+  it("imports dropped external paths into the workspace tree", async () => {
+    render(<RightPane />);
+    const droppedPath = "/Users/test/Desktop/report.md";
+    const dataTransfer = {
+      types: ["Files"],
+      files: [{ path: droppedPath }],
+      items: [{ getAsFile: () => ({ path: droppedPath }) }],
+      dropEffect: "",
+    };
+
+    fireEvent.dragOver(screen.getByTestId("repo-file-tree-area"), {
+      dataTransfer,
+    });
+    fireEvent.drop(screen.getByTestId("repo-file-tree-area"), { dataTransfer });
+
+    await waitFor(() => {
+      expect(copyFiles).toHaveBeenCalledWith({
+        sourcePaths: [droppedPath],
+        destinationDirectory: "/tmp/repo",
+      });
+    });
+  });
+
+  it("renders permission-related file operation errors", async () => {
+    copyFiles.mockRejectedValue(new Error("Permission denied while accessing '/tmp/repo/a.ts'"));
+    Object.assign(navigator, {
+      clipboard: {
+        read: vi.fn().mockResolvedValue([]),
+        readText: vi.fn().mockResolvedValue(""),
+      },
+    });
+    render(<RightPane />);
+
+    fireEvent.contextMenu(await screen.findByText("a.ts"), {
+      clientX: 20,
+      clientY: 20,
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^Copy$/ }));
+
+    fireEvent.contextMenu(screen.getByTestId("repo-file-tree-area"), {
+      clientX: 8,
+      clientY: 8,
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Paste" }));
+
+    expect(await screen.findByTestId("file-operation-error")).toBeTruthy();
+  });
+
+  it("does not render the terminal button", () => {
+    render(<RightPane />);
+
+    expect(screen.queryByRole("button", { name: "Terminal" })).toBeNull();
+  });
+
+  it("does not render a checks tab", () => {
+    render(<RightPane />);
+
+    expect(screen.queryByRole("button", { name: "Checks" })).toBeNull();
+  });
+
+  it("renders PR content when PR pane is active", async () => {
+    render(<RightPane />);
+
+    layoutStore.getState().setRightPaneTab("workspace-1", "pr");
+    expect(await screen.findByTestId("mock-pr-tab")).toBeTruthy();
+  });
+
+  it("activates the PR pane from store state", async () => {
+    render(<RightPane />);
+
+    layoutStore.getState().setRightPaneTab("workspace-1", "pr");
+    expect(screen.getByTestId("mock-pr-tab")).toBeTruthy();
+  });
+
+  it("opens quick-open search when requested without switching tabs", async () => {
+    render(<RightPane />);
+
+    layoutStore.getState().setRightPaneTab("workspace-1", "changes");
+    expect(await screen.findByTestId("mock-changes-tab")).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Search files..." })).toBeNull();
+
+    quickOpenStore.getState().open();
+
+    expect(screen.queryByRole("textbox", { name: "Search files..." })).toBeNull();
+    expect(screen.getByTestId("mock-changes-tab")).toBeTruthy();
+  });
+
+  it("activates files pane from store state", async () => {
+    render(<RightPane />);
+
+    layoutStore.getState().setRightPaneTab("workspace-1", "changes");
+    expect(await screen.findByTestId("mock-changes-tab")).toBeTruthy();
+
+    layoutStore.getState().setRightPaneTab("workspace-1", "files");
+    await waitFor(() => {
+      expect(layoutStore.getState().rightPaneTabByWorkspaceId["workspace-1"]).toBe("files");
+    });
+  });
+
+  it("activates changes pane from store state", async () => {
+    render(<RightPane />);
+
+    layoutStore.getState().setRightPaneTab("workspace-1", "changes");
+    expect(await screen.findByTestId("mock-changes-tab")).toBeTruthy();
+  });
+
+  it("falls back to the files pane for a folder workspace with no project", async () => {
+    const previousProjects = workspaceStoreState.current.projects;
+    const previousWorkspaces = workspaceStoreState.current.workspaces;
+    // Folder workspaces have no real project: selectedProject resolves to
+    // undefined. The
+    // workspace-first folder guard must keep the changes pane hidden.
+    workspaceStoreState.current.projects = [];
+    workspaceStoreState.current.workspaces = [
+      {
+        id: "workspace-1",
+        projectId: "local-folder",
+        name: "Folder",
+        title: "Folder",
+        sourceBranch: "",
+        branch: "",
+        localPath: "/tmp/repo",
+        kind: "folder",
+      },
+    ];
+
+    render(<RightPane />);
+
+    layoutStore.getState().setRightPaneTab("workspace-1", "changes");
+    const fileManager = screen.getByTestId("mock-file-manager");
+    expect(fileManager.parentElement && window.getComputedStyle(fileManager.parentElement).visibility).toBe("visible");
+    const changesTab = screen.getByTestId("mock-changes-tab");
+    expect(changesTab.parentElement && window.getComputedStyle(changesTab.parentElement).visibility).toBe("hidden");
+
+    workspaceStoreState.current.projects = previousProjects;
+    workspaceStoreState.current.workspaces = previousWorkspaces;
+  });
+
+  it("registers the workspace Tasks content in the right pane", () => {
+    layoutStoreState.current.rightPaneTabByWorkspaceId = { "workspace-1": "tasks" };
+    render(<RightPane />);
+    expect(screen.getByTestId("workspace-tasks-view").textContent).toBe("workspace-1");
+  });
+});

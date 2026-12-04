@@ -1,0 +1,25 @@
+import type { BranchDropdownGroups } from "@renderer/ui/git/BranchDropdown";
+import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
+import { useQuery } from "@tanstack/react-query";
+import { branchQueries } from "../../queries/branchQueries";
+import { projectPrimaryWorkspace } from "../../queries/projectLookups";
+import { defaultSourceBranch, groupSourceBranches } from "./sourceBranches";
+
+const NO_GROUPS = groupSourceBranches({});
+
+/** The branches a workspace of this project can start from, and the one to start from by default. */
+export function useSourceBranches(project: ProjectWithWorkspaces | undefined): {
+  groups: BranchDropdownGroups;
+  preferred: string;
+  isLoading: boolean;
+} {
+  const primary = project && projectPrimaryWorkspace(project);
+  const checkoutId = primary?.id;
+  const { data, isLoading } = useQuery(branchQueries.list(checkoutId));
+  if (!primary || isLoading) return { groups: NO_GROUPS, preferred: "", isLoading };
+
+  const projectBranch = primary.branch || "main";
+  // Without a branch list, the project's own branch is the only known one.
+  const groups = groupSourceBranches(data?.branches.length ? data : { localBranches: [projectBranch] });
+  return { groups, preferred: defaultSourceBranch(groups, projectBranch), isLoading };
+}

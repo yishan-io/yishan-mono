@@ -1,4 +1,6 @@
-import { call } from "@renderer/rpc";
+import { getPreference } from "@renderer/domains/preferences";
+import { daemonClient } from "@renderer/transport/daemon";
+import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { delay } from "@shared/async/delay";
 
 /**
@@ -7,25 +9,18 @@ import { delay } from "@shared/async/delay";
  * Owns the module-level `activePiSessions`/`closingSessions` maps, the
  * start/attach/stop/reopen races, and the state-hydration sends
  * (fetchAgentState / fetchAgentMessages / fetchAgentModels / stats refresh)
- * so recovery sequences can compose them without a commands↔runtime cycle.
- *
- * React mounts attach UI to this Runtime; they do not own Pi process
- * lifecycle. UI-intent commands (`features/agent/commands/agentChatCommands.ts`)
- * delegate here; the Pi event decode adapter lives in
- * `features/agent/subscriptions/agentChatEventRouter.ts` and the reduction in
- * `features/agent/subscriptions/agentChatPiEventHandler.ts`.
+ * so recovery sequences can compose them.
  *
  * Pi RPC sessions outlive React component mounts so that Strict Mode
  * double-mounts reuse the same Pi process instead of starting a second one.
  */
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
+import { chatPreference } from "../queries/chatPreference";
 import { agentChatStore } from "../state/agentChatStore";
 import { type AgentSession, agentSessionStore } from "../state/agentSessionStore";
-import { agentSettingsStore } from "../state/agentSettingsStore";
-import { ensureAgentChatEventRouterReady, registerAgentChatEventRouter } from "../subscriptions/agentChatEventRouter";
-import { handleAgentPiEvent } from "../subscriptions/agentChatPiEventHandler";
-import { clearAgentChatSessionStatsSequence, refreshAgentSessionStats } from "../subscriptions/agentChatPiEventShared";
+import { handleAgentPiEvent } from "./agentChatPiEventHandler";
+import { clearAgentChatSessionStatsSequence, refreshAgentSessionStats } from "./agentChatPiEventShared";
 import { disposeAgentChatStreamBuffer, flushAgentChatStreamBuffer } from "./agentChatStreamBuffer";
 
 /** One handle per Pi session, keyed by the session id (which is also the tab id sent to the daemon). */
@@ -96,10 +91,8 @@ export async function ensurePiSession(opts: {
 
   agentChatStore.getState().initSession(sessionId, sessionId);
   let didAttach = false;
-  const routerDispose = registerAgentChatEventRouter({
-    tabId: sessionId,
-    sessionId,
-    onEvent: (payload) => handleAgentPiEvent(payload),
+  const unsubscribe = subscribeDaemonEvent("agent.pi.event", (payload) => {
+    if (payload.sessionId === sessionId && payload.tabId === sessionId) handleAgentPiEvent(payload);
   });
 
   // Place a deferred startPromise on the handle before any await so that
@@ -109,26 +102,20 @@ export async function ensurePiSession(opts: {
     resolveDeferredStart = resolve;
   });
   const handle: PiSessionHandle = {
-    unsubscribe: routerDispose,
+    unsubscribe,
     state: "starting",
     closeRequested: false,
     ownsSessionOnClose: opts.view !== "subagent",
     startPromise: deferredStartPromise,
   };
   activePiSessions.set(sessionId, handle);
-  await ensureAgentChatEventRouterReady();
   // A previous tab may have just been closed for this session id; wait for its
   // teardown to finish so pi.start spawns a fresh process instead of falling
   // back to attaching to a process that is being killed.
   await closingSessions.get(sessionId)?.catch(() => undefined);
   const startPiSession = async (): Promise<{ sessionId: string } | { ok: boolean }> => {
-    // Unhydrated settings are not an absent preference. Keep this await within
-    // the startup promise so failures follow the same handle cleanup path.
-    if (opts.fresh && !agentSettingsStore.persist.hasHydrated()) {
-      await agentSettingsStore.persist.rehydrate();
-    }
-    const defaultModel = opts.fresh ? agentSettingsStore.getState().defaultModel : undefined;
-    return await call("pi.start", {
+    const defaultModel = opts.fresh ? (await getPreference(chatPreference)).defaultModel : undefined;
+    return await daemonClient.call("pi.start", {
       ...defaultModel,
       sessionId,
       tabId: sessionId,
@@ -138,7 +125,7 @@ export async function ensurePiSession(opts: {
     });
   };
   const attachSession = () =>
-    call("pi.attach", { sessionId, tabId: sessionId, workspaceId: opts.workspaceId, cwd: opts.cwd });
+    daemonClient.call("pi.attach", { sessionId, tabId: sessionId, workspaceId: opts.workspaceId, cwd: opts.cwd });
 
   const attachOrStart = async (): Promise<unknown> => {
     if (opts.fresh) return await startPiSession();
@@ -208,7 +195,7 @@ export async function reattachPiSession(tabId: string): Promise<void> {
   }
 
   const chat = agentSessionStore.getState().sessions[tabId];
-  await call("pi.attach", {
+  await daemonClient.call("pi.attach", {
     sessionId: tabId,
     tabId,
     workspaceId: chat?.workspaceId,
@@ -232,7 +219,7 @@ export async function stopPiSession(tabId: string): Promise<void> {
   const session = activePiSessions.get(tabId);
   if (!session) {
     if (!isReadOnlySubagentView) {
-      const stopPromise = Promise.resolve(call("pi.stop", { sessionId: tabId })).catch(() => {});
+      const stopPromise = Promise.resolve(daemonClient.call("pi.stop", { sessionId: tabId })).catch(() => {});
       trackClosingSession(tabId, stopPromise);
       await stopPromise;
     }
@@ -292,7 +279,7 @@ export async function fetchAgentModels(opts: {
   tabId: string;
   sessionId: string;
 }): Promise<void> {
-  await call("pi.send", {
+  await daemonClient.call("pi.send", {
     sessionId: opts.sessionId,
     command: { type: "get_available_models" },
   });
@@ -303,7 +290,7 @@ export async function fetchAgentState(opts: {
   tabId: string;
   sessionId: string;
 }): Promise<void> {
-  await call("pi.send", {
+  await daemonClient.call("pi.send", {
     sessionId: opts.sessionId,
     command: { type: "get_state" },
   });
@@ -317,7 +304,7 @@ export async function fetchAgentMessages(opts: {
   const requestId = generateId();
   if (!agentChatStore.getState().recordHistoryRequest(opts.tabId, opts.sessionId, requestId)) return;
   try {
-    await call("pi.send", {
+    await daemonClient.call("pi.send", {
       sessionId: opts.sessionId,
       command: { type: "get_messages", id: requestId },
     });
@@ -413,7 +400,7 @@ async function closePiSessionHandle(tabId: string, session: PiSessionHandle): Pr
 
   session.state = "closing";
 
-  const stopPromise = Promise.resolve(call("pi.stop", { sessionId: tabId })).catch(() => {});
+  const stopPromise = Promise.resolve(daemonClient.call("pi.stop", { sessionId: tabId })).catch(() => {});
   trackClosingSession(tabId, stopPromise);
   await stopPromise;
 

@@ -1,4 +1,4 @@
-import type { AgentMessage } from "../chat/agentChatTypes";
+import type { AgentMessage } from "../chat/types";
 
 const HIDDEN_FLUSH_INTERVAL_MS = 500;
 

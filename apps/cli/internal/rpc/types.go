@@ -28,6 +28,8 @@ type FileWriteParams struct {
 	Path        string `json:"path"`
 	Content     string `json:"content"`
 	Mode        uint32 `json:"mode,omitempty"`
+	// IsNew refuses to replace a file that exists.
+	IsNew bool `json:"isNew,omitempty"`
 }
 
 type FileDeleteParams struct {
@@ -146,64 +148,10 @@ type WorkspaceHealthResult struct {
 	Error       string `json:"error,omitempty"`
 }
 
-type WorkspaceOpenProjectEntry struct {
-	WorkspaceID  string `json:"workspaceId"`
-	WorktreePath string `json:"worktreePath"`
-	ProjectID    string `json:"projectId,omitempty"`
-	OrgID        string `json:"orgId,omitempty"`
-	Kind         string `json:"kind,omitempty"`
-}
-
-type WorkspaceOpenProjectParams struct {
-	Workspaces []WorkspaceOpenProjectEntry `json:"workspaces"`
-}
-
-type WorkspaceOpenProjectResult struct {
-	Opened  []string `json:"opened"`
-	Skipped []string `json:"skipped"`
-	Errors  []string `json:"errors"`
-}
-
-type WorkspaceCloseProjectParams struct {
-	WorkspaceIDs []string `json:"workspaceIds"`
-}
-
-type WorkspaceCloseProjectResult struct {
-	Stopped []string `json:"stopped"`
-}
-
 // WorkspaceListPullRequestsParams selects the workspace whose recorded pull
 // request history is returned.
 type WorkspaceListPullRequestsParams struct {
 	WorkspaceID string `json:"workspaceId"`
-}
-
-type WorkspaceImportLocalPathParams struct {
-	Path string `json:"path"`
-	Name string `json:"name,omitempty"`
-	// OrganizationID scopes a newly created folder to the caller's selected
-	// organization. Empty keeps the legacy unowned folder (adopted later).
-	OrganizationID string `json:"organizationId,omitempty"`
-}
-
-// WorkspaceImportLocalPathResult classifies an existing local directory. Git
-// directories are returned for backend project creation; non-git directories
-// are persisted as daemon-local folders.
-type WorkspaceImportLocalPathResult struct {
-	Kind          string                          `json:"kind"`
-	Folder        *WorkspaceImportLocalPathFolder `json:"folder,omitempty"`
-	RemoteURL     string                          `json:"remoteUrl,omitempty"`
-	CurrentBranch string                          `json:"currentBranch,omitempty"`
-}
-
-// WorkspaceImportLocalPathFolder is the daemon-local folder DTO returned when
-// importing a non-git local path.
-type WorkspaceImportLocalPathFolder struct {
-	ID        string  `json:"id"`
-	LocalPath string  `json:"localPath"`
-	Name      *string `json:"name,omitempty"`
-	State     string  `json:"state,omitempty"`
-	Health    *string `json:"health,omitempty"`
 }
 
 // WorkspaceListLocalFoldersParams filters folders by organization. Empty
@@ -221,10 +169,6 @@ type WorkspaceAdoptLocalFoldersParams struct {
 // WorkspaceAdoptLocalFoldersResult lists the folder IDs that were adopted.
 type WorkspaceAdoptLocalFoldersResult struct {
 	AdoptedIDs []string `json:"adoptedIds"`
-}
-
-type WorkspaceDeleteLocalFolderParams struct {
-	ID string `json:"id"`
 }
 
 // ---- terminal namespace ----
@@ -246,13 +190,12 @@ type ProjectListWithWorkspacesParams struct {
 	OrganizationID string `json:"organizationId"`
 }
 
-// ProjectCreateParams creates a daemon-owned project. A non-empty LocalPath
-// also records this node's primary workspace at that checkout.
+// ProjectCreateParams creates a project from a local checkout (LocalPath) or a
+// repository URL. A LocalPath without git creates a local folder instead.
 type ProjectCreateParams struct {
 	OrganizationID string `json:"organizationId"`
 	Name           string `json:"name"`
 	TaskPrefix     string `json:"taskPrefix"`
-	SourceTypeHint string `json:"sourceTypeHint,omitempty"`
 	RepoURL        string `json:"repoUrl,omitempty"`
 	LocalPath      string `json:"localPath,omitempty"`
 	ContextEnabled *bool  `json:"contextEnabled,omitempty"`

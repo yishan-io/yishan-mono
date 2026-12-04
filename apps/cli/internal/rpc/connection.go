@@ -38,6 +38,7 @@ type subscriptionHandle struct {
 	sessionID      string
 	subscriptionID uint64
 	cancel         func(sessionID string, subscriptionID uint64)
+	done           chan struct{} // closed when the stream has returned
 }
 
 // NewConnection wraps a WebSocket connection.
@@ -171,7 +172,9 @@ func (c *Connection) AttachSubscription(
 	stream func() error,
 	cancel func(sessionID string, subscriptionID uint64),
 ) {
-	handle := subscriptionHandle{sessionID: sessionID, subscriptionID: subscriptionID, cancel: cancel}
+	handle := subscriptionHandle{
+		sessionID: sessionID, subscriptionID: subscriptionID, cancel: cancel, done: make(chan struct{}),
+	}
 	previous, hasPrevious, isAttached := c.registerSubscription(handle)
 	if !isAttached {
 		cancel(sessionID, subscriptionID)
@@ -182,7 +185,9 @@ func (c *Connection) AttachSubscription(
 	}
 
 	go func() {
-		if err := stream(); err != nil {
+		err := stream()
+		close(handle.done)
+		if err != nil {
 			c.DetachSubscription(sessionID)
 		}
 	}()
@@ -201,7 +206,7 @@ func (c *Connection) registerSubscription(handle subscriptionHandle) (subscripti
 	return previous, hasPrevious, true
 }
 
-// DetachSubscription stops streaming terminal events for a session.
+// DetachSubscription stops streaming terminal events for a session and waits until the stream has ended.
 func (c *Connection) DetachSubscription(sessionID string) {
 	c.subsMu.Lock()
 	handle, ok := c.subscriptions[sessionID]
@@ -212,6 +217,7 @@ func (c *Connection) DetachSubscription(sessionID string) {
 
 	if ok {
 		handle.cancel(handle.sessionID, handle.subscriptionID)
+		<-handle.done
 	}
 }
 

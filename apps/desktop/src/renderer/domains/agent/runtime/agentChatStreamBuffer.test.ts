@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AgentMessage } from "../chat/agentChatTypes";
+import type { AgentMessage } from "../chat/types";
 import {
   disposeAgentChatStreamBuffer,
   flushAgentChatStreamBuffer,

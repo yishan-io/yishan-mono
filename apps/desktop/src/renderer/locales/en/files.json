@@ -30,9 +30,7 @@
     "delete": {
       "confirmFile": "Delete file '{{path}}'?",
       "confirmDirectory": "Delete folder '{{path}}' and all contents?",
-      "confirmMultiple": "Delete {{count}} items? This cannot be undone.",
-      "errorAllFailed": "Failed to delete the selected items.",
-      "errorPartialFailed": "Deleted {{succeeded}} of {{total}} items. {{failed}} failed."
+      "confirmMultiple": "Delete {{count}} items? This cannot be undone."
     },
     "search": {
       "title": "Search files",
@@ -80,18 +78,18 @@
       "expandFolder": "Expand folder {{name}}",
       "collapseFolder": "Collapse folder {{name}}",
       "viewAllDiffs": "View all diffs",
+      "openDiffFailed": "Failed to open the diff",
+      "loadChangesFailed": "Failed to load the changes",
+      "changePathsFailed": "The git action failed",
       "changesIn": "Changes in {{hash}}",
       "changesInAll": "Changes in all"
     },
     "operations": {
-      "failed": "File operation failed.",
       "modes": {
         "copy": "Copying",
         "move": "Moving",
         "import": "Importing"
-      },
-      "progress": "{{mode}} {{processed}} / {{total}}",
-      "progressWithPath": "{{mode}} {{processed}} / {{total}} · {{path}}"
+      }
     },
     "unsupported": {
       "title": "Unsupported file type",
@@ -141,6 +139,7 @@
       "outline": "Outline",
       "hideOutline": "Hide outline",
       "deleted": "File deleted",
+      "saveFailed": "Failed to save {{path}}",
       "empty": "No content to preview",
       "showOutline": "Show outline",
       "diagramError": "Mermaid diagram error",

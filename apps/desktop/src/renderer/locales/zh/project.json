@@ -38,11 +38,12 @@
       "delete": "删除项目",
       "register": "注册项目"
     },
+    "notice": {
+      "noOrganization": "请先选择组织。"
+    },
     "config": {
       "localPath": "本地路径",
-      "worktreeLocation": "工作区创建位置",
       "chooseLocalFolder": "选择本地文件夹",
-      "chooseWorktreeFolder": "选择工作区文件夹",
       "openLocalPath": "在 Finder 中打开本地路径",
       "saveFailed": "保存项目配置失败：{{message}}",
       "iconColor": "图标背景色",

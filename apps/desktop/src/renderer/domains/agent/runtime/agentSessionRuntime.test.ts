@@ -1,13 +1,16 @@
-import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { sendAgentPrompt } from "../commands/agentChatCommands";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
+import { rendererQueryClient } from "@renderer/query/queryClient";
+import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { chatPreference } from "../queries/chatPreference";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
-import { ensureAgentChatEventRouterReady, registerAgentChatEventRouter } from "../subscriptions/agentChatEventRouter";
 import { clearPiSessionHandle, ensurePiSession, releasePiSession, stopPiSession } from "./agentSessionRuntime";
+import { sendAgentPrompt } from "./piCommands";
 
 const initialAgentChatStoreState = agentChatStore.getState();
 const initialAgentSessionState = agentSessionStore.getState();
@@ -36,12 +39,11 @@ vi.mock("@shared/ids/generateId", () => ({
   generateId: vi.fn(() => "generated-session-id"),
 }));
 
-vi.mock("../subscriptions/agentChatEventRouter", () => ({
-  ensureAgentChatEventRouterReady: vi.fn(() => Promise.resolve()),
-  registerAgentChatEventRouter: vi.fn(() => () => {}),
+vi.mock("@renderer/transport/daemon/events", () => ({
+  subscribeDaemonEvent: vi.fn(() => () => {}),
 }));
 
-vi.mock("@renderer/rpc", () =>
+vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
     "pi.attach": mocks.attach,
     "pi.getSessionFile": mocks.getSessionFile,
@@ -58,7 +60,10 @@ vi.mock("@renderer/rpc", () =>
   })),
 );
 
+beforeEach(() => seedPreference(chatPreference));
+
 afterEach(() => {
+  rendererQueryClient.clear();
   agentChatStore.setState(initialAgentChatStoreState, true);
   agentSessionStore.setState(initialAgentSessionState, true);
   // The reopen test leaves a deferred pi.stop implementation behind; reset it so
@@ -70,17 +75,30 @@ afterEach(() => {
 const base = { workspaceId: "workspace-1", cwd: "/tmp/project" };
 
 describe("agentSessionRuntime.ensurePiSession", () => {
+  it("handles the events of its own session until the handle is dropped", async () => {
+    const unsubscribe = vi.fn();
+    vi.mocked(subscribeDaemonEvent).mockReturnValueOnce(unsubscribe);
+    mocks.start.mockResolvedValue({ sessionId: "events-chat" });
+    await ensurePiSession({ ...base, sessionId: "events-chat", fresh: true });
+    const listener = vi.mocked(subscribeDaemonEvent).mock.calls[0]?.[1] as (payload: unknown) => void;
+    const state = () => agentChatStore.getState().sessionsByTabId["events-chat"]?.state;
+    const event = { type: "agent_start" };
+
+    listener({ sessionId: "other", tabId: "events-chat", workspaceId: "workspace-1", event });
+    expect(state()).not.toBe("running");
+    listener({ sessionId: "events-chat", tabId: "events-chat", workspaceId: "workspace-1", event });
+    expect(state()).toBe("running");
+
+    clearPiSessionHandle("events-chat");
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
   it("starts a fresh chat under its own id with a deterministic pane id", async () => {
     mocks.start.mockResolvedValue({ sessionId: "fresh-chat-1" });
 
     const result = await ensurePiSession({ ...base, sessionId: "fresh-chat-1", fresh: true });
 
-    expect(registerAgentChatEventRouter).toHaveBeenCalledWith({
-      tabId: "fresh-chat-1",
-      sessionId: "fresh-chat-1",
-      onEvent: expect.any(Function),
-    });
-    expect(ensureAgentChatEventRouterReady).toHaveBeenCalled();
+    expect(subscribeDaemonEvent).toHaveBeenCalledWith("agent.pi.event", expect.any(Function));
     expect(mocks.attach).not.toHaveBeenCalled();
     expect(mocks.start).toHaveBeenCalledWith({
       sessionId: "fresh-chat-1",
@@ -115,12 +133,7 @@ describe("agentSessionRuntime.ensurePiSession", () => {
 
     const result = await ensurePiSession({ ...base, sessionId: "history-session-1" });
 
-    expect(registerAgentChatEventRouter).toHaveBeenCalledWith({
-      tabId: "history-session-1",
-      sessionId: "history-session-1",
-      onEvent: expect.any(Function),
-    });
-    expect(ensureAgentChatEventRouterReady).toHaveBeenCalled();
+    expect(subscribeDaemonEvent).toHaveBeenCalledWith("agent.pi.event", expect.any(Function));
     expect(mocks.attach).toHaveBeenCalledTimes(1);
     expect(mocks.attach).toHaveBeenCalledWith({
       sessionId: "history-session-1",
@@ -144,12 +157,7 @@ describe("agentSessionRuntime.ensurePiSession", () => {
 
     const result = await ensurePiSession({ ...base, sessionId: "live-session-1" });
 
-    expect(registerAgentChatEventRouter).toHaveBeenCalledWith({
-      tabId: "live-session-1",
-      sessionId: "live-session-1",
-      onEvent: expect.any(Function),
-    });
-    expect(ensureAgentChatEventRouterReady).toHaveBeenCalled();
+    expect(subscribeDaemonEvent).toHaveBeenCalledWith("agent.pi.event", expect.any(Function));
     expect(mocks.attach).toHaveBeenCalledWith({
       sessionId: "live-session-1",
       tabId: "live-session-1",
@@ -179,12 +187,7 @@ describe("agentSessionRuntime.ensurePiSession", () => {
     await expect(ensurePiSession({ ...base, sessionId: "missing-session-1" })).rejects.toThrow("daemon unavailable");
 
     expect(mocks.start).not.toHaveBeenCalled();
-    expect(registerAgentChatEventRouter).toHaveBeenCalledWith({
-      tabId: "missing-session-1",
-      sessionId: "missing-session-1",
-      onEvent: expect.any(Function),
-    });
-    expect(ensureAgentChatEventRouterReady).toHaveBeenCalled();
+    expect(subscribeDaemonEvent).toHaveBeenCalledWith("agent.pi.event", expect.any(Function));
   });
 
   it("propagates start errors other than already-exists after a not-found attach", async () => {

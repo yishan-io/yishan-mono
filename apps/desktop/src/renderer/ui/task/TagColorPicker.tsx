@@ -2,11 +2,11 @@ import { Alert, Box, Button, InputBase, Popover, Typography } from "@mui/materia
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TagHsvPicker } from "./TagHsvPicker";
 import { type HsvColor, getHexFromHsv, getHsvFromHex, isValidHexColor } from "./tagColorHsv";
-import { TASK_TAG_COLORS, type TaskTagColorName, findTaskTag, isPresetHex } from "./taskTagColors";
+import { TASK_TAG_COLORS, type TaskTagColorName, isPresetHex } from "./taskTagColors";
 
 const PRESET_NAMES = Object.keys(TASK_TAG_COLORS) as TaskTagColorName[];
 const DEFAULT_CUSTOM_COLOR: HsvColor = { hue: 0, saturation: 100, value: 100 };
@@ -17,7 +17,7 @@ const SWATCH_SIZE = 24;
 type TagColorPickerProps = {
   anchorEl: HTMLElement | null;
   anchorPosition?: { left: number; top: number } | null;
-  tagId?: string | null;
+  tagId: string | null;
   tagName: string | null;
   tagCatalog: Tag[];
   disabled: boolean;
@@ -43,15 +43,7 @@ export function TagColorPicker({
   const [customColorHsv, setCustomColorHsv] = useState<HsvColor>(DEFAULT_CUSTOM_COLOR);
   const [isCustomColorInvalid, setIsCustomColorInvalid] = useState(false);
   const [isColorUpdating, setIsColorUpdating] = useState(false);
-  const colorTag = useMemo(
-    () =>
-      tagId
-        ? (tagCatalog.find((tag) => tag.id === tagId) ?? null)
-        : tagName
-          ? (findTaskTag(tagName, tagCatalog) ?? null)
-          : null,
-    [tagId, tagName, tagCatalog],
-  );
+  const colorTag = tagCatalog.find((tag) => tag.id === tagId);
   const isColorPickerOpen = Boolean(anchorEl || anchorPosition);
 
   useEffect(() => {
@@ -60,12 +52,11 @@ export function TagColorPicker({
 
   const handleColorChange = useCallback(
     async (color: string | null) => {
-      const id = tagId ?? colorTag?.id;
-      if (!id || !onTagColorChange || isColorUpdating) return;
+      if (!tagId || !onTagColorChange || isColorUpdating) return;
       setIsColorUpdating(true);
       setColorUpdateError(null);
       try {
-        await onTagColorChange(id, color);
+        await onTagColorChange(tagId, color);
         setCustomColorAnchor(null);
         onClose();
       } catch (error) {
@@ -74,7 +65,7 @@ export function TagColorPicker({
         setIsColorUpdating(false);
       }
     },
-    [colorTag?.id, isColorUpdating, onClose, onTagColorChange, tagId],
+    [isColorUpdating, onClose, onTagColorChange, tagId],
   );
 
   const handleOpenCustomColorEditor = useCallback(

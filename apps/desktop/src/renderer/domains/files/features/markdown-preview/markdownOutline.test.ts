@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from "vitest";
-import { extractMarkdownOutline } from "./markdownOutlineTree";
+import { extractMarkdownOutline } from "./markdownOutline";
 
 function makeContainer(html: string): HTMLElement {
   const div = document.createElement("div");

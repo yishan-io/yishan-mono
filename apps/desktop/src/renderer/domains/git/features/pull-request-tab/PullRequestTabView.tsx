@@ -1,31 +1,36 @@
 import { Box, Stack } from "@mui/material";
 
-import { useWorkspace } from "@renderer/domains/workspace";
+import { useWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { PaneLoadingBar } from "@renderer/ui/common/PaneLoadingBar";
 import PullRequestEmptyState from "@renderer/ui/git/PullRequestEmptyState";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import PullRequestChecks from "./PullRequestChecks";
-import PullRequestDeployments from "./PullRequestDeployments";
-import { PullRequestHeader } from "./PullRequestHeader";
+import { pullRequestQueries } from "../../queries/pullRequestQueries";
+import { PullRequestHeader, useRefreshPullRequest } from "./PullRequestHeader";
 import PullRequestHistory from "./PullRequestHistory";
+import { PullRequestChecks, PullRequestDeployments } from "./PullRequestStatus";
 import { derivePullRequestTabState } from "./pullRequestTabState";
-import { useRefreshPullRequest } from "./useRefreshPullRequest";
-import { useWorkspacePullRequestState } from "./useWorkspacePullRequestState";
 
 /** Renders pull request, checks, and deployment details for the selected workspace. */
 export function PullRequestTabView({ active = true }: { active?: boolean }) {
-  const { selectedWorkspaceId, pullRequest, historicalPullRequests, isLoading } = useWorkspacePullRequestState(active);
-  const derivedState = useMemo(
-    () => derivePullRequestTabState(pullRequest, historicalPullRequests),
-    [historicalPullRequests, pullRequest],
-  );
+  const workspaceId = workspaceStore((state) => state.activeWorkspaceId);
+  const workspace = useWorkspace(workspaceId);
+  const { data: live } = useQuery({
+    ...pullRequestQueries.live(workspaceId),
+    enabled: active && Boolean(workspace?.localPath) && workspace?.kind !== "folder",
+  });
 
-  if (isLoading && derivedState.isEmpty) {
+  // The history is only an addition: without it the tab shows the live pull request alone.
+  const history = useQuery({ ...pullRequestQueries.history(workspaceId), enabled: active && Boolean(workspaceId) });
+  const pullRequest = live ?? undefined;
+  const derivedState = useMemo(() => derivePullRequestTabState(pullRequest, history.data), [history.data, pullRequest]);
+
+  if (history.isLoading && derivedState.isEmpty) {
     return <PaneLoadingBar />;
   }
 
   if (derivedState.isEmpty) {
-    return <NoPullRequest workspaceId={selectedWorkspaceId} />;
+    return <NoPullRequest workspaceId={workspaceId} />;
   }
 
   return (
@@ -33,7 +38,7 @@ export function PullRequestTabView({ active = true }: { active?: boolean }) {
       <Stack spacing={2}>
         {pullRequest || derivedState.bestOpenHistoryPr ? (
           <>
-            <PullRequestHeader workspaceId={selectedWorkspaceId} pullRequest={pullRequest} state={derivedState} />
+            <PullRequestHeader workspaceId={workspaceId} pullRequest={pullRequest} state={derivedState} />
             <PullRequestChecks checks={derivedState.checks} />
             <PullRequestDeployments deployments={derivedState.deployments} />
           </>

@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
 
-import { displaySettingsStore } from "@renderer/domains/preferences";
-import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
+import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { markdownPreference } from "../../queries/markdownPreference";
 import { MarkdownPreview } from "./MarkdownPreview";
 
 const parseMock = vi.fn<(content: string) => Promise<string>>();
 
-vi.mock("./markdownService", () => ({
-  markdownService: {
-    parse: (content: string) => parseMock(content),
-  },
-}));
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "preferences.set": async ({ value }) => ({ found: true, value }) });
+});
+vi.mock("./markdownParser", () => ({ parseMarkdownToHtml: (content: string) => parseMock(content) }));
 
 beforeAll(async () => {
   const { initI18n, i18n } = await import("@renderer/i18n");
@@ -25,7 +25,7 @@ describe("MarkdownPreview outline", () => {
   const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
 
   beforeEach(() => {
-    displaySettingsStore.setState({ isMarkdownOutlineVisible: true, markdownThemePreference: "inherit" });
+    seedPreference(markdownPreference, { isOutlineVisible: true });
     parseMock.mockResolvedValue(`
       <h1>Intro</h1>
       <p>Start</p>
@@ -38,14 +38,13 @@ describe("MarkdownPreview outline", () => {
 
   afterEach(() => {
     cleanup();
-    displaySettingsStore.setState({ isMarkdownOutlineVisible: false, markdownThemePreference: "inherit" });
+    seedPreference(markdownPreference);
     HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
     parseMock.mockReset();
-    vi.useRealTimers();
   });
 
   it("stays hidden by default when outline visibility setting is off", async () => {
-    displaySettingsStore.setState({ isMarkdownOutlineVisible: false });
+    seedPreference(markdownPreference);
 
     renderWithAppTheme(<MarkdownPreview content="# placeholder" />);
 
@@ -103,39 +102,5 @@ describe("MarkdownPreview outline", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show outline" }));
 
     expect(await screen.findByRole("button", { name: "Intro" })).toBeTruthy();
-  });
-
-  it("debounces content updates unless immediateUpdateToken changes", async () => {
-    vi.useFakeTimers();
-    parseMock.mockImplementation(async (content) => `<h1>${content}</h1>`);
-
-    const { rerender } = renderWithAppTheme(<MarkdownPreview content="# one" />);
-
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(parseMock).toHaveBeenCalledWith("# one");
-
-    parseMock.mockClear();
-    rerender(<MarkdownPreview content="# two" />);
-
-    await act(async () => {
-      vi.advanceTimersByTime(399);
-    });
-    expect(parseMock).not.toHaveBeenCalled();
-
-    await act(async () => {
-      vi.advanceTimersByTime(1);
-      await Promise.resolve();
-    });
-    expect(parseMock).toHaveBeenCalledWith("# two");
-
-    parseMock.mockClear();
-    rerender(<MarkdownPreview content="# three" immediateUpdateToken={1} />);
-
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(parseMock).toHaveBeenCalledWith("# three");
   });
 });

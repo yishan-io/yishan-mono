@@ -1,8 +1,8 @@
-import type { ResultDisplay } from "../../../chat/transcript/presentation.types";
-import { extractResultText, getPathBaseName } from "./diff";
+import type { ResultDisplay } from "../../../chat/transcript/types";
+import { getPathBaseName, getString } from "./toolCall";
 
 /** Parsed memory search result row rendered in the expanded memory tool card. */
-export type MemorySearchMatch = {
+type MemorySearchMatch = {
   path: string;
   snippet: string;
   score: number;
@@ -48,14 +48,13 @@ const MEMORY_STORE_PREFIX = "Stored memory entry in ";
 
 /** Reads where a memory_store call put its entry. */
 export function parseMemoryStore(args: Readonly<Record<string, unknown>>, result: ResultDisplay | null) {
-  const text = extractResultText(result);
-  const section = [result?.details?.section, args.section].find((value) => typeof value === "string");
+  const text = result?.text ?? "";
   const path =
-    typeof result?.details?.path === "string"
-      ? result.details.path
-      : text.startsWith(MEMORY_STORE_PREFIX)
-        ? text.slice(MEMORY_STORE_PREFIX.length).trim()
-        : null;
+    getString(result?.details, "path") ??
+    (text.startsWith(MEMORY_STORE_PREFIX) ? text.slice(MEMORY_STORE_PREFIX.length).trim() : null);
 
-  return { fileName: path ? getPathBaseName(path) : "MEMORY.md", section: (section as string | undefined) ?? null };
+  return {
+    fileName: path ? getPathBaseName(path) : "MEMORY.md",
+    section: getString(result?.details, "section") ?? getString(args, "section"),
+  };
 }

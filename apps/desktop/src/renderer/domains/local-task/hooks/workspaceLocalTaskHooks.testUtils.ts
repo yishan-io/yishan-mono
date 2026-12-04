@@ -2,7 +2,7 @@ import type { Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 import { create } from "zustand";
-import type { LocalTaskLoadState } from "../localTaskTypes";
+import type { LocalTaskLoadState } from "../queries/localTaskQueries";
 import { addMockListTasks, mockTaskById } from "./localTaskDetailHooks.testUtils";
 
 /**

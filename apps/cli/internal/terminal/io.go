@@ -5,6 +5,7 @@ import (
 	"io"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/rs/zerolog/log"
 
@@ -52,26 +53,6 @@ func (m *Manager) SendRaw(sessionID string, data []byte) {
 	_, _ = s.pty.Write(data)
 }
 
-func (m *Manager) Read(req ReadRequest) (ReadResponse, error) {
-	s, err := m.session(req.SessionID)
-	if err != nil {
-		return ReadResponse{}, err
-	}
-
-	s.outputMu.Lock()
-	out := s.output.String()
-	s.output.Reset()
-	s.outputMu.Unlock()
-
-	running := s.running.Load()
-	if running {
-		return ReadResponse{Output: out, Running: true}, nil
-	}
-
-	code := int(s.exitCode.Load())
-	return ReadResponse{Output: out, ExitCode: &code, Running: false}, nil
-}
-
 func (s *session) capture() {
 	buf := make([]byte, 4096)
 	for {
@@ -80,16 +61,12 @@ func (s *session) capture() {
 			s.lastActivityUnixNano.Store(time.Now().UTC().UnixNano())
 			raw := make([]byte, n)
 			copy(raw, buf[:n])
-			chunk := string(raw)
-			s.outputMu.Lock()
-			s.appendOutput(chunk)
-			s.outputMu.Unlock()
-			s.broadcast(Event{SessionID: s.id, Type: "output", Chunk: chunk, RawChunk: raw})
-			window := string(s.portScanTail) + chunk
+			s.recordOutput(raw)
+			window := string(s.portScanTail) + string(raw)
 			if outputMentionsPorts(window) {
 				log.Debug().
 					Str("sessionId", s.id).
-					Str("chunk", chunk).
+					Bytes("chunk", raw).
 					Msg("[ports] output matches port pattern, requesting scan hint")
 				s.portHintFn()
 			}
@@ -108,46 +85,64 @@ func (s *session) capture() {
 	}
 }
 
-func (s *session) appendOutput(chunk string) {
-	if len(chunk) >= maxSessionOutputBytes {
-		s.output.Reset()
-		_, _ = s.output.WriteString(chunk[len(chunk)-maxSessionOutputBytes:])
-		return
-	}
-
-	if s.output.Len()+len(chunk) > maxSessionOutputBytes {
-		current := s.output.String()
-		retainedBytes := maxSessionOutputBytes/2 - len(chunk)
-		if retainedBytes < 0 {
-			retainedBytes = 0
-		}
-		if retainedBytes > len(current) {
-			retainedBytes = len(current)
-		}
-		s.output.Reset()
-		_, _ = s.output.WriteString(current[len(current)-retainedBytes:])
-	}
-	_, _ = s.output.WriteString(chunk)
+// recordOutput keeps output in the history and sends it to the subscribers.
+func (s *session) recordOutput(chunk []byte) {
+	s.streamMu.Lock()
+	defer s.streamMu.Unlock()
+	s.appendHistory(chunk)
+	s.broadcast(Event{SessionID: s.id, Type: "output", RawChunk: chunk})
 }
 
+// recordExit sends the exit to the subscribers and ends their streams.
+func (s *session) recordExit(exitCode int) {
+	s.streamMu.Lock()
+	defer s.streamMu.Unlock()
+	s.broadcast(Event{SessionID: s.id, Type: "exit", ExitCode: &exitCode})
+	s.closeSubscribers()
+}
+
+// endStreams ends the subscribers' streams without reporting an exit.
+func (s *session) endStreams() {
+	s.streamMu.Lock()
+	defer s.streamMu.Unlock()
+	s.closeSubscribers()
+}
+
+// appendHistory drops the oldest output once the history is full. The caller holds streamMu.
+func (s *session) appendHistory(chunk []byte) {
+	if len(chunk) > maxHistoryBytes {
+		chunk = chunk[len(chunk)-maxHistoryBytes:]
+	}
+	if s.history.Len()+len(chunk) > maxHistoryBytes {
+		// Drop down to half at once, so a full history is not moved on every chunk.
+		keep := max(maxHistoryBytes/2-len(chunk), 0)
+		s.history.Next(max(s.history.Len()-keep, 0))
+		for s.history.Len() > 0 && !utf8.RuneStart(s.history.Bytes()[0]) {
+			s.history.Next(1)
+		}
+	}
+	_, _ = s.history.Write(chunk)
+}
+
+// broadcast sends an event to every subscriber. The caller holds streamMu.
 func (s *session) broadcast(event Event) {
-	s.subsMu.Lock()
-	defer s.subsMu.Unlock()
-
-	for _, ch := range s.subs {
+	for id, sub := range s.subs {
 		select {
-		case ch <- event:
+		case sub.events <- event:
 		default:
+			// Dropping one event would corrupt the screen. The stream ends instead, and the
+			// subscriber starts again from the history.
+			sub.isLagging.Store(true)
+			delete(s.subs, id)
+			close(sub.events)
 		}
 	}
 }
 
+// closeSubscribers ends every subscriber's stream. The caller holds streamMu.
 func (s *session) closeSubscribers() {
-	s.subsMu.Lock()
-	defer s.subsMu.Unlock()
-
-	for id, ch := range s.subs {
+	for id, sub := range s.subs {
 		delete(s.subs, id)
-		close(ch)
+		close(sub.events)
 	}
 }

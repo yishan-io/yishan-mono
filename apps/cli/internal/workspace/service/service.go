@@ -57,9 +57,10 @@ type Deps struct {
 	Watchers     *watch.Manager
 	PRTracker    *workspacepr.Tracker
 	CleanupStore *workspacestore.Cleanups
-	ListProjects func(context.Context, string) ([]project.Project, error)
-	NodeID       string
-	LogFilePath  string
+	// Project returns one stored project, and false when there is none.
+	Project     func(context.Context, string) (project.Project, bool, error)
+	NodeID      string
+	LogFilePath string
 
 	// CreateFollowUp is attached after the agent service is composed.
 	CreateFollowUp CreateFollowUp
@@ -86,11 +87,14 @@ type Deps struct {
 // Service serves the list, workspace.*, file.* and git.* RPC methods (see
 // Register) and owns the workspace lifecycle.
 type Service struct {
-	cancelBackground context.CancelFunc
-	deps             Deps
+	deps Deps
 
-	// openProjectMu serializes only openProject reconciliations, not legacy Open/create.
-	openProjectMu sync.Mutex
+	// background ends when the daemon stops.
+	background       context.Context
+	cancelBackground context.CancelFunc
+
+	cleanupMu       sync.Mutex
+	runningCleanups map[string]struct{}
 
 	createMu               sync.Mutex
 	reservedCreateNames    map[string]struct{}
@@ -110,8 +114,12 @@ func New(deps Deps) *Service {
 	if deps.ServerCtx == nil {
 		deps.ServerCtx = context.Background()
 	}
+	background, cancelBackground := context.WithCancel(deps.ServerCtx)
 	return &Service{
 		deps:                   deps,
+		background:             background,
+		cancelBackground:       cancelBackground,
+		runningCleanups:        make(map[string]struct{}),
 		reservedCreateNames:    make(map[string]struct{}),
 		reservedCreateBranches: make(map[string]struct{}),
 	}

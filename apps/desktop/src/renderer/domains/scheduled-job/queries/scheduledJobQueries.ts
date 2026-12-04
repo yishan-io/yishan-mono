@@ -1,5 +1,5 @@
 import type { QueryScope } from "@renderer/domains/session";
-import { call } from "@renderer/rpc";
+import { daemonClient } from "@renderer/transport/daemon";
 import type { Job, Run } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
 
@@ -27,14 +27,14 @@ export const scheduledJobQueries = {
   list: (scope: QueryScope) =>
     queryOptions({
       queryKey: scheduledJobKeys.list(scope),
-      queryFn: () => call("scheduledJob.list", { organizationId: requireOrganization(scope) }),
+      queryFn: () => daemonClient.call("scheduledJob.list", { organizationId: requireOrganization(scope) }),
       enabled: Boolean(scope.organizationId),
     }),
   runs: (scope: QueryScope, jobId: string) =>
     queryOptions({
       queryKey: scheduledJobKeys.runs(scope, jobId),
       queryFn: () =>
-        call("scheduledJob.listRuns", {
+        daemonClient.call("scheduledJob.listRuns", {
           organizationId: requireOrganization(scope),
           jobId,
           limit: SCHEDULED_JOB_RUN_LIMIT,

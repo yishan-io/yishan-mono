@@ -22,7 +22,7 @@ describe("agentSessionStore", () => {
       view: "full",
       status: "live",
       fresh: true,
-      reveal: true,
+      shouldSelect: true,
     });
     expect(store().sessions[other]?.title).toBe("Review");
   });
@@ -31,19 +31,19 @@ describe("agentSessionStore", () => {
     const id = store().open({ workspaceId: "w1", cwd: "/tmp/a", title: "History", sessionId: "pi-1" });
 
     expect(id).toBe("pi-1");
-    expect(store().sessions["pi-1"]).toMatchObject({ id: "pi-1", title: "History", view: "full", reveal: true });
+    expect(store().sessions["pi-1"]).toMatchObject({ id: "pi-1", title: "History", view: "full", shouldSelect: true });
     expect(store().sessions["pi-1"]?.fresh).toBeUndefined();
   });
 
   it("only reveals a session that is already shown", () => {
     store().open({ workspaceId: "w1", cwd: "/tmp/a", title: "First", sessionId: "pi-1" });
-    store().update("pi-1", { reveal: false });
+    store().update("pi-1", { shouldSelect: false });
 
     const id = store().open({ workspaceId: "w2", cwd: "/tmp/b", title: "Second", sessionId: "pi-1" });
 
     expect(id).toBe("pi-1");
     expect(Object.keys(store().sessions)).toEqual(["pi-1"]);
-    expect(store().sessions["pi-1"]).toMatchObject({ workspaceId: "w1", title: "First", reveal: true });
+    expect(store().sessions["pi-1"]).toMatchObject({ workspaceId: "w1", title: "First", shouldSelect: true });
   });
 
   it("opens a sub-agent view of a child session with its parent", () => {

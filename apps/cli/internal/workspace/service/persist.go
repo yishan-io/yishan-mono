@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
@@ -68,20 +67,6 @@ func (s *Service) MarkClosed(ctx context.Context, workspaceID string) error {
 		Update(ctx, workspaceID, workspacestore.StatusUpdate(workspace.StatusClosed))
 	if err != nil && !errors.Is(err, workspace.ErrNotFound) {
 		return err
-	}
-	return nil
-}
-
-// persistOpenedProjectPath updates only the local path overlay.
-// Snapshot-only entries may not have a local row yet.
-func (s *Service) persistOpenedProjectPath(ctx context.Context, workspaceID, path string) error {
-	if s.deps.WorkspaceStore == nil {
-		return nil
-	}
-	err := s.deps.WorkspaceStore.
-		Update(ctx, workspaceID, workspace.RecordUpdate{LocalPath: &path})
-	if err != nil && !errors.Is(err, workspace.ErrNotFound) {
-		return fmt.Errorf("persist opened workspace path: %w", err)
 	}
 	return nil
 }

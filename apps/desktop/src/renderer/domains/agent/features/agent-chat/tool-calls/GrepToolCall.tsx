@@ -1,8 +1,7 @@
 import { GrepToolCard } from "@renderer/ui/agent/tool-cards/GrepToolCard";
 import { useMemo } from "react";
-import { extractResultText, getPathBaseName } from "./diff";
 import { openGrepFileMatch, parseGrepMatchLines } from "./grep";
-import type { AgentToolCallCardProps } from "./summary";
+import { type AgentToolCallCardProps, getPathBaseName, getString } from "./toolCall";
 
 /** A grep call whose matches open in the workspace. */
 export function GrepToolCall({
@@ -12,8 +11,8 @@ export function GrepToolCall({
   isError,
   pattern,
 }: AgentToolCallCardProps & { pattern: string }) {
-  const path = typeof toolCall.arguments.path === "string" ? toolCall.arguments.path : null;
-  const output = extractResultText(result);
+  const path = getString(toolCall.arguments, "path");
+  const output = result?.text ?? "";
   const matches = useMemo(() => parseGrepMatchLines(output, path), [output, path]);
 
   return (

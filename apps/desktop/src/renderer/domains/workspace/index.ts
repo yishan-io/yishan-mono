@@ -1,136 +1,65 @@
 /**
  * Workspace Domain public API: projects and the workspaces they group.
  *
- * Exports the stable command surface, models, and the public State surfaces
- * (selectors + actions). External code reads `projectStore` with
- * `projectStore.getState()` or `projectStore(selector)`; other Stores are internal.
+ * Exports the commands, lookups, models and the Stores other Domains read.
  */
-export type { WorkspaceGitChangeTotals } from "./workspaceTypes";
-
-export { orderNavigatorWorkspaces, type NavigatorWorkspaceEntry } from "./navigatorOrder";
-export { getNavigatorWorkspaceIds } from "./state/workspaceOrder";
+export { getNavigatorWorkspaceIds } from "./features/navigator/navigatorOrder";
 export {
   getWorkspace,
-  getWorkspaceByWorktreePath,
   getWorkspaces,
   isWorkspaceListLoaded,
   useWorkspace,
   useWorkspaces,
-} from "./state/workspaceLookups";
+} from "./queries/workspaceLookups";
+
+export { createWorkspace } from "./mutations/workspaceMutations";
 
 export {
-  closeWorkspace,
-  createWorkspace,
-  deleteLocalFolder,
-  openCreateWorkspaceDialog,
-  reorderWorkspace,
-  subscribeOpenCreateWorkspaceDialog,
-} from "./commands/workspaceCommands";
+  workspaceStore,
+  type WorkspaceAgentStatus,
+  type WorkspaceCreateStep,
+  type WorkspaceUnreadTone,
+} from "./state/workspaceStore";
 
-export { applyLocalFolderImport } from "./commands/localFolderCommands";
-export {
-  buildWorkspaceOpenProjectEntries,
-  openWorkspaceEntries,
-} from "./commands/workspaceWarmupCommand";
-
+export { startClearSelectedUnread } from "./subscriptions/clearSelectedUnread";
+export { startWorkspaceStatusCleanup, subscribeClosedWorkspaces } from "./subscriptions/closedWorkspaces";
+export { startGitLocalPromotion } from "./subscriptions/gitLocalPromotion";
 export { startWorkspaceListSync } from "./subscriptions/workspaceListSync";
-export { invalidateWorkspaceViews, subscribeWorkspaceViewInvalidation } from "./viewInvalidation";
-export { type WorkspaceSelectionState, workspaceSelectionStore } from "./state/workspaceSelectionStore";
 export { startWorkspaceListReloadOnIdentityChange } from "./subscriptions/workspaceScopeReload";
-export { refreshWorkspaceLists } from "./queries/workspaceListRefresh";
-export {
-  resolveLocalWorkspaceIdForProject,
-  resolveWorkspaceIdForProject,
-  resolveWorkspaceProjectId,
-} from "./workspaceTypes";
+export { refreshWorkspaceLists } from "./queries/workspaceCache";
 
-export {
-  workspaceCreateProgressStore,
-  type WorkspaceCreateProgressEntry,
-  type WorkspaceCreateProgressStep,
-} from "./state/workspaceCreateProgressStore";
-
-// Stable UI entry points for cross-feature composition.
-export { workspaceSettingsStore } from "./state/workspaceSettingsStore";
-
-export {
-  CreateWorkspaceDialogView,
-  type CreateWorkspaceTaskRunDraft,
-} from "./features/create-workspace/CreateWorkspaceDialogView";
-
-export { RenameWorkspaceDialogView } from "./features/rename-workspace/RenameWorkspaceDialogView";
-export { DeleteWorkspaceDialog } from "./features/delete-workspace/DeleteWorkspaceDialog";
-export { WorkspaceInfoPopperView } from "./features/workspace-status/WorkspaceInfoPopperView";
-
-export { WorkspaceErrorStateView } from "./features/workspace-status/WorkspaceErrorStateView";
-export { ScriptOutputDialog } from "./features/workspace-status/ScriptOutputDialog";
-export { createWorkspaceEventHandlers, startWorkspaceEventHandlers } from "./subscriptions/workspaceEventHandlers";
-// Workspace preferences + branch-naming settings (desktop7 Phase 23 — moved from Settings).
-export { WorkspaceSettingsView } from "./features/workspace-preferences/WorkspaceSettingsView";
-// Workspace display + local-folder model helpers (desktop7 Phase 24 — moved from root helpers).
-export {
-  resolveHydratedWorkspaceDisplayMetadata,
-  resolveWorkspaceListDisplayName,
-  workspaceName,
-  workspaceTitle,
-} from "./naming";
-
-export { isFolderWorkspace } from "./local-folder";
-
-export {
-  listWorkspacePullRequests,
-  fetchRefreshedWorkspace,
-  resolveWorkspaceId,
-} from "./daemon/daemonWorkspaceClient";
-
-export { workspaceQueries } from "./queries/workspaceQueries";
+// UI entry points
+export { WorkspaceErrorState } from "./features/workspace-error/WorkspaceErrorState";
+export { ScriptOutputDialog } from "./features/script-output/ScriptOutputDialog";
+export { startWorkspaceEventHandlers } from "./subscriptions/workspaceEventHandlers";
+export { WorkspaceSettingsView } from "./features/workspace-settings/WorkspaceSettingsView";
 
 // Projects: a project groups its workspaces (the daemon returns ProjectWithWorkspaces).
-export {
-  filterVisibleProjects,
-  projectDefaultBranch,
-  projectPath,
-  projectPrimaryWorkspace,
-  supportsGitFeatures,
-} from "./projectRules";
 
-export type { WorkspaceStoreOrganizationPreference } from "./projectTypes";
-export { deleteProject, updateProjectConfig } from "./commands/projectCommands";
-export {
-  getProjectListPreferences,
-  setProjectListPreferences,
-} from "./daemon/projectDaemonClient";
-
-export type { ProjectListPreference } from "./daemon/projectDaemonClient";
-export { projectStore } from "./state/projectStore";
 export {
   getProject,
   getProjectOfWorkspace,
+  projectPrimaryWorkspace,
   isProjectsLoaded,
   getProjects,
-  getLastUsedExternalAppId,
-  getVisibleProjectIds,
   useIsProjectsLoaded,
-  useLastUsedExternalAppId,
   useProject,
   useProjects,
-  useVisibleProjectIds,
-} from "./state/projectLookups";
+  useVisibleProjects,
+} from "./queries/projectLookups";
 
-// Stable UI entry points for cross-feature composition.
-// The combined Project/Node/Workspace navigator moved to
-// `app/features/navigator`; Project keeps its
-// list rules, read surface, and the project-config/delete dialogs.
-export { CreateProjectDialogView } from "./features/create-project/CreateProjectDialogView";
-export { CreateProjectFormView } from "./features/create-project/CreateProjectFormView";
+// UI entry points
+export { NavigatorView } from "./features/navigator/NavigatorView";
+export { openCreateWorkspace } from "./features/navigator/popups/navigatorPopupStore";
+export { ProjectFilter } from "./features/navigator/ProjectFilter";
+export { ProjectSelector } from "./features/select-workspace/ProjectSelector";
+export { WorkspaceSelector } from "./features/select-workspace/WorkspaceSelector";
+export { CommandsMenu } from "./features/project-commands/CommandsMenu";
+export { CreateProjectDialog } from "./features/create-project/CreateProjectDialog";
+export { CreateProjectForm } from "./features/create-project/CreateProjectForm";
 
-export { ProjectConfigDialogView } from "./features/project-config/ProjectConfigDialogView";
-export { DeleteProjectDialog } from "./features/project-delete/DeleteProjectDialog";
+export { DeleteProjectDialog } from "./features/delete-project/DeleteProjectDialog";
 
-export { useGitLocalProjectPromotion } from "./hooks/useGitLocalProjectPromotion";
-
-export { setVisibleProjectIds } from "./commands/projectVisibilityCommands";
-export { moveProject } from "./commands/projectOrderCommands";
-
-export { projectQueries } from "./queries/projectQueries";
-export { refreshProjects, updateCachedProjects } from "./commands/projectCache";
+export { useExternalAppMenu } from "./hooks/useExternalAppMenu";
+export { useSelectedWorkspace } from "./hooks/useSelectedWorkspace";
+export { useReportActiveWorkspace } from "./hooks/useReportActiveWorkspace";

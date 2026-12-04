@@ -1,15 +1,18 @@
 package store
 
 import (
+	"context"
 	"database/sql"
-	"errors"
+	"fmt"
 	"sync"
 	"time"
+
+	"yishan/apps/cli/internal/workspace"
 )
 
 // PendingCleanup is one entry in the pending workspace cleanup retry
-// queue: a workspace whose close/removal was interrupted and will be retried
-// on the next cleanup tick or daemon restart.
+// queue: a closed workspace whose worktree is not removed yet. It is retried on
+// the next cleanup tick or daemon restart.
 type PendingCleanup struct {
 	WorkspaceID      string `json:"workspaceId"`
 	Path             string `json:"path"`
@@ -42,36 +45,61 @@ func NewCleanups(database *sql.DB) *Cleanups {
 func (s *Cleanups) Add(item PendingCleanup) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return upsertCleanup(context.Background(), s.db, item)
+}
 
-	now := time.Now().UTC().Format(time.RFC3339Nano)
-	item.UpdatedAt = now
-	if item.CreatedAt == "" {
-		item.CreatedAt = now
+// AcceptClose queues the cleanup and marks its workspace closed in one
+// transaction, so a closed workspace never loses its cleanup.
+func (s *Cleanups) AcceptClose(ctx context.Context, item PendingCleanup) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin workspace close: %w", err)
 	}
-
-	// Preserve the retry history of an existing entry (same as the old JSON store).
-	var attempts int
-	var lastError string
-	var agentSummaryDone int
-	err := s.db.QueryRow(
-		`SELECT attempts, last_error, agent_summary_done FROM pending_workspace_cleanups WHERE workspace_id = ?`,
-		item.WorkspaceID,
-	).Scan(&attempts, &lastError, &agentSummaryDone)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	defer func() { _ = tx.Rollback() }() // no-op after commit
+	if err := upsertCleanup(ctx, tx, item); err != nil {
 		return err
 	}
-	if err == nil {
-		item.Attempts = attempts
-		item.LastError = lastError
-		item.AgentSummaryDone = agentSummaryDone != 0
+	// A workspace may have no row yet: an open one is not always persisted.
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE workspaces SET status = ?, updated_at = datetime('now') WHERE id = ?`,
+		workspace.StatusClosed, item.WorkspaceID,
+	); err != nil {
+		return fmt.Errorf("mark workspace closed: %w", err)
 	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit workspace close: %w", err)
+	}
+	return nil
+}
 
-	_, err = s.db.Exec(
-		`
+// ClearPostHook records that the post hook ran, so a retry does not run it again.
+func (s *Cleanups) ClearPostHook(ctx context.Context, workspaceID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	_, err := s.db.ExecContext(ctx, `
+		UPDATE pending_workspace_cleanups SET post_hook = NULL, updated_at = ? WHERE workspace_id = ?
+	`, time.Now().UTC().Format(time.RFC3339Nano), workspaceID)
+	return err
+}
+
+// execer runs a statement on the database or inside a transaction.
+type execer interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
+// upsertCleanup leaves created_at, the attempts, the last error and the agent
+// summary marker of an existing entry alone.
+func upsertCleanup(ctx context.Context, db execer, item PendingCleanup) error {
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	_, err := db.ExecContext(ctx, `
 		INSERT INTO pending_workspace_cleanups (
 			workspace_id, path, branch, remove_branch, force_worktree, force_branch,
-			post_hook, agent_summary_done, created_at, updated_at, attempts, last_error
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			post_hook, created_at, updated_at
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(workspace_id) DO UPDATE SET
 			path = excluded.path,
 			branch = excluded.branch,
@@ -79,28 +107,15 @@ func (s *Cleanups) Add(item PendingCleanup) error {
 			force_worktree = excluded.force_worktree,
 			force_branch = excluded.force_branch,
 			post_hook = excluded.post_hook,
-			agent_summary_done = excluded.agent_summary_done,
-			created_at = excluded.created_at,
-			updated_at = excluded.updated_at,
-			attempts = excluded.attempts,
-			last_error = excluded.last_error
+			updated_at = excluded.updated_at
 	`,
-		item.WorkspaceID,
-		item.Path,
-		nullableString(item.Branch),
-		boolToInt(item.RemoveBranch),
-		boolToInt(
-			item.ForceWorktree,
-		),
-		boolToInt(item.ForceBranch),
-		nullableString(item.PostHook),
-		boolToInt(item.AgentSummaryDone),
-		item.CreatedAt,
-		item.UpdatedAt,
-		item.Attempts,
-		nullableString(item.LastError),
+		item.WorkspaceID, item.Path, nullableString(item.Branch), boolToInt(item.RemoveBranch),
+		boolToInt(item.ForceWorktree), boolToInt(item.ForceBranch), nullableString(item.PostHook), now, now,
 	)
-	return err
+	if err != nil {
+		return fmt.Errorf("queue workspace cleanup: %w", err)
+	}
+	return nil
 }
 
 // ClaimAgentSummary atomically records that this cleanup owns agent

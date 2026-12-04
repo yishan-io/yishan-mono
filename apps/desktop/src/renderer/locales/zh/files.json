@@ -30,9 +30,7 @@
     "delete": {
       "confirmFile": "删除文件 '{{path}}'？",
       "confirmDirectory": "删除文件夹 '{{path}}' 及其所有内容？",
-      "confirmMultiple": "删除 {{count}} 个项目？此操作无法撤销。",
-      "errorAllFailed": "删除所选项目失败。",
-      "errorPartialFailed": "已删除 {{total}} 个项目中的 {{succeeded}} 个，{{failed}} 个失败。"
+      "confirmMultiple": "删除 {{count}} 个项目？此操作无法撤销。"
     },
     "search": {
       "title": "搜索文件",
@@ -80,18 +78,18 @@
       "expandFolder": "展开文件夹 {{name}}",
       "collapseFolder": "收起文件夹 {{name}}",
       "viewAllDiffs": "查看全部差异",
+      "openDiffFailed": "打开差异失败",
+      "loadChangesFailed": "读取更改失败",
+      "changePathsFailed": "Git 操作失败",
       "changesIn": "{{hash}} 中的更改",
       "changesInAll": "全部更改"
     },
     "operations": {
-      "failed": "文件操作失败。",
       "modes": {
         "copy": "复制中",
         "move": "移动中",
         "import": "导入中"
-      },
-      "progress": "{{mode}} {{processed}} / {{total}}",
-      "progressWithPath": "{{mode}} {{processed}} / {{total}} · {{path}}"
+      }
     },
     "unsupported": {
       "title": "不支持的文件类型",
@@ -140,6 +138,7 @@
       "outline": "大纲",
       "hideOutline": "隐藏大纲",
       "deleted": "文件已删除",
+      "saveFailed": "保存 {{path}} 失败",
       "empty": "没有可预览的内容",
       "showOutline": "显示大纲",
       "diagramError": "Mermaid 图表错误",

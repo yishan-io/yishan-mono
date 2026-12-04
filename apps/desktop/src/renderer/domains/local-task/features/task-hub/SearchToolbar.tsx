@@ -1,15 +1,15 @@
 import { Box, IconButton, InputAdornment, TextField, Tooltip } from "@mui/material";
+import type { LocalTaskListParams } from "@shared/contracts/generated/daemon";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuListFilter, LuRefreshCw, LuSearch } from "react-icons/lu";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
-import type { LocalTaskFilters } from "../../localTaskTypes";
 import { localTaskStore } from "../../state/localTaskStore";
 import { FilterChips } from "./FilterChips";
 import { FilterMenu } from "./FilterMenu";
 
 type Props = {
-  filters: LocalTaskFilters;
+  filters: LocalTaskListParams;
   projects: Array<{ id: string; name: string; icon?: string }>;
   onRefresh: () => void;
 };

@@ -3,7 +3,7 @@ import type { SelectChangeEvent } from "@mui/material";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import type { OverviewTimeRange } from "../../daemon/overviewDaemonTypes";
+import type { OverviewTimeRange } from "../../overviewTypes";
 import { overviewStore } from "../../state/overviewStore";
 
 const TIME_RANGE_OPTIONS: { value: OverviewTimeRange; label: string }[] = [

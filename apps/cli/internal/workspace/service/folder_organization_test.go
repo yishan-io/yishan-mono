@@ -10,46 +10,6 @@ import (
 	"yishan/apps/cli/internal/workspace"
 )
 
-// Regression: an imported folder used to persist with no organization, and the
-// desktop's first open of it carries no orgId either, so its runtime instance
-// (and therefore its token usage) stayed unattributed until a daemon restart.
-func TestWorkspaceImportLocalPath_FolderOpenInheritsPersistedOrganization(t *testing.T) {
-	s, store := newFolderHandler(t)
-	params, err := json.Marshal(rpc.WorkspaceImportLocalPathParams{Path: t.TempDir(), OrganizationID: "org-a"})
-	if err != nil {
-		t.Fatalf("marshal import params: %v", err)
-	}
-	result, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceImportLocalPath, params)
-	if err != nil {
-		t.Fatalf("import local folder: %v", err)
-	}
-	folder := result.(rpc.WorkspaceImportLocalPathResult).Folder
-	stored, err := store.Get(context.Background(), folder.ID)
-	if err != nil {
-		t.Fatalf("get stored folder: %v", err)
-	}
-	if stored.OrganizationID != "org-a" {
-		t.Fatalf("stored folder organization = %q, want org-a", stored.OrganizationID)
-	}
-
-	openParams, err := json.Marshal(rpc.WorkspaceOpenProjectParams{Workspaces: []rpc.WorkspaceOpenProjectEntry{{
-		WorkspaceID: folder.ID, WorktreePath: folder.LocalPath, ProjectID: "local-folder", Kind: "folder",
-	}}})
-	if err != nil {
-		t.Fatalf("marshal open params: %v", err)
-	}
-	if _, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceOpenProject, openParams); err != nil {
-		t.Fatalf("open folder: %v", err)
-	}
-	opened, ok := s.deps.Registry.Get(folder.ID)
-	if !ok {
-		t.Fatal("expected the folder to be open")
-	}
-	if opened.OrgID != "org-a" {
-		t.Fatalf("open folder organization = %q, want org-a", opened.OrgID)
-	}
-}
-
 func TestWorkspaceListLocalFolders_FiltersByOrganization(t *testing.T) {
 	s, store := newFolderHandler(t)
 	ownFolder, err := store.CreateFolder(

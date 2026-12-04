@@ -2,14 +2,17 @@ import { Box, Typography } from "@mui/material";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { AgentModel, AgentQueueState } from "../../../chat/agentChatTypes";
-import type { TranscriptDisplay } from "../../../chat/transcript/presentation.types";
-import { formatSupportedThinkingLevels } from "../../../providers/agentThinkingLevels";
+import { getContextTokens } from "../../../chat/transcript/rows";
+import type { TranscriptRow } from "../../../chat/transcript/types";
+import type { AgentModel, AgentQueueState } from "../../../chat/types";
+import { agentChatStore } from "../../../state/agentChatStore";
 import { thinkingLevelLabelKey } from "../../select-model/ThinkingLevelControl";
+import { formatSupportedThinkingLevels } from "../../select-model/thinkingLevels";
+import { formatTokenCount } from "../session/formatTokenCount";
 import { AgentMessageList } from "../transcript/AgentMessageList";
 import { useOpenSubagentSession } from "./useOpenSubagentSession";
 
-const EMPTY_PRESENTATION: TranscriptDisplay = { rows: [] };
+const NO_ROWS: readonly TranscriptRow[] = [];
 const EMPTY_QUEUE: AgentQueueState = { steering: [], followUp: [] };
 
 type Props = {
@@ -26,18 +29,12 @@ type AgentChatSubagentDetailFooterProps = {
   thinkingLevel: string | null;
 };
 
-function formatCompactTokenCount(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
-  return value.toLocaleString();
-}
-
 function AgentChatSubagentDetailFooter({ model, contextTokens, thinkingLevel }: AgentChatSubagentDetailFooterProps) {
   const { t } = useTranslation();
   const contextUsed = contextTokens;
   const contextLabel =
     typeof contextUsed === "number"
-      ? `${formatCompactTokenCount(contextUsed)}${model?.contextWindow ? ` / ${formatCompactTokenCount(model.contextWindow)}` : ""} tokens`
+      ? `${formatTokenCount(contextUsed)}${model?.contextWindow ? ` / ${formatTokenCount(model.contextWindow)}` : ""} tokens`
       : t("agentChat.session.contextUnavailable");
   const modelLabel = model
     ? `${model.provider ? `${model.provider} / ` : ""}${model.name}`
@@ -68,18 +65,13 @@ function AgentChatSubagentDetailFooter({ model, contextTokens, thinkingLevel }: 
 function TranscriptPane({ tabId, cwd, isActive, isReadOnlySubagentDetail, parentSessionId }: Props) {
   const { t } = useTranslation();
   const session = agentChatStore((state) => state.sessionsByTabId[tabId]);
-  const sessions = agentChatStore((state) => state.sessionsByTabId);
-  const presentation = session?.presentation ?? EMPTY_PRESENTATION;
+  const rows = session?.rows ?? NO_ROWS;
   const sessionState = session?.state ?? "starting";
   const compactionReason = session?.compactionReason ?? null;
   const currentModel = session?.currentModel ?? null;
-  const parentModel = (() => {
-    if (!parentSessionId) {
-      return null;
-    }
-
-    return sessions[parentSessionId]?.currentModel ?? null;
-  })();
+  const parentModel = agentChatStore((state) =>
+    parentSessionId ? (state.sessionsByTabId[parentSessionId]?.currentModel ?? null) : null,
+  );
   const queue = session?.queue ?? EMPTY_QUEUE;
   const footerModel = currentModel ?? parentModel;
   const thinkingLevel = session?.thinkingLevel ?? null;
@@ -97,7 +89,7 @@ function TranscriptPane({ tabId, cwd, isActive, isReadOnlySubagentDetail, parent
       <AgentMessageList
         tabId={tabId}
         isActive={isActive}
-        presentation={presentation}
+        rows={rows}
         workspacePath={cwd}
         workingLabel={workingLabel}
         queuedMessages={isReadOnlySubagentDetail ? undefined : queue}
@@ -107,7 +99,7 @@ function TranscriptPane({ tabId, cwd, isActive, isReadOnlySubagentDetail, parent
       {isReadOnlySubagentDetail ? (
         <AgentChatSubagentDetailFooter
           model={footerModel}
-          contextTokens={presentation.contextTokens}
+          contextTokens={session && getContextTokens(session.messages)}
           thinkingLevel={thinkingLevel}
         />
       ) : null}
@@ -118,5 +110,3 @@ function TranscriptPane({ tabId, cwd, isActive, isReadOnlySubagentDetail, parent
 /** Renders an agent session transcript and subagent-detail summary. */
 export const MemoizedTranscriptPane = memo(TranscriptPane);
 MemoizedTranscriptPane.displayName = "TranscriptPane";
-
-import { agentChatStore } from "../../../state/agentChatStore";

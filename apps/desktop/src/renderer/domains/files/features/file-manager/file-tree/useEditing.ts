@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
-import { getEntryName, joinChildPath, resolveUniqueChildName } from "./treeRows";
+import { getPathName, joinRelativePath } from "../fileTreePaths";
+import { resolveUniqueChildName } from "./treeRows";
 import type { EditingEntry } from "./types";
 
 /** Manages inline rename/create editing state for the file tree. */
@@ -37,7 +38,7 @@ export function useEditing({
     }
 
     if (editingEntry.mode === "create") {
-      const nextPath = joinChildPath(editingEntry.basePath, nextName);
+      const nextPath = joinRelativePath(editingEntry.basePath, nextName);
       try {
         if (onCreateEntry) {
           await onCreateEntry({ path: nextPath, isDirectory: editingEntry.isDirectory });
@@ -53,7 +54,7 @@ export function useEditing({
       return;
     }
 
-    if (nextName === getEntryName(editingEntry.path)) {
+    if (nextName === getPathName(editingEntry.path)) {
       cancelRename();
       return;
     }
@@ -76,7 +77,7 @@ export function useEditing({
       didApplyInitialSelectionRef.current = false;
       setEditingEntry({
         mode: "create",
-        path: joinChildPath(basePath, draftName),
+        path: joinRelativePath(basePath, draftName),
         basePath,
         isDirectory,
       });
@@ -99,7 +100,7 @@ export function useEditing({
         basePath,
         isDirectory: false,
       });
-      setEditingName(getEntryName(targetPath));
+      setEditingName(getPathName(targetPath));
     },
     [onRenameEntry],
   );

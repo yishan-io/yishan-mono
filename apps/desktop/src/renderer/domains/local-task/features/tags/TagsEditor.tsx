@@ -6,8 +6,9 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPlus } from "react-icons/lu";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
-import { useCreateLocalTaskTag } from "../../hooks/useLocalTaskMutations";
+import { createLocalTaskTag } from "../../mutations/tagMutations";
 import { TagSelector } from "./TagSelector";
 
 const NO_TAGS: TagRef[] = [];
@@ -28,12 +29,11 @@ export function TagsEditor({ tagRefs = NO_TAGS, onTagIdsChange, onError, disable
   const { catalog: tagCatalog } = useLocalTaskTagCatalog();
   const { isMutationLoading } = useLocalTaskMutationState();
   const isDisabled = disabled || isMutationLoading;
-  const { mutateAsync: createTag } = useCreateLocalTaskTag();
+  const { mutateAsync: createTag } = useLocalTaskMutation(createLocalTaskTag);
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);
 
-  // The selector works with names; keep each name next to its ID to map the selection back.
   const selectedTags = useMemo(
     () =>
       tagRefs.map((ref) => ({
@@ -42,7 +42,6 @@ export function TagsEditor({ tagRefs = NO_TAGS, onTagIdsChange, onError, disable
       })),
     [tagRefs, tagCatalog],
   );
-  const selectedTagNames = useMemo(() => selectedTags.map((tag) => tag.name), [selectedTags]);
 
   const handleOpen = useCallback(() => {
     if (isDisabled) return;
@@ -51,28 +50,39 @@ export function TagsEditor({ tagRefs = NO_TAGS, onTagIdsChange, onError, disable
 
   const handleClose = useCallback(() => setIsOpen(false), []);
 
-  // Convert names → IDs, creating new tags as needed, then call onTagIdsChange.
-  const handleSelectorChange = useCallback(
-    (nextNames: string[]) => {
-      void (async () => {
-        try {
-          const nextIds = await Promise.all(
-            nextNames.map(async (name) => {
-              const known =
-                selectedTags.find((tag) => tag.name === name) ??
-                tagCatalog.find((entry) => entry.name === name || entry.aliases.includes(name));
-              return known?.id ?? (await createTag(name)).id;
-            }),
-          );
-          await onTagIdsChange(nextIds);
-        } catch (error) {
-          const message = getErrorMessage(error);
-          console.error("[TagsEditor] tag update failed", message);
-          onError?.(message);
-        }
-      })();
+  const reportError = useCallback(
+    (error: unknown) => {
+      const message = getErrorMessage(error);
+      console.error("[TagsEditor] tag update failed", message);
+      onError?.(message);
     },
-    [selectedTags, tagCatalog, createTag, onTagIdsChange, onError],
+    [onError],
+  );
+
+  const handleChange = useCallback(
+    async (tagIds: string[]) => {
+      try {
+        await onTagIdsChange(tagIds);
+      } catch (error) {
+        reportError(error);
+      }
+    },
+    [onTagIdsChange, reportError],
+  );
+
+  const handleCreate = useCallback(
+    async (name: string) => {
+      try {
+        const tag = await createTag(name);
+        // The daemon may answer with an existing tag.
+        await onTagIdsChange([...new Set([...tagRefs.map((ref) => ref.id), tag.id])]);
+        return tag;
+      } catch (error) {
+        reportError(error);
+        return null;
+      }
+    },
+    [createTag, onTagIdsChange, reportError, tagRefs],
   );
 
   return (
@@ -112,7 +122,7 @@ export function TagsEditor({ tagRefs = NO_TAGS, onTagIdsChange, onError, disable
         slotProps={{ paper: { sx: { width: 240, height: 300, display: "flex", flexDirection: "column", p: 1 } } }}
       >
         <Box sx={{ display: "flex", flex: 1, minHeight: 0 }}>
-          <TagSelector tags={selectedTagNames} disabled={isDisabled} onChange={handleSelectorChange} />
+          <TagSelector tags={selectedTags} disabled={isDisabled} onChange={handleChange} onCreate={handleCreate} />
         </Box>
       </Popover>
     </Box>

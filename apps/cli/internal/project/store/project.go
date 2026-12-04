@@ -221,7 +221,7 @@ func insertProject(ctx context.Context, tx *sql.Tx, project domain.Project, igno
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 			COALESCE(NULLIF(?, ''), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 			COALESCE(NULLIF(?, ''), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))`,
-		project.ID, project.OrganizationID, project.Name, defaultString(project.SourceType, "unknown"),
+		project.ID, project.OrganizationID, project.Name, project.SourceType,
 		project.RepoProvider, project.RepoURL, project.RepoKey, defaultString(project.Icon, "folder"),
 		defaultString(project.Color, "#1E66F5"), project.SetupScript, project.PostScript, commands,
 		project.ContextEnabled, project.TaskPrefix, project.Hidden, project.CreatedByUserID, project.CreatedAt,
@@ -256,7 +256,7 @@ func insertPrimaryWorkspaceIfMissing(
 	_, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO workspaces
 		(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path, `+
 		`name, created_at, updated_at)
-		VALUES (?, ?, ?, ?, 'primary', 'active', NULL, NULL, ?, NULL, datetime('now'), `+
+		VALUES (?, ?, ?, ?, 'primary', 'active', NULL, NULL, ?, 'local', datetime('now'), `+
 		`datetime('now'))`,
 		primary.ID, project.OrganizationID, project.ID, primary.NodeID, primary.LocalPath)
 	if err != nil {

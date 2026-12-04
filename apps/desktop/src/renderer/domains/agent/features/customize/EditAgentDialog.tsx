@@ -1,0 +1,118 @@
+import { Alert, Box } from "@mui/material";
+import { useQueryScope } from "@renderer/domains/session";
+import { daemonClient } from "@renderer/transport/daemon";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { FormDialog } from "@renderer/ui/common/FormDialog";
+import type { PiAgentDetail, PiAgentInfo } from "@shared/contracts/generated/daemon";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { LuBadgeCheck, LuUser } from "react-icons/lu";
+import { customizeQueries } from "../../queries/customizeQueries";
+import { type AgentFieldValues, AgentFields } from "./AgentFields";
+import {
+  type AgentFrontmatterChanges,
+  applyFrontmatterMetadata,
+  replaceAgentBody,
+  splitAgentBody,
+} from "./agentDefinitionFrontmatter";
+
+type EditAgentDialogProps = {
+  agent: PiAgentInfo;
+  onClose: () => void;
+  onChanged: (messageKey: string) => void;
+};
+
+/** Edits one agent definition: its frontmatter as fields, and the prompt below it as text. */
+export function EditAgentDialog({ agent, onClose, onChanged }: EditAgentDialogProps) {
+  const { t } = useTranslation();
+  const { data: detail, error: loadError } = useQuery(customizeQueries.agentDetail(useQueryScope(), agent.name));
+  const [edits, setEdits] = useState<Partial<AgentFieldValues>>({});
+  const [isConfirmingOverwrite, setIsConfirmingOverwrite] = useState(false);
+  const save = useMutation({
+    networkMode: "always",
+    mutationFn: async (original: PiAgentDetail) => {
+      await daemonClient.call("customize.agents.update", {
+        name: agent.name,
+        content: applyEdits(original, edits),
+        expectedOriginalContent: original.content,
+      });
+    },
+    onSuccess: () => {
+      onChanged("settings.customize.agents.messages.updated");
+      onClose();
+    },
+  });
+  const error = loadError ?? save.error;
+
+  return (
+    <FormDialog
+      open
+      title={
+        <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+          {agent.official ? <LuBadgeCheck size={16} /> : <LuUser size={16} />}
+          <Box component="span">{agent.name}</Box>
+        </Box>
+      }
+      error={error ? getErrorMessage(error) : null}
+      submitLabel={t("common.actions.save")}
+      canSubmit={Boolean(detail)}
+      busy={save.isPending}
+      maxWidth="md"
+      onSubmit={() => {
+        if (agent.official) {
+          setIsConfirmingOverwrite(true);
+        } else if (detail) {
+          save.mutate(detail);
+        }
+      }}
+      onClose={onClose}
+    >
+      {detail ? (
+        <>
+          {agent.official ? (
+            <Alert severity="info">{t("settings.customize.agents.dialogs.edit.officialHint")}</Alert>
+          ) : null}
+          <AgentFields
+            values={{ ...detail, body: splitAgentBody(detail.content), ...edits }}
+            onChange={(change) => setEdits((current) => ({ ...current, ...change }))}
+          />
+        </>
+      ) : loadError ? null : (
+        <CenteredSpinner />
+      )}
+      <ConfirmDialog
+        open={isConfirmingOverwrite}
+        title={t("settings.customize.agents.dialogs.overwrite.title")}
+        description={t("settings.customize.agents.dialogs.overwrite.description", { name: agent.name })}
+        confirmLabel={t("settings.customize.agents.dialogs.overwrite.confirm")}
+        confirmColor="warning"
+        onCancel={() => setIsConfirmingOverwrite(false)}
+        onConfirm={() => {
+          setIsConfirmingOverwrite(false);
+          if (detail) save.mutate(detail);
+        }}
+      />
+    </FormDialog>
+  );
+}
+
+/** The definition file with the edited fields; lines of fields that did not change stay as they were. */
+function applyEdits(original: PiAgentDetail, edits: Partial<AgentFieldValues>): string {
+  const changes: AgentFrontmatterChanges = {};
+  for (const key of ["description", "model", "thinking"] as const) {
+    const value = edits[key];
+    if (value !== undefined && value.trim() !== original[key]) changes[key] = value;
+  }
+
+  // The order counts: it is the order in the file.
+  if (edits.tools && edits.tools.join("\n") !== original.tools.join("\n")) changes.tools = edits.tools;
+
+  const content =
+    Object.keys(changes).length > 0 ? applyFrontmatterMetadata(original.content, changes) : original.content;
+  return edits.body !== undefined && edits.body !== splitAgentBody(original.content)
+    ? replaceAgentBody(content, edits.body)
+    : content;
+}

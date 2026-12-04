@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AgentModel } from "../../../../domains/agent/chat/agentChatTypes";
+import type { AgentModel } from "../../chat/types";
 import { AgentModelSelector } from "./AgentModelSelector";
 
 vi.mock("react-i18next", () => ({

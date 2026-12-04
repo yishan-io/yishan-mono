@@ -45,7 +45,7 @@ afterEach(() => {
 });
 
 function userMessage(id: string, text: string) {
-  return { id, text };
+  return { kind: "user" as const, id, text };
 }
 
 function makeOverflowing(content: HTMLElement): void {
@@ -126,7 +126,7 @@ describe("UserMessageRow", () => {
     expect(screen.queryByText(/^\d/)).toBeNull();
 
     cleanup();
-    render(<UserMessageRow row={{ id: "u2", text: "prompt", timestampMs: 1_000_000_000_000 }} />);
+    render(<UserMessageRow row={{ kind: "user", id: "u2", text: "prompt", timestampMs: 1_000_000_000_000 }} />);
     expect(screen.queryByText(/^\d/)).not.toBeNull();
   });
 });

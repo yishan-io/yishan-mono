@@ -2,6 +2,8 @@ package terminal
 
 import (
 	"context"
+	"crypto/rand"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -27,7 +29,8 @@ func (m *Manager) Start(_ context.Context, cwd string, req StartRequest) (StartR
 		return StartResponse{}, err
 	}
 
-	id := fmt.Sprintf("term-%d", m.nextID.Add(1))
+	// Unique across daemon runs: a view may still ask for a session of the previous run.
+	id := "term-" + strings.ToLower(rand.Text())
 	s := &session{
 		id:          id,
 		workspaceID: req.WorkspaceID,
@@ -37,7 +40,7 @@ func (m *Manager) Start(_ context.Context, cwd string, req StartRequest) (StartR
 		cmd:         cmd,
 		pty:         ptyFile,
 		startedAt:   time.Now().UTC(),
-		subs:        make(map[uint64]chan Event),
+		subs:        make(map[uint64]*subscriber),
 	}
 	s.agentKind.Store(req.AgentKind)
 	s.portHintFn = m.requestPortScanHint
@@ -53,32 +56,38 @@ func (m *Manager) Start(_ context.Context, cwd string, req StartRequest) (StartR
 	m.publishSessionChanged(m.buildSessionLifecycleEvent(s, "created", "running"))
 
 	go s.capture()
-	go func() {
-		err := cmd.Wait()
-		code := int32(0)
-		if err != nil {
-			if exitErr, ok := err.(*exec.ExitError); ok {
-				code = int32(exitErr.ExitCode())
-			} else {
-				code = -1
-			}
-		}
-		s.exitCode.Store(code)
-		s.running.Store(false)
-		s.exitedAtUnixNano.Store(time.Now().UTC().UnixNano())
-		_ = s.pty.Close()
-		m.requestPortScanHint()
-
-		exit := int(code)
-		s.broadcast(Event{SessionID: s.id, Type: "exit", ExitCode: &exit})
-		s.closeSubscribers()
-
-		if s.destroyedPublished.CompareAndSwap(false, true) {
-			m.publishSessionChanged(m.buildSessionLifecycleEvent(s, "destroyed", "exited"))
-		}
-	}()
+	go m.waitForExit(s)
 
 	return StartResponse{SessionID: id}, nil
+}
+
+func (m *Manager) waitForExit(s *session) {
+	err := s.cmd.Wait()
+	code := 0
+	if err != nil {
+		code = -1
+		var exitErr *exec.ExitError
+		if errors.As(err, &exitErr) {
+			code = exitErr.ExitCode()
+		}
+	}
+	s.exitCode.Store(int32(code))
+	s.running.Store(false)
+	s.exitedAtUnixNano.Store(time.Now().UTC().UnixNano())
+	_ = s.pty.Close()
+	m.requestPortScanHint()
+
+	s.recordExit(code)
+	if s.destroyedPublished.CompareAndSwap(false, true) {
+		m.publishSessionChanged(m.buildSessionLifecycleEvent(s, "destroyed", "exited"))
+	}
+	time.AfterFunc(m.exitedRetention, func() { m.forget(s) })
+}
+
+func (m *Manager) forget(s *session) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.sessions, s.id)
 }
 
 func (m *Manager) ListSessions(req ListSessionsRequest) []SessionSummary {
@@ -140,15 +149,13 @@ func (m *Manager) Stop(req StopRequest) (StopResponse, error) {
 		s.running.Store(false)
 	}
 	_ = s.pty.Close()
-	s.closeSubscribers()
+	s.endStreams()
 
 	if s.destroyedPublished.CompareAndSwap(false, true) {
 		m.publishSessionChanged(m.buildSessionLifecycleEvent(s, "destroyed", "exited"))
 	}
 
-	m.mu.Lock()
-	delete(m.sessions, s.id)
-	m.mu.Unlock()
+	m.forget(s)
 	m.requestPortScanHint()
 
 	return StopResponse{Stopped: true}, nil
@@ -176,15 +183,13 @@ func (m *Manager) StopAllForWorkspace(workspaceID string) []error {
 			s.running.Store(false)
 		}
 		_ = s.pty.Close()
-		s.closeSubscribers()
+		s.endStreams()
 
 		if s.destroyedPublished.CompareAndSwap(false, true) {
 			m.publishSessionChanged(m.buildSessionLifecycleEvent(s, "destroyed", "exited"))
 		}
 
-		m.mu.Lock()
-		delete(m.sessions, s.id)
-		m.mu.Unlock()
+		m.forget(s)
 	}
 
 	return errs
@@ -207,20 +212,31 @@ func (m *Manager) Resize(req ResizeRequest) (ResizeResponse, error) {
 	return ResizeResponse{Resized: true}, nil
 }
 
+// Subscribe returns the session's output so far together with the events that
+// follow it, so nothing is missed or repeated in between.
 func (m *Manager) Subscribe(req SubscribeRequest) (subscription, error) {
 	s, err := m.session(req.SessionID)
 	if err != nil {
 		return subscription{}, err
 	}
 
-	id := m.nextSubID.Add(1)
-	ch := make(chan Event, 256)
+	s.streamMu.Lock()
+	defer s.streamMu.Unlock()
 
-	s.subsMu.Lock()
-	s.subs[id] = ch
-	s.subsMu.Unlock()
-
-	return subscription{ID: id, Events: ch}, nil
+	sub := subscription{
+		ID: m.nextSubID.Add(1),
+		// Never nil: it reaches the renderer as JSON, where no history is "" rather than null.
+		History: append([]byte{}, s.history.Bytes()...),
+		Running: s.running.Load(),
+	}
+	subscriber := &subscriber{events: make(chan Event, 256)}
+	sub.Subscriber = subscriber
+	if sub.Running {
+		s.subs[sub.ID] = subscriber
+	} else {
+		close(subscriber.events)
+	}
+	return sub, nil
 }
 
 func (m *Manager) Unsubscribe(req UnsubscribeRequest) (UnsubscribeResponse, error) {
@@ -229,18 +245,16 @@ func (m *Manager) Unsubscribe(req UnsubscribeRequest) (UnsubscribeResponse, erro
 		return UnsubscribeResponse{}, err
 	}
 
-	s.subsMu.Lock()
-	ch, ok := s.subs[req.SubscriptionID]
-	if ok {
-		delete(s.subs, req.SubscriptionID)
-		close(ch)
-	}
-	s.subsMu.Unlock()
+	s.streamMu.Lock()
+	defer s.streamMu.Unlock()
 
+	sub, ok := s.subs[req.SubscriptionID]
 	if !ok {
 		return UnsubscribeResponse{}, apperror.New(apperror.NotFound, "terminal subscription not found")
 	}
-
+	delete(s.subs, req.SubscriptionID)
+	sub.isCancelled.Store(true)
+	close(sub.events)
 	return UnsubscribeResponse{Unsubscribed: true}, nil
 }
 

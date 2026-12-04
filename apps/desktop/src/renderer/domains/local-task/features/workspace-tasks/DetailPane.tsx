@@ -1,11 +1,13 @@
 import { Box, CircularProgress } from "@mui/material";
+import { openWorkspaceFile } from "@renderer/domains/files";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
-import { openLocalTaskContextFile } from "../../commands/localTaskCommands";
 import { useLocalTask } from "../../hooks/useLocalTaskDetail";
 import { TaskDetails } from "../task-details/TaskDetails";
 import { DetailHeader } from "./DetailHeader";
+
+const TASK_CONTEXT_ROOT = ".my-context/task-context";
 
 type Props = {
   taskId: string;
@@ -26,7 +28,9 @@ export function DetailPane({ taskId, workspaceId, onBack }: Props) {
         <TaskDetails
           task={task}
           layout="stacked"
-          onContextFileOpen={(fileName) => openLocalTaskContextFile(workspaceId, taskId, fileName)}
+          onContextFileOpen={(fileName) =>
+            openWorkspaceFile({ workspaceId, path: `${TASK_CONTEXT_ROOT}/${taskId}/${fileName}` })
+          }
         />
       ) : taskQuery.isError ? (
         <ErrorRetryAlert message={getErrorMessage(taskQuery.error)} onRetry={() => void taskQuery.refetch()} />

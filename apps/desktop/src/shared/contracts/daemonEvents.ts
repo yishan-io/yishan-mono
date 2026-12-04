@@ -1,4 +1,4 @@
-import type { NotificationEventType } from "../notifications/notificationPreferences";
+import type { NotificationEventType } from "../notifications/notificationTypes";
 
 /** One port a terminal process listens on (`apps/cli/internal/terminal/types.go`). */
 export type TerminalDetectedPort = {
@@ -37,16 +37,8 @@ export type DaemonEvents = {
     createdAt: string;
     agent?: string;
     workspaceId?: string;
-    workspaceName?: string;
-    sessionId?: string;
-    navigationPath?: string;
     notificationEventType?: NotificationEventType;
     silent?: boolean;
-    showSystemNotification?: boolean;
-    soundToPlay?: {
-      soundId: "chime" | "ping" | "pop" | "zip" | "alert";
-      volume: number;
-    };
     observerStatus?: {
       normalizedEventType: "start" | "wait_input" | "stop" | "unknown";
       sessionKey: string;
@@ -95,6 +87,22 @@ export type DaemonEvents = {
   "workspace.create.failed": {
     workspaceId: string;
     message: string;
+  };
+
+  /** The first failed cleanup of a closed workspace; retries are silent. */
+  "workspace.cleanup.failed": {
+    workspaceId: string;
+    workspaceName: string;
+    message: string;
+    /** False when the worktree is gone and only its branch remains. */
+    willRetry: boolean;
+  };
+
+  /** Processes of a closed workspace the daemon could not stop. */
+  "workspace.cleanup.processesLeft": {
+    workspaceId: string;
+    workspaceName: string;
+    errors: string[];
   };
   "workspace.pullRequest.updated": {
     workspaceId: string;

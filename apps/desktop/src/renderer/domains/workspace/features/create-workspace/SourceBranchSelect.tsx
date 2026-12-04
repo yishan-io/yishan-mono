@@ -3,7 +3,7 @@ import { BranchDropdown, type BranchDropdownGroups } from "@renderer/ui/git/Bran
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuFolderGit2, LuGitBranch } from "react-icons/lu";
-import { compactSelectSx } from "./createWorkspaceForm";
+import { compactSelectSx } from "./compactSelectSx";
 
 type Props = {
   groups: BranchDropdownGroups;

@@ -1,12 +1,12 @@
 import { Box } from "@mui/material";
+import { useExternalAppMenu } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
+import type { ExternalAppId } from "@shared/external-apps/externalApps";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown } from "react-icons/lu";
-import type { ExternalAppId } from "../../externalApps";
-import { useExternalAppMenu } from "../../hooks/useExternalAppMenu";
 
 const FILE_MANAGER = { label: "Finder", iconSrc: "app-icons/finder.png" };
 

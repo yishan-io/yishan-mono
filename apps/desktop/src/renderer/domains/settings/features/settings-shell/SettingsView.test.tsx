@@ -1,17 +1,18 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { voiceQueries } from "@renderer/domains/agent";
+import { themePreference } from "@renderer/domains/preferences";
+import { cachedPreference, seedPreference } from "@renderer/domains/preferences/preference.testUtils";
+import { getQueryScope } from "@renderer/domains/session";
+import { rendererQueryClient } from "@renderer/query/queryClient";
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Lazy settings tabs load real feature modules under full-suite load; the
 // default 5s per-test timeout is too tight for the first load.
 vi.setConfig({ testTimeout: 30000 });
-import { AppThemePreferenceProvider } from "../../../../domains/preferences";
-import {
-  DISPLAY_SETTINGS_STORE_STORAGE_KEY,
-  displaySettingsStore,
-} from "../../../../domains/preferences/state/displaySettingsStore";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
 import { SettingsView } from "./SettingsView";
 
@@ -29,7 +30,7 @@ vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "linux",
 }));
 
-vi.mock("@renderer/domains/notification/features/configure-notifications/NotificationSettingsView", () => ({
+vi.mock("@renderer/domains/notification/features/settings/NotificationSettingsView", () => ({
   NotificationSettingsView: ({ focusItemId }: { focusItemId?: string | null }) => (
     <div data-testid="notification-settings-panel" data-focus-item-id={focusItemId ?? ""} />
   ),
@@ -55,7 +56,7 @@ vi.mock("../keybindings/KeybindingsSettingsView", () => ({
   KeybindingsSettingsView: () => <div data-testid="keybindings-settings-panel" />,
 }));
 
-vi.mock("@renderer/domains/agent/features/manage-skills/SkillsSettingsView", () => ({
+vi.mock("@renderer/domains/agent/features/customize/SkillsSettingsView", () => ({
   SkillsSettingsView: () => <div data-testid="skills-settings-panel" />,
 }));
 
@@ -65,42 +66,32 @@ vi.mock("@renderer/domains/local-task", () => ({
 
 describe("SettingsView", () => {
   afterEach(() => {
-    window.localStorage.removeItem(DISPLAY_SETTINGS_STORE_STORAGE_KEY);
-    displaySettingsStore.setState({
-      themePreference: "system",
-      markdownPreviewFontSize: "medium",
-      markdownPreviewWidth: "readable",
-      isMarkdownOutlineVisible: false,
-    });
-    sessionStore.setState({ currentUser: null, organizations: [], selectedOrganizationId: undefined, loaded: false });
+    rendererQueryClient.clear();
+    sessionStore.setState({ currentUser: null, organizations: [], selectedOrganizationId: undefined });
     cleanup();
     vi.clearAllMocks();
   });
 
   it("renders notification panel when notifications tab is selected", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByTestId("notification-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it("navigates back to workspace view from settings back button", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-            <Route path="/" element={<div data-testid="repos-view" />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+          <Route path="/" element={<div data-testid="repos-view" />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     fireEvent.click(screen.getByTestId("settings-back-button"));
@@ -109,38 +100,35 @@ describe("SettingsView", () => {
   });
 
   it("searches and selects one notification setting item", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     fireEvent.change(screen.getByPlaceholderText("settings.searchPlaceholder"), {
-      target: { value: "focus" },
+      target: { value: "volume" },
     });
 
-    fireEvent.click(await screen.findByRole("button", { name: /org\.settings\.notifications\.focusOnClick/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /org\.settings\.notifications\.volume/ }));
 
     expect(
       (await screen.findByTestId("notification-settings-panel", {}, { timeout: 30000 })).getAttribute(
         "data-focus-item-id",
       ),
-    ).toBe("focus-on-click");
+    ).toBe("volume");
   });
 
   it("renders appearance theme cards and triggers preference change", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=appearance"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    seedPreference(themePreference);
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=appearance"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByTestId("settings-theme-option-light", {}, { timeout: 30000 })).toBeTruthy();
@@ -149,65 +137,16 @@ describe("SettingsView", () => {
 
     fireEvent.click(screen.getByTestId("settings-theme-option-dark"));
 
-    expect(window.localStorage.getItem(DISPLAY_SETTINGS_STORE_STORAGE_KEY)).toContain('"themePreference":"dark"');
-  });
-
-  it("persists markdown preview font size and preview width", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=appearance"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
-    );
-
-    fireEvent.mouseDown(
-      await screen.findByLabelText("settings.appearance.markdown.previewFontSize.label", {}, { timeout: 30000 }),
-    );
-    fireEvent.click(screen.getByRole("option", { name: "settings.appearance.markdown.previewFontSize.options.large" }));
-
-    fireEvent.mouseDown(
-      await screen.findByLabelText("settings.appearance.markdown.previewWidth.label", {}, { timeout: 30000 }),
-    );
-    fireEvent.click(screen.getByRole("option", { name: "settings.appearance.markdown.previewWidth.options.full" }));
-
-    expect(window.localStorage.getItem(DISPLAY_SETTINGS_STORE_STORAGE_KEY)).toContain(
-      '"markdownPreviewFontSize":"large"',
-    );
-    expect(window.localStorage.getItem(DISPLAY_SETTINGS_STORE_STORAGE_KEY)).toContain('"markdownPreviewWidth":"full"');
-  });
-
-  it("persists markdown outline visibility", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=appearance"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
-    );
-
-    fireEvent.click(
-      await screen.findByLabelText("settings.appearance.markdown.outlineVisible.label", {}, { timeout: 30000 }),
-    );
-
-    expect(window.localStorage.getItem(DISPLAY_SETTINGS_STORE_STORAGE_KEY)).toContain(
-      '"isMarkdownOutlineVisible":true',
-    );
+    expect(cachedPreference(themePreference)?.theme).toBe("dark");
   });
 
   it("matches appearance theme settings in search and opens appearance tab", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     fireEvent.change(screen.getByPlaceholderText("settings.searchPlaceholder"), {
@@ -220,14 +159,12 @@ describe("SettingsView", () => {
   });
 
   it("places Tag Management in the Local Tasks sidebar section", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=localTags"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=localTags"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     const tagManagement = await screen.findByRole("button", { name: "settings.items.tagManagement" });
@@ -239,28 +176,24 @@ describe("SettingsView", () => {
   });
 
   it("renders local task tags panel when localTags tab is selected", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=localTags"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=localTags"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByTestId("local-task-tags-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it("matches local task tags in search and opens the localTags tab", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     fireEvent.change(screen.getByPlaceholderText("settings.searchPlaceholder"), {
@@ -275,42 +208,36 @@ describe("SettingsView", () => {
   });
 
   it("renders terminal panel when terminal tab is selected", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=terminal"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=terminal"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByTestId("terminal-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it("renders daemon panel when daemon tab is selected", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=daemon"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=daemon"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByTestId("daemon-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it("matches daemon settings in search and opens daemon tab", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     fireEvent.change(screen.getByPlaceholderText("settings.searchPlaceholder"), {
@@ -323,14 +250,12 @@ describe("SettingsView", () => {
   });
 
   it("does not offer the retired Computer Use tab in navigation or search", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(screen.queryByRole("button", { name: /settings\.items\.computerUse/ })).toBeNull();
@@ -342,57 +267,49 @@ describe("SettingsView", () => {
   });
 
   it("falls back to account for a legacy computerUse tab URL", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=computerUse"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=computerUse"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
-    expect(await screen.findByText("settings.account.loading", {}, { timeout: 30000 })).toBeTruthy();
+    expect(await screen.findByText("settings.account.empty", {}, { timeout: 30000 })).toBeTruthy();
     expect(screen.queryByTestId("computer-use-settings-panel")).toBeNull();
   });
 
   it("renders git workspace settings panel when workspace tab is selected", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=workspace"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=workspace"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByTestId("git-workspace-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it("renders the agents section when the cli tab is selected", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=cli"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=cli"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByTestId("agent-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it("renders skills panel when the customize tab deep-links to skills", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=customize&focus=skills"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=customize&focus=skills"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByTestId("skills-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
@@ -412,21 +329,24 @@ describe("SettingsView", () => {
           name: "Acme Org",
           plan: "pro",
           members: [{ userId: "user-1", role: "admin" }],
-          voiceUsage: { quotaMinutes: 300, usedSeconds: 120, remainingSeconds: 17_880 },
         },
       ],
       selectedOrganizationId: "org-1",
-      loaded: true,
     });
 
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=account"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    rendererQueryClient.setQueryData(voiceQueries.usage(getQueryScope()).queryKey, {
+      quotaMinutes: 300,
+      usedSeconds: 120,
+      remainingSeconds: 17_880,
+    });
+
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=account"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
+      rendererQueryClient,
     );
 
     expect(await screen.findByText("settings.account.title", {}, { timeout: 30000 })).toBeTruthy();
@@ -452,62 +372,41 @@ describe("SettingsView", () => {
       },
       organizations: [],
       selectedOrganizationId: undefined,
-      loaded: true,
     });
 
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByText("settings.account.title", {}, { timeout: 30000 })).toBeTruthy();
     expect(screen.getAllByText("Test User").length).toBeGreaterThan(0);
   });
 
-  it("renders account loading state safely", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=account"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
-    );
-
-    expect(await screen.findByText("settings.account.loading", {}, { timeout: 30000 })).toBeTruthy();
-  });
-
   it("renders missing account profile state safely", async () => {
-    sessionStore.setState({ currentUser: null, organizations: [], selectedOrganizationId: undefined, loaded: true });
+    sessionStore.setState({ currentUser: null, organizations: [], selectedOrganizationId: undefined });
 
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=account"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=account"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByText("settings.account.empty", {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it("matches agent settings in search and opens the cli tab", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     fireEvent.change(screen.getByPlaceholderText("settings.searchPlaceholder"), {
@@ -520,14 +419,12 @@ describe("SettingsView", () => {
   });
 
   it("renders keybindings panel when keybindings tab is selected", async () => {
-    render(
-      <AppThemePreferenceProvider>
-        <MemoryRouter initialEntries={["/settings?tab=keybindings"]}>
-          <Routes>
-            <Route path="/settings" element={<SettingsView />} />
-          </Routes>
-        </MemoryRouter>
-      </AppThemePreferenceProvider>,
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=keybindings"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByTestId("keybindings-settings-panel", {}, { timeout: 30000 })).toBeTruthy();

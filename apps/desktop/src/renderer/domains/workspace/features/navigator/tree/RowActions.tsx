@@ -1,0 +1,97 @@
+import { Box, IconButton, Tooltip } from "@mui/material";
+import { getRendererPlatform } from "@renderer/platform/platform";
+import { useTranslation } from "react-i18next";
+import { LuArchive, LuEllipsis, LuPlus } from "react-icons/lu";
+import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
+import { workspaceStore } from "../../../state/workspaceStore";
+import { openCreateWorkspaceFor, openPopup } from "../popups/navigatorPopupStore";
+import type { RenderChangeTotals, TreeProject, TreeWorkspace } from "./types";
+
+/** A workspace row's change totals, replaced by its close button on hover. */
+export function WorkspaceRowActions({
+  workspace,
+  renderChangeTotals,
+}: {
+  workspace: TreeWorkspace;
+  renderChangeTotals: RenderChangeTotals;
+}) {
+  const { t } = useTranslation();
+  const workspaceId = workspace.id;
+
+  return (
+    <Box sx={{ ml: "auto", minWidth: 84, position: "relative", display: "flex", justifyContent: "flex-end" }}>
+      <Box className="workspace-change-totals" sx={{ display: "flex" }}>
+        {workspace.isLocalFolder ? null : renderChangeTotals(workspaceId)}
+      </Box>
+      {workspace.kind === "local" || workspace.isLocalFolder ? null : (
+        <Box
+          className="workspace-actions"
+          data-testid={`workspace-actions-${workspaceId}`}
+          sx={{
+            position: "absolute",
+            right: 0,
+            top: "50%",
+            transform: "translateY(-50%)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            gap: 0,
+          }}
+        >
+          <Tooltip title={t("workspace.actions.delete")}>
+            <IconButton
+              aria-label={t("workspace.actions.delete")}
+              onClick={(event) => {
+                event.stopPropagation();
+                openPopup({ kind: "deleteWorkspace", workspaceId });
+              }}
+              sx={{ width: 24, height: 24 }}
+            >
+              <LuArchive size={13} />
+            </IconButton>
+          </Tooltip>
+        </Box>
+      )}
+    </Box>
+  );
+}
+
+/** A project row's create-workspace and menu buttons. */
+export function ProjectRowActions({ project }: { project: TreeProject }) {
+  const { t } = useTranslation();
+  if (project.isLocalFolderGroup) return null;
+
+  const projectId = project.id;
+  const addLabel = t("workspace.actions.add");
+  const shortcut = getShortcutDisplayLabelById("create-workspace", getRendererPlatform());
+
+  return (
+    <>
+      <Tooltip title={shortcut ? t("layout.toggleWithShortcut", { label: addLabel, shortcut }) : addLabel}>
+        <IconButton
+          className="project-actions"
+          aria-label={addLabel}
+          onClick={(event) => {
+            event.stopPropagation();
+            workspaceStore.getState().activateProject({ projectId });
+            openCreateWorkspaceFor(projectId);
+          }}
+          sx={{ ml: "auto" }}
+        >
+          <LuPlus size={14} />
+        </IconButton>
+      </Tooltip>
+      <IconButton
+        className="project-actions"
+        aria-label={t("project.actions.menu")}
+        onClick={(event) => {
+          event.stopPropagation();
+          workspaceStore.getState().activateProject({ projectId });
+          openPopup({ kind: "projectMenu", projectId, anchor: { anchorEl: event.currentTarget } });
+        }}
+      >
+        <LuEllipsis size={14} />
+      </IconButton>
+    </>
+  );
+}

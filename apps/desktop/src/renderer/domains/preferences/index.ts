@@ -1,18 +1,18 @@
 /**
- * Preferences Domain public API: the user's app-wide preference stores (display, editor,
- * keybindings, theme). Any Domain may read them; the settings pages edit them.
+ * Preferences Domain public API: how user settings are read and changed (`usePreference`,
+ * `getPreference`, `updatePreference`), and the settings that several Domains share. A setting
+ * of one Domain lives in that Domain.
  */
-export {
-  type AgentChatWidth,
-  type LinkTarget,
-  type MarkdownPreviewFontSize,
-  type MarkdownPreviewWidth,
-  type MarkdownThemePreference,
-  displaySettingsStore,
-} from "./state/displaySettingsStore";
-
-export { editorSettingsStore } from "./state/editorSettingsStore";
-export { keybindingSettingsStore } from "./state/keybindingSettingsStore";
-export type { AppThemePreference } from "./state/themePreference";
+export { type Preference, toFields } from "./preference";
+export { getPreference } from "./queries/preferenceQueries";
+export { updatePreference } from "./updatePreference";
+export { useDisplayPreference, usePreference } from "./hooks/usePreference";
+export { editorPreference } from "./queries/editorPreference";
+export { externalAppPreference } from "./queries/externalAppPreference";
+export { hotkeyPreference } from "./queries/hotkeyPreference";
+export { languagePreference } from "./queries/languagePreference";
+export { type AppThemePreference, themePreference } from "./queries/themePreference";
+export { useAppLanguage } from "./hooks/useAppLanguage";
 export { useCodeTheme } from "./hooks/useCodeTheme";
-export { AppThemePreferenceProvider, useThemePreference } from "./hooks/useThemePreference";
+export { useDocumentTheme } from "./hooks/useDocumentTheme";
+export { useThemePreference } from "./hooks/useThemePreference";

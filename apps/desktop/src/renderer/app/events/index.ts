@@ -5,79 +5,84 @@
  * (`subscribeDaemonEvent`) and reacts to the data it depends on; App only
  * starts and stops them.
  */
-import { resetAgentLifecycleState } from "@renderer/domains/agent";
+import { resetAgentStatuses } from "@renderer/domains/agent";
 import {
   startAgentTaskRunSessions,
   startAgentTerminalSessionSync,
   startAgentWorkspaceSync,
 } from "@renderer/domains/agent";
-import { openLink, startBrowserSessionSync } from "@renderer/domains/browser";
-import { startFileSessionSync, startFileTreeEventHandlers } from "@renderer/domains/files";
+import { startBrowserSessionSync } from "@renderer/domains/browser";
+import { startFileSessionSync } from "@renderer/domains/files";
 import { startDiffSessionSync, startGitEventHandlers } from "@renderer/domains/git";
-import { startProgressingCountSync } from "@renderer/domains/local-task";
-import { createNotificationEventHandlers } from "@renderer/domains/notification";
-import { createTerminalEventHandlers } from "@renderer/domains/terminal";
+import { startLocalTaskEventHandlers, startProgressingCountSync } from "@renderer/domains/local-task";
+import { startNotificationEventHandlers } from "@renderer/domains/notification";
+import { startTerminalSessionSync } from "@renderer/domains/terminal";
 import {
+  startClearSelectedUnread,
+  startGitLocalPromotion,
   startWorkspaceEventHandlers,
   startWorkspaceListReloadOnIdentityChange,
   startWorkspaceListSync,
+  startWorkspaceStatusCleanup,
 } from "@renderer/domains/workspace";
-import { subscribeHostEvent } from "@renderer/events";
-import { tabKinds } from "../registry/tabKinds";
+import { tabKinds } from "../tabs/tabKinds";
+import { startTabSessionSync } from "../tabs/tabSessionSync";
 import { startActivationSync } from "./activationSync";
-import { startQueryBindings } from "./queryBindings";
-import { startTabSessionSync } from "./tabSessionSync";
+import { startDaemonIdentitySync } from "./daemonIdentitySync";
+import { startOverlayOrgSync } from "./overlayOrgSync";
 import { startFileTreeRevealSync, startWorkspaceTabSync } from "./workspaceTabSync";
 
 /** Starts all event handlers and returns one teardown function. */
-export function startBackendEventHandlers() {
+export function startEvents() {
+  const stopDaemonIdentitySync = startDaemonIdentitySync();
   const stopWorkspaceEventHandlers = startWorkspaceEventHandlers();
   const stopGitEventHandlers = startGitEventHandlers();
-  const stopFileTreeEventHandlers = startFileTreeEventHandlers();
   const stopAgentTaskRunSessions = startAgentTaskRunSessions();
   const stopAgentTerminalSessionSync = startAgentTerminalSessionSync();
-  const stopNotificationEventHandlers = createNotificationEventHandlers({})();
-  const stopTerminalEventHandlers = createTerminalEventHandlers({})();
+  const stopNotificationEventHandlers = startNotificationEventHandlers();
+  const stopTerminalSessionSync = startTerminalSessionSync();
   const stopAgentWorkspaceSync = startAgentWorkspaceSync();
   const stopFileSessionSync = startFileSessionSync();
   const stopDiffSessionSync = startDiffSessionSync();
   const stopBrowserSessionSync = startBrowserSessionSync();
 
-  const stopQueryBindings = startQueryBindings();
+  const stopLocalTaskEventHandlers = startLocalTaskEventHandlers();
   const stopWorkspaceListSync = startWorkspaceListSync();
   const stopWorkspaceTabSync = startWorkspaceTabSync();
   const stopFileTreeRevealSync = startFileTreeRevealSync();
   const stopActivationSync = startActivationSync();
+  const stopOverlayOrgSync = startOverlayOrgSync();
+  const stopWorkspaceStatusCleanup = startWorkspaceStatusCleanup();
+  const stopClearSelectedUnread = startClearSelectedUnread();
+  const stopGitLocalPromotion = startGitLocalPromotion();
   const stopTabSessionSync = startTabSessionSync(tabKinds);
   const stopScopeReload = startWorkspaceListReloadOnIdentityChange();
   const stopProgressingCountSync = startProgressingCountSync();
 
-  // A webview asking for a new window opens the link in the app instead.
-  const stopWebviewOpenUrl = subscribeHostEvent("webview.url.open", ({ url }) => {
-    void openLink({ url });
-  });
-
   return () => {
-    stopWebviewOpenUrl();
-    stopQueryBindings();
+    stopLocalTaskEventHandlers();
     stopWorkspaceListSync();
     stopWorkspaceTabSync();
     stopFileTreeRevealSync();
     stopActivationSync();
+    stopOverlayOrgSync();
+    stopWorkspaceStatusCleanup();
+    stopClearSelectedUnread();
+    stopGitLocalPromotion();
     stopTabSessionSync();
     stopScopeReload();
     stopProgressingCountSync();
     stopWorkspaceEventHandlers();
     stopGitEventHandlers();
-    stopFileTreeEventHandlers();
     stopAgentTaskRunSessions();
     stopAgentTerminalSessionSync();
     stopNotificationEventHandlers();
-    stopTerminalEventHandlers();
+    stopTerminalSessionSync();
     stopAgentWorkspaceSync();
     stopFileSessionSync();
     stopDiffSessionSync();
     stopBrowserSessionSync();
-    resetAgentLifecycleState();
+    resetAgentStatuses();
+    stopDaemonIdentitySync();
   };
 }

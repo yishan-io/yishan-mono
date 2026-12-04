@@ -1,12 +1,13 @@
 import { Box, Button, CircularProgress, Typography } from "@mui/material";
-import { call } from "@renderer/rpc";
-import type { PiSessionSummary } from "@shared/contracts/generated/daemon";
+import { useQueryScope } from "@renderer/domains/session";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { LuHistory } from "react-icons/lu";
-import { formatAgentSessionTitle } from "../../../skills/agentSkillText";
+import { sessionQueries } from "../../../queries/sessionQueries";
 import { agentSessionStore } from "../../../state/agentSessionStore";
+import { formatSessionAge } from "../session/formatSessionAge";
+import { formatAgentSessionTitle } from "../skillText";
 
 const RECENT_SESSION_LIMIT = 5;
 
@@ -15,46 +16,15 @@ type RecentAgentSessionsProps = {
   cwd?: string;
 };
 
-function formatRelativeTime(timestamp: string, t: (key: string, options?: { count: number }) => string): string {
-  const date = new Date(timestamp);
-  if (Number.isNaN(date.getTime())) return "";
-
-  const elapsedMinutes = Math.floor((Date.now() - date.getTime()) / 60_000);
-  if (elapsedMinutes < 1) return t("launch.recent.now");
-  if (elapsedMinutes < 60) return t("launch.recent.minutesAgo", { count: elapsedMinutes });
-  if (elapsedMinutes < 24 * 60) return t("launch.recent.hoursAgo", { count: Math.floor(elapsedMinutes / 60) });
-  if (elapsedMinutes < 7 * 24 * 60)
-    return t("launch.recent.daysAgo", { count: Math.floor(elapsedMinutes / (24 * 60)) });
-  return date.toLocaleDateString();
-}
-
 /** Lists recent Pi sessions for a workspace when no tabs are open. */
 export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsProps) {
   const { t } = useTranslation();
-  const [sessions, setSessions] = useState<PiSessionSummary[]>([]);
-  const [isLoading, setIsLoading] = useState(Boolean(cwd));
-  const [error, setError] = useState<string | null>(null);
-
-  const loadSessions = useCallback(async () => {
-    if (!cwd) {
-      setIsLoading(false);
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      setError(null);
-      setSessions((await call("pi.listSessions", { cwd })).slice(0, RECENT_SESSION_LIMIT));
-    } catch (loadError) {
-      setError(getErrorMessage(loadError));
-    } finally {
-      setIsLoading(false);
-    }
-  }, [cwd]);
-
-  useEffect(() => {
-    void loadSessions();
-  }, [loadSessions]);
+  const {
+    data = [],
+    error,
+    isLoading,
+  } = useQuery({ ...sessionQueries.history(useQueryScope(), cwd ?? ""), enabled: Boolean(cwd) });
+  const sessions = data.slice(0, RECENT_SESSION_LIMIT);
 
   if (!cwd) {
     return null;
@@ -80,7 +50,7 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
             color: "error.main",
           }}
         >
-          {t("launch.recent.loadError")}: {error}
+          {t("launch.recent.loadError")}: {getErrorMessage(error)}
         </Typography>
       ) : null}
       {!isLoading && !error && sessions.length === 0 ? (
@@ -119,7 +89,7 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
                     flexShrink: 0,
                   }}
                 >
-                  {formatRelativeTime(session.timestamp, t)}
+                  {formatSessionAge(session.timestamp, t)}
                 </Typography>
               </Button>
             );

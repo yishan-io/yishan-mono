@@ -12,14 +12,9 @@ const (
 	MethodWorkspaceListPullRequests   = "workspace.listPullRequests"
 	MethodWorkspaceSetActive          = "workspace.setActive"
 	MethodWorkspaceRename             = "workspace.rename"
-	MethodWorkspaceSyncContextLink    = "workspace.syncContextLink"
 	MethodWorkspaceHealth             = "workspace.health"
-	MethodWorkspaceOpenProject        = "workspace.openProject"
-	MethodWorkspaceCloseProject       = "workspace.closeProject"
-	MethodWorkspaceImportLocalPath    = "workspace.importLocalPath"
 	MethodWorkspaceListLocalFolders   = "workspace.listLocalFolders"
 	MethodWorkspaceAdoptLocalFolders  = "workspace.adoptLocalFolders"
-	MethodWorkspaceDeleteLocalFolder  = "workspace.deleteLocalFolder"
 
 	MethodProjectList             = "project.list"
 	MethodProjectListWithWkspaces = "project.listWithWorkspaces"
@@ -144,7 +139,6 @@ const (
 
 	MethodTerminalStart        = "terminal.start"
 	MethodTerminalSend         = "terminal.send"
-	MethodTerminalRead         = "terminal.read"
 	MethodTerminalStop         = "terminal.stop"
 	MethodTerminalKillProcess  = "terminal.killProcess"
 	MethodTerminalListSessions = "terminal.listSessions"

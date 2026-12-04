@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EndedNotice } from "./EndedNotice";
 
 const flows = vi.hoisted(() => ({ closeAgentSession: vi.fn(), continueAgentSession: vi.fn() }));
-vi.mock("../../../agentSessionFlows", () => flows);
+vi.mock("../../../runtime/agentSessions", () => flows);
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 afterEach(() => {

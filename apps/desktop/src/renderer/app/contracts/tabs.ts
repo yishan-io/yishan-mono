@@ -1,7 +1,7 @@
 import { type ReactNode, createContext, useContext, useSyncExternalStore } from "react";
 
 /**
- * Tabs follow Domain sessions. Each Domain defines one TabKindDefinition for
+ * Tabs follow Domain sessions. Each Domain defines one TabKind for
  * its sessions; App registers the definitions, keeps one tab per session, and
  * renders each tab through its definition. Tabs hold only placement (pane,
  * order, selection, pinning); everything about the session stays in the Domain.
@@ -16,11 +16,11 @@ export type TabSession = {
   /** An icon id the tab bar knows (for example an agent kind). */
   icon?: string;
   /** Select the tab when it appears. */
-  reveal?: boolean;
+  shouldSelect?: boolean;
   /** The tab shows unsaved changes. */
   modified?: boolean;
   /** The tab is a workspace's preview: shown in italics and replaced by the next preview. */
-  preview?: boolean;
+  isPreview?: boolean;
   /**
    * The key of a session this one takes over from (a replaced preview, a
    * renamed file). When this session's tab appears it takes the old tab's
@@ -35,7 +35,7 @@ export type TabView = {
   active: boolean;
 };
 
-export type TabKindDefinition = {
+export type TabKind = {
   kind: string;
   /** Subscribes to the Domain state the sessions come from. */
   subscribe: (listener: () => void) => () => void;

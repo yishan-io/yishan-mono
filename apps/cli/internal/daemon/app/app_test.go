@@ -218,6 +218,7 @@ func TestAppClose_ShutdownOrder(t *testing.T) {
 }
 
 func TestBootstrap_WiresWorkspaceAgentCleanupLifecycle(t *testing.T) {
+	t.Setenv("HOME", t.TempDir()) // the close scans the agent sessions under HOME
 	database := openTestDB(t)
 	app, err := Bootstrap(Config{
 		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(),
@@ -245,12 +246,7 @@ func TestBootstrap_WiresWorkspaceAgentCleanupLifecycle(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("start unrelated agent through composed service: %v", err)
 	}
-	result, err := app.svc.Workspaces.CloseLocal(context.Background(), workspace.CloseCommand{
-		WorkspaceID: "workspace-1",
-	})
-	if err != nil || !result.WorktreeRemoved {
-		t.Fatalf("real agent cleanup close = (%#v, %v), want removed worktree", result, err)
-	}
+	closeWorkspaceAndWait(t, app, database, "workspace-1")
 	if _, exists := app.infra.AgentProcs.Session("agent-1"); exists {
 		t.Fatal("workspace close did not stop the matching agent")
 	}

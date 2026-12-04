@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { AppThemePreferenceProvider } from "@renderer/domains/preferences";
 import en from "@renderer/locales/en/agentChat.json";
 import zh from "@renderer/locales/zh/agentChat.json";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
@@ -8,10 +7,10 @@ import userEvent from "@testing-library/user-event";
 import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AgentMessage } from "../../../chat/agentChatTypes";
+import { normalizeIncomingAgentMessage } from "../../../chat/inboundMessage";
+import type { AgentMessage } from "../../../chat/types";
 import { agentChatStore } from "../../../state/agentChatStore";
-import { normalizeIncomingAgentMessage } from "../../../subscriptions/agentChatInboundMessage";
-import type { CompletedSubagentOpenTarget } from "../tool-calls/summary";
+import type { CompletedSubagentOpenTarget } from "../tool-calls/toolCall";
 import { AgentMessageList } from "./AgentMessageList";
 
 // jsdom has no measured viewport; render the virtualizer's rows, leaving the actual list and children real.
@@ -52,25 +51,23 @@ async function renderList(
   });
   const store = agentChatStore.getState();
   store.initSession("completion-test", "parent-completion");
-  const presentationFor = (next: AgentMessage[], isWorking = false) => {
+  const rowsFor = (next: AgentMessage[], isWorking = false) => {
     store.setSessionState("completion-test", isWorking ? "running" : "idle");
     store.setTurnActive("completion-test", isWorking);
     store.replaceMessages("completion-test", next);
     const session = agentChatStore.getState().sessionsByTabId["completion-test"];
     if (!session) throw new Error("Expected completion test session");
-    return session.presentation;
+    return session.rows;
   };
   const props = {
     tabId: "completion-test",
     isActive: true,
-    presentation: presentationFor(messages),
+    rows: rowsFor(messages),
     onOpenCompletedSubagent,
   };
   const rendered = render(
     <I18nextProvider i18n={i18n}>
-      <AppThemePreferenceProvider>
-        <AgentMessageList {...props} />
-      </AppThemePreferenceProvider>
+      <AgentMessageList {...props} />
     </I18nextProvider>,
   );
   return {
@@ -78,13 +75,11 @@ async function renderList(
     rerenderMessages: (next: AgentMessage[], isWorking = false) =>
       rendered.rerender(
         <I18nextProvider i18n={i18n}>
-          <AppThemePreferenceProvider>
-            <AgentMessageList
-              {...props}
-              presentation={presentationFor(next, isWorking)}
-              workingLabel={isWorking ? "working…" : undefined}
-            />
-          </AppThemePreferenceProvider>
+          <AgentMessageList
+            {...props}
+            rows={rowsFor(next, isWorking)}
+            workingLabel={isWorking ? "working…" : undefined}
+          />
         </I18nextProvider>,
       ),
   };

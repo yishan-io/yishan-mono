@@ -7,7 +7,7 @@ type UseComposerCompositionOptions = {
   disabled: boolean;
   value?: string;
   onChange?: (value: string) => void;
-  closeSuggestionMenus: () => void;
+  closeSuggestions: () => void;
 };
 
 type ComposerInputResult =
@@ -21,7 +21,7 @@ export function useComposerComposition({
   disabled,
   value,
   onChange,
-  closeSuggestionMenus,
+  closeSuggestions,
 }: UseComposerCompositionOptions) {
   const isComposingRef = useRef(false);
   const isAwaitingFinalInputRef = useRef(false);
@@ -57,9 +57,9 @@ export function useComposerComposition({
       pendingExternalValueRef.current = null;
       shouldInsertLiteralSpaceRef.current = false;
       setIsReadyToSynchronizeControlledValue(false);
-      closeSuggestionMenus();
+      closeSuggestions();
     },
-    [closeSuggestionMenus, value],
+    [closeSuggestions, value],
   );
 
   const handleComposerCompositionEnd = useCallback(

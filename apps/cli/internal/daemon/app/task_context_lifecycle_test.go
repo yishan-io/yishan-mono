@@ -9,11 +9,13 @@ import (
 	"testing"
 	"time"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
+	projectstore "yishan/apps/cli/internal/project/store"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/index"
+	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/contextlink"
 )
@@ -64,29 +66,9 @@ func TestWorkspaceClose_PurgesFinalProjectTaskContextAndRetainsOtherWorkspace(t 
 		t.Fatalf("index Task Context: %v", err)
 	}
 
-	closeTaskContextWorkspace(t, app, "workspace-first")
+	closeWorkspaceAndWait(t, app, database, "workspace-first")
 	assertTaskContextResultCount(t, app.svc.Memory, 1)
-	closeTaskContextWorkspace(t, app, "workspace-second")
-	assertTaskContextResultCount(t, app.svc.Memory, 0)
-}
-
-func TestWorkspaceRetryClose_PurgesFinalProjectTaskContext(t *testing.T) {
-	database := openTestDB(t)
-	contextRoot := t.TempDir()
-	taskRoot := filepath.Join(contextRoot, "task-context", "retry-closing-task")
-	planPath := writeTaskPlan(t, taskRoot)
-	seedProjectTask(t, database, "retry-closing-task")
-	app := bootstrapTaskContextApp(t, database)
-	worktree := openTaskContextWorkspace(t, app, contextRoot, "workspace-retry")
-	if err := app.svc.Memory.OnFileChanged(planPath, worktree, "project-1"); err != nil {
-		t.Fatalf("index Task Context: %v", err)
-	}
-
-	if err := app.svc.Workspaces.RetryClose(context.Background(), workspacestore.PendingCleanup{
-		WorkspaceID: "workspace-retry", Path: worktree,
-	}); err != nil {
-		t.Fatalf("retry close workspace: %v", err)
-	}
+	closeWorkspaceAndWait(t, app, database, "workspace-second")
 	assertTaskContextResultCount(t, app.svc.Memory, 0)
 }
 
@@ -104,13 +86,28 @@ func openTaskContextWorkspace(t *testing.T, app *App, contextRoot string, worksp
 	return worktree
 }
 
-func closeTaskContextWorkspace(t *testing.T, app *App, workspaceID string) {
+// closeWorkspaceAndWait closes a workspace and waits for its background cleanup.
+func closeWorkspaceAndWait(t *testing.T, app *App, database *sql.DB, workspaceID string) {
 	t.Helper()
-	if _, err := app.svc.Workspaces.CloseLocal(
+	if _, err := app.svc.Workspaces.Close(
 		context.Background(),
 		workspace.CloseCommand{WorkspaceID: workspaceID},
 	); err != nil {
 		t.Fatalf("close workspace %q: %v", workspaceID, err)
+	}
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		items, err := workspacestore.NewCleanups(database).List()
+		if err != nil {
+			t.Fatalf("list pending cleanups: %v", err)
+		}
+		if len(items) == 0 {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("workspace cleanup did not finish: %+v", items)
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
 
@@ -174,10 +171,19 @@ func TestWorkspaceCreate_RegistersProjectTaskThroughCreateLifecycle(t *testing.T
 	planPath := writeTaskPlan(t, taskRoot)
 	sourcePath := t.TempDir()
 	initTaskContextGitRepository(t, sourcePath)
+	owner := project.Project{
+		ID: "project-1", OrganizationID: "org-1", Name: "Project", SourceType: "git",
+		RepoKey: &repoKey, ContextEnabled: true,
+	}
+	primary := project.PrimaryWorkspaceInput{
+		ID: "project-1-primary", NodeID: "node-1", LocalPath: sourcePath,
+	}
+	if err := projectstore.NewProjects(database).Create(context.Background(), owner, &primary); err != nil {
+		t.Fatalf("seed project: %v", err)
+	}
 	if _, err := app.svc.Workspaces.Create(context.Background(), workspace.CreateCommand{
-		ID: "workspace-created", ProjectID: "project-1", RepoKey: repoKey,
-		WorkspaceName: "review-create-refresh", SourcePath: sourcePath,
-		TargetBranch: "review-create-refresh", SourceBranch: "main", ContextEnabled: true,
+		ID: "workspace-created", ProjectID: "project-1", WorkspaceName: "review-create-refresh",
+		Branch: "review-create-refresh", SourceBranch: "main",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}

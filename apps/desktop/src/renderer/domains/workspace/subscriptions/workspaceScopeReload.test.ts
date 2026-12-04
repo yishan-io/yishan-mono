@@ -1,51 +1,46 @@
-import type { QueryScope } from "@renderer/domains/session";
-import { describe, expect, it, vi } from "vitest";
-import { reloadListsOnIdentityChange } from "./workspaceScopeReload";
+// @vitest-environment jsdom
 
-function harness(initial: QueryScope) {
-  let scope = initial;
-  let listener = () => {};
-  const reload = vi.fn(async () => undefined);
-  reloadListsOnIdentityChange({
-    getScope: () => scope,
-    subscribe: (next) => {
-      listener = next;
-      return () => {};
-    },
-    reload,
-  });
-  return {
-    reload,
-    change: (next: Partial<QueryScope>) => {
-      scope = { ...scope, ...next };
-      listener();
-    },
-  };
+import { sessionStore } from "@renderer/domains/session";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { startWorkspaceListReloadOnIdentityChange } from "./workspaceScopeReload";
+
+const refreshWorkspaceLists = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("../queries/workspaceCache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../queries/workspaceCache")>()),
+  refreshWorkspaceLists,
+}));
+
+const initialSession = sessionStore.getState();
+let stop = () => {};
+
+function start(session: { daemonId?: string; selectedOrganizationId?: string }) {
+  sessionStore.setState({ currentUser: { id: "u" } as never, ...session });
+  stop = startWorkspaceListReloadOnIdentityChange();
 }
 
-describe("reloadListsOnIdentityChange", () => {
+afterEach(() => {
+  stop();
+  sessionStore.setState(initialSession, true);
+  vi.clearAllMocks();
+});
+
+describe("startWorkspaceListReloadOnIdentityChange", () => {
   it("reloads when the daemon identity arrives after the first load", () => {
-    const { reload, change } = harness({ userId: "u", daemonId: null, organizationId: "org" });
-
-    change({ daemonId: "node" });
-
-    expect(reload).toHaveBeenCalledOnce();
+    start({ selectedOrganizationId: "org" });
+    sessionStore.setState({ daemonId: "node" });
+    expect(refreshWorkspaceLists).toHaveBeenCalledOnce();
   });
 
   it("leaves organization switches and unrelated session changes to their own reloads", () => {
-    const { reload, change } = harness({ userId: "u", daemonId: "node", organizationId: "org" });
-
-    change({ organizationId: "org-2" });
-    change({});
-
-    expect(reload).not.toHaveBeenCalled();
+    start({ daemonId: "node", selectedOrganizationId: "org" });
+    sessionStore.setState({ selectedOrganizationId: "org-2" });
+    sessionStore.setState({});
+    expect(refreshWorkspaceLists).not.toHaveBeenCalled();
   });
 
   it("does not load without an organization", () => {
-    const { reload, change } = harness({ userId: "u", daemonId: null, organizationId: null });
-
-    change({ daemonId: "node" });
-
-    expect(reload).not.toHaveBeenCalled();
+    start({});
+    sessionStore.setState({ daemonId: "node" });
+    expect(refreshWorkspaceLists).not.toHaveBeenCalled();
   });
 });

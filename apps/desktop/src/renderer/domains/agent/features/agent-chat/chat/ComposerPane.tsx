@@ -1,18 +1,19 @@
 import { Box } from "@mui/material";
 import { type TabFocusRequest, useTabs } from "@renderer/app/contracts/tabs";
-import { displaySettingsStore, keybindingSettingsStore } from "@renderer/domains/preferences";
+import { hotkeyPreference, useDisplayPreference } from "@renderer/domains/preferences";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { AttachmentBlock } from "@renderer/ui/agent/AttachmentBlock";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
+import { chatPreference } from "../../../queries/chatPreference";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { ComposerFooter } from "./ComposerFooter";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./ContentLayout";
 import { SubagentList } from "./SubagentList";
 import { RichComposer, type RichComposerHandle } from "./composer/RichComposer";
+import { useSlashCommands } from "./slashCommands";
 import { useComposerDraft } from "./useComposerDraft";
-import { useSlashCommands } from "./useSlashCommands";
 
 type Props = {
   tabId: string;
@@ -25,11 +26,11 @@ type Props = {
 function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAutoFocus }: Props) {
   const { t } = useTranslation();
   const slashCommands = useSlashCommands();
-  const agentChatWidth = displaySettingsStore((state) => state.agentChatWidth);
-  const isFixedWidth = agentChatWidth === "fixed";
+  const { width } = useDisplayPreference(chatPreference);
+  const isFixedWidth = width === "fixed";
   const sessionState = agentChatStore((state) => state.sessionsByTabId[tabId]?.state ?? "starting");
   const compactionReason = agentChatStore((state) => state.sessionsByTabId[tabId]?.compactionReason ?? null);
-  const customHotkeys = keybindingSettingsStore((state) => state.customHotkeys);
+  const { custom: customHotkeys } = useDisplayPreference(hotkeyPreference);
   const focusShortcutHint = useMemo(() => {
     const shortcutLabel = getShortcutDisplayLabelById(
       "focus-agent-chat-composer",
@@ -44,20 +45,17 @@ function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAu
     draft,
     setDraft,
     attachments,
+    addFile,
+    addFiles,
+    addPastedText,
+    addImages,
+    removeAttachment,
     isManualCompactPending,
     handleSubmit,
-    handleFilesDrop,
-    handleMentionFileSearch,
-    handlePasteBlock,
-    handleImagesPaste,
-    handleAddFile,
-    handleRemoveAttachment,
     handleCompact,
-    handleSubmitButtonClick,
     handleVoiceText,
   } = useComposerDraft({
     tabId,
-    workspaceId,
     slashCommands,
   });
 
@@ -133,16 +131,16 @@ function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAu
         slashCommands={slashCommands}
         focusShortcutHint={focusShortcutHint}
         allowEmptySubmit={attachments.length > 0}
-        onFilesDrop={handleFilesDrop}
-        onPasteBlock={handlePasteBlock}
-        onImagesPaste={handleImagesPaste}
-        fileMentionSearch={handleMentionFileSearch}
-        onMentionFile={handleAddFile}
+        onFilesDrop={addFiles}
+        onPasteBlock={addPastedText}
+        onImagesPaste={addImages}
+        mentionWorkspaceId={workspaceId}
+        onMentionFile={addFile}
       />
       {attachments.length > 0 && (
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, px: 0.5 }}>
           {attachments.map((a) => (
-            <AttachmentBlock key={a.id} attachment={a} onRemove={handleRemoveAttachment} />
+            <AttachmentBlock key={a.id} attachment={a} onRemove={removeAttachment} />
           ))}
         </Box>
       )}
@@ -153,7 +151,7 @@ function ComposerPaneComponent({ tabId, workspaceId, cwd, isActive, isReadyForAu
         hasContent={draft.trim().length > 0 || attachments.length > 0}
         isManualCompactPending={isManualCompactPending}
         onCompact={handleCompact}
-        onSubmit={() => void handleSubmitButtonClick()}
+        onSubmit={() => composerRef.current?.submit()}
         onVoiceText={handleVoiceText}
       />
     </Box>

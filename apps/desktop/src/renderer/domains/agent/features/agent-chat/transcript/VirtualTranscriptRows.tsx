@@ -1,14 +1,15 @@
 import { Box } from "@mui/material";
 import type { VirtualItem } from "@tanstack/react-virtual";
-import type { DisplayRow } from "../../../chat/transcript/presentation.types";
-import type { CompletedSubagentOpenTarget } from "../tool-calls/summary";
+import { memo } from "react";
+import type { TranscriptRow } from "../../../chat/transcript/types";
+import type { CompletedSubagentOpenTarget } from "../tool-calls/toolCall";
 import { AgentTurn } from "./AgentTurn";
 import { SubagentCompletionRow } from "./SubagentCompletionRow";
 import { ToolResultMessageContent } from "./ToolResultMessageContent";
 import { UserMessageRow } from "./UserMessageRow";
 
 type VirtualTranscriptRowsProps = {
-  rows: readonly DisplayRow[];
+  rows: readonly TranscriptRow[];
   virtualMessages: VirtualItem[];
   totalSize: number;
   measureElement: (element: HTMLDivElement | null) => void;
@@ -43,29 +44,34 @@ export function VirtualTranscriptRows({
               width: "100%",
             }}
           >
-            {row.kind === "user" ? (
-              <UserMessageRow row={row} />
-            ) : row.kind === "completion" ? (
-              <SubagentCompletionRow completion={row.completion} onOpenCompletedSubagent={onOpenCompletedSubagent} />
-            ) : row.kind === "unmatched" ? (
-              <ToolResultMessageContent toolName={row.toolName} text={row.text} isError={row.isError} />
-            ) : row.kind === "unresolved" ? (
-              <ToolResultMessageContent
-                toolName={row.card.toolCall.name}
-                text={row.card.result?.text ?? ""}
-                isError={row.card.isError}
-                state={row.card.presentationState}
-              />
-            ) : (
-              <AgentTurn
-                turn={row.turn}
-                workspacePath={workspacePath}
-                onOpenCompletedSubagent={onOpenCompletedSubagent}
-              />
-            )}
+            <TranscriptRowContent
+              row={row}
+              workspacePath={workspacePath}
+              onOpenCompletedSubagent={onOpenCompletedSubagent}
+            />
           </Box>
         );
       })}
     </Box>
   );
 }
+
+type TranscriptRowContentProps = Pick<VirtualTranscriptRowsProps, "workspacePath" | "onOpenCompletedSubagent"> & {
+  row: TranscriptRow;
+};
+
+/** While an answer streams, only the row that shows it renders again. */
+const TranscriptRowContent = memo(function TranscriptRowContent({ row, ...props }: TranscriptRowContentProps) {
+  switch (row.kind) {
+    case "user":
+      return <UserMessageRow row={row} />;
+    case "completion":
+      return (
+        <SubagentCompletionRow completion={row.completion} onOpenCompletedSubagent={props.onOpenCompletedSubagent} />
+      );
+    case "toolResult":
+      return <ToolResultMessageContent toolName={row.toolName} text={row.text} isError={row.isError} />;
+    case "turn":
+      return <AgentTurn turn={row} {...props} />;
+  }
+});

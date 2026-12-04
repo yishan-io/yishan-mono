@@ -1,14 +1,13 @@
 import { Box } from "@mui/material";
+import { toModelOption } from "@renderer/domains/model";
 import { ModelMenuButton } from "@renderer/ui/agent/model-picker/ModelMenuButton";
 import type { ModelPickerOption } from "@renderer/ui/agent/model-picker/modelOptions";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { AgentModel } from "../../../../domains/agent/chat/agentChatTypes";
-import { getSupportedThinkingLevels } from "../../providers/agentThinkingLevels";
-import { buildModelPickerOption } from "../../providers/modelPicker";
-import type { AgentDefaultModel } from "../../state/agentSettingsStore";
+import type { AgentModel } from "../../chat/types";
+import type { DefaultModel } from "../../queries/chatPreference";
 import { ThinkingLevelControl } from "./ThinkingLevelControl";
-import { formatAgentModelLabel } from "./helpers";
+import { getSupportedThinkingLevels } from "./thinkingLevels";
 
 type AgentModelSelectorProps = {
   models: AgentModel[];
@@ -20,20 +19,10 @@ type AgentModelSelectorProps = {
   /** Invoked after the popup closes; opens the provider add flow. */
   onAddProvider?: () => void;
   /** Saved chat preference; controls are enabled only with onSetDefaultModel. */
-  defaultModel?: AgentDefaultModel;
+  defaultModel?: DefaultModel;
   /** Updates future-chat preference without selecting a live-session model. */
-  onSetDefaultModel?: (model: AgentDefaultModel) => void;
+  onSetDefaultModel?: (model: DefaultModel) => void;
 };
-
-function buildAgentModelOptions(models: AgentModel[]) {
-  return models.map((model) =>
-    buildModelPickerOption({
-      id: model.id,
-      name: model.name,
-      providerId: model.provider?.trim(),
-    }),
-  );
-}
 
 /** Model selector dropdown with thinking level picker. */
 export function AgentModelSelector({
@@ -47,9 +36,12 @@ export function AgentModelSelector({
   onSetDefaultModel,
 }: AgentModelSelectorProps) {
   const { t } = useTranslation();
-  const modelLabel = currentModel ? formatAgentModelLabel(currentModel) : t("agentChat.composer.selectModel");
+  const currentOption = currentModel && toModelOption(currentModel);
+  const modelLabel = currentOption
+    ? `${currentOption.providerName}/${currentOption.name}`
+    : t("agentChat.composer.selectModel");
   const supportedLevels = useMemo(() => getSupportedThinkingLevels(currentModel), [currentModel]);
-  const modelOptions = useMemo(() => buildAgentModelOptions(models), [models]);
+  const modelOptions = useMemo(() => models.map(toModelOption), [models]);
   const selectedOption =
     modelOptions.find(
       (option) =>

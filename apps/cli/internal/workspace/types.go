@@ -21,14 +21,13 @@ const (
 )
 
 // Status is the workspace record lifecycle status, mirroring the api-service
-// transition contract: provisioning → active → closing → closed, with
-// closing → active as the failed-teardown revert.
+// transition contract: provisioning → active → closed. A closed workspace whose
+// worktree is not removed yet has an entry in the pending cleanups.
 type Status string
 
 const (
 	StatusProvisioning Status = "provisioning"
 	StatusActive       Status = "active"
-	StatusClosing      Status = "closing"
 	StatusClosed       Status = "closed"
 )
 
@@ -47,7 +46,7 @@ type Record struct {
 	// instance registry (Registry.ApplyRuntime) so the wire shape is stable.
 	State     State   `json:"state"`
 	Health    *string `json:"health,omitempty"`
-	Name      *string `json:"name,omitempty"`
+	Name      string  `json:"name"`
 	CreatedAt string  `json:"createdAt"`
 	UpdatedAt string  `json:"updatedAt"`
 }
@@ -105,9 +104,6 @@ type State string
 const (
 	// StateActive is the normal running state.
 	StateActive State = "active"
-	// StateClosing marks a workspace whose close/teardown is in flight.
-	// A failed teardown leaves the instance in this state.
-	StateClosing State = "closing"
 	// StateError marks a workspace whose worktree is unusable (missing path,
 	// not a worktree); the UI offers close-only for it.
 	StateError State = "error"
@@ -180,28 +176,23 @@ type TaskRunResult struct {
 	Title     string
 }
 
-// CreateCommand is the decoded workspace.create JSON-RPC request.
+// CreateCommand is the decoded workspace.create JSON-RPC request. The source
+// repository, setup script and context setting come from the project.
 type CreateCommand struct {
 	ID             string         `json:"id,omitempty"`
 	LocalTaskID    string         `json:"localTaskId,omitempty"`
 	OrganizationID string         `json:"organizationId,omitempty"`
-	NodeID         string         `json:"nodeId,omitempty"`
-	ProjectID      string         `json:"projectId,omitempty"`
-	RepoKey        string         `json:"repoKey,omitempty"`
+	ProjectID      string         `json:"projectId"`
 	WorkspaceName  string         `json:"workspaceName,omitempty"`
-	SourcePath     string         `json:"sourcePath,omitempty"`
-	TargetBranch   string         `json:"targetBranch,omitempty"`
-	SourceBranch   string         `json:"sourceBranch,omitempty"`
-	ContextEnabled bool           `json:"contextEnabled,omitempty"`
-	SetupHook      string         `json:"setupHook,omitempty"`
+	Branch         string         `json:"branch"`
+	SourceBranch   string         `json:"sourceBranch"`
 	TaskRun        *TaskRunConfig `json:"taskRun,omitempty"`
-	Kind           string         `json:"kind,omitempty"`
-	Branch         string         `json:"branch,omitempty"`
 }
 
 // Registration describes the local workspace row to persist during creation.
 type Registration struct {
 	ID             string
+	Name           string
 	NodeID         string
 	OrganizationID string
 	ProjectID      string
@@ -300,19 +291,30 @@ type RefreshPullRequestRequest struct {
 
 // CloseCommand is the decoded workspace.close JSON-RPC request.
 type CloseCommand struct {
-	WorkspaceID    string `json:"workspaceId"`
-	OrganizationID string `json:"organizationId,omitempty"`
-	ProjectID      string `json:"projectId,omitempty"`
-	Branch         string `json:"branch,omitempty"`
-	WorktreePath   string `json:"worktreePath,omitempty"`
-	RemoveBranch   bool   `json:"removeBranch,omitempty"`
-	ForceWorktree  bool   `json:"forceWorktree,omitempty"`
-	ForceBranch    bool   `json:"forceBranch,omitempty"`
-	PostHook       string `json:"postHook,omitempty"`
+	WorkspaceID   string `json:"workspaceId"`
+	RemoveBranch  bool   `json:"removeBranch,omitempty"`
+	ForceWorktree bool   `json:"forceWorktree,omitempty"`
+	ForceBranch   bool   `json:"forceBranch,omitempty"`
 }
 
-// ClosePathRequest closes a workspace by id and explicit path (used by the
-// relay executor and the create-rollback cleanup).
+// CleanupFailedEvent reports a closed workspace whose cleanup failed. Without
+// WillRetry its worktree is gone and only the branch remains.
+type CleanupFailedEvent struct {
+	WorkspaceID   string `json:"workspaceId"`
+	WorkspaceName string `json:"workspaceName"`
+	Message       string `json:"message"`
+	WillRetry     bool   `json:"willRetry"`
+}
+
+// ProcessesLeftEvent reports the processes of a closed workspace that the
+// daemon could not stop.
+type ProcessesLeftEvent struct {
+	WorkspaceID   string   `json:"workspaceId"`
+	WorkspaceName string   `json:"workspaceName"`
+	Errors        []string `json:"errors"`
+}
+
+// ClosePathRequest removes a worktree by its explicit path.
 type ClosePathRequest struct {
 	WorkspaceID   string
 	Path          string
@@ -320,14 +322,4 @@ type ClosePathRequest struct {
 	RemoveBranch  bool
 	ForceWorktree bool
 	ForceBranch   bool
-	PostHook      string
-}
-
-// CloseResult captures the outcome of a workspace close operation, including
-// any post-hook execution result.
-type CloseResult struct {
-	// WorktreeRemoved marks the irreversible point: runtime/worktree are gone even if branch deletion fails.
-	WorktreeRemoved       bool        `json:"-"`
-	PostHookResult        *HookResult `json:"postHookResult,omitempty"`
-	TerminalCleanupErrors []string    `json:"terminalCleanupErrors,omitempty"`
 }

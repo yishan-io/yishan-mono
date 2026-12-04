@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { PI_PROVIDER_CATALOG } from "../../domains/agent/providers/piProviders";
 import {
   FALLBACK_PROVIDER_ICON,
   PI_PROVIDER_VISUAL_BY_ID,
@@ -9,18 +8,6 @@ import {
 } from "./piProviderVisuals";
 
 describe("PI_PROVIDER_VISUAL_BY_ID (desktop8 Phase 29: visual metadata moved out of Model)", () => {
-  it("covers every provider in the authentication catalog", () => {
-    for (const entry of PI_PROVIDER_CATALOG) {
-      expect(PI_PROVIDER_VISUAL_BY_ID[entry.id], `missing visual for ${entry.id}`).toBeDefined();
-    }
-  });
-
-  it("gives every catalog provider a resolvable icon", () => {
-    for (const entry of PI_PROVIDER_CATALOG) {
-      expect(getPiProviderIcon(entry.id)).toBeTruthy();
-    }
-  });
-
   it("provides a valid brand color for every branded mark", () => {
     const withBrand = Object.values(PI_PROVIDER_VISUAL_BY_ID).filter((visual) => visual.brandColor);
     expect(withBrand.length).toBeGreaterThan(0);

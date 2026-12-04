@@ -1,17 +1,15 @@
 // @vitest-environment jsdom
 import { resources } from "@renderer/i18n";
-import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { createAppTheme } from "@renderer/ui/theme";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, describe, expect, it } from "vitest";
-import { projectToolCard } from "../../../chat/transcript/presentation";
-import type { ToolCallSource } from "../../../chat/transcript/toolCalls.types";
 import { AgentToolCallCard } from "./AgentToolCallCard";
-import type { AgentToolCallCardProps } from "./summary";
+import { buildCallCard } from "./__tests__/toolCardFixtures";
+import type { AgentToolCallCardProps } from "./toolCall";
 
-const source: ToolCallSource = { id: "fact", origin: "live", isFinal: true, priority: 1 };
 const cards = [
   { name: "read", args: { path: "src/read.ts" }, label: "src/read.ts" },
   { name: "bash", args: { command: "echo validated" }, label: "echo validated" },
@@ -27,14 +25,7 @@ const cards = [
   },
 ];
 
-function model(name: string, args: Record<string, unknown>): AgentToolCallCardProps {
-  return projectToolCard({
-    sessionId: "session",
-    callId: "call",
-    executionState: "unknown",
-    owner: { name, arguments: args, source },
-  });
-}
+const model = buildCallCard;
 afterEach(cleanup);
 
 describe("validated payload slice A", () => {

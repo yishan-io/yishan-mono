@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace/worktree"
 )
@@ -36,11 +37,12 @@ func TestCreateLocalTask_CollidingTitleResolvesNameAndBranch(t *testing.T) {
 	subscriptionID, eventCh := s.deps.Events.Subscribe()
 	defer s.deps.Events.Unsubscribe(subscriptionID)
 
+	seedCreateProject(t, s, repoKey, sourceRepo, project.Project{})
 	createTaskWorkspace := func(id string) rpc.WorkspaceCreateResult {
 		raw, err := json.Marshal(map[string]any{
-			"id": id, "localTaskId": "task-1", "organizationId": "org-1", "projectId": "project-1", "nodeId": "node-1",
-			"repoKey": repoKey, "workspaceName": "ship-release", "sourcePath": sourceRepo,
-			"targetBranch": "task/ship-release", "sourceBranch": "main",
+			"id": id, "localTaskId": "task-1", "organizationId": "org-1", "projectId": "project-1",
+			"workspaceName": "ship-release",
+			"branch":        "task/ship-release", "sourceBranch": "main",
 		})
 		if err != nil {
 			t.Fatalf("marshal create: %v", err)
@@ -70,6 +72,10 @@ func TestCreateLocalTask_CollidingTitleResolvesNameAndBranch(t *testing.T) {
 	started := decodeCreateStartedEvent(t, findTopic(events, "workspace.create.started"))
 	if started.WorkspaceName != "ship-release-2" || started.Branch != "task/ship-release-2" {
 		t.Fatalf("started event = %#v, want resolved name and branch", started)
+	}
+	stored, err := s.deps.WorkspaceStore.Get(context.Background(), "ws-task-title-2")
+	if err != nil || stored.Name != "ship-release-2" {
+		t.Fatalf("stored name = %q, %v, want ship-release-2", stored.Name, err)
 	}
 	if len(linkedWorkspaceIDs) != 2 || linkedWorkspaceIDs[1] != "ws-task-title-2" {
 		t.Fatalf("linked workspaces = %v, want both workspace IDs", linkedWorkspaceIDs)

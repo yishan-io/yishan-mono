@@ -1,5 +1,6 @@
 {
   "settings": {
+    "saveFailed": "设置保存失败",
     "title": "设置",
     "back": "返回",
     "searchPlaceholder": "搜索设置...",
@@ -28,7 +29,6 @@
     "account": {
       "title": "账号资料",
       "description": "查看与已登录的 Yishan 账号关联的个人资料。",
-      "loading": "正在加载个人资料信息...",
       "empty": "暂无已登录的用户资料。",
       "avatarAlt": "用户头像",
       "profile": {
@@ -286,9 +286,6 @@
       "title": "语言",
       "description": "选择你偏好的应用语言。",
       "selectLabel": "应用语言",
-      "errors": {
-        "saveFailed": "保存语言偏好失败。"
-      },
       "options": {
         "en": "English",
         "zh": "中文"
@@ -554,16 +551,14 @@
           "create": {
             "title": "创建智能体",
             "nameLabel": "名称",
-            "nameHelp": "小写字母、数字和短横线。官方名称保留——覆盖请使用“编辑”。",
-            "descriptionLabel": "描述",
-            "contentLabel": "提示词",
-            "contentPlaceholder": "描述该智能体的职责、关注点以及汇报方式……"
+            "nameHelp": "小写字母、数字和短横线。官方名称保留——覆盖请使用“编辑”。"
           },
           "edit": {
-            "officialHint": "这是官方智能体。保存将覆盖官方定义，随时可以恢复。",
-            "contentLabel": "提示词",
-            "descriptionLabel": "描述"
+            "officialHint": "这是官方智能体。保存将覆盖官方定义，随时可以恢复。"
           },
+          "descriptionLabel": "描述",
+          "contentLabel": "提示词",
+          "contentPlaceholder": "描述该智能体的职责、关注点以及汇报方式……",
           "overwrite": {
             "title": "覆盖官方智能体",
             "description": "覆盖官方智能体 {{name}}？官方定义将被替换，直到你恢复它。",

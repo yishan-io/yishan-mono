@@ -1,0 +1,70 @@
+import { terminalSessionStore, writeTerminalInput } from "@renderer/domains/terminal";
+import { workspaceStore } from "@renderer/domains/workspace";
+import { delay } from "@shared/async/delay";
+
+/** How long to wait after the Pi TUI boots before typing /login. */
+const PI_LOGIN_INPUT_DELAY_MS = 2_000;
+
+/** How long to wait for the opened terminal tab to attach a session. */
+const PI_LOGIN_TAB_ATTACH_TIMEOUT_MS = 10_000;
+
+/** Error message used when no workspace is open for Pi sign-in. */
+export const NO_ACTIVE_WORKSPACE_LOGIN_ERROR = "no-active-workspace";
+
+/**
+ * Opens a Pi agent terminal tab running the interactive TUI and queues
+ * `/login <provider>` so the user can complete subscription/OAuth sign-in.
+ * Requires an open workspace (the terminal session is workspace-scoped).
+ */
+export async function openPiProviderLogin(params: { providerId: string; tabTitle: string }): Promise<void> {
+  const workspaceId = workspaceStore.getState().activeWorkspaceId;
+  if (!workspaceId) {
+    throw new Error(NO_ACTIVE_WORKSPACE_LOGIN_ERROR);
+  }
+
+  const terminalId = terminalSessionStore.getState().open({
+    workspaceId,
+    title: params.tabTitle,
+    launchCommand: "pi",
+    agentKind: "pi",
+  });
+
+  const sessionId = await waitForDaemonSessionId(terminalSessionStore, terminalId, PI_LOGIN_TAB_ATTACH_TIMEOUT_MS);
+  if (!sessionId) {
+    // Degraded path: the tab is open; the user can type /login manually.
+    return;
+  }
+
+  await delay(PI_LOGIN_INPUT_DELAY_MS);
+  await writeTerminalInput({ sessionId, data: `/login ${params.providerId}\r` });
+}
+
+type TerminalSessionsSource = {
+  getState: () => { sessions: Record<string, { daemonSessionId?: string } | undefined> };
+  subscribe: (
+    listener: (state: { sessions: Record<string, { daemonSessionId?: string } | undefined> }) => void,
+  ) => () => void;
+};
+
+/** Resolves once the terminal's daemon session exists, or with null after the timeout or when it ends. */
+function waitForDaemonSessionId(
+  store: TerminalSessionsSource,
+  terminalId: string,
+  timeoutMs: number,
+): Promise<string | null> {
+  return new Promise((resolve) => {
+    const settle = (sessionId: string | null) => {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve(sessionId);
+    };
+    const check = (state: ReturnType<TerminalSessionsSource["getState"]>) => {
+      const session = state.sessions[terminalId];
+      if (!session) settle(null);
+      else if (session.daemonSessionId) settle(session.daemonSessionId);
+    };
+    const timer = setTimeout(() => settle(null), timeoutMs);
+    const unsubscribe = store.subscribe(check);
+    check(store.getState());
+  });
+}

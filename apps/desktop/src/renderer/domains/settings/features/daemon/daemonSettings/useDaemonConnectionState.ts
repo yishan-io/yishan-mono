@@ -1,5 +1,5 @@
-import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { showToast } from "@renderer/toast/toastStore";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";

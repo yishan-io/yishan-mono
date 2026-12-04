@@ -11,11 +11,12 @@
  * lands in the lazy chunk alongside the factory.
  */
 
-import { displaySettingsStore } from "@renderer/domains/preferences";
+import { useDisplayPreference } from "@renderer/domains/preferences";
 import { DiagramZoomOverlay } from "@renderer/ui/file/DiagramZoomOverlay";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { i18n } from "../../../../../i18n";
+import { markdownPreference } from "../../../queries/markdownPreference";
 import { normalizeMarkdown, shouldApplyExternalContent } from "./editorContentSync";
 import { useVditorContentSync } from "./useVditorContentSync";
 import { useVditorTheme } from "./useVditorTheme";
@@ -52,14 +53,12 @@ export const VditorFileEditor = forwardRef<VditorFileEditorHandle, VditorFileEdi
 ) {
   // Content width mirrors the preview's readable/full setting so the editor
   // and preview stay visually consistent (readable = 860px centered column).
-  const markdownPreviewWidth = displaySettingsStore((state) => state.markdownPreviewWidth);
   // Markdown settings from the settings view drive the editor too:
   // - theme override (inherit/light/dark) forces the editor theme independently
   //   of the app theme, matching the preview behavior
   // - preview font size (small/medium/large) scales the editor base font size
-  const markdownThemePreference = displaySettingsStore((state) => state.markdownThemePreference);
-  const markdownPreviewFontSize = displaySettingsStore((state) => state.markdownPreviewFontSize);
-  const resolvedIsDark = markdownThemePreference === "inherit" ? isDark : markdownThemePreference === "dark";
+  const markdown = useDisplayPreference(markdownPreference);
+  const resolvedIsDark = markdown.theme === "inherit" ? isDark : markdown.theme === "dark";
   // Vditor UI language (toolbar tooltips etc.) follows the app language. The
   // editor is created once per file open, so a language switch applies on the
   // next file open.
@@ -236,8 +235,8 @@ export const VditorFileEditor = forwardRef<VditorFileEditorHandle, VditorFileEdi
       ref={rootRef}
       className="vditor-app-editor"
       data-theme={resolvedIsDark ? "dark" : "light"}
-      data-content-width={markdownPreviewWidth}
-      data-font-size={markdownPreviewFontSize}
+      data-content-width={markdown.width}
+      data-font-size={markdown.fontSize}
       data-view-only={isDeleted || readOnly}
     >
       {zoomDiagramSvg !== null && (

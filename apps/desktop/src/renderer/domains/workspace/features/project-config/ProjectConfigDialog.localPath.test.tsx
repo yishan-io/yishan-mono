@@ -1,0 +1,147 @@
+// @vitest-environment jsdom
+
+import { seedProjects, seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
+import { initI18n } from "@renderer/i18n";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { useProject } from "../../queries/projectLookups";
+import { ProjectConfigDialog } from "./ProjectConfigDialog";
+
+const mocked = vi.hoisted(() => ({
+  updateProjectConfig: vi.fn(),
+  openLocalFolderDialog: vi.fn(),
+}));
+
+// Isolate command and host I/O; render the real form, hooks and sections.
+vi.mock("@renderer/transport/host/bridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/transport/host/bridge")>()),
+  getDesktopHostBridge: () => ({
+    window: {
+      pickFolder: (input?: { startingFolder?: unknown }) => mocked.openLocalFolderDialog(input?.startingFolder),
+    },
+  }),
+}));
+
+vi.mock("../../mutations/projectMutations", () => ({
+  updateProjectConfig: mocked.updateProjectConfig,
+  ensureProjectTaskPrefix: vi.fn(),
+}));
+vi.mock("./copyTaskPrefix", () => ({ copyProjectTaskPrefix: vi.fn() }));
+
+function setProject(localPath = "/tmp/current") {
+  seedProjects([{ id: "project-1", name: "Core", localPath }]);
+}
+
+/** Passes the seeded project on, as the navigator does. */
+function LiveDialog({ onClose }: { onClose: () => void }) {
+  const project = useProject("project-1");
+  return project ? <ProjectConfigDialog project={project} onClose={onClose} /> : null;
+}
+
+function renderDialog() {
+  const onClose = vi.fn();
+  const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  const view = render(
+    <QueryClientProvider client={queryClient}>
+      <LiveDialog onClose={onClose} />
+    </QueryClientProvider>,
+  );
+  return { ...view, onClose, queryClient };
+}
+
+beforeAll(async () => {
+  await initI18n();
+});
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  seedWorkspaces([]);
+  setProject();
+  mocked.updateProjectConfig.mockResolvedValue(undefined);
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("Project config local path", () => {
+  it("edits the local draft and saves it separately from the new-workspace root", async () => {
+    const { onClose } = renderDialog();
+    const localPath = await screen.findByRole("textbox", { name: "Local path" });
+    await waitFor(() => expect(localPath.getAttribute("value")).toBe("/tmp/current"));
+    fireEvent.change(localPath, { target: { value: "/tmp/moved" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(mocked.updateProjectConfig).toHaveBeenCalledWith(
+        "project-1",
+        expect.objectContaining({
+          localPath: "/tmp/moved",
+        }),
+      ),
+    );
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+  });
+
+  it("initializes from the primary workspace path and picks a folder using the current draft", async () => {
+    mocked.openLocalFolderDialog.mockResolvedValueOnce("/tmp/picked").mockResolvedValueOnce(null);
+    renderDialog();
+    const localPath = await screen.findByRole("textbox", { name: "Local path" });
+    await waitFor(() => expect(localPath.getAttribute("value")).toBe("/tmp/current"));
+    fireEvent.change(localPath, { target: { value: "/tmp/typed" } });
+    fireEvent.click(screen.getByRole("button", { name: "Choose local folder" }));
+    await waitFor(() => expect(mocked.openLocalFolderDialog).toHaveBeenCalledWith("/tmp/typed"));
+    await waitFor(() => expect(localPath.getAttribute("value")).toBe("/tmp/picked"));
+    fireEvent.click(screen.getByRole("button", { name: "Choose local folder" }));
+    await waitFor(() => expect(mocked.openLocalFolderDialog).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(mocked.updateProjectConfig).toHaveBeenCalledWith(
+        "project-1",
+        expect.objectContaining({
+          localPath: "/tmp/picked",
+        }),
+      ),
+    );
+  });
+
+  it("disables editing while saving and keeps a failed save visible and open until retry", async () => {
+    let rejectSave: (reason: Error) => void = () => {};
+    mocked.updateProjectConfig.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectSave = reject;
+        }),
+    );
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { onClose } = renderDialog();
+    const localPath = await screen.findByRole("textbox", { name: "Local path" });
+    await waitFor(() => expect(localPath.getAttribute("value")).toBe("/tmp/current"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(localPath.hasAttribute("disabled")).toBe(true));
+    for (const name of ["Choose local folder", "Open local path in Finder", "Cancel"]) {
+      expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(true);
+    }
+    rejectSave(new Error("Path is unavailable"));
+    expect((await screen.findByRole("alert")).textContent).toContain("Path is unavailable");
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.change(localPath, { target: { value: "/tmp/retry" } });
+    expect(screen.getByRole("alert").textContent).toContain("Path is unavailable");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+  });
+
+  it("saves an unchanged empty remote path when the project has no path", async () => {
+    setProject("");
+    const { onClose } = renderDialog();
+    const localPath = await screen.findByRole("textbox", { name: "Local path" });
+    await waitFor(() => expect(screen.getByDisplayValue("Core")).toBeTruthy());
+    expect(localPath.getAttribute("value")).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(mocked.updateProjectConfig).toHaveBeenCalledWith("project-1", expect.objectContaining({ localPath: "" })),
+    );
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+  });
+});

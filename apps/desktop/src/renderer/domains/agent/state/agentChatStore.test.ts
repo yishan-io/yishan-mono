@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { resolveAgentToolCallLifecycleStates } from "../chat/agentChatSubagents";
-import type { AgentMessage } from "../chat/agentChatTypes";
+import type { AgentMessage } from "../chat/types";
 import { agentChatStore } from "./agentChatStore";
 
 const initialAgentChatStoreState = agentChatStore.getState();
@@ -318,116 +317,6 @@ describe("agentChatStore", () => {
     });
   });
 
-  describe("active history retention", () => {
-    it("retains an Agent result from the renderer once, in source order, and resolves its card", () => {
-      const tabId = "tab-active-tool-result-history";
-      agentChatStore.getState().initSession(tabId, "session-active-tool-result-history");
-
-      const finalizedAssistant: AgentMessage = {
-        id: "assistant-tool-call",
-        role: "assistant",
-        content: [
-          {
-            type: "toolCall",
-            id: "tool-call-1",
-            name: "Agent",
-            arguments: { agent: "researcher", prompt: "Inspect notes" },
-          },
-        ],
-      };
-      const toolResult: AgentMessage = {
-        id: "tool-result-1",
-        role: "toolResult",
-        toolCallId: "tool-call-1",
-        toolName: "Agent",
-        content: "Agent completed",
-      };
-
-      agentChatStore.getState().updateStreamingMessage(tabId, finalizedAssistant);
-      agentChatStore.getState().finalizeStreamingMessage(tabId);
-      agentChatStore.getState().appendMessage(tabId, toolResult);
-      agentChatStore.getState().setTurnActive(tabId, true);
-      agentChatStore.getState().updateStreamingMessage(tabId, {
-        id: "assistant-still-streaming",
-        role: "assistant",
-        content: [{ type: "text", text: "Continuing the response" }],
-      });
-
-      // The get_messages response was taken before the result arrived.
-      agentChatStore
-        .getState()
-        .replaceMessages(tabId, [
-          { ...finalizedAssistant, content: [{ type: "toolCall", id: "tool-call-1", name: "Agent", arguments: {} }] },
-        ]);
-
-      const session = agentChatStore.getState().sessionsByTabId[tabId];
-      expect(session?.messages).toEqual([finalizedAssistant, toolResult]);
-      expect(resolveAgentToolCallLifecycleStates(session?.messages ?? []).get("tool-call-1")).toBe("completed");
-      expect(session?.runningSubagents).toEqual([]);
-    });
-
-    it("keeps a finalized tool-call owner when returning history contains its result after stats reconciliation", () => {
-      const tabId = "tab-history-after-overview";
-      agentChatStore.getState().initSession(tabId, "session-history-after-overview");
-      const finalizedAssistant: AgentMessage = {
-        id: "assistant-tool-call",
-        role: "assistant",
-        content: [{ type: "toolCall", id: "tool-call-1", name: "Read", arguments: {} }],
-      };
-      const toolResult: AgentMessage = {
-        id: "tool-result-1",
-        role: "toolResult",
-        toolCallId: "tool-call-1",
-        toolName: "Read",
-        content: "file contents",
-      };
-
-      agentChatStore.getState().appendMessage(tabId, finalizedAssistant);
-      agentChatStore.getState().appendMessage(tabId, toolResult);
-      agentChatStore.getState().setSessionStats(tabId, {
-        tokens: { input: 20, output: 0, cacheRead: 0, cacheWrite: 0, total: 20 },
-        cost: 0.2,
-      });
-
-      // Re-entering the workspace hydrates history. The snapshot can contain
-      // the tool result before its assistant tool-call message.
-      agentChatStore.getState().replaceMessages(tabId, [toolResult]);
-
-      expect(agentChatStore.getState().sessionsByTabId[tabId]?.messages).toEqual([finalizedAssistant, toolResult]);
-    });
-
-    it("removes a transient retained result when count trimming evicts its assistant", () => {
-      const tabId = "tab-retained-tool-result-count-cap";
-      agentChatStore.getState().initSession(tabId, "session-retained-tool-result-count-cap");
-      const finalizedAssistant: AgentMessage = {
-        id: "assistant-tool-call",
-        role: "assistant",
-        content: [{ type: "toolCall", id: "tool-call-1", name: "Read", arguments: {} }],
-      };
-      const toolResult: AgentMessage = {
-        id: "tool-result-1",
-        role: "toolResult",
-        toolCallId: "tool-call-1",
-        toolName: "Read",
-        content: "file contents",
-      };
-
-      agentChatStore.getState().appendMessage(tabId, finalizedAssistant);
-      agentChatStore.getState().appendMessage(tabId, toolResult);
-      agentChatStore
-        .getState()
-        .replaceMessages(tabId, [
-          { ...finalizedAssistant, content: [] },
-          ...Array.from({ length: MAX_MESSAGES }, (_, index) => makeMessage(`history-${index}`)),
-        ]);
-
-      const messages = agentChatStore.getState().sessionsByTabId[tabId]?.messages ?? [];
-      expect(messages).toHaveLength(MAX_MESSAGES - 1);
-      expect(messages.some((message) => message.id === finalizedAssistant.id)).toBe(false);
-      expect(messages.some((message) => message.id === toolResult.id)).toBe(false);
-    });
-  });
-
   // ─── setSubagentLiveTranscripts caps children and aggregate bytes ──────────
 
   describe("setSubagentLiveTranscripts retention", () => {
@@ -450,7 +339,7 @@ describe("agentChatStore", () => {
 
       agentChatStore.getState().setSubagentLiveTranscripts(tabId, transcripts);
 
-      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentLiveTranscripts ?? {};
+      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentSnapshots ?? {};
       const childIds = Object.keys(stored);
 
       // Only MAX_SUBAGENT_CHILDREN retained (newest by sorted key order).
@@ -458,7 +347,7 @@ describe("agentChatStore", () => {
 
       // Each retained child keeps its messages (all 100 each are within per-child budget).
       for (const childId of childIds) {
-        expect(stored[childId]?.length).toBeLessThanOrEqual(MSG_PER_CHILD);
+        expect(stored[childId]?.messages.length).toBeLessThanOrEqual(MSG_PER_CHILD);
       }
     });
 
@@ -472,7 +361,7 @@ describe("agentChatStore", () => {
         "child-b": [makeMessage("b-msg-1")],
       });
 
-      expect(Object.keys(agentChatStore.getState().sessionsByTabId[tabId]?.subagentLiveTranscripts ?? {})).toEqual([
+      expect(Object.keys(agentChatStore.getState().sessionsByTabId[tabId]?.subagentSnapshots ?? {})).toEqual([
         "child-a",
         "child-b",
       ]);
@@ -482,7 +371,7 @@ describe("agentChatStore", () => {
         "child-c": [makeMessage("c-msg-1")],
       });
 
-      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentLiveTranscripts ?? {};
+      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentSnapshots ?? {};
       expect(Object.keys(stored)).toEqual(["child-c"]);
       expect(stored["child-a"]).toBeUndefined();
       expect(stored["child-b"]).toBeUndefined();
@@ -498,8 +387,8 @@ describe("agentChatStore", () => {
         "child-large": [makeMessage("large-child-msg", contentSize)],
       });
 
-      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentLiveTranscripts ?? {};
-      const content = stored["child-large"]?.[0]?.content;
+      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentSnapshots ?? {};
+      const content = stored["child-large"]?.messages[0]?.content;
       if (!Array.isArray(content)) throw new Error("expected array");
       if (content[0]?.type !== "text") throw new Error("expected text block");
 
@@ -513,7 +402,7 @@ describe("agentChatStore", () => {
 
       agentChatStore.getState().setSubagentLiveTranscripts(tabId, {});
 
-      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentLiveTranscripts ?? {};
+      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentSnapshots ?? {};
       expect(stored).toEqual({});
     });
   });
@@ -590,11 +479,9 @@ describe("agentChatStore", () => {
         "child-session-1": { status: "cancelling" },
       });
 
-      agentChatStore
-        .getState()
-        .setSubagentCancelState(tabId, "child-session-1", { status: "failed", reason: "timeout" });
+      agentChatStore.getState().setSubagentCancelState(tabId, "child-session-1", { status: "failed" });
       expect(agentChatStore.getState().sessionsByTabId[tabId]?.subagentCancelStates).toEqual({
-        "child-session-1": { status: "failed", reason: "timeout" },
+        "child-session-1": { status: "failed" },
       });
 
       agentChatStore.getState().clearSubagentCancelState(tabId, "child-session-1");
@@ -619,7 +506,7 @@ describe("agentChatStore", () => {
   // ─── running subagent panel state ─────────────────────────────────────────
 
   describe("running subagent panel state", () => {
-    it("retains a foreground start through stale history until persisted completion replaces it", () => {
+    it("retains a foreground start through stale history until its completion arrives", () => {
       const tabId = "tab-foreground-lifecycle-retention";
       agentChatStore.getState().initSession(tabId, "session-foreground-lifecycle-retention");
 
@@ -654,18 +541,19 @@ describe("agentChatStore", () => {
         expect.objectContaining({ childSessionId: "child-session-1", state: "running" }),
       ]);
 
-      agentChatStore.getState().replaceMessages(tabId, [completedMessage]);
+      agentChatStore.getState().appendMessage(tabId, completedMessage);
 
       session = agentChatStore.getState().sessionsByTabId[tabId];
-      expect(session?.messages).toEqual([completedMessage]);
+      expect(session?.messages).toEqual([startedMessage, completedMessage]);
       expect(session?.runningSubagents).toEqual([]);
-      expect(session?.finishedSubagents).toEqual([expect.objectContaining({ childSessionId: "child-session-1" })]);
+      expect(session?.subagentRuns["child-session-1"]).toMatchObject({ isComplete: true });
     });
 
     it("updates an existing Agent row from preparing to queued when its background result arrives", () => {
       const tabId = "tab-background-subagent";
       agentChatStore.getState().initSession(tabId, "session-background-subagent");
 
+      agentChatStore.getState().setSessionState(tabId, "running");
       agentChatStore.getState().appendMessage(tabId, {
         id: "assistant-agent-call",
         role: "assistant",

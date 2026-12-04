@@ -1,0 +1,20 @@
+.terminal-host {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.terminal-host .xterm-screen {
+  width: calc(100% + 16px) !important;
+  height: calc(100% + 16px) !important;
+}
+
+/* xterm draws its own scrollbar. */
+.terminal-host .xterm-viewport {
+  overflow-y: scroll !important;
+  scrollbar-width: none !important;
+}
+
+.terminal-host .xterm-viewport::-webkit-scrollbar {
+  display: none !important;
+}

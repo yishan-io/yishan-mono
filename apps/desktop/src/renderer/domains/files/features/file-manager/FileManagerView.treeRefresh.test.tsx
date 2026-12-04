@@ -1,20 +1,15 @@
 // @vitest-environment jsdom
 // The fixtures register the module mocks, so they load before everything else.
-import { asEntries, createDeferred, getFileTreeProps, mocks } from "./treeRefreshFixtures";
+import { asEntries, createDeferred, getFileTreeProps, mocks } from "./treeRefresh.testUtils";
 
 import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
-import { gitProjectionStore } from "@renderer/domains/git";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FileManagerView } from "./FileManagerView";
+import { emitFilesChanged } from "./daemonEvents.testUtils";
 
 describe("FileManagerView external file tree refresh", () => {
   beforeEach(() => {
-    mocks.listGitChanges.mockResolvedValue({
-      unstaged: [],
-      staged: [],
-      untracked: [],
-    });
     mocks.readExternalClipboardSourcePaths.mockResolvedValue({
       kind: "empty",
       sourcePaths: [],
@@ -22,17 +17,9 @@ describe("FileManagerView external file tree refresh", () => {
       strategy: "test",
     });
     mocks.listFiles.mockResolvedValue({ files: asEntries(["src/a.ts"]) });
-    mocks.stateRef.current.gitRefreshVersionByWorktreePath = {};
-    // Self-contained seed: in the original single-file suite, the fileSearch +
-    // fileLoading describes ran first and left this exact store state. Reproduce
-    // it so the mount fires exactly one load (the refresh tests then drive
-    // additional loads via version increments).
     fileTreeStore.setState({
-      fileTreeRefreshVersion: 7,
-      fileTreeChangedRelativePathsByWorktreePath: { "/tmp/repo": ["src/foo.ts"] },
-      expandedFileTreeItemsByWorkspaceId: {},
+      expandedPaths: {},
     });
-    gitProjectionStore.setState({ gitRefreshVersionByWorktreePath: {} });
   });
 
   afterEach(() => {
@@ -60,7 +47,7 @@ describe("FileManagerView external file tree refresh", () => {
         workspaceId === "workspace-1" ? firstLoad.promise : secondLoad.promise,
       );
 
-      const { rerender } = render(<FileManagerView />);
+      const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
       await waitFor(() => {
         expect(mocks.listFiles).toHaveBeenCalledWith({
@@ -70,7 +57,7 @@ describe("FileManagerView external file tree refresh", () => {
       });
 
       mocks.stateRef.current.selectedWorkspaceId = "workspace-2";
-      rerender(<FileManagerView />);
+      rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
       await waitFor(() => {
         expect(mocks.listFiles).toHaveBeenCalledWith({
@@ -112,7 +99,7 @@ describe("FileManagerView external file tree refresh", () => {
         files: asEntries(["src/", "src/a.ts", "app/", "app/main.ts"]),
       });
 
-      const { rerender } = render(<FileManagerView />);
+      const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
       await waitFor(() => {
         expect(mocks.listFiles).toHaveBeenCalledWith({
@@ -128,7 +115,7 @@ describe("FileManagerView external file tree refresh", () => {
       });
 
       mocks.stateRef.current.selectedWorkspaceId = "workspace-2";
-      rerender(<FileManagerView />);
+      rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
       await waitFor(() => {
         expect(getFileTreeProps().expandedItems).toEqual([]);
@@ -141,14 +128,14 @@ describe("FileManagerView external file tree refresh", () => {
       });
 
       mocks.stateRef.current.selectedWorkspaceId = "workspace-1";
-      rerender(<FileManagerView />);
+      rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
       await waitFor(() => {
         expect(getFileTreeProps().expandedItems).toEqual(["src"]);
       });
 
       mocks.stateRef.current.selectedWorkspaceId = "workspace-2";
-      rerender(<FileManagerView />);
+      rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
       await waitFor(() => {
         expect(getFileTreeProps().expandedItems).toEqual(["app"]);
@@ -159,7 +146,7 @@ describe("FileManagerView external file tree refresh", () => {
     }
   });
 
-  it("refreshes file tree when file tree refresh version increments", async () => {
+  it("refreshes the file tree when the daemon reports file changes", async () => {
     const refreshedLoad = createDeferred<{
       files: Array<{ path: string; isIgnored: boolean }>;
     }>();
@@ -167,14 +154,14 @@ describe("FileManagerView external file tree refresh", () => {
       .mockResolvedValueOnce({ files: asEntries(["src/a.ts"]) })
       .mockImplementationOnce(() => refreshedLoad.promise);
 
-    const { rerender } = render(<FileManagerView />);
+    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalledTimes(1);
     });
 
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
-    rerender(<FileManagerView />);
+    emitFilesChanged("workspace-1");
+    rerender(<FileManagerView useChangeKinds={() => ({})} />);
     expect(screen.getByTestId("repo-file-tree").textContent).toBe("1");
 
     refreshedLoad.resolve({ files: asEntries(["src/a.ts", "src/new.ts"]) });
@@ -184,7 +171,7 @@ describe("FileManagerView external file tree refresh", () => {
     expect(screen.getByTestId("repo-file-tree").textContent).toBe("2");
   });
 
-  it("refreshes again when file tree refresh version increments repeatedly", async () => {
+  it("refreshes again on each reported change", async () => {
     mocks.listFiles
       .mockResolvedValueOnce({ files: asEntries(["src/a.ts"]) })
       .mockResolvedValueOnce({ files: asEntries(["src/a.ts", "src/b.ts"]) })
@@ -192,21 +179,21 @@ describe("FileManagerView external file tree refresh", () => {
         files: asEntries(["src/a.ts", "src/b.ts", "src/c.ts"]),
       });
 
-    const { rerender } = render(<FileManagerView />);
+    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalledTimes(1);
     });
 
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
-    rerender(<FileManagerView />);
+    emitFilesChanged("workspace-1");
+    rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalledTimes(2);
     });
 
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
-    rerender(<FileManagerView />);
+    emitFilesChanged("workspace-1");
+    rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalledTimes(3);
@@ -217,7 +204,7 @@ describe("FileManagerView external file tree refresh", () => {
     mocks.listFiles.mockResolvedValue({ files: asEntries(["src/a.ts"]) });
     mocks.listFiles.mockResolvedValueOnce({ files: asEntries(["src/a.ts"]) });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalledTimes(1);
@@ -242,14 +229,14 @@ describe("FileManagerView external file tree refresh", () => {
 
   it("uses a root recursive response before changed-path refreshes for an uninitialized expanded tree", async () => {
     fileTreeStore.setState({
-      expandedFileTreeItemsByWorkspaceId: { "workspace-1": [".my-context"] },
-      fileTreeChangedRelativePathsByWorktreePath: { "/tmp/repo": [".my-context/tasks/x"] },
+      expandedPaths: { "workspace-1": [".my-context"] },
     });
     mocks.listFiles.mockResolvedValue({
       files: asEntries([".my-context/", ".my-context/tasks/", ".my-context/tasks/x", "src/", "src/unrelated.ts"]),
     });
 
-    render(<FileManagerView />);
+    render(<FileManagerView useChangeKinds={() => ({})} />);
+    emitFilesChanged("workspace-1", [".my-context/tasks/x"]);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalledWith({ workspaceId: "workspace-1", recursive: true });
@@ -265,11 +252,11 @@ describe("FileManagerView external file tree refresh", () => {
       .mockImplementationOnce(() => newPathLoad.promise);
 
     try {
-      const { rerender } = render(<FileManagerView />);
+      const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
       await waitFor(() => expect(getFileTreeProps().files).toEqual(["old.ts"]));
 
       mocks.stateRef.current.workspaces = [{ id: "workspace-1", localPath: "/tmp/other-repo" }];
-      rerender(<FileManagerView />);
+      rerender(<FileManagerView useChangeKinds={() => ({})} />);
 
       await waitFor(() => expect(mocks.listFiles).toHaveBeenCalledTimes(2));
       expect(getFileTreeProps().files).toEqual([]);
@@ -291,11 +278,11 @@ describe("FileManagerView external file tree refresh", () => {
       .mockImplementationOnce(() => rejectedRefresh.promise);
 
     try {
-      const { rerender } = render(<FileManagerView />);
+      const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
       await waitFor(() => expect(getFileTreeProps().files).toEqual(["existing.ts"]));
-      fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
-      rerender(<FileManagerView />);
+      emitFilesChanged("workspace-1");
+      rerender(<FileManagerView useChangeKinds={() => ({})} />);
       await waitFor(() => expect(mocks.listFilesBatch).toHaveBeenCalledTimes(2));
 
       rejectedRefresh.reject(new Error("refresh failed"));
@@ -318,7 +305,7 @@ describe("FileManagerView external file tree refresh", () => {
     mocks.listFiles.mockImplementation(({ relativePath }: { relativePath?: string }) =>
       relativePath === "src" ? lazyDirectory.promise : Promise.resolve({ files: asEntries([]) }),
     );
-    const { rerender } = render(<FileManagerView />);
+    const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
 
     await waitFor(() => expect(getFileTreeProps().files).toEqual(["src/", "src/initial.ts"]));
     const ensurePromise = getFileTreeProps().onEnsurePathLoaded?.("src");
@@ -330,8 +317,8 @@ describe("FileManagerView external file tree refresh", () => {
         includeFreshness: true,
       }),
     );
-    fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
-    rerender(<FileManagerView />);
+    emitFilesChanged("workspace-1");
+    rerender(<FileManagerView useChangeKinds={() => ({})} />);
     await waitFor(() => expect(mocks.listFilesBatch).toHaveBeenCalledTimes(2));
 
     activeRefresh.resolve({ results: [{ request: { relativePath: "src" }, files: asEntries(["src/active.ts"]) }] });
@@ -358,14 +345,14 @@ describe("FileManagerView external file tree refresh", () => {
       .mockResolvedValueOnce({ files: asEntries(["src/retry.ts"]) });
 
     try {
-      const { rerender } = render(<FileManagerView />);
+      const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
       await waitFor(() => expect(getFileTreeProps().files).toEqual(["src/", "src/initial.ts"]));
 
       const lazyLoadPromise = getFileTreeProps().onEnsurePathLoaded?.("src");
       await waitFor(() => expect(mocks.listFiles).toHaveBeenCalledTimes(1));
 
-      fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
-      rerender(<FileManagerView />);
+      emitFilesChanged("workspace-1");
+      rerender(<FileManagerView useChangeKinds={() => ({})} />);
       await waitFor(() => expect(mocks.listFilesBatch).toHaveBeenCalledTimes(2));
 
       rejectedRefresh.reject(new Error("refresh failed"));
@@ -399,12 +386,12 @@ describe("FileManagerView external file tree refresh", () => {
     );
 
     try {
-      const { rerender } = render(<FileManagerView />);
+      const { rerender } = render(<FileManagerView useChangeKinds={() => ({})} />);
       await waitFor(() => expect(mocks.listFilesBatch).toHaveBeenCalledTimes(1));
       const ensurePromise = getFileTreeProps().onEnsurePathLoaded?.("src");
 
-      fileTreeStore.setState({ fileTreeRefreshVersion: fileTreeStore.getState().fileTreeRefreshVersion + 1 });
-      rerender(<FileManagerView />);
+      emitFilesChanged("workspace-1");
+      rerender(<FileManagerView useChangeKinds={() => ({})} />);
       expect(mocks.listFilesBatch).toHaveBeenCalledTimes(1);
 
       mocks.stateRef.current.workspaces = [
@@ -412,7 +399,7 @@ describe("FileManagerView external file tree refresh", () => {
         { id: "workspace-2", localPath: "/tmp/other-repo" },
       ];
       mocks.stateRef.current.selectedWorkspaceId = "workspace-2";
-      rerender(<FileManagerView />);
+      rerender(<FileManagerView useChangeKinds={() => ({})} />);
       await waitFor(() => expect(mocks.listFilesBatch).toHaveBeenCalledTimes(2));
       activeBatch.resolve({ results: [{ request: {}, files: asEntries(["active.ts"]) }] });
       await waitFor(() => expect(getFileTreeProps().files).toEqual(["active.ts"]));

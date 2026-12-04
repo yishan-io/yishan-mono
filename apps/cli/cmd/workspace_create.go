@@ -27,7 +27,6 @@ type persistentDaemonRPCClient interface {
 type workspaceCreateRPCRequest struct {
 	OrganizationID string                   `json:"organizationId"`
 	ProjectID      string                   `json:"projectId"`
-	Kind           string                   `json:"kind,omitempty"`
 	Branch         string                   `json:"branch,omitempty"`
 	SourceBranch   string                   `json:"sourceBranch,omitempty"`
 	WorkspaceName  string                   `json:"workspaceName,omitempty"`
@@ -172,7 +171,6 @@ func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (workspaceCreateRPCReque
 	return workspaceCreateRPCRequest{
 		OrganizationID: orgID,
 		ProjectID:      projectID,
-		Kind:           string(workspace.KindWorktree),
 		Branch:         branch,
 		SourceBranch:   sourceBranch,
 		WorkspaceName:  name,

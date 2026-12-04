@@ -1,15 +1,7 @@
-/**
- * Session Domain public API (Domains plan D3).
- *
- * Exports the stable command surface, session model types, the public State
- * surfaces (selectors + actions), the read Store, and the read-only React
- * hooks. Cross-Domain code imports session through this file only.
- */
-export type { SessionUser } from "./sessionTypes";
-export { isAuthExpiredError, resetAuthExpiredState, subscribeAuthExpired } from "./api/authExpiry";
-export { sessionQueries } from "./queries/sessionQueries";
-export { updateLanguagePreference } from "./api/sessionApi";
+export type { SessionUser } from "./state/sessionStore";
+export { onAuthExpired as subscribeAuthExpired } from "@renderer/transport/rest/client";
 export { sessionStore } from "./state/sessionStore";
-export { getAuthStatus, login, logout } from "./authFlows";
-export { getQueryScope, type QueryScope } from "./queryScope";
-export { useQueryScope } from "./hooks/useQueryScope";
+export { createFirstOrganization, endSession, logout } from "./mutations/authMutations";
+export { getQueryScope, type QueryScope, trackQueryScope, useQueryScope } from "./state/queryScope";
+export { useLoadSession } from "./hooks/useLoadSession";
+export { LoginView } from "./features/login/LoginView";

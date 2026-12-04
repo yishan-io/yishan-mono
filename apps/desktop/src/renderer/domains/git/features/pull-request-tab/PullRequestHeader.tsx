@@ -1,14 +1,25 @@
 import { Alert, Box, Chip, IconButton, Link, Stack, Tooltip, Typography } from "@mui/material";
 import { openLink } from "@renderer/domains/browser";
 import { useWorkspace } from "@renderer/domains/workspace";
+import { fetchLatestQuery } from "@renderer/query/queryClient";
 import { BranchBadge } from "@renderer/ui/git/BranchBadge";
 import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
 import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { LuArrowRight, LuRefreshCw } from "react-icons/lu";
+import { pullRequestQueries } from "../../queries/pullRequestQueries";
 import { MergeControls } from "./MergeControls";
 import type { PullRequestTabDerivedState } from "./pullRequestTabState";
-import { useRefreshPullRequest } from "./useRefreshPullRequest";
+
+/** Looks the workspace's pull request up again. */
+export function useRefreshPullRequest(workspaceId: string) {
+  const { mutate, isPending, error, reset } = useMutation({
+    networkMode: "always",
+    mutationFn: () => fetchLatestQuery(pullRequestQueries.live(workspaceId)),
+  });
+  return { isRefreshing: isPending, error: error?.message ?? null, refresh: () => mutate(), clearError: reset };
+}
 
 const refreshIconSx = {
   display: "inline-flex",

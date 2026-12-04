@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+import { daemonClient } from "@renderer/transport/daemon";
 import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fileTreeStore } from "../../../state/fileTreeStore";
+import { emitFilesChanged } from "../daemonEvents.testUtils";
 import { FileTree } from "../file-tree";
 import { FileTreeRefreshRuntime, type FileTreeSnapshot } from "./fileTreeRefreshRuntime";
 import { useFileOperations } from "./useFileOperations";
@@ -20,8 +22,10 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   open: vi.fn(),
 }));
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon/events", () => import("../daemonEvents.testUtils"));
+
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "file.write": (...args: unknown[]) => mocks.create(...args),
     "file.move": (...args: unknown[]) => mocks.rename(...args),
@@ -30,27 +34,24 @@ vi.mock("@renderer/rpc", async () => {
   });
 });
 
-vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/domains/files/daemon/daemonFileClient")>()),
+vi.mock("@renderer/domains/files/queries/listFiles", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/files/queries/listFiles")>()),
   listFilesBatch: (...args: unknown[]) => mocks.batch(...args),
   listFiles: (...args: unknown[]) => mocks.lazy(...args),
 }));
 vi.mock("@renderer/domains/workspace", async (original) => ({
   ...(await original<typeof import("@renderer/domains/workspace")>()),
-  workspaceStore: Object.assign((select: (state: unknown) => unknown) => select({ workspaces: mocks.workspaces }), {
-    getState: () => ({ workspaces: mocks.workspaces }),
-  }),
   useWorkspaces: () => mocks.workspaces,
   getWorkspaces: () => mocks.workspaces,
 }));
-vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
-  workspaceSelectionStore: Object.assign(
+vi.mock("@renderer/domains/workspace/state/workspaceStore", () => ({
+  workspaceStore: Object.assign(
     (select: (state: unknown) => unknown) => select({ activeWorkspaceId: mocks.selectedId }),
     { getState: () => ({ activeWorkspaceId: mocks.selectedId }) },
   ),
 }));
-vi.mock("../../../fileSessionFlows", async (original) => ({
-  ...(await original<typeof import("../../../fileSessionFlows")>()),
+vi.mock("../../file-tab/openFile", async (original) => ({
+  ...(await original<typeof import("../../file-tab/openFile")>()),
   openWorkspaceFile: (...args: unknown[]) => mocks.open(...args),
 }));
 
@@ -105,10 +106,7 @@ async function flush() {
 
 async function change(paths: string[] = []) {
   await act(async () => {
-    fileTreeStore.setState((state) => ({
-      fileTreeRefreshVersion: state.fileTreeRefreshVersion + 1,
-      fileTreeChangedRelativePathsByWorktreePath: { "/a": paths },
-    }));
+    emitFilesChanged("a", paths);
   });
 }
 
@@ -136,9 +134,7 @@ describe("ordinary file-tree queue through operations", () => {
         Promise.resolve({ files: entries([`${relativePath}/old.ts`]), isFresh: true }),
       );
     fileTreeStore.setState({
-      fileTreeRefreshVersion: 0,
-      fileTreeChangedRelativePathsByWorktreePath: {},
-      expandedFileTreeItemsByWorkspaceId: {},
+      expandedPaths: {},
     });
   });
 
@@ -172,9 +168,9 @@ describe("ordinary file-tree queue through operations", () => {
     });
     expect(mocks.batch).toHaveBeenCalledTimes(calls);
     expect(mocks.open).not.toHaveBeenCalled();
-    expect(hook.result.current.canUndoLastEntryOperation).toBe(false);
+    expect(hook.result.current.canUndo).toBe(false);
     await act(async () => {
-      await hook.result.current.onUndoLastEntryOperation();
+      await hook.result.current.onUndo();
     });
     expect(mocks.remove).not.toHaveBeenCalled();
   });
@@ -187,12 +183,12 @@ describe("ordinary file-tree queue through operations", () => {
       await hook.result.current.onCreateFile("same.ts");
     });
     expect(mocks.open).toHaveBeenCalled();
-    expect(hook.result.current.canUndoLastEntryOperation).toBe(true);
+    expect(hook.result.current.canUndo).toBe(true);
     mocks.rename.mockRejectedValueOnce(new Error("move denied"));
     await act(async () => {
       await hook.result.current.onMoveEntries(["same.ts"], "src");
     });
-    expect(hook.result.current.fileOperationError).toContain("move denied");
+    expect(hook.result.current.error).toContain("move denied");
   });
 
   it("does not publish cancellation errors from a move refresh into the new workspace", async () => {
@@ -213,8 +209,8 @@ describe("ordinary file-tree queue through operations", () => {
       await operation;
       blocked.resolve(response(["old.ts"]));
     });
-    expect(hook.result.current.fileOperationError).toBeNull();
-    expect(hook.result.current.canUndoLastEntryOperation).toBe(false);
+    expect(hook.result.current.error).toBeNull();
+    expect(hook.result.current.canUndo).toBe(false);
   });
 
   it.each(["switch", "unmount"])("handles actual row lazy cancellation after %s", async (kind) => {
@@ -260,6 +256,27 @@ describe("ordinary file-tree queue through operations", () => {
     await act(async () => next.resolve(response(["lib/new.ts"], true, "lib")));
   });
 
+  it("refreshes for its own workspace's changes and after a reconnect", async () => {
+    let report: Parameters<typeof daemonClient.subscribeConnectionStatus>[0] = () => undefined;
+    vi.mocked(daemonClient.subscribeConnectionStatus).mockImplementationOnce((listener) => {
+      report = listener;
+      return () => undefined;
+    });
+    renderHook(useFileOperations);
+    await flush();
+    expect(mocks.batch).toHaveBeenCalledTimes(1);
+
+    await act(async () => emitFilesChanged("b", ["src/old.ts"]));
+    expect(mocks.batch).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      report("disconnected");
+      report("connected");
+    });
+    expect(mocks.batch).toHaveBeenCalledTimes(2);
+    expect(mocks.batch.mock.calls[1]?.[0].requests).toEqual([{ relativePath: undefined, recursive: true }]);
+  });
+
   it("preserves every same-batch invalidation while a dirty refresh is blocked", async () => {
     const hook = renderHook(useFileOperations);
     await flush();
@@ -271,8 +288,8 @@ describe("ordinary file-tree queue through operations", () => {
     mocks.batch.mockReturnValueOnce(active.promise).mockReturnValueOnce(follow.promise);
     await change(["src/old.ts"]);
     act(() => {
-      fileTreeStore.getState().incrementFileTreeRefreshVersion("/a", ["lib/added.ts"]);
-      fileTreeStore.getState().incrementFileTreeRefreshVersion("/a", ["docs/added.ts"]);
+      emitFilesChanged("a", ["lib/added.ts"]);
+      emitFilesChanged("a", ["docs/added.ts"]);
     });
     expect(mocks.batch).toHaveBeenCalledTimes(2);
     await act(async () => active.resolve(response(["src/interim.ts"], false, "src")));
@@ -310,14 +327,14 @@ describe("ordinary file-tree queue through operations", () => {
       let outcomes!: Promise<PromiseSettledResult<unknown>[]>;
       act(() => {
         const requests = [
-          hook.result.current.loadAllRepoFiles(),
+          hook.result.current.onRefresh(),
           hook.result.current.onRefresh(),
           hook.result.current.ensurePathLoaded("src"),
           hook.result.current.ensurePathLoaded("other"),
         ];
         outcomes = Promise.allSettled(requests.map((request) => request.then(continuation)));
         // Also exercise intentional fire-and-forget callers.
-        hook.result.current.loadAllRepoFiles();
+        hook.result.current.onRefresh();
         hook.result.current.ensurePathLoaded("ignored");
       });
       if (kind === "unmount") hook.unmount();
@@ -351,11 +368,11 @@ describe("ordinary file-tree queue through operations", () => {
     const full = deferred<Batch>();
     mocks.batch.mockReturnValueOnce(active.promise).mockReturnValueOnce(full.promise);
     await change(["src/old.ts"]);
-    let all!: Promise<string[]>;
+    let all!: Promise<void>;
     let manual!: Promise<void>;
     let didResolve = false;
     act(() => {
-      all = hook.result.current.loadAllRepoFiles();
+      all = hook.result.current.onRefresh();
       manual = hook.result.current.onRefresh();
       all.then(() => {
         didResolve = true;
@@ -367,7 +384,8 @@ describe("ordinary file-tree queue through operations", () => {
     expect(didResolve).toBe(false);
     expect(mocks.batch.mock.calls[2]?.[0].requests).toEqual([{ relativePath: undefined, recursive: true }]);
     await act(async () => full.resolve(response(["renamed.ts"])));
-    expect(await all).toEqual(["renamed.ts"]);
+    await all;
+    expect(hook.result.current.repoFiles).toEqual(["renamed.ts"]);
     await manual;
     expect(hook.result.current.repoFiles).toEqual(["renamed.ts"]);
   });
@@ -653,10 +671,10 @@ describe("ordinary file-tree queue through operations", () => {
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise)
       .mockReturnValueOnce(final.promise);
-    let all!: Promise<string[]>;
+    let all!: Promise<void>;
     let didResolve = false;
     act(() => {
-      all = hook.result.current.loadAllRepoFiles();
+      all = hook.result.current.onRefresh();
       all.then(() => {
         didResolve = true;
       });
@@ -670,14 +688,13 @@ describe("ordinary file-tree queue through operations", () => {
     expect(hook.result.current.repoFiles).toEqual(["second.ts"]);
     expect(didResolve).toBe(false);
     await act(async () => final.resolve(response(["final.ts"])));
-    expect(await all).toEqual(["final.ts"]);
+    await all;
+    expect(hook.result.current.repoFiles).toEqual(["final.ts"]);
     expect(mocks.batch).toHaveBeenCalledTimes(4);
   });
 
   it("passes opt-in through the file client and preserves mixed per-directory freshness", async () => {
-    const daemon = await vi.importActual<typeof import("../../../daemon/daemonFileClient")>(
-      "../../../daemon/daemonFileClient",
-    );
+    const daemon = await vi.importActual<typeof import("../../../queries/listFiles")>("../../../queries/listFiles");
     mocks.rawList.mockImplementation(async (params: unknown) => {
       const request = params as { path: string; includeFreshness?: boolean };
       return request.includeFreshness

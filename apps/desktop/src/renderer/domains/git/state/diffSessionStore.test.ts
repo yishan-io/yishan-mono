@@ -11,7 +11,7 @@ const open = (path: string, overrides: Partial<OpenDiffSessionInput> = {}) =>
     source: { kind: "workspace" },
     oldContent: "old",
     newContent: "new",
-    preview: false,
+    isPreview: false,
     ...overrides,
   });
 
@@ -36,8 +36,8 @@ describe("diffSessionStore", () => {
         oldContent: "old",
         newContent: "new",
         files,
-        preview: false,
-        reveal: true,
+        isPreview: false,
+        shouldSelect: true,
       });
     });
 
@@ -47,33 +47,35 @@ describe("diffSessionStore", () => {
       const key = open("a.ts", { source: { kind: "branch", targetBranch: "main" }, newContent: "newer" });
 
       expect(Object.keys(sessions())).toHaveLength(2);
-      // Reopening takes the new content but keeps the source the session was created with.
-      expect(sessions()[key]).toMatchObject({ source: { kind: "commit", commitHash: "abc" }, newContent: "newer" });
+      expect(sessions()[key]).toMatchObject({
+        source: { kind: "branch", targetBranch: "main" },
+        newContent: "newer",
+      });
     });
 
     it("asks to reveal an existing session again and never turns a real tab back into a preview", () => {
       const key = open("a.ts");
-      diffSessionStore.getState().update(key, { reveal: false });
+      diffSessionStore.getState().update(key, { shouldSelect: false });
 
-      open("a.ts", { preview: true });
+      open("a.ts", { isPreview: true });
 
-      expect(sessions()[key]).toMatchObject({ reveal: true, preview: false });
+      expect(sessions()[key]).toMatchObject({ shouldSelect: true, isPreview: false });
     });
 
     it("a new preview replaces the workspace's preview and names it", () => {
-      const first = open("a.ts", { preview: true });
-      const kept = open("kept.ts", { workspaceId: "w2", preview: true });
+      const first = open("a.ts", { isPreview: true });
+      const kept = open("kept.ts", { workspaceId: "w2", isPreview: true });
 
-      const second = open("b.ts", { preview: true });
+      const second = open("b.ts", { isPreview: true });
 
       expect(Object.keys(sessions()).sort()).toEqual([kept, second].sort());
-      expect(sessions()[second]).toMatchObject({ preview: true, replaces: first });
+      expect(sessions()[second]).toMatchObject({ isPreview: true, replaces: first });
     });
 
     it("does not replace a session that is not a preview", () => {
       const real = open("a.ts");
 
-      const preview = open("b.ts", { preview: true });
+      const preview = open("b.ts", { isPreview: true });
 
       expect(Object.keys(sessions()).sort()).toEqual([real, preview].sort());
       expect(sessions()[preview]?.replaces).toBeUndefined();
@@ -81,27 +83,29 @@ describe("diffSessionStore", () => {
   });
 
   it("takes refreshed content and promotes a preview", () => {
-    const key = open("a.ts", { preview: true });
+    const key = open("a.ts", { isPreview: true });
 
     diffSessionStore.getState().setContent(key, { oldContent: "o2", newContent: "n2" });
     diffSessionStore.getState().promote(key);
 
-    expect(sessions()[key]).toMatchObject({ oldContent: "o2", newContent: "n2", preview: false });
+    expect(sessions()[key]).toMatchObject({ oldContent: "o2", newContent: "n2", isPreview: false });
   });
 
-  describe("renamePath", () => {
+  describe("followEntry", () => {
     it("re-keys the session of a renamed file in place of the old one", () => {
-      const old = open("src/a.ts", { preview: true });
+      const old = open("src/a.ts", { isPreview: true });
 
-      diffSessionStore.getState().renamePath("w1", "src/a.ts", "src/b.ts");
+      diffSessionStore
+        .getState()
+        .followEntry({ kind: "renamed", workspaceId: "w1", fromPath: "src/a.ts", toPath: "src/b.ts" });
 
       const next = diffSessionKey("w1", "src/b.ts");
       expect(Object.keys(sessions())).toEqual([next]);
       expect(sessions()[next]).toMatchObject({
         path: "src/b.ts",
         replaces: old,
-        reveal: false,
-        preview: true,
+        shouldSelect: false,
+        isPreview: true,
         newContent: "new",
       });
     });
@@ -112,7 +116,7 @@ describe("diffSessionStore", () => {
       open("srcother/c.ts");
       open("src/a.ts", { workspaceId: "w2" });
 
-      diffSessionStore.getState().renamePath("w1", "src", "lib");
+      diffSessionStore.getState().followEntry({ kind: "renamed", workspaceId: "w1", fromPath: "src", toPath: "lib" });
 
       expect(Object.keys(sessions()).sort()).toEqual(
         [
@@ -124,54 +128,41 @@ describe("diffSessionStore", () => {
       );
     });
 
+    it("leaves commit diffs and multi-file diffs as they are, and closes neither", () => {
+      const commit = open("src/a.ts", { source: { kind: "commit", commitHash: "abc" } });
+      const multi = open("src/2 files changed", {
+        files: [{ path: "a.ts", oldContent: "", newContent: "", changeKind: "added", additions: 0, deletions: 0 }],
+      });
+
+      diffSessionStore.getState().followEntry({ kind: "renamed", workspaceId: "w1", fromPath: "src", toPath: "lib" });
+      diffSessionStore.getState().followEntry({ kind: "deleted", workspaceId: "w1", path: "src" });
+
+      expect(Object.keys(sessions()).sort()).toEqual([commit, multi].sort());
+    });
+
+    it("moves a branch diff", () => {
+      open("a.ts", { source: { kind: "branch", targetBranch: "main" } });
+
+      diffSessionStore.getState().followEntry({ kind: "renamed", workspaceId: "w1", fromPath: "a.ts", toPath: "b.ts" });
+
+      expect(Object.keys(sessions())).toEqual([diffSessionKey("w1", "b.ts")]);
+    });
+
     it("ignores an empty or unchanged rename", () => {
       const key = open("a.ts");
 
-      diffSessionStore.getState().renamePath("w1", "a.ts", "a.ts");
-      diffSessionStore.getState().renamePath("w1", "", "b.ts");
+      diffSessionStore.getState().followEntry({ kind: "renamed", workspaceId: "w1", fromPath: "a.ts", toPath: "a.ts" });
+      diffSessionStore.getState().followEntry({ kind: "renamed", workspaceId: "w1", fromPath: "", toPath: "b.ts" });
 
       expect(Object.keys(sessions())).toEqual([key]);
     });
   });
 
-  describe("removeUnderPath", () => {
-    it("removes the session of a deleted file or the sessions under a deleted directory", () => {
-      open("src/a.ts");
-      open("src/deep/b.ts");
-      open("src.ts");
-
-      diffSessionStore.getState().removeUnderPath("w1", "src/a.ts", false);
-      expect(Object.keys(sessions()).sort()).toEqual([
-        diffSessionKey("w1", "src.ts"),
-        diffSessionKey("w1", "src/deep/b.ts"),
-      ]);
-
-      diffSessionStore.getState().removeUnderPath("w1", "src/", true);
-      expect(Object.keys(sessions())).toEqual([diffSessionKey("w1", "src.ts")]);
-    });
-
-    it("does not remove a directory's files when the deleted entry is a file", () => {
-      const key = open("src/a.ts");
-
-      diffSessionStore.getState().removeUnderPath("w1", "src", false);
-
-      expect(Object.keys(sessions())).toEqual([key]);
-    });
-
-    it("leaves the sessions of other workspaces alone", () => {
-      open("a.ts", { workspaceId: "w2" });
-
-      diffSessionStore.getState().removeUnderPath("w1", "a.ts", false);
-
-      expect(Object.keys(sessions())).toEqual([diffSessionKey("w2", "a.ts")]);
-    });
-  });
-
-  it("removes the sessions of a workspace", () => {
+  it("removes the sessions that match", () => {
     open("a.ts");
     const kept = open("a.ts", { workspaceId: "w2" });
 
-    diffSessionStore.getState().removeWorkspace("w1");
+    diffSessionStore.getState().removeWhere((session) => session.workspaceId === "w1");
 
     expect(Object.keys(sessions())).toEqual([kept]);
   });

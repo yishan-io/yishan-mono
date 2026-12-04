@@ -1,8 +1,8 @@
 import { openWorkspaceFile, resolveRelativePath, toWorkspaceRelativePath } from "@renderer/domains/files";
-import { getPathBaseName } from "./diff";
+import { getPathBaseName } from "./toolCall";
 
 /** Parsed grep output row that can optionally open a file location. */
-export type GrepMatchLine = {
+type GrepMatchLine = {
   filePath: string;
   fileName: string;
   lineNumber: number;

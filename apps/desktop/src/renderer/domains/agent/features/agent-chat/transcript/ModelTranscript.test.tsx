@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
-import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AgentMessage } from "../../../chat/agentChatTypes";
+import { normalizeIncomingAgentMessage } from "../../../chat/inboundMessage";
+import type { AgentMessage } from "../../../chat/types";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
-import { normalizeIncomingAgentMessage } from "../../../subscriptions/agentChatInboundMessage";
 import { MemoizedTranscriptPane as TranscriptPane } from "../chat/TranscriptPane";
 
 const navigation = vi.hoisted(() => ({ open: vi.fn() }));
@@ -212,28 +212,11 @@ describe("real store → transcript Pane → model rows", () => {
       { id: "ownerless", role: "toolResult", toolCallId: "unowned-call", toolName: "read", content: "Ownerless body" },
       missingContent,
     ]);
-    // A lifecycle record without an outcome has neither result content nor execution state.
-    store().appendMessage(PARENT_TAB, {
-      id: "unknown-child",
-      role: "custom",
-      customType: "pi-subagent-child",
-      display: false,
-      content: "",
-      details: {
-        event: "completed",
-        childSessionId: "unknown-child",
-        parentToolCallId: "unknown-call",
-        agentId: "unknown-agent",
-        agentName: "Unknown agent",
-      },
-    });
     store().setSessionState(PARENT_TAB, "idle");
     renderPane();
     expect(screen.getByText("No call ID body")).toBeTruthy();
     expect(screen.getByText("Ownerless body")).toBeTruthy();
-    // Pi toolResult itself supplies terminal success, regardless of content availability.
-    expect(screen.getAllByText(/read.*succeeded/)).toHaveLength(2);
-    expect(screen.getByText(/tool.*unknown/)).toBeTruthy();
+    expect(screen.getAllByText("read")).toHaveLength(2);
     expect(screen.queryByTestId("agent-turn")).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
@@ -306,7 +289,6 @@ describe("real store → transcript Pane → model rows", () => {
             status: "running",
             model: { id: "child-model", name: "Child Model", contextWindow: 8000 },
             thinkingLevel: "high",
-            coverage: { completeness: "unknown", omittedMessages: 0, reasons: [] },
           },
         },
       },
@@ -350,6 +332,6 @@ describe("real store → transcript Pane → model rows", () => {
     fireEvent.click(screen.getByText("child-owner.ts"));
     expect(screen.getByText("Child output")).toBeTruthy();
     expect(getSession("foreign").hasLoadedMessages).toBe(false);
-    expect(getSession("detail").presentation).toBe(getSession().subagentSnapshots["actual-child"]?.presentation);
+    expect(getSession("detail").rows).toBe(getSession().subagentSnapshots["actual-child"]?.rows);
   });
 });

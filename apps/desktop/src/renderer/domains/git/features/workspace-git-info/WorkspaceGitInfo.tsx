@@ -1,19 +1,16 @@
 import { Box, Stack, Typography } from "@mui/material";
-import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { LuGitBranch } from "react-icons/lu";
-import { inspectGitRepository } from "../../commands/gitCommands";
-import { livePrStatus } from "../../pull-request";
-import { gitProjectionStore } from "../../state/gitProjectionStore";
+import { branchQueries } from "../../queries/branchQueries";
+import { livePrStatus } from "../../queries/pullRequestQueries";
+import { pullRequestQueries } from "../../queries/pullRequestQueries";
 
 type WorkspaceGitInfoProps = {
   workspace: WorkspaceRecord;
-  /** The project's primary checkout: its source branch is not shown. */
-  isPrimaryWorkspace: boolean;
 };
 
 function InfoRow({ children }: { children: ReactNode }) {
@@ -40,30 +37,14 @@ function BranchRow({ label, branch }: { label: string; branch: string }) {
 
 /**
  * The git rows of the workspace info popper: current branch, source branch and pull request.
- * Revalidates the current branch when shown, so a branch switched in a terminal is not stale.
+ * The pull request is the one already known: showing the popper does not look it up.
  */
-export function WorkspaceGitInfo({ workspace, isPrimaryWorkspace }: WorkspaceGitInfoProps) {
+export function WorkspaceGitInfo({ workspace }: WorkspaceGitInfoProps) {
   const { t } = useTranslation();
-  const isFolder = isFolderWorkspace(workspace);
-  const currentBranch = gitProjectionStore((state) => state.currentBranchByWorkspaceId[workspace.id] ?? "");
-  const pullRequest = gitProjectionStore((state) => state.pullRequestByWorkspaceId?.[workspace.id]);
-
-  useEffect(() => {
-    if (isFolder || !workspace.localPath) {
-      return;
-    }
-    let cancelled = false;
-    inspectGitRepository({ workspaceId: workspace.id })
-      .then((result) => {
-        if (!cancelled) {
-          gitProjectionStore.getState().setWorkspaceCurrentBranch(workspace.id, result.currentBranch ?? "");
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [isFolder, workspace.id, workspace.localPath]);
+  const isFolder = workspace.kind === "folder";
+  const hasGit = !isFolder && Boolean(workspace.localPath);
+  const { data: currentBranch = "" } = useQuery(branchQueries.current(hasGit ? workspace.id : undefined));
+  const { data: pullRequest } = useQuery({ ...pullRequestQueries.live(workspace.id), enabled: false });
 
   if (isFolder) {
     return null;
@@ -72,7 +53,7 @@ export function WorkspaceGitInfo({ workspace, isPrimaryWorkspace }: WorkspaceGit
   const unavailableLabel = t("workspace.info.unavailable");
   const displayBranch = currentBranch.trim() || workspace.branch?.trim() || unavailableLabel;
   const sourceBranch = workspace.sourceBranch?.trim() || "";
-  const showSourceBranch = !isPrimaryWorkspace && Boolean(sourceBranch) && sourceBranch !== displayBranch;
+  const showSourceBranch = workspace.kind !== "primary" && Boolean(sourceBranch) && sourceBranch !== displayBranch;
 
   return (
     <>

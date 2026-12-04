@@ -1,5 +1,4 @@
 import { Alert, Box, Typography } from "@mui/material";
-import { AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION } from "@renderer/domains/agent";
 import { AgentIcon } from "@renderer/ui/agent/AgentIcon";
 import { AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "@renderer/ui/agent/agentIconPresentation";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
@@ -32,8 +31,7 @@ export function AgentCLISettingsCard({ statuses, isLoading, isRefreshing, hasLoa
   // Only agents actually detected on this machine are listed; pi has its own
   // dedicated section above.
   const visibleAgentKinds = AGENT_KINDS.filter(
-    (agentKind) =>
-      !AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION.has(agentKind) && statusByToolID.get(agentKind)?.installed === true,
+    (agentKind) => agentKind !== "pi" && statusByToolID.get(agentKind)?.installed === true,
   );
 
   const isStatusPending = isLoading || isRefreshing;

@@ -18,9 +18,9 @@ func TestRegister_RegistersListWorkspaceAndFileMethods(t *testing.T) {
 		rpc.MethodList,
 		rpc.MethodWorkspaceCreate, rpc.MethodWorkspaceClose, rpc.MethodWorkspaceRefreshPullRequest,
 		rpc.MethodWorkspaceListPullRequests, rpc.MethodWorkspaceSetActive, rpc.MethodWorkspaceRename,
-		rpc.MethodWorkspaceSyncContextLink, rpc.MethodWorkspaceHealth, rpc.MethodWorkspaceOpenProject,
-		rpc.MethodWorkspaceCloseProject, rpc.MethodWorkspaceImportLocalPath, rpc.MethodWorkspaceListLocalFolders,
-		rpc.MethodWorkspaceAdoptLocalFolders, rpc.MethodWorkspaceDeleteLocalFolder,
+		rpc.MethodWorkspaceHealth,
+		rpc.MethodWorkspaceListLocalFolders,
+		rpc.MethodWorkspaceAdoptLocalFolders,
 		rpc.MethodFileRead, rpc.MethodFileList, rpc.MethodFileSearch, rpc.MethodFileWrite,
 		rpc.MethodFileDelete, rpc.MethodFileMove, rpc.MethodFileMkdir, rpc.MethodFileDiff,
 	}
@@ -48,7 +48,7 @@ func TestRename_StoresTheDisplayName(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get workspace: %v", err)
 	}
-	if row.Name == nil || *row.Name != "Checkout flow" {
+	if row.Name != "Checkout flow" {
 		t.Fatalf("name = %v, want Checkout flow", row.Name)
 	}
 	if _, err := svc.Rename(ctx, rpc.WorkspaceRenameParams{WorkspaceID: "missing", Name: "x"}); err == nil {

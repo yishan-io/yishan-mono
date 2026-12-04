@@ -66,6 +66,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	})
 	svc.LocalTasks = newLocalTasks(cfg, st, in, s, svc)
 	svc.Workspaces = newWorkspaces(cfg, st, in, s, svc, lc)
+	svc.Projects.SetCheckouts(svc.Workspaces)
 	svc.Agents = newAgents(cfg, in, svc, lc)
 	linkWorkspaceAgents(svc.Workspaces, svc.Agents)
 	svc.Terminals = newTerminalService(in, svc.Workspaces)
@@ -145,8 +146,8 @@ func newWorkspaces(
 		WorkspaceStore: st.Workspaces, PullRequestStore: st.PullRequests, CleanupStore: st.Cleanups,
 		Files: in.Files, Git: in.Git, GitHub: in.GitHub, Terminals: in.Terminals, Events: in.Events,
 		Memory: svc.Memory, TokenUsage: svc.TokenUsage, Usage: svc.AgentUsage,
-		ListProjects: st.Projects.ListByOrganization,
-		NodeID:       cfg.NodeID, LogFilePath: cfg.LogFilePath,
+		Project: svc.Projects.Project,
+		NodeID:  cfg.NodeID, LogFilePath: cfg.LogFilePath,
 		WorkspaceAvailabilityChanged: svc.refreshTaskContexts,
 		LinkLocalTaskWorkspace: func(ctx context.Context, taskID string, workspaceID string) error {
 			_, err := svc.LocalTasks.LinkWorkspace(

@@ -2,7 +2,7 @@ import type { ContextDetails, Details, Task } from "@shared/contracts/generated/
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 import { create } from "zustand";
-import type { LocalTaskLoadState } from "../localTaskTypes";
+import type { LocalTaskLoadState } from "../queries/localTaskQueries";
 
 /**
  * Test double for hooks/useLocalTaskDetail. Register it with

@@ -1,197 +1,223 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { FileTreeClipboardState } from "../clipboard/clipboardSourceResolvers";
-import { useFileClipboard } from "../clipboard/useFileClipboard";
-import { getFileOperationErrorMessage } from "../fileTreeEntries";
-import { useFileOperationState } from "../useFileOperationState";
-import { useCrud } from "./useCrud";
-import { type FileTreeUndoAction, useUndo } from "./useUndo";
-
-import type { ExternalAppId } from "../../../externalApps";
-import { normalizeRelativePath } from "../fileTreePaths";
-import type { FileOperationState } from "../useFileOperationState";
+import { externalAppPreference, updatePreference } from "@renderer/domains/preferences";
+import { writeClipboardText } from "@renderer/platform/clipboard";
+import { daemonClient } from "@renderer/transport/daemon";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
+import { type ExternalAppId, SYSTEM_FILE_MANAGER_APP_ID } from "@shared/external-apps/externalApps";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  copyEntries,
+  createFile,
+  createFolder,
+  deleteEntry,
+  moveEntry,
+  writePayloads,
+} from "../../../mutations/entryMutations";
+import { openWorkspaceFile as openFileSession } from "../../file-tab/openFile";
+import {
+  getParentRelativePath,
+  getPathName,
+  joinRelativePath,
+  normalizeRelativePath,
+  resolveWorkspaceAbsolutePath,
+} from "../fileTreePaths";
+import { type TreeClipboard, readPasteSource, readSystemPaths } from "./pasteSource";
 import { useListing } from "./useListing";
+import { type OperationResult, useOperationRunner } from "./useOperationRunner";
 
-export type FileTreeSelectionRequest = {
-  path: string;
-  requestId: number;
-  focus?: boolean;
-};
+export type FileOperations = ReturnType<typeof useFileOperations>;
 
-export type UseFileOperationsResult = {
-  repoFiles: string[];
-  ignoredRepoPaths: string[];
-  fileOperationState: FileOperationState | null;
-  fileOperationError: string | null;
-  fileTreeSelectionRequest: FileTreeSelectionRequest | null;
-  canPasteEntries: boolean;
-  canUndoLastEntryOperation: boolean;
-  revealFileInTree: (path: string | null) => void;
-  ensurePathLoaded: (path: string) => Promise<void>;
-  loadAllRepoFiles: () => Promise<string[]>;
-  openWorkspaceFile: (path: string, options?: { temporary?: boolean }) => void;
-  onCreateFile: (path: string) => Promise<void>;
-  onCreateFolder: (path: string) => Promise<void>;
-  onRenameEntry: (path: string, nextName: string) => Promise<void>;
-  onDeleteEntry: (path: string) => Promise<void>;
-  onCopyPath: (path: string) => Promise<void>;
-  onCopyRelativePath: (path: string) => Promise<void>;
-  onOpenInFileManager: (path: string) => Promise<void>;
-  onOpenInExternalApp: (input: {
-    path?: string;
-    appId: ExternalAppId;
-  }) => Promise<void>;
+/** Leaves out paths inside another of `paths`: they go with it. */
+function withoutNested(paths: string[]): string[] {
+  return paths.filter((path) => !paths.some((other) => path.startsWith(`${other}/`)));
+}
 
-  onCopyEntry: (path: string) => Promise<void>;
-  onCutEntry: (path: string) => Promise<void>;
-  onPasteEntries: (destinationPath: string) => Promise<void>;
-  onDropExternalEntries: (sourcePaths: string[], destinationPath: string) => Promise<void>;
-  /** Moves entries within the workspace via drag-and-drop. */
-  onMoveEntries: (sourceRelativePaths: string[], destinationPath: string) => Promise<void>;
-  onRefresh: () => Promise<void>;
-  onUndoLastEntryOperation: () => Promise<void>;
-};
+/** The text of a file, to restore it after it is deleted; null for a directory and for what is not text. */
+async function readForUndo(workspaceId: string, path: string): Promise<string | null> {
+  try {
+    const { content } = await daemonClient.call("file.read", { workspaceId, path });
+    return /[\0�]/.test(content) ? null : content;
+  } catch {
+    return null;
+  }
+}
 
-/** Composes lifecycle-owned listing and existing file-entry operations. */
-export function useFileOperations(): UseFileOperationsResult {
+/** The file tree's listing and everything that can be done to its entries. */
+export function useFileOperations() {
   const listing = useListing();
-  const actions = useEntryOperations(listing);
+  const { repoEntries, refresh, isCurrentListing } = listing;
+  const workspaceId = listing.selectedWorkspaceId;
+  const worktreePath = listing.selectedWorkspaceWorktreePath;
+  const runner = useOperationRunner(isCurrentListing, refresh);
+  const { run, attempt, select } = runner;
+  const clipboardRef = useRef<TreeClipboard | null>(null);
+  const isImportingRef = useRef(false);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another listing starts afresh
+  useEffect(() => {
+    clipboardRef.current = null;
+    isImportingRef.current = false;
+  }, [isCurrentListing]);
+
+  const openWorkspaceFile = useCallback(
+    (path: string, options?: { temporary?: boolean }) => {
+      if (!isCurrentListing()) return;
+      const isIgnored = repoEntries.find((entry) => entry.path === path)?.isIgnored ?? false;
+      openFileSession({ workspaceId, path, isPreview: options?.temporary, isIgnored });
+      select(path, false);
+    },
+    [isCurrentListing, repoEntries, select, workspaceId],
+  );
+
+  const revealFileInTree = useCallback((path: string) => select(normalizeRelativePath(path), false), [select]);
+
+  const writes = useMemo(() => {
+    const destination = (path: string) => ({ worktreePath, path });
+
+    const move = (fromPath: string, toPath: string) => ({
+      write: async ({ undoSteps }: OperationResult) => {
+        await moveEntry(workspaceId, fromPath, toPath);
+        undoSteps.push(() => moveEntry(workspaceId, toPath, fromPath));
+      },
+    });
+
+    const onMoveEntries = (sourcePaths: string[], directoryPath: string) =>
+      run({
+        mode: "move",
+        write: async (result) => {
+          for (const fromPath of withoutNested(sourcePaths.map(normalizeRelativePath))) {
+            const toPath = joinRelativePath(directoryPath, getPathName(fromPath));
+            if (toPath === fromPath) continue;
+            await move(fromPath, toPath).write(result);
+            result.selectPath ??= toPath;
+          }
+        },
+      });
+
+    /** Runs an operation that ends with new entries, and selects the first. */
+    const add = (mode: "copy" | "import", write: () => Promise<string[]>) =>
+      run({
+        mode,
+        write: async (result) => {
+          const [path] = await write();
+          if (path?.startsWith(`${worktreePath}/`)) result.selectPath = path.slice(worktreePath.length + 1);
+        },
+      });
+
+    /** Adds files from outside the workspace; a repeated request while one runs is ignored. */
+    const importEntries = async (write: () => Promise<string[]>) => {
+      if (isImportingRef.current) return;
+      isImportingRef.current = true;
+      await add("import", write);
+      if (isCurrentListing()) isImportingRef.current = false;
+    };
+
+    const onDropExternalEntries = (sourcePaths: string[], directoryPath: string) =>
+      importEntries(() => copyEntries(sourcePaths, destination(directoryPath)));
+
+    const onPasteEntries = (directoryPath: string) =>
+      attempt(async () => {
+        const source = await readPasteSource(clipboardRef.current);
+        if (!source || !isCurrentListing()) return;
+        if (source.kind === "paths") return onDropExternalEntries(source.paths, directoryPath);
+        if (source.kind === "payloads") {
+          return importEntries(() => writePayloads(source.payloads, destination(directoryPath)));
+        }
+        if (source.mode === "copy") {
+          const sourcePath = resolveWorkspaceAbsolutePath(worktreePath, source.path);
+          return add("copy", () => copyEntries([sourcePath], destination(directoryPath)));
+        }
+        clipboardRef.current = null;
+        return onMoveEntries([source.path], directoryPath);
+      });
+
+    const setClipboard = async (mode: TreeClipboard["mode"], path: string) => {
+      const clipboard: TreeClipboard = { mode, path, systemPaths: null };
+      clipboardRef.current = clipboard;
+      clipboard.systemPaths = await readSystemPaths();
+    };
+
+    return {
+      onCreateFile: (path: string) =>
+        run({
+          write: async ({ undoSteps }) => {
+            await createFile(workspaceId, path);
+            undoSteps.push(() => deleteEntry(workspaceId, path));
+          },
+          onDone: () => openFileSession({ workspaceId, path, content: "" }),
+        }),
+      onCreateFolder: (path: string) =>
+        run({
+          write: async ({ undoSteps }) => {
+            await createFolder(workspaceId, path);
+            undoSteps.push(() => deleteEntry(workspaceId, path));
+          },
+        }),
+      onRenameEntry: (path: string, nextName: string) =>
+        run(move(path, joinRelativePath(getParentRelativePath(path), nextName))),
+      onMoveEntries,
+      /** Deletes what it can; the first failure is shown. */
+      onDeleteEntries: (paths: string[]) =>
+        run({
+          write: async ({ undoSteps }) => {
+            const failures: unknown[] = [];
+            for (const path of withoutNested(paths)) {
+              const content = await readForUndo(workspaceId, path);
+              try {
+                await deleteEntry(workspaceId, path);
+                if (content !== null) undoSteps.push(() => createFile(workspaceId, path, content));
+              } catch (error) {
+                failures.push(error);
+              }
+            }
+            if (failures.length > 0) throw failures[0];
+          },
+        }),
+      onCopyEntry: (path: string) => setClipboard("copy", path),
+      onCutEntry: (path: string) => setClipboard("move", path),
+      onPasteEntries,
+      onDropExternalEntries,
+    };
+  }, [attempt, isCurrentListing, run, workspaceId, worktreePath]);
+
+  const onCopyPath = (path: string) =>
+    attempt(() => writeClipboardText(resolveWorkspaceAbsolutePath(worktreePath, path)));
+  const onCopyRelativePath = (path: string) => attempt(() => writeClipboardText(path));
+  const onOpenInFileManager = (path: string) =>
+    attempt(async () => {
+      await getDesktopHostBridge().apps.openEntry({
+        workspaceWorktreePath: worktreePath,
+        appId: SYSTEM_FILE_MANAGER_APP_ID,
+        relativePath: path,
+      });
+    });
+  const onOpenInExternalApp = ({ path, appId }: { path?: string; appId: ExternalAppId }) =>
+    attempt(async () => {
+      await getDesktopHostBridge().apps.openEntry({
+        workspaceWorktreePath: worktreePath,
+        appId,
+        relativePath: path?.trim() || undefined,
+      });
+      await updatePreference(externalAppPreference, { lastUsedId: appId });
+    });
+
   return {
-    ...actions,
+    ...writes,
     repoFiles: listing.repoFiles,
     ignoredRepoPaths: listing.ignoredRepoPaths,
     ensurePathLoaded: listing.ensurePathLoaded,
-    loadAllRepoFiles: listing.loadAllRepoFiles,
-    onRefresh: listing.refreshAllRepoFiles,
-  };
-}
-
-/** Composes entry actions independently of asynchronous listing ownership. */
-function useEntryOperations({
-  selectedWorkspaceId,
-  selectedWorkspaceWorktreePath,
-  repoEntries,
-  repoFiles,
-  loadAllRepoFiles,
-  isCurrentListing,
-}: ReturnType<typeof useListing>) {
-  const [clipboardState, setClipboardState] = useState<FileTreeClipboardState | null>(null);
-  const [undoStack, setUndoStack] = useState<FileTreeUndoAction[]>([]);
-  const [fileTreeSelectionRequest, setFileTreeSelectionRequest] = useState<FileTreeSelectionRequest | null>(null);
-  const fileTreeSelectionRequestIdRef = useRef(0);
-  const {
-    fileOperationState,
-    fileOperationError,
-    setFileOperationError,
-    resetFileOperationState,
-    beginFileOperation,
-    completeFileOperation,
-    failFileOperation,
-  } = useFileOperationState(selectedWorkspaceWorktreePath, isCurrentListing);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the workspace and listing identity are the reset triggers
-  useEffect(() => {
-    resetFileOperationState();
-    setFileOperationError(null);
-    setClipboardState(null);
-    setUndoStack([]);
-    setFileTreeSelectionRequest(null);
-  }, [
-    resetFileOperationState,
-    selectedWorkspaceId,
-    selectedWorkspaceWorktreePath,
-    setFileOperationError,
-    isCurrentListing,
-  ]);
-  const requestFileTreeSelection = useCallback(
-    (path: string | null, focus = true) => {
-      if (!isCurrentListing()) return;
-      const normalizedPath = normalizeRelativePath(path ?? "");
-      if (!normalizedPath) {
-        return;
-      }
-
-      fileTreeSelectionRequestIdRef.current += 1;
-      setFileTreeSelectionRequest({
-        path: normalizedPath,
-        requestId: fileTreeSelectionRequestIdRef.current,
-        focus,
-      });
-    },
-    [isCurrentListing],
-  );
-
-  const { pushUndoAction, handleUndoLastFileTreeOperation } = useUndo({
-    isCurrentListing,
-    selectedWorkspaceWorktreePath,
-    selectedWorkspaceId,
-    loadAllRepoFiles,
-    setFileOperationError,
-    getFileOperationErrorMessage,
-    undoStack,
-    setUndoStack,
-  });
-
-  const {
+    onRefresh: refresh,
+    runningMode: runner.runningMode,
+    error: runner.error,
+    dismissError: runner.dismissError,
+    selectionRequest: runner.selectionRequest,
+    canPasteEntries: Boolean(worktreePath),
+    canUndo: runner.canUndo,
+    onUndo: runner.undo,
     openWorkspaceFile,
-    handleDeleteEntry,
-    onCreateFile,
-    onCreateFolder,
-    onRenameEntry,
+    revealFileInTree,
     onCopyPath,
     onCopyRelativePath,
     onOpenInFileManager,
     onOpenInExternalApp,
-  } = useCrud({
-    isCurrentListing,
-    selectedWorkspaceWorktreePath,
-    selectedWorkspaceId,
-    repoFiles,
-    repoEntries,
-    loadAllRepoFiles,
-    pushUndoAction,
-    requestFileTreeSelection,
-  });
-
-  const { setInternalClipboardState, onPasteEntries, onDropExternalEntries, onMoveEntries } = useFileClipboard({
-    selectedWorkspaceId,
-    selectedWorkspaceWorktreePath,
-    repoEntries,
-    clipboardState,
-    setClipboardState,
-    loadAllRepoFiles,
-    pushUndoAction,
-    requestFileTreeSelection,
-    beginFileOperation,
-    completeFileOperation,
-    failFileOperation,
-    setFileOperationError,
-  });
-
-  return {
-    fileOperationState,
-    fileOperationError,
-    fileTreeSelectionRequest,
-    canPasteEntries: Boolean(selectedWorkspaceWorktreePath),
-    canUndoLastEntryOperation: undoStack.length > 0,
-    revealFileInTree: (path: string | null) => requestFileTreeSelection(path, false),
-    openWorkspaceFile,
-    onCreateFile,
-    onCreateFolder,
-    onRenameEntry,
-    onCopyPath,
-    onCopyRelativePath,
-    onOpenInFileManager,
-    onOpenInExternalApp,
-    onDeleteEntry: handleDeleteEntry,
-    onCopyEntry: async (path: string) => {
-      setInternalClipboardState("copy", path);
-    },
-    onCutEntry: async (path: string) => {
-      setInternalClipboardState("move", path);
-    },
-    onPasteEntries,
-    onDropExternalEntries,
-    onMoveEntries,
-    onUndoLastEntryOperation: handleUndoLastFileTreeOperation,
   };
 }

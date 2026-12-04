@@ -1,0 +1,192 @@
+import { Alert, Box, Button, Chip, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { getProviderName } from "@renderer/domains/model";
+import { useQueryScope } from "@renderer/domains/session";
+import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
+import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
+import type { Entry } from "@shared/contracts/generated/daemon";
+import { useQuery } from "@tanstack/react-query";
+import { type ComponentProps, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { LuPencil, LuPin, LuPlus, LuTrash2 } from "react-icons/lu";
+import { providerQueries } from "../../queries/providerQueries";
+import { ProviderCredentialDialog } from "./ProviderCredentialDialog";
+import { RemoveProviderDialog } from "./RemoveProviderDialog";
+import { getProviderPinEnv } from "./providerPinEnv";
+
+type CredentialTarget = Pick<
+  ComponentProps<typeof ProviderCredentialDialog>,
+  "mode" | "initialProviderId" | "initialEnv" | "storedEnvVars"
+>;
+
+function ProviderRow({
+  entry,
+  onEdit,
+  onRemove,
+  onPin,
+}: {
+  entry: Entry;
+  onEdit: () => void;
+  onRemove: () => void;
+  onPin: () => void;
+}) {
+  const { t } = useTranslation();
+  const isAmbient = entry.type === "ambient";
+  const canPin = isAmbient && getProviderPinEnv(entry.provider, entry.source) !== null;
+  const canEdit = entry.type === "api_key" || entry.type === "env";
+  const typeLabel =
+    entry.type === "api_key"
+      ? t("settings.providers.credentialType.apiKey")
+      : entry.type === "oauth"
+        ? t("settings.providers.credentialType.oauth")
+        : isAmbient || entry.type === "env"
+          ? t("settings.providers.credentialType.ambient")
+          : entry.type || t("settings.providers.credentialType.unknown");
+
+  const typeChip = entry.source ? (
+    <Tooltip title={entry.source}>
+      <Chip size="small" variant="outlined" label={typeLabel} />
+    </Tooltip>
+  ) : (
+    <Chip size="small" variant="outlined" label={typeLabel} />
+  );
+
+  return (
+    <SettingsControlRow
+      title={
+        <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+          <ProviderMark providerId={entry.provider} size={18} />
+          <Box component="span">{getProviderName(entry.provider)}</Box>
+        </Box>
+      }
+      control={
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+          {typeChip}
+          {canEdit ? (
+            <Tooltip title={t("settings.providers.actions.edit")}>
+              <IconButton
+                size="small"
+                onClick={onEdit}
+                aria-label={`${t("settings.providers.actions.edit")} ${getProviderName(entry.provider)}`}
+              >
+                <LuPencil size={14} />
+              </IconButton>
+            </Tooltip>
+          ) : null}
+          {canPin ? (
+            <Tooltip title={t("settings.providers.actions.pin")}>
+              <IconButton
+                size="small"
+                onClick={onPin}
+                aria-label={`${t("settings.providers.actions.pin")} ${getProviderName(entry.provider)}`}
+              >
+                <LuPin size={14} />
+              </IconButton>
+            </Tooltip>
+          ) : null}
+          {!isAmbient ? (
+            <Tooltip title={t("settings.providers.actions.remove")}>
+              <IconButton
+                size="small"
+                onClick={onRemove}
+                aria-label={`${t("settings.providers.actions.remove")} ${getProviderName(entry.provider)}`}
+              >
+                <LuTrash2 size={14} />
+              </IconButton>
+            </Tooltip>
+          ) : null}
+        </Stack>
+      }
+    />
+  );
+}
+
+/** Renders providers registered in the yishan pi agent with add/edit/remove. */
+export function AgentProviderSettingsView() {
+  const { t } = useTranslation();
+  const [credentialTarget, setCredentialTarget] = useState<CredentialTarget | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<Entry | null>(null);
+
+  const { data: providers, isLoading, isError, refetch } = useQuery(providerQueries.list(useQueryScope()));
+
+  const handleSaved = () => {
+    setCredentialTarget(null);
+    void refetch();
+  };
+
+  const handleRemoved = () => {
+    setRemoveTarget(null);
+    void refetch();
+  };
+
+  return (
+    <Box>
+      <SettingsSectionHeader
+        title={t("settings.providers.title")}
+        description={t("settings.providers.description")}
+        action={
+          <Button
+            size="small"
+            variant="text"
+            startIcon={<LuPlus />}
+            onClick={() => setCredentialTarget({ mode: "add" })}
+            disabled={isLoading}
+          >
+            {t("settings.providers.actions.add")}
+          </Button>
+        }
+      />
+      <SettingsCard>
+        {isError ? (
+          <Alert severity="error">{t("settings.providers.loadError")}</Alert>
+        ) : providers && providers.length === 0 ? (
+          <Typography variant="body2" sx={{ color: "text.secondary", py: 1 }}>
+            {t("settings.providers.empty")}
+          </Typography>
+        ) : (
+          <SettingsRows>
+            {(providers ?? [])
+              .slice()
+              .sort((left, right) => getProviderName(left.provider).localeCompare(getProviderName(right.provider)))
+              .map((entry) => (
+                <ProviderRow
+                  key={entry.provider}
+                  entry={entry}
+                  onEdit={() =>
+                    setCredentialTarget({
+                      mode: "edit",
+                      initialProviderId: entry.provider,
+                      storedEnvVars: entry.envVars,
+                    })
+                  }
+                  onRemove={() => setRemoveTarget(entry)}
+                  onPin={() =>
+                    setCredentialTarget({
+                      mode: "add",
+                      initialProviderId: entry.provider,
+                      initialEnv: getProviderPinEnv(entry.provider, entry.source) ?? undefined,
+                    })
+                  }
+                />
+              ))}
+          </SettingsRows>
+        )}
+        <Typography variant="body2" sx={{ color: "text.secondary", mt: 1 }}>
+          {t("settings.providers.appliesToNewSessions")}
+        </Typography>
+      </SettingsCard>
+      {credentialTarget ? (
+        <ProviderCredentialDialog
+          {...credentialTarget}
+          onClose={() => setCredentialTarget(null)}
+          onSaved={handleSaved}
+        />
+      ) : null}
+      {removeTarget ? (
+        <RemoveProviderDialog provider={removeTarget} onClose={() => setRemoveTarget(null)} onRemoved={handleRemoved} />
+      ) : null}
+    </Box>
+  );
+}

@@ -20,7 +20,7 @@ describe("terminalSessionStore", () => {
       title: "Terminal",
       launchCommand: "codex",
       agentKind: "codex",
-      reveal: true,
+      shouldSelect: true,
     });
     expect(store().sessions[other]?.title).toBe("Logs");
   });

@@ -1,8 +1,8 @@
 import { fileTreeStore } from "@renderer/domains/files";
-import { getWorkspaces, isWorkspaceListLoaded, workspaceSelectionStore } from "@renderer/domains/workspace";
-import { rendererQueryClient } from "@renderer/queryClient";
+import { getWorkspaces, isWorkspaceListLoaded, workspaceStore } from "@renderer/domains/workspace";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import { layoutStore } from "../state/layoutStore";
-import { tabStore } from "../state/tabStore";
+import { tabStore } from "../tabs/state/tabStore";
 
 /**
  * Keeps the shell's per-workspace state in line with the loaded workspace
@@ -23,19 +23,19 @@ export function startWorkspaceTabSync(): () => void {
     const removedIds = (previous ?? []).map((workspace) => workspace.id).filter((id) => !nextIds.includes(id));
     previous = workspaces;
 
-    const activeWorkspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
+    const activeWorkspaceId = workspaceStore.getState().activeWorkspaceId;
     tabStore.getState().retainWorkspaceTabs(nextIds, activeWorkspaceId);
-    tabStore.getState().resolveTabForWorkspace(activeWorkspaceId);
-    for (const workspaceId of removedIds) layoutStore.getState().removeRightPaneStateForWorkspace(workspaceId);
+    tabStore.getState().selectWorkspaceTab(activeWorkspaceId);
+    for (const workspaceId of removedIds) layoutStore.getState().forgetWorkspace(workspaceId);
   });
 }
 
 /** A folder selected in the file tree (from anywhere) shows the files panel of the active workspace's right pane. */
 export function startFileTreeRevealSync(): () => void {
   return fileTreeStore.subscribe((state, previous) => {
-    if (state.selectFolderInFileTreeRequestId === previous.selectFolderInFileTreeRequestId) return;
-    const workspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
-    layoutStore.getState().setIsRightPaneHidden(workspaceId, false);
+    if (state.request === previous.request || state.request?.kind !== "reveal") return;
+    const workspaceId = workspaceStore.getState().activeWorkspaceId;
+    layoutStore.getState().setRightPaneHidden(workspaceId, false);
     layoutStore.getState().setRightPaneTab(workspaceId, "files");
   });
 }

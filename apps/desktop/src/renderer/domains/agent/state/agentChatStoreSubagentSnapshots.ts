@@ -1,10 +1,9 @@
-import { type Draft, castDraft } from "immer";
-import { getTranscriptContextTokens, projectTranscript } from "../chat/transcript/presentation";
-import { composeSessionTranscript } from "../chat/transcript/session";
-import { composeSubagentSnapshots, refreshSubagentSnapshotActivity } from "../chat/transcript/subagentSnapshots";
+import { type Draft, castDraft, isDraft, original } from "immer";
+import { composeSubagentSnapshots } from "../chat/transcript/subagentSnapshots";
 import type { SubagentSnapshotOptions } from "../chat/transcript/subagentSnapshots.types";
 import type { AgentChatStoreState } from "./agentChatStore";
 import type { AgentChatSessionData } from "./agentChatStoreSession";
+import { refreshSessionTranscript } from "./agentChatStoreTranscript";
 import { mergeAgentChatUsageLedgerHistory } from "./agentChatUsageLedger";
 
 function applyDetailSnapshot(
@@ -17,8 +16,7 @@ function applyDetailSnapshot(
   if (binding && (binding.parentSessionId !== parent.sessionId || binding.childSessionId !== childSessionId)) return;
   const snapshot = parent.subagentSnapshots[childSessionId];
   const isKnownTerminal =
-    parent.transcript.childRuns?.get(childSessionId)?.isComplete ||
-    parent.finishedSubagents.some((child) => child.childSessionId === childSessionId) ||
+    parent.subagentRuns[childSessionId]?.isComplete ||
     snapshot?.activity === "terminal" ||
     snapshot?.activity === "interrupted" ||
     parent.state === "error";
@@ -30,18 +28,14 @@ function applyDetailSnapshot(
     !detail.hasLoadedMessages,
   );
   detail.messages = snapshot.messages;
-  detail.transcript = snapshot.transcript;
-  detail.presentation = snapshot.presentation;
-  detail.subagentSnapshotCoverage = snapshot.coverage;
+  detail.rows = snapshot.rows;
   detail.subagentSnapshotBinding = { parentSessionId: parent.sessionId, childSessionId };
   detail.currentModel = snapshot.model ?? detail.currentModel;
   detail.thinkingLevel = snapshot.thinkingLevel ?? detail.thinkingLevel;
   detail.hasLoadedMessages = true;
   detail.streamingMessage = null;
   detail.activeCoreTurnAssistantId = null;
-  detail.transcriptLiveSources = {};
-  detail.rendererFinalAssistantIds = {};
-  detail.rendererFinalToolCallAssistantIds = {};
+  detail.unconfirmedMessageIds = {};
   detail.pendingHistoryRequest = null;
   detail.state = snapshot.activity === "running" ? "running" : "idle";
   detail.isTurnActive = snapshot.activity === "running";
@@ -63,23 +57,8 @@ export function createSubagentSnapshotActions(
       set((state) => {
         const parent = state.sessionsByTabId[tabId];
         if (!parent) return;
-        const snapshots = composeSubagentSnapshots(
-          owned,
-          parent.subagentSnapshots,
-          parent.transcript,
-          parent.subagentSessionEndedAtMs,
-          metadata,
-        );
         parent.subagentSnapshots = castDraft(
-          refreshSubagentSnapshotActivity(
-            snapshots,
-            parent.transcript,
-            parent.subagentSessionEndedAtMs,
-            parent.state === "error",
-          ),
-        );
-        parent.subagentLiveTranscripts = Object.fromEntries(
-          Object.entries(parent.subagentSnapshots).map(([id, snapshot]) => [id, snapshot.messages]),
+          composeSubagentSnapshots(owned, parent.subagentSnapshots, parent, metadata),
         );
         synchronizeSubagentSnapshotDetails(state.sessionsByTabId, parent);
         for (const target of options.detailTargets ?? []) {
@@ -97,12 +76,7 @@ export function stopSubagentSnapshotDetail(detail: Draft<AgentChatSessionData>):
   if (!detail.isTurnActive && detail.state !== "running") return;
   detail.state = "idle";
   detail.isTurnActive = false;
-  detail.transcript = castDraft(
-    composeSessionTranscript(detail.transcript, detail.messages, null, {}, false, false, false),
-  );
-  detail.presentation = castDraft(
-    projectTranscript(detail.transcript, { contextTokens: getTranscriptContextTokens(detail.messages) }),
-  );
+  refreshSessionTranscript(detail);
 }
 
 /** Synchronizes only same-store, previously bound detail sessions. */
@@ -116,9 +90,14 @@ export function synchronizeSubagentSnapshotDetails(
     const snapshot = parent.subagentSnapshots[binding.childSessionId];
     if (snapshot) {
       // Avoid re-merging history on unrelated parent deltas.
-      if (detail.transcript !== snapshot.transcript) applyDetailSnapshot(detail, parent, binding.childSessionId);
+      if (getBase(detail.rows) !== getBase(snapshot.rows)) applyDetailSnapshot(detail, parent, binding.childSessionId);
     } else {
       stopSubagentSnapshotDetail(detail);
     }
   }
+}
+
+/** The plain rows behind a draft; two drafts of the same rows are not identical. */
+function getBase(rows: Draft<AgentChatSessionData>["rows"]): unknown {
+  return isDraft(rows) ? original(rows) : rows;
 }

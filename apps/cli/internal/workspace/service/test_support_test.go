@@ -45,6 +45,7 @@ import (
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/tokenusage/collect"
@@ -192,14 +193,6 @@ func newTestHandler(t *testing.T) *Service {
 	return newTestService(t, nil, "node-1")
 }
 
-func newTestHandlerWithInspectResolver(
-	t *testing.T,
-	inspectResolver func(context.Context, string) (git.InspectResult, error),
-) *Service {
-	t.Helper()
-	return newTestServiceWithInspectResolver(t, nil, "node-1", inspectResolver)
-}
-
 // testDatabases remembers the raw handle behind a test service's store, for
 // tests that seed or inspect tables the store does not expose.
 var testDatabases sync.Map
@@ -208,6 +201,7 @@ var testDatabases sync.Map
 // its workspace store on it.
 func (s *Service) setTestDatabase(database *sql.DB) {
 	s.deps.WorkspaceStore = workspacestore.NewWorkspaces(database)
+	s.deps.CleanupStore = workspacestore.NewCleanups(database)
 	testDatabases.Store(s, database)
 }
 
@@ -366,6 +360,16 @@ func newCloseRoutingTestHandler(t *testing.T, workspaceNodeID string) *Service {
 	return s
 }
 
+// closeAndCleanUp runs a close to its end in the test goroutine.
+func closeAndCleanUp(s *Service, command workspace.CloseCommand) error {
+	item, err := s.acceptClose(context.Background(), command)
+	if err != nil {
+		return err
+	}
+	_, err = s.cleanUp(context.Background(), item)
+	return err
+}
+
 type testAgentCleanup struct{ abort, commit func() }
 
 func (c testAgentCleanup) Abort()  { c.abort() }
@@ -410,4 +414,20 @@ func openRenameTestService(t *testing.T) (*Service, *workspacestore.Workspaces) 
 		Git:            git.NewClient(),
 		Terminals:      terminal.NewManager(),
 	}), store
+}
+
+// seedCreateProject makes project-1 of org-1 available with its primary
+// checkout on this node at sourcePath.
+func seedCreateProject(t *testing.T, s *Service, repoKey string, sourcePath string, owner project.Project) {
+	t.Helper()
+	owner.ID, owner.OrganizationID, owner.RepoKey = "project-1", "org-1", &repoKey
+	s.deps.Project = func(_ context.Context, projectID string) (project.Project, bool, error) {
+		return owner, projectID == owner.ID, nil
+	}
+	if err := s.deps.WorkspaceStore.Create(context.Background(), &workspace.Record{
+		ID: "project-1-primary", OrganizationID: owner.OrganizationID, ProjectID: owner.ID, NodeID: s.deps.NodeID,
+		Kind: workspace.KindPrimary, Status: workspace.StatusActive, LocalPath: sourcePath,
+	}); err != nil {
+		t.Fatalf("seed primary workspace: %v", err)
+	}
 }

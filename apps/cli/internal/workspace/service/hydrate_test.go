@@ -274,14 +274,13 @@ func TestHydrate_RestoresPlainDirectoryAsActive(t *testing.T) {
 	}
 }
 
-func TestHydrate_SkipsClosingStatusRow(t *testing.T) {
+func TestHydrate_SkipsClosedStatusRow(t *testing.T) {
 	database := openMigratedTestDB(t)
 	store := workspacestore.NewWorkspaces(database)
 	path := t.TempDir() // exists: proves the row is not opened
 	if err := store.Create(context.Background(), &workspace.Record{
-		ID: "ws-closing", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
-		Kind: workspace.KindWorktree, Status: "closing", LocalPath: path,
-		State: workspace.StateClosing,
+		ID: "ws-closed", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		Kind: workspace.KindWorktree, Status: "closed", LocalPath: path,
 	}); err != nil {
 		t.Fatalf("create persisted workspace: %v", err)
 	}
@@ -290,10 +289,10 @@ func TestHydrate_SkipsClosingStatusRow(t *testing.T) {
 	if err := svc.Hydrate(context.Background()); err != nil {
 		t.Fatalf("HydrateFromDB: %v", err)
 	}
-	// A closing row is a tombstone-for-listing: it must not be restored, and
+	// A closed row is a tombstone-for-listing: it must not be restored, and
 	// it must not be promoted to error (which would resurrect it as closable).
 	if len(svc.deps.Registry.List()) != 0 {
-		t.Fatalf("expected closing row skipped, got %v", svc.deps.Registry.List())
+		t.Fatalf("expected closed row skipped, got %v", svc.deps.Registry.List())
 	}
 }
 

@@ -1,4 +1,4 @@
-import type { ExternalAppId, WorkspaceEntryAppId } from "../externalApps";
+import type { ExternalAppId, WorkspaceEntryAppId } from "../../external-apps/externalApps";
 import type { ExternalClipboardReadOutcome } from "../rpcRequestTypes";
 
 export type OpenEntryInExternalAppInput = {
@@ -40,4 +40,4 @@ export type WriteFileBase64Input = {
   contentBase64: string;
 };
 
-export type WriteFileBase64Result = { ok: true } | { ok: false; error: string };
+export type WriteFileBase64Result = { ok: true; writtenPath: string } | { ok: false; error: string };

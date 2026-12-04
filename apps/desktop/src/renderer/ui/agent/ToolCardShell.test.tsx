@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
+import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
 import { cleanup } from "@testing-library/react";
 import { COLOR_PRIMITIVES } from "@yishan-io/design-tokens";
 import { afterEach, describe, expect, it } from "vitest";
-import { renderWithAppTheme } from "../../testUtils/renderWithAppTheme";
 import { createAppTheme } from "../theme";
 import { ToolSummaryPanel } from "./ToolCardShell";
 

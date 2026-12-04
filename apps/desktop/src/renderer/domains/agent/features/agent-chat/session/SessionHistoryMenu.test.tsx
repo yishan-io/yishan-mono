@@ -1,8 +1,9 @@
-import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionHistoryMenu } from "./SessionHistoryMenu";
 
@@ -10,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   fetchSessionHistory: vi.fn(),
 }));
 
-vi.mock("@renderer/rpc", () => mockDaemonCalls(() => ({ "pi.listSessions": mocks.fetchSessionHistory })));
+vi.mock("@renderer/transport/daemon", () => mockDaemonCalls(() => ({ "pi.listSessions": mocks.fetchSessionHistory })));
 
 describe("SessionHistoryMenu", () => {
   let anchorEl: HTMLButtonElement;
@@ -37,7 +38,7 @@ describe("SessionHistoryMenu", () => {
     const onClose = vi.fn();
     mocks.fetchSessionHistory.mockResolvedValue([session]);
 
-    render(
+    renderWithQueryClient(
       <SessionHistoryMenu
         cwd="/tmp/listing-project"
         anchorEl={anchorEl}

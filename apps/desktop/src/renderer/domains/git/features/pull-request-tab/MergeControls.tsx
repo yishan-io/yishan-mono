@@ -1,12 +1,11 @@
 import { Alert, Button, ButtonGroup, Checkbox, FormControlLabel, Menu, MenuItem, Stack } from "@mui/material";
-import { call } from "@renderer/rpc";
 import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
-import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown } from "react-icons/lu";
-import { gitProjectionStore } from "../../state/gitProjectionStore";
-import type { MergeMethod, PullRequestTabDerivedState } from "./pullRequestTabState";
+import { type MergeMethod, closePullRequest, mergePullRequest } from "../../mutations/pullRequestMutations";
+import type { PullRequestTabDerivedState } from "./pullRequestTabState";
 
 const MERGE_METHODS: { method: MergeMethod; labelKey: string }[] = [
   { method: "merge", labelKey: "workspace.pr.mergeCommit" },
@@ -27,51 +26,26 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [mergeMethod, setMergeMethod] = useState<MergeMethod>("merge");
   const [deleteBranch, setDeleteBranch] = useState(true);
-  const [isMerging, setIsMerging] = useState(false);
-  const [isClosing, setIsClosing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const { prNumber } = state;
-
-  const complete = (status: "closed" | "merged") =>
-    gitProjectionStore.getState().setWorkspacePullRequest(workspaceId, {
-      ...(pullRequest ?? {
-        number: prNumber ?? 0,
-        title: state.prTitle ?? "",
-        url: state.prUrl ?? "",
-        branch: state.prBranch ?? "",
-        baseBranch: state.prBaseBranch ?? "",
-        complete: true,
-      }),
-      ...(status === "merged" ? { complete: true } : { githubState: "CLOSED" }),
-      status,
-    });
-  const merge = async () => {
-    if (!prNumber || isMerging) return;
-    setIsMerging(true);
-    setError(null);
-    try {
-      await call("git.prMerge", { workspaceId, prNumber, method: mergeMethod, deleteBranch });
-      complete("merged");
-    } catch (cause: unknown) {
-      console.error("[PullRequestTabView] merge failed", cause);
-      setError(getErrorMessage(cause));
-    } finally {
-      setIsMerging(false);
-    }
+  const target = {
+    workspaceId,
+    pullRequest: pullRequest ?? {
+      number: state.prNumber ?? 0,
+      title: state.prTitle ?? "",
+      url: state.prUrl ?? "",
+      branch: state.prBranch ?? "",
+      baseBranch: state.prBaseBranch ?? "",
+      complete: false,
+    },
   };
-  const close = async () => {
-    if (!prNumber || isClosing) return;
-    setIsClosing(true);
-    setError(null);
-    try {
-      await call("git.prClose", { workspaceId, prNumber });
-      complete("closed");
-    } catch (cause: unknown) {
-      console.error("[PullRequestTabView] close failed", cause);
-      setError(getErrorMessage(cause));
-    } finally {
-      setIsClosing(false);
-    }
+  const merge = useMutation({
+    networkMode: "always",
+    mutationFn: () => mergePullRequest({ ...target, method: mergeMethod, deleteBranch }),
+  });
+  const close = useMutation({ networkMode: "always", mutationFn: () => closePullRequest(target) });
+  const error = merge.error ?? close.error;
+  const clearErrors = () => {
+    merge.reset();
+    close.reset();
   };
 
   return (
@@ -86,15 +60,15 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
         >
           <ButtonGroup variant="contained" size="small" sx={{ fontSize: 13 }}>
             <Button
-              onClick={() => void merge()}
-              disabled={!state.mergeEnabled || isMerging}
+              onClick={() => merge.mutate()}
+              disabled={!state.mergeEnabled || merge.isPending}
               sx={{ fontSize: 13, px: 1.5, py: 0.25, lineHeight: 1.5 }}
             >
-              {isMerging ? t("workspace.pr.merging") : t(`workspace.pr.${mergeMethod}`)}
+              {merge.isPending ? t("workspace.pr.merging") : t(`workspace.pr.${mergeMethod}`)}
             </Button>
             <Button
               onClick={(event) => setAnchorEl(event.currentTarget)}
-              disabled={!state.mergeEnabled || isMerging}
+              disabled={!state.mergeEnabled || merge.isPending}
               sx={{ minWidth: 24, px: 0.5, py: 0.25 }}
             >
               <LuChevronDown size={14} />
@@ -122,11 +96,11 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
           </Menu>
           <Button
             size="small"
-            onClick={() => void close()}
-            disabled={isClosing}
+            onClick={() => close.mutate()}
+            disabled={close.isPending}
             sx={{ fontSize: 13, px: 1.5, py: 0.25, lineHeight: 1.5, minWidth: 0 }}
           >
-            {isClosing ? t("workspace.pr.closing") : t("workspace.pr.close")}
+            {close.isPending ? t("workspace.pr.closing") : t("workspace.pr.close")}
           </Button>
         </Stack>
         <FormControlLabel
@@ -135,7 +109,7 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
               size="small"
               checked={deleteBranch}
               onChange={(_, checked) => setDeleteBranch(checked)}
-              disabled={!state.mergeEnabled || isMerging}
+              disabled={!state.mergeEnabled || merge.isPending}
               sx={{ py: 0 }}
             />
           }
@@ -144,8 +118,8 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
         />
       </Stack>
       {error ? (
-        <Alert severity="error" variant="outlined" onClose={() => setError(null)} sx={{ fontSize: 12 }}>
-          {error}
+        <Alert severity="error" variant="outlined" onClose={clearErrors} sx={{ fontSize: 12 }}>
+          {error.message}
         </Alert>
       ) : null}
     </>

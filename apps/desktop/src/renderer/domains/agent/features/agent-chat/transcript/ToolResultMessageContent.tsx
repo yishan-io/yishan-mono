@@ -1,16 +1,14 @@
 import { Box, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import type { ToolExecutionState } from "../../../chat/transcript/toolCalls.types";
 
 type ToolResultMessageContentProps = {
   toolName: string;
   text: string;
   isError: boolean;
-  state?: ToolExecutionState;
 };
 
 /** Renders a standalone tool result message when it is not merged into a tool-call card. */
-export function ToolResultMessageContent({ toolName, text, isError, state }: ToolResultMessageContentProps) {
+export function ToolResultMessageContent({ toolName, text, isError }: ToolResultMessageContentProps) {
   const { t } = useTranslation();
   return (
     <Box>
@@ -23,7 +21,6 @@ export function ToolResultMessageContent({ toolName, text, isError, state }: Too
       >
         {toolName}
         {isError ? ` ${t("agentChat.toolCard.error")}` : ""}
-        {state ? ` (${state})` : ""}
       </Typography>
       <Typography
         variant="body2"

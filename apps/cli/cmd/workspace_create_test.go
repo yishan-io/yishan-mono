@@ -121,9 +121,6 @@ func TestBuildWorkspaceCreateRPCRequest(t *testing.T) {
 	if request.ProjectID != "proj-1" {
 		t.Fatalf("ProjectID = %q, want %q", request.ProjectID, "proj-1")
 	}
-	if request.Kind != string(workspace.KindWorktree) {
-		t.Fatalf("Kind = %q, want %q", request.Kind, string(workspace.KindWorktree))
-	}
 	if request.Branch != "feature/test" {
 		t.Fatalf("Branch = %q, want %q", request.Branch, "feature/test")
 	}

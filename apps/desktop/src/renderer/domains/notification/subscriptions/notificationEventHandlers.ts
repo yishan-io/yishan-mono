@@ -1,308 +1,69 @@
-import { agentSessionStore, chatStore } from "@renderer/domains/agent";
-
-import { getWorkspace, workspaceName } from "@renderer/domains/workspace";
-
-/**
- * Notification event handlers — owns notification.event effects: preference-
- * backed delivery, suppression policy, effect dedupe, system notification copy
- * building, and unread-badge recording.
- *
- * Phase 2 split from `backendEventStoreBindings.ts`. Observer-status agent
- * aggregation delegates to the Agent feature (`recordAgentObserverStatus`).
- * During the transition this factory is consumed by the binding (no
- * self-subscription); at Task 6 its default deps subscribe via the router.
- */
-import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
-import type {
-  NotificationEventType,
-  NotificationPreferences,
-} from "../../../../shared/notifications/notificationPreferences";
-import type { WorkspaceAgentStatus, WorkspaceUnreadTone } from "../../../domains/agent";
-import { getNotificationPreferences } from "../commands/notificationCommands";
-
-import { parseObserverSessionKey, recordAgentObserverStatus } from "@renderer/domains/agent";
+import { agentSessionStore, getStatusSessionId, recordAgentStatus } from "@renderer/domains/agent";
+import { getPreference } from "@renderer/domains/preferences";
 import { terminalSessionStore } from "@renderer/domains/terminal";
-import { getProjectOfWorkspace } from "@renderer/domains/workspace";
-import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/events";
-import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { getProjectOfWorkspace, getWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
+import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
+import type { DaemonEventPayload } from "@shared/contracts/daemonEvents";
+import { notificationPreference } from "../queries/notificationPreference";
 
-const NOTIFICATION_EFFECT_DEDUPE_WINDOW_MS = 1_500;
+const DEDUPE_WINDOW_MS = 1_500;
 
-export type NotificationEventPayload = DaemonEventPayload<"notification.event">;
-export type NotificationSoundPayload = NonNullable<NotificationEventPayload["soundToPlay"]>;
-export type SystemNotificationInput = { title: string; body?: string; silent?: boolean };
-
-export type NotificationEventDependencies = {
-  /** The daemon event source; tests pass a fake one. */
-  subscribe?: SubscribeDaemonEvent;
-  setWorkspaceAgentStatusByWorkspaceId: (statusByWorkspaceId: Record<string, WorkspaceAgentStatus>) => void;
-  recordWorkspaceUnreadNotification: (workspaceId: string, tone: WorkspaceUnreadTone) => void;
-  dispatchSystemNotification: (input: SystemNotificationInput) => Promise<void>;
-  playNotificationSound: (input: NotificationSoundPayload) => Promise<void>;
-  getNotificationPreferences?: () => Promise<NotificationPreferences>;
-  isRelevantTerminalFocused?: (payload: NotificationEventPayload) => boolean;
-  resolveWorkspaceLabel?: (workspaceId: string) => string | undefined;
-};
-
-function resolveWorkspaceCopyLabel(
-  payload: NotificationEventPayload,
-  dependencies: NotificationEventDependencies,
-): string | undefined {
-  const workspaceId = payload.workspaceId;
-  if (workspaceId) {
-    const resolvedWorkspaceLabel = dependencies.resolveWorkspaceLabel?.(workspaceId);
-    if (resolvedWorkspaceLabel) {
-      return resolvedWorkspaceLabel;
-    }
-  }
-
-  return payload.workspaceName || undefined;
-}
-
-function rewriteWorkspaceIdentifier(
-  value: string | undefined,
-  workspaceId: string | undefined,
-  workspaceLabel: string | undefined,
-): string | undefined {
-  if (!value) {
-    return value;
-  }
-
-  if (!workspaceId || !workspaceLabel || workspaceId === workspaceLabel) {
-    return value;
-  }
-
-  return value.split(workspaceId).join(workspaceLabel);
-}
-
-export function buildSystemNotificationCopy(
-  payload: NotificationEventPayload,
-  dependencies: NotificationEventDependencies,
-  silent?: boolean,
-): SystemNotificationInput {
-  const workspaceId = payload.workspaceId;
-  const workspaceLabel = resolveWorkspaceCopyLabel(payload, dependencies);
-  const title = rewriteWorkspaceIdentifier(payload.title, workspaceId, workspaceLabel) ?? payload.title;
-  const body = rewriteWorkspaceIdentifier(payload.body, workspaceId, workspaceLabel);
-
-  if (silent === undefined) {
-    return { title, body };
-  }
-
-  return { title, body, silent };
-}
-
-export function resolveSystemNotificationSilence(payload: NotificationEventPayload): boolean | undefined {
-  if (payload.silent === true) {
-    return true;
-  }
-
-  if (payload.notificationEventType) {
-    return true;
-  }
-
-  if (payload.soundToPlay) {
-    return true;
-  }
-
-  return undefined;
-}
-
-function shouldDeliverPreferenceBackedNotification(
-  preferences: NotificationPreferences,
-  eventType: NotificationEventType,
-): boolean {
-  return preferences.enabled && preferences.enabledEventTypes.includes(eventType);
-}
+type NotificationEvent = DaemonEventPayload<"notification.event">;
 
 /**
- * Whether the user is looking at the terminal or agent chat the event came
- * from: its view is on screen in a focused window (the session's `viewed`
- * state). Tests inject a fake via `isRelevantTerminalFocused`.
+ * Records agent status, marks workspaces unread and shows notifications when an
+ * agent reports something; returns the teardown. `subscribe` is faked in tests.
  */
-export function isRelevantTerminalFocusedForNotification(payload: NotificationEventPayload): boolean {
-  if (typeof document === "undefined" || !document.hasFocus()) {
-    return false;
+export function startNotificationEventHandlers(subscribe: SubscribeDaemonEvent = subscribeDaemonEvent): () => void {
+  const recentIds = new Set<string>();
+
+  return subscribe("notification.event", (event) => {
+    recordAgentStatus(event);
+
+    if (recentIds.has(event.id)) return;
+    recentIds.add(event.id);
+    setTimeout(() => recentIds.delete(event.id), DEDUPE_WINDOW_MS);
+
+    if (event.silent) return;
+    if (event.workspaceId) workspaceStore.getState().markUnread(event.workspaceId, event.tone);
+    void notify(event).catch((error: unknown) => console.error("Failed to show notification", error));
+  });
+}
+
+/** Shows the OS notification and plays the sound the user's preferences ask for. */
+async function notify(event: NotificationEvent): Promise<void> {
+  const eventType = event.notificationEventType;
+  if (!eventType || isSessionInView(event)) return;
+
+  const preferences = await getPreference(notificationPreference);
+  if (!preferences.enabled || !preferences.enabledEventTypes.includes(eventType)) return;
+
+  const { notifications } = getDesktopHostBridge();
+  if (preferences.osEnabled) {
+    // The sound is played below, so the OS notification itself is silent.
+    await notifications.show({ title: event.title, body: getBody(event), silent: true });
   }
 
-  const observerStatus = payload.observerStatus;
-  if (!observerStatus) {
-    return false;
+  if (preferences.soundEnabled && preferences.volume > 0) {
+    await notifications.playSound({ soundId: preferences.eventSounds[eventType], volume: preferences.volume });
   }
+}
 
-  const sessionParts = parseObserverSessionKey(observerStatus.sessionKey);
-  if (!sessionParts) {
-    return false;
-  }
-
-  const { tabId } = sessionParts;
+/** Whether the user is looking at the terminal or agent chat the event came from. */
+function isSessionInView({ observerStatus }: NotificationEvent): boolean {
+  const tabId = observerStatus && getStatusSessionId(observerStatus.sessionKey);
+  if (!tabId || !document.hasFocus()) return false;
   return Boolean(
     terminalSessionStore.getState().viewedSessionIds[tabId] || agentSessionStore.getState().viewedSessionIds[tabId],
   );
 }
 
-export function isNormalAgentCliExit(payload: NotificationEventPayload): boolean {
-  return (
-    payload.agent?.toLowerCase() === "agent-cli" &&
-    payload.observerStatus?.normalizedEventType === "stop" &&
-    payload.tone === "success" &&
-    payload.notificationEventType === "run-finished"
-  );
-}
-
-export function shouldSuppressNotificationEffects(
-  payload: NotificationEventPayload,
-  dependencies: NotificationEventDependencies,
-): boolean {
-  return isNormalAgentCliExit(payload) || (dependencies.isRelevantTerminalFocused?.(payload) ?? false);
-}
-
-async function dispatchPreferenceBackedNotification(
-  payload: NotificationEventPayload,
-  dependencies: NotificationEventDependencies,
-) {
-  const eventType = payload.notificationEventType;
-  if (!eventType || payload.silent === true) {
-    return;
-  }
-
-  if (shouldSuppressNotificationEffects(payload, dependencies)) {
-    return;
-  }
-
-  const preferences = await (dependencies.getNotificationPreferences ?? getNotificationPreferences)();
-  if (!shouldDeliverPreferenceBackedNotification(preferences, eventType)) {
-    return;
-  }
-
-  const notificationCopy = buildSystemNotificationCopy(
-    payload,
-    dependencies,
-    resolveSystemNotificationSilence(payload),
-  );
-
-  if (preferences.osEnabled) {
-    await dependencies.dispatchSystemNotification(notificationCopy);
-  }
-
-  if (preferences.soundEnabled && preferences.volume > 0) {
-    await dependencies.playNotificationSound({
-      soundId: preferences.eventSounds[eventType],
-      volume: preferences.volume,
-    });
-  }
-}
-
-/** Handles one in-app notification payload (observer status + effects). */
-export function handleInAppNotification(
-  payload: NotificationEventPayload,
-  dependencies: NotificationEventDependencies,
-  notificationEffectTimeoutsById: Map<string, ReturnType<typeof setTimeout>>,
-): void {
-  recordAgentObserverStatus(payload, {
-    setWorkspaceAgentStatusByWorkspaceId: dependencies.setWorkspaceAgentStatusByWorkspaceId,
-  });
-
-  const hasRecentlyHandledNotificationId = (): boolean => {
-    const notificationId = payload.id;
-
-    if (notificationEffectTimeoutsById.has(notificationId)) {
-      return true;
-    }
-
-    const timeoutId = setTimeout(() => {
-      notificationEffectTimeoutsById.delete(notificationId);
-    }, NOTIFICATION_EFFECT_DEDUPE_WINDOW_MS);
-    notificationEffectTimeoutsById.set(notificationId, timeoutId);
-    return false;
-  };
-
-  if (hasRecentlyHandledNotificationId()) {
-    return;
-  }
-
-  const suppressNotificationEffects = shouldSuppressNotificationEffects(payload, dependencies);
-
-  if (payload.notificationEventType) {
-    void dispatchPreferenceBackedNotification(payload, dependencies).catch(() => {
-      // Preference resolution and delivery failures should not block store state updates.
-    });
-  } else if (payload.showSystemNotification && !suppressNotificationEffects) {
-    const notificationCopy = buildSystemNotificationCopy(
-      payload,
-      dependencies,
-      resolveSystemNotificationSilence(payload),
-    );
-    void dependencies.dispatchSystemNotification(notificationCopy).catch(() => {
-      // Notification delivery failures should not block store state updates.
-    });
-  }
-
-  if (payload.soundToPlay && !suppressNotificationEffects) {
-    void dependencies.playNotificationSound(payload.soundToPlay).catch(() => {
-      // Sound playback failures should not block store state updates.
-    });
-  }
-
-  const workspaceId = payload.workspaceId;
-  if (payload.silent === true || !workspaceId) {
-    return;
-  }
-
-  const tone: WorkspaceUnreadTone = payload.tone === "error" ? "error" : "success";
-  dependencies.recordWorkspaceUnreadNotification(workspaceId, tone);
-}
-
-export const DEFAULT_NOTIFICATION_EVENT_DEPENDENCIES: NotificationEventDependencies = {
-  setWorkspaceAgentStatusByWorkspaceId: (statusByWorkspaceId) => {
-    chatStore.getState().setWorkspaceAgentStatusByWorkspaceId(statusByWorkspaceId);
-  },
-  recordWorkspaceUnreadNotification: (workspaceId, tone) => {
-    chatStore.getState().recordWorkspaceUnreadNotification(workspaceId, tone);
-  },
-  dispatchSystemNotification: async (input) => {
-    await getDesktopHostBridge().notifications.show(input);
-  },
-  playNotificationSound: async (input) => {
-    await getDesktopHostBridge().notifications.playSound(input);
-  },
-  getNotificationPreferences,
-  isRelevantTerminalFocused: isRelevantTerminalFocusedForNotification,
-  resolveWorkspaceLabel: (workspaceId) => {
-    const workspace = getWorkspace(workspaceId);
-    const workspaceLabel = workspace ? workspaceName(workspace).trim() : "";
-    if (!workspaceLabel) {
-      return undefined;
-    }
-
-    const projectName = getProjectOfWorkspace(workspace)?.name?.trim();
-    return projectName ? `${projectName} / ${workspaceLabel}` : workspaceLabel;
-  },
-};
-
-/**
- * Creates one notification event handler factory. Returns `start()` which
- * subscribes to notification.event and returns a teardown.
- */
-export function createNotificationEventHandlers(dependencies: Partial<NotificationEventDependencies>) {
-  const resolvedDependencies = {
-    ...DEFAULT_NOTIFICATION_EVENT_DEPENDENCIES,
-    ...dependencies,
-  } satisfies NotificationEventDependencies;
-  return function startNotificationEventHandlers() {
-    const notificationEffectTimeoutsById = new Map<string, ReturnType<typeof setTimeout>>();
-
-    const subscribe = resolvedDependencies.subscribe ?? subscribeDaemonEvent;
-    const unsubscribeInAppNotification = subscribe("notification.event", (payload) => {
-      handleInAppNotification(payload, resolvedDependencies, notificationEffectTimeoutsById);
-    });
-
-    return () => {
-      unsubscribeInAppNotification();
-      for (const timeoutId of notificationEffectTimeoutsById.values()) {
-        clearTimeout(timeoutId);
-      }
-      notificationEffectTimeoutsById.clear();
-    };
-  };
+/** The event's text with the workspace's name in place of its id, which is all the daemon knows here. */
+function getBody({ body, workspaceId }: NotificationEvent): string | undefined {
+  const workspace = workspaceId ? getWorkspace(workspaceId) : undefined;
+  const name = workspace?.name.trim();
+  if (!body || !workspaceId || !name) return body;
+  const projectName = getProjectOfWorkspace(workspace)?.name?.trim();
+  return body.replaceAll(workspaceId, () => (projectName ? `${projectName} / ${name}` : name));
 }

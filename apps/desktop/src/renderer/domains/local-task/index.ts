@@ -1,11 +1,6 @@
 /** Local Task Domain public API. */
-export {
-  invalidateLocalTaskQueries,
-  refreshProgressingLocalTaskCount,
-  refreshLocalTaskContextsForFileChanges,
-} from "./commands/localTaskCommands";
-
 export { useProgressingLocalTaskCount } from "./hooks/useProgressingLocalTaskCount";
+export { startLocalTaskEventHandlers } from "./subscriptions/localTaskEventHandlers";
 export { startProgressingCountSync } from "./subscriptions/progressingCountSync";
 
 export { tasksRightPanel } from "./rightPanel";

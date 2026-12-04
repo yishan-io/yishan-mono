@@ -1,66 +1,46 @@
 import { Box } from "@mui/material";
-import { useContextMenuState } from "@renderer/hooks/useContextMenuState";
 import { FileTreeToolbar } from "./FileTreeToolbar";
 import { FileTree } from "./file-tree";
-import type { FileTreeContextMenuRequest } from "./file-tree/types";
+import type { FileTreeContextMenuRequest, FileTreeGitChangeKind } from "./file-tree/types";
 
-import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
-import { FileOperationStatus } from "@renderer/ui/file/FileOperationStatus";
-import { useCallback, useEffect } from "react";
+import { useWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { useCallback, useEffect, useState } from "react";
 import { fileTreeStore } from "../../state/fileTreeStore";
-import { FileDeletionFeedback } from "./FileDeletionFeedback";
+import { DeleteEntriesDialog } from "./DeleteEntriesDialog";
 import { FileMenu } from "./FileMenu";
-import { useCreateEntryRequest } from "./operations/useCreateEntryRequest";
+import { FileOperationStatus } from "./FileOperationStatus";
 import { useFileOperations } from "./operations/useFileOperations";
-import { useGitChanges } from "./operations/useGitChanges";
 import { useSignalHandlers } from "./operations/useSignalHandlers";
-import { useFileDeletionConfirmation } from "./useFileDeletionConfirmation";
 import { useReveal } from "./useReveal";
 
-/** Renders file tree + quick-open and delegates file operations to useFileOperations. */
-export function FileManagerView() {
+/** How each changed file of a workspace changed, by path. */
+export type UseChangeKinds = (workspaceId: string) => Record<string, FileTreeGitChangeKind>;
+
+/** The workspace's file tree with its toolbar, menu and dialogs. */
+export function FileManagerView({ useChangeKinds }: { useChangeKinds: UseChangeKinds }) {
   const ops = useFileOperations();
-  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceId = workspaceStore((state) => state.activeWorkspaceId);
   const selectedWorkspace = useWorkspace(selectedWorkspaceId);
   const selectedWorkspaceWorktreePath = selectedWorkspace?.localPath ?? "";
-  const isSelectedWorkspaceActive = selectedWorkspace?.state === undefined || selectedWorkspace.state === "active";
-  const gitStatusVersion = fileTreeStore((state) =>
-    selectedWorkspaceWorktreePath ? (state.gitStatusVersionByWorktreePath[selectedWorkspaceWorktreePath] ?? 0) : 0,
-  );
-  const { createEntryRequest, requestCreateFile, requestCreateFolder } = useCreateEntryRequest();
-  const {
-    menu: contextMenu,
-    openMenu: openContextMenu,
-    closeMenu: closeContextMenu,
-  } = useContextMenuState<FileTreeContextMenuRequest>();
+  const [createEntryRequest, setCreateEntryRequest] = useState<{
+    kind: "file" | "folder";
+    basePath: string;
+    requestId: number;
+  } | null>(null);
+  const [deletingPaths, setDeletingPaths] = useState<string[]>([]);
+  const [contextMenu, setContextMenu] = useState<FileTreeContextMenuRequest | null>(null);
 
-  const selectedEntryPath = fileTreeStore((state) => state.selectedEntryPath);
-  const selectedEntryIsDirectory = selectedEntryPath ? ops.repoFiles.some((p) => p === `${selectedEntryPath}/`) : false;
-  const {
-    pendingFileDeletion,
-    pendingFileDeletionDescriptionKey,
-    isDeletingEntry,
-    handleRequestFileDeletion,
-    handleRequestMultiFileDeletion,
-    handleCancelFileDeletion,
-    handleConfirmFileDeletion,
-    deletionError,
-    clearDeletionError,
-  } = useFileDeletionConfirmation({
-    repoFiles: ops.repoFiles,
-    deleteEntry: ops.onDeleteEntry,
-  });
-  const createEntryBasePath = selectedEntryPath
+  const selectedPath = fileTreeStore((state) => state.selectedPath);
+  const selectedEntryIsDirectory = selectedPath ? ops.repoFiles.some((p) => p === `${selectedPath}/`) : false;
+  const createEntryBasePath = selectedPath
     ? selectedEntryIsDirectory
-      ? selectedEntryPath
-      : selectedEntryPath.split("/").slice(0, -1).join("/")
+      ? selectedPath
+      : selectedPath.split("/").slice(0, -1).join("/")
     : "";
-  const deleteSelectionRequestId = fileTreeStore((state) => state.deleteSelectionRequestId);
-  const undoRequestId = fileTreeStore((state) => state.undoRequestId);
-  const expandedItemsByWorkspaceId = fileTreeStore((state) => state.expandedFileTreeItemsByWorkspaceId);
+  const expandedPaths = fileTreeStore((state) => state.expandedPaths);
   useReveal({ selectedWorkspaceId, revealFileInTree: ops.revealFileInTree });
 
-  const expandedItems = selectedWorkspaceId ? (expandedItemsByWorkspaceId[selectedWorkspaceId] ?? []) : [];
+  const expandedItems = selectedWorkspaceId ? (expandedPaths[selectedWorkspaceId] ?? []) : [];
 
   /** Stores the current workspace's expanded directory list so it can be restored on switch-back. */
   const handleExpandedItemsChange = useCallback(
@@ -69,47 +49,37 @@ export function FileManagerView() {
         return;
       }
 
-      fileTreeStore.getState().setExpandedFileTreeItems(selectedWorkspaceId, items);
+      fileTreeStore.getState().setExpandedPaths(selectedWorkspaceId, items);
     },
     [selectedWorkspaceId],
   );
 
   useEffect(() => {
     return () => {
-      fileTreeStore.getState().setSelectedEntryPath("");
+      fileTreeStore.getState().select("");
     };
   }, []);
 
-  const gitChangesByPath = useGitChanges({
-    selectedWorkspaceId,
-    selectedWorkspaceWorktreePath,
-    isWorkspaceActive: isSelectedWorkspaceActive,
-    gitStatusVersion,
-  });
+  const gitChangesByPath = useChangeKinds(selectedWorkspaceId);
 
   useEffect(() => {
-    if (!ops.fileTreeSelectionRequest?.path) {
+    if (!ops.selectionRequest?.path) {
       return;
     }
 
-    fileTreeStore.getState().setSelectedEntryPath(ops.fileTreeSelectionRequest.path);
-  }, [ops.fileTreeSelectionRequest]);
+    fileTreeStore.getState().select(ops.selectionRequest.path);
+  }, [ops.selectionRequest]);
+
+  const requestFileDeletion = useCallback(async (path: string) => {
+    if (path) setDeletingPaths([path]);
+  }, []);
 
   useSignalHandlers({
-    selectedEntryPath,
-    deleteSelectionRequestId,
-    undoRequestId,
-    canUndoLastEntryOperation: ops.canUndoLastEntryOperation,
-    handleRequestFileDeletion,
-    onUndoLastEntryOperation: ops.onUndoLastEntryOperation,
+    selectedPath,
+    canUndoLastEntryOperation: ops.canUndo,
+    handleRequestFileDeletion: requestFileDeletion,
+    onUndoLastEntryOperation: ops.onUndo,
   });
-
-  const requestFileDeletion = useCallback(
-    async (path: string) => {
-      handleRequestFileDeletion(path);
-    },
-    [handleRequestFileDeletion],
-  );
 
   return (
     <Box
@@ -120,14 +90,18 @@ export function FileManagerView() {
         flexDirection: "column",
       }}
     >
-      <FileOperationStatus operationState={ops.fileOperationState} operationError={ops.fileOperationError} />
+      <FileOperationStatus runningMode={ops.runningMode} error={ops.error} onDismissError={ops.dismissError} />
       <FileTreeToolbar
         onCreate={(kind) =>
-          kind === "file" ? requestCreateFile(createEntryBasePath) : requestCreateFolder(createEntryBasePath)
+          setCreateEntryRequest((previous) => ({
+            kind,
+            basePath: createEntryBasePath,
+            requestId: (previous?.requestId ?? 0) + 1,
+          }))
         }
         onRefresh={() => void ops.onRefresh()}
         onOpenInApp={(appId) => void ops.onOpenInExternalApp({ appId })}
-        onOpenInFileManager={() => void ops.onOpenInFileManager(selectedEntryPath || "")}
+        onOpenInFileManager={() => void ops.onOpenInFileManager(selectedPath || "")}
       />
       <FileTree
         files={ops.repoFiles}
@@ -135,12 +109,12 @@ export function FileManagerView() {
         ignoredPaths={ops.ignoredRepoPaths}
         expandedItems={expandedItems}
         worktreePath={selectedWorkspaceWorktreePath || undefined}
-        selectionRequest={ops.fileTreeSelectionRequest}
+        selectionRequest={ops.selectionRequest}
         createEntryRequest={createEntryRequest}
         onExpandedItemsChange={handleExpandedItemsChange}
         onEnsurePathLoaded={ops.ensurePathLoaded}
         onSelectEntry={({ path, isDirectory, isMultiSelectOperation }) => {
-          fileTreeStore.getState().setSelectedEntryPath(path);
+          fileTreeStore.getState().select(path);
           if (isDirectory || isMultiSelectOperation) {
             return;
           }
@@ -170,26 +144,20 @@ export function FileManagerView() {
         onPasteEntries={ops.onPasteEntries}
         onDropExternalEntries={ops.onDropExternalEntries}
         onMoveEntries={ops.onMoveEntries}
-        canUndoLastEntryOperation={ops.canUndoLastEntryOperation}
-        onUndoLastEntryOperation={ops.onUndoLastEntryOperation}
-        onItemContextMenu={openContextMenu}
+        canUndoLastEntryOperation={ops.canUndo}
+        onUndoLastEntryOperation={ops.onUndo}
+        onItemContextMenu={setContextMenu}
       />
-      <FileMenu
-        request={contextMenu}
-        ops={ops}
-        onDelete={(paths) =>
-          paths.length > 1 ? handleRequestMultiFileDeletion(paths) : handleRequestFileDeletion(paths[0] ?? "")
-        }
-        onClose={closeContextMenu}
-      />
-      <FileDeletionFeedback
-        pendingFileDeletion={pendingFileDeletion}
-        pendingFileDeletionDescriptionKey={pendingFileDeletionDescriptionKey}
-        isDeletingEntry={isDeletingEntry}
-        deletionError={deletionError}
-        onConfirm={() => void handleConfirmFileDeletion()}
-        onCancel={handleCancelFileDeletion}
-        onDismissError={clearDeletionError}
+      <FileMenu request={contextMenu} ops={ops} onDelete={setDeletingPaths} onClose={() => setContextMenu(null)} />
+      <DeleteEntriesDialog
+        paths={deletingPaths}
+        hasDirectory={deletingPaths.some((path) => ops.repoFiles.includes(`${path}/`))}
+        onConfirm={() => {
+          // Closes at once: a slow refresh must not keep the dialog open.
+          setDeletingPaths([]);
+          void ops.onDeleteEntries(deletingPaths);
+        }}
+        onCancel={() => setDeletingPaths([])}
       />
     </Box>
   );

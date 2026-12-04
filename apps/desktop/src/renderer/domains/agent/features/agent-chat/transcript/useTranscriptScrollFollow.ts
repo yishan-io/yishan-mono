@@ -1,6 +1,6 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { TranscriptDisplay } from "../../../chat/transcript/presentation.types";
+import type { TranscriptRow } from "../../../chat/transcript/types";
 
 const BOTTOM_SCROLL_THRESHOLD_PX = 48;
 const MESSAGE_ESTIMATED_HEIGHT_PX = 180;
@@ -13,7 +13,7 @@ const wasPinnedToBottomByTabId = new Map<string, boolean>();
 type UseTranscriptScrollFollowInput = {
   tabId: string;
   isActive: boolean;
-  presentation: TranscriptDisplay;
+  rows: readonly TranscriptRow[];
   renderedItemCount: number;
 };
 
@@ -25,14 +25,13 @@ function isScrolledNearBottom(element: HTMLDivElement): boolean {
 export function useTranscriptScrollFollow({
   tabId,
   isActive,
-  presentation,
+  rows,
   renderedItemCount,
 }: UseTranscriptScrollFollowInput) {
-  const rows = presentation.rows;
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomSentinelRef = useRef<HTMLDivElement>(null);
   const rowIdsRef = useRef<string[]>([]);
-  rowIdsRef.current = rows.map((row) => (row.kind === "turn" ? row.turn.id : row.id));
+  rowIdsRef.current = rows.map((row) => row.id);
   const getVirtualMessageKey = useCallback((index: number) => rowIdsRef.current[index] ?? index, []);
   const virtualizer = useVirtualizer({
     count: rows.length,
@@ -131,7 +130,7 @@ export function useTranscriptScrollFollow({
   }, [isActive, renderedItemCount, scrollToLatestMessage, tabId]);
 
   useEffect(() => {
-    if (presentation.rows.length === 0) {
+    if (rows.length === 0) {
       setIsScrollToBottomVisible(false);
       return;
     }
@@ -152,7 +151,7 @@ export function useTranscriptScrollFollow({
     return () => {
       window.cancelAnimationFrame(frameId);
     };
-  }, [presentation, scrollToLatestMessage, tabId, isActive]);
+  }, [rows, scrollToLatestMessage, tabId, isActive]);
 
   useEffect(() => {
     const previousRenderedItemCount = previousRenderedItemCountRef.current;

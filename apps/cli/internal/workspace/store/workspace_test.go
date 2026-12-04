@@ -168,7 +168,7 @@ func TestWorkspaces_CreateFolder_PersistsName(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create named folder workspace: %v", err)
 	}
-	if folder.Name == nil || *folder.Name != "My Folder" {
+	if folder.Name != "My Folder" {
 		t.Fatalf("expected name persisted on create result, got %#v", folder.Name)
 	}
 
@@ -176,7 +176,7 @@ func TestWorkspaces_CreateFolder_PersistsName(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list folder workspaces: %v", err)
 	}
-	if len(folders) != 1 || folders[0].Name == nil || *folders[0].Name != "My Folder" {
+	if len(folders) != 1 || folders[0].Name != "My Folder" {
 		t.Fatalf("expected named folder workspace scanned back with name, got %#v", folders)
 	}
 }

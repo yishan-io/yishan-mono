@@ -4,13 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocked = vi.hoisted(() => ({ pauseScheduledJob: vi.fn() }));
 
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({ "scheduledJob.pause": mocked.pauseScheduledJob });
 });
 
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
-import { renderWithQueryClient } from "../../../testUtils/renderWithQueryClient";
 import { useIsScheduledJobBusy, useScheduledJobActions } from "./useScheduledJobs";
 
 const initialSessionState = sessionStore.getState();

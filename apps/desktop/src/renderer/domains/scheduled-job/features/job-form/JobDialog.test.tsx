@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { workspaceStore } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -24,8 +24,8 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@renderer/rpc", async () => {
-  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+vi.mock("@renderer/transport/daemon", async () => {
+  const { mockDaemonCalls } = await import("@renderer/transport/daemon/daemonCallMock.testUtils");
   return mockDaemonCalls({
     "scheduledJob.create": mocked.createScheduledJob,
     "scheduledJob.update": mocked.updateScheduledJob,
@@ -77,7 +77,7 @@ describe("JobDialog", () => {
 
   it("submits with the selected project default on this daemon's node", async () => {
     sessionStore.setState({ selectedOrganizationId: "org-1", daemonId: "node-daemon" });
-    workspaceSelectionStore.setState({
+    workspaceStore.setState({
       activeProjectId: "project-2",
     });
     mocked.createScheduledJob.mockResolvedValue({ id: "job-new" });

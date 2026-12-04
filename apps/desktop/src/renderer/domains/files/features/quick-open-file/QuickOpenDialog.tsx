@@ -1,12 +1,12 @@
 import { Box, Dialog, DialogContent, InputAdornment, TextField, Typography } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { useWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { FileResult } from "@renderer/ui/file/FileResult";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BiSearch } from "react-icons/bi";
-import { openWorkspaceFile } from "../../fileSessionFlows";
 import { fileTreeStore } from "../../state/fileTreeStore";
+import { openWorkspaceFile } from "../file-tab/openFile";
 import { useFileSearch } from "./useFileSearch";
 
 type Props = { onClose: () => void };
@@ -14,7 +14,7 @@ type Props = { onClose: () => void };
 /** Finds a workspace file by name and opens it. */
 export function QuickOpenDialog({ onClose }: Props) {
   const { t } = useTranslation();
-  const workspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
+  const workspaceId = workspaceStore((state) => state.activeWorkspaceId);
   const worktreePath = useWorkspace(workspaceId)?.localPath;
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState("");
@@ -30,16 +30,16 @@ export function QuickOpenDialog({ onClose }: Props) {
     const tree = fileTreeStore.getState();
     if (path.endsWith("/")) {
       const directoryPath = path.replace(/\/+$/, "");
-      const expanded = tree.expandedFileTreeItemsByWorkspaceId[workspaceId] ?? [];
+      const expanded = tree.expandedPaths[workspaceId] ?? [];
       if (!expanded.includes(directoryPath)) {
-        tree.setExpandedFileTreeItems(workspaceId, [...expanded, directoryPath]);
+        tree.setExpandedPaths(workspaceId, [...expanded, directoryPath]);
       }
-      tree.setSelectedEntryPath(directoryPath);
+      tree.select(directoryPath);
       return;
     }
     if (!worktreePath) return;
-    openWorkspaceFile({ workspaceId, path, preview: true });
-    tree.setSelectedEntryPath(path);
+    openWorkspaceFile({ workspaceId, path, isPreview: true });
+    tree.select(path);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

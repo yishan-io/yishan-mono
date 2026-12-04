@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { LuPin, LuX } from "react-icons/lu";
 
 type Props = Omit<BoxProps, "onDoubleClick" | "onSelect"> & {
-  tab: { id: string; title: string; pinned: boolean; modified?: boolean; preview?: boolean };
+  tab: { id: string; title: string; pinned: boolean; modified?: boolean; isPreview?: boolean };
   icon?: ReactNode;
   active: boolean;
   /** The pane of the tab is the active one: the active tab gets a primary left edge. */
@@ -119,7 +119,7 @@ export function TabBarItem({
         ) : null}
         <Box
           component="span"
-          style={{ fontStyle: tab.preview ? "italic" : "normal" }}
+          style={{ fontStyle: tab.isPreview ? "italic" : "normal" }}
           sx={{ overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}
         >
           {tab.title || t("tabs.untitled")}

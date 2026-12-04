@@ -1,0 +1,67 @@
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { useVisibleProjects } from "../../../queries/projectLookups";
+import { useWorkspaces } from "../../../queries/workspaceLookups";
+import { workspaceStore } from "../../../state/workspaceStore";
+import { workspaceTone } from "../../../state/workspaceStore";
+import { orderNavigatorWorkspaces } from "../navigatorOrder";
+import { buildTreeRows } from "./buildTreeRows";
+import type { TreeRow, TreeWorkspace } from "./types";
+
+/** Derives the navigator's visible rows from the projects, workspaces and their live state. */
+export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
+  const { t } = useTranslation();
+  // Projects and workspaces arrive in the daemon's stored order.
+  const projects = useVisibleProjects();
+  const workspaces = useWorkspaces() ?? [];
+  const agentStatusByWorkspaceId = workspaceStore((state) => state.agentStatusByWorkspaceId);
+  const unreadToneByWorkspaceId = workspaceStore((state) => state.unreadToneByWorkspaceId);
+
+  const treeWorkspaces: TreeWorkspace[] = useMemo(
+    () =>
+      orderNavigatorWorkspaces(projects, workspaces).map((workspace) => {
+        const { projectId } = workspace;
+        if (workspace.kind === "folder") {
+          // Folder rows render under the dedicated "Local Folders" group.
+          return {
+            id: workspace.id,
+            name: workspace.name,
+            projectId,
+            isLocalFolder: true,
+            lifecycleState: workspace.state,
+            health: workspace.health,
+          };
+        }
+        const runtimeStatus = agentStatusByWorkspaceId[workspace.id] ?? "idle";
+        return {
+          id: workspace.id,
+          name: workspace.name,
+          projectId,
+          kind: workspace.kind === "primary" ? "local" : "managed",
+          runtimeStatus,
+          notificationTone: workspaceTone(runtimeStatus, unreadToneByWorkspaceId[workspace.id]),
+          isCreating: workspace.status === "provisioning",
+          lifecycleState: workspace.state,
+          health: workspace.health,
+        };
+      }),
+    [projects, agentStatusByWorkspaceId, unreadToneByWorkspaceId, workspaces],
+  );
+
+  const localFoldersLabel = t("project.list.localFolders");
+  return useMemo(
+    () =>
+      buildTreeRows({
+        projects: projects.map((project) => ({
+          id: project.id,
+          name: project.name,
+          icon: project.icon,
+          color: project.color,
+        })),
+        workspaces: treeWorkspaces,
+        foldedProjectIds,
+        localFoldersLabel,
+      }),
+    [projects, foldedProjectIds, localFoldersLabel, treeWorkspaces],
+  );
+}

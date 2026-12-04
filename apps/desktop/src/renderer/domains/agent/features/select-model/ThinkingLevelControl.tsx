@@ -2,7 +2,7 @@ import { Box, Button, Menu, MenuItem } from "@mui/material";
 import { type MouseEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuCheck } from "react-icons/lu";
-import { THINKING_LEVELS, type ThinkingLevel } from "../../providers/agentThinkingLevels";
+import { THINKING_LEVELS, type ThinkingLevel } from "./thinkingLevels";
 
 type ThinkingLevelControlProps = {
   thinkingLevel: string;

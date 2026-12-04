@@ -44,8 +44,8 @@ import { KimiIcon } from "./piProviderIcons";
 /**
  * Provider visual metadata (desktop8 Phase 29).
  *
- * Presentation counterpart of the authentication catalog in
- * `../piProviders`: brand icons and official colors keyed by provider id.
+ * Presentation counterpart of the model Domain's provider
+ * catalog: brand icons and official colors keyed by provider id.
  * Model stays framework-free; UI consumes this module.
  *
  * Icons: @lobehub/icons Mono components (24×24 viewBox, `currentColor`) for
@@ -68,8 +68,8 @@ export type PiProviderVisual = {
 export const FALLBACK_PROVIDER_ICON: IconType = LuCloud;
 
 /**
- * Visual metadata by provider id. Keep ids aligned with
- * `PI_PROVIDER_CATALOG` in `../piProviders`.
+ * Visual metadata by provider id. The model Domain tests that its provider
+ * catalog is covered.
  */
 export const PI_PROVIDER_VISUAL_BY_ID: Record<string, PiProviderVisual> = {
   anthropic: { icon: SiAnthropic, brandColor: "191919" },

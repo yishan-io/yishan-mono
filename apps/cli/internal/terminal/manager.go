@@ -9,7 +9,12 @@ import (
 	"time"
 )
 
-const maxSessionOutputBytes = 2 * 1024 * 1024
+// maxHistoryBytes bounds the output a session keeps for views that attach later.
+const maxHistoryBytes = 1024 * 1024
+
+// exitedSessionRetention is how long an exited session stays listed, so a view
+// that is attaching still gets its last output and exit code.
+const exitedSessionRetention = time.Minute
 const portScanActivityWindow = 15 * time.Second
 const portScanHintDebounce = 500 * time.Millisecond
 
@@ -22,7 +27,6 @@ type portsChangedListener func([]DetectedPort)
 
 type Manager struct {
 	mu                   sync.RWMutex
-	nextID               atomic.Uint64
 	nextSubID            atomic.Uint64
 	sessions             map[string]*session
 	portsListenerMu      sync.RWMutex
@@ -37,6 +41,7 @@ type Manager struct {
 	onSessionsChanged    sessionLifecycleListener
 	sessionEnv           func([]string, StartRequest) []string
 	bashRCFile           string
+	exitedRetention      time.Duration
 }
 
 type session struct {
@@ -48,18 +53,25 @@ type session struct {
 	agentKind            atomic.Value // string; the agent running in the session, updated by hook events
 	cmd                  *exec.Cmd
 	pty                  *os.File
-	output               bytes.Buffer
-	outputMu             sync.Mutex
 	running              atomic.Bool
 	exitCode             atomic.Int32
 	startedAt            time.Time
 	exitedAtUnixNano     atomic.Int64
 	lastActivityUnixNano atomic.Int64
-	subsMu               sync.Mutex
-	subs                 map[uint64]chan Event
+	streamMu             sync.Mutex // guards history and subs, so a subscriber misses nothing between them
+	history              bytes.Buffer
+	subs                 map[uint64]*subscriber
 	portHintFn           func()
 	portScanTail         []byte
 	destroyedPublished   atomic.Bool
+}
+
+type subscriber struct {
+	events chan Event
+	// isLagging is set when the stream ended because it was not read fast enough.
+	isLagging atomic.Bool
+	// isCancelled is set when nobody wants the events that are still queued.
+	isCancelled atomic.Bool
 }
 
 // currentAgentKind returns the agent running in the session, or "" when none.
@@ -84,7 +96,11 @@ func (m *Manager) SetAgentKindForTab(tabID, agentKind string) {
 }
 
 func NewManager() *Manager {
-	return &Manager{sessions: make(map[string]*session), portScanHintCh: make(chan struct{}, 1)}
+	return &Manager{
+		sessions:        make(map[string]*session),
+		portScanHintCh:  make(chan struct{}, 1),
+		exitedRetention: exitedSessionRetention,
+	}
 }
 
 // ConfigureSession sets the environment callback and optional Bash rcfile for new terminals.

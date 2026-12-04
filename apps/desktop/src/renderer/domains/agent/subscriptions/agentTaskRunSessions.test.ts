@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
+import { createDaemonEventTestBus } from "@renderer/transport/daemon/events.testUtils";
 import { describe, expect, it, vi } from "vitest";
-import { createDaemonEventTestBus } from "../../../events/daemonEvents.testUtils";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { startAgentTaskRunSessions } from "./agentTaskRunSessions";
 

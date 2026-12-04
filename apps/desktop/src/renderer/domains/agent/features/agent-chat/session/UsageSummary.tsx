@@ -3,21 +3,18 @@ import { useTheme } from "@mui/material/styles";
 import { COLOR_PRIMITIVES, type DesignTokenThemeMode } from "@yishan-io/design-tokens/v1";
 import { type MouseEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { AgentMessage } from "../../../../../domains/agent/chat/agentChatTypes";
+import type { AgentMessage } from "../../../chat/types";
 import {
   type AgentChatUsageSummary,
   buildAgentChatUsageSummary,
   getAgentChatBilledTokenTotal,
   roundContextPercent,
-} from "../../../../../domains/agent/chat/agentChatUsageSummary";
-import { agentChatStore } from "../../../../../domains/agent/state/agentChatStore";
-import {
-  type AgentChatUsageLedger,
-  getAgentChatUsageLedgerTotal,
-} from "../../../../../domains/agent/state/agentChatUsageLedger";
+} from "../../../chat/usageSummary";
+import { agentChatStore } from "../../../state/agentChatStore";
+import { type AgentChatUsageLedger, getAgentChatUsageLedgerTotal } from "../../../state/agentChatUsageLedger";
 import { TokenBar } from "./TokenBar";
 import { UsageDetails } from "./UsageDetails";
-import { formatDetailedTokenCount } from "./usageFormatting";
+import { formatTokenCount } from "./formatTokenCount";
 
 const EMPTY_MESSAGES: AgentMessage[] = [];
 const CONTEXT_PROGRESS_SIZE_PX = 16;
@@ -42,7 +39,7 @@ export function getUsageSummaryColor(contextPercent: number, themeMode: DesignTo
 }
 
 /** Combines retained authoritative parent billing with live parent deltas and completed child usage. */
-export function composeAgentChatUsageSummary(
+function composeAgentChatUsageSummary(
   usageSummary: AgentChatUsageSummary,
   usageLedger: AgentChatUsageLedger,
 ): AgentChatUsageSummary {
@@ -94,8 +91,8 @@ export function UsageSummary({ tabId, compactDisabled = true, onCompact }: Props
   const isContextUsageUnknown = contextUsage?.tokens === null;
   const contextDisplayPercent =
     isContextUsageUnknown || !Number.isFinite(contextPercent) ? 0 : Math.min(100, Math.max(0, contextPercent));
-  const contextTokensLabel = formatDetailedTokenCount(contextTokens);
-  const contextWindowLabel = formatDetailedTokenCount(contextWindow);
+  const contextTokensLabel = formatTokenCount(contextTokens);
+  const contextWindowLabel = formatTokenCount(contextWindow);
   const contextTooltipLabel = isContextUsageUnknown
     ? `? / ${contextWindowLabel} (?)`
     : `${contextTokensLabel} / ${contextWindowLabel} (${contextPercent}%)`;

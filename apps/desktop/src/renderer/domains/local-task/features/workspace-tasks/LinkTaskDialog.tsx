@@ -13,9 +13,10 @@ import type { Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
-import { useLinkLocalTaskWorkspace } from "../../hooks/useLocalTaskMutations";
 import { useLocalTaskLinkCandidates } from "../../hooks/useWorkspaceLocalTasks";
+import { linkLocalTaskWorkspace } from "../../mutations/taskMutations";
 
 const NO_TASKS: Task[] = [];
 
@@ -27,7 +28,7 @@ type Props = {
 
 /** Links an existing, not-currently-linked Local Task to the selected workspace. */
 export function LinkTaskDialog({ open, workspaceId, onClose }: Props) {
-  const { mutateAsync: linkLocalTaskWorkspace } = useLinkLocalTaskWorkspace();
+  const { mutateAsync: linkWorkspace } = useLocalTaskMutation(linkLocalTaskWorkspace);
   const { t } = useTranslation();
   const { isMutationLoading } = useLocalTaskMutationState();
   const candidatesQuery = useLocalTaskLinkCandidates(workspaceId, open);
@@ -67,7 +68,7 @@ export function LinkTaskDialog({ open, workspaceId, onClose }: Props) {
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      await linkLocalTaskWorkspace({ taskId: task.id, workspaceId });
+      await linkWorkspace({ taskId: task.id, workspaceId });
       resetAndClose();
     } catch (error) {
       setSubmitError(getErrorMessage(error));
@@ -75,7 +76,7 @@ export function LinkTaskDialog({ open, workspaceId, onClose }: Props) {
       submissionLockRef.current = false;
       setIsSubmitting(false);
     }
-  }, [busy, linkLocalTaskWorkspace, resetAndClose, task, workspaceId]);
+  }, [busy, linkWorkspace, resetAndClose, task, workspaceId]);
 
   return (
     <FormDialog

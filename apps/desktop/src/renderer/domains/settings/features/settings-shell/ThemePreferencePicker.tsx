@@ -1,5 +1,10 @@
 import { Box, Typography } from "@mui/material";
-import { type AppThemePreference, useThemePreference } from "@renderer/domains/preferences";
+import {
+  type AppThemePreference,
+  themePreference,
+  updatePreference,
+  useThemePreference,
+} from "@renderer/domains/preferences";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { ThemePreviewSurface } from "@renderer/ui/settings/ThemePreviewSurface";
 import { THEME_CARD_LAYOUT } from "@renderer/ui/settings/themePreviewPalette";
@@ -17,7 +22,7 @@ type ThemeOption = {
  */
 export function ThemePreferencePicker() {
   const { t } = useTranslation();
-  const { themePreference, setThemePreference } = useThemePreference();
+  const { themePreference: selected } = useThemePreference();
   const options: ThemeOption[] = [
     { preference: "light", label: t("settings.appearance.theme.options.light"), previewMode: "light" },
     { preference: "dark", label: t("settings.appearance.theme.options.dark"), previewMode: "dark" },
@@ -40,7 +45,7 @@ export function ThemePreferencePicker() {
         }}
       >
         {options.map((option) => {
-          const isSelected = themePreference === option.preference;
+          const isSelected = selected === option.preference;
 
           return (
             <Box
@@ -51,7 +56,7 @@ export function ThemePreferencePicker() {
               aria-pressed={isSelected}
               data-testid={`settings-theme-option-${option.preference}`}
               onClick={() => {
-                setThemePreference(option.preference);
+                void updatePreference(themePreference, { theme: option.preference });
               }}
               sx={{
                 width: THEME_CARD_LAYOUT.width,

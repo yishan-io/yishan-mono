@@ -3,7 +3,7 @@ import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { LuCircleHelp } from "react-icons/lu";
-import { projectPath } from "../../projectRules";
+import { projectPrimaryWorkspace } from "../../queries/projectLookups";
 import { ColorField } from "./ColorField";
 import { IconField } from "./IconField";
 import { PathField } from "./PathField";
@@ -12,7 +12,7 @@ import { TaskPrefixField } from "./TaskPrefixField";
 import type { ConfigDraft } from "./useConfigDraft";
 
 type Props = {
-  project?: ProjectWithWorkspaces;
+  project: ProjectWithWorkspaces;
   draft: ConfigDraft;
   setDraft: Dispatch<SetStateAction<ConfigDraft>>;
   isSaving: boolean;
@@ -39,17 +39,14 @@ export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
           placeholder="-"
         />
       </Box>
-      <ReadOnlyField label={t("project.config.gitUrl")} value={project?.repoUrl ?? ""} />
-      <ReadOnlyField label={t("project.config.repoKey")} value={project?.repoKey ?? project?.id ?? ""} />
-      {project ? (
-        <TaskPrefixField projectId={project.id} taskPrefix={project.taskPrefix ?? null} disabled={isSaving} />
-      ) : null}
+      <ReadOnlyField label={t("project.config.gitUrl")} value={project.repoUrl ?? ""} />
+      <ReadOnlyField label={t("project.config.repoKey")} value={project.repoKey ?? project.id ?? ""} />
+      <TaskPrefixField projectId={project.id} taskPrefix={project.taskPrefix ?? null} disabled={isSaving} />
       <PathField
-        kind="local"
         draft={draft}
         isSaving={isSaving}
         setDraft={setDraft}
-        savedPath={project ? projectPath(project).trim() : ""}
+        savedPath={projectPrimaryWorkspace(project)?.localPath ?? ""}
       />
       <Box>
         <Stack
@@ -96,7 +93,6 @@ export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
           {t("project.config.contextScope")}
         </Typography>
       </Box>
-      <PathField kind="worktree" draft={draft} isSaving={isSaving} setDraft={setDraft} />
       <Stack direction="row" spacing={2}>
         <IconField
           icon={draft.icon}

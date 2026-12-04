@@ -4,7 +4,7 @@ import type { BrowserHistoryGroup } from "@shared/contracts/desktopBridge/browse
 import { type KeyboardEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuLock, LuLockOpen } from "react-icons/lu";
-import { normalizeUrl } from "../../normalizeUrl";
+import { normalizeUrl } from "./normalizeUrl";
 
 /** Keeps the history list up long enough for a click on it to land. */
 const BLUR_DELAY_MS = 150;

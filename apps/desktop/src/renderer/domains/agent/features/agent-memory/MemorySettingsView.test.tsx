@@ -1,8 +1,9 @@
-import { mockDaemonCalls } from "@renderer/rpc/daemonCallMock.testUtils";
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
 
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemorySettingsView } from "./MemorySettingsView";
 
@@ -39,7 +40,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@renderer/rpc", () =>
+vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
     "memory.getConfig": mocked.getConfig,
     "memory.updateConfig": mocked.updateConfig,
@@ -72,7 +73,7 @@ describe("MemorySettingsView", () => {
   });
 
   it("uses the popup picker and always loads Pi models", async () => {
-    render(<MemorySettingsView />);
+    renderWithQueryClient(<MemorySettingsView />);
 
     await waitFor(() => {
       expect(mocked.listModels).toHaveBeenCalledWith({ agentKind: "pi" });
@@ -81,7 +82,7 @@ describe("MemorySettingsView", () => {
     expect(screen.queryByText("settings.memory.summarizer.agentKind.label")).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
 
-    const trigger = screen.getByRole("button", {
+    const trigger = await screen.findByRole("button", {
       name: "settings.memory.summarizer.model.defaultOption",
     });
     expect(trigger).toBeTruthy();
@@ -95,7 +96,7 @@ describe("MemorySettingsView", () => {
   });
 
   it("shows provider-stripped model names in the popup and persists the selected Pi model", async () => {
-    render(<MemorySettingsView />);
+    renderWithQueryClient(<MemorySettingsView />);
 
     const trigger = await screen.findByRole("button", {
       name: "settings.memory.summarizer.model.defaultOption",
@@ -119,15 +120,26 @@ describe("MemorySettingsView", () => {
   });
 
   it("shows model fetch errors in the settings UI", async () => {
-    mocked.listModels.mockRejectedValueOnce(new Error("pi model fetch failed"));
+    mocked.listModels.mockRejectedValue(new Error("pi model fetch failed"));
 
-    render(<MemorySettingsView />);
+    renderWithQueryClient(<MemorySettingsView />);
 
     expect(await screen.findByText("pi model fetch failed")).toBeTruthy();
   });
 
+  it("goes back to the saved value when a change could not be saved", async () => {
+    mocked.updateConfig.mockRejectedValueOnce(new Error("disk full"));
+    renderWithQueryClient(<MemorySettingsView />);
+    await screen.findByText("settings.memory.summarizer.title");
+
+    fireEvent.click(screen.getByRole("switch"));
+
+    expect(await screen.findByText("disk full")).toBeTruthy();
+    expect(screen.getByText("settings.memory.summarizer.title")).toBeTruthy();
+  });
+
   it("does not show a separate refresh button", () => {
-    render(<MemorySettingsView />);
+    renderWithQueryClient(<MemorySettingsView />);
 
     expect(screen.queryByRole("button", { name: "settings.memory.summarizer.model.refresh" })).toBeNull();
   });

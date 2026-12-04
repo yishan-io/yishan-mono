@@ -1,37 +1,35 @@
-import { rendererQueryClient } from "@renderer/queryClient";
+import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { resolveNavigationSelection } from "../navigationSelection";
-import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
-import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
-import { getWorkspaces, isWorkspaceListLoaded } from "../state/workspaceLookups";
-import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { getProjects, getVisibleProjectIds } from "../queries/projectLookups";
+import { getWorkspaces, isWorkspaceListLoaded } from "../queries/workspaceLookups";
+import { workspaceStore } from "../state/workspaceStore";
 
-/** Keeps the navigation selection on a project and workspace that are still shown. */
-function reconcileNavigationSelection(projects: ProjectWithWorkspaces[], workspaces: WorkspaceRecord[]): void {
-  const navigation = workspaceSelectionStore.getState();
-  const selection = resolveNavigationSelection({
-    projects,
-    workspaces,
-    visibleProjectIds: getVisibleProjectIds(),
-    previousSelectedProjectId: navigation.activeProjectId,
-    previousSelectedWorkspaceId: navigation.activeWorkspaceId,
-  });
-
-  if (selection.selectedProjectId !== navigation.activeProjectId) {
-    navigation.setActiveProjectId(selection.selectedProjectId);
+/**
+ * Keeps the selected workspace (or local folder) or project while it is shown;
+ * otherwise selects the first shown project that has a workspace. A folder is
+ * kept but never chosen.
+ */
+function reconcileSelection(workspaces: WorkspaceRecord[]): void {
+  const { activeProjectId, activeWorkspaceId, setSelection } = workspaceStore.getState();
+  const visibleIds = getVisibleProjectIds();
+  const shown = workspaces.filter((workspace) => visibleIds.includes(workspace.projectId));
+  const selected = workspaces.find((workspace) => workspace.id === activeWorkspaceId);
+  if (selected && (selected.kind === "folder" || shown.includes(selected))) {
+    setSelection({ projectId: selected.projectId, workspaceId: selected.id });
+    return;
   }
 
-  if (selection.selectedWorkspaceId !== navigation.activeWorkspaceId) {
-    navigation.setActiveWorkspaceId(selection.selectedWorkspaceId);
-  }
+  const isProjectShown = visibleIds.includes(activeProjectId);
+  const projectId = isProjectShown ? activeProjectId : (shown[0]?.projectId ?? visibleIds[0] ?? "");
+  const workspaceId = shown.find((workspace) => workspace.projectId === projectId)?.id ?? "";
+  setSelection({ projectId, workspaceId });
 }
 
 /**
  * Follows the loaded workspace list, whatever changed it (a refetch, a close,
- * a deletion, a daemon event): the navigation selection moves off projects
- * and workspaces that are no longer shown, and the create progress of
- * workspaces that are now ready is cleared. Nothing runs until the list is
- * loaded, so tabs restored at start survive until the first load.
+ * a deletion, a daemon event): the selection moves off projects and
+ * workspaces that are no longer shown. Nothing runs until the list is loaded,
+ * so tabs restored at start survive until the first load.
  */
 export function startWorkspaceListSync(): () => void {
   // A list already loaded is the baseline; at app start nothing is loaded yet.
@@ -41,13 +39,9 @@ export function startWorkspaceListSync(): () => void {
     if (!isWorkspaceListLoaded()) return;
     const workspaces = getWorkspaces();
     const projects = getProjects();
-    const workspacesChanged = workspaces !== previous;
-    if (!workspacesChanged && projects === previousProjects) return;
+    if (workspaces === previous && projects === previousProjects) return;
     previous = workspaces;
     previousProjects = projects;
-    // Select a replacement before removing the tabs of a closed workspace.
-    reconcileNavigationSelection(projects, workspaces);
-    if (!workspacesChanged) return;
-    workspaceCreateProgressStore.getState().reconcileHydratedWorkspaceCreateProgress(workspaces);
+    reconcileSelection(workspaces);
   });
 }

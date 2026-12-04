@@ -1,13 +1,14 @@
+import { updatePreference, useDisplayPreference } from "@renderer/domains/preferences";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { type AgentModel, isAgentSessionBusy } from "../../../chat/agentChatTypes";
-import { restartAgentSessionForProvider } from "../../../commands/agentChatCommands";
+import { type AgentModel, isAgentSessionBusy } from "../../../chat/types";
+import { chatPreference } from "../../../queries/chatPreference";
 import { fetchAgentModels } from "../../../runtime/agentSessionRuntime";
+import { setAgentModel, setAgentThinkingLevel } from "../../../runtime/piCommands";
+import { restartAgentSessionForProvider } from "../../../runtime/startAgentSession";
 import { agentChatStore } from "../../../state/agentChatStore";
-import { agentSettingsStore } from "../../../state/agentSettingsStore";
-import { setAgentModel, setAgentThinkingLevel } from "../../../subscriptions/agentChatPiEventShared";
-import { ProviderCredentialDialog } from "../../provider-credentials/ProviderCredentialDialog";
+import { ProviderCredentialDialog } from "../../providers/ProviderCredentialDialog";
 import { AgentModelSelector } from "../../select-model/AgentModelSelector";
 
 const NO_MODELS: AgentModel[] = [];
@@ -21,7 +22,7 @@ type Props = {
 /** Picks the model and thinking level of one chat session, and adds providers. */
 export function SessionModelSelector({ tabId, workspaceId, cwd }: Props) {
   const [isAddingProvider, setIsAddingProvider] = useState(false);
-  const defaultModel = agentSettingsStore((state) => state.defaultModel);
+  const { defaultModel } = useDisplayPreference(chatPreference);
   const { sessionId, sessionState, models, currentModel, thinkingLevel } = agentChatStore(
     useShallow((state) => {
       const session = state.sessionsByTabId[tabId];
@@ -70,15 +71,12 @@ export function SessionModelSelector({ tabId, workspaceId, cwd }: Props) {
           }}
           onAddProvider={() => setIsAddingProvider(true)}
           defaultModel={defaultModel}
-          onSetDefaultModel={agentSettingsStore.getState().setDefaultModel}
+          onSetDefaultModel={(model) => void updatePreference(chatPreference, { defaultModel: model })}
         />
       ) : null}
-      <ProviderCredentialDialog
-        open={isAddingProvider}
-        mode="add"
-        onClose={() => setIsAddingProvider(false)}
-        onSaved={handleProviderSaved}
-      />
+      {isAddingProvider ? (
+        <ProviderCredentialDialog mode="add" onClose={() => setIsAddingProvider(false)} onSaved={handleProviderSaved} />
+      ) : null}
     </>
   );
 }

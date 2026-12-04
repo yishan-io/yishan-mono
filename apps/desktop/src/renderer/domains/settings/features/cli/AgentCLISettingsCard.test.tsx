@@ -6,11 +6,6 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AgentCLISettingsCard } from "./AgentCLISettingsCard";
 
-vi.mock("@renderer/domains/agent", () => ({
-  AGENT_KINDS_WITH_DEDICATED_SETTINGS_SECTION: new Set(["pi"]),
-  AGENT_KINDS: ["opencode", "pi"],
-}));
-
 vi.mock("@renderer/ui/agent/AgentIcon", () => ({
   AgentIcon: () => <span data-testid="agent-icon" />,
 }));

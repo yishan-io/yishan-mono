@@ -1,19 +1,16 @@
 import { getMonacoThemeName, resolveCodeTheme } from "@renderer/ui/codeThemes";
-import { editorSettingsStore } from "../state/editorSettingsStore";
+import { editorPreference } from "../queries/editorPreference";
+import { useDisplayPreference } from "./usePreference";
 import { useThemePreference } from "./useThemePreference";
 
-/**
- * Returns the resolved code theme palette, Monaco theme name, and mode
- * based on the user's code theme family preference and the current app
- * theme mode (from the shared AppThemePreferenceProvider).
- */
+/** The code colors, Monaco theme and mode of the picked code theme in the current app theme. */
 export function useCodeTheme() {
   const { themeMode } = useThemePreference();
-  const codeThemePreference = editorSettingsStore((s) => s.codeThemePreference);
+  const { codeTheme } = useDisplayPreference(editorPreference);
 
   return {
-    palette: resolveCodeTheme(codeThemePreference, themeMode),
-    themeName: getMonacoThemeName(codeThemePreference, themeMode),
+    palette: resolveCodeTheme(codeTheme, themeMode),
+    themeName: getMonacoThemeName(codeTheme, themeMode),
     mode: themeMode,
   };
 }

@@ -1,7 +1,7 @@
-import { subscribeDaemonConnectionStatus } from "@renderer/events";
+import { daemonClient } from "@renderer/transport/daemon";
 import { useEffect } from "react";
-import { startAgentChatSession } from "../../../commands/agentChatCommands";
 import { recoverAgentSessionAfterReconnect } from "../../../runtime/agentSessionRuntime";
+import { startAgentChatSession } from "../../../runtime/startAgentSession";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 
@@ -19,7 +19,7 @@ export function useSessionLifecycle(sessionId: string): void {
     let hasObservedConnectedState = false;
     let shouldReattach = false;
 
-    return subscribeDaemonConnectionStatus((status) => {
+    return daemonClient.subscribeConnectionStatus((status) => {
       if (status === "disconnected") {
         shouldReattach = true;
       } else if (status === "connected") {

@@ -1,20 +1,8 @@
 import { Box } from "@mui/material";
-import type { SearchAddon } from "@xterm/addon-search";
-import type { Terminal } from "@xterm/xterm";
-import { useTranslation } from "react-i18next";
-import "@xterm/xterm/css/xterm.css";
 import { useTabs } from "@renderer/app/contracts/tabs";
-import { useWorkspace } from "@renderer/domains/workspace";
 import { memo, useEffect, useRef } from "react";
-import {
-  attachTerminalRuntime,
-  detachTerminalRuntime,
-  ensureTerminalRuntime,
-  getTerminalRuntime,
-  requestTerminalRuntimeFocus,
-} from "../../runtime/terminalRuntimeRegistry";
-import { initTerminalSessionLifecycle } from "../../runtime/terminalSessionService";
-import { terminalFocusStore } from "../../state/terminalFocusStore";
+import { useTranslation } from "react-i18next";
+import { getTerminal, openTerminal } from "../../runtime/terminals";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalSearchPanel } from "./TerminalSearchPanel";
 import { useTerminalFileDrop } from "./useTerminalFileDrop";
@@ -26,117 +14,40 @@ type TerminalViewProps = {
   tabId: string;
 };
 
-/**
- * Thin React adapter for a registry-managed terminal runtime.
- *
- * This component does NOT own the xterm Terminal instance. Instead it:
- * 1. Ensures a runtime entry exists in the registry (idempotent).
- * 2. Attaches the runtime's host element to a visible placeholder on mount.
- * 3. Detaches on unmount (terminal stays alive in offscreen parking area).
- * 4. Manages UI-only concerns: search panel, drag/drop overlay, focus, keyboard shortcuts.
- */
+/** Shows a session's terminal, which outlives this view, and adds search and file drop. */
 export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewProps) {
   const { t } = useTranslation();
-  const session = terminalSessionStore((state) => state.sessions[tabId]);
-  const worktreePath = useWorkspace(session?.workspaceId)?.localPath;
-  // Seeds a runtime that does not exist yet; the session keeps the live values.
-  const tabData = {
-    workspaceId: session?.workspaceId ?? "",
-    worktreePath,
-    paneId: session?.paneId,
-    launchCommand: session?.launchCommand,
-    agentKind: session?.agentKind,
-  };
-
   useViewedWhileFocused(tabId);
-  const { select: selectTab } = useTabs();
-  const tabFocus = useTabs().focus;
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const placeholderRef = useRef<HTMLDivElement | null>(null);
+  const { select: selectTab, focus: tabFocus } = useTabs();
+  const hostRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const hasPendingAutoFocus = terminalFocusStore((state) => Boolean(state.pendingTabIds[tabId]));
 
-  // Stable refs that point into the registry entry — these survive remount.
-  const xtermRef = useRef<Terminal | null>(null);
-  const searchAddonRef = useRef<SearchAddon | null>(null);
-  const sessionIdRef = useRef<string | null>(null);
-
-  // Sync refs from registry on every render (cheap, no allocation).
-  const entry = getTerminalRuntime(tabId);
-  if (entry) {
-    xtermRef.current = entry.terminal;
-    searchAddonRef.current = entry.searchAddon;
-    sessionIdRef.current = entry.sessionId;
-  }
-
-  // ─── Attach/Detach Lifecycle ────────────────────────────────────────────────
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: attach once per tab; tabData only seeds a runtime that does not exist yet, so its changes must not detach and re-attach the terminal.
   useEffect(() => {
-    const placeholder = placeholderRef.current;
-    if (!placeholder) {
-      return;
-    }
+    const container = hostRef.current;
+    if (!container) return;
 
-    // Ensure runtime exists and session lifecycle is initialized.
-    const runtime = ensureTerminalRuntime(tabId, tabData);
-    initTerminalSessionLifecycle(tabId, tabData);
-
-    // Sync refs after ensure (in case this is the first render).
-    xtermRef.current = runtime.terminal;
-    searchAddonRef.current = runtime.searchAddon;
-    sessionIdRef.current = runtime.sessionId;
-
-    // Attach the terminal host to overlay this placeholder.
-    attachTerminalRuntime(tabId, placeholder);
-
-    return () => {
-      detachTerminalRuntime(tabId, placeholder);
-    };
+    const { screen } = openTerminal(tabId, container);
+    screen.show(container);
+    return () => screen.hide(container);
   }, [tabId]);
 
-  // A terminal tab that was just revealed asks for focus: the request waits in the focus store until the view is attached.
+  // A terminal tab that was just revealed takes focus; the request waits until this view is mounted.
   useEffect(() => {
     const apply = (requestedTabId: string, request: { target: string }) => {
       if (requestedTabId !== tabId || request.target !== "terminal") return;
       tabFocus.consume(tabId);
-      terminalFocusStore.getState().requestFocus(tabId);
+      getTerminal(tabId)?.screen.focus();
     };
     const pending = tabFocus.get(tabId);
     if (pending) apply(tabId, pending);
     return tabFocus.subscribe(apply);
   }, [tabFocus, tabId]);
 
-  useEffect(() => {
-    if (hasPendingAutoFocus && terminalFocusStore.getState().consumeFocus(tabId)) {
-      requestTerminalRuntimeFocus(tabId);
-    }
-  }, [hasPendingAutoFocus, tabId]);
-
-  useEffect(() => {
-    const hostElement = getTerminalRuntime(tabId)?.hostElement;
-    if (!hostElement) {
-      return;
-    }
-
-    const handleMouseDown = () => {
-      selectTab(tabId);
-    };
-
-    hostElement.addEventListener("mousedown", handleMouseDown);
-    return () => {
-      hostElement.removeEventListener("mousedown", handleMouseDown);
-    };
-  }, [selectTab, tabId]);
-
   useTerminalWakeRecovery(tabId);
 
-  // ─── Search ─────────────────────────────────────────────────────────────────
-
   const searchState = useTerminalSearchState({
+    tabId,
     searchInputRef,
-    xtermRef,
-    searchAddonRef,
   });
   const {
     isSearchOpen: isSearchPanelOpen,
@@ -146,19 +57,12 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
     closeSearchPanel,
   } = searchState;
 
-  // ─── File Drop ──────────────────────────────────────────────────────────────
-
-  const { isFileDragOver } = useTerminalFileDrop({
-    tabId,
-    xtermRef,
-    sessionIdRef,
-  });
-
-  // ─── Render ─────────────────────────────────────────────────────────────────
+  const { isFileDragOver, dropHandlers } = useTerminalFileDrop(tabId);
 
   return (
     <Box
-      ref={containerRef}
+      onMouseDown={() => selectTab(tabId)}
+      {...dropHandlers}
       sx={{
         flex: 1,
         minHeight: 0,
@@ -205,7 +109,6 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
       ) : null}
       {isSearchPanelOpen ? (
         <TerminalSearchPanel
-          anchorRef={containerRef}
           inputRef={searchInputRef}
           query={terminalSearchQuery}
           onQueryChange={setTerminalSearchQuery}
@@ -218,15 +121,7 @@ export const TerminalView = memo(function TerminalView({ tabId }: TerminalViewPr
           onClose={closeSearchPanel}
         />
       ) : null}
-      <Box
-        ref={placeholderRef}
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          overflow: "hidden",
-          pointerEvents: "none",
-        }}
-      />
+      <Box ref={hostRef} sx={{ flex: 1, minHeight: 0, position: "relative", overflow: "hidden" }} />
     </Box>
   );
 });

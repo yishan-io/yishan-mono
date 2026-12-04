@@ -1,11 +1,10 @@
 import type { AskUserAnswer } from "@renderer/ui/agent/tool-cards/AskUserToolCard";
-import type { ResultDisplay } from "../../../chat/transcript/presentation.types";
+import type { ResultDisplay } from "../../../chat/transcript/types";
+import { getString } from "./toolCall";
 
 /** Reads the question and the answer so far of an ask_user call. */
 export function parseAskUserCall(args: Readonly<Record<string, unknown>>, result: ResultDisplay | null) {
-  const question = [result?.details?.question, args.question].find(
-    (value): value is string => typeof value === "string",
-  );
+  const question = getString(result?.details, "question") ?? getString(args, "question");
 
   return { question: question ?? "ask_user", answer: parseAnswer(result?.details) };
 }

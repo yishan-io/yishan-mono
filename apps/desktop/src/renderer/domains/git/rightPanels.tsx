@@ -1,22 +1,22 @@
-import type { RightPanelDefinition } from "@renderer/app/contracts/rightPanels";
+import type { RightPanel } from "@renderer/app/contracts/rightPanels";
 import { LuGitBranch, LuGitPullRequest } from "react-icons/lu";
 import { ChangesTabView } from "./features/changes-tab/ChangesTabView";
 import { PullRequestTabView } from "./features/pull-request-tab/PullRequestTabView";
-import { gitProjectionStore } from "./state/gitProjectionStore";
+import { useChangeTotals } from "./features/workspace-change-totals/WorkspaceChangeTotals";
 
 /** The workspace's uncommitted changes; the icon shows how many files changed. */
-export const changesRightPanel: RightPanelDefinition = {
+export const changesRightPanel: RightPanel = {
   id: "changes",
   labelKey: "files.changes",
   icon: LuGitBranch,
   requiresGit: true,
   shortcutId: "activate-changes-pane",
-  useBadgeCount: (workspaceId) => gitProjectionStore((state) => state.gitChangesCountByWorkspaceId[workspaceId] ?? 0),
+  useBadgeCount: (workspaceId) => useChangeTotals(workspaceId).files,
   render: () => <ChangesTabView />,
 };
 
 /** The workspace branch's pull request. */
-export const pullRequestRightPanel: RightPanelDefinition = {
+export const pullRequestRightPanel: RightPanel = {
   id: "pr",
   labelKey: "workspace.pr.tab",
   icon: LuGitPullRequest,

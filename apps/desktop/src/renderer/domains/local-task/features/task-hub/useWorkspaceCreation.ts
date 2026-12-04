@@ -1,8 +1,11 @@
-import { projectPath, supportsGitFeatures } from "@renderer/domains/workspace";
+import { projectPrimaryWorkspace } from "@renderer/domains/workspace";
+import { i18n } from "@renderer/i18n";
+import { showToast } from "@renderer/toast/toastStore";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import type { Task } from "@shared/contracts/generated/daemon";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createWorkspaceForLocalTask } from "../../commands/localTaskWorkspaceCommands";
+import { createWorkspaceForLocalTask } from "./createWorkspaceForLocalTask";
 
 type TaskHubWorkspaceCreation = {
   creatingTaskIds: ReadonlySet<string>;
@@ -23,10 +26,15 @@ export function useWorkspaceCreation(tasks: Task[], projects: ProjectWithWorkspa
   const handleCreateWorkspace = useCallback(async (task: Task) => {
     setCreatingTaskIds((taskIds) => new Set(taskIds).add(task.id));
     try {
-      const workspaceId = await createWorkspaceForLocalTask(task);
-      if (workspaceId !== undefined) return;
-    } catch {
-      // The launch was rejected before the daemon accepted it, so permit retry.
+      // Accepted: the task stays busy until it is listed with an active workspace.
+      await createWorkspaceForLocalTask(task);
+      return;
+    } catch (error) {
+      showToast({
+        severity: "error",
+        title: i18n.t("workspace.notice.createFailed"),
+        message: getErrorMessage(error),
+      });
     }
     setCreatingTaskIds((taskIds) => {
       const pendingTaskIds = new Set(taskIds);
@@ -41,10 +49,7 @@ export function useWorkspaceCreation(tasks: Task[], projects: ProjectWithWorkspa
         if (!task.projectId || !task.key) return task.projectId ? [task.id] : [];
         const project = projectsById.get(task.projectId);
         if (!project) return [task.id];
-        const canStartWorkspace =
-          supportsGitFeatures(project.sourceType) &&
-          Boolean(project.repoKey?.trim() || project.id) &&
-          Boolean(projectPath(project));
+        const canStartWorkspace = Boolean(projectPrimaryWorkspace(project));
         return canStartWorkspace ? [] : [task.id];
       }),
     );

@@ -9,6 +9,7 @@ import (
 func ProvisioningRow(registration workspace.Registration) workspace.Record {
 	return workspace.Record{
 		ID:             registration.ID,
+		Name:           registration.Name,
 		OrganizationID: registration.OrganizationID,
 		ProjectID:      registration.ProjectID,
 		NodeID:         registration.NodeID,

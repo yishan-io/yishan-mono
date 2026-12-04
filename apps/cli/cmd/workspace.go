@@ -74,9 +74,10 @@ Examples:
 }
 
 var workspaceCloseCmd = &cobra.Command{
-	Use:     "close",
-	Short:   "Close project workspace",
-	Long:    `Close a workspace, stopping any associated processes and removing its worktree.`,
+	Use:   "close",
+	Short: "Close project workspace",
+	Long: `Close a workspace. The daemon stops its processes, runs the project's post script and removes
+the worktree in the background.`,
 	Example: `  yishan workspace close --project-id <id> --workspace-id <id>`,
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		orgID, projectID, workspaceID, err := workspaceRefFlags(cmd)
@@ -91,7 +92,7 @@ var workspaceCloseCmd = &cobra.Command{
 			return err
 		}
 		var response any
-		params := map[string]any{"workspaceId": workspaceID, "organizationId": orgID, "projectId": projectID}
+		params := map[string]any{"workspaceId": workspaceID}
 		if err := client.Call(cmd.Context(), "workspace.close", params, &response); err != nil {
 			return fmt.Errorf("failed to close workspace: %w", err)
 		}

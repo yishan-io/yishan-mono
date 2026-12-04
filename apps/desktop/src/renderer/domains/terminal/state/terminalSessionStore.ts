@@ -22,19 +22,19 @@ export type TerminalSession = {
   launchCommand?: string;
   agentKind?: string;
   /** Select the tab when it appears (a session the user just opened, or one started elsewhere). */
-  reveal?: boolean;
+  shouldSelect?: boolean;
 };
 
 export const DEFAULT_TERMINAL_TITLE = "Terminal";
 
-export type OpenTerminalInput = {
+type OpenTerminalInput = {
   workspaceId: string;
   title?: string;
   launchCommand?: string;
   agentKind?: string;
 };
 
-export type TerminalSessionState = {
+type TerminalSessionState = {
   sessions: Record<string, TerminalSession>;
   /** Sessions whose view is on screen in a focused window (notifications stay quiet for them). */
   viewedSessionIds: Record<string, true>;
@@ -60,7 +60,7 @@ export const terminalSessionStore = create<TerminalSessionState>()(
           title: input.title?.trim() || DEFAULT_TERMINAL_TITLE,
           launchCommand: input.launchCommand,
           agentKind: input.agentKind,
-          reveal: true,
+          shouldSelect: true,
         };
       });
       return id;

@@ -1,6 +1,6 @@
 import { Alert, Box, Button, CircularProgress, Paper, Typography } from "@mui/material";
 
-import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
+import { useSidePanes } from "@renderer/app/contracts/sidePanes";
 import { useQueryScope } from "@renderer/domains/session";
 import { useProjects } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
@@ -38,7 +38,7 @@ const panelSx = {
 
 export function OverviewView({ onClose }: OverviewViewProps = {}) {
   const { t } = useTranslation();
-  const { leftCollapsed, onToggleLeftPane } = useWorkspacePaneVisibilityContext();
+  const { leftCollapsed, onToggleLeftPane } = useSidePanes();
   const toggleLeftShortcutLabel = getShortcutDisplayLabelById("toggle-left-pane", getRendererPlatform());
   const toggleLeftTooltipLabel = t("layout.toggleWithShortcut", {
     label: t("layout.toggleLeftSidebar"),

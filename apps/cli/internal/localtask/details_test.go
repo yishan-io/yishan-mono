@@ -42,7 +42,7 @@ func TestService_GetDetailsReturnsResolvedDisplays(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", Kind: "worktree",
-		Name: testStringPointer("Feature branch"), Status: "active", LocalPath: t.TempDir(), State: "active",
+		Name: "Feature branch", Status: "active", LocalPath: t.TempDir(), State: "active",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
@@ -176,8 +176,6 @@ func TestService_GetDetailsOmitsUnresolvedHistoricalData(t *testing.T) {
 	}
 }
 
-func testStringPointer(value string) *string { return &value }
-
 type emptyDetailWorkspaceLookup struct{}
 
 func (emptyDetailWorkspaceLookup) List(context.Context) ([]workspace.Record, error) {
@@ -187,7 +185,7 @@ func TestService_GetDetailsExcludesUnlinkedWorkspaceAndProjectDisplay(t *testing
 	deps, workspaceStore, repository := testServiceDeps(t)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", Kind: "worktree",
-		Name: testStringPointer("Feature branch"), Status: "active", LocalPath: t.TempDir(), State: "active",
+		Name: "Feature branch", Status: "active", LocalPath: t.TempDir(), State: "active",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}

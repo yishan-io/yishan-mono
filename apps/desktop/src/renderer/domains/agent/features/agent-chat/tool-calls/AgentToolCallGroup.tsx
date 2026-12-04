@@ -1,17 +1,14 @@
 import { Box, IconButton, Typography } from "@mui/material";
 import { ThinkingBlock } from "@renderer/ui/agent/ThinkingBlock";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight, LuLayers } from "react-icons/lu";
-import type { GroupDisplay, GroupSummaryItem } from "../../../chat/transcript/presentation.types";
+import type { GroupSummaryItem, ToolGroup } from "../../../chat/transcript/types";
+import { useRememberedToggle } from "../transcript/useRememberedToggle";
 import { AgentToolCallCard } from "./AgentToolCallCard";
-import type { CompletedSubagentOpenTarget } from "./summary";
-
-/** Persists expanded tool-run groups across virtualized row unmounts (mirrors savedScrollTopByTabId). */
-const expandedToolRunIds = new Set<string>();
+import type { CompletedSubagentOpenTarget } from "./toolCall";
 
 type AgentToolCallGroupProps = {
-  group: GroupDisplay;
+  group: ToolGroup;
   showRunningBlocks: boolean;
   workspacePath?: string;
   onOpenCompletedSubagent?: (target: CompletedSubagentOpenTarget) => void | Promise<void>;
@@ -32,23 +29,11 @@ export function AgentToolCallGroup({
 }: AgentToolCallGroupProps) {
   const { t } = useTranslation();
   const { id, members: blocks } = group;
-  const [open, setOpen] = useState(() => expandedToolRunIds.has(id));
+  const [open, toggleOpen] = useRememberedToggle(`tool-run:${id}`);
   if (blocks.length === 0) return null;
 
-  const toggleOpen = () => {
-    setOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        expandedToolRunIds.add(id);
-      } else {
-        expandedToolRunIds.delete(id);
-      }
-      return next;
-    });
-  };
-
   const summary = formatToolCallSummary(group.summaryItems, t);
-  const collapsedBlocks = group.pendingMembers;
+  const shownBlocks = open ? blocks : showRunningBlocks ? group.pendingMembers : [];
   const isLive = showRunningBlocks && group.isLive;
 
   return (
@@ -109,9 +94,9 @@ export function AgentToolCallGroup({
           )}
         </IconButton>
       </Box>
-      {open ? (
+      {shownBlocks.length > 0 ? (
         <Box
-          data-testid="agent-tool-call-group-body"
+          data-testid={open ? "agent-tool-call-group-body" : "agent-tool-call-group-live"}
           sx={{
             mt: 0.5,
             ml: 1,
@@ -122,39 +107,7 @@ export function AgentToolCallGroup({
             borderLeftColor: "divider",
           }}
         >
-          {blocks.map((block) =>
-            block.kind === "thinking" ? (
-              <ThinkingBlock
-                key={block.key}
-                text={block.text}
-                summary={block.summary}
-                hasDetails={block.hasDetails}
-                isStreaming={block.isStreaming}
-              />
-            ) : (
-              <AgentToolCallCard
-                key={block.callId}
-                {...block}
-                workspacePath={workspacePath}
-                onOpenCompletedSubagent={onOpenCompletedSubagent}
-              />
-            ),
-          )}
-        </Box>
-      ) : showRunningBlocks && collapsedBlocks.length > 0 ? (
-        <Box
-          data-testid="agent-tool-call-group-live"
-          sx={{
-            mt: 0.5,
-            ml: 1,
-            pl: 1.5,
-            display: "flex",
-            flexDirection: "column",
-            borderLeft: "1px dotted",
-            borderLeftColor: "divider",
-          }}
-        >
-          {collapsedBlocks.map((block) =>
+          {shownBlocks.map((block) =>
             block.kind === "thinking" ? (
               <ThinkingBlock
                 key={block.key}

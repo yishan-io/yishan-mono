@@ -1,6 +1,6 @@
 import { Box, Stack } from "@mui/material";
 import { isCustomizeFocusItemId } from "@renderer/domains/agent";
-import { isNotificationSettingsFocusItemId } from "@renderer/domains/notification";
+import { isNotificationSettingId } from "@renderer/domains/notification";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { type ReactNode, Suspense, useCallback, useMemo } from "react";
@@ -37,7 +37,7 @@ export function SettingsView() {
   const [searchParams] = useSearchParams();
   const selectedTabParam = searchParams.get("tab");
   const focusedItemParam = searchParams.get("focus");
-  const focusedNotificationItemId = isNotificationSettingsFocusItemId(focusedItemParam) ? focusedItemParam : undefined;
+  const focusedNotificationItemId = isNotificationSettingId(focusedItemParam) ? focusedItemParam : undefined;
   const focusedCustomizeItem = isCustomizeFocusItemId(focusedItemParam) ? focusedItemParam : undefined;
 
   const selectedTab = useMemo<SettingsTab>(() => {
@@ -96,7 +96,9 @@ export function SettingsView() {
           <Suspense fallback={null}>
             <MarkdownSettingsView />
           </Suspense>
-          <AgentChatWidthSettingsView />
+          <Suspense fallback={null}>
+            <AgentChatWidthSettingsView />
+          </Suspense>
         </Stack>
       ),
       daemon: (

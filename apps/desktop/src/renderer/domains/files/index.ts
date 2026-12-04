@@ -1,33 +1,20 @@
-/**
- * Files feature public API.
- */
-
 export {
   loadVditorEditor,
   resolveVditorLang,
   type VditorEditorHandle,
 } from "./features/file-editor/vditor/vditorEditorFacade";
 
-export { resolveChatFilePath } from "./commands/fileCommands";
-export { resolveWorkspaceAbsolutePath } from "./features/file-manager/fileTreeEntries";
-export { useExternalAppMenu } from "./hooks/useExternalAppMenu";
+export { resolveWorkspaceAbsolutePath } from "./features/file-manager/fileTreePaths";
 export { fileTreeStore } from "./state/fileTreeStore";
+export { quickOpenStore } from "./state/quickOpenStore";
 export { type FileSession, fileSessionStore } from "./state/fileSessionStore";
-export {
-  type OpenWorkspaceFileInput,
-  applyEntryDeleted,
-  applyEntryRenamed,
-  openWorkspaceFile,
-} from "./fileSessionFlows";
+export { type OpenWorkspaceFileInput, openWorkspaceFile } from "./features/file-tab/openFile";
 
-export { type FileEntryChange, subscribeFileEntryChanges } from "./fileEntryEvents";
-export { fileTabKind, mediaTabKind } from "./fileTabKinds";
-export { filesRightPanel } from "./rightPanel";
+export { type FileEntryChange, emitFileEntryChange, subscribeFileEntryChanges } from "./mutations/entryChanges";
+export { fileTabKind, mediaTabKind } from "./features/file-tab/fileTabKinds";
+export { filesRightPanel } from "./features/file-manager/filesRightPanel";
 export { startFileSessionSync } from "./subscriptions/fileSessionSync";
-export { startFileTreeEventHandlers } from "./subscriptions/fileTreeEventHandlers";
-export { createNewWhiteboard } from "./commands/whiteboardCommands";
-
-// Stable UI entry points for cross-feature composition.
+export { createNewWhiteboard } from "./features/file-editor/excalidraw/createWhiteboard";
 
 export { QuickOpen } from "./features/quick-open-file/QuickOpen";
 export {
@@ -42,13 +29,8 @@ export {
 } from "./features/file-manager/file-tree/dataTransfer";
 
 export { FileTree } from "./features/file-manager/file-tree";
+export { MarkdownSettingsView } from "./features/markdown-settings/MarkdownSettingsView";
 export { FileEditor } from "./features/file-editor/FileEditor";
-
-export type { DiffFileChangeKind, FileDiffEntry } from "./features/diff-viewer/diffTypes";
-export { FileDiffViewer } from "./features/diff-viewer/FileDiffViewer";
-export { MultiFileDiffViewer } from "./features/diff-viewer/MultiFileDiffViewer";
-
-export { SYSTEM_FILE_MANAGER_APP_ID, type ExternalAppId } from "./externalApps";
 
 export {
   isAbsoluteUrl,
@@ -56,9 +38,12 @@ export {
   toWorkspaceRelativePath,
 } from "./features/markdown-preview/markdownTransform";
 
-export { markdownService } from "./features/markdown-preview/markdownService";
+export { parseMarkdownToHtml } from "./features/markdown-preview/markdownParser";
 export { useMarkdownStyles } from "./features/markdown-preview/markdownStyles";
 
 export { MarkdownPreview } from "./features/markdown-preview/MarkdownPreview";
 export { MermaidPortal } from "./features/markdown-preview/MermaidPortal";
-export { extractMermaidBlocks } from "./features/markdown-preview/markdownPreviewDom";
+export { extractMermaidBlocks } from "./features/markdown-preview/mermaidBlocks";
+
+export { type PathSession, type PathSessionActions, pathSessionActions, takePreviewSlot } from "./state/pathSessions";
+export { startPathSessionSync } from "./subscriptions/pathSessionSync";
