@@ -231,3 +231,29 @@ func TestUsageBatcherWritesWhenARunEndsAndWhenItStops(t *testing.T) {
 		t.Fatalf("after stopping: %d tokens, want 45", total)
 	}
 }
+
+func TestWaitForCreatedReadsTheWorkspacesCompletionOrFailure(t *testing.T) {
+	events := make(chan eventbus.Event, 4)
+	events <- eventbus.Event{Topic: eventbus.TopicWorkspaceCreateProgress}
+	other := map[string]any{"workspaceId": "other"}
+	events <- eventbus.Event{Topic: eventbus.TopicWorkspaceCreateCompleted, Payload: other}
+	events <- eventbus.Event{Topic: eventbus.TopicWorkspaceCreateCompleted, Payload: map[string]any{
+		"workspaceId": "w1", "worktreePath": "/repo/w1", "taskRunStatus": "started", "taskRunSessionId": "s1",
+	}}
+	created, err := waitForCreated(t.Context(), events, "w1")
+	if err != nil || created.LocalPath != "/repo/w1" || created.TaskRunSessionID != "s1" {
+		t.Fatalf("created = %+v, %v", created, err)
+	}
+	events <- eventbus.Event{
+		Topic:   eventbus.TopicWorkspaceCreateFailed,
+		Payload: workspace.FailedEvent{WorkspaceID: "w2", Message: "no git"},
+	}
+	if _, err := waitForCreated(t.Context(), events, "w2"); err == nil || !strings.Contains(err.Error(), "no git") {
+		t.Fatalf("failed create: %v", err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := waitForCreated(ctx, events, "w3"); err == nil {
+		t.Fatal("waited past the context")
+	}
+}

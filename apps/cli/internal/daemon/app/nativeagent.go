@@ -38,6 +38,9 @@ func newNativeAgent(
 	if svc.LocalTasks != nil { // a nil service must not become a non-nil interface
 		tools.Tasks = svc.LocalTasks
 	}
+	if svc.Projects != nil && svc.Workspaces != nil {
+		tools.Workspaces = agentWorkspaces{projects: svc.Projects, workspaces: svc.Workspaces, events: in.Events}
+	}
 	agent, err := composeNativeAgent(context.Background(), cfg, st.AgentCredentials, tools)
 	if err != nil {
 		log.Warn().Err(err).Msg("Yishan agent is unavailable")

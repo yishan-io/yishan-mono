@@ -10,6 +10,7 @@ import (
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/nativeagent/ext/task"
+	workspacetool "yishan/apps/cli/internal/nativeagent/ext/workspace"
 	"yishan/apps/cli/internal/nativeagent/history"
 	"yishan/apps/cli/internal/nativeagent/provider"
 	"yishan/apps/cli/internal/nativeagent/resource"
@@ -207,7 +208,8 @@ func (a *Agent) release(s *session.Session) {
 
 // Tools are the services the agent's own tools call.
 type Tools struct {
-	Tasks task.Backend
+	Tasks      task.Backend
+	Workspaces workspacetool.Backend
 }
 
 // scopedExtensions builds one session's extensions: its tools, then the
@@ -216,6 +218,9 @@ func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
 	var extensions []extension.InlineExtension
 	if a.opts.Tools.Tasks != nil {
 		extensions = append(extensions, task.Extension(a.opts.Tools.Tasks, sc))
+	}
+	if a.opts.Tools.Workspaces != nil {
+		extensions = append(extensions, workspacetool.Extension(a.opts.Tools.Workspaces, sc))
 	}
 	if a.opts.ScopedExtensions != nil {
 		extensions = append(extensions, a.opts.ScopedExtensions(sc)...)
