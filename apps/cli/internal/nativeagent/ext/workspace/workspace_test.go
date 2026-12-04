@@ -9,6 +9,7 @@ import (
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
+	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
 	"yishan/apps/cli/internal/nativeagent/scope"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -54,10 +55,9 @@ func TestToolsAreThoseOfPiWorkspaceWithValidSchemas(t *testing.T) {
 	var names []string
 	for _, definition := range (tools{}).definitions() {
 		names = append(names, definition.Name)
-		var schema map[string]any
-		if err := json.Unmarshal(definition.Parameters, &schema); err != nil || schema["type"] != "object" {
-			t.Fatalf("%s schema: %v", definition.Name, err)
-		}
+	}
+	if err := toolschema.Check(schemas, names); err != nil {
+		t.Fatal(err)
 	}
 	if got := strings.Join(names, " "); got != "workspace_list workspace_find workspace_create workspace_close" {
 		t.Fatalf("tools = %s", got)

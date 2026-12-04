@@ -2,6 +2,7 @@ package task
 
 import (
 	"context"
+	"embed"
 	"encoding/json"
 	"fmt"
 
@@ -9,32 +10,44 @@ import (
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/localtask"
+	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
 )
+
+// schemas holds the tools' input schemas, one formatted JSON file per tool.
+//
+//go:embed schemas/*.json
+var schemas embed.FS
 
 // tool is one task tool: its definition and what it does.
 type tool struct {
-	name, label, description, schema string
-	run                              func(ctx context.Context, raw json.RawMessage) (string, any, error)
+	name, label, description string
+	run                      func(ctx context.Context, raw json.RawMessage) (string, any, error)
 }
 
 func (o operations) tools() []extension.ToolDefinition {
 	tools := []tool{
-		{"task_start", "Start Task", "Create a Local Task in the current project scope.", startSchema, o.runStart},
+		{"task_start", "Start Task", "Create a Local Task in the current project scope.", o.runStart},
 		{"task_link_workspace", "Link Task Workspace", "Associate an existing Local Task with a workspace " +
-			"in the current scope without starting a run.", linkSchema, o.runLink},
-		{"task_list", "List Tasks", "List Local Tasks in the current project scope.", listSchema, o.runList},
-		{"task_search", "Search Tasks", "Search Local Tasks in the current project scope.", searchSchema, o.runSearch},
-		{"task_read", "Read Task", "Read synthetic task metadata or a daemon-derived context document.",
-			readSchema, o.runRead},
+			"in the current scope without starting a run.", o.runLink},
+		{"task_list", "List Tasks", "List Local Tasks in the current project scope.", o.runList},
+		{"task_search", "Search Tasks", "Search Local Tasks in the current project scope.", o.runSearch},
+		{"task_read", "Read Task", "Read synthetic task metadata or a daemon-derived context document.", o.runRead},
 		{"task_update", "Update Task", "Update Local Task metadata and set new, progressing, or cancelled " +
-			"status. Use task_finish to mark done.", updateSchema, o.runUpdate},
-		{"task_write", "Write Task Document", "Replace a daemon-derived plan, notes, or outcome document.",
-			writeSchema, o.runWrite},
-		{"task_append_note", "Append Task Note", "Append content to a daemon-derived task notes document.",
-			appendSchema, o.runAppend},
-		{"task_finish", "Finish Task", "Write the outcome, then mark a Local Task done.", finishSchema, o.runFinish},
-		{"task_template_read", "Read Task Template", "Read the Agent default task description template structure.",
-			templateSchema, o.runTemplate},
+			"status. Use task_finish to mark done.", o.runUpdate},
+		{"task_write", "Write Task Document", "Replace a daemon-derived plan, notes, or outcome document.", o.runWrite},
+		{
+			"task_append_note",
+			"Append Task Note",
+			"Append content to a daemon-derived task notes document.",
+			o.runAppend,
+		},
+		{"task_finish", "Finish Task", "Write the outcome, then mark a Local Task done.", o.runFinish},
+		{
+			"task_template_read",
+			"Read Task Template",
+			"Read the Agent default task description template structure.",
+			o.runTemplate,
+		},
 	}
 	definitions := make([]extension.ToolDefinition, 0, len(tools))
 	for _, t := range tools {
@@ -45,7 +58,7 @@ func (o operations) tools() []extension.ToolDefinition {
 
 func (t tool) definition() extension.ToolDefinition {
 	return extension.ToolDefinition{
-		Name: t.name, Label: t.label, Description: t.description, Parameters: json.RawMessage(t.schema),
+		Name: t.name, Label: t.label, Description: t.description, Parameters: toolschema.Load(schemas, t.name),
 		Execute: func(
 			ctx context.Context, _ string, raw json.RawMessage, _ extension.AgentToolUpdateCallback,
 		) (extension.AgentToolResult, error) {

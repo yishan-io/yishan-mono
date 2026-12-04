@@ -9,6 +9,8 @@ import (
 	"github.com/MichaelKinsy/PiG/ai"
 
 	"yishan/apps/cli/internal/nativeagent/ui"
+
+	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
 )
 
 type scriptedPort struct {
@@ -131,5 +133,11 @@ func TestExecuteReportsPortErrorsAndEmptyQuestions(t *testing.T) {
 	}
 	if len(port.asked) != 1 {
 		t.Fatalf("asked %d times, want once (the empty question must not reach the user)", len(port.asked))
+	}
+}
+
+func TestSchemaIsAskUsersOnly(t *testing.T) {
+	if err := toolschema.Check(schemas, []string{ToolName}); err != nil {
+		t.Fatal(err)
 	}
 }

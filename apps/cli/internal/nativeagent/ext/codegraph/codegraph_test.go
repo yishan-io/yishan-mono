@@ -11,6 +11,8 @@ import (
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
 )
 
 // TestMain lets the test binary act as `codegraph serve --mcp`: a fake server
@@ -64,10 +66,9 @@ func TestToolsAreThoseOfPiCodeGraphWithValidSchemas(t *testing.T) {
 	var names []string
 	for _, tl := range tools {
 		names = append(names, tl.name)
-		var schema map[string]any
-		if err := json.Unmarshal([]byte(tl.schema()), &schema); err != nil {
-			t.Fatalf("%s schema: %v", tl.name, err)
-		}
+	}
+	if err := toolschema.Check(schemas, names); err != nil {
+		t.Fatal(err)
 	}
 	want := "codegraph_search codegraph_callers codegraph_callees codegraph_impact codegraph_explore " +
 		"codegraph_node codegraph_status codegraph_files"

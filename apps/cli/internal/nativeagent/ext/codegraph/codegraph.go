@@ -6,11 +6,18 @@ package codegraph
 
 import (
 	"context"
+	"embed"
 	"encoding/json"
-	"slices"
 
 	"github.com/MichaelKinsy/PiG/coding/extension"
+
+	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
 )
+
+// schemas holds the tools' input schemas, one formatted JSON file per tool.
+//
+//go:embed schemas/*.json
+var schemas embed.FS
 
 // guidance is pi-codegraph's prompt rule for structural navigation.
 const guidance = "Use CodeGraph first for structural code navigation. For broad questions, start with " +
@@ -41,10 +48,8 @@ func Extension(caller Caller, cwd string) extension.InlineExtension {
 
 type tool struct {
 	name, label, description string
-	// properties are the tool's inputs other than projectPath, with defaults
-	// sent when the model leaves an input out.
-	properties string
-	defaults   map[string]any
+	// defaults are sent for the inputs the model leaves out, as pi-codegraph does.
+	defaults map[string]any
 }
 
 func (t tool) definition(caller Caller, cwd string) extension.ToolDefinition {
@@ -57,33 +62,11 @@ func (t tool) definition(caller Caller, cwd string) extension.ToolDefinition {
 			"Use " + t.name + " when its structural code-navigation result is more precise than text search.",
 			guidance,
 		},
-		Parameters: json.RawMessage(t.schema()),
+		Parameters: toolschema.Load(schemas, t.name),
 		Execute: func(
 			ctx context.Context, _ string, raw json.RawMessage, _ extension.AgentToolUpdateCallback,
 		) (extension.AgentToolResult, error) {
 			return t.run(ctx, caller, cwd, raw)
 		},
 	}
-}
-
-func (t tool) schema() string {
-	properties := `"projectPath": {"type": "string", "description": "Absolute project path. Defaults to the ` +
-		`session's working directory."}`
-	if t.properties != "" {
-		properties = t.properties + ", " + properties
-	}
-	required := ""
-	for _, name := range []string{"query", "symbol"} {
-		if slices.Contains(requiredInputs[t.name], name) {
-			required = `"required": ["` + name + `"], `
-		}
-	}
-	return `{"type": "object", ` + required + `"properties": {` + properties + `}}`
-}
-
-// requiredInputs lists each tool's required inputs.
-var requiredInputs = map[string][]string{
-	"codegraph_search": {"query"}, "codegraph_explore": {"query"},
-	"codegraph_callers": {"symbol"}, "codegraph_callees": {"symbol"}, "codegraph_impact": {"symbol"},
-	"codegraph_node": {"symbol"},
 }

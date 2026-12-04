@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "required": [
+    "symbol"
+  ],
+  "properties": {
+    "symbol": {
+      "type": "string",
+      "description": "Symbol to inspect."
+    },
+    "includeCode": {
+      "type": "boolean",
+      "default": false
+    },
+    "projectPath": {
+      "type": "string",
+      "description": "Absolute project path. Defaults to the session's working directory."
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Project id. Defaults to the session's project when available."
+    },
+    "orgId": {
+      "type": "string",
+      "description": "Organization id. Defaults to the session's organization when available."
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "projectPath": {
+      "type": "string",
+      "description": "Absolute project path. Defaults to the session's working directory."
+    }
+  }
+}

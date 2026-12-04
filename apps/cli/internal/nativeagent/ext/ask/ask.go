@@ -5,6 +5,7 @@ package ask
 
 import (
 	"context"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,11 +16,17 @@ import (
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
+	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
 	"yishan/apps/cli/internal/nativeagent/ui"
 )
 
-// ToolName is the tool's name, shared with pi-ask.
+// ToolName is the tool's name, shared with pi-ask; its input schema is pi-ask's too.
 const ToolName = "ask_user"
+
+// schemas holds ask_user's input schema.
+//
+//go:embed schemas/*.json
+var schemas embed.FS
 
 // ErrEmptyQuestion is returned for a call without a question.
 var ErrEmptyQuestion = errors.New("ask_user: question is required")
@@ -48,7 +55,7 @@ func definition(port ui.Port) extension.ToolDefinition {
 			"When using ask_user, include concise context and a small set of concrete options whenever possible.",
 			"Do not use ask_user when the user has already given a clear decision or preference.",
 		},
-		Parameters:    json.RawMessage(paramsSchema),
+		Parameters:    toolschema.Load(schemas, ToolName),
 		ExecutionMode: string(agent.ToolModeSequential),
 		Execute: func(
 			ctx context.Context, _ string, raw json.RawMessage, _ extension.AgentToolUpdateCallback,

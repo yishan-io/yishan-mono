@@ -7,30 +7,6 @@ import (
 	"yishan/apps/cli/internal/nativeagent/ui"
 )
 
-// paramsSchema is the ask_user input schema, the same as pi-ask's so existing
-// prompts and transcripts keep working.
-const paramsSchema = `{
-  "type": "object",
-  "properties": {
-    "question": {"type": "string", "description": "The question to ask the user"},
-    "context": {"type": "string", "description": "Relevant context shown before the question"},
-    "options": {
-      "type": "array",
-      "description": "List of selectable options as strings or { title, description? } objects",
-      "items": {"anyOf": [
-        {"type": "string"},
-        {"type": "object", "properties": {
-          "title": {"type": "string", "description": "Option label shown to the user"},
-          "description": {"type": "string", "description": "Optional supporting detail shown below the label"}
-        }, "required": ["title"]}
-      ]}
-    },
-    "allowMultiple": {"type": "boolean", "description": "Allow choosing multiple options"},
-    "allowFreeform": {"type": "boolean", "description": "Allow a custom typed answer"}
-  },
-  "required": ["question"]
-}`
-
 // params is ask_user's input after normalisation.
 type params struct {
 	Question      string

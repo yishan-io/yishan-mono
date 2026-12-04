@@ -11,6 +11,7 @@ import (
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/localtask"
+	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
 )
 
 // fakeBackend keeps tasks in memory and records what the tools asked for.
@@ -87,10 +88,9 @@ func TestToolsAreThoseOfPiTaskWithValidSchemas(t *testing.T) {
 	var names []string
 	for _, definition := range (operations{}).tools() {
 		names = append(names, definition.Name)
-		var schema map[string]any
-		if err := json.Unmarshal(definition.Parameters, &schema); err != nil || schema["type"] != "object" {
-			t.Fatalf("%s schema: %v %v", definition.Name, err, schema)
-		}
+	}
+	if err := toolschema.Check(schemas, names); err != nil {
+		t.Fatal(err)
 	}
 	want := "task_start task_link_workspace task_list task_search task_read task_update task_write " +
 		"task_append_note task_finish task_template_read"
