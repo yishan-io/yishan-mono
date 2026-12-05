@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { PiXBold } from "react-icons/pi";
 import { useLocalTaskDocument } from "../../hooks/useLocalTaskDetail";
 
-const DIALOG_SIZE = { xs: "100%", sm: 800 };
+const DIALOG_SIZE = { xs: "100%", sm: 900 };
 
 type Props = {
   taskId: string;
@@ -21,16 +21,25 @@ export function ContextDocumentDialog({ taskId, fileName, onClose }: Props) {
   const documentQuery = useLocalTaskDocument(taskId, fileName.replace(/\.md$/, ""));
 
   return (
-    <Dialog open onClose={onClose} maxWidth={false} fullWidth sx={{ "& .MuiDialog-paper": { maxWidth: DIALOG_SIZE } }}>
+    // The preview fills its parent and scrolls inside, so the dialog needs a height of its own.
+    <Dialog
+      open
+      onClose={onClose}
+      maxWidth={false}
+      fullWidth
+      sx={{ "& .MuiDialog-paper": { maxWidth: DIALOG_SIZE, height: "85vh" } }}
+    >
       <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
         {fileName}
         <IconButton onClick={onClose} aria-label={t("common.actions.close")}>
           <PiXBold size={16} />
         </IconButton>
       </DialogTitle>
-      <DialogContent dividers>
+      <DialogContent dividers sx={{ display: "flex", flexDirection: "column", minHeight: 0, p: 0 }}>
         {documentQuery.isError ? (
-          <Alert severity="error">{getErrorMessage(documentQuery.error)}</Alert>
+          <Alert severity="error" sx={{ m: 2 }}>
+            {getErrorMessage(documentQuery.error)}
+          </Alert>
         ) : documentQuery.data ? (
           <MarkdownPreview content={documentQuery.data.content} />
         ) : (
