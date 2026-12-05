@@ -163,7 +163,6 @@
       "promptTab": "提示词",
       "argumentsTab": "参数",
       "openAgent": "打开子代理详情",
-      "webFetch": "网页抓取：",
       "resultCount": "{{count}} 条结果",
       "pageCount_one": "{{count}} 个页面",
       "pageCount_other": "{{count}} 个页面",

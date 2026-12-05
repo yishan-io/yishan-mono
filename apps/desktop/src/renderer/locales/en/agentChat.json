@@ -169,7 +169,6 @@
       "promptTab": "Prompt",
       "argumentsTab": "Arguments",
       "openAgent": "Open sub-agent detail",
-      "webFetch": "Web Fetch:",
       "resultCount_one": "{{count}} result",
       "resultCount_other": "{{count}} results",
       "pageCount_one": "{{count}} page",

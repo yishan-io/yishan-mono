@@ -133,6 +133,7 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
         <WebFetchToolCard
           label={isBatch ? t("agentChat.toolCard.pageCount", { count: pageCount }) : renderer.urls[0]}
           {...outcome}
+          action={action}
         >
           <AgentMarkdownContent content={output} workspacePath={workspacePath} />
         </WebFetchToolCard>
