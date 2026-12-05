@@ -105,6 +105,9 @@ func (f *fakeServer) capabilities() map[string]any {
 }
 
 func (f *fakeServer) handle(id json.RawMessage, method string, params map[string]any) {
+	if f.scenario == "hang" {
+		return // a server that never answers
+	}
 	switch method {
 	case "initialize":
 		f.send(map[string]any{"id": id, "result": map[string]any{"capabilities": f.capabilities()}})

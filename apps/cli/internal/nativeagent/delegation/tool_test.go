@@ -11,6 +11,7 @@ import (
 	"github.com/MichaelKinsy/PiG/ai"
 
 	"yishan/apps/cli/internal/nativeagent/conversation"
+	"yishan/apps/cli/internal/nativeagent/ext/canceltest"
 	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
 	"yishan/apps/cli/internal/nativeagent/role"
 	"yishan/apps/cli/internal/nativeagent/session"
@@ -156,4 +157,20 @@ func TestResultMessageEscapesTheReply(t *testing.T) {
 	if got != want {
 		t.Fatalf("message = %q", got)
 	}
+}
+
+func TestAgentToolStopsWhenItsContextEnds(t *testing.T) {
+	f := newAgentFixture(t)
+	started := make(chan struct{})
+	parent := f.parent(t, f.slowModel(t, started))
+	runner, _ := f.runner(t, roleSet{"explore": testRole("explore", role.AccessRead)}, nil)
+	raw := json.RawMessage(`{"agent":"explore","prompt":"find the config"}`)
+
+	canceltest.Check(t, started, func(ctx context.Context) error {
+		result, err := runner.delegate(ctx, parent, "call-1", raw)
+		if details, _ := result.Details.(toolDetails); details.Cause != CauseParentAborted {
+			t.Errorf("details = %+v, want a run the parent aborted", result.Details)
+		}
+		return err
+	})
 }
