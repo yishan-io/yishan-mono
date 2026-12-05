@@ -12,6 +12,9 @@ import (
 type Status string
 
 const (
+	// StatusQueued is a run waiting for the scheduler. It is the daemon's own
+	// state: the records only say a run started and how it ended.
+	StatusQueued    Status = "queued"
 	StatusRunning   Status = "running"
 	StatusCompleted Status = "completed"
 	StatusFailed    Status = "failed"
