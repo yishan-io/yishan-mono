@@ -35,7 +35,7 @@ type Caller interface {
 // Extension registers the CodeGraph tools for a session working in cwd.
 func Extension(caller Caller, cwd string) extension.InlineExtension {
 	return extension.NamedInlineExtension{
-		Name:   "ys-codegraph",
+		Name:   "codegraph",
 		Hidden: true,
 		Factory: func(api extension.API) error {
 			for _, t := range tools {

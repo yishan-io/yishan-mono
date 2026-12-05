@@ -36,7 +36,7 @@ type Backend interface {
 func Extension(backend Backend, sc scope.Scope) extension.InlineExtension {
 	ops := &operations{backend: backend, scope: sc}
 	return extension.NamedInlineExtension{
-		Name:   "ys-memory",
+		Name:   "memory",
 		Hidden: true,
 		Factory: func(api extension.API) error {
 			api.OnBeforeAgentStart(ops.beforeAgentStart)

@@ -32,7 +32,7 @@ type Backend interface {
 func Extension(backend Backend, sc scope.Scope) extension.InlineExtension {
 	ops := operations{backend: backend, projectID: sc.ProjectID}
 	return extension.NamedInlineExtension{
-		Name:   "ys-task",
+		Name:   "task",
 		Hidden: true,
 		Factory: func(api extension.API) error {
 			for _, tool := range ops.tools() {

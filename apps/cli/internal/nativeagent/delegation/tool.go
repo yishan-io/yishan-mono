@@ -56,7 +56,7 @@ func (r *Runner) Extensions(parent *session.Session) []extension.InlineExtension
 		return nil
 	}
 	return []extension.InlineExtension{extension.NamedInlineExtension{
-		Name:   "ys-subagent",
+		Name:   "subagent",
 		Hidden: true,
 		Factory: func(api extension.API) error {
 			api.RegisterTool(r.definition(parent))

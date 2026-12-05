@@ -28,7 +28,7 @@ var schemas embed.FS
 // server config is read from agentDir on every call.
 func Extension(agentDir, cwd string) extension.InlineExtension {
 	return extension.NamedInlineExtension{
-		Name:   "ys-lsp",
+		Name:   "lsp",
 		Hidden: true,
 		Factory: func(api extension.API) error {
 			api.RegisterTool(diagnosticsDefinition(agentDir, cwd))
