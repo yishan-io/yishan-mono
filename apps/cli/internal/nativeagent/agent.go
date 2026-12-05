@@ -14,6 +14,7 @@ import (
 
 	"yishan/apps/cli/internal/nativeagent/ext/codegraph"
 	"yishan/apps/cli/internal/nativeagent/ext/lsp"
+	"yishan/apps/cli/internal/nativeagent/ext/mcpservers"
 	memorytool "yishan/apps/cli/internal/nativeagent/ext/memory"
 	"yishan/apps/cli/internal/nativeagent/ext/schedulejob"
 	"yishan/apps/cli/internal/nativeagent/ext/task"
@@ -76,6 +77,7 @@ type Agent struct {
 	providers *provider.Service
 	resources resource.Finder
 	history   history.Store
+	mcp       mcpservers.Deps
 
 	mu       sync.Mutex
 	closed   bool
@@ -99,6 +101,7 @@ func New(ctx context.Context, opts Options) (*Agent, error) {
 		opts: opts, providers: providers,
 		resources: resource.Finder{AgentDir: opts.AgentDir, UserHome: opts.UserHome},
 		history:   history.Store{Root: opts.SessionsRoot}, sessions: map[string]*session.Session{},
+		mcp: mcpservers.NewDeps(opts.AgentDir),
 	}, nil
 }
 
@@ -263,7 +266,8 @@ func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
 	if a.opts.Tools.CodeGraph != nil && a.opts.Tools.CodeGraph.Available() {
 		extensions = append(extensions, codegraph.Extension(a.opts.Tools.CodeGraph, sc.CWD))
 	}
-	extensions = append(extensions, lsp.Extension(a.opts.AgentDir, sc.CWD), webfetch.Extension())
+	extensions = append(extensions, lsp.Extension(a.opts.AgentDir, sc.CWD), webfetch.Extension(),
+		mcpservers.Extension(a.mcp, sc))
 	if a.opts.ScopedExtensions != nil {
 		extensions = append(extensions, a.opts.ScopedExtensions(sc)...)
 	}
