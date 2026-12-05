@@ -13,7 +13,9 @@ import (
 	"time"
 )
 
-const execTimeout = 30 * time.Second
+// execTimeout bounds one command in the login shell; a var so a test can
+// shorten it.
+var execTimeout = 30 * time.Second
 
 type LoginShell struct {
 	cmd   *exec.Cmd
@@ -23,6 +25,7 @@ type LoginShell struct {
 	buf         []byte
 	bufCond     *sync.Cond
 	closed      bool
+	eof         bool // the shell closed its output: no more is coming
 	path        string
 	fullEnv     []string
 	fullEnvOnce sync.Once
@@ -37,7 +40,11 @@ func startLoginShell(shellPath string) (*LoginShell, error) {
 	cmd := exec.Command(resolved, "-li")
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	cmd.Stderr = nil
+	return startShell(cmd)
+}
 
+// startShell starts cmd as the login shell and reads its PATH.
+func startShell(cmd *exec.Cmd) (*LoginShell, error) {
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, fmt.Errorf("stdin pipe: %w", err)
@@ -80,6 +87,10 @@ func (s *LoginShell) readLoop(stdout io.ReadCloser) {
 			s.mu.Unlock()
 		}
 		if err != nil {
+			s.mu.Lock()
+			s.eof = true
+			s.bufCond.Broadcast()
+			s.mu.Unlock()
 			return
 		}
 	}
@@ -136,15 +147,22 @@ func (s *LoginShell) exec(command string) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	// A shell that hangs or dies prints nothing more, so the wait is woken at
+	// the deadline instead of only by output.
 	deadline := time.Now().Add(execTimeout)
+	timer := time.AfterFunc(execTimeout, func() {
+		s.mu.Lock()
+		s.bufCond.Broadcast()
+		s.mu.Unlock()
+	})
+	defer timer.Stop()
 	for {
-		if time.Now().After(deadline) {
-			return ""
-		}
-
 		bufStr := string(s.buf)
 		idx := strings.Index(bufStr, marker)
 		if idx < 0 {
+			if s.eof || s.closed || !time.Now().Before(deadline) {
+				return ""
+			}
 			s.bufCond.Wait()
 			continue
 		}
