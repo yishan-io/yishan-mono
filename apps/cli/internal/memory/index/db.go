@@ -33,7 +33,6 @@ type memoryFile struct {
 	// context directory, a task context directory or a memory directory.
 	ProjectPath string
 	ProjectID   string
-	OrgID       string
 	Source      string
 	// Scope, Slug, Title and Status describe memory entries only.
 	Scope        string
@@ -49,7 +48,7 @@ type memoryFile struct {
 	IndexedAt    int64
 }
 
-const memoryFileColumns = `path, project_path, project_id, org_id, source, scope, slug, title, status, type, ` +
+const memoryFileColumns = `path, project_path, project_id, source, scope, slug, title, status, type, ` +
 	`task_id, task_title, document_type, body, fingerprint, indexed_at`
 
 type DB struct {
@@ -98,8 +97,8 @@ func (db *DB) UpsertFile(file memoryFile) error {
 	defer db.mu.Unlock()
 	_, err := db.conn.Exec(
 		`INSERT OR REPLACE INTO memory_files (`+memoryFileColumns+`)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		file.Path, file.ProjectPath, file.ProjectID, file.OrgID, file.Source, file.Scope, file.Slug,
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		file.Path, file.ProjectPath, file.ProjectID, file.Source, file.Scope, file.Slug,
 		file.Title, file.Status, string(file.Type), file.TaskID, file.TaskTitle, file.DocumentType,
 		file.Body, file.Fingerprint, file.IndexedAt,
 	)
@@ -148,7 +147,7 @@ func (db *DB) GetByPath(path string) (memoryFile, bool, error) {
 	var file memoryFile
 	var typeStr string
 	err := db.conn.QueryRow(`SELECT id, `+memoryFileColumns+` FROM memory_files WHERE path = ?`, path).Scan(
-		&file.ID, &file.Path, &file.ProjectPath, &file.ProjectID, &file.OrgID, &file.Source, &file.Scope,
+		&file.ID, &file.Path, &file.ProjectPath, &file.ProjectID, &file.Source, &file.Scope,
 		&file.Slug, &file.Title, &file.Status, &typeStr, &file.TaskID, &file.TaskTitle, &file.DocumentType,
 		&file.Body, &file.Fingerprint, &file.IndexedAt,
 	)

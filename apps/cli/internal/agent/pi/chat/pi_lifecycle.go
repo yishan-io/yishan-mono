@@ -228,7 +228,7 @@ func buildPiStartExtraEnv(
 	daemonWSEndpoint string,
 ) ([]string, error) {
 	env, err := agentenv.SessionMetadata(nil, agentenv.SessionContext{
-		WorkspaceID: req.WorkspaceID, ProjectID: resolvedWorkspace.ProjectID, OrgID: resolvedWorkspace.OrgID,
+		WorkspaceID: req.WorkspaceID, ProjectID: resolvedWorkspace.ProjectID,
 		TabID: req.TabID, PaneID: resolvePiStartPaneID(req.TabID, req.PaneID),
 	})
 	if err != nil {

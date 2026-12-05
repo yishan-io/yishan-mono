@@ -41,7 +41,6 @@ func TestSessionMetadata_ClearsInheritedIdentityWithoutWorkspaceValues(t *testin
 	got, err := SessionMetadata([]string{
 		"PATH=/usr/bin",
 		"YISHAN_PROJECT_ID=stale-project",
-		"YISHAN_ORG_ID=stale-org",
 	}, SessionContext{
 		WorkspaceID: "workspace-1",
 		TabID:       "tab-1",
@@ -51,12 +50,12 @@ func TestSessionMetadata_ClearsInheritedIdentityWithoutWorkspaceValues(t *testin
 		t.Fatal(err)
 	}
 	joined := strings.Join(got, "\n")
-	for _, expected := range []string{"YISHAN_PROJECT_ID=", "YISHAN_ORG_ID="} {
+	for _, expected := range []string{"YISHAN_PROJECT_ID="} {
 		if !strings.Contains(joined, expected) {
 			t.Fatalf("expected %s in env, got %v", expected, got)
 		}
 	}
-	for _, unexpected := range []string{"YISHAN_PROJECT_ID=stale-project", "YISHAN_ORG_ID=stale-org"} {
+	for _, unexpected := range []string{"YISHAN_PROJECT_ID=stale-project"} {
 		if strings.Contains(joined, unexpected) {
 			t.Fatalf("unexpected inherited identity %s in env, got %v", unexpected, got)
 		}

@@ -52,15 +52,12 @@ func (s *Service) Register(router *rpc.Router) {
 func (s *Service) Start(
 	ctx context.Context, connection *rpc.Connection, req StartRequest,
 ) (StartResponse, error) {
-	path, projectID, orgID, err := s.deps.Workspace(req.WorkspaceID)
+	path, projectID, err := s.deps.Workspace(req.WorkspaceID)
 	if err != nil {
 		return StartResponse{}, err
 	}
 	if req.ProjectID == "" {
 		req.ProjectID = projectID
-	}
-	if req.OrgID == "" {
-		req.OrgID = orgID
 	}
 	return s.deps.Terminals.Start(ctx, path, req)
 }

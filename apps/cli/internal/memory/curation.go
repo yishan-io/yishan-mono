@@ -39,23 +39,10 @@ func (s *Service) CurationScopes(ctx context.Context) []CurationScope {
 	if s.userDir != "" {
 		scopes = append(scopes, CurationScope{Target: Target{Scope: ScopeUser}, Dir: s.userEntryDir().Dir})
 	}
-	orgs := map[string]bool{}
 	for _, dir := range s.contextProjectDirs(ctx) {
-		scope := CurationScope{
+		scopes = append(scopes, CurationScope{
 			Target: Target{Scope: ScopeProject, ProjectID: dir.ProjectID}, Dir: dir.Dir,
 			ContextRoot: filepath.Dir(dir.Dir),
-		}
-		scopes = append(scopes, scope)
-		if s.projects == nil || s.orgsDir == "" {
-			continue
-		}
-		info, err := s.projects.ResolveProject(ctx, dir.ProjectID)
-		if err != nil || info.OrgID == "" || orgs[info.OrgID] || validatePathSegment(info.OrgID) != nil {
-			continue
-		}
-		orgs[info.OrgID] = true
-		scopes = append(scopes, CurationScope{
-			Target: Target{Scope: ScopeOrg, OrgID: info.OrgID}, Dir: s.orgEntryDir(info.OrgID).Dir,
 		})
 	}
 	return scopes

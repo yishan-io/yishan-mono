@@ -33,10 +33,6 @@ func usageWhere(filter analytics.OverviewFilter, alias string) (string, []any) {
 		clauses = append(clauses, alias+"project_id = ?")
 		args = append(args, filter.ProjectID)
 	}
-	if filter.OrganizationID != "" {
-		clauses = append(clauses, alias+"organization_id = ?")
-		args = append(args, filter.OrganizationID)
-	}
 	return strings.Join(clauses, " AND "), args
 }
 

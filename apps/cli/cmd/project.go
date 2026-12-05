@@ -16,24 +16,14 @@ var projectCmd = &cobra.Command{
 var projectListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List projects",
-	Long:  `List all projects in the current organization (read from the local daemon).`,
+	Long:  `List all projects (read from the local daemon).`,
 	Example: `  yishan project list
   yishan project list --output json`,
 	RunE: func(cmd *cobra.Command, _ []string) error {
-		orgID, err := resolveOrgID(cmd)
-		if err != nil {
-			return err
-		}
-
 		client, err := resolveDaemonClient()
 		if err == nil {
 			var projects any
-			if callErr := client.Call(
-				context.Background(),
-				"project.list",
-				map[string]any{"organizationId": orgID},
-				&projects,
-			); callErr == nil {
+			if callErr := client.Call(context.Background(), "project.list", nil, &projects); callErr == nil {
 				return output.PrintAny(projects)
 			}
 		}
@@ -46,6 +36,5 @@ func init() {
 	rootCmd.AddCommand(projectCmd)
 	projectCmd.AddCommand(projectListCmd)
 
-	addOrgIDFlag(projectListCmd)
 	projectListCmd.Flags().BoolP("verbose", "v", false, "show full response fields")
 }

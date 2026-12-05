@@ -21,11 +21,10 @@ type detailProjectResolver struct {
 
 func (resolver *detailProjectResolver) ResolveTaskProject(
 	_ context.Context,
-	organizationID string,
 	projectID string,
 ) (domain.ProjectDisplay, bool, error) {
 	resolver.calls++
-	if organizationID != "org-1" || projectID != "project-1" {
+	if projectID != "project-1" {
 		return domain.ProjectDisplay{}, false, nil
 	}
 	return resolver.project, resolver.isFound, nil
@@ -33,7 +32,7 @@ func (resolver *detailProjectResolver) ResolveTaskProject(
 
 func (resolver *detailProjectResolver) ResolveTaskProjects(
 	context.Context,
-	map[string][]string,
+	[]string,
 ) (map[string]domain.ProjectDisplay, error) {
 	return map[string]domain.ProjectDisplay{}, nil
 }
@@ -41,7 +40,7 @@ func (resolver *detailProjectResolver) ResolveTaskProjects(
 func TestService_GetDetailsReturnsResolvedDisplays(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
-		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", Kind: "worktree",
+		ID: "workspace-1", ProjectID: "project-1", Kind: "worktree",
 		Name: "Feature branch", Status: "active", LocalPath: t.TempDir(), State: "active",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
@@ -77,7 +76,7 @@ func TestService_GetDetailsReturnsResolvedDisplays(t *testing.T) {
 func TestService_GetDetailsResolvesUnlinkedProjectScopedTask(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
-		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", Kind: "folder",
+		ID: "workspace-1", ProjectID: "project-1", Kind: "folder",
 		Status: "active", LocalPath: t.TempDir(), State: "active",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
@@ -101,22 +100,20 @@ func TestService_GetDetailsPrefersTaskProjectOverLinkedWorkspaceProject(t *testi
 	deps, workspaceStore, repository := testServiceDeps(t)
 	for _, localWorkspace := range []*workspace.Record{
 		{
-			ID:             "task-project-workspace",
-			OrganizationID: "org-1",
-			ProjectID:      "project-1",
-			Kind:           "folder",
-			Status:         "active",
-			LocalPath:      t.TempDir(),
-			State:          "active",
+			ID:        "task-project-workspace",
+			ProjectID: "project-1",
+			Kind:      "folder",
+			Status:    "active",
+			LocalPath: t.TempDir(),
+			State:     "active",
 		},
 		{
-			ID:             "linked-workspace",
-			OrganizationID: "org-2",
-			ProjectID:      "project-2",
-			Kind:           "folder",
-			Status:         "active",
-			LocalPath:      t.TempDir(),
-			State:          "active",
+			ID:        "linked-workspace",
+			ProjectID: "project-2",
+			Kind:      "folder",
+			Status:    "active",
+			LocalPath: t.TempDir(),
+			State:     "active",
 		},
 	} {
 		if err := workspaceStore.Create(context.Background(), localWorkspace); err != nil {
@@ -184,7 +181,7 @@ func (emptyDetailWorkspaceLookup) List(context.Context) ([]workspace.Record, err
 func TestService_GetDetailsExcludesUnlinkedWorkspaceAndProjectDisplay(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
-		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", Kind: "worktree",
+		ID: "workspace-1", ProjectID: "project-1", Kind: "worktree",
 		Name: "Feature branch", Status: "active", LocalPath: t.TempDir(), State: "active",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)

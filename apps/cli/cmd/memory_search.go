@@ -16,14 +16,12 @@ var memorySearchCmd = &cobra.Command{
 	Use:   "search <query>",
 	Short: "Search memory",
 	Long: `Search memory entries, .my-context documents and task documents. A session
-sees the user scope, its project and its project's org; --remote-host leaves
-out the user scope.`,
+sees the user scope and its project; --remote-host leaves out the user scope.`,
 	Example: `  yishan memory search --output json "permission deadlock"
   yishan memory search --output json --project-id proj_abc123 "auth"`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(command *cobra.Command, args []string) error {
-		projectID, orgID := memoryProject(command)
-		params := memory.SearchParams{Query: args[0], ProjectID: projectID, OrgID: orgID}
+		params := memory.SearchParams{Query: args[0], ProjectID: memoryProject(command)}
 		params.RemoteHost, _ = command.Flags().GetBool("remote-host")
 		params.IncludeSuperseded, _ = command.Flags().GetBool("include-superseded")
 		params.Limit, _ = command.Flags().GetInt("limit")
@@ -39,13 +37,12 @@ var memoryRenderCmd = &cobra.Command{
 	Use:   "render",
 	Short: "Print the memory a session starts with",
 	Long: `Print the <memory> block injected at the start of a session: pinned entries
-and user preferences in full, then one line per org and project entry. Prints
+and user preferences in full, then one line per project entry. Prints
 nothing when there is no memory. --remote-host leaves out the user scope.`,
 	Example: `  yishan memory render --project-id proj_abc123`,
 	Args:    cobra.NoArgs,
 	RunE: func(command *cobra.Command, _ []string) error {
-		projectID, orgID := memoryProject(command)
-		params := memory.RenderParams{ProjectID: projectID, OrgID: orgID}
+		params := memory.RenderParams{ProjectID: memoryProject(command)}
 		params.RemoteHost, _ = command.Flags().GetBool("remote-host")
 		params.Budget, _ = command.Flags().GetInt("budget")
 		var result memory.RenderResult

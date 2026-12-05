@@ -18,7 +18,7 @@ func TestCheckWorkspaceHealth_MarksMissingPathWorkspaceError(t *testing.T) {
 	s := newTestHandler(t)
 	workspacePath := t.TempDir()
 	if _, err := s.Open(workspace.OpenRequest{
-		ID: "ws-1", Path: workspacePath, OrgID: "org-1", ProjectID: "proj-1",
+		ID: "ws-1", Path: workspacePath, ProjectID: "proj-1",
 	}); err != nil {
 		t.Fatalf("open workspace: %v", err)
 	}
@@ -54,7 +54,7 @@ func TestCheckWorkspaceHealth_KeepsHealthyWorkspaceActive(t *testing.T) {
 	s := newTestHandler(t)
 	workspacePath := t.TempDir()
 	if _, err := s.Open(workspace.OpenRequest{
-		ID: "ws-1", Path: workspacePath, OrgID: "org-1", ProjectID: "proj-1",
+		ID: "ws-1", Path: workspacePath, ProjectID: "proj-1",
 	}); err != nil {
 		t.Fatalf("open workspace: %v", err)
 	}
@@ -86,13 +86,13 @@ func TestCheckWorkspaceHealth_PersistsErrorState(t *testing.T) {
 	branch := "feature/health"
 	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
-		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "ws-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: workspacePath,
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
 	if _, err := s.Open(workspace.OpenRequest{
-		ID: "ws-1", Path: workspacePath, OrgID: "org-1", ProjectID: "project-1",
+		ID: "ws-1", Path: workspacePath, ProjectID: "project-1",
 	}); err != nil {
 		t.Fatalf("open workspace: %v", err)
 	}
@@ -122,7 +122,7 @@ func TestRefreshHealth_NotWorktree(t *testing.T) {
 	}
 	openLocalWorkspace(t, s, "ws-h1", path)
 	if err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
-		ID: "ws-h1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "ws-h1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: workspace.KindWorktree, Status: "active", LocalPath: path,
 	}); err != nil {
 		t.Fatalf("create persisted workspace: %v", err)
@@ -173,7 +173,7 @@ func TestRefreshHealth_FolderWorkspaceSkipsGitCheck(t *testing.T) {
 	path := t.TempDir()
 	openFolderWorkspace(t, s, "ws-folder", path)
 	if err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
-		ID: "ws-folder", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "ws-folder", ProjectID: "project-1", NodeID: "node-1",
 		Kind: workspace.KindFolder, Status: "active", LocalPath: path,
 		State: workspace.StateActive,
 	}); err != nil {

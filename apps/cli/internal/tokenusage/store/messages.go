@@ -74,11 +74,9 @@ func claimMessage(ctx context.Context, tx *sql.Tx, message MessageUsage) (isNew,
 // direct only while every added cost is direct.
 func addHourlyUsageRow(ctx context.Context, tx *sql.Tx, row tokenusage.HourlyUsageRow) error {
 	_, err := tx.ExecContext(ctx, `INSERT INTO token_usage_hourly (`+hourlyUsageColumns+`)
-	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	ON CONFLICT(project_id, workspace_id, agent_kind, model_normalized, bucket_start_hour_utc) DO UPDATE SET
 		workspace_path = excluded.workspace_path,
-		organization_id = CASE WHEN excluded.organization_id = '' THEN token_usage_hourly.organization_id `+
-		`ELSE excluded.organization_id END,
 		input_tokens = input_tokens + excluded.input_tokens,
 		output_tokens = output_tokens + excluded.output_tokens,
 		cached_input_tokens = cached_input_tokens + excluded.cached_input_tokens,

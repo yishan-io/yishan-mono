@@ -32,7 +32,6 @@ type Change struct {
 	Actor     string
 	Op        Op
 	Scope     string
-	OrgID     string
 	ProjectID string
 	Dir       string
 	Slug      string
@@ -53,7 +52,9 @@ type HistoryFilter struct {
 	Limit    int
 }
 
-const historyColumns = `id, batch_id, at, actor, op, scope, org_id, project_id, dir, slug, before, after, ` +
+// historyColumns are the columns a change is read from; the org_id column of
+// older versions is written empty.
+const historyColumns = `id, batch_id, at, actor, op, scope, project_id, dir, slug, before, after, ` +
 	`undoes, undone_by`
 
 var historyTableCreates = []string{
@@ -94,9 +95,9 @@ func NewHistory(db *sql.DB) (*History, error) {
 
 // Record stores one change and returns its id.
 func (h *History) Record(ctx context.Context, c Change) (int64, error) {
-	result, err := h.db.ExecContext(ctx, `INSERT INTO memory_history (`+
-		strings.TrimPrefix(historyColumns, "id, ")+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		c.BatchID, c.At.UnixMilli(), c.Actor, string(c.Op), c.Scope, c.OrgID, c.ProjectID, c.Dir, c.Slug,
+	result, err := h.db.ExecContext(ctx, `INSERT INTO memory_history (org_id, `+
+		strings.TrimPrefix(historyColumns, "id, ")+`) VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		c.BatchID, c.At.UnixMilli(), c.Actor, string(c.Op), c.Scope, c.ProjectID, c.Dir, c.Slug,
 		c.Before, c.After, c.Undoes, c.UndoneBy)
 	if err != nil {
 		return 0, fmt.Errorf("record memory change: %w", err)
@@ -141,7 +142,7 @@ func (h *History) query(ctx context.Context, stmt string, args ...any) ([]Change
 		var c Change
 		var at int64
 		var op string
-		if err := rows.Scan(&c.ID, &c.BatchID, &at, &c.Actor, &op, &c.Scope, &c.OrgID, &c.ProjectID, &c.Dir,
+		if err := rows.Scan(&c.ID, &c.BatchID, &at, &c.Actor, &op, &c.Scope, &c.ProjectID, &c.Dir,
 			&c.Slug, &c.Before, &c.After, &c.Undoes, &c.UndoneBy); err != nil {
 			return nil, fmt.Errorf("read memory change: %w", err)
 		}

@@ -20,15 +20,11 @@ var workspaceListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		orgID, err := resolveOrgID(cmd)
-		if err != nil {
-			return err
-		}
 		projectID, err := flagString(cmd, "project-id")
 		if err != nil {
 			return err
 		}
-		projects, err := loadLocalProjectWorkspaces(cmd.Context(), orgID)
+		projects, err := loadLocalProjectWorkspaces(cmd.Context())
 		if err != nil {
 			return err
 		}
@@ -46,15 +42,15 @@ var workspaceFindCmd = &cobra.Command{
 	Example: `  yishan workspace find --project-id <id> --workspace-id <id>
   yishan workspace find --project-id <id> --workspace-id <id> --output json`,
 	RunE: func(cmd *cobra.Command, _ []string) error {
-		orgID, projectID, workspaceID, err := workspaceRefFlags(cmd)
+		projectID, workspaceID, err := workspaceRefFlags(cmd)
 		if err != nil {
 			return err
 		}
-		selected, err := findLocalWorkspace(cmd.Context(), orgID, projectID, workspaceID)
+		selected, err := findLocalWorkspace(cmd.Context(), projectID, workspaceID)
 		if err != nil {
 			return err
 		}
-		return output.PrintAny(map[string]any{"workspace": selected, "organizationId": orgID, "projectId": projectID})
+		return output.PrintAny(map[string]any{"workspace": selected, "projectId": projectID})
 	},
 }
 
@@ -80,11 +76,11 @@ var workspaceCloseCmd = &cobra.Command{
 the worktree in the background.`,
 	Example: `  yishan workspace close --project-id <id> --workspace-id <id>`,
 	RunE: func(cmd *cobra.Command, _ []string) error {
-		orgID, projectID, workspaceID, err := workspaceRefFlags(cmd)
+		projectID, workspaceID, err := workspaceRefFlags(cmd)
 		if err != nil {
 			return err
 		}
-		if _, err := findLocalWorkspace(cmd.Context(), orgID, projectID, workspaceID); err != nil {
+		if _, err := findLocalWorkspace(cmd.Context(), projectID, workspaceID); err != nil {
 			return err
 		}
 		client, err := resolveDaemonClient()
@@ -113,18 +109,15 @@ func init() {
 	workspaceCmd.AddCommand(workspaceCreateCmd)
 	workspaceCmd.AddCommand(workspaceCloseCmd)
 
-	addOrgIDFlag(workspaceListCmd)
 	workspaceListCmd.Flags().BoolP("verbose", "v", false, "show full response fields")
 	workspaceListCmd.Flags().
 		String("project-id", "", "project ID (optional; if omitted, lists workspaces across all projects)")
 
-	addOrgIDFlag(workspaceFindCmd)
 	workspaceFindCmd.Flags().String("project-id", "", "project ID")
 	workspaceFindCmd.Flags().String("workspace-id", "", "workspace ID")
 	cobra.CheckErr(workspaceFindCmd.MarkFlagRequired("project-id"))
 	cobra.CheckErr(workspaceFindCmd.MarkFlagRequired("workspace-id"))
 
-	addOrgIDFlag(workspaceCreateCmd)
 	workspaceCreateCmd.Flags().String("project-id", "", "project ID")
 	workspaceCreateCmd.Flags().String("branch", "", "branch name for worktree")
 	workspaceCreateCmd.Flags().String("source-branch", "", "source branch for worktree")
@@ -133,7 +126,6 @@ func init() {
 	workspaceCreateCmd.Flags().String("task-run-model", "", "model override for task run agent")
 	cobra.CheckErr(workspaceCreateCmd.MarkFlagRequired("project-id"))
 
-	addOrgIDFlag(workspaceCloseCmd)
 	workspaceCloseCmd.Flags().String("project-id", "", "project ID")
 	workspaceCloseCmd.Flags().String("workspace-id", "", "workspace ID")
 	cobra.CheckErr(workspaceCloseCmd.MarkFlagRequired("project-id"))

@@ -14,12 +14,11 @@ import (
 // EntryDirName is the directory of project entries inside a context root.
 const EntryDirName = "memory"
 
-// EntryDir is the memory directory of one scope. OrgID is set for the org
-// scope, ProjectID for the project scope.
+// EntryDir is the memory directory of one scope. ProjectID is set for the
+// project scope.
 type EntryDir struct {
 	Dir       string
 	Scope     string
-	OrgID     string
 	ProjectID string
 }
 
@@ -67,7 +66,7 @@ func readEntryFile(path string, dir EntryDir) (diskFile, error) {
 	}
 	return diskFile{
 		Path: path, Body: parsed.Body, Fingerprint: fingerprint(raw), ProjectPath: dir.Dir,
-		ProjectID: dir.ProjectID, OrgID: dir.OrgID, explicitType: fileType(parsed.Type), Source: SourceEntry,
+		ProjectID: dir.ProjectID, explicitType: fileType(parsed.Type), Source: SourceEntry,
 		Scope: dir.Scope, Slug: parsed.Slug, Title: parsed.Title, Status: string(parsed.Status),
 	}, nil
 }

@@ -49,10 +49,6 @@ func workspaceScope(filter analytics.OverviewFilter, alias string) (string, []an
 		clauses = append(clauses, alias+"project_id = ?")
 		args = append(args, filter.ProjectID)
 	}
-	if filter.OrganizationID != "" {
-		clauses = append(clauses, alias+"organization_id = ?")
-		args = append(args, filter.OrganizationID)
-	}
 	if len(clauses) == 0 {
 		return "", args
 	}

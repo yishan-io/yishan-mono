@@ -233,8 +233,6 @@ func TestSearchMemory_FiltersByScope(t *testing.T) {
 	db := openTestDB(t)
 	rows := []memoryFile{
 		{Path: "/u/a.md", Source: SourceEntry, Scope: ScopeUser, Status: "active"},
-		{Path: "/o1/a.md", Source: SourceEntry, Scope: ScopeOrg, OrgID: "o1", Status: "active"},
-		{Path: "/o2/a.md", Source: SourceEntry, Scope: ScopeOrg, OrgID: "o2", Status: "active"},
 		{Path: "/p1/memory/a.md", Source: SourceEntry, Scope: ScopeProject, ProjectID: "p1", Status: "active"},
 		{Path: "/p1/memory/old.md", Source: SourceEntry, Scope: ScopeProject, ProjectID: "p1", Status: "superseded"},
 		{Path: "/p1/doc.md", Source: SourceDoc, ProjectID: "p1"},
@@ -251,15 +249,12 @@ func TestSearchMemory_FiltersByScope(t *testing.T) {
 		input SearchInput
 		want  []string
 	}{
-		{"everything", SearchInput{}, []string{"/u/a.md", "/o1/a.md", "/o2/a.md", "/p1/memory/a.md", "/p1/doc.md",
-			"/p2/doc.md"}},
-		{"session", SearchInput{ProjectID: "p1", OrgID: "o1"}, []string{"/u/a.md", "/o1/a.md", "/p1/memory/a.md",
+		{"everything", SearchInput{}, []string{"/u/a.md", "/p1/memory/a.md", "/p1/doc.md", "/p2/doc.md"}},
+		{"session", SearchInput{ProjectID: "p1"}, []string{"/u/a.md", "/p1/memory/a.md", "/p1/doc.md"}},
+		{"remote host", SearchInput{ProjectID: "p1", ExcludeUser: true}, []string{"/p1/memory/a.md",
 			"/p1/doc.md"}},
-		{"remote host", SearchInput{ProjectID: "p1", OrgID: "o1", ExcludeUser: true}, []string{"/o1/a.md",
-			"/p1/memory/a.md", "/p1/doc.md"}},
-		{"history", SearchInput{ProjectID: "p1", OrgID: "o9", ExcludeUser: true, IncludeSuperseded: true},
+		{"history", SearchInput{ProjectID: "p1", ExcludeUser: true, IncludeSuperseded: true},
 			[]string{"/p1/memory/a.md", "/p1/memory/old.md", "/p1/doc.md"}},
-		{"project without org", SearchInput{ProjectID: "p1"}, []string{"/u/a.md", "/p1/memory/a.md", "/p1/doc.md"}},
 	}
 	for _, tc := range cases {
 		tc.input.Query = "zinnia"

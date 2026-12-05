@@ -81,7 +81,7 @@ func (s *Service) searchRPC(ctx context.Context, p SearchParams) ([]index.Search
 		return nil, errUnavailable
 	}
 	results, err := s.Search(ctx, SearchRequest{
-		Query: p.Query, ProjectID: p.ProjectID, OrgID: p.OrgID, RemoteHost: p.RemoteHost,
+		Query: p.Query, ProjectID: p.ProjectID, RemoteHost: p.RemoteHost,
 		IncludeSuperseded: p.IncludeSuperseded, Limit: p.Limit,
 	})
 	if results == nil && err == nil {
@@ -95,7 +95,7 @@ func (s *Service) renderRPC(ctx context.Context, p RenderParams) (RenderResult, 
 		return RenderResult{}, errUnavailable
 	}
 	text, err := s.Render(ctx, RenderRequest{
-		ProjectID: p.ProjectID, OrgID: p.OrgID, RemoteHost: p.RemoteHost, Budget: p.Budget,
+		ProjectID: p.ProjectID, RemoteHost: p.RemoteHost, Budget: p.Budget,
 	})
 	return RenderResult{Text: text}, err
 }

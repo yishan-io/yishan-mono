@@ -321,9 +321,5 @@ func readTaskScopeFlags(command *cobra.Command) (taskScope, error) {
 	if err != nil {
 		return taskScope{}, err
 	}
-	organizationID, err := flagString(command, "org-id")
-	if err != nil {
-		return taskScope{}, err
-	}
-	return resolveTaskScope(projectID, global, organizationID)
+	return resolveTaskScope(projectID, global)
 }

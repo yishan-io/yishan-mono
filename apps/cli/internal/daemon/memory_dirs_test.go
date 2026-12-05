@@ -12,8 +12,7 @@ func TestMemoryDirsKeepProjectMemoryInContexts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if dirs.User != filepath.Join(data, "memory", "user") ||
-		dirs.Orgs != filepath.Join(data, "memory", "orgs") {
+	if dirs.User != filepath.Join(data, "memory", "user") {
 		t.Fatalf("dirs = %+v", dirs)
 	}
 }

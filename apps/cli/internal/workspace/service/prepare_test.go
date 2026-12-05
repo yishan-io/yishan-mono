@@ -73,14 +73,14 @@ func TestPrepare_CompletesTheCommandFromItsProject(t *testing.T) {
 		t.Fatalf("prepare: %v", err)
 	}
 	want := workspace.CreateRequest{
-		ID: plan.WorkspaceID, OrganizationID: "org-1", NodeID: "node-local", ProjectID: "project-1",
+		ID: plan.WorkspaceID, NodeID: "node-local", ProjectID: "project-1",
 		RepoKey: "acme/repo", WorkspaceName: "feature/test", SourcePath: "/tmp/primary-repo",
 		TargetBranch: "feature/test", SourceBranch: "main", ContextEnabled: true, SetupHook: "npm install",
 	}
 	if *plan.LocalCreate != want || plan.WorkspaceID == "" {
 		t.Fatalf("create = %#v, want %#v", *plan.LocalCreate, want)
 	}
-	if plan.Registration.OrganizationID != "org-1" || plan.Registration.NodeID != "node-local" ||
+	if plan.Registration.NodeID != "node-local" ||
 		plan.Registration.Branch != "feature/test" || plan.Registration.Kind != workspace.KindWorktree {
 		t.Fatalf("registration = %#v", plan.Registration)
 	}
@@ -105,7 +105,6 @@ func TestPrepare_RejectsIncompleteCommands(t *testing.T) {
 		{ProjectID: "project-1", Branch: " ", SourceBranch: "main"},
 		{ProjectID: "project-1", Branch: "feature"},
 		{ProjectID: "missing", Branch: "feature", SourceBranch: "main"},
-		{ProjectID: "project-1", OrganizationID: "org-2", Branch: "feature", SourceBranch: "main"},
 	} {
 		if _, err := service.prepare(context.Background(), command); err == nil {
 			t.Errorf("expected %#v to be rejected", command)

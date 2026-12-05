@@ -11,12 +11,12 @@ import (
 	"yishan/apps/cli/internal/memory/index"
 )
 
-func TestCurationScopesListUserProjectAndOrg(t *testing.T) {
+func TestCurationScopesListUserAndProject(t *testing.T) {
 	f := newServiceFixture(t)
 	withWorkspaceSources(f)
 	scopes := f.svc.CurationScopes(context.Background())
-	if len(scopes) != 3 || scopes[0].Target.Scope != ScopeUser || scopes[1].Target.ProjectID != "p1" ||
-		scopes[1].ContextRoot != f.contextRoot || scopes[2].Target.OrgID != "o1" || scopes[2].ContextRoot != "" {
+	if len(scopes) != 2 || scopes[0].Target.Scope != ScopeUser || scopes[1].Target.ProjectID != "p1" ||
+		scopes[1].ContextRoot != f.contextRoot {
 		t.Fatalf("scopes = %+v", scopes)
 	}
 }

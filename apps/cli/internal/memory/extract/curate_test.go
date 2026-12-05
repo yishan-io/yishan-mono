@@ -135,7 +135,7 @@ func TestCurationDistillsArchivesAndReadsOldOutcomes(t *testing.T) {
 		t.Fatalf("distilled %v, %d prompts", cur.distilled, len(completer.prompts))
 	}
 	if !strings.Contains(completer.prompts[0], "<archived_notes>\n### notes\n- An old decision") ||
-		!strings.Contains(completer.prompts[0], "Scopes you may write: project, org.") ||
+		!strings.Contains(completer.prompts[0], "Scopes you may write: project.") ||
 		!strings.Contains(completer.prompts[2], "<task_outcome>") {
 		t.Fatalf("prompts = %q", completer.prompts)
 	}

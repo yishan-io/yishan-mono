@@ -11,9 +11,11 @@ import (
 	domain "yishan/apps/cli/internal/project"
 )
 
-const projectColumns = `id, organization_id, name, source_type, repo_provider, repo_url, repo_key,
+// projectColumns are the columns a project is read from. The organization_id
+// and created_by_user_id columns of older versions are written empty.
+const projectColumns = `id, name, source_type, repo_provider, repo_url, repo_key,
 	icon, color, setup_script, post_script, commands, context_enabled, task_prefix, hidden,
-	created_by_user_id, created_at, updated_at`
+	created_at, updated_at`
 
 // sortOrderClause orders rows by their stored position; rows without one
 // follow in creation order.
@@ -61,27 +63,22 @@ func (store *Projects) Get(ctx context.Context, projectID string) (domain.Projec
 	return project, nil
 }
 
-// ListByOrganization returns the organization's projects in their stored
-// order; projects without a position follow in creation order.
-func (store *Projects) ListByOrganization(ctx context.Context, organizationID string) ([]domain.Project, error) {
-	return store.list(ctx, `SELECT `+projectColumns+` FROM projects
-		WHERE organization_id = ? ORDER BY `+sortOrderClause, organizationID)
+// List returns the projects in their stored order; projects without a
+// position follow in creation order.
+func (store *Projects) List(ctx context.Context) ([]domain.Project, error) {
+	return store.list(ctx, `SELECT `+projectColumns+` FROM projects ORDER BY `+sortOrderClause)
 }
 
-// Reorder stores projectIDs as the organization's project order. Projects of
-// the organization that are not listed lose their position and sort last.
-func (store *Projects) Reorder(ctx context.Context, organizationID string, projectIDs []string) error {
+// Reorder stores projectIDs as the project order. Projects that are not
+// listed lose their position and sort last.
+func (store *Projects) Reorder(ctx context.Context, projectIDs []string) error {
 	return store.withTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(
-			ctx,
-			`UPDATE projects SET sort_order = NULL WHERE organization_id = ?`,
-			organizationID,
-		); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE projects SET sort_order = NULL`); err != nil {
 			return fmt.Errorf("clear project order: %w", err)
 		}
 		for position, projectID := range projectIDs {
-			if _, err := tx.ExecContext(ctx, `UPDATE projects SET sort_order = ? WHERE id = ? AND organization_id = ?`,
-				position, projectID, organizationID); err != nil {
+			if _, err := tx.ExecContext(ctx, `UPDATE projects SET sort_order = ? WHERE id = ?`,
+				position, projectID); err != nil {
 				return fmt.Errorf("set project order: %w", err)
 			}
 		}
@@ -217,14 +214,14 @@ func insertProject(ctx context.Context, tx *sql.Tx, project domain.Project, igno
 	if ignoreExisting {
 		verb = "INSERT OR IGNORE"
 	}
-	_, err = tx.ExecContext(ctx, verb+` INTO projects (`+projectColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+	_, err = tx.ExecContext(ctx, verb+` INTO projects (organization_id, `+projectColumns+`)
+		VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 			COALESCE(NULLIF(?, ''), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 			COALESCE(NULLIF(?, ''), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))`,
-		project.ID, project.OrganizationID, project.Name, project.SourceType,
+		project.ID, project.Name, project.SourceType,
 		project.RepoProvider, project.RepoURL, project.RepoKey, defaultString(project.Icon, "folder"),
 		defaultString(project.Color, "#1E66F5"), project.SetupScript, project.PostScript, commands,
-		project.ContextEnabled, project.TaskPrefix, project.Hidden, project.CreatedByUserID, project.CreatedAt,
+		project.ContextEnabled, project.TaskPrefix, project.Hidden, project.CreatedAt,
 		project.UpdatedAt)
 	return wrapProjectWriteError("insert project", err)
 }
@@ -256,9 +253,9 @@ func insertPrimaryWorkspaceIfMissing(
 	_, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO workspaces
 		(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path, `+
 		`name, created_at, updated_at)
-		VALUES (?, ?, ?, ?, 'primary', 'active', NULL, NULL, ?, 'local', datetime('now'), `+
+		VALUES (?, '', ?, ?, 'primary', 'active', NULL, NULL, ?, 'local', datetime('now'), `+
 		`datetime('now'))`,
-		primary.ID, project.OrganizationID, project.ID, primary.NodeID, primary.LocalPath)
+		primary.ID, project.ID, primary.NodeID, primary.LocalPath)
 	if err != nil {
 		return fmt.Errorf("insert primary workspace: %w", err)
 	}
@@ -304,10 +301,10 @@ func projectUpdateAssignments(update domain.Update) ([]string, []any, error) {
 func scanProject(scanner interface{ Scan(...any) error }) (domain.Project, error) {
 	var project domain.Project
 	var commands string
-	err := scanner.Scan(&project.ID, &project.OrganizationID, &project.Name, &project.SourceType,
+	err := scanner.Scan(&project.ID, &project.Name, &project.SourceType,
 		&project.RepoProvider, &project.RepoURL, &project.RepoKey, &project.Icon, &project.Color,
 		&project.SetupScript, &project.PostScript, &commands, &project.ContextEnabled, &project.TaskPrefix,
-		&project.Hidden, &project.CreatedByUserID, &project.CreatedAt, &project.UpdatedAt)
+		&project.Hidden, &project.CreatedAt, &project.UpdatedAt)
 	if err != nil {
 		return domain.Project{}, err
 	}

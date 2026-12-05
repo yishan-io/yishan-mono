@@ -22,7 +22,6 @@ type tools struct {
 type refInput struct {
 	ProjectID   string `json:"projectId"`
 	WorkspaceID string `json:"workspaceId"`
-	OrgID       string `json:"orgId"`
 }
 
 type createInput struct {
@@ -41,14 +40,11 @@ func (t tools) resolve(in refInput) refInput {
 	if in.WorkspaceID == "" {
 		in.WorkspaceID = t.scope.WorkspaceID
 	}
-	if in.OrgID == "" {
-		in.OrgID = t.scope.OrganizationID
-	}
 	return in
 }
 
 func (t tools) list(ctx context.Context, in refInput) ([]workspace.Record, error) {
-	all, err := t.backend.List(ctx, in.OrgID)
+	all, err := t.backend.List(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +62,7 @@ func (t tools) runList(ctx context.Context, raw json.RawMessage) (extension.Agen
 	if err != nil {
 		return extension.AgentToolResult{}, err
 	}
-	listed, err := t.list(ctx, t.resolve(refInput{ProjectID: in.ProjectID, OrgID: in.OrgID}))
+	listed, err := t.list(ctx, t.resolve(refInput{ProjectID: in.ProjectID}))
 	if err != nil {
 		return extension.AgentToolResult{}, err
 	}
@@ -88,7 +84,7 @@ func (t tools) runFind(ctx context.Context, raw json.RawMessage) (extension.Agen
 	}
 	for _, record := range listed {
 		if record.ID == in.WorkspaceID {
-			body := map[string]any{"workspace": record, "organizationId": in.OrgID, "projectId": in.ProjectID}
+			body := map[string]any{"workspace": record, "projectId": in.ProjectID}
 			return jsonResult(body, map[string]any{"workspaceId": record.ID, "localPath": record.LocalPath})
 		}
 	}

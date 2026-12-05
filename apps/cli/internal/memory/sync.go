@@ -9,42 +9,32 @@ import (
 	"yishan/apps/cli/internal/memory/index"
 )
 
-// SearchRequest searches entries, documents and task documents. With a
-// ProjectID and no OrgID the project's org is resolved, so the session sees
-// its own org's entries and no other's. RemoteHost leaves out the user scope:
-// a cloud agent running a task does not get the user's preferences.
+// SearchRequest searches entries, documents and task documents. RemoteHost
+// leaves out the user scope: a cloud agent running a task does not get the
+// user's preferences.
 type SearchRequest struct {
 	Query             string
 	ProjectID         string
-	OrgID             string
 	RemoteHost        bool
 	IncludeSuperseded bool
 	Limit             int
 }
 
-// Search returns the matches of req, best first. The user and org entry
-// directories are synced first, since no watcher follows hand edits there.
-func (s *Service) Search(ctx context.Context, req SearchRequest) ([]index.SearchResult, error) {
-	if req.ProjectID != "" && req.OrgID == "" && s.projects != nil {
-		if info, err := s.projects.ResolveProject(ctx, req.ProjectID); err == nil {
-			req.OrgID = info.OrgID
-		}
-	}
+// Search returns the matches of req, best first. The user entry directory is
+// synced first, since no watcher follows hand edits there.
+func (s *Service) Search(_ context.Context, req SearchRequest) ([]index.SearchResult, error) {
 	if s.userDir != "" && !req.RemoteHost {
 		s.syncEntryDir(s.userEntryDir())
 	}
-	if s.orgsDir != "" && validatePathSegment(req.OrgID) == nil {
-		s.syncEntryDir(s.orgEntryDir(req.OrgID))
-	}
 	return s.db.SearchMemory(index.SearchInput{
-		Query: req.Query, ProjectID: req.ProjectID, OrgID: req.OrgID, ExcludeUser: req.RemoteHost,
+		Query: req.Query, ProjectID: req.ProjectID, ExcludeUser: req.RemoteHost,
 		IncludeSuperseded: req.IncludeSuperseded, Limit: req.Limit,
 	})
 }
 
 // Reconcile rebuilds the index from disk: the documents and project entries
 // of refs, the task
-// documents of taskContexts, and the user and org entries.
+// documents of taskContexts, and the user entries.
 // It also rewrites stale INDEX.md files. It registers taskContexts for the
 // watcher.
 func (s *Service) Reconcile(refs []index.WorkspaceRef, taskContexts []index.TaskContextRef) (index.ReconcileResult,

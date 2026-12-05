@@ -115,13 +115,13 @@ func TestUndo_RefusesWhenTheFileChangedSince(t *testing.T) {
 func TestUndo_BringsBackADeletedEntry(t *testing.T) {
 	f := newServiceFixture(t)
 	ctx := context.Background()
-	saved, _ := f.svc.Save(ctx, saveRequest(orgTarget, "Review rule"))
-	path := entry.Path(filepath.Join(f.home, "orgs", "o1"), saved.Slug)
+	saved, _ := f.svc.Save(ctx, saveRequest(userTarget, "Review rule"))
+	path := entry.Path(filepath.Join(f.home, "user"), saved.Slug)
 	content := readFile(t, path)
-	if err := f.svc.Delete(ctx, userOrigin, orgTarget, saved.Slug); err != nil {
+	if err := f.svc.Delete(ctx, userOrigin, userTarget, saved.Slug); err != nil {
 		t.Fatal(err)
 	}
-	changes, _ := f.svc.History(ctx, orgTarget, 0, 1)
+	changes, _ := f.svc.History(ctx, userTarget, 0, 1)
 	if len(changes) != 1 || changes[0].Op != store.OpDelete {
 		t.Fatalf("History = %+v", changes)
 	}

@@ -100,8 +100,6 @@ func serveTestDaemonRPC(t *testing.T) string {
 }
 
 func TestBuildWorkspaceCreateRPCRequest(t *testing.T) {
-	t.Setenv(orgIDEnvKey, "org-default")
-
 	cmd := newWorkspaceCreateTestCommand()
 	cmd.Flags().Set("project-id", "proj-1")
 	cmd.Flags().Set("branch", "feature/test")
@@ -115,9 +113,6 @@ func TestBuildWorkspaceCreateRPCRequest(t *testing.T) {
 		t.Fatalf("buildWorkspaceCreateRPCRequest: %v", err)
 	}
 
-	if request.OrganizationID != "org-default" {
-		t.Fatalf("OrganizationID = %q, want %q", request.OrganizationID, "org-default")
-	}
 	if request.ProjectID != "proj-1" {
 		t.Fatalf("ProjectID = %q, want %q", request.ProjectID, "proj-1")
 	}
@@ -217,7 +212,6 @@ func TestWorkspaceCreateWatcher_ReportsFailure(t *testing.T) {
 
 func newWorkspaceCreateTestCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "create"}
-	addOrgIDFlag(cmd)
 	cmd.Flags().String("project-id", "", "")
 	cmd.Flags().String("branch", "", "")
 	cmd.Flags().String("source-branch", "", "")

@@ -78,7 +78,6 @@ type diskFile struct {
 	// ProjectPath is the directory the file was found under, used for filtering.
 	ProjectPath string
 	ProjectID   string
-	OrgID       string
 	// explicitType overrides classifyFileType when non-empty.
 	explicitType fileType
 	Source       string
@@ -97,7 +96,7 @@ func (f diskFile) row(indexedAt int64) memoryFile {
 		fileType = classifyFileType(f.Path, f.ProjectPath)
 	}
 	return memoryFile{
-		Path: f.Path, ProjectPath: f.ProjectPath, ProjectID: f.ProjectID, OrgID: f.OrgID, Source: f.Source,
+		Path: f.Path, ProjectPath: f.ProjectPath, ProjectID: f.ProjectID, Source: f.Source,
 		Scope: f.Scope, Slug: f.Slug, Title: f.Title, Status: f.Status, Type: fileType, TaskID: f.TaskID,
 		TaskTitle: f.TaskTitle, DocumentType: f.DocumentType, Body: f.Body, Fingerprint: f.Fingerprint,
 		IndexedAt: indexedAt,
@@ -105,7 +104,7 @@ func (f diskFile) row(indexedAt int64) memoryFile {
 }
 
 // ReconcileInput lists everything the index covers. The entry directories of
-// projects come from the workspaces; EntryDirs adds the user and org ones.
+// projects come from the workspaces; EntryDirs adds the user one.
 type ReconcileInput struct {
 	Workspaces   []WorkspaceRef
 	TaskContexts []TaskContextRef
@@ -264,7 +263,7 @@ func (db *DB) deleteMissingFiles(dbPaths []string, diskPaths map[string]bool, re
 // fingerprint covers everything parsed from the content.
 func isUnchanged(existing memoryFile, disk diskFile) bool {
 	return existing.Fingerprint == disk.Fingerprint && existing.ProjectPath == disk.ProjectPath &&
-		existing.ProjectID == disk.ProjectID && existing.OrgID == disk.OrgID && existing.Scope == disk.Scope &&
+		existing.ProjectID == disk.ProjectID && existing.Scope == disk.Scope &&
 		existing.Source == disk.Source && existing.TaskID == disk.TaskID &&
 		existing.TaskTitle == disk.TaskTitle && existing.DocumentType == disk.DocumentType
 }

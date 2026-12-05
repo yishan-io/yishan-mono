@@ -26,8 +26,7 @@ func newState(st stores, in infra, lc *lifecycle) state {
 		Git:       in.Git,
 		GitHub:    in.GitHub,
 		PersistPR: func(ctx context.Context, workspaceID string, pr *workspace.PullRequest) error {
-			ws, _ := registry.Get(workspaceID)
-			return st.PullRequests.UpsertPR(ctx, workspaceID, ws.OrgID, pr)
+			return st.PullRequests.UpsertPR(ctx, workspaceID, pr)
 		},
 		ResolvePR: func(ctx context.Context, workspaceID string, prNumber int) error {
 			return st.PullRequests.ResolvePR(ctx, workspaceID, strconv.Itoa(prNumber))

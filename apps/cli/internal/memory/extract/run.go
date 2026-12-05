@@ -47,17 +47,17 @@ func (r *Runner) run(ctx context.Context, job Job) error {
 	return r.setMark(ctx, job, last)
 }
 
-// resolve fills a ys job's project and org from its workspace.
+// resolve fills a ys job's project from its workspace.
 func (r *Runner) resolve(ctx context.Context, job Job) Job {
 	if job.WorkspaceID == "" || job.ProjectID != "" || r.deps.Workspaces == nil {
 		return job
 	}
-	projectID, orgID, err := r.deps.Workspaces(ctx, job.WorkspaceID)
+	projectID, err := r.deps.Workspaces(ctx, job.WorkspaceID)
 	if err != nil {
 		log.Debug().Err(err).Str("workspace", job.WorkspaceID).Msg("memory extraction: workspace not resolved")
 		return job
 	}
-	job.ProjectID, job.OrgID = projectID, orgID
+	job.ProjectID = projectID
 	return job
 }
 

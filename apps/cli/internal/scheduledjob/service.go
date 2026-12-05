@@ -23,7 +23,7 @@ type NextRunFunc func(job Job, from time.Time) (time.Time, error)
 type Store interface {
 	CreateJob(ctx context.Context, job Job) error
 	GetJob(ctx context.Context, jobID string) (Job, error)
-	ListJobs(ctx context.Context, organizationID, projectID string) ([]Job, error)
+	ListJobs(ctx context.Context, projectID string) ([]Job, error)
 	ListActiveJobs(ctx context.Context, nodeID string) ([]Job, error)
 	SaveJob(ctx context.Context, job Job) error
 	DeleteJob(ctx context.Context, jobID string) error
@@ -53,9 +53,9 @@ type RunAgentFunc func(ctx context.Context, agentKind, prompt, model, projectPat
 
 // Deps are the explicit dependencies of the scheduled job service.
 type Deps struct {
-	Store               Store
-	ProjectOrganization func(ctx context.Context, projectID string) (organizationID string, found bool, err error)
-	ProjectPath         func(ctx context.Context, projectID string) string
+	Store         Store
+	ProjectExists func(ctx context.Context, projectID string) (bool, error)
+	ProjectPath   func(ctx context.Context, projectID string) string
 	// NodeID identifies this daemon; jobs only run on their own node.
 	NodeID string
 	// RunAgent executes a run's agent.
@@ -92,12 +92,9 @@ func (s *Service) scheduleChanged() {
 	}
 }
 
-// List returns an organization's jobs.
+// List returns the jobs, optionally for one project.
 func (s *Service) List(ctx context.Context, req rpc.ScheduledJobListParams) ([]Job, error) {
-	if req.OrganizationID == "" {
-		return nil, invalidParams("organizationId is required")
-	}
-	return s.deps.Store.ListJobs(ctx, req.OrganizationID, req.ProjectID)
+	return s.deps.Store.ListJobs(ctx, req.ProjectID)
 }
 
 // Create adds a job for a project of this node and schedules its first run.
@@ -105,7 +102,7 @@ func (s *Service) Create(ctx context.Context, req rpc.ScheduledJobCreateParams) 
 	if err := s.requireLocalNode(req.NodeID); err != nil {
 		return Job{}, err
 	}
-	if err := s.requireProject(ctx, req.OrganizationID, req.ProjectID); err != nil {
+	if err := s.requireProject(ctx, req.ProjectID); err != nil {
 		return Job{}, err
 	}
 	definition, err := Definition{Name: req.Name, AgentKind: req.AgentKind, Prompt: req.Prompt, Model: req.Model,
@@ -115,13 +112,12 @@ func (s *Service) Create(ctx context.Context, req rpc.ScheduledJobCreateParams) 
 	}
 	now := s.now()
 	job := Job{
-		ID:             uuid.Must(uuid.NewV7()).String(),
-		OrganizationID: req.OrganizationID,
-		ProjectID:      req.ProjectID,
-		NodeID:         s.deps.NodeID,
-		Status:         StatusActive,
-		CreatedAt:      FormatTime(now),
-		UpdatedAt:      FormatTime(now),
+		ID:        uuid.Must(uuid.NewV7()).String(),
+		ProjectID: req.ProjectID,
+		NodeID:    s.deps.NodeID,
+		Status:    StatusActive,
+		CreatedAt: FormatTime(now),
+		UpdatedAt: FormatTime(now),
 	}
 	applyDefinition(&job, definition)
 	if err := s.scheduleNext(&job, now); err != nil {
@@ -137,7 +133,7 @@ func (s *Service) Create(ctx context.Context, req rpc.ScheduledJobCreateParams) 
 // Update edits a job's definition. The next run is recomputed when the
 // schedule changed or the job is active.
 func (s *Service) Update(ctx context.Context, req rpc.ScheduledJobUpdateParams) (Job, error) {
-	job, err := s.ownedJob(ctx, req.OrganizationID, req.JobID)
+	job, err := s.storedJob(ctx, req.JobID)
 	if err != nil {
 		return Job{}, err
 	}
@@ -162,7 +158,7 @@ func (s *Service) Update(ctx context.Context, req rpc.ScheduledJobUpdateParams) 
 
 // Pause stops a job from being scheduled; manual runs stay possible.
 func (s *Service) Pause(ctx context.Context, req rpc.ScheduledJobRefParams) (Job, error) {
-	job, err := s.ownedJob(ctx, req.OrganizationID, req.JobID)
+	job, err := s.storedJob(ctx, req.JobID)
 	if err != nil {
 		return Job{}, err
 	}
@@ -172,7 +168,7 @@ func (s *Service) Pause(ctx context.Context, req rpc.ScheduledJobRefParams) (Job
 
 // Resume reactivates a job from its next future occurrence.
 func (s *Service) Resume(ctx context.Context, req rpc.ScheduledJobRefParams) (Job, error) {
-	job, err := s.ownedJob(ctx, req.OrganizationID, req.JobID)
+	job, err := s.storedJob(ctx, req.JobID)
 	if err != nil {
 		return Job{}, err
 	}
@@ -185,7 +181,7 @@ func (s *Service) Resume(ctx context.Context, req rpc.ScheduledJobRefParams) (Jo
 
 // Delete removes a job and its runs.
 func (s *Service) Delete(ctx context.Context, req rpc.ScheduledJobRefParams) (rpc.OKResult, error) {
-	job, err := s.ownedJob(ctx, req.OrganizationID, req.JobID)
+	job, err := s.storedJob(ctx, req.JobID)
 	if err != nil {
 		return rpc.OKResult{}, err
 	}
@@ -250,25 +246,22 @@ func (s *Service) requireLocalNode(nodeID string) error {
 	return nil
 }
 
-func (s *Service) requireProject(ctx context.Context, organizationID string, projectID string) error {
-	if organizationID == "" || projectID == "" {
-		return invalidParams("organizationId and projectId are required")
+func (s *Service) requireProject(ctx context.Context, projectID string) error {
+	if projectID == "" {
+		return invalidParams("projectId is required")
 	}
-	owner, found, err := s.deps.ProjectOrganization(ctx, projectID)
-	if err == nil && (!found || owner != organizationID) {
+	found, err := s.deps.ProjectExists(ctx, projectID)
+	if err == nil && !found {
 		return rpc.NewError(rpc.CodeNotFound, "project not found: "+projectID)
 	}
 	return err
 }
 
-// ownedJob loads a job and checks it belongs to organizationID.
-func (s *Service) ownedJob(ctx context.Context, organizationID string, jobID string) (Job, error) {
+// storedJob loads a job.
+func (s *Service) storedJob(ctx context.Context, jobID string) (Job, error) {
 	job, err := s.deps.Store.GetJob(ctx, jobID)
 	if err != nil {
 		return Job{}, toRPCError(err, jobID)
-	}
-	if organizationID != "" && job.OrganizationID != organizationID {
-		return Job{}, toRPCError(ErrJobNotFound, jobID)
 	}
 	return job, nil
 }

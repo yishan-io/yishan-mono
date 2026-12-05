@@ -129,7 +129,7 @@ func (r messageUsageRecorder) hourlyRow(use nativeagentsvc.MessageUse, now time.
 		row.CostSource = tokenusage.CostSourceDirect
 	}
 	if ws, err := r.workspaces.GetWorkspace(use.WorkspaceID); err == nil {
-		row.ProjectID, row.WorkspacePath, row.OrganizationID = ws.ProjectID, ws.Path, ws.OrgID
+		row.ProjectID, row.WorkspacePath = ws.ProjectID, ws.Path
 	}
 	return row
 }

@@ -20,13 +20,13 @@ func evalSymlinks(t *testing.T, path string) string {
 	return resolved
 }
 
-func importFolder(t *testing.T, s *Service, organizationID string, name string, path string) workspace.Record {
+func importFolder(t *testing.T, s *Service, name string, path string) workspace.Record {
 	t.Helper()
 	checkout, err := s.InspectCheckout(context.Background(), path)
 	if err != nil {
 		t.Fatalf("inspect: %v", err)
 	}
-	folder, err := s.CreateFolder(context.Background(), organizationID, name, checkout.Path)
+	folder, err := s.CreateFolder(context.Background(), name, checkout.Path)
 	if err != nil {
 		t.Fatalf("create folder: %v", err)
 	}
@@ -71,17 +71,17 @@ func TestCreateFolder_StoresAndOpensTheFolder(t *testing.T) {
 	s, store := newFolderHandler(t)
 	agentKind, collector := installTokenUsageRecoveryProbe(t, s)
 	dir := t.TempDir()
-	folder := importFolder(t, s, "org-a", "Marketing Site", dir)
+	folder := importFolder(t, s, "Marketing Site", dir)
 	stored, err := store.Get(context.Background(), folder.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if stored.Kind != workspace.KindFolder || stored.LocalPath != evalSymlinks(t, dir) ||
-		stored.Name != "Marketing Site" || stored.OrganizationID != "org-a" {
+		stored.Name != "Marketing Site" {
 		t.Fatalf("stored folder = %#v", stored)
 	}
 	opened, ok := s.deps.Registry.Get(folder.ID)
-	if !ok || opened.Kind != workspace.KindFolder || opened.OrgID != "org-a" {
+	if !ok || opened.Kind != workspace.KindFolder {
 		t.Fatalf("open folder = %#v, %v", opened, ok)
 	}
 	if folder.State != workspace.StateActive || collector.recoverySinceByAgent[agentKind] == 0 {
@@ -94,15 +94,15 @@ func TestCreateFolder_StoresAndOpensTheFolder(t *testing.T) {
 
 func TestCreateFolder_NamesTheFolderAfterItsDirectory(t *testing.T) {
 	s, _ := newFolderHandler(t)
-	if folder := importFolder(t, s, "", "", t.TempDir()); folder.Name != filepath.Base(folder.LocalPath) {
+	if folder := importFolder(t, s, "", t.TempDir()); folder.Name != filepath.Base(folder.LocalPath) {
 		t.Fatalf("name = %q", folder.Name)
 	}
 }
 
 func TestCreateFolder_RejectsAUsedPath(t *testing.T) {
 	s, _ := newFolderHandler(t)
-	folder := importFolder(t, s, "", "", t.TempDir())
-	if _, err := s.CreateFolder(context.Background(), "", "", folder.LocalPath); err == nil {
+	folder := importFolder(t, s, "", t.TempDir())
+	if _, err := s.CreateFolder(context.Background(), "", folder.LocalPath); err == nil {
 		t.Fatal("expected a duplicate path to be rejected")
 	}
 	if err := s.CheckPathFree(context.Background(), folder.LocalPath, folder.ID); err != nil {
@@ -114,7 +114,7 @@ func TestCheckPathFree_IgnoresClosedWorkspaces(t *testing.T) {
 	s, store := newFolderHandler(t)
 	path := evalSymlinks(t, t.TempDir())
 	if err := store.Create(context.Background(), &workspace.Record{
-		ID: "closed", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "closed", ProjectID: "project-1", NodeID: "node-1",
 		Kind: workspace.KindWorktree, Status: workspace.StatusClosed, LocalPath: path,
 	}); err != nil {
 		t.Fatal(err)
@@ -130,7 +130,7 @@ func TestOpenPrimary_OpensMovesAndReleases(t *testing.T) {
 	runGitCmd(t, oldPath, "init")
 	runGitCmd(t, newPath, "init")
 	record := workspace.Record{
-		ID: "primary", OrganizationID: "org-1", ProjectID: "project-1", Kind: workspace.KindPrimary, LocalPath: oldPath,
+		ID: "primary", ProjectID: "project-1", Kind: workspace.KindPrimary, LocalPath: oldPath,
 	}
 	s.OpenPrimary(record)
 	if !s.deps.Watchers.IsWatching(oldPath) {

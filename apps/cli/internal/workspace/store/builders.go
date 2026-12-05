@@ -8,16 +8,15 @@ import (
 // (status provisioning, empty path).
 func ProvisioningRow(registration workspace.Registration) workspace.Record {
 	return workspace.Record{
-		ID:             registration.ID,
-		Name:           registration.Name,
-		OrganizationID: registration.OrganizationID,
-		ProjectID:      registration.ProjectID,
-		NodeID:         registration.NodeID,
-		Kind:           registration.Kind,
-		Status:         workspace.StatusProvisioning,
-		Branch:         optionalString(registration.Branch),
-		SourceBranch:   optionalString(registration.SourceBranch),
-		LocalPath:      "",
+		ID:           registration.ID,
+		Name:         registration.Name,
+		ProjectID:    registration.ProjectID,
+		NodeID:       registration.NodeID,
+		Kind:         registration.Kind,
+		Status:       workspace.StatusProvisioning,
+		Branch:       optionalString(registration.Branch),
+		SourceBranch: optionalString(registration.SourceBranch),
+		LocalPath:    "",
 	}
 }
 

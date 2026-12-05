@@ -50,7 +50,7 @@ func newTerminalManager(endpoint string) *terminal.Manager {
 	terminals := terminal.NewManager()
 	terminals.ConfigureSession(func(base []string, req terminal.StartRequest) []string {
 		return agentenv.TerminalSession(base, agentenv.SessionContext{
-			WorkspaceID: req.WorkspaceID, ProjectID: req.ProjectID, OrgID: req.OrgID,
+			WorkspaceID: req.WorkspaceID, ProjectID: req.ProjectID,
 			TabID: req.TabID, PaneID: req.PaneID,
 		}, endpoint)
 	}, agentenv.ManagedBashRCFile())

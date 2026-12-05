@@ -67,16 +67,15 @@ func TestOverview_FilterFromRangeAndScope(t *testing.T) {
 		t,
 		router,
 		rpc.MethodOverviewTokenUsage,
-		`{"range":"30d","projectId":"p1","organizationId":"o1","granularity":"hour"}`,
+		`{"range":"30d","projectId":"p1","granularity":"hour"}`,
 	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := OverviewFilter{
-		Since:          testNow.AddDate(0, 0, -30),
-		Until:          testNow,
-		ProjectID:      "p1",
-		OrganizationID: "o1",
+		Since:     testNow.AddDate(0, 0, -30),
+		Until:     testNow,
+		ProjectID: "p1",
 	}
 	if store.filter != want || store.granularity != OverviewGranularityHour {
 		t.Fatalf("filter = %+v granularity = %s", store.filter, store.granularity)
@@ -88,8 +87,7 @@ func TestOverview_GranularityDefaultsToDay(t *testing.T) {
 	if err := call(t, router, rpc.MethodOverviewTokenUsage, `{"range":"7d"}`); err != nil {
 		t.Fatal(err)
 	}
-	if store.granularity != OverviewGranularityDay || store.filter.ProjectID != "" ||
-		store.filter.OrganizationID != "" {
+	if store.granularity != OverviewGranularityDay || store.filter.ProjectID != "" {
 		t.Fatalf("store = %+v", store)
 	}
 }

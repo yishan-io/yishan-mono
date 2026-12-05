@@ -15,13 +15,12 @@ import (
 
 // CreateRequest creates a worktree workspace, optionally with a task run.
 type CreateRequest struct {
-	OrganizationID string
-	ProjectID      string
-	Branch         string
-	SourceBranch   string
-	Name           string
-	TaskRunPrompt  string
-	TaskRunModel   string
+	ProjectID     string
+	Branch        string
+	SourceBranch  string
+	Name          string
+	TaskRunPrompt string
+	TaskRunModel  string
 }
 
 // Created is a workspace whose creation completed, and its task run if any.
@@ -41,8 +40,8 @@ type Closed struct {
 
 // Backend is what the tools do to workspaces.
 type Backend interface {
-	// List returns the organization's workspaces on this machine.
-	List(ctx context.Context, organizationID string) ([]workspace.Record, error)
+	// List returns the workspaces on this machine.
+	List(ctx context.Context) ([]workspace.Record, error)
 	// Create creates a workspace and waits until its creation completed.
 	Create(ctx context.Context, req CreateRequest) (Created, error)
 	// Close closes a workspace; its cleanup continues in the background.

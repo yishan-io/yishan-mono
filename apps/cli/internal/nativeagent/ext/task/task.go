@@ -30,7 +30,7 @@ type Backend interface {
 
 // Extension registers the task tools for a session working in sc.
 func Extension(backend Backend, sc scope.Scope) extension.InlineExtension {
-	ops := operations{backend: backend, projectID: sc.ProjectID, organizationID: sc.OrganizationID}
+	ops := operations{backend: backend, projectID: sc.ProjectID}
 	return extension.NamedInlineExtension{
 		Name:   "ys-task",
 		Hidden: true,

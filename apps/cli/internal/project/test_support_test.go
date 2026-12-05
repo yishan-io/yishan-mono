@@ -65,10 +65,10 @@ func (f *fakeCheckouts) CheckPathFree(_ context.Context, path string, _ string) 
 }
 
 func (f *fakeCheckouts) CreateFolder(
-	_ context.Context, organizationID string, name string, path string,
+	_ context.Context, name string, path string,
 ) (workspace.Record, error) {
 	return workspace.Record{
-		ID: "folder", OrganizationID: organizationID, Name: name, LocalPath: path, Kind: workspace.KindFolder,
+		ID: "folder", Name: name, LocalPath: path, Kind: workspace.KindFolder,
 	}, nil
 }
 

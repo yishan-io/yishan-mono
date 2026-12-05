@@ -12,7 +12,9 @@ import (
 	"github.com/google/uuid"
 )
 
-const workspaceColumns = `id, organization_id, project_id, node_id, kind, status, branch,
+// workspaceColumns are the columns a workspace is read from; the
+// organization_id column of older versions is written empty.
+const workspaceColumns = `id, project_id, node_id, kind, status, branch,
 	source_branch, local_path, name, created_at, updated_at`
 
 // Workspaces provides workspace record persistence.
@@ -30,9 +32,9 @@ func (store *Workspaces) Create(ctx context.Context, record *workspace.Record) e
 	if record.ID == "" {
 		record.ID = uuid.NewString()
 	}
-	_, err := store.database.ExecContext(ctx, `INSERT INTO workspaces (`+workspaceColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`,
-		record.ID, record.OrganizationID, record.ProjectID, record.NodeID,
+	_, err := store.database.ExecContext(ctx, `INSERT INTO workspaces (organization_id, `+workspaceColumns+`)
+		VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`,
+		record.ID, record.ProjectID, record.NodeID,
 		defaultWorkspaceKind(record.Kind), defaultWorkspaceStatus(record.Status), record.Branch,
 		record.SourceBranch, record.LocalPath, defaultWorkspaceName(record.Name, record.LocalPath))
 	if err != nil {
@@ -43,28 +45,22 @@ func (store *Workspaces) Create(ctx context.Context, record *workspace.Record) e
 
 // CreateFolder inserts a local-only folder workspace with NULL project_id. It
 // never exists remotely and is keyed purely by its local path and daemon node.
-// A non-empty OrganizationID scopes the folder to that organization.
 func (store *Workspaces) CreateFolder(ctx context.Context, input FolderInput) (workspace.Record, error) {
 	id := input.ID
 	if id == "" {
 		id = uuid.NewString()
 	}
 	name := defaultWorkspaceName(input.Name, input.LocalPath)
-	organizationID := input.OrganizationID
-	var organizationValue any
-	if organizationID != "" {
-		organizationValue = organizationID
-	}
 	_, err := store.database.ExecContext(ctx, `INSERT INTO workspaces
 		(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path, `+
 		`name, created_at, updated_at)
-		VALUES (?, ?, NULL, ?, 'folder', 'active', NULL, NULL, ?, ?, datetime('now'), datetime('now'))`,
-		id, organizationValue, input.NodeID, input.LocalPath, name)
+		VALUES (?, '', NULL, ?, 'folder', 'active', NULL, NULL, ?, ?, datetime('now'), datetime('now'))`,
+		id, input.NodeID, input.LocalPath, name)
 	if err != nil {
 		return workspace.Record{}, fmt.Errorf("create folder workspace: %w", err)
 	}
 	return workspace.Record{
-		ID: id, OrganizationID: organizationID, ProjectID: "", NodeID: input.NodeID, Kind: "folder",
+		ID: id, ProjectID: "", NodeID: input.NodeID, Kind: "folder",
 		Status: "active", LocalPath: input.LocalPath, Name: name,
 	}, nil
 }
@@ -73,16 +69,6 @@ func (store *Workspaces) CreateFolder(ctx context.Context, input FolderInput) (w
 func (store *Workspaces) ListFolders(ctx context.Context) ([]workspace.Record, error) {
 	return store.list(ctx, `SELECT `+workspaceColumns+` FROM workspaces
 		WHERE project_id IS NULL AND kind = 'folder' ORDER BY `+sortOrderClause)
-}
-
-// ListFoldersByOrganization returns the folder workspaces scoped to
-// organizationID in creation order.
-func (store *Workspaces) ListFoldersByOrganization(
-	ctx context.Context,
-	organizationID string,
-) ([]workspace.Record, error) {
-	return store.list(ctx, `SELECT `+workspaceColumns+` FROM workspaces
-		WHERE project_id IS NULL AND kind = 'folder' AND organization_id = ? ORDER BY `+sortOrderClause, organizationID)
 }
 
 // List returns all local workspaces in creation order.
@@ -128,15 +114,6 @@ func (store *Workspaces) ListByProject(ctx context.Context, projectID string) ([
 		ctx,
 		`SELECT `+workspaceColumns+` FROM workspaces WHERE project_id = ? ORDER BY created_at, id`,
 		projectID,
-	)
-}
-
-// ListByOrg returns local workspaces for organizationID.
-func (store *Workspaces) ListByOrg(ctx context.Context, organizationID string) ([]workspace.Record, error) {
-	return store.list(
-		ctx,
-		`SELECT `+workspaceColumns+` FROM workspaces WHERE organization_id = ? ORDER BY created_at, id`,
-		organizationID,
 	)
 }
 
@@ -207,14 +184,13 @@ func scanWorkspaces(rows *sql.Rows) ([]workspace.Record, error) {
 
 func scanWorkspace(scanner interface{ Scan(...any) error }) (workspace.Record, error) {
 	var record workspace.Record
-	var organizationID, projectID, name sql.NullString
-	err := scanner.Scan(&record.ID, &organizationID, &projectID, &record.NodeID,
+	var projectID, name sql.NullString
+	err := scanner.Scan(&record.ID, &projectID, &record.NodeID,
 		&record.Kind, &record.Status, &record.Branch, &record.SourceBranch, &record.LocalPath,
 		&name, &record.CreatedAt, &record.UpdatedAt)
 	if err != nil {
 		return workspace.Record{}, err
 	}
-	record.OrganizationID = organizationID.String
 	record.ProjectID = projectID.String
 	record.Name = name.String
 	return record, nil
@@ -283,15 +259,12 @@ func defaultWorkspaceStatus(status workspace.Status) workspace.Status {
 }
 
 // FolderInput defines a local-only folder workspace that exists solely
-// in the daemon DB (project_id NULL). OrganizationID scopes the folder to one
-// organization; empty stores NULL (legacy callers), which AdoptUnownedFolders
-// later assigns.
+// in the daemon DB (project_id NULL).
 type FolderInput struct {
-	ID             string
-	LocalPath      string
-	NodeID         string
-	Name           string
-	OrganizationID string
+	ID        string
+	LocalPath string
+	NodeID    string
+	Name      string
 }
 
 // defaultWorkspaceName names a workspace after its directory when the user did

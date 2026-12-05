@@ -133,7 +133,7 @@ func TestAnalyticsStore_TokenUsageSeriesBucketsAndTotals(t *testing.T) {
 	}
 
 	filter := analyticsFilter(7)
-	filter.ProjectID, filter.OrganizationID = "p1", "o1"
+	filter.ProjectID = "p1"
 	daily, err := store.GetTokenUsageSeries(context.Background(), filter, analytics.OverviewGranularityDay)
 	if err != nil || len(daily.Series) != 1 {
 		t.Fatalf("daily = %+v, %v", daily, err)
@@ -255,7 +255,7 @@ func TestAnalyticsStore_PrimaryWorkspacesDerivedFromUsage(t *testing.T) {
 		workspaceSeed{id: "b", org: "o1", project: "pb", kind: "primary", status: "active", path: "/b",
 			branch: "main", created: analyticsTestNow, updated: analyticsTestNow},
 	)
-	// Excluded: local worktree/folder rows, unattributed usage, other org, out of range.
+	// Excluded: local worktree/folder rows, unattributed usage, out of range.
 	insertWorkspace(
 		t,
 		database,
@@ -267,16 +267,13 @@ func TestAnalyticsStore_PrimaryWorkspacesDerivedFromUsage(t *testing.T) {
 	for _, seed := range []usageSeed{
 		{project: "pa", workspace: "wt", path: "/a-wt", org: "o1", at: hourAgo, total: 1000},
 		{project: "unknown", workspace: "folder", path: "/f", org: "o1", at: hourAgo, total: 1000},
-		{project: "pc", workspace: "c", path: "/c", org: "o2", at: hourAgo, total: 1000},
 		{project: "pd", workspace: "d", path: "/d", org: "o1", at: analyticsTestNow.AddDate(0, 0, -20), total: 1000},
 	} {
 		seed.agent, seed.model = "claude", "opus"
 		insertUsage(t, database, seed)
 	}
 
-	filter := analyticsFilter(7)
-	filter.OrganizationID = "o1"
-	result, err := NewAnalytics(database).GetWorkspaceInsights(context.Background(), filter)
+	result, err := NewAnalytics(database).GetWorkspaceInsights(context.Background(), analyticsFilter(7))
 	if err != nil || result.PrimaryWorkspaceCount != 2 || result.PrimaryWorkspaceTokens != 115 {
 		t.Fatalf("primary summary = %+v, %v", result, err)
 	}

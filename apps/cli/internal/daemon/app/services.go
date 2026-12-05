@@ -191,9 +191,9 @@ func linkWorkspaceAgents(
 
 func newTerminalService(in infra, workspaces *workspacesvc.Service) *terminal.Service {
 	return terminal.NewService(terminal.Deps{
-		Workspace: func(workspaceID string) (string, string, string, error) {
+		Workspace: func(workspaceID string) (string, string, error) {
 			ws, err := workspaces.GetWorkspace(workspaceID)
-			return ws.Path, ws.ProjectID, ws.OrgID, err
+			return ws.Path, ws.ProjectID, err
 		},
 		Terminals: in.Terminals,
 		Events:    in.Events,
@@ -204,9 +204,9 @@ func newScheduledJobs(cfg Config, st stores, projects *project.Service, lc *life
 	runner := agentrun.Runner{DaemonWSEndpoint: cfg.WSEndpoint, Timeout: 5 * time.Minute, Scheduled: true}
 	jobs, err := scheduledjob.NewRuntime(scheduledjob.Deps{
 		Store: st.Jobs, NodeID: cfg.NodeID,
-		ProjectOrganization: func(ctx context.Context, projectID string) (string, bool, error) {
-			found, ok, err := projects.Project(ctx, projectID)
-			return found.OrganizationID, ok, err
+		ProjectExists: func(ctx context.Context, projectID string) (bool, error) {
+			_, ok, err := projects.Project(ctx, projectID)
+			return ok, err
 		},
 		ProjectPath: func(ctx context.Context, projectID string) string {
 			primary, found, err := st.Workspaces.Primary(ctx, projectID, cfg.NodeID)

@@ -35,34 +35,30 @@ func (s *Service) resolveListProjects(
 	if s.deps.ProjectResolver == nil {
 		return map[string]ProjectDisplay{}, nil
 	}
-	projectIDsByOrganization := projectIDsByOrganization(tasks)
-	if len(projectIDsByOrganization) == 0 {
+	projectIDs := taskProjectIDs(tasks)
+	if len(projectIDs) == 0 {
 		return map[string]ProjectDisplay{}, nil
 	}
-	return s.deps.ProjectResolver.ResolveTaskProjects(ctx, projectIDsByOrganization)
+	return s.deps.ProjectResolver.ResolveTaskProjects(ctx, projectIDs)
 }
 
-func projectIDsByOrganization(tasks []Task) map[string][]string {
-	projectIDsByOrganization := make(map[string][]string)
-	seenByOrganization := make(map[string]map[string]struct{})
+// taskProjectIDs returns the sorted, distinct projects of tasks. Folder tasks
+// carry their own display name and are left out.
+func taskProjectIDs(tasks []Task) []string {
+	seen := make(map[string]struct{})
+	projectIDs := make([]string, 0)
 	for _, task := range tasks {
-		if task.ProjectID == nil || task.OrganizationID == nil {
+		if task.ProjectID == nil || task.ProjectKind != nil {
 			continue
 		}
-		organizationID := *task.OrganizationID
-		if seenByOrganization[organizationID] == nil {
-			seenByOrganization[organizationID] = make(map[string]struct{})
-		}
-		if _, exists := seenByOrganization[organizationID][*task.ProjectID]; exists {
+		if _, exists := seen[*task.ProjectID]; exists {
 			continue
 		}
-		seenByOrganization[organizationID][*task.ProjectID] = struct{}{}
-		projectIDsByOrganization[organizationID] = append(projectIDsByOrganization[organizationID], *task.ProjectID)
+		seen[*task.ProjectID] = struct{}{}
+		projectIDs = append(projectIDs, *task.ProjectID)
 	}
-	for organizationID := range projectIDsByOrganization {
-		sort.Strings(projectIDsByOrganization[organizationID])
-	}
-	return projectIDsByOrganization
+	sort.Strings(projectIDs)
+	return projectIDs
 }
 
 func (s *Service) listProjectionTasks(

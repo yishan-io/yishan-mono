@@ -30,16 +30,13 @@ type Deps struct {
 	// UserDir holds the user's entries; empty leaves the user scope
 	// unavailable.
 	UserDir string
-	// OrgsDir holds one entry directory per org, named by the org id; empty
-	// leaves the org scope unavailable.
-	OrgsDir string
-	// Projects resolves a project's org and context directory. Without it the
+	// Projects resolves a project's context directory. Without it the
 	// project scope is unavailable.
 	Projects ProjectResolver
 	// Now dates entries; nil means time.Now.
 	Now func() time.Time
 	// Sources lists the workspaces and task contexts ReconcileAll indexes.
-	// Without it ReconcileAll indexes the user and org entries only.
+	// Without it ReconcileAll indexes the user entries only.
 	Sources func(context.Context) ([]index.WorkspaceRef, []index.TaskContextRef, error)
 	// OwnsContextRoot reports whether the background work, extraction and
 	// curation, may write to a context root. A workspace's .my-context can
@@ -57,7 +54,6 @@ type Service struct {
 	history     *store.History
 	marks       *store.Marks
 	userDir     string
-	orgsDir     string
 	projects    ProjectResolver
 	now         func() time.Time
 	sources     func(context.Context) ([]index.WorkspaceRef, []index.TaskContextRef, error)
@@ -95,8 +91,7 @@ func NewService(deps Deps) (*Service, error) {
 	}
 	return &Service{
 		preferences: deps.Preferences, db: db, history: history, marks: marks,
-		userDir: deps.UserDir,
-		orgsDir: deps.OrgsDir, projects: deps.Projects,
+		userDir: deps.UserDir, projects: deps.Projects,
 		now: now, sources: deps.Sources, ownsRoot: deps.OwnsContextRoot,
 		config: deps.Config, taskContexts: make(map[string]index.TaskContextRef),
 	}, nil

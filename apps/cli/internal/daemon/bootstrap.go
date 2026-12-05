@@ -143,14 +143,10 @@ func buildHandler(
 	return application, application.Relay().Status(), nil
 }
 
-// memoryDirsFor places the memory: user and org memory live in the memory
-// directory of the local data, project memory in the context directories.
+// memoryDirsFor places the memory: user memory lives in the memory directory
+// of the local data, project memory in the context directories.
 func memoryDirsFor(dataDir string) (app.MemoryDirs, error) {
-	dataMemory := filepath.Join(dataDir, "memory")
-	return app.MemoryDirs{
-		User: filepath.Join(dataMemory, "user"),
-		Orgs: filepath.Join(dataMemory, "orgs"),
-	}, nil
+	return app.MemoryDirs{User: filepath.Join(dataDir, "memory", "user")}, nil
 }
 
 // nativeAgentConfig sets the Yishan agent's part of the app config: its home,

@@ -92,7 +92,7 @@ func TestRenameBranch_RecordsTheNewBranchOnTheRow(t *testing.T) {
 		}
 	}
 	branch := "old-branch"
-	if err := store.Create(ctx, &workspace.Record{ID: "ws", OrganizationID: "org", ProjectID: "project", NodeID: "node",
+	if err := store.Create(ctx, &workspace.Record{ID: "ws", ProjectID: "project", NodeID: "node",
 		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: repo}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}

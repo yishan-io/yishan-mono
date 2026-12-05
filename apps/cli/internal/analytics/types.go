@@ -58,13 +58,12 @@ const (
 )
 
 // OverviewFilter scopes every Overview aggregate. Since/Until bound usage
-// buckets and closed-workspace close times (inclusive). Empty ProjectID or
-// OrganizationID means no restriction on that dimension.
+// buckets and closed-workspace close times (inclusive). An empty ProjectID
+// means every project.
 type OverviewFilter struct {
-	Since          time.Time
-	Until          time.Time
-	ProjectID      string
-	OrganizationID string
+	Since     time.Time
+	Until     time.Time
+	ProjectID string
 }
 
 // ─── Workspace Insights ─────────────────────────────────────────────────────────

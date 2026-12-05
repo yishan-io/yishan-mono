@@ -26,7 +26,6 @@ func renderWorkspacesList(
 			}
 		}
 		if includeAll {
-			row["organizationId"] = workspace.OrganizationID
 			row["projectId"] = workspace.ProjectID
 			row["nodeId"] = workspace.NodeID
 			row["createdAt"] = workspace.CreatedAt

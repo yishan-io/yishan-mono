@@ -56,53 +56,42 @@ func callMemory(method string, params any, out any) error {
 	return client.Call(method, params, out)
 }
 
-// addMemoryProjectFlags adds the flags naming the session's project and org.
+// addMemoryProjectFlags adds the flag naming the session's project.
 func addMemoryProjectFlags(command *cobra.Command) {
 	command.Flags().String("project-id", "", "project ID (defaults to $YISHAN_PROJECT_ID)")
-	command.Flags().String("org-id", "", "organization ID (defaults to the project's, then $YISHAN_ORG_ID)")
 }
 
-// addMemoryTargetFlags adds --scope and the project and org flags.
+// addMemoryTargetFlags adds --scope and the project flag.
 func addMemoryTargetFlags(command *cobra.Command) {
-	command.Flags().String("scope", string(memory.ScopeProject), "memory scope: user, org or project")
+	command.Flags().String("scope", string(memory.ScopeProject), "memory scope: user or project")
 	addMemoryProjectFlags(command)
 }
 
-// memoryProject reads --project-id and --org-id with their environment
-// fallbacks. The org falls back to $YISHAN_ORG_ID only without a project, so
-// the daemon takes a project's org from the project itself.
-func memoryProject(command *cobra.Command) (projectID string, orgID string) {
-	projectID, _ = command.Flags().GetString("project-id")
-	orgID, _ = command.Flags().GetString("org-id")
+// memoryProject reads --project-id, falling back to $YISHAN_PROJECT_ID.
+func memoryProject(command *cobra.Command) string {
+	projectID, _ := command.Flags().GetString("project-id")
 	if projectID = strings.TrimSpace(projectID); projectID == "" {
 		projectID = strings.TrimSpace(os.Getenv(projectIDEnvKey))
 	}
-	if orgID = strings.TrimSpace(orgID); orgID == "" && projectID == "" {
-		orgID = strings.TrimSpace(os.Getenv(orgIDEnvKey))
-	}
-	return projectID, orgID
+	return projectID
 }
 
 // memoryTarget reads the target directory of a command.
 func memoryTarget(command *cobra.Command) (memory.TargetParams, error) {
 	raw, _ := command.Flags().GetString("scope")
 	scope := memory.Scope(strings.TrimSpace(raw))
-	projectID, orgID := memoryProject(command)
+	projectID := memoryProject(command)
 	switch scope {
 	case memory.ScopeUser:
 		return memory.TargetParams{Scope: scope}, nil
-	case memory.ScopeOrg:
-		if orgID == "" && projectID == "" {
-			return memory.TargetParams{}, newUsageError("the org scope needs --org-id or a project")
-		}
 	case memory.ScopeProject:
 		if projectID == "" {
 			return memory.TargetParams{}, newUsageError("the project scope needs --project-id or $%s", projectIDEnvKey)
 		}
 	default:
-		return memory.TargetParams{}, newUsageError("--scope must be user, org or project")
+		return memory.TargetParams{}, newUsageError("--scope must be user or project")
 	}
-	return memory.TargetParams{Scope: scope, OrgID: orgID, ProjectID: projectID}, nil
+	return memory.TargetParams{Scope: scope, ProjectID: projectID}, nil
 }
 
 func init() {

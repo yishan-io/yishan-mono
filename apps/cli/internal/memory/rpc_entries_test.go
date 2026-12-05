@@ -34,15 +34,15 @@ func TestEntryRPC_SaveListHistoryAndUndo(t *testing.T) {
 	f.svc.Register(router)
 
 	saved, err := callRouter[EntryView](t, router, rpc.MethodMemorySave,
-		`{"scope":"org","projectId":"p1","type":"convention","title":"Review rule","body":"Two reviewers."}`)
+		`{"scope":"project","projectId":"p1","type":"convention","title":"Review rule","body":"Two reviewers."}`)
 	if err != nil || saved.Slug != "review-rule" || saved.Status != entry.StatusActive {
 		t.Fatalf("memory.save = %+v, %v", saved, err)
 	}
-	listed, err := callRouter[[]EntryView](t, router, rpc.MethodMemoryList, `{"scope":"org","orgId":"o1"}`)
+	listed, err := callRouter[[]EntryView](t, router, rpc.MethodMemoryList, `{"scope":"project","projectId":"p1"}`)
 	if err != nil || len(listed) != 1 || listed[0].Body != "Two reviewers." {
 		t.Fatalf("memory.list = %+v, %v", listed, err)
 	}
-	changes, err := callRouter[[]ChangeView](t, router, rpc.MethodMemoryHistory, `{"scope":"org","orgId":"o1"}`)
+	changes, err := callRouter[[]ChangeView](t, router, rpc.MethodMemoryHistory, `{"scope":"project","projectId":"p1"}`)
 	if err != nil || len(changes) != 1 || changes[0].Op != store.OpCreate || changes[0].Actor != ActorUser {
 		t.Fatalf("memory.history = %+v, %v", changes, err)
 	}
@@ -50,7 +50,8 @@ func TestEntryRPC_SaveListHistoryAndUndo(t *testing.T) {
 	if err != nil || undo.BatchID == "" {
 		t.Fatalf("memory.undo = %+v, %v", undo, err)
 	}
-	_, err = callRouter[EntryView](t, router, rpc.MethodMemoryGet, `{"scope":"org","orgId":"o1","slug":"review-rule"}`)
+	_, err = callRouter[EntryView](t, router, rpc.MethodMemoryGet,
+		`{"scope":"project","projectId":"p1","slug":"review-rule"}`)
 	if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeNotFound {
 		t.Fatalf("memory.get after undo = %v, want not found", err)
 	}

@@ -41,9 +41,8 @@ func runMemoryExtract(command *cobra.Command, _ []string) error {
 	if err := json.Unmarshal(raw, &input); err != nil {
 		return newUsageError("decode hook input: %v", err)
 	}
-	projectID, orgID := memoryProject(command)
 	params := extract.ClaudeParams{
-		SessionID: input.SessionID, TranscriptPath: input.TranscriptPath, ProjectID: projectID, OrgID: orgID,
+		SessionID: input.SessionID, TranscriptPath: input.TranscriptPath, ProjectID: memoryProject(command),
 	}
 	var result rpc.OKResult
 	return callMemory(rpc.MethodMemoryExtract, params, &result)

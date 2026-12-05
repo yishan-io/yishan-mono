@@ -38,7 +38,7 @@ func TestWorkspaceListLocalFolders_ReturnsOnlyFolders(t *testing.T) {
 	}
 	// Add a normal worktree row that must NOT appear in the folder list.
 	if err := store.Create(context.Background(), &workspace.Record{
-		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "ws-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: t.TempDir(),
 	}); err != nil {
 		t.Fatalf("create worktree row: %v", err)
@@ -74,7 +74,7 @@ func TestWorkspaceListLocalFolders_AppliesRuntimeState(t *testing.T) {
 		State: workspace.StateError, Health: workspace.HealthPathMissing,
 	})
 
-	rows, err := s.ListLocalFolders(context.Background(), rpc.WorkspaceListLocalFoldersParams{})
+	rows, err := s.ListLocalFolders(context.Background())
 	if err != nil {
 		t.Fatalf("list local folders: %v", err)
 	}

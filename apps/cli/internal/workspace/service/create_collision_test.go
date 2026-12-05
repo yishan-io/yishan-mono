@@ -40,7 +40,7 @@ func TestCreateLocalTask_CollidingTitleResolvesNameAndBranch(t *testing.T) {
 	seedCreateProject(t, s, repoKey, sourceRepo, project.Project{})
 	createTaskWorkspace := func(id string) rpc.WorkspaceCreateResult {
 		raw, err := json.Marshal(map[string]any{
-			"id": id, "localTaskId": "task-1", "organizationId": "org-1", "projectId": "project-1",
+			"id": id, "localTaskId": "task-1", "projectId": "project-1",
 			"workspaceName": "ship-release",
 			"branch":        "task/ship-release", "sourceBranch": "main",
 		})

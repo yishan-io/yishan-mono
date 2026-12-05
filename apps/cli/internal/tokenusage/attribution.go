@@ -87,20 +87,8 @@ func EnrichFromWorkspaces(rows []HourlyUsageRow, workspaces []workspace.Workspac
 			if row.WorkspacePath == "" {
 				row.WorkspacePath = ws.Path
 			}
-			row.OrganizationID = ws.OrgID
 		}
 		filtered = append(filtered, row)
 	}
 	return filtered
-}
-
-// OrgIDForWorkspace resolves the organization id of an open workspace, or ""
-// when unknown.
-func OrgIDForWorkspace(workspaces []workspace.Workspace, workspaceID string) string {
-	for _, ws := range workspaces {
-		if ws.ID == workspaceID {
-			return ws.OrgID
-		}
-	}
-	return ""
 }

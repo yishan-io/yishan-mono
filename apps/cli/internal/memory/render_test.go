@@ -21,8 +21,7 @@ func TestRender_ShowsPreferencesInFullAndListsTheRest(t *testing.T) {
 	prefs := saveRequest(userTarget, "Reply in Chinese")
 	prefs.Body = "Answer the user in Chinese. Why: their first language."
 	_, _ = f.svc.Save(ctx, prefs)
-	_, _ = f.svc.Save(ctx, saveRequest(orgTarget, "Review rule"))
-	_, _ = f.svc.Save(ctx, saveRequest(Target{Scope: ScopeOrg, OrgID: "o2"}, "Other org rule"))
+	_, _ = f.svc.Save(ctx, saveRequest(projectTarget, "Review rule"))
 	pinned := saveRequest(projectTarget, "Squash merge on main")
 	pinned.Pinned = true
 	_, _ = f.svc.Save(ctx, pinned)
@@ -32,15 +31,14 @@ func TestRender_ShowsPreferencesInFullAndListsTheRest(t *testing.T) {
 	for _, want := range []string{
 		"<memory>", "### Reply in Chinese (user: reply-in-chinese)", "Answer the user in Chinese. Why: their first",
 		"### Squash merge on main (project, pinned: squash-merge-on-main)",
-		"- Review rule — Review rule body. (org: review-rule)", "- Bun for scripts", "</memory>",
+		"- Review rule — Review rule body. (project: review-rule)", "- Bun for scripts", "</memory>",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("render lacks %q:\n%s", want, text)
 		}
 	}
-	if strings.Contains(text, "Other org rule") || strings.Index(text, "Squash merge") > strings.Index(text,
-		"Reply in Chinese") {
-		t.Errorf("render shows another org or puts pinned entries second:\n%s", text)
+	if strings.Index(text, "Squash merge") > strings.Index(text, "Reply in Chinese") {
+		t.Errorf("render puts pinned entries second:\n%s", text)
 	}
 
 	remote := render(t, f, RenderRequest{ProjectID: "p1", RemoteHost: true})

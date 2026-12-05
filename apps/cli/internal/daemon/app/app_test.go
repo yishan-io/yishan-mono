@@ -113,7 +113,7 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 	database := openTestDB(t)
 	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
-		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "ws-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: root, State: "active",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
@@ -179,7 +179,7 @@ func TestAppClose_ShutdownOrder(t *testing.T) {
 	database := openTestDB(t)
 	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
-		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "ws-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: root, State: "active",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)

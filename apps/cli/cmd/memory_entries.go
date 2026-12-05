@@ -11,9 +11,8 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-const memoryScopeHelp = `The scope comes from --scope (user, org or project; default project). The
-project comes from --project-id or $YISHAN_PROJECT_ID; the org scope uses
---org-id or the project's org.`
+const memoryScopeHelp = `The scope comes from --scope (user or project; default project). The
+project comes from --project-id or $YISHAN_PROJECT_ID.`
 
 var memoryListCmd = &cobra.Command{
 	Use:     "list",

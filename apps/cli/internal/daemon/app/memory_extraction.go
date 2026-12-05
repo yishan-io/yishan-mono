@@ -34,9 +34,9 @@ func newMemoryExtraction(svc *services, agent *nativeagent.Agent, lc *lifecycle)
 			}
 			return turns, last, err
 		},
-		Workspaces: func(_ context.Context, workspaceID string) (string, string, error) {
+		Workspaces: func(_ context.Context, workspaceID string) (string, error) {
 			ws, err := svc.Workspaces.GetWorkspace(workspaceID)
-			return ws.ProjectID, ws.OrgID, err
+			return ws.ProjectID, err
 		},
 	})
 	lc.OnStart("memory extraction", func() error { runner.Start(); return nil })

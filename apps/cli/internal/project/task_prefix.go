@@ -65,12 +65,12 @@ func stableHash(value string) uint32 {
 }
 
 // ensureTaskPrefix assigns the first free legacy candidate to a project that
-// has no prefix yet. Prefixes are unique per organization on this machine.
+// has no prefix yet. Prefixes are unique on this machine.
 func (s *Service) ensureTaskPrefix(ctx context.Context, project Project) (Project, error) {
 	if project.TaskPrefix != nil && *project.TaskPrefix != "" {
 		return project, nil
 	}
-	used, err := s.usedTaskPrefixes(ctx, project.OrganizationID)
+	used, err := s.usedTaskPrefixes(ctx)
 	if err != nil {
 		return Project{}, err
 	}
@@ -87,10 +87,10 @@ func (s *Service) ensureTaskPrefix(ctx context.Context, project Project) (Projec
 	return Project{}, fmt.Errorf("no free task prefix for project %q", project.ID)
 }
 
-func (s *Service) usedTaskPrefixes(ctx context.Context, organizationID string) (map[string]bool, error) {
-	projects, err := s.deps.Store.ListByOrganization(ctx, organizationID)
+func (s *Service) usedTaskPrefixes(ctx context.Context) (map[string]bool, error) {
+	projects, err := s.deps.Store.List(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("list organization task prefixes: %w", err)
+		return nil, fmt.Errorf("list task prefixes: %w", err)
 	}
 	used := make(map[string]bool, len(projects))
 	for _, project := range projects {

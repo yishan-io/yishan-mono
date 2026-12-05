@@ -6,16 +6,14 @@ import (
 	"fmt"
 	"sync"
 	"yishan/apps/cli/internal/workspace"
-
-	"yishan/apps/cli/internal/rpc"
 )
 
 // Store persists project records and mutations that include their workspaces.
 type Store interface {
 	Create(ctx context.Context, project Project, primary *PrimaryWorkspaceInput) error
 	Get(ctx context.Context, projectID string) (Project, error)
-	ListByOrganization(ctx context.Context, organizationID string) ([]Project, error)
-	Reorder(ctx context.Context, organizationID string, projectIDs []string) error
+	List(ctx context.Context) ([]Project, error)
+	Reorder(ctx context.Context, projectIDs []string) error
 	ReorderWorkspaces(ctx context.Context, workspaceIDs []string) error
 	Update(ctx context.Context, projectID string, update Update) (Project, error)
 	Delete(ctx context.Context, projectID string) error
@@ -51,28 +49,25 @@ type WithWorkspaces struct {
 	Workspaces []workspace.Record `json:"workspaces"`
 }
 
-// List returns the organization's local projects.
-func (s *Service) List(ctx context.Context, req rpc.ProjectListParams) ([]Project, error) {
+// List returns the local projects.
+func (s *Service) List(ctx context.Context) ([]Project, error) {
 	if s.deps.Store == nil {
 		return []Project{}, nil
 	}
-	projects, err := s.deps.Store.ListByOrganization(ctx, req.OrganizationID)
+	projects, err := s.deps.Store.List(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list projects: %w", err)
 	}
 	return projects, nil
 }
 
-// ListWithWorkspaces returns the organization's local projects with this
-// host's live workspaces.
-func (s *Service) ListWithWorkspaces(
-	ctx context.Context,
-	req rpc.ProjectListWithWorkspacesParams,
-) ([]WithWorkspaces, error) {
+// ListWithWorkspaces returns the local projects with this host's live
+// workspaces.
+func (s *Service) ListWithWorkspaces(ctx context.Context) ([]WithWorkspaces, error) {
 	if s.deps.Store == nil {
 		return []WithWorkspaces{}, nil
 	}
-	projects, err := s.deps.Store.ListByOrganization(ctx, req.OrganizationID)
+	projects, err := s.deps.Store.List(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list projects: %w", err)
 	}

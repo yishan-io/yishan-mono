@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
-	"strings"
 
 	"yishan/apps/cli/internal/daemonclient"
 	eventbus "yishan/apps/cli/internal/events"
@@ -39,7 +37,6 @@ All logs and diagnostics go to stderr.`,
 type daemonWorkspace struct {
 	ID              string          `json:"id"`
 	Path            string          `json:"path"`
-	OrgID           string          `json:"orgId,omitempty"`
 	ProjectID       string          `json:"projectId,omitempty"`
 	SetupHookResult json.RawMessage `json:"setupHookResult,omitempty"`
 	PullRequest     json.RawMessage `json:"pullRequest,omitempty"`
@@ -84,26 +81,16 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 
 	server := mcp.NewServer(&mcp.Implementation{Name: "yishan", Version: "0.1.0"}, nil)
 
-	orgID := strings.TrimSpace(os.Getenv(orgIDEnvKey))
-
 	mcp.AddTool(
 		server,
 		&mcp.Tool{
 			Name: "project_list",
-			Description: "List all projects in the current organization. Returns project id, name, repo URL, repo " +
+			Description: "List all projects. Returns project id, name, repo URL, repo " +
 				"key, and related metadata for each project.",
 		},
 		func(_ context.Context, _ *mcp.CallToolRequest, _ any) (*mcp.CallToolResult, any, error) {
-			if orgID == "" {
-				return textErrorResult("no current organization: open the Yishan app and select one"), nil, nil
-			}
-
 			var projects []map[string]any
-			if err := daemonClient.Call(
-				"project.list",
-				map[string]any{"organizationId": orgID},
-				&projects,
-			); err != nil {
+			if err := daemonClient.Call("project.list", nil, &projects); err != nil {
 				return textErrorResult(fmt.Sprintf("failed to list projects: %v", err)), nil, nil
 			}
 
@@ -141,9 +128,6 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 				entry := map[string]any{
 					"id":   ws.ID,
 					"path": ws.Path,
-				}
-				if ws.OrgID != "" {
-					entry["orgId"] = ws.OrgID
 				}
 				if ws.ProjectID != "" {
 					entry["projectId"] = ws.ProjectID
@@ -206,9 +190,6 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 				"setup script runs after the worktree is created. Supports progress notifications during creation.",
 		},
 		func(_ context.Context, req *mcp.CallToolRequest, args workspaceCreateArgs) (*mcp.CallToolResult, any, error) {
-			if orgID == "" {
-				return textErrorResult("no current organization: open the Yishan app and select one"), nil, nil
-			}
 			if args.ProjectID == "" || args.TargetBranch == "" || args.SourceBranch == "" {
 				return textErrorResult("projectId, targetBranch, and sourceBranch are required"), nil, nil
 			}
@@ -249,11 +230,10 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 			var result map[string]any
 			taskRunArgs := buildMCPWorkspaceTaskRunArgs(args)
 			callArgs := map[string]any{
-				"branch":         args.TargetBranch,
-				"sourceBranch":   args.SourceBranch,
-				"organizationId": orgID,
-				"projectId":      args.ProjectID,
-				"workspaceName":  args.WorkspaceName,
+				"branch":        args.TargetBranch,
+				"sourceBranch":  args.SourceBranch,
+				"projectId":     args.ProjectID,
+				"workspaceName": args.WorkspaceName,
 			}
 			if len(taskRunArgs) > 0 {
 				callArgs["taskRun"] = taskRunArgs

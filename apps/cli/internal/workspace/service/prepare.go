@@ -63,8 +63,7 @@ func validateTaskRun(taskRun *workspace.TaskRunConfig) error {
 	return fmt.Errorf("unsupported task-run agent kind %q; only %q is supported", taskRun.AgentKind, agentkind.Yishan)
 }
 
-// projectForCreate reads the command's project; organizationId, when given,
-// must be the project's.
+// projectForCreate reads the command's project.
 func (s *Service) projectForCreate(
 	ctx context.Context, command workspace.CreateCommand,
 ) (project.Project, error) {
@@ -75,7 +74,7 @@ func (s *Service) projectForCreate(
 	if err != nil {
 		return project.Project{}, fmt.Errorf("read the project of a new workspace: %w", err)
 	}
-	if !found || (command.OrganizationID != "" && command.OrganizationID != owner.OrganizationID) {
+	if !found {
 		return project.Project{}, apperror.New(apperror.NotFound, "project not found: "+command.ProjectID)
 	}
 	return owner, nil
@@ -108,17 +107,16 @@ func (s *Service) newCreatePlan(
 		repoKey = owner.ID
 	}
 	return workspace.CreatePlan{
-		WorkspaceID:    command.ID,
-		LocalTaskID:    command.LocalTaskID,
-		OrganizationID: owner.OrganizationID,
-		ProjectID:      owner.ID,
+		WorkspaceID: command.ID,
+		LocalTaskID: command.LocalTaskID,
+		ProjectID:   owner.ID,
 		StartedEvent: workspace.StartedEvent{
-			WorkspaceID: command.ID, OrganizationID: owner.OrganizationID, ProjectID: owner.ID,
+			WorkspaceID: command.ID, ProjectID: owner.ID,
 			WorkspaceName: command.WorkspaceName, SourceBranch: command.SourceBranch,
 			Branch: command.Branch, NodeID: s.deps.NodeID,
 		},
 		LocalCreate: &workspace.CreateRequest{
-			ID: command.ID, OrganizationID: owner.OrganizationID, NodeID: s.deps.NodeID, ProjectID: owner.ID,
+			ID: command.ID, NodeID: s.deps.NodeID, ProjectID: owner.ID,
 			RepoKey: repoKey, WorkspaceName: command.WorkspaceName, SourcePath: sourcePath,
 			TargetBranch: command.Branch, SourceBranch: command.SourceBranch,
 			ContextEnabled: owner.ContextEnabled, SetupHook: strings.TrimSpace(owner.SetupScript),
@@ -126,7 +124,7 @@ func (s *Service) newCreatePlan(
 		},
 		Registration: &workspace.Registration{
 			ID: command.ID, Name: command.WorkspaceName, NodeID: s.deps.NodeID,
-			OrganizationID: owner.OrganizationID, ProjectID: owner.ID, Kind: workspace.KindWorktree,
+			ProjectID: owner.ID, Kind: workspace.KindWorktree,
 			Branch: command.Branch, SourceBranch: command.SourceBranch,
 		},
 	}

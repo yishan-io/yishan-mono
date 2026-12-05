@@ -26,14 +26,14 @@ func TestHydrate_RestoresActiveWorkspace(t *testing.T) {
 	workspacePath := t.TempDir()
 	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
-		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "workspace-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: workspacePath,
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
 	pullRequests := workspacestore.NewPullRequests(database)
 	pr := &workspace.PullRequest{Number: 42, Status: "open", UpdatedAt: "2026-07-29T00:00:00Z"}
-	if err := pullRequests.UpsertPR(context.Background(), "workspace-1", "org-1", pr); err != nil {
+	if err := pullRequests.UpsertPR(context.Background(), "workspace-1", pr); err != nil {
 		t.Fatalf("create pull request: %v", err)
 	}
 
@@ -102,7 +102,6 @@ func TestOpen_ReplacesExistingWorkspaceForSamePath(t *testing.T) {
 	openedWorkspace, err := svc.Open(workspace.OpenRequest{
 		ID:        "workspace-1",
 		Path:      root,
-		OrgID:     "org-1",
 		ProjectID: "project-1",
 	})
 	if err != nil {
@@ -110,9 +109,6 @@ func TestOpen_ReplacesExistingWorkspaceForSamePath(t *testing.T) {
 	}
 	if openedWorkspace.ID != "workspace-1" {
 		t.Fatalf("expected authoritative workspace id to be kept, got %q", openedWorkspace.ID)
-	}
-	if openedWorkspace.OrgID != "org-1" {
-		t.Fatalf("expected org id to be updated, got %q", openedWorkspace.OrgID)
 	}
 	if openedWorkspace.ProjectID != "project-1" {
 		t.Fatalf("expected project id to be updated, got %q", openedWorkspace.ProjectID)
@@ -136,7 +132,7 @@ func TestHydrate_MissingWorktreeMarkedError(t *testing.T) {
 	missingPath := filepath.Join(t.TempDir(), "deleted-worktree")
 	branchMissing := "feature/missing"
 	if err := store.Create(context.Background(), &workspace.Record{
-		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "workspace-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", Branch: &branchMissing, LocalPath: missingPath,
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
@@ -144,7 +140,7 @@ func TestHydrate_MissingWorktreeMarkedError(t *testing.T) {
 	healthyPath := t.TempDir()
 	branchHealthy := "feature/healthy"
 	if err := store.Create(context.Background(), &workspace.Record{
-		ID: "workspace-2", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "workspace-2", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", Branch: &branchHealthy, LocalPath: healthyPath,
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
@@ -187,7 +183,7 @@ func TestHydrate_NonMissingOpenFailureMarkedError(t *testing.T) {
 	}
 	branch := "feature/file"
 	if err := store.Create(context.Background(), &workspace.Record{
-		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "workspace-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: filePath,
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
@@ -210,7 +206,7 @@ func TestHydrate_SkipsClosedWorkspaces(t *testing.T) {
 	missingPath := filepath.Join(t.TempDir(), "deleted-worktree")
 	branch := "feature/closed"
 	if err := store.Create(context.Background(), &workspace.Record{
-		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "workspace-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "closed", Branch: &branch, LocalPath: missingPath,
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
@@ -256,7 +252,7 @@ func TestHydrate_RestoresPlainDirectoryAsActive(t *testing.T) {
 	workspacePath := t.TempDir()
 	branch := "feature/plain-dir"
 	if err := store.Create(context.Background(), &workspace.Record{
-		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "workspace-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: workspacePath,
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
@@ -279,7 +275,7 @@ func TestHydrate_SkipsClosedStatusRow(t *testing.T) {
 	store := workspacestore.NewWorkspaces(database)
 	path := t.TempDir() // exists: proves the row is not opened
 	if err := store.Create(context.Background(), &workspace.Record{
-		ID: "ws-closed", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "ws-closed", ProjectID: "project-1", NodeID: "node-1",
 		Kind: workspace.KindWorktree, Status: "closed", LocalPath: path,
 	}); err != nil {
 		t.Fatalf("create persisted workspace: %v", err)
@@ -301,7 +297,7 @@ func TestHydrate_ResetsErrorHealthOnRecoveredRow(t *testing.T) {
 	store := workspacestore.NewWorkspaces(database)
 	path := t.TempDir() // exists, so the row can be opened
 	if err := store.Create(context.Background(), &workspace.Record{
-		ID: "ws-recovered", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "ws-recovered", ProjectID: "project-1", NodeID: "node-1",
 		Kind: workspace.KindWorktree, Status: "active", LocalPath: path,
 	}); err != nil {
 		t.Fatalf("create persisted workspace: %v", err)
@@ -338,7 +334,7 @@ func TestWatchActive_WatchesHydratedWorkspaces(t *testing.T) {
 	}
 	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
-		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "workspace-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: root, State: "active",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)

@@ -11,7 +11,6 @@ type ClaudeParams struct {
 	SessionID      string `json:"sessionId"`
 	TranscriptPath string `json:"transcriptPath"`
 	ProjectID      string `json:"projectId,omitempty"`
-	OrgID          string `json:"orgId,omitempty"`
 }
 
 // errUnavailable answers calls while extraction is not running.
@@ -35,7 +34,7 @@ func (r *Runner) claudeRPC(_ context.Context, p ClaudeParams) (rpc.OKResult, err
 	}
 	r.Schedule(Job{
 		Source: SourceClaude, Key: p.SessionID, TranscriptPath: p.TranscriptPath,
-		ProjectID: p.ProjectID, OrgID: p.OrgID,
+		ProjectID: p.ProjectID,
 	})
 	return rpc.OKResult{OK: true}, nil
 }

@@ -87,13 +87,13 @@ func (s *Service) CheckPathFree(ctx context.Context, path string, workspaceID st
 
 // CreateFolder stores and opens a local folder workspace.
 func (s *Service) CreateFolder(
-	ctx context.Context, organizationID string, name string, path string,
+	ctx context.Context, name string, path string,
 ) (workspace.Record, error) {
 	if err := s.CheckPathFree(ctx, path, ""); err != nil {
 		return workspace.Record{}, err
 	}
 	created, err := s.deps.WorkspaceStore.CreateFolder(ctx, workspacestore.FolderInput{
-		LocalPath: path, NodeID: s.deps.NodeID, Name: name, OrganizationID: organizationID,
+		LocalPath: path, NodeID: s.deps.NodeID, Name: name,
 	})
 	if err != nil {
 		if isFolderPathUniqueViolation(err) {
@@ -122,8 +122,7 @@ func (s *Service) OpenPrimary(record workspace.Record) {
 // openRecord registers a stored workspace and starts watching it.
 func (s *Service) openRecord(record workspace.Record) {
 	opened := s.registerOpenWorkspace(workspace.OpenRequest{
-		ID: record.ID, Path: record.LocalPath, OrgID: record.OrganizationID,
-		ProjectID: record.ProjectID, Kind: record.Kind,
+		ID: record.ID, Path: record.LocalPath, ProjectID: record.ProjectID, Kind: record.Kind,
 	}, canonicalizeWorkspacePath(record.LocalPath))
 	if err := s.WatchAndTrack(opened); err != nil {
 		log.Warn().Err(err).Str("workspaceId", opened.ID).Msg("failed to watch opened workspace")

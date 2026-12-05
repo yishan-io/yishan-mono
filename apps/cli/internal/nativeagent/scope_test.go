@@ -25,7 +25,7 @@ func TestOpenBuildsScopedExtensionsFromTheSessionsScope(t *testing.T) {
 	})
 	mustNoErr(t, err)
 	t.Cleanup(agent.Close)
-	want := scope.Scope{WorkspaceID: "w1", ProjectID: "p1", OrganizationID: "o1"}
+	want := scope.Scope{WorkspaceID: "w1", ProjectID: "p1"}
 	opened, err := agent.Open(t.Context(), session.OpenOptions{SessionID: "s1", CWD: root, Scope: want})
 	mustNoErr(t, err)
 	t.Cleanup(func() { opened.Stop() })

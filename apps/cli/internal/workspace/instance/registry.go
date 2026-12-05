@@ -54,9 +54,6 @@ func (r *Registry) Open(inst workspace.Workspace) workspace.Workspace {
 	}
 	inst.SetupHookResult = existing.SetupHookResult
 	inst.PullRequest = existing.PullRequest
-	if inst.OrgID == "" {
-		inst.OrgID = existing.OrgID
-	}
 	if inst.ProjectID == "" {
 		inst.ProjectID = existing.ProjectID
 	}
@@ -135,20 +132,6 @@ func (r *Registry) ApplyRuntime(records []workspace.Record) []workspace.Record {
 		records[i].State, records[i].Health = workspace.StateError, &health
 	}
 	return records
-}
-
-// SetOrgID updates the organization of an open instance. It reports false
-// when the instance is not open, which callers treat as nothing to update.
-func (r *Registry) SetOrgID(workspaceID string, orgID string) bool {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	ws, ok := r.instances[workspaceID]
-	if !ok {
-		return false
-	}
-	ws.OrgID = orgID
-	r.instances[workspaceID] = ws
-	return true
 }
 
 func (r *Registry) SetPullRequest(workspaceID string, pr *workspace.PullRequest) error {

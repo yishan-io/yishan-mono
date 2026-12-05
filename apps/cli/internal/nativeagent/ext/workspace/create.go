@@ -15,7 +15,7 @@ func (t tools) runCreate(ctx context.Context, raw json.RawMessage) (extension.Ag
 	if err != nil {
 		return extension.AgentToolResult{}, err
 	}
-	ref := t.resolve(refInput{ProjectID: in.ProjectID, OrgID: in.OrgID})
+	ref := t.resolve(refInput{ProjectID: in.ProjectID})
 	if ref.ProjectID == "" {
 		return extension.AgentToolResult{}, errors.New("missing project id; pass projectId")
 	}
@@ -27,7 +27,7 @@ func (t tools) runCreate(ctx context.Context, raw json.RawMessage) (extension.Ag
 		sourceBranch = "main"
 	}
 	created, err := t.backend.Create(ctx, CreateRequest{
-		OrganizationID: ref.OrgID, ProjectID: ref.ProjectID, Branch: in.Branch, SourceBranch: sourceBranch,
+		ProjectID: ref.ProjectID, Branch: in.Branch, SourceBranch: sourceBranch,
 		Name: in.Name, TaskRunPrompt: in.TaskRunPrompt, TaskRunModel: in.TaskRunModel,
 	})
 	if err != nil {

@@ -27,16 +27,12 @@ const (
 	minChunkRunes = 200
 )
 
-// targetsFor returns the scopes a job may write: its project, its org (the
-// project's when the job names none) and, for a conversation, the user's.
+// targetsFor returns the scopes a job may write: its project and, for a
+// conversation, the user's.
 func targetsFor(job Job) map[memory.Scope]memory.Target {
 	targets := map[memory.Scope]memory.Target{}
 	if job.ProjectID != "" {
-		targets[memory.ScopeProject] = memory.Target{Scope: memory.ScopeProject, ProjectID: job.ProjectID,
-			OrgID: job.OrgID}
-	}
-	if job.ProjectID != "" || job.OrgID != "" {
-		targets[memory.ScopeOrg] = memory.Target{Scope: memory.ScopeOrg, ProjectID: job.ProjectID, OrgID: job.OrgID}
+		targets[memory.ScopeProject] = memory.Target{Scope: memory.ScopeProject, ProjectID: job.ProjectID}
 	}
 	if job.Source == SourceYs || job.Source == SourceClaude {
 		targets[memory.ScopeUser] = memory.Target{Scope: memory.ScopeUser}
@@ -53,7 +49,7 @@ func loadScopes(ctx context.Context, mem Memory, job Job) (scopes, string) {
 		actions: map[string]bool{actionCreate: true, actionUpdate: true}, limit: maxExtractOperations,
 	}
 	var catalog strings.Builder
-	for _, scope := range []memory.Scope{memory.ScopeUser, memory.ScopeOrg, memory.ScopeProject} {
+	for _, scope := range []memory.Scope{memory.ScopeUser, memory.ScopeProject} {
 		target, ok := targetsFor(job)[scope]
 		if !ok {
 			continue
@@ -81,7 +77,7 @@ func request(sc scopes, catalog string, what string, text string) string {
 	var b strings.Builder
 	b.WriteString("Scopes you may write: ")
 	names := make([]string, 0, len(sc.targets))
-	for _, scope := range []memory.Scope{memory.ScopeProject, memory.ScopeOrg, memory.ScopeUser} {
+	for _, scope := range []memory.Scope{memory.ScopeProject, memory.ScopeUser} {
 		if _, ok := sc.targets[scope]; ok {
 			names = append(names, string(scope))
 		}

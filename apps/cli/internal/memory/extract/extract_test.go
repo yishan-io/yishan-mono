@@ -92,7 +92,7 @@ func newTestRunner(mem *fakeMemory, completer *fakeCompleter, marks fakeMarks) *
 			}
 			return all, "e3", nil
 		},
-		Workspaces: func(context.Context, string) (string, string, error) { return "p1", "o1", nil },
+		Workspaces: func(context.Context, string) (string, error) { return "p1", nil },
 	})
 }
 
@@ -186,7 +186,7 @@ func TestTaskOutcomeIsReadOncePerContent(t *testing.T) {
 	}
 	if len(completer.prompts) != 1 ||
 		!strings.Contains(completer.prompts[0], "<task_outcome>\n### outcome\nTask: Move memory") ||
-		!strings.Contains(completer.prompts[0], "Scopes you may write: project, org.") {
+		!strings.Contains(completer.prompts[0], "Scopes you may write: project.") {
 		t.Fatalf("prompts = %q", completer.prompts)
 	}
 	job.Text += " Updated."

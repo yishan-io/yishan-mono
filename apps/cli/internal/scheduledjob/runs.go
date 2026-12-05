@@ -44,7 +44,7 @@ type RunNowResult struct {
 
 // ListRuns returns a job's recent runs.
 func (s *Service) ListRuns(ctx context.Context, req rpc.ScheduledJobListRunsParams) ([]Run, error) {
-	job, err := s.ownedJob(ctx, req.OrganizationID, req.JobID)
+	job, err := s.storedJob(ctx, req.JobID)
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +58,7 @@ func (s *Service) ListRuns(ctx context.Context, req rpc.ScheduledJobListRunsPara
 // RunNow records a manual run and starts it in the background. Paused jobs
 // can still be run manually.
 func (s *Service) RunNow(ctx context.Context, req rpc.ScheduledJobRefParams) (RunNowResult, error) {
-	job, err := s.ownedJob(ctx, req.OrganizationID, req.JobID)
+	job, err := s.storedJob(ctx, req.JobID)
 	if err != nil {
 		return RunNowResult{}, err
 	}

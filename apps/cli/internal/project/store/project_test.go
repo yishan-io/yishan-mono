@@ -29,10 +29,9 @@ func openProjectTestStore(t *testing.T) (*sql.DB, *Projects) {
 
 func testProject(id string, prefix string) domain.Project {
 	return domain.Project{
-		ID:             id,
-		OrganizationID: "org-1",
-		Name:           "domain.Project " + id,
-		SourceType:     "git",
+		ID:         id,
+		Name:       "domain.Project " + id,
+		SourceType: "git",
 		RepoProvider: projectStringPointer(
 			"github",
 		),
@@ -66,7 +65,7 @@ func TestProjectStoreCreateStoresProjectAndPrimaryWorkspace(t *testing.T) {
 	if err != nil || !found {
 		t.Fatalf("primary workspace: found=%v err=%v", found, err)
 	}
-	if primary.ID != "ws-1" || primary.LocalPath != "/repo" || primary.OrganizationID != "org-1" ||
+	if primary.ID != "ws-1" || primary.LocalPath != "/repo" ||
 		primary.Kind != "primary" {
 		t.Fatalf("unexpected primary workspace: %#v", primary)
 	}
@@ -86,12 +85,6 @@ func TestProjectStoreRejectsDuplicatePrefixAndRepo(t *testing.T) {
 	sameRepo.RepoKey = projectStringPointer("acme/p1")
 	if err := store.Create(ctx, sameRepo, nil); !errors.Is(err, domain.ErrConflict) {
 		t.Fatalf("expected repo conflict, got %v", err)
-	}
-	otherOrg := testProject("p4", "PONE")
-	otherOrg.OrganizationID = "org-2"
-	otherOrg.RepoKey = projectStringPointer("acme/p1")
-	if err := store.Create(ctx, otherOrg, nil); err != nil {
-		t.Fatalf("other organization must not conflict: %v", err)
 	}
 }
 
@@ -237,13 +230,13 @@ func TestProjectStoreListsInStoredOrderThenCreationOrder(t *testing.T) {
 		}
 	}
 
-	if err := store.Reorder(ctx, "org-1", []string{"c", "a"}); err != nil {
+	if err := store.Reorder(ctx, []string{"c", "a"}); err != nil {
 		t.Fatalf("reorder: %v", err)
 	}
 	assertProjectIDs(t, store, "c", "a", "b", "d")
 
 	// A later order replaces the earlier one completely.
-	if err := store.Reorder(ctx, "org-1", []string{"d"}); err != nil {
+	if err := store.Reorder(ctx, []string{"d"}); err != nil {
 		t.Fatalf("reorder again: %v", err)
 	}
 	assertProjectIDs(t, store, "d", "a", "b", "c")
@@ -276,7 +269,7 @@ func TestProjectStoreReordersWorkspacesWithinTheirProject(t *testing.T) {
 		branch := "branch-" + id
 		if err := workspaces.Create(
 			ctx,
-			&workspace.Record{ID: id, OrganizationID: "org-1", ProjectID: "a", NodeID: "node",
+			&workspace.Record{ID: id, ProjectID: "a", NodeID: "node",
 				Kind: "worktree", Status: "active", Branch: &branch, LocalPath: "/" + id},
 		); err != nil {
 			t.Fatalf("create workspace %s: %v", id, err)
@@ -301,7 +294,7 @@ func TestProjectStoreReordersWorkspacesWithinTheirProject(t *testing.T) {
 
 func assertProjectIDs(t *testing.T, store *Projects, want ...string) {
 	t.Helper()
-	projects, err := store.ListByOrganization(context.Background(), "org-1")
+	projects, err := store.List(context.Background())
 	if err != nil {
 		t.Fatalf("list projects: %v", err)
 	}

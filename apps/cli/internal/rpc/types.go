@@ -154,23 +154,6 @@ type WorkspaceListPullRequestsParams struct {
 	WorkspaceID string `json:"workspaceId"`
 }
 
-// WorkspaceListLocalFoldersParams filters folders by organization. Empty
-// OrganizationID (or absent params) lists every folder.
-type WorkspaceListLocalFoldersParams struct {
-	OrganizationID string `json:"organizationId,omitempty"`
-}
-
-// WorkspaceAdoptLocalFoldersParams assigns every unowned legacy folder to
-// OrganizationID.
-type WorkspaceAdoptLocalFoldersParams struct {
-	OrganizationID string `json:"organizationId"`
-}
-
-// WorkspaceAdoptLocalFoldersResult lists the folder IDs that were adopted.
-type WorkspaceAdoptLocalFoldersResult struct {
-	AdoptedIDs []string `json:"adoptedIds"`
-}
-
 // ---- terminal namespace ----
 
 // ---- memory namespace ----
@@ -182,18 +165,9 @@ type MemoryUpdateConfigParams struct {
 
 // ---- project namespace ----
 
-type ProjectListParams struct {
-	OrganizationID string `json:"organizationId"`
-}
-
-type ProjectListWithWorkspacesParams struct {
-	OrganizationID string `json:"organizationId"`
-}
-
 // ProjectCreateParams creates a project from a local checkout (LocalPath) or a
 // repository URL. A LocalPath without git creates a local folder instead.
 type ProjectCreateParams struct {
-	OrganizationID string `json:"organizationId"`
 	Name           string `json:"name"`
 	TaskPrefix     string `json:"taskPrefix"`
 	RepoURL        string `json:"repoUrl,omitempty"`
@@ -212,7 +186,6 @@ type ProjectCommandParam struct {
 // ProjectUpdateParams changes project configuration; nil fields are kept.
 // LocalPath moves this node's primary workspace.
 type ProjectUpdateParams struct {
-	OrganizationID string                 `json:"organizationId"`
 	ProjectID      string                 `json:"projectId"`
 	LocalPath      *string                `json:"localPath,omitempty"`
 	Name           *string                `json:"name,omitempty"`
@@ -225,10 +198,9 @@ type ProjectUpdateParams struct {
 	Hidden         *bool                  `json:"hidden,omitempty"`
 }
 
-// ProjectReorderParams sets the organization's project order.
+// ProjectReorderParams sets the project order.
 type ProjectReorderParams struct {
-	OrganizationID string   `json:"organizationId"`
-	ProjectIDs     []string `json:"projectIds"`
+	ProjectIDs []string `json:"projectIds"`
 }
 
 // ProjectReorderWorkspacesParams sets the order of the listed workspaces
@@ -239,28 +211,24 @@ type ProjectReorderWorkspacesParams struct {
 
 // ProjectRefParams identifies one project (delete, ensureTaskPrefix).
 type ProjectRefParams struct {
-	OrganizationID string `json:"organizationId"`
-	ProjectID      string `json:"projectId"`
+	ProjectID string `json:"projectId"`
 }
 
 // ProjectPromoteGitParams promotes a git-local project to a git project.
 type ProjectPromoteGitParams struct {
-	OrganizationID string `json:"organizationId"`
-	ProjectID      string `json:"projectId"`
-	RemoteURL      string `json:"remoteUrl"`
+	ProjectID string `json:"projectId"`
+	RemoteURL string `json:"remoteUrl"`
 }
 
 // ---- scheduledJob namespace ----
 
-// ScheduledJobListParams lists an organization's jobs, optionally for one project.
+// ScheduledJobListParams lists the jobs, optionally for one project.
 type ScheduledJobListParams struct {
-	OrganizationID string `json:"organizationId"`
-	ProjectID      string `json:"projectId,omitempty"`
+	ProjectID string `json:"projectId,omitempty"`
 }
 
 // ScheduledJobCreateParams creates a job that runs on this daemon's node.
 type ScheduledJobCreateParams struct {
-	OrganizationID string  `json:"organizationId"`
 	ProjectID      string  `json:"projectId"`
 	NodeID         string  `json:"nodeId,omitempty"`
 	Name           string  `json:"name"`
@@ -275,7 +243,6 @@ type ScheduledJobCreateParams struct {
 // ScheduledJobUpdateParams changes a job's definition; nil fields are kept.
 // Model and Command accept an explicit null (ClearModel/ClearCommand).
 type ScheduledJobUpdateParams struct {
-	OrganizationID string           `json:"organizationId"`
 	JobID          string           `json:"jobId"`
 	NodeID         *string          `json:"nodeId,omitempty"`
 	Name           *string          `json:"name,omitempty"`
@@ -289,15 +256,13 @@ type ScheduledJobUpdateParams struct {
 
 // ScheduledJobRefParams identifies one job.
 type ScheduledJobRefParams struct {
-	OrganizationID string `json:"organizationId"`
-	JobID          string `json:"jobId"`
+	JobID string `json:"jobId"`
 }
 
 // ScheduledJobListRunsParams lists a job's recent runs.
 type ScheduledJobListRunsParams struct {
-	OrganizationID string `json:"organizationId"`
-	JobID          string `json:"jobId"`
-	Limit          int    `json:"limit,omitempty"`
+	JobID string `json:"jobId"`
+	Limit int    `json:"limit,omitempty"`
 }
 
 // OptionalNullable distinguishes an absent field (Set false) from an explicit

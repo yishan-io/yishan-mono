@@ -12,8 +12,7 @@ import (
 // taskScope is the frozen project scope of one Local Task command. A nil
 // project ID means the explicit global scope; it never comes from desktop focus.
 type taskScope struct {
-	projectID      *string
-	organizationID *string
+	projectID *string
 }
 
 // clientFactory connects to the daemon; tests replace it with a fake.
@@ -25,14 +24,13 @@ var newTaskDaemonClient = func(ctx context.Context) (persistentDaemonRPCClient, 
 // --project-id wins, then YISHAN_PROJECT_ID. --global selects the global scope
 // and conflicts with an explicit --project-id. Missing scope is an error so a
 // project-scoped write can never silently become a global write.
-func resolveTaskScope(projectFlag string, globalFlag bool, organizationFlag string) (taskScope, error) {
+func resolveTaskScope(projectFlag string, globalFlag bool) (taskScope, error) {
 	explicitProjectID := projectFlag
 	if globalFlag && explicitProjectID != "" {
 		return taskScope{}, newUsageError("--global and --project-id cannot be combined")
 	}
-	scope := taskScope{organizationID: resolveTaskOrganizationID(organizationFlag)}
 	if globalFlag {
-		return scope, nil
+		return taskScope{}, nil
 	}
 	projectID := explicitProjectID
 	if projectID == "" {
@@ -43,21 +41,7 @@ func resolveTaskScope(projectFlag string, globalFlag bool, organizationFlag stri
 			"no project scope: pass --project-id <id>, set YISHAN_PROJECT_ID, or pass --global",
 		)
 	}
-	scope.projectID = &projectID
-	return scope, nil
-}
-
-// resolveTaskOrganizationID reads --org-id, then YISHAN_ORG_ID. The daemon
-// resolves the project's organization when neither is set.
-func resolveTaskOrganizationID(organizationFlag string) *string {
-	organizationID := organizationFlag
-	if organizationID == "" {
-		organizationID = strings.TrimSpace(os.Getenv(orgIDEnvKey))
-	}
-	if organizationID == "" {
-		return nil
-	}
-	return &organizationID
+	return taskScope{projectID: &projectID}, nil
 }
 
 // withTaskDaemon runs one command body against a connected daemon client.

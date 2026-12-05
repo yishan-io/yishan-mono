@@ -28,7 +28,6 @@ func newMemory(cfg Config, st stores, svc *services, lc *lifecycle) *memory.Serv
 		Config:      memory.LoadConfig(context.Background(), st.Preferences),
 		Preferences: st.Preferences,
 		UserDir:     cfg.Memory.User,
-		OrgsDir:     cfg.Memory.Orgs,
 		Projects:    memoryProjects{projects: svc.Projects, workspaces: st.Workspaces, nodeID: cfg.NodeID},
 		Sources:     memorySources(st, svc),
 
@@ -69,10 +68,9 @@ func ownsContextRoot(contextRoot string) bool {
 // MemoryDirs places the memory entry directories; see memory.Deps.
 type MemoryDirs struct {
 	User string
-	Orgs string
 }
 
-// memoryProjects resolves a project's org, and its context directory through
+// memoryProjects resolves a project's context directory through
 // the project's primary workspace on this node.
 type memoryProjects struct {
 	projects   *project.Service
@@ -81,14 +79,14 @@ type memoryProjects struct {
 }
 
 func (m memoryProjects) ResolveProject(ctx context.Context, projectID string) (memory.ProjectInfo, error) {
-	found, ok, err := m.projects.Project(ctx, projectID)
+	_, ok, err := m.projects.Project(ctx, projectID)
 	if err != nil {
 		return memory.ProjectInfo{}, fmt.Errorf("read project: %w", err)
 	}
 	if !ok {
 		return memory.ProjectInfo{}, fmt.Errorf("%w: unknown project %s", memory.ErrInvalidTarget, projectID)
 	}
-	info := memory.ProjectInfo{OrgID: found.OrganizationID}
+	var info memory.ProjectInfo
 	primary, ok, err := m.workspaces.Primary(ctx, projectID, m.nodeID)
 	if err != nil {
 		return memory.ProjectInfo{}, fmt.Errorf("read primary workspace: %w", err)

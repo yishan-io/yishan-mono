@@ -87,7 +87,7 @@ func checkUnchanged(pending []store.Change) error {
 
 // revert puts back the content change replaced and records it.
 func (s *Service) revert(ctx context.Context, origin Origin, change store.Change) error {
-	dir := index.EntryDir{Dir: change.Dir, Scope: change.Scope, OrgID: change.OrgID, ProjectID: change.ProjectID}
+	dir := index.EntryDir{Dir: change.Dir, Scope: change.Scope, ProjectID: change.ProjectID}
 	var err error
 	if change.Before == "" {
 		err = entry.Remove(dir.Dir, change.Slug)
@@ -111,7 +111,7 @@ func (s *Service) revert(ctx context.Context, origin Origin, change store.Change
 // changeIn describes a change to the entry slug of dir.
 func changeIn(dir index.EntryDir, slug string, op store.Op, before string, after string) store.Change {
 	return store.Change{
-		Op: op, Scope: dir.Scope, OrgID: dir.OrgID, ProjectID: dir.ProjectID, Dir: dir.Dir, Slug: slug,
+		Op: op, Scope: dir.Scope, ProjectID: dir.ProjectID, Dir: dir.Dir, Slug: slug,
 		Before: before, After: after,
 	}
 }
@@ -137,7 +137,7 @@ func (s *Service) recordChange(ctx context.Context, origin Origin, change store.
 func changeDirs(changes []store.Change) []index.EntryDir {
 	byPath := map[string]index.EntryDir{}
 	for _, c := range changes {
-		byPath[c.Dir] = index.EntryDir{Dir: c.Dir, Scope: c.Scope, OrgID: c.OrgID, ProjectID: c.ProjectID}
+		byPath[c.Dir] = index.EntryDir{Dir: c.Dir, Scope: c.Scope, ProjectID: c.ProjectID}
 	}
 	dirs := make([]index.EntryDir, 0, len(byPath))
 	for _, dir := range byPath {

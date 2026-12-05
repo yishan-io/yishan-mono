@@ -18,11 +18,10 @@ func TestService_CreateAllocatesProjectAndPersonalKeysFromStores(t *testing.T) {
 	prefix := "PROJ"
 	if err := projectstore.NewProjects(database).
 		Create(ctx, project.Project{
-			ID:             "project-1",
-			OrganizationID: "org-1",
-			Name:           "Project",
-			SourceType:     "unknown",
-			TaskPrefix:     &prefix,
+			ID:         "project-1",
+			Name:       "Project",
+			SourceType: "unknown",
+			TaskPrefix: &prefix,
 		}, nil); err != nil {
 		t.Fatalf("seed project: %v", err)
 	}

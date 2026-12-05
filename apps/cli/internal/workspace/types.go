@@ -15,8 +15,7 @@ const (
 	KindPrimary  Kind = "primary"
 	KindWorktree Kind = "worktree"
 	// KindFolder marks a workspace that lives only in the daemon DB (project_id
-	// NULL, organization_id NULL) and represents a local folder rather than a
-	// remote project worktree.
+	// NULL) and represents a local folder rather than a project worktree.
 	KindFolder Kind = "folder"
 )
 
@@ -33,15 +32,14 @@ const (
 
 // Record represents a persisted workspace, whether open or closed.
 type Record struct {
-	ID             string  `json:"id"`
-	OrganizationID string  `json:"organizationId"`
-	ProjectID      string  `json:"projectId"`
-	NodeID         string  `json:"nodeId"`
-	Kind           Kind    `json:"kind"`
-	Status         Status  `json:"status"`
-	Branch         *string `json:"branch,omitempty"`
-	SourceBranch   *string `json:"sourceBranch,omitempty"`
-	LocalPath      string  `json:"localPath"`
+	ID           string  `json:"id"`
+	ProjectID    string  `json:"projectId"`
+	NodeID       string  `json:"nodeId"`
+	Kind         Kind    `json:"kind"`
+	Status       Status  `json:"status"`
+	Branch       *string `json:"branch,omitempty"`
+	SourceBranch *string `json:"sourceBranch,omitempty"`
+	LocalPath    string  `json:"localPath"`
 	// State and Health are not persisted: list endpoints fill them from the
 	// instance registry (Registry.ApplyRuntime) so the wire shape is stable.
 	State     State   `json:"state"`
@@ -54,7 +52,6 @@ type Record struct {
 type Workspace struct {
 	ID              string       `json:"id"`
 	Path            string       `json:"path"`
-	OrgID           string       `json:"orgId,omitempty"`
 	ProjectID       string       `json:"projectId,omitempty"`
 	Kind            Kind         `json:"kind"`
 	State           State        `json:"state"`
@@ -142,18 +139,17 @@ type RecordUpdate struct {
 // PullRequestHistory is a read projection of a persisted PR observation.
 // Metadata is the raw JSON snapshot recorded by the PR tracker.
 type PullRequestHistory struct {
-	ID             string  `json:"id"`
-	WorkspaceID    string  `json:"workspaceId"`
-	OrganizationID string  `json:"organizationId"`
-	PRID           string  `json:"prId"`
-	Title          *string `json:"title"`
-	URL            *string `json:"url"`
-	Branch         *string `json:"branch"`
-	BaseBranch     *string `json:"baseBranch"`
-	State          string  `json:"state"`
-	Metadata       *string `json:"metadata"`
-	DetectedAt     string  `json:"detectedAt"`
-	ResolvedAt     *string `json:"resolvedAt"`
+	ID          string  `json:"id"`
+	WorkspaceID string  `json:"workspaceId"`
+	PRID        string  `json:"prId"`
+	Title       *string `json:"title"`
+	URL         *string `json:"url"`
+	Branch      *string `json:"branch"`
+	BaseBranch  *string `json:"baseBranch"`
+	State       string  `json:"state"`
+	Metadata    *string `json:"metadata"`
+	DetectedAt  string  `json:"detectedAt"`
+	ResolvedAt  *string `json:"resolvedAt"`
 }
 
 // Workspace create domain types: the runtime create request and its progress
@@ -179,34 +175,31 @@ type TaskRunResult struct {
 // CreateCommand is the decoded workspace.create JSON-RPC request. The source
 // repository, setup script and context setting come from the project.
 type CreateCommand struct {
-	ID             string         `json:"id,omitempty"`
-	LocalTaskID    string         `json:"localTaskId,omitempty"`
-	OrganizationID string         `json:"organizationId,omitempty"`
-	ProjectID      string         `json:"projectId"`
-	WorkspaceName  string         `json:"workspaceName,omitempty"`
-	Branch         string         `json:"branch"`
-	SourceBranch   string         `json:"sourceBranch"`
-	TaskRun        *TaskRunConfig `json:"taskRun,omitempty"`
+	ID            string         `json:"id,omitempty"`
+	LocalTaskID   string         `json:"localTaskId,omitempty"`
+	ProjectID     string         `json:"projectId"`
+	WorkspaceName string         `json:"workspaceName,omitempty"`
+	Branch        string         `json:"branch"`
+	SourceBranch  string         `json:"sourceBranch"`
+	TaskRun       *TaskRunConfig `json:"taskRun,omitempty"`
 }
 
 // Registration describes the local workspace row to persist during creation.
 type Registration struct {
-	ID             string
-	Name           string
-	NodeID         string
-	OrganizationID string
-	ProjectID      string
-	Kind           Kind
-	Branch         string
-	SourceBranch   string
-	LocalPath      string
+	ID           string
+	Name         string
+	NodeID       string
+	ProjectID    string
+	Kind         Kind
+	Branch       string
+	SourceBranch string
+	LocalPath    string
 }
 
 // CreateRequest is the domain-shaped workspace create command consumed by the
 // provision engine.
 type CreateRequest struct {
 	ID             string         `json:"id"`
-	OrganizationID string         `json:"organizationId,omitempty"`
 	NodeID         string         `json:"nodeId,omitempty"`
 	ProjectID      string         `json:"projectId,omitempty"`
 	RepoKey        string         `json:"repoKey"`
@@ -248,23 +241,21 @@ type CreateProgressReporter func(CreateProgressEvent)
 // CreatePlan is a prepared create: all state needed to execute a create
 // request, produced by prepare and consumed by execute.
 type CreatePlan struct {
-	WorkspaceID    string
-	LocalTaskID    string
-	OrganizationID string
-	ProjectID      string
-	StartedEvent   StartedEvent
-	LocalCreate    *CreateRequest
-	Registration   *Registration
+	WorkspaceID  string
+	LocalTaskID  string
+	ProjectID    string
+	StartedEvent StartedEvent
+	LocalCreate  *CreateRequest
+	Registration *Registration
 }
 
 type StartedEvent struct {
-	WorkspaceID    string `json:"workspaceId"`
-	OrganizationID string `json:"organizationId"`
-	ProjectID      string `json:"projectId"`
-	WorkspaceName  string `json:"workspaceName"`
-	SourceBranch   string `json:"sourceBranch"`
-	Branch         string `json:"branch"`
-	NodeID         string `json:"nodeId,omitempty"`
+	WorkspaceID   string `json:"workspaceId"`
+	ProjectID     string `json:"projectId"`
+	WorkspaceName string `json:"workspaceName"`
+	SourceBranch  string `json:"sourceBranch"`
+	Branch        string `json:"branch"`
+	NodeID        string `json:"nodeId,omitempty"`
 }
 
 type FailedEvent struct {
@@ -276,7 +267,6 @@ type FailedEvent struct {
 type OpenRequest struct {
 	ID              string `json:"id"`
 	Path            string `json:"path"`
-	OrgID           string `json:"orgId,omitempty"`
 	ProjectID       string `json:"projectId,omitempty"`
 	PRAlreadyMerged bool   `json:"prAlreadyMerged,omitempty"`
 	Kind            Kind   `json:"kind,omitempty"`

@@ -179,7 +179,7 @@ func (o oneWorkspace) GetWorkspace(id string) (workspace.Workspace, error) {
 func TestMessageUsageRecorderAttributesTheAnswerToItsWorkspaceAndHour(t *testing.T) {
 	cost := 0.0123
 	recorder := messageUsageRecorder{
-		workspaces: oneWorkspace{workspace.Workspace{ID: "w1", Path: "/repo", ProjectID: "p1", OrgID: "o1"}},
+		workspaces: oneWorkspace{workspace.Workspace{ID: "w1", Path: "/repo", ProjectID: "p1"}},
 	}
 	at := time.Date(2026, 12, 4, 15, 42, 0, 0, time.UTC)
 	row := recorder.hourlyRow(nativeagentsvc.MessageUse{
@@ -199,7 +199,7 @@ func TestMessageUsageRecorderAttributesTheAnswerToItsWorkspaceAndHour(t *testing
 			CostUSD:     &cost,
 		},
 	}, at)
-	if row.ProjectID != "p1" || row.WorkspacePath != "/repo" || row.OrganizationID != "o1" || row.AgentKind != "ys" ||
+	if row.ProjectID != "p1" || row.WorkspacePath != "/repo" || row.AgentKind != "ys" ||
 		row.BucketStartHourUTC != time.Date(2026, 12, 4, 15, 0, 0, 0, time.UTC).UnixMilli() ||
 		row.InputTokens != 111 || row.CachedInputTokens != 100 || row.TotalTokens != 116 ||
 		row.TotalCostMicrosUSD != 12300 || row.CostSource != tokenusage.CostSourceDirect ||

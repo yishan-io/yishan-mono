@@ -12,7 +12,9 @@ import (
 	"yishan/apps/cli/internal/workspace"
 )
 
-const workspacePullRequestColumns = `id, workspace_id, organization_id, pr_id, title, url,
+// workspacePullRequestColumns are the columns a pull request is read from;
+// the organization_id column of older versions is written empty.
+const workspacePullRequestColumns = `id, workspace_id, pr_id, title, url,
 	branch, base_branch, state, metadata, detected_at, resolved_at, created_at, updated_at`
 
 // PullRequests persists workspace PR observations in SQLite.
@@ -26,19 +28,18 @@ func NewPullRequests(database *sql.DB) *PullRequests {
 
 // UpsertPR creates or refreshes a pull request observed for a workspace.
 func (store *PullRequests) UpsertPR(
-	ctx context.Context, workspaceID, organizationID string, pr *workspace.PullRequest,
+	ctx context.Context, workspaceID string, pr *workspace.PullRequest,
 ) error {
 	_, err := store.database.ExecContext(
 		ctx,
-		`INSERT INTO workspace_pull_requests (`+workspacePullRequestColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+		`INSERT INTO workspace_pull_requests (organization_id, `+workspacePullRequestColumns+`)
+		VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
 		ON CONFLICT(workspace_id, pr_id) DO UPDATE SET title = excluded.title, url = excluded.url,
 		branch = excluded.branch, base_branch = excluded.base_branch, state = excluded.state,
 		metadata = excluded.metadata, detected_at = excluded.detected_at, resolved_at = excluded.resolved_at,
 		updated_at = datetime('now')`,
 		uuid.NewString(),
 		workspaceID,
-		organizationID,
 		strconv.Itoa(pr.Number),
 		optionalString(pr.Title),
 		optionalString(pr.URL),
@@ -100,7 +101,7 @@ func scanWorkspacePullRequests(rows *sql.Rows) ([]workspace.PullRequestHistory, 
 func scanWorkspacePullRequest(scanner interface{ Scan(...any) error }) (workspace.PullRequestHistory, error) {
 	var pullRequest workspace.PullRequestHistory
 	var createdAt, updatedAt string
-	err := scanner.Scan(&pullRequest.ID, &pullRequest.WorkspaceID, &pullRequest.OrganizationID,
+	err := scanner.Scan(&pullRequest.ID, &pullRequest.WorkspaceID,
 		&pullRequest.PRID, &pullRequest.Title, &pullRequest.URL, &pullRequest.Branch,
 		&pullRequest.BaseBranch, &pullRequest.State, &pullRequest.Metadata, &pullRequest.DetectedAt,
 		&pullRequest.ResolvedAt, &createdAt, &updatedAt)

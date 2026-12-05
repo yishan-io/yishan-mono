@@ -14,11 +14,11 @@ func TestService_CreateReservesPersonalAndProjectKeys(t *testing.T) {
 	deps.TaskStore = keys
 	service := domain.NewService(deps)
 	personal := createTaskWithKey(t, service, domain.CreateParams{Title: "Personal"})
-	projectID, organizationID := "project-1", "org-1"
+	projectID := "project-1"
 	project := createTaskWithKey(
 		t,
 		service,
-		domain.CreateParams{Title: "Project", ProjectID: &projectID, OrganizationID: &organizationID},
+		domain.CreateParams{Title: "Project", ProjectID: &projectID},
 	)
 	if *personal.TaskKey != "PERS-1" || *project.TaskKey != "PROJ-1" {
 		t.Fatalf("created keys = %q, %q", *personal.TaskKey, *project.TaskKey)
