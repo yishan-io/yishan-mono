@@ -1,10 +1,14 @@
 package setup
 
 import (
+	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestEnsureManagedHookAssetsWritesNotifyScripts(t *testing.T) {
@@ -139,5 +143,46 @@ func TestEnsureManagedAgentRuntimeLeavesAgentConfigsToTheDefaultHome(t *testing.
 	}
 	if _, err := os.Stat(filepath.Join(userHome, ".claude", "settings.json")); !os.IsNotExist(err) {
 		t.Fatalf("another home wrote ~/.claude/settings.json: %v", err)
+	}
+}
+
+// Two homes' wrappers on one PATH, as when a dev daemon runs from a terminal of
+// the released app, must each skip the other and reach the real command, or
+// fail when there is none, instead of calling each other without end.
+func TestWrappersOfTwoHomesSkipEachOther(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the wrappers are bash scripts")
+	}
+	release, dev, real := t.TempDir(), t.TempDir(), t.TempDir()
+	for _, root := range []string{release, dev} {
+		if _, err := ensureManagedHookAssets(root); err != nil {
+			t.Fatalf("ensure assets: %v", err)
+		}
+	}
+	path := strings.Join([]string{
+		filepath.Join(dev, "bin"), filepath.Join(release, "bin"), "/usr/bin", "/bin",
+	}, string(os.PathListSeparator))
+	run := func() (string, error) {
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, filepath.Join(dev, "bin", "copilot"), "--version")
+		cmd.Env = []string{"PATH=" + path + string(os.PathListSeparator) + real, "HOME=" + t.TempDir(),
+			"YISHAN_HOME=" + dev}
+		output, err := cmd.CombinedOutput()
+		if ctx.Err() != nil {
+			t.Fatal("the wrappers called each other until the timeout")
+		}
+		return string(output), err
+	}
+
+	if output, err := run(); err == nil || !strings.Contains(output, "real copilot not found") {
+		t.Fatalf("without a real copilot: %v, %q", err, output)
+	}
+	script := []byte("#!/bin/sh\necho real copilot 1.0\n")
+	if err := os.WriteFile(filepath.Join(real, "copilot"), script, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if output, err := run(); err != nil || !strings.Contains(output, "real copilot 1.0") {
+		t.Fatalf("with a real copilot: %v, %q", err, output)
 	}
 }
