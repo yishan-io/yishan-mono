@@ -1,4 +1,3 @@
-import { parseSubagentLifecycleMessage } from "../chat/subagentLifecycle";
 import type { AgentMessage, AgentSessionStats } from "../chat/types";
 import {
   type AgentChatBilledUsage,
@@ -8,7 +7,7 @@ import {
 
 const EMPTY_BILLED_USAGE: AgentChatBilledUsage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 };
 
-/** Non-evicting usage state for one parent session and its completed child sessions. */
+/** Non-evicting usage state for one session. */
 export type AgentChatUsageLedger = {
   parentBaseline: AgentChatBilledUsage | null;
   /** Finalized parent usage observed by the renderer after the active stats snapshot. */
@@ -21,7 +20,6 @@ export type AgentChatUsageLedger = {
   parentLiveFinalSequenceById: Record<string, number>;
   /** Renderer-side finalization sequence captured at each correlated stats request. */
   statsRequestBoundaryById: Record<string, number>;
-  childUsageBySessionId: Record<string, AgentChatBilledUsage>;
 };
 
 /** Creates an empty usage ledger before transcript history or authoritative stats are received. */
@@ -36,7 +34,6 @@ export function createAgentChatUsageLedger(): AgentChatUsageLedger {
     parentLiveFinalSequence: 0,
     parentLiveFinalSequenceById: {},
     statsRequestBoundaryById: {},
-    childUsageBySessionId: {},
   };
 }
 
@@ -49,7 +46,7 @@ export function mergeAgentChatUsageLedgerHistory(
   return mergeAgentChatUsageLedgerMessages(ledger, messages, "history");
 }
 
-/** Records renderer-observed finalized live messages, including child-completion corrections. */
+/** Records renderer-observed finalized live messages. */
 export function recordAgentChatUsageLedgerLiveMessages(
   ledger: AgentChatUsageLedger,
   messages: AgentMessage[],
@@ -83,7 +80,6 @@ function mergeAgentChatUsageLedgerMessages(
   let parentPostBaselineDeltaSequenceById = ledger.parentPostBaselineDeltaSequenceById;
   let parentLiveFinalSequence = ledger.parentLiveFinalSequence;
   let parentLiveFinalSequenceById = ledger.parentLiveFinalSequenceById;
-  let childUsageBySessionId = ledger.childUsageBySessionId;
 
   for (const message of messages) {
     if (message.role === "assistant" && (source === "live" || !ledger.parentBaseline)) {
@@ -115,13 +111,6 @@ function mergeAgentChatUsageLedgerMessages(
         }
       }
     }
-
-    const lifecycle = parseSubagentLifecycleMessage(message);
-    if (lifecycle?.event === "completed" && lifecycle.usage) {
-      if (source === "live" || !childUsageBySessionId[lifecycle.childSessionId]) {
-        childUsageBySessionId = { ...childUsageBySessionId, [lifecycle.childSessionId]: lifecycle.usage };
-      }
-    }
   }
 
   return {
@@ -133,7 +122,6 @@ function mergeAgentChatUsageLedgerMessages(
     parentPostBaselineDeltaSequenceById,
     parentLiveFinalSequence,
     parentLiveFinalSequenceById,
-    childUsageBySessionId,
   };
 }
 
@@ -176,12 +164,11 @@ export function reconcileAgentChatUsageLedgerStats(
   };
 }
 
-/** Returns the parent baseline or fallback total plus retained deltas and completed child totals. */
+/** Returns the baseline plus retained deltas, or the fallback total before any stats. */
 export function getAgentChatUsageLedgerTotal(ledger: AgentChatUsageLedger): AgentChatBilledUsage {
-  const parentTotal = ledger.parentBaseline
+  return ledger.parentBaseline
     ? sumAgentChatBilledUsage([ledger.parentBaseline, ...Object.values(ledger.parentPostBaselineDeltas)])
     : ledger.fallbackParentTotal;
-  return sumAgentChatBilledUsage([parentTotal, ...Object.values(ledger.childUsageBySessionId)]);
 }
 
 function replaceBilledUsage(

@@ -48,7 +48,7 @@ function getAgentState(
   const unfinished = runs.filter((run) => !run.isComplete);
   if (unfinished.length > 0) return unfinished.every((run) => run.state === "pending") ? "pending" : "running";
   if (result?.isError) return "failed";
-  if (runs.length === 0) return result?.details?.mode === "background" ? "pending" : executionState;
+  if (runs.length === 0) return executionState;
 
   for (const state of ["failed", "interrupted", "unknown"] as const) {
     if (runs.some((run) => run.state === state)) return state;

@@ -9,7 +9,6 @@ const message = (id: string, extra: Partial<AgentMessage> = {}): AgentMessage =>
   ...extra,
 });
 
-const lifecycle = (id: string) => message(id, { role: "custom", customType: "pi-subagent-child" });
 const ids = (messages: AgentMessage[]) => messages.map(({ id }) => id);
 
 describe("mergeHistory", () => {
@@ -31,11 +30,6 @@ describe("mergeHistory", () => {
     const current = [message("compacted"), message("kept"), message("loaded")];
     expect(ids(mergeHistory([message("kept")], current, { compacted: true, kept: true }))).toEqual(["kept"]);
     expect(mergeHistory([], [message("loaded")], {})).toEqual([]);
-  });
-
-  it("keeps sub-agent lifecycle messages, which history never contains, before the conversation", () => {
-    const current = [message("a"), lifecycle("started"), message("b")];
-    expect(ids(mergeHistory([message("a"), message("b")], current, {}))).toEqual(["started", "a", "b"]);
   });
 
   it("shows a message once when history repeats its id", () => {

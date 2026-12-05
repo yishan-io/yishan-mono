@@ -269,32 +269,6 @@ function seedSession(input?: {
   }
 }
 
-function createSubagentLifecycleMessage(input: {
-  id: string;
-  event: "started" | "completed";
-  agentId: string;
-  agentName: string;
-  title: string;
-  summary: string;
-  childSessionId: string;
-}): AgentMessage {
-  return {
-    id: input.id,
-    role: "custom",
-    customType: "pi-subagent-child",
-    display: false,
-    content: "",
-    details: {
-      event: input.event,
-      agentId: input.agentId,
-      agentName: input.agentName,
-      title: input.title,
-      summary: input.summary,
-      childSessionId: input.childSessionId,
-    },
-  };
-}
-
 afterEach(() => {
   cleanup();
   agentChatStore.getState().removeSession("tab-1");
@@ -865,98 +839,16 @@ describe("AgentChatView", () => {
     expect(screen.queryByLabelText("Cancel sub-agent code-reviewer")).toBeNull();
   });
 
-  it("opens a pending running subagent once progress widget provides childSessionId", async () => {
-    seedSession({
-      state: "running",
-      streamingMessage: {
-        id: "assistant-stream-agent",
-        role: "assistant",
-        content: [
-          {
-            type: "toolCall",
-            id: "tool-agent-stream",
-            name: "Agent",
-            arguments: {
-              agent: "code-reviewer",
-              prompt: "Review the code quality of the services directory and return concise findings.",
-            },
-          },
-        ],
-      },
-    });
-    agentChatStore.getState().setSubagentProgressTargets("tab-1", [
-      {
-        agentName: "code-reviewer",
-        agentId: "agent-1",
-        status: "running",
-        childSessionId: "child-session-stream",
-      },
-    ]);
-
-    const { fireEvent } = await import("@testing-library/react");
-
-    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
-
-    fireEvent.click(screen.getByTestId("subagent-row-button-tool-agent-stream"));
-
-    await waitFor(() => {
-      expect(agentSessionStore.getState().sessions["child-session-stream"]).toMatchObject({
-        workspaceId: "workspace-1",
-        cwd: "/tmp/project",
-        view: "subagent",
-        parentSessionId: "tab-1",
-        title: "code-reviewer — Review the code quality of the services directory and return concise findings.",
-      });
-    });
-    expect(mocked.openInOppositePane).toHaveBeenCalledWith("child-session-stream", "tab-1");
-  });
-
-  it("does not offer cancel for a preparing subagent with a progress target", () => {
-    seedSession({
-      state: "running",
-      streamingMessage: {
-        id: "assistant-stream-agent",
-        role: "assistant",
-        content: [
-          {
-            type: "toolCall",
-            id: "tool-agent-stream",
-            name: "Agent",
-            arguments: {
-              agent: "code-reviewer",
-              prompt: "Review the code quality of the services directory and return concise findings.",
-            },
-          },
-        ],
-      },
-    });
-    agentChatStore.getState().setSubagentProgressTargets("tab-1", [
-      {
-        agentName: "code-reviewer",
-        agentId: "agent-cancel-1",
-        status: "running",
-      },
-    ]);
-
-    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
-
-    expect(screen.getByTestId("subagent-row-state-tool-agent-stream").textContent).toBe("Preparing");
-    expect(screen.queryByLabelText("Cancel sub-agent code-reviewer")).toBeNull();
-  });
-
   it("renders a one-line subagent row above the composer and wires open/cancel actions", async () => {
-    seedSession({
-      messages: [
-        createSubagentLifecycleMessage({
-          id: "subagent-start-1",
-          event: "started",
-          agentId: "agent-1",
-          agentName: "Builder",
-          title: "Builder — implement the chat row UI",
-          summary: "implement the chat row UI with ellipsis and split pane behavior",
-          childSessionId: "child-session-1",
-        }),
-      ],
+    seedSession({});
+    agentChatStore.getState().putYsSubagentRun("tab-1", {
+      runId: "agent-1",
+      childSessionId: "child-session-1",
+      role: "Builder",
+      prompt: "implement the chat row UI",
+      background: true,
+      status: "running",
+      startedAt: 1,
     });
 
     const { fireEvent } = await import("@testing-library/react");
@@ -983,58 +875,6 @@ describe("AgentChatView", () => {
       runId: "agent-1",
     });
     expect(mocked.openInOppositePane).toHaveBeenCalledTimes(1);
-  });
-
-  it("drops sub-agent rows started before the process died instead of rendering them", () => {
-    seedSession({
-      state: "idle",
-      messages: [
-        {
-          ...createSubagentLifecycleMessage({
-            id: "subagent-start-old",
-            event: "started",
-            agentId: "agent-1",
-            agentName: "Builder",
-            title: "Builder — interrupted work",
-            summary: "interrupted work",
-            childSessionId: "child-session-old",
-          }),
-          timestamp: 1_700_000_000_000,
-        },
-      ],
-    });
-    agentChatStore.getState().setSubagentSessionEndedAt("tab-1", Date.now());
-
-    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
-
-    // Interrupted history is no longer a live "Running sub-agents" row.
-    expect(screen.queryByTestId("subagent-row-button-child-session-old")).toBeNull();
-    expect(screen.queryByText("Sub-agents")).toBeNull();
-  });
-
-  it("keeps sub-agent rows started after the process death live and cancellable", () => {
-    seedSession({
-      state: "idle",
-      messages: [
-        {
-          ...createSubagentLifecycleMessage({
-            id: "subagent-start-new",
-            event: "started",
-            agentId: "agent-2",
-            agentName: "Builder",
-            title: "Builder — live work",
-            summary: "live work",
-            childSessionId: "child-session-new",
-          }),
-          timestamp: Date.now() + 10_000,
-        },
-      ],
-    });
-    agentChatStore.getState().setSubagentSessionEndedAt("tab-1", Date.now());
-
-    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
-
-    expect(screen.getByLabelText("Cancel sub-agent Builder")).toBeTruthy();
   });
 
   it("shows the session thinking level in a scheduled run's footer", () => {

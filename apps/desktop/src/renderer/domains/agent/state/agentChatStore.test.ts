@@ -317,96 +317,6 @@ describe("agentChatStore", () => {
     });
   });
 
-  // ─── setSubagentLiveTranscripts caps children and aggregate bytes ──────────
-
-  describe("setSubagentLiveTranscripts retention", () => {
-    it("caps child transcripts to MAX_SUBAGENT_CHILDREN and respects per-child limits", () => {
-      const tabId = "tab-subagent-uncapped";
-      agentChatStore.getState().initSession(tabId, "session-subagent-uncapped");
-
-      const CHILD_COUNT = 50;
-      const MSG_PER_CHILD = 100;
-      const transcripts: Record<string, AgentMessage[]> = {};
-
-      for (let child = 1; child <= CHILD_COUNT; child++) {
-        const childId = `child-session-${child}`;
-        transcripts[childId] = Array.from({ length: MSG_PER_CHILD }, (_, i) => ({
-          id: `${childId}-msg-${i + 1}`,
-          role: "assistant" as const,
-          content: [{ type: "text" as const, text: `Child ${child} message ${i + 1}` }],
-        }));
-      }
-
-      agentChatStore.getState().setSubagentLiveTranscripts(tabId, transcripts);
-
-      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentSnapshots ?? {};
-      const childIds = Object.keys(stored);
-
-      // Only MAX_SUBAGENT_CHILDREN retained (newest by sorted key order).
-      expect(childIds).toHaveLength(MAX_SUBAGENT_CHILDREN);
-
-      // Each retained child keeps its messages (all 100 each are within per-child budget).
-      for (const childId of childIds) {
-        expect(stored[childId]?.messages.length).toBeLessThanOrEqual(MSG_PER_CHILD);
-      }
-    });
-
-    it("replaces the entire transcripts map on each call (overwrites, not merges)", () => {
-      const tabId = "tab-subagent-replace";
-      agentChatStore.getState().initSession(tabId, "session-subagent-replace");
-
-      // First call: set child A and B
-      agentChatStore.getState().setSubagentLiveTranscripts(tabId, {
-        "child-a": [makeMessage("a-msg-1")],
-        "child-b": [makeMessage("b-msg-1")],
-      });
-
-      expect(Object.keys(agentChatStore.getState().sessionsByTabId[tabId]?.subagentSnapshots ?? {})).toEqual([
-        "child-a",
-        "child-b",
-      ]);
-
-      // Second call: set only child C — should fully replace, not merge.
-      agentChatStore.getState().setSubagentLiveTranscripts(tabId, {
-        "child-c": [makeMessage("c-msg-1")],
-      });
-
-      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentSnapshots ?? {};
-      expect(Object.keys(stored)).toEqual(["child-c"]);
-      expect(stored["child-a"]).toBeUndefined();
-      expect(stored["child-b"]).toBeUndefined();
-    });
-
-    it("retains large per-message content within aggregate budget (store does not truncate content)", () => {
-      const tabId = "tab-subagent-large";
-      agentChatStore.getState().initSession(tabId, "session-subagent-large");
-
-      // 100 KiB content well within the 2 MiB per-parent aggregate limit.
-      const contentSize = 100 * 1024; // 100 KiB
-      agentChatStore.getState().setSubagentLiveTranscripts(tabId, {
-        "child-large": [makeMessage("large-child-msg", contentSize)],
-      });
-
-      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentSnapshots ?? {};
-      const content = stored["child-large"]?.messages[0]?.content;
-      if (!Array.isArray(content)) throw new Error("expected array");
-      if (content[0]?.type !== "text") throw new Error("expected text block");
-
-      // Store retains content as-is; per-message truncation is at the normalization boundary.
-      expect(content[0].text.length).toBe(contentSize);
-    });
-
-    it("retains empty transcript maps correctly", () => {
-      const tabId = "tab-subagent-empty";
-      agentChatStore.getState().initSession(tabId, "session-subagent-empty");
-
-      agentChatStore.getState().setSubagentLiveTranscripts(tabId, {});
-
-      const stored = agentChatStore.getState().sessionsByTabId[tabId]?.subagentSnapshots ?? {};
-      expect(stored).toEqual({});
-    });
-  });
-
   // ─── updateStreamingMessage does not enforce a content budget at store level ─
 
   describe("updateStreamingMessage content", () => {
@@ -506,50 +416,7 @@ describe("agentChatStore", () => {
   // ─── running subagent panel state ─────────────────────────────────────────
 
   describe("running subagent panel state", () => {
-    it("retains a foreground start through stale history until its completion arrives", () => {
-      const tabId = "tab-foreground-lifecycle-retention";
-      agentChatStore.getState().initSession(tabId, "session-foreground-lifecycle-retention");
-
-      const startedMessage = {
-        id: "child-session-1:started",
-        role: "custom" as const,
-        customType: "pi-subagent-child",
-        display: false,
-        content: "",
-        details: {
-          event: "started",
-          mode: "foreground",
-          agentId: "agent-1",
-          agentName: "builder",
-          childSessionId: "child-session-1",
-          title: "builder — implement retention",
-          summary: "implement retention",
-        },
-      } satisfies AgentMessage;
-      const completedMessage = {
-        ...startedMessage,
-        id: "child-session-1:completed",
-        details: { ...startedMessage.details, event: "completed" },
-      } satisfies AgentMessage;
-
-      agentChatStore.getState().appendMessage(tabId, startedMessage);
-      agentChatStore.getState().replaceMessages(tabId, []);
-
-      let session = agentChatStore.getState().sessionsByTabId[tabId];
-      expect(session?.messages).toEqual([startedMessage]);
-      expect(session?.runningSubagents).toEqual([
-        expect.objectContaining({ childSessionId: "child-session-1", state: "running" }),
-      ]);
-
-      agentChatStore.getState().appendMessage(tabId, completedMessage);
-
-      session = agentChatStore.getState().sessionsByTabId[tabId];
-      expect(session?.messages).toEqual([startedMessage, completedMessage]);
-      expect(session?.runningSubagents).toEqual([]);
-      expect(session?.subagentRuns["child-session-1"]).toMatchObject({ isComplete: true });
-    });
-
-    it("updates an existing Agent row from preparing to queued when its background result arrives", () => {
+    it("lists an Agent call as preparing until its result arrives", () => {
       const tabId = "tab-background-subagent";
       agentChatStore.getState().initSession(tabId, "session-background-subagent");
 
@@ -577,70 +444,9 @@ describe("agentChatStore", () => {
         toolName: "Agent",
         toolCallId: "tool-background-agent",
         content: [],
-        details: { mode: "background" },
       });
 
-      expect(agentChatStore.getState().sessionsByTabId[tabId]?.runningSubagents).toEqual([
-        expect.objectContaining({ rowId: "tool-background-agent", state: "queued" }),
-      ]);
-    });
-  });
-
-  // ─── subagentSessionEndedAtMs ──────────────────────────────────────────────
-
-  describe("subagentSessionEndedAtMs", () => {
-    it("defaults to null and updates via setSubagentSessionEndedAt", () => {
-      const tabId = "tab-session-ended";
-      agentChatStore.getState().initSession(tabId, "session-session-ended");
-
-      expect(agentChatStore.getState().sessionsByTabId[tabId]?.subagentSessionEndedAtMs).toBeNull();
-
-      agentChatStore.getState().setSubagentSessionEndedAt(tabId, 1_700_000_000_000);
-      expect(agentChatStore.getState().sessionsByTabId[tabId]?.subagentSessionEndedAtMs).toBe(1_700_000_000_000);
-
-      agentChatStore.getState().setSubagentSessionEndedAt(tabId, null);
-      expect(agentChatStore.getState().sessionsByTabId[tabId]?.subagentSessionEndedAtMs).toBeNull();
-    });
-
-    it("re-derives runningSubagents when the session end time changes", () => {
-      const tabId = "tab-session-ended-rows";
-      agentChatStore.getState().initSession(tabId, "session-session-ended-rows");
-
-      const startedMessage: AgentMessage = {
-        id: "subagent-start-1",
-        role: "custom",
-        customType: "pi-subagent-child",
-        display: false,
-        content: "",
-        timestamp: 1_700_000_000_000,
-        details: {
-          event: "started",
-          agentId: "agent-1",
-          agentName: "builder",
-          title: "builder — interrupted work",
-          summary: "interrupted work",
-          childSessionId: "child-session-1",
-        },
-      };
-      agentChatStore.getState().appendMessage(tabId, startedMessage);
-
-      expect(agentChatStore.getState().sessionsByTabId[tabId]?.runningSubagents).toEqual([
-        expect.objectContaining({ childSessionId: "child-session-1" }),
-      ]);
-
-      agentChatStore.getState().setSubagentSessionEndedAt(tabId, 1_700_000_000_500);
       expect(agentChatStore.getState().sessionsByTabId[tabId]?.runningSubagents).toEqual([]);
-
-      agentChatStore.getState().setSubagentSessionEndedAt(tabId, null);
-      expect(agentChatStore.getState().sessionsByTabId[tabId]?.runningSubagents).toEqual([
-        expect.objectContaining({ childSessionId: "child-session-1" }),
-      ]);
-    });
-
-    it("is a no-op for unknown tab ids", () => {
-      expect(() => {
-        agentChatStore.getState().setSubagentSessionEndedAt("missing-tab", Date.now());
-      }).not.toThrow();
     });
   });
 

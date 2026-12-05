@@ -474,7 +474,6 @@ describe("AgentToolCallCard", () => {
       content: "### Assessment\n\nReady to merge: with fixes",
       details: {
         status: "completed",
-        mode: "foreground",
       },
     } as AgentMessage;
 
@@ -534,9 +533,11 @@ describe("AgentToolCallCard", () => {
         toolName: "Agent",
         content: `${terminalStatus} child result`,
         details: {
-          mode: "foreground",
+          runId: "run-1",
+          childSessionId: "child-session-1",
+          role: "builder",
+          background: false,
           status: terminalStatus,
-          sessionId: "child-session-1",
         },
       } as AgentMessage;
       const onOpenCompletedSubagent = vi.fn();

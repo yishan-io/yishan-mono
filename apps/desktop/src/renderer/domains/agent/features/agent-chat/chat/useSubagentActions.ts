@@ -7,23 +7,21 @@ import { useOpenSubagentSession } from "./useOpenSubagentSession";
 /** Provides subagent rows plus their open and cancellation command handlers. */
 export function useSubagentActions(tabId: string) {
   const openSubagentSession = useOpenSubagentSession(tabId);
-  const { sessionId, runningSubagents, subagentProgressTargets, subagentCancelStates } = agentChatStore(
+  const { sessionId, runningSubagents, subagentCancelStates } = agentChatStore(
     useShallow((state) => {
       const session = state.sessionsByTabId[tabId];
       return {
         sessionId: session?.sessionId ?? null,
         runningSubagents: session?.runningSubagents ?? [],
-        subagentProgressTargets: session?.subagentProgressTargets ?? [],
         subagentCancelStates: session?.subagentCancelStates ?? {},
       };
     }),
   );
 
   const handleOpenSubagent = (subagent: RunningSubagent) => {
-    // A call that has not reported its session yet may be the only one of its agent at work.
-    const targets = subagentProgressTargets.filter((target) => target.agentName === subagent.agentName);
-    const childSessionId = subagent.childSessionId ?? (targets.length === 1 ? targets[0]?.childSessionId : undefined);
-    if (childSessionId) openSubagentSession({ childSessionId, title: subagent.title });
+    // A call whose run has not started yet has no session to open.
+    if (subagent.childSessionId)
+      openSubagentSession({ childSessionId: subagent.childSessionId, title: subagent.title });
   };
 
   const handleCancelSubagent = async (subagent: RunningSubagent) => {

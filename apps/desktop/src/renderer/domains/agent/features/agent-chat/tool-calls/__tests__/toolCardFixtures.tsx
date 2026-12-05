@@ -1,9 +1,8 @@
-import { collectSubagentRuns } from "@renderer/domains/agent/chat/subagentRuns";
 import { buildToolCard } from "@renderer/domains/agent/chat/transcript/toolCard";
 import type { ToolCardModel } from "@renderer/domains/agent/chat/transcript/types";
-
 // Test-only fixtures. Do not import from production code or export from an index.
 import type { AgentContentBlock, AgentMessage } from "@renderer/domains/agent/chat/types";
+import { toSubagentRuns } from "@renderer/domains/agent/chat/ysSubagentRuns";
 import { AgentToolCallCard } from "../AgentToolCallCard";
 import type { AgentToolCallCardProps } from "../toolCall";
 
@@ -13,10 +12,27 @@ type ToolCardFixtureInput = {
   isTurnWorking?: boolean;
 };
 
-/** Builds the card of a call from its messages. */
+/** Builds the card of a call from its messages; an Agent result that names its run reports that run. */
 function buildToolCardFixture({ toolCall, result, isTurnWorking = false }: ToolCardFixtureInput): ToolCardModel {
   const resultOfCall = result && { ...result, content: result.content ?? "", toolCallId: toolCall.id };
-  const runs = Object.values(collectSubagentRuns(resultOfCall ? [resultOfCall] : [], null));
+  const details = resultOfCall?.details;
+  const runs =
+    typeof details?.runId === "string" && typeof details.childSessionId === "string"
+      ? Object.values(
+          toSubagentRuns({
+            [details.runId]: {
+              runId: details.runId,
+              childSessionId: details.childSessionId,
+              role: String(details.role ?? toolCall.arguments.agent ?? "agent"),
+              prompt: String(toolCall.arguments.prompt ?? ""),
+              background: details.background === true,
+              toolCallId: toolCall.id,
+              status: String(details.status ?? "running"),
+              startedAt: 0,
+            },
+          }),
+        )
+      : [];
   return buildToolCard({ call: toolCall, result: resultOfCall, reported: undefined, runs, isTurnWorking });
 }
 

@@ -15,9 +15,9 @@ describe("message ids", () => {
 
   it("differ for messages of one millisecond", () => {
     expect(getId({})).not.toBe(getId({ content: "b" }));
-    const custom = { role: "custom", customType: "pi-subagent-child", content: "" };
-    const started = getId({ ...custom, details: { agentId: "x", event: "started" } });
-    expect(started).not.toBe(getId({ ...custom, details: { agentId: "x", event: "completed" } }));
+    const custom = { role: "custom", customType: "notice", content: "" };
+    const started = getId({ ...custom, details: { id: "x", event: "started" } });
+    expect(started).not.toBe(getId({ ...custom, details: { id: "x", event: "completed" } }));
     expect(getId({ role: "toolResult", toolCallId: "a" })).not.toBe(getId({ role: "toolResult", toolCallId: "b" }));
   });
 });
