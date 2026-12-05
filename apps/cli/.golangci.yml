@@ -70,11 +70,22 @@ linters:
           deny:
             - pkg: yishan/apps/cli/internal/
               desc: Keep daemon runtime independent of the service graph.
+        # One-time upgrades of the Yishan home run before the daemon starts.
+        home-upgrade:
+          list-mode: lax
+          files: ['**/internal/upgrade/*.go', '!$test']
+          allow:
+            - yishan/apps/cli/internal/daemon/runtime$
+            - yishan/apps/cli/internal/daemonctl$
+            - yishan/apps/cli/internal/platform/config$
+            - yishan/apps/cli/internal/platform/sqlite$
+          deny:
+            - pkg: yishan/apps/cli/internal/
+              desc: Run upgrade steps through the owning packages' public functions.
         daemon-control:
           list-mode: lax
           files: ['**/internal/daemonctl/*.go', '!$test']
-          # platform/config is a leaf package: the home layout, not the service graph.
-          allow: [yishan/apps/cli/internal/daemon/runtime$, yishan/apps/cli/internal/platform/config$]
+          allow: [yishan/apps/cli/internal/daemon/runtime$]
           deny:
             - pkg: yishan/apps/cli/internal/
               desc: Use the shared runtime contract, not the daemon service graph.
@@ -130,6 +141,7 @@ linters:
             - yishan/apps/cli/internal/rpc$
             - yishan/apps/cli/internal/selfupdate$
             - yishan/apps/cli/internal/terminal$
+            - yishan/apps/cli/internal/upgrade$ # runs before the daemon starts
             - yishan/apps/cli/internal/workspace$
           deny:
             - pkg: yishan/apps/cli/internal/
@@ -141,6 +153,8 @@ linters:
             - '!**/internal/**/store/**/*.go'
             # The composition root opens the databases.
             - '!**/internal/daemon/bootstrap.go'
+            # The home upgrade migrates the database before the daemon starts.
+            - '!**/internal/upgrade/*.go'
           deny:
             - pkg: yishan/apps/cli/internal/platform/sqlite$
               desc: Open databases at the composition boundary and inject the SQL handle.

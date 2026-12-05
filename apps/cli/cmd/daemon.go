@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net"
@@ -17,32 +18,12 @@ import (
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/daemonclient"
 	"yishan/apps/cli/internal/daemonctl"
-	"yishan/apps/cli/internal/platform/config"
 )
 
 var daemonCmd = &cobra.Command{
-	Use:               "daemon",
-	Short:             "Manage workspace daemon service",
-	Long:              `Manage the workspace daemon service that serves operations over WebSocket JSON-RPC.`,
-	PersistentPreRunE: migrateHomeLayout,
-}
-
-// migrateHomeLayout moves an older layout of the Yishan home into the current
-// one before a command looks for or starts the daemon, and rereads the
-// credential file when anything moved. It does nothing once the move is done.
-func migrateHomeLayout(_ *cobra.Command, _ []string) error {
-	yishanHome, err := config.HomeDir()
-	if err != nil {
-		return err
-	}
-	moved, err := daemonctl.MigrateHomeLayout(yishanHome)
-	if err != nil {
-		return fmt.Errorf("migrate the layout of %s: %w", yishanHome, err)
-	}
-	if !moved {
-		return nil
-	}
-	return readAppConfig()
+	Use:   "daemon",
+	Short: "Manage workspace daemon service",
+	Long:  `Manage the workspace daemon service that serves operations over WebSocket JSON-RPC.`,
 }
 
 var daemonStartCmd = &cobra.Command{
@@ -66,8 +47,9 @@ var daemonRunCmd = &cobra.Command{
 to the terminal and the process exits when you press Ctrl-C.`,
 	Example: `  yishan daemon run
   yishan daemon run --log-level debug`,
-	Args: cobra.NoArgs,
-	RunE: runDaemon,
+	Args:    cobra.NoArgs,
+	PreRunE: upgradeHome,
+	RunE:    runDaemon,
 }
 
 var daemonStopCmd = &cobra.Command{
@@ -85,6 +67,7 @@ var daemonRestartCmd = &cobra.Command{
 	Long:    `Stop the running daemon (if any) and start a fresh one in the background.`,
 	Example: `  yishan daemon restart`,
 	Args:    cobra.NoArgs,
+	PreRunE: upgradeHome,
 	RunE:    restartDaemon,
 }
 
@@ -135,7 +118,7 @@ func startDaemon(_ *cobra.Command, _ []string) error {
 // startHomeDaemon starts the Yishan home's daemon detached, or adopts the one
 // already running, and returns its state and log file.
 func startHomeDaemon() (daemonruntime.State, string, error) {
-	if err := migrateHomeLayout(nil, nil); err != nil {
+	if err := upgradeYishanHome(context.Background()); err != nil {
 		return daemonruntime.State{}, "", err
 	}
 	statePath, err := daemonruntime.ResolveStateFilePath()
