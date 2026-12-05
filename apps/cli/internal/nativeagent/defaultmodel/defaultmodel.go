@@ -21,6 +21,13 @@ const (
 	preferenceKey   = "agent.defaultModel"
 )
 
+// Before the daemon kept it, the desktop kept the default model in its chat
+// settings. Load reads it from there until a default is set or cleared here.
+const (
+	legacyScope = "user"
+	legacyKey   = "agentChat.settings"
+)
+
 // The agentSession methods that read and set the default model.
 const (
 	MethodGet = "agentSession.getDefaultModel"
@@ -34,25 +41,38 @@ type DefaultModel struct {
 	ModelID  string `json:"modelId"`
 }
 
-// Load reads the default model. A missing store, a missing entry or an
-// unreadable value all mean none.
+// Load reads the default model, or the one the desktop kept before when none
+// was ever set here. A missing store, a missing entry or an unreadable value
+// all mean none.
 func Load(ctx context.Context, store preferences.Store) DefaultModel {
 	if store == nil {
 		return DefaultModel{}
 	}
-	pref, err := store.Get(ctx, preferenceScope, preferenceKey)
-	if err != nil || !pref.Found {
-		if err != nil {
-			log.Warn().Err(err).Msg("read the default model; using none")
-		}
-		return DefaultModel{}
-	}
 	var stored DefaultModel
-	if err := json.Unmarshal(pref.Value, &stored); err != nil {
-		log.Warn().Err(err).Msg("decode the default model; using none")
-		return DefaultModel{}
+	if read(ctx, store, preferenceScope, preferenceKey, &stored) {
+		return stored
 	}
-	return stored
+	var legacy struct {
+		DefaultModel DefaultModel `json:"defaultModel"`
+	}
+	read(ctx, store, legacyScope, legacyKey, &legacy)
+	return legacy.DefaultModel
+}
+
+// read decodes one preference into target; false when it is missing.
+func read(ctx context.Context, store preferences.Store, scope, key string, target any) bool {
+	pref, err := store.Get(ctx, scope, key)
+	if err != nil {
+		log.Warn().Err(err).Str("key", key).Msg("read the default model; using none")
+		return true
+	}
+	if !pref.Found {
+		return false
+	}
+	if err := json.Unmarshal(pref.Value, target); err != nil {
+		log.Warn().Err(err).Str("key", key).Msg("decode the default model; using none")
+	}
+	return true
 }
 
 // Service serves the default model to the desktop.

@@ -54,3 +54,19 @@ func TestLoadTreatsMissingOrUnreadableValuesAsNone(t *testing.T) {
 		t.Fatalf("unreadable value: %+v", got)
 	}
 }
+
+func TestLoadFallsBackToTheDesktopsFormerSetting(t *testing.T) {
+	store := memoryStore{legacyScope + "/" + legacyKey: json.RawMessage(
+		`{"width":"fixed","defaultModel":{"provider":"openai-codex","modelId":"gpt-6.1-terra"}}`)}
+	want := DefaultModel{Provider: "openai-codex", ModelID: "gpt-6.1-terra"}
+	if got := Load(t.Context(), store); got != want {
+		t.Fatalf("legacy default: %+v, want %+v", got, want)
+	}
+	service := NewService(store)
+	if _, err := service.set(t.Context(), DefaultModel{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := Load(t.Context(), store); got != (DefaultModel{}) {
+		t.Fatalf("a cleared default fell back to the former one: %+v", got)
+	}
+}
