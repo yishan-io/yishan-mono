@@ -241,6 +241,15 @@ export type CompactionResult = {
   tokensBefore: number;
 };
 
+export type ConnectionStatus = {
+  enabled: boolean;
+  url: string;
+  connected: boolean;
+  connectedAt?: string;
+  lastError?: string;
+  lastErrorAt?: string;
+};
+
 export type ContextDetails = {
   directory: string;
   files: ContextFile[];
@@ -1780,6 +1789,7 @@ export type DaemonMethods = {
   "app.getAccessToken": { params: undefined; result: AccessTokenResult };
   "app.logout": { params: undefined; result: OKResult };
   "app.persistAuthTokens": { params: TokenUpdate; result: OKResult };
+  "app.relayStatus": { params: undefined; result: ConnectionStatus };
   "app.reloadAuthConfig": { params: undefined; result: OKResult };
   "app.startLogin": { params: StartLoginParams; result: StartLoginResult };
   "cliTools.install": { params: SystemCLIToolInstallParams; result: CLIToolMutationResult };

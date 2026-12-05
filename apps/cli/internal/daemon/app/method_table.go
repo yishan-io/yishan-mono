@@ -5,6 +5,7 @@ import (
 	"yishan/apps/cli/internal/clitools"
 	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/rpc/relay"
 )
 
 // MethodTable lists the typed RPC methods for the TypeScript contract generator.
@@ -13,13 +14,19 @@ import (
 // router.
 func MethodTable() []rpc.MethodInfo {
 	router := rpc.NewRouter()
-	registerMethods(router, &services{}, nil, nil)
+	registerMethods(router, &services{}, nil, nil, nil)
 	return router.Methods()
 }
 
 // registerMethods binds every RPC namespace. It is the only list of them: the
 // live router and MethodTable both use it.
-func registerMethods(router *rpc.Router, svc *services, session *account.Session, events *eventbus.Hub) {
+func registerMethods(
+	router *rpc.Router,
+	svc *services,
+	session *account.Session,
+	events *eventbus.Hub,
+	relayStatus func() relay.ConnectionStatus,
+) {
 	svc.Workspaces.Register(router)
 	registerHostRPC(router, events)
 	svc.Models.Register(router)
@@ -28,6 +35,7 @@ func registerMethods(router *rpc.Router, svc *services, session *account.Session
 	svc.MemoryExtraction.Register(router)
 	svc.Preferences.Register(router)
 	session.Register(router)
+	relay.Register(router, relayStatus)
 	svc.Terminals.Register(router)
 	svc.Projects.Register(router)
 	svc.LocalTasks.Register(router)

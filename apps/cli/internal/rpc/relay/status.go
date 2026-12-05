@@ -1,8 +1,11 @@
 package relay
 
 import (
+	"context"
 	"sync"
 	"time"
+
+	"yishan/apps/cli/internal/rpc"
 )
 
 // Status holds the current state of the relay connection, safe for concurrent
@@ -42,8 +45,8 @@ func (s *Status) setDisconnected(errMsg string) {
 	}
 }
 
-// StatusSnapshot is a read-only copy of the relay status for serialisation.
-type StatusSnapshot struct {
+// ConnectionStatus is a read-only copy of the relay status for serialisation.
+type ConnectionStatus struct {
 	Enabled     bool    `json:"enabled"`
 	URL         string  `json:"url"`
 	Connected   bool    `json:"connected"`
@@ -53,11 +56,11 @@ type StatusSnapshot struct {
 }
 
 // Snapshot returns a read-only copy of the relay status.
-func (s *Status) Snapshot() StatusSnapshot {
+func (s *Status) Snapshot() ConnectionStatus {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	snap := StatusSnapshot{
+	snap := ConnectionStatus{
 		Enabled:   s.enabled,
 		URL:       s.url,
 		Connected: s.connected,
@@ -74,4 +77,15 @@ func (s *Status) Snapshot() StatusSnapshot {
 		snap.LastErrorAt = &t
 	}
 	return snap
+}
+
+// Register binds the relay status method. status reads the live client's
+// status; nil, as for the method table, reports a disabled relay.
+func Register(router *rpc.Router, status func() ConnectionStatus) {
+	rpc.RegisterNoParams(router, rpc.MethodAppRelayStatus, func(context.Context) (ConnectionStatus, error) {
+		if status == nil {
+			return ConnectionStatus{}, nil
+		}
+		return status(), nil
+	})
 }

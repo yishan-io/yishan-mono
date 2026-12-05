@@ -1,14 +1,19 @@
 package cmd
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 	"yishan/apps/cli/cmd/output"
+	"yishan/apps/cli/internal/daemonctl"
 	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/rpc"
 )
 
 var logoutCmd = &cobra.Command{
@@ -22,10 +27,14 @@ YISHAN_API_REFRESH_TOKEN) are not affected — unset them manually to fully
 sign out of the current shell.`,
 	Example: `  yishan logout`,
 	RunE: func(cmd *cobra.Command, _ []string) error {
-		return executeLogout(func(refreshToken string) error {
+		err := executeLogout(func(refreshToken string) error {
 			_, err := apiClient.RevokeToken(refreshToken)
 			return err
 		}, cmd.ErrOrStderr())
+		if err == nil {
+			signOutDaemon(cmd.Context(), cmd.ErrOrStderr())
+		}
+		return err
 	},
 }
 
@@ -64,6 +73,23 @@ func executeLogout(
 	}
 
 	return output.PrintAny(map[string]string{"status": "ok", "message": "logout successful"})
+}
+
+// signOutDaemon tells a running daemon that the user signed out, so it drops
+// the credentials it holds and closes the relay connection.
+func signOutDaemon(ctx context.Context, stderrWriter io.Writer) {
+	wsURL, err := findDaemonForAuthSync()
+	if errors.Is(err, daemonctl.ErrNotRunning) {
+		return
+	}
+	if err == nil {
+		requestContext, cancel := context.WithTimeout(ctx, daemonAuthSyncRequestTimeout)
+		defer cancel()
+		err = newDaemonRPCClientForAuthSync(wsURL).Call(requestContext, rpc.MethodAppLogout, nil, nil)
+	}
+	if err != nil {
+		_, _ = fmt.Fprintf(stderrWriter, "Warning: the running daemon is still signed in; restart it: %v\n", err)
+	}
 }
 
 func hasStoredLocalCredentials(configPath string) (bool, error) {

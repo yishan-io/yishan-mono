@@ -105,6 +105,7 @@ const (
 	MethodAppReloadAuthConfig  = "app.reloadAuthConfig"
 	MethodAppStartLogin        = "app.startLogin"
 	MethodAppFinishLogin       = "app.finishLogin"
+	MethodAppRelayStatus       = "app.relayStatus"
 
 	MethodFileRead   = "file.read"
 	MethodFileList   = "file.list"
