@@ -56,7 +56,7 @@ func (f Finder) skillDirs(cwd string) []skillDir {
 	var dirs []skillDir
 	for dir := filepath.Clean(cwd); ; dir = filepath.Dir(dir) {
 		dirs = append(dirs, skillDir{filepath.Join(dir, ".agents", "skills"), SkillScopeProject})
-		if isGitRoot(dir) || filepath.Dir(dir) == dir {
+		if IsGitRoot(dir) || filepath.Dir(dir) == dir {
 			break
 		}
 	}
@@ -112,7 +112,9 @@ func (f Finder) userHome() string {
 	return home
 }
 
-func isGitRoot(dir string) bool {
+// IsGitRoot reports whether dir is the root of a git repository: it holds a
+// .git directory, or the .git file of a worktree.
+func IsGitRoot(dir string) bool {
 	_, err := os.Stat(filepath.Join(dir, ".git"))
 	return err == nil
 }
