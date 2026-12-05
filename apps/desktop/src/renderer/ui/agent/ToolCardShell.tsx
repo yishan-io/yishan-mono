@@ -3,7 +3,8 @@ import type { Theme } from "@mui/material/styles";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { COLOR_PRIMITIVES } from "@yishan-io/design-tokens";
 import type { ReactNode } from "react";
-import { LuChevronDown, LuChevronRight } from "react-icons/lu";
+import { useTranslation } from "react-i18next";
+import { LuChevronDown, LuChevronRight, LuCircleAlert } from "react-icons/lu";
 
 const TOOL_CARD_DARK_BACKGROUND = COLOR_PRIMITIVES.neutral.gray950;
 
@@ -28,12 +29,32 @@ export function ToolCardShell({
       sx={{
         mb: 0.5,
         border: outlined ? 1 : 0,
+        // a failed call keeps a red edge, so it stands out while closed
+        borderLeft: isError ? 3 : undefined,
+        borderLeftStyle: isError ? "solid" : undefined,
         borderColor: isError ? "error.main" : "divider",
         borderRadius: 1,
         overflow: "hidden",
       }}
     >
       {children}
+    </Box>
+  );
+}
+
+/** The mark a failed call's summary row ends with. */
+export function ToolFailedMark() {
+  const { t } = useTranslation();
+  return (
+    <Box
+      component="span"
+      data-testid="tool-failed-mark"
+      sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, flexShrink: 0, color: "error.main" }}
+    >
+      <LuCircleAlert size={13} />
+      <Typography component="span" variant="caption" sx={{ fontWeight: 600, lineHeight: 1 }}>
+        {t("agentChat.toolCard.failed")}
+      </Typography>
     </Box>
   );
 }

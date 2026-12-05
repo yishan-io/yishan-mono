@@ -142,6 +142,7 @@
     "toolCard": {
       "useSkill": "使用技能：",
       "error": "（出错）",
+      "failed": "失败",
       "labels": {
         "output": "输出",
         "arguments": "参数",

@@ -148,6 +148,7 @@
     "toolCard": {
       "useSkill": "use skill:",
       "error": "(error)",
+      "failed": "Failed",
       "labels": {
         "output": "output",
         "arguments": "arguments",

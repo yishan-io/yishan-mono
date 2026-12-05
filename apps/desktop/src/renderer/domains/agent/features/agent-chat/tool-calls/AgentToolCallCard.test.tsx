@@ -922,6 +922,7 @@ describe("AgentToolCallCard", () => {
       const argsSection = screen.getByTestId("task-tool-arguments");
       expect(within(argsSection).getByText("Add dark mode support")).toBeTruthy();
       expect(screen.getByText("Task updated successfully.")).toBeTruthy();
+      expect(screen.queryByTestId("tool-failed-mark")).toBeNull();
     });
 
     it("renders task_search with its query and filters", () => {
@@ -1039,6 +1040,8 @@ describe("AgentToolCallCard", () => {
 
       renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} result={result} />);
 
+      // marked as failed while still closed
+      expect(screen.getByTestId("tool-failed-mark")).toBeTruthy();
       fireEvent.click(screen.getByTestId("task-tool-summary"));
       expect(screen.getByText(/Task not found/)).toBeTruthy();
     });
