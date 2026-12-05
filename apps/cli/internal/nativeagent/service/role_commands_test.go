@@ -42,7 +42,7 @@ func TestRolesAreEditedThroughTheService(t *testing.T) {
 		t.Fatalf("explore has limits: %+v", builtin)
 	}
 	limits := "max_turns: 30\ntimeout_seconds: 600\n"
-	override := strings.Replace(builtin.Content, "  - ls\n", "  - ls\n  - nope\n"+limits, 1)
+	override := strings.Replace(builtin.Content, "  - web_fetch\n", "  - web_fetch\n  - nope\n"+limits, 1)
 	_, err = f.service.SaveRole(t.Context(), AgentSessionSaveRoleParams{
 		Name: "explore", Content: override, ExpectedOriginalContent: &builtin.Content,
 	})
