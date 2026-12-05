@@ -48,7 +48,7 @@ function getAgentState(
   const unfinished = runs.filter((run) => !run.isComplete);
   if (unfinished.length > 0) return unfinished.every((run) => run.state === "pending") ? "pending" : "running";
   if (result?.isError) return "failed";
-  if (runs.length === 0) return result?.details?.mode === "background" ? "pending" : executionState;
+  if (runs.length === 0) return executionState;
 
   for (const state of ["failed", "interrupted", "unknown"] as const) {
     if (runs.some((run) => run.state === state)) return state;
@@ -104,6 +104,11 @@ function selectRenderer(name: string, args: Readonly<Record<string, unknown>>): 
     case "grep":
       if (isNonBlank(args.pattern)) return { kind: "grep", pattern: args.pattern };
       break;
+    case "find":
+      if (isNonBlank(args.pattern)) return { kind: "find", pattern: args.pattern };
+      break;
+    case "ls":
+      return { kind: "ls" };
     case "memory_search":
       if (isNonBlank(args.query)) return { kind: "memorySearch", query: args.query };
       break;
@@ -129,10 +134,14 @@ function selectRenderer(name: string, args: Readonly<Record<string, unknown>>): 
       return { kind: "workspace", toolName: name };
     case "task_start":
     case "task_list":
+    case "task_search":
     case "task_read":
+    case "task_update":
     case "task_write":
     case "task_append_note":
     case "task_finish":
+    case "task_link_workspace":
+    case "task_template_read":
       return { kind: "task" };
     case "scheduled_job_list":
     case "scheduled_job_create":

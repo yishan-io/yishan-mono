@@ -2,7 +2,6 @@ package app
 
 import (
 	agentenv "yishan/apps/cli/internal/agent/env"
-	agentprocess "yishan/apps/cli/internal/agent/pi/chat/process"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/files/watch"
@@ -20,27 +19,26 @@ type infra struct {
 	Files  *files.FS
 	// Watcher watches open workspace roots. Its first listener drops the
 	// changed listings from the Files cache.
-	Watcher    *watch.Manager
-	Git        *git.Client
-	GitHub     *github.Client
-	Terminals  *terminal.Manager
-	AgentProcs *agentprocess.Manager
+	Watcher   *watch.Manager
+	Git       *git.Client
+	GitHub    *github.Client
+	Terminals *terminal.Manager
 }
 
 func newInfra(cfg Config, lc *lifecycle) infra {
+	files.SetContextLinkName(workspace.ContextLinkName())
 	fileSystem := files.NewFS(contextlink.MergeEntries)
 	gitClient := git.NewClient()
-	watcher := watch.New(watch.Config{Git: gitClient, LinkName: workspace.ContextLinkName})
+	watcher := watch.New(watch.Config{Git: gitClient, LinkName: workspace.ContextLinkName()})
 	watcher.OnFilesChanged(fileSystem.InvalidateWatched)
 	lc.OnStop(watcher.Close)
 	return infra{
-		Events:     eventbus.NewHub(),
-		Files:      fileSystem,
-		Watcher:    watcher,
-		Git:        gitClient,
-		GitHub:     github.NewClient(),
-		Terminals:  newTerminalManager(cfg.WSEndpoint),
-		AgentProcs: agentprocess.NewManagerWithStderr(cfg.AgentStderr),
+		Events:    eventbus.NewHub(),
+		Files:     fileSystem,
+		Watcher:   watcher,
+		Git:       gitClient,
+		GitHub:    github.NewClient(),
+		Terminals: newTerminalManager(cfg.WSEndpoint),
 	}
 }
 

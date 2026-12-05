@@ -12,7 +12,7 @@ import (
 // the agent's own extensions the built-in roles use.
 var ysTools = []string{
 	"read", "bash", "edit", "write", "grep", "find", "ls",
-	"task_read", "lsp_diagnostics", "lsp_fix",
+	"task_read", "lsp_diagnostics", "lsp_fix", "web_fetch",
 }
 
 func writeRole(t *testing.T, dir, file, content string) string {

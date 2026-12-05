@@ -55,9 +55,9 @@ type Curation interface {
 	TaskOutcomes(ctx context.Context) []memory.TaskOutcome
 }
 
-// curate prunes old history and, while extraction is on, tidies each scope
-// that changed since it was last tidied, distills archive files and reads the
-// outcomes of tasks finished before extraction saw them.
+// curate prunes old history, tidies each scope that changed since it was
+// last tidied, distills archive files and reads the outcomes of tasks
+// finished before extraction saw them.
 func (r *Runner) curate(ctx context.Context) error {
 	cur := r.deps.Curation
 	if cur == nil {
@@ -67,9 +67,6 @@ func (r *Runner) curate(ctx context.Context) error {
 		log.Warn().Err(err).Msg("memory curation: history not pruned")
 	} else if pruned > 0 {
 		log.Info().Int64("changes", pruned).Msg("memory curation: old history pruned")
-	}
-	if !r.deps.Memory.Config().Enabled {
-		return nil
 	}
 	archives := 0
 	for _, scope := range cur.CurationScopes(ctx) {

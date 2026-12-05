@@ -7,8 +7,6 @@ import (
 	"slices"
 	"sync"
 
-	agentkind "yishan/apps/cli/internal/agent/kind"
-	"yishan/apps/cli/internal/agent/pi/home"
 	clidetector "yishan/apps/cli/internal/clitools/detect"
 	clitoolinstall "yishan/apps/cli/internal/clitools/install"
 	"yishan/apps/cli/internal/rpc"
@@ -27,13 +25,12 @@ var detectors = []func(forceRefresh bool) []clidetector.Status{
 	detectYishan,
 }
 
-// toolInstallers maps a tool ID to the installer that manages it.
+// toolInstallers maps a tool ID to the installer that manages it. The agent
+// CLIs, Pi among them, are only detected: the user installs them.
 var toolInstallers = map[string]clitoolinstall.Installer{
-	clitoolinstall.PiToolID:     clitoolinstall.PiInstaller{},
 	clitoolinstall.YishanToolID: clitoolinstall.YishanInstaller{},
 }
 
-var ensureDefaultPiExtensionSetup = home.EnsureDefaultPiExtensionSetupContext
 var statusAfterInstall = findStatus
 
 // listStatuses runs every detector concurrently and returns the
@@ -65,7 +62,7 @@ func detectAgents(forceRefresh bool) []clidetector.Status {
 			}
 		}
 
-		entry := clidetector.Status{
+		results = append(results, clidetector.Status{
 			ToolID:         status.AgentKind,
 			Category:       CategoryAgent,
 			Label:          status.AgentKind,
@@ -73,11 +70,7 @@ func detectAgents(forceRefresh bool) []clidetector.Status {
 			Version:        status.Version,
 			StatusDetail:   detail,
 			SupportsToggle: true,
-		}
-		if status.AgentKind == agentkind.Pi {
-			entry.LatestVersion = clitoolinstall.PiLatestVersion(context.Background())
-		}
-		results = append(results, entry)
+		})
 	}
 	return results
 }
@@ -124,11 +117,6 @@ func install(ctx context.Context, toolID string) (clidetector.Status, error) {
 	}
 	if err := installer.Install(ctx); err != nil {
 		return clidetector.Status{}, err
-	}
-	if toolID == clitoolinstall.PiToolID {
-		if err := ensureDefaultPiExtensionSetup(ctx); err != nil {
-			return clidetector.Status{}, fmt.Errorf("set up default Pi extensions: %w", err)
-		}
 	}
 	return statusAfterInstall(toolID)
 }

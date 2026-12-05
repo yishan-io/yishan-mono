@@ -39,7 +39,6 @@ function openChild(...runs: SubagentRun[]): void {
     workspaceId: "ws",
     cwd: "/repo",
     title: "explore",
-    agent: "ys",
     view: "subagent",
     parentSessionId: "parent",
     status: "live",

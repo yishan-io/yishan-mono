@@ -40,7 +40,7 @@ export function SkillDetailDialog({ skill, onClose }: SkillDetailDialogProps) {
               {skill.description}
             </Typography>
 
-            {detail.source ? (
+            {detail.path ? (
               <Box>
                 <Typography
                   variant="caption"
@@ -51,7 +51,9 @@ export function SkillDetailDialog({ skill, onClose }: SkillDetailDialogProps) {
                 >
                   {t("settings.skills.sourceLabel")}
                 </Typography>
-                <Typography variant="body2">{detail.source}</Typography>
+                <Typography variant="body2" sx={{ wordBreak: "break-all" }}>
+                  {detail.path}
+                </Typography>
               </Box>
             ) : null}
 

@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -27,13 +28,13 @@ func TestInstallWritesTheSkillsOnceAndReplacesAnOldCopy(t *testing.T) {
 	if err := Install(dir); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"context-task", "editing-whiteboards", "executing-plans", "finishing-task", "starting-task"}
+	want := []string{"delegating-task", "editing-whiteboards", "executing-plans"}
 	if got := installedSkills(t, dir); !slices.Equal(got, want) {
 		t.Fatalf("skills = %v", got)
 	}
 
 	// An unchanged install writes nothing: a file the user left stays.
-	stray := filepath.Join(dir, "starting-task", "stray.md")
+	stray := filepath.Join(dir, "delegating-task", "stray.md")
 	if err := os.WriteFile(stray, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -57,5 +58,15 @@ func TestInstallWritesTheSkillsOnceAndReplacesAnOldCopy(t *testing.T) {
 	leftovers, _ := filepath.Glob(filepath.Join(filepath.Dir(dir), "builtin-skills.new-*"))
 	if len(leftovers) != 0 {
 		t.Fatalf("staging left behind: %v", leftovers)
+	}
+}
+
+func TestInstructionsDropTheFrontMatter(t *testing.T) {
+	text, err := Instructions("delegating-task")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(text, "# Delegating a Task") {
+		t.Fatalf("instructions start with %q", text[:min(40, len(text))])
 	}
 }

@@ -12,6 +12,7 @@ import {
 import { useSidePanes } from "@renderer/app/contracts/sidePanes";
 import { useProjects } from "@renderer/domains/workspace";
 import { useWorkspaces } from "@renderer/domains/workspace";
+import { getRendererPlatform } from "@renderer/platform/platform";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
@@ -95,6 +96,7 @@ export function getTaskHubProjectFilterOptions(
 export function TaskHubView() {
   const { t } = useTranslation();
   const { leftCollapsed, onToggleLeftPane } = useSidePanes();
+  const shouldReserveMacInset = getRendererPlatform() === "darwin" && leftCollapsed;
   const hub = useTaskHub();
   const { tasks, filters, searchQuery, loadState, error, projectDisplayById } = hub;
   const projects = useProjects();
@@ -136,7 +138,7 @@ export function TaskHubView() {
 
   return (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column", minWidth: 0 }}>
-      <PaneHeader>
+      <PaneHeader showMacInset={shouldReserveMacInset}>
         <Box data-testid="local-task-hub-title" sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
           {leftCollapsed ? (
             <PaneToggleButton

@@ -57,7 +57,7 @@ func readRecursiveIdentity(root string) (recursiveIdentity, error) {
 	if err != nil {
 		return recursiveIdentity{}, err
 	}
-	link := filepath.Join(root, ContextLinkName)
+	link := filepath.Join(root, ContextLinkName())
 	linkInfo, err := os.Lstat(link)
 	if err != nil && !os.IsNotExist(err) {
 		return recursiveIdentity{}, err

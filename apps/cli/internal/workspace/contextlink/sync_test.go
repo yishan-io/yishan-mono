@@ -89,7 +89,7 @@ func TestSync_AcceptsTildePaths(t *testing.T) {
 	if len(res.Updated) != 1 {
 		t.Fatalf("expected 1 updated for ~ path, got %+v", res)
 	}
-	if _, err := os.Lstat(filepath.Join(worktreeDir, workspace.ContextLinkName)); err != nil {
+	if _, err := os.Lstat(filepath.Join(worktreeDir, workspace.ContextLinkName())); err != nil {
 		t.Fatalf("expected symlink at %s, got %v", worktreeDir, err)
 	}
 }
@@ -121,7 +121,7 @@ func TestSync_AppliesEnabledThenDisabledAcrossWorktrees(t *testing.T) {
 	}
 
 	for _, p := range []string{worktreeA, worktreeB} {
-		linkPath := filepath.Join(p, workspace.ContextLinkName)
+		linkPath := filepath.Join(p, workspace.ContextLinkName())
 		info, err := os.Lstat(linkPath)
 		if err != nil {
 			t.Fatalf("expected link at %s: %v", linkPath, err)
@@ -144,7 +144,7 @@ func TestSync_AppliesEnabledThenDisabledAcrossWorktrees(t *testing.T) {
 	}
 
 	for _, p := range []string{worktreeA, worktreeB} {
-		if _, err := os.Lstat(filepath.Join(p, workspace.ContextLinkName)); !os.IsNotExist(err) {
+		if _, err := os.Lstat(filepath.Join(p, workspace.ContextLinkName())); !os.IsNotExist(err) {
 			t.Fatalf("expected link removed at %s, got err=%v", p, err)
 		}
 	}

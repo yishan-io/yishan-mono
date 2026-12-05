@@ -96,10 +96,21 @@ func (r *Runner) describe() string {
 	}
 	for _, found := range listing.Roles {
 		if !found.Disabled {
-			fmt.Fprintf(&b, "- %s (%s): %s\n", found.Name, found.EffectiveAccess(), found.Description)
+			fmt.Fprintf(&b, "- %s (%s; tools: %s): %s\n",
+				found.Name, found.EffectiveAccess(), roleTools(found), found.Description)
 		}
 	}
+	b.WriteString("\nPick a role whose tools fit the task: only a role with bash can run commands.\n")
 	return b.String()
+}
+
+// roleTools lists the role's tools for the Agent tool's description, so the
+// parent does not hand a task to a role that lacks the tool it needs.
+func roleTools(r role.Role) string {
+	if r.Tools == nil {
+		return "all of yours"
+	}
+	return strings.Join(r.Tools, ", ")
 }
 
 func (r *Runner) delegate(

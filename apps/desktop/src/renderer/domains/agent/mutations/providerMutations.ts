@@ -24,5 +24,5 @@ export async function removeProvider(provider: string): Promise<void> {
 export function refreshProviders(): void {
   const scope = getQueryScope();
   void rendererQueryClient.invalidateQueries({ queryKey: providerKeys.list(scope) });
-  void rendererQueryClient.invalidateQueries({ queryKey: modelKeys.list(scope, "ys") });
+  void rendererQueryClient.invalidateQueries({ queryKey: modelKeys.list(scope) });
 }

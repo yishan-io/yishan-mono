@@ -6,26 +6,22 @@ import (
 	"testing"
 )
 
-func TestSessionMetadata(t *testing.T) {
+func TestTerminalSession_SetsTheSessionIdentity(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
 	t.Setenv("YISHAN_HOME", "")
 
-	got, err := SessionMetadata([]string{"PATH=/usr/bin"}, SessionContext{
+	got := TerminalSession([]string{"PATH=/usr/bin"}, SessionContext{
 		WorkspaceID: "workspace-1",
 		TabID:       "tab-1",
 		PaneID:      "pane-1",
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	}, "")
 	joined := strings.Join(got, "\n")
 	for _, expected := range []string{
 		"YISHAN_WORKSPACE_ID=workspace-1",
 		"YISHAN_TAB_ID=tab-1",
 		"YISHAN_PANE_ID=pane-1",
 		"YISHAN_NOTIFY_SCRIPT_PATH=" + filepath.Join(homeDir, ".yishan", "notify.sh"),
-		"PI_CODING_AGENT_DIR=" + filepath.Join(homeDir, ".yishan", "pi", "agent"),
 	} {
 		if !strings.Contains(joined, expected) {
 			t.Fatalf("expected %s in env, got %v", expected, got)
@@ -33,22 +29,19 @@ func TestSessionMetadata(t *testing.T) {
 	}
 }
 
-func TestSessionMetadata_ClearsInheritedIdentityWithoutWorkspaceValues(t *testing.T) {
+func TestTerminalSession_ClearsInheritedIdentityWithoutWorkspaceValues(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
 	t.Setenv("YISHAN_HOME", "")
 
-	got, err := SessionMetadata([]string{
+	got := TerminalSession([]string{
 		"PATH=/usr/bin",
 		"YISHAN_PROJECT_ID=stale-project",
 	}, SessionContext{
 		WorkspaceID: "workspace-1",
 		TabID:       "tab-1",
 		PaneID:      "pane-1",
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	}, "")
 	joined := strings.Join(got, "\n")
 	for _, expected := range []string{"YISHAN_PROJECT_ID="} {
 		if !strings.Contains(joined, expected) {

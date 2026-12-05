@@ -127,7 +127,7 @@ describe("MemoryEntriesView", () => {
 
   it("undoes a batch from the history", async () => {
     renderWithQueryClient(<MemoryEntriesView />);
-    fireEvent.click(screen.getByRole("tab", { name: "settings.memory.history.tab" }));
+    fireEvent.click(screen.getByRole("button", { name: "settings.memory.history.open" }));
     fireEvent.click(await screen.findByRole("button", { name: "settings.memory.history.undo" }));
     await waitFor(() => expect(mocked.undo).toHaveBeenCalledWith({ batchId: "b2" }));
   });

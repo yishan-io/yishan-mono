@@ -154,7 +154,7 @@ func TestFS_ReadAllowsContextSymlinkTargetsOutsideWorkspace(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(contextDir, "notes.md"), []byte("notes"), 0o644); err != nil {
 		t.Fatalf("write context file: %v", err)
 	}
-	if err := os.Symlink(contextDir, filepath.Join(root, ContextLinkName)); err != nil {
+	if err := os.Symlink(contextDir, filepath.Join(root, ContextLinkName())); err != nil {
 		t.Skipf("symlink unavailable: %v", err)
 	}
 
@@ -171,7 +171,7 @@ func TestFS_WriteAllowsContextSymlinkTargetsOutsideWorkspace(t *testing.T) {
 	root := t.TempDir()
 	svc := NewFS(nil)
 	contextDir := t.TempDir()
-	if err := os.Symlink(contextDir, filepath.Join(root, ContextLinkName)); err != nil {
+	if err := os.Symlink(contextDir, filepath.Join(root, ContextLinkName())); err != nil {
 		t.Skipf("symlink unavailable: %v", err)
 	}
 

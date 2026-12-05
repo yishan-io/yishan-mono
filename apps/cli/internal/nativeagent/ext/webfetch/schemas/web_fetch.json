@@ -1,0 +1,31 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "url": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The http or https URL of one page. Give url or pages, not both."
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "description": "Several pages to read in one call, at most 5.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -124,3 +124,31 @@ func TestIsDefaultHomeAndIsInHome(t *testing.T) {
 		t.Fatal("a path outside the home is inside it")
 	}
 }
+
+func TestContextDirNameFollowsTheHomeName(t *testing.T) {
+	userHome := t.TempDir()
+	t.Setenv("HOME", userHome)
+	t.Setenv("USERPROFILE", userHome)
+	cases := map[string]string{
+		"":                                     DefaultContextDirName,
+		filepath.Join(userHome, ".yishan-dev"): ".dev-context",
+		filepath.Join(userHome, "yishan-dev"):  DefaultContextDirName,
+		filepath.Join(userHome, ".yishan-"):    DefaultContextDirName,
+		filepath.Join(userHome, ".yishan-a.b"): DefaultContextDirName,
+		filepath.Join(userHome, "elsewhere"):   DefaultContextDirName,
+	}
+	for home, want := range cases {
+		t.Setenv(HomeEnvKey, home)
+		if got := ContextDirName(); got != want {
+			t.Errorf("ContextDirName() with home %q = %q, want %q", home, got, want)
+		}
+	}
+	t.Setenv(HomeEnvKey, filepath.Join(userHome, ".yishan-dev"))
+	if !LinksOutsideHome() {
+		t.Error("a home with its own link name should link outside it")
+	}
+	t.Setenv(HomeEnvKey, filepath.Join(userHome, "elsewhere"))
+	if LinksOutsideHome() {
+		t.Error("a home sharing .my-context should link only inside it")
+	}
+}

@@ -21,7 +21,7 @@ func newTransport(cfg Config, in infra, s state, svc *services) transport {
 	registerMethods(router, svc, cfg.Session, in.Events, func() relay.ConnectionStatus {
 		return relayClient.Status().Snapshot()
 	})
-	server := rpc.NewServer(appHandler{router: router, agent: svc.Agents})
+	server := rpc.NewServer(appHandler{router: router})
 	server.BinaryFrameHandler = svc.Terminals
 	var tokens relay.TokenSource
 	if cfg.Session != nil {

@@ -96,3 +96,38 @@ func TestRenameRejectsABlankName(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestNewSessionStartsWithTheDefaultModelAndAResumedOneKeepsItsOwn(t *testing.T) {
+	f := newFixture(t, fixtureOptions{})
+	first, second := f.fauxModel(t, 0, reply("one")), f.fauxModel(t, 0, reply("two"))
+	defaultModel := second
+	f.deps.DefaultModel = func() ModelRef { return defaultModel }
+	cwd := f.workspace(t, "d")
+
+	session, err := f.Open(t.Context(), OpenOptions{SessionID: "d", CWD: cwd})
+	mustNoErr(t, err)
+	if got := session.State().Model; got == nil || got.Provider != second.Provider {
+		t.Fatalf("new session model = %+v, want the default %s", got, second.Provider)
+	}
+	promptAndWait(t, session, "hi")
+	session.Stop()
+
+	defaultModel = first
+	resumed, err := f.Open(t.Context(), OpenOptions{SessionID: "d", CWD: cwd})
+	mustNoErr(t, err)
+	defer resumed.Stop()
+	if got := resumed.State().Model; got == nil || got.Provider != second.Provider {
+		t.Fatalf("resumed session model = %+v, want its own %s", got, second.Provider)
+	}
+}
+
+func TestAnUnknownDefaultModelLeavesTheChoiceToTheSettings(t *testing.T) {
+	f := newFixture(t, fixtureOptions{})
+	f.deps.DefaultModel = func() ModelRef { return ModelRef{Provider: "nope", ID: "x"} }
+	session, err := f.Open(t.Context(), OpenOptions{SessionID: "u", CWD: f.workspace(t, "u")})
+	mustNoErr(t, err)
+	defer session.Stop()
+	if got := session.State().Model; got != nil && got.Provider == "nope" {
+		t.Fatalf("session model = %+v", got)
+	}
+}

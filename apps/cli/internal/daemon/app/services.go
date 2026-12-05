@@ -1,18 +1,19 @@
 package app
 
 import (
+	"github.com/rs/zerolog/log"
+
 	"context"
-	"errors"
 	"yishan/apps/cli/internal/memory/extract"
 	"yishan/apps/cli/internal/nativeagent"
 
 	agentcatalog "yishan/apps/cli/internal/agent/catalog"
-	agentchat "yishan/apps/cli/internal/agent/pi/chat"
-	pihome "yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/analytics"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/nativeagent/defaultmodel"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
+	"yishan/apps/cli/internal/nativeagent/skillstore"
 	"yishan/apps/cli/internal/preferences"
 	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/scheduledjob"
@@ -27,10 +28,13 @@ import (
 // case and depends on stores, infra, state, and the services built before it.
 type services struct {
 	Models      *agentcatalog.Service
-	PiAuth      *pihome.Store
 	Preferences *preferences.Service
-	Analytics   *analytics.Service
-	TokenUsage  tokenusage.Collector
+	// Skills serves skill.*: the skills every Yishan agent session loads.
+	Skills *skillstore.Store
+	// DefaultModel serves the Yishan agent's default model.
+	DefaultModel *defaultmodel.Service
+	Analytics    *analytics.Service
+	TokenUsage   tokenusage.Collector
 	// Memory is nil when the memory database cannot be opened.
 	Memory *memory.Service
 	// MemoryExtraction reads sessions and task outcomes into memory; nil
@@ -39,7 +43,6 @@ type services struct {
 	Projects         *project.Service
 	LocalTasks       *localtask.Service
 	Workspaces       *workspacesvc.Service
-	Agents           *agentchat.Service
 	// NativeAgent serves agentSession.*; nil when the Yishan agent is off.
 	NativeAgent *nativeagentsvc.Service
 	// NativeAgentOff is why the Yishan agent is off; nil when it is on or
@@ -51,13 +54,14 @@ type services struct {
 
 func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*services, error) {
 	svc := &services{
-		Models:      agentcatalog.NewService(),
-		Preferences: preferences.NewService(preferences.Deps{Store: st.Preferences}),
-		Analytics:   analytics.NewService(analytics.Deps{Store: st.Analytics}),
-		TokenUsage:  newTokenUsage(cfg, st, s, lc),
+		Models:       agentcatalog.NewService(),
+		Preferences:  preferences.NewService(preferences.Deps{Store: st.Preferences}),
+		DefaultModel: defaultmodel.NewService(st.Preferences),
+		Analytics:    analytics.NewService(analytics.Deps{Store: st.Analytics}),
+		TokenUsage:   newTokenUsage(cfg, st, s, lc),
 	}
 	lc.OnStop(agentcatalog.ShutdownShell)
-	svc.PiAuth, _ = pihome.NewManagedStore() // A nil store reports unavailable through RPC.
+	svc.Skills = skillstore.New(cfg.AgentHome, "")
 	svc.Projects = project.NewService(project.Deps{
 		Store: st.Projects, ListWorkspaces: listProjectWorkspaces(st, s), NodeID: cfg.NodeID,
 	})
@@ -65,7 +69,6 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.LocalTasks = newLocalTasks(cfg, st, in, s, svc)
 	svc.Workspaces = newWorkspaces(cfg, st, in, s, svc, lc)
 	svc.Projects.SetCheckouts(svc.Workspaces)
-	svc.Agents = newAgents(cfg, in, svc, lc)
 	jobs, err := newScheduledJobs(cfg, in, st, svc)
 	if err != nil {
 		return nil, err
@@ -74,7 +77,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	var agent *nativeagent.Agent
 	svc.NativeAgent, agent, svc.NativeAgentOff = newNativeAgent(cfg, in, st, svc, lc)
 	svc.MemoryExtraction = newMemoryExtraction(svc, agent, lc)
-	linkWorkspaceAgents(svc.Workspaces, svc.Agents, svc.NativeAgent)
+	linkWorkspaceAgents(svc.Workspaces, svc.NativeAgent)
 	svc.Terminals = newTerminalService(in, svc.Workspaces)
 	indexFileChanges(in, s, svc.Memory, lc)
 	reconcileMemoryOnStart(st, svc, lc)
@@ -89,6 +92,16 @@ func (svc *services) taskContexts() memory.TaskContextSource {
 
 func (svc *services) refreshTaskContexts() {
 	svc.Memory.RefreshTaskContexts(context.Background(), svc.taskContexts())
+}
+
+// indexTaskDocument re-indexes a written Task Context document.
+func (svc *services) indexTaskDocument(path string) {
+	if svc.Memory == nil {
+		return
+	}
+	if err := svc.Memory.OnFileChanged(path, "", ""); err != nil {
+		log.Warn().Err(err).Str("path", path).Msg("failed to index Task Context document")
+	}
 }
 
 func newTokenUsage(cfg Config, st stores, s state, lc *lifecycle) tokenusage.Collector {
@@ -123,7 +136,8 @@ func newLocalTasks(cfg Config, st stores, in infra, s state, svc *services) *loc
 		TaskTitleChanged: func(ctx context.Context, taskID string, taskTitle string) {
 			svc.Memory.RefreshTaskContextTitle(ctx, svc.taskContexts(), taskID, taskTitle)
 		},
-		TaskFinished: svc.extractOutcome,
+		DocumentChanged: svc.indexTaskDocument,
+		TaskFinished:    svc.extractOutcome,
 	})
 }
 
@@ -137,7 +151,6 @@ func newWorkspaces(
 		Memory: svc.Memory, TokenUsage: svc.TokenUsage,
 		Project: svc.Projects.Project,
 		NodeID:  cfg.NodeID, LogFilePath: cfg.LogFilePath,
-		WorkspaceAvailabilityChanged: svc.refreshTaskContexts,
 		LinkLocalTaskWorkspace: func(ctx context.Context, taskID string, workspaceID string) error {
 			_, err := svc.LocalTasks.LinkWorkspace(
 				ctx, localtask.LinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID},
@@ -154,35 +167,20 @@ func newWorkspaces(
 	return workspaces
 }
 
-func newAgents(cfg Config, in infra, svc *services, lc *lifecycle) *agentchat.Service {
-	ctx, cancel := context.WithCancel(context.Background())
-	agents := agentchat.NewService(agentchat.Deps{
-		Workspace: svc.Workspaces, AgentMgr: in.AgentProcs, ModelList: svc.Models,
-		Events: in.Events, Terminals: in.Terminals, AgentLifecycleCtx: ctx, AgentLifecycleCancel: cancel,
-		DaemonWSEndpoint: cfg.WSEndpoint, ServerCtx: context.Background(),
-	})
-	lc.OnStop(agents.Shutdown)
-	return agents
-}
-
 // linkWorkspaceAgents closes the one cycle in the service graph: the agent
-// services read workspaces, and workspace create and close call back into
-// them. A closing workspace stops the pi sessions through their two-phase
-// cleanup, then the Yishan agent's sessions, which also refuses new ones there
-// until the close finishes. native is nil when the Yishan agent is off.
-func linkWorkspaceAgents(
-	workspaces *workspacesvc.Service, agents *agentchat.Service, native *nativeagentsvc.Service,
-) {
+// service reads workspaces, and workspace create and close call back into it.
+// A closing workspace stops the Yishan agent's sessions there, which also
+// refuses new ones until the close finishes. native is nil when the Yishan
+// agent is off.
+func linkWorkspaceAgents(workspaces *workspacesvc.Service, native *nativeagentsvc.Service) {
 	workspaces.SetCreateFollowUp(native) // nil (the agent is off) fails task runs
+	if native == nil {
+		return
+	}
 	workspaces.SetAgentCleanupLifecycle(
 		func(ctx context.Context, workspaceID string) (workspacesvc.AgentCleanup, error) {
-			handle, err := agents.BeginWorkspaceAgentCleanup(ctx, workspaceID)
-			cleanup := workspaceAgentCleanup{service: agents, handle: handle, workspaceID: workspaceID}
-			if native != nil {
-				cleanup.native = native
-				err = errors.Join(err, native.BeginWorkspaceCleanup(ctx, workspaceID))
-			}
-			return cleanup, err
+			return workspaceAgentCleanup{workspaceID: workspaceID, native: native},
+				native.BeginWorkspaceCleanup(ctx, workspaceID)
 		},
 	)
 }

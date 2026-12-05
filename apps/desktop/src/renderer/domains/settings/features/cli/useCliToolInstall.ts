@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { cliToolKeys } from "../../queries/cliToolQueries";
 
 /** The CLI tools the daemon can install and uninstall. */
-type ManagedCliToolId = "yishan" | "pi";
+type ManagedCliToolId = "yishan";
 
 /** Installs run npm in the daemon and can take minutes; the default RPC timeout is 30s. */
 const INSTALL_TIMEOUT_MS = 6 * 60_000;

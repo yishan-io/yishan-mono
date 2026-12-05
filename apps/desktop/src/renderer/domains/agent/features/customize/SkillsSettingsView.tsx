@@ -15,25 +15,17 @@ import { customizeKeys, customizeQueries } from "../../queries/customizeQueries"
 import { AddFromSourceDialog } from "./AddFromSourceDialog";
 import { SkillDetailDialog } from "./SkillDetailDialog";
 
-// Skills are installed/updated via the pi ecosystem (npm packages, `npx skill
-// add`), so the settings card only displays them. Discovered-only kinds
-// (package/global/project/settings) get a source label; registry-managed
-// kinds (official/url) show as-is.
-function isRegistryManagedSkill(sourceKind: SkillInfo["sourceKind"]): boolean {
-  return sourceKind === "official" || sourceKind === "url";
-}
-
-// The skills CLI manages the global ~/.agents/skills root; only those skills
-// can be updated/removed by name. Official (package) and project/settings
-// skills are read-only surfaces.
-function isUserGlobalSkill(skill: SkillInfo): boolean {
-  return skill.sourceKind === "global" && !skill.official;
+// The skills CLI manages ~/.agents/skills: only those skills can be updated
+// and removed. The agent home's skills are changed by hand, and the built-in
+// ones ship with the agent.
+function isGlobalSkill(skill: SkillInfo): boolean {
+  return skill.kind === "global";
 }
 
 /** Action id of "update all", which keeps every row busy. */
 const ALL_SKILLS = "all";
 
-/** Lists installed skills; the user's own global skills can be updated and removed. */
+/** Lists the skills every Yishan agent session loads; the global ones can be updated and removed. */
 export function SkillsSettingsView() {
   const { t } = useTranslation();
   const scope = useQueryScope();
@@ -80,11 +72,9 @@ export function SkillsSettingsView() {
               <TableRow key={skill.name} data-testid={`skill-row-${skill.name}`}>
                 <SettingsItemCell
                   name={skill.name}
-                  badges={skill.official ? <OriginBadge official /> : null}
+                  badges={skill.kind === "builtin" ? <OriginBadge official /> : null}
                   details={[
-                    isRegistryManagedSkill(skill.sourceKind)
-                      ? null
-                      : `${t(`settings.skills.sourceKinds.${skill.sourceKind}`)}: ${skill.source}`,
+                    skill.kind === "builtin" ? null : `${t(`settings.skills.kinds.${skill.kind}`)}: ${skill.path}`,
                     skill.description,
                   ]}
                 />
@@ -92,7 +82,7 @@ export function SkillsSettingsView() {
                   <Button size="small" onClick={() => setViewing(skill)}>
                     {t("settings.skills.actions.view")}
                   </Button>
-                  {isUserGlobalSkill(skill) ? (
+                  {isGlobalSkill(skill) ? (
                     <>
                       <Button
                         size="small"

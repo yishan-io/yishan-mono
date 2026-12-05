@@ -160,38 +160,20 @@
         "notInstalled": "CLI not installed",
         "notLoggedIn": "Not logged in"
       },
-      "pi": {
-        "title": "Pi CLI",
-        "description": "The pi coding agent CLI used in terminal sessions and agent features.",
-        "status": {
-          "notInstalled": "Not installed",
-          "versionUnknown": "Version: unknown",
-          "upToDate": "Up to date"
-        },
-        "install": {
-          "action": "Install",
-          "inProgress": "Installing..."
-        },
-        "update": {
-          "action": "Update",
-          "inProgress": "Updating..."
-        }
-      },
       "agentsTitle": "Other agents"
     },
     "skills": {
       "title": "Skills",
-      "description": "Install, update, and remove user-installed skills. Official skills are updated via the Extensions panel.",
+      "description": "The skills every Yishan agent session loads. Global skills (~/.agents/skills) can be installed, updated and removed here.",
       "loadError": "Failed to load skill statuses.",
       "installed": "Installed",
       "notInstalled": "Not installed",
-      "sourceLabel": "Install from source",
+      "sourceLabel": "Location",
       "instruction": "Instruction",
-      "sourceKinds": {
+      "kinds": {
         "global": "Global",
-        "project": "Project",
-        "package": "Package",
-        "settings": "Settings"
+        "user": "User",
+        "builtin": "Built-in"
       },
       "actions": {
         "add": "Add skill",
@@ -439,10 +421,6 @@
       "summarizer": {
         "title": "Automatic Extraction",
         "description": "A model reads new parts of Yishan agent and Claude Code sessions, and the outcomes of finished tasks, and saves what is worth remembering as memory entries. Every change is recorded and can be undone.",
-        "enabled": {
-          "label": "Extract memory automatically",
-          "description": "When a session has been quiet for a few minutes, or a task finishes, save new decisions, conventions, discoveries and preferences."
-        },
         "model": {
           "label": "Model",
           "description": "The Yishan agent model that reads the sessions. Leave empty to use the agent's default model.",
@@ -458,10 +436,11 @@
         "scopes": {
           "user": "Personal"
         },
-        "tab": "Entries",
         "showSuperseded": "Show superseded",
         "new": "New entry",
         "empty": "No entries yet.",
+        "noMatches": "No entries match.",
+        "search": "Search entries",
         "editTitle": "Edit memory entry",
         "newTitle": "New memory entry",
         "type": "Type",
@@ -480,7 +459,8 @@
         "superseded": "Superseded"
       },
       "history": {
-        "tab": "History",
+        "title": "History: {{scope}}",
+        "open": "Change history",
         "empty": "No changes yet.",
         "undo": "Undo",
         "redo": "Redo",
@@ -570,46 +550,8 @@
       "title": "Customize",
       "description": "Manage extensions, skills, and agent definitions installed for your workspace.",
       "panels": {
-        "extensions": "Extensions",
         "skills": "Skills",
         "agents": "Agents"
-      },
-      "extensions": {
-        "title": "Extensions",
-        "description": "Browse, install, update, and remove pi extensions (official and user-installed).",
-        "installed": "Installed",
-        "empty": "No extensions installed.",
-        "actions": {
-          "add": "Add extension",
-          "update": "Update",
-          "updating": "Updating…",
-          "remove": "Remove"
-        },
-        "dialogs": {
-          "add": {
-            "title": "Add extension",
-            "description": "Paste a pi package source: npm:<name> (e.g. npm:@yishan-io/pi-notify), git:<owner>/<repo>@<ref>, an https:// URL, or a local path.",
-            "placeholder": "npm:my-extension",
-            "install": "Install"
-          },
-          "remove": {
-            "title": "Remove extension",
-            "description": "Remove {{name}}? The extension will be uninstalled from your agent runtime.",
-            "confirm": "Remove"
-          }
-        },
-        "errors": {
-          "sourceRequired": "Enter a package source first."
-        },
-        "messages": {
-          "installed": "Extension installed.",
-          "updated": "Extension updated.",
-          "removed": "Extension removed."
-        },
-        "columns": {
-          "name": "Name",
-          "version": "Version"
-        }
       },
       "agents": {
         "title": "Subagent roles",

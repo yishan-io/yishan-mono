@@ -97,7 +97,7 @@ func newTestRunner(mem *fakeMemory, completer *fakeCompleter, marks fakeMarks) *
 }
 
 func TestRunAppliesTheModelsOperationsAndMovesTheMark(t *testing.T) {
-	mem := &fakeMemory{config: memory.Config{Enabled: true}, entries: map[memory.Scope][]entry.Entry{
+	mem := &fakeMemory{config: memory.Config{}, entries: map[memory.Scope][]entry.Entry{
 		memory.ScopeProject: {{Slug: "old-writer", Type: entry.TypeDecision, Title: "Agents write memory files"}},
 	}}
 	completer := &fakeCompleter{answer: "```json\n" + `{"operations": [
@@ -134,7 +134,7 @@ func TestRunAppliesTheModelsOperationsAndMovesTheMark(t *testing.T) {
 }
 
 func TestRunKeepsTheMarkWhenTheModelFails(t *testing.T) {
-	mem := &fakeMemory{config: memory.Config{Enabled: true}}
+	mem := &fakeMemory{config: memory.Config{}}
 	marks := fakeMarks{}
 	r := newTestRunner(mem, &fakeCompleter{err: errors.New("rate limited")}, marks)
 	if err := r.run(t.Context(), Job{Source: SourceYs, Key: "s1"}); err == nil {
@@ -145,23 +145,11 @@ func TestRunKeepsTheMarkWhenTheModelFails(t *testing.T) {
 	}
 }
 
-func TestRunDoesNothingWhileExtractionIsOff(t *testing.T) {
-	completer := &fakeCompleter{}
-	marks := fakeMarks{}
-	r := newTestRunner(&fakeMemory{}, completer, marks)
-	if err := r.run(t.Context(), Job{Source: SourceYs, Key: "s1"}); err != nil {
-		t.Fatal(err)
-	}
-	if len(completer.prompts) != 0 || len(marks) != 0 {
-		t.Fatalf("prompts = %d, marks = %v", len(completer.prompts), marks)
-	}
-}
-
 func TestShortConversationsMoveTheMarkWithoutAsking(t *testing.T) {
 	completer := &fakeCompleter{}
 	marks := fakeMarks{}
 	r := NewRunner(Deps{
-		Memory: &fakeMemory{config: memory.Config{Enabled: true}}, Completer: completer, Marks: marks,
+		Memory: &fakeMemory{config: memory.Config{}}, Completer: completer, Marks: marks,
 		Ys: func(string, string) ([]Turn, string, error) {
 			return []Turn{{ID: "e1", Role: "user", Text: "hi"}}, "e1", nil
 		},
@@ -175,7 +163,7 @@ func TestShortConversationsMoveTheMarkWithoutAsking(t *testing.T) {
 }
 
 func TestTaskOutcomeIsReadOncePerContent(t *testing.T) {
-	mem := &fakeMemory{config: memory.Config{Enabled: true}}
+	mem := &fakeMemory{config: memory.Config{}}
 	completer := &fakeCompleter{answer: `{"operations": []}`}
 	r := newTestRunner(mem, completer, fakeMarks{})
 	job := Job{Source: SourceTask, Key: "t1", ProjectID: "p1", Title: "Move memory", Text: longUserText}
@@ -254,7 +242,7 @@ func TestClaudeTranscriptsOnlyUnderClaudeProjects(t *testing.T) {
 }
 
 func TestScheduleWaitsForQuietAndNowRunsAtOnce(t *testing.T) {
-	mem := &fakeMemory{config: memory.Config{Enabled: true}}
+	mem := &fakeMemory{config: memory.Config{}}
 	completer := &fakeCompleter{answer: `{"operations": []}`}
 	r := newTestRunner(mem, completer, fakeMarks{})
 	r.deps.Delay = time.Hour

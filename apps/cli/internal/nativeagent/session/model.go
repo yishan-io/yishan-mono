@@ -19,3 +19,22 @@ func buildModel(ref ModelRef, services *coding.AgentSessionServices) (*ai.Model,
 	}
 	return model, nil
 }
+
+// defaultModel builds Deps.DefaultModel for a new session, or returns nil, so
+// the agent settings choose, when there is none or the runtime does not know
+// it. A known default whose provider is signed out is still used: the first
+// prompt says so, instead of a different model answering.
+func defaultModel(deps Deps, services *coding.AgentSessionServices) *ai.Model {
+	if deps.DefaultModel == nil {
+		return nil
+	}
+	ref := deps.DefaultModel()
+	if ref.Provider == "" || ref.ID == "" {
+		return nil
+	}
+	model, err := buildModel(ref, services)
+	if err != nil {
+		return nil
+	}
+	return model
+}

@@ -50,18 +50,26 @@ func TestUninstallRejectsUnknownTool(t *testing.T) {
 }
 
 func TestUninstallRejectsUnsupportedUninstall(t *testing.T) {
-	t.Parallel()
-
-	// pi has no uninstall path; this must not touch the filesystem.
-	_, err := uninstall(context.Background(), "pi")
+	withCLIToolInstallSeams(t, newInstallers(stubCLIToolInstaller{toolID: "fixed", noUninstall: true}),
+		func(toolID string) (clidetector.Status, error) { return clidetector.Status{ToolID: toolID}, nil })
+	_, err := uninstall(context.Background(), "fixed")
 	if err == nil || !strings.Contains(err.Error(), "uninstall is not supported") {
 		t.Fatalf("expected unsupported uninstall error, got %v", err)
+	}
+}
+
+func TestPiIsNotInstallable(t *testing.T) {
+	t.Parallel()
+
+	if _, err := install(context.Background(), "pi"); err == nil || !strings.Contains(err.Error(), "unknown CLI tool") {
+		t.Fatalf("installing pi: %v", err)
 	}
 }
 
 type stubCLIToolInstaller struct {
 	toolID      string
 	installFunc func(context.Context) error
+	noUninstall bool
 }
 
 func (s stubCLIToolInstaller) ToolID() string { return s.toolID }
@@ -69,154 +77,59 @@ func (s stubCLIToolInstaller) Install(ctx context.Context) error {
 	return s.installFunc(ctx)
 }
 func (s stubCLIToolInstaller) Uninstall(context.Context) error { return nil }
-func (s stubCLIToolInstaller) SupportsUninstall() bool         { return true }
+func (s stubCLIToolInstaller) SupportsUninstall() bool         { return !s.noUninstall }
 
-func TestInstall_PiSuccessRunsManagedSetupWithExactContext(t *testing.T) {
+func TestInstallReturnsTheFreshStatusWithTheCallersContext(t *testing.T) {
 	ctx := context.WithValue(context.Background(), struct{ name string }{"test"}, "value")
-	installCalls := 0
-	setupCalls := 0
+	var installedWith context.Context
 	statusCalls := 0
-	withCLIToolInstallSeams(
-		t,
-		newInstallers(
-			stubCLIToolInstaller{toolID: clitoolinstall.PiToolID, installFunc: func(got context.Context) error {
-				installCalls++
-				if got != ctx {
-					t.Fatal("installer did not receive exact context")
-				}
-				return nil
-			}},
-		),
-		func(got context.Context) error {
-			setupCalls++
-			if got != ctx {
-				t.Fatal("managed setup did not receive exact context")
-			}
+	withCLIToolInstallSeams(t,
+		newInstallers(stubCLIToolInstaller{toolID: "tool", installFunc: func(got context.Context) error {
+			installedWith = got
 			return nil
-		},
+		}}),
+		func(toolID string) (clidetector.Status, error) {
+			statusCalls++
+			return clidetector.Status{ToolID: toolID, Installed: true}, nil
+		})
+	status, err := install(ctx, "tool")
+	if err != nil || !status.Installed || statusCalls != 1 {
+		t.Fatalf("install = %+v, %v; status calls: %d", status, err, statusCalls)
+	}
+	if installedWith != ctx {
+		t.Fatal("the installer did not get the caller's context")
+	}
+}
+
+func TestInstallFailureReturnsTheErrorWithoutAStatus(t *testing.T) {
+	installErr := errors.New("install failed")
+	statusCalls := 0
+	withCLIToolInstallSeams(t,
+		newInstallers(stubCLIToolInstaller{
+			toolID:      "tool",
+			installFunc: func(context.Context) error { return installErr },
+		}),
 		func(toolID string) (clidetector.Status, error) {
 			statusCalls++
 			return clidetector.Status{ToolID: toolID}, nil
-		},
-	)
-
-	if _, err := install(ctx, clitoolinstall.PiToolID); err != nil {
-		t.Fatalf("installCLITool: %v", err)
-	}
-	if installCalls != 1 || setupCalls != 1 || statusCalls != 1 {
-		t.Fatalf("calls = installer:%d setup:%d status:%d, want 1 each", installCalls, setupCalls, statusCalls)
-	}
-}
-
-func TestInstall_NonPiSkipsManagedSetup(t *testing.T) {
-	setupCalls := 0
-	withCLIToolInstallSeams(
-		t,
-		newInstallers(
-			stubCLIToolInstaller{toolID: "other", installFunc: func(context.Context) error { return nil }},
-		),
-		func(context.Context) error { setupCalls++; return nil },
-		func(toolID string) (clidetector.Status, error) { return clidetector.Status{ToolID: toolID}, nil },
-	)
-
-	if _, err := install(context.Background(), "other"); err != nil {
-		t.Fatalf("installCLITool: %v", err)
-	}
-	if setupCalls != 0 {
-		t.Fatalf("managed setup called %d times, want 0", setupCalls)
-	}
-}
-
-func TestInstall_InstallerFailureSkipsSetupAndReturnsOriginalError(t *testing.T) {
-	installErr := errors.New("install failed")
-	setupCalls := 0
-	statusCalls := 0
-	withCLIToolInstallSeams(
-		t,
-		newInstallers(
-			stubCLIToolInstaller{
-				toolID:      clitoolinstall.PiToolID,
-				installFunc: func(context.Context) error { return installErr },
-			},
-		),
-		func(context.Context) error { setupCalls++; return nil },
-		func(string) (clidetector.Status, error) { statusCalls++; return clidetector.Status{}, nil },
-	)
-
-	_, err := install(context.Background(), clitoolinstall.PiToolID)
-	if err != installErr {
-		t.Fatalf("error = %v, want original %v", err, installErr)
-	}
-	if setupCalls != 0 || statusCalls != 0 {
-		t.Fatalf("calls = setup:%d status:%d, want 0", setupCalls, statusCalls)
-	}
-}
-
-func TestInstall_CanceledContextReachesManagedSetup(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	withCLIToolInstallSeams(
-		t,
-		newInstallers(
-			stubCLIToolInstaller{
-				toolID:      clitoolinstall.PiToolID,
-				installFunc: func(context.Context) error { return nil },
-			},
-		),
-		func(got context.Context) error {
-			if got != ctx || !errors.Is(got.Err(), context.Canceled) {
-				t.Fatalf("setup context = %v, want canceled original context", got.Err())
-			}
-			return nil
-		},
-		func(toolID string) (clidetector.Status, error) { return clidetector.Status{ToolID: toolID}, nil },
-	)
-
-	if _, err := install(ctx, clitoolinstall.PiToolID); err != nil {
-		t.Fatalf("installCLITool: %v", err)
-	}
-}
-
-func TestInstall_ManagedSetupFailurePropagatesAndSkipsStatus(t *testing.T) {
-	setupErr := errors.New("setup failed")
-	statusCalls := 0
-	withCLIToolInstallSeams(
-		t,
-		newInstallers(
-			stubCLIToolInstaller{
-				toolID:      clitoolinstall.PiToolID,
-				installFunc: func(context.Context) error { return nil },
-			},
-		),
-		func(context.Context) error { return setupErr },
-		func(string) (clidetector.Status, error) { statusCalls++; return clidetector.Status{}, nil },
-	)
-
-	_, err := install(context.Background(), clitoolinstall.PiToolID)
-	if !errors.Is(err, setupErr) || !strings.Contains(err.Error(), "set up default Pi extensions") {
-		t.Fatalf("error = %v, want contextual setup error", err)
-	}
-	if statusCalls != 0 {
-		t.Fatalf("status lookup called %d times, want 0", statusCalls)
+		})
+	if _, err := install(context.Background(), "tool"); !errors.Is(err, installErr) || statusCalls != 0 {
+		t.Fatalf("install error = %v, status calls = %d", err, statusCalls)
 	}
 }
 
 func withCLIToolInstallSeams(
 	t *testing.T,
 	installers map[string]clitoolinstall.Installer,
-	managedSetup func(context.Context) error,
 	statusLookup func(string) (clidetector.Status, error),
 ) {
 	t.Helper()
 	originalInstallers := toolInstallers
-	originalManagedSetup := ensureDefaultPiExtensionSetup
 	originalStatusLookup := statusAfterInstall
 	toolInstallers = installers
-	ensureDefaultPiExtensionSetup = managedSetup
 	statusAfterInstall = statusLookup
 	t.Cleanup(func() {
 		toolInstallers = originalInstallers
-		ensureDefaultPiExtensionSetup = originalManagedSetup
 		statusAfterInstall = originalStatusLookup
 	})
 }

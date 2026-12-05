@@ -24,6 +24,11 @@ const (
 	claudeSkillMarkerFile = ".yishan-managed"
 )
 
+// retiredClaudeSkills were bundled by earlier versions. Their managed copies
+// are removed; an unmanaged directory of the same name is left alone.
+// yishan-task: Claude Code reaches the Local Task tools through `yishan mcp`.
+var retiredClaudeSkills = []string{"yishan-task"}
+
 // claudeSkillsRootResolver is injectable so tests can point it at a temp dir.
 var claudeSkillsRootResolver = defaultClaudeSkillsRootResolver
 
@@ -68,6 +73,17 @@ func EnsureClaudeSkills() (ClaudeSkillsResult, error) {
 		if err := installClaudeSkill(root, name, &result); err != nil {
 			errs = append(errs, fmt.Errorf("install claude skill %s: %w", name, err))
 		}
+	}
+	for _, name := range retiredClaudeSkills {
+		target := filepath.Join(root, name)
+		if managed, err := isManagedClaudeSkill(target); err != nil || !managed {
+			continue
+		}
+		if err := os.RemoveAll(target); err != nil {
+			errs = append(errs, fmt.Errorf("remove retired claude skill %s: %w", name, err))
+			continue
+		}
+		result.Removed = append(result.Removed, name)
 	}
 	return result, errors.Join(errs...)
 }

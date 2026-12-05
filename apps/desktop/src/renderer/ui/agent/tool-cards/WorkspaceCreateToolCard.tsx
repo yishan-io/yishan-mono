@@ -8,13 +8,15 @@ import { ToolArguments, ToolOutput, ToolSection } from "../ToolSection";
 import type { ToolBadge, ToolResultProps } from "./types";
 
 type Props = ToolResultProps & {
+  /** The action the call took, shown before what it acted on. */
+  action?: string;
   label: string;
   badges: ToolBadge[];
   args: [string, string][];
 };
 
 /** A workspace that was created. */
-export function WorkspaceCreateToolCard({ label, badges, args, output, isError }: Props) {
+export function WorkspaceCreateToolCard({ action, label, badges, args, output, isError }: Props) {
   const { t } = useTranslation();
 
   return (
@@ -22,6 +24,7 @@ export function WorkspaceCreateToolCard({ label, badges, args, output, isError }
       isError={isError}
       summary={
         <ToolPathSummary
+          action={action}
           icon={<LuFolderPlus size={14} />}
           path={label}
           suffix={badges.map((badge) => <ToolSummaryBadge key={badge.color} {...badge} />)}

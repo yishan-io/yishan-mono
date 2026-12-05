@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
-	"yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/platform/config"
 )
 
@@ -17,18 +16,12 @@ import (
 const yishanMCPServerName = "yishan"
 
 type InstalledState struct {
-	Extension ExtensionState `json:"extension"`
-	MCP       MCPState       `json:"mcp"`
-	Hooks     HookState      `json:"hooks"`
-	Assets    AssetState     `json:"assets"`
-	Shell     ShellState     `json:"shell"`
+	MCP    MCPState   `json:"mcp"`
+	Hooks  HookState  `json:"hooks"`
+	Assets AssetState `json:"assets"`
+	Shell  ShellState `json:"shell"`
 	// ClaudeSkills lists the yishan-managed skills in ~/.claude/skills.
 	ClaudeSkills ClaudeSkillsState `json:"claudeSkills"`
-}
-
-type ExtensionState struct {
-	Installed  bool     `json:"installed"`
-	Extensions []string `json:"extensions,omitempty"`
 }
 
 type MCPState struct {
@@ -54,11 +47,10 @@ type ShellState struct {
 
 func Installed() (*InstalledState, error) {
 	state := &InstalledState{
-		Extension: ExtensionState{},
-		MCP:       MCPState{},
-		Hooks:     HookState{},
-		Assets:    AssetState{},
-		Shell:     ShellState{},
+		MCP:    MCPState{},
+		Hooks:  HookState{},
+		Assets: AssetState{},
+		Shell:  ShellState{},
 	}
 
 	yishanHome, err := config.HomeDir()
@@ -71,7 +63,6 @@ func Installed() (*InstalledState, error) {
 		return nil, err
 	}
 
-	fillExtensionState(state)
 	fillMCPState(state, homeDir)
 	fillHookState(state, homeDir)
 	fillAssetState(state, yishanHome)
@@ -79,19 +70,6 @@ func Installed() (*InstalledState, error) {
 	fillClaudeSkillsState(state)
 
 	return state, nil
-}
-
-func fillExtensionState(state *InstalledState) {
-	if !home.ManagedPiSetupFilesExist() {
-		return
-	}
-	for _, name := range home.DefaultPiExtensionNames() {
-		if !home.IsManagedPiExtensionInstalled(name) {
-			return
-		}
-	}
-	state.Extension.Installed = true
-	state.Extension.Extensions = home.DefaultPiExtensionNames()
 }
 
 func fillMCPState(state *InstalledState, homeDir string) {

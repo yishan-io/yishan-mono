@@ -35,30 +35,25 @@ vi.mock("@renderer/transport/daemon", () =>
   })),
 );
 
-const OFFICIAL = {
-  name: "starting-task",
+const BUILTIN = {
+  name: "delegating-task",
   description: "Start tasks",
-  version: "0.1.0",
-  source: "@yishan-io/pi-task",
-  sourceKind: "package",
-  installed: true,
-  installedForAgents: ["pi"],
-  official: true,
-  canUpdate: false,
-  hasUpdate: false,
+  path: "/Users/test/.yishan/agent/builtin-skills/delegating-task/SKILL.md",
+  kind: "builtin",
 };
 
-const USER_GLOBAL = {
+const GLOBAL = {
   name: "find-skills",
   description: "Find skills",
-  version: "",
-  source: "/Users/test/.agents/skills/find-skills",
-  sourceKind: "global",
-  installed: true,
-  installedForAgents: ["pi"],
-  official: false,
-  canUpdate: false,
-  hasUpdate: false,
+  path: "/Users/test/.agents/skills/find-skills/SKILL.md",
+  kind: "global",
+};
+
+const USER = {
+  name: "my-notes",
+  description: "My notes",
+  path: "/Users/test/.yishan/agent/skills/my-notes/SKILL.md",
+  kind: "user",
 };
 
 describe("SkillsSettingsView", () => {
@@ -67,62 +62,47 @@ describe("SkillsSettingsView", () => {
     vi.clearAllMocks();
   });
 
-  it("renders official skills read-only with no lifecycle actions", async () => {
-    mocked.listSkills.mockResolvedValue([OFFICIAL]);
+  it("renders built-in skills read-only, without their path", async () => {
+    mocked.listSkills.mockResolvedValue([BUILTIN]);
 
     renderWithQueryClient(<SkillsSettingsView />);
 
-    expect(await screen.findByText("starting-task")).toBeTruthy();
+    expect(await screen.findByText("delegating-task")).toBeTruthy();
     expect(screen.getByText(/Start tasks/)).toBeTruthy();
+    expect(screen.queryByText(/builtin-skills/)).toBeNull();
     expect(screen.queryByText("settings.skills.actions.update")).toBeNull();
     expect(screen.queryByText("settings.skills.actions.remove")).toBeNull();
   });
 
-  it("shows update/remove actions for user-installed global skills", async () => {
-    mocked.listSkills.mockResolvedValue([USER_GLOBAL]);
+  it("shows update/remove actions and the path of global skills", async () => {
+    mocked.listSkills.mockResolvedValue([GLOBAL]);
 
     renderWithQueryClient(<SkillsSettingsView />);
 
     expect(await screen.findByText("find-skills")).toBeTruthy();
+    expect(screen.getByText(`settings.skills.kinds.global: ${GLOBAL.path}`)).toBeTruthy();
     expect(screen.getByText("settings.skills.actions.update")).toBeTruthy();
     expect(screen.getByText("settings.skills.actions.remove")).toBeTruthy();
   });
 
-  it("does not show lifecycle actions for package skills", async () => {
-    mocked.listSkills.mockResolvedValue([
-      {
-        ...OFFICIAL,
-        official: false,
-        name: "mcp-scripting",
-        source: "pi-mcp-adapter",
-        description: "MCP scripting",
-      },
-    ]);
+  it("shows the path of the agent home's skills without lifecycle actions", async () => {
+    mocked.listSkills.mockResolvedValue([USER]);
 
     renderWithQueryClient(<SkillsSettingsView />);
 
-    expect(await screen.findByText("mcp-scripting")).toBeTruthy();
-    expect(screen.getByText("settings.skills.sourceKinds.package: pi-mcp-adapter")).toBeTruthy();
+    expect(await screen.findByText("my-notes")).toBeTruthy();
+    expect(screen.getByText(`settings.skills.kinds.user: ${USER.path}`)).toBeTruthy();
     expect(screen.queryByText("settings.skills.actions.update")).toBeNull();
     expect(screen.queryByText("settings.skills.actions.remove")).toBeNull();
   });
 
-  it("shows the package source label for official package skills", async () => {
-    mocked.listSkills.mockResolvedValue([OFFICIAL]);
-
-    renderWithQueryClient(<SkillsSettingsView />);
-
-    expect(await screen.findByText("starting-task")).toBeTruthy();
-    expect(screen.getByText("settings.skills.sourceKinds.package: @yishan-io/pi-task")).toBeTruthy();
-  });
-
   it("add dialog installs the entered skill source", async () => {
-    mocked.listSkills.mockResolvedValue([OFFICIAL]);
+    mocked.listSkills.mockResolvedValue([BUILTIN]);
     mocked.addSkill.mockResolvedValue(undefined);
 
     renderWithQueryClient(<SkillsSettingsView />);
 
-    await screen.findByText("starting-task");
+    await screen.findByText("delegating-task");
     fireEvent.click(screen.getByTestId("add-skill-button"));
     const input = screen.getByPlaceholderText("settings.skills.dialogs.add.placeholder");
     fireEvent.change(input, { target: { value: "owner/repo" } });
@@ -132,7 +112,7 @@ describe("SkillsSettingsView", () => {
   });
 
   it("remove requires confirmation before calling the command", async () => {
-    mocked.listSkills.mockResolvedValue([USER_GLOBAL]);
+    mocked.listSkills.mockResolvedValue([GLOBAL]);
 
     renderWithQueryClient(<SkillsSettingsView />);
 
@@ -146,7 +126,7 @@ describe("SkillsSettingsView", () => {
   });
 
   it("update calls the update command with the skill name", async () => {
-    mocked.listSkills.mockResolvedValue([USER_GLOBAL]);
+    mocked.listSkills.mockResolvedValue([GLOBAL]);
     mocked.updateSkill.mockResolvedValue(undefined);
 
     renderWithQueryClient(<SkillsSettingsView />);
@@ -158,12 +138,12 @@ describe("SkillsSettingsView", () => {
   });
 
   it("update all calls the update-all command", async () => {
-    mocked.listSkills.mockResolvedValue([OFFICIAL]);
+    mocked.listSkills.mockResolvedValue([BUILTIN]);
     mocked.updateAllSkills.mockResolvedValue(undefined);
 
     renderWithQueryClient(<SkillsSettingsView />);
 
-    await screen.findByText("starting-task");
+    await screen.findByText("delegating-task");
     fireEvent.click(screen.getByText("settings.skills.actions.updateAll"));
 
     await waitFor(() => expect(mocked.updateAllSkills).toHaveBeenCalled());

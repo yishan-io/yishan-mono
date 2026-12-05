@@ -1,8 +1,6 @@
-// Package skills holds the Yishan agent's built-in skills (the Local Task
-// workflow and whiteboard editing) and installs them as standard skill files, so the
-// agent and other agents read them like any other skill. Their sources were
-// pi-task's and pi-dev-flow's, adapted to the Yishan agent; pi-dev-flow's
-// development method skills are left out until a lighter set replaces them.
+// Package skills holds the Yishan agent's built-in skills (delegating a Local
+// Task, executing plans and whiteboard editing) and installs them as standard
+// skill files, so the agent and other agents read them like any other skill.
 package skills
 
 import (
@@ -107,4 +105,20 @@ func embeddedVersion() (string, error) {
 		return "", fmt.Errorf("hash the built-in skills: %w", err)
 	}
 	return hex.EncodeToString(hash.Sum(nil)), nil
+}
+
+// Instructions returns the body of the built-in skill name, without its front
+// matter, for a reader that cannot load skills.
+func Instructions(name string) (string, error) {
+	content, err := builtin.ReadFile("builtin/" + name + "/SKILL.md")
+	if err != nil {
+		return "", fmt.Errorf("read the built-in skill %s: %w", name, err)
+	}
+	text := string(content)
+	if rest, ok := strings.CutPrefix(text, "---\n"); ok {
+		if _, body, found := strings.Cut(rest, "\n---\n"); found {
+			text = body
+		}
+	}
+	return strings.TrimSpace(text), nil
 }

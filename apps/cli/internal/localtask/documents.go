@@ -61,6 +61,7 @@ func (s *Service) WriteDocument(
 	if err := WriteDocument(directory, document, req.Content); err != nil {
 		return DocumentWriteResult{}, err
 	}
+	s.documentChanged(directory, document)
 	return DocumentWriteResult{ID: task.ID, Document: string(document)}, nil
 }
 
@@ -79,6 +80,7 @@ func (s *Service) AppendNote(
 	if err := AppendNote(directory, req.Content); err != nil {
 		return DocumentWriteResult{}, err
 	}
+	s.documentChanged(directory, DocumentNotes)
 	return DocumentWriteResult{ID: task.ID, Document: string(DocumentNotes)}, nil
 }
 
@@ -96,6 +98,7 @@ func (s *Service) Finish(ctx context.Context, req FinishParams) (FinishResult, e
 	if err := WriteDocument(directory, DocumentOutcome, req.Outcome); err != nil {
 		return FinishResult{}, err
 	}
+	s.documentChanged(directory, DocumentOutcome)
 	if s.deps.TaskFinished != nil {
 		defer s.deps.TaskFinished(ctx, task, req.Outcome)
 	}
@@ -133,4 +136,15 @@ func (s *Service) documentTarget(ctx context.Context, rawID string) (Task, strin
 		return Task{}, "", fmt.Errorf("empty context directory: %w", ErrContextUnavailable)
 	}
 	return task, directory, nil
+}
+
+// documentChanged tells the index and the desktop about a written document:
+// task contexts live outside every workspace, so no file watcher sees them.
+func (s *Service) documentChanged(directory string, document ContextDocument) {
+	if s.deps.DocumentChanged != nil {
+		if path, err := ResolveDocumentPath(directory, document); err == nil {
+			s.deps.DocumentChanged(path)
+		}
+	}
+	s.publishTaskChanged()
 }

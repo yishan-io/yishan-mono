@@ -13,6 +13,6 @@ export function startAgentTaskRunSessions(subscribe: SubscribeDaemonEvent = subs
     }
     agentSessionStore
       .getState()
-      .open({ workspaceId, title: taskRunTitle, cwd: worktreePath, sessionId: taskRunSessionId, agent: "ys" });
+      .open({ workspaceId, title: taskRunTitle, cwd: worktreePath, sessionId: taskRunSessionId });
   });
 }

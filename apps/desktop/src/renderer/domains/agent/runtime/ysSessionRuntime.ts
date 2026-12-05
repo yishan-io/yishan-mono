@@ -1,11 +1,9 @@
-import { getPreference } from "@renderer/domains/preferences";
 import { daemonClient } from "@renderer/transport/daemon";
 import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { delay } from "@shared/async/delay";
 import type { AgentSessionEventEnvelope } from "@shared/contracts/agentSession";
-import type { ModelRef, SessionSnapshot } from "@shared/contracts/generated/daemon";
+import type { SessionSnapshot } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { chatPreference } from "../queries/chatPreference";
 import { agentChatStore } from "../state/agentChatStore";
 import { type AgentSession, agentSessionStore } from "../state/agentSessionStore";
 import { disposeAgentChatStreamBuffer, flushAgentChatStreamBuffer } from "./agentChatStreamBuffer";
@@ -277,15 +275,8 @@ async function startOrAttach(chat: AgentSession): Promise<SessionSnapshot> {
     cwd: chat.cwd,
   };
   try {
-    const model = chat.fresh ? await defaultModel() : undefined;
-    if (!model) {
-      return await daemonClient.call("agentSession.start", input);
-    }
-    return await daemonClient.call("agentSession.start", { ...input, model }).catch((error) => {
-      const reason = getAgentSessionErrorReason(error);
-      if (reason !== "MODEL_NOT_FOUND" && reason !== "PROVIDER_NOT_CONFIGURED") throw error;
-      return daemonClient.call("agentSession.start", input);
-    });
+    // A new session starts with the default model: the daemon applies it.
+    return await daemonClient.call("agentSession.start", input);
   } catch (error) {
     if (getAgentSessionErrorReason(error) !== "SESSION_EXISTS") throw error;
     const { snapshot } = await daemonClient.call("agentSession.attach", {
@@ -320,11 +311,6 @@ async function openScheduledRun(chat: AgentSession): Promise<SessionSnapshot> {
     cwd: chat.cwd,
   });
   return snapshot;
-}
-
-async function defaultModel(): Promise<ModelRef | undefined> {
-  const { defaultModel: model } = await getPreference(chatPreference);
-  return model ? { provider: model.provider, id: model.modelId } : undefined;
 }
 
 /** Reattaches and applies the events missed since the last handled seq; reloads when they are gone. */

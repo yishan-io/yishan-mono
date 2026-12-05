@@ -7,11 +7,13 @@ import { LuPin } from "react-icons/lu";
 type Props = {
   entries: MemoryEntryView[] | undefined;
   error: unknown;
+  /** True when a search narrows the list, so an empty list says nothing matched. */
+  searching: boolean;
   onOpen: (entry: MemoryEntryView) => void;
 };
 
 /** The entries of one memory scope; a row opens the entry. */
-export function MemoryEntryList({ entries, error, onOpen }: Props) {
+export function MemoryEntryList({ entries, error, searching, onOpen }: Props) {
   const { t } = useTranslation();
   if (error) {
     return <Alert severity="error">{getErrorMessage(error)}</Alert>;
@@ -20,7 +22,7 @@ export function MemoryEntryList({ entries, error, onOpen }: Props) {
   if (entries && entries.length === 0) {
     return (
       <Typography variant="body2" color="textSecondary" sx={{ py: 1.5 }}>
-        {t("settings.memory.entries.empty")}
+        {t(searching ? "settings.memory.entries.noMatches" : "settings.memory.entries.empty")}
       </Typography>
     );
   }

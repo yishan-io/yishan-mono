@@ -14,20 +14,21 @@ import (
 // already correct, it is left in place; existing non-symlink entries at the
 // link path are left untouched to avoid clobbering user data.
 //
-// A Yishan home other than the default links only the worktrees inside it: a
-// directory outside, such as the user's own clone, has one link, and it is the
-// default home's.
+// The link's name is the home's (config.ContextDirName), so the default and
+// the development home each link the user's own clones. Another home sharing
+// .my-context links only the worktrees inside it, leaving the clones to the
+// default home.
 func EnsureLink(contextPath string, worktreePath string) error {
-	if !config.IsDefaultHome() && !config.IsInHome(worktreePath) {
+	if !config.LinksOutsideHome() && !config.IsInHome(worktreePath) {
 		return nil
 	}
 	if err := os.MkdirAll(contextPath, 0o755); err != nil {
 		return fmt.Errorf("ensure context dir: %w", err)
 	}
 
-	EnsureGitExclude(worktreePath, workspace.ContextLinkName)
+	EnsureGitExclude(worktreePath, workspace.ContextLinkName())
 
-	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName)
+	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName())
 	info, err := os.Lstat(linkPath)
 	if err == nil {
 		if info.Mode()&os.ModeSymlink == 0 {
@@ -61,7 +62,7 @@ func EnsureLink(contextPath string, worktreePath string) error {
 // other targets are left untouched to avoid clobbering user data. Returns nil
 // when there is nothing to remove.
 func removeContextLink(contextPath string, worktreePath string) error {
-	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName)
+	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName())
 	info, err := os.Lstat(linkPath)
 	if err != nil {
 		if os.IsNotExist(err) {

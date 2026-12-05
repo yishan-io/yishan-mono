@@ -28,11 +28,8 @@ export function AgentCLISettingsCard({ statuses, isLoading, isRefreshing, hasLoa
     return nextMap;
   }, [statuses]);
 
-  // Only agents actually detected on this machine are listed; pi has its own
-  // dedicated section above.
-  const visibleAgentKinds = AGENT_KINDS.filter(
-    (agentKind) => agentKind !== "pi" && statusByToolID.get(agentKind)?.installed === true,
-  );
+  // Only agents actually detected on this machine are listed.
+  const visibleAgentKinds = AGENT_KINDS.filter((agentKind) => statusByToolID.get(agentKind)?.installed === true);
 
   const isStatusPending = isLoading || isRefreshing;
 

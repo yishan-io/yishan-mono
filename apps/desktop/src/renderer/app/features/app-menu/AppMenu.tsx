@@ -34,13 +34,16 @@ export function AppMenu({ fullWidth = false, iconOnly = false }: AppMenuViewProp
   const platform = getRendererPlatform();
   const settingsShortcutLabel = platform === "darwin" ? "⌘+," : "CTRL+,";
   const keybindingsShortcutLabel = getShortcutDisplayLabelById("open-keybindings", platform);
+  // Without an account (login is optional) the avatar shows a person icon.
   const initials =
     currentUser?.name
       ?.split(" ")
       .map((segment) => segment[0])
       .join("")
       .slice(0, 2)
-      .toUpperCase() || "U";
+      .toUpperCase() ||
+    currentUser?.email?.charAt(0).toUpperCase() ||
+    null;
   const triggerLabel = t("org.menu.trigger");
   const avatarAlt = currentUser?.name ?? currentUser?.email ?? triggerLabel;
 

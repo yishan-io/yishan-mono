@@ -18,22 +18,6 @@ function assistant(id: string, input: number, totalTokens = input): AgentMessage
   };
 }
 
-function child(id: string, input: number): AgentMessage {
-  return {
-    id: `lifecycle-${id}`,
-    role: "custom",
-    customType: "pi-subagent-child",
-    content: "",
-    details: {
-      event: "completed",
-      agentId: "agent",
-      agentName: "Agent",
-      childSessionId: id,
-      usage: { input, output: 0, cacheRead: 0, cacheWrite: 0, cost: input / 100 },
-    },
-  };
-}
-
 const stats: AgentSessionStats = {
   tokens: { input: 20, output: 2, cacheRead: 3, cacheWrite: 4, total: 999 },
   cost: 1.25,
@@ -158,33 +142,6 @@ describe("agentChatUsageLedger", () => {
       cacheRead: 0,
       cacheWrite: 0,
       cost: 0.03,
-    });
-  });
-
-  it("does not let stale history overwrite a newer live child completion", () => {
-    const liveCompletion = recordAgentChatUsageLedgerLiveMessages(createAgentChatUsageLedger(), [child("child-1", 8)]);
-    const mergedHistory = mergeAgentChatUsageLedgerHistory(liveCompletion, [child("child-1", 5)]);
-
-    expect(getAgentChatUsageLedgerTotal(mergedHistory)).toEqual({
-      input: 8,
-      output: 0,
-      cacheRead: 0,
-      cacheWrite: 0,
-      cost: 0.08,
-    });
-  });
-
-  it("upserts completed children by child session ID after their lifecycle entry is evicted", () => {
-    const completed = mergeAgentChatUsageLedgerHistory(createAgentChatUsageLedger(), [child("child-1", 5)]);
-    const replaced = recordAgentChatUsageLedgerLiveMessages(completed, [child("child-1", 8)]);
-    const stale = mergeAgentChatUsageLedgerHistory(replaced, []);
-
-    expect(getAgentChatUsageLedgerTotal(stale)).toEqual({
-      input: 8,
-      output: 0,
-      cacheRead: 0,
-      cacheWrite: 0,
-      cost: 0.08,
     });
   });
 });

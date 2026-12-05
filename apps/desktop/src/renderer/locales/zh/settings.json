@@ -160,38 +160,20 @@
         "notInstalled": "CLI 未安装",
         "notLoggedIn": "未登录"
       },
-      "pi": {
-        "title": "Pi CLI",
-        "description": "用于终端会话和智能体功能的 pi 编码智能体 CLI。",
-        "status": {
-          "notInstalled": "未安装",
-          "versionUnknown": "版本：未知",
-          "upToDate": "已是最新版本"
-        },
-        "install": {
-          "action": "安装",
-          "inProgress": "安装中..."
-        },
-        "update": {
-          "action": "更新",
-          "inProgress": "更新中..."
-        }
-      },
       "agentsTitle": "其他智能体"
     },
     "skills": {
       "title": "技能",
-      "description": "安装、更新和移除用户安装的技能。官方技能通过“扩展”面板更新。",
+      "description": "每个 Yishan agent 会话都会加载的技能。全局技能（~/.agents/skills）可以在这里安装、更新和移除。",
       "loadError": "加载技能状态失败。",
       "installed": "已安装",
       "notInstalled": "未安装",
-      "sourceLabel": "从来源安装",
+      "sourceLabel": "位置",
       "instruction": "使用说明",
-      "sourceKinds": {
+      "kinds": {
         "global": "全局",
-        "project": "项目",
-        "package": "软件包",
-        "settings": "设置"
+        "user": "用户",
+        "builtin": "内置"
       },
       "actions": {
         "add": "添加技能",
@@ -439,10 +421,6 @@
       "summarizer": {
         "title": "自动提取",
         "description": "由模型读取 Yishan 智能体和 Claude Code 会话的新内容，以及已完成任务的结果，把值得记住的内容保存为记忆条目。每次改动都有记录，可以撤销。",
-        "enabled": {
-          "label": "自动提取记忆",
-          "description": "会话安静几分钟后，或任务完成时，保存新的决定、约定、发现和偏好。"
-        },
         "model": {
           "label": "模型",
           "description": "用来读取会话的 Yishan 智能体模型。留空使用智能体的默认模型。",
@@ -458,10 +436,11 @@
         "scopes": {
           "user": "个人"
         },
-        "tab": "条目",
         "showSuperseded": "显示已作废",
         "new": "新建条目",
         "empty": "还没有条目。",
+        "noMatches": "没有匹配的条目。",
+        "search": "搜索条目",
         "editTitle": "编辑记忆条目",
         "newTitle": "新建记忆条目",
         "type": "类型",
@@ -480,7 +459,8 @@
         "superseded": "已作废"
       },
       "history": {
-        "tab": "历史",
+        "title": "历史：{{scope}}",
+        "open": "改动历史",
         "empty": "还没有改动。",
         "undo": "撤销",
         "redo": "重做",
@@ -570,46 +550,8 @@
       "title": "自定义",
       "description": "管理工作区安装的扩展、技能和智能体定义。",
       "panels": {
-        "extensions": "扩展",
         "skills": "技能",
         "agents": "智能体"
-      },
-      "extensions": {
-        "title": "扩展",
-        "description": "浏览、安装、更新和移除 pi 扩展（官方与用户安装）。",
-        "installed": "已安装",
-        "empty": "尚未安装扩展。",
-        "actions": {
-          "add": "添加扩展",
-          "update": "更新",
-          "updating": "更新中…",
-          "remove": "移除"
-        },
-        "dialogs": {
-          "add": {
-            "title": "添加扩展",
-            "description": "粘贴 pi 包源：npm:<name>（例如 npm:@yishan-io/pi-notify）、git:<owner>/<repo>@<ref>、https:// URL 或本地路径。",
-            "placeholder": "npm:my-extension",
-            "install": "安装"
-          },
-          "remove": {
-            "title": "移除扩展",
-            "description": "移除 {{name}}？该扩展将从你的智能体运行时卸载。",
-            "confirm": "移除"
-          }
-        },
-        "errors": {
-          "sourceRequired": "请先输入包源。"
-        },
-        "messages": {
-          "installed": "扩展已安装。",
-          "updated": "扩展已更新。",
-          "removed": "扩展已移除。"
-        },
-        "columns": {
-          "name": "名称",
-          "version": "版本"
-        }
       },
       "agents": {
         "title": "子代理角色",

@@ -46,7 +46,7 @@ func TestListSnapshot_RejectsChangedLifecycle(t *testing.T) {
 			alias := filepath.Join(t.TempDir(), "alias")
 			target := b.root
 			if kind == "context" {
-				alias, target = filepath.Join(b.root, ContextLinkName), t.TempDir()
+				alias, target = filepath.Join(b.root, ContextLinkName()), t.TempDir()
 			}
 			if err := os.Symlink(target, alias); err != nil {
 				t.Fatal(err)

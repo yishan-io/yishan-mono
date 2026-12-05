@@ -8,7 +8,6 @@ import (
 
 // HomeDir returns ~/.yishan/agent, the home of the Yishan agent's files
 // (settings, model catalogs, user skills, sessions, the credential key file).
-// It is separate from the managed pi home.
 func HomeDir() (string, error) {
 	yishanHome, err := config.HomeDir()
 	if err != nil {

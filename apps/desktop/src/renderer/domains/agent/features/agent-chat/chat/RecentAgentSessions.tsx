@@ -73,9 +73,7 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
                 variant="text"
                 color="inherit"
                 onClick={() =>
-                  agentSessionStore
-                    .getState()
-                    .open({ workspaceId, title, cwd, sessionId: session.sessionId, agent: session.agent })
+                  agentSessionStore.getState().open({ workspaceId, title, cwd, sessionId: session.sessionId })
                 }
                 sx={{ justifyContent: "space-between", textAlign: "left" }}
               >

@@ -310,20 +310,6 @@ describe("UsageSummary", () => {
   it("transitions from a settled baseline to live exact-once billing and back to settled stats", async () => {
     seedSession({ currentModelContextWindow: 1_000 });
     const store = agentChatStore.getState();
-    const completedChild = {
-      id: "completed-child",
-      role: "custom" as const,
-      customType: "pi-subagent-child" as const,
-      content: "",
-      details: {
-        event: "completed" as const,
-        agentId: "child",
-        agentName: "Child",
-        childSessionId: "child-session",
-        usage: { input: 2, output: 3, cacheRead: 4, cacheWrite: 5, cost: 0.05 },
-      },
-    };
-
     act(() => {
       store.replaceMessages("tab-1", [
         {
@@ -352,8 +338,6 @@ describe("UsageSummary", () => {
         content: [],
         usage: { input: 7, output: 8, cacheRead: 9, cacheWrite: 10, totalTokens: 600, cost: { total: 0.07 } },
       });
-      store.appendMessage("tab-1", completedChild);
-      store.appendMessage("tab-1", completedChild);
     });
 
     const liveLabel = screen.getByRole("button", {
@@ -361,12 +345,12 @@ describe("UsageSummary", () => {
     });
     fireEvent.click(liveLabel);
     const usageDetails = await screen.findByRole("dialog", { name: "Usage details" });
-    expect(usageDetails.textContent).toContain("109");
-    expect(usageDetails.textContent).toContain("31");
-    expect(usageDetails.textContent).toContain("43");
-    expect(usageDetails.textContent).toContain("55");
-    expect(usageDetails.textContent).toContain("238");
-    expect(usageDetails.textContent).toContain("$1.12");
+    expect(usageDetails.textContent).toContain("107");
+    expect(usageDetails.textContent).toContain("28");
+    expect(usageDetails.textContent).toContain("39");
+    expect(usageDetails.textContent).toContain("50");
+    expect(usageDetails.textContent).toContain("224");
+    expect(usageDetails.textContent).toContain("$1.07");
     fireEvent.keyDown(usageDetails, { key: "Escape" });
 
     act(() => {
@@ -381,7 +365,7 @@ describe("UsageSummary", () => {
       name: "Current context: 700 of 1K tokens (70%). Open usage details",
     });
     fireEvent.click(settledLabel);
-    expect((await screen.findByRole("dialog", { name: "Usage details" })).textContent).toContain("238");
+    expect((await screen.findByRole("dialog", { name: "Usage details" })).textContent).toContain("224");
   });
 
   it("shows the unknown-context placeholder after compaction", () => {

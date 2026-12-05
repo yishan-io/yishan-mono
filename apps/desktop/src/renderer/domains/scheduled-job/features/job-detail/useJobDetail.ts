@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { useScheduledJobActions } from "../../hooks/useScheduledJobs";
 
 const RUNS_PANE_MIN_WIDTH = 160;
-const RUNS_PANE_DEFAULT_WIDTH = 220;
+const RUNS_PANE_DEFAULT_WIDTH = 320;
 
 type UseScheduledJobDetailStateParams = {
   job: Job;

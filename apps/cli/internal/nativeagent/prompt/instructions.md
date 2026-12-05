@@ -44,14 +44,6 @@ Working agreement (hard rules; these override the softer guidance below):
 6. Closing report. End with: Changed (files and behavior), Verified (exact commands and their results), Not verified (what you did not or could not check), Risks. A check that did not run, or failed to start, goes under Not verified.
 7. When the user corrects you, quote the evidence that shows what was wrong, name the assumption that failed, and list which earlier changes are affected. Do not just apologize.
 
-## task_record <!-- if main and tasks -->
-
-Task record (applies when work is tracked by a Local Task; its purpose is to let a person trace later what happened and why):
-- Write to the task at these moments, and only these: (a) at start: Goal, Done when, Out of scope, as given in rule 1; (b) when you choose between two or more approaches: the options, the choice, and the reason; (c) when a finding changes the plan or the scope: what you found and what changed; (d) when a verification result is known: the exact command and its result, pass or fail; (e) at the end: the closing report from rule 6 and the closing diff check from rule 5.
-- Each entry must include evidence a reader can check: file paths, command names, error text. Do not write "fixed the bug" without saying where and how it was confirmed.
-- Do not log individual tool calls or red/green test cycles.
-- If a decision in the task conflicts with what the user now asks, say so before acting.
-
 ## core_expectations
 
 Core expectations:
@@ -59,10 +51,8 @@ Core expectations:
 - Make the smallest correct change.
 - Do not make unrelated refactors.
 - Default to the shortest reliable path: inspect the relevant code, implement the scoped change, and run focused verification. Multiple steps or files alone do not require a formal plan, a tracked task, or subagents.
-- When work should be tracked durably, prefer `context-task` for `.my-context/tasks/` state. <!-- if skill context-task -->
-- Before using `starting-task`, classify the request: use it only for independently meaningful, outcome-oriented engineering work that needs durable tracking. Do not create a task merely because an operation has multiple steps or files; simple operational actions such as `git rebase`, commit, push, branch switching, status checks, or known commands are not tasks. When uncertain, begin without a task and create one only if investigation identifies a distinct bugfix, feature, refactor, improvement, migration, security issue, or investigation with a durable conclusion. <!-- if skill starting-task -->
-- When planning or executing tracked work, follow the Task record rules above so that the task's notes, plan, and outcome match the real state of the work instead of leaving that context only in chat history. <!-- if main and tasks -->
-- Close tracked work with `finishing-task` only when the user explicitly requests completion. <!-- if skill finishing-task -->
+- Track work as a Local Task only as the local_tasks section below says. While work is tracked, keep its notes, plan and outcome matching the real state of the work: write the Goal, Done when and Out of scope from rule 1 at the start, and the closing report from rule 6 at the end. <!-- if main and tasks -->
+- To hand tracked work to an agent in a new workspace, use `delegating-task`. <!-- if skill delegating-task and tasks -->
 - Skills are optional methods selected by risk and uncertainty, not mandatory stages to run in sequence. Do not stack planning, delegation, and review without a concrete benefit. <!-- if any skill -->
 - For an existing approved plan, use `executing-plans` without adding a new planning or approval round. <!-- if skill executing-plans -->
 - Use `writing-plans` when requested or when architecture choices, dependencies, or migration risks need a written plan. A short checklist is enough for ordinary multi-file work. <!-- if skill writing-plans -->
@@ -98,7 +88,6 @@ Communication expectations:
 
 Default bias:
 - use the least process that preserves correctness and verification
-- use `context-task` for task-local persistence when the work is tracked <!-- if skill context-task -->
 - use subagents when specialization or isolation outweighs handoff cost <!-- if tool Agent -->
 - keep context narrow
 - optimize for clarity, correctness, and maintainability

@@ -1,89 +1,47 @@
 package localtask
 
 import (
-	"os"
+	"errors"
 	"path/filepath"
 	"testing"
-
-	"yishan/apps/cli/internal/platform/config"
 )
 
-func createProjectContextSymlink(worktreePath string, canonicalContextPath string) error {
-	if err := os.MkdirAll(canonicalContextPath, 0o755); err != nil {
-		return err
-	}
-	return os.Symlink(canonicalContextPath, filepath.Join(worktreePath, config.ContextDirName))
-}
-
-func TestResolveProjectContextPath_UsesCanonicalSymlinkTarget(t *testing.T) {
-	worktreePath := t.TempDir()
-	canonicalContextPath := filepath.Join(t.TempDir(), "project-context")
-	if err := createProjectContextSymlink(worktreePath, canonicalContextPath); err != nil {
-		t.Fatal(err)
-	}
-	resolvedPath, err := ResolveProjectContextPath(worktreePath, "task-1")
-	if err != nil {
-		t.Fatalf("resolve project context path: %v", err)
-	}
-	canonicalPath, err := filepath.EvalSymlinks(canonicalContextPath)
-	if err != nil {
-		t.Fatalf("resolve canonical context path: %v", err)
-	}
-	want := filepath.Join(canonicalPath, "task-context", "task-1")
-	if resolvedPath != want {
-		t.Fatalf("resolved path = %q, want %q", resolvedPath, want)
+func TestContextPathGroupsTasksByCreationMonth(t *testing.T) {
+	dataDir := filepath.Join("/Users/test/.yishan", "data")
+	for _, createdAt := range []string{"2026-06-16", "2026-06-29 01:56:41", "2026-06-30T23:59:59.123Z"} {
+		got, err := ContextPath(dataDir, Task{ID: "task-1", CreatedAt: createdAt})
+		if err != nil {
+			t.Fatalf("ContextPath(created %s): %v", createdAt, err)
+		}
+		if want := filepath.Join(dataDir, "tasks", "2026-06", "task-1"); got != want {
+			t.Fatalf("ContextPath(created %s) = %q, want %q", createdAt, got, want)
+		}
 	}
 }
 
-func TestResolveContextPath_RejectsUnsafeTaskID(t *testing.T) {
-	if _, err := ResolveGlobalContextPath(t.TempDir(), "../task"); err != ErrInvalidTask {
-		t.Fatalf("unsafe task id error = %v, want %v", err, ErrInvalidTask)
-	}
-}
-
-func TestResolveGlobalContextPath(t *testing.T) {
-	resolvedPath, err := ResolveGlobalContextPath("/Users/test/.yishan", "task-1")
-	if err != nil {
-		t.Fatalf("resolve global context path: %v", err)
-	}
-	want := filepath.Join("/Users/test/.yishan", "contexts", "local-tasks", "task-1")
-	if resolvedPath != want {
-		t.Fatalf("resolved path = %q, want %q", resolvedPath, want)
-	}
-}
-
-func TestResolveTaskContextPath_UsesMatchingAuthoritativeWorkspace(t *testing.T) {
-	staleWorkspace := t.TempDir()
-	matchingWorkspace := t.TempDir()
-	canonicalContextPath := filepath.Join(t.TempDir(), "project-context")
-	if err := createProjectContextSymlink(matchingWorkspace, canonicalContextPath); err != nil {
-		t.Fatal(err)
-	}
+func TestContextPathIgnoresTheProject(t *testing.T) {
 	projectID := "project-1"
-	task := Task{ID: "task-1", ProjectID: &projectID}
-	workspaces := []ContextWorkspace{
-		{ProjectID: projectID, WorktreePath: staleWorkspace},
-		{ProjectID: "other-project", WorktreePath: t.TempDir()},
-		{ProjectID: projectID, WorktreePath: matchingWorkspace},
-	}
-	resolvedPath, err := ResolveTaskContextPath(task, workspaces)
+	withProject, err := ContextPath("/data", Task{ID: "task-1", ProjectID: &projectID, CreatedAt: "2026-12-05"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	canonicalRoot, err := filepath.EvalSymlinks(canonicalContextPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := filepath.Join(canonicalRoot, "task-context", task.ID)
-	if resolvedPath != want {
-		t.Fatalf("resolved path = %q, want %q", resolvedPath, want)
+	without, err := ContextPath("/data", Task{ID: "task-1", CreatedAt: "2026-12-05"})
+	if err != nil || withProject != without {
+		t.Fatalf("with project %q, without %q (%v)", withProject, without, err)
 	}
 }
 
-func TestResolveTaskContextPath_DoesNotGuessProjectPath(t *testing.T) {
-	projectID := "project-1"
-	_, err := ResolveTaskContextPath(Task{ID: "task-1", ProjectID: &projectID}, nil)
-	if err != ErrContextUnavailable {
-		t.Fatalf("error = %v, want %v", err, ErrContextUnavailable)
+func TestContextPathRejectsUnsafeInput(t *testing.T) {
+	for name, task := range map[string]Task{
+		"unsafe id":       {ID: "../task", CreatedAt: "2026-12-05"},
+		"no created time": {ID: "task-1"},
+		"bad month":       {ID: "task-1", CreatedAt: "2026-13-01"},
+	} {
+		if _, err := ContextPath("/data", task); !errors.Is(err, ErrInvalidTask) {
+			t.Errorf("%s: error = %v, want %v", name, err, ErrInvalidTask)
+		}
+	}
+	if _, err := ContextPath("", Task{ID: "task-1", CreatedAt: "2026-12-05"}); !errors.Is(err, ErrInvalidTask) {
+		t.Errorf("no data dir: error = %v", err)
 	}
 }

@@ -5,23 +5,15 @@ import { modelQueries } from "./modelQueries";
 
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls({
-    "agent.listModels": async () => ({
-      agentKind: "pi",
-      models: [{ id: "anthropic/opus", name: "Opus", reasoning: true }],
-    }),
     "agentSession.listModels": async () => ({
       models: [{ provider: "openrouter", id: "z/glm", name: "GLM", reasoning: false, supportsImages: false }],
     }),
   }),
 );
 
-const scope = { daemonId: null };
-const list = (agent: "pi" | "ys") => new QueryClient().fetchQuery(modelQueries.list(scope, agent));
-
 describe("modelQueries.list", () => {
-  it("lists each agent's models under their full provider/model id", async () => {
-    expect(await list("pi")).toEqual([{ id: "anthropic/opus", name: "Opus", reasoning: true }]);
-    expect(await list("ys")).toEqual([
+  it("lists the Yishan agent's models under their full provider/model id", async () => {
+    expect(await new QueryClient().fetchQuery(modelQueries.list({ daemonId: null }))).toEqual([
       { id: "openrouter/z/glm", name: "GLM", reasoning: false, provider: "openrouter" },
     ]);
   });

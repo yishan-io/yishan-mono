@@ -1,6 +1,6 @@
 import { Box, Collapse } from "@mui/material";
 import { type ReactNode, useState } from "react";
-import { ToolCardShell, ToolSummaryPanel } from "./ToolCardShell";
+import { ToolCardShell, ToolFailedMark, ToolSummaryPanel } from "./ToolCardShell";
 import { ToolExpandableSummary } from "./ToolExpandableSummary";
 
 type Props = {
@@ -16,7 +16,15 @@ type Props = {
 /** A tool call: one summary row that expands to show the call's details. Closed at first. */
 export function ToolCard({ isError, summary, summaryTestId, expandable = true, children }: Props) {
   const [open, setOpen] = useState(false);
-  const summaryContent = typeof summary === "function" ? summary(open) : summary;
+  const summaryRow = typeof summary === "function" ? summary(open) : summary;
+  const summaryContent = isError ? (
+    <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0, flex: 1 }}>
+      {summaryRow}
+      <ToolFailedMark />
+    </Box>
+  ) : (
+    summaryRow
+  );
 
   return (
     <ToolCardShell isError={isError}>

@@ -6,21 +6,22 @@ import (
 	setup "yishan/apps/cli/internal/agent/setup"
 )
 
-func TestRenderSetupStateIncludesExtensionResource(t *testing.T) {
+func TestRenderSetupStateListsTheIntegrations(t *testing.T) {
 	renderData := renderSetupState(&setup.InstalledState{
-		Extension: setup.ExtensionState{
-			Installed:  true,
-			Extensions: []string{"@yishan-io/pi-notify", "@yishan-io/pi-subagents", "@yishan-io/pi-ask"},
-		},
+		Hooks: setup.HookState{Configured: true, Agents: []string{"claude"}},
 	})
 
-	if len(renderData.Rows) == 0 {
-		t.Fatal("expected setup state rows")
+	resources := make([]any, 0, len(renderData.Rows))
+	for _, row := range renderData.Rows {
+		resources = append(resources, row["resource"])
 	}
-	if renderData.Rows[0]["resource"] != "extension" {
-		t.Fatalf("expected first resource to be extension, got %#v", renderData.Rows[0]["resource"])
+	want := []any{"hooks", "claude-skills", "mcp"}
+	if len(resources) != len(want) {
+		t.Fatalf("resources = %v, want %v", resources, want)
 	}
-	if renderData.Rows[0]["details"] != "@yishan-io/pi-notify, @yishan-io/pi-subagents, @yishan-io/pi-ask" {
-		t.Fatalf("unexpected extension details %#v", renderData.Rows[0]["details"])
+	for i := range want {
+		if resources[i] != want[i] {
+			t.Fatalf("resources = %v, want %v", resources, want)
+		}
 	}
 }

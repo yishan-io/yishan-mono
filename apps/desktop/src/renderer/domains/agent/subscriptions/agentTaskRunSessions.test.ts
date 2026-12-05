@@ -23,7 +23,6 @@ describe("startAgentTaskRunSessions", () => {
     expect(open).toHaveBeenCalledWith({
       workspaceId: "ws-1",
       title: "Fix the build",
-      agent: "ys",
       cwd: "/tmp/ws-1",
       sessionId: "pi-1",
     });

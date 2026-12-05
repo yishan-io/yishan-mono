@@ -4,7 +4,6 @@ import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import { mergeHistory } from "../chat/mergeHistory";
 import type { ToolExecutionObservation } from "../chat/toolExecution";
-import type { SubagentSnapshotOptions } from "../chat/transcript/subagentSnapshots.types";
 import type {
   AgentCompactionReason,
   AgentMessage,
@@ -24,15 +23,9 @@ import {
 } from "./agentChatStoreHistory";
 import {
   type AgentChatSessionData,
-  type AgentSubagentProgressTarget,
   createAgentChatSession,
   createSessionRemovalActions,
 } from "./agentChatStoreSession";
-import {
-  createSubagentSnapshotActions,
-  stopSubagentSnapshotDetail,
-  synchronizeSubagentSnapshotDetails,
-} from "./agentChatStoreSubagentSnapshots";
 import { refreshSessionTranscript } from "./agentChatStoreTranscript";
 import { createYsSubagentActions } from "./agentChatStoreYsSubagents";
 import {
@@ -75,17 +68,9 @@ export type AgentChatStoreState = {
   setQueue: (tabId: string, queue: AgentQueueState) => void;
   setPendingUiRequest: (tabId: string, request: AgentPendingUiRequest) => void;
   setPendingUiAutoResponse: (tabId: string, response: AgentPendingUiAutoResponse) => void;
-  setSubagentProgressTargets: (tabId: string, targets: AgentSubagentProgressTarget[]) => void;
   /** Binds a detail to the actual retained parent cache by session identity. */
-  applySubagentDetailSnapshot: (detailTabId: string, parentTabId: string, childSessionId: string) => void;
-  setSubagentLiveTranscripts: (
-    tabId: string,
-    transcripts: Record<string, AgentMessage[]>,
-    options?: SubagentSnapshotOptions,
-  ) => void;
   setSubagentCancelState: (tabId: string, rowKey: string, state: AgentSubagentCancelState) => void;
   clearSubagentCancelState: (tabId: string, rowKey: string) => void;
-  setSubagentSessionEndedAt: (tabId: string, endedAtMs: number | null) => void;
   /** Replaces a Yishan agent chat's subagent runs with the daemon's records. */
   replaceYsSubagentRuns: (tabId: string, runs: readonly WireSubagentRun[]) => void;
   /** Adds or replaces one Yishan agent subagent run. */
@@ -102,7 +87,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
     sessionsByTabId: {},
     ...createHistoryRequestActions(set),
     ...createSessionRemovalActions(set),
-    ...createSubagentSnapshotActions(set),
     ...createYsSubagentActions(set),
 
     applyToolExecution: (tabId, observation) => {
@@ -121,12 +105,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
 
     initSession: (tabId, sessionId) => {
       set((state) => {
-        const previous = state.sessionsByTabId[tabId];
-        for (const detail of Object.values(state.sessionsByTabId)) {
-          if (previous && detail.subagentSnapshotBinding?.parentSessionId === previous.sessionId) {
-            stopSubagentSnapshotDetail(detail);
-          }
-        }
         state.sessionsByTabId[tabId] = castDraft(createAgentChatSession(sessionId));
       });
     },
@@ -137,7 +115,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
         if (session) {
           session.state = sessionState;
           refreshSessionTranscript(session);
-          synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
         }
       });
     },
@@ -148,7 +125,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
         if (session) {
           session.isTurnActive = active;
           refreshSessionTranscript(session);
-          synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
         }
       });
     },
@@ -169,7 +145,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
           session.state = "error";
           session.error = error;
           refreshSessionTranscript(session);
-          synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
         }
       });
     },
@@ -202,7 +177,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
         session.messages.push(message);
         session.unconfirmedMessageIds[message.id] = true;
         refreshSessionTranscript(session);
-        synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
       });
     },
 
@@ -214,7 +188,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
           if (!matchesHistoryRequest(session, response)) return;
           session.pendingHistoryRequest = null;
         }
-        session.subagentSnapshotBinding = null;
         const hasLiveStream =
           Boolean(session.streamingMessage) && (session.isTurnActive || session.state === "running");
         const historyMessages = hasLiveStream
@@ -233,7 +206,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
           session.activeCoreTurnAssistantId = null;
         }
         refreshSessionTranscript(session);
-        synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
       });
     },
 
@@ -246,7 +218,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
         session.messages = session.messages.filter((committedMessage) => committedMessage.id !== message.id);
         session.streamingMessage = message;
         refreshSessionTranscript(session);
-        synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
       });
     },
 
@@ -265,7 +236,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
         session.unconfirmedMessageIds[msg.id] = true;
         session.streamingMessage = null;
         refreshSessionTranscript(session);
-        synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
       });
     },
 
@@ -289,7 +259,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
         if (!message || typeof message.startedAtMs !== "number") return;
         message.durationMs = Math.max(0, endedAtMs - message.startedAtMs);
         refreshSessionTranscript(session);
-        synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
       });
     },
 
@@ -367,14 +336,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
       });
     },
 
-    setSubagentProgressTargets: (tabId, targets) => {
-      set((state) => {
-        const session = state.sessionsByTabId[tabId];
-        if (!session) return;
-        session.subagentProgressTargets = targets;
-      });
-    },
-
     setSubagentCancelState: (tabId, rowKey, cancelState) => {
       set((state) => {
         const session = state.sessionsByTabId[tabId];
@@ -388,16 +349,6 @@ export const agentChatStore = create<AgentChatStoreState>()(
         const session = state.sessionsByTabId[tabId];
         if (!session) return;
         delete session.subagentCancelStates[rowKey];
-      });
-    },
-
-    setSubagentSessionEndedAt: (tabId, endedAtMs) => {
-      set((state) => {
-        const session = state.sessionsByTabId[tabId];
-        if (!session) return;
-        session.subagentSessionEndedAtMs = endedAtMs;
-        refreshSessionTranscript(session);
-        synchronizeSubagentSnapshotDetails(state.sessionsByTabId, session);
       });
     },
 

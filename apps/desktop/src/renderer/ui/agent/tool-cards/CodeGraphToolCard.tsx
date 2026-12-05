@@ -8,6 +8,8 @@ import { ToolOutput } from "../ToolSection";
 import type { ToolResultProps } from "./types";
 
 type Props = ToolResultProps & {
+  /** The action the call took, shown before what it acted on. */
+  action?: string;
   /** Which kind of lookup. */
   label: string;
   target: string | null;
@@ -16,7 +18,7 @@ type Props = ToolResultProps & {
 };
 
 /** A code graph lookup. */
-export function CodeGraphToolCard({ label, target, projectPath, badges, output, isError }: Props) {
+export function CodeGraphToolCard({ action, label, target, projectPath, badges, output, isError }: Props) {
   const { t } = useTranslation();
 
   return (
@@ -26,6 +28,7 @@ export function CodeGraphToolCard({ label, target, projectPath, badges, output, 
       summary={
         <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, minWidth: 0, flex: 1 }}>
           <ToolPathSummary
+            action={action}
             icon={<PiGraphLight size={14} />}
             path={target ?? `CodeGraph ${label}`}
             suffix={

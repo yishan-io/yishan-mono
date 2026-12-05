@@ -1,18 +1,20 @@
-import { Box, Button, FormControlLabel, MenuItem, Stack, Switch, Tab, Tabs } from "@mui/material";
+import { Box, Button, FormControlLabel, IconButton, MenuItem, Stack, Switch, Tooltip } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { useProjects } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
+import { SearchInput } from "@renderer/ui/common/SearchInput";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuPlus } from "react-icons/lu";
+import { LuHistory, LuPlus } from "react-icons/lu";
 import { type MemoryTarget, memoryQueries, memoryTargetKey, memoryTargetParams } from "../../queries/memoryQueries";
 import { MemoryEntryDialog, type MemoryEntryDraft } from "./MemoryEntryDialog";
 import { MemoryEntryList } from "./MemoryEntryList";
-import { MemoryHistoryList } from "./MemoryHistoryList";
+import { MemoryHistoryDialog } from "./MemoryHistoryDialog";
+import { filterMemoryEntries } from "./memoryEntryFilter";
 
 const NEW_ENTRY: MemoryEntryDraft = { slug: "", type: "decision", title: "", body: "", pinned: false };
 
@@ -33,10 +35,19 @@ export function MemoryEntriesView() {
   const queryClient = useQueryClient();
   const projects = useProjects().filter((project) => project.contextEnabled);
   const [target, setTarget] = useState<MemoryTarget>({ scope: "user" });
-  const [tab, setTab] = useState<"entries" | "history">("entries");
+  const [isHistoryOpen, setHistoryOpen] = useState(false);
   const [includeSuperseded, setIncludeSuperseded] = useState(false);
   const [editing, setEditing] = useState<MemoryEntryDraft | null>(null);
+  const [search, setSearch] = useState("");
+  const scopeName =
+    target.scope === "user"
+      ? t("settings.memory.entries.scopes.user")
+      : (projects.find((project) => project.id === target.projectId)?.name ?? "");
   const entries = useQuery(memoryQueries.entries(scope, target, includeSuperseded));
+  const shownEntries = useMemo(
+    () => (entries.data ? filterMemoryEntries(entries.data, search) : undefined),
+    [entries.data, search],
+  );
   const refresh = () => queryClient.invalidateQueries({ queryKey: memoryTargetKey(scope, target) });
   const close = () => {
     setEditing(null);
@@ -85,34 +96,48 @@ export function MemoryEntriesView() {
               </MenuItem>
             ))}
           </SettingsCompactSelect>
-          <Tabs value={tab} onChange={(_, value) => setTab(value)} sx={{ flex: 1, minHeight: 36 }}>
-            <Tab value="entries" label={t("settings.memory.entries.tab")} sx={{ minHeight: 36 }} />
-            <Tab value="history" label={t("settings.memory.history.tab")} sx={{ minHeight: 36 }} />
-          </Tabs>
-          {tab === "entries" ? (
-            <>
-              <FormControlLabel
-                control={
-                  <Switch
-                    size="small"
-                    checked={includeSuperseded}
-                    onChange={(_, checked) => setIncludeSuperseded(checked)}
-                  />
-                }
-                label={t("settings.memory.entries.showSuperseded")}
+          <Box sx={{ flex: 1 }} />
+          <FormControlLabel
+            control={
+              <Switch
+                size="small"
+                checked={includeSuperseded}
+                onChange={(_, checked) => setIncludeSuperseded(checked)}
               />
-              <Button size="small" startIcon={<LuPlus />} onClick={() => setEditing(NEW_ENTRY)}>
-                {t("settings.memory.entries.new")}
-              </Button>
-            </>
-          ) : null}
+            }
+            label={t("settings.memory.entries.showSuperseded")}
+          />
+          <Tooltip title={t("settings.memory.history.open")}>
+            <IconButton
+              size="small"
+              aria-label={t("settings.memory.history.open")}
+              onClick={() => setHistoryOpen(true)}
+            >
+              <LuHistory size={16} />
+            </IconButton>
+          </Tooltip>
+          <Button size="small" startIcon={<LuPlus />} onClick={() => setEditing(NEW_ENTRY)}>
+            {t("settings.memory.entries.new")}
+          </Button>
         </Stack>
-        {tab === "entries" ? (
-          <MemoryEntryList entries={entries.data} error={entries.error} onOpen={setEditing} />
-        ) : (
-          <MemoryHistoryList target={target} />
-        )}
+        <Box sx={{ pt: 1.5, pb: 0.5 }}>
+          <SearchInput
+            value={search}
+            placeholder={t("settings.memory.entries.search")}
+            ariaLabel={t("settings.memory.entries.search")}
+            onChange={setSearch}
+          />
+        </Box>
+        <MemoryEntryList
+          entries={shownEntries}
+          error={entries.error}
+          searching={search.trim() !== ""}
+          onOpen={setEditing}
+        />
       </SettingsCard>
+      {isHistoryOpen ? (
+        <MemoryHistoryDialog target={target} scopeName={scopeName} onClose={() => setHistoryOpen(false)} />
+      ) : null}
       {editing ? (
         <MemoryEntryDialog
           entry={editing}

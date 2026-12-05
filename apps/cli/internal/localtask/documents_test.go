@@ -8,14 +8,16 @@ import (
 	"testing"
 
 	domain "yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/workspace"
 )
 
-func TestService_DocumentsUseResolvedProjectContext(t *testing.T) {
+func TestService_ProjectTaskDocumentsNeedNoWorkspace(t *testing.T) {
 	deps, _, repository := testServiceDeps(t)
-	projectID := "project-1"
-	task := createProjectServiceTask(t, repository, projectID)
-	directory := attachProjectContext(t, &deps, projectID, task.ID)
+	deps.DataDir = t.TempDir()
+	task := createProjectServiceTask(t, repository, "project-1")
+	directory, err := domain.ContextPath(deps.DataDir, task)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	service := domain.NewService(deps)
 	if _, err := service.WriteDocument(context.Background(), domain.WriteDocumentParams{
@@ -108,7 +110,7 @@ func TestService_FinishWritesOutcomeThenMarksDone(t *testing.T) {
 	if finishValue.Status != domain.StatusDone {
 		t.Fatalf("Finish result = %#v", finishValue)
 	}
-	contextDirectory, err := domain.ResolveDefaultGlobalContextPath(task.ID)
+	contextDirectory, err := domain.DefaultContextPath(task)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +139,7 @@ func TestService_FinishReportsPartialSuccessWhenStatusUpdateFails(t *testing.T) 
 	if !errors.As(err, &partial) {
 		t.Fatalf("Finish error = %v, want partial success", err)
 	}
-	contextDirectory, resolveErr := domain.ResolveDefaultGlobalContextPath(task.ID)
+	contextDirectory, resolveErr := domain.DefaultContextPath(task)
 	if resolveErr != nil {
 		t.Fatal(resolveErr)
 	}
@@ -157,22 +159,6 @@ func TestService_FinishReportsPartialSuccessWhenStatusUpdateFails(t *testing.T) 
 	assertDocumentContent(t, contextDirectory, "outcome.md", "Archived.")
 }
 
-func TestService_DocumentsRejectUnresolvableProjectContext(t *testing.T) {
-	deps, _, repository := testServiceDeps(t)
-	projectID := "project-1"
-	task := createProjectServiceTask(t, repository, projectID)
-	deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{{
-		ID: "matching", ProjectID: projectID, Path: t.TempDir(),
-	}}}
-	service := domain.NewService(deps)
-	_, err := service.WriteDocument(context.Background(), domain.WriteDocumentParams{
-		ID: task.ID, Document: "notes", Content: "note",
-	})
-	if !errors.Is(err, domain.ErrContextUnavailable) {
-		t.Fatalf("WriteDocument error = %v", err)
-	}
-}
-
 func isolateDocumentTestHome(t *testing.T) string {
 	t.Helper()
 	homeDirectory := t.TempDir()
@@ -190,26 +176,6 @@ type failingUpdateTaskStore struct {
 
 func (repository failingUpdateTaskStore) Update(context.Context, string, domain.TaskUpdate) (domain.Task, error) {
 	return domain.Task{}, errors.New("database unavailable")
-}
-
-func attachProjectContext(t *testing.T, deps *domain.Deps, projectID string, taskID string) string {
-	t.Helper()
-	worktreePath := t.TempDir()
-	contextRoot := filepath.Join(t.TempDir(), "canonical-context")
-	if err := os.MkdirAll(contextRoot, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(contextRoot, filepath.Join(worktreePath, ".my-context")); err != nil {
-		t.Fatal(err)
-	}
-	deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{{
-		ID: "matching", ProjectID: projectID, Path: worktreePath,
-	}}}
-	canonicalRoot, err := filepath.EvalSymlinks(contextRoot)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return filepath.Join(canonicalRoot, "task-context", taskID)
 }
 
 func assertDocumentContent(t *testing.T, directory string, basename string, expected string) {

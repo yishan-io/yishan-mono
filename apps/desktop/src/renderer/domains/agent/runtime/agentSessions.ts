@@ -76,7 +76,6 @@ export function openSubagentSession(input: OpenSubagentSessionInput): string | u
     cwd: parent.cwd,
     title: input.title,
     sessionId: input.childSessionId,
-    agent: parent.agent,
     view: "subagent",
     parentSessionId: parent.id,
   });
@@ -94,7 +93,7 @@ type OpenScheduledRunSessionInput = {
 
 /** Shows a scheduled job run's session read-only (in the scheduled job panel, not as a tab). */
 export function openScheduledRunSession(input: OpenScheduledRunSessionInput): void {
-  agentSessionStore.getState().open({ ...input, agent: "ys", view: "scheduled" });
+  agentSessionStore.getState().open({ ...input, view: "scheduled" });
 }
 
 /** Resolves the transcript file path for one shown chat. Empty when no transcript exists yet. */

@@ -339,7 +339,7 @@ func TestWatchActive_WatchesHydratedWorkspaces(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
-	watchers := watch.New(watch.Config{Git: git.NewClient(), LinkName: workspace.ContextLinkName})
+	watchers := watch.New(watch.Config{Git: git.NewClient(), LinkName: workspace.ContextLinkName()})
 	t.Cleanup(watchers.Close)
 	svc := New(Deps{WorkspaceStore: workspaceStore, Registry: instance.NewRegistry(), Watchers: watchers})
 

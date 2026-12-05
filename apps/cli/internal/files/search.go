@@ -160,7 +160,7 @@ func resolveSubsequenceMatch(target string, query string) (subsequenceMatch, boo
 // isContextEntry reports whether path is inside the .my-context directory.
 // These entries are git-ignored locally but should still appear in file search.
 func isContextEntry(path string) bool {
-	return strings.HasPrefix(path, ContextLinkName+"/")
+	return strings.HasPrefix(path, ContextLinkName()+"/")
 }
 
 func resolveContiguousMatch(target string, query string) (subsequenceMatch, bool) {

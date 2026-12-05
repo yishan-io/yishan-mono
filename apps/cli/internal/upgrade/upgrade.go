@@ -19,6 +19,7 @@ import (
 
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/daemonctl"
+	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
 )
@@ -43,6 +44,9 @@ type Plan struct {
 	MemoryFiles []LegacyMemory
 	// MemoryProblem says why MemoryFiles could not be listed, or is "".
 	MemoryProblem string
+	// TaskContexts are the 0.27 task context directories, which move to the
+	// data directory.
+	TaskContexts []string
 	// absentDirs are the layout 1 directories the home does not have yet.
 	absentDirs []string
 	marker     Marker
@@ -52,7 +56,7 @@ type Plan struct {
 // upgrade only writes the marker.
 func (p Plan) Fresh() bool {
 	return !p.UpToDate && len(p.Moves) == 0 && p.LegacyMemoryDir == "" &&
-		len(p.MemoryFiles) == 0 && p.MemoryProblem == ""
+		len(p.MemoryFiles) == 0 && p.MemoryProblem == "" && len(p.TaskContexts) == 0
 }
 
 // Check plans the upgrade of home and changes nothing.
@@ -70,6 +74,9 @@ func Check(home string) (Plan, error) {
 		return plan, err
 	}
 	plan.LegacyMemoryDir = legacyMemoryDir(home)
+	if plan.TaskContexts, err = findLegacyTaskContexts(home); err != nil {
+		return plan, err
+	}
 	// Opening a database of an older layout would add -wal and -shm files
 	// beside it; its MEMORY.md files are listed once it has moved.
 	if len(plan.Moves) == 0 {
@@ -187,6 +194,7 @@ func runSteps(ctx context.Context, plan Plan, b *backup, report *Report) error {
 		{"back up", func() error { return backUp(plan, b) }},
 		{"move to the current layout", func() error { return applyLayout(plan.Home, plan.Moves, report) }},
 		{"migrate the database", func() error { return migrateDatabase(plan.Home, report) }},
+		{"move the task contexts", func() error { return moveTaskContexts(plan.Home, plan.TaskContexts, report) }},
 	}
 	for _, step := range steps {
 		if err := ctx.Err(); err != nil {
@@ -239,6 +247,15 @@ func backUp(plan Plan, b *backup) error {
 	if plan.LegacyMemoryDir != "" {
 		if err := b.save(plan.LegacyMemoryDir); err != nil {
 			return err
+		}
+	}
+	if len(plan.TaskContexts) > 0 {
+		if err := b.save(plan.TaskContexts...); err != nil {
+			return err
+		}
+		tasks := filepath.Join(plan.Home, config.DataDirName, localtask.TasksDirName)
+		if !exists(tasks) && !insideAny(tasks, plan.absentDirs) {
+			created = append(created, tasks)
 		}
 	}
 	return b.created(created...)

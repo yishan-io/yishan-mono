@@ -15,7 +15,6 @@ import (
 
 	"yishan/apps/cli/internal/account"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
-	"yishan/apps/cli/internal/platform/logging"
 	"yishan/apps/cli/internal/rpc/relay"
 
 	"github.com/rs/zerolog/log"
@@ -30,8 +29,6 @@ type RunConfig struct {
 	// LogFilePath is the daemon log file path: --log-file, else logs/daemon.log
 	// in the Yishan home.
 	LogFilePath string
-	// LogFileWriter is the open daemon log; agent stderr is written to it.
-	LogFileWriter *logging.FileWriter
 }
 
 // daemonRuntime holds the initialized state produced during daemon bootstrap

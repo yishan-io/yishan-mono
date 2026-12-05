@@ -6,12 +6,14 @@ import { ToolOutput } from "../ToolSection";
 import type { ToolResultProps } from "./types";
 
 type Props = ToolResultProps & {
+  /** The action the call took, shown before what it acted on. */
+  action?: string;
   operation: "find" | "close";
   workspaceId: string;
 };
 
 /** A workspace that was looked up or closed. */
-export function WorkspaceToolCard({ operation, workspaceId, output, isError }: Props) {
+export function WorkspaceToolCard({ action, operation, workspaceId, output, isError }: Props) {
   const { t } = useTranslation();
 
   return (
@@ -19,6 +21,7 @@ export function WorkspaceToolCard({ operation, workspaceId, output, isError }: P
       isError={isError}
       summary={
         <ToolPathSummary
+          action={action}
           icon={operation === "find" ? <LuFolderSearch size={14} /> : <LuFolderX size={14} />}
           path={workspaceId}
         />

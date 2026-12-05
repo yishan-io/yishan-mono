@@ -1,7 +1,6 @@
 // Package service is the daemon service of the Yishan agent: it serves the
 // agentSession.* RPC methods over the agent host and tracks which tab,
-// workspace and connection own each open session. It shares nothing with the
-// pi.* service in agent/pi/chat.
+// workspace and connection own each open session.
 package service
 
 import (

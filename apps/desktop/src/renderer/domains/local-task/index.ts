@@ -1,5 +1,6 @@
 /** Local Task Domain public API. */
 export { useProgressingLocalTaskCount } from "./hooks/useProgressingLocalTaskCount";
+export { useLocalTask } from "./hooks/useLocalTaskDetail";
 export { startLocalTaskEventHandlers } from "./subscriptions/localTaskEventHandlers";
 export { startProgressingCountSync } from "./subscriptions/progressingCountSync";
 

@@ -50,18 +50,40 @@ sanitized_path() {
   printf '%s\n' "$sanitized"
 }
 
+# is_yishan_wrapper reports whether file is a Yishan wrapper script: its second
+# line starts with "# yishan ". Read without a fork, so it costs nothing per
+# PATH entry.
+is_yishan_wrapper() {
+  local first_line=""
+  local second_line=""
+  { IFS= read -r first_line && IFS= read -r second_line; } <"$1" 2>/dev/null || return 1
+  case "$second_line" in
+    "# yishan "*) return 0 ;;
+  esac
+  return 1
+}
+
+# resolve_real_binary finds the command the wrapper stands for: the first
+# executable of that name on PATH that is not a Yishan wrapper. Wrappers of
+# every Yishan home are skipped, not only this one's: a dev home's wrapper and
+# the released app's would otherwise call each other without end.
 resolve_real_binary() {
   local command_name="$1"
   local wrapper_bin_dir="$2"
   local managed_bin_dir="${3:-}"
   local resolved_path
-  local resolved
+  local segment
+  local candidate
 
   resolved_path="$(sanitized_path "$wrapper_bin_dir" "$managed_bin_dir")"
-  resolved="$(PATH="$resolved_path" command -v "$command_name" 2>/dev/null || true)"
-  if [ -z "$resolved" ]; then
-    return 1
-  fi
-
-  printf '%s\n' "$resolved"
+  IFS=':' read -r -a _yishan_real_segments <<<"$resolved_path"
+  for segment in "${_yishan_real_segments[@]}"; do
+    [ -z "$segment" ] && continue
+    candidate="${segment%/}/${command_name}"
+    if [ -f "$candidate" ] && [ -x "$candidate" ] && ! is_yishan_wrapper "$candidate"; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
 }

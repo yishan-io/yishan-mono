@@ -190,7 +190,7 @@ func TestRecursiveScan_FailureAllowsRetryAfterTermination(t *testing.T) {
 func TestRecursiveScan_RelinkRejectsOldSnapshot(t *testing.T) {
 	b := newBlockedListing(t)
 	target := t.TempDir()
-	link := filepath.Join(b.root, ContextLinkName)
+	link := filepath.Join(b.root, ContextLinkName())
 	if err := os.Symlink(target, link); err != nil {
 		t.Fatal(err)
 	}

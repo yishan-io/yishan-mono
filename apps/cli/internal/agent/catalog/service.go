@@ -27,7 +27,7 @@ func NewService() *Service {
 			agentkind.Claude:   {static: staticModels(claudeStaticModels)},
 			agentkind.Codex:    {static: staticModels(codexStaticModels)},
 			agentkind.Gemini:   {static: staticModels(geminiStaticModels)},
-			agentkind.Pi:       {cli: piFetcher{}.Fetch, static: staticModels(piStaticModels)},
+			agentkind.Pi:       {static: staticModels(piStaticModels)},
 			agentkind.Copilot:  {cli: copilotFetcher{}.Fetch, static: staticModels(copilotStaticModels)},
 			agentkind.Cursor:   {cli: cursorFetcher{}.Fetch, static: staticModels(cursorStaticModels)},
 		},

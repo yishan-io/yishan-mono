@@ -169,23 +169,6 @@ export const LINKS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
 ];
 export const CUSTOMIZE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
-    id: "customize-extensions",
-    tab: "customize",
-    icon: LuPuzzle,
-    labelKey: "settings.customize.extensions.title",
-    sectionLabelKey: "settings.items.customize",
-    keywordKeys: [
-      "settings.customize.extensions.description",
-      "settings.customize.extensions.official",
-      "settings.customize.extensions.userInstalled",
-      "settings.customize.extensions.installed",
-      "settings.customize.extensions.actions.add",
-      "settings.customize.extensions.actions.update",
-      "settings.customize.extensions.actions.remove",
-    ],
-    focusItemId: "extensions",
-  },
-  {
     id: "customize-agents",
     tab: "customize",
     icon: BiBot,
@@ -240,8 +223,6 @@ export const CLI_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.cli.github.description",
       "settings.cli.github.notInstalled",
       "settings.cli.github.notLoggedIn",
-      "settings.cli.pi.title",
-      "settings.cli.pi.description",
       "settings.daemon.cli.title",
     ],
   },
@@ -258,7 +239,7 @@ export const CLI_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.agents.inUse",
     ],
   },
-  ...AGENT_KINDS.filter((agentKind) => agentKind !== "pi").map((agentKind) => ({
+  ...AGENT_KINDS.map((agentKind) => ({
     id: `cli-agent-${agentKind}`,
     tab: "cli" as const,
     icon: BiBot,
@@ -350,10 +331,9 @@ export const MEMORY_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     keywordKeys: [
       "settings.memory.description",
       "settings.memory.summarizer.title",
-      "settings.memory.summarizer.enabled.label",
       "settings.memory.summarizer.model.label",
       "settings.memory.entries.title",
-      "settings.memory.history.tab",
+      "settings.memory.history.open",
     ],
   },
 ];

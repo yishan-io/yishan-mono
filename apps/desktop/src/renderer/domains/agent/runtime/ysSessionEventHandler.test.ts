@@ -134,7 +134,6 @@ describe("applyYsSessionEvent", () => {
       workspaceId: "ws",
       cwd: "/repo",
       title: "Chat",
-      agent: "ys",
       view: "full",
       status: "live",
     });
@@ -181,7 +180,6 @@ describe("applyYsSessionEvent", () => {
       workspaceId: "ws",
       cwd: "/repo",
       title: "explore",
-      agent: "ys",
       view: "subagent",
       parentSessionId: "parent",
       status: "live",
@@ -196,7 +194,6 @@ describe("applyYsSessionEvent", () => {
       workspaceId: "ws",
       cwd: "/repo",
       title: "nightly",
-      agent: "ys",
       view: "scheduled",
       status: "live",
     });

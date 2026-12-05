@@ -142,7 +142,8 @@ func TestAgentToolDescriptionListsTheUsableRoles(t *testing.T) {
 	explore.Description = "Finds things."
 	runner := NewRunner(Deps{Roles: roleSet{"explore": explore, "retired": disabled}})
 	description := runner.describe()
-	if !strings.Contains(description, "- explore (read): Finds things.") || strings.Contains(description, "retired") {
+	listed := strings.Contains(description, "- explore (read; tools: read, ls): Finds things.")
+	if !listed || strings.Contains(description, "retired") {
 		t.Fatalf("description = %s", description)
 	}
 	if err := toolschema.Check(schemas, []string{ToolName}); err != nil {

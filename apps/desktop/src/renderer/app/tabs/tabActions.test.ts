@@ -13,7 +13,7 @@ import { closeAllTabs, closeOtherTabs, closeTab, promoteTab } from "./tabActions
 const rpcMocks = vi.hoisted(() => ({
   closeSession: vi.fn(async () => undefined),
   showToast: vi.fn(),
-  stopPiSession: vi.fn(async () => {}),
+  stopYsSession: vi.fn(async () => {}),
   clearAgentStatus: vi.fn(),
   removeTab: vi.fn(),
 }));
@@ -22,9 +22,9 @@ vi.mock("./removeTab", () => ({
   removeTab: rpcMocks.removeTab,
 }));
 
-vi.mock("../../domains/agent/runtime/agentSessionRuntime", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../domains/agent/runtime/agentSessionRuntime")>()),
-  stopPiSession: rpcMocks.stopPiSession,
+vi.mock("../../domains/agent/runtime/ysSessionRuntime", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../domains/agent/runtime/ysSessionRuntime")>()),
+  stopYsSession: rpcMocks.stopYsSession,
 }));
 
 vi.mock("../../domains/agent/state/agentStatus", () => ({
@@ -51,9 +51,7 @@ function seedAgentChat(
 ) {
   const workspaceId = options.workspaceId ?? "workspace-1";
   const view = options.view ?? "full";
-  agentSessionStore
-    .getState()
-    .add({ id, workspaceId, cwd: "/tmp/project", title: "Agent Chat", view, agent: "pi", status: "live" });
+  agentSessionStore.getState().add({ id, workspaceId, cwd: "/tmp/project", title: "Agent Chat", view, status: "live" });
   return {
     id,
     workspaceId,
@@ -104,7 +102,7 @@ describe("tabActions", () => {
     closeTab("chat-1");
     await Promise.resolve();
 
-    expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("chat-1");
+    expect(rpcMocks.stopYsSession).toHaveBeenCalledWith("chat-1");
     expect(rpcMocks.clearAgentStatus).toHaveBeenCalledWith("chat-1");
     expect(agentSessionStore.getState().sessions["chat-1"]).toBeUndefined();
     // The tab closes through the tab-session sync, not directly.
@@ -148,9 +146,9 @@ describe("tabActions", () => {
     closeOtherTabs("chat-keep");
     await Promise.resolve();
 
-    expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("chat-close");
-    expect(rpcMocks.stopPiSession).not.toHaveBeenCalledWith("chat-pinned");
-    expect(rpcMocks.stopPiSession).not.toHaveBeenCalledWith("chat-other");
+    expect(rpcMocks.stopYsSession).toHaveBeenCalledWith("chat-close");
+    expect(rpcMocks.stopYsSession).not.toHaveBeenCalledWith("chat-pinned");
+    expect(rpcMocks.stopYsSession).not.toHaveBeenCalledWith("chat-other");
     expect(Object.keys(agentSessionStore.getState().sessions).sort()).toEqual([
       "chat-keep",
       "chat-other",
@@ -166,8 +164,8 @@ describe("tabActions", () => {
 
     closeOtherTabs("chat-keep");
     await vi.waitFor(() => {
-      expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("chat-agent");
-      expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("child-1");
+      expect(rpcMocks.stopYsSession).toHaveBeenCalledWith("chat-agent");
+      expect(rpcMocks.stopYsSession).toHaveBeenCalledWith("child-1");
     });
     expect(Object.keys(agentSessionStore.getState().sessions)).toEqual(["chat-keep"]);
   });
@@ -233,9 +231,9 @@ describe("tabActions", () => {
     closeAllTabs("chat-1");
     await Promise.resolve();
 
-    expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("chat-1");
-    expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("chat-2");
-    expect(rpcMocks.stopPiSession).not.toHaveBeenCalledWith("chat-pinned");
+    expect(rpcMocks.stopYsSession).toHaveBeenCalledWith("chat-1");
+    expect(rpcMocks.stopYsSession).toHaveBeenCalledWith("chat-2");
+    expect(rpcMocks.stopYsSession).not.toHaveBeenCalledWith("chat-pinned");
     expect(tabStore.getState().tabs.map((tab) => tab.id)).toEqual(["chat-pinned"]);
   });
 

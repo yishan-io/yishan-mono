@@ -26,3 +26,8 @@ export function useLocalTaskDetails(taskId: string | null | undefined) {
 export function useLocalTaskContext(taskId: string | null | undefined) {
   return useQuery({ ...localTaskQueries.context(useQueryScope(), taskId ?? ""), enabled: Boolean(taskId) });
 }
+
+/** One Task Context document of a task, such as "plan". */
+export function useLocalTaskDocument(taskId: string, document: string) {
+  return useQuery(localTaskQueries.document(useQueryScope(), taskId, document));
+}

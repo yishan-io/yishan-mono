@@ -386,35 +386,13 @@ export type CreateCommand = {
   taskRun?: TaskRunConfig;
 };
 
-export type CreatedResult = {
-  created: boolean;
-};
-
-export type CustomizeAgentCreateParams = {
-  name: string;
-  description: string;
-  content: string;
-  model: string;
-  thinking: string;
-  tools: string[];
-};
-
-export type CustomizeAgentNameParams = {
-  name: string;
-};
-
-export type CustomizeAgentUpdateParams = {
-  name: string;
-  content: string;
-  expectedOriginalContent?: string;
-};
-
-export type CustomizeExtensionSourceParams = {
-  source: string;
-};
-
 export type DaemonPingResult = {
   status: string;
+};
+
+export type DefaultModel = {
+  provider: string;
+  modelId: string;
 };
 
 export type Details = {
@@ -430,13 +408,6 @@ export type DetectedPort = {
   port: number;
   address: string;
   processName: string;
-};
-
-export type Entry = {
-  provider: string;
-  type: string;
-  source?: string;
-  envVars?: string[];
 };
 
 export type FileDeleteParams = {
@@ -700,10 +671,6 @@ export type HookResult = {
   error?: string;
 };
 
-export type InstalledResult = {
-  installed: boolean;
-};
-
 export type Job = {
   id: string;
   projectId: string;
@@ -914,7 +881,6 @@ export type MemoryChangeView = {
 };
 
 export type MemoryConfigResult = {
-  enabled: boolean;
   model: string;
 };
 
@@ -1035,7 +1001,6 @@ export type MemoryUndoResult = {
 };
 
 export type MemoryUpdateConfigParams = {
-  enabled: boolean;
   model: string;
 };
 
@@ -1132,128 +1097,6 @@ export type OverviewWorkspaceInsightsResult = {
   primaryWorkspaceCount: number;
   primaryWorkspaceTokens: number;
   topPrimaryWorkspaces: OverviewPrimaryWorkspaceItem[];
-};
-
-export type PiActiveSessionSummary = {
-  sessionId: string;
-  tabId: string;
-  workspaceId: string;
-  cwd: string;
-  title?: string;
-};
-
-export type PiAgentDetail = {
-  name: string;
-  description: string;
-  model: string;
-  thinking: string;
-  tools: string[];
-  official: boolean;
-  content: string;
-};
-
-export type PiAgentInfo = {
-  name: string;
-  description: string;
-  model: string;
-  thinking: string;
-  tools: string[];
-  official: boolean;
-};
-
-export type PiAgentsListResult = {
-  agents: PiAgentInfo[];
-};
-
-export type PiAttachParams = {
-  sessionId: string;
-  tabId?: string;
-  workspaceId?: string;
-  cwd?: string;
-};
-
-export type PiExtensionInfo = {
-  name: string;
-  description: string;
-  source: string;
-  version: string;
-  latestVersion: string;
-  hasUpdate: boolean;
-  official: boolean;
-  installed: boolean;
-};
-
-export type PiExtensionsListResult = {
-  extensions: PiExtensionInfo[];
-};
-
-export type PiGetSessionFileParams = {
-  cwd: string;
-  sessionId: string;
-};
-
-export type PiGetSessionFileResult = {
-  filePath: string;
-};
-
-export type PiListSessionsParams = {
-  cwd: string;
-};
-
-export type PiProviderListResult = {
-  providers: Entry[];
-};
-
-export type PiRemoveProviderParams = {
-  provider: string;
-};
-
-export type PiRenameParams = {
-  sessionId: string;
-  title: string;
-};
-
-export type PiSaveProviderParams = {
-  provider: string;
-  key: string;
-  env?: Record<string, string>;
-};
-
-export type PiSendParams = {
-  sessionId: string;
-  command: unknown;
-};
-
-export type PiSessionSummary = {
-  sessionId: string;
-  timestamp: string;
-  model?: string;
-  previewText?: string;
-  sessionName?: string;
-  cwd?: string;
-};
-
-export type PiStartParams = {
-  sessionId: string;
-  tabId: string;
-  paneId?: string;
-  workspaceId: string;
-  cwd: string;
-  resume?: boolean;
-  provider?: string;
-  modelId?: string;
-};
-
-export type PiStartResult = {
-  sessionId: string;
-};
-
-export type PiStopParams = {
-  sessionId: string;
-};
-
-export type PiToolsListResult = {
-  tools: string[];
 };
 
 export type Preference = {
@@ -1417,10 +1260,6 @@ export type ResizeResponse = {
   resized: boolean;
 };
 
-export type RestoredResult = {
-  restored: boolean;
-};
-
 export type Run = {
   id: string;
   jobId: string;
@@ -1560,28 +1399,16 @@ export type SetActiveWorkspaceResponse = {
 export type SkillDetail = {
   name: string;
   description: string;
-  version: string;
-  source: string;
-  sourceKind: string;
-  installed: boolean;
-  installedForAgents: string[];
-  official: boolean;
-  canUpdate: boolean;
-  hasUpdate: boolean;
+  path: string;
+  kind: string;
   files: Record<string, string>;
 };
 
 export type SkillInfo = {
   name: string;
   description: string;
-  version: string;
-  source: string;
-  sourceKind: string;
-  installed: boolean;
-  installedForAgents: string[];
-  official: boolean;
-  canUpdate: boolean;
-  hasUpdate: boolean;
+  path: string;
+  kind: string;
 };
 
 export type SkillListResult = {
@@ -1632,7 +1459,6 @@ export type Status = {
   supportsToggle?: boolean;
   resolvedPath?: string;
   managedInstall?: boolean;
-  latestVersion?: string;
 };
 
 export type StopRequest = {
@@ -1901,6 +1727,7 @@ export type DaemonMethods = {
   "agentSession.capabilities": { params: undefined; result: AgentSessionCapabilities };
   "agentSession.compact": { params: AgentSessionCompactParams; result: CompactionResult };
   "agentSession.continueSubagent": { params: AgentSessionContinueSubagentParams; result: AgentSessionStartSubagentResult };
+  "agentSession.getDefaultModel": { params: undefined; result: DefaultModel };
   "agentSession.getMessages": { params: AgentSessionGetMessagesParams; result: AgentSessionGetMessagesResult };
   "agentSession.getState": { params: AgentSessionRef; result: SessionSnapshot };
   "agentSession.getStats": { params: AgentSessionRef; result: SessionStats };
@@ -1923,6 +1750,7 @@ export type DaemonMethods = {
   "agentSession.roleDetail": { params: AgentRoleNameParams; result: AgentRoleDefinition };
   "agentSession.saveApiKey": { params: AgentSessionSaveAPIKeyParams; result: AgentSessionEmptyResult };
   "agentSession.saveRole": { params: AgentSessionSaveRoleParams; result: AgentSessionSaveRoleResult };
+  "agentSession.setDefaultModel": { params: DefaultModel; result: DefaultModel };
   "agentSession.setModel": { params: AgentSessionSetModelParams; result: AgentSessionSetModelResult };
   "agentSession.setThinkingLevel": { params: AgentSessionSetThinkingLevelParams; result: AgentSessionThinkingLevelResult };
   "agentSession.start": { params: AgentSessionStartParams; result: SessionSnapshot };
@@ -1940,17 +1768,6 @@ export type DaemonMethods = {
   "cliTools.install": { params: SystemCLIToolInstallParams; result: CLIToolMutationResult };
   "cliTools.listStatuses": { params: SystemRefreshParams; result: Status[] };
   "cliTools.uninstall": { params: SystemCLIToolUninstallParams; result: CLIToolMutationResult };
-  "customize.agents.create": { params: CustomizeAgentCreateParams; result: CreatedResult };
-  "customize.agents.detail": { params: CustomizeAgentNameParams; result: PiAgentDetail };
-  "customize.agents.list": { params: undefined; result: PiAgentsListResult };
-  "customize.agents.remove": { params: CustomizeAgentNameParams; result: RemovedResult };
-  "customize.agents.restore": { params: CustomizeAgentNameParams; result: RestoredResult };
-  "customize.agents.update": { params: CustomizeAgentUpdateParams; result: UpdatedResult };
-  "customize.extensions.install": { params: CustomizeExtensionSourceParams; result: InstalledResult };
-  "customize.extensions.list": { params: undefined; result: PiExtensionsListResult };
-  "customize.extensions.remove": { params: CustomizeExtensionSourceParams; result: RemovedResult };
-  "customize.extensions.update": { params: CustomizeExtensionSourceParams; result: UpdatedResult };
-  "customize.tools.list": { params: undefined; result: PiToolsListResult };
   "daemon.ping": { params: undefined; result: DaemonPingResult };
   "events.frontendStream": { params: undefined; result: FrontendEventsStreamResult };
   "file.delete": { params: FileDeleteParams; result: FileDeleteResult };
@@ -2022,17 +1839,6 @@ export type DaemonMethods = {
   "overview.modelBreakdown": { params: OverviewQueryParams; result: OverviewModelBreakdownResult };
   "overview.tokenUsage": { params: OverviewTokenUsageParams; result: OverviewTokenUsageResult };
   "overview.workspaceInsights": { params: OverviewQueryParams; result: OverviewWorkspaceInsightsResult };
-  "pi.attach": { params: PiAttachParams; result: OKResult };
-  "pi.getSessionFile": { params: PiGetSessionFileParams; result: PiGetSessionFileResult };
-  "pi.listActiveSessions": { params: undefined; result: PiActiveSessionSummary[] };
-  "pi.listProviders": { params: undefined; result: PiProviderListResult };
-  "pi.listSessions": { params: PiListSessionsParams; result: PiSessionSummary[] };
-  "pi.removeProvider": { params: PiRemoveProviderParams; result: OKResult };
-  "pi.rename": { params: PiRenameParams; result: OKResult };
-  "pi.saveProvider": { params: PiSaveProviderParams; result: OKResult };
-  "pi.send": { params: PiSendParams; result: OKResult };
-  "pi.start": { params: PiStartParams; result: PiStartResult };
-  "pi.stop": { params: PiStopParams; result: OKResult };
   "preferences.get": { params: PreferencesGetParams; result: Preference };
   "preferences.set": { params: PreferencesSetParams; result: Preference };
   "project.create": { params: ProjectCreateParams; result: ProjectCreateResult };

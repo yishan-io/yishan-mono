@@ -36,9 +36,6 @@ import (
 	"testing"
 	"time"
 	"yishan/apps/cli/internal/account"
-	agentcatalog "yishan/apps/cli/internal/agent/catalog"
-	agentchat "yishan/apps/cli/internal/agent/pi/chat"
-	agentprocess "yishan/apps/cli/internal/agent/pi/chat/process"
 	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/files/watch"
@@ -111,26 +108,12 @@ func newTestService(t *testing.T, runtime *account.Session, nodeID string) *Serv
 	return newTestServiceWithInspectResolver(t, runtime, nodeID, nil)
 }
 
-func newTestServiceWithAgent(t *testing.T, runtime *account.Session, nodeID string) (*Service, *agentchat.Service) {
-	return newTestServiceWithAgentAndInspectResolver(t, runtime, nodeID, nil)
-}
-
 func newTestServiceWithInspectResolver(
 	t *testing.T,
-	runtime *account.Session,
+	_ *account.Session,
 	nodeID string,
 	inspectResolver func(context.Context, string) (git.InspectResult, error),
 ) *Service {
-	svc, _ := newTestServiceWithAgentAndInspectResolver(t, runtime, nodeID, inspectResolver)
-	return svc
-}
-
-func newTestServiceWithAgentAndInspectResolver(
-	t *testing.T,
-	runtime *account.Session,
-	nodeID string,
-	inspectResolver func(context.Context, string) (git.InspectResult, error),
-) (*Service, *agentchat.Service) {
 	t.Helper()
 	root := t.TempDir()
 	events := eventbus.NewHub()
@@ -146,7 +129,7 @@ func newTestServiceWithAgentAndInspectResolver(
 		},
 		InspectResolver: inspectResolver,
 	})
-	watchers := watch.New(watch.Config{Git: git.NewClient(), LinkName: workspace.ContextLinkName})
+	watchers := watch.New(watch.Config{Git: git.NewClient(), LinkName: workspace.ContextLinkName()})
 	sink := NewWatchEventSink(events)
 	watchers.OnFilesChanged(sink.FilesChanged)
 	watchers.OnGitChanged(sink.GitChanged)
@@ -156,7 +139,6 @@ func newTestServiceWithAgentAndInspectResolver(
 		prTracker.StopTracking(workspaceID)
 	})
 
-	var agentSvc *agentchat.Service
 	svc := New(Deps{
 		Registry:    registry,
 		Files:       fileSystem,
@@ -169,19 +151,10 @@ func newTestServiceWithAgentAndInspectResolver(
 		LogFilePath: filepath.Join(root, "daemon.log"),
 		ServerCtx:   context.Background(),
 	})
-	agentSvc = agentchat.NewService(agentchat.Deps{
-		Workspace:         svc,
-		AgentMgr:          agentprocess.NewManager(),
-		ModelList:         agentcatalog.NewService(),
-		Events:            events,
-		Terminals:         terminals,
-		AgentLifecycleCtx: context.Background(),
-		ServerCtx:         context.Background(),
-	})
 	router := rpc.NewRouter()
 	svc.Register(router)
 	svc.router = router
-	return svc, agentSvc
+	return svc
 }
 
 // newTestHandler builds a plain workspace service with a wired router.

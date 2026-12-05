@@ -7,6 +7,7 @@ import (
 
 	"yishan/apps/cli/internal/daemonclient"
 	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/nativeagent/mcptools"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/rs/zerolog"
@@ -21,7 +22,9 @@ var mcpCmd = &cobra.Command{
 	Short: "Start MCP server for AI agents",
 	Long: `Start a Model Context Protocol (MCP) server that AI coding agents
 can connect to via stdio. The MCP server exposes yishan workspace
-management as MCP tools.
+management and the Local Task tools as MCP tools. Tasks belong to
+YISHAN_PROJECT_ID, else to the project of the workspace that holds the
+working directory, else they are global.
 
 Requires a running daemon. Start one with:
   yishan daemon start
@@ -79,7 +82,11 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 	}
 	defer daemonClient.Close()
 
-	server := mcp.NewServer(&mcp.Implementation{Name: "yishan", Version: "0.1.0"}, nil)
+	server := mcp.NewServer(
+		&mcp.Implementation{Name: "yishan", Version: "0.1.0"},
+		&mcp.ServerOptions{Instructions: mcptools.Instructions()},
+	)
+	mcptools.RegisterTasks(server, daemonClient, currentTaskProjectID(daemonClient))
 
 	mcp.AddTool(
 		server,

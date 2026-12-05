@@ -164,7 +164,7 @@ func TestSyncContextLinks_FollowsTheProjectSetting(t *testing.T) {
 	repoKey := "acme/repo"
 	owner := project.Project{ID: "project-1", SourceType: "git", RepoKey: &repoKey, ContextEnabled: true}
 	workspaces := []workspace.Record{{LocalPath: dir}, {LocalPath: ""}}
-	link := filepath.Join(dir, workspace.ContextLinkName)
+	link := filepath.Join(dir, workspace.ContextLinkName())
 	s.SyncContextLinks(owner, workspaces)
 	if _, err := os.Readlink(link); err != nil {
 		t.Fatalf("expected a context link: %v", err)

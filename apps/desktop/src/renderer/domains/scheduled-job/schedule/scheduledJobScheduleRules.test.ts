@@ -11,7 +11,8 @@ import {
 describe("scheduledJobScheduleRules cron rules (stay in Model after P30)", () => {
   it("defaults new jobs to the Yishan agent and lists the agents with models", () => {
     expect(DEFAULT_SCHEDULED_JOB_AGENT).toBe("ys");
-    expect(isScheduledJobAgent("pi")).toBe(true);
+    expect(isScheduledJobAgent("ys")).toBe(true);
+    expect(isScheduledJobAgent("pi")).toBe(false);
     expect(isScheduledJobAgent("claude")).toBe(false);
   });
 

@@ -110,7 +110,7 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
         </Alert>
       ) : null}
       {detailTaskId ? (
-        <DetailPane taskId={detailTaskId} workspaceId={workspaceId} onBack={handleBack} />
+        <DetailPane taskId={detailTaskId} onBack={handleBack} />
       ) : (
         <>
           <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>

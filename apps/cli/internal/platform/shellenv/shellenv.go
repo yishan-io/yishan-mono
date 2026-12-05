@@ -1,6 +1,7 @@
 package shellenv
 
 import (
+	"bufio"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -119,12 +120,35 @@ func resolveLoginShellPath(shellCommand string) string {
 	return readLoginShellPath(shellCommand, loginShellPathTimeout)
 }
 
+// zshWrapperMarker is the first line of the .zshenv of a Yishan zsh wrapper
+// directory (agent/setup's zshenv.tmpl).
+const zshWrapperMarker = "# Yishan zsh env wrapper"
+
+// resolveOrigZdotdir returns the user's own ZDOTDIR, the one the wrapper
+// sources. A wrapper directory is never it, this home's or another's (a dev
+// daemon started from a terminal of the released app): sourcing it would make
+// the wrapper source itself. Then the original that wrapper recorded is used,
+// or the home directory.
 func resolveOrigZdotdir(env []string, managedZshDir string, homeDir string) string {
 	zdotdir := ValueOrDefault(env, "ZDOTDIR", "")
-	if zdotdir == "" || zdotdir == managedZshDir {
-		return ValueOrDefault(env, "HOME", homeDir)
+	if zdotdir != "" && zdotdir != managedZshDir && !isZshWrapperDir(zdotdir) {
+		return zdotdir
 	}
-	return zdotdir
+	if orig := ValueOrDefault(env, ManagedRuntimeOrigZdotdirEnvKey, ""); orig != "" && !isZshWrapperDir(orig) {
+		return orig
+	}
+	return ValueOrDefault(env, "HOME", homeDir)
+}
+
+// isZshWrapperDir reports whether dir holds a Yishan zsh wrapper.
+func isZshWrapperDir(dir string) bool {
+	file, err := os.Open(filepath.Join(dir, ".zshenv"))
+	if err != nil {
+		return false
+	}
+	defer func() { _ = file.Close() }() // read-only
+	firstLine, _ := bufio.NewReader(file).ReadString('\n')
+	return strings.TrimSpace(firstLine) == zshWrapperMarker
 }
 
 // mergeEnvs returns a new env slice starting from base with override entries

@@ -1,23 +1,5 @@
 import { daemonClient } from "@renderer/transport/daemon";
-import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
-import {
-  clearPiSessionHandle,
-  fetchAgentModels,
-  recoverAgentSessionAfterReconnect,
-  releasePiSession,
-  stopPiSession,
-} from "./agentSessionRuntime";
-import {
-  type AgentPromptImage,
-  abortAgent,
-  compactAgent,
-  respondToAgentExtensionUiRequest,
-  sendAgentPrompt,
-  setAgentModel,
-  setAgentThinkingLevel,
-} from "./piCommands";
-import { startAgentChatSession } from "./startAgentSession";
 import {
   abortYsRun,
   compactYsSession,
@@ -38,9 +20,12 @@ import { sendYsSubagentPrompt } from "./ysSubagentCommands";
 
 type UiResponse = { value?: string; confirmed?: boolean; cancelled?: boolean };
 
+/** An image attached to a prompt, base64-encoded. */
+export type AgentPromptImage = { data: string; mimeType: string };
+
 /**
- * The operations of a chat, served by its agent. Everything outside the agents'
- * own runtimes calls these, so pi and Yishan agent chats share every view.
+ * The operations of a chat, served by the Yishan agent. Everything outside its
+ * runtime calls these.
  */
 type AgentChatBackend = {
   start(id: string): Promise<void>;
@@ -67,44 +52,6 @@ type AgentChatBackend = {
   onProviderSaved(id: string): Promise<void>;
 };
 
-const piBackend: AgentChatBackend = {
-  start: (id) => startAgentChatSession(id),
-  recoverAfterReconnect: async (id) => {
-    const chat = agentSessionStore.getState().sessions[id];
-    if (!chat) return;
-    const { workspaceId, cwd, view } = chat;
-    await recoverAgentSessionAfterReconnect({ sessionId: id, workspaceId, cwd, view });
-  },
-  stop: (id) => stopPiSession(id),
-  release: (id) => releasePiSession(id),
-  reset: (id) => clearPiSessionHandle(id),
-  rename: (id, title) => daemonClient.call("pi.rename", { sessionId: id, title }),
-  fetchFilePath: async (id, cwd) => (await daemonClient.call("pi.getSessionFile", { sessionId: id, cwd })).filePath,
-  sendPrompt: (id, message, images) =>
-    sendAgentPrompt({ tabId: id, sessionId: id, message, ...(images.length ? { images } : {}) }),
-  abort: (id) => abortAgent({ tabId: id, sessionId: id }),
-  compact: (id) => compactAgent({ sessionId: id }),
-  setModel: (id, provider, modelId) => setAgentModel({ tabId: id, sessionId: id, provider, modelId }),
-  setThinkingLevel: (id, level) => setAgentThinkingLevel({ tabId: id, sessionId: id, level }),
-  respondToUiRequest: (id, requestId, response) =>
-    respondToAgentExtensionUiRequest({ tabId: id, sessionId: id, requestId, ...response }),
-  respondWithCustomText: async (id, requestId, text) => {
-    // Pi's ask_user asks for free text as a second input request; answer it with the text.
-    agentChatStore
-      .getState()
-      .setPendingUiAutoResponse(id, { sourceRequestId: requestId, targetMethod: "input", value: text });
-    await respondToAgentExtensionUiRequest({
-      tabId: id,
-      sessionId: id,
-      requestId,
-      value: "__ask_user_freeform__",
-    });
-  },
-  // Providers are saved for the Yishan agent, not in pi's auth.json, so restarting
-  // the pi session would not reveal the new one.
-  onProviderSaved: (id) => fetchAgentModels({ tabId: id, sessionId: id }),
-};
-
 const ysBackend: AgentChatBackend = {
   start: (id) => startYsChatSession(id),
   recoverAfterReconnect: (id) => recoverYsChatSession(id),
@@ -126,7 +73,7 @@ const ysBackend: AgentChatBackend = {
   onProviderSaved: (id) => loadYsModels(id),
 };
 
-/** The operations of a chat; they are the one place that depends on which agent serves it. */
-export function getAgentChatBackend(sessionId: string): AgentChatBackend {
-  return agentSessionStore.getState().sessions[sessionId]?.agent === "ys" ? ysBackend : piBackend;
+/** The operations of a chat. */
+export function getAgentChatBackend(_sessionId: string): AgentChatBackend {
+  return ysBackend;
 }

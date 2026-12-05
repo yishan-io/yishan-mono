@@ -54,8 +54,8 @@ func listContextLinkEntries(ctx context.Context, root string, path string) ([]fi
 	if cleanPath == "." {
 		cleanPath = ""
 	}
-	if cleanPath != "" && cleanPath != workspace.ContextLinkName &&
-		!strings.HasPrefix(cleanPath, workspace.ContextLinkName+"/") {
+	if cleanPath != "" && cleanPath != workspace.ContextLinkName() &&
+		!strings.HasPrefix(cleanPath, workspace.ContextLinkName()+"/") {
 		return nil, nil
 	}
 	contextRoot, entries, err := resolveListingContext(ctx, root, cleanPath)
@@ -78,7 +78,7 @@ func listContextLinkEntries(ctx context.Context, root string, path string) ([]fi
 }
 
 func resolveListingContext(ctx context.Context, root, cleanPath string) (string, []files.Entry, error) {
-	linkPath := filepath.Join(root, workspace.ContextLinkName)
+	linkPath := filepath.Join(root, workspace.ContextLinkName())
 	contextInfo, err := os.Stat(linkPath)
 	if ctx.Err() != nil {
 		return "", nil, ctx.Err()
@@ -94,10 +94,10 @@ func resolveListingContext(ctx context.Context, root, cleanPath string) (string,
 		return "", contextLinkFallbackEntry(linkPath, cleanPath), ctx.Err()
 	}
 	entries := []files.Entry{}
-	if cleanPath == "" || cleanPath == workspace.ContextLinkName {
+	if cleanPath == "" || cleanPath == workspace.ContextLinkName() {
 		entries = append(entries, files.Entry{
-			Path:       workspace.ContextLinkName,
-			Name:       workspace.ContextLinkName,
+			Path:       workspace.ContextLinkName(),
+			Name:       workspace.ContextLinkName(),
 			IsDir:      true,
 			Size:       contextInfo.Size(),
 			Mode:       uint32(contextInfo.Mode()),
@@ -133,7 +133,7 @@ func appendContextEntry(
 	if err != nil {
 		return err
 	}
-	relPath := filepath.ToSlash(filepath.Join(workspace.ContextLinkName, relFromContext))
+	relPath := filepath.ToSlash(filepath.Join(workspace.ContextLinkName(), relFromContext))
 	if cleanPath != "" && relPath != cleanPath && !strings.HasPrefix(relPath, cleanPath+"/") {
 		if entry.IsDir() {
 			return filepath.SkipDir
@@ -150,7 +150,7 @@ func appendContextEntry(
 }
 
 func contextLinkFallbackEntry(linkPath string, cleanPath string) []files.Entry {
-	if cleanPath != "" && cleanPath != workspace.ContextLinkName {
+	if cleanPath != "" && cleanPath != workspace.ContextLinkName() {
 		return nil
 	}
 
@@ -159,8 +159,8 @@ func contextLinkFallbackEntry(linkPath string, cleanPath string) []files.Entry {
 		return nil
 	}
 	return []files.Entry{{
-		Path:       workspace.ContextLinkName,
-		Name:       workspace.ContextLinkName,
+		Path:       workspace.ContextLinkName(),
+		Name:       workspace.ContextLinkName(),
 		IsDir:      false,
 		Size:       info.Size(),
 		Mode:       uint32(info.Mode()),

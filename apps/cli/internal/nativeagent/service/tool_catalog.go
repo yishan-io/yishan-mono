@@ -11,6 +11,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/ext/memory"
 	"yishan/apps/cli/internal/nativeagent/ext/schedulejob"
 	"yishan/apps/cli/internal/nativeagent/ext/task"
+	"yishan/apps/cli/internal/nativeagent/ext/webfetch"
 	"yishan/apps/cli/internal/nativeagent/ext/workspace"
 )
 
@@ -33,7 +34,7 @@ var toolCatalog = sync.OnceValue(func() []AgentToolInfo {
 	}
 	groups := [][]extension.ToolDefinition{
 		builtins, memory.Definitions(), task.Definitions(), workspace.Definitions(),
-		schedulejob.Definitions(), lsp.Definitions(), codegraph.Definitions(),
+		schedulejob.Definitions(), lsp.Definitions(), codegraph.Definitions(), webfetch.Definitions(),
 	}
 	var out []AgentToolInfo
 	for _, group := range groups {

@@ -38,13 +38,7 @@ function getSession(tabId = PARENT_TAB) {
 function renderPane(tabId = PARENT_TAB, isDetail = false) {
   return renderWithAppTheme(
     <TabsProvider value={{ ...inertTabsApi, select: () => {}, openInOppositePane: navigation.open }}>
-      <TranscriptPane
-        tabId={tabId}
-        cwd="/project"
-        isActive
-        isReadOnly={isDetail}
-        parentSessionId={isDetail ? parentSessionId : undefined}
-      />
+      <TranscriptPane tabId={tabId} cwd="/project" isActive isReadOnly={isDetail} />
     </TabsProvider>,
   );
 }
@@ -54,25 +48,6 @@ function createReadOwner(id: string): AgentMessage {
     id,
     role: "assistant",
     content: [{ type: "toolCall", id: `${id}-call`, name: "read", arguments: { path: `${id}.ts` } }],
-  };
-}
-
-function createChildEvent(event: "started" | "completed"): AgentMessage {
-  return {
-    id: `child-${event}`,
-    role: "custom",
-    customType: "pi-subagent-child",
-    display: false,
-    content: "",
-    timestamp: event === "started" ? 100 : 200,
-    details: {
-      event,
-      childSessionId: "actual-child",
-      parentToolCallId: "delegate-call",
-      agentId: "actual-agent",
-      agentName: "reader",
-      ...(event === "completed" ? { status: "completed" } : {}),
-    },
   };
 }
 
@@ -96,7 +71,6 @@ beforeEach(() => {
     cwd: "/project",
     title: "Parent",
     view: "full",
-    agent: "pi",
     status: "live",
   });
 });
@@ -241,17 +215,29 @@ describe("real store → transcript Pane → model rows", () => {
       toolCallId: "delegate-call",
       toolName: "Agent",
       content: "Accepted sessionId=fake-child",
-      details: { mode: "background", agentId: "actual-agent" },
+      details: { runId: "actual-agent", childSessionId: "actual-child", role: "reader", background: true },
     });
+    const putRun = (status: string) =>
+      store().putYsSubagentRun(PARENT_TAB, {
+        runId: "actual-agent",
+        childSessionId: "actual-child",
+        role: "reader",
+        prompt: "",
+        background: true,
+        toolCallId: "delegate-call",
+        status,
+        startedAt: 100,
+      });
+    putRun("queued");
     renderPane();
     fireEvent.click(screen.getByRole("button", { name: "Expand tool calls" }));
     expect(screen.getByText("queued")).toBeTruthy();
     expect(screen.queryByText("completed")).toBeNull();
     expect(screen.queryByRole("button", { name: "Open sub-agent reader" })).toBeNull();
-    act(() => store().appendMessage(PARENT_TAB, createChildEvent("started")));
+    act(() => putRun("running"));
     expect(screen.getByText("running")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Open sub-agent reader" })).toBeNull();
-    act(() => store().appendMessage(PARENT_TAB, createChildEvent("completed")));
+    act(() => putRun("completed"));
     expect(screen.getByText("completed")).toBeTruthy();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Open sub-agent reader" })));
     expect(agentSessionStore.getState().sessions["actual-child"]).toMatchObject({
@@ -262,77 +248,5 @@ describe("real store → transcript Pane → model rows", () => {
       title: "reader",
     });
     expect(navigation.open).toHaveBeenCalledExactlyOnceWith("actual-child", PARENT_TAB);
-  });
-
-  it("renders owned child snapshots, footer usage and terminal updates without leaking foreign ownership", () => {
-    store().initSession("detail", "actual-child");
-    store().initSession("foreign", "actual-child");
-    const targets = [
-      {
-        tabId: "detail",
-        childSessionId: "actual-child",
-        subagentParentSessionId: parentSessionId,
-      },
-      {
-        tabId: "foreign",
-        childSessionId: "actual-child",
-        subagentParentSessionId: "other-parent",
-      },
-    ];
-    const childOwner = createReadOwner("child-owner");
-    store().setSubagentLiveTranscripts(
-      PARENT_TAB,
-      { "actual-child": [childOwner] },
-      {
-        detailTargets: targets,
-        metadata: {
-          "actual-child": {
-            status: "running",
-            model: { id: "child-model", name: "Child Model", contextWindow: 8000 },
-            thinkingLevel: "high",
-          },
-        },
-      },
-    );
-    const view = renderPane("foreign", true);
-    expect(screen.queryByText("child-owner.ts")).toBeNull();
-    expect(screen.queryByTestId("agent-turn")).toBeNull();
-    expect(getSession("foreign").hasLoadedMessages).toBe(false);
-    view.unmount();
-    renderPane("detail", true);
-    expect(screen.getByText("child-owner.ts")).toBeTruthy();
-    expect(screen.getByTestId("agent-tool-call-group-live")).toBeTruthy();
-    expect(screen.getByText("Model: Child Model")).toBeTruthy();
-    expect(screen.getByText("Context: Context unavailable")).toBeTruthy();
-    act(() => {
-      store().setSubagentLiveTranscripts(PARENT_TAB, {
-        "actual-child": [
-          childOwner,
-          {
-            id: "child-output",
-            role: "toolResult",
-            toolCallId: "child-owner-call",
-            toolName: "read",
-            content: "Child output",
-          },
-          {
-            id: "child-answer",
-            role: "assistant",
-            content: "Child final answer",
-            usage: { input: 1000, output: 200, totalTokens: 1200 },
-          },
-        ],
-      });
-      store().appendMessage(PARENT_TAB, createChildEvent("completed"));
-    });
-    expect(screen.getByText("Child final answer")).toBeTruthy();
-    expect(screen.getByText("Context: 1.2K / 8K tokens")).toBeTruthy();
-    expect(screen.queryByTestId("agent-tool-call-group-live")).toBeNull();
-    expect(screen.queryByRole("progressbar")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Expand tool calls" }));
-    fireEvent.click(screen.getByText("child-owner.ts"));
-    expect(screen.getByText("Child output")).toBeTruthy();
-    expect(getSession("foreign").hasLoadedMessages).toBe(false);
-    expect(getSession("detail").rows).toBe(getSession().subagentSnapshots["actual-child"]?.rows);
   });
 });

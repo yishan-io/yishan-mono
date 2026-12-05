@@ -12,21 +12,25 @@
     },
     "description": {
       "type": "string",
+      "description": "The whole description, in Markdown. Give it only when you give none of goal, context and acceptanceCriteria: a call with both is refused.",
       "minLength": 1,
       "maxLength": 10000
     },
     "goal": {
       "type": "string",
+      "description": "The outcome the task is after. Becomes the description's Goal section; leave out description when you give it.",
       "minLength": 1,
       "maxLength": 10000
     },
     "context": {
       "type": "string",
+      "description": "What a reader needs to know to do the task. Becomes the Context section; leave out description when you give it.",
       "minLength": 1,
       "maxLength": 10000
     },
     "acceptanceCriteria": {
       "type": "array",
+      "description": "Checks that tell the task is done, one per item. Becomes the Acceptance Criteria section; leave out description when you give it.",
       "maxItems": 50,
       "items": {
         "type": "string",

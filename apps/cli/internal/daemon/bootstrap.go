@@ -14,7 +14,6 @@ import (
 
 	"yishan/apps/cli/internal/account"
 	hook "yishan/apps/cli/internal/agent/hook"
-	pihome "yishan/apps/cli/internal/agent/pi/home"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/nativeagent"
 	"yishan/apps/cli/internal/platform/config"
@@ -39,6 +38,7 @@ func bootstrapDaemon(cfg RunConfig, statePath string, runtime *account.Session) 
 		return nil, err
 	}
 
+	dropInheritedSession()
 	useUserPath()
 
 	application, relayStatus, err := buildHandler(
@@ -133,7 +133,7 @@ func buildHandler(
 	}
 
 	appCfg.Session, appCfg.NodeID, appCfg.WSEndpoint = runtime, daemonID, daemonWSEndpoint
-	appCfg.LogFilePath, appCfg.AgentStderr = cfg.LogFilePath, cfg.LogFileWriter
+	appCfg.LogFilePath = cfg.LogFilePath
 	appCfg.Database, appCfg.CacheDir, appCfg.DataDir = database, cacheDir, dataDir
 	appCfg.RelayEnabled, appCfg.RelayURL, appCfg.RelayToken = cfg.RelayEnabled, cfg.RelayURL, cfg.RelayToken
 	application, err := app.Bootstrap(appCfg)
@@ -152,14 +152,14 @@ func memoryDirsFor(dataDir string) (app.MemoryDirs, error) {
 }
 
 // nativeAgentConfig sets the Yishan agent's part of the app config: its home,
-// the managed pi home's auth.json, whose credentials the agent copies on its
-// first start, and where its credential key lives.
+// the auth.json of the pi that Yishan used to manage, whose credentials the
+// agent copies on its first start, and where its credential key lives.
 func nativeAgentConfig() (app.Config, error) {
 	agentHome, err := nativeagent.HomeDir()
 	if err != nil {
 		return app.Config{}, err
 	}
-	piAgentDir, err := pihome.ManagedPiAgentDir()
+	yishanHome, err := config.HomeDir()
 	if err != nil {
 		return app.Config{}, err
 	}
@@ -169,7 +169,7 @@ func nativeAgentConfig() (app.Config, error) {
 	}
 	return app.Config{
 		AgentHome:              agentHome,
-		AgentCredentialImport:  filepath.Join(piAgentDir, "auth.json"),
+		AgentCredentialImport:  filepath.Join(yishanHome, "pi", "agent", "auth.json"),
 		AgentModelNetwork:      true,
 		AgentCredentialKeyring: keyring,
 	}, nil

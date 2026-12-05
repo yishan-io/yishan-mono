@@ -67,7 +67,7 @@ func newCurationRunner(mem *fakeMemory, completer *fakeCompleter, cur *fakeCurat
 }
 
 func TestCurationTidiesAChangedScopeOnce(t *testing.T) {
-	mem := &fakeMemory{config: memory.Config{Enabled: true}, entries: map[memory.Scope][]entry.Entry{
+	mem := &fakeMemory{config: memory.Config{}, entries: map[memory.Scope][]entry.Entry{
 		memory.ScopeProject: {
 			{Slug: "squash", Type: entry.TypeDecision, Title: "Squash merge on main", Body: "Use squash merges."},
 			{Slug: "squash-2", Type: entry.TypeDecision, Title: "We squash merge PRs into main because history…",
@@ -119,7 +119,7 @@ func TestCurationDistillsArchivesAndReadsOldOutcomes(t *testing.T) {
 		}
 		archives = append(archives, path)
 	}
-	mem := &fakeMemory{config: memory.Config{Enabled: true}}
+	mem := &fakeMemory{config: memory.Config{}}
 	completer := &fakeCompleter{answer: `{"operations": []}`}
 	cur := &fakeCuration{scopes: []memory.CurationScope{projectScope}, archives: archives}
 	cur.outcomes = []memory.TaskOutcome{
@@ -145,18 +145,6 @@ func TestCurationDistillsArchivesAndReadsOldOutcomes(t *testing.T) {
 	}
 }
 
-func TestCurationOnlyPrunesWhileExtractionIsOff(t *testing.T) {
-	completer := &fakeCompleter{}
-	cur := &fakeCuration{scopes: []memory.CurationScope{projectScope}, latest: 3}
-	r, _ := newCurationRunner(&fakeMemory{}, completer, cur)
-	if err := r.run(t.Context(), Job{Source: SourceCurate}); err != nil {
-		t.Fatal(err)
-	}
-	if len(cur.pruned) != 1 || completer.calls() != 0 {
-		t.Fatalf("pruned %v, %d prompts", cur.pruned, completer.calls())
-	}
-}
-
 func TestArchiveTurnsCutAtLineEnds(t *testing.T) {
 	line := strings.Repeat("y", 99) + "\n"
 	turns := archiveTurns(strings.Repeat(line, 100))
@@ -179,7 +167,7 @@ func TestCurationThatHitsTheLimitLooksAgainNextRun(t *testing.T) {
 		ops = append(ops, fmt.Sprintf(`{"action": "update", "scope": "project", "slug": %q, "type": "decision",
 			"title": "Short", "body": "B."}`, slug))
 	}
-	mem := &fakeMemory{config: memory.Config{Enabled: true},
+	mem := &fakeMemory{config: memory.Config{},
 		entries: map[memory.Scope][]entry.Entry{memory.ScopeProject: entries}}
 	completer := &fakeCompleter{answer: `{"operations": [` + strings.Join(ops, ",") + `]}`}
 	cur := &fakeCuration{scopes: []memory.CurationScope{projectScope}, latest: 7}

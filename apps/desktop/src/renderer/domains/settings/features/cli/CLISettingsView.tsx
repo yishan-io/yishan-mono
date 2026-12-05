@@ -9,15 +9,13 @@ import { BiLogoGithub } from "react-icons/bi";
 import { LuRefreshCw } from "react-icons/lu";
 import { AgentCLISettingsCard } from "./AgentCLISettingsCard";
 import { DaemonCliInstallCard } from "./DaemonCliInstallCard";
-import { PiCliInstallCard } from "./PiCliInstallCard";
 import { useCliStatuses } from "./useCliStatuses";
 import { useCliToolInstall } from "./useCliToolInstall";
 
-/** Renders the CLI settings view: supported CLIs (Yishan, Pi, GitHub) and agents. */
+/** Renders the CLI settings view: the Yishan CLI, GitHub and the agent CLIs found on this machine. */
 export function CLISettingsView() {
   const { t } = useTranslation();
   const { statuses, isLoading, isRefreshing, hasLoadError, recheck } = useCliStatuses();
-  const pi = useCliToolInstall("pi");
   const yishan = useCliToolInstall("yishan");
   const findStatus = (toolId: string) => statuses.find((status) => status.toolId === toolId);
   const githubStatus = findStatus("github");
@@ -55,16 +53,6 @@ export function CLISettingsView() {
           </Button>
         }
       />
-      <Box sx={{ mt: 3 }}>
-        <PiCliInstallCard
-          status={findStatus("pi") ?? null}
-          isLoading={isLoading}
-          isInstalling={pi.isInstalling}
-          error={hasLoadError ? t("settings.cli.loadError") : pi.error}
-          onInstall={pi.install}
-        />
-      </Box>
-
       <Box sx={{ mt: 3 }}>
         <DaemonCliInstallCard
           status={findStatus("yishan") ?? null}

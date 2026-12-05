@@ -119,9 +119,9 @@ const (
 	HealthNotWorktree Health = "not-worktree"
 )
 
-// ContextLinkName is the symlink directory created inside each worktree that
-// points to the shared .my-context directory.
-const ContextLinkName = config.ContextDirName
+// ContextLinkName is the symlink created inside each worktree that points to
+// the project's shared context directory.
+func ContextLinkName() string { return config.ContextDirName() }
 
 // ErrNotFound is returned by store operations when the
 // persisted row does not exist.

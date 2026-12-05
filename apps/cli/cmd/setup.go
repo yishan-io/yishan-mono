@@ -7,17 +7,16 @@ import (
 	"github.com/spf13/cobra"
 
 	"yishan/apps/cli/cmd/output"
-	"yishan/apps/cli/internal/agent/pi/home"
 	setup "yishan/apps/cli/internal/agent/setup"
 )
 
 var setupCmd = &cobra.Command{
 	Use:   "setup",
 	Short: "Manage yishan integration with AI agents",
-	Long: `Install yishan integrations such as agent hooks, default Pi extensions,
-and shell wrappers for AI coding agents.
+	Long: `Install yishan integrations such as agent hooks and shell wrappers for AI
+coding agents.
 
-Without a subcommand, runs all setup tasks (hook, extension, Claude skills).`,
+Without a subcommand, runs all setup tasks (hook, Claude skills).`,
 	Example: `  yishan setup
   yishan setup hook
   yishan setup state`,
@@ -86,7 +85,7 @@ directory you created yourself with the same name is left untouched.`,
 var setupStateCmd = &cobra.Command{
 	Use:   "state",
 	Short: "Show installed yishan integrations",
-	Long:  `List all installed yishan integrations: Pi extensions, hooks, MCP, assets, and shell wrappers.`,
+	Long:  `List all installed yishan integrations: hooks, MCP, assets, and shell wrappers.`,
 	Example: `  yishan setup state
   yishan setup state --output json`,
 	RunE: func(_ *cobra.Command, _ []string) error {
@@ -103,11 +102,6 @@ func runSetupAll(_ *cobra.Command, _ []string) error {
 
 	setup.EnsureManagedAgentRuntime()
 
-	if err := home.EnsureDefaultPiExtensionSetup(); err != nil {
-		log.Warn().Err(err).Msg("setup: default pi extension setup failed")
-		allErrors = append(allErrors, "extension: "+err.Error())
-	}
-
 	if _, err := setup.EnsureClaudeSkills(); err != nil {
 		log.Warn().Err(err).Msg("setup: claude skill install failed")
 		allErrors = append(allErrors, "claude skills: "+err.Error())
@@ -123,17 +117,12 @@ func runSetupAll(_ *cobra.Command, _ []string) error {
 
 	return output.PrintAny(map[string]any{
 		"action":  "installed",
-		"message": "all setup tasks completed (hooks, extensions, claude skills)",
+		"message": "all setup tasks completed (hooks, claude skills)",
 	})
 }
 
 func renderSetupState(state *setup.InstalledState) output.RenderData {
 	rows := []map[string]any{
-		{
-			"resource":  "extension",
-			"installed": state.Extension.Installed,
-			"details":   formatExtensionDetails(state.Extension),
-		},
 		{
 			"resource":  "hooks",
 			"installed": state.Hooks.Configured,
@@ -156,13 +145,6 @@ func renderSetupState(state *setup.InstalledState) output.RenderData {
 		Columns: []string{"resource", "installed", "details"},
 		Rows:    rows,
 	}
-}
-
-func formatExtensionDetails(e setup.ExtensionState) string {
-	if !e.Installed {
-		return ""
-	}
-	return strings.Join(e.Extensions, ", ")
 }
 
 func formatMCPDetails(m setup.MCPState) string {

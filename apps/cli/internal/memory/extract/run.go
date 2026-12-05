@@ -13,14 +13,10 @@ import (
 )
 
 // run reads what job's source added since its mark, extracts from it chunk
-// by chunk and moves the mark past each chunk it finished. Nothing runs while
-// extraction is off, so turning it on later does not read the past.
+// by chunk and moves the mark past each chunk it finished.
 func (r *Runner) run(ctx context.Context, job Job) error {
 	if job.Source == SourceCurate {
 		return r.curate(ctx)
-	}
-	if !r.deps.Memory.Config().Enabled {
-		return nil
 	}
 	job = r.resolve(ctx, job)
 	mark, err := r.deps.Marks.Get(ctx, job.Source, job.Key)

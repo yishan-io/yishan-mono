@@ -7,6 +7,9 @@ import (
 	"time"
 
 	"github.com/MichaelKinsy/PiG/ai"
+	// Links the providers PiG keeps outside ai, such as Amazon Bedrock, so
+	// every model the agent lists can run.
+	_ "github.com/MichaelKinsy/PiG/ai/all"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/nativeagent/ext/codegraph"
@@ -14,6 +17,7 @@ import (
 	memorytool "yishan/apps/cli/internal/nativeagent/ext/memory"
 	"yishan/apps/cli/internal/nativeagent/ext/schedulejob"
 	"yishan/apps/cli/internal/nativeagent/ext/task"
+	"yishan/apps/cli/internal/nativeagent/ext/webfetch"
 	workspacetool "yishan/apps/cli/internal/nativeagent/ext/workspace"
 	"yishan/apps/cli/internal/nativeagent/history"
 	"yishan/apps/cli/internal/nativeagent/provider"
@@ -59,6 +63,10 @@ type Options struct {
 	// UserHome is where the user's ~/.agents/skills lives; empty uses the
 	// process's home directory.
 	UserHome string
+	// DefaultModel is the user's default model, which new sessions and
+	// completions without a model of their own use; nil leaves the choice to
+	// the agent settings.
+	DefaultModel func() session.ModelRef
 }
 
 // Agent is the Yishan agent in this process: the providers and model runtime
@@ -138,6 +146,7 @@ func (a *Agent) Open(ctx context.Context, opts session.OpenOptions) (*session.Se
 		ScopedExtensions: a.scopedExtensions,
 		StopGrace:        a.opts.StopGrace,
 		OnStop:           a.release,
+		DefaultModel:     a.opts.DefaultModel,
 	}
 	opened, err := session.Open(ctx, deps, opts)
 	if err != nil {
@@ -254,7 +263,7 @@ func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
 	if a.opts.Tools.CodeGraph != nil && a.opts.Tools.CodeGraph.Available() {
 		extensions = append(extensions, codegraph.Extension(a.opts.Tools.CodeGraph, sc.CWD))
 	}
-	extensions = append(extensions, lsp.Extension(a.opts.AgentDir, sc.CWD))
+	extensions = append(extensions, lsp.Extension(a.opts.AgentDir, sc.CWD), webfetch.Extension())
 	if a.opts.ScopedExtensions != nil {
 		extensions = append(extensions, a.opts.ScopedExtensions(sc)...)
 	}

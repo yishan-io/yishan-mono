@@ -6,7 +6,6 @@ import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
-import { SettingsToggleRow } from "@renderer/ui/settings/SettingsToggleRow";
 import type { MemoryConfigResult } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,14 +13,14 @@ import { useTranslation } from "react-i18next";
 import { memoryQueries } from "../../queries/memoryQueries";
 import { MemoryEntriesView } from "./MemoryEntriesView";
 
-type MemoryConfig = Pick<MemoryConfigResult, "enabled" | "model">;
+type MemoryConfig = Pick<MemoryConfigResult, "model">;
 
 export function MemorySettingsView() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const configQuery = memoryQueries.config(useQueryScope());
   const { data, error: loadError } = useQuery(configQuery);
-  const { error: modelsError } = useModels("ys");
+  const { error: modelsError } = useModels();
   const save = useMutation({
     networkMode: "always",
     scope: { id: "memory-config" },
@@ -35,22 +34,9 @@ export function MemorySettingsView() {
 
   return (
     <Stack spacing={2} data-testid="memory-settings-panel">
-      <Box>
-        <SettingsSectionHeader title={t("settings.memory.title")} description={t("settings.memory.description")} />
-        <SettingsCard>
-          <SettingsRows>
-            <SettingsToggleRow
-              title={t("settings.memory.summarizer.enabled.label")}
-              description={t("settings.memory.summarizer.enabled.description")}
-              checked={config?.enabled ?? false}
-              disabled={!config}
-              onChange={(enabled) => config && save.mutate({ ...config, enabled })}
-            />
-          </SettingsRows>
-        </SettingsCard>
-      </Box>
+      <SettingsSectionHeader title={t("settings.memory.title")} description={t("settings.memory.description")} />
 
-      {config?.enabled ? (
+      {config ? (
         <Box>
           <SettingsSectionHeader
             title={t("settings.memory.summarizer.title")}
@@ -63,10 +49,9 @@ export function MemorySettingsView() {
                 description={t("settings.memory.summarizer.model.description")}
                 control={
                   <ModelSelect
-                    agent="ys"
                     value={config.model}
                     emptyLabel={t("settings.memory.summarizer.model.defaultOption")}
-                    onChange={(model) => save.mutate({ ...config, model })}
+                    onChange={(model) => save.mutate({ model })}
                   />
                 }
               />

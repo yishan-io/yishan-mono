@@ -16,7 +16,9 @@ import (
 	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/nativeagent"
 	"yishan/apps/cli/internal/nativeagent/credential"
+	"yishan/apps/cli/internal/nativeagent/defaultmodel"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
+	"yishan/apps/cli/internal/nativeagent/session"
 	credentialstore "yishan/apps/cli/internal/nativeagent/store"
 	"yishan/apps/cli/internal/platform/config"
 )
@@ -50,7 +52,7 @@ func newNativeAgent(
 	if svc.Projects != nil && svc.Workspaces != nil {
 		tools.Workspaces = agentWorkspaces{projects: svc.Projects, workspaces: svc.Workspaces, events: in.Events}
 	}
-	agent, err := composeNativeAgent(context.Background(), cfg, st.AgentCredentials, tools)
+	agent, err := composeNativeAgent(context.Background(), cfg, st.AgentCredentials, tools, defaultModelOf(st))
 	if err != nil {
 		log.Warn().Err(err).Msg("Yishan agent is unavailable")
 		return nil, nil, err
@@ -151,9 +153,21 @@ func (n runNotifier) RunChanged(change nativeagentsvc.RunChange) {
 	}
 }
 
+// defaultModelOf reads the user's default model from the preferences, at
+// each use, so a change applies to the next session.
+func defaultModelOf(st stores) func() session.ModelRef {
+	if st.Preferences == nil { // a nil store must not become a non-nil interface
+		return nil
+	}
+	return func() session.ModelRef {
+		model := defaultmodel.Load(context.Background(), st.Preferences)
+		return session.ModelRef{Provider: model.Provider, ID: model.ModelID}
+	}
+}
+
 func composeNativeAgent(
 	ctx context.Context, cfg Config, stored *credentialstore.Credentials,
-	tools nativeagent.Tools,
+	tools nativeagent.Tools, defaultModel func() session.ModelRef,
 ) (*nativeagent.Agent, error) {
 	backend, err := sealedCredentialBackend(ctx, cfg, stored)
 	if err != nil {
@@ -176,6 +190,7 @@ func composeNativeAgent(
 		AllowModelNetwork: cfg.AgentModelNetwork,
 		DeviceID:          cfg.NodeID,
 		Tools:             tools,
+		DefaultModel:      defaultModel,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create agent host: %w", err)

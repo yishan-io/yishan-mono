@@ -1,5 +1,5 @@
 import { Box, Stack, Typography } from "@mui/material";
-import type { ContextFile, Task } from "@shared/contracts/generated/daemon";
+import type { Task } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { DescriptionMarkdown } from "./DescriptionMarkdown";
 import { DetailsSidebar } from "./DetailsSidebar";
@@ -9,14 +9,13 @@ type Props = {
   task: Task;
   /** "stacked" fits a narrow pane whose header already holds status and priority. */
   layout: TaskDetailsLayout;
-  onContextFileOpen?: (fileName: ContextFile["name"]) => void;
 };
 
 /** How task content and metadata share the pane. */
 export type TaskDetailsLayout = "side-by-side" | "stacked";
 
 /** A Local Task's content and editable metadata. */
-export function TaskDetails({ task, layout, onContextFileOpen }: Props) {
+export function TaskDetails({ task, layout }: Props) {
   const { t } = useTranslation();
   const isStacked = layout === "stacked";
 
@@ -40,7 +39,7 @@ export function TaskDetails({ task, layout, onContextFileOpen }: Props) {
           {isStacked ? <TagsField task={task} /> : null}
           <DescriptionMarkdown content={task.description || t("localTask.states.noDescription")} />
         </Stack>
-        <DetailsSidebar task={task} layout={layout} onContextFileOpen={onContextFileOpen} />
+        <DetailsSidebar task={task} layout={layout} />
       </Box>
     </Box>
   );

@@ -1,7 +1,6 @@
 import { type Draft, castDraft, current, isDraft } from "immer";
-import { collectSubagentRuns, listRunningSubagents } from "../chat/subagentRuns";
+import { listRunningSubagents } from "../chat/subagentRuns";
 import { buildTranscriptRows } from "../chat/transcript/rows";
-import { refreshSubagentSnapshotActivity } from "../chat/transcript/subagentSnapshots";
 import { trimSessionMessages } from "../chat/trim";
 import { isAgentSessionBusy } from "../chat/types";
 import { toSubagentRuns } from "../chat/ysSubagentRuns";
@@ -22,15 +21,11 @@ export function refreshSessionTranscript(session: Draft<AgentChatSessionData>): 
     }
   }
 
-  const endedAtMs = snapshot.subagentSessionEndedAtMs;
-  const subagentRuns = keepIfEqual(snapshot.subagentRuns, {
-    ...collectSubagentRuns(messages, endedAtMs),
-    ...toSubagentRuns(snapshot.ysSubagentRuns),
-  });
+  const subagentRuns = keepIfEqual(snapshot.subagentRuns, toSubagentRuns(snapshot.ysSubagentRuns));
   session.subagentRuns = castDraft(subagentRuns);
   session.runningSubagents = keepIfEqual(
     snapshot.runningSubagents,
-    listRunningSubagents(messages, subagentRuns, { isBusy: isAgentSessionBusy(state), endedAtMs }),
+    listRunningSubagents(messages, subagentRuns, { isBusy: isAgentSessionBusy(state) }),
   );
   session.rows = castDraft(
     buildTranscriptRows({
@@ -41,9 +36,6 @@ export function refreshSessionTranscript(session: Draft<AgentChatSessionData>): 
       subagentRuns,
       previousRows: snapshot.rows,
     }),
-  );
-  session.subagentSnapshots = castDraft(
-    refreshSubagentSnapshotActivity(snapshot.subagentSnapshots, { ...snapshot, subagentRuns }),
   );
 }
 

@@ -110,22 +110,6 @@ describe("aggregate byte budget enforcement", () => {
   );
 });
 
-function makeCompletedChildLifecycle(childSessionId: string, input: number): AgentMessage {
-  return {
-    id: `completed-${childSessionId}`,
-    role: "custom",
-    customType: "pi-subagent-child",
-    content: "",
-    details: {
-      event: "completed",
-      agentId: "agent",
-      agentName: "Agent",
-      childSessionId,
-      usage: { input, output: 0, cacheRead: 0, cacheWrite: 0, cost: input / 100 },
-    },
-  };
-}
-
 function makeBilledAssistant(id: string, input: number, totalTokens = input): AgentMessage {
   return {
     ...makeMessage(id),
@@ -134,44 +118,35 @@ function makeBilledAssistant(id: string, input: number, totalTokens = input): Ag
 }
 
 describe("usage ledger retention", () => {
-  it("retains count-evicted parent and child usage without using totalTokens", () => {
+  it("retains count-evicted usage without using totalTokens", () => {
     const tabId = "tab-ledger-count";
     agentChatStore.getState().initSession(tabId, "session-ledger-count");
     agentChatStore
       .getState()
       .replaceMessages(tabId, [
         makeBilledAssistant("evicted-parent", 3, 999),
-        makeCompletedChildLifecycle("evicted-child", 5),
         ...Array.from({ length: 1000 }, (_, index) => makeMessage(`new-${index}`)),
       ]);
 
     const session = agentChatStore.getState().sessionsByTabId[tabId];
     expect(session?.messages.some((message) => message.id === "evicted-parent")).toBe(false);
-    expect(session?.messages.some((message) => message.id === "completed-evicted-child")).toBe(false);
     expect(session?.usageLedger).toMatchObject({
       fallbackParentTotal: { input: 3, cost: 0.03 },
-      childUsageBySessionId: { "evicted-child": { input: 5, cost: 0.05 } },
     });
   });
 
-  it("retains byte-evicted lifecycle usage and does not double bill duplicate history", { timeout: 60_000 }, () => {
+  it("retains byte-evicted usage and does not double bill duplicate history", { timeout: 60_000 }, () => {
     const tabId = "tab-ledger-bytes";
     agentChatStore.getState().initSession(tabId, "session-ledger-bytes");
     const largeMessages = Array.from({ length: 42 }, (_, index) => makeMessage(`large-${index}`, 200 * 1024));
-    const history = [
-      makeBilledAssistant("evicted-parent", 3),
-      makeCompletedChildLifecycle("evicted-child", 5),
-      ...largeMessages,
-    ];
+    const history = [makeBilledAssistant("evicted-parent", 3), ...largeMessages];
 
     agentChatStore.getState().replaceMessages(tabId, history);
     agentChatStore.getState().replaceMessages(tabId, history);
 
     const session = agentChatStore.getState().sessionsByTabId[tabId];
-    expect(session?.messages.some((message) => message.id === "completed-evicted-child")).toBe(false);
     expect(session?.usageLedger).toMatchObject({
       fallbackParentTotal: { input: 3, cost: 0.03 },
-      childUsageBySessionId: { "evicted-child": { input: 5, cost: 0.05 } },
     });
   });
 
@@ -296,7 +271,7 @@ describe("usage ledger retention", () => {
     });
   });
 
-  it("bills each finalized assistant once and upserts duplicate child lifecycle delivery", () => {
+  it("bills each finalized assistant once", () => {
     const tabId = "tab-ledger-live";
     agentChatStore.getState().initSession(tabId, "session-ledger-live");
     agentChatStore.getState().replaceMessages(tabId, []);
@@ -309,12 +284,9 @@ describe("usage ledger retention", () => {
     agentChatStore.getState().finalizeStreamingMessage(tabId);
     agentChatStore.getState().updateStreamingMessage(tabId, finalized);
     agentChatStore.getState().finalizeStreamingMessage(tabId);
-    agentChatStore.getState().appendMessage(tabId, makeCompletedChildLifecycle("child-live", 5));
-    agentChatStore.getState().appendMessage(tabId, makeCompletedChildLifecycle("child-live", 8));
 
     expect(agentChatStore.getState().sessionsByTabId[tabId]?.usageLedger).toMatchObject({
       parentPostBaselineDeltas: { "finalized-parent": { input: 3, cost: 0.03 } },
-      childUsageBySessionId: { "child-live": { input: 8, cost: 0.08 } },
     });
   });
 });

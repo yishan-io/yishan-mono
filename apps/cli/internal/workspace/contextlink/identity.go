@@ -62,7 +62,7 @@ func contextIdentityFromLink(basePath string, worktreePath string) (string, bool
 	if worktreePath == "" {
 		return "", false
 	}
-	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName)
+	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName())
 	linkInfo, err := os.Lstat(linkPath)
 	if err != nil || linkInfo.Mode()&os.ModeSymlink == 0 {
 		return "", false

@@ -1,4 +1,4 @@
-import { Box, Button, IconButton, Tooltip, Typography } from "@mui/material";
+import { Box, Button, Dialog, IconButton, Tooltip, Typography } from "@mui/material";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { SplitPaneLayout } from "@renderer/ui/common/SplitPaneLayout";
 import type { Job } from "@shared/contracts/generated/daemon";
@@ -48,8 +48,8 @@ export function JobDetail({ job, onBack }: Props) {
     handleRunNow,
   } = useJobDetail({ job, onBack });
 
-  useDialogRegistration(isDeleteOpen);
   const selectedRun = useScheduledJobRunsQuery(job.id).data?.find((run) => run.id === selectedRunId) ?? null;
+  useDialogRegistration(isDeleteOpen || selectedRun !== null);
 
   const primaryAction = job.status === "active" ? "pause" : job.status === "paused" ? "resume" : null;
 
@@ -144,13 +144,18 @@ export function JobDetail({ job, onBack }: Props) {
             </Box>
           }
         >
-          {selectedRun ? (
-            <RunDetail job={job} run={selectedRun} onClose={() => setSelectedRunId(null)} />
-          ) : (
-            <JobFields job={job} />
-          )}
+          <JobFields job={job} />
         </SplitPaneLayout>
       </Box>
+
+      <Dialog
+        open={selectedRun !== null}
+        onClose={() => setSelectedRunId(null)}
+        maxWidth={false}
+        slotProps={{ paper: { sx: { width: 760, maxWidth: "calc(100% - 64px)", height: "80vh" } } }}
+      >
+        {selectedRun ? <RunDetail job={job} run={selectedRun} onClose={() => setSelectedRunId(null)} /> : null}
+      </Dialog>
 
       <JobDialog job={job} open={isEditOpen} onClose={() => setIsEditOpen(false)} />
 

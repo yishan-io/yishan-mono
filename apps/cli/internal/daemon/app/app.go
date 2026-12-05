@@ -7,7 +7,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"io"
 	"net/http"
 
 	"yishan/apps/cli/internal/account"
@@ -25,9 +24,6 @@ type Config struct {
 	Session     *account.Session
 	NodeID      string
 	LogFilePath string
-	// AgentStderr captures managed agent process stderr. It follows the active
-	// daemon log writer when account-scoped logging is enabled.
-	AgentStderr io.Writer
 	// WSEndpoint is the loopback endpoint injected into managed children.
 	WSEndpoint string
 	// Database is the local database. The app closes it on Close.
@@ -47,7 +43,7 @@ type Config struct {
 	// AgentHome is the Yishan agent's home (~/.yishan/agent). Empty leaves the
 	// agent off, so compositions that do not set it touch no agent files.
 	AgentHome string
-	// AgentCredentialImport is the managed pi home's auth.json, whose API keys
+	// AgentCredentialImport is the auth.json of the pi Yishan used to manage, whose API keys
 	// and sign-ins the agent copies, read-only, while it has no credentials of
 	// its own (its first start). Empty imports nothing.
 	AgentCredentialImport string

@@ -34,6 +34,7 @@ func registerMethods(
 	svc.Memory.Register(router)
 	svc.MemoryExtraction.Register(router)
 	svc.Preferences.Register(router)
+	svc.DefaultModel.Register(router)
 	session.Register(router)
 	relay.Register(router, relayStatus)
 	svc.Terminals.Register(router)
@@ -41,7 +42,6 @@ func registerMethods(
 	svc.LocalTasks.Register(router)
 	svc.Analytics.Register(router)
 	svc.Jobs.Register(router)
-	svc.Agents.Register(router)
-	svc.PiAuth.Register(router)
+	svc.Skills.Register(router)
 	svc.nativeAgentRPC().Register(router)
 }

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -102,45 +101,6 @@ func TestAppendNote_ConcurrentWritersLoseNoContent(t *testing.T) {
 	assertAppendedNotes(t, directory, writers)
 }
 
-func TestAppendNote_CrossProcessWritersLoseNoContent(t *testing.T) {
-	directory := filepath.Join(t.TempDir(), "task-1")
-	const writers = 8
-	commands := make([]*exec.Cmd, 0, writers)
-	for index := 0; index < writers; index++ {
-		command := exec.Command(os.Args[0], "-test.run=TestDocumentAppendProcessHelper", "-test.v=false")
-		command.Env = append(os.Environ(),
-			"YISHAN_DOCUMENT_HELPER_DIR="+directory,
-			fmt.Sprintf("YISHAN_DOCUMENT_HELPER_NOTE=process-%02d", index),
-		)
-		commands = append(commands, command)
-	}
-	for _, command := range commands {
-		if err := command.Start(); err != nil {
-			t.Fatalf("start helper process: %v", err)
-		}
-	}
-	for _, command := range commands {
-		if err := command.Wait(); err != nil {
-			t.Fatalf("helper process: %v", err)
-		}
-	}
-	assertAppendedNotes(t, directory, writers)
-}
-
-// TestDocumentAppendProcessHelper is the child process used by the
-// cross-process append test; it is skipped unless the test binary was
-// re-executed with the helper environment.
-func TestDocumentAppendProcessHelper(t *testing.T) {
-	directory := os.Getenv("YISHAN_DOCUMENT_HELPER_DIR")
-	if directory == "" {
-		t.Skip("helper process only")
-	}
-	note := os.Getenv("YISHAN_DOCUMENT_HELPER_NOTE")
-	if err := AppendNote(directory, note+"\n"); err != nil {
-		t.Fatalf("AppendNote: %v", err)
-	}
-}
-
 func TestReadDocument_RejectsSymlinkedDocument(t *testing.T) {
 	directory := t.TempDir()
 	target := filepath.Join(t.TempDir(), "outside.md")
@@ -233,7 +193,7 @@ func assertNoTemporaryDocuments(t *testing.T, directory string) {
 		t.Fatalf("read context directory: %v", err)
 	}
 	for _, entry := range entries {
-		if strings.HasPrefix(entry.Name(), ".local-task-document-") && entry.Name() != contextLockFileName {
+		if strings.HasPrefix(entry.Name(), ".local-task-document-") {
 			t.Fatalf("temporary document left behind: %s", entry.Name())
 		}
 	}

@@ -37,14 +37,13 @@ function seedEmptySession(): void {
   agentChatStore.getState().setSessionState("tab-1", "idle");
 }
 
-function renderChat(sessionView: "full" | "subagent-detail" = "full") {
+function renderChat(view: "full" | "scheduled" = "full") {
   agentSessionStore.getState().add({
     id: "tab-1",
     workspaceId: "workspace-1",
     cwd: "/tmp/project",
     title: "Agent Chat",
-    view: sessionView === "full" ? "full" : "subagent",
-    agent: "pi",
+    view,
     status: "live",
     fresh: true,
   });
@@ -97,7 +96,7 @@ describe("AgentChatView content width", () => {
   });
 
   it.each(["fixed", "full"] as const)(
-    "keeps pending UI, turn errors, and the subagent footer in the %s content column",
+    "keeps pending UI, turn errors, and the read-only footer in the %s content column",
     (width) => {
       seedPreference(chatPreference, { width });
       seedEmptySession();
@@ -119,10 +118,10 @@ describe("AgentChatView content width", () => {
       unmount();
       agentChatStore.getState().removeSession("tab-1");
       seedEmptySession();
-      renderChat("subagent-detail");
+      renderChat("scheduled");
 
-      const subagentContentColumn = screen.getByTestId("agent-chat-content-column");
-      expect(within(subagentContentColumn).getByText("agentChat.session.model")).toBeTruthy();
+      const scheduledContentColumn = screen.getByTestId("agent-chat-content-column");
+      expect(within(scheduledContentColumn).getByText("agentChat.session.model")).toBeTruthy();
     },
   );
 

@@ -18,7 +18,6 @@ vi.mock("@renderer/transport/daemon", () =>
 );
 
 vi.mock("./AgentCLISettingsCard", () => ({ AgentCLISettingsCard: () => null }));
-vi.mock("./PiCliInstallCard", () => ({ PiCliInstallCard: () => null }));
 
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => undefined },

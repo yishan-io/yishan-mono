@@ -53,7 +53,7 @@ func TestRegisterConfigRPC_PreservesFullResponse(t *testing.T) {
 	if err := json.Unmarshal(wire, &fields); err != nil {
 		t.Fatal(err)
 	}
-	if len(fields) != 2 || fields["enabled"] != false || fields["model"] != "before" {
+	if len(fields) != 1 || fields["model"] != "before" {
 		t.Fatalf("configuration wire fields = %#v", fields)
 	}
 }
@@ -65,11 +65,11 @@ func TestRegisterConfigRPC_PersistsToPreferencesAndLoadsBack(t *testing.T) {
 	}
 	mem, router := newMemoryConfigRouter(t, store)
 	response, err := router.Call(context.Background(), nil, rpc.MethodMemoryUpdateConfig,
-		json.RawMessage(`{"enabled":true,"model":"after"}`))
+		json.RawMessage(`{"model":"after"}`))
 	if err != nil || response != (rpc.OKResult{OK: true}) {
 		t.Fatalf("update response = %#v, %v", response, err)
 	}
-	want := Config{Enabled: true, Model: "after"}
+	want := Config{Model: "after"}
 	if cfg := mem.Config(); cfg != want {
 		t.Fatalf("updated configuration = %+v", cfg)
 	}
@@ -84,7 +84,7 @@ func TestRegisterConfigRPC_PersistenceFailureDoesNotChangeRuntime(t *testing.T) 
 	_ = database.Close()
 	before := mem.Config()
 	_, err := router.Call(context.Background(), nil, rpc.MethodMemoryUpdateConfig,
-		json.RawMessage(`{"enabled":true,"model":"after"}`))
+		json.RawMessage(`{"model":"after"}`))
 	if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeServerError {
 		t.Fatalf("persistence failure = %v", err)
 	}
@@ -101,7 +101,7 @@ func TestRegisterConfigRPC_MissingServiceReportsUnavailable(t *testing.T) {
 		params json.RawMessage
 	}{
 		{rpc.MethodMemoryGetConfig, nil},
-		{rpc.MethodMemoryUpdateConfig, json.RawMessage(`{"enabled":true,"model":"test"}`)},
+		{rpc.MethodMemoryUpdateConfig, json.RawMessage(`{"model":"test"}`)},
 		{rpc.MethodMemoryList, json.RawMessage(`{"scope":"user"}`)},
 		{rpc.MethodMemorySave, json.RawMessage(`{"scope":"user","type":"decision","title":"t","body":"b"}`)},
 		{rpc.MethodMemorySearch, json.RawMessage(`{"query":"x"}`)},

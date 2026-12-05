@@ -426,7 +426,7 @@ func fileEntryForRelativePath(root string, relPath string) (Entry, error) {
 	var info os.FileInfo
 	var isDir bool
 	var err error
-	if cleanRelPath == ContextLinkName {
+	if cleanRelPath == ContextLinkName() {
 		info, isDir, err = contextPathFileInfo(fullPath)
 	} else {
 		info, err = os.Lstat(fullPath)

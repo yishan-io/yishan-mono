@@ -8,31 +8,22 @@ import type { SlashCommand } from "./composer/composerText";
 
 const LEADING_COMMAND_REGEX = /^\/([a-zA-Z][\w-]*)(?=\s|$)([\s\S]*)$/;
 
-/**
- * A chat's slash commands: for a pi chat the installed skills and agents, for a
- * Yishan agent chat the skills its folder loads and its subagent commands.
- */
+/** A chat's slash commands: the skills its folder loads and the subagent commands. */
 export function useSlashCommands(sessionId: string): SlashCommand[] {
   const scope = useQueryScope();
-  const isYs = agentSessionStore((state) => state.sessions[sessionId]?.agent === "ys");
   const cwd = agentSessionStore((state) => state.sessions[sessionId]?.cwd ?? "");
-  const { data: piSkills } = useQuery({ ...customizeQueries.skills(scope), enabled: !isYs });
-  const { data: agents } = useQuery({ ...customizeQueries.agents(scope), enabled: !isYs });
-  const { data: ysSkills } = useQuery({ ...customizeQueries.sessionSkills(scope, cwd), enabled: isYs && cwd !== "" });
+  const { data: skills } = useQuery({ ...customizeQueries.sessionSkills(scope, cwd), enabled: cwd !== "" });
 
   const { t } = useTranslation();
   return useMemo(
-    () =>
-      isYs
-        ? [
-            ...toCommands("agent", [
-              { name: "agent", description: t("agentChat.subagentCommands.agent") },
-              { name: "agents", description: t("agentChat.subagentCommands.agents") },
-            ]),
-            ...toCommands("skill", ysSkills),
-          ]
-        : [...toCommands("skill", piSkills), ...toCommands("agent", agents)],
-    [isYs, ysSkills, piSkills, agents, t],
+    () => [
+      ...toCommands("agent", [
+        { name: "agent", description: t("agentChat.subagentCommands.agent") },
+        { name: "agents", description: t("agentChat.subagentCommands.agents") },
+      ]),
+      ...toCommands("skill", skills),
+    ],
+    [skills, t],
   );
 }
 

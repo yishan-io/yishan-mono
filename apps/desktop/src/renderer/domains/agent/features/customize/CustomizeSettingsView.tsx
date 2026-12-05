@@ -3,7 +3,6 @@ import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHead
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentsSettingsView } from "./AgentsSettingsView";
-import { ExtensionsSettingsView } from "./ExtensionsSettingsView";
 import { SkillsSettingsView } from "./SkillsSettingsView";
 import type { CustomizeFocusItemId } from "./customizeFocus";
 
@@ -12,16 +11,16 @@ type CustomizeSettingsViewProps = {
 };
 
 /**
- * Renders the Customize settings tab: a segmented sub-nav over Extensions,
- * Skills, and Agents panels. The active panel can be deep-linked via the
- * focus query param (e.g. ?tab=customize&focus=extensions).
+ * Renders the Customize settings tab: a segmented sub-nav over the Skills and
+ * Agents panels. The active panel can be deep-linked via the focus query param
+ * (e.g. ?tab=customize&focus=skills).
  */
 export function CustomizeSettingsView({ focus }: CustomizeSettingsViewProps) {
   const { t } = useTranslation();
-  const [panel, setPanel] = useState<CustomizeFocusItemId>(focus ?? "extensions");
+  const [panel, setPanel] = useState<CustomizeFocusItemId>(focus ?? "skills");
 
   useEffect(() => {
-    setPanel(focus ?? "extensions");
+    setPanel(focus ?? "skills");
   }, [focus]);
 
   return (
@@ -36,11 +35,9 @@ export function CustomizeSettingsView({ focus }: CustomizeSettingsViewProps) {
         scrollButtons="auto"
         sx={{ mb: 2 }}
       >
-        <Tab value="extensions" label={t("settings.customize.panels.extensions")} />
         <Tab value="skills" label={t("settings.customize.panels.skills")} />
         <Tab value="agents" label={t("settings.customize.panels.agents")} />
       </Tabs>
-      {panel === "extensions" ? <ExtensionsSettingsView /> : null}
       {panel === "skills" ? <SkillsSettingsView /> : null}
       {panel === "agents" ? <AgentsSettingsView /> : null}
     </Box>
