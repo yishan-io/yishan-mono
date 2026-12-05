@@ -1,4 +1,4 @@
-package daemonctl
+package upgrade
 
 import (
 	"os"
@@ -33,9 +33,22 @@ func assertMissing(t *testing.T, path string) {
 	}
 }
 
+// migrateHomeLayout plans and applies the layout step on its own.
+func migrateHomeLayout(home string) (bool, error) {
+	moves, err := planLayout(home)
+	if err != nil {
+		return false, err
+	}
+	report := &Report{}
+	if err := applyLayout(home, moves, report); err != nil {
+		return false, err
+	}
+	return len(report.Done) > 0, nil
+}
+
 func TestMigrateHomeLayoutFromLegacyProfile(t *testing.T) {
 	home := t.TempDir()
-	legacy := LegacyProfileDir(home)
+	legacy := legacyProfileDir(home)
 	account := filepath.Join(legacy, "accounts", "u1")
 	writeLegacyFile(t, filepath.Join(legacy, "credential.yaml"), "user_id: u1\n")
 	writeLegacyFile(t, filepath.Join(legacy, "daemon.id"), "node-1")
@@ -49,7 +62,7 @@ func TestMigrateHomeLayoutFromLegacyProfile(t *testing.T) {
 	writeLegacyFile(t, filepath.Join(account, "memory", "memory.db"), "index")
 	writeLegacyFile(t, filepath.Join(account, "task-templates.json"), "templates")
 
-	moved, err := MigrateHomeLayout(home)
+	moved, err := migrateHomeLayout(home)
 	if err != nil || !moved {
 		t.Fatalf("MigrateHomeLayout = %v, %v; want true, nil", moved, err)
 	}
@@ -80,7 +93,7 @@ func TestMigrateHomeLayoutFromAccountsAtHomeRoot(t *testing.T) {
 	writeLegacyFile(t, filepath.Join(home, "accounts", "u1", "yishan.db"), "db")
 	writeLegacyFile(t, filepath.Join(home, "accounts", "u1", "browser-history.jsonl"), "history")
 
-	if _, err := MigrateHomeLayout(home); err != nil {
+	if _, err := migrateHomeLayout(home); err != nil {
 		t.Fatal(err)
 	}
 	if got := readLegacyFile(t, filepath.Join(home, "data", "yishan.db")); got != "db" {
@@ -100,13 +113,13 @@ func TestMigrateHomeLayoutMovesRootDataWithoutAccount(t *testing.T) {
 	writeLegacyFile(t, filepath.Join(home, "yishan.db"), "db")
 	writeLegacyFile(t, filepath.Join(home, "memory", "PERSONA.md"), "0.27 memory")
 
-	if _, err := MigrateHomeLayout(home); err != nil {
+	if _, err := migrateHomeLayout(home); err != nil {
 		t.Fatal(err)
 	}
 	if got := readLegacyFile(t, filepath.Join(home, "data", "yishan.db")); got != "db" {
 		t.Fatalf("data/yishan.db = %q", got)
 	}
-	// The 0.27 memory directory is the memory service's to migrate.
+	// The 0.27 memory directory is converted into entries, not moved.
 	if got := readLegacyFile(t, filepath.Join(home, "memory", "PERSONA.md")); got != "0.27 memory" {
 		t.Fatalf("memory/PERSONA.md = %q, want it left in place", got)
 	}
@@ -118,7 +131,7 @@ func TestMigrateHomeLayoutKeepsLeftoversInAccountDir(t *testing.T) {
 	writeLegacyFile(t, filepath.Join(account, "yishan.db"), "db")
 	writeLegacyFile(t, filepath.Join(account, "yishan-before-repair.db"), "backup")
 
-	if _, err := MigrateHomeLayout(home); err != nil {
+	if _, err := migrateHomeLayout(home); err != nil {
 		t.Fatal(err)
 	}
 	if got := readLegacyFile(t, filepath.Join(account, "yishan-before-repair.db")); got != "backup" {
@@ -133,7 +146,7 @@ func TestMigrateHomeLayoutNeverSplitsDatabaseFiles(t *testing.T) {
 	writeLegacyFile(t, filepath.Join(account, "yishan.db-wal"), "old wal")
 	writeLegacyFile(t, filepath.Join(home, "data", "yishan.db"), "current db")
 
-	if _, err := MigrateHomeLayout(home); err != nil {
+	if _, err := migrateHomeLayout(home); err != nil {
 		t.Fatal(err)
 	}
 	assertMissing(t, filepath.Join(home, "data", "yishan.db-wal"))
@@ -147,7 +160,7 @@ func TestMigrateHomeLayoutRefusesSeveralAccounts(t *testing.T) {
 	writeLegacyFile(t, filepath.Join(home, "accounts", "u1", "yishan.db"), "one")
 	writeLegacyFile(t, filepath.Join(home, "accounts", "u2", "yishan.db"), "two")
 
-	_, err := MigrateHomeLayout(home)
+	_, err := migrateHomeLayout(home)
 	if err == nil || !strings.Contains(err.Error(), "2 accounts") {
 		t.Fatalf("MigrateHomeLayout error = %v, want the accounts named", err)
 	}
@@ -156,12 +169,12 @@ func TestMigrateHomeLayoutRefusesSeveralAccounts(t *testing.T) {
 
 func TestMigrateHomeLayoutKeepsExistingTargets(t *testing.T) {
 	home := t.TempDir()
-	legacy := LegacyProfileDir(home)
+	legacy := legacyProfileDir(home)
 	writeLegacyFile(t, filepath.Join(legacy, "credential.yaml"), "legacy")
 	writeLegacyFile(t, filepath.Join(legacy, "daemon.id"), "legacy-id")
 	writeLegacyFile(t, filepath.Join(home, "cloud", "credential.yaml"), "current")
 
-	if _, err := MigrateHomeLayout(home); err != nil {
+	if _, err := migrateHomeLayout(home); err != nil {
 		t.Fatal(err)
 	}
 	if got := readLegacyFile(t, filepath.Join(home, "cloud", "credential.yaml")); got != "current" {
@@ -180,7 +193,7 @@ func TestMigrateHomeLayoutOnCurrentLayout(t *testing.T) {
 	writeLegacyFile(t, filepath.Join(home, "data", "yishan.db"), "db")
 	writeLegacyFile(t, filepath.Join(home, "cloud", "credential.yaml"), "token")
 
-	moved, err := MigrateHomeLayout(home)
+	moved, err := migrateHomeLayout(home)
 	if err != nil || moved {
 		t.Fatalf("MigrateHomeLayout = %v, %v; want false, nil", moved, err)
 	}

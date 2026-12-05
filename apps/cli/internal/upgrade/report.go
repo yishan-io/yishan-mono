@@ -1,0 +1,70 @@
+package upgrade
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/rs/zerolog/log"
+)
+
+// Status says what Run did to a home.
+type Status string
+
+const (
+	// StatusUpToDate is a home that has the current layout.
+	StatusUpToDate Status = "up-to-date"
+	// StatusFresh is a home without older data: only the marker was written.
+	StatusFresh Status = "fresh"
+	// StatusUpgraded is a home whose older data was backed up and converted.
+	StatusUpgraded Status = "upgraded"
+)
+
+// Report is what an upgrade did.
+type Report struct {
+	Home   string
+	Status Status
+	// Backup is the backup directory, for an upgraded home.
+	Backup   string
+	Done     []string
+	Warnings []string
+	// Err is the error that stopped the upgrade, if any.
+	Err error
+}
+
+func (r *Report) done(format string, args ...any) {
+	line := fmt.Sprintf(format, args...)
+	r.Done = append(r.Done, line)
+	log.Info().Msg("upgrade: " + line)
+}
+
+func (r *Report) warn(format string, args ...any) {
+	line := fmt.Sprintf(format, args...)
+	r.Warnings = append(r.Warnings, line)
+	log.Warn().Msg("upgrade: " + line)
+}
+
+// Markdown renders the report for the backup directory.
+func (r Report) Markdown() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "# Yishan home upgrade\n\nHome: %s\n\nBackup: %s\n\n", r.Home, r.Backup)
+	if r.Err != nil {
+		fmt.Fprintf(&b, "**Failed:** %v\n\nThe home marker was not written: the next start tries again. "+
+			"`yishan upgrade restore %s` puts the backed-up files back.\n\n", r.Err, r.Backup)
+	} else {
+		b.WriteString("Result: upgraded.\n\n")
+	}
+	writeList(&b, "Warnings", r.Warnings)
+	writeList(&b, "Done", r.Done)
+	return b.String()
+}
+
+func writeList(b *strings.Builder, title string, lines []string) {
+	if len(lines) == 0 {
+		return
+	}
+	fmt.Fprintf(b, "## %s\n\n", title)
+	for _, line := range lines {
+		fmt.Fprintf(b, "- %s\n", line)
+	}
+	b.WriteString("\n")
+}
