@@ -6,6 +6,7 @@ import { type CliCommandResult, type CliCommandRunner, runCli } from "./cli";
 import { DevDaemon } from "./devProcess";
 import { type DaemonInfo, fetchInfo, waitUntilHealthy } from "./health";
 import { readStopDaemonOnQuit, writeStopDaemonOnQuit } from "./settings";
+import { type HomeMarker, type UpgradeHooks, readHomeMarker, upgradeTimeoutMs } from "./upgrade";
 
 /** Health checks before starting: is a daemon already running? */
 const precheckRetryCount = 1;
@@ -20,13 +21,15 @@ type Options = {
   fetch?: typeof fetch;
   devProcess?: DevDaemon;
   preferCli?: boolean;
+  upgrade?: UpgradeHooks;
+  readMarker?: () => Promise<HomeMarker | null>;
 };
 
-function formatFailure(action: "start" | "stop", result: CliCommandResult) {
+function formatFailure(action: string, result: CliCommandResult) {
   const details = [result.stderr, result.stdout].join("\n").trim();
   return details
-    ? `Failed to ${action} daemon: ${details}`
-    : `Failed to ${action} daemon: CLI command exited with code ${result.exitCode}`;
+    ? `Failed to ${action}: ${details}`
+    : `Failed to ${action}: CLI command exited with code ${result.exitCode}`;
 }
 
 /**
@@ -39,6 +42,8 @@ export class Daemon {
   private readonly fetchFn: typeof fetch;
   private readonly devProcess: DevDaemon;
   private readonly preferCli: boolean;
+  private readonly upgradeHooks: UpgradeHooks;
+  private readonly readMarker: () => Promise<HomeMarker | null>;
   private startInFlight: Promise<void> | null = null;
   /** User setting: quitting the desktop app also stops the daemon. Read by loadSettings(). */
   stopOnQuit = false;
@@ -49,6 +54,8 @@ export class Daemon {
     this.fetchFn = options.fetch ?? fetch;
     this.devProcess = options.devProcess ?? new DevDaemon();
     this.preferCli = options.preferCli ?? Boolean(options.run);
+    this.upgradeHooks = options.upgrade ?? {};
+    this.readMarker = options.readMarker ?? readHomeMarker;
   }
 
   /** Loads the persisted daemon settings; unreadable settings keep the defaults. */
@@ -72,7 +79,7 @@ export class Daemon {
       this.logger.warn(`Failed to stop daemon: ${result.error}`);
       return;
     }
-    if (result.exitCode !== 0 && result.exitCode !== 6) this.logger.warn(formatFailure("stop", result));
+    if (result.exitCode !== 0 && result.exitCode !== 6) this.logger.warn(formatFailure("stop daemon", result));
   }
 
   async ensureStarted(): Promise<void> {
@@ -86,7 +93,26 @@ export class Daemon {
     }
   }
 
+  /**
+   * Upgrades a Yishan home without the marker before anything else: the upgrade stops a daemon of an older
+   * version, which would otherwise answer the health check and keep running on the old data.
+   */
+  private async upgradeIfNeeded(): Promise<void> {
+    if (await this.readMarker()) return;
+    this.upgradeHooks.onStart?.();
+    let marker: HomeMarker | null = null;
+    try {
+      const result = await this.run(["upgrade"], { timeoutMs: upgradeTimeoutMs });
+      if (result.error) throw new Error(`Failed to upgrade the Yishan home: ${result.error}`);
+      if (result.exitCode !== 0) throw new Error(formatFailure("upgrade the Yishan home", result));
+      marker = await this.readMarker();
+    } finally {
+      this.upgradeHooks.onFinish?.(marker);
+    }
+  }
+
   private async start(): Promise<void> {
+    await this.upgradeIfNeeded();
     if (isDevMode() && !this.preferCli) {
       await this.devProcess.start(
         () => this.wait({ retryCount: devStartRetryCount }),
@@ -103,7 +129,7 @@ export class Daemon {
     } catch {}
     const result = await this.run(["daemon", "start"]);
     if (result.error) throw new Error(`Failed to start daemon: ${result.error}`);
-    if (result.exitCode !== 0) throw new Error(formatFailure("start", result));
+    if (result.exitCode !== 0) throw new Error(formatFailure("start daemon", result));
     try {
       await this.wait();
     } catch (error: unknown) {
