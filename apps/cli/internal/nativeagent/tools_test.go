@@ -3,6 +3,7 @@ package nativeagent
 import (
 	"context"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,9 +12,11 @@ import (
 
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/nativeagent/conversation"
+	"yishan/apps/cli/internal/nativeagent/ext/schedulejob"
 	"yishan/apps/cli/internal/nativeagent/ext/task"
 	"yishan/apps/cli/internal/nativeagent/scope"
 	"yishan/apps/cli/internal/nativeagent/session"
+	"yishan/apps/cli/internal/scheduledjob"
 )
 
 type listedTasks struct {
@@ -61,5 +64,29 @@ func TestSessionRunsTheTaskToolsInItsScope(t *testing.T) {
 	}
 	if backend.projectID != "p1" || !strings.Contains(toolResult, "t1 — new — Ship it") {
 		t.Fatalf("project %q, tool result %q", backend.projectID, toolResult)
+	}
+}
+
+func extensionNames(extensions []extension.InlineExtension) []string {
+	var names []string
+	for _, ext := range extensions {
+		if named, ok := ext.(extension.NamedInlineExtension); ok {
+			names = append(names, named.Name)
+		}
+	}
+	return names
+}
+
+// A session that runs a scheduled job, or a subagent of one, cannot schedule jobs.
+func TestScheduledSessionsHaveNoScheduledJobTools(t *testing.T) {
+	var jobs schedulejob.Backend = (*scheduledjob.Service)(nil)
+	agent := &Agent{opts: Options{AgentDir: t.TempDir(), Tools: Tools{ScheduledJobs: jobs}}}
+	if names := extensionNames(agent.scopedExtensions(scope.Scope{ProjectID: "p1"})); !slices.Contains(names,
+		"schedule-job") {
+		t.Fatalf("a user's session has %v", names)
+	}
+	if names := extensionNames(agent.scopedExtensions(scope.Scope{ProjectID: "p1", Scheduled: true})); slices.Contains(
+		names, "schedule-job") {
+		t.Fatalf("a scheduled session has %v", names)
 	}
 }

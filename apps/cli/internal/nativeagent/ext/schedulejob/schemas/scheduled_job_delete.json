@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "required": [
+    "jobId"
+  ],
+  "properties": {
+    "jobId": {
+      "type": "string",
+      "description": "Scheduled job id, from scheduled_job_list."
+    }
+  }
+}

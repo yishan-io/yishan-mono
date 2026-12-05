@@ -48,3 +48,19 @@ func TestScheduledRejectsASubagent(t *testing.T) {
 		t.Fatalf("err = %v, want an invalid Scheduled option", err)
 	}
 }
+
+// A scheduled session's scope is marked, and a subagent opened in that scope
+// keeps the mark.
+func TestScheduledSessionsMarkTheirScope(t *testing.T) {
+	if sc := sessionScope(OpenOptions{CWD: "/p", Scheduled: true}); !sc.Scheduled || sc.CWD != "/p" {
+		t.Fatalf("scheduled scope = %+v", sc)
+	}
+	child := OpenOptions{CWD: "/p", Child: &Child{ParentID: "s1"}}
+	child.Scope.Scheduled = true
+	if sc := sessionScope(child); !sc.Scheduled {
+		t.Fatalf("child scope = %+v", sc)
+	}
+	if sc := sessionScope(OpenOptions{CWD: "/p"}); sc.Scheduled {
+		t.Fatalf("user scope = %+v", sc)
+	}
+}

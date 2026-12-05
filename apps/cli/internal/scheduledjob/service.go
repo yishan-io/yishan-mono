@@ -70,6 +70,15 @@ type AgentRun struct {
 // timeout reaches it as ctx's deadline.
 type RunAgentFunc func(ctx context.Context, req AgentRequest) (AgentRun, error)
 
+// Job changes a Changed callback reports.
+const (
+	ChangeCreated = "created"
+	ChangeUpdated = "updated"
+	ChangeDeleted = "deleted"
+	// ChangeRun is a run of the job that was created, started or finished.
+	ChangeRun = "run"
+)
+
 // Deps are the explicit dependencies of the scheduled job service.
 type Deps struct {
 	Store         Store
@@ -81,6 +90,9 @@ type Deps struct {
 	RunAgent RunAgentFunc
 	// ScheduleChanged tells the scheduler to re-read the active jobs.
 	ScheduleChanged func()
+	// Changed reports a change to a job or its runs, whoever made it, so
+	// views of them can refresh. Optional.
+	Changed func(jobID, change string)
 	// LaunchRun executes a manual run in the background, bound to the
 	// daemon's lifetime.
 	LaunchRun func(Claim)
@@ -111,9 +123,20 @@ func (s *Service) scheduleChanged() {
 	}
 }
 
+func (s *Service) changed(jobID, change string) {
+	if s.deps.Changed != nil {
+		s.deps.Changed(jobID, change)
+	}
+}
+
 // List returns the jobs, optionally for one project.
 func (s *Service) List(ctx context.Context, req rpc.ScheduledJobListParams) ([]Job, error) {
 	return s.deps.Store.ListJobs(ctx, req.ProjectID)
+}
+
+// Get returns one job.
+func (s *Service) Get(ctx context.Context, req rpc.ScheduledJobRefParams) (Job, error) {
+	return s.storedJob(ctx, req.JobID)
 }
 
 // Create adds a job for a project of this node and schedules its first run.
@@ -147,6 +170,7 @@ func (s *Service) Create(ctx context.Context, req rpc.ScheduledJobCreateParams) 
 		return Job{}, err
 	}
 	s.scheduleChanged()
+	s.changed(job.ID, ChangeCreated)
 	return job, nil
 }
 
@@ -209,6 +233,7 @@ func (s *Service) Delete(ctx context.Context, req rpc.ScheduledJobRefParams) (rp
 		return rpc.OKResult{}, toRPCError(err, job.ID)
 	}
 	s.scheduleChanged()
+	s.changed(job.ID, ChangeDeleted)
 	return rpc.OKResult{OK: true}, nil
 }
 
@@ -218,6 +243,7 @@ func (s *Service) save(ctx context.Context, job Job) (Job, error) {
 		return Job{}, toRPCError(err, job.ID)
 	}
 	s.scheduleChanged()
+	s.changed(job.ID, ChangeUpdated)
 	return job, nil
 }
 

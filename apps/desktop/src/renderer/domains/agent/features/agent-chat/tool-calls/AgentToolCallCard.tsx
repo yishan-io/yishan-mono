@@ -7,6 +7,7 @@ import { LspToolCard } from "@renderer/ui/agent/tool-cards/LspToolCard";
 import { MemoryReadToolCard } from "@renderer/ui/agent/tool-cards/MemoryReadToolCard";
 import { MemorySaveToolCard } from "@renderer/ui/agent/tool-cards/MemorySaveToolCard";
 import { ReadToolCard } from "@renderer/ui/agent/tool-cards/ReadToolCard";
+import { ScheduledJobToolCard } from "@renderer/ui/agent/tool-cards/ScheduledJobToolCard";
 import { TaskToolCard } from "@renderer/ui/agent/tool-cards/TaskToolCard";
 import { WebFetchToolCard } from "@renderer/ui/agent/tool-cards/WebFetchToolCard";
 import { WorkspaceCreateToolCard } from "@renderer/ui/agent/tool-cards/WorkspaceCreateToolCard";
@@ -22,6 +23,7 @@ import { parseCodeGraphCall } from "./codeGraph";
 import { buildReadSummary, getSkillName } from "./diff";
 import { parseLspCall } from "./lsp";
 import { parseMemoryReadTitle, parseMemorySave } from "./memory";
+import { parseScheduledJobCall } from "./scheduledJob";
 import { parseTaskCall } from "./task";
 import { type AgentToolCallCardProps, getString } from "./toolCall";
 import { getWorkspaceListLabel, parseWorkspaceCreateCall } from "./workspace";
@@ -106,6 +108,8 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
       break;
     case "task":
       return <TaskToolCard {...parseTaskCall(name, args)} {...outcome} />;
+    case "scheduledJob":
+      return <ScheduledJobToolCard {...parseScheduledJobCall(name, args, result)} {...outcome} />;
     case "webFetch": {
       const isBatch = Array.isArray(args.pages) && args.pages.length > 0;
       const pageCount = renderer.urls.length;

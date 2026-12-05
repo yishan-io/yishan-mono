@@ -134,6 +134,13 @@ function selectRenderer(name: string, args: Readonly<Record<string, unknown>>): 
     case "task_append_note":
     case "task_finish":
       return { kind: "task" };
+    case "scheduled_job_list":
+    case "scheduled_job_create":
+    case "scheduled_job_update":
+    case "scheduled_job_delete":
+    case "scheduled_job_run":
+    case "scheduled_job_runs":
+      return { kind: "scheduledJob" };
     case "codegraph_search":
     case "codegraph_callers":
     case "codegraph_callees":

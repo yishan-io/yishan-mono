@@ -32,6 +32,7 @@ type testHarness struct {
 	launched  []domain.Claim
 	refreshes int
 	agentRuns []string
+	changes   []string
 	mu        sync.Mutex
 }
 
@@ -77,7 +78,12 @@ func newHarness(t *testing.T) *testHarness {
 		},
 		RunAgent:        harness.runAgent,
 		ScheduleChanged: func() { harness.refreshes++ },
-		LaunchRun:       func(claim domain.Claim) { harness.launched = append(harness.launched, claim) },
+		Changed: func(jobID, change string) {
+			harness.mu.Lock()
+			defer harness.mu.Unlock()
+			harness.changes = append(harness.changes, change)
+		},
+		LaunchRun: func(claim domain.Claim) { harness.launched = append(harness.launched, claim) },
 	})
 	return harness
 }
@@ -266,6 +272,9 @@ func TestPauseResumeUpdateAndDelete(t *testing.T) {
 	if len(listed) != 0 {
 		t.Fatalf("deleted job must be gone: %#v", listed)
 	}
+	if got := strings.Join(h.changes, " "); got != "created updated updated updated updated deleted" {
+		t.Fatalf("changes = %s", got)
+	}
 }
 
 func TestClaimOccurrence_ClaimsOnceWithinTheWindow(t *testing.T) {
@@ -340,8 +349,12 @@ func TestRunNowExecutesAndRecordsTheResult(t *testing.T) {
 	if len(h.launched) != 1 {
 		t.Fatalf("expected one launched run, got %d", len(h.launched))
 	}
+	h.changes = nil
 	h.svc.Execute(context.Background(), h.launched[0])
 	h.svc.Execute(context.Background(), h.launched[0])
+	if got := strings.Join(h.changes, " "); got != "run run" { // started and finished, once
+		t.Fatalf("changes = %s", got)
+	}
 	if len(h.agentRuns) != 1 || !strings.HasPrefix(h.agentRuns[0], "ys:fail@") {
 		t.Fatalf("expected exactly one agent run, got %v", h.agentRuns)
 	}

@@ -44,6 +44,9 @@ func newNativeAgent(
 	if svc.Memory != nil {
 		tools.Memory = svc.Memory
 	}
+	if svc.Jobs != nil {
+		tools.ScheduledJobs = svc.Jobs.Service()
+	}
 	if svc.Projects != nil && svc.Workspaces != nil {
 		tools.Workspaces = agentWorkspaces{projects: svc.Projects, workspaces: svc.Workspaces, events: in.Events}
 	}

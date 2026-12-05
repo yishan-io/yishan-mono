@@ -52,7 +52,7 @@ type Backend interface {
 func Extension(backend Backend, sc scope.Scope) extension.InlineExtension {
 	tools := tools{backend: backend, scope: sc}
 	return extension.NamedInlineExtension{
-		Name:   "ys-workspace",
+		Name:   "workspace",
 		Hidden: true,
 		Factory: func(api extension.API) error {
 			for _, definition := range tools.definitions() {

@@ -15,7 +15,7 @@ import (
 // adds a section, since handlers run in binding order.
 func Extension(role *Role) extension.InlineExtension {
 	return extension.NamedInlineExtension{
-		Name:   "ys-system-prompt",
+		Name:   "system-prompt",
 		Hidden: true,
 		Factory: func(api extension.API) error {
 			api.OnBeforeAgentStart(func(

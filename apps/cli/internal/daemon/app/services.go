@@ -66,6 +66,11 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.Workspaces = newWorkspaces(cfg, st, in, s, svc, lc)
 	svc.Projects.SetCheckouts(svc.Workspaces)
 	svc.Agents = newAgents(cfg, in, svc, lc)
+	jobs, err := newScheduledJobs(cfg, in, st, svc)
+	if err != nil {
+		return nil, err
+	}
+	svc.Jobs = jobs
 	var agent *nativeagent.Agent
 	svc.NativeAgent, agent, svc.NativeAgentOff = newNativeAgent(cfg, in, st, svc, lc)
 	svc.MemoryExtraction = newMemoryExtraction(svc, agent, lc)
@@ -73,11 +78,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.Terminals = newTerminalService(in, svc.Workspaces)
 	indexFileChanges(in, s, svc.Memory, lc)
 	reconcileMemoryOnStart(st, svc, lc)
-	jobs, err := newScheduledJobs(cfg, st, svc, lc)
-	if err != nil {
-		return nil, err
-	}
-	svc.Jobs = jobs
+	startScheduledJobs(jobs, lc)
 	return svc, nil
 }
 

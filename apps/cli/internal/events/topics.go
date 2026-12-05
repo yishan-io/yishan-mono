@@ -6,6 +6,7 @@ package eventbus
 const (
 	TopicGitChanged                  = "git.changed"
 	TopicLocalTaskChanged            = "localTask.changed"
+	TopicScheduledJobChanged         = "scheduledJob.changed"
 	TopicNotificationEvent           = "notification.event"
 	TopicBrowserURLOpen              = "browser.url.open"
 	TopicTerminalAgentChanged        = "terminal.agent.changed"

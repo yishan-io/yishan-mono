@@ -34,7 +34,7 @@ var ErrEmptyQuestion = errors.New("ask_user: question is required")
 // Extension registers ask_user, delivering questions through port.
 func Extension(port ui.Port) extension.InlineExtension {
 	return extension.NamedInlineExtension{
-		Name:   "ys-ask",
+		Name:   "ask",
 		Hidden: true,
 		Factory: func(api extension.API) error {
 			api.RegisterTool(definition(port))
