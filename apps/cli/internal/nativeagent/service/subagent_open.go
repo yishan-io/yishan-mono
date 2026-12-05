@@ -35,6 +35,10 @@ func (s *Service) OpenSubagent(
 	if err != nil {
 		return AgentSessionAttachResult{}, err
 	}
+	if s.runner.Running(run.RunID) {
+		// Queued: the run opens the child when it starts, and the view then.
+		return AgentSessionAttachResult{}, invalidParams("the subagent has not started yet")
+	}
 	open, err := s.reopenChild(ctx, parent, run)
 	if err != nil {
 		return AgentSessionAttachResult{}, toRPCError(err)
@@ -51,15 +55,16 @@ func (s *Service) attachChild(
 	return AgentSessionAttachResult{Snapshot: open.snapshot(req.ChildSessionID, seq), IsReplayComplete: true}
 }
 
-// findRun is the parent's run of a child session.
+// findRun is the parent's newest run in a child session: a continued child
+// has several.
 func (s *Service) findRun(ctx context.Context, parent *openSession, childID string) (delegation.Run, error) {
 	runs, err := delegation.Runs(ctx, parent.session, s.runner.Running)
 	if err != nil {
 		return delegation.Run{}, toRPCError(err)
 	}
-	for _, run := range runs {
-		if run.ChildSessionID == childID {
-			return run, nil
+	for i := len(runs) - 1; i >= 0; i-- {
+		if runs[i].ChildSessionID == childID {
+			return runs[i], nil
 		}
 	}
 	return delegation.Run{}, NewAgentSessionError(

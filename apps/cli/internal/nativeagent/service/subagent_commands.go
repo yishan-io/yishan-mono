@@ -32,6 +32,29 @@ func (s *Service) StartSubagent(
 	return AgentSessionStartSubagentResult{RunID: handle.RunID(), ChildSessionID: handle.ChildSessionID()}, nil
 }
 
+// ContinueSubagent gives the subagent of one of the parent's finished runs a
+// follow-up task (the desktop's "add a task"), as a new run in the
+// background.
+func (s *Service) ContinueSubagent(
+	_ context.Context, req AgentSessionContinueSubagentParams,
+) (AgentSessionStartSubagentResult, error) {
+	if strings.TrimSpace(req.RunID) == "" || strings.TrimSpace(req.Prompt) == "" {
+		return AgentSessionStartSubagentResult{}, invalidParams("runId and prompt are required")
+	}
+	parent, err := s.lookup(req.SessionID)
+	if err != nil {
+		return AgentSessionStartSubagentResult{}, err
+	}
+	if parent.child != nil {
+		return AgentSessionStartSubagentResult{}, invalidParams("a subagent does not start subagents")
+	}
+	handle, err := s.runner.ContinueBackground(parent.session, req.RunID, req.Prompt)
+	if err != nil {
+		return AgentSessionStartSubagentResult{}, toSubagentError(err)
+	}
+	return AgentSessionStartSubagentResult{RunID: handle.RunID(), ChildSessionID: handle.ChildSessionID()}, nil
+}
+
 // StopSubagent stops a run and reports how it ended.
 func (s *Service) StopSubagent(
 	_ context.Context, req AgentSessionStopSubagentParams,
@@ -124,7 +147,8 @@ func toSubagentError(err error) error {
 	case errors.Is(err, delegation.ErrRunNotFound):
 		return NewAgentSessionError(rpc.CodeNotFound, ReasonSubagentNotFound, err.Error())
 	case errors.Is(err, role.ErrNotFound), errors.Is(err, role.ErrDisabled),
-		errors.Is(err, delegation.ErrForkUnsupported), errors.As(err, &invalid):
+		errors.Is(err, delegation.ErrForkUnsupported), errors.Is(err, delegation.ErrChildBusy),
+		errors.Is(err, delegation.ErrRoleMismatch), errors.As(err, &invalid):
 		return invalidParams(err.Error())
 	}
 	return toRPCError(err)

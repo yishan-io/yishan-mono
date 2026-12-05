@@ -28,7 +28,8 @@ function AgentChatViewComponent({ sessionId: tabId, isActive = true }: AgentChat
       tabId={tabId}
       workspaceId={chat.workspaceId}
       cwd={chat.cwd}
-      isReadOnlySubagentDetail={chat.view === "subagent"}
+      // A Yishan agent subagent's view takes input: it steers the run, or gives the subagent more work.
+      isReadOnlySubagentDetail={chat.view === "subagent" && chat.agent !== "ys"}
       isEnded={chat.status === "ended"}
       isFresh={Boolean(chat.fresh)}
       parentSessionId={chat.parentSessionId}

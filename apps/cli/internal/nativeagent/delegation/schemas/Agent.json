@@ -1,10 +1,12 @@
 {
   "type": "object",
-  "required": ["agent", "prompt"],
+  "required": [
+    "prompt"
+  ],
   "properties": {
     "agent": {
       "type": "string",
-      "description": "The role of the subagent, one of the roles listed in the tool's description"
+      "description": "The role of the subagent, one of the roles listed in the tool's description. Required unless continueRun is given."
     },
     "prompt": {
       "type": "string",
@@ -13,6 +15,10 @@
     "background": {
       "type": "boolean",
       "description": "Run the subagent in the background: the call returns at once and the result arrives as a message when the run ends. Default false: the call waits for the result."
+    },
+    "continueRun": {
+      "type": "string",
+      "description": "The run id of a subagent that finished, to give it a follow-up task: it keeps the context of its earlier work. Omit to start a new subagent."
     }
   },
   "additionalProperties": false

@@ -301,3 +301,44 @@ func TestOpenSubagentRefusesAChildTheParentDidNotRun(t *testing.T) {
 		t.Fatalf("OpenSubagent = %v", err)
 	}
 }
+
+func TestContinueSubagentGivesAFinishedChildAFollowUpTask(t *testing.T) {
+	f := newFixture(t)
+	call := toolStep("Agent", map[string]any{"agent": "explore", "prompt": "find the config"})
+	f.startParent(t, "p", call, replyStep("it is in a.toml"), replyStep("thanks"),
+		replyStep("timeout is 30s"), replyStep("noted"))
+	if _, err := f.service.Prompt(t.Context(), AgentSessionPromptParams{SessionID: "p", Text: "go"}); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the first run's end", func() bool {
+		runs := f.runs(t, "p")
+		return len(runs) == 1 && runs[0].Status == "completed" && f.childOf(t, "p") == nil
+	})
+	first := f.runs(t, "p")[0]
+	// The user reads the child, then gives it more work.
+	if _, err := f.service.OpenSubagent(t.Context(), nil, AgentSessionOpenSubagentParams{
+		Protocol: AgentSessionProtocol, SessionID: "p", ChildSessionID: first.ChildSessionID,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	started, err := f.service.ContinueSubagent(t.Context(), AgentSessionContinueSubagentParams{
+		SessionID: "p", RunID: first.RunID, Prompt: "and the timeout?",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if started.ChildSessionID != first.ChildSessionID || started.RunID == first.RunID {
+		t.Fatalf("continued = %+v, first = %+v", started, first)
+	}
+	waitUntil(t, "the second run's end", func() bool {
+		runs := f.runs(t, "p")
+		return len(runs) == 2 && runs[1].Status == "completed"
+	})
+	_, err = f.service.ContinueSubagent(t.Context(), AgentSessionContinueSubagentParams{
+		SessionID: "p", RunID: "no-such-run", Prompt: "more",
+	})
+	if reasonOf(t, err) != ReasonSubagentNotFound {
+		t.Fatalf("continuing an unknown run = %v", err)
+	}
+}

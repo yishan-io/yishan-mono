@@ -190,6 +190,7 @@ function createHandle({ id: sessionId, workspaceId }: AgentSession): YsSessionHa
         applyYsSessionEvent(sessionId, envelope.event, {
           refreshStats: () => void refreshYsSessionStats(sessionId).catch(warn("stats")),
           invalidateStats: () => invalidateYsSessionStats(sessionId),
+          subagentRunning: reopenSubagentView,
         }),
       () => {
         void resync(handle).catch((error) =>
@@ -238,6 +239,18 @@ async function openHandle(handle: YsSessionHandle, chat: AgentSession): Promise<
   if (!chat.fresh) {
     void refreshYsSessionStats(sessionId).catch(warn("stats"));
   }
+}
+
+/**
+ * Shows a run that started in a child whose view is open: a continued run
+ * works in a session opened again, so the view opens it again too.
+ */
+function reopenSubagentView(childSessionId: string): void {
+  const chat = agentSessionStore.getState().sessions[childSessionId];
+  const handle = handles.get(childSessionId);
+  if (chat?.view !== "subagent" || handle?.startPromise) return;
+  if (handle) dropHandle(handle);
+  void startYsChatSession(childSessionId);
 }
 
 /** Ends a start whose chat went away meanwhile. */

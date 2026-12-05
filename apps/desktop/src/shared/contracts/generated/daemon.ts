@@ -88,6 +88,12 @@ export type AgentSessionCompactParams = {
   instructions?: string;
 };
 
+export type AgentSessionContinueSubagentParams = {
+  sessionId: string;
+  runId: string;
+  prompt: string;
+};
+
 export type AgentSessionEmptyResult = Record<string, never>;
 
 export type AgentSessionGetMessagesParams = {
@@ -1836,6 +1842,7 @@ export type DaemonMethods = {
   "agentSession.cancelLogin": { params: AgentSessionCancelLoginParams; result: AgentSessionEmptyResult };
   "agentSession.capabilities": { params: undefined; result: AgentSessionCapabilities };
   "agentSession.compact": { params: AgentSessionCompactParams; result: CompactionResult };
+  "agentSession.continueSubagent": { params: AgentSessionContinueSubagentParams; result: AgentSessionStartSubagentResult };
   "agentSession.getMessages": { params: AgentSessionGetMessagesParams; result: AgentSessionGetMessagesResult };
   "agentSession.getState": { params: AgentSessionRef; result: SessionSnapshot };
   "agentSession.getStats": { params: AgentSessionRef; result: SessionStats };

@@ -35,6 +35,14 @@ type AgentSessionStartSubagentResult struct {
 	ChildSessionID string `json:"childSessionId"`
 }
 
+// AgentSessionContinueSubagentParams gives the subagent of the parent
+// SessionID's finished run RunID a follow-up task.
+type AgentSessionContinueSubagentParams struct {
+	SessionID string `json:"sessionId"`
+	RunID     string `json:"runId"`
+	Prompt    string `json:"prompt"`
+}
+
 // AgentSessionOpenSubagentParams names a subagent of the parent SessionID by
 // its child session.
 type AgentSessionOpenSubagentParams struct {

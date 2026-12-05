@@ -19,13 +19,24 @@ const ResultMessageType = "subagent_result"
 // background: its result comes back to parent as a background Agent call's
 // does.
 func (r *Runner) StartBackground(parent *session.Session, roleName, prompt string) (*Handle, error) {
-	req := parentRequest(parent, roleName, prompt)
+	return r.startBackground(parentRequest(parent, roleName, prompt))
+}
+
+// ContinueBackground gives the subagent of a finished run a follow-up task
+// the user asked for, in the background, like StartBackground.
+func (r *Runner) ContinueBackground(parent *session.Session, runID, prompt string) (*Handle, error) {
+	req := parentRequest(parent, "", prompt)
+	req.Continue = runID
+	return r.startBackground(req)
+}
+
+func (r *Runner) startBackground(req Request) (*Handle, error) {
 	req.Background = true
 	handle, err := r.Start(req)
 	if err != nil {
 		return nil, err
 	}
-	go deliver(parent, handle)
+	go deliver(req.Parent, handle)
 	return handle, nil
 }
 

@@ -17,6 +17,8 @@ export type YsSessionEventEffects = {
   refreshStats: () => void;
   /** Stats are stale: a run produces new tokens. */
   invalidateStats: () => void;
+  /** A subagent run started work in the child session: a view of it shows the run. */
+  subagentRunning: (childSessionId: string) => void;
 };
 
 /** Applies one Yishan agent session event, in seq order, to the chat store. */
@@ -75,12 +77,12 @@ function applyLifecycleEvent(tabId: string, event: AgentSessionEvent, effects: Y
       applyCompactionEnd(tabId, event, effects);
       return;
     default:
-      applyStateEvent(tabId, event);
+      applyStateEvent(tabId, event, effects);
       return;
   }
 }
 
-function applyStateEvent(tabId: string, event: AgentSessionEvent): void {
+function applyStateEvent(tabId: string, event: AgentSessionEvent, effects: YsSessionEventEffects): void {
   const store = agentChatStore.getState();
   switch (event.type) {
     case "queue_update":
@@ -111,6 +113,8 @@ function applyStateEvent(tabId: string, event: AgentSessionEvent): void {
     case "subagent_finished": {
       const previous = store.sessionsByTabId[tabId]?.ysSubagentRuns[event.runId];
       store.putYsSubagentRun(tabId, applySubagentEvent(previous, event, Date.now()));
+      if (event.type === "subagent_started" && event.status === "running")
+        effects.subagentRunning(event.childSessionId);
       return;
     }
     default:

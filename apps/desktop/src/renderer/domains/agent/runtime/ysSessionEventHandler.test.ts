@@ -11,7 +11,7 @@ const initialState = agentChatStore.getState();
 const initialSessionState = agentSessionStore.getState();
 const TAB = "tab-1";
 
-const effects = { refreshStats: vi.fn(), invalidateStats: vi.fn() };
+const effects = { refreshStats: vi.fn(), invalidateStats: vi.fn(), subagentRunning: vi.fn() };
 
 function apply(...events: AgentSessionEvent[]): void {
   for (const event of events) applyYsSessionEvent(TAB, event, effects);
@@ -164,12 +164,15 @@ describe("applyYsSessionEvent", () => {
     apply({ ...started, status: "queued" });
     expect(session().runningSubagents).toMatchObject([{ rowId: "child-1", agentId: "run-1", state: "queued" }]);
 
+    expect(effects.subagentRunning).not.toHaveBeenCalled();
+
     apply({ ...started, status: "running" });
     expect(session().runningSubagents).toMatchObject([{ rowId: "child-1", state: "running" }]);
+    expect(effects.subagentRunning).toHaveBeenCalledWith("child-1");
 
     apply({ type: "subagent_finished", runId: "run-1", childSessionId: "child-1", role: "explore", status: "failed" });
     expect(session().runningSubagents).toEqual([]);
-    expect(session().subagentRuns["child-1"]).toMatchObject({ isComplete: true, state: "failed" });
+    expect(session().subagentRuns["run-1"]).toMatchObject({ isComplete: true, state: "failed" });
   });
 
   it("keeps a subagent's view readable when its session ends with its run", () => {

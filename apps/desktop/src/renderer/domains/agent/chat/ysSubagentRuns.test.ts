@@ -43,7 +43,7 @@ describe("toSubagentRuns", () => {
     const run = { ...applySubagentEvent(undefined, started, 10) };
 
     expect(toSubagentRuns({ [run.runId]: run })).toEqual({
-      "child-1": {
+      "run-1": {
         childSessionId: "child-1",
         agentId: "run-1",
         agentName: "explore",
@@ -65,6 +65,6 @@ describe("toSubagentRuns", () => {
   ])("maps %s", (status, isComplete, state) => {
     const run = { ...applySubagentEvent(undefined, started, 10), status };
 
-    expect(toSubagentRuns({ [run.runId]: run })["child-1"]).toMatchObject({ isComplete, state });
+    expect(toSubagentRuns({ [run.runId]: run })["run-1"]).toMatchObject({ isComplete, state });
   });
 });

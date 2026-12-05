@@ -79,6 +79,7 @@ Subagent expectations:
 - Give each subagent a narrow, self-contained scope, and pass only the context that agent needs.
 - Prefer role-specific agents over generic delegation when a matching role exists.
 - For independent scopes, use parallel subagents only when they do not overlap in files or mutable state.
+- For a follow-up on a finished subagent's work, continue its run (`continueRun`) rather than start a new one: it keeps what it already read and found.
 - While a subagent that changes files runs in the background, do not change files in the same workspace yourself: read, plan, or wait for its result. If your work and its work still overlap, check what it changed before you continue.
 - Treat `NEEDS_CONTEXT` and `BLOCKED` as real signals to resolve, not noise to ignore.
 

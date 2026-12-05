@@ -40,6 +40,7 @@ func (o childOpener) OpenChild(
 	if err != nil {
 		return nil, err
 	}
+	s.closeReadingChild(opts.SessionID)
 	events := newEventLog(opts.SessionID, "", parent.workspaceID, nil)
 	if s.deps.Activity != nil {
 		events.observe(newRunWatcher(s.deps.Activity, opts.Child.ParentID).observe)
@@ -61,6 +62,22 @@ func (o childOpener) OpenChild(
 			"workspace is closing: "+parent.workspaceID)
 	}
 	return opened, nil
+}
+
+// closeReadingChild closes the child opened for reading under id, if any: a
+// run that continues it opens the session again to work in it.
+func (s *Service) closeReadingChild(id string) {
+	s.mu.Lock()
+	open, ok := s.sessions[id]
+	reading := ok && open.child != nil && !s.runner.Running(open.child.runID)
+	if reading {
+		delete(s.sessions, id)
+	}
+	s.mu.Unlock()
+	if reading {
+		open.session.Stop()
+		open.close("stopped")
+	}
 }
 
 // askVia sends a child's questions to its parent's session, marked with the

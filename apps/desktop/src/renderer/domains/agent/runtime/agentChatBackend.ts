@@ -34,6 +34,7 @@ import {
   startYsChatSession,
   stopYsSession,
 } from "./ysSessionRuntime";
+import { sendYsSubagentPrompt } from "./ysSubagentCommands";
 
 type UiResponse = { value?: string; confirmed?: boolean; cancelled?: boolean };
 
@@ -112,7 +113,10 @@ const ysBackend: AgentChatBackend = {
   reset: (id) => dropYsSessionHandle(id),
   rename: (id, title) => daemonClient.call("agentSession.rename", { sessionId: id, title }),
   fetchFilePath: async (id) => (await daemonClient.call("agentSession.getState", { sessionId: id })).sessionFile ?? "",
-  sendPrompt: (id, message, images) => sendYsPrompt({ sessionId: id, message, images }),
+  sendPrompt: (id, message, images) =>
+    agentSessionStore.getState().sessions[id]?.view === "subagent"
+      ? sendYsSubagentPrompt(id, message, images)
+      : sendYsPrompt({ sessionId: id, message, images }),
   abort: (id) => abortYsRun(id),
   compact: (id) => compactYsSession(id),
   setModel: (id, provider, modelId) => setYsModel(id, provider, modelId),

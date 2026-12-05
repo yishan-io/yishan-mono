@@ -82,10 +82,15 @@ type Request struct {
 	WorkspaceID string
 	Scope       scope.Scope
 	// UI receives the child's questions; nil leaves the child unable to ask.
-	UI         ui.Port
+	UI ui.Port
+	// Role is the run's role; for a continuation it may be empty, and must
+	// otherwise name the role of the run continued.
 	Role       string
 	Prompt     string
 	Background bool
+	// Continue is a finished run of the parent whose child session takes this
+	// run's task, keeping its context; empty opens a new child.
+	Continue string
 	// ToolCallID is the parent's Agent tool call; empty for a slash command.
 	ToolCallID string
 }
@@ -136,6 +141,14 @@ func (h *Handle) Wait(ctx context.Context) Result {
 // Start checks the role, records the run's start in the parent's transcript
 // and runs it in the background; Wait on the handle for the result.
 func (r *Runner) Start(req Request) (*Handle, error) {
+	childID := ""
+	if req.Continue != "" {
+		previous, err := r.previousRun(context.Background(), req)
+		if err != nil {
+			return nil, err
+		}
+		req.Role, childID = previous.Role, previous.ChildSessionID
+	}
 	found, err := r.deps.Roles.Get(req.Role)
 	if err != nil {
 		return nil, err
@@ -143,7 +156,7 @@ func (r *Runner) Start(req Request) (*Handle, error) {
 	if found.Context == role.ContextFork {
 		return nil, fmt.Errorf("%w: role %s", ErrForkUnsupported, found.Name)
 	}
-	run := newActiveRun(req, found)
+	run := newActiveRun(req, found, childID)
 	if run.req.UI == nil && r.deps.AskVia != nil {
 		run.req.UI = r.deps.AskVia(req.Parent.ID(), run.start)
 	}
@@ -218,6 +231,12 @@ func (r *Runner) register(run *activeRun) error {
 	if r.closed {
 		return ErrClosed
 	}
+	// One run at a time works in a child: a continuation waits for none.
+	for _, other := range r.runs {
+		if other.start.ChildSessionID == run.start.ChildSessionID {
+			return fmt.Errorf("%w: %s", ErrChildBusy, run.start.ChildSessionID)
+		}
+	}
 	r.runs[run.start.RunID] = run
 	return nil
 }
@@ -236,15 +255,18 @@ func (r *Runner) notify(run *activeRun, status Status, result *Result) {
 	}
 }
 
-// newActiveRun gives the run and its child their ids and reads the parent's
-// defaults.
-func newActiveRun(req Request, found role.Role) *activeRun {
+// newActiveRun gives the run its id, and its child one unless it continues
+// childID, and reads the parent's defaults.
+func newActiveRun(req Request, found role.Role, childID string) *activeRun {
+	if childID == "" {
+		childID = uuid.NewString()
+	}
 	state := req.Parent.State()
 	run := &activeRun{
 		req: req, role: found, done: make(chan struct{}),
 		parentCWD: state.CWD, parentThinking: state.ThinkingLevel,
 		start: Start{
-			RunID: uuid.NewString(), ChildSessionID: uuid.NewString(), Role: found.Name, Prompt: req.Prompt,
+			RunID: uuid.NewString(), ChildSessionID: childID, Role: found.Name, Prompt: req.Prompt,
 			Background: req.Background, ToolCallID: req.ToolCallID, CWD: req.CWD, WorkspaceID: req.WorkspaceID,
 			Placement: PlacementInline, Relation: RelationOwned,
 		},

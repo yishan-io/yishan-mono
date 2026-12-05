@@ -25,14 +25,17 @@ const ToolName = prompt.AgentToolName
 //go:embed schemas/*.json
 var schemas embed.FS
 
-// ErrBadCall is returned for an Agent call without a role or a task.
-var ErrBadCall = errors.New("ys delegation: agent and prompt are required")
+// ErrBadCall is returned for an Agent call without a task, or without a role
+// for a new subagent.
+var ErrBadCall = errors.New("ys delegation: prompt is required, and agent unless continueRun is given")
 
 // call is the Agent tool's input.
 type call struct {
 	Agent      string `json:"agent"`
 	Prompt     string `json:"prompt"`
 	Background bool   `json:"background"`
+	// ContinueRun is a finished run whose subagent takes the task.
+	ContinueRun string `json:"continueRun"`
 }
 
 // toolDetails is what the desktop's card reads from an Agent result.
@@ -83,7 +86,9 @@ func (r *Runner) describe() string {
 	var b strings.Builder
 	b.WriteString("Delegate a task to a subagent: a separate agent session that works with a role's ")
 	b.WriteString("instructions and tools, in the same workspace, and returns its final reply. ")
-	b.WriteString("The subagent does not see this conversation, so the prompt must hold everything it needs.\n\n")
+	b.WriteString("The subagent does not see this conversation, so the prompt must hold everything it needs. ")
+	b.WriteString("To give a subagent that finished a follow-up task, pass its run id as continueRun: it keeps ")
+	b.WriteString("what it read and did, so the prompt only needs what is new.\n\n")
 	b.WriteString("Roles:\n")
 	listing, err := r.deps.Roles.List()
 	if err != nil {
@@ -104,11 +109,12 @@ func (r *Runner) delegate(
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return extension.AgentToolResult{}, fmt.Errorf("ys delegation: decode params: %w", err)
 	}
-	if strings.TrimSpace(in.Agent) == "" || strings.TrimSpace(in.Prompt) == "" {
+	in.Agent, in.ContinueRun = strings.TrimSpace(in.Agent), strings.TrimSpace(in.ContinueRun)
+	if strings.TrimSpace(in.Prompt) == "" || (in.Agent == "" && in.ContinueRun == "") {
 		return extension.AgentToolResult{}, ErrBadCall
 	}
 	req := parentRequest(parent, in.Agent, in.Prompt)
-	req.Background, req.ToolCallID = in.Background, callID
+	req.Background, req.ToolCallID, req.Continue = in.Background, callID, in.ContinueRun
 	handle, err := r.Start(req)
 	if err != nil {
 		return extension.AgentToolResult{}, r.startError(in.Agent, err)
@@ -150,7 +156,8 @@ func startedResult(handle *Handle) extension.AgentToolResult {
 
 func finishedResult(handle *Handle, result Result) extension.AgentToolResult {
 	start := handle.run.start
-	return textResult(resultText(start.Role, result), toolDetails{
+	text := resultText(start.Role, result) + fmt.Sprintf("\n\n(run %s)", start.RunID)
+	return textResult(text, toolDetails{
 		RunID: start.RunID, ChildSessionID: start.ChildSessionID, Role: start.Role, Background: start.Background,
 		Status: result.Status, Cause: result.Cause, Usage: result.Usage,
 	})

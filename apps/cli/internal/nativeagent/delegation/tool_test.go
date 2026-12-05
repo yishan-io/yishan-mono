@@ -80,11 +80,15 @@ func TestAgentToolWaitsForAForegroundRun(t *testing.T) {
 
 	messages := eventually(t, parent, func(m []conversation.Message) bool { return lastAssistantText(m) == "thanks" })
 	result := find(messages, func(m conversation.Message) bool { return m.Role == conversation.RoleToolResult })
-	if result == nil || result.ToolName != ToolName || result.IsError || finalText(result) != "it is in a.toml" {
-		t.Fatalf("tool result = %+v", result)
-	}
 	runs, err := Runs(t.Context(), parent, runner.Running)
 	mustNoErr(t, err)
+	if len(runs) != 1 {
+		t.Fatalf("runs = %+v", runs)
+	}
+	want := "it is in a.toml\n\n(run " + runs[0].RunID + ")"
+	if result == nil || result.ToolName != ToolName || result.IsError || finalText(result) != want {
+		t.Fatalf("tool result = %+v", result)
+	}
 	if len(runs) != 1 || runs[0].Status != StatusCompleted || runs[0].ToolCallID != result.ToolCallID {
 		t.Fatalf("runs = %+v", runs)
 	}

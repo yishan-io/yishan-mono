@@ -47,12 +47,15 @@ export function applySubagentEvent(
   };
 }
 
-/** The runs in the shape the transcript and the list of sub-agents at work read, by child session. */
+/**
+ * The runs in the shape the transcript and the list of sub-agents at work read. They are keyed by
+ * run id: a continued subagent has several runs in one child session.
+ */
 export function toSubagentRuns(runs: YsSubagentRuns): SubagentRuns {
   const out: Record<string, SubagentRun> = {};
   for (const run of Object.values(runs)) {
     const promptSummary = run.prompt.replace(/\s+/g, " ").trim() || run.role;
-    out[run.childSessionId] = {
+    out[run.runId] = {
       childSessionId: run.childSessionId,
       agentId: run.runId,
       agentName: run.role,
