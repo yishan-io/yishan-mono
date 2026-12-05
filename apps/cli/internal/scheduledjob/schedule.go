@@ -49,6 +49,7 @@ func (s *Service) ClaimOccurrence(ctx context.Context, jobID string, expected ti
 	if err != nil {
 		return Claim{}, err
 	}
+	s.changed(job.ID, ChangeRun)
 	return s.claimFor(ctx, job, runID, expected), nil
 }
 

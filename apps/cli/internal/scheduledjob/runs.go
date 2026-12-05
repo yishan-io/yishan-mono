@@ -81,6 +81,7 @@ func (s *Service) RunNow(ctx context.Context, req rpc.ScheduledJobRefParams) (Ru
 	if err := s.deps.Store.CreateRun(ctx, run); err != nil {
 		return RunNowResult{}, err
 	}
+	s.changed(job.ID, ChangeRun)
 	s.deps.LaunchRun(s.claimFor(ctx, job, run.ID, now))
 	return RunNowResult{OK: true, Run: run}, nil
 }
@@ -120,11 +121,13 @@ func (s *Service) Execute(ctx context.Context, claim Claim) {
 		}
 		return
 	}
+	s.changed(claim.JobID, ChangeRun)
 	result := normalizeResult(s.runAgent(ctx, claim))
 	// Record the result even when ctx was canceled mid-run.
 	if err := s.deps.Store.CompleteRun(context.WithoutCancel(ctx), claim.RunID, result, s.now()); err != nil {
 		log.Warn().Err(err).Str("runId", claim.RunID).Msg("record scheduled job run result failed")
 	}
+	s.changed(claim.JobID, ChangeRun)
 }
 
 func (s *Service) runAgent(ctx context.Context, claim Claim) Result {

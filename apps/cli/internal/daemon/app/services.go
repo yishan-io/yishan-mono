@@ -66,7 +66,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.Workspaces = newWorkspaces(cfg, st, in, s, svc, lc)
 	svc.Projects.SetCheckouts(svc.Workspaces)
 	svc.Agents = newAgents(cfg, in, svc, lc)
-	jobs, err := newScheduledJobs(cfg, st, svc)
+	jobs, err := newScheduledJobs(cfg, in, st, svc)
 	if err != nil {
 		return nil, err
 	}

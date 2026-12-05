@@ -8,6 +8,7 @@ import (
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	agentrun "yishan/apps/cli/internal/agent/run"
+	eventbus "yishan/apps/cli/internal/events"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 	"yishan/apps/cli/internal/scheduledjob"
 )
@@ -18,7 +19,7 @@ const scheduledTitlePrefix = "Scheduled: "
 // newScheduledJobs composes the scheduler. It is built before the Yishan agent,
 // whose scheduled job tools use its service, and started by
 // startScheduledJobs once the agent is.
-func newScheduledJobs(cfg Config, st stores, svc *services) (*scheduledjob.Runtime, error) {
+func newScheduledJobs(cfg Config, in infra, st stores, svc *services) (*scheduledjob.Runtime, error) {
 	agents := scheduledAgents{
 		// The job's timeout reaches the runner as ctx's deadline.
 		cli: agentrun.Runner{DaemonWSEndpoint: cfg.WSEndpoint, Scheduled: true},
@@ -37,12 +38,25 @@ func newScheduledJobs(cfg Config, st stores, svc *services) (*scheduledjob.Runti
 			}
 			return primary.LocalPath
 		},
-		RunAgent: agents.run,
+		RunAgent: agents.run, Changed: publishJobChange(in.Events),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("compose scheduled jobs: %w", err)
 	}
 	return jobs, nil
+}
+
+// publishJobChange tells the desktop that a job or its runs changed; nil
+// without an event hub.
+func publishJobChange(events *eventbus.Hub) func(jobID, change string) {
+	if events == nil {
+		return nil
+	}
+	return func(jobID, change string) {
+		events.Publish(eventbus.Event{
+			Topic: eventbus.TopicScheduledJobChanged, Payload: map[string]any{"jobId": jobID, "change": change},
+		})
+	}
 }
 
 // startScheduledJobs registers the scheduler after the Yishan agent, so it
