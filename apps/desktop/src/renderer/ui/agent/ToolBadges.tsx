@@ -35,7 +35,6 @@ export function ToolLineRange({ lineRange }: { lineRange: string }) {
       data-testid="read-tool-line-range"
       sx={{
         color: "info.main",
-        fontWeight: 700,
         flexShrink: 0,
       }}
     >
@@ -52,7 +51,6 @@ export function ToolSummaryBadge({ label, color }: { label: string; color: strin
       component="span"
       sx={{
         color,
-        fontWeight: 700,
         flexShrink: 0,
       }}
     >
