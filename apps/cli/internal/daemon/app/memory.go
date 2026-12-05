@@ -4,12 +4,14 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/index"
+	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/project"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
@@ -29,6 +31,8 @@ func newMemory(cfg Config, st stores, svc *services, lc *lifecycle) *memory.Serv
 		OrgsDir:     cfg.Memory.Orgs,
 		Projects:    memoryProjects{projects: svc.Projects, workspaces: st.Workspaces, nodeID: cfg.NodeID},
 		Sources:     memorySources(st, svc),
+
+		OwnsContextRoot: ownsContextRoot,
 	})
 	if err != nil {
 		log.Warn().Err(err).Msg("memory service initialization failed, memory features disabled")
@@ -40,6 +44,26 @@ func newMemory(cfg Config, st stores, svc *services, lc *lifecycle) *memory.Serv
 		}
 	})
 	return mem
+}
+
+// ownsContextRoot reports whether this daemon's extraction and curation may
+// write to contextRoot. The default home owns every root, since it writes the
+// context links in the user's own clones. Another home, such as the
+// development home, owns only the roots inside it: a workspace there can be
+// one of the user's clones, whose .my-context links into the default home.
+func ownsContextRoot(contextRoot string) bool {
+	if config.IsDefaultHome() {
+		return true
+	}
+	home, err := config.HomeDir()
+	if err != nil {
+		return false
+	}
+	if resolved, err := filepath.EvalSymlinks(home); err == nil {
+		home = resolved // context roots are resolved paths
+	}
+	rel, err := filepath.Rel(home, contextRoot)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 // MemoryDirs places the memory entry directories; see memory.Deps.

@@ -39,6 +39,27 @@ func (s *Service) entryDir(ctx context.Context, t Target) (index.EntryDir, error
 	}
 }
 
+// writeDir returns the entry directory a write of origin goes to. The
+// background work may not write to a context root another home owns.
+func (s *Service) writeDir(ctx context.Context, origin Origin, t Target) (index.EntryDir, error) {
+	dir, err := s.entryDir(ctx, t)
+	if err != nil || t.Scope != ScopeProject || !isBackgroundActor(origin.Actor) {
+		return dir, err
+	}
+	if root := filepath.Dir(dir.Dir); !s.ownsContextRoot(root) {
+		return index.EntryDir{}, fmt.Errorf("%w: %s", ErrForeignContext, root)
+	}
+	return dir, nil
+}
+
+func (s *Service) ownsContextRoot(contextRoot string) bool {
+	return s.ownsRoot == nil || s.ownsRoot(contextRoot)
+}
+
+func isBackgroundActor(actor string) bool {
+	return actor == ActorExtraction || actor == ActorCuration
+}
+
 func (s *Service) userEntryDir() index.EntryDir {
 	return index.EntryDir{Dir: s.userDir, Scope: index.ScopeUser}
 }

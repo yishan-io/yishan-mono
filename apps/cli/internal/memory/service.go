@@ -41,6 +41,11 @@ type Deps struct {
 	// Sources lists the workspaces and task contexts ReconcileAll indexes.
 	// Without it ReconcileAll indexes the user and org entries only.
 	Sources func(context.Context) ([]index.WorkspaceRef, []index.TaskContextRef, error)
+	// OwnsContextRoot reports whether the background work, extraction and
+	// curation, may write to a context root. A workspace's .my-context can
+	// link into another Yishan home, such as the default home seen from a
+	// development home. Nil owns every root.
+	OwnsContextRoot func(contextRoot string) bool
 }
 
 // Service is the only writer of memory entries. It owns the entry files of
@@ -56,6 +61,7 @@ type Service struct {
 	projects    ProjectResolver
 	now         func() time.Time
 	sources     func(context.Context) ([]index.WorkspaceRef, []index.TaskContextRef, error)
+	ownsRoot    func(string) bool
 
 	configMu sync.RWMutex
 	config   Config
@@ -91,7 +97,7 @@ func NewService(deps Deps) (*Service, error) {
 		preferences: deps.Preferences, db: db, history: history, marks: marks,
 		userDir: deps.UserDir,
 		orgsDir: deps.OrgsDir, projects: deps.Projects,
-		now: now, sources: deps.Sources,
+		now: now, sources: deps.Sources, ownsRoot: deps.OwnsContextRoot,
 		config: deps.Config, taskContexts: make(map[string]index.TaskContextRef),
 	}, nil
 }

@@ -118,7 +118,7 @@ func (s *Service) TaskOutcomes(ctx context.Context) []TaskOutcome {
 }
 
 // contextProjectDirs lists the project entry directory of every context root
-// the daemon's workspaces link, once each.
+// the daemon's workspaces link and the daemon owns, once each.
 func (s *Service) contextProjectDirs(ctx context.Context) []index.EntryDir {
 	if s.sources == nil {
 		return nil
@@ -136,6 +136,9 @@ func (s *Service) contextProjectDirs(ctx context.Context) []index.EntryDir {
 			continue
 		}
 		seen[contextRoot] = true
+		if !s.ownsContextRoot(contextRoot) {
+			continue
+		}
 		dirs = append(dirs, index.ProjectEntryDir(contextRoot, ref.ProjectID))
 	}
 	return dirs

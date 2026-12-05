@@ -71,4 +71,8 @@ var (
 	ErrUndoConflict = apperror.NewSentinel(apperror.InvalidParams, "memory changed since; cannot undo")
 	// ErrSupersede marks a supersede whose replacement cannot take over.
 	ErrSupersede = apperror.NewSentinel(apperror.InvalidParams, "cannot supersede memory entry")
+	// ErrForeignContext rejects a background write into a context directory
+	// another Yishan home owns.
+	ErrForeignContext = apperror.NewSentinel(apperror.ToolUnavailable,
+		"the context directory belongs to another Yishan home")
 )

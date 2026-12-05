@@ -2,6 +2,7 @@ package memory
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -17,6 +18,31 @@ func TestCurationScopesListUserProjectAndOrg(t *testing.T) {
 	if len(scopes) != 3 || scopes[0].Target.Scope != ScopeUser || scopes[1].Target.ProjectID != "p1" ||
 		scopes[1].ContextRoot != f.contextRoot || scopes[2].Target.OrgID != "o1" || scopes[2].ContextRoot != "" {
 		t.Fatalf("scopes = %+v", scopes)
+	}
+}
+
+func TestTheBackgroundWorkLeavesAForeignContextRootAlone(t *testing.T) {
+	f := newServiceFixture(t)
+	withWorkspaceSources(f)
+	f.svc.ownsRoot = func(string) bool { return false }
+	ctx := context.Background()
+
+	if scopes := f.svc.CurationScopes(ctx); len(scopes) != 1 || scopes[0].Target.Scope != ScopeUser {
+		t.Fatalf("scopes = %+v, want the user scope only", scopes)
+	}
+	for _, actor := range []string{ActorExtraction, ActorCuration} {
+		req := saveRequest(projectTarget, "Squash merge on main")
+		req.Origin = Origin{Actor: actor, BatchID: NewBatchID()}
+		if _, err := f.svc.Save(ctx, req); !errors.Is(err, ErrForeignContext) {
+			t.Fatalf("%s save = %v, want ErrForeignContext", actor, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(f.contextRoot, "memory")); !os.IsNotExist(err) {
+		t.Fatalf("the background work wrote into a foreign context root: %v", err)
+	}
+	// The user and the agents still write there.
+	if _, err := f.svc.Save(ctx, saveRequest(projectTarget, "Merge commits on main")); err != nil {
+		t.Fatal(err)
 	}
 }
 
