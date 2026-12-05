@@ -27,10 +27,10 @@ export function useSessionLifecycle(sessionId: string): void {
         } else if (shouldReattach) {
           shouldReattach = false;
           const chat = agentSessionStore.getState().sessions[sessionId];
-          // Sub-agent views are read-only: they never own a daemon session to
+          // Pi's sub-agent views are read-only: they never own a daemon session to
           // reattach, and their transcript is re-streamed by the parent's events.
           // An ended chat has no process to reattach; the user continues it.
-          if (!chat || chat.view === "subagent" || chat.status === "ended") return;
+          if (!chat || (chat.view === "subagent" && chat.agent !== "ys") || chat.status === "ended") return;
           if (!agentChatStore.getState().sessionsByTabId[sessionId]) return;
 
           // fire-and-forget: the connection-status subscription cannot await recovery.

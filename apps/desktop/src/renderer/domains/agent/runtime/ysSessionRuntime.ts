@@ -61,8 +61,16 @@ export async function startYsChatSession(sessionId: string): Promise<void> {
   }
 }
 
-/** Stops the chat's session and drops its chat state. Called when the user closes the chat. */
+/**
+ * Stops the chat's session and drops its chat state. Called when the user closes the chat. Closing a
+ * subagent's view only lets it go: its run goes on, and its parent stops it.
+ */
 export async function stopYsSession(sessionId: string): Promise<void> {
+  if (agentSessionStore.getState().sessions[sessionId]?.view === "subagent") {
+    releaseYsSession(sessionId);
+    return;
+  }
+
   flushAgentChatStreamBuffer(sessionId);
   disposeAgentChatStreamBuffer(sessionId);
   const handle = handles.get(sessionId);
@@ -245,6 +253,7 @@ async function endIfClosed(handle: YsSessionHandle): Promise<boolean> {
 
 /** Starts the session; one that is already open (a restored chat, another window) is attached instead. */
 async function startOrAttach(chat: AgentSession): Promise<SessionSnapshot> {
+  if (chat.view === "subagent") return await openSubagent(chat);
   const input = {
     protocol: AGENT_SESSION_PROTOCOL,
     sessionId: chat.id,
@@ -273,6 +282,18 @@ async function startOrAttach(chat: AgentSession): Promise<SessionSnapshot> {
     });
     return snapshot;
   }
+}
+
+/** Shows a subagent's session: the parent's run of it, at work or finished. It is never started here. */
+async function openSubagent(chat: AgentSession): Promise<SessionSnapshot> {
+  if (!chat.parentSessionId) throw new Error("A subagent view needs its parent chat.");
+  const { snapshot } = await daemonClient.call("agentSession.openSubagent", {
+    protocol: AGENT_SESSION_PROTOCOL,
+    sessionId: chat.parentSessionId,
+    childSessionId: chat.id,
+    tabId: chat.id,
+  });
+  return snapshot;
 }
 
 async function defaultModel(): Promise<ModelRef | undefined> {

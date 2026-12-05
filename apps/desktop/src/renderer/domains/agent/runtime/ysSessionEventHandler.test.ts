@@ -8,6 +8,7 @@ import { disposeAgentChatStreamBuffer } from "./agentChatStreamBuffer";
 import { applyYsSessionEvent } from "./ysSessionEventHandler";
 
 const initialState = agentChatStore.getState();
+const initialSessionState = agentSessionStore.getState();
 const TAB = "tab-1";
 
 const effects = { refreshStats: vi.fn(), invalidateStats: vi.fn() };
@@ -42,6 +43,7 @@ beforeEach(() => {
 afterEach(() => {
   disposeAgentChatStreamBuffer(TAB);
   agentChatStore.setState(initialState, true);
+  agentSessionStore.setState(initialSessionState, true);
   vi.clearAllMocks();
 });
 
@@ -148,5 +150,40 @@ describe("applyYsSessionEvent", () => {
     expect(session()).toMatchObject({ state: "idle", turnError: "host panic", isTurnActive: false });
     expect(session().messages).toHaveLength(1);
     agentSessionStore.getState().remove(TAB);
+  });
+
+  it("keeps the subagent runs its events report and lists the ones at work", () => {
+    const started = {
+      type: "subagent_started" as const,
+      runId: "run-1",
+      childSessionId: "child-1",
+      role: "explore",
+      background: true,
+      prompt: "find the config",
+    };
+    apply({ ...started, status: "queued" });
+    expect(session().runningSubagents).toMatchObject([{ rowId: "child-1", agentId: "run-1", state: "queued" }]);
+
+    apply({ ...started, status: "running" });
+    expect(session().runningSubagents).toMatchObject([{ rowId: "child-1", state: "running" }]);
+
+    apply({ type: "subagent_finished", runId: "run-1", childSessionId: "child-1", role: "explore", status: "failed" });
+    expect(session().runningSubagents).toEqual([]);
+    expect(session().subagentRuns["child-1"]).toMatchObject({ isComplete: true, state: "failed" });
+  });
+
+  it("keeps a subagent's view readable when its session ends with its run", () => {
+    agentSessionStore.getState().add({
+      id: TAB,
+      workspaceId: "ws",
+      cwd: "/repo",
+      title: "explore",
+      agent: "ys",
+      view: "subagent",
+      parentSessionId: "parent",
+      status: "live",
+    });
+    apply({ type: "session_end", reason: "stopped" });
+    expect(agentSessionStore.getState().sessions[TAB]?.status).toBe("live");
   });
 });

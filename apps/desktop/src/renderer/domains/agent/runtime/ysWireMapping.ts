@@ -73,6 +73,7 @@ export function toPendingUiRequest(request: UIRequest): AgentPendingUiRequest {
     id: request.requestId,
     title: question.text,
     ...(question.context ? { message: question.context } : {}),
+    ...(request.origin ? { originRole: request.origin.role } : {}),
   };
 
   if (question.kind === "confirm") {

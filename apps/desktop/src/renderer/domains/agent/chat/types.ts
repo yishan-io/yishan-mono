@@ -27,6 +27,8 @@ export type AgentPendingUiRequest = {
   prefill?: string;
   allowFreeform?: boolean;
   selectionMode?: "single" | "multiple";
+  /** The role of the subagent that asks; absent when the chat's own agent asks. */
+  originRole?: string;
 };
 
 export type AgentPendingUiAutoResponse = {

@@ -49,10 +49,20 @@
       "unsupported": "Voice recording is not supported in this environment.",
       "noAudio": "No audio was recorded. Check microphone input and permission settings."
     },
+    "subagentCommands": {
+      "agent": "Run a subagent in the background: /agent <role> <task>",
+      "agents": "List the subagent roles",
+      "usage": "Usage: /agent <role> <task>",
+      "rolesTitle": "Subagent roles",
+      "noRoles": "No subagent roles.",
+      "problems": "{{count}} role files could not be read",
+      "startFailed": "Could not run the subagent"
+    },
     "askUser": {
       "prompt": {
         "customResponse": "Type custom response",
-        "decline": "Decline"
+        "decline": "Decline",
+        "fromSubagent": "Asked by the {{role}} subagent"
       },
       "card": {
         "question": "Question:",

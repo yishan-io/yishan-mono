@@ -45,7 +45,8 @@ function getAgentState(
   result: AgentMessage | undefined,
   runs: readonly SubagentRun[],
 ): ToolExecutionState {
-  if (runs.some((run) => !run.isComplete)) return "running";
+  const unfinished = runs.filter((run) => !run.isComplete);
+  if (unfinished.length > 0) return unfinished.every((run) => run.state === "pending") ? "pending" : "running";
   if (result?.isError) return "failed";
   if (runs.length === 0) return result?.details?.mode === "background" ? "pending" : executionState;
 
