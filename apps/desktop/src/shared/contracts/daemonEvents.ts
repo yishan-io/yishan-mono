@@ -173,6 +173,11 @@ export type DaemonEvents = {
     tabId: string;
     agent: string;
   };
+  /** A scheduled job or one of its runs changed, whoever changed it (the desktop, an agent, the scheduler). */
+  "scheduledJob.changed": {
+    jobId: string;
+    change: "created" | "updated" | "deleted" | "run";
+  };
   "localTask.changed": {
     taskId?: string;
     change?: "created" | "updated";

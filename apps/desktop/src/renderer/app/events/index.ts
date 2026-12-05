@@ -16,6 +16,7 @@ import { startFileSessionSync } from "@renderer/domains/files";
 import { startDiffSessionSync, startGitEventHandlers } from "@renderer/domains/git";
 import { startLocalTaskEventHandlers, startProgressingCountSync } from "@renderer/domains/local-task";
 import { startNotificationEventHandlers } from "@renderer/domains/notification";
+import { startScheduledJobEventHandlers } from "@renderer/domains/scheduled-job";
 import { startAuthExpiredSync } from "@renderer/domains/session";
 import { startTerminalSessionSync } from "@renderer/domains/terminal";
 import {
@@ -48,6 +49,7 @@ export function startEvents() {
   const stopBrowserSessionSync = startBrowserSessionSync();
 
   const stopLocalTaskEventHandlers = startLocalTaskEventHandlers();
+  const stopScheduledJobEventHandlers = startScheduledJobEventHandlers();
   const stopWorkspaceListSync = startWorkspaceListSync();
   const stopWorkspaceTabSync = startWorkspaceTabSync();
   const stopFileTreeRevealSync = startFileTreeRevealSync();
@@ -61,6 +63,7 @@ export function startEvents() {
 
   return () => {
     stopLocalTaskEventHandlers();
+    stopScheduledJobEventHandlers();
     stopWorkspaceListSync();
     stopWorkspaceTabSync();
     stopFileTreeRevealSync();
