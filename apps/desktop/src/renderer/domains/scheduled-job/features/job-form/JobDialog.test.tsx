@@ -98,10 +98,11 @@ describe("JobDialog", () => {
         name: "Morning summary",
         projectId: "project-2",
         nodeId: "node-daemon",
-        agentKind: "pi",
+        agentKind: "ys",
         cronExpression: "0 9 * * 1-5",
         prompt: "Summarize project status",
         timezone: "UTC",
+        timeoutSeconds: 300,
       });
     });
 
@@ -123,10 +124,12 @@ describe("JobDialog", () => {
       expect(mocked.updateScheduledJob).toHaveBeenCalledWith({
         jobId: "job-1",
         name: "Tuesday digest",
-        agentKind: "pi",
+        agentKind: "opencode",
         cronExpression: "30 14 * * 2",
         timezone: "UTC",
         prompt: "Prepare the digest",
+        model: null,
+        timeoutSeconds: 300,
       });
     });
 

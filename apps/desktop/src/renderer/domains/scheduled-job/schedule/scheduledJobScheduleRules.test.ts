@@ -1,14 +1,27 @@
 import { describe, expect, it } from "vitest";
 import {
-  SCHEDULED_JOB_AGENT_KIND,
+  DEFAULT_SCHEDULED_JOB_AGENT,
   inferScheduleFromCron,
+  isScheduledJobAgent,
   parseCronExpression,
+  parseTimeoutMinutes,
   toCronExpression,
 } from "./scheduledJobScheduleRules";
 
 describe("scheduledJobScheduleRules cron rules (stay in Model after P30)", () => {
-  it("pins the scheduled-job agent kind to pi", () => {
-    expect(SCHEDULED_JOB_AGENT_KIND).toBe("pi");
+  it("defaults new jobs to the Yishan agent and lists the agents with models", () => {
+    expect(DEFAULT_SCHEDULED_JOB_AGENT).toBe("ys");
+    expect(isScheduledJobAgent("pi")).toBe(true);
+    expect(isScheduledJobAgent("claude")).toBe(false);
+  });
+
+  it("parses a timeout in whole minutes within a day", () => {
+    expect(parseTimeoutMinutes(" 10 ")).toBe(10);
+    expect(parseTimeoutMinutes("1440")).toBe(1440);
+    expect(parseTimeoutMinutes("0")).toBeNull();
+    expect(parseTimeoutMinutes("1441")).toBeNull();
+    expect(parseTimeoutMinutes("2.5")).toBeNull();
+    expect(parseTimeoutMinutes("")).toBeNull();
   });
 
   it("converts schedule UI state to 5-field cron expressions", () => {

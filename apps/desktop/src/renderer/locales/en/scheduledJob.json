@@ -107,7 +107,15 @@
       "nextRunEstimateUnavailable": "Next run: unavailable",
       "prompt": "Prompt",
       "promptPlaceholder": "Describe what the agent should do...",
-      "submit": "Create"
+      "submit": "Create",
+      "agent": "Agent",
+      "agents": {
+        "ys": "Yishan agent",
+        "pi": "Pi"
+      },
+      "defaultModel": "Default model",
+      "timeout": "Timeout (minutes)",
+      "timeoutInvalid": "Enter whole minutes from 1 to {{max}}"
     },
     "schedule": {
       "custom": "Custom schedule",

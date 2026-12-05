@@ -107,7 +107,15 @@
       "nextRunEstimateUnavailable": "下次运行：无法计算",
       "prompt": "提示词",
       "promptPlaceholder": "描述智能体需要执行的任务...",
-      "submit": "创建"
+      "submit": "创建",
+      "agent": "Agent",
+      "agents": {
+        "ys": "Yishan agent",
+        "pi": "Pi"
+      },
+      "defaultModel": "默认模型",
+      "timeout": "超时（分钟）",
+      "timeoutInvalid": "请输入 1 到 {{max}} 之间的整数分钟"
     },
     "schedule": {
       "custom": "自定义时间",
