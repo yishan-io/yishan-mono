@@ -25,7 +25,7 @@ export function MemorySaveToolCard({ action, title, scope, type, output, isError
           path={title}
           suffix={
             <>
-              <ToolSummaryBadge label={scope} color="secondary.main" />
+              <ToolSummaryBadge label={scope} color="text.secondary" />
               {type ? <ToolSummaryBadge label={type} color="info.main" /> : null}
             </>
           }

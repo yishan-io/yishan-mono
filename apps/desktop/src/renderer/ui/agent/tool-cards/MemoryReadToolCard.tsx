@@ -27,7 +27,7 @@ export function MemoryReadToolCard({ action, slug, scope, title, output, isError
           action={action}
           icon={<LuBookOpen size={14} />}
           path={title ?? slug}
-          suffix={<ToolSummaryBadge label={scope} color="secondary.main" />}
+          suffix={<ToolSummaryBadge label={scope} color="text.secondary" />}
         />
       }
     >

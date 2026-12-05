@@ -64,7 +64,7 @@ function describe(
     case "scheduled_job_delete":
       return { label: jobLabel, badges: [{ label: "delete", color: "error.main" }] };
     case "scheduled_job_run":
-      return { label: jobLabel, badges: [{ label: "run now", color: "secondary.main" }] };
+      return { label: jobLabel, badges: [{ label: "run now", color: "text.secondary" }] };
     case "scheduled_job_runs": {
       const latest = getString(details, "latestStatus");
       const badges = [{ label: count === null ? "runs" : plural(count, "run"), color: "info.main" }];
