@@ -160,23 +160,6 @@
         "notInstalled": "CLI 未安装",
         "notLoggedIn": "未登录"
       },
-      "pi": {
-        "title": "Pi CLI",
-        "description": "用于终端会话和智能体功能的 pi 编码智能体 CLI。",
-        "status": {
-          "notInstalled": "未安装",
-          "versionUnknown": "版本：未知",
-          "upToDate": "已是最新版本"
-        },
-        "install": {
-          "action": "安装",
-          "inProgress": "安装中..."
-        },
-        "update": {
-          "action": "更新",
-          "inProgress": "更新中..."
-        }
-      },
       "agentsTitle": "其他智能体"
     },
     "skills": {

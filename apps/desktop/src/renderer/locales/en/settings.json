@@ -160,23 +160,6 @@
         "notInstalled": "CLI not installed",
         "notLoggedIn": "Not logged in"
       },
-      "pi": {
-        "title": "Pi CLI",
-        "description": "The pi coding agent CLI used in terminal sessions and agent features.",
-        "status": {
-          "notInstalled": "Not installed",
-          "versionUnknown": "Version: unknown",
-          "upToDate": "Up to date"
-        },
-        "install": {
-          "action": "Install",
-          "inProgress": "Installing..."
-        },
-        "update": {
-          "action": "Update",
-          "inProgress": "Updating..."
-        }
-      },
       "agentsTitle": "Other agents"
     },
     "skills": {

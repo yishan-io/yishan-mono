@@ -12,5 +12,4 @@ type Status struct {
 	SupportsToggle bool   `json:"supportsToggle,omitempty"`
 	ResolvedPath   string `json:"resolvedPath,omitempty"`
 	ManagedInstall bool   `json:"managedInstall,omitempty"`
-	LatestVersion  string `json:"latestVersion,omitempty"`
 }

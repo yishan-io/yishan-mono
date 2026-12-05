@@ -1635,7 +1635,6 @@ export type Status = {
   supportsToggle?: boolean;
   resolvedPath?: string;
   managedInstall?: boolean;
-  latestVersion?: string;
 };
 
 export type StopRequest = {

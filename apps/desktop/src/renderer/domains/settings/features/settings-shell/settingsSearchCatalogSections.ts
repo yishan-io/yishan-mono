@@ -240,8 +240,6 @@ export const CLI_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.cli.github.description",
       "settings.cli.github.notInstalled",
       "settings.cli.github.notLoggedIn",
-      "settings.cli.pi.title",
-      "settings.cli.pi.description",
       "settings.daemon.cli.title",
     ],
   },
@@ -258,7 +256,7 @@ export const CLI_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.agents.inUse",
     ],
   },
-  ...AGENT_KINDS.filter((agentKind) => agentKind !== "pi").map((agentKind) => ({
+  ...AGENT_KINDS.map((agentKind) => ({
     id: `cli-agent-${agentKind}`,
     tab: "cli" as const,
     icon: BiBot,
