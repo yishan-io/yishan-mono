@@ -706,6 +706,7 @@ export type Job = {
   command: string | null;
   cronExpression: string;
   timezone: string;
+  timeoutSeconds: number;
   status: string;
   nextRunAt: string;
   lastScheduledFor: string | null;
@@ -1424,6 +1425,7 @@ export type Run = {
   responseBody: string | null;
   errorCode: string | null;
   errorMessage: string | null;
+  sessionId: string | null;
   createdAt: string;
 };
 
@@ -1442,6 +1444,7 @@ export type ScheduledJobCreateParams = {
   command?: string;
   cronExpression: string;
   timezone?: string;
+  timeoutSeconds?: number;
 };
 
 export type ScheduledJobListParams = {
@@ -1467,6 +1470,7 @@ export type ScheduledJobUpdateParams = {
   command?: string | null;
   cronExpression?: string;
   timezone?: string;
+  timeoutSeconds?: number;
 };
 
 export type SearchResult = {

@@ -52,6 +52,7 @@ const job: Job = {
   command: null,
   cronExpression: "0 0 * * *",
   timezone: "UTC",
+  timeoutSeconds: 300,
   status: "active",
   nextRunAt: "2026-07-23T00:00:00.000Z",
   lastScheduledFor: null,
@@ -75,6 +76,7 @@ const run: Run = {
   responseBody: null,
   errorCode: null,
   errorMessage: null,
+  sessionId: null,
   trigger: "schedule",
   createdAt: "2026-07-22T00:00:00.000Z",
 };

@@ -29,7 +29,10 @@ const (
 )
 
 // DefaultAgentKind is the agent used when a job names none.
-const DefaultAgentKind = agentkind.Pi
+const DefaultAgentKind = agentkind.Yishan
+
+// DefaultTimeout bounds a run when its job sets no timeout.
+const DefaultTimeout = 5 * time.Minute
 
 // TimeLayout is the stored and wire timestamp format (UTC, milliseconds),
 // chosen so stored values sort lexically in time order.
@@ -43,6 +46,7 @@ const (
 	maxCommandLength  = 2048
 	maxCronLength     = 120
 	maxTimezoneLength = 120
+	maxTimeoutSeconds = 24 * 60 * 60
 )
 
 var (
@@ -66,6 +70,7 @@ type Job struct {
 	Command          *string `json:"command"`
 	CronExpression   string  `json:"cronExpression"`
 	Timezone         string  `json:"timezone"`
+	TimeoutSeconds   int     `json:"timeoutSeconds"`
 	Status           string  `json:"status"`
 	NextRunAt        string  `json:"nextRunAt"`
 	LastScheduledFor *string `json:"lastScheduledFor"`
@@ -92,7 +97,10 @@ type Run struct {
 	ErrorCode    *string `json:"errorCode"`
 	ErrorMessage *string `json:"errorMessage"`
 	ErrorDetails *string `json:"-"`
-	CreatedAt    string  `json:"createdAt"`
+	// SessionID names the agent session the run ran in, for agents whose
+	// sessions can be opened (the Yishan agent); nil for the others.
+	SessionID *string `json:"sessionId"`
+	CreatedAt string  `json:"createdAt"`
 }
 
 // Result is the terminal outcome of a run.
@@ -101,6 +109,7 @@ type Result struct {
 	ResponseBody string
 	ErrorCode    string
 	ErrorMessage string
+	SessionID    string
 }
 
 // FormatTime renders t in TimeLayout.
@@ -126,6 +135,8 @@ type Definition struct {
 	Command        *string
 	CronExpression string
 	Timezone       string
+	// TimeoutSeconds bounds each run; zero is DefaultTimeout.
+	TimeoutSeconds int
 }
 
 // Normalize trims the definition, applies defaults and validates it.
@@ -140,6 +151,9 @@ func (definition Definition) Normalize() (Definition, error) {
 	}
 	if definition.AgentKind == "" {
 		definition.AgentKind = DefaultAgentKind
+	}
+	if definition.TimeoutSeconds == 0 {
+		definition.TimeoutSeconds = int(DefaultTimeout / time.Second)
 	}
 	return definition, definition.validate()
 }
@@ -167,8 +181,11 @@ func (definition Definition) validate() error {
 	if err := validateOptional("command", definition.Command, maxCommandLength); err != nil {
 		return err
 	}
-	if !slices.Contains(agentkind.All, definition.AgentKind) {
+	if definition.AgentKind != agentkind.Yishan && !slices.Contains(agentkind.All, definition.AgentKind) {
 		return fmt.Errorf("unsupported agent kind %q", definition.AgentKind)
+	}
+	if definition.TimeoutSeconds < 1 || definition.TimeoutSeconds > maxTimeoutSeconds {
+		return fmt.Errorf("timeoutSeconds must be 1-%d", maxTimeoutSeconds)
 	}
 	_, err := NextRunAt(definition.CronExpression, definition.Timezone, time.Now())
 	return err

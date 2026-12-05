@@ -45,6 +45,7 @@ const baseJob: Job = {
   command: null,
   cronExpression: "30 14 * * 2",
   timezone: "UTC",
+  timeoutSeconds: 300,
   status: "active",
   nextRunAt: "2024-01-02T14:30:00.000Z",
   lastScheduledFor: null,

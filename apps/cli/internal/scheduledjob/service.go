@@ -48,8 +48,27 @@ type Store interface {
 	InterruptUnfinishedRuns(ctx context.Context, nodeID string, at time.Time) error
 }
 
-// RunAgentFunc runs one agent prompt in projectPath and returns its output.
-type RunAgentFunc func(ctx context.Context, agentKind, prompt, model, projectPath string) (string, error)
+// AgentRequest is one agent prompt a run executes.
+type AgentRequest struct {
+	RunID       string
+	JobName     string
+	ProjectID   string
+	ProjectPath string
+	AgentKind   string
+	Prompt      string
+	Model       string
+}
+
+// AgentRun is what an agent left after a run: its last reply or output, and
+// the session it ran in when the agent keeps one that can be opened.
+type AgentRun struct {
+	Output    string
+	SessionID string
+}
+
+// RunAgentFunc runs one agent prompt and stops when ctx ends; the run's
+// timeout reaches it as ctx's deadline.
+type RunAgentFunc func(ctx context.Context, req AgentRequest) (AgentRun, error)
 
 // Deps are the explicit dependencies of the scheduled job service.
 type Deps struct {
@@ -106,7 +125,8 @@ func (s *Service) Create(ctx context.Context, req rpc.ScheduledJobCreateParams) 
 		return Job{}, err
 	}
 	definition, err := Definition{Name: req.Name, AgentKind: req.AgentKind, Prompt: req.Prompt, Model: req.Model,
-		Command: req.Command, CronExpression: req.CronExpression, Timezone: req.Timezone}.Normalize()
+		Command: req.Command, CronExpression: req.CronExpression, Timezone: req.Timezone,
+		TimeoutSeconds: req.TimeoutSeconds}.Normalize()
 	if err != nil {
 		return Job{}, invalidParams(err.Error())
 	}
@@ -214,11 +234,13 @@ func applyDefinition(job *Job, definition Definition) {
 	job.Name, job.AgentKind, job.Prompt = definition.Name, definition.AgentKind, definition.Prompt
 	job.Model, job.Command = definition.Model, definition.Command
 	job.CronExpression, job.Timezone = definition.CronExpression, definition.Timezone
+	job.TimeoutSeconds = definition.TimeoutSeconds
 }
 
 func mergeDefinition(job Job, req rpc.ScheduledJobUpdateParams) Definition {
 	definition := Definition{Name: job.Name, AgentKind: job.AgentKind, Prompt: job.Prompt, Model: job.Model,
-		Command: job.Command, CronExpression: job.CronExpression, Timezone: job.Timezone}
+		Command: job.Command, CronExpression: job.CronExpression, Timezone: job.Timezone,
+		TimeoutSeconds: job.TimeoutSeconds}
 	for _, field := range []struct {
 		value  *string
 		target *string
@@ -235,6 +257,9 @@ func mergeDefinition(job Job, req rpc.ScheduledJobUpdateParams) Definition {
 	}
 	if req.Command.Set {
 		definition.Command = req.Command.Value
+	}
+	if req.TimeoutSeconds != nil {
+		definition.TimeoutSeconds = *req.TimeoutSeconds
 	}
 	return definition
 }

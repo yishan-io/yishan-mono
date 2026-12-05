@@ -13,7 +13,7 @@ import (
 // jobColumns are the columns a job is read from. The organization_id and
 // created_by_user_id columns of older versions are written empty.
 const jobColumns = `id, project_id, node_id, name, agent_kind, prompt, model, command,
-	cron_expression, timezone, status, next_run_at, last_scheduled_for, last_run_at, last_run_status,
+	cron_expression, timezone, timeout_seconds, status, next_run_at, last_scheduled_for, last_run_at, last_run_status,
 	last_error_code, last_error_message, created_at, updated_at`
 
 // scheduleClaimWindow is how long after its due time an occurrence may still
@@ -69,9 +69,9 @@ func (store *Jobs) ListActiveJobs(ctx context.Context, nodeID string) ([]schedul
 // SaveJob writes every mutable field of job.
 func (store *Jobs) SaveJob(ctx context.Context, job scheduledjob.Job) error {
 	result, err := store.database.ExecContext(ctx, `UPDATE scheduled_jobs SET name = ?, agent_kind = ?, prompt = ?,
-		model = ?, command = ?, cron_expression = ?, timezone = ?, status = ?, next_run_at = ?, updated_at = ?
-		WHERE id = ?`, job.Name, job.AgentKind, job.Prompt, job.Model, job.Command, job.CronExpression, job.Timezone,
-		job.Status, job.NextRunAt, job.UpdatedAt, job.ID)
+		model = ?, command = ?, cron_expression = ?, timezone = ?, timeout_seconds = ?, status = ?, next_run_at = ?,
+		updated_at = ? WHERE id = ?`, job.Name, job.AgentKind, job.Prompt, job.Model, job.Command, job.CronExpression,
+		job.Timezone, job.TimeoutSeconds, job.Status, job.NextRunAt, job.UpdatedAt, job.ID)
 	if err != nil {
 		return fmt.Errorf("save scheduled job: %w", err)
 	}
@@ -222,11 +222,31 @@ func insertJob(ctx context.Context, exec sqlExecer, job scheduledjob.Job, ignore
 	if ignoreExisting {
 		verb = "INSERT OR IGNORE"
 	}
-	_, err := exec.ExecContext(ctx, verb+` INTO scheduled_jobs (organization_id, created_by_user_id, `+jobColumns+`)
-		VALUES ('', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		job.ID, job.ProjectID, job.NodeID, job.Name, job.AgentKind, job.Prompt, job.Model,
-		job.Command, job.CronExpression, job.Timezone, job.Status, job.NextRunAt, job.LastScheduledFor, job.LastRunAt,
-		job.LastRunStatus, job.LastErrorCode, job.LastErrorMessage, job.CreatedAt, job.UpdatedAt)
+	_, err := exec.ExecContext(
+		ctx,
+		verb+` INTO scheduled_jobs (organization_id, created_by_user_id, `+jobColumns+`)
+		VALUES ('', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		job.ID,
+		job.ProjectID,
+		job.NodeID,
+		job.Name,
+		job.AgentKind,
+		job.Prompt,
+		job.Model,
+		job.Command,
+		job.CronExpression,
+		job.Timezone,
+		job.TimeoutSeconds,
+		job.Status,
+		job.NextRunAt,
+		job.LastScheduledFor,
+		job.LastRunAt,
+		job.LastRunStatus,
+		job.LastErrorCode,
+		job.LastErrorMessage,
+		job.CreatedAt,
+		job.UpdatedAt,
+	)
 	if err != nil {
 		return fmt.Errorf("insert scheduled job: %w", err)
 	}
@@ -236,7 +256,8 @@ func insertJob(ctx context.Context, exec sqlExecer, job scheduledjob.Job, ignore
 func scanJob(scanner interface{ Scan(...any) error }) (scheduledjob.Job, error) {
 	var job scheduledjob.Job
 	err := scanner.Scan(&job.ID, &job.ProjectID, &job.NodeID, &job.Name, &job.AgentKind,
-		&job.Prompt, &job.Model, &job.Command, &job.CronExpression, &job.Timezone, &job.Status, &job.NextRunAt,
+		&job.Prompt, &job.Model, &job.Command, &job.CronExpression, &job.Timezone, &job.TimeoutSeconds, &job.Status,
+		&job.NextRunAt,
 		&job.LastScheduledFor, &job.LastRunAt, &job.LastRunStatus, &job.LastErrorCode, &job.LastErrorMessage,
 		&job.CreatedAt, &job.UpdatedAt)
 	return job, err

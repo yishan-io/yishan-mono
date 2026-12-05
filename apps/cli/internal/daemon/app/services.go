@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 	"yishan/apps/cli/internal/memory/extract"
 	"yishan/apps/cli/internal/nativeagent"
 
@@ -201,7 +200,8 @@ func newTerminalService(in infra, workspaces *workspacesvc.Service) *terminal.Se
 }
 
 func newScheduledJobs(cfg Config, st stores, projects *project.Service, lc *lifecycle) (*scheduledjob.Runtime, error) {
-	runner := agentrun.Runner{DaemonWSEndpoint: cfg.WSEndpoint, Timeout: 5 * time.Minute, Scheduled: true}
+	// The job's timeout reaches the runner as ctx's deadline.
+	runner := agentrun.Runner{DaemonWSEndpoint: cfg.WSEndpoint, Scheduled: true}
 	jobs, err := scheduledjob.NewRuntime(scheduledjob.Deps{
 		Store: st.Jobs, NodeID: cfg.NodeID,
 		ProjectExists: func(ctx context.Context, projectID string) (bool, error) {
@@ -215,8 +215,9 @@ func newScheduledJobs(cfg Config, st stores, projects *project.Service, lc *life
 			}
 			return primary.LocalPath
 		},
-		RunAgent: func(ctx context.Context, agentKind, prompt, model, projectPath string) (string, error) {
-			return runner.Run(ctx, agentKind, model, prompt, projectPath)
+		RunAgent: func(ctx context.Context, req scheduledjob.AgentRequest) (scheduledjob.AgentRun, error) {
+			output, err := runner.Run(ctx, req.AgentKind, req.Model, req.Prompt, req.ProjectPath)
+			return scheduledjob.AgentRun{Output: output}, err
 		},
 	})
 	if err != nil {

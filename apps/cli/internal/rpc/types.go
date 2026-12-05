@@ -238,6 +238,8 @@ type ScheduledJobCreateParams struct {
 	Command        *string `json:"command,omitempty"`
 	CronExpression string  `json:"cronExpression"`
 	Timezone       string  `json:"timezone,omitempty"`
+	// TimeoutSeconds bounds each run; zero or absent is the default.
+	TimeoutSeconds int `json:"timeoutSeconds,omitempty"`
 }
 
 // ScheduledJobUpdateParams changes a job's definition; nil fields are kept.
@@ -252,6 +254,7 @@ type ScheduledJobUpdateParams struct {
 	Command        OptionalNullable `json:"command,omitempty"        ts:"string | null"`
 	CronExpression *string          `json:"cronExpression,omitempty"`
 	Timezone       *string          `json:"timezone,omitempty"`
+	TimeoutSeconds *int             `json:"timeoutSeconds,omitempty"`
 }
 
 // ScheduledJobRefParams identifies one job.
