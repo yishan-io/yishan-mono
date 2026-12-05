@@ -18,6 +18,10 @@ import (
 //go:embed schemas/*.json
 var schemas embed.FS
 
+const startDescription = "Create a Local Task in the current project (a global one without a " +
+	"project). The daemon assigns its id. Pass either goal, context and acceptanceCriteria, or one " +
+	"description, not both. Pass workspaceId only for a non-primary workspace."
+
 // tool is one task tool: its definition and what it does.
 type tool struct {
 	name, label, description string
@@ -26,26 +30,34 @@ type tool struct {
 
 func (o operations) tools() []extension.ToolDefinition {
 	tools := []tool{
-		{"task_start", "Start Task", "Create a Local Task in the current project scope.", o.runStart},
-		{"task_link_workspace", "Link Task Workspace", "Associate an existing Local Task with a workspace " +
-			"in the current scope without starting a run.", o.runLink},
-		{"task_list", "List Tasks", "List Local Tasks in the current project scope.", o.runList},
-		{"task_search", "Search Tasks", "Search Local Tasks in the current project scope.", o.runSearch},
-		{"task_read", "Read Task", "Read synthetic task metadata or a daemon-derived context document.", o.runRead},
-		{"task_update", "Update Task", "Update Local Task metadata and set new, progressing, or cancelled " +
-			"status. Use task_finish to mark done.", o.runUpdate},
-		{"task_write", "Write Task Document", "Replace a daemon-derived plan, notes, or outcome document.", o.runWrite},
+		{"task_start", "Start Task", startDescription, o.runStart},
+		{"task_link_workspace", "Link Task Workspace", "Link an existing Local Task to a workspace. It only " +
+			"records the link: it starts no run and changes nothing else. Linking the same pair again returns the " +
+			"existing link; a task may be linked to several workspaces.", o.runLink},
+		{"task_list", "List Tasks", "List the Local Tasks of the current project (the global tasks without " +
+			"one), filtered by status, priority, workspace or tags.", o.runList},
+		{"task_search", "Search Tasks", "Search the Local Tasks of the current project by text, with the " +
+			"same filters as task_list. Use it to find a related task before starting a new one.", o.runSearch},
+		{"task_read", "Read Task", "Read a Local Task. Without document, or with document task, it returns " +
+			"the read-only brief: title, status, priority, tags, project and description. With plan, notes or " +
+			"outcome it returns that document.", o.runRead},
+		{"task_update", "Update Task", "Change a Local Task's title, description, priority or tags, or set " +
+			"its status to new, progressing or cancelled. It cannot set done: use task_finish.", o.runUpdate},
+		{"task_write", "Write Task Document", "Replace a Local Task's plan, notes or outcome document with " +
+			"the given Markdown. Use it to revise the plan, or to reorganize notes when the user asks.", o.runWrite},
 		{
 			"task_append_note",
 			"Append Task Note",
-			"Append content to a daemon-derived task notes document.",
+			"Append a dated, factual entry to a Local Task's notes, with evidence a reader can check " +
+				"(file paths, commands, error text).",
 			o.runAppend,
 		},
-		{"task_finish", "Finish Task", "Write the outcome, then mark a Local Task done.", o.runFinish},
+		{"task_finish", "Finish Task", "Write a Local Task's outcome, then mark it done. Only when the user " +
+			"explicitly asks to complete the task.", o.runFinish},
 		{
 			"task_template_read",
 			"Read Task Template",
-			"Read the Agent default task description template structure.",
+			"Read the template a task description follows: its headings, in order.",
 			o.runTemplate,
 		},
 	}

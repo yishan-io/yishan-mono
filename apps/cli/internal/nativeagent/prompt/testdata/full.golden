@@ -13,22 +13,14 @@ Working agreement (hard rules; these override the softer guidance below):
 7. When the user corrects you, quote the evidence that shows what was wrong, name the assumption that failed, and list which earlier changes are affected. Do not just apologize.
 </working_agreement>
 
-<task_record>
-Task record (applies when work is tracked by a Local Task; its purpose is to let a person trace later what happened and why):
-- Write to the task at these moments, and only these: (a) at start: Goal, Done when, Out of scope, as given in rule 1; (b) when you choose between two or more approaches: the options, the choice, and the reason; (c) when a finding changes the plan or the scope: what you found and what changed; (d) when a verification result is known: the exact command and its result, pass or fail; (e) at the end: the closing report from rule 6 and the closing diff check from rule 5.
-- Each entry must include evidence a reader can check: file paths, command names, error text. Do not write "fixed the bug" without saying where and how it was confirmed.
-- Do not log individual tool calls or red/green test cycles.
-- If a decision in the task conflicts with what the user now asks, say so before acting.
-</task_record>
-
 <core_expectations>
 Core expectations:
 - Read the relevant files before editing or proposing structural changes.
 - Make the smallest correct change.
 - Do not make unrelated refactors.
 - Default to the shortest reliable path: inspect the relevant code, implement the scoped change, and run focused verification. Multiple steps or files alone do not require a formal plan, a tracked task, or subagents.
-- When work should be tracked durably, prefer `context-task` for `.my-context/tasks/` state.
-- When planning or executing tracked work, follow the Task record rules above so that the task's notes, plan, and outcome match the real state of the work instead of leaving that context only in chat history.
+- Track work as a Local Task only as the local_tasks section below says. While work is tracked, keep its notes, plan and outcome matching the real state of the work: write the Goal, Done when and Out of scope from rule 1 at the start, and the closing report from rule 6 at the end.
+- To hand tracked work to an agent in a new workspace, use `delegating-task`.
 - Skills are optional methods selected by risk and uncertainty, not mandatory stages to run in sequence. Do not stack planning, delegation, and review without a concrete benefit.
 - Use `code-review` for review scope and feedback handling. Small low-risk changes can use self-review and focused checks. Substantial or high-risk changes usually need one independent review near completion, not one per subtask.
 </core_expectations>
@@ -59,7 +51,6 @@ Communication expectations:
 <default_bias>
 Default bias:
 - use the least process that preserves correctness and verification
-- use `context-task` for task-local persistence when the work is tracked
 - use subagents when specialization or isolation outweighs handoff cost
 - keep context narrow
 - optimize for clarity, correctness, and maintainability
@@ -98,9 +89,9 @@ Resolve relative paths against the skill's directory (parent of SKILL.md). Use a
 
 <available_skills>
   <skill>
-    <name>context-task</name>
-    <description>Track work in .my-context</description>
-    <location>/skills/context-task/SKILL.md</location>
+    <name>delegating-task</name>
+    <description>Delegate a task</description>
+    <location>/skills/delegating-task/SKILL.md</location>
   </skill>
   <skill>
     <name>code-review</name>

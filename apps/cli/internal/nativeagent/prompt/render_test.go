@@ -38,7 +38,7 @@ func fullInput() Input {
 		Guidelines:   []string{"Prefer rg over grep", "Use edit for precise changes"},
 		ContextFiles: []ContextFile{{Path: "/work/repo/AGENTS.md", Content: "Run go test before committing."}},
 		Skills: []Skill{
-			{Name: "context-task", Description: "Track work in .my-context", Path: "/skills/context-task/SKILL.md"},
+			{Name: "delegating-task", Description: "Delegate a task", Path: "/skills/delegating-task/SKILL.md"},
 			{Name: "code-review", Description: "Review <diffs> & findings", Path: "/skills/code-review/SKILL.md"},
 		},
 	}
@@ -117,7 +117,7 @@ func TestRenderIsDeterministic(t *testing.T) {
 func TestRenderOmitsWhatIsUnavailable(t *testing.T) {
 	rendered := Render(Input{CWD: "/w", Tools: builtinTools()})
 	absentParts := []string{
-		"<task_record>", "<subagents>", "<skills>", "<project_context>", "context-task", "starting-task",
+		"local_tasks", "<subagents>", "<skills>", "<project_context>", "delegating-task", "starting-task",
 		"code-review", "Skills are optional", "use subagents when", "pig", "Pi environment",
 	}
 	for _, absent := range absentParts {
@@ -127,7 +127,7 @@ func TestRenderOmitsWhatIsUnavailable(t *testing.T) {
 	}
 	full := Render(fullInput())
 	presentParts := []string{
-		"<task_record>", "<subagents>", "`context-task`", "`code-review`", "Skills are optional",
+		"local_tasks section", "<subagents>", "`delegating-task`", "`code-review`", "Skills are optional",
 		"Run go test before committing.",
 	}
 	for _, present := range presentParts {
@@ -172,7 +172,7 @@ func TestInstructionsParseIntoTheirSections(t *testing.T) {
 	for _, b := range blocks {
 		names = append(names, b.name)
 	}
-	want := "delegated_task working_agreement task_record core_expectations subagents communication default_bias"
+	want := "delegated_task working_agreement core_expectations subagents communication default_bias"
 	if got := strings.Join(names, " "); got != want || !strings.HasPrefix(identity, "You are Yishan's coding agent") {
 		t.Fatalf("sections = %s, identity = %q", got, identity)
 	}

@@ -1,7 +1,6 @@
-// Package task is the Yishan agent's native Local Task tools. Their names,
-// inputs, descriptions and result details match pi-task, so prompts and the
-// desktop's task cards work for both agents. They call the daemon's Local Task
-// service directly and are scoped to the session's project.
+// Package task is the Local Task tools: the Yishan agent's, which call the
+// daemon's Local Task service directly, and those of `yishan mcp`, which call
+// it over RPC. Both are scoped to one project, and Guide says how to use them.
 package task
 
 import (
@@ -28,17 +27,24 @@ type Backend interface {
 	GetTaskTemplates(ctx context.Context, req struct{}) (localtask.TemplatesResult, error)
 }
 
-// Extension registers the task tools for a session working in sc.
+// Extension registers the task tools for a session working in sc, and adds
+// Guide to its prompt.
 func Extension(backend Backend, sc scope.Scope) extension.InlineExtension {
-	ops := operations{backend: backend, projectID: sc.ProjectID}
 	return extension.NamedInlineExtension{
 		Name:   "task",
 		Hidden: true,
 		Factory: func(api extension.API) error {
-			for _, tool := range ops.tools() {
+			for _, tool := range Tools(backend, sc.ProjectID) {
 				api.RegisterTool(tool)
 			}
+			api.OnBeforeAgentStart(addGuide)
 			return nil
 		},
 	}
+}
+
+// Tools returns the task tools for the tasks of projectID, or the global tasks
+// when it is empty.
+func Tools(backend Backend, projectID string) []extension.ToolDefinition {
+	return operations{backend: backend, projectID: projectID}.tools()
 }

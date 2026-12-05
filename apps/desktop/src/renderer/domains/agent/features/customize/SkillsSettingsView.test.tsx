@@ -36,9 +36,9 @@ vi.mock("@renderer/transport/daemon", () =>
 );
 
 const BUILTIN = {
-  name: "starting-task",
+  name: "delegating-task",
   description: "Start tasks",
-  path: "/Users/test/.yishan/agent/builtin-skills/starting-task/SKILL.md",
+  path: "/Users/test/.yishan/agent/builtin-skills/delegating-task/SKILL.md",
   kind: "builtin",
 };
 
@@ -67,7 +67,7 @@ describe("SkillsSettingsView", () => {
 
     renderWithQueryClient(<SkillsSettingsView />);
 
-    expect(await screen.findByText("starting-task")).toBeTruthy();
+    expect(await screen.findByText("delegating-task")).toBeTruthy();
     expect(screen.getByText(/Start tasks/)).toBeTruthy();
     expect(screen.queryByText(/builtin-skills/)).toBeNull();
     expect(screen.queryByText("settings.skills.actions.update")).toBeNull();
@@ -102,7 +102,7 @@ describe("SkillsSettingsView", () => {
 
     renderWithQueryClient(<SkillsSettingsView />);
 
-    await screen.findByText("starting-task");
+    await screen.findByText("delegating-task");
     fireEvent.click(screen.getByTestId("add-skill-button"));
     const input = screen.getByPlaceholderText("settings.skills.dialogs.add.placeholder");
     fireEvent.change(input, { target: { value: "owner/repo" } });
@@ -143,7 +143,7 @@ describe("SkillsSettingsView", () => {
 
     renderWithQueryClient(<SkillsSettingsView />);
 
-    await screen.findByText("starting-task");
+    await screen.findByText("delegating-task");
     fireEvent.click(screen.getByText("settings.skills.actions.updateAll"));
 
     await waitFor(() => expect(mocked.updateAllSkills).toHaveBeenCalled());
