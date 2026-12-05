@@ -29,7 +29,7 @@ func TestEnsureLink_CreatesSymlinkAndContextDir(t *testing.T) {
 		t.Fatalf("context path is not a directory")
 	}
 
-	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName)
+	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName())
 	linkInfo, err := os.Lstat(linkPath)
 	if err != nil {
 		t.Fatalf("context link not created: %v", err)
@@ -63,7 +63,7 @@ func TestEnsureLink_IsIdempotent(t *testing.T) {
 		t.Fatalf("second call: %v", err)
 	}
 
-	target, err := os.Readlink(filepath.Join(worktreePath, workspace.ContextLinkName))
+	target, err := os.Readlink(filepath.Join(worktreePath, workspace.ContextLinkName()))
 	if err != nil {
 		t.Fatalf("readlink: %v", err)
 	}
@@ -84,7 +84,7 @@ func TestEnsureLink_ReplacesStaleSymlink(t *testing.T) {
 	if err := os.MkdirAll(staleTarget, 0o755); err != nil {
 		t.Fatalf("setup stale target: %v", err)
 	}
-	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName)
+	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName())
 	if err := os.Symlink(staleTarget, linkPath); err != nil {
 		t.Fatalf("setup stale symlink: %v", err)
 	}
@@ -106,7 +106,7 @@ func TestEnsureLink_PreservesExistingDirectory(t *testing.T) {
 	root := t.TempDir()
 	contextPath := filepath.Join(root, "contexts", "repo_abc")
 	worktreePath := filepath.Join(root, "worktrees", "repo_abc", "feature-x")
-	existingContextDir := filepath.Join(worktreePath, workspace.ContextLinkName)
+	existingContextDir := filepath.Join(worktreePath, workspace.ContextLinkName())
 
 	if err := os.MkdirAll(existingContextDir, 0o755); err != nil {
 		t.Fatalf("setup existing dir: %v", err)
@@ -148,7 +148,7 @@ func TestRemoveContextLink_RemovesOwnedSymlink(t *testing.T) {
 		t.Fatalf("removeContextLink: %v", err)
 	}
 
-	if _, err := os.Lstat(filepath.Join(worktreePath, workspace.ContextLinkName)); !os.IsNotExist(err) {
+	if _, err := os.Lstat(filepath.Join(worktreePath, workspace.ContextLinkName())); !os.IsNotExist(err) {
 		t.Fatalf("expected link removed, got err=%v", err)
 	}
 }
@@ -157,7 +157,7 @@ func TestRemoveContextLink_LeavesNonSymlinkAlone(t *testing.T) {
 	root := t.TempDir()
 	contextPath := filepath.Join(root, "contexts", "repo_abc")
 	worktreePath := filepath.Join(root, "worktrees", "repo_abc", "feature-x")
-	userDir := filepath.Join(worktreePath, workspace.ContextLinkName)
+	userDir := filepath.Join(worktreePath, workspace.ContextLinkName())
 
 	if err := os.MkdirAll(userDir, 0o755); err != nil {
 		t.Fatalf("setup user dir: %v", err)
@@ -188,7 +188,7 @@ func TestRemoveContextLink_LeavesUnrelatedSymlinkAlone(t *testing.T) {
 	if err := os.MkdirAll(otherTarget, 0o755); err != nil {
 		t.Fatalf("setup other target: %v", err)
 	}
-	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName)
+	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName())
 	if err := os.Symlink(otherTarget, linkPath); err != nil {
 		t.Fatalf("setup unrelated symlink: %v", err)
 	}
@@ -240,10 +240,37 @@ func TestEnsureLink_OtherHomeLinksOnlyItsOwnWorktrees(t *testing.T) {
 		t.Fatalf("EnsureLink(user clone): %v", err)
 	}
 
-	if _, err := os.Lstat(filepath.Join(ownWorktree, workspace.ContextLinkName)); err != nil {
+	if _, err := os.Lstat(filepath.Join(ownWorktree, workspace.ContextLinkName())); err != nil {
 		t.Fatalf("own worktree has no context link: %v", err)
 	}
-	if _, err := os.Lstat(filepath.Join(userClone, workspace.ContextLinkName)); !os.IsNotExist(err) {
+	if _, err := os.Lstat(filepath.Join(userClone, workspace.ContextLinkName())); !os.IsNotExist(err) {
 		t.Fatalf("user clone has a context link from another home: %v", err)
+	}
+}
+
+func TestEnsureLink_DevelopmentHomeLinksClonesUnderItsOwnName(t *testing.T) {
+	root := t.TempDir()
+	yishanHome := filepath.Join(root, ".yishan-dev")
+	t.Setenv("YISHAN_HOME", yishanHome)
+	contextPath := filepath.Join(yishanHome, "contexts", "repo_abc")
+	userClone := filepath.Join(root, "code", "repo")
+	if err := os.MkdirAll(userClone, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	defaultLink := filepath.Join(userClone, ".my-context")
+	if err := os.Symlink(filepath.Join(root, ".yishan", "contexts", "repo_abc"), defaultLink); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := EnsureLink(contextPath, userClone); err != nil {
+		t.Fatalf("EnsureLink(user clone): %v", err)
+	}
+
+	target, err := os.Readlink(filepath.Join(userClone, ".dev-context"))
+	if err != nil || target != contextPath {
+		t.Fatalf(".dev-context = %q, %v; want %q", target, err, contextPath)
+	}
+	if target, _ := os.Readlink(defaultLink); target != filepath.Join(root, ".yishan", "contexts", "repo_abc") {
+		t.Fatalf("default home's link changed to %q", target)
 	}
 }

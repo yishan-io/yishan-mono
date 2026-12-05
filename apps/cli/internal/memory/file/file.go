@@ -33,9 +33,9 @@ func ResolveProjectRoot(projectRoot string, workingDirectory string) (string, er
 	if err != nil {
 		return "", fmt.Errorf("resolve project root: %w", err)
 	}
-	if filepath.Base(absoluteRoot) == config.ContextDirName {
+	if filepath.Base(absoluteRoot) == config.ContextDirName() {
 		return "", fmt.Errorf("%w: project root must be the parent of %s, not the directory itself",
-			ErrUnsafePath, config.ContextDirName)
+			ErrUnsafePath, config.ContextDirName())
 	}
 	if isUnderYishanStore(absoluteRoot) {
 		return "", fmt.Errorf("%w: project root must not be a Yishan context or memory directory", ErrUnsafePath)
@@ -46,9 +46,9 @@ func ResolveProjectRoot(projectRoot string, workingDirectory string) (string, er
 // ResolveProjectMemoryRoot resolves the canonical .my-context directory of a
 // project root, following the project's legitimate context symlink.
 func ResolveProjectMemoryRoot(projectRoot string) (string, error) {
-	memoryRoot, err := filepath.EvalSymlinks(filepath.Join(projectRoot, config.ContextDirName))
+	memoryRoot, err := filepath.EvalSymlinks(filepath.Join(projectRoot, config.ContextDirName()))
 	if err != nil {
-		return "", fmt.Errorf("resolve %s: %w", config.ContextDirName, err)
+		return "", fmt.Errorf("resolve %s: %w", config.ContextDirName(), err)
 	}
 	info, err := os.Stat(memoryRoot)
 	if err != nil {
@@ -82,13 +82,13 @@ func resolveMemoryPath(memoryRoot string, relativePath string) (string, error) {
 		return "", fmt.Errorf(
 			"%w: memory path must be relative to %s",
 			ErrUnsafePath,
-			config.ContextDirName,
+			config.ContextDirName(),
 		)
 	}
 	path := filepath.Join(memoryRoot, filepath.Clean(relativePath))
 	relative, err := filepath.Rel(memoryRoot, path)
 	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-		return "", fmt.Errorf("%w: memory path must stay inside %s", ErrUnsafePath, config.ContextDirName)
+		return "", fmt.Errorf("%w: memory path must stay inside %s", ErrUnsafePath, config.ContextDirName())
 	}
 	if err := assertNoSymlinkAncestors(memoryRoot, path); err != nil {
 		return "", err
@@ -126,7 +126,7 @@ func findProjectRoot(startDirectory string) string {
 		return startDirectory
 	}
 	for {
-		if pathExists(filepath.Join(current, config.ContextDirName)) ||
+		if pathExists(filepath.Join(current, config.ContextDirName())) ||
 			pathExists(filepath.Join(current, ".git")) {
 			return current
 		}

@@ -56,7 +56,7 @@ func classifyFileType(absPath string, contextRoot string) fileType {
 // ResolveContextRoot resolves the .my-context symlink inside worktreePath to
 // its canonical target. Returns "" if the symlink does not exist.
 func ResolveContextRoot(worktreePath string) string {
-	linkPath := filepath.Join(worktreePath, config.ContextDirName)
+	linkPath := filepath.Join(worktreePath, config.ContextDirName())
 	resolved, err := filepath.EvalSymlinks(linkPath)
 	if err != nil {
 		// Symlink absent or broken — fall back to the literal path.
@@ -159,7 +159,7 @@ func scanContextDir(contextRoot string, projectID string) ([]diskFile, error) {
 		}
 		if item.IsDir() {
 			// Also skip nested .my-context duplicates under the canonical context root.
-			if skipped[filepath.Clean(path)] || item.Name() == config.ContextDirName && path != contextRoot {
+			if skipped[filepath.Clean(path)] || item.Name() == config.ContextDirName() && path != contextRoot {
 				return filepath.SkipDir
 			}
 			return nil

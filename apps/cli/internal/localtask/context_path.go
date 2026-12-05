@@ -21,7 +21,7 @@ func ResolveProjectContextPath(worktreePath string, taskID string) (string, erro
 	if worktreePath == "" || !isSafeContextTaskID(taskID) {
 		return "", ErrInvalidTask
 	}
-	contextRoot, err := filepath.EvalSymlinks(filepath.Join(worktreePath, config.ContextDirName))
+	contextRoot, err := filepath.EvalSymlinks(filepath.Join(worktreePath, config.ContextDirName()))
 	if err != nil {
 		return "", fmt.Errorf("resolve project context root: %w", err)
 	}

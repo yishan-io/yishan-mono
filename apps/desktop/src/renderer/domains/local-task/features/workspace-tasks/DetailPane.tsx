@@ -1,13 +1,12 @@
 import { Box, CircularProgress } from "@mui/material";
 import { openWorkspaceFile } from "@renderer/domains/files";
+import { getContextLinkName } from "@renderer/platform/platform";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
 import { useLocalTask } from "../../hooks/useLocalTaskDetail";
 import { TaskDetails } from "../task-details/TaskDetails";
 import { DetailHeader } from "./DetailHeader";
-
-const TASK_CONTEXT_ROOT = ".my-context/task-context";
 
 type Props = {
   taskId: string;
@@ -29,7 +28,7 @@ export function DetailPane({ taskId, workspaceId, onBack }: Props) {
           task={task}
           layout="stacked"
           onContextFileOpen={(fileName) =>
-            openWorkspaceFile({ workspaceId, path: `${TASK_CONTEXT_ROOT}/${taskId}/${fileName}` })
+            openWorkspaceFile({ workspaceId, path: `${getContextLinkName()}/task-context/${taskId}/${fileName}` })
           }
         />
       ) : taskQuery.isError ? (

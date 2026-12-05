@@ -2,10 +2,11 @@ package files
 
 import (
 	"os"
+	"sync/atomic"
 )
 
 func fileInfoForDirectoryEntry(entry os.DirEntry, fullPath string) (os.FileInfo, bool, error) {
-	if entry.Name() != ContextLinkName {
+	if entry.Name() != ContextLinkName() {
 		info, err := entry.Info()
 		if err != nil {
 			return nil, false, err
@@ -28,8 +29,24 @@ func contextPathFileInfo(fullPath string) (os.FileInfo, bool, error) {
 	return info, info.IsDir(), nil
 }
 
-// ContextLinkName is the symlink directory created inside each worktree that
-// points to the shared .my-context directory. It mirrors the workspace package
-// constant so files.FS does not import the workspace domain (which
-// would create an import cycle through the instance registry).
-const ContextLinkName = ".my-context"
+// DefaultContextLinkName is the default home's context link.
+const DefaultContextLinkName = ".my-context"
+
+var contextLinkName atomic.Pointer[string]
+
+// ContextLinkName is the symlink inside each worktree that points to the
+// project's shared context directory: DefaultContextLinkName unless the
+// daemon set its home's name with SetContextLinkName.
+func ContextLinkName() string {
+	if name := contextLinkName.Load(); name != nil {
+		return *name
+	}
+	return DefaultContextLinkName
+}
+
+// SetContextLinkName sets the home's context link name (workspace.
+// ContextLinkName), once at start before any listing; the package does not
+// read the Yishan home itself.
+func SetContextLinkName(name string) {
+	contextLinkName.Store(&name)
+}

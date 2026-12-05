@@ -17,10 +17,12 @@ const MATERIAL_ICON_BASE_PATH = `${import.meta.env.BASE_URL}material-icons`;
  */
 const APP_FOLDER_OVERRIDES: Record<string, string> = {
   ".my-context": "folder-context",
+  ".dev-context": "folder-context",
 };
 
 const APP_FOLDER_OVERRIDES_EXPANDED: Record<string, string> = {
   ".my-context": "folder-context-open",
+  ".dev-context": "folder-context-open",
 };
 
 function resolveIconUrl(iconId: string): string | undefined {

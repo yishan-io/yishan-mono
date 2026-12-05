@@ -159,7 +159,7 @@ func resolveExistingAncestor(fullPath string, allowMissingLeaf bool) (string, er
 }
 
 func resolveContextTarget(root string) (string, error) {
-	return filepath.EvalSymlinks(filepath.Join(root, ContextLinkName))
+	return filepath.EvalSymlinks(filepath.Join(root, ContextLinkName()))
 }
 
 func isWithinResolvedRoot(path string, root string) bool {
@@ -173,7 +173,7 @@ func isWithinResolvedRoot(path string, root string) bool {
 
 func usesContextLinkPath(path string) bool {
 	parts := strings.Split(filepath.ToSlash(filepath.Clean(path)), "/")
-	return len(parts) > 0 && parts[0] == ContextLinkName
+	return len(parts) > 0 && parts[0] == ContextLinkName()
 }
 
 func safeJoinOptional(root string, p string, allowMissingLeaf bool) (string, error) {

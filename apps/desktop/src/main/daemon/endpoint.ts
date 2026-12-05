@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { isAbsolute, resolve } from "node:path";
+import { basename, isAbsolute, resolve } from "node:path";
+import { defaultContextLinkName } from "../../shared/contracts/desktopBridge/contextLink";
 import { isDevMode } from "../os/env";
 
 const stateFileName = "daemon.state.json";
@@ -16,6 +17,15 @@ export function yishanHome(): string {
   if (isDevMode()) return resolve(homedir(), ".yishan-dev");
   const custom = process.env.YISHAN_HOME?.trim();
   return custom && isAbsolute(custom) ? resolve(custom) : resolve(homedir(), ".yishan");
+}
+
+/**
+ * The per-project context link in each worktree, as the CLI names it: a home named ~/.yishan-<name> links
+ * .<name>-context, so the development home's ~/.yishan-dev links .dev-context; any other home links .my-context.
+ */
+export function contextLinkName(): string {
+  const name = basename(yishanHome()).match(/^\.yishan-([^./\\]+)$/)?.[1];
+  return name ? `.${name}-context` : defaultContextLinkName;
 }
 
 /** Resolves a file in the Yishan home. */

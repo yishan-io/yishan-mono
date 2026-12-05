@@ -179,7 +179,7 @@ func (s *Service) registerOpenWorkspace(req workspace.OpenRequest, absPath strin
 
 // registerOpenWorkspaceState registers without invoking availability callbacks.
 func (s *Service) registerOpenWorkspaceState(req workspace.OpenRequest, absPath string) workspace.Workspace {
-	contextlink.EnsureGitExclude(absPath, workspace.ContextLinkName)
+	contextlink.EnsureGitExclude(absPath, workspace.ContextLinkName())
 	return s.deps.Registry.Open(workspace.Workspace{
 		ID: req.ID, Path: absPath, ProjectID: req.ProjectID,
 		Kind: openWorkspaceKind(req.Kind), State: workspace.StateActive,

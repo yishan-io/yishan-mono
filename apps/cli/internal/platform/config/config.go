@@ -23,9 +23,9 @@ const (
 	// cloud directory of the Yishan home.
 	CredentialFileName = "credential.yaml"
 
-	// ContextDirName is the per-project context directory, linked into each
-	// worktree and stored under ~/.yishan/contexts.
-	ContextDirName = ".my-context"
+	// DefaultContextDirName is the per-project context link of the default
+	// home, ~/.yishan; ContextDirName gives the current home's.
+	DefaultContextDirName = ".my-context"
 
 	KeyAPIBaseURL               = "api_base_url"
 	KeyAPIToken                 = "api_token"

@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { desktopHostChannels, desktopHostEventChannels } from "../shared/contracts/desktopBridge/channels";
+import { contextLinkFromArgv } from "../shared/contracts/desktopBridge/contextLink";
 import type { DesktopBridge, DesktopHostBridge } from "../shared/contracts/desktopBridge/desktopBridge";
 import type { HostEventEnvelope } from "../shared/contracts/hostEvents";
 
@@ -33,6 +34,7 @@ const bridge: DesktopBridge = {
 
 contextBridge.exposeInMainWorld("desktop", {
   platform: process.platform,
+  contextLinkName: contextLinkFromArgv(process.argv),
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
 });
 contextBridge.exposeInMainWorld("__YISHAN__", bridge);

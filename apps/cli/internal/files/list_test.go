@@ -208,11 +208,11 @@ func TestFS_ListRefreshesContextLinkAfterExternalChange(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(contextDir, "first.md"), []byte("first"), 0o644); err != nil {
 		t.Fatalf("write initial context file: %v", err)
 	}
-	if err := os.Symlink(contextDir, filepath.Join(root, ContextLinkName)); err != nil {
+	if err := os.Symlink(contextDir, filepath.Join(root, ContextLinkName())); err != nil {
 		t.Skipf("symlink unavailable: %v", err)
 	}
 
-	entries, err := svc.List(context.Background(), root, ContextLinkName, false)
+	entries, err := svc.List(context.Background(), root, ContextLinkName(), false)
 	if err != nil {
 		t.Fatalf("list initial context entries: %v", err)
 	}
@@ -224,7 +224,7 @@ func TestFS_ListRefreshesContextLinkAfterExternalChange(t *testing.T) {
 		t.Fatalf("write dropped context file: %v", err)
 	}
 
-	entries, err = svc.List(context.Background(), root, ContextLinkName, false)
+	entries, err = svc.List(context.Background(), root, ContextLinkName(), false)
 	if err != nil {
 		t.Fatalf("refresh context entries: %v", err)
 	}

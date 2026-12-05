@@ -1,8 +1,10 @@
 import { join } from "node:path";
 import { BrowserWindow, type WebContents, dialog } from "electron";
 import { desktopHostEventChannels } from "../../shared/contracts/desktopBridge/channels";
+import { contextLinkArgument } from "../../shared/contracts/desktopBridge/contextLink";
 import type { OpenLocalFolderDialogInput } from "../../shared/contracts/desktopBridge/window";
 import type { HostEventEnvelope } from "../../shared/contracts/hostEvents";
+import { contextLinkName } from "../daemon/endpoint";
 
 export type MainWindowOptions = {
   /** Returns true when the app is in a quit flow (macOS close should destroy). */
@@ -108,6 +110,7 @@ export class MainWindow {
         contextIsolation: true,
         nodeIntegration: false,
         webviewTag: true,
+        additionalArguments: [`${contextLinkArgument}${contextLinkName()}`],
       },
     });
 

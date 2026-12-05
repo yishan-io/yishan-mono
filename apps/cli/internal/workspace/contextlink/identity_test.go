@@ -23,7 +23,7 @@ func TestResolveIdentity_PrefersExistingLinkTarget(t *testing.T) {
 	if err := os.MkdirAll(worktreePath, 0o755); err != nil {
 		t.Fatalf("setup worktree: %v", err)
 	}
-	if err := os.Symlink(contextPath, filepath.Join(worktreePath, workspace.ContextLinkName)); err != nil {
+	if err := os.Symlink(contextPath, filepath.Join(worktreePath, workspace.ContextLinkName())); err != nil {
 		t.Fatalf("setup link: %v", err)
 	}
 
@@ -98,7 +98,7 @@ func TestResolveIdentity_IgnoresForeignSymlink(t *testing.T) {
 	if err := os.MkdirAll(worktreePath, 0o755); err != nil {
 		t.Fatalf("setup worktree: %v", err)
 	}
-	if err := os.Symlink(otherTarget, filepath.Join(worktreePath, workspace.ContextLinkName)); err != nil {
+	if err := os.Symlink(otherTarget, filepath.Join(worktreePath, workspace.ContextLinkName())); err != nil {
 		t.Fatalf("setup foreign link: %v", err)
 	}
 
@@ -130,7 +130,7 @@ func TestSync_KeepsPromotedProjectContextDirectory(t *testing.T) {
 			t.Fatalf("setup %s: %v", path, err)
 		}
 	}
-	if err := os.Symlink(contextPath, filepath.Join(primaryPath, workspace.ContextLinkName)); err != nil {
+	if err := os.Symlink(contextPath, filepath.Join(primaryPath, workspace.ContextLinkName())); err != nil {
 		t.Fatalf("setup primary link: %v", err)
 	}
 
@@ -147,7 +147,7 @@ func TestSync_KeepsPromotedProjectContextDirectory(t *testing.T) {
 		t.Fatalf("expected both worktrees updated, got %+v", result)
 	}
 
-	target, err := os.Readlink(filepath.Join(featurePath, workspace.ContextLinkName))
+	target, err := os.Readlink(filepath.Join(featurePath, workspace.ContextLinkName()))
 	if err != nil {
 		t.Fatalf("readlink new worktree: %v", err)
 	}

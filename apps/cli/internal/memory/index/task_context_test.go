@@ -189,7 +189,7 @@ func writeTaskContextFixture(t *testing.T, root string) {
 func workspaceWithContext(t *testing.T, contextRoot string) string {
 	t.Helper()
 	worktree := t.TempDir()
-	if err := os.Symlink(contextRoot, filepath.Join(worktree, config.ContextDirName)); err != nil {
+	if err := os.Symlink(contextRoot, filepath.Join(worktree, config.ContextDirName())); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(contextRoot, "MEMORY.md"), []byte("existing memory"), 0o644); err != nil {

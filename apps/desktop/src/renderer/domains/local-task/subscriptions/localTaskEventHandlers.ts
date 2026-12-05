@@ -1,4 +1,5 @@
 import { getQueryScope } from "@renderer/domains/session";
+import { getContextLinkName } from "@renderer/platform/platform";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { localTaskKeys } from "../queries/localTaskQueries";
@@ -9,7 +10,7 @@ export function startLocalTaskEventHandlers(subscribe: SubscribeDaemonEvent = su
     subscribe("localTask.changed", () => {
       void rendererQueryClient.invalidateQueries({ queryKey: localTaskKeys.all(getQueryScope()) });
     }),
-    // Task Context documents live in the workspace's .my-context tree.
+    // Task Context documents live in the workspace's context link tree.
     subscribe("workspace.files.changed", ({ changedRelativePaths }) => {
       refetchTaskContexts(taskIdsForContextChanges(changedRelativePaths));
     }),
@@ -25,19 +26,18 @@ function refetchTaskContexts(taskIds: string[] | null): void {
   for (const queryKey of queryKeys) void rendererQueryClient.invalidateQueries({ queryKey });
 }
 
-const TASK_CONTEXT_PREFIX = ".my-context/task-context/";
-
 /**
  * The task ids whose Task Context documents a file change touched, or null
  * when the change carries no paths and every context may have changed.
  */
 function taskIdsForContextChanges(changedRelativePaths: string[] | undefined): string[] | null {
   if (!changedRelativePaths || changedRelativePaths.length === 0) return null;
+  const taskContextPrefix = `${getContextLinkName()}/task-context/`;
   const taskIds = new Set<string>();
   for (const changedPath of changedRelativePaths) {
     const normalizedPath = changedPath.replaceAll("\\", "/").replace(/^\.\//, "");
-    if (!normalizedPath.startsWith(TASK_CONTEXT_PREFIX)) continue;
-    const taskId = normalizedPath.slice(TASK_CONTEXT_PREFIX.length).split("/")[0];
+    if (!normalizedPath.startsWith(taskContextPrefix)) continue;
+    const taskId = normalizedPath.slice(taskContextPrefix.length).split("/")[0];
     if (taskId) taskIds.add(taskId);
   }
   return [...taskIds];

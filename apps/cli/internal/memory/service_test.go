@@ -64,7 +64,7 @@ func TestShouldIndexPathFollowsYishanHome(t *testing.T) {
 func TestService_WatcherIncrementalFilteringUsesManagedTaskRoots(t *testing.T) {
 	db := openTestDB(t)
 	worktree := t.TempDir()
-	contextRoot := filepath.Join(worktree, config.ContextDirName)
+	contextRoot := filepath.Join(worktree, config.ContextDirName())
 	taskRoot := filepath.Join(contextRoot, "task-context", "task-1")
 	nestedPath := filepath.Join(contextRoot, "architecture", "task-context", "design.md")
 	managedPlan := filepath.Join(taskRoot, "plan.md")
@@ -106,7 +106,7 @@ func TestService_WatcherIncrementalFilteringUsesManagedTaskRoots(t *testing.T) {
 func TestService_IncrementalWatcherSkipsOrphanTopLevelTaskContext(t *testing.T) {
 	db := openTestDB(t)
 	worktree := t.TempDir()
-	contextRoot := filepath.Join(worktree, config.ContextDirName)
+	contextRoot := filepath.Join(worktree, config.ContextDirName())
 	orphanRoot := filepath.Join(contextRoot, "task-context", "orphan-task")
 	nestedPath := filepath.Join(contextRoot, "architecture", "task-context", "design.md")
 	paths := []string{
@@ -146,10 +146,10 @@ func TestService_OnFileDeletedRemovesManagedTaskContextThroughSymlink(t *testing
 		t.Fatal(err)
 	}
 	worktree := t.TempDir()
-	if err := os.Symlink(canonicalRoot, filepath.Join(worktree, config.ContextDirName)); err != nil {
+	if err := os.Symlink(canonicalRoot, filepath.Join(worktree, config.ContextDirName())); err != nil {
 		t.Fatal(err)
 	}
-	symlinkPlan := filepath.Join(worktree, config.ContextDirName, "task-context", "task-delete", "plan.md")
+	symlinkPlan := filepath.Join(worktree, config.ContextDirName(), "task-context", "task-delete", "plan.md")
 	service := &Service{db: db, taskContexts: make(map[string]index.TaskContextRef)}
 	service.registerTaskContexts(
 		[]index.TaskContextRef{{Directory: taskRoot, TaskID: "task-delete", ProjectID: "project-1"}},

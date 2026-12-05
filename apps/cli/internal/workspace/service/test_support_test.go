@@ -146,7 +146,7 @@ func newTestServiceWithAgentAndInspectResolver(
 		},
 		InspectResolver: inspectResolver,
 	})
-	watchers := watch.New(watch.Config{Git: git.NewClient(), LinkName: workspace.ContextLinkName})
+	watchers := watch.New(watch.Config{Git: git.NewClient(), LinkName: workspace.ContextLinkName()})
 	sink := NewWatchEventSink(events)
 	watchers.OnFilesChanged(sink.FilesChanged)
 	watchers.OnGitChanged(sink.GitChanged)

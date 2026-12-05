@@ -28,9 +28,10 @@ type infra struct {
 }
 
 func newInfra(cfg Config, lc *lifecycle) infra {
+	files.SetContextLinkName(workspace.ContextLinkName())
 	fileSystem := files.NewFS(contextlink.MergeEntries)
 	gitClient := git.NewClient()
-	watcher := watch.New(watch.Config{Git: gitClient, LinkName: workspace.ContextLinkName})
+	watcher := watch.New(watch.Config{Git: gitClient, LinkName: workspace.ContextLinkName()})
 	watcher.OnFilesChanged(fileSystem.InvalidateWatched)
 	lc.OnStop(watcher.Close)
 	return infra{

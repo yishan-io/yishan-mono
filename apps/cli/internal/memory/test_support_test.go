@@ -39,7 +39,7 @@ func newServiceFixture(t *testing.T) *serviceFixture {
 		t.Fatal(err)
 	}
 	f.contextRoot, f.worktree = root, t.TempDir()
-	if err := os.Symlink(root, filepath.Join(f.worktree, config.ContextDirName)); err != nil {
+	if err := os.Symlink(root, filepath.Join(f.worktree, config.ContextDirName())); err != nil {
 		t.Fatal(err)
 	}
 	svc, err := NewService(Deps{

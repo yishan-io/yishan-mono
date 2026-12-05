@@ -146,6 +146,7 @@ func shouldIndexPath(filePath string) bool {
 		return false
 	}
 	slashed := filepath.ToSlash(filePath)
+	contextSegment := "/" + config.ContextDirName() + "/"
 	homeSegment := "/" + yishanHomeName() + "/"
 	// Match canonical context dirs.
 	if strings.Contains(slashed, homeSegment+"contexts/") {
@@ -154,7 +155,7 @@ func shouldIndexPath(filePath string) bool {
 		// nested duplicate created when a writer's project root pointed at the
 		// context root itself — never index it, so the misplacement surfaces
 		// instead of being silently absorbed into search.
-		return !strings.Contains(slashed, "/.my-context/")
+		return !strings.Contains(slashed, contextSegment)
 	}
 	// Other paths under the Yishan home (e.g. worktree symlink paths) are
 	// never indexed directly — the caller resolves .my-context symlinks to
@@ -165,7 +166,8 @@ func shouldIndexPath(filePath string) bool {
 	// Project-root real `.my-context` directories (non-git projects): index
 	// .md files under `/.my-context/`, except a nested `.my-context` inside
 	// one (the same misplacement pattern, now inside the project dir itself).
-	return strings.Contains(slashed, "/.my-context/") && !strings.Contains(slashed, "/.my-context/.my-context/")
+	return strings.Contains(slashed, contextSegment) &&
+		!strings.Contains(slashed, contextSegment+config.ContextDirName()+"/")
 }
 
 // yishanHomeName is the last path segment of the Yishan home (".yishan" by
