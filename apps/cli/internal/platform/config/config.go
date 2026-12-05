@@ -19,22 +19,13 @@ const (
 	// development app's ~/.yishan-dev.
 	HomeEnvKey = "YISHAN_HOME"
 
-	// CredentialFileName is the credential file at the root of the Yishan home.
+	// CredentialFileName is the cloud account's credential file, in the
+	// cloud directory of the Yishan home.
 	CredentialFileName = "credential.yaml"
 
 	// ContextDirName is the per-project context directory, linked into each
 	// worktree and stored under ~/.yishan/contexts.
 	ContextDirName = ".my-context"
-
-	// AccountDirName is the per-account layer under the Yishan home:
-	// accounts/<userId>/ holds the account-scoped data files.
-	AccountDirName = "accounts"
-
-	// KeyUserID records the active account in credential.yaml. It is the
-	// account pointer used to resolve the per-account data directory; it is
-	// informational here (not reloaded by ReloadAuthConfig) because path
-	// resolution reads the credential file directly.
-	KeyUserID = "user_id"
 
 	KeyAPIBaseURL               = "api_base_url"
 	KeyAPIToken                 = "api_token"
@@ -107,12 +98,8 @@ type Config struct {
 	LogLevel   string
 	LogFormat  string
 	ConfigPath string
-	// UserID mirrors the active account recorded in credential.yaml. It is
-	// informational: account data dir resolution reads the file directly, so
-	// ReloadAuthConfig intentionally does not refresh it.
-	UserID string
-	API    APIConfig
-	Daemon DaemonConfig
+	API        APIConfig
+	Daemon     DaemonConfig
 }
 
 func Load(v *viper.Viper, explicitConfigPath string) (Config, error) {
@@ -125,7 +112,6 @@ func Load(v *viper.Viper, explicitConfigPath string) (Config, error) {
 		LogLevel:   v.GetString("log_level"),
 		LogFormat:  v.GetString("log_format"),
 		ConfigPath: configPath,
-		UserID:     v.GetString(KeyUserID),
 		API: APIConfig{
 			BaseURL:               v.GetString(KeyAPIBaseURL),
 			Token:                 v.GetString(KeyAPIToken),
@@ -155,47 +141,7 @@ func ResolveConfigPath(v *viper.Viper, explicitConfigPath string) (string, error
 	return DefaultConfigPath()
 }
 
-// DefaultConfigPath returns the credential file at the root of the Yishan home.
+// DefaultConfigPath returns the credential file in the cloud directory of the Yishan home.
 func DefaultConfigPath() (string, error) {
-	yishanHome, err := HomeDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(yishanHome, CredentialFileName), nil
-}
-
-// ResolveAccountDataDir returns the per-account data directory for the given
-// credential file path: accounts/<userId>/ next to it. When user_id is
-// unknown (first login, env-var credentials) or the credential file is missing
-// or unreadable, it falls back to the credential file's directory. It never
-// returns an error; callers treat the returned dir as authoritative.
-func ResolveAccountDataDir(configPath string) (string, error) {
-	userID := ReadUserIDFromConfig(configPath)
-	if !IsSafeAccountUserID(userID) {
-		return filepath.Dir(configPath), nil
-	}
-	return filepath.Join(filepath.Dir(configPath), AccountDirName, userID), nil
-}
-
-// IsSafeAccountUserID reports whether userID can be used as one account-directory path segment.
-func IsSafeAccountUserID(userID string) bool {
-	return userID != "" &&
-		userID != "." &&
-		userID != ".." &&
-		!strings.ContainsAny(userID, "/\\\x00\r\n")
-}
-
-// ReadUserIDFromConfig returns the user_id recorded in the credential file at
-// configPath, or "" when it is absent or the file cannot be read.
-func ReadUserIDFromConfig(configPath string) string {
-	if configPath == "" {
-		return ""
-	}
-	v := viper.New()
-	v.SetConfigFile(configPath)
-	v.SetConfigType("yaml")
-	if err := v.ReadInConfig(); err != nil {
-		return ""
-	}
-	return strings.TrimSpace(v.GetString(KeyUserID))
+	return HomePath(CloudDirName, CredentialFileName)
 }

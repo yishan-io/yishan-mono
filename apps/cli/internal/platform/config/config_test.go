@@ -8,80 +8,10 @@ import (
 	"github.com/spf13/viper"
 )
 
-func TestResolveAccountDataDir_UsesAccountDirWhenUserIDPresent(t *testing.T) {
-	dir := t.TempDir()
-	configPath := filepath.Join(dir, "credential.yaml")
-	writeTestFile(t, configPath, "user_id: user_123\napi_token: tok\n")
-
-	dataDir, err := ResolveAccountDataDir(configPath)
-	if err != nil {
-		t.Fatalf("ResolveAccountDataDir error: %v", err)
-	}
-	want := filepath.Join(dir, AccountDirName, "user_123")
-	if dataDir != want {
-		t.Fatalf("dataDir = %q, want %q", dataDir, want)
-	}
-}
-
-func TestResolveAccountDataDir_FallsBackToEnvRootForUnsafeUserID(t *testing.T) {
-	for _, userID := range []string{"../../other-account", "victim/../other", "victim/."} {
-		t.Run(userID, func(t *testing.T) {
-			dir := t.TempDir()
-			configPath := filepath.Join(dir, "credential.yaml")
-			writeTestFile(t, configPath, "user_id: "+userID+"\n")
-
-			dataDir, err := ResolveAccountDataDir(configPath)
-			if err != nil {
-				t.Fatalf("ResolveAccountDataDir error: %v", err)
-			}
-			if dataDir != dir {
-				t.Fatalf("dataDir = %q, want env root %q", dataDir, dir)
-			}
-		})
-	}
-}
-
-func TestResolveAccountDataDir_FallsBackToEnvRootWhenUserIDAbsent(t *testing.T) {
+func TestLoadKeepsConfigPathAndTokens(t *testing.T) {
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "credential.yaml")
 	writeTestFile(t, configPath, "api_token: tok\n")
-
-	dataDir, err := ResolveAccountDataDir(configPath)
-	if err != nil {
-		t.Fatalf("ResolveAccountDataDir error: %v", err)
-	}
-	if dataDir != dir {
-		t.Fatalf("dataDir = %q, want env root %q", dataDir, dir)
-	}
-}
-
-func TestResolveAccountDataDir_FallsBackToEnvRootWhenCredentialMissing(t *testing.T) {
-	dir := t.TempDir()
-	configPath := filepath.Join(dir, "credential.yaml")
-
-	dataDir, err := ResolveAccountDataDir(configPath)
-	if err != nil {
-		t.Fatalf("ResolveAccountDataDir error: %v", err)
-	}
-	if dataDir != dir {
-		t.Fatalf("dataDir = %q, want env root %q", dataDir, dir)
-	}
-}
-
-func TestResolveAccountDataDir_EmptyConfigPathFallsBackToDot(t *testing.T) {
-	dataDir, err := ResolveAccountDataDir("")
-	if err != nil {
-		t.Fatalf("ResolveAccountDataDir error: %v", err)
-	}
-	if dataDir != "." {
-		t.Fatalf("dataDir = %q, want %q", dataDir, ".")
-	}
-}
-
-func TestLoadReadsUserID(t *testing.T) {
-	dir := t.TempDir()
-	configPath := filepath.Join(dir, "credential.yaml")
-	writeTestFile(t, configPath, "user_id: user_123\napi_token: tok\n")
 
 	v := viper.New()
 	v.SetConfigFile(configPath)
@@ -94,8 +24,25 @@ func TestLoadReadsUserID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load error: %v", err)
 	}
-	if cfg.UserID != "user_123" || cfg.ConfigPath != configPath {
+	if cfg.API.Token != "tok" || cfg.ConfigPath != configPath {
 		t.Fatalf("config = %+v", cfg)
+	}
+}
+
+func TestLayoutPathsLiveInTheYishanHome(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv(HomeEnvKey, home)
+
+	credential, err := DefaultConfigPath()
+	if err != nil || credential != filepath.Join(home, "cloud", "credential.yaml") {
+		t.Fatalf("DefaultConfigPath = %q, %v", credential, err)
+	}
+	for name, resolve := range map[string]func() (string, error){
+		"data": DataDir, "run": RunDir, "logs": LogDir, "cache": CacheDir,
+	} {
+		if got, err := resolve(); err != nil || got != filepath.Join(home, name) {
+			t.Fatalf("%s dir = %q, %v", name, got, err)
+		}
 	}
 }
 
@@ -139,7 +86,7 @@ func TestHomeDirUsesYishanHome(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultConfigPath: %v", err)
 	}
-	if want := filepath.Join(custom, CredentialFileName); configPath != want {
+	if want := filepath.Join(custom, CloudDirName, CredentialFileName); configPath != want {
 		t.Fatalf("DefaultConfigPath = %q, want %q", configPath, want)
 	}
 }

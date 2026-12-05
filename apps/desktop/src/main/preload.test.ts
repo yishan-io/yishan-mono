@@ -40,7 +40,7 @@ const hostCallArguments = {
     requestMicrophone: [],
   },
   updates: { getPending: [], dismiss: [], check: [], download: [], install: [] },
-  daemon: { getInfo: [], restart: [], readLog: ["system"], getStopOnQuit: [], setStopOnQuit: [true] },
+  daemon: { getInfo: [], restart: [], readLog: [], getStopOnQuit: [], setStopOnQuit: [true] },
 } satisfies { [Area in keyof DesktopHostBridge]: Record<keyof DesktopHostBridge[Area], unknown[]> };
 
 const hostCalls = Object.entries(hostCallArguments).flatMap(([area, methods]) =>

@@ -43,55 +43,21 @@ func completeBrowserCallback(t *testing.T, authorizationURL string, accessToken 
 	}
 }
 
-func loginAs(t *testing.T, session *account.Session, user string) bool {
-	t.Helper()
+func TestBrowserLogin_PersistsTokens(t *testing.T) {
+	cfg := &config.Config{ConfigPath: filepath.Join(t.TempDir(), "cloud", "credential.yaml")}
+	cfg.API.BaseURL = "https://api.example.test"
+	session := account.New(cfg)
 	started, err := session.AppStartLogin(context.Background(), account.StartLoginParams{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	completeBrowserCallback(t, started.AuthorizationURL, testJWT(user))
+	completeBrowserCallback(t, started.AuthorizationURL, testJWT("user-a"))
 	finished, err := session.AppFinishLogin(context.Background())
-	if err != nil {
-		t.Fatal(err)
+	if err != nil || !finished.OK {
+		t.Fatalf("AppFinishLogin = %+v, %v", finished, err)
 	}
-	if session.APIToken() != testJWT(user) {
-		t.Fatalf("login as %s did not persist its token", user)
-	}
-	return finished.AccountChanged
-}
-
-func newLoginSession(t *testing.T, dataUserID string) *account.Session {
-	t.Helper()
-	cfg := &config.Config{ConfigPath: filepath.Join(t.TempDir(), "credential.yaml"), UserID: dataUserID}
-	cfg.API.BaseURL = "https://api.example.test"
-	session := account.New(cfg)
-	session.SetDataAccount(dataUserID)
-	return session
-}
-
-func TestBrowserLogin_RestartOnlyWhenDataAccountChanges(t *testing.T) {
-	session := newLoginSession(t, "user-a")
-
-	if loginAs(t, session, "user-a") {
-		t.Fatal("re-login as the data account must not require a restart")
-	}
-	if err := session.ClearAuthState(); err != nil {
-		t.Fatal(err)
-	}
-	if loginAs(t, session, "user-a") {
-		t.Fatal("logout then login as the same account must not require a restart")
-	}
-	if !loginAs(t, session, "user-b") {
-		t.Fatal("login as another account must require a restart")
-	}
-	if !loginAs(t, session, "user-b") {
-		t.Fatal("until the daemon restarts, its data still belongs to user-a")
-	}
-}
-
-func TestBrowserLogin_FirstLoginFromProfileRootRequiresRestart(t *testing.T) {
-	if !loginAs(t, newLoginSession(t, ""), "user-a") {
-		t.Fatal("a daemon booted without an account must restart to open the account data dir")
+	if session.APIToken() != testJWT("user-a") {
+		t.Fatal("login did not persist its token")
 	}
 }
 

@@ -73,7 +73,8 @@ linters:
         daemon-control:
           list-mode: lax
           files: ['**/internal/daemonctl/*.go', '!$test']
-          allow: [yishan/apps/cli/internal/daemon/runtime$]
+          # platform/config is a leaf package: the home layout, not the service graph.
+          allow: [yishan/apps/cli/internal/daemon/runtime$, yishan/apps/cli/internal/platform/config$]
           deny:
             - pkg: yishan/apps/cli/internal/
               desc: Use the shared runtime contract, not the daemon service graph.

@@ -335,8 +335,8 @@ func StartDetached(cfg StartConfig) (int, error) {
 // Locate returns the RPC address recorded for a running daemon process.
 // It does not probe health, so a busy daemon still answers one-shot calls.
 // A missing or unreadable state file, or a dead process, matches ErrNotRunning.
-func Locate(configPath string) (string, error) {
-	state, err := loadRunningState(configPath)
+func Locate() (string, error) {
+	state, err := loadRunningState()
 	if err != nil {
 		return "", err
 	}
@@ -345,8 +345,8 @@ func Locate(configPath string) (string, error) {
 
 // Find returns the RPC address of a running daemon that answers its
 // health check. Missing, stale, or unresponsive daemons match ErrNotRunning.
-func Find(configPath string) (string, error) {
-	state, err := loadRunningState(configPath)
+func Find() (string, error) {
+	state, err := loadRunningState()
 	if err != nil {
 		return "", err
 	}
@@ -357,8 +357,8 @@ func Find(configPath string) (string, error) {
 	return "ws://" + address + "/ws", nil
 }
 
-func loadRunningState(configPath string) (daemonruntime.State, error) {
-	statePath, err := daemonruntime.ResolveStateFilePath(configPath)
+func loadRunningState() (daemonruntime.State, error) {
+	statePath, err := daemonruntime.ResolveStateFilePath()
 	if err != nil {
 		return daemonruntime.State{}, fmt.Errorf("resolve daemon state path: %w", err)
 	}

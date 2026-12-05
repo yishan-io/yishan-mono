@@ -61,7 +61,7 @@ Run daemon mode:
 go run . daemon --host 127.0.0.1 --port 0 --jwt-secret dev-secret
 ```
 
-Use `--port 0` to allocate a random free port (default). Runtime daemon address is written to `daemon.state.json` next to your config file and used by CLI commands.
+Use `--port 0` to allocate a random free port (default). Runtime daemon address is written to `run/daemon.state.json` in the Yishan home and used by CLI commands.
 
 Daemon lifecycle commands:
 
@@ -125,32 +125,34 @@ The CLI reads env vars with the `YISHAN_` prefix.
 
 One Yishan home is one complete environment: the API it signs in to, the daemon,
 logs, databases, worktrees, contexts, the Yishan agent and memory. Two homes share
-no writable directory. Credential and runtime state live at the root;
-account-scoped data lives under `accounts/<userId>/`:
+no writable directory. The home is split by what a directory holds, and local
+data never depends on the cloud account: signing in, signing out or switching
+accounts leaves `data/` as it is.
 
 ```
 $YISHAN_HOME/                # default ~/.yishan
-  credential.yaml            # API URL, tokens, user_id (active account pointer)
-  daemon.state.json, daemon.id, daemon.lock, daemon.settings.json
-  logs/
-  accounts/<userId>/         # per logged-in account
-    yishan.db
-    memory/memory.db
-  repos/ worktrees/ contexts/ agent/
+  data/                      # back this up: local data
+    yishan.db                # projects, workspaces, tasks, token usage, agent credentials
+    memory/                  # memory.db index, user/ and orgs/<orgId>/ entries
+    task-templates.json, browser-history.jsonl
+  contexts/                  # back this up: each project's .my-context
+  worktrees/ repos/          # managed git worktrees and shared bare clones
+  agent/ pi/                 # the Yishan agent home, the managed pi home
+  cloud/credential.yaml      # optional cloud account: API URL and tokens only
+  daemon.id                  # this machine's stable daemon id
+  daemon.settings.json       # desktop daemon settings
+  run/                       # daemon.state.json, daemon.lock
+  logs/daemon.log            # the daemon log
+  cache/                     # downloaded again when missing (model pricing)
   bin/ lib/ shell/           # CLI wrappers and shell integration
 ```
 
-Before 0.28 the default home kept the root files and `accounts/` in
-`profiles/default/`. The first daemon command of 0.28 stops a daemon still
-running from there and moves the entries up one level.
-
-`user_id` comes from the JWT `sub` claim on browser login, from `WhoAmI` for
-env-credential logins, and is backfilled on the first daemon
-boot when tokens exist. When no account is known yet, data resolves to the
-home's root (legacy layout) and is migrated into `accounts/<userId>/` on the
-first boot that knows the account. A running daemon only re-resolves the account
-data dir on restart, so stop the daemon before switching accounts in a CLI
-walkthrough.
+The first daemon command moves an older layout into this one, after stopping a
+daemon still running from it: `profiles/default/` from before 0.28, and a home
+root with `credential.yaml` and `accounts/<userId>/`. The account's data moves
+into `data/`; files the daemon no longer uses, such as old database backups,
+stay where they are. With several account directories it stops and asks you to
+move the one to keep into `data/` by hand.
 
 - `YISHAN_LOG_LEVEL` (default: `info`)
 - `YISHAN_LOG_FORMAT` (default: `pretty`; options: `pretty`, `json`)

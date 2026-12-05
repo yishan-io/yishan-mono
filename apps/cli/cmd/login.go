@@ -7,7 +7,6 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
 	"yishan/apps/cli/cmd/output"
-	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/account/login"
 	"yishan/apps/cli/internal/cloudapi"
 )
@@ -39,14 +38,11 @@ local credential file and the local daemon node is registered with the API.`,
 			return err
 		}
 
-		userID := account.ResolveUserID(appConfig.API.BaseURL, result.AccessToken)
-
 		persistenceResult, err := persistAuthTokensForLogin(cmd.Context(), cloudapi.TokenUpdate{
 			AccessToken:           result.AccessToken,
 			RefreshToken:          result.RefreshToken,
 			AccessTokenExpiresAt:  result.AccessTokenExpiresAt,
 			RefreshTokenExpiresAt: result.RefreshTokenExpiresAt,
-			UserID:                userID,
 		})
 		if err != nil {
 			return err

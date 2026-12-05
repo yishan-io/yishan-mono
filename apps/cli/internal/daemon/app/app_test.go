@@ -21,7 +21,7 @@ func TestBootstrap_PropagatesWSEndpoint(t *testing.T) {
 	database := openTestDB(t)
 	endpoint := "ws://127.0.0.1:4312/ws"
 	application, err := Bootstrap(Config{
-		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(), WSEndpoint: endpoint,
+		NodeID: "node-1", Database: database, CacheDir: t.TempDir(), DataDir: t.TempDir(), WSEndpoint: endpoint,
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)
@@ -124,7 +124,7 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 	app, err := Bootstrap(Config{
 		NodeID:     "node-1",
 		Database:   database,
-		EnvDir:     t.TempDir(),
+		CacheDir:   t.TempDir(),
 		DataDir:    dataDir,
 		TokenUsage: fake,
 	})
@@ -189,7 +189,7 @@ func TestAppClose_ShutdownOrder(t *testing.T) {
 	app, err := Bootstrap(Config{
 		NodeID:     "node-1",
 		Database:   database,
-		EnvDir:     t.TempDir(),
+		CacheDir:   t.TempDir(),
 		DataDir:    t.TempDir(),
 		TokenUsage: fake,
 	})
@@ -222,7 +222,7 @@ func TestBootstrap_WiresWorkspaceAgentCleanupLifecycle(t *testing.T) {
 	t.Setenv("YISHAN_HOME", "")
 	database := openTestDB(t)
 	app, err := Bootstrap(Config{
-		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(),
+		NodeID: "node-1", Database: database, CacheDir: t.TempDir(), DataDir: t.TempDir(),
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)
@@ -262,7 +262,7 @@ func TestBootstrap_WiresWorkspaceAgentCleanupLifecycle(t *testing.T) {
 func TestBootstrap_WiresCreateFollowUpToTheYishanAgent(t *testing.T) {
 	database := openTestDB(t)
 	app, err := Bootstrap(Config{
-		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(),
+		NodeID: "node-1", Database: database, CacheDir: t.TempDir(), DataDir: t.TempDir(),
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)

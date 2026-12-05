@@ -30,12 +30,12 @@ type Config struct {
 	AgentStderr io.Writer
 	// WSEndpoint is the loopback endpoint injected into managed children.
 	WSEndpoint string
-	// Database is the account database. The app closes it on Close.
+	// Database is the local database. The app closes it on Close.
 	Database *sql.DB
-	// EnvDir is the Yishan home: the token-usage pricing
-	// cache stays machine/runtime-level and does not move with the account.
-	EnvDir string
-	// DataDir is the per-account data dir: settings, memory, and the local
+	// CacheDir holds files that are downloaded again when missing, such as
+	// the token-usage pricing catalog.
+	CacheDir string
+	// DataDir is the local data dir: memory, task templates and the local
 	// database live here.
 	DataDir string
 

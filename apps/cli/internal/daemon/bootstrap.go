@@ -33,29 +33,14 @@ func bootstrapDaemon(cfg RunConfig, statePath string, runtime *account.Session) 
 		return nil, err
 	}
 
-	daemonID, err := resolveDaemonID(statePath)
+	daemonID, err := resolveDaemonID()
 	if err != nil {
 		_ = listener.Close() // listener is not owned by a daemon runtime yet
 		return nil, err
 	}
 
-	// Resolve (and backfill) the active account before the account data dir is
-	// derived, so db/memory/settings open under accounts/<userId>/. A running
-	// daemon only re-resolves on restart; token syncs update credential.yaml
-	// but open handles stay on the boot-time account.
-	credentialPath := filepath.Join(filepath.Dir(statePath), config.CredentialFileName)
-	account.EnsureUserID(runtime, credentialPath)
-	if runtime != nil {
-		runtime.SetDataAccount(config.ReadUserIDFromConfig(credentialPath))
-	}
-	if err := switchToAccountLog(&cfg, credentialPath); err != nil {
-		_ = listener.Close() // listener is not owned by a daemon runtime yet
-		return nil, fmt.Errorf("switch daemon runtime log file: %w", err)
-	}
-
 	application, relayStatus, err := buildHandler(
 		cfg,
-		statePath,
 		runtime,
 		daemonID,
 		resolveDaemonWSEndpoint(listener.Addr()),
@@ -104,8 +89,11 @@ func bindListener(cfg RunConfig) (net.Listener, string, int, error) {
 	return listener, net.JoinHostPort(cfg.Host, strconv.Itoa(tcpAddr.Port)), tcpAddr.Port, nil
 }
 
-func resolveDaemonID(statePath string) (string, error) {
-	daemonIDPath := filepath.Join(filepath.Dir(statePath), daemonIDFileName)
+func resolveDaemonID() (string, error) {
+	daemonIDPath, err := config.HomePath(daemonIDFileName)
+	if err != nil {
+		return "", err
+	}
 	daemonID, err := ensureDaemonID(daemonIDPath)
 	if err != nil {
 		return "", fmt.Errorf("ensure daemon id: %w", err)
@@ -113,19 +101,19 @@ func resolveDaemonID(statePath string) (string, error) {
 	return daemonID, nil
 }
 
-// buildHandler composes the account-scoped service graph (Bootstrap) and
-// returns the composed application. envDir stays env-root scoped (e.g. the token-usage
-// pricing cache); dataDir is the per-account data dir.
+// buildHandler composes the service graph (Bootstrap) over the local data
+// directory and returns the composed application.
 func buildHandler(
 	cfg RunConfig,
-	statePath string,
 	runtime *account.Session,
 	daemonID string,
 	daemonWSEndpoint string,
 ) (*app.App, *relay.Status, error) {
-	envDir := filepath.Dir(statePath)
-	credentialPath := filepath.Join(envDir, config.CredentialFileName)
-	dataDir, err := config.ResolveAccountDataDir(credentialPath)
+	dataDir, err := config.DataDir()
+	if err != nil {
+		return nil, nil, err
+	}
+	cacheDir, err := config.CacheDir()
 	if err != nil {
 		return nil, nil, err
 	}
@@ -144,7 +132,7 @@ func buildHandler(
 
 	appCfg.Session, appCfg.NodeID, appCfg.WSEndpoint = runtime, daemonID, daemonWSEndpoint
 	appCfg.LogFilePath, appCfg.AgentStderr = cfg.LogFilePath, cfg.LogFileWriter
-	appCfg.Database, appCfg.EnvDir, appCfg.DataDir = database, envDir, dataDir
+	appCfg.Database, appCfg.CacheDir, appCfg.DataDir = database, cacheDir, dataDir
 	appCfg.RelayEnabled, appCfg.RelayURL, appCfg.RelayToken = cfg.RelayEnabled, cfg.RelayURL, cfg.RelayToken
 	application, err := app.Bootstrap(appCfg)
 	if err != nil {
@@ -155,18 +143,18 @@ func buildHandler(
 	return application, application.Relay().Status(), nil
 }
 
-// memoryDirsFor places the memory of the account: user and org memory live in
-// the account's memory directory, project memory in the context directories,
+// memoryDirsFor places the memory: user and org memory live in the memory
+// directory of the local data, project memory in the context directories,
 // and the 0.27 user memory directory of the Yishan home is migrated.
 func memoryDirsFor(dataDir string) (app.MemoryDirs, error) {
-	accountMemory := filepath.Join(dataDir, "memory")
+	dataMemory := filepath.Join(dataDir, "memory")
 	yishanHome, err := config.HomeDir()
 	if err != nil {
 		return app.MemoryDirs{}, err
 	}
 	return app.MemoryDirs{
-		User:   filepath.Join(accountMemory, "user"),
-		Orgs:   filepath.Join(accountMemory, "orgs"),
+		User:   filepath.Join(dataMemory, "user"),
+		Orgs:   filepath.Join(dataMemory, "orgs"),
 		Legacy: filepath.Join(yishanHome, "memory"),
 	}, nil
 }
