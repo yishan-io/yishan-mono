@@ -59,7 +59,7 @@ func eventually(t *testing.T, parent *session.Session, done func([]conversation.
 func lastAssistantText(messages []conversation.Message) string {
 	for i := len(messages) - 1; i >= 0; i-- {
 		if messages[i].Role == conversation.RoleAssistant {
-			return finalText(&messages[i])
+			return conversation.TextOf(&messages[i])
 		}
 	}
 	return ""
@@ -87,7 +87,7 @@ func TestAgentToolWaitsForAForegroundRun(t *testing.T) {
 		t.Fatalf("runs = %+v", runs)
 	}
 	want := "it is in a.toml\n\n(run " + runs[0].RunID + ")"
-	if result == nil || result.ToolName != ToolName || result.IsError || finalText(result) != want {
+	if result == nil || result.ToolName != ToolName || result.IsError || conversation.TextOf(result) != want {
 		t.Fatalf("tool result = %+v", result)
 	}
 	if len(runs) != 1 || runs[0].Status != StatusCompleted || runs[0].ToolCallID != result.ToolCallID {
@@ -104,7 +104,7 @@ func TestAgentToolDeliversABackgroundRunsResult(t *testing.T) {
 	done := func(m []conversation.Message) bool { return lastAssistantText(m) == "it is done" }
 	messages := eventually(t, parent, done)
 	started := find(messages, func(m conversation.Message) bool { return m.Role == conversation.RoleToolResult })
-	if started == nil || !strings.Contains(finalText(started), "in the background") {
+	if started == nil || !strings.Contains(conversation.TextOf(started), "in the background") {
 		t.Fatalf("tool result = %+v", started)
 	}
 	delivered := find(messages, func(m conversation.Message) bool { return m.CustomType == ResultMessageType })

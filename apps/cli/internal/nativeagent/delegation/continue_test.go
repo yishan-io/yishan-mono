@@ -81,7 +81,7 @@ func userPrompts(t *testing.T, f *agentFixture, parent *session.Session, childID
 	var prompts []string
 	for _, message := range page.Messages {
 		if message.Role == conversation.RoleUser {
-			prompts = append(prompts, finalText(&message))
+			prompts = append(prompts, conversation.TextOf(&message))
 		}
 	}
 	return prompts

@@ -6,6 +6,7 @@ package conversation
 
 import (
 	"encoding/json"
+	"strings"
 
 	"github.com/MichaelKinsy/PiG/agent"
 	"github.com/MichaelKinsy/PiG/ai"
@@ -74,6 +75,20 @@ type Message struct {
 
 	Summary      string // compactionSummary
 	TokensBefore int    // compactionSummary
+}
+
+// TextOf is the text of the message's text blocks, trimmed; "" for nil.
+func TextOf(message *Message) string {
+	if message == nil {
+		return ""
+	}
+	var parts []string
+	for _, block := range message.Content {
+		if block.Kind == BlockText && block.Text != "" {
+			parts = append(parts, block.Text)
+		}
+	}
+	return strings.TrimSpace(strings.Join(parts, "\n"))
 }
 
 // ConvertMessage maps an SDK message. System messages and empty ones report
