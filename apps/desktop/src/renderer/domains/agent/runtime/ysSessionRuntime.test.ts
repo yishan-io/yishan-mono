@@ -96,7 +96,6 @@ function addChat(overrides: Partial<AgentSession> = {}): void {
     workspaceId: "ws",
     cwd: "/repo",
     title: DEFAULT_AGENT_CHAT_TITLE,
-    agent: "ys",
     view: "full",
     status: "live",
     ...overrides,

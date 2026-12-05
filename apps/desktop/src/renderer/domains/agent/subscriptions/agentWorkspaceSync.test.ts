@@ -8,13 +8,13 @@ import { agentSessionStore } from "../state/agentSessionStore";
 import { startAgentWorkspaceSync } from "./agentWorkspaceSync";
 
 const runtime = vi.hoisted(() => ({
-  releasePiSession: vi.fn(),
-  stopPiSession: vi.fn(async () => {}),
-  clearPiSessionHandle: vi.fn(),
+  releaseYsSession: vi.fn(),
+  stopYsSession: vi.fn(async () => {}),
+  dropYsSessionHandle: vi.fn(),
 }));
 
-vi.mock("../runtime/agentSessionRuntime", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../runtime/agentSessionRuntime")>()),
+vi.mock("../runtime/ysSessionRuntime", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../runtime/ysSessionRuntime")>()),
   ...runtime,
 }));
 
@@ -26,7 +26,7 @@ function workspace(id: string): WorkspaceRecord {
 }
 
 function addChat(id: string, workspaceId: string, view: "full" | "subagent" = "full") {
-  agentSessionStore.getState().add({ id, workspaceId, cwd: "/tmp", title: id, view, agent: "pi", status: "live" });
+  agentSessionStore.getState().add({ id, workspaceId, cwd: "/tmp", title: id, view, status: "live" });
 }
 
 const sessionIds = () => Object.keys(agentSessionStore.getState().sessions).sort();
@@ -56,10 +56,10 @@ describe("agentWorkspaceSync", () => {
     seedWorkspaces([workspace("w2")]);
 
     expect(sessionIds()).toEqual(["c2"]);
-    expect(runtime.releasePiSession).toHaveBeenCalledTimes(2);
-    expect(runtime.releasePiSession).toHaveBeenCalledWith("c1");
-    expect(runtime.releasePiSession).toHaveBeenCalledWith("child-1");
-    expect(runtime.stopPiSession).not.toHaveBeenCalled();
+    expect(runtime.releaseYsSession).toHaveBeenCalledTimes(2);
+    expect(runtime.releaseYsSession).toHaveBeenCalledWith("c1");
+    expect(runtime.releaseYsSession).toHaveBeenCalledWith("child-1");
+    expect(runtime.stopYsSession).not.toHaveBeenCalled();
   });
 
   it("keeps chats when the list only grows", () => {
@@ -73,7 +73,7 @@ describe("agentWorkspaceSync", () => {
     seedWorkspaces([workspace("w9")]);
 
     expect(sessionIds()).toEqual(["c1", "c2", "child-1"]);
-    expect(runtime.releasePiSession).not.toHaveBeenCalled();
+    expect(runtime.releaseYsSession).not.toHaveBeenCalled();
   });
 
   it("stops following the list after teardown", () => {

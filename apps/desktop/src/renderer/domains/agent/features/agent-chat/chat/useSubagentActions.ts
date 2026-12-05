@@ -2,8 +2,6 @@ import { useShallow } from "zustand/react/shallow";
 import type { RunningSubagent } from "../../../chat/subagentRuns";
 import { stopYsSubagent } from "../../../runtime/ysSubagentCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
-import { agentSessionStore } from "../../../state/agentSessionStore";
-import { cancelSubagentRun } from "./cancelSubagentRun";
 import { useOpenSubagentSession } from "./useOpenSubagentSession";
 
 /** Provides subagent rows plus their open and cancellation command handlers. */
@@ -29,14 +27,10 @@ export function useSubagentActions(tabId: string) {
   };
 
   const handleCancelSubagent = async (subagent: RunningSubagent) => {
-    const { agentName, childSessionId, agentId } = subagent;
+    const { childSessionId, agentId } = subagent;
     if (!sessionId || !childSessionId) return;
-    if (agentSessionStore.getState().sessions[tabId]?.agent === "ys") {
-      // The Yishan agent's runs carry their run id as the agent id.
-      if (agentId) await stopYsSubagent(tabId, { childSessionId, runId: agentId });
-      return;
-    }
-    await cancelSubagentRun({ tabId, sessionId, childSessionId, agentName });
+    // The Yishan agent's runs carry their run id as the agent id.
+    if (agentId) await stopYsSubagent(tabId, { childSessionId, runId: agentId });
   };
 
   return { runningSubagents, subagentCancelStates, handleOpenSubagent, handleCancelSubagent };

@@ -14,12 +14,11 @@ const mocks = vi.hoisted(() => ({
   recoverAgentSessionAfterReconnect: vi.fn(async () => {}),
 }));
 
-vi.mock("../../../runtime/startAgentSession", () => ({
-  startAgentChatSession: mocks.startAgentChatSession,
-}));
-
-vi.mock("../../../runtime/agentSessionRuntime", () => ({
-  recoverAgentSessionAfterReconnect: mocks.recoverAgentSessionAfterReconnect,
+vi.mock("../../../runtime/agentChatBackend", () => ({
+  getAgentChatBackend: () => ({
+    start: mocks.startAgentChatSession,
+    recoverAfterReconnect: mocks.recoverAgentSessionAfterReconnect,
+  }),
 }));
 
 vi.mock("@renderer/transport/daemon", () => ({
@@ -53,7 +52,6 @@ function seedChat(id: string, overrides: Partial<AgentSession> = {}) {
     cwd: "/tmp/project",
     title: "Agent Chat",
     view: "full",
-    agent: "pi",
     status: "live",
     ...overrides,
   });
@@ -85,15 +83,10 @@ describe("useSessionLifecycle React binding", () => {
     await reconnect();
 
     expect(mocks.recoverAgentSessionAfterReconnect).toHaveBeenCalledTimes(1);
-    expect(mocks.recoverAgentSessionAfterReconnect).toHaveBeenCalledWith({
-      sessionId: "session-1",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-      view: "full",
-    });
+    expect(mocks.recoverAgentSessionAfterReconnect).toHaveBeenCalledWith("session-1");
   });
 
-  it("skips recovery for read-only subagent views", async () => {
+  it("recovers a subagent view, which owns its session", async () => {
     seedChat("child-session-1", { view: "subagent", parentSessionId: "parent-session-1" });
     agentChatStore.getState().initSession("child-session-1", "child-session-1");
 
@@ -101,10 +94,7 @@ describe("useSessionLifecycle React binding", () => {
     await act(async () => {});
     await reconnect();
 
-    expect(mocks.recoverAgentSessionAfterReconnect).not.toHaveBeenCalled();
-    // Only the mount-time start ran; the reconnect must not re-create the
-    // child session standalone.
-    expect(mocks.startAgentChatSession).toHaveBeenCalledTimes(1);
+    expect(mocks.recoverAgentSessionAfterReconnect).toHaveBeenCalledWith("child-session-1");
   });
 
   it("skips recovery for an ended chat, which the user continues", async () => {

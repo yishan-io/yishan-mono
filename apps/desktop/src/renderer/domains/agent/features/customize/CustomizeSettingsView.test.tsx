@@ -17,14 +17,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@renderer/transport/daemon", () =>
-  mockDaemonCalls(() => ({
-    "customize.extensions.list": () => Promise.resolve({ extensions: [] }),
-    "customize.extensions.install": () => Promise.resolve({ installed: true }),
-    "customize.extensions.remove": () => Promise.resolve({ removed: true }),
-    "customize.extensions.update": () => Promise.resolve({ updated: true }),
-  })),
-);
+vi.mock("@renderer/transport/daemon", () => mockDaemonCalls(() => ({})));
 
 describe("CustomizeSettingsView", () => {
   afterEach(() => {
@@ -32,26 +25,26 @@ describe("CustomizeSettingsView", () => {
     vi.clearAllMocks();
   });
 
-  it("renders the three sub-nav tabs and defaults to extensions", () => {
+  it("renders the skills and agents tabs and defaults to skills", () => {
     renderWithQueryClient(<CustomizeSettingsView />);
 
-    expect(screen.getByText("settings.customize.panels.extensions")).toBeTruthy();
+    expect(screen.queryByText("settings.customize.panels.extensions")).toBeNull();
     expect(screen.getByText("settings.customize.panels.skills")).toBeTruthy();
     expect(screen.getByText("settings.customize.panels.agents")).toBeTruthy();
-    expect(screen.getByTestId("extensions-settings-panel")).toBeTruthy();
+    expect(screen.getByTestId("skills-settings-panel")).toBeTruthy();
   });
 
   it("deep-links to the agents panel via the focus prop", () => {
     renderWithQueryClient(<CustomizeSettingsView focus="agents" />);
 
     expect(screen.getByTestId("agents-settings-panel")).toBeTruthy();
-    expect(screen.queryByTestId("extensions-settings-panel")).toBeNull();
+    expect(screen.queryByTestId("skills-settings-panel")).toBeNull();
   });
 
   it("deep-links to the skills panel via the focus prop", () => {
     renderWithQueryClient(<CustomizeSettingsView focus="skills" />);
 
     expect(screen.getByTestId("skills-settings-panel")).toBeTruthy();
-    expect(screen.queryByTestId("extensions-settings-panel")).toBeNull();
+    expect(screen.queryByTestId("agents-settings-panel")).toBeNull();
   });
 });

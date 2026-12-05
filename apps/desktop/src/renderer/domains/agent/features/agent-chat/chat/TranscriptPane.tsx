@@ -20,16 +20,15 @@ type Props = {
   cwd: string;
   isActive: boolean;
   isReadOnly: boolean;
-  parentSessionId?: string;
 };
 
-type AgentChatSubagentDetailFooterProps = {
+type ReadOnlyFooterProps = {
   model: AgentModel | null;
   contextTokens: number | undefined;
   thinkingLevel: string | null;
 };
 
-function AgentChatSubagentDetailFooter({ model, contextTokens, thinkingLevel }: AgentChatSubagentDetailFooterProps) {
+function ReadOnlyFooter({ model, contextTokens, thinkingLevel }: ReadOnlyFooterProps) {
   const { t } = useTranslation();
   const contextUsed = contextTokens;
   const contextLabel =
@@ -62,18 +61,14 @@ function AgentChatSubagentDetailFooter({ model, contextTokens, thinkingLevel }: 
   );
 }
 
-function TranscriptPane({ tabId, cwd, isActive, isReadOnly, parentSessionId }: Props) {
+function TranscriptPane({ tabId, cwd, isActive, isReadOnly }: Props) {
   const { t } = useTranslation();
   const session = agentChatStore((state) => state.sessionsByTabId[tabId]);
   const rows = session?.rows ?? NO_ROWS;
   const sessionState = session?.state ?? "starting";
   const compactionReason = session?.compactionReason ?? null;
   const currentModel = session?.currentModel ?? null;
-  const parentModel = agentChatStore((state) =>
-    parentSessionId ? (state.sessionsByTabId[parentSessionId]?.currentModel ?? null) : null,
-  );
   const queue = session?.queue ?? EMPTY_QUEUE;
-  const footerModel = currentModel ?? parentModel;
   const thinkingLevel = session?.thinkingLevel ?? null;
   const openSubagentSession = useOpenSubagentSession(tabId);
 
@@ -97,8 +92,8 @@ function TranscriptPane({ tabId, cwd, isActive, isReadOnly, parentSessionId }: P
         onOpenCompletedSubagent={openSubagentSession}
       />
       {isReadOnly ? (
-        <AgentChatSubagentDetailFooter
-          model={footerModel}
+        <ReadOnlyFooter
+          model={currentModel}
           contextTokens={session && getContextTokens(session.messages)}
           thinkingLevel={thinkingLevel}
         />
@@ -107,6 +102,6 @@ function TranscriptPane({ tabId, cwd, isActive, isReadOnly, parentSessionId }: P
   );
 }
 
-/** Renders an agent session transcript and subagent-detail summary. */
+/** Renders an agent session transcript, and the session summary of a read-only view. */
 export const MemoizedTranscriptPane = memo(TranscriptPane);
 MemoizedTranscriptPane.displayName = "TranscriptPane";

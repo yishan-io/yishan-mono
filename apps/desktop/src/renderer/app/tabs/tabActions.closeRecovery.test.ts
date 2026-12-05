@@ -13,21 +13,20 @@ const daemon = vi.hoisted(() => {
   const activeSessions = new Map<string, { sessionId: string; tabId: string; workspaceId: string; cwd: string }>();
   return {
     activeSessions,
-    stopPiSession: vi.fn(async (tabId: string) => {
+    stopYsSession: vi.fn(async (tabId: string) => {
       activeSessions.delete(tabId);
     }),
   };
 });
 
-vi.mock("@renderer/domains/agent/runtime/agentSessionRuntime", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/domains/agent/runtime/agentSessionRuntime")>()),
-  stopPiSession: daemon.stopPiSession,
+vi.mock("@renderer/domains/agent/runtime/ysSessionRuntime", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/agent/runtime/ysSessionRuntime")>()),
+  stopYsSession: daemon.stopYsSession,
 }));
 
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
-    "pi.listActiveSessions": async () => Array.from(daemon.activeSessions.values()),
-    "agentSession.listActive": async () => ({ sessions: [] }),
+    "agentSession.listActive": async () => ({ sessions: Array.from(daemon.activeSessions.values()) }),
   })),
 );
 
@@ -57,7 +56,6 @@ describe("tab close recovery", () => {
       cwd: "/tmp/workspace-1",
       title: "Agent Chat",
       view: "full",
-      agent: "pi",
       status: "live",
     });
     tabStore.setState({
@@ -66,7 +64,7 @@ describe("tab close recovery", () => {
 
     closeTab("chat-1");
     await vi.waitFor(() => {
-      expect(daemon.stopPiSession).toHaveBeenCalledWith("chat-1");
+      expect(daemon.stopYsSession).toHaveBeenCalledWith("chat-1");
     });
 
     await restoreAgentChatSessionsFromDaemon();

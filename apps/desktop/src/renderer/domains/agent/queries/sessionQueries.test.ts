@@ -3,11 +3,9 @@ import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionQueries } from "./sessionQueries";
 
-const daemon = vi.hoisted(() => ({ pi: vi.fn(), ys: vi.fn() }));
+const daemon = vi.hoisted(() => ({ ys: vi.fn() }));
 
-vi.mock("@renderer/transport/daemon", () =>
-  mockDaemonCalls(() => ({ "pi.listSessions": daemon.pi, "agentSession.listSessions": daemon.ys })),
-);
+vi.mock("@renderer/transport/daemon", () => mockDaemonCalls(() => ({ "agentSession.listSessions": daemon.ys })));
 
 const list = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false } } }).fetchQuery(
@@ -15,33 +13,26 @@ const list = () =>
   );
 
 beforeEach(() => {
-  daemon.pi.mockReset();
   daemon.ys.mockReset();
 });
 
 describe("sessionQueries.history", () => {
-  it("lists the chats of both agents, most recent first", async () => {
-    daemon.pi.mockResolvedValue([
-      { sessionId: "old", timestamp: "2026-01-01T00:00:00.000Z" },
-      { sessionId: "new", timestamp: "2026-03-01T00:00:00.000Z" },
-    ]);
+  it("lists the chats most recent first, with ISO timestamps", async () => {
     daemon.ys.mockResolvedValue({
-      sessions: [{ sessionId: "ys", timestamp: Date.parse("2026-02-01T00:00:00.000Z"), name: "Fix it", cwd: "/repo" }],
+      sessions: [
+        { sessionId: "old", timestamp: Date.parse("2026-01-01T00:00:00.000Z"), cwd: "/repo" },
+        { sessionId: "new", timestamp: Date.parse("2026-02-01T00:00:00.000Z"), name: "Fix it", cwd: "/repo" },
+      ],
     });
 
     expect(await list()).toEqual([
-      { sessionId: "new", timestamp: "2026-03-01T00:00:00.000Z", agent: "pi" },
-      { sessionId: "ys", timestamp: "2026-02-01T00:00:00.000Z", sessionName: "Fix it", cwd: "/repo", agent: "ys" },
-      { sessionId: "old", timestamp: "2026-01-01T00:00:00.000Z", agent: "pi" },
+      { sessionId: "new", timestamp: "2026-02-01T00:00:00.000Z", sessionName: "Fix it", cwd: "/repo" },
+      { sessionId: "old", timestamp: "2026-01-01T00:00:00.000Z", cwd: "/repo" },
     ]);
   });
 
-  it("keeps one agent's chats when the other's list fails, and fails when both do", async () => {
-    daemon.pi.mockRejectedValue(new Error("pi is not installed"));
-    daemon.ys.mockResolvedValue({ sessions: [{ sessionId: "ys", timestamp: 1, cwd: "/repo" }] });
-    expect(await list()).toMatchObject([{ sessionId: "ys", agent: "ys" }]);
-
+  it("fails when the list fails", async () => {
     daemon.ys.mockRejectedValue(new Error("unavailable"));
-    await expect(list()).rejects.toThrow("pi is not installed");
+    await expect(list()).rejects.toThrow("unavailable");
   });
 });

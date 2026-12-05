@@ -169,23 +169,6 @@ export const LINKS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
 ];
 export const CUSTOMIZE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
-    id: "customize-extensions",
-    tab: "customize",
-    icon: LuPuzzle,
-    labelKey: "settings.customize.extensions.title",
-    sectionLabelKey: "settings.items.customize",
-    keywordKeys: [
-      "settings.customize.extensions.description",
-      "settings.customize.extensions.official",
-      "settings.customize.extensions.userInstalled",
-      "settings.customize.extensions.installed",
-      "settings.customize.extensions.actions.add",
-      "settings.customize.extensions.actions.update",
-      "settings.customize.extensions.actions.remove",
-    ],
-    focusItemId: "extensions",
-  },
-  {
     id: "customize-agents",
     tab: "customize",
     icon: BiBot,

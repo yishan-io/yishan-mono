@@ -6,7 +6,6 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { listYsSubagentRoles, startYsSubagent } from "../../../runtime/ysSubagentCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
-import { agentSessionStore } from "../../../state/agentSessionStore";
 import { parseSubagentCommand } from "./slashCommands";
 
 /**
@@ -18,7 +17,6 @@ export function useSubagentCommand(tabId: string): (prompt: string) => Promise<b
   const { t } = useTranslation();
   return useCallback(
     async (prompt) => {
-      if (agentSessionStore.getState().sessions[tabId]?.agent !== "ys") return null;
       const command = parseSubagentCommand(prompt);
       const sessionId = agentChatStore.getState().sessionsByTabId[tabId]?.sessionId;
       if (!command || !sessionId) return null;

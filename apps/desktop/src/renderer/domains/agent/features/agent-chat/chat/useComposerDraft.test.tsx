@@ -3,14 +3,14 @@ import { AttachmentBlock } from "@renderer/ui/agent/AttachmentBlock";
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { sendAgentPrompt } from "../../../runtime/piCommands";
+import { sendYsPrompt } from "../../../runtime/ysCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { useComposerDraft } from "./useComposerDraft";
 
-vi.mock("../../../runtime/piCommands", () => ({
-  sendAgentPrompt: vi.fn(),
-  abortAgent: vi.fn(),
-  compactAgent: vi.fn(),
+vi.mock("../../../runtime/ysCommands", () => ({
+  sendYsPrompt: vi.fn(),
+  abortYsRun: vi.fn(),
+  compactYsSession: vi.fn(),
 }));
 afterEach(() => {
   cleanup();
@@ -41,7 +41,7 @@ it("blocks pending reads, previews/removes images, sends image-only raw data and
     expect(await result.current.handleSubmit("")).toBe(false);
   });
 
-  expect(sendAgentPrompt).not.toHaveBeenCalled();
+  expect(sendYsPrompt).not.toHaveBeenCalled();
   await waitFor(() => expect(result.current.attachments[0]).toMatchObject({ data: "aW1hZ2U=" }));
   const attachment = result.current.attachments[0];
   if (!attachment) throw new Error("Missing image attachment");
@@ -50,19 +50,18 @@ it("blocks pending reads, previews/removes images, sends image-only raw data and
   expect(screen.getByRole("img").getAttribute("src")).toBe("data:image/png;base64,aW1hZ2U=");
   fireEvent.click(screen.getByRole("button", { name: "agentChat.attachment.removeImage" }));
   expect(onRemove).toHaveBeenCalledWith(attachment.id);
-  vi.mocked(sendAgentPrompt).mockRejectedValueOnce(new Error("offline"));
+  vi.mocked(sendYsPrompt).mockRejectedValueOnce(new Error("offline"));
   await act(async () => {
     expect(await result.current.handleSubmit("")).toBe(false);
   });
 
   expect(result.current.attachments).toHaveLength(1);
-  vi.mocked(sendAgentPrompt).mockResolvedValueOnce(undefined);
+  vi.mocked(sendYsPrompt).mockResolvedValueOnce(undefined);
   await act(async () => {
     expect(await result.current.handleSubmit("")).toBe(true);
   });
 
-  expect(sendAgentPrompt).toHaveBeenLastCalledWith({
-    tabId: "image-tab",
+  expect(sendYsPrompt).toHaveBeenLastCalledWith({
     sessionId: "image-tab",
     message: "",
     images: [{ type: "image", data: "aW1hZ2U=", mimeType: "image/png" }],
@@ -100,7 +99,7 @@ it("forgets a removed pending image and allows text submit without stale read er
   if (!id || !pending) throw new Error("Missing pending image");
   const staleError = pending.onerror;
   act(() => result.current.removeAttachment(id));
-  vi.mocked(sendAgentPrompt).mockResolvedValueOnce(undefined);
+  vi.mocked(sendYsPrompt).mockResolvedValueOnce(undefined);
   await act(async () => {
     expect(await result.current.handleSubmit("hello")).toBe(true);
   });

@@ -13,8 +13,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
-    "pi.listSessions": mocks.fetchSessionHistory,
-    "agentSession.listSessions": async () => ({ sessions: [] }),
+    "agentSession.listSessions": mocks.fetchSessionHistory,
   })),
 );
 
@@ -41,7 +40,9 @@ describe("SessionHistoryMenu", () => {
     };
     const onSelectSession = vi.fn();
     const onClose = vi.fn();
-    mocks.fetchSessionHistory.mockResolvedValue([session]);
+    mocks.fetchSessionHistory.mockResolvedValue({
+      sessions: [{ ...session, timestamp: Date.parse(session.timestamp) }],
+    });
 
     renderWithQueryClient(
       <SessionHistoryMenu
@@ -58,7 +59,7 @@ describe("SessionHistoryMenu", () => {
 
     fireEvent.click(screen.getByText("Recover this chat"));
 
-    expect(onSelectSession).toHaveBeenCalledWith({ ...session, agent: "pi" }, "Recover this chat");
+    expect(onSelectSession).toHaveBeenCalledWith({ ...session }, "Recover this chat");
     expect(onClose).toHaveBeenCalled();
   });
 });

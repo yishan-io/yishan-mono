@@ -13,22 +13,22 @@ import {
 } from "./agentSessions";
 
 const mocks = vi.hoisted(() => ({
-  stopPiSession: vi.fn(async () => {}),
-  releasePiSession: vi.fn(),
-  clearPiSessionHandle: vi.fn(),
-  startAgentChatSession: vi.fn(async () => {}),
-  renamePiSession: vi.fn(async () => ({ ok: true })),
+  stopYsSession: vi.fn(async () => {}),
+  releaseYsSession: vi.fn(),
+  dropYsSessionHandle: vi.fn(),
+  startYsChatSession: vi.fn(async () => {}),
+  renameSession: vi.fn(async () => ({ ok: true })),
   clearAgentStatus: vi.fn(),
   showToast: vi.fn(),
 }));
 
-vi.mock("./agentSessionRuntime", () => ({
-  stopPiSession: mocks.stopPiSession,
-  releasePiSession: mocks.releasePiSession,
-  clearPiSessionHandle: mocks.clearPiSessionHandle,
+vi.mock("./ysSessionRuntime", () => ({
+  stopYsSession: mocks.stopYsSession,
+  releaseYsSession: mocks.releaseYsSession,
+  dropYsSessionHandle: mocks.dropYsSessionHandle,
+  startYsChatSession: mocks.startYsChatSession,
 }));
-vi.mock("./startAgentSession", () => ({ startAgentChatSession: mocks.startAgentChatSession }));
-vi.mock("@renderer/transport/daemon", () => mockDaemonCalls(() => ({ "pi.rename": mocks.renamePiSession })));
+vi.mock("@renderer/transport/daemon", () => mockDaemonCalls(() => ({ "agentSession.rename": mocks.renameSession })));
 vi.mock("../state/agentStatus", () => ({ clearAgentStatus: mocks.clearAgentStatus }));
 vi.mock("@renderer/toast/toastStore", () => ({ showToast: mocks.showToast }));
 
@@ -42,7 +42,6 @@ function addChat(id: string, overrides: Partial<AgentSession> = {}) {
     cwd: "/tmp",
     title: "Agent Chat",
     view: "full",
-    agent: "pi",
     status: "live",
     ...overrides,
   });
@@ -60,14 +59,14 @@ afterEach(() => {
 });
 
 describe("closeAgentSession", () => {
-  it("stops the Pi session, clears its agent status and removes the chat", () => {
+  it("stops the session, clears its agent status and removes the chat", () => {
     addChat("c1");
     store().setViewed("c1", true);
 
     closeAgentSession("c1");
 
-    expect(mocks.stopPiSession).toHaveBeenCalledWith("c1");
-    expect(mocks.releasePiSession).not.toHaveBeenCalled();
+    expect(mocks.stopYsSession).toHaveBeenCalledWith("c1");
+    expect(mocks.releaseYsSession).not.toHaveBeenCalled();
     expect(mocks.clearAgentStatus).toHaveBeenCalledWith("c1");
     expect(store().sessions.c1).toBeUndefined();
     expect(store().viewedSessionIds).toEqual({});
@@ -88,8 +87,8 @@ describe("releaseAgentSession", () => {
 
     releaseAgentSession("c1");
 
-    expect(mocks.releasePiSession).toHaveBeenCalledWith("c1");
-    expect(mocks.stopPiSession).not.toHaveBeenCalled();
+    expect(mocks.releaseYsSession).toHaveBeenCalledWith("c1");
+    expect(mocks.stopYsSession).not.toHaveBeenCalled();
     expect(mocks.clearAgentStatus).toHaveBeenCalledWith("c1");
     expect(store().sessions.c1).toBeUndefined();
   });
@@ -101,9 +100,9 @@ describe("continueAgentSession", () => {
 
     await continueAgentSession("c1");
 
-    expect(mocks.clearPiSessionHandle).toHaveBeenCalledWith("c1");
+    expect(mocks.dropYsSessionHandle).toHaveBeenCalledWith("c1");
     expect(store().sessions.c1?.status).toBe("live");
-    expect(mocks.startAgentChatSession).toHaveBeenCalledWith("c1");
+    expect(mocks.startYsChatSession).toHaveBeenCalledWith("c1");
   });
 
   it("ignores a chat that has not ended", async () => {
@@ -111,21 +110,21 @@ describe("continueAgentSession", () => {
 
     await continueAgentSession("c1");
 
-    expect(mocks.startAgentChatSession).not.toHaveBeenCalled();
+    expect(mocks.startYsChatSession).not.toHaveBeenCalled();
   });
 });
 
 describe("renameAgentSession", () => {
-  it("renames as the user: updates the title, marks it user-named and calls pi.rename", async () => {
+  it("renames as the user: updates the title, marks it user-named and calls agentSession.rename", async () => {
     addChat("c1");
 
     await renameAgentSession("c1", " Release plan ", { byUser: true });
 
     expect(store().sessions.c1).toMatchObject({ title: "Release plan", userRenamed: true });
-    expect(mocks.renamePiSession).toHaveBeenCalledWith({ sessionId: "c1", title: "Release plan" });
+    expect(mocks.renameSession).toHaveBeenCalledWith({ sessionId: "c1", title: "Release plan" });
   });
 
-  it("titles from the first prompt through pi.rename unless the user named the chat", async () => {
+  it("titles from the first prompt through agentSession.rename unless the user named the chat", async () => {
     addChat("c1");
     addChat("c2", { userRenamed: true, title: "Mine" });
 
@@ -135,13 +134,13 @@ describe("renameAgentSession", () => {
     expect(store().sessions.c1).toMatchObject({ title: "Fix the build" });
     expect(store().sessions.c1?.userRenamed).toBeUndefined();
     expect(store().sessions.c2?.title).toBe("Mine");
-    expect(mocks.renamePiSession).toHaveBeenCalledTimes(1);
-    expect(mocks.renamePiSession).toHaveBeenCalledWith({ sessionId: "c1", title: "Fix the build" });
+    expect(mocks.renameSession).toHaveBeenCalledTimes(1);
+    expect(mocks.renameSession).toHaveBeenCalledWith({ sessionId: "c1", title: "Fix the build" });
   });
 
   it("keeps the new title and tells the user when the daemon rejects a user rename", async () => {
     addChat("c1");
-    mocks.renamePiSession.mockRejectedValueOnce(new Error("no such session"));
+    mocks.renameSession.mockRejectedValueOnce(new Error("no such session"));
 
     await renameAgentSession("c1", "Plan", { byUser: true });
 

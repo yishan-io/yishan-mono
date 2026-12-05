@@ -14,8 +14,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
-    "pi.listSessions": mocks.fetchSessionHistory,
-    "agentSession.listSessions": async () => ({ sessions: [] }),
+    "agentSession.listSessions": mocks.fetchSessionHistory,
   })),
 );
 
@@ -40,9 +39,16 @@ afterEach(() => {
 
 describe("RecentAgentSessions", () => {
   it("opens the selected session as an agent chat in the session store", async () => {
-    mocks.fetchSessionHistory.mockResolvedValueOnce([
-      { sessionId: "history-1", timestamp: new Date().toISOString(), previewText: "Review the implementation" },
-    ]);
+    mocks.fetchSessionHistory.mockResolvedValueOnce({
+      sessions: [
+        {
+          sessionId: "history-1",
+          timestamp: Date.now(),
+          previewText: "Review the implementation",
+          cwd: "/tmp/project",
+        },
+      ],
+    });
 
     renderWithQueryClient(<RecentAgentSessions workspaceId="workspace-1" cwd="/tmp/project" />);
 

@@ -28,12 +28,11 @@ function AgentChatViewComponent({ sessionId: tabId, isActive = true }: AgentChat
       tabId={tabId}
       workspaceId={chat.workspaceId}
       cwd={chat.cwd}
-      // A Yishan agent subagent's view takes input: it steers the run, or gives the subagent more work.
+      // A subagent's view takes input: it steers the run, or gives the subagent more work.
       // A scheduled job's run takes none.
-      isReadOnly={(chat.view === "subagent" && chat.agent !== "ys") || chat.view === "scheduled"}
+      isReadOnly={chat.view === "scheduled"}
       isEnded={chat.status === "ended"}
       isFresh={Boolean(chat.fresh)}
-      parentSessionId={chat.parentSessionId}
       isActive={isActive}
     />
   );
@@ -47,20 +46,10 @@ type AgentChatBodyProps = {
   isEnded: boolean;
   /** The chat was never started when its view mounted: it has no history to wait for. */
   isFresh: boolean;
-  parentSessionId: string | undefined;
   isActive: boolean;
 };
 
-function AgentChatBody({
-  tabId,
-  workspaceId,
-  cwd,
-  isReadOnly,
-  isEnded,
-  isFresh,
-  parentSessionId,
-  isActive,
-}: AgentChatBodyProps) {
+function AgentChatBody({ tabId, workspaceId, cwd, isReadOnly, isEnded, isFresh, isActive }: AgentChatBodyProps) {
   const { t } = useTranslation();
   const [startedFresh] = useState(isFresh);
   const session = agentChatStore((state) => state.sessionsByTabId[tabId]);
@@ -204,13 +193,7 @@ function AgentChatBody({
 
   return (
     <ContentLayout>
-      <MemoizedTranscriptPane
-        tabId={tabId}
-        cwd={cwd}
-        isActive={isActive}
-        isReadOnly={isReadOnly}
-        parentSessionId={parentSessionId}
-      />
+      <MemoizedTranscriptPane tabId={tabId} cwd={cwd} isActive={isActive} isReadOnly={isReadOnly} />
       {turnError ? (
         <Box sx={{ px: 2, pb: 1 }}>
           <Alert severity="error" variant="outlined">

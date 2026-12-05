@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 
 type AddFromSourceDialogProps = {
   /** Locale section that holds the dialog's texts. */
-  texts: "settings.skills" | "settings.customize.extensions";
+  texts: "settings.skills";
   install: (source: string) => Promise<unknown>;
   onClose: () => void;
   onInstalled: () => void;

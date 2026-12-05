@@ -32,7 +32,6 @@ export function HistoryButton({ workspaceId }: { workspaceId: string }) {
               cwd: session.cwd?.trim() || cwd,
               title,
               sessionId: session.sessionId,
-              agent: session.agent,
             })
           }
         />

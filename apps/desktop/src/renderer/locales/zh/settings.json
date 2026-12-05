@@ -551,46 +551,8 @@
       "title": "自定义",
       "description": "管理工作区安装的扩展、技能和智能体定义。",
       "panels": {
-        "extensions": "扩展",
         "skills": "技能",
         "agents": "智能体"
-      },
-      "extensions": {
-        "title": "扩展",
-        "description": "浏览、安装、更新和移除 pi 扩展（官方与用户安装）。",
-        "installed": "已安装",
-        "empty": "尚未安装扩展。",
-        "actions": {
-          "add": "添加扩展",
-          "update": "更新",
-          "updating": "更新中…",
-          "remove": "移除"
-        },
-        "dialogs": {
-          "add": {
-            "title": "添加扩展",
-            "description": "粘贴 pi 包源：npm:<name>（例如 npm:@yishan-io/pi-notify）、git:<owner>/<repo>@<ref>、https:// URL 或本地路径。",
-            "placeholder": "npm:my-extension",
-            "install": "安装"
-          },
-          "remove": {
-            "title": "移除扩展",
-            "description": "移除 {{name}}？该扩展将从你的智能体运行时卸载。",
-            "confirm": "移除"
-          }
-        },
-        "errors": {
-          "sourceRequired": "请先输入包源。"
-        },
-        "messages": {
-          "installed": "扩展已安装。",
-          "updated": "扩展已更新。",
-          "removed": "扩展已移除。"
-        },
-        "columns": {
-          "name": "名称",
-          "version": "版本"
-        }
       },
       "agents": {
         "title": "子代理角色",

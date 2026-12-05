@@ -48,7 +48,9 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@renderer/transport/daemon", () => mockDaemonCalls(() => ({ "pi.listSessions": mocks.fetchSessionHistory })));
+vi.mock("@renderer/transport/daemon", () =>
+  mockDaemonCalls(() => ({ "agentSession.listSessions": mocks.fetchSessionHistory })),
+);
 
 vi.mock("@renderer/domains/files", () => ({
   createNewWhiteboard: mocks.createNewWhiteboard,
@@ -116,9 +118,16 @@ describe("LaunchView", () => {
 
   it("opens a recent agent session", async () => {
     mocks.workspaces = [{ id: "workspace-1", status: "active", localPath: "/tmp/project" }];
-    mocks.fetchSessionHistory.mockResolvedValueOnce([
-      { sessionId: "history-1", timestamp: new Date().toISOString(), previewText: "Review the implementation" },
-    ]);
+    mocks.fetchSessionHistory.mockResolvedValueOnce({
+      sessions: [
+        {
+          sessionId: "history-1",
+          timestamp: Date.now(),
+          previewText: "Review the implementation",
+          cwd: "/tmp/project",
+        },
+      ],
+    });
 
     renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 

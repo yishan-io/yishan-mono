@@ -38,13 +38,7 @@ function getSession(tabId = PARENT_TAB) {
 function renderPane(tabId = PARENT_TAB, isDetail = false) {
   return renderWithAppTheme(
     <TabsProvider value={{ ...inertTabsApi, select: () => {}, openInOppositePane: navigation.open }}>
-      <TranscriptPane
-        tabId={tabId}
-        cwd="/project"
-        isActive
-        isReadOnly={isDetail}
-        parentSessionId={isDetail ? parentSessionId : undefined}
-      />
+      <TranscriptPane tabId={tabId} cwd="/project" isActive isReadOnly={isDetail} />
     </TabsProvider>,
   );
 }
@@ -96,7 +90,6 @@ beforeEach(() => {
     cwd: "/project",
     title: "Parent",
     view: "full",
-    agent: "pi",
     status: "live",
   });
 });

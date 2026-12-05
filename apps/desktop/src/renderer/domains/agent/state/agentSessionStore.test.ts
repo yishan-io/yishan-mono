@@ -16,7 +16,6 @@ describe("agentSessionStore", () => {
     expect(id).not.toBe(other);
     expect(store().sessions[id]).toEqual({
       id,
-      agent: "ys",
       workspaceId: "workspace-1",
       cwd: "/tmp/a",
       title: "Agent Chat",
@@ -61,12 +60,12 @@ describe("agentSessionStore", () => {
   });
 
   it("adds, updates and removes sessions", () => {
-    store().add({ id: "a", workspaceId: "w1", cwd: "/a", title: "A", view: "full", agent: "pi", status: "live" });
+    store().add({ id: "a", workspaceId: "w1", cwd: "/a", title: "A", view: "full", status: "live" });
     store().update("a", { title: "B", status: "ended" });
     store().update("missing", { title: "x" });
 
     expect(store().sessions).toEqual({
-      a: { id: "a", agent: "pi", workspaceId: "w1", cwd: "/a", title: "B", view: "full", status: "ended" },
+      a: { id: "a", workspaceId: "w1", cwd: "/a", title: "B", view: "full", status: "ended" },
     });
 
     store().setViewed("a", true);

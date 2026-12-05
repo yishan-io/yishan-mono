@@ -551,46 +551,8 @@
       "title": "Customize",
       "description": "Manage extensions, skills, and agent definitions installed for your workspace.",
       "panels": {
-        "extensions": "Extensions",
         "skills": "Skills",
         "agents": "Agents"
-      },
-      "extensions": {
-        "title": "Extensions",
-        "description": "Browse, install, update, and remove pi extensions (official and user-installed).",
-        "installed": "Installed",
-        "empty": "No extensions installed.",
-        "actions": {
-          "add": "Add extension",
-          "update": "Update",
-          "updating": "Updating…",
-          "remove": "Remove"
-        },
-        "dialogs": {
-          "add": {
-            "title": "Add extension",
-            "description": "Paste a pi package source: npm:<name> (e.g. npm:@yishan-io/pi-notify), git:<owner>/<repo>@<ref>, an https:// URL, or a local path.",
-            "placeholder": "npm:my-extension",
-            "install": "Install"
-          },
-          "remove": {
-            "title": "Remove extension",
-            "description": "Remove {{name}}? The extension will be uninstalled from your agent runtime.",
-            "confirm": "Remove"
-          }
-        },
-        "errors": {
-          "sourceRequired": "Enter a package source first."
-        },
-        "messages": {
-          "installed": "Extension installed.",
-          "updated": "Extension updated.",
-          "removed": "Extension removed."
-        },
-        "columns": {
-          "name": "Name",
-          "version": "Version"
-        }
       },
       "agents": {
         "title": "Subagent roles",
