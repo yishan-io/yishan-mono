@@ -22,22 +22,8 @@ const HISTORY_FILE = "browser-history.jsonl";
 let homeDir: string;
 let yishanHomeDir: string;
 
-function writeCredential(userId?: string): void {
-  mkdirSync(yishanHomeDir, { recursive: true });
-  const lines = ["api_base_url: https://api.example.com", "api_token: tok"];
-  if (userId) {
-    lines.push(`user_id: ${userId}`);
-  }
-
-  writeFileSync(join(yishanHomeDir, "credential.yaml"), `${lines.join("\n")}\n`);
-}
-
 function entry(url: string, visitedAt = "2026-01-01T00:00:00Z"): BrowserHistoryEntry {
   return { url, title: `title-${url}`, visitedAt };
-}
-
-function accountDir(userId: string): string {
-  return join(yishanHomeDir, "accounts", userId);
 }
 
 function readLines(path: string): string[] {
@@ -46,7 +32,7 @@ function readLines(path: string): string[] {
     .filter((line) => line.trim() !== "");
 }
 
-describe("browserHistory account scoping", () => {
+describe("browserHistory", () => {
   beforeEach(() => {
     homeDir = mkdtempSync(join(tmpdir(), "browser-history-home-"));
     vi.mocked(homedir).mockReturnValue(homeDir);
@@ -59,61 +45,30 @@ describe("browserHistory account scoping", () => {
     rmSync(homeDir, { recursive: true, force: true });
   });
 
-  it("appends to the account data dir when user_id is known", async () => {
-    writeCredential("user_123");
-
+  it("appends to the local data dir and reads it back", async () => {
     await appendHistory(entry("https://a.example.com/page"));
 
-    const target = join(accountDir("user_123"), HISTORY_FILE);
-    expect(existsSync(target)).toBe(true);
+    const target = join(yishanHomeDir, "data", HISTORY_FILE);
     expect(readLines(target)).toContain(JSON.stringify(entry("https://a.example.com/page")));
-    expect(existsSync(join(yishanHomeDir, HISTORY_FILE))).toBe(false);
 
     const groups = await loadHistory();
     expect(groups.some((group) => group.host === "a.example.com")).toBe(true);
   });
 
-  it("falls back to the Yishan home when user_id is unknown", async () => {
-    writeCredential();
+  it("does not depend on the cloud account", async () => {
+    mkdirSync(join(yishanHomeDir, "cloud"), { recursive: true });
+    writeFileSync(join(yishanHomeDir, "cloud", "credential.yaml"), "user_id: user_123\n");
 
     await appendHistory(entry("https://b.example.com/"));
 
-    const target = join(yishanHomeDir, HISTORY_FILE);
-    expect(existsSync(target)).toBe(true);
-    expect(readLines(target)).toContain(JSON.stringify(entry("https://b.example.com/")));
-    expect(existsSync(join(accountDir("user_123"), HISTORY_FILE))).toBe(false);
+    expect(existsSync(join(yishanHomeDir, "data", HISTORY_FILE))).toBe(true);
+    expect(existsSync(join(yishanHomeDir, "accounts"))).toBe(false);
   });
 
-  it("handles a quoted user_id in credential.yaml", async () => {
-    mkdirSync(yishanHomeDir, { recursive: true });
-    writeFileSync(join(yishanHomeDir, "credential.yaml"), 'user_id: "user_quoted"\n');
-
-    await appendHistory(entry("https://c.example.com/"));
-
-    expect(existsSync(join(accountDir("user_quoted"), HISTORY_FILE))).toBe(true);
-  });
-
-  it("does not leak history across accounts", async () => {
-    writeCredential("user_A");
-    await appendHistory(entry("https://a-account.example.com/"));
-
-    writeCredential("user_B");
-    await appendHistory(entry("https://b-account.example.com/"));
-
-    const groups = await loadHistory();
-    expect(groups.some((group) => group.host === "a-account.example.com")).toBe(false);
-    expect(groups.some((group) => group.host === "b-account.example.com")).toBe(true);
-
-    const accountAFile = join(accountDir("user_A"), HISTORY_FILE);
-    expect(readLines(accountAFile)).toContain(JSON.stringify(entry("https://a-account.example.com/")));
-    expect(readLines(accountAFile)).not.toContain(JSON.stringify(entry("https://b-account.example.com/")));
-  });
-
-  it("flush resolves the account-scoped path without error", async () => {
-    writeCredential("user_123");
+  it("prunes without error", async () => {
     await appendHistory(entry("https://flush.example.com/"));
 
     await expect(pruneHistory()).resolves.toBeUndefined();
-    expect(existsSync(join(accountDir("user_123"), HISTORY_FILE))).toBe(true);
+    expect(existsSync(join(yishanHomeDir, "data", HISTORY_FILE))).toBe(true);
   });
 });

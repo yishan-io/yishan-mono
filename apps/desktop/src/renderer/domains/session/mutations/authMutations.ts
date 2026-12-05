@@ -30,8 +30,7 @@ export type LoginResult = { authenticated: boolean; error?: string };
 
 /**
  * Runs one browser login owned by the daemon: the daemon serves the OAuth callback and
- * persists the tokens; the desktop opens the browser and comes back to the front. When the
- * signed-in account changed, the daemon restarts to reopen its account-scoped data.
+ * persists the tokens; the desktop opens the browser and comes back to the front.
  */
 export async function login(): Promise<LoginResult> {
   const host = getDesktopHostBridge();
@@ -41,12 +40,8 @@ export async function login(): Promise<LoginResult> {
     if (!opened.opened) {
       return { authenticated: false, error: `Could not open the browser for login (${opened.reason}).` };
     }
-    const { accountChanged } = await daemonClient.call("app.finishLogin", undefined, FINISH_LOGIN_TIMEOUT_MS);
+    await daemonClient.call("app.finishLogin", undefined, FINISH_LOGIN_TIMEOUT_MS);
     void host.window.focus();
-    if (accountChanged) {
-      const restarted = await host.daemon.restart();
-      if (!restarted.success) console.warn("Daemon restart after account switch failed:", restarted.error);
-    }
     resetAuthExpiredState();
     sessionStore.getState().setStatus("signed-in");
     return { authenticated: true };

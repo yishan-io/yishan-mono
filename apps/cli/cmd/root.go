@@ -36,7 +36,7 @@ func init() {
 	cobra.OnInitialize(initConfig)
 
 	rootCmd.PersistentFlags().
-		StringVar(&cfgFile, "config", "", "config file (default: credential.yaml in $YISHAN_HOME, else ~/.yishan)")
+		StringVar(&cfgFile, "config", "", "credential file (default: cloud/credential.yaml in the Yishan home)")
 	rootCmd.PersistentFlags().String("log-level", "", "log level (debug, info, warn, error)")
 	rootCmd.PersistentFlags().String("log-format", "", "log format (pretty, json)")
 	rootCmd.PersistentFlags().StringP("output", "o", "default", "output format (default, json)")

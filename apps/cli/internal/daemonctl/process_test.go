@@ -15,9 +15,18 @@ import (
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 )
 
+// useTestHome points the Yishan home at a temp dir and returns the daemon
+// state file path inside it.
+func useTestHome(t *testing.T) string {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("YISHAN_HOME", home)
+	return filepath.Join(home, "run", daemonruntime.StateFileName)
+}
+
 func TestFind(t *testing.T) {
-	configPath := filepath.Join(t.TempDir(), "credential.yaml")
-	if _, err := Find(configPath); !errors.Is(err, ErrNotRunning) {
+	statePath := useTestHome(t)
+	if _, err := Find(); !errors.Is(err, ErrNotRunning) {
 		t.Fatalf("without state: %v", err)
 	}
 	for _, status := range []int{http.StatusOK, http.StatusServiceUnavailable} {
@@ -39,11 +48,10 @@ func TestFind(t *testing.T) {
 				t.Fatal(err)
 			}
 			state := daemonruntime.State{PID: os.Getpid(), Host: host, Port: port}
-			path := filepath.Join(filepath.Dir(configPath), daemonruntime.StateFileName)
-			if err := daemonruntime.SaveState(path, state); err != nil {
+			if err := daemonruntime.SaveState(statePath, state); err != nil {
 				t.Fatal(err)
 			}
-			got, err := Find(configPath)
+			got, err := Find()
 			if status == http.StatusOK && (err != nil || got != "ws://"+addr+"/ws") {
 				t.Fatalf("FindDaemon = %q, %v", got, err)
 			}
@@ -55,9 +63,8 @@ func TestFind(t *testing.T) {
 }
 
 func TestLocate(t *testing.T) {
-	configPath := filepath.Join(t.TempDir(), "credential.yaml")
-	statePath := filepath.Join(filepath.Dir(configPath), daemonruntime.StateFileName)
-	if _, err := Locate(configPath); !errors.Is(err, ErrNotRunning) {
+	statePath := useTestHome(t)
+	if _, err := Locate(); !errors.Is(err, ErrNotRunning) {
 		t.Fatalf("without state: %v", err)
 	}
 
@@ -67,14 +74,14 @@ func TestLocate(t *testing.T) {
 	if err := daemonruntime.SaveState(statePath, state); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := Locate(configPath); err != nil || got != "ws://127.0.0.1:1/ws" {
+	if got, err := Locate(); err != nil || got != "ws://127.0.0.1:1/ws" {
 		t.Fatalf("LocateDaemon = %q, %v", got, err)
 	}
 
 	if err := os.WriteFile(statePath, []byte("{not json"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Locate(configPath); !errors.Is(err, ErrNotRunning) {
+	if _, err := Locate(); !errors.Is(err, ErrNotRunning) {
 		t.Fatalf("corrupt state: %v", err)
 	}
 }

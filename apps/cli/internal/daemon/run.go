@@ -27,12 +27,10 @@ type RunConfig struct {
 	RelayEnabled bool
 	RelayURL     string
 	RelayToken   string // static JWT for local dev; bypasses API token minting
-	// LogFilePath is the initial daemon log file path. Default log output starts
-	// at logs/system.log in the Yishan home and switches to the account path after user_id resolves.
+	// LogFilePath is the daemon log file path: --log-file, else logs/daemon.log
+	// in the Yishan home.
 	LogFilePath string
-	// HasCustomLogFile keeps an explicit --log-file path unchanged for all phases.
-	HasCustomLogFile bool
-	// LogFileWriter receives the runtime path switch after account resolution.
+	// LogFileWriter is the open daemon log; agent stderr is written to it.
 	LogFileWriter *logging.FileWriter
 }
 

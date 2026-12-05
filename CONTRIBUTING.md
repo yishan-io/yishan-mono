@@ -70,7 +70,7 @@ Daemon endpoints:
 - `/ws`: WebSocket JSON-RPC API
 - `/healthz`: health and daemon identity
 
-Daemon state is written to `daemon.state.json` in the Yishan home (`~/.yishan`, or `$YISHAN_HOME`).
+Daemon state is written to `run/daemon.state.json` in the Yishan home (`~/.yishan`, or `$YISHAN_HOME`).
 
 ## Agent Runtime Setup
 

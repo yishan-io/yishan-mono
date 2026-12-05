@@ -6,10 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/spf13/viper"
 	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/daemonctl"
-	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -32,10 +30,7 @@ func TestSyncDaemonAuthTokensCallsPersistMethodWhenDaemonIsRunning(t *testing.T)
 	}()
 
 	appConfig.ConfigPath = filepath.Join(t.TempDir(), "credential.yaml")
-	findDaemonForAuthSync = func(configPath string) (string, error) {
-		if configPath != appConfig.ConfigPath {
-			t.Fatalf("configPath = %q, want %q", configPath, appConfig.ConfigPath)
-		}
+	findDaemonForAuthSync = func() (string, error) {
 		return "ws://127.0.0.1:65072/ws", nil
 	}
 
@@ -89,7 +84,7 @@ func TestSyncDaemonAuthTokensSkipsWhenDaemonStateFileIsMissing(t *testing.T) {
 	}()
 
 	appConfig.ConfigPath = filepath.Join(t.TempDir(), "credential.yaml")
-	findDaemonForAuthSync = func(configPath string) (string, error) {
+	findDaemonForAuthSync = func() (string, error) {
 		return "", daemonctl.ErrNotRunning
 	}
 	newDaemonRPCClientForAuthSync = func(wsURL string) daemonAuthSyncRPCClient {
@@ -117,7 +112,7 @@ func TestSyncDaemonAuthTokensReturnsClientErrorWhenDaemonSyncFails(t *testing.T)
 	}()
 
 	appConfig.ConfigPath = filepath.Join(t.TempDir(), "credential.yaml")
-	findDaemonForAuthSync = func(configPath string) (string, error) {
+	findDaemonForAuthSync = func() (string, error) {
 		return "ws://127.0.0.1:65072/ws", nil
 	}
 	newDaemonRPCClientForAuthSync = func(wsURL string) daemonAuthSyncRPCClient {
@@ -148,7 +143,7 @@ func TestPersistAuthTokensForLoginUsesDaemonSyncWithoutLocalPersistence(t *testi
 	}()
 
 	appConfig.ConfigPath = filepath.Join(t.TempDir(), "credential.yaml")
-	findDaemonForAuthSync = func(configPath string) (string, error) {
+	findDaemonForAuthSync = func() (string, error) {
 		return "ws://127.0.0.1:65072/ws", nil
 	}
 	persistAuthTokensLocallyForAuthSync = func(update cloudapi.TokenUpdate) error {
@@ -176,41 +171,6 @@ func TestPersistAuthTokensForLoginUsesDaemonSyncWithoutLocalPersistence(t *testi
 	}
 }
 
-func TestPersistAuthTokensForLoginWritesUserIDLocally(t *testing.T) {
-	originalAppConfig := appConfig
-	originalFindDaemon := findDaemonForAuthSync
-	originalLocalPersist := persistAuthTokensLocallyForAuthSync
-	defer func() {
-		appConfig = originalAppConfig
-		findDaemonForAuthSync = originalFindDaemon
-		persistAuthTokensLocallyForAuthSync = originalLocalPersist
-	}()
-
-	configPath := filepath.Join(t.TempDir(), "credential.yaml")
-	appConfig.ConfigPath = configPath
-	findDaemonForAuthSync = func(configPath string) (string, error) {
-		return "", daemonctl.ErrNotRunning
-	}
-
-	update := cloudapi.TokenUpdate{AccessToken: "access", RefreshToken: "refresh", UserID: "user_123"}
-	if _, err := persistAuthTokensForLogin(context.Background(), update); err != nil {
-		t.Fatalf("persistAuthTokensForLogin: %v", err)
-	}
-
-	v := viper.New()
-	v.SetConfigFile(configPath)
-	v.SetConfigType("yaml")
-	if err := v.ReadInConfig(); err != nil {
-		t.Fatalf("read config: %v", err)
-	}
-	if got := v.GetString(config.KeyUserID); got != "user_123" {
-		t.Fatalf("persisted user_id = %q, want %q", got, "user_123")
-	}
-	if appConfig.UserID != "user_123" {
-		t.Fatalf("in-memory UserID = %q, want %q", appConfig.UserID, "user_123")
-	}
-}
-
 func TestPersistAuthTokensForLoginFallsBackToLocalPersistenceOnDaemonSyncError(t *testing.T) {
 	originalAppConfig := appConfig
 	originalFindDaemon := findDaemonForAuthSync
@@ -224,7 +184,7 @@ func TestPersistAuthTokensForLoginFallsBackToLocalPersistenceOnDaemonSyncError(t
 	}()
 
 	appConfig.ConfigPath = filepath.Join(t.TempDir(), "credential.yaml")
-	findDaemonForAuthSync = func(configPath string) (string, error) {
+	findDaemonForAuthSync = func() (string, error) {
 		return "ws://127.0.0.1:65072/ws", nil
 	}
 	newDaemonRPCClientForAuthSync = func(wsURL string) daemonAuthSyncRPCClient {

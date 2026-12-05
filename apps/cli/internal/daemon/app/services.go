@@ -96,7 +96,7 @@ func (svc *services) refreshTaskContexts() {
 func newTokenUsage(cfg Config, st stores, s state, lc *lifecycle) tokenusage.Collector {
 	usage := cfg.TokenUsage
 	if usage == nil {
-		usage = collect.New(s.Registry, st.TokenUsage, cfg.EnvDir)
+		usage = collect.New(s.Registry, st.TokenUsage, cfg.CacheDir)
 	}
 	lc.OnStart("token usage scan", func() error { usage.StartStartupScan(); return nil })
 	lc.OnStop(usage.Close)

@@ -1,6 +1,6 @@
 import type { HostEventEnvelope } from "../hostEvents";
 import type { AppendBrowserHistoryInput, LoadBrowserHistoryResult } from "./browser";
-import type { DaemonInfoResult, DaemonLogResult, DaemonLogSource, DaemonRestartResult } from "./daemon";
+import type { DaemonInfoResult, DaemonLogResult, DaemonRestartResult } from "./daemon";
 import type {
   CopyFilesInput,
   CopyFilesResult,
@@ -73,7 +73,7 @@ export type DesktopHostBridge = {
   daemon: {
     getInfo: () => Promise<DaemonInfoResult>;
     restart: () => Promise<DaemonRestartResult>;
-    readLog: (source: DaemonLogSource) => Promise<DaemonLogResult>;
+    readLog: () => Promise<DaemonLogResult>;
     getStopOnQuit: () => Promise<boolean>;
     setStopOnQuit: (value: boolean) => Promise<{ ok: true }>;
   };
@@ -96,7 +96,7 @@ export type {
   LoadBrowserHistoryResult,
 } from "./browser";
 
-export type { DaemonInfoResult, DaemonLogResult, DaemonLogSource, DaemonRestartResult } from "./daemon";
+export type { DaemonInfoResult, DaemonLogResult, DaemonRestartResult } from "./daemon";
 export type {
   CopyFilesInput,
   CopyFilesResult,

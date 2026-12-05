@@ -51,13 +51,10 @@ func applyAuthTokenUpdate(update cloudapi.TokenUpdate) {
 	appConfig.API.RefreshToken = update.RefreshToken
 	appConfig.API.AccessTokenExpiresAt = update.AccessTokenExpiresAt
 	appConfig.API.RefreshTokenExpiresAt = update.RefreshTokenExpiresAt
-	if update.UserID != "" {
-		appConfig.UserID = update.UserID
-	}
 }
 
 func syncDaemonAuthTokens(ctx context.Context, update cloudapi.TokenUpdate) (bool, error) {
-	wsURL, err := findDaemonForAuthSync(appConfig.ConfigPath)
+	wsURL, err := findDaemonForAuthSync()
 	if errors.Is(err, daemonctl.ErrNotRunning) {
 		return false, nil
 	}

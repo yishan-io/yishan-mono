@@ -47,7 +47,7 @@ describe("login", () => {
   });
 
   it("opens the daemon's authorization URL and focuses the app when the login completes", async () => {
-    mocks.finishLogin.mockResolvedValue({ accountChanged: false });
+    mocks.finishLogin.mockResolvedValue({ ok: true });
 
     await expect(login()).resolves.toEqual({ authenticated: true });
 
@@ -55,14 +55,6 @@ describe("login", () => {
     expect(mocks.host.apps.openUrl).toHaveBeenCalledWith({ url: "https://api.example.test/auth/google" });
     expect(mocks.host.window.focus).toHaveBeenCalledOnce();
     expect(mocks.host.daemon.restart).not.toHaveBeenCalled();
-  });
-
-  it("restarts the daemon when the signed-in account changed", async () => {
-    mocks.finishLogin.mockResolvedValue({ accountChanged: true });
-
-    await expect(login()).resolves.toEqual({ authenticated: true });
-
-    expect(mocks.host.daemon.restart).toHaveBeenCalledOnce();
   });
 
   it("fails without waiting when the browser cannot be opened", async () => {

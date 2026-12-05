@@ -280,7 +280,7 @@ func assertTaskContextSearchTitle(t *testing.T, service *memory.Service, query s
 func bootstrapTaskContextApp(t *testing.T, database *sql.DB) *App {
 	t.Helper()
 	app, err := Bootstrap(Config{
-		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(),
+		NodeID: "node-1", Database: database, CacheDir: t.TempDir(), DataDir: t.TempDir(),
 		TokenUsage: newRecordingTokenUsage(database),
 	})
 	if err != nil {

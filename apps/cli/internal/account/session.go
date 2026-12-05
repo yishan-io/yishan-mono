@@ -24,27 +24,6 @@ type Session struct {
 
 	loginMu      sync.Mutex
 	pendingLogin *login.Pending
-
-	// dataUserID is the account whose data dir this daemon opened at boot
-	// ("" for the Yishan home). Unlike appCfg.UserID it survives logout.
-	dataUserID string
-}
-
-// SetDataAccount records the account whose data dir the daemon opened, so a
-// later login can tell whether it switched accounts.
-func (r *Session) SetDataAccount(userID string) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.dataUserID = dataAccountOf(userID)
-}
-
-// dataAccountOf maps a user id to the account its data dir belongs to; ids that
-// cannot be a path segment fall back to the Yishan home, as ResolveAccountDataDir does.
-func dataAccountOf(userID string) string {
-	if config.IsSafeAccountUserID(userID) {
-		return userID
-	}
-	return ""
 }
 
 func New(cfg *config.Config) *Session {
@@ -128,9 +107,6 @@ func (r *Session) persistAuthTokensLocked(update cloudapi.TokenUpdate, invalidat
 		cfg.Set(config.KeyAPIRefreshToken, update.RefreshToken)
 		cfg.Set(config.KeyAPIAccessTokenExpiresAt, update.AccessTokenExpiresAt)
 		cfg.Set(config.KeyAPIRefreshTokenExpiresAt, update.RefreshTokenExpiresAt)
-		if update.UserID != "" {
-			cfg.Set(config.KeyUserID, update.UserID)
-		}
 	}); err != nil {
 		return fmt.Errorf("persist auth tokens: %w", err)
 	}
@@ -139,9 +115,6 @@ func (r *Session) persistAuthTokensLocked(update cloudapi.TokenUpdate, invalidat
 	r.appCfg.API.RefreshToken = update.RefreshToken
 	r.appCfg.API.AccessTokenExpiresAt = update.AccessTokenExpiresAt
 	r.appCfg.API.RefreshTokenExpiresAt = update.RefreshTokenExpiresAt
-	if update.UserID != "" {
-		r.appCfg.UserID = update.UserID
-	}
 	if invalidateClients {
 		r.authGeneration++
 	}
@@ -274,9 +247,6 @@ func (r *Session) clearAuthStateLocked() error {
 			cfg.Set(config.KeyAPIRefreshToken, "")
 			cfg.Set(config.KeyAPIAccessTokenExpiresAt, "")
 			cfg.Set(config.KeyAPIRefreshTokenExpiresAt, "")
-			// Clear the account pointer too: a stale user_id with no tokens
-			// would pin a future env-credential login to the wrong account dir.
-			cfg.Set(config.KeyUserID, "")
 		}); err != nil {
 			return fmt.Errorf("clear persisted auth state: %w", err)
 		}
@@ -286,7 +256,6 @@ func (r *Session) clearAuthStateLocked() error {
 	r.appCfg.API.RefreshToken = ""
 	r.appCfg.API.AccessTokenExpiresAt = ""
 	r.appCfg.API.RefreshTokenExpiresAt = ""
-	r.appCfg.UserID = ""
 	r.authGeneration++
 	return nil
 }
@@ -310,8 +279,6 @@ func (r *Session) ReloadAuthConfig() error {
 	r.appCfg.API.AccessTokenExpiresAt = v.GetString(config.KeyAPIAccessTokenExpiresAt)
 	r.appCfg.API.RefreshTokenExpiresAt = v.GetString(config.KeyAPIRefreshTokenExpiresAt)
 	r.appCfg.API.BaseURL = v.GetString(config.KeyAPIBaseURL)
-	// UserID is intentionally not reloaded: it is informational, and account
-	// data dir resolution reads the credential file directly.
 	r.authGeneration++
 
 	return nil

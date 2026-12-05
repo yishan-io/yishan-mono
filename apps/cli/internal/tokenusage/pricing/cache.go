@@ -19,7 +19,7 @@ const (
 		"model_prices_and_context_window.json"
 	cacheTTL     = 24 * time.Hour
 	fetchTimeout = 2 * time.Second
-	// CacheFileName is the disk cache file for the remote catalog (in the Yishan home).
+	// CacheFileName is the disk cache file for the remote catalog (in the cache directory of the Yishan home).
 	CacheFileName = "token-usage-model-pricing.json"
 )
 

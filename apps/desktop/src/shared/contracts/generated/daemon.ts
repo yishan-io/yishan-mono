@@ -399,10 +399,6 @@ export type FileWriteParams = {
   isNew?: boolean;
 };
 
-export type FinishLoginResult = {
-  accountChanged: boolean;
-};
-
 export type FrontendEventsStreamResult = {
   subscribed: boolean;
 };
@@ -1633,7 +1629,6 @@ export type TokenUpdate = {
   refreshToken: string;
   accessTokenExpiresAt: string;
   refreshTokenExpiresAt: string;
-  userId?: string;
 };
 
 export type UIAnswer = {
@@ -1836,7 +1831,7 @@ export type DaemonMethods = {
   "agentSession.start": { params: AgentSessionStartParams; result: SessionSnapshot };
   "agentSession.stop": { params: AgentSessionRef; result: AgentSessionStopResult };
   "app.checkAuthStatus": { params: undefined; result: AuthStatusResult };
-  "app.finishLogin": { params: undefined; result: FinishLoginResult };
+  "app.finishLogin": { params: undefined; result: OKResult };
   "app.getAccessToken": { params: undefined; result: AccessTokenResult };
   "app.logout": { params: undefined; result: OKResult };
   "app.persistAuthTokens": { params: TokenUpdate; result: OKResult };

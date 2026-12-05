@@ -16,9 +16,9 @@ var errDaemonLocked = errors.New("daemon already running for this Yishan home")
 // lockFileName is the daemon lock file of a Yishan home, stored next to daemon.state.json.
 const lockFileName = "daemon.lock"
 
-// ResolveLockFilePath returns the daemon lock file path for a config path.
-func ResolveLockFilePath(configPath string) (string, error) {
-	statePath, err := ResolveStateFilePath(configPath)
+// ResolveLockFilePath returns the daemon lock file path of the Yishan home.
+func ResolveLockFilePath() (string, error) {
+	statePath, err := ResolveStateFilePath()
 	if err != nil {
 		return "", err
 	}
@@ -41,6 +41,9 @@ type daemonLock struct {
 // another live daemon holds it. The holder PID is written to the lock file
 // for diagnostics; it is best-effort and never relied on for correctness.
 func AcquireLock(path string) (*daemonLock, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, fmt.Errorf("create daemon lock dir: %w", err)
+	}
 	file, err := tryAcquireDaemonLock(path)
 	if err != nil {
 		return nil, err

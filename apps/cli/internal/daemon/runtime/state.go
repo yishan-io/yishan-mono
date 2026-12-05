@@ -24,17 +24,10 @@ type State struct {
 	StartedAt time.Time `json:"started_at"`
 }
 
-func ResolveStateFilePath(configPath string) (string, error) {
-	if configPath != "" {
-		return filepath.Join(filepath.Dir(configPath), StateFileName), nil
-	}
-
-	yishanHome, err := config.HomeDir()
-	if err != nil {
-		return "", err
-	}
-
-	return filepath.Join(yishanHome, StateFileName), nil
+// ResolveStateFilePath returns the running daemon's state file in the run
+// directory of the Yishan home.
+func ResolveStateFilePath() (string, error) {
+	return config.HomePath(config.RunDirName, StateFileName)
 }
 
 func LoadState(path string) (State, error) {

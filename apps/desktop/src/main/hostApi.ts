@@ -89,10 +89,7 @@ function createHostApi({ window, daemon, updater, notifications }: HostApiDepend
     daemon: {
       getInfo: () => daemon.getInfo(),
       restart: () => daemon.restart(),
-      readLog: (source) =>
-        source === "system" || source === "account"
-          ? readDaemonLog(source)
-          : { ok: false, error: "Unknown daemon log source." },
+      readLog: () => readDaemonLog(),
       getStopOnQuit: () => daemon.stopOnQuit,
       setStopOnQuit: async (value) => {
         await daemon.setStopOnQuit(value);

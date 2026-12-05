@@ -74,15 +74,16 @@ func TestIsLockHeld(t *testing.T) {
 	}
 }
 
-func TestResolveLockFilePathSitsNextToState(t *testing.T) {
-	configPath := filepath.Join(t.TempDir(), "credential.yaml")
+func TestResolveLockFilePathSitsInRunDir(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("YISHAN_HOME", home)
 
-	lockPath, err := ResolveLockFilePath(configPath)
+	lockPath, err := ResolveLockFilePath()
 	if err != nil {
 		t.Fatalf("resolve lock path: %v", err)
 	}
 
-	want := filepath.Join(filepath.Dir(configPath), lockFileName)
+	want := filepath.Join(home, "run", lockFileName)
 	if lockPath != want {
 		t.Fatalf("lock path: got %q, want %q", lockPath, want)
 	}

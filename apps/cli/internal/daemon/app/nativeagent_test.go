@@ -25,7 +25,7 @@ func bootstrapForAgent(t *testing.T, agentHome, credentialImport string) *App {
 	t.Helper()
 	t.Setenv("PIG_HOME", filepath.Join(t.TempDir(), "pighome"))
 	application, err := Bootstrap(Config{
-		NodeID: "node-1", Database: openTestDB(t), EnvDir: t.TempDir(), DataDir: t.TempDir(),
+		NodeID: "node-1", Database: openTestDB(t), CacheDir: t.TempDir(), DataDir: t.TempDir(),
 		AgentHome: agentHome, AgentCredentialImport: credentialImport,
 	})
 	if err != nil {
@@ -115,7 +115,7 @@ func TestBootstrapEncryptsTheAgentCredentials(t *testing.T) {
 	database, agentHome := openTestDB(t), filepath.Join(t.TempDir(), "agent")
 	t.Setenv("PIG_HOME", filepath.Join(t.TempDir(), "pighome"))
 	application, err := Bootstrap(Config{
-		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(),
+		NodeID: "node-1", Database: database, CacheDir: t.TempDir(), DataDir: t.TempDir(),
 		AgentHome: agentHome, AgentCredentialImport: authFile,
 	})
 	if err != nil {

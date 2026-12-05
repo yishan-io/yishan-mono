@@ -5,8 +5,7 @@ import { isDevMode } from "../os/env";
 
 const stateFileName = "daemon.state.json";
 const idFileName = "daemon.id";
-const systemLogFileName = "system.log";
-const runtimeLogFileName = "runtime.log";
+const daemonLogFileName = "daemon.log";
 type DaemonState = { host: string; port: number };
 
 /**
@@ -29,60 +28,23 @@ export function cliEnv(): NodeJS.ProcessEnv {
   return isDevMode() ? { ...process.env, YISHAN_HOME: yishanHome() } : process.env;
 }
 
+/** The running daemon's state file, in the run directory of the Yishan home. */
 export function stateFilePath(): string {
-  return homePath(stateFileName);
+  return homePath("run", stateFileName);
 }
 
 export function idFilePath(): string {
   return homePath(idFileName);
 }
 
-export function systemLogPath(): string {
-  return homePath("logs", systemLogFileName);
+/** The daemon log, in the log directory of the Yishan home. */
+export function daemonLogPath(): string {
+  return homePath("logs", daemonLogFileName);
 }
 
-/** Resolves an account-scoped daemon log path when the user id is a safe path segment. */
-export function accountLogPath(userId: string): string | null {
-  if (!isSafeAccountUserId(userId)) return null;
-  return homePath("accounts", userId, "logs", runtimeLogFileName);
-}
-
-/** Reads the active account id from the credential file without exposing credential contents. */
-export async function readActiveUserId(): Promise<string | null> {
-  try {
-    return parseCredentialUserId(await readFile(homePath("credential.yaml"), "utf8"));
-  } catch {
-    return null;
-  }
-}
-
-function parseCredentialUserId(credential: string): string | null {
-  for (const credentialLine of credential.split(/\r?\n/)) {
-    const match = credentialLine.match(/^\s*user_id\s*:\s*(.*?)\s*(?:#.*)?$/);
-    if (!match) continue;
-    const rawUserId = match[1];
-    if (rawUserId === undefined) return null;
-    const value = rawUserId.trim();
-    const userId =
-      (value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))
-        ? value.slice(1, -1).trim()
-        : value;
-    return isSafeAccountUserId(userId) ? userId : null;
-  }
-  return null;
-}
-
-function isSafeAccountUserId(userId: string): boolean {
-  return (
-    Boolean(userId) &&
-    userId !== "." &&
-    userId !== ".." &&
-    !userId.includes("/") &&
-    !userId.includes("\\") &&
-    !userId.includes("\0") &&
-    !userId.includes("\r") &&
-    !userId.includes("\n")
-  );
+/** Resolves a file in the local data directory of the Yishan home. */
+export function dataPath(...segments: string[]): string {
+  return homePath("data", ...segments);
 }
 
 /** Reads the persisted daemon id, returning an empty value if unavailable. */

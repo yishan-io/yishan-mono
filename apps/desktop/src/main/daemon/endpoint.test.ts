@@ -12,15 +12,14 @@ vi.mock("node:os", () => ({ homedir: mocks.homedir }));
 vi.mock("../os/env", () => ({ isDevMode: mocks.isDevMode }));
 
 import {
-  accountLogPath,
   cliEnv,
+  daemonLogPath,
+  dataPath,
   healthUrl,
   homePath,
   idFilePath,
-  readActiveUserId,
   readDaemonId,
   stateFilePath,
-  systemLogPath,
   webSocketUrl,
   webSocketUrlFromHealthUrl,
   yishanHome,
@@ -66,25 +65,15 @@ describe("daemon endpoint resolution", () => {
     expect(cliEnv().YISHAN_HOME).toBe(resolve("/test-home", ".yishan-dev"));
   });
 
-  it("resolves state, id, and log paths in the Yishan home", () => {
+  it("resolves state, id, log, and data paths in the Yishan home", () => {
     process.env.YISHAN_HOME = "/custom/yishan";
     const homeDir = resolve("/custom/yishan");
 
     expect(homePath()).toBe(homeDir);
-    expect(stateFilePath()).toBe(resolve(homeDir, "daemon.state.json"));
+    expect(stateFilePath()).toBe(resolve(homeDir, "run", "daemon.state.json"));
     expect(idFilePath()).toBe(resolve(homeDir, "daemon.id"));
-    expect(systemLogPath()).toBe(resolve(homeDir, "logs", "system.log"));
-  });
-
-  it("resolves account log paths only for a safe active account id", async () => {
-    mocks.readFile.mockResolvedValueOnce("user_id: user_123\napi_token: secret\n");
-
-    await expect(readActiveUserId()).resolves.toBe("user_123");
-    expect(accountLogPath("user_123")).toBe(resolve("/test-home/.yishan/accounts/user_123/logs/runtime.log"));
-
-    mocks.readFile.mockResolvedValueOnce("user_id: ../../other-account\n");
-    await expect(readActiveUserId()).resolves.toBeNull();
-    expect(accountLogPath("../other-account")).toBeNull();
+    expect(daemonLogPath()).toBe(resolve(homeDir, "logs", "daemon.log"));
+    expect(dataPath("browser-history.jsonl")).toBe(resolve(homeDir, "data", "browser-history.jsonl"));
   });
 
   it("prefers the explicit health URL over the WebSocket URL", async () => {
@@ -109,7 +98,7 @@ describe("daemon endpoint resolution", () => {
 
     await expect(healthUrl()).resolves.toBe("http://127.0.0.1:65000/healthz");
     await expect(webSocketUrl()).resolves.toBe("ws://127.0.0.1:65000/ws");
-    expect(mocks.readFile).toHaveBeenCalledWith(resolve("/test-home/.yishan-dev/daemon.state.json"), "utf8");
+    expect(mocks.readFile).toHaveBeenCalledWith(resolve("/test-home/.yishan-dev/run/daemon.state.json"), "utf8");
   });
 
   it("prefers the explicit WebSocket URL over the health URL", async () => {

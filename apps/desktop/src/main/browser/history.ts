@@ -1,7 +1,7 @@
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import type { BrowserHistoryEntry, BrowserHistoryGroup } from "../../shared/contracts/desktopBridge/browser";
-import { homePath, readActiveUserId } from "../daemon/endpoint";
+import { dataPath } from "../daemon/endpoint";
 
 const MAX_ENTRIES = 500;
 const PRUNE_THRESHOLD = 1000;
@@ -12,19 +12,8 @@ let lastPruneCheckAtMs = 0;
 
 const historyFileName = "browser-history.jsonl";
 
-/**
- * Resolves the account-scoped data dir: accounts/<userId>/ in the Yishan home when
- * credential.yaml records a user_id, else the Yishan home.
- * Resolved lazily on every access so an account switch takes effect without a
- * restart — the file read is cheap and the path can never go stale.
- */
-async function resolveAccountDataDir(): Promise<string> {
-  const userId = await readActiveUserId();
-  return userId ? homePath("accounts", userId) : homePath();
-}
-
-async function resolveHistoryFilePath(): Promise<string> {
-  return join(await resolveAccountDataDir(), historyFileName);
+function resolveHistoryFilePath(): string {
+  return dataPath(historyFileName);
 }
 
 function extractHost(url: string): string {
@@ -88,7 +77,7 @@ async function runPruneCheck(filePath: string): Promise<void> {
 }
 
 export async function appendHistory(entry: BrowserHistoryEntry): Promise<void> {
-  const filePath = await resolveHistoryFilePath();
+  const filePath = resolveHistoryFilePath();
   await mkdir(dirname(filePath), { recursive: true });
   await appendFile(filePath, `${JSON.stringify(entry)}\n`, "utf8");
   appendCountSincePruneCheck += 1;
@@ -105,11 +94,11 @@ export async function appendHistory(entry: BrowserHistoryEntry): Promise<void> {
 
 export async function pruneHistory(): Promise<void> {
   appendCountSincePruneCheck = 0;
-  await runPruneCheck(await resolveHistoryFilePath());
+  await runPruneCheck(resolveHistoryFilePath());
 }
 
 export async function loadHistory(): Promise<BrowserHistoryGroup[]> {
-  const filePath = await resolveHistoryFilePath();
+  const filePath = resolveHistoryFilePath();
   let raw: string;
   try {
     raw = await readFile(filePath, "utf8");

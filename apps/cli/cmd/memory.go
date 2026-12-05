@@ -28,7 +28,7 @@ stopped daemon is started first.`,
 // process is running. It skips the health probe, so a busy daemon is used,
 // never replaced. Tests replace it with a fake.
 var newMemoryDaemonClient = func(ctx context.Context) (persistentDaemonRPCClient, error) {
-	wsURL, err := daemonctl.Locate(appConfig.ConfigPath)
+	wsURL, err := daemonctl.Locate()
 	if errors.Is(err, daemonctl.ErrNotRunning) {
 		state, _, startErr := startHomeDaemon()
 		if startErr != nil {

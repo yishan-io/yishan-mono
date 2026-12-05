@@ -16,8 +16,8 @@ const (
 
 // FileWriter is an io.Writer that writes to a file with size-based rotation.
 // When the current file reaches MaxBytes, it is rotated: existing rotated files
-// are shifted (system.log.1 -> system.log.2, etc.) and the current file becomes
-// system.log.1. At most MaxFiles rotated files are retained.
+// are shifted (daemon.log.1 -> daemon.log.2, etc.) and the current file becomes
+// daemon.log.1. At most MaxFiles rotated files are retained.
 type FileWriter struct {
 	mu       sync.Mutex
 	path     string
@@ -30,7 +30,7 @@ type FileWriter struct {
 
 // FileWriterConfig configures a FileWriter.
 type FileWriterConfig struct {
-	// Path is the log file path (e.g. ~/.yishan/logs/system.log).
+	// Path is the log file path (e.g. ~/.yishan/logs/daemon.log).
 	Path string
 	// MaxBytes is the maximum size in bytes before rotation. Default: 10 MB.
 	MaxBytes int64

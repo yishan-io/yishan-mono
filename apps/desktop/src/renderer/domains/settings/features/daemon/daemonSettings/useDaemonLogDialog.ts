@@ -1,5 +1,4 @@
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
-import type { DaemonLogSource } from "@shared/contracts/desktopBridge/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -31,7 +30,6 @@ function parseLogEntries(logContent: string | null): LogEntry[] {
 /** Manages daemon log dialog loading state, parsing, and prepend-on-scroll behavior. */
 export function useDaemonLogDialog() {
   const [isOpen, setIsOpen] = useState(false);
-  const [source, setSource] = useState<DaemonLogSource>("system");
   const [isLoading, setIsLoading] = useState(false);
   const [logContent, setLogContent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +41,7 @@ export function useDaemonLogDialog() {
   const allEntries = useMemo(() => parseLogEntries(logContent), [logContent]);
   const entries = useMemo(() => allEntries.slice(-visibleEntryCount), [allEntries, visibleEntryCount]);
 
-  const loadLog = useCallback(async (logSource: DaemonLogSource) => {
+  const open = useCallback(async () => {
     const requestId = ++loadRequestIdRef.current;
     setIsOpen(true);
     setIsLoading(true);
@@ -53,7 +51,7 @@ export function useDaemonLogDialog() {
     prevScrollHeightRef.current = 0;
 
     try {
-      const result = await getDesktopHostBridge().daemon.readLog(logSource);
+      const result = await getDesktopHostBridge().daemon.readLog();
       if (requestId !== loadRequestIdRef.current) return;
       if (result.ok) {
         setLogContent(result.content);
@@ -68,19 +66,6 @@ export function useDaemonLogDialog() {
       if (requestId === loadRequestIdRef.current) setIsLoading(false);
     }
   }, []);
-
-  const open = useCallback(async () => {
-    setSource("system");
-    await loadLog("system");
-  }, [loadLog]);
-
-  const selectSource = useCallback(
-    async (nextSource: DaemonLogSource) => {
-      setSource(nextSource);
-      await loadLog(nextSource);
-    },
-    [loadLog],
-  );
 
   const close = useCallback(() => {
     loadRequestIdRef.current += 1;
@@ -127,7 +112,5 @@ export function useDaemonLogDialog() {
     isOpen,
     logContainerRef,
     open,
-    selectSource,
-    source,
   };
 }

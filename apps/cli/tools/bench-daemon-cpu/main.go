@@ -25,7 +25,7 @@ func main() {
 	if yishanHome == "" {
 		yishanHome = filepath.Join(os.Getenv("HOME"), ".yishan-benchcpu")
 	}
-	statePath := filepath.Join(yishanHome, "daemon.state.json")
+	statePath := filepath.Join(yishanHome, "run", "daemon.state.json")
 	raw, err := os.ReadFile(statePath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "read state: %v\n", err)
