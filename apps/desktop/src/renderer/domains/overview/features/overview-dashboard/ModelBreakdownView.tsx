@@ -1,5 +1,8 @@
 import { Box, Typography } from "@mui/material";
+import { AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "@renderer/ui/agent/agentIconPresentation";
 import { InsightsTable } from "@renderer/ui/workspace/InsightsTable";
+import { isAgentKind } from "@yishan-io/core";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useOverviewModelBreakdown } from "../../hooks/useOverviewData";
 import { formatTokens } from "./tokenFormatting";
@@ -10,6 +13,12 @@ const usdFormatter = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
+
+/** The agent's display name; a kind this version does not know shows as it is stored. */
+function agentLabel(t: TFunction, agentKind: string): string {
+  if (agentKind === "ys") return t("overview.modelBreakdown.yishanAgent");
+  return isAgentKind(agentKind) ? t(AGENT_SETTINGS_LABEL_KEY_BY_KIND[agentKind]) : agentKind;
+}
 
 export function ModelBreakdownView() {
   const { t } = useTranslation();
@@ -46,11 +55,7 @@ export function ModelBreakdownView() {
             { label: t("overview.modelBreakdown.model"), mono: true, render: (model) => model.modelNormalized },
             {
               label: t("overview.modelBreakdown.agent"),
-              render: (model) => (
-                <Box component="span" sx={{ textTransform: "capitalize" }}>
-                  {model.agentKind}
-                </Box>
-              ),
+              render: (model) => agentLabel(t, model.agentKind),
             },
             {
               label: t("overview.modelBreakdown.totalTokens"),
