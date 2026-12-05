@@ -15,13 +15,14 @@ import (
 // scheduledTitlePrefix starts the name of a scheduled run's session.
 const scheduledTitlePrefix = "Scheduled: "
 
-// newScheduledJobs composes the scheduler. It is built after the Yishan agent,
-// so it stops first: a run in a Yishan session ends before the agent shuts down.
-func newScheduledJobs(cfg Config, st stores, svc *services, lc *lifecycle) (*scheduledjob.Runtime, error) {
+// newScheduledJobs composes the scheduler. It is built before the Yishan agent,
+// whose scheduled job tools use its service, and started by
+// startScheduledJobs once the agent is.
+func newScheduledJobs(cfg Config, st stores, svc *services) (*scheduledjob.Runtime, error) {
 	agents := scheduledAgents{
 		// The job's timeout reaches the runner as ctx's deadline.
 		cli: agentrun.Runner{DaemonWSEndpoint: cfg.WSEndpoint, Scheduled: true},
-		st:  st, nodeID: cfg.NodeID, native: svc.NativeAgent,
+		st:  st, nodeID: cfg.NodeID, native: func() *nativeagentsvc.Service { return svc.NativeAgent },
 	}
 	jobs, err := scheduledjob.NewRuntime(scheduledjob.Deps{
 		Store: st.Jobs, NodeID: cfg.NodeID,
@@ -41,9 +42,14 @@ func newScheduledJobs(cfg Config, st stores, svc *services, lc *lifecycle) (*sch
 	if err != nil {
 		return nil, fmt.Errorf("compose scheduled jobs: %w", err)
 	}
+	return jobs, nil
+}
+
+// startScheduledJobs registers the scheduler after the Yishan agent, so it
+// stops first: a run in a Yishan session ends before the agent shuts down.
+func startScheduledJobs(jobs *scheduledjob.Runtime, lc *lifecycle) {
 	lc.OnStart("scheduled jobs", jobs.Start)
 	lc.OnStop(jobs.Close)
-	return jobs, nil
 }
 
 // scheduledAgents runs a scheduled job's agent: the Yishan agent in a session
@@ -52,7 +58,9 @@ type scheduledAgents struct {
 	cli    agentrun.Runner
 	st     stores
 	nodeID string
-	native *nativeagentsvc.Service // nil while the Yishan agent is off
+	// native is the Yishan agent's service, composed after the scheduler;
+	// nil while the agent is off.
+	native func() *nativeagentsvc.Service
 }
 
 func (a scheduledAgents) run(ctx context.Context, req scheduledjob.AgentRequest) (scheduledjob.AgentRun, error) {
@@ -60,7 +68,11 @@ func (a scheduledAgents) run(ctx context.Context, req scheduledjob.AgentRequest)
 		output, err := a.cli.Run(ctx, req.AgentKind, req.Model, req.Prompt, req.ProjectPath)
 		return scheduledjob.AgentRun{Output: output}, err
 	}
-	if a.native == nil {
+	var native *nativeagentsvc.Service
+	if a.native != nil {
+		native = a.native()
+	}
+	if native == nil {
 		return scheduledjob.AgentRun{}, scheduledjob.ErrAgentUnavailable
 	}
 	primary, found, err := a.st.Workspaces.Primary(ctx, req.ProjectID, a.nodeID)
@@ -70,7 +82,7 @@ func (a scheduledAgents) run(ctx context.Context, req scheduledjob.AgentRequest)
 	if !found {
 		return scheduledjob.AgentRun{}, fmt.Errorf("project %s has no primary workspace here", req.ProjectID)
 	}
-	result, err := a.native.RunScheduled(ctx, nativeagentsvc.ScheduledRun{
+	result, err := native.RunScheduled(ctx, nativeagentsvc.ScheduledRun{
 		SessionID: uuid.NewString(), WorkspaceID: primary.ID, CWD: primary.LocalPath,
 		Title: scheduledTitlePrefix + req.JobName, Prompt: req.Prompt, Model: req.Model,
 	})

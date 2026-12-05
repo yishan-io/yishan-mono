@@ -37,6 +37,9 @@ func NewRuntime(deps Deps) (*Runtime, error) {
 	return r, nil
 }
 
+// Service is the scheduled job service the runtime drives.
+func (r *Runtime) Service() *Service { return r.service }
+
 // Register binds the scheduled job methods. A nil runtime registers them for
 // contract generation.
 func (r *Runtime) Register(router *rpc.Router) {

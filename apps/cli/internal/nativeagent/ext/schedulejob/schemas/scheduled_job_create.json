@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "required": [
+    "name",
+    "prompt",
+    "cronExpression"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Project id. Defaults to the session's project."
+    },
+    "name": {
+      "type": "string",
+      "description": "Short name of the job, up to 120 characters."
+    },
+    "prompt": {
+      "type": "string",
+      "description": "The self-contained prompt each run sends to a new Yishan agent session, up to 4096 characters."
+    },
+    "cronExpression": {
+      "type": "string",
+      "description": "Five-field cron schedule: minute hour day-of-month month day-of-week, such as 0 9 * * MON-FRI."
+    },
+    "timezone": {
+      "type": "string",
+      "description": "IANA time zone the schedule is read in, such as Europe/Berlin. Defaults to this machine's time zone."
+    },
+    "model": {
+      "type": "string",
+      "description": "Model as provider/id. Defaults to the Yishan agent's default model."
+    },
+    "timeoutSeconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 86400,
+      "description": "How long one run may take before it is stopped and fails. Defaults to 300."
+    }
+  }
+}

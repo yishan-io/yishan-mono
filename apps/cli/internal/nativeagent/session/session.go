@@ -217,10 +217,12 @@ func sessionExtensions(deps Deps, opts OpenOptions, self *Session) []extension.I
 	return append(extensions, prompt.Extension(promptRole(opts.Child)))
 }
 
-// sessionScope is where the session works: its scope, in its cwd.
+// sessionScope is where the session works: its scope, in its cwd. A
+// scheduled session's scope is marked so, and its subagents inherit it.
 func sessionScope(opts OpenOptions) scope.Scope {
 	sc := opts.Scope
 	sc.CWD = opts.CWD
+	sc.Scheduled = sc.Scheduled || opts.Scheduled
 	return sc
 }
 

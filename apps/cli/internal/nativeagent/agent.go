@@ -12,6 +12,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/ext/codegraph"
 	"yishan/apps/cli/internal/nativeagent/ext/lsp"
 	memorytool "yishan/apps/cli/internal/nativeagent/ext/memory"
+	"yishan/apps/cli/internal/nativeagent/ext/schedulejob"
 	"yishan/apps/cli/internal/nativeagent/ext/task"
 	workspacetool "yishan/apps/cli/internal/nativeagent/ext/workspace"
 	"yishan/apps/cli/internal/nativeagent/history"
@@ -229,6 +230,9 @@ type Tools struct {
 	Memory memorytool.Backend
 	// CodeGraph runs CodeGraph calls; its tools are left out while it is unavailable.
 	CodeGraph codegraph.Caller
+	// ScheduledJobs backs the scheduled job tools, which sessions that run a
+	// scheduled job do not get.
+	ScheduledJobs schedulejob.Backend
 }
 
 // scopedExtensions builds one session's extensions: its tools, then the
@@ -243,6 +247,9 @@ func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
 	}
 	if a.opts.Tools.Memory != nil {
 		extensions = append(extensions, memorytool.Extension(a.opts.Tools.Memory, sc))
+	}
+	if a.opts.Tools.ScheduledJobs != nil && !sc.Scheduled {
+		extensions = append(extensions, schedulejob.Extension(a.opts.Tools.ScheduledJobs, sc))
 	}
 	if a.opts.Tools.CodeGraph != nil && a.opts.Tools.CodeGraph.Available() {
 		extensions = append(extensions, codegraph.Extension(a.opts.Tools.CodeGraph, sc.CWD))
