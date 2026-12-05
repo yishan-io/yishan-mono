@@ -2,11 +2,8 @@ package nativeagent
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/MichaelKinsy/PiG/ai"
@@ -64,18 +61,11 @@ func (a *Agent) completionModel(ctx context.Context, model string) (*ai.Model, e
 	return available[0], nil
 }
 
-// defaultModel reads the default model of the agent's settings, if any.
+// defaultModel is the user's default model, if any.
 func (a *Agent) defaultModel() (provider, id string) {
-	data, err := os.ReadFile(filepath.Join(a.opts.AgentDir, "settings.json"))
-	if err != nil {
+	if a.opts.DefaultModel == nil {
 		return "", ""
 	}
-	var settings struct {
-		DefaultProvider string `json:"defaultProvider"`
-		DefaultModel    string `json:"defaultModel"`
-	}
-	if json.Unmarshal(data, &settings) != nil {
-		return "", ""
-	}
-	return settings.DefaultProvider, settings.DefaultModel
+	ref := a.opts.DefaultModel()
+	return ref.Provider, ref.ID
 }

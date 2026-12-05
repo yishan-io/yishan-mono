@@ -34,6 +34,7 @@ func registerMethods(
 	svc.Memory.Register(router)
 	svc.MemoryExtraction.Register(router)
 	svc.Preferences.Register(router)
+	svc.DefaultModel.Register(router)
 	session.Register(router)
 	relay.Register(router, relayStatus)
 	svc.Terminals.Register(router)

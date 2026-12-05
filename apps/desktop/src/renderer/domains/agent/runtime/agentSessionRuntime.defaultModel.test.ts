@@ -2,10 +2,8 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 // @vitest-environment jsdom
 
-import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { chatPreference } from "../queries/chatPreference";
 import { agentChatStore } from "../state/agentChatStore";
 import { clearPiSessionHandle, ensurePiSession } from "./agentSessionRuntime";
 
@@ -13,7 +11,7 @@ const initialAgentChatStoreState = agentChatStore.getState();
 
 const mocks = vi.hoisted(() => ({
   start: vi.fn(),
-  getPreference: vi.fn(),
+  getDefaultModel: vi.fn(),
   attach: vi.fn(),
   stop: vi.fn(),
   send: vi.fn(),
@@ -42,7 +40,7 @@ vi.mock("@renderer/transport/daemon/events", () => ({
 
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
-    "preferences.get": mocks.getPreference,
+    "agentSession.getDefaultModel": mocks.getDefaultModel,
     "pi.attach": mocks.attach,
     "pi.getSessionFile": mocks.getSessionFile,
     "pi.listActiveSessions": mocks.listActiveSessions,
@@ -68,7 +66,7 @@ afterEach(() => {
 describe("desktop default model startup", () => {
   it("starts a fresh chat with the stored default model", async () => {
     const defaultModel = { provider: "openrouter", modelId: "anthropic/claude-sonnet-4" };
-    mocks.getPreference.mockResolvedValue({ found: true, value: { defaultModel } });
+    mocks.getDefaultModel.mockResolvedValue(defaultModel);
     mocks.start.mockResolvedValue({ sessionId: "generated-session-id" });
 
     await ensurePiSession({ sessionId: "default-fresh", workspaceId: "ws", cwd: "/tmp", fresh: true });
@@ -78,7 +76,9 @@ describe("desktop default model startup", () => {
   });
 
   it.each([false, true])("does not override native defaults or history (default model set: %s)", async (hasDefault) => {
-    seedPreference(chatPreference, { defaultModel: hasDefault ? { provider: "openai", modelId: "gpt-5" } : undefined });
+    mocks.getDefaultModel.mockResolvedValue(
+      hasDefault ? { provider: "openai", modelId: "gpt-5" } : { provider: "", modelId: "" },
+    );
     // A history session is not running: attach reports not found, then start resumes it.
     mocks.attach.mockRejectedValue({ code: -32004, message: "agent session not found" });
     mocks.start.mockResolvedValue({ sessionId: "history-session" });

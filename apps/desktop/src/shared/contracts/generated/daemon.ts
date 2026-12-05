@@ -417,6 +417,11 @@ export type DaemonPingResult = {
   status: string;
 };
 
+export type DefaultModel = {
+  provider: string;
+  modelId: string;
+};
+
 export type Details = {
   task: Task;
   workspaces: WorkspaceDisplay[];
@@ -1901,6 +1906,7 @@ export type DaemonMethods = {
   "agentSession.capabilities": { params: undefined; result: AgentSessionCapabilities };
   "agentSession.compact": { params: AgentSessionCompactParams; result: CompactionResult };
   "agentSession.continueSubagent": { params: AgentSessionContinueSubagentParams; result: AgentSessionStartSubagentResult };
+  "agentSession.getDefaultModel": { params: undefined; result: DefaultModel };
   "agentSession.getMessages": { params: AgentSessionGetMessagesParams; result: AgentSessionGetMessagesResult };
   "agentSession.getState": { params: AgentSessionRef; result: SessionSnapshot };
   "agentSession.getStats": { params: AgentSessionRef; result: SessionStats };
@@ -1923,6 +1929,7 @@ export type DaemonMethods = {
   "agentSession.roleDetail": { params: AgentRoleNameParams; result: AgentRoleDefinition };
   "agentSession.saveApiKey": { params: AgentSessionSaveAPIKeyParams; result: AgentSessionEmptyResult };
   "agentSession.saveRole": { params: AgentSessionSaveRoleParams; result: AgentSessionSaveRoleResult };
+  "agentSession.setDefaultModel": { params: DefaultModel; result: DefaultModel };
   "agentSession.setModel": { params: AgentSessionSetModelParams; result: AgentSessionSetModelResult };
   "agentSession.setThinkingLevel": { params: AgentSessionSetThinkingLevelParams; result: AgentSessionThinkingLevelResult };
   "agentSession.start": { params: AgentSessionStartParams; result: SessionSnapshot };

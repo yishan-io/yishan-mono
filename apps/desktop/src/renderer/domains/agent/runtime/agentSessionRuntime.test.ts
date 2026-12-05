@@ -2,11 +2,9 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 
 // @vitest-environment jsdom
 
-import { seedPreference } from "@renderer/domains/preferences/preference.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { chatPreference } from "../queries/chatPreference";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { clearPiSessionHandle, ensurePiSession, releasePiSession, stopPiSession } from "./agentSessionRuntime";
@@ -45,6 +43,7 @@ vi.mock("@renderer/transport/daemon/events", () => ({
 
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
+    "agentSession.getDefaultModel": async () => ({ provider: "", modelId: "" }),
     "pi.attach": mocks.attach,
     "pi.getSessionFile": mocks.getSessionFile,
     "pi.listActiveSessions": mocks.listActiveSessions,
@@ -59,8 +58,6 @@ vi.mock("@renderer/transport/daemon", () =>
     "pi.stop": mocks.stop,
   })),
 );
-
-beforeEach(() => seedPreference(chatPreference));
 
 afterEach(() => {
   rendererQueryClient.clear();

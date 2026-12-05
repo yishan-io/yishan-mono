@@ -59,6 +59,10 @@ type Options struct {
 	// UserHome is where the user's ~/.agents/skills lives; empty uses the
 	// process's home directory.
 	UserHome string
+	// DefaultModel is the user's default model, which new sessions and
+	// completions without a model of their own use; nil leaves the choice to
+	// the agent settings.
+	DefaultModel func() session.ModelRef
 }
 
 // Agent is the Yishan agent in this process: the providers and model runtime
@@ -138,6 +142,7 @@ func (a *Agent) Open(ctx context.Context, opts session.OpenOptions) (*session.Se
 		ScopedExtensions: a.scopedExtensions,
 		StopGrace:        a.opts.StopGrace,
 		OnStop:           a.release,
+		DefaultModel:     a.opts.DefaultModel,
 	}
 	opened, err := session.Open(ctx, deps, opts)
 	if err != nil {

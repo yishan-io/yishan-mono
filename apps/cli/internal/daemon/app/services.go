@@ -14,6 +14,7 @@ import (
 	"yishan/apps/cli/internal/analytics"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/nativeagent/defaultmodel"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 	"yishan/apps/cli/internal/preferences"
 	"yishan/apps/cli/internal/project"
@@ -31,8 +32,10 @@ type services struct {
 	Models      *agentcatalog.Service
 	PiAuth      *pihome.Store
 	Preferences *preferences.Service
-	Analytics   *analytics.Service
-	TokenUsage  tokenusage.Collector
+	// DefaultModel serves the Yishan agent's default model.
+	DefaultModel *defaultmodel.Service
+	Analytics    *analytics.Service
+	TokenUsage   tokenusage.Collector
 	// Memory is nil when the memory database cannot be opened.
 	Memory *memory.Service
 	// MemoryExtraction reads sessions and task outcomes into memory; nil
@@ -53,10 +56,11 @@ type services struct {
 
 func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*services, error) {
 	svc := &services{
-		Models:      agentcatalog.NewService(),
-		Preferences: preferences.NewService(preferences.Deps{Store: st.Preferences}),
-		Analytics:   analytics.NewService(analytics.Deps{Store: st.Analytics}),
-		TokenUsage:  newTokenUsage(cfg, st, s, lc),
+		Models:       agentcatalog.NewService(),
+		Preferences:  preferences.NewService(preferences.Deps{Store: st.Preferences}),
+		DefaultModel: defaultmodel.NewService(st.Preferences),
+		Analytics:    analytics.NewService(analytics.Deps{Store: st.Analytics}),
+		TokenUsage:   newTokenUsage(cfg, st, s, lc),
 	}
 	lc.OnStop(agentcatalog.ShutdownShell)
 	svc.PiAuth, _ = pihome.NewManagedStore() // A nil store reports unavailable through RPC.

@@ -1,9 +1,8 @@
-import { updatePreference, useDisplayPreference } from "@renderer/domains/preferences";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { AgentModel } from "../../../chat/types";
-import { chatPreference } from "../../../queries/chatPreference";
+import { setDefaultModel, useDefaultModel } from "../../../queries/defaultModelQueries";
 import { getAgentChatBackend } from "../../../runtime/agentChatBackend";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { ProviderCredentialDialog } from "../../providers/ProviderCredentialDialog";
@@ -14,7 +13,7 @@ const NO_MODELS: AgentModel[] = [];
 /** Picks the model and thinking level of one chat session, and adds providers. */
 export function SessionModelSelector({ tabId }: { tabId: string }) {
   const [isAddingProvider, setIsAddingProvider] = useState(false);
-  const { defaultModel } = useDisplayPreference(chatPreference);
+  const defaultModel = useDefaultModel();
   const { sessionId, models, currentModel, thinkingLevel } = agentChatStore(
     useShallow((state) => {
       const session = state.sessionsByTabId[tabId];
@@ -54,7 +53,7 @@ export function SessionModelSelector({ tabId }: { tabId: string }) {
           }}
           onAddProvider={() => setIsAddingProvider(true)}
           defaultModel={defaultModel}
-          onSetDefaultModel={(model) => void updatePreference(chatPreference, { defaultModel: model })}
+          onSetDefaultModel={(model) => void setDefaultModel(model)}
         />
       ) : null}
       {isAddingProvider ? (

@@ -51,6 +51,10 @@ type Deps struct {
 	StopGrace time.Duration
 	// OnStop runs once, after the session stopped.
 	OnStop func(*Session)
+	// DefaultModel is the model a new session starts with when OpenOptions
+	// chooses none; nil, or a zero or unusable model, leaves the choice to
+	// the agent settings.
+	DefaultModel func() ModelRef
 }
 
 // OpenOptions configures Open.
@@ -60,8 +64,8 @@ type OpenOptions struct {
 	SessionID string
 	// CWD is the working directory the agent operates in.
 	CWD string
-	// Model selects the model. Zero restores the transcript's model or the
-	// configured default.
+	// Model selects the model. Zero restores the transcript's model, or
+	// starts a new session with Deps.DefaultModel.
 	Model ModelRef
 	// ThinkingLevel overrides the restored or configured reasoning effort; the
 	// model's capabilities may clamp it. Empty keeps the default.
@@ -274,7 +278,7 @@ func createServices(
 }
 
 func createSession(deps Deps, services *coding.AgentSessionServices, opts OpenOptions) (*coding.Session, error) {
-	manager, err := sessionManager(deps, services, opts)
+	manager, resumed, err := sessionManager(deps, services, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -297,6 +301,8 @@ func createSession(deps Deps, services *coding.AgentSessionServices, opts OpenOp
 		if create.Model, err = buildModel(opts.Model, services); err != nil {
 			return nil, &ModelNotFoundError{Ref: opts.Model, Err: err}
 		}
+	} else if !resumed {
+		create.Model = defaultModel(deps, services)
 	}
 	created, err := coding.CreateAgentSessionFromServices(create)
 	if err != nil {
@@ -305,23 +311,25 @@ func createSession(deps Deps, services *coding.AgentSessionServices, opts OpenOp
 	return created.Session, nil
 }
 
+// sessionManager opens the session's transcript; resumed says whether it
+// existed.
 func sessionManager(
 	deps Deps,
 	services *coding.AgentSessionServices,
 	opts OpenOptions,
-) (*coding.SessionManager, error) {
+) (_ *coding.SessionManager, resumed bool, _ error) {
 	dir, existing, err := transcriptLocation(deps.History, opts)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	manager, err := coding.SessionManagerFor(
 		services,
 		coding.SessionStartOptions{SessionDir: dir, SessionID: opts.SessionID, ResumePath: existing},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("open session log: %w", err)
+		return nil, false, fmt.Errorf("open session log: %w", err)
 	}
-	return manager, nil
+	return manager, existing != "", nil
 }
 
 // transcriptLocation is the directory of the session's transcript and the

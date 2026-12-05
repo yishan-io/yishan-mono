@@ -1,4 +1,3 @@
-import { getPreference } from "@renderer/domains/preferences";
 import { daemonClient } from "@renderer/transport/daemon";
 import { subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import { delay } from "@shared/async/delay";
@@ -16,7 +15,7 @@ import { delay } from "@shared/async/delay";
  */
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
-import { chatPreference } from "../queries/chatPreference";
+import { getDefaultModel } from "../queries/defaultModelQueries";
 import { agentChatStore } from "../state/agentChatStore";
 import { type AgentSession, agentSessionStore } from "../state/agentSessionStore";
 import { handleAgentPiEvent } from "./agentChatPiEventHandler";
@@ -114,7 +113,7 @@ export async function ensurePiSession(opts: {
   // back to attaching to a process that is being killed.
   await closingSessions.get(sessionId)?.catch(() => undefined);
   const startPiSession = async (): Promise<{ sessionId: string } | { ok: boolean }> => {
-    const defaultModel = opts.fresh ? (await getPreference(chatPreference)).defaultModel : undefined;
+    const defaultModel = opts.fresh ? await getDefaultModel() : undefined;
     return await daemonClient.call("pi.start", {
       ...defaultModel,
       sessionId,

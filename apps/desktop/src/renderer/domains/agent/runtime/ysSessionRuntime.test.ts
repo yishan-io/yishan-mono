@@ -23,7 +23,6 @@ const mocks = vi.hoisted(() => ({
   getMessages: vi.fn(),
   getStats: vi.fn(),
   listModels: vi.fn(),
-  defaultModel: undefined as { provider: string; modelId: string } | undefined,
   listeners: new Set<(envelope: AgentSessionEventEnvelope) => void>(),
 }));
 
@@ -49,7 +48,6 @@ vi.mock("@renderer/transport/daemon/events", () => ({
 
 vi.mock("@renderer/domains/preferences", () => ({
   toFields: (stored: unknown) => stored ?? {},
-  getPreference: async () => ({ defaultModel: mocks.defaultModel }),
 }));
 
 const initialState = agentChatStore.getState();
@@ -106,7 +104,6 @@ function addChat(overrides: Partial<AgentSession> = {}): void {
 }
 
 beforeEach(() => {
-  mocks.defaultModel = undefined;
   mocks.listModels.mockResolvedValue({
     models: [{ provider: "deepseek", id: "flash", name: "Flash", reasoning: true, supportsImages: false }],
   });
@@ -152,16 +149,6 @@ describe("ysSessionRuntime", () => {
     expect(session()?.availableModels).toHaveLength(1);
     expect(mocks.getMessages).not.toHaveBeenCalled();
     expect(chat()?.fresh).toBeUndefined();
-  });
-
-  it("starts a new session with the default model, or without it when the agent cannot use it", async () => {
-    addChat({ fresh: true });
-    mocks.defaultModel = { provider: "gone", modelId: "m" };
-    mocks.start.mockRejectedValueOnce(rpcError("MODEL_NOT_FOUND")).mockResolvedValue(snapshot(0));
-    await startYsChatSession(ID);
-    expect(mocks.start.mock.calls[0]?.[0]).toMatchObject({ model: { provider: "gone", id: "m" } });
-    expect(mocks.start.mock.calls[1]?.[0]).not.toHaveProperty("model");
-    expect(session()?.state).toBe("idle");
   });
 
   it("resumes a stored session with its transcript and name, attaching when it is already open", async () => {

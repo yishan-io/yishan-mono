@@ -5,7 +5,7 @@ import type { ModelPickerOption } from "@renderer/ui/agent/model-picker/modelOpt
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentModel } from "../../chat/types";
-import type { DefaultModel } from "../../queries/chatPreference";
+import type { DefaultModel } from "../../queries/defaultModelQueries";
 import { ThinkingLevelControl } from "./ThinkingLevelControl";
 import { getSupportedThinkingLevels } from "./thinkingLevels";
 
