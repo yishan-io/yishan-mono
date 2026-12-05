@@ -1,10 +1,11 @@
 import { Avatar, Button, IconButton } from "@mui/material";
-import { LuMenu } from "react-icons/lu";
+import { LuMenu, LuUser } from "react-icons/lu";
 
 export interface AppMenuTriggerButtonProps {
   fullWidth?: boolean;
   iconOnly?: boolean;
-  initials: string;
+  /** The account's initials; null without an account, which shows a person icon. */
+  initials: string | null;
   isMenuOpen: boolean;
   triggerLabel: string;
   avatarUrl?: string;
@@ -50,7 +51,7 @@ export function AppMenuTriggerButton({
           variant="square"
           sx={{ width: 30, height: 30, bgcolor: "transparent", color: "text.secondary", fontSize: 11 }}
         >
-          {initials}
+          {initials ?? <LuUser size={16} />}
         </Avatar>
       </IconButton>
     );
