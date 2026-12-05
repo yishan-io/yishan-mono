@@ -42,19 +42,18 @@ export function ToolCardShell({
   );
 }
 
-/** The mark a failed call's summary row ends with. */
+/** The icon a failed call's summary row ends with; its name says it failed. */
 export function ToolFailedMark() {
   const { t } = useTranslation();
   return (
     <Box
       component="span"
+      role="img"
+      aria-label={t("agentChat.toolCard.failed")}
       data-testid="tool-failed-mark"
-      sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, flexShrink: 0, color: "error.main" }}
+      sx={{ display: "inline-flex", alignItems: "center", flexShrink: 0, color: "error.main" }}
     >
-      <LuCircleAlert size={13} />
-      <Typography component="span" variant="caption" sx={{ fontWeight: 600, lineHeight: 1 }}>
-        {t("agentChat.toolCard.failed")}
-      </Typography>
+      <LuCircleAlert size={14} />
     </Box>
   );
 }
