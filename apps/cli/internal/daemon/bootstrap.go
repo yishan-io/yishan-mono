@@ -39,6 +39,8 @@ func bootstrapDaemon(cfg RunConfig, statePath string, runtime *account.Session) 
 		return nil, err
 	}
 
+	useUserPath()
+
 	application, relayStatus, err := buildHandler(
 		cfg,
 		runtime,
