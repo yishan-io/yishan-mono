@@ -5,7 +5,7 @@ import { formatTokenCount } from "./formatTokenCount";
 
 const TOKEN_CATEGORIES = [
   { key: "input", field: "inputTokens", color: "primary.main" },
-  { key: "output", field: "outputTokens", color: "secondary.main" },
+  { key: "output", field: "outputTokens", color: "info.main" },
   { key: "cacheRead", field: "cacheReadTokens", color: "success.main" },
   { key: "cacheWrite", field: "cacheWriteTokens", color: "warning.main" },
 ] as const;

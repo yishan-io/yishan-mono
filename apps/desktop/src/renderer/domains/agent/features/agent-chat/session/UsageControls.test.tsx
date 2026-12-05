@@ -29,7 +29,7 @@ function seedUsage(percent: number | null) {
 describe("cumulative token composition", () => {
   const categories = [
     ["input", 100, 10, "primary"],
-    ["output", 200, 20, "secondary"],
+    ["output", 200, 20, "info"],
     ["cacheRead", 300, 30, "success"],
     ["cacheWrite", 400, 40, "warning"],
   ] as const;
