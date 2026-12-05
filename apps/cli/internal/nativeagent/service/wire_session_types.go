@@ -253,6 +253,9 @@ type AgentSessionActive struct {
 	ParentSessionID string `json:"parentSessionId,omitempty"`
 	RunID           string `json:"runId,omitempty"`
 	Role            string `json:"role,omitempty"`
+	// Scheduled marks a scheduled job run's session: it is shown from the
+	// run, never restored as a chat.
+	Scheduled bool `json:"scheduled,omitempty"`
 }
 
 type AgentSessionListActiveResult struct {

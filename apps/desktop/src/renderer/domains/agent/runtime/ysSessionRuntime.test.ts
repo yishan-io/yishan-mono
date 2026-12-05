@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   attach: vi.fn(),
   stop: vi.fn(),
   openSubagent: vi.fn(),
+  openScheduled: vi.fn(),
   getMessages: vi.fn(),
   getStats: vi.fn(),
   listModels: vi.fn(),
@@ -32,6 +33,7 @@ vi.mock("@renderer/transport/daemon", () =>
     "agentSession.attach": mocks.attach,
     "agentSession.stop": mocks.stop,
     "agentSession.openSubagent": mocks.openSubagent,
+    "agentSession.openScheduled": mocks.openScheduled,
     "agentSession.getMessages": mocks.getMessages,
     "agentSession.getStats": mocks.getStats,
     "agentSession.listModels": mocks.listModels,
@@ -251,6 +253,27 @@ describe("ysSessionRuntime", () => {
 
     expect(mocks.stop).not.toHaveBeenCalled();
     expect(session()).toBeUndefined();
+  });
+
+  it("opens a scheduled job run's view read-only and stops it when it closes", async () => {
+    addChat({ view: "scheduled" });
+    mocks.openScheduled.mockResolvedValue({ snapshot: snapshot(3), replay: [], isReplayComplete: true });
+    mocks.getMessages.mockResolvedValue({ messages: [userMessage("u1")], hasMore: false });
+
+    await startYsChatSession(ID);
+
+    expect(mocks.start).not.toHaveBeenCalled();
+    expect(mocks.openScheduled).toHaveBeenCalledWith({
+      protocol: 1,
+      sessionId: ID,
+      tabId: ID,
+      workspaceId: "ws",
+      cwd: "/repo",
+    });
+    expect(session()?.messages.map((message) => message.id)).toEqual(["u1"]);
+
+    await stopYsSession(ID);
+    expect(mocks.stop).toHaveBeenCalledWith({ sessionId: ID });
   });
 
   it("stops the session and drops the chat state", async () => {

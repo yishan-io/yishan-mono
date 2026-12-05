@@ -8,6 +8,8 @@ import { useScheduledJobRunsQuery } from "../../hooks/useScheduledJobs";
 
 type Props = {
   job: Job;
+  selectedRunId: string | null;
+  onSelectRun: (runId: string) => void;
 };
 
 /** Returns a formatted date string or a dash when the value is absent. */
@@ -40,17 +42,35 @@ function formatShortTime(isoDate: string | null): string {
   return new Date(isoDate).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 }
 
-/** Renders one run entry in the runs sidebar. */
-function RunSidebarItem({ run }: { run: Run }) {
+type RunSidebarItemProps = {
+  run: Run;
+  isSelected: boolean;
+  onSelect: (runId: string) => void;
+};
+
+/** Renders one run entry in the runs sidebar; selecting it shows the run. */
+function RunSidebarItem({ run, isSelected, onSelect }: RunSidebarItemProps) {
   const { t } = useTranslation();
   return (
     <Box
+      component="button"
+      type="button"
+      aria-pressed={isSelected}
+      onClick={() => onSelect(run.id)}
       sx={{
+        display: "block",
+        width: "100%",
+        textAlign: "left",
+        font: "inherit",
+        color: "inherit",
+        border: 0,
+        cursor: "pointer",
         px: 1.5,
         py: 1,
         borderBottom: "1px solid",
         borderColor: "divider",
-        "&:hover": { bgcolor: "action.hover" },
+        bgcolor: isSelected ? "action.selected" : "transparent",
+        "&:hover": { bgcolor: isSelected ? "action.selected" : "action.hover" },
       }}
     >
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.25 }}>
@@ -93,7 +113,7 @@ function RunSidebarItem({ run }: { run: Run }) {
 }
 
 /** Renders the runs history sidebar. */
-export function RunsSidebar({ job }: Props) {
+export function RunsSidebar({ job, selectedRunId, onSelectRun }: Props) {
   const { t } = useTranslation();
 
   const runsQuery = useScheduledJobRunsQuery(job.id);
@@ -172,7 +192,9 @@ export function RunsSidebar({ job }: Props) {
             </Typography>
           </Box>
         ) : (
-          runsQuery.data?.map((run) => <RunSidebarItem key={run.id} run={run} />)
+          runsQuery.data?.map((run) => (
+            <RunSidebarItem key={run.id} run={run} isSelected={run.id === selectedRunId} onSelect={onSelectRun} />
+          ))
         )}
       </Box>
     </Box>

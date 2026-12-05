@@ -85,6 +85,18 @@ export function openSubagentSession(input: OpenSubagentSessionInput): string | u
   return id;
 }
 
+type OpenScheduledRunSessionInput = {
+  sessionId: string;
+  workspaceId: string;
+  cwd: string;
+  title: string;
+};
+
+/** Shows a scheduled job run's session read-only (in the scheduled job panel, not as a tab). */
+export function openScheduledRunSession(input: OpenScheduledRunSessionInput): void {
+  agentSessionStore.getState().open({ ...input, agent: "ys", view: "scheduled" });
+}
+
 /** Resolves the transcript file path for one shown chat. Empty when no transcript exists yet. */
 export async function fetchAgentSessionFilePath(sessionId: string): Promise<string> {
   const cwd = agentSessionStore.getState().sessions[sessionId]?.cwd;

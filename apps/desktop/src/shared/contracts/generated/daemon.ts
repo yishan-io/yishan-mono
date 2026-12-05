@@ -79,6 +79,7 @@ export type AgentSessionActive = {
   parentSessionId?: string;
   runId?: string;
   role?: string;
+  scheduled?: boolean;
 };
 
 export type AgentSessionAttachParams = {

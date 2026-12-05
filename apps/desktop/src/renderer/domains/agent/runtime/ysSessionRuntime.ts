@@ -267,6 +267,7 @@ async function endIfClosed(handle: YsSessionHandle): Promise<boolean> {
 /** Starts the session; one that is already open (a restored chat, another window) is attached instead. */
 async function startOrAttach(chat: AgentSession): Promise<SessionSnapshot> {
   if (chat.view === "subagent") return await openSubagent(chat);
+  if (chat.view === "scheduled") return await openScheduledRun(chat);
   const input = {
     protocol: AGENT_SESSION_PROTOCOL,
     sessionId: chat.id,
@@ -305,6 +306,18 @@ async function openSubagent(chat: AgentSession): Promise<SessionSnapshot> {
     sessionId: chat.parentSessionId,
     childSessionId: chat.id,
     tabId: chat.id,
+  });
+  return snapshot;
+}
+
+/** Opens a scheduled job run's session read-only: attached while it runs, from its transcript after. */
+async function openScheduledRun(chat: AgentSession): Promise<SessionSnapshot> {
+  const { snapshot } = await daemonClient.call("agentSession.openScheduled", {
+    protocol: AGENT_SESSION_PROTOCOL,
+    sessionId: chat.id,
+    tabId: chat.id,
+    workspaceId: chat.workspaceId,
+    cwd: chat.cwd,
   });
   return snapshot;
 }

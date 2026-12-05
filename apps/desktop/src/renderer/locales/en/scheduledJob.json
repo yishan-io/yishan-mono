@@ -32,7 +32,10 @@
         "succeeded": "Succeeded",
         "failed": "Failed",
         "skipped_offline": "Skipped"
-      }
+      },
+      "close": "Back to the job",
+      "noOutput": "The run left no output.",
+      "outputPending": "The run is still going; its result shows here when it ends."
     },
     "detail": {
       "back": "Back to scheduled jobs",

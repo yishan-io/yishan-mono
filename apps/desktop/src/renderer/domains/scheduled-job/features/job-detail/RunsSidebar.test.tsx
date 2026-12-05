@@ -2,7 +2,7 @@
 
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import type { Job, Run } from "@shared/contracts/generated/daemon";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../../session/state/sessionStore";
 import { RunsSidebar } from "./RunsSidebar";
@@ -91,12 +91,24 @@ describe("RunsSidebar", () => {
   it("shows the translated run label beside a 13px icon without a status tooltip", async () => {
     mocked.listRuns.mockResolvedValueOnce([run]);
 
-    renderWithQueryClient(<RunsSidebar job={job} />);
+    renderWithQueryClient(<RunsSidebar job={job} selectedRunId={null} onSelectRun={vi.fn()} />);
 
     expect(await screen.findByText("scheduledJob.runs.status.failed")).toBeTruthy();
     const icon = screen.getByTestId("scheduled-job-run-status-icon");
     expect(icon.getAttribute("data-size")).toBe("13");
     expect(icon.closest("[data-testid='tooltip']")).toBeNull();
     expect(mocked.listRuns).toHaveBeenCalledWith({ jobId: "job-1", limit: 20 });
+  });
+
+  it("selects a run when its entry is clicked and marks the selected one", async () => {
+    mocked.listRuns.mockResolvedValueOnce([run]);
+    const onSelectRun = vi.fn();
+
+    renderWithQueryClient(<RunsSidebar job={job} selectedRunId="run-1" onSelectRun={onSelectRun} />);
+
+    const entry = (await screen.findByText("scheduledJob.runs.status.failed")).closest("button");
+    expect(entry?.getAttribute("aria-pressed")).toBe("true");
+    if (entry) fireEvent.click(entry);
+    expect(onSelectRun).toHaveBeenCalledWith("run-1");
   });
 });

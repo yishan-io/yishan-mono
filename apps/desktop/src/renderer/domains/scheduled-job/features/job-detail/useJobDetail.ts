@@ -18,6 +18,7 @@ export function useJobDetail({ job, onBack }: UseScheduledJobDetailStateParams) 
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
 
   const handleResizeStart = useCallback(
     (clientX: number) => {
@@ -55,6 +56,8 @@ export function useJobDetail({ job, onBack }: UseScheduledJobDetailStateParams) 
   }, [runNow.mutateAsync]);
 
   return {
+    selectedRunId,
+    setSelectedRunId,
     runsPaneWidth,
     isEditOpen,
     isDeleteOpen,

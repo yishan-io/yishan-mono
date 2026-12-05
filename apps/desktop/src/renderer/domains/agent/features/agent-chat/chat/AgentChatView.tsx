@@ -29,7 +29,8 @@ function AgentChatViewComponent({ sessionId: tabId, isActive = true }: AgentChat
       workspaceId={chat.workspaceId}
       cwd={chat.cwd}
       // A Yishan agent subagent's view takes input: it steers the run, or gives the subagent more work.
-      isReadOnlySubagentDetail={chat.view === "subagent" && chat.agent !== "ys"}
+      // A scheduled job's run takes none.
+      isReadOnly={(chat.view === "subagent" && chat.agent !== "ys") || chat.view === "scheduled"}
       isEnded={chat.status === "ended"}
       isFresh={Boolean(chat.fresh)}
       parentSessionId={chat.parentSessionId}
@@ -42,7 +43,7 @@ type AgentChatBodyProps = {
   tabId: string;
   workspaceId: string;
   cwd: string;
-  isReadOnlySubagentDetail: boolean;
+  isReadOnly: boolean;
   isEnded: boolean;
   /** The chat was never started when its view mounted: it has no history to wait for. */
   isFresh: boolean;
@@ -54,7 +55,7 @@ function AgentChatBody({
   tabId,
   workspaceId,
   cwd,
-  isReadOnlySubagentDetail,
+  isReadOnly,
   isEnded,
   isFresh,
   parentSessionId,
@@ -207,7 +208,7 @@ function AgentChatBody({
         tabId={tabId}
         cwd={cwd}
         isActive={isActive}
-        isReadOnlySubagentDetail={isReadOnlySubagentDetail}
+        isReadOnly={isReadOnly}
         parentSessionId={parentSessionId}
       />
       {turnError ? (
@@ -219,7 +220,7 @@ function AgentChatBody({
       ) : null}
       {isEnded ? (
         <EndedNotice sessionId={tabId} />
-      ) : !isReadOnlySubagentDetail ? (
+      ) : !isReadOnly ? (
         pendingUiRequest ? (
           <AgentPendingUiPrompt
             key={pendingUiRequest.id}

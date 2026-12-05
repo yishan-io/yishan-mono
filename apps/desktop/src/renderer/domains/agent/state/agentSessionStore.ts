@@ -20,8 +20,11 @@ export type AgentSession = {
   /** Working directory of the session. */
   cwd: string;
   title: string;
-  /** A full chat, or the read-only detail of a sub-agent's child session. */
-  view: "full" | "subagent";
+  /**
+   * A full chat, the detail of a sub-agent's child session, or the read-only
+   * session of a scheduled job run (shown in the scheduled job panel, never as a tab).
+   */
+  view: "full" | "subagent" | "scheduled";
   /** The chat that started the sub-agent (sub-agent views only). */
   parentSessionId?: string;
   /** `ended`: the daemon reported the session gone while the user kept the tab. */

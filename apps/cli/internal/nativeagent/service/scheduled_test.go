@@ -73,6 +73,9 @@ func TestRunScheduledStopsWhenItsContextEnds(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	go func() {
 		<-asked
+		if active := f.active(t); len(active) != 1 || !active[0].Scheduled {
+			t.Errorf("active while running = %+v, want it marked scheduled", active)
+		}
 		cancel()
 	}()
 	started := time.Now()

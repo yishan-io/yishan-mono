@@ -189,4 +189,18 @@ describe("applyYsSessionEvent", () => {
     apply({ type: "session_end", reason: "stopped" });
     expect(agentSessionStore.getState().sessions[TAB]?.status).toBe("live");
   });
+
+  it("keeps a scheduled job run's view readable when its session ends with the run", () => {
+    agentSessionStore.getState().add({
+      id: TAB,
+      workspaceId: "ws",
+      cwd: "/repo",
+      title: "nightly",
+      agent: "ys",
+      view: "scheduled",
+      status: "live",
+    });
+    apply({ type: "session_end", reason: "stopped" });
+    expect(agentSessionStore.getState().sessions[TAB]?.status).toBe("live");
+  });
 });

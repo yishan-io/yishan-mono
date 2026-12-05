@@ -113,11 +113,15 @@ describe("restoreAgentChatSessionsFromDaemon", () => {
     expect(sessions()).toEqual({});
   });
 
-  it("restores the Yishan agent's chats, without their child sessions, also when pi's list fails", async () => {
+  it("restores the Yishan agent's chats, without child sessions or scheduled runs, also when pi's list fails", async () => {
     daemon.listPi.mockRejectedValue(new Error("pi is not installed"));
     const chat = { sessionId: "ys-1", tabId: "ys-1", workspaceId: "workspace-1", cwd: "/work/workspace-1" };
     daemon.listYs.mockResolvedValue({
-      sessions: [chat, { ...chat, sessionId: "ys-2", tabId: "ys-2", parentSessionId: "ys-1" }],
+      sessions: [
+        chat,
+        { ...chat, sessionId: "ys-2", tabId: "ys-2", parentSessionId: "ys-1" },
+        { ...chat, sessionId: "ys-3", tabId: "", scheduled: true },
+      ],
     });
 
     await restoreAgentChatSessionsFromDaemon();

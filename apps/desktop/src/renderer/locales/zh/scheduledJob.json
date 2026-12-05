@@ -32,7 +32,10 @@
         "succeeded": "成功",
         "failed": "失败",
         "skipped_offline": "已跳过"
-      }
+      },
+      "close": "返回任务",
+      "noOutput": "这次运行没有输出。",
+      "outputPending": "还在运行，结束后在这里显示结果。"
     },
     "detail": {
       "back": "返回自动任务",

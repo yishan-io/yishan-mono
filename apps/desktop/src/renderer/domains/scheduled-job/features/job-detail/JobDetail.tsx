@@ -11,9 +11,10 @@ import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
-import { useIsScheduledJobBusy } from "../../hooks/useScheduledJobs";
+import { useIsScheduledJobBusy, useScheduledJobRunsQuery } from "../../hooks/useScheduledJobs";
 import { JobDialog } from "../job-form/JobDialog";
 import { JobFields } from "./JobFields";
+import { RunDetail } from "./RunDetail";
 import { RunsSidebar } from "./RunsSidebar";
 import { useJobDetail } from "./useJobDetail";
 
@@ -31,6 +32,8 @@ export function JobDetail({ job, onBack }: Props) {
   const shouldReserveMacInset = getRendererPlatform() === "darwin" && leftCollapsed;
   const isPending = useIsScheduledJobBusy(job.id);
   const {
+    selectedRunId,
+    setSelectedRunId,
     runsPaneWidth,
     isEditOpen,
     isDeleteOpen,
@@ -46,6 +49,7 @@ export function JobDetail({ job, onBack }: Props) {
   } = useJobDetail({ job, onBack });
 
   useDialogRegistration(isDeleteOpen);
+  const selectedRun = useScheduledJobRunsQuery(job.id).data?.find((run) => run.id === selectedRunId) ?? null;
 
   const primaryAction = job.status === "active" ? "pause" : job.status === "paused" ? "resume" : null;
 
@@ -136,11 +140,15 @@ export function JobDetail({ job, onBack }: Props) {
           onResizeMove={handleResizeMove}
           sideContent={
             <Box sx={{ width: runsPaneWidth, minWidth: runsPaneWidth, height: "100%" }}>
-              <RunsSidebar job={job} />
+              <RunsSidebar job={job} selectedRunId={selectedRunId} onSelectRun={setSelectedRunId} />
             </Box>
           }
         >
-          <JobFields job={job} />
+          {selectedRun ? (
+            <RunDetail job={job} run={selectedRun} onClose={() => setSelectedRunId(null)} />
+          ) : (
+            <JobFields job={job} />
+          )}
         </SplitPaneLayout>
       </Box>
 
