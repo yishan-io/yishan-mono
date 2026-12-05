@@ -39,6 +39,7 @@ func bootstrapDaemon(cfg RunConfig, statePath string, runtime *account.Session) 
 		return nil, err
 	}
 
+	dropInheritedSession()
 	useUserPath()
 
 	application, relayStatus, err := buildHandler(
