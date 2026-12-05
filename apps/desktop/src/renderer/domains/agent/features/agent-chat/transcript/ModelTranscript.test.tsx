@@ -42,7 +42,7 @@ function renderPane(tabId = PARENT_TAB, isDetail = false) {
         tabId={tabId}
         cwd="/project"
         isActive
-        isReadOnlySubagentDetail={isDetail}
+        isReadOnly={isDetail}
         parentSessionId={isDetail ? parentSessionId : undefined}
       />
     </TabsProvider>,

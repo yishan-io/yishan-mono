@@ -22,17 +22,22 @@ const (
 	errorCodePathMissing  = "PROJECT_PATH_MISSING"
 	errorCodePathNotFound = "PROJECT_PATH_NOT_FOUND"
 	errorCodeAgentFailed  = "AGENT_EXECUTION_FAILED"
+	errorCodeTimeout      = "AGENT_TIMEOUT"
+	errorCodeUnavailable  = "AGENT_UNAVAILABLE"
 )
 
 // Claim is one run ready to execute.
 type Claim struct {
 	JobID        string
+	JobName      string
+	ProjectID    string
 	RunID        string
 	ScheduledFor time.Time
 	AgentKind    string
 	Prompt       string
 	Model        string
 	ProjectPath  string
+	Timeout      time.Duration
 	NextRunAt    time.Time
 }
 
@@ -84,11 +89,14 @@ func (s *Service) claimFor(ctx context.Context, job Job, runID string, scheduled
 	nextRunAt, _ := ParseTime(job.NextRunAt)
 	claim := Claim{
 		JobID:        job.ID,
+		JobName:      job.Name,
+		ProjectID:    job.ProjectID,
 		RunID:        runID,
 		ScheduledFor: scheduledFor,
 		AgentKind:    job.AgentKind,
 		Prompt:       job.Prompt,
 		ProjectPath:  s.projectPath(ctx, job.ProjectID),
+		Timeout:      time.Duration(job.TimeoutSeconds) * time.Second,
 		NextRunAt:    nextRunAt,
 	}
 	if job.Model != nil {
@@ -126,13 +134,32 @@ func (s *Service) runAgent(ctx context.Context, claim Claim) Result {
 	if _, err := os.Stat(claim.ProjectPath); errors.Is(err, os.ErrNotExist) {
 		return failure(errorCodePathNotFound, "scheduled job project path does not exist")
 	}
-	output, err := s.deps.RunAgent(ctx, claim.AgentKind, claim.Prompt, claim.Model, claim.ProjectPath)
-	if err != nil {
-		result := failure(errorCodeAgentFailed, err.Error())
-		result.ResponseBody = output
-		return result
+	timeout := runTimeout(claim)
+	runCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	ran, err := s.deps.RunAgent(runCtx, AgentRequest{
+		RunID: claim.RunID, JobName: claim.JobName, ProjectID: claim.ProjectID, ProjectPath: claim.ProjectPath,
+		AgentKind: claim.AgentKind, Prompt: claim.Prompt, Model: claim.Model,
+	})
+	result := Result{Status: RunSucceeded, ResponseBody: ran.Output, SessionID: ran.SessionID}
+	switch {
+	case errors.Is(runCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil:
+		result.Status, result.ErrorCode = RunFailed, errorCodeTimeout
+		result.ErrorMessage = "the agent ran past the job's timeout (" + timeout.String() + ")"
+	case errors.Is(err, ErrAgentUnavailable):
+		result.Status, result.ErrorCode, result.ErrorMessage = RunFailed, errorCodeUnavailable, err.Error()
+	case err != nil:
+		result.Status, result.ErrorCode, result.ErrorMessage = RunFailed, errorCodeAgentFailed, err.Error()
 	}
-	return Result{Status: RunSucceeded, ResponseBody: output}
+	return result
+}
+
+// runTimeout is the claim's timeout, or the default for a claim without one.
+func runTimeout(claim Claim) time.Duration {
+	if claim.Timeout <= 0 {
+		return DefaultTimeout
+	}
+	return claim.Timeout
 }
 
 // Recover fails runs a previous daemon process left unfinished.

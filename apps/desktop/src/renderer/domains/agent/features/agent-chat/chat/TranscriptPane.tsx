@@ -19,7 +19,7 @@ type Props = {
   tabId: string;
   cwd: string;
   isActive: boolean;
-  isReadOnlySubagentDetail: boolean;
+  isReadOnly: boolean;
   parentSessionId?: string;
 };
 
@@ -62,7 +62,7 @@ function AgentChatSubagentDetailFooter({ model, contextTokens, thinkingLevel }: 
   );
 }
 
-function TranscriptPane({ tabId, cwd, isActive, isReadOnlySubagentDetail, parentSessionId }: Props) {
+function TranscriptPane({ tabId, cwd, isActive, isReadOnly, parentSessionId }: Props) {
   const { t } = useTranslation();
   const session = agentChatStore((state) => state.sessionsByTabId[tabId]);
   const rows = session?.rows ?? NO_ROWS;
@@ -92,11 +92,11 @@ function TranscriptPane({ tabId, cwd, isActive, isReadOnlySubagentDetail, parent
         rows={rows}
         workspacePath={cwd}
         workingLabel={workingLabel}
-        queuedMessages={isReadOnlySubagentDetail ? undefined : queue}
-        showTip={!isReadOnlySubagentDetail}
+        queuedMessages={isReadOnly ? undefined : queue}
+        showTip={!isReadOnly}
         onOpenCompletedSubagent={openSubagentSession}
       />
-      {isReadOnlySubagentDetail ? (
+      {isReadOnly ? (
         <AgentChatSubagentDetailFooter
           model={footerModel}
           contextTokens={session && getContextTokens(session.messages)}

@@ -146,6 +146,16 @@ type AgentSessionAttachResult struct {
 	IsReplayComplete bool                   `json:"isReplayComplete"`
 }
 
+// AgentSessionOpenScheduledParams opens a scheduled job run's session in cwd
+// to be read: attached while the run goes on, from its transcript after.
+type AgentSessionOpenScheduledParams struct {
+	Protocol    int    `json:"protocol"`
+	SessionID   string `json:"sessionId"`
+	TabID       string `json:"tabId,omitempty"`
+	WorkspaceID string `json:"workspaceId"`
+	CWD         string `json:"cwd"`
+}
+
 // AgentSessionRef is the params of commands that only name a session.
 type AgentSessionRef struct {
 	SessionID string `json:"sessionId"`
@@ -243,6 +253,9 @@ type AgentSessionActive struct {
 	ParentSessionID string `json:"parentSessionId,omitempty"`
 	RunID           string `json:"runId,omitempty"`
 	Role            string `json:"role,omitempty"`
+	// Scheduled marks a scheduled job run's session: it is shown from the
+	// run, never restored as a chat.
+	Scheduled bool `json:"scheduled,omitempty"`
 }
 
 type AgentSessionListActiveResult struct {

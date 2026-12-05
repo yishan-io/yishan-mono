@@ -20,4 +20,17 @@ describe("useJobForm", () => {
     act(() => result.current.update({ scheduleTime: "07:15" }));
     expect(result.current.draft.cronExpression).toBe("15 7 * * 1");
   });
+
+  it("starts a new job on the Yishan agent with a five-minute timeout, and clears the model on an agent change", () => {
+    const { result } = renderHook(() => useJobForm(undefined, ""));
+    expect(result.current.draft.agentKind).toBe("ys");
+    expect(result.current.timeoutMinutes).toBe(5);
+
+    act(() => result.current.update({ model: "anthropic/claude" }));
+    act(() => result.current.update({ agentKind: "pi" }));
+    expect(result.current.draft.model).toBe("");
+
+    act(() => result.current.update({ timeoutMinutes: "abc" }));
+    expect(result.current.timeoutMinutes).toBeNull();
+  });
 });

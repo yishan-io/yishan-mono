@@ -42,7 +42,7 @@ type outcome struct {
 // ignored is recorded as forced.
 func judge(runID string, out outcome) Result {
 	result := Result{Finish: Finish{RunID: runID}, Forced: out.forced}
-	text := finalText(out.final)
+	text := conversation.TextOf(out.final)
 	switch {
 	case out.stopped == CauseTimeout:
 		result.Status, result.Cause, result.Text = StatusFailed, CauseTimeout, out.limit
@@ -75,20 +75,6 @@ func judgeReply(final *conversation.Message, text string) (Status, string) {
 		return StatusFailed, "The subagent ended without a final reply."
 	}
 	return StatusCompleted, text
-}
-
-// finalText is the text of the message's text blocks.
-func finalText(message *conversation.Message) string {
-	if message == nil {
-		return ""
-	}
-	var parts []string
-	for _, block := range message.Content {
-		if block.Kind == conversation.BlockText && block.Text != "" {
-			parts = append(parts, block.Text)
-		}
-	}
-	return strings.TrimSpace(strings.Join(parts, "\n"))
 }
 
 // summarize keeps the start of text, cut at a rune boundary.

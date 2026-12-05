@@ -12,7 +12,7 @@ import (
 // runColumns are the columns a run is read from; organization_id is written
 // empty.
 const runColumns = `id, job_id, project_id, node_id, scheduled_for, trigger,
-	started_at, finished_at, status, response_body, error_code, error_message, error_details, created_at`
+	started_at, finished_at, status, response_body, error_code, error_message, error_details, session_id, created_at`
 
 // keptRunsPerJob bounds run history; older runs are pruned after each run.
 const keptRunsPerJob = 200
@@ -38,7 +38,7 @@ func (store *Jobs) ListRuns(ctx context.Context, jobID string, limit int) ([]sch
 		var run scheduledjob.Run
 		if err := rows.Scan(&run.ID, &run.JobID, &run.ProjectID, &run.NodeID, &run.ScheduledFor,
 			&run.Trigger, &run.StartedAt, &run.FinishedAt, &run.Status, &run.ResponseBody, &run.ErrorCode,
-			&run.ErrorMessage, &run.ErrorDetails, &run.CreatedAt); err != nil {
+			&run.ErrorMessage, &run.ErrorDetails, &run.SessionID, &run.CreatedAt); err != nil {
 			return nil, fmt.Errorf("scan scheduled job run: %w", err)
 		}
 		runs = append(runs, run)
@@ -96,9 +96,9 @@ func completeRunInTx(
 		return fmt.Errorf("find scheduled job run %q: %w", runID, err)
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE scheduled_job_runs SET status = ?, finished_at = ?, response_body = ?,
-		error_code = ?, error_message = ? WHERE id = ? AND status IN ('pending', 'running')`,
+		error_code = ?, error_message = ?, session_id = ? WHERE id = ? AND status IN ('pending', 'running')`,
 		result.Status, finishedAt, nullableText(result.ResponseBody), nullableText(result.ErrorCode),
-		nullableText(result.ErrorMessage), runID); err != nil {
+		nullableText(result.ErrorMessage), nullableText(result.SessionID), runID); err != nil {
 		return fmt.Errorf("complete scheduled job run: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE scheduled_jobs SET last_run_at = ?, last_run_status = ?,
@@ -134,9 +134,10 @@ func insertRun(ctx context.Context, exec sqlExecer, run scheduledjob.Run, ignore
 		verb = "INSERT OR IGNORE"
 	}
 	_, err := exec.ExecContext(ctx, verb+` INTO scheduled_job_runs (organization_id, `+runColumns+`)
-		VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		run.ID, run.JobID, run.ProjectID, run.NodeID, run.ScheduledFor, run.Trigger, run.StartedAt,
-		run.FinishedAt, run.Status, run.ResponseBody, run.ErrorCode, run.ErrorMessage, run.ErrorDetails, run.CreatedAt)
+		run.FinishedAt, run.Status, run.ResponseBody, run.ErrorCode, run.ErrorMessage, run.ErrorDetails, run.SessionID,
+		run.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("insert scheduled job run: %w", err)
 	}

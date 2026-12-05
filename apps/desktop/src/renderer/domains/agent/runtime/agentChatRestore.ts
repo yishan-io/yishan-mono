@@ -6,7 +6,7 @@ type ActiveAgentChat = Pick<AgentSession, "agent" | "workspaceId" | "cwd"> & { s
 
 /**
  * The chats the daemon holds open, of both agents. Child sessions of the Yishan
- * agent belong to their parent chat and are left out. Fails only when neither
+ * agent belong to their parent chat, and scheduled job runs to their job: both are left out. Fails only when neither
  * agent's list loads.
  */
 async function listActiveAgentChats(): Promise<ActiveAgentChat[]> {
@@ -19,7 +19,8 @@ async function listActiveAgentChats(): Promise<ActiveAgentChat[]> {
   if (pi.status === "fulfilled") chats.push(...pi.value.map((session) => ({ ...session, agent: "pi" as const })));
   if (ys.status === "fulfilled") {
     for (const session of ys.value.sessions) {
-      if (!session.parentSessionId) chats.push({ ...session, agent: "ys" });
+      // A scheduled job's run is shown from the run, not as a chat.
+      if (!session.parentSessionId && !session.scheduled) chats.push({ ...session, agent: "ys" });
     }
   }
   return chats;

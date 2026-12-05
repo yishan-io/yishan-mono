@@ -79,6 +79,9 @@ type OpenOptions struct {
 	UI ui.Port
 	// Child makes the session a subagent; nil opens a main session.
 	Child *Child
+	// Scheduled marks a main session that runs a scheduled job: its
+	// transcript lives apart from the cwd's sessions, out of their list.
+	Scheduled bool
 	// SelfExtensions builds native extensions that act on the session itself,
 	// such as delegating from it. It is called while the session is built: an
 	// extension may keep the session but must not use it before a tool runs.
@@ -146,6 +149,9 @@ func ValidateOpenOptions(opts OpenOptions) error {
 	}
 	if (opts.Model.Provider == "") != (opts.Model.ID == "") {
 		return &InvalidOptionsError{Field: "Model", Reason: "needs both provider and id"}
+	}
+	if opts.Scheduled && opts.Child != nil {
+		return &InvalidOptionsError{Field: "Scheduled", Reason: "is for main sessions, not subagents"}
 	}
 	return validateChild(opts.Child)
 }
@@ -322,6 +328,10 @@ func transcriptLocation(store history.Store, opts OpenOptions) (dir, existing st
 	if child := opts.Child; child != nil {
 		existing, err = store.FindChild(child.ParentCWD, child.ParentID, opts.SessionID)
 		return store.ChildDir(child.ParentCWD, child.ParentID), existing, err
+	}
+	if opts.Scheduled {
+		existing, err = store.FindScheduled(opts.CWD, opts.SessionID)
+		return store.ScheduledDir(opts.CWD), existing, err
 	}
 	existing, err = store.FindTranscript(opts.CWD, opts.SessionID)
 	return store.DirFor(opts.CWD), existing, err

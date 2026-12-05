@@ -9,7 +9,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateScheduledJob, useUpdateScheduledJob } from "../../hooks/useScheduledJobs";
-import { SCHEDULED_JOB_AGENT_KIND } from "../../schedule/scheduledJobScheduleRules";
+import { AgentFields } from "./AgentFields";
 import { PromptFields } from "./PromptFields";
 import { ScheduleFields } from "./ScheduleFields";
 import { useJobForm } from "./useJobForm";
@@ -39,29 +39,39 @@ function JobDialogForm({ job, open, onClose }: Props) {
   const activeProjectId = workspaceStore((state) => state.activeProjectId);
   const projects = useProjects();
   const form = useJobForm(job, activeProjectId ?? "");
-  const { draft, update } = form;
+  const { draft, update, timeoutMinutes } = form;
   const projectId = draft.projectId || projects[0]?.id || "";
   const createMutation = useCreateScheduledJob();
   const updateMutation = useUpdateScheduledJob(job?.id ?? "");
   const { isPending, error } = job ? updateMutation : createMutation;
 
   const canSubmit = Boolean(
-    draft.name.trim() && projectId && draft.cronExpression.trim() && draft.prompt.trim() && (job || daemonId),
+    draft.name.trim() &&
+      projectId &&
+      draft.cronExpression.trim() &&
+      draft.prompt.trim() &&
+      timeoutMinutes !== null &&
+      (job || daemonId),
   );
   const handleSubmit = () => {
+    if (timeoutMinutes === null) return;
     const input = {
       name: draft.name.trim(),
-      // Only Pi is supported: editing a legacy job rewrites its agent kind to pi deliberately.
-      agentKind: SCHEDULED_JOB_AGENT_KIND,
+      agentKind: draft.agentKind,
       cronExpression: draft.cronExpression.trim(),
       prompt: draft.prompt.trim(),
       timezone: draft.timezone.trim() || "UTC",
+      timeoutSeconds: timeoutMinutes * 60,
     };
     if (job) {
-      updateMutation.mutate(input, { onSuccess: onClose });
+      // An empty model clears the job's model: it runs the agent's default.
+      updateMutation.mutate({ ...input, model: draft.model || null }, { onSuccess: onClose });
     } else if (daemonId) {
       // Scheduled jobs always run on this machine.
-      createMutation.mutate({ ...input, projectId, nodeId: daemonId }, { onSuccess: onClose });
+      createMutation.mutate(
+        { ...input, model: draft.model || undefined, projectId, nodeId: daemonId },
+        { onSuccess: onClose },
+      );
     }
   };
 
@@ -101,6 +111,7 @@ function JobDialogForm({ job, open, onClose }: Props) {
               ))}
             </TextField>
           </Box>
+          <AgentFields form={form} disabled={isPending} />
           <Divider />
           <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: 600 }}>
             {t("scheduledJob.form.scheduleSection")}

@@ -178,7 +178,8 @@ function applySessionEnd(tabId: string, event: EventOf<"session_end">): void {
   store.setSessionState(tabId, "idle");
   store.setTurnActive(tabId, false);
   clearAgentStatus(tabId);
-  // A subagent's session ends with its run; its view stays to be read, as the parent shows the run's end.
-  if (agentSessionStore.getState().sessions[tabId]?.view === "subagent") return;
+  // A subagent's session ends with its run, and so does a scheduled job's: the view stays to be read.
+  const view = agentSessionStore.getState().sessions[tabId]?.view;
+  if (view === "subagent" || view === "scheduled") return;
   agentSessionStore.getState().update(tabId, { status: "ended" });
 }

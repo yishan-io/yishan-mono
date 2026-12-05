@@ -9,6 +9,7 @@ export {
 export { formatAgentSessionTitle } from "./features/agent-chat/skillText";
 export { agentChatStore } from "./state/agentChatStore";
 export { RecentAgentSessions } from "./features/agent-chat/chat/RecentAgentSessions";
+export { ScheduledRunChat } from "./features/agent-chat/chat/ScheduledRunChat";
 export { SessionHistoryMenu } from "./features/agent-chat/session/SessionHistoryMenu";
 export { agentChatTabKind, agentSubagentTabKind } from "./features/agent-chat/agentTabKinds";
 export { agentSessionStore, type AgentSession } from "./state/agentSessionStore";

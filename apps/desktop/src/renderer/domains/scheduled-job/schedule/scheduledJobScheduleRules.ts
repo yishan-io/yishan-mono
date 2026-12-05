@@ -1,5 +1,3 @@
-import type { AgentKind } from "@yishan-io/core";
-
 /**
  * Scheduled-job schedule rules (desktop7 Phase 26).
  *
@@ -9,8 +7,32 @@ import type { AgentKind } from "@yishan-io/core";
  * (desktop8 Phase 30).
  */
 
-/** Only Pi is supported for scheduled jobs — the agent list is intentionally removed. */
-export const SCHEDULED_JOB_AGENT_KIND: AgentKind = "pi";
+/** The agents a scheduled job can run: the Yishan agent in the daemon, or Pi. */
+export const SCHEDULED_JOB_AGENTS = ["ys", "pi"] as const;
+
+export type ScheduledJobAgent = (typeof SCHEDULED_JOB_AGENTS)[number];
+
+/** New jobs run the Yishan agent. */
+export const DEFAULT_SCHEDULED_JOB_AGENT: ScheduledJobAgent = "ys";
+
+/** How long a run may take when the user keeps the default, in minutes. */
+export const DEFAULT_TIMEOUT_MINUTES = 5;
+
+/** The longest timeout the daemon accepts, in minutes (one day). */
+export const MAX_TIMEOUT_MINUTES = 24 * 60;
+
+/** True for an agent whose models the form can list. */
+export function isScheduledJobAgent(agentKind: string): agentKind is ScheduledJobAgent {
+  return (SCHEDULED_JOB_AGENTS as readonly string[]).includes(agentKind);
+}
+
+/** Parses a timeout typed in minutes; null when it is not a whole number in range. */
+export function parseTimeoutMinutes(value: string): number | null {
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const minutes = Number.parseInt(trimmed, 10);
+  return minutes >= 1 && minutes <= MAX_TIMEOUT_MINUTES ? minutes : null;
+}
 
 export type ScheduleType = "daily" | "weekly" | "weekday" | "hourly" | "custom";
 

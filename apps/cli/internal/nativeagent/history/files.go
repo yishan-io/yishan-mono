@@ -1,8 +1,9 @@
 // Package history is the Yishan agent's stored session transcripts: one
 // directory per cwd under a root, each transcript a PiG session file. A
 // subagent's transcript lives under its parent's, in
-// <parent's cwd dir>/<parent id>/subagents, so listing a cwd's sessions or
-// finding one by id never returns a subagent.
+// <parent's cwd dir>/<parent id>/subagents, and a scheduled job's run in
+// <cwd dir>/scheduled, so listing a cwd's sessions or finding one by id
+// returns neither.
 package history
 
 import (
@@ -14,6 +15,9 @@ import (
 
 // subagentsDir holds a parent session's subagent transcripts.
 const subagentsDir = "subagents"
+
+// scheduledDir holds the transcripts of a cwd's scheduled job runs.
+const scheduledDir = "scheduled"
 
 // Store is the transcripts under Root.
 type Store struct{ Root string }
@@ -37,6 +41,16 @@ func (s Store) ChildDir(parentCWD, parentID string) string {
 // yet.
 func (s Store) FindChild(parentCWD, parentID, childID string) (string, error) {
 	return findSessionFile(s.ChildDir(parentCWD, parentID), childID)
+}
+
+// ScheduledDir returns the directory holding the transcripts of the scheduled
+// job runs in cwd.
+func (s Store) ScheduledDir(cwd string) string { return filepath.Join(s.DirFor(cwd), scheduledDir) }
+
+// FindScheduled returns the scheduled run sessionID's transcript, or "" when
+// it has none yet.
+func (s Store) FindScheduled(cwd, sessionID string) (string, error) {
+	return findSessionFile(s.ScheduledDir(cwd), sessionID)
 }
 
 // encodeCWD maps a cwd to its session subdirectory name with the same

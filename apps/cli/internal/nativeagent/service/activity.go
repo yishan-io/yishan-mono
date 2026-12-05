@@ -23,6 +23,8 @@ type RunChange struct {
 	// ParentSessionID is set for a subagent's run: its parent shows the run,
 	// and the parent's own transcript holds what to remember of it.
 	ParentSessionID string
+	// Scheduled marks the run of a scheduled job, which nobody watches.
+	Scheduled bool
 }
 
 // MessageUse is the token usage of one assistant message, reported once it
@@ -51,6 +53,8 @@ type Activity interface {
 type runWatcher struct {
 	activity Activity
 	parentID string // the parent of a subagent's session
+	// scheduled is set for a scheduled job's session.
+	scheduled bool
 
 	mu         sync.Mutex
 	running    bool
@@ -70,7 +74,7 @@ func (w *runWatcher) observe(envelope SessionEventEnvelope) {
 	if state, ok := w.next(envelope.Event); ok {
 		w.activity.RunChanged(RunChange{
 			WorkspaceID: envelope.WorkspaceID, SessionID: envelope.SessionID, State: state,
-			ParentSessionID: w.parentID,
+			ParentSessionID: w.parentID, Scheduled: w.scheduled,
 		})
 	}
 }

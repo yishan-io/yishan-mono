@@ -79,6 +79,7 @@ export type AgentSessionActive = {
   parentSessionId?: string;
   runId?: string;
   role?: string;
+  scheduled?: boolean;
 };
 
 export type AgentSessionAttachParams = {
@@ -182,6 +183,14 @@ export type AgentSessionModelInfo = {
   maxOutputTokens?: number;
   reasoning: boolean;
   supportsImages: boolean;
+};
+
+export type AgentSessionOpenScheduledParams = {
+  protocol: number;
+  sessionId: string;
+  tabId?: string;
+  workspaceId: string;
+  cwd: string;
 };
 
 export type AgentSessionOpenSubagentParams = {
@@ -706,6 +715,7 @@ export type Job = {
   command: string | null;
   cronExpression: string;
   timezone: string;
+  timeoutSeconds: number;
   status: string;
   nextRunAt: string;
   lastScheduledFor: string | null;
@@ -1424,6 +1434,7 @@ export type Run = {
   responseBody: string | null;
   errorCode: string | null;
   errorMessage: string | null;
+  sessionId: string | null;
   createdAt: string;
 };
 
@@ -1442,6 +1453,7 @@ export type ScheduledJobCreateParams = {
   command?: string;
   cronExpression: string;
   timezone?: string;
+  timeoutSeconds?: number;
 };
 
 export type ScheduledJobListParams = {
@@ -1467,6 +1479,7 @@ export type ScheduledJobUpdateParams = {
   command?: string | null;
   cronExpression?: string;
   timezone?: string;
+  timeoutSeconds?: number;
 };
 
 export type SearchResult = {
@@ -1899,6 +1912,7 @@ export type DaemonMethods = {
   "agentSession.listSkills": { params: AgentSessionListSkillsParams; result: AgentSessionListSkillsResult };
   "agentSession.listTools": { params: undefined; result: AgentSessionListToolsResult };
   "agentSession.login": { params: AgentSessionLoginParams; result: AgentSessionLoginResult };
+  "agentSession.openScheduled": { params: AgentSessionOpenScheduledParams; result: AgentSessionAttachResult };
   "agentSession.openSubagent": { params: AgentSessionOpenSubagentParams; result: AgentSessionAttachResult };
   "agentSession.prompt": { params: AgentSessionPromptParams; result: AgentSessionPromptResult };
   "agentSession.removeProvider": { params: AgentSessionRemoveProviderParams; result: AgentSessionEmptyResult };

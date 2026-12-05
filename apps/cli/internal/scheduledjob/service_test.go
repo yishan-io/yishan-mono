@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"sync"
@@ -74,19 +75,32 @@ func newHarness(t *testing.T) *testHarness {
 			}
 			return primary.LocalPath
 		},
-		RunAgent: func(_ context.Context, agentKind, prompt, _ string, path string) (string, error) {
-			harness.mu.Lock()
-			defer harness.mu.Unlock()
-			harness.agentRuns = append(harness.agentRuns, agentKind+":"+prompt+"@"+path)
-			if prompt == "fail" {
-				return "partial", errors.New("exit status 1")
-			}
-			return "done", nil
-		},
+		RunAgent:        harness.runAgent,
 		ScheduleChanged: func() { harness.refreshes++ },
 		LaunchRun:       func(claim domain.Claim) { harness.launched = append(harness.launched, claim) },
 	})
 	return harness
+}
+
+// runAgent fakes the agent by prompt: "fail" fails with partial output,
+// "slow" waits for ctx to end, "session" reports a session, "unavailable"
+// has no agent; others succeed.
+func (h *testHarness) runAgent(ctx context.Context, req domain.AgentRequest) (domain.AgentRun, error) {
+	h.mu.Lock()
+	h.agentRuns = append(h.agentRuns, req.AgentKind+":"+req.Prompt+"@"+req.ProjectPath)
+	h.mu.Unlock()
+	switch req.Prompt {
+	case "fail":
+		return domain.AgentRun{Output: "partial"}, errors.New("exit status 1")
+	case "slow":
+		<-ctx.Done()
+		return domain.AgentRun{Output: "so far", SessionID: "session-" + req.RunID}, ctx.Err()
+	case "unavailable":
+		return domain.AgentRun{}, fmt.Errorf("run: %w", domain.ErrAgentUnavailable)
+	case "session":
+		return domain.AgentRun{Output: "done", SessionID: "session-" + req.RunID}, nil
+	}
+	return domain.AgentRun{Output: "done"}, nil
 }
 
 func (h *testHarness) create(t *testing.T, req rpc.ScheduledJobCreateParams) domain.Job {
@@ -328,7 +342,7 @@ func TestRunNowExecutesAndRecordsTheResult(t *testing.T) {
 	}
 	h.svc.Execute(context.Background(), h.launched[0])
 	h.svc.Execute(context.Background(), h.launched[0])
-	if len(h.agentRuns) != 1 || !strings.HasPrefix(h.agentRuns[0], "pi:fail@") {
+	if len(h.agentRuns) != 1 || !strings.HasPrefix(h.agentRuns[0], "ys:fail@") {
 		t.Fatalf("expected exactly one agent run, got %v", h.agentRuns)
 	}
 	runs, _ := h.svc.ListRuns(
