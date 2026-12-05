@@ -123,7 +123,6 @@ linters:
             # Existing direct imports for foreground, setup, and offline commands.
             - yishan/apps/cli/internal/account$
             - yishan/apps/cli/internal/account/login$
-            - yishan/apps/cli/internal/agent/pi/home$
             - yishan/apps/cli/internal/agent/run$
             - yishan/apps/cli/internal/agent/setup$
             - yishan/apps/cli/internal/agent/transcript$
@@ -138,6 +137,8 @@ linters:
             - yishan/apps/cli/internal/memory/extract$
             - yishan/apps/cli/internal/memory/file$
             - yishan/apps/cli/internal/memory/index$
+            # `yishan mcp` serves the Yishan agent's task tools.
+            - yishan/apps/cli/internal/nativeagent/mcptools$
             - yishan/apps/cli/internal/platform/config$
             - yishan/apps/cli/internal/platform/logging$
             - yishan/apps/cli/internal/platform/version$

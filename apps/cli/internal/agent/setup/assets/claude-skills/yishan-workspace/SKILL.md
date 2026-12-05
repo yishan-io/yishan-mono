@@ -19,7 +19,7 @@ Inside a Yishan terminal these variables are already set: `YISHAN_PROJECT_ID`, `
 ## Rules
 
 - Create a workspace only when the user wants isolated work. Use a short, descriptive branch name.
-- Do not use `--task-run-prompt` or `--task-run-model` unless the user asks. A task run in a new workspace starts a Pi agent, not Claude Code.
-- To link work to a task, run `yishan task link-workspace <task-id> --workspace-id <id>` (see the `yishan-task` skill).
+- Do not use `--task-run-prompt` or `--task-run-model` unless the user asks. A task run in a new workspace starts the Yishan agent, not Claude Code.
+- To link work to a Local Task, use the `task_link_workspace` tool of the `yishan` MCP server.
 - Close a workspace only when the user explicitly asks. Never close it automatically after a task is done. Never close the workspace you are running in.
 - After `create`, do not edit files in the new workspace from this session unless the user asks you to move there.
