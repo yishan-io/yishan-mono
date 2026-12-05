@@ -151,9 +151,8 @@ export function JobDetail({ job, onBack }: Props) {
       <Dialog
         open={selectedRun !== null}
         onClose={() => setSelectedRunId(null)}
-        maxWidth="md"
-        fullWidth
-        slotProps={{ paper: { sx: { height: "80vh" } } }}
+        maxWidth={false}
+        slotProps={{ paper: { sx: { width: 760, maxWidth: "calc(100% - 64px)", height: "80vh" } } }}
       >
         {selectedRun ? <RunDetail job={job} run={selectedRun} onClose={() => setSelectedRunId(null)} /> : null}
       </Dialog>
