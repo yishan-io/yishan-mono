@@ -10,25 +10,18 @@ import (
 	"yishan/apps/cli/internal/workspace"
 )
 
-// PublishWorkspaceSnapshotChanged emits the snapshot-changed frontend event
-// that drives the desktop's workspace list refresh.
+// PublishSnapshotChanged emits the snapshot-changed frontend event that
+// drives the desktop's workspace list refresh. projectID may be empty: a
+// closed workspace needs none.
 func (s *Service) PublishSnapshotChanged(projectID string, workspaceID string, change string) {
-	if projectID == "" || workspaceID == "" {
+	if workspaceID == "" || s.deps.Events == nil {
 		return
 	}
-	if s.deps.Events == nil {
-		return
+	payload := map[string]any{"resource": "workspace", "change": change, "workspaceId": workspaceID}
+	if projectID != "" {
+		payload["projectId"] = projectID
 	}
-
-	s.deps.Events.Publish(eventbus.Event{
-		Topic: eventbus.TopicWorkspaceSnapshotChanged,
-		Payload: map[string]any{
-			"resource":    "workspace",
-			"change":      change,
-			"projectId":   projectID,
-			"workspaceId": workspaceID,
-		},
-	})
+	s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicWorkspaceSnapshotChanged, Payload: payload})
 }
 
 // PersistPrepared writes the provisioning row for a prepared create before the

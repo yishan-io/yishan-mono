@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
@@ -179,5 +180,38 @@ func TestCloseFolder_StopsAgents(t *testing.T) {
 	}
 	if _, err := store.Get(t.Context(), folder.ID); !errors.Is(err, workspace.ErrNotFound) {
 		t.Fatalf("stored folder lookup error = %v, want workspace not found", err)
+	}
+}
+
+func TestClose_PublishesClosedSnapshotChange(t *testing.T) {
+	s, store := newFolderHandler(t)
+	created, err := store.CreateFolder(
+		context.Background(),
+		workspacestore.FolderInput{LocalPath: t.TempDir(), NodeID: "node-1"},
+	)
+	if err != nil {
+		t.Fatalf("create folder: %v", err)
+	}
+	subscriptionID, events := s.deps.Events.Subscribe()
+	defer s.deps.Events.Unsubscribe(subscriptionID)
+
+	if _, err := s.Close(context.Background(), workspace.CloseCommand{WorkspaceID: created.ID}); err != nil {
+		t.Fatalf("close folder: %v", err)
+	}
+
+	deadline := time.After(time.Second)
+	for {
+		select {
+		case event := <-events:
+			payload, _ := event.Payload.(map[string]any)
+			if event.Topic == "workspace.snapshot.changed" && payload["change"] == "closed" {
+				if payload["workspaceId"] != created.ID {
+					t.Fatalf("payload = %#v, want workspaceId %s", payload, created.ID)
+				}
+				return
+			}
+		case <-deadline:
+			t.Fatal("no closed snapshot change was published")
+		}
 	}
 }

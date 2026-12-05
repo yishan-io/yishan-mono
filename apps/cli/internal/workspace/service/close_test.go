@@ -152,10 +152,8 @@ func TestCloseLocalNode_RecordSequence(t *testing.T) {
 		t.Fatal("expected workspace removed from manager after close")
 	}
 
-	// Close publishes no frontend lifecycle events.
-	if extra := lifecycleTopicNames(collectFor(t, eventCh, 500*time.Millisecond)); len(extra) != 0 {
-		t.Fatalf("expected no lifecycle events on close, got %v", extra)
-	}
+	// Close tells the desktop once, so a close by an agent or the CLI leaves its lists too.
+	assertTopicSequence(t, collectFor(t, eventCh, 500*time.Millisecond), []string{"workspace.snapshot.changed"})
 }
 
 func waitForCleanup(t *testing.T, s *Service) {
