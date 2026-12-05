@@ -352,7 +352,7 @@ export const MEMORY_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.memory.summarizer.title",
       "settings.memory.summarizer.model.label",
       "settings.memory.entries.title",
-      "settings.memory.history.tab",
+      "settings.memory.history.open",
     ],
   },
 ];

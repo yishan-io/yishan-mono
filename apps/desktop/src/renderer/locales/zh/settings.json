@@ -454,7 +454,6 @@
         "scopes": {
           "user": "个人"
         },
-        "tab": "条目",
         "showSuperseded": "显示已作废",
         "new": "新建条目",
         "empty": "还没有条目。",
@@ -478,7 +477,8 @@
         "superseded": "已作废"
       },
       "history": {
-        "tab": "历史",
+        "title": "历史：{{scope}}",
+        "open": "改动历史",
         "empty": "还没有改动。",
         "undo": "撤销",
         "redo": "重做",
