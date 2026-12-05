@@ -20,6 +20,8 @@ import (
 const (
 	legacyTaskContextDirName = "task-context"
 	legacyGlobalTasksDirName = "local-tasks"
+	// legacyDocumentLockName is the lock file 0.27 left in a task context.
+	legacyDocumentLockName = ".local-task-document.lock"
 )
 
 // findLegacyTaskContexts lists the 0.27 task context directories of home,
@@ -105,6 +107,7 @@ func moveTaskContexts(home string, dirs []string, report *Report) error {
 		if err := os.Rename(dir, target); err != nil {
 			return fmt.Errorf("move the context of task %s: %w", taskID, err)
 		}
+		_ = os.Remove(filepath.Join(target, legacyDocumentLockName)) // the backup keeps it
 		removeIfEmpty(filepath.Dir(dir))
 		moved++
 	}

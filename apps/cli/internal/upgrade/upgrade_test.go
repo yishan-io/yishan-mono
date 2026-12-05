@@ -44,6 +44,7 @@ func writeLegacyHome(t *testing.T, home string, workspaces ...string) {
 	writeLegacyFile(t, filepath.Join(home, "contexts", "acme", "app", "MEMORY.md"), "# Project Memory\n")
 	writeLegacyFile(t, filepath.Join(home, "contexts", "acme", "app", "task-context", "t1", "plan.md"), "# Plan\n")
 	writeLegacyFile(t, filepath.Join(home, "contexts", "local-tasks", "t2", "notes.md"), "a note\n")
+	writeLegacyFile(t, filepath.Join(home, "contexts", "local-tasks", "t2", ".local-task-document.lock"), "")
 }
 
 func writeLegacyDatabase(t *testing.T, dir string, workspaces ...string) {
@@ -204,6 +205,7 @@ func TestRunUpgradesALegacyHomeAndRestorePutsItBack(t *testing.T) {
 	}
 	assertMissing(t, filepath.Join(home, "contexts", "acme", "app", "task-context"))
 	assertMissing(t, filepath.Join(home, "contexts", "local-tasks"))
+	assertMissing(t, filepath.Join(home, "data", "tasks", "2026-11", "t2", ".local-task-document.lock"))
 	if runUpgrade(t, home).Status != StatusUpToDate {
 		t.Fatal("a second run upgraded again")
 	}

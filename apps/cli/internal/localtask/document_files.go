@@ -6,10 +6,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
+	"sync"
 
 	"yishan/apps/cli/internal/apperror"
-	"yishan/apps/cli/internal/platform/lockfile"
 )
 
 // ContextDocument identifies one writable Task Context document.
@@ -34,8 +33,6 @@ var (
 )
 
 const (
-	contextLockFileName   = ".local-task-document.lock"
-	contextLockTimeout    = 10 * time.Second
 	contextDocumentMode   = 0o600
 	contextDirectoryMode  = 0o755
 	temporaryDocumentGlob = ".local-task-document-*"
@@ -84,8 +81,13 @@ func ReadDocument(directory string, document ContextDocument) (string, error) {
 	return content, err
 }
 
-// WriteDocument atomically replaces one approved Task Context document under a
-// cross-process lock, so concurrent CLI, MCP, and agent writers never interleave.
+// documentWrites serializes Task Context writes. Every writer, the CLI and
+// the agents included, writes through the daemon, and a Yishan home runs one
+// daemon, so a lock inside the process is enough.
+var documentWrites sync.Mutex
+
+// WriteDocument atomically replaces one approved Task Context document; writes
+// never interleave (documentWrites).
 func WriteDocument(directory string, document ContextDocument, content string) error {
 	path, err := ResolveDocumentPath(directory, document)
 	if err != nil {
@@ -97,7 +99,7 @@ func WriteDocument(directory string, document ContextDocument, content string) e
 }
 
 // AppendNote appends content to the notes document with a read-modify-write
-// inside the same cross-process lock used by WriteDocument.
+// under the same lock as WriteDocument.
 func AppendNote(directory string, content string) error {
 	path, err := ResolveDocumentPath(directory, DocumentNotes)
 	if err != nil {
@@ -122,17 +124,14 @@ func withContextLock(directory string, operation func() error) error {
 	if err := EnsureContextDirectory(directory); err != nil {
 		return err
 	}
-	lock, err := lockfile.Acquire(filepath.Join(directory, contextLockFileName), contextLockTimeout)
-	if err != nil {
-		return fmt.Errorf("lock task context directory: %w", err)
-	}
-	defer lock.Release()
+	documentWrites.Lock()
+	defer documentWrites.Unlock()
 	return operation()
 }
 
 // EnsureContextDirectory rejects a task context directory whose own path or
-// "task-context" parent is a symbolic link. The canonical context root is
-// already resolved by EvalSymlinks, so a link at or below it is never trusted.
+// month parent is a symbolic link: a link there could point a write outside
+// the data directory.
 func EnsureContextDirectory(directory string) error {
 	current := directory
 	for range 2 {
