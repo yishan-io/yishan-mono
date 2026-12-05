@@ -127,7 +127,12 @@ func drive(run *activeRun, child *session.Session) (outcome, *Usage) {
 	before := child.Stats()
 	_, err := child.Prompt(ctx, run.req.Prompt, session.PromptOptions{})
 	if err == nil {
-		err = child.WaitForIdle(ctx)
+		// Not WaitForIdle: a turn just accepted may not be running yet.
+		select {
+		case <-watch.settled:
+		case <-ctx.Done():
+			err = ctx.Err()
+		}
 	}
 	watch.stop()
 	usage := usageBetween(before, child.Stats())
@@ -149,17 +154,19 @@ func (run *activeRun) limited() (context.Context, context.CancelFunc) {
 	return context.WithTimeoutCause(run.ctx, run.role.Timeout, stopCause{cause: CauseTimeout, limit: limit})
 }
 
-// replyWatch records the child's last assistant message and stops the run
-// once it used up the role's turns.
+// replyWatch records the child's last assistant message, stops the run once
+// it used up the role's turns, and closes settled when the child's run ends.
 type replyWatch struct {
 	mu          sync.Mutex
 	final       *conversation.Message
 	turns       int
+	settled     chan struct{}
+	settleOnce  sync.Once
 	unsubscribe func()
 }
 
 func watchReplies(run *activeRun, child *session.Session) *replyWatch {
-	watch := &replyWatch{}
+	watch := &replyWatch{settled: make(chan struct{})}
 	maxTurns := run.role.MaxTurns
 	watch.unsubscribe = child.Subscribe(func(event conversation.Event) {
 		watch.mu.Lock()
@@ -170,6 +177,8 @@ func watchReplies(run *activeRun, child *session.Session) *replyWatch {
 				message := event.Message
 				watch.final = &message
 			}
+		case conversation.EventAgentSettled:
+			watch.settleOnce.Do(func() { close(watch.settled) })
 		case conversation.EventTurnEnd:
 			watch.turns++
 			if maxTurns > 0 && watch.turns >= maxTurns {

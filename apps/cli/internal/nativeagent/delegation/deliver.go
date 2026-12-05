@@ -1,0 +1,53 @@
+package delegation
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/rs/zerolog/log"
+
+	"yishan/apps/cli/internal/nativeagent/session"
+)
+
+// ResultMessageType is the custom message that brings a background run's
+// result back to its parent.
+const ResultMessageType = "subagent_result"
+
+// deliver waits for a background run and brings its result to the parent:
+// it wakes the parent for it, except for a cancelled run, which only joins
+// the parent's context. A parent that closed gets nothing; its runs were
+// stopped with it.
+func deliver(parent *session.Session, handle *Handle) {
+	result := handle.Wait(context.Background())
+	start := handle.run.start
+	message := session.Message{
+		Type:    ResultMessageType,
+		Content: resultMessage(start, result),
+		Details: toolDetails{
+			RunID: start.RunID, ChildSessionID: start.ChildSessionID, Role: start.Role, Background: true,
+			Status: result.Status, Cause: result.Cause, Usage: result.Usage,
+		},
+	}
+	err := parent.Deliver(message, result.Status != StatusCancelled)
+	if err != nil && !errors.Is(err, session.ErrSessionClosed) {
+		log.Warn().Err(err).Str("runId", start.RunID).Msg("ys delegation: could not deliver a run's result")
+	}
+}
+
+// resultMessage is the result as the parent's model reads it.
+func resultMessage(start Start, result Result) string {
+	return fmt.Sprintf("<subagent_result role=\"%s\" run=\"%s\" status=\"%s\">\n%s\n</subagent_result>",
+		escapeAttribute(start.Role), escapeAttribute(start.RunID), result.Status,
+		escapeText(resultText(start.Role, result)))
+}
+
+var (
+	textEscaper      = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
+	attributeEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&apos;")
+)
+
+func escapeText(text string) string { return textEscaper.Replace(text) }
+
+func escapeAttribute(text string) string { return attributeEscaper.Replace(text) }

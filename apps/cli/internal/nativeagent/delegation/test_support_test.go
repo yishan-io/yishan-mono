@@ -6,11 +6,15 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/MichaelKinsy/PiG/ai"
+	"github.com/MichaelKinsy/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/nativeagent"
 	"yishan/apps/cli/internal/nativeagent/role"
@@ -69,6 +73,8 @@ type agentFixture struct {
 	agent  *nativeagent.Agent
 	root   string
 	fauxes int
+	// tools gives sessions opened after it is set the Agent tool.
+	tools atomic.Pointer[Runner]
 }
 
 func newAgentFixture(t *testing.T) *agentFixture {
@@ -77,13 +83,21 @@ func newAgentFixture(t *testing.T) *agentFixture {
 	t.Setenv("PIG_HOME", filepath.Join(root, "pighome"))
 	agentDir := filepath.Join(root, "agent")
 	mustNoErr(t, os.MkdirAll(agentDir, 0o755))
+	f := &agentFixture{root: root}
 	agent, err := nativeagent.New(t.Context(), nativeagent.Options{
 		AgentDir: agentDir, SessionsRoot: filepath.Join(root, "sessions"),
 		UserHome: filepath.Join(root, "home"), StopGrace: 300 * time.Millisecond,
+		SessionExtensions: func(s *session.Session) []extension.InlineExtension {
+			if runner := f.tools.Load(); runner != nil {
+				return runner.Extensions(s)
+			}
+			return nil
+		},
 	})
 	mustNoErr(t, err)
 	t.Cleanup(agent.Close)
-	return &agentFixture{agent: agent, root: root}
+	f.agent = agent
+	return f
 }
 
 // fauxModel registers a scripted provider of its own; the parent never
@@ -114,6 +128,7 @@ func (f *agentFixture) runner(t *testing.T, roles roleSet, scheduler *Scheduler)
 	changes := &changeLog{}
 	runner := NewRunner(Deps{Sessions: f.agent, Roles: roles, Scheduler: scheduler, OnChange: changes.add})
 	t.Cleanup(runner.Shutdown)
+	f.tools.Store(runner)
 	return runner, changes
 }
 
@@ -131,6 +146,15 @@ func (s roleSet) Get(name string) (role.Role, error) {
 		return role.Role{}, role.ErrNotFound
 	}
 	return found, nil
+}
+
+func (s roleSet) List() (role.Listing, error) {
+	var listing role.Listing
+	for _, found := range s {
+		listing.Roles = append(listing.Roles, found)
+	}
+	slices.SortFunc(listing.Roles, func(a, b role.Role) int { return strings.Compare(a.Name, b.Name) })
+	return listing, nil
 }
 
 func testRole(name string, access role.Access) role.Role {

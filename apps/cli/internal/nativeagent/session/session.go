@@ -46,6 +46,10 @@ type Deps struct {
 	Extensions []extension.InlineExtension
 	// ScopedExtensions builds native extensions for one session from its scope.
 	ScopedExtensions func(scope.Scope) []extension.InlineExtension
+	// SelfExtensions builds native extensions that act on the session itself,
+	// such as delegating from it. It is called while the session is built: an
+	// extension may keep the session but must not use it before a tool runs.
+	SelfExtensions func(*Session) []extension.InlineExtension
 	// StopGrace is how long Stop waits for a run to settle; zero is
 	// DefaultStopGrace.
 	StopGrace time.Duration
@@ -99,6 +103,7 @@ type Session struct {
 	id       string
 	deps     Deps
 	child    *Child
+	scope    scope.Scope
 	inner    *coding.Session
 	services *coding.AgentSessionServices
 
@@ -161,7 +166,8 @@ func validateChild(child *Child) error {
 
 func build(ctx context.Context, deps Deps, opts OpenOptions) (session *Session, err error) {
 	defer recoverInto(&err, "open")
-	services, err := createServices(deps, opts, sessionExtensions(deps, opts))
+	self := &Session{id: opts.SessionID, deps: deps, child: opts.Child, scope: sessionScope(opts)}
+	services, err := createServices(deps, opts, sessionExtensions(deps, opts, self))
 	if err != nil {
 		return nil, err
 	}
@@ -181,34 +187,35 @@ func build(ctx context.Context, deps Deps, opts OpenOptions) (session *Session, 
 		_ = inner.Close() // the bind error is the one worth reporting
 		return nil, fmt.Errorf("bind extensions: %w", err)
 	}
-	runCtx, cancelRun := context.WithCancel(context.Background())
-	return &Session{
-		id:        opts.SessionID,
-		deps:      deps,
-		child:     opts.Child,
-		inner:     inner,
-		services:  services,
-		runCtx:    runCtx,
-		cancelRun: cancelRun,
-	}, nil
+	self.inner, self.services = inner, services
+	self.runCtx, self.cancelRun = context.WithCancel(context.Background())
+	return self, nil
 }
 
 // sessionExtensions returns the native extensions bound to one session:
 // ask_user when the session has a UI, the agent's own, those built for the
-// session's scope, and last the system prompt, which renders the sections the
-// others add before each run.
-func sessionExtensions(deps Deps, opts OpenOptions) []extension.InlineExtension {
+// session's scope and for the session itself, and last the system prompt,
+// which renders the sections the others add before each run.
+func sessionExtensions(deps Deps, opts OpenOptions, self *Session) []extension.InlineExtension {
 	var extensions []extension.InlineExtension
 	if opts.UI != nil {
 		extensions = append(extensions, ask.Extension(opts.UI))
 	}
 	extensions = append(extensions, deps.Extensions...)
 	if deps.ScopedExtensions != nil {
-		sc := opts.Scope
-		sc.CWD = opts.CWD
-		extensions = append(extensions, deps.ScopedExtensions(sc)...)
+		extensions = append(extensions, deps.ScopedExtensions(sessionScope(opts))...)
+	}
+	if deps.SelfExtensions != nil {
+		extensions = append(extensions, deps.SelfExtensions(self)...)
 	}
 	return append(extensions, prompt.Extension(promptRole(opts.Child)))
+}
+
+// sessionScope is where the session works: its scope, in its cwd.
+func sessionScope(opts OpenOptions) scope.Scope {
+	sc := opts.Scope
+	sc.CWD = opts.CWD
+	return sc
 }
 
 // promptRole is the role the system prompt renders; nil for a main session.
@@ -328,6 +335,9 @@ func (s *Session) Child() *Child {
 	child := *s.child
 	return &child
 }
+
+// Scope is where the session works.
+func (s *Session) Scope() scope.Scope { return s.scope }
 
 // ID returns the caller-owned session id.
 func (s *Session) ID() string { return s.id }

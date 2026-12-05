@@ -29,9 +29,11 @@ type Opener interface {
 	Open(ctx context.Context, opts session.OpenOptions) (*session.Session, error)
 }
 
-// Roles finds the usable role of a name.
+// Roles are the roles runs take: Get finds the usable role of a name, List
+// all of them for the Agent tool's description.
 type Roles interface {
 	Get(name string) (role.Role, error)
+	List() (role.Listing, error)
 }
 
 // RunChange is a run going into the queue, starting work or finishing; Result
