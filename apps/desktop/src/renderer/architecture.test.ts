@@ -35,7 +35,6 @@ const MAX_FEATURE_PROPS = 8;
 const LASTING_NOTICES = new Set([
   "app/features/notices/Toaster.tsx",
   "app/features/notices/UpdateNotice.tsx",
-  "app/features/notices/SessionExpiredNotice.tsx",
   "app/features/shell/AppFrame.tsx",
 ]);
 

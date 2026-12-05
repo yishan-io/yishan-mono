@@ -21,7 +21,6 @@ type taskStartInput struct {
 func addTaskScopeFlags(command *cobra.Command) {
 	command.Flags().String("project-id", "", "project ID (defaults to YISHAN_PROJECT_ID)")
 	command.Flags().Bool("global", false, "use the global scope instead of a project")
-	addOrgIDFlag(command)
 }
 
 func buildTaskStartInput(command *cobra.Command, scope taskScope) (taskStartInput, error) {
@@ -50,12 +49,11 @@ func buildTaskStartInput(command *cobra.Command, scope taskScope) (taskStartInpu
 	}
 	return taskStartInput{
 		create: localtask.CreateParams{
-			ProjectID:      scope.projectID,
-			OrganizationID: scope.organizationID,
-			Title:          title,
-			Description:    description,
-			Priority:       priority,
-			Tags:           nonEmptyValues(tags),
+			ProjectID:   scope.projectID,
+			Title:       title,
+			Description: description,
+			Priority:    priority,
+			Tags:        nonEmptyValues(tags),
 		},
 		workspaceID: workspaceID,
 	}, nil

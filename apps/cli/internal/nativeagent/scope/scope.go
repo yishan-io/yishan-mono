@@ -2,14 +2,13 @@
 // the user's workspaces and tasks read it instead of environment variables.
 package scope
 
-// Scope is a session's workspace and the project and organization it belongs
-// to. Any field may be empty: a folder workspace has no project.
+// Scope is a session's workspace and the project it belongs to. Any field may
+// be empty: a folder workspace has no project.
 type Scope struct {
 	// CWD is the session's working directory.
-	CWD            string
-	WorkspaceID    string
-	ProjectID      string
-	OrganizationID string
+	CWD         string
+	WorkspaceID string
+	ProjectID   string
 	// RemoteHost marks a session a cloud agent runs for a task: it sees no
 	// user-scope memory.
 	RemoteHost bool

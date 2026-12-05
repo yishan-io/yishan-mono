@@ -33,10 +33,7 @@ describe("refreshWorkspaceLists", () => {
 
   it("loads backend snapshot and hydrates store", async () => {
     followWorkspaceListChanges();
-    sessionStore.setState({
-      organizations: [{ id: "org-1", name: "Org 1" }],
-      selectedOrganizationId: "org-1",
-    });
+    sessionStore.setState({ daemonId: "daemon-1" });
     rpcMocks.listProjects.mockResolvedValueOnce([
       {
         id: "project-1",
@@ -47,14 +44,13 @@ describe("refreshWorkspaceLists", () => {
         repoKey: "project-1",
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
-        createdByUserId: "user-1",
         workspaces: [],
       },
     ]);
 
     await loadWorkspaceSnapshot();
 
-    expect(rpcMocks.listProjects).toHaveBeenCalledWith({ organizationId: "org-1" });
+    expect(rpcMocks.listProjects).toHaveBeenCalledTimes(1);
     // Projects reconcile into the project store; workspaces (view models) into
     // the workspace store (D8: workspace store no longer holds projects).
     expect(getProjects()).toEqual([expect.objectContaining({ id: "project-1", name: "Project 1" })]);
@@ -64,10 +60,7 @@ describe("refreshWorkspaceLists", () => {
   it("keeps the lists cached however long no refresh follows", async () => {
     vi.useFakeTimers();
     try {
-      sessionStore.setState({
-        organizations: [{ id: "org-1", name: "Org 1" }],
-        selectedOrganizationId: "org-1",
-      });
+      sessionStore.setState({ daemonId: "daemon-1" });
       rpcMocks.listProjects.mockResolvedValueOnce([]);
       await loadWorkspaceSnapshot();
       expect(isWorkspaceListLoaded()).toBe(true);
@@ -82,10 +75,7 @@ describe("refreshWorkspaceLists", () => {
   });
 
   it("leaves a project the daemon reports hidden out of the navigator while hydrating its workspaces", async () => {
-    sessionStore.setState({
-      organizations: [{ id: "org-1", name: "Org 1" }],
-      selectedOrganizationId: "org-1",
-    });
+    sessionStore.setState({ daemonId: "daemon-1" });
     rpcMocks.listProjects
       .mockResolvedValueOnce([
         {
@@ -97,7 +87,6 @@ describe("refreshWorkspaceLists", () => {
           repoKey: "project-1",
           createdAt: "2026-01-01T00:00:00.000Z",
           updatedAt: "2026-01-01T00:00:00.000Z",
-          createdByUserId: "user-1",
           workspaces: [],
         },
         {
@@ -109,7 +98,6 @@ describe("refreshWorkspaceLists", () => {
           repoKey: "project-2",
           createdAt: "2026-01-01T00:00:00.000Z",
           updatedAt: "2026-01-01T00:00:00.000Z",
-          createdByUserId: "user-1",
           workspaces: [],
         },
       ])
@@ -123,7 +111,6 @@ describe("refreshWorkspaceLists", () => {
           repoKey: "project-1",
           createdAt: "2026-01-01T00:00:00.000Z",
           updatedAt: "2026-01-01T00:00:00.000Z",
-          createdByUserId: "user-1",
           workspaces: [],
         },
         {
@@ -136,11 +123,9 @@ describe("refreshWorkspaceLists", () => {
           hidden: true,
           createdAt: "2026-01-01T00:00:00.000Z",
           updatedAt: "2026-01-01T00:00:00.000Z",
-          createdByUserId: "user-1",
           workspaces: [
             {
               id: "workspace-new",
-              organizationId: "org-1",
               projectId: "project-2",
               userId: "user-1",
               nodeId: "node-1",
@@ -166,37 +151,9 @@ describe("refreshWorkspaceLists", () => {
     );
   });
 
-  it("merges daemon local folders after the org snapshot load()", async () => {
-    sessionStore.setState({
-      organizations: [{ id: "org-1", name: "Org 1" }],
-      selectedOrganizationId: "org-1",
-    });
+  it("merges daemon local folders after the snapshot load()", async () => {
+    sessionStore.setState({ daemonId: "daemon-1" });
     rpcMocks.listProjects.mockResolvedValueOnce([]);
-    rpcMocks.workspaceListLocalFolders.mockResolvedValueOnce([
-      { id: "folder-1", kind: "folder", localPath: "/tmp/folder-1", name: "Folder 1" },
-    ]);
-
-    await loadWorkspaceSnapshot();
-
-    expect(rpcMocks.workspaceAdoptLocalFolders).toHaveBeenCalledWith({ organizationId: "org-1" });
-    expect(rpcMocks.workspaceListLocalFolders).toHaveBeenCalledTimes(1);
-    expect(rpcMocks.workspaceListLocalFolders).toHaveBeenCalledWith({ organizationId: "org-1" });
-    expect(getWorkspaces()).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          id: "folder-1",
-          kind: "folder",
-          localPath: "/tmp/folder-1",
-        }),
-      ]),
-    );
-  });
-
-  it("merges daemon local folders even when no org is selected", async () => {
-    sessionStore.setState({
-      organizations: [],
-      selectedOrganizationId: "",
-    });
     rpcMocks.workspaceListLocalFolders.mockResolvedValueOnce([
       { id: "folder-1", kind: "folder", localPath: "/tmp/folder-1", name: "Folder 1" },
     ]);
@@ -216,10 +173,7 @@ describe("refreshWorkspaceLists", () => {
   });
 
   it("restores the previously selected folder after a snapshot reload", async () => {
-    sessionStore.setState({
-      organizations: [{ id: "org-1", name: "Org 1" }],
-      selectedOrganizationId: "org-1",
-    });
+    sessionStore.setState({ daemonId: "daemon-1" });
     rpcMocks.listProjects.mockResolvedValueOnce([]);
     rpcMocks.workspaceListLocalFolders.mockResolvedValueOnce([
       { id: "folder-1", kind: "folder", localPath: "/tmp/folder-1", name: "Folder 1" },
@@ -251,8 +205,6 @@ describe("refreshWorkspaceLists", () => {
 
   it("loads visible hydrated workspaces without reopening them in daemon", async () => {
     sessionStore.setState({
-      organizations: [{ id: "org-1", name: "Org 1" }],
-      selectedOrganizationId: "org-1",
       daemonId: "node-1",
     });
     seedProjects(getProjects(), { visibleProjectIds: ["project-1"] });
@@ -266,11 +218,9 @@ describe("refreshWorkspaceLists", () => {
         repoKey: "project-1",
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
-        createdByUserId: "user-1",
         workspaces: [
           {
             id: "workspace-1",
-            organizationId: "org-1",
             projectId: "project-1",
             userId: "user-1",
             nodeId: "node-1",
@@ -293,8 +243,6 @@ describe("refreshWorkspaceLists", () => {
 
   it("does not open visible hydrated workspaces from another node", async () => {
     sessionStore.setState({
-      organizations: [{ id: "org-1", name: "Org 1" }],
-      selectedOrganizationId: "org-1",
       daemonId: "node-1",
     });
     seedProjects(getProjects(), { visibleProjectIds: ["project-1"] });
@@ -308,11 +256,9 @@ describe("refreshWorkspaceLists", () => {
         repoKey: "project-1",
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
-        createdByUserId: "user-1",
         workspaces: [
           {
             id: "workspace-remote",
-            organizationId: "org-1",
             projectId: "project-1",
             userId: "user-1",
             nodeId: "node-2",
@@ -334,10 +280,7 @@ describe("refreshWorkspaceLists", () => {
   });
 
   it("ignores stale overlapping snapshot responses that would remove a visible workspace", async () => {
-    sessionStore.setState({
-      organizations: [{ id: "org-1", name: "Org 1" }],
-      selectedOrganizationId: "org-1",
-    });
+    sessionStore.setState({ daemonId: "daemon-1" });
 
     const olderSnapshot =
       createDeferredPromise<
@@ -350,7 +293,6 @@ describe("refreshWorkspaceLists", () => {
           repoKey: string;
           createdAt: string;
           updatedAt: string;
-          createdByUserId: string;
           workspaces: Array<Record<string, unknown>>;
         }>
       >();
@@ -365,7 +307,6 @@ describe("refreshWorkspaceLists", () => {
           repoKey: string;
           createdAt: string;
           updatedAt: string;
-          createdByUserId: string;
           workspaces: Array<Record<string, unknown>>;
         }>
       >();
@@ -391,7 +332,6 @@ describe("refreshWorkspaceLists", () => {
         setupScript: "",
         postScript: "",
         contextEnabled: true,
-        createdByUserId: "user-1",
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
         defaultBranch: "main",
@@ -401,7 +341,6 @@ describe("refreshWorkspaceLists", () => {
     seedWorkspaces([
       {
         id: "workspace-1",
-        organizationId: "org-1",
         projectId: "project-1",
         name: "feature-a",
         sourceBranch: "main",
@@ -424,11 +363,9 @@ describe("refreshWorkspaceLists", () => {
         repoKey: "project-1",
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
-        createdByUserId: "user-1",
         workspaces: [
           {
             id: "workspace-1",
-            organizationId: "org-1",
             projectId: "project-1",
             userId: "user-1",
             nodeId: "node-1",
@@ -462,7 +399,6 @@ describe("refreshWorkspaceLists", () => {
         repoKey: "project-1",
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
-        createdByUserId: "user-1",
         workspaces: [],
       },
     ]);

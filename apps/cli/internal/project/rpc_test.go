@@ -38,7 +38,7 @@ func TestProjectResultsEncodeEmptyListsNotNull(t *testing.T) {
 	svc, database := newLocalTestService(t)
 	router := rpc.NewRouter()
 	svc.Register(router)
-	project := project.Project{ID: "p1", OrganizationID: "org-1", Name: "Local", SourceType: "unknown"}
+	project := project.Project{ID: "p1", Name: "Local", SourceType: "unknown"}
 	if err := projectstore.NewProjects(database).Create(context.Background(), project, nil); err != nil {
 		t.Fatalf("create: %v", err)
 	}
@@ -53,14 +53,11 @@ func TestProjectResultsEncodeEmptyListsNotNull(t *testing.T) {
 		}
 		return string(encoded.(json.RawMessage))
 	}
-	if got := call(rpc.MethodProjectList, `{"organizationId":"org-2"}`); got != `[]` {
-		t.Fatalf("list for an empty organization = %s, want []", got)
-	}
 	var projects []struct {
 		Workspaces *[]json.RawMessage `json:"workspaces"`
 	}
 	if err := json.Unmarshal(
-		[]byte(call(rpc.MethodProjectListWithWkspaces, `{"organizationId":"org-1"}`)),
+		[]byte(call(rpc.MethodProjectListWithWkspaces, `{}`)),
 		&projects,
 	); err != nil {
 		t.Fatal(err)
@@ -68,7 +65,7 @@ func TestProjectResultsEncodeEmptyListsNotNull(t *testing.T) {
 	if len(projects) != 1 || projects[0].Workspaces == nil || len(*projects[0].Workspaces) != 0 {
 		t.Fatalf("workspaces must be an empty list, got %#v", projects)
 	}
-	if got := call(rpc.MethodProjectReorder, `{"organizationId":"org-1","projectIds":["p1"]}`); got != `{"ok":true}` {
+	if got := call(rpc.MethodProjectReorder, `{"projectIds":["p1"]}`); got != `{"ok":true}` {
 		t.Fatalf("reorder = %s", got)
 	}
 }

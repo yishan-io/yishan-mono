@@ -241,6 +241,15 @@ export type CompactionResult = {
   tokensBefore: number;
 };
 
+export type ConnectionStatus = {
+  enabled: boolean;
+  url: string;
+  connected: boolean;
+  connectedAt?: string;
+  lastError?: string;
+  lastErrorAt?: string;
+};
+
 export type ContextDetails = {
   directory: string;
   files: ContextFile[];
@@ -254,7 +263,6 @@ export type ContextFile = {
 export type CreateCommand = {
   id?: string;
   localTaskId?: string;
-  organizationId?: string;
   projectId: string;
   workspaceName?: string;
   branch: string;
@@ -582,7 +590,6 @@ export type InstalledResult = {
 
 export type Job = {
   id: string;
-  organizationId: string;
   projectId: string;
   nodeId: string;
   name: string;
@@ -599,7 +606,6 @@ export type Job = {
   lastRunStatus: string | null;
   lastErrorCode: string | null;
   lastErrorMessage: string | null;
-  createdByUserId: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -636,7 +642,6 @@ export type LocalTaskCreateParams = {
   projectId?: string;
   projectKind?: string;
   projectName?: string;
-  organizationId?: string;
   title: string;
   description?: string;
   priority?: string;
@@ -798,7 +803,6 @@ export type MemoryConfigResult = {
 
 export type MemoryDeleteParams = {
   scope: string;
-  orgId?: string;
   projectId?: string;
   actor?: string;
   batchId?: string;
@@ -807,7 +811,6 @@ export type MemoryDeleteParams = {
 
 export type MemoryEntryParams = {
   scope: string;
-  orgId?: string;
   projectId?: string;
   slug: string;
 };
@@ -829,12 +832,10 @@ export type MemoryExtractClaudeParams = {
   sessionId: string;
   transcriptPath: string;
   projectId?: string;
-  orgId?: string;
 };
 
 export type MemoryHistoryParams = {
   scope: string;
-  orgId?: string;
   projectId?: string;
   beforeId?: number;
   limit?: number;
@@ -842,7 +843,6 @@ export type MemoryHistoryParams = {
 
 export type MemoryListParams = {
   scope: string;
-  orgId?: string;
   projectId?: string;
   includeSuperseded?: boolean;
 };
@@ -856,7 +856,6 @@ export type MemoryReconcileResult = {
 
 export type MemoryRenderParams = {
   projectId?: string;
-  orgId?: string;
   remoteHost?: boolean;
   budget?: number;
 };
@@ -867,7 +866,6 @@ export type MemoryRenderResult = {
 
 export type MemorySaveParams = {
   scope: string;
-  orgId?: string;
   projectId?: string;
   actor?: string;
   batchId?: string;
@@ -882,7 +880,6 @@ export type MemorySaveParams = {
 export type MemorySearchParams = {
   query: string;
   projectId?: string;
-  orgId?: string;
   remoteHost?: boolean;
   includeSuperseded?: boolean;
   limit?: number;
@@ -898,7 +895,6 @@ export type MemorySearchResult = {
   title?: string;
   status?: string;
   projectId?: string;
-  orgId?: string;
   taskId?: string;
   taskTitle?: string;
   documentType?: string;
@@ -906,7 +902,6 @@ export type MemorySearchResult = {
 
 export type MemorySupersedeParams = {
   scope: string;
-  orgId?: string;
   projectId?: string;
   actor?: string;
   batchId?: string;
@@ -982,13 +977,11 @@ export type OverviewPrimaryWorkspaceItem = {
 export type OverviewQueryParams = {
   range: string;
   projectId?: string;
-  organizationId?: string;
 };
 
 export type OverviewTokenUsageParams = {
   range: string;
   projectId?: string;
-  organizationId?: string;
   granularity?: string;
 };
 
@@ -1178,8 +1171,6 @@ export type Project = {
   commands: ProjectCommand[];
   contextEnabled: boolean;
   hidden: boolean;
-  organizationId: string;
-  createdByUserId?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -1195,7 +1186,6 @@ export type ProjectCommandParam = {
 };
 
 export type ProjectCreateParams = {
-  organizationId: string;
   name: string;
   taskPrefix: string;
   repoUrl?: string;
@@ -1217,27 +1207,16 @@ export type ProjectDisplay = {
   color: string;
 };
 
-export type ProjectListParams = {
-  organizationId: string;
-};
-
-export type ProjectListWithWorkspacesParams = {
-  organizationId: string;
-};
-
 export type ProjectPromoteGitParams = {
-  organizationId: string;
   projectId: string;
   remoteUrl: string;
 };
 
 export type ProjectRefParams = {
-  organizationId: string;
   projectId: string;
 };
 
 export type ProjectReorderParams = {
-  organizationId: string;
   projectIds: string[];
 };
 
@@ -1246,7 +1225,6 @@ export type ProjectReorderWorkspacesParams = {
 };
 
 export type ProjectUpdateParams = {
-  organizationId: string;
   projectId: string;
   localPath?: string;
   name?: string;
@@ -1274,8 +1252,6 @@ export type ProjectWithWorkspaces = {
   commands: ProjectCommand[];
   contextEnabled: boolean;
   hidden: boolean;
-  organizationId: string;
-  createdByUserId?: string;
   createdAt: string;
   updatedAt: string;
   workspaces: WorkspaceRecord[];
@@ -1294,7 +1270,6 @@ export type PromptQueue = {
 export type PullRequestHistory = {
   id: string;
   workspaceId: string;
-  organizationId: string;
   prId: string;
   title: string | null;
   url: string | null;
@@ -1332,7 +1307,6 @@ export type RestoredResult = {
 export type Run = {
   id: string;
   jobId: string;
-  organizationId: string;
   projectId: string;
   nodeId: string;
   scheduledFor: string;
@@ -1352,7 +1326,6 @@ export type RunNowResult = {
 };
 
 export type ScheduledJobCreateParams = {
-  organizationId: string;
   projectId: string;
   nodeId?: string;
   name: string;
@@ -1365,23 +1338,19 @@ export type ScheduledJobCreateParams = {
 };
 
 export type ScheduledJobListParams = {
-  organizationId: string;
   projectId?: string;
 };
 
 export type ScheduledJobListRunsParams = {
-  organizationId: string;
   jobId: string;
   limit?: number;
 };
 
 export type ScheduledJobRefParams = {
-  organizationId: string;
   jobId: string;
 };
 
 export type ScheduledJobUpdateParams = {
-  organizationId: string;
   jobId: string;
   nodeId?: string;
   name?: string;
@@ -1518,7 +1487,6 @@ export type StartLoginResult = {
 export type StartRequest = {
   workspaceId: string;
   projectId?: string;
-  orgId?: string;
   command: string;
   args?: string[];
   env?: string[];
@@ -1691,21 +1659,12 @@ export type Usage = {
 export type Workspace = {
   id: string;
   path: string;
-  orgId?: string;
   projectId?: string;
   kind: string;
   state: string;
   health?: string;
   setupHookResult?: HookResult;
   pullRequest?: WorkspacePullRequest;
-};
-
-export type WorkspaceAdoptLocalFoldersParams = {
-  organizationId: string;
-};
-
-export type WorkspaceAdoptLocalFoldersResult = {
-  adoptedIds: string[];
 };
 
 export type WorkspaceCloseResult = {
@@ -1754,10 +1713,6 @@ export type WorkspaceLink = {
   unlinkedAt: string | null;
 };
 
-export type WorkspaceListLocalFoldersParams = {
-  organizationId?: string;
-};
-
 export type WorkspaceListPullRequestsParams = {
   workspaceId: string;
 };
@@ -1780,7 +1735,6 @@ export type WorkspacePullRequest = {
 
 export type WorkspaceRecord = {
   id: string;
-  organizationId: string;
   projectId: string;
   nodeId: string;
   kind: string;
@@ -1835,6 +1789,7 @@ export type DaemonMethods = {
   "app.getAccessToken": { params: undefined; result: AccessTokenResult };
   "app.logout": { params: undefined; result: OKResult };
   "app.persistAuthTokens": { params: TokenUpdate; result: OKResult };
+  "app.relayStatus": { params: undefined; result: ConnectionStatus };
   "app.reloadAuthConfig": { params: undefined; result: OKResult };
   "app.startLogin": { params: StartLoginParams; result: StartLoginResult };
   "cliTools.install": { params: SystemCLIToolInstallParams; result: CLIToolMutationResult };
@@ -1938,8 +1893,8 @@ export type DaemonMethods = {
   "project.create": { params: ProjectCreateParams; result: ProjectCreateResult };
   "project.delete": { params: ProjectRefParams; result: OKResult };
   "project.ensureTaskPrefix": { params: ProjectRefParams; result: Project };
-  "project.list": { params: ProjectListParams; result: Project[] };
-  "project.listWithWorkspaces": { params: ProjectListWithWorkspacesParams; result: ProjectWithWorkspaces[] };
+  "project.list": { params: undefined; result: Project[] };
+  "project.listWithWorkspaces": { params: undefined; result: ProjectWithWorkspaces[] };
   "project.promoteGit": { params: ProjectPromoteGitParams; result: Project };
   "project.reorder": { params: ProjectReorderParams; result: OKResult };
   "project.reorderWorkspaces": { params: ProjectReorderWorkspacesParams; result: OKResult };
@@ -1967,11 +1922,10 @@ export type DaemonMethods = {
   "terminal.stop": { params: StopRequest; result: StopResponse };
   "terminal.subscribe": { params: SubscribeRequest; result: SubscribeResponse };
   "terminal.unsubscribe": { params: UnsubscribeRequest; result: UnsubscribeResponse };
-  "workspace.adoptLocalFolders": { params: WorkspaceAdoptLocalFoldersParams; result: WorkspaceAdoptLocalFoldersResult };
   "workspace.close": { params: CloseCommand; result: WorkspaceCloseResult };
   "workspace.create": { params: CreateCommand; result: WorkspaceCreateResult };
   "workspace.health": { params: WorkspaceHealthParams; result: WorkspaceHealthResult };
-  "workspace.listLocalFolders": { params: WorkspaceListLocalFoldersParams; result: WorkspaceRecord[] };
+  "workspace.listLocalFolders": { params: undefined; result: WorkspaceRecord[] };
   "workspace.listPullRequests": { params: WorkspaceListPullRequestsParams; result: ListPullRequestsResult };
   "workspace.refreshPullRequest": { params: RefreshPullRequestRequest; result: Workspace };
   "workspace.rename": { params: WorkspaceRenameParams; result: WorkspaceRenameResult };

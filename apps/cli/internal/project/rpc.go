@@ -6,8 +6,8 @@ import "yishan/apps/cli/internal/rpc"
 // (storage guard, ownership check, input trimming, error mapping), so each
 // stays a Service method.
 func (s *Service) Register(router *rpc.Router) {
-	rpc.Register(router, rpc.MethodProjectList, s.List)
-	rpc.Register(router, rpc.MethodProjectListWithWkspaces, s.ListWithWorkspaces)
+	rpc.RegisterNoParams(router, rpc.MethodProjectList, s.List)
+	rpc.RegisterNoParams(router, rpc.MethodProjectListWithWkspaces, s.ListWithWorkspaces)
 	rpc.Register(router, rpc.MethodProjectCreate, s.Create)
 	rpc.Register(router, rpc.MethodProjectUpdate, s.Update)
 	rpc.Register(router, rpc.MethodProjectDelete, s.Delete)

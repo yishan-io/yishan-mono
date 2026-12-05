@@ -30,6 +30,8 @@ const (
 type TokenSource interface {
 	APIConfigured() bool
 	EnsureFreshAccessToken() (accessToken, expiresAt string, err error)
+	// AuthChanged is closed at the next sign-in or sign-out.
+	AuthChanged() <-chan struct{}
 }
 
 // ClientConfig wires the relay client. Server handles incoming JSON-RPC and
@@ -108,6 +110,8 @@ func (c *Client) Run(ctx context.Context) {
 		default:
 		}
 
+		// Taken before the credentials are read, so a sign-in after the read ends the wait below.
+		changed := c.authChanged()
 		if c.staticToken == "" && (c.runtime == nil || !c.runtime.APIConfigured()) {
 			// Running without login is a normal state (e.g. a remote daemon):
 			// say so once instead of warning on every retry.
@@ -116,12 +120,9 @@ func (c *Client) Run(ctx context.Context) {
 				loggedWaitingForLogin = true
 			}
 			c.status.setDisconnected("waiting for API credentials")
-			select {
-			case <-ctx.Done():
+			if !pause(ctx, &delay, changed) {
 				return
-			case <-time.After(delay):
 			}
-			delay = nextDelay(delay)
 			continue
 		}
 
@@ -135,12 +136,9 @@ func (c *Client) Run(ctx context.Context) {
 			if err != nil {
 				log.Warn().Err(err).Str("nodeId", c.nodeID).Msg("relay access token unavailable")
 				c.status.setDisconnected("access token unavailable: " + err.Error())
-				select {
-				case <-ctx.Done():
+				if !pause(ctx, &delay, changed) {
 					return
-				case <-time.After(delay):
 				}
-				delay = nextDelay(delay)
 				continue
 			}
 			cachedToken = token
@@ -174,12 +172,9 @@ func (c *Client) Run(ctx context.Context) {
 			}
 			logWarn.Msg("relay websocket dial failed")
 			c.status.setDisconnected("dial failed: " + err.Error())
-			select {
-			case <-ctx.Done():
+			if !pause(ctx, &delay, changed) {
 				return
-			case <-time.After(delay):
 			}
-			delay = nextDelay(delay)
 			continue
 		}
 
@@ -195,7 +190,10 @@ func (c *Client) Run(ctx context.Context) {
 		c.status.setConnected(time.Now().UTC())
 		notifier.notify()
 
-		c.runSession(ctx, conn)
+		sessionCtx, endSession := context.WithCancel(ctx)
+		go c.endOnSignOut(sessionCtx, endSession)
+		c.runSession(sessionCtx, conn)
+		endSession()
 		c.status.setDisconnected("session ended")
 	}
 }
@@ -214,6 +212,53 @@ func (c *Client) accessToken() (string, time.Time, error) {
 		expiry = time.Now().Add(5 * time.Minute)
 	}
 	return token, expiry, nil
+}
+
+// authChanged returns the channel that is closed at the next sign-in or
+// sign-out, or nil, which never fires, when the token is static.
+func (c *Client) authChanged() <-chan struct{} {
+	if c.staticToken != "" || c.runtime == nil {
+		return nil
+	}
+	return c.runtime.AuthChanged()
+}
+
+// pause waits out the reconnect delay and returns false once ctx ends. A
+// sign-in or sign-out ends the wait at once and starts the delays over.
+func pause(ctx context.Context, delay *time.Duration, changed <-chan struct{}) bool {
+	timer := time.NewTimer(*delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-changed:
+		*delay = reconnectInitialDelay
+	case <-timer.C:
+		*delay = nextDelay(*delay)
+	}
+	return true
+}
+
+// endOnSignOut ends the relay session when the user signs out. It returns
+// when ctx ends.
+func (c *Client) endOnSignOut(ctx context.Context, end context.CancelFunc) {
+	for {
+		changed := c.authChanged()
+		if changed == nil {
+			return
+		}
+		// Read after taking the channel, so a sign-out in between is not missed.
+		if !c.runtime.APIConfigured() {
+			log.Info().Msg("signed out; closing the relay session")
+			end()
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-changed:
+		}
+	}
 }
 
 // nextDelay doubles the current delay up to reconnectMaxDelay and adds ±25%

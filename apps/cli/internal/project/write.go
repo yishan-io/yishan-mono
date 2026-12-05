@@ -25,8 +25,8 @@ func (s *Service) Create(ctx context.Context, req rpc.ProjectCreateParams) (Crea
 		return CreateResult{}, fmt.Errorf("project storage is not available")
 	}
 	req.Name = strings.TrimSpace(req.Name)
-	if req.OrganizationID == "" || req.Name == "" {
-		return CreateResult{}, invalidParams("organizationId and name are required")
+	if req.Name == "" {
+		return CreateResult{}, invalidParams("name is required")
 	}
 	s.checkoutMu.Lock()
 	defer s.checkoutMu.Unlock()
@@ -38,7 +38,7 @@ func (s *Service) Create(ctx context.Context, req rpc.ProjectCreateParams) (Crea
 		return CreateResult{}, err
 	}
 	if !checkout.IsGitRepository {
-		folder, err := s.deps.Checkouts.CreateFolder(ctx, req.OrganizationID, req.Name, checkout.Path)
+		folder, err := s.deps.Checkouts.CreateFolder(ctx, req.Name, checkout.Path)
 		if err != nil {
 			return CreateResult{}, err
 		}
@@ -83,7 +83,7 @@ func buildNewProject(req rpc.ProjectCreateParams) (Project, error) {
 		return Project{}, invalidParams(err.Error())
 	}
 	project := Project{
-		ID: uuid.Must(uuid.NewV7()).String(), OrganizationID: req.OrganizationID, Name: req.Name, TaskPrefix: &prefix,
+		ID: uuid.Must(uuid.NewV7()).String(), Name: req.Name, TaskPrefix: &prefix,
 		Icon: req.Icon, Color: req.Color, ContextEnabled: true,
 		Commands: []Command{},
 	}
@@ -122,7 +122,7 @@ func applySource(project *Project, req rpc.ProjectCreateParams) error {
 func (s *Service) Update(ctx context.Context, req rpc.ProjectUpdateParams) (WithWorkspaces, error) {
 	s.checkoutMu.Lock()
 	defer s.checkoutMu.Unlock()
-	project, err := s.ownedProject(ctx, req.OrganizationID, req.ProjectID)
+	project, err := s.storedProject(ctx, req.ProjectID)
 	if err != nil {
 		return WithWorkspaces{}, err
 	}
@@ -191,7 +191,7 @@ func buildProjectUpdate(req rpc.ProjectUpdateParams) (Update, error) {
 // PromoteGit turns a git-local project into a git project once its checkout
 // has an origin remote.
 func (s *Service) PromoteGit(ctx context.Context, req rpc.ProjectPromoteGitParams) (Project, error) {
-	project, err := s.ownedProject(ctx, req.OrganizationID, req.ProjectID)
+	project, err := s.storedProject(ctx, req.ProjectID)
 	if err != nil {
 		return Project{}, err
 	}
@@ -219,24 +219,21 @@ func (s *Service) PromoteGit(ctx context.Context, req rpc.ProjectPromoteGitParam
 
 // EnsureTaskPrefix assigns a legacy project's task prefix locally.
 func (s *Service) EnsureTaskPrefix(ctx context.Context, req rpc.ProjectRefParams) (Project, error) {
-	project, err := s.ownedProject(ctx, req.OrganizationID, req.ProjectID)
+	project, err := s.storedProject(ctx, req.ProjectID)
 	if err != nil {
 		return Project{}, err
 	}
 	return s.ensureTaskPrefix(ctx, project)
 }
 
-// ownedProject loads a project and checks it belongs to organizationID.
-func (s *Service) ownedProject(ctx context.Context, organizationID string, projectID string) (Project, error) {
+// storedProject loads a project.
+func (s *Service) storedProject(ctx context.Context, projectID string) (Project, error) {
 	if projectID == "" || s.deps.Store == nil {
 		return Project{}, invalidParams("projectId is required")
 	}
 	project, err := s.deps.Store.Get(ctx, projectID)
 	if err != nil {
 		return Project{}, mapStoreError(err, projectID)
-	}
-	if organizationID != "" && project.OrganizationID != organizationID {
-		return Project{}, projectNotFound(projectID)
 	}
 	return project, nil
 }
@@ -249,13 +246,12 @@ func (s *Service) loadWithWorkspaces(ctx context.Context, projectID string) (Wit
 	return s.withWorkspaces(ctx, project)
 }
 
-// Reorder stores the organization's project order.
+// Reorder stores the project order.
 func (s *Service) Reorder(ctx context.Context, req rpc.ProjectReorderParams) (rpc.OKResult, error) {
-	organizationID := req.OrganizationID
-	if organizationID == "" || s.deps.Store == nil {
-		return rpc.OKResult{}, invalidParams("organizationId is required")
+	if s.deps.Store == nil {
+		return rpc.OKResult{}, fmt.Errorf("project storage is not available")
 	}
-	if err := s.deps.Store.Reorder(ctx, organizationID, req.ProjectIDs); err != nil {
+	if err := s.deps.Store.Reorder(ctx, req.ProjectIDs); err != nil {
 		return rpc.OKResult{}, fmt.Errorf("reorder projects: %w", err)
 	}
 	return rpc.OKResult{OK: true}, nil

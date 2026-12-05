@@ -25,7 +25,6 @@ type HourlyUsageRow struct {
 	ProjectID             string
 	WorkspaceID           string
 	WorkspacePath         string
-	OrganizationID        string
 	AgentKind             string
 	Model                 string
 	ModelNormalized       string

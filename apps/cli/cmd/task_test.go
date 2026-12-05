@@ -71,39 +71,32 @@ func newTestTaskCommand(
 
 func TestResolveTaskScope_PrefersExplicitFlagAndFallsBackToEnvironment(t *testing.T) {
 	t.Setenv("YISHAN_PROJECT_ID", "env-project")
-	t.Setenv("YISHAN_ORG_ID", "env-org")
 
-	scope, err := resolveTaskScope("flag-project", false, "")
+	scope, err := resolveTaskScope("flag-project", false)
 	if err != nil || scope.projectID == nil || *scope.projectID != "flag-project" {
 		t.Fatalf("explicit scope = %#v, %v", scope, err)
 	}
-	if scope.organizationID == nil || *scope.organizationID != "env-org" {
-		t.Fatalf("organization = %#v", scope.organizationID)
-	}
 
-	scope, err = resolveTaskScope("", false, "flag-org")
+	scope, err = resolveTaskScope("", false)
 	if err != nil || scope.projectID == nil || *scope.projectID != "env-project" {
 		t.Fatalf("environment scope = %#v, %v", scope, err)
-	}
-	if scope.organizationID == nil || *scope.organizationID != "flag-org" {
-		t.Fatalf("explicit organization = %#v", scope.organizationID)
 	}
 }
 
 func TestResolveTaskScope_RequiresExplicitGlobalOrProject(t *testing.T) {
 	t.Setenv("YISHAN_PROJECT_ID", "")
-	if _, err := resolveTaskScope("", false, ""); err == nil {
+	if _, err := resolveTaskScope("", false); err == nil {
 		t.Fatal("expected missing scope error")
 	}
-	if _, err := resolveTaskScope("project-1", true, ""); err == nil {
+	if _, err := resolveTaskScope("project-1", true); err == nil {
 		t.Fatal("expected --global conflict error")
 	}
-	scope, err := resolveTaskScope("", true, "")
+	scope, err := resolveTaskScope("", true)
 	if err != nil || scope.projectID != nil {
 		t.Fatalf("global scope = %#v, %v", scope, err)
 	}
 	t.Setenv("YISHAN_PROJECT_ID", "env-project")
-	scope, err = resolveTaskScope("", true, "")
+	scope, err = resolveTaskScope("", true)
 	if err != nil || scope.projectID != nil {
 		t.Fatalf("global scope with environment project = %#v, %v", scope, err)
 	}
@@ -382,7 +375,7 @@ func TestLoadScopedTask_FallsBackToStableKey(t *testing.T) {
 	}}
 	useFakeTaskDaemon(t, client)
 
-	scope, err := resolveTaskScope("", false, "")
+	scope, err := resolveTaskScope("", false)
 	if err != nil {
 		t.Fatal(err)
 	}

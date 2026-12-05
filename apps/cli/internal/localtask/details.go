@@ -8,11 +8,9 @@ import (
 )
 
 type resolvedWorkspace struct {
-	display                 WorkspaceDisplay
-	organizationID          string
-	projectID               string
-	persistedOrganizationID string
-	persistedProjectID      string
+	display            WorkspaceDisplay
+	projectID          string
+	persistedProjectID string
 }
 
 // GetDetails loads a Local Task with resolved display metadata for its links.
@@ -82,10 +80,8 @@ func resolvedStoredWorkspace(stored workspace.Record) resolvedWorkspace {
 			Kind:      workspaceDisplayKind(string(stored.Kind)),
 			Status:    workspaceDisplayStatus(string(stored.Status)),
 		},
-		organizationID:          stored.OrganizationID,
-		projectID:               stored.ProjectID,
-		persistedOrganizationID: stored.OrganizationID,
-		persistedProjectID:      stored.ProjectID,
+		projectID:          stored.ProjectID,
+		persistedProjectID: stored.ProjectID,
 	}
 }
 
@@ -98,9 +94,6 @@ func mergeRegistryWorkspace(resolved resolvedWorkspace, local workspace.Workspac
 	}
 	if local.Kind != "" {
 		resolved.display.Kind = workspaceDisplayKind(string(local.Kind))
-	}
-	if local.OrgID != "" {
-		resolved.organizationID = local.OrgID
 	}
 	if local.ProjectID != "" {
 		resolved.projectID = local.ProjectID
@@ -156,7 +149,7 @@ func linkedWorkspaceDisplays(
 		}
 		seen[workspace.display.ID] = struct{}{}
 		workspaces = append(workspaces, workspace.display)
-		if projectContext.projectID == "" && workspace.organizationID != "" && workspace.projectID != "" {
+		if projectContext.projectID == "" && workspace.projectID != "" {
 			projectContext = workspace
 		}
 	}
@@ -176,18 +169,18 @@ func selectProjectContext(
 
 func findPersistedProjectContext(projectID string, resolved map[string]resolvedWorkspace) resolvedWorkspace {
 	for _, localWorkspace := range resolved {
-		if localWorkspace.persistedProjectID == projectID && localWorkspace.persistedOrganizationID != "" {
-			return resolvedWorkspace{organizationID: localWorkspace.persistedOrganizationID, projectID: projectID}
+		if localWorkspace.persistedProjectID == projectID {
+			return resolvedWorkspace{projectID: projectID}
 		}
 	}
 	return resolvedWorkspace{}
 }
 
 func (s *Service) resolveProject(ctx context.Context, workspace resolvedWorkspace) (*ProjectDisplay, error) {
-	if s.deps.ProjectResolver == nil || workspace.organizationID == "" || workspace.projectID == "" {
+	if s.deps.ProjectResolver == nil || workspace.projectID == "" {
 		return nil, nil
 	}
-	project, found, err := s.deps.ProjectResolver.ResolveTaskProject(ctx, workspace.organizationID, workspace.projectID)
+	project, found, err := s.deps.ProjectResolver.ResolveTaskProject(ctx, workspace.projectID)
 	if err != nil || !found {
 		return nil, err
 	}

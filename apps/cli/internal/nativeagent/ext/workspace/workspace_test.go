@@ -16,13 +16,11 @@ import (
 
 type fakeBackend struct {
 	records []workspace.Record
-	listOrg string
 	created CreateRequest
 	closed  string
 }
 
-func (f *fakeBackend) List(_ context.Context, organizationID string) ([]workspace.Record, error) {
-	f.listOrg = organizationID
+func (f *fakeBackend) List(_ context.Context) ([]workspace.Record, error) {
 	return f.records, nil
 }
 
@@ -36,7 +34,7 @@ func (f *fakeBackend) Close(_ context.Context, workspaceID string) (Closed, erro
 	return Closed{ID: workspaceID, Status: "closed"}, nil
 }
 
-var sessionScope = scope.Scope{WorkspaceID: "w1", ProjectID: "p1", OrganizationID: "o1"}
+var sessionScope = scope.Scope{WorkspaceID: "w1", ProjectID: "p1"}
 
 func run(t *testing.T, backend Backend, name, input string) (extension.AgentToolResult, error) {
 	t.Helper()
@@ -69,9 +67,9 @@ func TestListAndFindDefaultToTheSessionsProject(t *testing.T) {
 		{ID: "w1", ProjectID: "p1", LocalPath: "/repo/w1"}, {ID: "w2", ProjectID: "p2"},
 	}}
 	listed, err := run(t, backend, "workspace_list", `{}`)
-	if err != nil || backend.listOrg != "o1" || !strings.Contains(text(listed), `"w1"`) ||
+	if err != nil || !strings.Contains(text(listed), `"w1"`) ||
 		strings.Contains(text(listed), `"w2"`) {
-		t.Fatalf("list = %q, %v, org %q", text(listed), err, backend.listOrg)
+		t.Fatalf("list = %q, %v", text(listed), err)
 	}
 	found, err := run(t, backend, "workspace_find", `{}`)
 	details, _ := found.Details.(map[string]any)
@@ -90,7 +88,7 @@ func TestCreateRunsATaskAndReportsIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	if backend.created != (CreateRequest{
-		OrganizationID: "o1", ProjectID: "p1", Branch: "fix", SourceBranch: "main", TaskRunPrompt: "Execute Task T-1",
+		ProjectID: "p1", Branch: "fix", SourceBranch: "main", TaskRunPrompt: "Execute Task T-1",
 	}) {
 		t.Fatalf("created = %+v", backend.created)
 	}

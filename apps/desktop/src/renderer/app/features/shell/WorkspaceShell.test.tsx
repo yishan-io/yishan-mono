@@ -103,12 +103,7 @@ describe("WorkspaceShell", () => {
 
     layoutStore.setState({ leftWidth: 280 });
     sessionStore.setState({
-      currentUser: null,
-      organizations: [
-        { id: "org-1", name: "Org 1" },
-        { id: "org-2", name: "Org 2" },
-      ],
-      selectedOrganizationId: "org-1",
+      daemonId: "daemon-1",
     });
     tabStore.setState({ tabs: [], selectedTabId: "" });
     seedWorkspaces([]);
@@ -133,11 +128,10 @@ describe("WorkspaceShell", () => {
       return undefined;
     };
     void load();
-    // A snapshot load, as for an organization switch, loads that scope's projects.
     commandMocks.loadWorkspaceSnapshot.mockImplementation(load);
   }
 
-  it("loads the workspace snapshot on mount and again when selected organization changes", async () => {
+  it("loads the workspace snapshot on mount", async () => {
     render(
       <MemoryRouter>
         <WorkspaceShell />
@@ -146,15 +140,6 @@ describe("WorkspaceShell", () => {
 
     await waitFor(() => {
       expect(commandMocks.loadWorkspaceSnapshot).toHaveBeenCalledTimes(1);
-    });
-
-    sessionStore.getState().setAccount({
-      currentUser: null,
-      organizations: [{ id: "org-2", name: "Org 2" }],
-    });
-
-    await waitFor(() => {
-      expect(commandMocks.loadWorkspaceSnapshot).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -167,28 +152,6 @@ describe("WorkspaceShell", () => {
 
     await waitFor(() => {
       expect(loadTerminalSessions).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  it("re-runs daemon terminal recovery when the selected organization changes", async () => {
-    render(
-      <MemoryRouter>
-        <WorkspaceShell />
-      </MemoryRouter>,
-    );
-
-    await waitFor(() => {
-      expect(loadTerminalSessions).toHaveBeenCalledTimes(1);
-    });
-
-    sessionStore.getState().setAccount({
-      currentUser: null,
-      organizations: [{ id: "org-2", name: "Org 2" }],
-    });
-
-    await waitFor(() => {
-      expect(commandMocks.loadWorkspaceSnapshot).toHaveBeenCalledTimes(2);
-      expect(loadTerminalSessions).toHaveBeenCalledTimes(2);
     });
   });
 

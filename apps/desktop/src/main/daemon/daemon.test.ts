@@ -10,15 +10,46 @@ afterEach(() => {
   process.env.NODE_ENV = originalNodeEnv;
 });
 
+const upgraded = async () => ({ layout: 1 });
+
 describe("Daemon", () => {
   it("starts the daemon service through CLI", async () => {
     const run = vi.fn().mockResolvedValue({ exitCode: 0, stdout: "", stderr: "" });
     const fetch = vi.fn<typeof globalThis.fetch>().mockRejectedValue(new Error("offline"));
-    const manager = new Daemon({ run, fetch });
+    const manager = new Daemon({ readMarker: upgraded, run, fetch });
 
     await expect(manager.ensureStarted()).rejects.toThrow("Daemon did not become healthy after start");
 
     expect(run).toHaveBeenCalledWith(["daemon", "start"]);
+  });
+
+  it("upgrades a home without the marker before it starts the daemon", async () => {
+    const run = vi.fn().mockResolvedValue({ exitCode: 0, stdout: "", stderr: "" });
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response("{}"));
+    const readMarker = vi
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValue({ layout: 1, problems: ["MEMORY.md"] });
+    const onStart = vi.fn();
+    const onFinish = vi.fn();
+    const manager = new Daemon({ run, fetch, readMarker, upgrade: { onStart, onFinish } });
+
+    await manager.ensureStarted();
+
+    expect(run).toHaveBeenNthCalledWith(1, ["upgrade"], { timeoutMs: 600_000 });
+    expect(onStart).toHaveBeenCalledOnce();
+    expect(onFinish).toHaveBeenCalledWith({ layout: 1, problems: ["MEMORY.md"] });
+  });
+
+  it("does not start the daemon when the upgrade fails", async () => {
+    const run = vi.fn().mockResolvedValue({ exitCode: 1, stdout: "", stderr: "the backup is in backups/0.27-x" });
+    const onFinish = vi.fn();
+    const manager = new Daemon({ run, readMarker: async () => null, upgrade: { onFinish } });
+
+    await expect(manager.ensureStarted()).rejects.toThrow("Failed to upgrade the Yishan home: the backup is in");
+
+    expect(run).toHaveBeenCalledOnce();
+    expect(onFinish).toHaveBeenCalledWith(null);
   });
 
   it("stops the CLI daemon before starting a dev foreground child", async () => {
@@ -28,7 +59,7 @@ describe("Daemon", () => {
       await stopCliDaemon();
     });
     const devProcess = { start, stop: vi.fn() } as unknown as DevDaemon;
-    const manager = new Daemon({ run, devProcess, preferCli: false });
+    const manager = new Daemon({ readMarker: upgraded, run, devProcess, preferCli: false });
 
     await manager.ensureStarted();
 
@@ -43,7 +74,7 @@ describe("Daemon", () => {
       stderr: "start failed",
     });
     const fetch = vi.fn<typeof globalThis.fetch>().mockRejectedValue(new Error("offline"));
-    const manager = new Daemon({ run, fetch });
+    const manager = new Daemon({ readMarker: upgraded, run, fetch });
 
     await expect(manager.ensureStarted()).rejects.toThrow("Failed to start daemon");
   });
@@ -55,7 +86,7 @@ describe("Daemon", () => {
       stderr: "",
     });
     const logger = { warn: vi.fn(), log: vi.fn() };
-    const manager = new Daemon({ run, logger });
+    const manager = new Daemon({ readMarker: upgraded, run, logger });
 
     await manager.stop();
 
@@ -70,7 +101,7 @@ describe("Daemon", () => {
       stderr: "permission denied",
     });
     const logger = { warn: vi.fn(), log: vi.fn() };
-    const manager = new Daemon({ run, logger });
+    const manager = new Daemon({ readMarker: upgraded, run, logger });
 
     await manager.stop();
 
@@ -91,7 +122,7 @@ describe("Daemon", () => {
         json: async () => ({ version: "1.2.3", daemonId: "daemon-1" }),
       } as Response);
     const logger = { warn: vi.fn(), log: vi.fn() };
-    const manager = new Daemon({ run, fetch, logger });
+    const manager = new Daemon({ readMarker: upgraded, run, fetch, logger });
 
     await expect(manager.getInfo()).resolves.toEqual({
       version: "1.2.3",
@@ -114,7 +145,7 @@ describe("Daemon", () => {
       .mockResolvedValueOnce({ ok: true } as Response)
       .mockRejectedValueOnce(new Error("still offline"));
     const logger = { warn: vi.fn(), log: vi.fn() };
-    const manager = new Daemon({ run, fetch, logger });
+    const manager = new Daemon({ readMarker: upgraded, run, fetch, logger });
 
     await expect(manager.getInfo()).rejects.toThrow("Failed to load daemon info: still offline");
     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining("after recovery"));

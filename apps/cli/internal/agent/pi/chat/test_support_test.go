@@ -34,7 +34,6 @@ func defaultTestWorkspaceResolver(workspaceID string) (workspace.Workspace, erro
 	return workspace.Workspace{
 		ID:        workspaceID,
 		ProjectID: "project-" + workspaceID,
-		OrgID:     "org-" + workspaceID,
 	}, nil
 }
 

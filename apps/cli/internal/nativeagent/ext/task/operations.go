@@ -15,9 +15,8 @@ var errOutOfScope = errors.New("task does not belong to the configured project s
 // operations keeps every call inside the session's project: with a project,
 // its tasks; without one, the global tasks only.
 type operations struct {
-	backend        Backend
-	projectID      string
-	organizationID string
+	backend   Backend
+	projectID string
 }
 
 func (o operations) inScope(task localtask.Task) bool {
@@ -60,9 +59,6 @@ func (o operations) start(ctx context.Context, in startInput) (localtask.Task, e
 	}
 	if o.projectID != "" {
 		params.ProjectID = &o.projectID
-		if o.organizationID != "" {
-			params.OrganizationID = &o.organizationID
-		}
 	}
 	created, err := o.backend.Create(ctx, params)
 	if err != nil {

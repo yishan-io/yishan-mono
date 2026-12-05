@@ -318,7 +318,7 @@ describe("AgentToolCallCard", () => {
       type: "toolCall",
       id: "tool-memory-save",
       name: "memory_save",
-      arguments: { type: "decision", title: "Use bun", body: "Bun runs the scripts.", scope: "org" },
+      arguments: { type: "decision", title: "Use bun", body: "Bun runs the scripts.", scope: "project" },
     };
 
     const result = {
@@ -327,13 +327,13 @@ describe("AgentToolCallCard", () => {
       toolCallId: "tool-memory-save",
       toolName: "memory_save",
       content: "Saved org entry use-bun.",
-      details: { scope: "org", slug: "use-bun", type: "decision", title: "Use bun" },
+      details: { scope: "project", slug: "use-bun", type: "decision", title: "Use bun" },
     } as AgentMessage;
 
     renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} result={result} />);
 
     expect(screen.getByText("Use bun")).toBeTruthy();
-    expect(screen.getByText("org")).toBeTruthy();
+    expect(screen.getByText("project")).toBeTruthy();
     expect(screen.getByText("decision")).toBeTruthy();
     expect(screen.queryByText("agentChat.toolCard.labels.arguments")).toBeNull();
   });

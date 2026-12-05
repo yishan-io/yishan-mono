@@ -8,7 +8,7 @@ import (
 
 func TestProvisioningRow_NilBranchWhenEmpty(t *testing.T) {
 	row := ProvisioningRow(workspace.Registration{
-		ID: "ws-1", NodeID: "node-1", OrganizationID: "org-1", ProjectID: "project-1",
+		ID: "ws-1", NodeID: "node-1", ProjectID: "project-1",
 		Kind: workspace.KindWorktree, Branch: "", SourceBranch: "main",
 	})
 	if row.Status != "provisioning" || row.LocalPath != "" {

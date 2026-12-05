@@ -55,7 +55,6 @@ func createWorkspace(
 	ws := workspace.Workspace{
 		ID:        req.ID,
 		Path:      paths.WorktreePath,
-		OrgID:     req.OrganizationID,
 		ProjectID: req.ProjectID,
 		Kind:      workspace.KindWorktree,
 		State:     workspace.StateActive,

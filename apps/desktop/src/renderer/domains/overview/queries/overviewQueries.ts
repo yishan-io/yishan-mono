@@ -23,16 +23,11 @@ export const overviewKeys = {
     [...overviewKeys.all(scope), "workspace-insights", filters] as const,
 };
 
-/**
- * Overview reads this device's daemon database, so no organization is
- * required; when one is selected the aggregates are limited to it. An omitted
- * field means no restriction.
- */
-function toDaemonQuery(scope: QueryScope, filters: OverviewFilters): OverviewQueryParams {
+/** Overview reads this device's daemon database. An omitted project means every project. */
+function toDaemonQuery(filters: OverviewFilters): OverviewQueryParams {
   return {
     range: filters.range,
     ...(filters.projectId ? { projectId: filters.projectId } : {}),
-    ...(scope.organizationId ? { organizationId: scope.organizationId } : {}),
   };
 }
 
@@ -42,19 +37,19 @@ export const overviewQueries = {
       queryKey: overviewKeys.tokenUsage(scope, filters),
       queryFn: () =>
         daemonClient.call("overview.tokenUsage", {
-          ...toDaemonQuery(scope, filters),
+          ...toDaemonQuery(filters),
           granularity: TOKEN_USAGE_GRANULARITY,
         }),
     }),
   modelBreakdown: (scope: QueryScope, filters: OverviewFilters) =>
     queryOptions({
       queryKey: overviewKeys.modelBreakdown(scope, filters),
-      queryFn: () => daemonClient.call("overview.modelBreakdown", toDaemonQuery(scope, filters)),
+      queryFn: () => daemonClient.call("overview.modelBreakdown", toDaemonQuery(filters)),
     }),
   workspaceInsights: (scope: QueryScope, filters: OverviewFilters) =>
     queryOptions({
       queryKey: overviewKeys.workspaceInsights(scope, filters),
-      queryFn: () => daemonClient.call("overview.workspaceInsights", toDaemonQuery(scope, filters)),
+      queryFn: () => daemonClient.call("overview.workspaceInsights", toDaemonQuery(filters)),
     }),
 };
 

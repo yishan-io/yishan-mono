@@ -33,7 +33,7 @@ let stopListSync = () => {};
 beforeEach(() => {
   rendererQueryClient.clear();
   vi.resetAllMocks();
-  sessionStore.setState({ selectedOrganizationId: "org", currentUser: { id: "actor" } as never, daemonId: "host" });
+  sessionStore.setState({ daemonId: "host" });
   seedProjects([
     { id: "project", name: "Missing" },
     { id: "other", name: "Other" },
@@ -72,9 +72,7 @@ it("deletes stable IDs without a directory/RPC prerequisite, then removes only o
     }),
   );
   const deleting = deleteProject("project");
-  await vi.waitFor(() =>
-    expect(mocks.projectRpc).toHaveBeenCalledWith("project.delete", { organizationId: "org", projectId: "project" }),
-  );
+  await vi.waitFor(() => expect(mocks.projectRpc).toHaveBeenCalledWith("project.delete", { projectId: "project" }));
   expect(getWorkspaces()).toHaveLength(3);
   expect(getProjects()).toHaveLength(2);
   finish();
@@ -123,33 +121,22 @@ it.each(["", "   "])("rejects blank ID %j without local success", async (id) => 
   expect(mocks.projectRpc).not.toHaveBeenCalled();
   expect(getProjects()).toHaveLength(2);
 });
-it("rejects a missing organization", async () => {
-  const organizationId = sessionStore.getState().selectedOrganizationId;
-  sessionStore.setState({ selectedOrganizationId: "" });
-  await expect(deleteProject("project")).rejects.toThrow();
-  expect(mocks.projectRpc).not.toHaveBeenCalled();
-  sessionStore.setState({ selectedOrganizationId: organizationId });
+it("protects new scope after the daemon changes away and back", async () => {
+  let finish!: () => void;
+  mocks.projectRpc.mockReturnValueOnce(
+    new Promise<void>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  const deleting = deleteProject("project");
+  const original = sessionStore.getState().daemonId;
+  sessionStore.setState({ daemonId: "new-scope" });
+  sessionStore.setState({ daemonId: original });
+  finish();
+  await deleting;
   expect(getProjects()).toHaveLength(2);
+  expect(getWorkspaces()).toHaveLength(3);
+  expect(workspaceStore.getState().activeProjectId).toBe("project");
+  expect(workspaceStore.getState().activeWorkspaceId).toBe("primary");
+  expect(mocks.request).not.toHaveBeenCalled();
 });
-it.each(["currentUser", "selectedOrganizationId", "daemonId"] as const)(
-  "protects new scope after %s changes away and back",
-  async (key) => {
-    let finish!: () => void;
-    mocks.projectRpc.mockReturnValueOnce(
-      new Promise<void>((resolve) => {
-        finish = resolve;
-      }),
-    );
-    const deleting = deleteProject("project");
-    const original = sessionStore.getState()[key];
-    sessionStore.setState({ [key]: key === "currentUser" ? { id: "new-scope" } : "new-scope" });
-    sessionStore.setState({ [key]: original });
-    finish();
-    await deleting;
-    expect(getProjects()).toHaveLength(2);
-    expect(getWorkspaces()).toHaveLength(3);
-    expect(workspaceStore.getState().activeProjectId).toBe("project");
-    expect(workspaceStore.getState().activeWorkspaceId).toBe("primary");
-    expect(mocks.request).not.toHaveBeenCalled();
-  },
-);

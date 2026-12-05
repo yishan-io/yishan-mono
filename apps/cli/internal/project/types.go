@@ -31,11 +31,9 @@ type Project struct {
 	Commands       []Command `json:"commands"`
 	ContextEnabled bool      `json:"contextEnabled"`
 	// Hidden projects stay listed but are left out of the navigator.
-	Hidden          bool    `json:"hidden"`
-	OrganizationID  string  `json:"organizationId"`
-	CreatedByUserID *string `json:"createdByUserId,omitempty"`
-	CreatedAt       string  `json:"createdAt"`
-	UpdatedAt       string  `json:"updatedAt"`
+	Hidden    bool   `json:"hidden"`
+	CreatedAt string `json:"createdAt"`
+	UpdatedAt string `json:"updatedAt"`
 }
 
 // Update lists the mutable project fields; nil leaves a field as is.

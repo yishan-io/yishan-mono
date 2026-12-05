@@ -49,7 +49,7 @@ func TestCloseFolder_RenamedDirectoryPreservesFiles(t *testing.T) {
 
 func importAndOpenRenamedFolderForTest(t *testing.T, s *Service, folderPath string) string {
 	t.Helper()
-	folder := importFolder(t, s, "", "", folderPath)
+	folder := importFolder(t, s, "", folderPath)
 	if _, err := s.GetWorkspace(folder.ID); err != nil {
 		t.Fatalf("folder should exist in runtime before rename: %v", err)
 	}
@@ -65,7 +65,7 @@ func assertRenamedFolderUnregistered(t *testing.T, s *Service, store *workspaces
 	if _, err := s.GetWorkspace(folderID); err == nil {
 		t.Fatal("expected folder to be removed from runtime")
 	}
-	listed, err := s.ListLocalFolders(ctx, rpc.WorkspaceListLocalFoldersParams{})
+	listed, err := s.ListLocalFolders(ctx)
 	if err != nil {
 		t.Fatalf("list local folders: %v", err)
 	}
@@ -151,7 +151,7 @@ func TestCloseFolder_UnknownID(t *testing.T) {
 
 func TestCloseFolder_StopsAgents(t *testing.T) {
 	s, store := newFolderHandler(t)
-	folder := importFolder(t, s, "", "", t.TempDir())
+	folder := importFolder(t, s, "", t.TempDir())
 	var began, committed, aborted int
 	stopErr := errors.New("agent does not stop")
 	s.SetAgentCleanupLifecycle(func(_ context.Context, workspaceID string) (AgentCleanup, error) {

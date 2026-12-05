@@ -30,21 +30,19 @@ type Deps struct {
 	// UserDir holds the user's entries; empty leaves the user scope
 	// unavailable.
 	UserDir string
-	// LegacyDir is the user memory directory of Yishan 0.27 (~/.yishan/memory).
-	// The migration turns its PERSONA.md into user entries, moves the migrated
-	// copy into UserDir and removes LegacyDir once it is empty.
-	LegacyDir string
-	// OrgsDir holds one entry directory per org, named by the org id; empty
-	// leaves the org scope unavailable.
-	OrgsDir string
-	// Projects resolves a project's org and context directory. Without it the
+	// Projects resolves a project's context directory. Without it the
 	// project scope is unavailable.
 	Projects ProjectResolver
 	// Now dates entries; nil means time.Now.
 	Now func() time.Time
 	// Sources lists the workspaces and task contexts ReconcileAll indexes.
-	// Without it ReconcileAll indexes the user and org entries only.
+	// Without it ReconcileAll indexes the user entries only.
 	Sources func(context.Context) ([]index.WorkspaceRef, []index.TaskContextRef, error)
+	// OwnsContextRoot reports whether the background work, extraction and
+	// curation, may write to a context root. A workspace's .my-context can
+	// link into another Yishan home, such as the default home seen from a
+	// development home. Nil owns every root.
+	OwnsContextRoot func(contextRoot string) bool
 }
 
 // Service is the only writer of memory entries. It owns the entry files of
@@ -56,11 +54,10 @@ type Service struct {
 	history     *store.History
 	marks       *store.Marks
 	userDir     string
-	legacyDir   string
-	orgsDir     string
 	projects    ProjectResolver
 	now         func() time.Time
 	sources     func(context.Context) ([]index.WorkspaceRef, []index.TaskContextRef, error)
+	ownsRoot    func(string) bool
 
 	configMu sync.RWMutex
 	config   Config
@@ -94,9 +91,8 @@ func NewService(deps Deps) (*Service, error) {
 	}
 	return &Service{
 		preferences: deps.Preferences, db: db, history: history, marks: marks,
-		userDir: deps.UserDir, legacyDir: deps.LegacyDir,
-		orgsDir: deps.OrgsDir, projects: deps.Projects,
-		now: now, sources: deps.Sources,
+		userDir: deps.UserDir, projects: deps.Projects,
+		now: now, sources: deps.Sources, ownsRoot: deps.OwnsContextRoot,
 		config: deps.Config, taskContexts: make(map[string]index.TaskContextRef),
 	}, nil
 }

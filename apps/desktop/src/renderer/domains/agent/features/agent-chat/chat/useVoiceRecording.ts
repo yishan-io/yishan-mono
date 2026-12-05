@@ -1,4 +1,4 @@
-import { sessionStore } from "@renderer/domains/session";
+import { selectCloudOrganization, sessionStore } from "@renderer/domains/session";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,7 +34,7 @@ export function useVoiceRecording({ onText, disabled = false, disabledMessage }:
   const transcribe = async (audio: Blob, durationSeconds: number) => {
     setRecordingState("transcribing");
     try {
-      const organizationId = sessionStore.getState().selectedOrganizationId?.trim();
+      const organizationId = selectCloudOrganization(sessionStore.getState())?.id;
       if (!organizationId) throw new Error(t("agentChat.voice.noOrganization"));
       if (audio.size === 0) throw new Error(t("agentChat.voice.noAudio"));
       await onText(await transcribeVoice({ organizationId, audio, durationSeconds }));

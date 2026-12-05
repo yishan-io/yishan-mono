@@ -176,14 +176,13 @@ func TestCreateWorkspace_SetsStateActive(t *testing.T) {
 
 	registry := instance.NewRegistry()
 	req := workspace.CreateRequest{
-		ID:             "ws-state-test",
-		RepoKey:        repoKey,
-		WorkspaceName:  workspaceName,
-		SourcePath:     srcDir,
-		TargetBranch:   workspaceName,
-		SourceBranch:   "main",
-		OrganizationID: "org-1",
-		ProjectID:      "project-1",
+		ID:            "ws-state-test",
+		RepoKey:       repoKey,
+		WorkspaceName: workspaceName,
+		SourcePath:    srcDir,
+		TargetBranch:  workspaceName,
+		SourceBranch:  "main",
+		ProjectID:     "project-1",
 	}
 
 	ws, err := createWorkspace(registry, context.Background(), req, nil)

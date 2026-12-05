@@ -3,7 +3,7 @@ import { OverlayPage } from "@renderer/ui/common/OverlayPage";
 import { HashRouter, Route, Routes } from "react-router-dom";
 import { AppFrame } from "./features/shell/AppFrame";
 import { NotFoundView } from "./features/shell/NotFoundView";
-import { SessionGate } from "./features/startup/SessionGate";
+import { WorkspaceRoute } from "./features/shell/WorkspaceRoute";
 
 /** The app's routes. Settings covers the workspace page, which stays mounted below it. */
 export function AppRoutes() {
@@ -11,7 +11,7 @@ export function AppRoutes() {
     <HashRouter>
       <Routes>
         <Route element={<AppFrame />}>
-          <Route path="/" element={<SessionGate />}>
+          <Route path="/" element={<WorkspaceRoute />}>
             <Route index element={null} />
             <Route
               path="settings"

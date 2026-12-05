@@ -6,17 +6,13 @@ import (
 )
 
 func TestMemoryDirsKeepProjectMemoryInContexts(t *testing.T) {
-	yishanHome := filepath.Join(t.TempDir(), "yishan-home")
-	t.Setenv("YISHAN_HOME", yishanHome)
-	data := filepath.Join(yishanHome, "accounts", "user-1")
+	data := filepath.Join(t.TempDir(), "data")
 
 	dirs, err := memoryDirsFor(data)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if dirs.User != filepath.Join(data, "memory", "user") ||
-		dirs.Legacy != filepath.Join(yishanHome, "memory") ||
-		dirs.Orgs != filepath.Join(data, "memory", "orgs") {
+	if dirs.User != filepath.Join(data, "memory", "user") {
 		t.Fatalf("dirs = %+v", dirs)
 	}
 }

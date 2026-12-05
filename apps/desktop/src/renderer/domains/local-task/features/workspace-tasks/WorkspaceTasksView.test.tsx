@@ -307,7 +307,6 @@ describe("WorkspaceTasksView", () => {
         expect.objectContaining({
           id: expect.any(String),
           projectId: undefined,
-          organizationId: undefined,
           title: "Workspace task",
           description: "",
           priority: "medium",

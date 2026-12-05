@@ -28,10 +28,9 @@ const (
 type Job struct {
 	Source string
 	Key    string
-	// WorkspaceID locates a ys session's project and org.
+	// WorkspaceID locates a ys session's project.
 	WorkspaceID string
 	ProjectID   string
-	OrgID       string
 	// TranscriptPath is a Claude session's transcript file.
 	TranscriptPath string
 	// Title and Text are a task's title and outcome.
@@ -72,5 +71,5 @@ type Marks interface {
 // turns and the id of its last entry.
 type YsTranscripts func(sessionID, after string) ([]Turn, string, error)
 
-// Workspaces resolves a workspace's project and org.
-type Workspaces func(ctx context.Context, workspaceID string) (projectID, orgID string, err error)
+// Workspaces resolves a workspace's project.
+type Workspaces func(ctx context.Context, workspaceID string) (projectID string, err error)

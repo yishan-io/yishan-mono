@@ -21,7 +21,7 @@ func TestWorkspaceCreate_PublishesTheStartedWorkspace(t *testing.T) {
 		}
 		_, _ = w.Write(
 			[]byte(
-				`{"workspace":{"id":"ws-api-1","organizationId":"org-1","projectId":"project-1","userId":"user-1","nodeId":"node-1","kind":"worktree","status":"provisioning","branch":"feature-test","sourceBranch":"main","localPath":"","createdAt":"2026-06-30T00:00:00.000Z","updatedAt":"2026-06-30T00:00:00.000Z"}}`,
+				`{"workspace":{"id":"ws-api-1","projectId":"project-1","userId":"user-1","nodeId":"node-1","kind":"worktree","status":"provisioning","branch":"feature-test","sourceBranch":"main","localPath":"","createdAt":"2026-06-30T00:00:00.000Z","updatedAt":"2026-06-30T00:00:00.000Z"}}`,
 			),
 		)
 	}))
@@ -35,11 +35,10 @@ func TestWorkspaceCreate_PublishesTheStartedWorkspace(t *testing.T) {
 	defer handler.deps.Events.Unsubscribe(subscriptionID)
 
 	params, err := json.Marshal(map[string]any{
-		"organizationId": "org-1",
-		"projectId":      "project-1",
-		"workspaceName":  "feature-test",
-		"branch":         "feature-test",
-		"sourceBranch":   "main",
+		"projectId":     "project-1",
+		"workspaceName": "feature-test",
+		"branch":        "feature-test",
+		"sourceBranch":  "main",
 	})
 	if err != nil {
 		t.Fatalf("marshal params: %v", err)
@@ -73,8 +72,8 @@ func TestWorkspaceCreate_PublishesTheStartedWorkspace(t *testing.T) {
 	if payload.WorkspaceID != workspaceID {
 		t.Fatalf("expected workspace id %q, got %s", workspaceID, payload.WorkspaceID)
 	}
-	if payload.OrganizationID != "org-1" || payload.ProjectID != "project-1" {
-		t.Fatalf("unexpected payload org/project: %+v", payload)
+	if payload.ProjectID != "project-1" {
+		t.Fatalf("unexpected payload project: %+v", payload)
 	}
 	if payload.WorkspaceName != "feature-test" || payload.SourceBranch != "main" || payload.Branch != "feature-test" {
 		t.Fatalf("unexpected payload branches: %+v", payload)

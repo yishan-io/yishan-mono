@@ -1,3 +1,4 @@
+import { PREFERENCE_SCOPE } from "@renderer/domains/preferences";
 import type { QueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
@@ -14,22 +15,15 @@ export type TaskHubFilterIntent = LocalTaskListParams | ((current: LocalTaskList
 
 const STORED_FILTER_FIELDS = ["projectId", "workspaceId", "status", "priority", "tags", "tagIds"] as const;
 
-/**
- * Applies a filter intent. With an organization only the filters the daemon
- * acknowledged are published; without one they stay in memory.
- */
+/** Applies a filter intent. Only the filters the daemon acknowledged are published. */
 export async function setLocalTaskHubFilters(scope: QueryScope, intent: TaskHubFilterIntent): Promise<void> {
   const filtersKey = localTaskKeys.hubFilters(scope);
   const current = await rendererQueryClient.ensureQueryData(localTaskQueries.hubFilters(scope));
   const next = typeof intent === "function" ? intent(current) : intent;
   if (next === current) return;
 
-  if (!scope.organizationId) {
-    rendererQueryClient.setQueryData(filtersKey, normalizeHubFilters(next));
-    return;
-  }
   const { value } = await daemonClient.call("preferences.set", {
-    scope: scope.organizationId,
+    scope: PREFERENCE_SCOPE,
     key: HUB_FILTER_PREFERENCE,
     value: { isInitialized: true, filters: pickStoredFilters(normalizeHubFilters(next)) },
   });

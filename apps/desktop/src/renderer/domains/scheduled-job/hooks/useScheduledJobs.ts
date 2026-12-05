@@ -6,13 +6,12 @@ import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/
 import {
   prependRun,
   removeJob,
-  requireOrganization,
   scheduledJobKeys,
   scheduledJobQueries,
   upsertJob,
 } from "../queries/scheduledJobQueries";
 
-/** The selected organization's scheduled jobs. */
+/** The scheduled jobs. */
 export function useScheduledJobsQuery() {
   return useQuery(scheduledJobQueries.list(useQueryScope()));
 }
@@ -34,8 +33,7 @@ export function useCreateScheduledJob() {
   const scope = useQueryScope();
   const upsert = useUpsertJob();
   return useMutation({
-    mutationFn: (input: Omit<ScheduledJobCreateParams, "organizationId">) =>
-      daemonClient.call("scheduledJob.create", { organizationId: requireOrganization(scope), ...input }),
+    mutationFn: (input: ScheduledJobCreateParams) => daemonClient.call("scheduledJob.create", input),
     onSuccess: upsert,
   });
 }
@@ -44,8 +42,8 @@ export function useUpdateScheduledJob(jobId: string) {
   const scope = useQueryScope();
   const upsert = useUpsertJob();
   return useMutation({
-    mutationFn: (input: Omit<ScheduledJobUpdateParams, "organizationId" | "jobId">) =>
-      daemonClient.call("scheduledJob.update", { organizationId: requireOrganization(scope), jobId, ...input }),
+    mutationFn: (input: Omit<ScheduledJobUpdateParams, "jobId">) =>
+      daemonClient.call("scheduledJob.update", { jobId, ...input }),
     onSuccess: upsert,
   });
 }
@@ -63,24 +61,24 @@ export function useScheduledJobActions(jobId: string) {
   const mutationKey = scheduledJobKeys.action(scope, jobId);
   const pause = useMutation({
     mutationKey,
-    mutationFn: () => daemonClient.call("scheduledJob.pause", { organizationId: requireOrganization(scope), jobId }),
+    mutationFn: () => daemonClient.call("scheduledJob.pause", { jobId }),
     onSuccess: upsert,
   });
   const resume = useMutation({
     mutationKey,
-    mutationFn: () => daemonClient.call("scheduledJob.resume", { organizationId: requireOrganization(scope), jobId }),
+    mutationFn: () => daemonClient.call("scheduledJob.resume", { jobId }),
     onSuccess: upsert,
   });
   const remove = useMutation({
     mutationKey,
-    mutationFn: () => daemonClient.call("scheduledJob.delete", { organizationId: requireOrganization(scope), jobId }),
+    mutationFn: () => daemonClient.call("scheduledJob.delete", { jobId }),
     onSuccess: () => {
       queryClient.setQueryData(scheduledJobKeys.list(scope), (jobs: Job[] | undefined) => removeJob(jobs, jobId));
     },
   });
   const runNow = useMutation({
     mutationKey,
-    mutationFn: () => daemonClient.call("scheduledJob.runNow", { organizationId: requireOrganization(scope), jobId }),
+    mutationFn: () => daemonClient.call("scheduledJob.runNow", { jobId }),
     onSuccess: ({ run }) => {
       queryClient.setQueryData(scheduledJobKeys.runs(scope, jobId), (runs: Parameters<typeof prependRun>[0]) =>
         prependRun(runs, run),

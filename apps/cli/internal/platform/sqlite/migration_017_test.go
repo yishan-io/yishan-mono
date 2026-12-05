@@ -36,9 +36,7 @@ func TestMigrate_017BackfillsOrganizationFromPersistedWorkspaceProject(t *testin
 		t.Fatalf("seed local tasks: %v", err)
 	}
 
-	if err := Migrate(database); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
+	applyMigrationFixture(t, database, "017_local_task_organization_context.sql")
 	var organizationID *string
 	if err := database.QueryRow(`SELECT organization_id FROM local_tasks WHERE id = 'resolved-task'`).
 		Scan(&organizationID); err != nil || organizationID == nil ||

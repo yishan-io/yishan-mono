@@ -9,12 +9,12 @@ type VoiceUsage = {
 };
 
 export const voiceQueries = {
-  /** Voice input the organization used this month. */
-  usage: (scope: QueryScope) =>
+  /** Voice input the cloud organization used this month; nothing without one. */
+  usage: (scope: QueryScope, organizationId: string | undefined) =>
     queryOptions({
-      queryKey: [scope, "voice-usage"],
+      queryKey: [scope, "voice-usage", organizationId ?? null],
       queryFn: async () =>
-        (await requestJson<{ usage: VoiceUsage }>(`/orgs/${scope.organizationId}/voice-transcribe/usage`)).usage,
-      enabled: scope.organizationId !== null,
+        (await requestJson<{ usage: VoiceUsage }>(`/orgs/${organizationId}/voice-transcribe/usage`)).usage,
+      enabled: Boolean(organizationId),
     }),
 };

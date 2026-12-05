@@ -31,24 +31,22 @@ func searchScopes(t *testing.T, f *serviceFixture, req SearchRequest) map[string
 	}
 	scopes := map[string]bool{}
 	for _, r := range results {
-		scopes[r.Scope+":"+r.OrgID] = true
+		scopes[r.Scope] = true
 	}
 	return scopes
 }
 
-func TestSearch_IsolatesOrgsAndHonorsRemoteHost(t *testing.T) {
+func TestSearch_HonorsRemoteHost(t *testing.T) {
 	f := newServiceFixture(t)
 	savePhrase(t, f, userTarget, "User rule")
-	savePhrase(t, f, orgTarget, "Org rule")
-	savePhrase(t, f, Target{Scope: ScopeOrg, OrgID: "o2"}, "Other org rule")
 	savePhrase(t, f, projectTarget, "Project rule")
 
 	session := searchScopes(t, f, SearchRequest{ProjectID: "p1"})
-	if !session["user:"] || !session["org:o1"] || !session["project:"] || session["org:o2"] || len(session) != 3 {
+	if !session["user"] || !session["project"] || len(session) != 2 {
 		t.Fatalf("session search scopes = %v", session)
 	}
 	remote := searchScopes(t, f, SearchRequest{ProjectID: "p1", RemoteHost: true})
-	if remote["user:"] || !remote["org:o1"] || len(remote) != 2 {
+	if remote["user"] || !remote["project"] || len(remote) != 1 {
 		t.Fatalf("remote host search scopes = %v", remote)
 	}
 }
@@ -74,8 +72,8 @@ func TestSearch_PicksUpHandEditsInUserMemory(t *testing.T) {
 func TestReconcile_IndexesAllScopesAndRefreshesIndexFiles(t *testing.T) {
 	f := newServiceFixture(t)
 	projectDir := filepath.Join(f.contextRoot, "memory")
-	orgDir := filepath.Join(f.home, "orgs", "o1")
-	for _, dir := range []string{projectDir, orgDir} {
+	userDir := filepath.Join(f.home, "user")
+	for _, dir := range []string{projectDir, userDir} {
 		e := entry.Entry{Slug: "hand-made", Type: entry.TypeConvention, Title: "Hand made", Created: "2026-12-01",
 			Updated: "2026-12-01", Status: entry.StatusActive, Body: "Written while lavender bloomed."}
 		if err := entry.Save(dir, e); err != nil {
@@ -86,16 +84,13 @@ func TestReconcile_IndexesAllScopesAndRefreshesIndexFiles(t *testing.T) {
 	if err != nil || result.Inserted != 2 {
 		t.Fatalf("Reconcile = %+v, %v", result, err)
 	}
-	for _, dir := range []string{projectDir, orgDir} {
+	for _, dir := range []string{projectDir, userDir} {
 		if _, err := os.Stat(filepath.Join(dir, entry.IndexFileName)); err != nil {
 			t.Fatalf("INDEX.md missing in %s: %v", dir, err)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(f.home, "user")); !os.IsNotExist(err) {
-		t.Fatalf("Reconcile created the empty user memory directory: %v", err)
-	}
 	scopes := searchScopes(t, f, SearchRequest{ProjectID: "p1"})
-	if !scopes["org:o1"] || !scopes["project:"] {
+	if !scopes["user"] || !scopes["project"] {
 		t.Fatalf("search after Reconcile = %v", scopes)
 	}
 }

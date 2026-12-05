@@ -8,7 +8,7 @@ import (
 // schemaVersion is the layout of the index tables. The index is a cache of
 // files on disk, so a new version drops the tables and the next reconcile
 // fills them again; nothing here is the only copy of anything.
-const schemaVersion = 3
+const schemaVersion = 4
 
 var indexTableDrops = []string{
 	`DROP TRIGGER IF EXISTS memory_files_ai`,
@@ -24,7 +24,6 @@ var indexTableCreates = []string{
 		path TEXT UNIQUE NOT NULL,
 		project_path TEXT NOT NULL DEFAULT '',
 		project_id TEXT NOT NULL DEFAULT '',
-		org_id TEXT NOT NULL DEFAULT '',
 		source TEXT NOT NULL,
 		scope TEXT NOT NULL DEFAULT '',
 		slug TEXT NOT NULL DEFAULT '',
@@ -39,7 +38,7 @@ var indexTableCreates = []string{
 		indexed_at INTEGER NOT NULL
 	)`,
 	`CREATE INDEX idx_memory_files_project_id ON memory_files(project_id)`,
-	`CREATE INDEX idx_memory_files_scope ON memory_files(source, scope, org_id)`,
+	`CREATE INDEX idx_memory_files_scope ON memory_files(source, scope)`,
 	`CREATE VIRTUAL TABLE memory_fts USING fts5(path, title, body, content='memory_files', content_rowid='id')`,
 	// FTS5 content tables do not follow their table on their own.
 	`CREATE TRIGGER memory_files_ai AFTER INSERT ON memory_files BEGIN

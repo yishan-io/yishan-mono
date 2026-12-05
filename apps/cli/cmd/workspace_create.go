@@ -25,12 +25,11 @@ type persistentDaemonRPCClient interface {
 }
 
 type workspaceCreateRPCRequest struct {
-	OrganizationID string                   `json:"organizationId"`
-	ProjectID      string                   `json:"projectId"`
-	Branch         string                   `json:"branch,omitempty"`
-	SourceBranch   string                   `json:"sourceBranch,omitempty"`
-	WorkspaceName  string                   `json:"workspaceName,omitempty"`
-	TaskRun        *workspace.TaskRunConfig `json:"taskRun,omitempty"`
+	ProjectID     string                   `json:"projectId"`
+	Branch        string                   `json:"branch,omitempty"`
+	SourceBranch  string                   `json:"sourceBranch,omitempty"`
+	WorkspaceName string                   `json:"workspaceName,omitempty"`
+	TaskRun       *workspace.TaskRunConfig `json:"taskRun,omitempty"`
 }
 
 type workspaceCreateAccepted struct {
@@ -132,10 +131,6 @@ func createWorkspaceWithDaemonClient(
 }
 
 func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (workspaceCreateRPCRequest, error) {
-	orgID, err := resolveOrgID(cmd)
-	if err != nil {
-		return workspaceCreateRPCRequest{}, err
-	}
 	projectID, err := flagString(cmd, "project-id")
 	if err != nil {
 		return workspaceCreateRPCRequest{}, err
@@ -169,12 +164,11 @@ func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (workspaceCreateRPCReque
 	}
 
 	return workspaceCreateRPCRequest{
-		OrganizationID: orgID,
-		ProjectID:      projectID,
-		Branch:         branch,
-		SourceBranch:   sourceBranch,
-		WorkspaceName:  name,
-		TaskRun:        buildTaskRunConfig(taskRunPrompt, taskRunModel),
+		ProjectID:     projectID,
+		Branch:        branch,
+		SourceBranch:  sourceBranch,
+		WorkspaceName: name,
+		TaskRun:       buildTaskRunConfig(taskRunPrompt, taskRunModel),
 	}, nil
 }
 

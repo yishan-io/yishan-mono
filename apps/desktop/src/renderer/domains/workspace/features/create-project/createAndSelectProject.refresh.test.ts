@@ -18,21 +18,20 @@ const apiMocks = vi.hoisted(() => ({
 const rpcMocks = vi.hoisted(() => ({
   filter: vi.fn(),
   listProjects: vi.fn(),
-  workspaceAdoptLocalFolders: vi.fn(async (_params?: unknown) => undefined),
   workspaceListLocalFolders: vi.fn(async (_params?: unknown) => []),
 }));
 
 vi.mock("@renderer/transport/daemon", () => ({
   daemonClient: {
     subscribeConnectionStatus: vi.fn(() => vi.fn()),
-    call: async (method: string, params?: { organizationId?: string; scope?: string; key?: string }) => {
+    call: async (method: string, params?: { scope?: string; key?: string }) => {
       if (params?.key === "project.filter") return rpcMocks.filter(method, params);
       if (method === "project.listWithWorkspaces") {
         return rpcMocks.listProjects(params);
       }
       if (method === "project.create") return apiMocks.createProject(params);
       if (method === "workspace.listLocalFolders") return rpcMocks.workspaceListLocalFolders(params);
-      if (method === "workspace.adoptLocalFolders") return rpcMocks.workspaceAdoptLocalFolders(params);
+      if (method === "preferences.get") return { found: false };
       return undefined;
     },
   },
@@ -102,7 +101,7 @@ afterEach(() => {
 
 describe("workspaceSnapshotFlow", () => {
   it("does not add a project to display state before its create request resolves", async () => {
-    sessionStore.setState({ selectedOrganizationId: "org-1" });
+    sessionStore.setState({ daemonId: "daemon-1" });
     const pendingProject = createDeferredPromise<{ project: ReturnType<typeof buildCreatedProject> }>();
     apiMocks.createProject.mockReturnValueOnce(pendingProject.promise);
 
@@ -125,9 +124,9 @@ describe("workspaceSnapshotFlow", () => {
     expect(getVisibleProjectIds()).toContain("project-created");
   });
 
-  it("does not add or activate a successful project after the selected organization changes", async () => {
+  it("does not add or activate a successful project after the daemon changes", async () => {
     const createdProject = createDeferredPromise<{ project: ReturnType<typeof buildCreatedProject> }>();
-    sessionStore.setState({ selectedOrganizationId: "org-1" });
+    sessionStore.setState({ daemonId: "daemon-1" });
     apiMocks.createProject.mockReturnValueOnce(createdProject.promise);
 
     const creation = createAndSelectProject({
@@ -137,7 +136,7 @@ describe("workspaceSnapshotFlow", () => {
     });
     await vi.waitFor(() => expect(apiMocks.createProject).toHaveBeenCalledTimes(1));
 
-    sessionStore.setState({ selectedOrganizationId: "org-2" });
+    sessionStore.setState({ daemonId: "daemon-2" });
     createdProject.resolve({ project: buildCreatedProject("Remote Repo") });
     await creation;
 
@@ -147,8 +146,7 @@ describe("workspaceSnapshotFlow", () => {
 
   it("does not let a snapshot started before project creation remove the created project", async () => {
     sessionStore.setState({
-      organizations: [{ id: "org-1", name: "Org 1" }],
-      selectedOrganizationId: "org-1",
+      daemonId: "daemon-1",
     });
     const pendingSnapshot = createDeferredPromise<Array<Record<string, unknown>>>();
     rpcMocks.listProjects.mockImplementationOnce(() => pendingSnapshot.promise);
@@ -174,8 +172,7 @@ describe("workspaceSnapshotFlow", () => {
 
   it("drops a snapshot that overlaps a project create and applies the next one", async () => {
     sessionStore.setState({
-      organizations: [{ id: "org-1", name: "Org 1" }],
-      selectedOrganizationId: "org-1",
+      daemonId: "daemon-1",
     });
     const pendingSnapshot = createDeferredPromise<Array<Record<string, unknown>>>();
     rpcMocks.listProjects.mockImplementationOnce(() => pendingSnapshot.promise);
@@ -196,7 +193,6 @@ describe("workspaceSnapshotFlow", () => {
         workspaces: [
           {
             id: "workspace-created",
-            organizationId: "org-1",
             projectId: "project-created",
             userId: "user-1",
             nodeId: "node-1",
@@ -224,7 +220,6 @@ describe("workspaceSnapshotFlow", () => {
         workspaces: [
           {
             id: "workspace-created",
-            organizationId: "org-1",
             projectId: "project-created",
             userId: "user-1",
             nodeId: "node-1",
@@ -252,21 +247,16 @@ describe("workspaceSnapshotFlow", () => {
 });
 
 describe("workspaceSnapshotFlow scope", () => {
-  it("ignores a snapshot if the account switches while projects load", async () => {
-    const account = (id: string) => ({ currentUser: { id } as never });
-    sessionStore.setState({
-      selectedOrganizationId: "org-1",
-      ...account("account-1"),
-      organizations: [{ id: "org-1", name: "Org 1" }],
-    });
+  it("ignores a snapshot if the daemon switches while projects load", async () => {
+    sessionStore.setState({ daemonId: "daemon-1" });
     const pending = createDeferredPromise<ReturnType<typeof buildSnapshotProject>[]>();
     rpcMocks.listProjects.mockReturnValueOnce(pending.promise);
     const loading = loadWorkspaceSnapshot();
     await vi.waitFor(() => expect(rpcMocks.listProjects).toHaveBeenCalledTimes(1));
-    sessionStore.setState(account("account-2"));
+    sessionStore.setState({ daemonId: "daemon-2" });
     pending.resolve([buildSnapshotProject("Stale")]);
     await loading;
-    // The other account sees nothing of it: no workspaces and no selection.
+    // The other daemon sees nothing of it: no workspaces and no selection.
     expect(getWorkspaces()).toEqual([]);
     expect(workspaceStore.getState().activeProjectId).toBe("");
   });

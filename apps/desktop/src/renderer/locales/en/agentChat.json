@@ -44,7 +44,7 @@
       "cancel": "Cancel voice input",
       "submit": "Submit voice input",
       "unavailableStarting": "Voice input is not available while the agent session is starting.",
-      "noOrganization": "Select an organization before using voice input.",
+      "noOrganization": "Voice input needs a cloud organization. Create one in Settings > Account.",
       "unavailable": "Voice input is not available here.",
       "unsupported": "Voice recording is not supported in this environment.",
       "noAudio": "No audio was recorded. Check microphone input and permission settings."

@@ -17,18 +17,13 @@ type localProjectWorkspaces struct {
 
 // loadLocalProjectWorkspaces reads this machine's projects and workspaces
 // from the daemon, which owns them.
-func loadLocalProjectWorkspaces(ctx context.Context, orgID string) ([]localProjectWorkspaces, error) {
+func loadLocalProjectWorkspaces(ctx context.Context) ([]localProjectWorkspaces, error) {
 	client, err := resolveDaemonClient()
 	if err != nil {
 		return nil, err
 	}
 	var projects []localProjectWorkspaces
-	if err := client.Call(
-		ctx,
-		"project.listWithWorkspaces",
-		map[string]any{"organizationId": orgID},
-		&projects,
-	); err != nil {
+	if err := client.Call(ctx, "project.listWithWorkspaces", nil, &projects); err != nil {
 		return nil, fmt.Errorf("list workspaces from the daemon: %w", err)
 	}
 	return projects, nil
@@ -53,11 +48,10 @@ func flattenLocalWorkspaces(
 
 func findLocalWorkspace(
 	ctx context.Context,
-	orgID string,
 	projectID string,
 	workspaceID string,
 ) (localWorkspaceSummary, error) {
-	projects, err := loadLocalProjectWorkspaces(ctx, orgID)
+	projects, err := loadLocalProjectWorkspaces(ctx)
 	if err != nil {
 		return localWorkspaceSummary{}, err
 	}
@@ -75,15 +69,11 @@ func findLocalWorkspace(
 	)
 }
 
-func workspaceRefFlags(cmd *cobra.Command) (string, string, string, error) {
-	orgID, err := resolveOrgID(cmd)
-	if err != nil {
-		return "", "", "", err
-	}
+func workspaceRefFlags(cmd *cobra.Command) (string, string, error) {
 	projectID, err := flagString(cmd, "project-id")
 	if err != nil {
-		return "", "", "", err
+		return "", "", err
 	}
 	workspaceID, err := flagString(cmd, "workspace-id")
-	return orgID, projectID, workspaceID, err
+	return projectID, workspaceID, err
 }

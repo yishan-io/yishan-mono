@@ -17,19 +17,23 @@ type transport struct {
 
 func newTransport(cfg Config, in infra, s state, svc *services) transport {
 	router := rpc.NewRouter()
-	registerMethods(router, svc, cfg.Session, in.Events)
+	var relayClient *relay.Client // created below, with the server the router feeds
+	registerMethods(router, svc, cfg.Session, in.Events, func() relay.ConnectionStatus {
+		return relayClient.Status().Snapshot()
+	})
 	server := rpc.NewServer(appHandler{router: router, agent: svc.Agents})
 	server.BinaryFrameHandler = svc.Terminals
 	var tokens relay.TokenSource
 	if cfg.Session != nil {
 		tokens = cfg.Session
 	}
+	relayClient = relay.NewClient(relay.ClientConfig{
+		Session: tokens, NodeID: cfg.NodeID, URL: cfg.RelayURL, StaticToken: cfg.RelayToken, Server: server,
+	})
 	return transport{
 		Router: router,
 		Server: server,
-		Relay: relay.NewClient(relay.ClientConfig{
-			Session: tokens, NodeID: cfg.NodeID, URL: cfg.RelayURL, StaticToken: cfg.RelayToken, Server: server,
-		}),
+		Relay:  relayClient,
 		Hook: hook.NewIngress(hook.IngressDeps{
 			Events: in.Events, TokenUsage: svc.TokenUsage, Terminals: in.Terminals,
 		}),

@@ -215,10 +215,8 @@ vi.mock("@renderer/domains/workspace/state/workspaceStore", async (importOrigina
 
 vi.mock("../../../session/state/sessionStore", () => ({
   sessionStore: Object.assign(
-    vi.fn((selector: (state: { selectedOrganizationId: string }) => unknown) =>
-      selector({ selectedOrganizationId: "org-1" }),
-    ),
-    { getState: () => ({ selectedOrganizationId: "org-1" }) },
+    vi.fn((selector: (state: { daemonId: string }) => unknown) => selector({ daemonId: "daemon-1" })),
+    { getState: () => ({ daemonId: "daemon-1" }) },
   ),
 }));
 

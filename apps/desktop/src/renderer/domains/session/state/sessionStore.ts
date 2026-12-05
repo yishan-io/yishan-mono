@@ -16,35 +16,40 @@ export type SessionOrganization = {
 };
 
 type SessionStoreState = {
-  /** "unknown" until the daemon was asked. The user and organizations follow once signed in. */
-  status: "unknown" | "signed-out" | "signed-in";
+  /**
+   * The optional cloud account: "unknown" until the daemon was asked, "expired" when the API
+   * refused the token. Only the cloud features (relay, voice) need it; local data never does.
+   */
+  status: "unknown" | "signed-out" | "signed-in" | "expired";
   currentUser: SessionUser | null;
+  /** The account's cloud organizations; voice usage counts against the first. */
   organizations: SessionOrganization[];
-  selectedOrganizationId?: string;
   daemonId?: string;
 
   setStatus: (status: SessionStoreState["status"]) => void;
-  /** Takes the signed-in user and their organizations, and selects the first one. */
   setAccount: (account: { currentUser: SessionUser | null; organizations: SessionOrganization[] }) => void;
   setDaemonId: (daemonId: string) => void;
   signOut: () => void;
+  /** Forgets the account after the API refused its token; a new sign-in brings it back. */
+  expire: () => void;
 };
 
-/** Who is signed in, in which organization, on which daemon. Kept in memory: every start asks again. */
+/** The cloud account and the daemon identity. Kept in memory: every start asks again. */
 export const sessionStore = create<SessionStoreState>()(
   immer((set) => ({
     status: "unknown",
     currentUser: null,
     organizations: [],
-    selectedOrganizationId: undefined,
     daemonId: undefined,
     setStatus: (status) => set({ status }),
-    setAccount: ({ currentUser, organizations }) => {
-      set({ currentUser, organizations, selectedOrganizationId: organizations[0]?.id });
-    },
+    setAccount: ({ currentUser, organizations }) => set({ currentUser, organizations }),
     setDaemonId: (daemonId) => set({ daemonId }),
-    signOut: () => {
-      set({ status: "signed-out", currentUser: null, organizations: [], selectedOrganizationId: undefined });
-    },
+    signOut: () => set({ status: "signed-out", currentUser: null, organizations: [] }),
+    expire: () => set({ status: "expired", currentUser: null, organizations: [] }),
   })),
 );
+
+/** The cloud organization voice input counts against, if the account has one. */
+export function selectCloudOrganization(state: { organizations: SessionOrganization[] }) {
+  return state.organizations[0];
+}

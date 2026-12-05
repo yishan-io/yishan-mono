@@ -8,12 +8,11 @@ import (
 // TargetParams names the memory directory of a call on the wire.
 type TargetParams struct {
 	Scope     Scope  `json:"scope"`
-	OrgID     string `json:"orgId,omitempty"`
 	ProjectID string `json:"projectId,omitempty"`
 }
 
 func (p TargetParams) target() Target {
-	return Target{Scope: p.Scope, OrgID: p.OrgID, ProjectID: p.ProjectID}
+	return Target{Scope: p.Scope, ProjectID: p.ProjectID}
 }
 
 // OriginParams says who makes a change; an empty actor means the user.
@@ -72,7 +71,6 @@ type DeleteParams struct {
 type SearchParams struct {
 	Query             string `json:"query"`
 	ProjectID         string `json:"projectId,omitempty"`
-	OrgID             string `json:"orgId,omitempty"`
 	RemoteHost        bool   `json:"remoteHost,omitempty"`
 	IncludeSuperseded bool   `json:"includeSuperseded,omitempty"`
 	Limit             int    `json:"limit,omitempty"`
@@ -81,7 +79,6 @@ type SearchParams struct {
 // RenderParams selects the memory a session starts with; see RenderRequest.
 type RenderParams struct {
 	ProjectID  string `json:"projectId,omitempty"`
-	OrgID      string `json:"orgId,omitempty"`
 	RemoteHost bool   `json:"remoteHost,omitempty"`
 	Budget     int    `json:"budget,omitempty"`
 }

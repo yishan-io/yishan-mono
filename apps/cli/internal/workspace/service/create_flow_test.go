@@ -21,11 +21,10 @@ func TestWorkspaceCreate_RejectsInvalidTaskRunBeforePublishingStart(t *testing.T
 	defer handler.deps.Events.Unsubscribe(subscriptionID)
 
 	params, err := json.Marshal(workspace.CreateCommand{
-		OrganizationID: "org-1",
-		ProjectID:      "proj-1",
-		Branch:         "feature/test",
-		SourceBranch:   "main",
-		TaskRun:        &workspace.TaskRunConfig{AgentKind: "builder"},
+		ProjectID:    "proj-1",
+		Branch:       "feature/test",
+		SourceBranch: "main",
+		TaskRun:      &workspace.TaskRunConfig{AgentKind: "builder"},
 	})
 	if err != nil {
 		t.Fatalf("marshal params: %v", err)

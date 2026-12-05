@@ -44,10 +44,8 @@ func newServiceFixture(t *testing.T) *serviceFixture {
 	}
 	svc, err := NewService(Deps{
 		DBPath: filepath.Join(t.TempDir(), "memory.db"), UserDir: filepath.Join(f.home, "user"),
-		LegacyDir: filepath.Join(f.home, "memory"),
-		OrgsDir:   filepath.Join(f.home, "orgs"),
-		Projects:  fakeProjects{"p1": {OrgID: "o1", ContextRoot: root}, "bare": {OrgID: "o1"}},
-		Now:       func() time.Time { return f.today },
+		Projects: fakeProjects{"p1": {ContextRoot: root}, "bare": {}},
+		Now:      func() time.Time { return f.today },
 	})
 	if err != nil {
 		t.Fatal(err)

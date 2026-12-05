@@ -39,13 +39,13 @@ func TestResolveWorktree_ExactPrefixAndUnknown(t *testing.T) {
 // the literal unknown workspace are dropped (partial/unattributable input).
 func TestEnrichFromWorkspaces_DuplicateAndPartialInput(t *testing.T) {
 	workspaces := []workspace.Workspace{{
-		ID: "ws-1", Path: "/work/ws-1", OrgID: "org-1", ProjectID: "proj-1", State: workspace.StateActive,
+		ID: "ws-1", Path: "/work/ws-1", ProjectID: "proj-1", State: workspace.StateActive,
 	}}
 
 	rows := []HourlyUsageRow{
 		// Duplicate input: two rows for the same open workspace.
-		{WorkspaceID: "ws-1", ProjectID: "", WorkspacePath: "", OrganizationID: ""},
-		{WorkspaceID: "ws-1", ProjectID: "proj-1", WorkspacePath: "/work/ws-1", OrganizationID: ""},
+		{WorkspaceID: "ws-1", ProjectID: "", WorkspacePath: ""},
+		{WorkspaceID: "ws-1", ProjectID: "proj-1", WorkspacePath: "/work/ws-1"},
 		// Partial/unattributable input: literal unknown workspace id.
 		{WorkspaceID: "unknown", ProjectID: "proj-1", WorkspacePath: "/work/ws-1"},
 	}
@@ -58,9 +58,6 @@ func TestEnrichFromWorkspaces_DuplicateAndPartialInput(t *testing.T) {
 	for _, row := range enriched {
 		if row.WorkspaceID == "unknown" {
 			t.Fatalf("expected unknown-workspace row dropped, got %+v", row)
-		}
-		if row.OrganizationID != "org-1" {
-			t.Fatalf("expected org enrichment org-1, got %q", row.OrganizationID)
 		}
 		if row.ProjectID != "proj-1" || row.WorkspacePath != "/work/ws-1" {
 			t.Fatalf("expected project/path enrichment, got %+v", row)

@@ -10,8 +10,9 @@ import (
 	"yishan/apps/cli/internal/tokenusage"
 )
 
-// hourlyUsageColumns lists the token_usage_hourly columns in scan order.
-const hourlyUsageColumns = `project_id, workspace_id, workspace_path, organization_id,
+// hourlyUsageColumns lists the token_usage_hourly columns in scan order. The
+// organization_id column of older versions keeps its empty default.
+const hourlyUsageColumns = `project_id, workspace_id, workspace_path,
 	agent_kind, model, model_normalized, bucket_start_hour_utc, input_tokens, output_tokens,
 	cached_input_tokens, cached_write_tokens, reasoning_tokens, total_tokens, total_cost_micros_usd,
 	cost_source, event_count, session_count, turn_count, tool_call_count, attribution_confidence,
@@ -28,7 +29,7 @@ func NewUsage(database *sql.DB) *Usage {
 }
 
 // ReplaceAgentRows merges scanned rows into the stored rows (keeping the
-// better row per key), fills missing organizations, and prunes expired rows.
+// better row per key) and prunes expired rows.
 func (s *Usage) ReplaceAgentRows(
 	ctx context.Context,
 	agentKind string,
@@ -57,9 +58,6 @@ func (s *Usage) ReplaceAgentRows(
 		}
 		existingByKey[key] = mergedRow
 	}
-	if err := fillMissingHourlyUsageOrganizations(ctx, tx); err != nil {
-		return err
-	}
 	if err := pruneExpiredHourlyUsageRows(ctx, tx, time.Now().UTC()); err != nil {
 		return err
 	}
@@ -84,7 +82,6 @@ func scanHourlyUsageRows(rows *sql.Rows) ([]tokenusage.HourlyUsageRow, error) {
 			&row.ProjectID,
 			&row.WorkspaceID,
 			&row.WorkspacePath,
-			&row.OrganizationID,
 			&row.AgentKind,
 			&row.Model,
 			&row.ModelNormalized,
@@ -128,16 +125,14 @@ func upsertHourlyUsageRow(ctx context.Context, tx *sql.Tx, row tokenusage.Hourly
 	_, err := tx.ExecContext(
 		ctx,
 		`INSERT INTO token_usage_hourly (
-		project_id, workspace_id, workspace_path, organization_id, agent_kind, model, model_normalized,
+		project_id, workspace_id, workspace_path, agent_kind, model, model_normalized,
 		bucket_start_hour_utc, input_tokens, output_tokens, cached_input_tokens, cached_write_tokens,
 		reasoning_tokens, total_tokens, total_cost_micros_usd, cost_source, event_count, session_count, turn_count,
 		tool_call_count, attribution_confidence, scanner_source_kind, scanner_source_id, ingested_at,
 		run_id, updated_at
-	) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	ON CONFLICT(project_id, workspace_id, agent_kind, model_normalized, bucket_start_hour_utc) DO UPDATE SET
 		workspace_path = excluded.workspace_path,
-		organization_id = CASE WHEN excluded.organization_id = '' THEN token_usage_hourly.organization_id ELSE `+
-			`excluded.organization_id END,
 		model = excluded.model,
 		input_tokens = excluded.input_tokens, output_tokens = excluded.output_tokens,
 		cached_input_tokens = excluded.cached_input_tokens, cached_write_tokens = excluded.cached_write_tokens,
@@ -171,7 +166,7 @@ func pruneExpiredHourlyUsageRows(ctx context.Context, tx *sql.Tx, now time.Time)
 // hourlyUsageValues lists row's values in hourlyUsageColumns order.
 func hourlyUsageValues(row tokenusage.HourlyUsageRow) []any {
 	return []any{
-		row.ProjectID, row.WorkspaceID, row.WorkspacePath, row.OrganizationID, row.AgentKind, row.Model,
+		row.ProjectID, row.WorkspaceID, row.WorkspacePath, row.AgentKind, row.Model,
 		row.ModelNormalized, row.BucketStartHourUTC, row.InputTokens, row.OutputTokens, row.CachedInputTokens,
 		row.CachedWriteTokens, row.ReasoningTokens, row.TotalTokens, row.TotalCostMicrosUSD,
 		tokenusage.NormalizedCostSource(row.CostSource), row.EventCount, row.SessionCount, row.TurnCount,

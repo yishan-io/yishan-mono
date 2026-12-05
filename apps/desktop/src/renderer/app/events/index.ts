@@ -16,6 +16,7 @@ import { startFileSessionSync } from "@renderer/domains/files";
 import { startDiffSessionSync, startGitEventHandlers } from "@renderer/domains/git";
 import { startLocalTaskEventHandlers, startProgressingCountSync } from "@renderer/domains/local-task";
 import { startNotificationEventHandlers } from "@renderer/domains/notification";
+import { startAuthExpiredSync } from "@renderer/domains/session";
 import { startTerminalSessionSync } from "@renderer/domains/terminal";
 import {
   startClearSelectedUnread,
@@ -29,12 +30,12 @@ import { tabKinds } from "../tabs/tabKinds";
 import { startTabSessionSync } from "../tabs/tabSessionSync";
 import { startActivationSync } from "./activationSync";
 import { startDaemonIdentitySync } from "./daemonIdentitySync";
-import { startOverlayOrgSync } from "./overlayOrgSync";
 import { startFileTreeRevealSync, startWorkspaceTabSync } from "./workspaceTabSync";
 
 /** Starts all event handlers and returns one teardown function. */
 export function startEvents() {
   const stopDaemonIdentitySync = startDaemonIdentitySync();
+  const stopAuthExpiredSync = startAuthExpiredSync();
   const stopWorkspaceEventHandlers = startWorkspaceEventHandlers();
   const stopGitEventHandlers = startGitEventHandlers();
   const stopAgentTaskRunSessions = startAgentTaskRunSessions();
@@ -51,7 +52,6 @@ export function startEvents() {
   const stopWorkspaceTabSync = startWorkspaceTabSync();
   const stopFileTreeRevealSync = startFileTreeRevealSync();
   const stopActivationSync = startActivationSync();
-  const stopOverlayOrgSync = startOverlayOrgSync();
   const stopWorkspaceStatusCleanup = startWorkspaceStatusCleanup();
   const stopClearSelectedUnread = startClearSelectedUnread();
   const stopGitLocalPromotion = startGitLocalPromotion();
@@ -65,7 +65,6 @@ export function startEvents() {
     stopWorkspaceTabSync();
     stopFileTreeRevealSync();
     stopActivationSync();
-    stopOverlayOrgSync();
     stopWorkspaceStatusCleanup();
     stopClearSelectedUnread();
     stopGitLocalPromotion();
@@ -84,5 +83,6 @@ export function startEvents() {
     stopBrowserSessionSync();
     resetAgentStatuses();
     stopDaemonIdentitySync();
+    stopAuthExpiredSync();
   };
 }

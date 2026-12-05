@@ -13,7 +13,6 @@ import (
 
 const workspaceIDEnvKey = "YISHAN_WORKSPACE_ID"
 const projectIDEnvKey = "YISHAN_PROJECT_ID"
-const orgIDEnvKey = "YISHAN_ORG_ID"
 const tabIDEnvKey = "YISHAN_TAB_ID"
 const paneIDEnvKey = "YISHAN_PANE_ID"
 const notifyScriptPathEnvKey = "YISHAN_NOTIFY_SCRIPT_PATH"
@@ -31,7 +30,6 @@ func ManagedBashRCFile() string {
 type SessionContext struct {
 	WorkspaceID string
 	ProjectID   string
-	OrgID       string
 	TabID       string
 	PaneID      string
 }
@@ -58,8 +56,7 @@ func SessionMetadata(baseEnv []string, req SessionContext) ([]string, error) {
 
 func resolveSessionIdentityEnv(baseEnv []string, req SessionContext) []string {
 	env := ObserverSession(baseEnv, req.WorkspaceID, req.TabID, req.PaneID)
-	env = shellenv.Upsert(env, projectIDEnvKey, req.ProjectID)
-	return shellenv.Upsert(env, orgIDEnvKey, req.OrgID)
+	return shellenv.Upsert(env, projectIDEnvKey, req.ProjectID)
 }
 
 // ObserverSession injects the hook/notification session metadata used

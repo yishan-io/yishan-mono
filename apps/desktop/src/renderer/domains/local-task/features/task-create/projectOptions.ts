@@ -6,7 +6,6 @@ export type FolderWorkspaceProjectOption = {
   name: string;
   icon: string;
   color: string;
-  organizationId?: undefined;
 };
 
 /** Maps folder workspaces to their synthetic Local Task project records. */

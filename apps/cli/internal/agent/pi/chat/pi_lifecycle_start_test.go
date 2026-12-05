@@ -147,7 +147,6 @@ func TestPiStart_InjectsAuthoritativeWorkspaceIdentityEnv(t *testing.T) {
 	t.Setenv("HOME", homeDir)
 	t.Setenv("YISHAN_HOME", "")
 	t.Setenv("YISHAN_PROJECT_ID", "forged-project")
-	t.Setenv("YISHAN_ORG_ID", "forged-org")
 
 	markerPath := filepath.Join(homeDir, "pi-env.txt")
 	fakePiDir := t.TempDir()
@@ -168,7 +167,7 @@ func TestPiStart_InjectsAuthoritativeWorkspaceIdentityEnv(t *testing.T) {
 		if workspaceID != "workspace-1" {
 			return workspace.Workspace{}, rpc.NewError(rpc.CodeNotFound, "workspace not found")
 		}
-		return workspace.Workspace{ID: workspaceID, ProjectID: "project-from-daemon", OrgID: "org-from-daemon"}, nil
+		return workspace.Workspace{ID: workspaceID, ProjectID: "project-from-daemon"}, nil
 	})
 	cwd := filepath.Join(homeDir, "worktrees", "pi-project")
 	if err := os.MkdirAll(cwd, 0o755); err != nil {
@@ -200,7 +199,6 @@ func assertPiIdentityEnv(t *testing.T, markerPath, homeDir string) {
 	env := strings.Split(waitForFileContent(t, markerPath), "\n")
 	assertEnvValue(t, env, "YISHAN_WORKSPACE_ID", "workspace-1")
 	assertEnvValue(t, env, "YISHAN_PROJECT_ID", "project-from-daemon")
-	assertEnvValue(t, env, "YISHAN_ORG_ID", "org-from-daemon")
 	assertEnvValue(t, env, "YISHAN_TAB_ID", "tab-1")
 	assertEnvValue(t, env, "YISHAN_PANE_ID", "pane-1")
 	assertEnvValue(t, env, home.PiAgentDirEnvKey, filepath.Join(homeDir, ".yishan", "pi", "agent"))

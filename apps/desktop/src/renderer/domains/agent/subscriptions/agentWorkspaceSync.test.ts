@@ -68,8 +68,8 @@ describe("agentWorkspaceSync", () => {
     expect(sessionIds()).toEqual(["c1", "c2", "child-1"]);
   });
 
-  it("keeps chats when another scope (an organization switch) shows a different list", () => {
-    sessionStore.setState({ selectedOrganizationId: "org-2" });
+  it("keeps chats when another scope (another daemon) shows a different list", () => {
+    sessionStore.setState({ daemonId: "daemon-2" });
     seedWorkspaces([workspace("w9")]);
 
     expect(sessionIds()).toEqual(["c1", "c2", "child-1"]);

@@ -37,7 +37,6 @@ func runMemoryCommand(t *testing.T, command *cobra.Command, args ...string) erro
 
 func TestMemorySave_SendsTargetOriginAndBody(t *testing.T) {
 	t.Setenv(projectIDEnvKey, "p1")
-	t.Setenv(orgIDEnvKey, "o-env")
 	client := &fakeTaskDaemonClient{}
 	useFakeMemoryDaemon(t, client)
 
@@ -61,7 +60,6 @@ func TestMemorySave_SendsTargetOriginAndBody(t *testing.T) {
 
 func TestMemoryTarget_RequiresWhatEachScopeNeeds(t *testing.T) {
 	t.Setenv(projectIDEnvKey, "")
-	t.Setenv(orgIDEnvKey, "")
 	client := &fakeTaskDaemonClient{}
 	useFakeMemoryDaemon(t, client)
 	for _, args := range [][]string{{"--scope", "project"}, {"--scope", "org"}, {"--scope", "team"}} {
@@ -93,7 +91,7 @@ func TestMemoryRender_PrintsTheBlockAsIs(t *testing.T) {
 		t.Fatalf("printed %q", printed)
 	}
 	params := client.calls[0].params.(memory.RenderParams)
-	if params.ProjectID != "p1" || !params.RemoteHost || params.OrgID != "" {
+	if params.ProjectID != "p1" || !params.RemoteHost {
 		t.Fatalf("params = %+v", params)
 	}
 }

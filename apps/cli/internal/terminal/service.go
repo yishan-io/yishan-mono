@@ -5,7 +5,7 @@ import (
 )
 
 // WorkspaceResolver looks up the path and ownership of an open workspace.
-type WorkspaceResolver func(workspaceID string) (path, projectID, orgID string, err error)
+type WorkspaceResolver func(workspaceID string) (path, projectID string, err error)
 
 // Deps are the explicit dependencies of the terminal application service.
 type Deps struct {

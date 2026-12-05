@@ -22,12 +22,11 @@ func TestPersistPreparedWorkspace_FinalizesSQLiteRecord(t *testing.T) {
 	handler.setTestDatabase(database)
 
 	prepared := workspace.CreatePlan{Registration: &workspace.Registration{
-		ID: "workspace-1", NodeID: "node-1", OrganizationID: "org-1", ProjectID: "project-1",
+		ID: "workspace-1", NodeID: "node-1", ProjectID: "project-1",
 		Kind: workspace.KindWorktree, Branch: "feature/local-db", SourceBranch: "main",
 	}}
 	created := workspace.Workspace{
 		ID:        "workspace-1",
-		OrgID:     "org-1",
 		ProjectID: "project-1",
 		Path:      t.TempDir(),
 		State:     workspace.StateActive,
@@ -64,7 +63,7 @@ func TestPublishWorkspaceSnapshotChanged_PublishesLocalInvalidationEvent(t *test
 	subscriptionID, events := s.deps.Events.Subscribe()
 	defer s.deps.Events.Unsubscribe(subscriptionID)
 
-	s.PublishSnapshotChanged("org-1", "project-1", "workspace-1", "updated")
+	s.PublishSnapshotChanged("project-1", "workspace-1", "updated")
 
 	select {
 	case event := <-events:
@@ -75,7 +74,7 @@ func TestPublishWorkspaceSnapshotChanged_PublishesLocalInvalidationEvent(t *test
 		if !ok {
 			t.Fatalf("event payload type = %T, want map[string]any", event.Payload)
 		}
-		if payload["organizationId"] != "org-1" || payload["projectId"] != "project-1" ||
+		if payload["projectId"] != "project-1" ||
 			payload["workspaceId"] != "workspace-1" ||
 			payload["change"] != "updated" {
 			t.Fatalf("unexpected payload: %#v", payload)

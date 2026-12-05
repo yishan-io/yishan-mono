@@ -12,13 +12,12 @@ func TestWorkspaces_CreateListUpdateAndDelete(t *testing.T) {
 	ctx := context.Background()
 	workspaceStore := openTestWorkspaces(t)
 	record := workspace.Record{
-		OrganizationID: "org-1",
-		ProjectID:      "project-1",
-		NodeID:         "node-1",
-		Kind:           "worktree",
-		Status:         "active",
-		Branch:         stringPointer("feature/local-db"),
-		LocalPath:      "/tmp/yishan-local-db",
+		ProjectID: "project-1",
+		NodeID:    "node-1",
+		Kind:      "worktree",
+		Status:    "active",
+		Branch:    stringPointer("feature/local-db"),
+		LocalPath: "/tmp/yishan-local-db",
 	}
 
 	if err := workspaceStore.Create(ctx, &record); err != nil {
@@ -62,7 +61,7 @@ func TestWorkspaces_Create_RejectsDuplicateActiveWorkspace(t *testing.T) {
 	workspaceStore := openTestWorkspaces(t)
 	branch := stringPointer("feature/local-db")
 	firstWorkspace := workspace.Record{
-		OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", Branch: branch, LocalPath: "/tmp/one",
 	}
 	secondWorkspace := firstWorkspace
@@ -103,9 +102,6 @@ func TestWorkspaces_CreateFolder_ListFoldersAndDelete(t *testing.T) {
 	if folder.ProjectID != "" {
 		t.Fatalf("expected empty project id, got %q", folder.ProjectID)
 	}
-	if folder.OrganizationID != "" {
-		t.Fatalf("expected empty organization id, got %q", folder.OrganizationID)
-	}
 
 	folders, err := workspaceStore.ListFolders(ctx)
 	if err != nil {
@@ -114,8 +110,8 @@ func TestWorkspaces_CreateFolder_ListFoldersAndDelete(t *testing.T) {
 	if len(folders) != 1 {
 		t.Fatalf("expected one folder workspace, got %#v", folders)
 	}
-	if folders[0].ProjectID != "" || folders[0].OrganizationID != "" {
-		t.Fatalf("expected scanned folder to have empty project/organization ids, got %#v", folders[0])
+	if folders[0].ProjectID != "" {
+		t.Fatalf("expected scanned folder to have an empty project id, got %#v", folders[0])
 	}
 
 	if err := workspaceStore.Delete(ctx, folder.ID); err != nil {
@@ -208,7 +204,7 @@ func TestStore_ListPreservesOptionalAndEmptyFields(t *testing.T) {
 
 	branch := "feature/x"
 	if err := raw.Create(ctx, &workspace.Record{
-		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "ws-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: "/tmp/ws-1",
 	}); err != nil {
 		t.Fatalf("create ws-1: %v", err)

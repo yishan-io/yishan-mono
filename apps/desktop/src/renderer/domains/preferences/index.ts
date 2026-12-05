@@ -4,7 +4,7 @@
  * of one Domain lives in that Domain.
  */
 export { type Preference, toFields } from "./preference";
-export { getPreference } from "./queries/preferenceQueries";
+export { getPreference, PREFERENCE_SCOPE } from "./queries/preferenceQueries";
 export { updatePreference } from "./updatePreference";
 export { useDisplayPreference, usePreference } from "./hooks/usePreference";
 export { editorPreference } from "./queries/editorPreference";

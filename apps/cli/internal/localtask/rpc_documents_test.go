@@ -110,7 +110,7 @@ func finishRoutedTask(t *testing.T, router *rpc.Router, taskID string, contextDi
 func createRoutedProjectTask(t *testing.T, router *rpc.Router) domain.Task {
 	t.Helper()
 	createdValue, err := router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskCreate,
-		json.RawMessage(`{"title":"Routed documents","projectId":"project-1","organizationId":"org-1"}`))
+		json.RawMessage(`{"title":"Routed documents","projectId":"project-1"}`))
 	if err != nil {
 		t.Fatalf("create task: %v", err)
 	}

@@ -20,7 +20,6 @@ describe("pullRequestQueries.history", () => {
   it("lists recorded pull requests, parsing their metadata", async () => {
     const row = {
       workspaceId: "workspace-1",
-      organizationId: "org-1",
       title: null,
       url: null,
       branch: null,

@@ -27,6 +27,9 @@ type Marker struct {
 	UpgradedAt   time.Time `json:"upgradedAt"`
 	// Backup is the backup directory of the upgrade, relative to the home.
 	Backup string `json:"backup,omitempty"`
+	// Problems are what the upgrade could not convert, such as a MEMORY.md;
+	// yishan upgrade --retry tries them again.
+	Problems []string `json:"problems,omitempty"`
 }
 
 func markerPath(home string) string {

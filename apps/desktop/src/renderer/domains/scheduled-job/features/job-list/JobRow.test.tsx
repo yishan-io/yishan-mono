@@ -43,7 +43,6 @@ vi.mock("@renderer/ui/scheduled-job/JobRunStatusIcon", () => ({
 
 const job: Job = {
   id: "job-1",
-  organizationId: "org-1",
   projectId: "project-1",
   nodeId: "node-1",
   name: "Nightly digest",
@@ -60,7 +59,6 @@ const job: Job = {
   lastRunStatus: "succeeded",
   lastErrorCode: null,
   lastErrorMessage: null,
-  createdByUserId: "user-1",
   createdAt: "2026-07-01T00:00:00.000Z",
   updatedAt: "2026-07-01T00:00:00.000Z",
 };

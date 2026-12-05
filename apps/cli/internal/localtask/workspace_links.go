@@ -119,10 +119,6 @@ func (s *Service) validateTaskWorkspace(
 	if task.ProjectID != nil && *task.ProjectID != "" && *task.ProjectID != localWorkspace.ProjectID {
 		return "", "", fmt.Errorf("task and workspace projects differ: %w", ErrInvalidLink)
 	}
-	if task.OrganizationID != nil && *task.OrganizationID != "" &&
-		*task.OrganizationID != localWorkspace.OrganizationID {
-		return "", "", fmt.Errorf("task and workspace organizations differ: %w", ErrInvalidLink)
-	}
 	return resolvedTaskID, resolvedWorkspaceID, nil
 }
 
@@ -135,7 +131,7 @@ func (s *Service) resolveLocalWorkspace(ctx context.Context, workspaceID string)
 	if s.deps.Registry != nil {
 		if localWorkspace, ok := s.deps.Registry.Get(workspaceID); ok {
 			return workspace.Record{
-				ID: localWorkspace.ID, ProjectID: localWorkspace.ProjectID, OrganizationID: localWorkspace.OrgID,
+				ID: localWorkspace.ID, ProjectID: localWorkspace.ProjectID,
 			}, nil
 		}
 	}

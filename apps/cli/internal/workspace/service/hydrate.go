@@ -61,7 +61,6 @@ func (s *Service) registerErrorWorkspace(storedWorkspace workspace.Record, healt
 		ws = workspace.Workspace{
 			ID:        storedWorkspace.ID,
 			Path:      canonicalizeWorkspacePath(storedWorkspace.LocalPath),
-			OrgID:     storedWorkspace.OrganizationID,
 			ProjectID: storedWorkspace.ProjectID,
 			Kind:      storedWorkspace.Kind,
 		}
@@ -89,7 +88,6 @@ func (s *Service) hydrate(storedWorkspace workspace.Record) error {
 	_, err := s.Open(workspace.OpenRequest{
 		ID:        storedWorkspace.ID,
 		Path:      storedWorkspace.LocalPath,
-		OrgID:     storedWorkspace.OrganizationID,
 		ProjectID: storedWorkspace.ProjectID,
 		Kind:      storedWorkspace.Kind,
 	})
@@ -183,7 +181,7 @@ func (s *Service) registerOpenWorkspace(req workspace.OpenRequest, absPath strin
 func (s *Service) registerOpenWorkspaceState(req workspace.OpenRequest, absPath string) workspace.Workspace {
 	contextlink.EnsureGitExclude(absPath, workspace.ContextLinkName)
 	return s.deps.Registry.Open(workspace.Workspace{
-		ID: req.ID, Path: absPath, OrgID: req.OrgID, ProjectID: req.ProjectID,
+		ID: req.ID, Path: absPath, ProjectID: req.ProjectID,
 		Kind: openWorkspaceKind(req.Kind), State: workspace.StateActive,
 	})
 }

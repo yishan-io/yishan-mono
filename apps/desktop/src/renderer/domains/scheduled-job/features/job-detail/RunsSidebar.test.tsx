@@ -43,7 +43,6 @@ vi.mock("@renderer/ui/scheduled-job/JobRunStatusIcon", () => ({
 
 const job: Job = {
   id: "job-1",
-  organizationId: "org-1",
   projectId: "project-1",
   nodeId: "node-1",
   name: "Nightly digest",
@@ -60,7 +59,6 @@ const job: Job = {
   lastRunStatus: null,
   lastErrorCode: null,
   lastErrorMessage: null,
-  createdByUserId: "user-1",
   createdAt: "2026-07-01T00:00:00.000Z",
   updatedAt: "2026-07-01T00:00:00.000Z",
 };
@@ -68,7 +66,6 @@ const job: Job = {
 const run: Run = {
   id: "run-1",
   jobId: "job-1",
-  organizationId: "org-1",
   projectId: "project-1",
   nodeId: "node-1",
   scheduledFor: "2026-07-22T00:00:00.000Z",
@@ -90,7 +87,6 @@ afterEach(() => {
 
 describe("RunsSidebar", () => {
   it("shows the translated run label beside a 13px icon without a status tooltip", async () => {
-    sessionStore.setState({ selectedOrganizationId: "org-1" });
     mocked.listRuns.mockResolvedValueOnce([run]);
 
     renderWithQueryClient(<RunsSidebar job={job} />);
@@ -99,6 +95,6 @@ describe("RunsSidebar", () => {
     const icon = screen.getByTestId("scheduled-job-run-status-icon");
     expect(icon.getAttribute("data-size")).toBe("13");
     expect(icon.closest("[data-testid='tooltip']")).toBeNull();
-    expect(mocked.listRuns).toHaveBeenCalledWith({ organizationId: "org-1", jobId: "job-1", limit: 20 });
+    expect(mocked.listRuns).toHaveBeenCalledWith({ jobId: "job-1", limit: 20 });
   });
 });

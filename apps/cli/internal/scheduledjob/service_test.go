@@ -48,11 +48,10 @@ func newHarness(t *testing.T) *testHarness {
 	prefix, projectPath := "PROJ", t.TempDir()
 	if err := projectstore.NewProjects(database).Create(context.Background(),
 		project.Project{
-			ID:             "project-1",
-			OrganizationID: "org-1",
-			Name:           "Project",
-			SourceType:     "unknown",
-			TaskPrefix:     &prefix,
+			ID:         "project-1",
+			Name:       "Project",
+			SourceType: "unknown",
+			TaskPrefix: &prefix,
 		},
 		&project.PrimaryWorkspaceInput{ID: "primary-1", NodeID: "node-1", LocalPath: projectPath}); err != nil {
 		t.Fatalf("seed project: %v", err)
@@ -61,12 +60,12 @@ func newHarness(t *testing.T) *testHarness {
 	workspaces := workspacestore.NewWorkspaces(database)
 	harness.svc = domain.NewService(domain.Deps{
 		Store: scheduledjobstore.NewJobs(database), NodeID: "node-1", Now: harness.clock.Now,
-		ProjectOrganization: func(ctx context.Context, projectID string) (string, bool, error) {
-			record, err := projects.Get(ctx, projectID)
+		ProjectExists: func(ctx context.Context, projectID string) (bool, error) {
+			_, err := projects.Get(ctx, projectID)
 			if errors.Is(err, project.ErrNotFound) {
-				return "", false, nil
+				return false, nil
 			}
-			return record.OrganizationID, err == nil, err
+			return err == nil, err
 		},
 		ProjectPath: func(ctx context.Context, projectID string) string {
 			primary, found, err := workspaces.Primary(ctx, projectID, "node-1")
@@ -92,8 +91,8 @@ func newHarness(t *testing.T) *testHarness {
 
 func (h *testHarness) create(t *testing.T, req rpc.ScheduledJobCreateParams) domain.Job {
 	t.Helper()
-	if req.OrganizationID == "" {
-		req.OrganizationID, req.ProjectID = "org-1", "project-1"
+	if req.ProjectID == "" {
+		req.ProjectID = "project-1"
 	}
 	result, err := h.svc.Create(context.Background(), req)
 	if err != nil {
@@ -138,7 +137,7 @@ func TestRegisteredUpdate_PreservesNullableFields(t *testing.T) {
 		{`"model":null,"command":null`, nil},
 	} {
 		t.Run(test.fields, func(t *testing.T) {
-			payload := `{"organizationId":"org-1","jobId":"` + job.ID + `",` + test.fields + `}`
+			payload := `{"jobId":"` + job.ID + `",` + test.fields + `}`
 			response, err := router.Call(
 				context.Background(),
 				nil,
@@ -161,7 +160,7 @@ func TestRegisteredUpdate_RejectsInvalidNullableValues(t *testing.T) {
 	var service *domain.Service
 	service.Register(router)
 	for _, field := range []string{`"model":true`, `"command":[]`} {
-		payload := `{"organizationId":"org-1","jobId":"job-1",` + field + `}`
+		payload := `{"jobId":"job-1",` + field + `}`
 		_, err := router.Call(context.Background(), nil, rpc.MethodScheduledJobUpdate, json.RawMessage(payload))
 		if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
 			t.Fatalf("%s invalid nullable value: %v", field, err)
@@ -186,9 +185,8 @@ func TestCreate_ValidatesAndSchedulesTheFirstRun(t *testing.T) {
 		t.Fatalf("expected the scheduler to be refreshed, got %d", h.refreshes)
 	}
 	for _, req := range []rpc.ScheduledJobCreateParams{
-		{OrganizationID: "org-1", ProjectID: "project-1", Name: "x", Prompt: "p", CronExpression: "bad"},
+		{ProjectID: "project-1", Name: "x", Prompt: "p", CronExpression: "bad"},
 		{
-			OrganizationID: "org-1",
 			ProjectID:      "project-1",
 			Name:           "x",
 			Prompt:         "p",
@@ -196,7 +194,6 @@ func TestCreate_ValidatesAndSchedulesTheFirstRun(t *testing.T) {
 			Timezone:       "Mars/Base",
 		},
 		{
-			OrganizationID: "org-1",
 			ProjectID:      "project-1",
 			Name:           "x",
 			Prompt:         "p",
@@ -204,15 +201,13 @@ func TestCreate_ValidatesAndSchedulesTheFirstRun(t *testing.T) {
 			AgentKind:      "unknown",
 		},
 		{
-			OrganizationID: "org-1",
 			ProjectID:      "project-1",
 			Name:           "x",
 			Prompt:         "p",
 			CronExpression: "* * * * *",
 			NodeID:         "other-node",
 		},
-		{OrganizationID: "org-1", ProjectID: "missing", Name: "x", Prompt: "p", CronExpression: "* * * * *"},
-		{OrganizationID: "org-2", ProjectID: "project-1", Name: "x", Prompt: "p", CronExpression: "* * * * *"},
+		{ProjectID: "missing", Name: "x", Prompt: "p", CronExpression: "* * * * *"},
 	} {
 		if _, err := h.svc.Create(context.Background(), req); err == nil {
 			t.Fatalf("expected %#v to be rejected", req)
@@ -223,7 +218,7 @@ func TestCreate_ValidatesAndSchedulesTheFirstRun(t *testing.T) {
 func TestPauseResumeUpdateAndDelete(t *testing.T) {
 	h := newHarness(t)
 	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "p", CronExpression: "0 9 * * *"})
-	ref := rpc.ScheduledJobRefParams{OrganizationID: "org-1", JobID: job.ID}
+	ref := rpc.ScheduledJobRefParams{JobID: job.ID}
 	paused, err := h.svc.Pause(context.Background(), ref)
 	if err != nil || paused.Status != domain.StatusPaused {
 		t.Fatalf("pause: %#v %v", paused, err)
@@ -232,7 +227,7 @@ func TestPauseResumeUpdateAndDelete(t *testing.T) {
 	model := "gpt"
 	updated, err := h.svc.Update(
 		context.Background(),
-		rpc.ScheduledJobUpdateParams{OrganizationID: "org-1", JobID: job.ID,
+		rpc.ScheduledJobUpdateParams{JobID: job.ID,
 			CronExpression: &every, Model: rpc.OptionalNullable{Set: true, Value: &model}},
 	)
 	if err != nil || updated.NextRunAt != "2026-11-28T10:05:00.000Z" ||
@@ -241,7 +236,7 @@ func TestPauseResumeUpdateAndDelete(t *testing.T) {
 	}
 	cleared, _ := h.svc.Update(
 		context.Background(),
-		rpc.ScheduledJobUpdateParams{OrganizationID: "org-1", JobID: job.ID, Model: rpc.OptionalNullable{Set: true}},
+		rpc.ScheduledJobUpdateParams{JobID: job.ID, Model: rpc.OptionalNullable{Set: true}},
 	)
 	if cleared.Model != nil {
 		t.Fatalf("explicit null must clear the model: %#v", cleared)
@@ -250,16 +245,10 @@ func TestPauseResumeUpdateAndDelete(t *testing.T) {
 	if resumed.Status != domain.StatusActive {
 		t.Fatalf("resume: %#v", resumed)
 	}
-	if _, err := h.svc.Pause(
-		context.Background(),
-		rpc.ScheduledJobRefParams{OrganizationID: "org-2", JobID: job.ID},
-	); err == nil {
-		t.Fatal("a job from another organization must not be found")
-	}
 	if _, err := h.svc.Delete(context.Background(), ref); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
-	listed, _ := h.svc.List(context.Background(), rpc.ScheduledJobListParams{OrganizationID: "org-1"})
+	listed, _ := h.svc.List(context.Background(), rpc.ScheduledJobListParams{})
 	if len(listed) != 0 {
 		t.Fatalf("deleted job must be gone: %#v", listed)
 	}
@@ -320,13 +309,13 @@ func TestRunNowExecutesAndRecordsTheResult(t *testing.T) {
 	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "fail", CronExpression: "0 9 * * *"})
 	if _, err := h.svc.Pause(
 		context.Background(),
-		rpc.ScheduledJobRefParams{OrganizationID: "org-1", JobID: job.ID},
+		rpc.ScheduledJobRefParams{JobID: job.ID},
 	); err != nil {
 		t.Fatalf("pause: %v", err)
 	}
 	result, err := h.svc.RunNow(
 		context.Background(),
-		rpc.ScheduledJobRefParams{OrganizationID: "org-1", JobID: job.ID},
+		rpc.ScheduledJobRefParams{JobID: job.ID},
 	)
 	if err != nil {
 		t.Fatalf("run now: %v", err)
@@ -344,7 +333,7 @@ func TestRunNowExecutesAndRecordsTheResult(t *testing.T) {
 	}
 	runs, _ := h.svc.ListRuns(
 		context.Background(),
-		rpc.ScheduledJobListRunsParams{OrganizationID: "org-1", JobID: job.ID},
+		rpc.ScheduledJobListRunsParams{JobID: job.ID},
 	)
 	run := runs[0]
 	if run.Status != domain.RunFailed || *run.ErrorCode != "AGENT_EXECUTION_FAILED" || *run.ResponseBody != "partial" ||

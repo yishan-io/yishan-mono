@@ -2,36 +2,20 @@ package memory
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
-	"strings"
 
 	"yishan/apps/cli/internal/memory/index"
 )
 
-// entryDir resolves the memory directory of t. An org target with no OrgID
-// takes the org of its ProjectID.
+// entryDir resolves the memory directory of t.
 func (s *Service) entryDir(ctx context.Context, t Target) (index.EntryDir, error) {
-	if (t.Scope == ScopeUser && s.userDir == "") || (t.Scope == ScopeOrg && s.orgsDir == "") {
-		return index.EntryDir{}, fmt.Errorf("%w: %s", ErrScopeUnavailable, t.Scope)
-	}
 	switch t.Scope {
 	case ScopeUser:
+		if s.userDir == "" {
+			return index.EntryDir{}, fmt.Errorf("%w: %s", ErrScopeUnavailable, t.Scope)
+		}
 		return s.userEntryDir(), nil
-	case ScopeOrg:
-		if t.OrgID == "" && t.ProjectID != "" && s.projects != nil {
-			info, err := s.projects.ResolveProject(ctx, t.ProjectID)
-			if err != nil {
-				return index.EntryDir{}, fmt.Errorf("resolve project %s: %w", t.ProjectID, err)
-			}
-			t.OrgID = info.OrgID
-		}
-		if err := validatePathSegment(t.OrgID); err != nil {
-			return index.EntryDir{}, fmt.Errorf("%w: org id: %w", ErrInvalidTarget, err)
-		}
-		return s.orgEntryDir(t.OrgID), nil
 	case ScopeProject:
 		return s.projectEntryDir(ctx, t.ProjectID)
 	default:
@@ -39,12 +23,29 @@ func (s *Service) entryDir(ctx context.Context, t Target) (index.EntryDir, error
 	}
 }
 
-func (s *Service) userEntryDir() index.EntryDir {
-	return index.EntryDir{Dir: s.userDir, Scope: index.ScopeUser}
+// writeDir returns the entry directory a write of origin goes to. The
+// background work may not write to a context root another home owns.
+func (s *Service) writeDir(ctx context.Context, origin Origin, t Target) (index.EntryDir, error) {
+	dir, err := s.entryDir(ctx, t)
+	if err != nil || t.Scope != ScopeProject || !isBackgroundActor(origin.Actor) {
+		return dir, err
+	}
+	if root := filepath.Dir(dir.Dir); !s.ownsContextRoot(root) {
+		return index.EntryDir{}, fmt.Errorf("%w: %s", ErrForeignContext, root)
+	}
+	return dir, nil
 }
 
-func (s *Service) orgEntryDir(orgID string) index.EntryDir {
-	return index.EntryDir{Dir: filepath.Join(s.orgsDir, orgID), Scope: index.ScopeOrg, OrgID: orgID}
+func (s *Service) ownsContextRoot(contextRoot string) bool {
+	return s.ownsRoot == nil || s.ownsRoot(contextRoot)
+}
+
+func isBackgroundActor(actor string) bool {
+	return actor == ActorExtraction || actor == ActorCuration
+}
+
+func (s *Service) userEntryDir() index.EntryDir {
+	return index.EntryDir{Dir: s.userDir, Scope: index.ScopeUser}
 }
 
 func (s *Service) projectEntryDir(ctx context.Context, projectID string) (index.EntryDir, error) {
@@ -65,45 +66,10 @@ func (s *Service) projectEntryDir(ctx context.Context, projectID string) (index.
 }
 
 // ownEntryDirs lists the entry directories the service keeps itself: the
-// user's and those of the orgs on disk.
+// user's.
 func (s *Service) ownEntryDirs() []index.EntryDir {
-	var dirs []index.EntryDir
-	if s.userDir != "" {
-		dirs = append(dirs, s.userEntryDir())
-	}
-	for _, orgID := range subdirectories(s.orgsDir) {
-		dirs = append(dirs, s.orgEntryDir(orgID))
-	}
-	return dirs
-}
-
-// subdirectories lists the directories in dir whose names are plain path
-// segments; none when dir is empty or missing.
-func subdirectories(dir string) []string {
-	if dir == "" {
+	if s.userDir == "" {
 		return nil
 	}
-	items, err := os.ReadDir(dir)
-	if err != nil {
-		return nil
-	}
-	var names []string
-	for _, item := range items {
-		if item.IsDir() && validatePathSegment(item.Name()) == nil {
-			names = append(names, item.Name())
-		}
-	}
-	return names
-}
-
-// validatePathSegment accepts an id that names exactly one directory.
-func validatePathSegment(id string) error {
-	switch {
-	case id == "":
-		return errors.New("must not be empty")
-	case id == "." || id == ".." || strings.ContainsAny(id, `/\`) || strings.ContainsRune(id, 0):
-		return fmt.Errorf("%q is not a plain name", id)
-	default:
-		return nil
-	}
+	return []index.EntryDir{s.userEntryDir()}
 }

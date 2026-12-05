@@ -103,12 +103,12 @@ func TestToolsHaveTheirSchemas(t *testing.T) {
 
 func TestSearchUsesTheSessionScopes(t *testing.T) {
 	backend := &fakeBackend{}
-	o := &operations{backend: backend, scope: scope.Scope{ProjectID: "p1", OrganizationID: "o1", RemoteHost: true}}
+	o := &operations{backend: backend, scope: scope.Scope{ProjectID: "p1", RemoteHost: true}}
 	text, details, err := run(t, o, "memory_search", map[string]any{"query": "bun"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := memory.SearchRequest{Query: "bun", ProjectID: "p1", OrgID: "o1", RemoteHost: true, Limit: searchLimit}
+	want := memory.SearchRequest{Query: "bun", ProjectID: "p1", RemoteHost: true, Limit: searchLimit}
 	if backend.search != want {
 		t.Fatalf("search = %+v", backend.search)
 	}
@@ -135,7 +135,7 @@ func TestReadShowsTheEntry(t *testing.T) {
 
 func TestSaveSupersedesInTheSameBatch(t *testing.T) {
 	backend := &fakeBackend{}
-	o := &operations{backend: backend, scope: scope.Scope{ProjectID: "p1", OrganizationID: "o1"}}
+	o := &operations{backend: backend, scope: scope.Scope{ProjectID: "p1"}}
 	text, details, err := run(t, o, "memory_save", map[string]any{
 		"type": "decision", "title": "Use bun", "body": "Bun runs the scripts.", "supersedes": "use-npm",
 	})
@@ -144,7 +144,7 @@ func TestSaveSupersedesInTheSameBatch(t *testing.T) {
 	}
 	saved := backend.saved
 	if saved.Origin.Actor != memory.ActorAgent || saved.Origin.BatchID == "" ||
-		saved.Target != (memory.Target{Scope: memory.ScopeProject, ProjectID: "p1", OrgID: "o1"}) {
+		saved.Target != (memory.Target{Scope: memory.ScopeProject, ProjectID: "p1"}) {
 		t.Fatalf("saved = %+v", saved)
 	}
 	if backend.superseded.origin != saved.Origin || backend.superseded.slug != "use-npm" ||
@@ -175,7 +175,7 @@ func TestScopesTheSessionDoesNotHaveAreRefused(t *testing.T) {
 
 func TestMemorySectionIsRenderedOnce(t *testing.T) {
 	backend := &fakeBackend{renderErr: errors.New("db busy")}
-	o := &operations{backend: backend, scope: scope.Scope{ProjectID: "p1", OrganizationID: "o1"}}
+	o := &operations{backend: backend, scope: scope.Scope{ProjectID: "p1"}}
 	start := func() ai.OrderedSections {
 		options := &extension.BuildSystemPromptOptions{}
 		ctx := extension.WithBeforeAgentStartOptions(t.Context(), options)
@@ -198,7 +198,7 @@ func TestMemorySectionIsRenderedOnce(t *testing.T) {
 			t.Fatalf("sections = %+v", sections)
 		}
 	}
-	if backend.renders != 2 || backend.render != (memory.RenderRequest{ProjectID: "p1", OrgID: "o1"}) {
+	if backend.renders != 2 || backend.render != (memory.RenderRequest{ProjectID: "p1"}) {
 		t.Fatalf("renders = %d, last = %+v", backend.renders, backend.render)
 	}
 }

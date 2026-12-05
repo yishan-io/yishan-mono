@@ -19,7 +19,6 @@ describe("ensureProjectTaskPrefix", () => {
         taskPrefix: null,
       },
     ]);
-    sessionStore.setState({ selectedOrganizationId: "org-1" });
     apiMocks.ensureProjectTaskPrefix.mockResolvedValueOnce({
       id: "repo-1",
       taskPrefix: "REPO",
@@ -27,7 +26,7 @@ describe("ensureProjectTaskPrefix", () => {
 
     await ensureProjectTaskPrefix("repo-1");
 
-    expect(apiMocks.ensureProjectTaskPrefix).toHaveBeenCalledWith({ organizationId: "org-1", projectId: "repo-1" });
+    expect(apiMocks.ensureProjectTaskPrefix).toHaveBeenCalledWith({ projectId: "repo-1" });
     expect(getProjects()[0]?.taskPrefix).toBe("REPO");
   });
 });

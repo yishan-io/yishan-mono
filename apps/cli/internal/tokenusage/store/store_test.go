@@ -40,7 +40,6 @@ func TestHourlyUsage_KeepsHigherExistingRowOnPartialRescan(t *testing.T) {
 	store, _ := openMigratedStore(t)
 	bucketStart := time.Now().UTC().Add(-time.Hour).UnixMilli()
 	initialRow := newTestHourlyUsageRow(bucketStart, 100)
-	initialRow.OrganizationID = "org-1"
 	if err := store.ReplaceAgentRows(
 		context.Background(), "claude", []tokenusage.HourlyUsageRow{initialRow},
 	); err != nil {
@@ -48,7 +47,6 @@ func TestHourlyUsage_KeepsHigherExistingRowOnPartialRescan(t *testing.T) {
 	}
 
 	partialRow := newTestHourlyUsageRow(bucketStart, 50)
-	partialRow.OrganizationID = "org-1"
 	if err := store.ReplaceAgentRows(
 		context.Background(), "claude", []tokenusage.HourlyUsageRow{partialRow},
 	); err != nil {
@@ -149,15 +147,13 @@ func TestHourlyUsage_PrunesAllExpiredRows(t *testing.T) {
 
 	expiredAttributed := newTestHourlyUsageRow(oldBucket, 100)
 	expiredAttributed.WorkspaceID = "workspace-1"
-	expiredAttributed.OrganizationID = "org-1"
-	expiredNoOrg := newTestHourlyUsageRow(oldBucket, 100)
-	expiredNoOrg.WorkspaceID = "workspace-2"
+	expiredOther := newTestHourlyUsageRow(oldBucket, 100)
+	expiredOther.WorkspaceID = "workspace-2"
 	expiredNoWorkspace := newTestHourlyUsageRow(oldBucket, 100)
 	expiredNoWorkspace.WorkspaceID = ""
-	expiredNoWorkspace.OrganizationID = "org-1"
 	recent := newTestHourlyUsageRow(recentBucket, 100)
 	recent.WorkspaceID = "workspace-3"
-	seed := []tokenusage.HourlyUsageRow{expiredAttributed, expiredNoOrg, expiredNoWorkspace, recent}
+	seed := []tokenusage.HourlyUsageRow{expiredAttributed, expiredOther, expiredNoWorkspace, recent}
 	if err := store.ReplaceAgentRows(context.Background(), "claude", seed); err != nil {
 		t.Fatalf("replace rows: %v", err)
 	}

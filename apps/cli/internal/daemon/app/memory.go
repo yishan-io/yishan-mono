@@ -4,12 +4,14 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/index"
+	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/project"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
@@ -26,10 +28,10 @@ func newMemory(cfg Config, st stores, svc *services, lc *lifecycle) *memory.Serv
 		Config:      memory.LoadConfig(context.Background(), st.Preferences),
 		Preferences: st.Preferences,
 		UserDir:     cfg.Memory.User,
-		LegacyDir:   cfg.Memory.Legacy,
-		OrgsDir:     cfg.Memory.Orgs,
 		Projects:    memoryProjects{projects: svc.Projects, workspaces: st.Workspaces, nodeID: cfg.NodeID},
 		Sources:     memorySources(st, svc),
+
+		OwnsContextRoot: ownsContextRoot,
 	})
 	if err != nil {
 		log.Warn().Err(err).Msg("memory service initialization failed, memory features disabled")
@@ -43,14 +45,32 @@ func newMemory(cfg Config, st stores, svc *services, lc *lifecycle) *memory.Serv
 	return mem
 }
 
-// MemoryDirs places the memory entry directories; see memory.Deps.
-type MemoryDirs struct {
-	User   string
-	Legacy string
-	Orgs   string
+// ownsContextRoot reports whether this daemon's extraction and curation may
+// write to contextRoot. The default home owns every root, since it writes the
+// context links in the user's own clones. Another home, such as the
+// development home, owns only the roots inside it: a workspace there can be
+// one of the user's clones, whose .my-context links into the default home.
+func ownsContextRoot(contextRoot string) bool {
+	if config.IsDefaultHome() {
+		return true
+	}
+	home, err := config.HomeDir()
+	if err != nil {
+		return false
+	}
+	if resolved, err := filepath.EvalSymlinks(home); err == nil {
+		home = resolved // context roots are resolved paths
+	}
+	rel, err := filepath.Rel(home, contextRoot)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
-// memoryProjects resolves a project's org, and its context directory through
+// MemoryDirs places the memory entry directories; see memory.Deps.
+type MemoryDirs struct {
+	User string
+}
+
+// memoryProjects resolves a project's context directory through
 // the project's primary workspace on this node.
 type memoryProjects struct {
 	projects   *project.Service
@@ -59,14 +79,14 @@ type memoryProjects struct {
 }
 
 func (m memoryProjects) ResolveProject(ctx context.Context, projectID string) (memory.ProjectInfo, error) {
-	found, ok, err := m.projects.Project(ctx, projectID)
+	_, ok, err := m.projects.Project(ctx, projectID)
 	if err != nil {
 		return memory.ProjectInfo{}, fmt.Errorf("read project: %w", err)
 	}
 	if !ok {
 		return memory.ProjectInfo{}, fmt.Errorf("%w: unknown project %s", memory.ErrInvalidTarget, projectID)
 	}
-	info := memory.ProjectInfo{OrgID: found.OrganizationID}
+	var info memory.ProjectInfo
 	primary, ok, err := m.workspaces.Primary(ctx, projectID, m.nodeID)
 	if err != nil {
 		return memory.ProjectInfo{}, fmt.Errorf("read primary workspace: %w", err)
@@ -77,9 +97,10 @@ func (m memoryProjects) ResolveProject(ctx context.Context, projectID string) (m
 	return info, nil
 }
 
-// reconcileMemoryOnStart migrates any 0.27 memory files, then rebuilds the
-// memory index from disk in the background once the daemon has started, so
-// hand edits made while it was stopped are picked up. Stop waits for a running reconcile.
+// reconcileMemoryOnStart rebuilds the memory index from disk in the
+// background once the daemon has started, so hand edits made while it was
+// stopped are picked up. The 0.27 memory files were converted by the home
+// upgrade before the daemon started. Stop waits for a running reconcile.
 func reconcileMemoryOnStart(st stores, svc *services, lc *lifecycle) {
 	if svc.Memory == nil {
 		return
@@ -96,7 +117,6 @@ func reconcileMemoryOnStart(st stores, svc *services, lc *lifecycle) {
 }
 
 func reconcileMemory(ctx context.Context, st stores, svc *services) {
-	svc.Memory.MigrateLegacy(ctx)
 	if _, err := svc.Memory.ReconcileAll(ctx); err != nil {
 		log.Warn().Err(err).Msg("memory reconcile failed")
 	}

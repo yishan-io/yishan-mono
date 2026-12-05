@@ -26,7 +26,7 @@ func mapStoreError(err error, projectID string) error {
 	case isNotFound(err):
 		return projectNotFound(projectID)
 	case errors.Is(err, ErrConflict):
-		return invalidParams("a project with this task prefix or repository already exists in this organization")
+		return invalidParams("a project with this task prefix or repository already exists")
 	default:
 		return err
 	}

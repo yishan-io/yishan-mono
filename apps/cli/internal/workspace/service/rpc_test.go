@@ -20,7 +20,6 @@ func TestRegister_RegistersListWorkspaceAndFileMethods(t *testing.T) {
 		rpc.MethodWorkspaceListPullRequests, rpc.MethodWorkspaceSetActive, rpc.MethodWorkspaceRename,
 		rpc.MethodWorkspaceHealth,
 		rpc.MethodWorkspaceListLocalFolders,
-		rpc.MethodWorkspaceAdoptLocalFolders,
 		rpc.MethodFileRead, rpc.MethodFileList, rpc.MethodFileSearch, rpc.MethodFileWrite,
 		rpc.MethodFileDelete, rpc.MethodFileMove, rpc.MethodFileMkdir, rpc.MethodFileDiff,
 	}
@@ -35,7 +34,7 @@ func TestRename_StoresTheDisplayName(t *testing.T) {
 	ctx := context.Background()
 	svc, store := openRenameTestService(t)
 	branch := "feature"
-	if err := store.Create(ctx, &workspace.Record{ID: "ws", OrganizationID: "org", ProjectID: "project", NodeID: "node",
+	if err := store.Create(ctx, &workspace.Record{ID: "ws", ProjectID: "project", NodeID: "node",
 		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: t.TempDir()}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}

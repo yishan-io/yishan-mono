@@ -17,29 +17,17 @@ export const scheduledJobKeys = {
   action: (scope: QueryScope, jobId: string) => [...scheduledJobKeys.all(scope), "action", jobId] as const,
 };
 
-/** Scheduled jobs belong to an organization; without one there is nothing to load. */
-export function requireOrganization(scope: QueryScope): string {
-  if (!scope.organizationId) throw new Error("No organization selected");
-  return scope.organizationId;
-}
-
 export const scheduledJobQueries = {
   list: (scope: QueryScope) =>
     queryOptions({
       queryKey: scheduledJobKeys.list(scope),
-      queryFn: () => daemonClient.call("scheduledJob.list", { organizationId: requireOrganization(scope) }),
-      enabled: Boolean(scope.organizationId),
+      queryFn: () => daemonClient.call("scheduledJob.list", {}),
     }),
   runs: (scope: QueryScope, jobId: string) =>
     queryOptions({
       queryKey: scheduledJobKeys.runs(scope, jobId),
-      queryFn: () =>
-        daemonClient.call("scheduledJob.listRuns", {
-          organizationId: requireOrganization(scope),
-          jobId,
-          limit: SCHEDULED_JOB_RUN_LIMIT,
-        }),
-      enabled: Boolean(scope.organizationId && jobId),
+      queryFn: () => daemonClient.call("scheduledJob.listRuns", { jobId, limit: SCHEDULED_JOB_RUN_LIMIT }),
+      enabled: Boolean(jobId),
       refetchInterval: (query) =>
         query.state.data?.some((run) => run.status === "pending" || run.status === "running")
           ? ACTIVE_RUN_POLL_MS

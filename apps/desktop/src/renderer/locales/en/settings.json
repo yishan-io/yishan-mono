@@ -27,16 +27,20 @@
       "tagManagement": "Tag Management"
     },
     "account": {
-      "title": "Account profile",
-      "description": "Review the profile attached to your signed-in Yishan account.",
-      "empty": "No signed-in user profile is available.",
+      "title": "Cloud account (optional)",
+      "description": "Signing in adds relay remote access and voice input. Everything else works without an account.",
       "avatarAlt": "User avatar",
       "profile": {
         "title": "User profile"
       },
       "organization": {
-        "title": "Current Organization",
-        "description": "Review your active organization, plan, and membership role."
+        "title": "Cloud organization",
+        "description": "Voice input counts against this organization's plan.",
+        "empty": "Voice input needs a cloud organization. Create one to use it.",
+        "namePlaceholder": "Organization name",
+        "create": "Create organization",
+        "creating": "Creating…",
+        "createFailed": "Could not create the organization."
       },
       "fields": {
         "name": "Name",
@@ -57,6 +61,23 @@
       },
       "values": {
         "notAvailable": "Not available"
+      },
+      "loading": "Loading the account…",
+      "loadError": "Could not load the account.",
+      "retry": "Retry",
+      "signedOut": "Not signed in.",
+      "expired": "The sign-in has expired. Sign in again to use relay and voice input.",
+      "signIn": "Sign in with Google",
+      "signingIn": "Signing in…",
+      "signInFailed": "Could not sign in.",
+      "signOut": "Sign out",
+      "relay": {
+        "title": "Relay",
+        "description": "Remote access to this machine's daemon.",
+        "unknown": "Checking…",
+        "disabled": "Off",
+        "connected": "Connected",
+        "disconnected": "Not connected"
       }
     },
     "git": {
@@ -435,8 +456,7 @@
         "description": "What your agents remember. Edit or delete an entry; every change is recorded in History and can be undone.",
         "scope": "Memory scope",
         "scopes": {
-          "user": "Personal",
-          "org": "Organization"
+          "user": "Personal"
         },
         "tab": "Entries",
         "showSuperseded": "Show superseded",

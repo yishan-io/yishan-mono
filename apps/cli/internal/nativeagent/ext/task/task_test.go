@@ -101,14 +101,14 @@ func TestToolsAreThoseOfPiTaskWithValidSchemas(t *testing.T) {
 
 func TestStartCreatesATaskInTheProjectAndLinksIt(t *testing.T) {
 	backend := &fakeBackend{}
-	ops := operations{backend: backend, projectID: "p1", organizationID: "o1"}
+	ops := operations{backend: backend, projectID: "p1"}
 	result, err := run(t, ops, "task_start",
 		`{"title": " Fix it ", "goal": "Green CI", "acceptanceCriteria": ["tests pass"], "workspaceId": "w1"}`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	created := backend.created
-	if created.Title != "Fix it" || *created.ProjectID != "p1" || *created.OrganizationID != "o1" ||
+	if created.Title != "Fix it" || *created.ProjectID != "p1" ||
 		created.Description != "## Goal\n\nGreen CI\n\n## Acceptance Criteria\n\n- tests pass" {
 		t.Fatalf("created = %+v", created)
 	}

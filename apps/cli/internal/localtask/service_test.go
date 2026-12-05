@@ -41,21 +41,19 @@ func TestService_CreateDefaultsAndCompletesTask(t *testing.T) {
 	}
 }
 
-func TestService_CreatePersistsProjectOrganizationContext(t *testing.T) {
+func TestService_CreatePersistsTheProject(t *testing.T) {
 	deps, _, _ := testServiceDeps(t)
 	projectID := "project-1"
-	organizationID := "org-1"
 
 	service := domain.NewService(deps)
 	createdValue, err := service.Create(context.Background(), domain.CreateParams{
-		ProjectID: &projectID, OrganizationID: &organizationID, Title: "Scoped task",
+		ProjectID: &projectID, Title: "Scoped task",
 	})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 	created := createdValue
-	if created.ProjectID == nil || *created.ProjectID != projectID || created.OrganizationID == nil ||
-		*created.OrganizationID != organizationID {
+	if created.ProjectID == nil || *created.ProjectID != projectID {
 		t.Fatalf("created task = %#v", created)
 	}
 }
@@ -97,23 +95,6 @@ func TestService_UpdateTitleNotifiesTaskContextLifecycle(t *testing.T) {
 	}
 	if notifiedTaskID != task.ID || notifiedTitle != newTitle {
 		t.Fatalf("title notification = (%q, %q), want (%q, %q)", notifiedTaskID, notifiedTitle, task.ID, newTitle)
-	}
-}
-
-func TestService_CreateRejectsFolderMetadataWithOrganization(t *testing.T) {
-	deps, _, _ := testServiceDeps(t)
-	projectID := "folder-1"
-	projectKind := domain.ProjectKindFolder
-	projectName := "Folder"
-	organizationID := "org-1"
-
-	service := domain.NewService(deps)
-	_, err := service.Create(context.Background(), domain.CreateParams{
-		ProjectID: &projectID, ProjectKind: &projectKind, ProjectName: &projectName,
-		OrganizationID: &organizationID, Title: "Invalid folder task",
-	})
-	if !errors.Is(err, domain.ErrInvalidTask) {
-		t.Fatalf("Create error = %v, want invalid task", err)
 	}
 }
 

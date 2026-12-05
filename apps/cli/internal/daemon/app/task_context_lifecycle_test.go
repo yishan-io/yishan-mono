@@ -174,7 +174,7 @@ func TestWorkspaceCreate_RegistersProjectTaskThroughCreateLifecycle(t *testing.T
 	sourcePath := t.TempDir()
 	initTaskContextGitRepository(t, sourcePath)
 	owner := project.Project{
-		ID: "project-1", OrganizationID: "org-1", Name: "Project", SourceType: "git",
+		ID: "project-1", Name: "Project", SourceType: "git",
 		RepoKey: &repoKey, ContextEnabled: true,
 	}
 	primary := project.PrimaryWorkspaceInput{

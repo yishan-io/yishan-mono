@@ -10,7 +10,7 @@ vi.mock("@renderer/transport/daemon", async () => {
 import type { Job, Run } from "@shared/contracts/generated/daemon";
 import { prependRun, removeJob, scheduledJobQueries, upsertJob } from "./scheduledJobQueries";
 
-const scope: QueryScope = { userId: "u1", daemonId: "d1", organizationId: "org-1" };
+const scope: QueryScope = { daemonId: "d1" };
 const job = (id: string, name = id) => ({ id, name }) as Job;
 const run = (id: string, status: Run["status"] = "succeeded") => ({ id, status }) as Run;
 
@@ -37,11 +37,6 @@ describe("scheduled job cache updates", () => {
 });
 
 describe("scheduledJobQueries", () => {
-  it("does not load without an organization", () => {
-    expect(scheduledJobQueries.list({ ...scope, organizationId: null }).enabled).toBe(false);
-    expect(scheduledJobQueries.list(scope).enabled).toBe(true);
-  });
-
   it("polls the runs list only while a run is in progress", () => {
     const client = new QueryClient();
     const options = scheduledJobQueries.runs(scope, "job-1");

@@ -57,7 +57,6 @@ var (
 // the desktop already consumes.
 type Job struct {
 	ID               string  `json:"id"`
-	OrganizationID   string  `json:"organizationId"`
 	ProjectID        string  `json:"projectId"`
 	NodeID           string  `json:"nodeId"`
 	Name             string  `json:"name"`
@@ -74,28 +73,26 @@ type Job struct {
 	LastRunStatus    *string `json:"lastRunStatus"`
 	LastErrorCode    *string `json:"lastErrorCode"`
 	LastErrorMessage *string `json:"lastErrorMessage"`
-	CreatedByUserID  string  `json:"createdByUserId"`
 	CreatedAt        string  `json:"createdAt"`
 	UpdatedAt        string  `json:"updatedAt"`
 }
 
 // Run is one execution of a job.
 type Run struct {
-	ID             string  `json:"id"`
-	JobID          string  `json:"jobId"`
-	OrganizationID string  `json:"organizationId"`
-	ProjectID      string  `json:"projectId"`
-	NodeID         string  `json:"nodeId"`
-	ScheduledFor   string  `json:"scheduledFor"`
-	Trigger        string  `json:"trigger"`
-	StartedAt      *string `json:"startedAt"`
-	FinishedAt     *string `json:"finishedAt"`
-	Status         string  `json:"status"`
-	ResponseBody   *string `json:"responseBody"`
-	ErrorCode      *string `json:"errorCode"`
-	ErrorMessage   *string `json:"errorMessage"`
-	ErrorDetails   *string `json:"-"`
-	CreatedAt      string  `json:"createdAt"`
+	ID           string  `json:"id"`
+	JobID        string  `json:"jobId"`
+	ProjectID    string  `json:"projectId"`
+	NodeID       string  `json:"nodeId"`
+	ScheduledFor string  `json:"scheduledFor"`
+	Trigger      string  `json:"trigger"`
+	StartedAt    *string `json:"startedAt"`
+	FinishedAt   *string `json:"finishedAt"`
+	Status       string  `json:"status"`
+	ResponseBody *string `json:"responseBody"`
+	ErrorCode    *string `json:"errorCode"`
+	ErrorMessage *string `json:"errorMessage"`
+	ErrorDetails *string `json:"-"`
+	CreatedAt    string  `json:"createdAt"`
 }
 
 // Result is the terminal outcome of a run.
@@ -204,14 +201,13 @@ func NewPendingRun(
 	now time.Time,
 ) Run {
 	return Run{
-		ID:             runID,
-		JobID:          job.ID,
-		OrganizationID: job.OrganizationID,
-		ProjectID:      job.ProjectID,
-		NodeID:         job.NodeID,
-		ScheduledFor:   scheduledFor,
-		Trigger:        trigger,
-		Status:         RunPending,
-		CreatedAt:      FormatTime(now),
+		ID:           runID,
+		JobID:        job.ID,
+		ProjectID:    job.ProjectID,
+		NodeID:       job.NodeID,
+		ScheduledFor: scheduledFor,
+		Trigger:      trigger,
+		Status:       RunPending,
+		CreatedAt:    FormatTime(now),
 	}
 }

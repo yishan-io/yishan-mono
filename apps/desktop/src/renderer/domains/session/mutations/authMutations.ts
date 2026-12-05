@@ -1,4 +1,3 @@
-import { rendererQueryClient } from "@renderer/query/queryClient";
 import { daemonClient } from "@renderer/transport/daemon";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { requestJson, resetAuthExpiredState } from "@renderer/transport/rest/client";
@@ -8,14 +7,7 @@ import { type SessionOrganization, sessionStore } from "../state/sessionStore";
 /** The daemon gives up waiting for the OAuth callback after two minutes. */
 const FINISH_LOGIN_TIMEOUT_MS = 150_000;
 
-/** Forgets the signed-in user and everything loaded for them, which shows the sign-in screen. */
-export function endSession(): void {
-  resetAuthExpiredState();
-  sessionStore.getState().signOut();
-  rendererQueryClient.clear();
-}
-
-/** Signs out on the daemon and in the app. */
+/** Signs out of the cloud account on the daemon and in the app. Local data stays. */
 export async function logout(): Promise<void> {
   try {
     await daemonClient.call("app.logout");
@@ -23,7 +15,8 @@ export async function logout(): Promise<void> {
     console.warn("Failed to clear daemon auth state during logout", error);
   }
 
-  endSession();
+  resetAuthExpiredState();
+  sessionStore.getState().signOut();
 }
 
 export type LoginResult = { authenticated: boolean; error?: string };
@@ -50,7 +43,7 @@ export async function login(): Promise<LoginResult> {
   }
 }
 
-/** Creates the signed-in user's first organization and selects it. */
+/** Creates the signed-in account's first cloud organization, which voice input counts against. */
 export async function createFirstOrganization(name: string): Promise<void> {
   const { organization } = await requestJson<{ organization: SessionOrganization }>("/orgs", {
     method: "POST",

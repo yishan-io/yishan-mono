@@ -61,7 +61,6 @@ export type DaemonEvents = {
   };
   "workspace.create.started": {
     workspaceId: string;
-    organizationId: string;
     projectId: string;
     workspaceName: string;
     sourceBranch: string;
@@ -141,7 +140,6 @@ export type DaemonEvents = {
     };
   };
   "workspace.snapshot.changed": {
-    organizationId: string;
     resource: "project" | "workspace";
     change: "created" | "updated" | "deleted" | "closed";
     projectId?: string;

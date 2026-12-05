@@ -11,13 +11,12 @@ import (
 )
 
 type projectionProjectResolver struct {
-	requests map[string][]string
+	requests []string
 	projects map[string]domain.ProjectDisplay
 }
 
 func (resolver *projectionProjectResolver) ResolveTaskProject(
 	context.Context,
-	string,
 	string,
 ) (domain.ProjectDisplay, bool, error) {
 	return domain.ProjectDisplay{}, false, nil
@@ -25,20 +24,20 @@ func (resolver *projectionProjectResolver) ResolveTaskProject(
 
 func (resolver *projectionProjectResolver) ResolveTaskProjects(
 	_ context.Context,
-	projectIDsByOrganization map[string][]string,
+	projectIDs []string,
 ) (map[string]domain.ProjectDisplay, error) {
-	resolver.requests = projectIDsByOrganization
+	resolver.requests = projectIDs
 	return resolver.projects, nil
 }
 
 func TestService_ListProjectionReturnsTasksAndBulkResolvedProjects(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)
-	createProjectionWorkspace(t, workspaceStore, "workspace-1", "org-1", "project-1")
-	createProjectionWorkspace(t, workspaceStore, "workspace-2", "org-1", "project-2")
-	createProjectionWorkspace(t, workspaceStore, "workspace-3", "org-2", "project-3")
-	createOrganizationProjectServiceTask(t, repository, "org-1", "project-1")
-	createOrganizationProjectServiceTask(t, repository, "org-1", "project-2")
-	createOrganizationProjectServiceTask(t, repository, "org-2", "project-3")
+	createProjectionWorkspace(t, workspaceStore, "workspace-1", "project-1")
+	createProjectionWorkspace(t, workspaceStore, "workspace-2", "project-2")
+	createProjectionWorkspace(t, workspaceStore, "workspace-3", "project-3")
+	createProjectServiceTask(t, repository, "project-1")
+	createProjectServiceTask(t, repository, "project-2")
+	createProjectServiceTask(t, repository, "project-3")
 	createServiceTask(t, repository, "Global")
 	createProjectServiceTask(t, repository, "deleted-project")
 	resolver := &projectionProjectResolver{projects: map[string]domain.ProjectDisplay{
@@ -63,9 +62,8 @@ func TestService_ListProjectionReturnsTasksAndBulkResolvedProjects(t *testing.T)
 	if projection.Total != len(listed) {
 		t.Fatalf("total = %d, want %d", projection.Total, len(listed))
 	}
-	if got, want := resolver.requests, map[string][]string{
-		"org-1": {"project-1", "project-2"},
-		"org-2": {"project-3"},
+	if got, want := resolver.requests, []string{
+		"deleted-project", "project-1", "project-2", "project-3",
 	}; !reflect.DeepEqual(
 		got,
 		want,
@@ -77,41 +75,21 @@ func TestService_ListProjectionReturnsTasksAndBulkResolvedProjects(t *testing.T)
 	}
 }
 
-func createOrganizationProjectServiceTask(
-	t *testing.T,
-	repository domain.TaskStore,
-	organizationID, projectID string,
-) domain.Task {
-	t.Helper()
-	task, err := repository.Create(context.Background(), domain.Task{
-		ProjectID:      &projectID,
-		OrganizationID: &organizationID,
-		Title:          "Project task",
-		Status:         domain.StatusProgressing,
-		Priority:       domain.PriorityMedium,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return task
-}
-
 func createProjectionWorkspace(
 	t *testing.T,
 	store *workspacestore.Workspaces,
-	workspaceID, organizationID, projectID string,
+	workspaceID, projectID string,
 ) {
 	t.Helper()
 	if err := store.Create(
 		context.Background(),
 		&workspace.Record{
-			ID:             workspaceID,
-			OrganizationID: organizationID,
-			ProjectID:      projectID,
-			Kind:           "folder",
-			Status:         "active",
-			LocalPath:      t.TempDir(),
-			State:          "active",
+			ID:        workspaceID,
+			ProjectID: projectID,
+			Kind:      "folder",
+			Status:    "active",
+			LocalPath: t.TempDir(),
+			State:     "active",
 		},
 	); err != nil {
 		t.Fatalf("create workspace: %v", err)
@@ -128,9 +106,9 @@ func taskIDs(tasks []domain.Task) []string {
 
 func TestService_ListProjectionMarksOnlyTasksWithUnlinkedWorkspaceAssociations(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)
-	createProjectionWorkspace(t, workspaceStore, "workspace-1", "org-1", "project-1")
-	linkedTask := createOrganizationProjectServiceTask(t, repository, "org-1", "project-1")
-	unlinkedTask := createOrganizationProjectServiceTask(t, repository, "org-1", "project-1")
+	createProjectionWorkspace(t, workspaceStore, "workspace-1", "project-1")
+	linkedTask := createProjectServiceTask(t, repository, "project-1")
+	unlinkedTask := createProjectServiceTask(t, repository, "project-1")
 	link, err := repository.LinkWorkspace(context.Background(), domain.WorkspaceLink{
 		LocalTaskID: linkedTask.ID, WorkspaceID: "workspace-1", Status: domain.StatusProgressing,
 	})
@@ -166,10 +144,10 @@ func TestService_ListProjectionMarksOnlyTasksWithUnlinkedWorkspaceAssociations(t
 
 func TestService_ListProjectionResolvesAllFilteredProjectsBeforePaging(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)
-	createProjectionWorkspace(t, workspaceStore, "workspace-1", "org-1", "project-1")
-	createProjectionWorkspace(t, workspaceStore, "workspace-2", "org-1", "project-2")
-	createOrganizationProjectServiceTask(t, repository, "org-1", "project-1")
-	createOrganizationProjectServiceTask(t, repository, "org-1", "project-2")
+	createProjectionWorkspace(t, workspaceStore, "workspace-1", "project-1")
+	createProjectionWorkspace(t, workspaceStore, "workspace-2", "project-2")
+	createProjectServiceTask(t, repository, "project-1")
+	createProjectServiceTask(t, repository, "project-2")
 	resolver := &projectionProjectResolver{
 		projects: map[string]domain.ProjectDisplay{
 			"project-1": {ID: "project-1", Name: "One"},
@@ -189,9 +167,7 @@ func TestService_ListProjectionResolvesAllFilteredProjectsBeforePaging(t *testin
 	if len(projection.Tasks) != 1 || projection.Tasks[0].ProjectID == nil {
 		t.Fatalf("page tasks = %#v", projection.Tasks)
 	}
-	if got, want := resolver.requests, map[string][]string{
-		"org-1": {"project-1", "project-2"},
-	}; !reflect.DeepEqual(
+	if got, want := resolver.requests, []string{"project-1", "project-2"}; !reflect.DeepEqual(
 		got,
 		want,
 	) {
@@ -201,7 +177,7 @@ func TestService_ListProjectionResolvesAllFilteredProjectsBeforePaging(t *testin
 
 func TestService_ListProjectionResolvesProjectScopedTaskWithoutWorkspace(t *testing.T) {
 	deps, _, repository := testServiceDeps(t)
-	createOrganizationProjectServiceTask(t, repository, "org-1", "project-1")
+	createProjectServiceTask(t, repository, "project-1")
 	legacyProjectID := "legacy-project"
 	legacyTask, err := repository.Create(
 		context.Background(),
@@ -226,7 +202,7 @@ func TestService_ListProjectionResolvesProjectScopedTaskWithoutWorkspace(t *test
 		t.Fatalf("ListProjection: %v", err)
 	}
 	projection := value
-	if got, want := resolver.requests, map[string][]string{"org-1": {"project-1"}}; !reflect.DeepEqual(got, want) {
+	if got, want := resolver.requests, []string{"legacy-project", "project-1"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("resolution requests = %#v, want %#v", got, want)
 	}
 	if got, want := projection.ProjectsByID, resolver.projects; !reflect.DeepEqual(got, want) {

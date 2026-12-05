@@ -17,11 +17,10 @@ import (
 const DefaultRenderBudget = 8000
 
 // RenderRequest selects the memory a session starts with: the user scope
-// (left out for a remote host), the session's org and its project. Budget
+// (left out for a remote host) and the session's project. Budget
 // bounds the block in characters; zero means DefaultRenderBudget.
 type RenderRequest struct {
 	ProjectID  string
-	OrgID      string
 	RemoteHost bool
 	Budget     int
 }
@@ -44,7 +43,7 @@ func (s *Service) Render(ctx context.Context, req RenderRequest) (string, error)
 
 // RenderContent returns the memory a session starts with, without the tag
 // around it, or "" when there is no memory. Pinned entries and user
-// preferences come in full, then a catalog line per org and project entry,
+// preferences come in full, then a catalog line per project entry,
 // newest first, until the budget runs out; what does not fit is counted at
 // the end.
 func (s *Service) RenderContent(ctx context.Context, req RenderRequest) (string, error) {
@@ -67,15 +66,7 @@ func (s *Service) RenderContent(ctx context.Context, req RenderRequest) (string,
 func (s *Service) renderSelection(ctx context.Context, req RenderRequest) (full, catalog []scopedEntry) {
 	var targets []Target
 	if req.ProjectID != "" {
-		if req.OrgID == "" && s.projects != nil {
-			if info, err := s.projects.ResolveProject(ctx, req.ProjectID); err == nil {
-				req.OrgID = info.OrgID
-			}
-		}
 		targets = append(targets, Target{Scope: ScopeProject, ProjectID: req.ProjectID})
-	}
-	if req.OrgID != "" {
-		targets = append(targets, Target{Scope: ScopeOrg, OrgID: req.OrgID})
 	}
 	if !req.RemoteHost {
 		targets = append(targets, Target{Scope: ScopeUser})

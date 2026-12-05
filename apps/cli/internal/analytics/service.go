@@ -87,10 +87,9 @@ func (s *Service) filter(request rpc.OverviewQueryParams) (OverviewFilter, error
 	}
 	now := s.deps.Now().UTC()
 	return OverviewFilter{
-		Since:          now.Add(-time.Duration(days) * 24 * time.Hour),
-		Until:          now,
-		ProjectID:      request.ProjectID,
-		OrganizationID: request.OrganizationID,
+		Since:     now.Add(-time.Duration(days) * 24 * time.Hour),
+		Until:     now,
+		ProjectID: request.ProjectID,
 	}, nil
 }
 

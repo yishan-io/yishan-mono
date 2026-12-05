@@ -317,7 +317,7 @@ describe("diffSessionSync of workspaces", () => {
   });
 
   it("keeps sessions when another scope shows a different list", () => {
-    sessionStore.setState({ selectedOrganizationId: "org-2" });
+    sessionStore.setState({ daemonId: "daemon-2" });
     seedWorkspaces([workspace("w9")]);
 
     expect(workspaceIds()).toEqual(["w1", "w2"]);

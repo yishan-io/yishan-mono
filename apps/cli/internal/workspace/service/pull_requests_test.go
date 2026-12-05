@@ -15,7 +15,7 @@ func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.
 	pullRequests := workspacestore.NewPullRequests(s.testDatabase())
 	s.deps.PullRequestStore = pullRequests
 	if err := store.Create(context.Background(), &workspace.Record{
-		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "workspace-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "closed", LocalPath: t.TempDir(),
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
@@ -32,7 +32,7 @@ func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.
 		t.Fatalf("resolve pull request: %v", err)
 	}
 	newer := &workspace.PullRequest{Number: 9, Status: "review", UpdatedAt: "2026-07-03T00:00:00Z"}
-	if err := pullRequests.UpsertPR(ctx, "workspace-1", "org-1", newer); err != nil {
+	if err := pullRequests.UpsertPR(ctx, "workspace-1", newer); err != nil {
 		t.Fatalf("insert new pull request: %v", err)
 	}
 

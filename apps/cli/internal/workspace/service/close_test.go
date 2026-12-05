@@ -37,7 +37,7 @@ func TestCloseWorkspaceLocally_MakesNoRemoteCallsOnTeardownFailure(t *testing.T)
 		callsMu.Unlock()
 		_, _ = w.Write(
 			[]byte(
-				`{"workspace":{"id":"ws-1","organizationId":"org-1","projectId":"project-1","userId":"user-1","nodeId":"node-1","kind":"worktree","status":"closing","branch":"feature-a","sourceBranch":"main","localPath":"/tmp/ws","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z"}}`,
+				`{"workspace":{"id":"ws-1","projectId":"project-1","userId":"user-1","nodeId":"node-1","kind":"worktree","status":"closing","branch":"feature-a","sourceBranch":"main","localPath":"/tmp/ws","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z"}}`,
 			),
 		)
 	}))
@@ -58,7 +58,7 @@ func TestCloseWorkspaceLocally_MakesNoRemoteCallsOnTeardownFailure(t *testing.T)
 	// path), but the workspace is NOT registered in the manager, so the local
 	// teardown (manager.CloseWorkspace) fails.
 	if err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
-		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "ws-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: workspace.KindWorktree, Status: "active", LocalPath: "/tmp/ws",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
@@ -116,7 +116,7 @@ func TestCloseLocalNode_RecordSequence(t *testing.T) {
 	openLocalWorkspace(t, s, "ws-close-1", path)
 	store := workspacestore.NewWorkspaces(database)
 	if err := store.Create(context.Background(), &workspace.Record{
-		ID: "ws-close-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "ws-close-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: workspace.KindWorktree, Status: "active", LocalPath: path,
 		State: workspace.StateActive,
 	}); err != nil {

@@ -21,6 +21,8 @@ type Session struct {
 	mu             sync.RWMutex
 	appCfg         *config.Config
 	authGeneration uint64
+	// authChanged is closed when the credentials change; nil until asked for.
+	authChanged chan struct{}
 
 	loginMu      sync.Mutex
 	pendingLogin *login.Pending
@@ -56,6 +58,27 @@ func (r *Session) APIClient() *cloudapi.Client {
 		return r.clearAuthStateAtGeneration(generation)
 	})
 	return client
+}
+
+// AuthChanged returns a channel that is closed at the next sign-in, sign-out
+// or reload of the credentials. Ask again for the change after that.
+func (r *Session) AuthChanged() <-chan struct{} {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.authChanged == nil {
+		r.authChanged = make(chan struct{})
+	}
+	return r.authChanged
+}
+
+// bumpAuthGenerationLocked invalidates the clients of the old credentials and
+// tells whoever waits on AuthChanged.
+func (r *Session) bumpAuthGenerationLocked() {
+	r.authGeneration++
+	if r.authChanged != nil {
+		close(r.authChanged)
+		r.authChanged = nil
+	}
 }
 
 func (r *Session) APIConfigured() bool {
@@ -116,7 +139,7 @@ func (r *Session) persistAuthTokensLocked(update cloudapi.TokenUpdate, invalidat
 	r.appCfg.API.AccessTokenExpiresAt = update.AccessTokenExpiresAt
 	r.appCfg.API.RefreshTokenExpiresAt = update.RefreshTokenExpiresAt
 	if invalidateClients {
-		r.authGeneration++
+		r.bumpAuthGenerationLocked()
 	}
 	return nil
 }
@@ -256,7 +279,7 @@ func (r *Session) clearAuthStateLocked() error {
 	r.appCfg.API.RefreshToken = ""
 	r.appCfg.API.AccessTokenExpiresAt = ""
 	r.appCfg.API.RefreshTokenExpiresAt = ""
-	r.authGeneration++
+	r.bumpAuthGenerationLocked()
 	return nil
 }
 
@@ -279,7 +302,7 @@ func (r *Session) ReloadAuthConfig() error {
 	r.appCfg.API.AccessTokenExpiresAt = v.GetString(config.KeyAPIAccessTokenExpiresAt)
 	r.appCfg.API.RefreshTokenExpiresAt = v.GetString(config.KeyAPIRefreshTokenExpiresAt)
 	r.appCfg.API.BaseURL = v.GetString(config.KeyAPIBaseURL)
-	r.authGeneration++
+	r.bumpAuthGenerationLocked()
 
 	return nil
 }

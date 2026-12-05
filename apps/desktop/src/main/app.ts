@@ -1,9 +1,10 @@
-import { app, dialog, session } from "electron";
+import { app, dialog, session, shell } from "electron";
 import { getErrorMessage } from "../shared/errors/getErrorMessage";
 import { pruneHistory } from "./browser/history";
 import { applyPermissionPolicy } from "./browser/permissions";
 import { registerWorkspaceFileProtocol } from "./browser/workspaceFileProtocol";
 import { Daemon } from "./daemon/daemon";
+import { type HomeMarker, upgradeReportPath } from "./daemon/upgrade";
 import { registerHostApi } from "./hostApi";
 import { createNotifications } from "./notifications/notifications";
 import { isDevMode } from "./os/env";
@@ -16,7 +17,8 @@ import { Updater } from "./updates/updater";
  *   1. single-instance lock (a second launch focuses the existing window)
  *   2. app ready → file protocol, permission policy, app name, daemon settings
  *   3. host API → main window → menu → update checks → lifecycle handlers
- *   4. daemon start in the background; the renderer waits for it through getDaemonInfo
+ *   4. daemon start in the background; the renderer waits for it through getDaemonInfo. A home of an older
+ *      version is upgraded first, with a notice while it runs and a warning when something was not converted.
  *
  * Quitting asks for confirmation, then runs shutdown(): prune browser history and,
  * in development or when the user opted in, stop the daemon. Installing an update
@@ -24,7 +26,11 @@ import { Updater } from "./updates/updater";
  */
 export class DesktopApp {
   readonly window = new MainWindow({ shouldAllowClose: () => this.quitting });
-  private readonly daemon = new Daemon();
+  private readonly daemon = new Daemon({
+    upgrade: { onStart: () => this.showUpgradeNotice(), onFinish: (marker) => this.finishUpgradeNotice(marker) },
+  });
+
+  private upgradeNotice: AbortController | null = null;
   private readonly notifications = createNotifications();
   private readonly updater = new Updater(app, {
     sendEvent: (event) => this.window.send(event),
@@ -77,6 +83,44 @@ export class DesktopApp {
       });
       app.exit(1);
     });
+  }
+
+  /** Tells the user why the app waits: the upgrade backs up and converts the data of an older version. */
+  private showUpgradeNotice(): void {
+    const notice = new AbortController();
+    this.upgradeNotice = notice;
+    void this.window
+      .showMessageBox({
+        type: "info",
+        title: "Upgrading Yishan",
+        message: "Yishan is upgrading the data of the previous version.",
+        detail: "It backs up the data first, then converts it. This can take a minute.",
+        buttons: ["OK"],
+        signal: notice.signal,
+      })
+      .catch(() => {});
+  }
+
+  /** Closes the upgrade notice, and warns when the upgrade left files it could not convert. */
+  private finishUpgradeNotice(marker: HomeMarker | null): void {
+    this.upgradeNotice?.abort();
+    this.upgradeNotice = null;
+    const problems = marker?.problems ?? [];
+    if (!marker || problems.length === 0) return;
+    const report = upgradeReportPath(marker);
+    void this.window
+      .showMessageBox({
+        type: "warning",
+        title: "Some data was not upgraded",
+        message: `Yishan could not convert ${problems.length} memory file(s). They are unchanged.`,
+        detail: `${problems.join("\n")}\n\nRun "yishan upgrade --retry" to try again.`,
+        buttons: report ? ["Open Report", "OK"] : ["OK"],
+        defaultId: report ? 1 : 0,
+      })
+      .then(({ response }) => {
+        if (report && response === 0) void shell.openPath(report);
+      })
+      .catch(() => {});
   }
 
   private bindLifecycle(): void {

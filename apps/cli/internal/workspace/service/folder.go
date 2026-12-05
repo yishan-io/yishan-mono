@@ -34,51 +34,14 @@ func isFolderPathUniqueViolation(err error) bool {
 }
 
 // ListLocalFolders returns the local-only folder workspaces that the daemon
-// has persisted, scoped to req.OrganizationID when set (every folder
-// otherwise). They are not required to be open in the runtime manager; the
+// has persisted. They are not required to be open in the runtime manager; the
 // desktop opens them on demand.
-func (s *Service) ListLocalFolders(
-	ctx context.Context,
-	req rpc.WorkspaceListLocalFoldersParams,
-) ([]workspace.Record, error) {
+func (s *Service) ListLocalFolders(ctx context.Context) ([]workspace.Record, error) {
 	if s.deps.WorkspaceStore == nil {
 		return nil, errLocalDatabase()
 	}
-	store := s.deps.WorkspaceStore
-	if organizationID := req.OrganizationID; organizationID != "" {
-		folders, err := store.ListFoldersByOrganization(ctx, organizationID)
-		return s.deps.Registry.ApplyRuntime(folders), err
-	}
-	folders, err := store.ListFolders(ctx)
+	folders, err := s.deps.WorkspaceStore.ListFolders(ctx)
 	return s.deps.Registry.ApplyRuntime(folders), err
-}
-
-// AdoptLocalFolders assigns every unowned legacy folder (created before
-// folders were organization-scoped) to req.OrganizationID, persisting the
-// change and updating open instances so new usage is attributed to it.
-func (s *Service) AdoptLocalFolders(
-	ctx context.Context,
-	req rpc.WorkspaceAdoptLocalFoldersParams,
-) (rpc.WorkspaceAdoptLocalFoldersResult, error) {
-	if s.deps.WorkspaceStore == nil {
-		return rpc.WorkspaceAdoptLocalFoldersResult{}, errLocalDatabase()
-	}
-	organizationID := req.OrganizationID
-	if organizationID == "" {
-		err := rpc.NewError(rpc.CodeInvalidParams, "organizationId is required")
-		return rpc.WorkspaceAdoptLocalFoldersResult{}, err
-	}
-	adoptedIDs, err := s.deps.WorkspaceStore.AdoptUnownedFolders(ctx, organizationID)
-	if err != nil {
-		return rpc.WorkspaceAdoptLocalFoldersResult{}, err
-	}
-	for _, folderID := range adoptedIDs {
-		s.deps.Registry.SetOrgID(folderID, organizationID)
-	}
-	if adoptedIDs == nil {
-		adoptedIDs = []string{}
-	}
-	return rpc.WorkspaceAdoptLocalFoldersResult{AdoptedIDs: adoptedIDs}, nil
 }
 
 // isFolder reports whether the stored workspace is a local folder.

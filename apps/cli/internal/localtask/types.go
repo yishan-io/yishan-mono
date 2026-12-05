@@ -70,7 +70,6 @@ type Task struct {
 	ProjectID          *string      `json:"projectId"`
 	ProjectKind        *ProjectKind `json:"projectKind,omitempty"`
 	ProjectName        *string      `json:"projectName,omitempty"`
-	OrganizationID     *string      `json:"-"`
 	Title              string       `json:"title"`
 	Description        string       `json:"description"`
 	Status             Status       `json:"status"`
@@ -197,7 +196,7 @@ func ValidateTask(task Task) error {
 		return ErrInvalidTask
 	}
 	if task.ProjectKind != nil &&
-		(*task.ProjectKind != ProjectKindFolder || task.ProjectID == nil || task.OrganizationID != nil ||
+		(*task.ProjectKind != ProjectKindFolder || task.ProjectID == nil ||
 			strings.TrimSpace(*task.ProjectName) == "") {
 		return ErrInvalidTask
 	}
@@ -330,6 +329,6 @@ type Details struct {
 
 // ProjectResolver resolves display metadata without exposing a remote adapter.
 type ProjectResolver interface {
-	ResolveTaskProject(context.Context, string, string) (ProjectDisplay, bool, error)
-	ResolveTaskProjects(context.Context, map[string][]string) (map[string]ProjectDisplay, error)
+	ResolveTaskProject(context.Context, string) (ProjectDisplay, bool, error)
+	ResolveTaskProjects(context.Context, []string) (map[string]ProjectDisplay, error)
 }

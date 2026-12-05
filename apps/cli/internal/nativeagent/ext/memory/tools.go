@@ -86,7 +86,7 @@ func (o *operations) runSearch(ctx context.Context, raw json.RawMessage) (string
 		in.Limit = searchLimit
 	}
 	results, err := o.backend.Search(ctx, memory.SearchRequest{
-		Query: in.Query, ProjectID: o.scope.ProjectID, OrgID: o.scope.OrganizationID,
+		Query: in.Query, ProjectID: o.scope.ProjectID,
 		RemoteHost: o.scope.RemoteHost, IncludeSuperseded: in.IncludeSuperseded, Limit: in.Limit,
 	})
 	if err != nil {
@@ -157,21 +157,20 @@ func (o *operations) runSave(ctx context.Context, raw json.RawMessage) (string, 
 }
 
 // errNoProject answers a project-scope call in a session without a project.
-var errNoProject = errors.New("this session has no project; use scope org or user")
+var errNoProject = errors.New("this session has no project; use scope user")
 
 // errNoUserScope answers a user-scope call on a remote host.
 var errNoUserScope = errors.New("a remote host session has no user scope")
 
 // target resolves a scope named by the model; empty means project.
 func (o *operations) target(name memory.Scope) (memory.Target, error) {
-	t := memory.Target{Scope: name, ProjectID: o.scope.ProjectID, OrgID: o.scope.OrganizationID}
+	t := memory.Target{Scope: name, ProjectID: o.scope.ProjectID}
 	switch name {
 	case "", memory.ScopeProject:
 		if o.scope.ProjectID == "" {
 			return memory.Target{}, errNoProject
 		}
 		t.Scope = memory.ScopeProject
-	case memory.ScopeOrg:
 	case memory.ScopeUser:
 		if o.scope.RemoteHost {
 			return memory.Target{}, errNoUserScope

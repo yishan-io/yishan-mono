@@ -22,7 +22,6 @@ const (
 // Entry scopes as stored in the scope column.
 const (
 	ScopeUser    = "user"
-	ScopeOrg     = "org"
 	ScopeProject = "project"
 )
 
@@ -37,22 +36,17 @@ type SearchResult struct {
 	Title        string  `json:"title,omitempty"`
 	Status       string  `json:"status,omitempty"`
 	ProjectID    string  `json:"projectId,omitempty"`
-	OrgID        string  `json:"orgId,omitempty"`
 	TaskID       string  `json:"taskId,omitempty"`
 	TaskTitle    string  `json:"taskTitle,omitempty"`
 	DocumentType string  `json:"documentType,omitempty"`
 }
 
 // SearchInput filters a search. An empty ProjectID does not restrict
-// projects. Org entries are restricted to OrgID; with a ProjectID and no
-// OrgID there are none, so a session never sees another org's entries, and
-// with neither every org's entries match. ExcludeUser leaves out user-scope
-// entries (a remote host session), and superseded entries are left out
-// unless asked for.
+// projects. ExcludeUser leaves out user-scope entries (a remote host
+// session), and superseded entries are left out unless asked for.
 type SearchInput struct {
 	Query             string
 	ProjectID         string
-	OrgID             string
 	ExcludeUser       bool
 	IncludeSuperseded bool
 	Limit             int
@@ -65,7 +59,7 @@ func (db *DB) SearchMemory(input SearchInput) ([]SearchResult, error) {
 	}
 	where, args := searchFilter(input)
 	stmt := `SELECT m.path, snippet(memory_fts, 2, '<mark>', '</mark>', '...', 40), rank, m.source, m.scope,
-		m.slug, m.title, m.status, m.project_id, m.org_id, m.task_id, m.task_title, m.document_type
+		m.slug, m.title, m.status, m.project_id, m.task_id, m.task_title, m.document_type
 		FROM memory_fts JOIN memory_files m ON memory_fts.rowid = m.id
 		WHERE memory_fts MATCH ? AND ` + where + ` ORDER BY rank LIMIT ?`
 	args = append([]any{escapeFTS5(input.Query)}, append(args, limit)...)
@@ -81,7 +75,7 @@ func (db *DB) SearchMemory(input SearchInput) ([]SearchResult, error) {
 	for rows.Next() {
 		var r SearchResult
 		if err := rows.Scan(&r.Path, &r.Snippet, &r.Score, &r.Source, &r.Scope, &r.Slug, &r.Title, &r.Status,
-			&r.ProjectID, &r.OrgID, &r.TaskID, &r.TaskTitle, &r.DocumentType); err != nil {
+			&r.ProjectID, &r.TaskID, &r.TaskTitle, &r.DocumentType); err != nil {
 			return nil, err
 		}
 		results = append(results, r)
@@ -89,28 +83,20 @@ func (db *DB) SearchMemory(input SearchInput) ([]SearchResult, error) {
 	return results, rows.Err()
 }
 
-// searchFilter builds the scope filter: user entries, org entries of the
-// org, and project rows (documents, task documents, project entries).
+// searchFilter builds the scope filter: user entries and project rows
+// (documents, task documents, project entries).
 func searchFilter(input SearchInput) (string, []any) {
 	var args []any
 	userClause := `m.scope = 'user'`
 	if input.ExcludeUser {
 		userClause = `0`
 	}
-	orgClause := `m.scope = 'org'`
-	switch {
-	case input.OrgID != "":
-		orgClause += ` AND m.org_id = ?`
-		args = append(args, input.OrgID)
-	case input.ProjectID != "":
-		orgClause = `0`
-	}
-	projectClause := `m.scope NOT IN ('user', 'org')`
+	projectClause := `m.scope != 'user'`
 	if input.ProjectID != "" {
 		projectClause += ` AND m.project_id = ?`
 		args = append(args, input.ProjectID)
 	}
-	where := `((` + userClause + `) OR (` + orgClause + `) OR (` + projectClause + `))`
+	where := `((` + userClause + `) OR (` + projectClause + `))`
 	if !input.IncludeSuperseded {
 		where += ` AND m.status != 'superseded'`
 	}

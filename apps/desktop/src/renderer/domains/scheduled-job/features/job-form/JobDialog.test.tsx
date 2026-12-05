@@ -36,7 +36,6 @@ const initialSessionState = sessionStore.getState();
 
 const baseJob: Job = {
   id: "job-1",
-  organizationId: "org-1",
   projectId: "project-1",
   nodeId: "node-2",
   name: "Tuesday digest",
@@ -53,7 +52,6 @@ const baseJob: Job = {
   lastRunStatus: null,
   lastErrorCode: null,
   lastErrorMessage: null,
-  createdByUserId: "user-1",
   createdAt: "2024-01-01T00:00:00.000Z",
   updatedAt: "2024-01-01T00:00:00.000Z",
 };
@@ -76,7 +74,7 @@ describe("JobDialog", () => {
   });
 
   it("submits with the selected project default on this daemon's node", async () => {
-    sessionStore.setState({ selectedOrganizationId: "org-1", daemonId: "node-daemon" });
+    sessionStore.setState({ daemonId: "node-daemon" });
     workspaceStore.setState({
       activeProjectId: "project-2",
     });
@@ -96,7 +94,6 @@ describe("JobDialog", () => {
 
     await waitFor(() => {
       expect(mocked.createScheduledJob).toHaveBeenCalledWith({
-        organizationId: "org-1",
         name: "Morning summary",
         projectId: "project-2",
         nodeId: "node-daemon",
@@ -113,7 +110,6 @@ describe("JobDialog", () => {
   it("submits the existing editable defaults for the current job", async () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    sessionStore.setState({ selectedOrganizationId: "org-1" });
     seedWorkspaces([]);
 
     mocked.updateScheduledJob.mockResolvedValue(baseJob);
@@ -124,7 +120,6 @@ describe("JobDialog", () => {
 
     await waitFor(() => {
       expect(mocked.updateScheduledJob).toHaveBeenCalledWith({
-        organizationId: "org-1",
         jobId: "job-1",
         name: "Tuesday digest",
         agentKind: "pi",

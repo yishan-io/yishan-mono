@@ -59,7 +59,7 @@ const latestWriteError = () =>
 beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => undefined);
-  sessionStore.setState({ currentUser: null, daemonId: "daemon", selectedOrganizationId: "org-a" });
+  sessionStore.setState({ daemonId: "daemon" });
   vi.mocked(preferenceIO.load).mockResolvedValue({ isInitialized: false, filters: {} });
   vi.mocked(preferenceIO.save).mockImplementation(async (_org, filters) => ({ isInitialized: true, filters }));
   vi.mocked(rpc["localTask.listProjection"]).mockResolvedValue({ tasks: [], projectsById: {}, total: 0 });
@@ -72,13 +72,13 @@ afterEach(() => {
 });
 
 describe("Task Hub filters", () => {
-  it("loads the organization's saved filters, normalized, without writing a missing preference", async () => {
+  it("loads the saved filters, normalized, without writing a missing preference", async () => {
     vi.mocked(preferenceIO.load).mockResolvedValueOnce({
       isInitialized: true,
       filters: { status: [], priority: "high" },
     });
     expect(await fetchFilters()).toEqual({ priority: "high" });
-    expect(preferenceIO.load).toHaveBeenCalledWith("org-a");
+    expect(preferenceIO.load).toHaveBeenCalledWith("user");
 
     rendererQueryClient.clear();
     expect(await fetchFilters()).toEqual({});
@@ -129,7 +129,7 @@ describe("Task Hub filters", () => {
 
   it("stores only filter fields", async () => {
     await setLocalTaskHubFilters({ priority: "high", query: "memory-only" } as LocalTaskListParams);
-    expect(preferenceIO.save).toHaveBeenCalledWith("org-a", { priority: "high" });
+    expect(preferenceIO.save).toHaveBeenCalledWith("user", { priority: "high" });
   });
 
   it("does not write when the saved filters cannot be loaded", async () => {
@@ -141,22 +141,12 @@ describe("Task Hub filters", () => {
     expect(latestWriteError()).toEqual(new Error("offline"));
   });
 
-  it("keeps filters in memory without an organization", async () => {
-    sessionStore.setState({ selectedOrganizationId: undefined });
-
-    await setLocalTaskHubFilters({ tagIds: ["deleted"], status: [] });
-
-    expect(cachedFilters()).toEqual({ tagIds: ["deleted"] });
-    expect(preferenceIO.load).not.toHaveBeenCalled();
-    expect(preferenceIO.save).not.toHaveBeenCalled();
-  });
-
   it("keeps each scope's filters apart", async () => {
     await setLocalTaskHubFilters({ priority: "high" });
-    sessionStore.setState({ selectedOrganizationId: "org-b" });
+    sessionStore.setState({ daemonId: "daemon-2" });
 
     expect(cachedFilters()).toBeUndefined();
-    sessionStore.setState({ selectedOrganizationId: "org-a" });
+    sessionStore.setState({ daemonId: "daemon" });
     expect(cachedFilters()).toEqual({ priority: "high" });
   });
 

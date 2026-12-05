@@ -15,7 +15,6 @@ import (
 var (
 	userOrigin    = Origin{Actor: ActorUser}
 	userTarget    = Target{Scope: ScopeUser}
-	orgTarget     = Target{Scope: ScopeOrg, OrgID: "o1"}
 	projectTarget = Target{Scope: ScopeProject, ProjectID: "p1"}
 )
 
@@ -31,10 +30,9 @@ func TestSave_CreatesEntriesInEachScope(t *testing.T) {
 	ctx := context.Background()
 	wantDirs := map[Scope]string{
 		ScopeUser:    filepath.Join(f.home, "user"),
-		ScopeOrg:     filepath.Join(f.home, "orgs", "o1"),
 		ScopeProject: filepath.Join(f.contextRoot, "memory"),
 	}
-	for _, target := range []Target{userTarget, orgTarget, projectTarget} {
+	for _, target := range []Target{userTarget, projectTarget} {
 		saved, err := f.svc.Save(ctx, saveRequest(target, "Squash merge on main"))
 		if err != nil {
 			t.Fatalf("Save(%s): %v", target.Scope, err)
@@ -136,8 +134,7 @@ func TestEntryDir_RejectsBadTargets(t *testing.T) {
 		want   error
 	}{
 		"unknown scope":      {Target{Scope: "team"}, ErrInvalidTarget},
-		"org without id":     {Target{Scope: ScopeOrg}, ErrInvalidTarget},
-		"org path escape":    {Target{Scope: ScopeOrg, OrgID: "../x"}, ErrInvalidTarget},
+		"org scope":          {Target{Scope: "org"}, ErrInvalidTarget},
 		"project without id": {Target{Scope: ScopeProject}, ErrInvalidTarget},
 		"unknown project":    {Target{Scope: ScopeProject, ProjectID: "nope"}, ErrInvalidTarget},
 		"no context root":    {Target{Scope: ScopeProject, ProjectID: "bare"}, ErrNoContextRoot},

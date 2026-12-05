@@ -20,14 +20,7 @@ function mapIgnoredWorkspaceEntryPaths(entries: WorkspaceFileEntry[]): string[] 
 
 function getIdentity(workspace: WorkspaceRecord | undefined) {
   return workspace?.localPath
-    ? JSON.stringify([
-        workspace.id,
-        workspace.localPath,
-        workspace.nodeId,
-        workspace.organizationId,
-        workspace.projectId,
-        workspace.createdAt,
-      ])
+    ? JSON.stringify([workspace.id, workspace.localPath, workspace.nodeId, workspace.projectId, workspace.createdAt])
     : "";
 }
 

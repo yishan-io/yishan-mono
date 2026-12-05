@@ -1,19 +1,11 @@
 import { restoreAgentChatSessionsFromDaemon } from "@renderer/domains/agent";
-import { sessionStore } from "@renderer/domains/session";
 import { loadTerminalSessions } from "@renderer/domains/terminal";
 import { refreshWorkspaceLists } from "@renderer/domains/workspace";
 import { useEffect } from "react";
 
-/**
- * Loads the selected organization's workspaces, then brings back the terminal
- * and agent chat sessions the daemon still runs.
- */
+/** Loads the workspaces, then brings back the terminal and agent chat sessions the daemon still runs. */
 export function useLoadWorkspaces(): void {
-  const organizationId = sessionStore((state) => state.selectedOrganizationId);
-
   useEffect(() => {
-    if (!organizationId?.trim()) return;
-
     let disposed = false;
     const load = async () => {
       await refreshWorkspaceLists();
@@ -26,5 +18,5 @@ export function useLoadWorkspaces(): void {
     return () => {
       disposed = true;
     };
-  }, [organizationId]);
+  }, []);
 }

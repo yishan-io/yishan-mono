@@ -38,14 +38,21 @@ type Plan struct {
 	Moves []Move
 	// LegacyMemoryDir is the 0.27 user memory directory, or "".
 	LegacyMemoryDir string
+	// MemoryFiles are the 0.27 MEMORY.md files of the projects' context
+	// roots. They are listed only when the database needs no move.
+	MemoryFiles []LegacyMemory
+	// MemoryProblem says why MemoryFiles could not be listed, or is "".
+	MemoryProblem string
 	// absentDirs are the layout 1 directories the home does not have yet.
 	absentDirs []string
+	marker     Marker
 }
 
 // Fresh reports whether the home holds nothing of an older layout: the
 // upgrade only writes the marker.
 func (p Plan) Fresh() bool {
-	return !p.UpToDate && len(p.Moves) == 0 && p.LegacyMemoryDir == ""
+	return !p.UpToDate && len(p.Moves) == 0 && p.LegacyMemoryDir == "" &&
+		len(p.MemoryFiles) == 0 && p.MemoryProblem == ""
 }
 
 // Check plans the upgrade of home and changes nothing.
@@ -56,13 +63,20 @@ func Check(home string) (Plan, error) {
 		return plan, err
 	}
 	if ok && marker.Layout >= CurrentLayout {
-		plan.UpToDate = true
+		plan.UpToDate, plan.marker = true, marker
 		return plan, nil
 	}
 	if plan.Moves, err = planLayout(home); err != nil {
 		return plan, err
 	}
 	plan.LegacyMemoryDir = legacyMemoryDir(home)
+	// Opening a database of an older layout would add -wal and -shm files
+	// beside it; its MEMORY.md files are listed once it has moved.
+	if len(plan.Moves) == 0 {
+		if plan.MemoryFiles, err = findLegacyMemory(home, filepath.Join(home, config.DataDirName)); err != nil {
+			plan.MemoryProblem = err.Error()
+		}
+	}
 	for _, name := range newLayoutDirs {
 		if dir := filepath.Join(home, name); !exists(dir) {
 			plan.absentDirs = append(plan.absentDirs, dir)
@@ -75,6 +89,9 @@ func Check(home string) (Plan, error) {
 type Options struct {
 	// Now dates the backup and the marker; nil means time.Now.
 	Now func() time.Time
+	// Retry converts again, on an upgraded home, the memory files the
+	// upgrade could not convert.
+	Retry bool
 }
 
 // Run upgrades home when it needs it. A home with the current layout costs
@@ -91,8 +108,10 @@ func Run(ctx context.Context, home string, opts Options) (Report, error) {
 		now = opts.Now
 	}
 	switch {
+	case plan.UpToDate && opts.Retry && len(plan.marker.Problems) > 0:
+		return retry(ctx, home, plan.marker, now())
 	case plan.UpToDate:
-		return Report{Home: home, Status: StatusUpToDate}, nil
+		return Report{Home: home, Status: StatusUpToDate, Failed: plan.marker.Problems}, nil
 	case plan.Fresh():
 		marker := Marker{Layout: CurrentLayout, UpgradedAt: now().UTC()}
 		return Report{Home: home, Status: StatusFresh}, writeMarker(home, marker)
@@ -115,19 +134,48 @@ func upgrade(ctx context.Context, plan Plan, now time.Time) (Report, error) {
 	log.Info().Str("home", plan.Home).Str("backup", b.dir).Msg("upgrading the Yishan home")
 	err = runSteps(ctx, plan, b, report)
 	if err == nil {
+		// Not converted memory files do not stop the upgrade; the marker
+		// lists them for a retry.
+		convertMemory(ctx, plan.Home, b, report)
 		err = writeMarker(plan.Home, Marker{
 			Layout: CurrentLayout, UpgradedFrom: legacyBackupPrefix, UpgradedAt: now.UTC(), Backup: b.relDir(),
+			Problems: report.Failed,
 		})
 	}
 	report.Err = err
-	reportPath := filepath.Join(b.dir, reportFileName)
-	if writeErr := os.WriteFile(reportPath, []byte(report.Markdown()), 0o600); writeErr != nil {
-		log.Warn().Err(writeErr).Msg("upgrade: the report was not written")
-	}
+	writeReport(b, report)
 	if err != nil {
 		return *report, fmt.Errorf("upgrade %s (the backup is in %s): %w", plan.Home, b.dir, err)
 	}
 	return *report, nil
+}
+
+// retry converts the memory files an upgrade could not convert, with a
+// backup of its own, and records what is still not converted.
+func retry(ctx context.Context, home string, marker Marker, now time.Time) (Report, error) {
+	report := &Report{Home: home, Status: StatusRetried}
+	lock, err := takeHome(home)
+	if err != nil {
+		return *report, err
+	}
+	defer lock.Release()
+	b, err := newBackup(home, "retry", CurrentLayout, now)
+	if err != nil {
+		return *report, err
+	}
+	report.Backup = b.dir
+	convertMemory(ctx, home, b, report)
+	marker.Problems = report.Failed
+	report.Err = writeMarker(home, marker)
+	writeReport(b, report)
+	return *report, report.Err
+}
+
+func writeReport(b *backup, report *Report) {
+	path := filepath.Join(b.dir, reportFileName)
+	if err := os.WriteFile(path, []byte(report.Markdown()), 0o600); err != nil {
+		log.Warn().Err(err).Msg("upgrade: the report was not written")
+	}
 }
 
 // runSteps runs the steps in order and stops at the first that fails.

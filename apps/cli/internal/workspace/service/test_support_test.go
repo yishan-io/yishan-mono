@@ -102,7 +102,7 @@ func (r *apiCallRecorder) closeStatuses() []string {
 	return out
 }
 
-const apiWorkspaceRecord = `{"workspace":{"id":"ws-record","organizationId":"org-1","projectId":"project-1","userId":"user-1","nodeId":"node-1","kind":"worktree","status":"provisioning","branch":"feature","sourceBranch":"main","localPath":"","createdAt":"2026-06-30T00:00:00.000Z","updatedAt":"2026-06-30T00:00:00.000Z"}}`
+const apiWorkspaceRecord = `{"workspace":{"id":"ws-record","projectId":"project-1","userId":"user-1","nodeId":"node-1","kind":"worktree","status":"provisioning","branch":"feature","sourceBranch":"main","localPath":"","createdAt":"2026-06-30T00:00:00.000Z","updatedAt":"2026-06-30T00:00:00.000Z"}}`
 
 // newWorkspaceAPIStub serves the workspace CRUD endpoints for org-1/project-1
 // and records every request. Unknown paths 404 (usage-collector scans and
@@ -225,7 +225,7 @@ func newWorkspaceAPIStub(t *testing.T, recorder *apiCallRecorder) *httptest.Serv
 		case r.Method == http.MethodPatch && strings.HasPrefix(r.URL.Path, "/orgs/org-1/projects/project-1/workspaces"):
 			_, _ = w.Write([]byte(apiWorkspaceRecord))
 		case r.Method == http.MethodGet && r.URL.Path == "/orgs/org-1/nodes":
-			_, _ = w.Write([]byte(`{"nodes":[{"id":"node-2","organizationId":"org-1","name":"node-2"}]}`))
+			_, _ = w.Write([]byte(`{"nodes":[{"id":"node-2","name":"node-2"}]}`))
 		case r.Method == http.MethodGet && r.URL.Path == "/orgs/org-1/projects/project-1/workspaces":
 			_, _ = w.Write([]byte(`{"workspaces":[]}`))
 		default:
@@ -267,7 +267,7 @@ func newBehaviorHandler(t *testing.T, runtime *account.Session, nodeID string, d
 func openLocalWorkspace(t *testing.T, services *Service, id string, path string) {
 	t.Helper()
 	if _, err := services.Open(
-		workspace.OpenRequest{ID: id, Path: path, OrgID: "org-1", ProjectID: "project-1"},
+		workspace.OpenRequest{ID: id, Path: path, ProjectID: "project-1"},
 	); err != nil {
 		t.Fatalf("open workspace %s: %v", id, err)
 	}
@@ -345,7 +345,7 @@ func newCloseRoutingTestHandler(t *testing.T, workspaceNodeID string) *Service {
 		t.Fatalf("migrate database: %v", err)
 	}
 	if err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
-		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: workspaceNodeID,
+		ID: "ws-1", ProjectID: "project-1", NodeID: workspaceNodeID,
 		Kind: workspace.KindWorktree, Status: "active", LocalPath: "/tmp/ws",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
@@ -417,12 +417,12 @@ func openRenameTestService(t *testing.T) (*Service, *workspacestore.Workspaces) 
 // checkout on this node at sourcePath.
 func seedCreateProject(t *testing.T, s *Service, repoKey string, sourcePath string, owner project.Project) {
 	t.Helper()
-	owner.ID, owner.OrganizationID, owner.RepoKey = "project-1", "org-1", &repoKey
+	owner.ID, owner.RepoKey = "project-1", &repoKey
 	s.deps.Project = func(_ context.Context, projectID string) (project.Project, bool, error) {
 		return owner, projectID == owner.ID, nil
 	}
 	if err := s.deps.WorkspaceStore.Create(context.Background(), &workspace.Record{
-		ID: "project-1-primary", OrganizationID: owner.OrganizationID, ProjectID: owner.ID, NodeID: s.deps.NodeID,
+		ID: "project-1-primary", ProjectID: owner.ID, NodeID: s.deps.NodeID,
 		Kind: workspace.KindPrimary, Status: workspace.StatusActive, LocalPath: sourcePath,
 	}); err != nil {
 		t.Fatalf("seed primary workspace: %v", err)

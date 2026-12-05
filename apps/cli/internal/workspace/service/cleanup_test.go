@@ -15,7 +15,7 @@ func TestRetryPendingWorkspaceCleanups_MarksWorkspaceClosed(t *testing.T) {
 	workspacePath := t.TempDir()
 	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
-		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "workspace-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "closed", LocalPath: workspacePath,
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
@@ -55,7 +55,7 @@ func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *te
 	workspacePath := t.TempDir()
 	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
-		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		ID: "workspace-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "closed", LocalPath: workspacePath,
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)

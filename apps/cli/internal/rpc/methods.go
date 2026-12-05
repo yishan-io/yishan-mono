@@ -14,7 +14,6 @@ const (
 	MethodWorkspaceRename             = "workspace.rename"
 	MethodWorkspaceHealth             = "workspace.health"
 	MethodWorkspaceListLocalFolders   = "workspace.listLocalFolders"
-	MethodWorkspaceAdoptLocalFolders  = "workspace.adoptLocalFolders"
 
 	MethodProjectList             = "project.list"
 	MethodProjectListWithWkspaces = "project.listWithWorkspaces"
@@ -106,6 +105,7 @@ const (
 	MethodAppReloadAuthConfig  = "app.reloadAuthConfig"
 	MethodAppStartLogin        = "app.startLogin"
 	MethodAppFinishLogin       = "app.finishLogin"
+	MethodAppRelayStatus       = "app.relayStatus"
 
 	MethodFileRead   = "file.read"
 	MethodFileList   = "file.list"

@@ -33,11 +33,10 @@ func testFinalizeLocalCreate(t *testing.T, fail bool) {
 		refreshes++
 	}})
 	plan := workspace.CreatePlan{WorkspaceID: "workspace-1", Registration: &workspace.Registration{
-		ID:             "workspace-1",
-		NodeID:         "node-local",
-		OrganizationID: "org-1",
-		ProjectID:      "proj-1",
-		Kind:           workspace.KindWorktree,
+		ID:        "workspace-1",
+		NodeID:    "node-local",
+		ProjectID: "proj-1",
+		Kind:      workspace.KindWorktree,
 	}}
 	if err := svc.PersistPlan(ctx, plan); err != nil {
 		t.Fatal(err)

@@ -12,9 +12,8 @@ import (
 
 // PublishWorkspaceSnapshotChanged emits the snapshot-changed frontend event
 // that drives the desktop's workspace list refresh.
-func (s *Service) PublishSnapshotChanged(organizationID string, projectID string, workspaceID string, change string) {
-	if organizationID == "" || projectID == "" ||
-		workspaceID == "" {
+func (s *Service) PublishSnapshotChanged(projectID string, workspaceID string, change string) {
+	if projectID == "" || workspaceID == "" {
 		return
 	}
 	if s.deps.Events == nil {
@@ -24,11 +23,10 @@ func (s *Service) PublishSnapshotChanged(organizationID string, projectID string
 	s.deps.Events.Publish(eventbus.Event{
 		Topic: eventbus.TopicWorkspaceSnapshotChanged,
 		Payload: map[string]any{
-			"organizationId": organizationID,
-			"resource":       "workspace",
-			"change":         change,
-			"projectId":      projectID,
-			"workspaceId":    workspaceID,
+			"resource":    "workspace",
+			"change":      change,
+			"projectId":   projectID,
+			"workspaceId": workspaceID,
 		},
 	})
 }

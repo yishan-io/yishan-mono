@@ -14,8 +14,7 @@ Do not remember:
 
 Scopes:
 - project: facts about this repository. The default.
-- org: conventions and decisions of the engineer's organization that hold across its projects.
-- user: the engineer's own preferences, which follow them into every organization. Only type preference, and only what the engineer said about themselves. Never a company or project fact.
+- user: the engineer's own preferences, which follow them into every project. Only type preference, and only what the engineer said about themselves. Never a company or project fact.
 
 Before you add an entry, check the existing entries. If one covers the same fact, update it (same scope and slug, the whole new title and body). If the new fact replaces an old one, create the new entry and name the old one in supersedes. Never create a duplicate.
 

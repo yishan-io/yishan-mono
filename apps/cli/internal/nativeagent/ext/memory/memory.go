@@ -1,8 +1,7 @@
 // Package memory is the Yishan agent's memory: the <memory> section of its
 // system prompt and the memory_search, memory_read and memory_save tools.
 // They call the daemon's memory service directly and see the scopes of the
-// session: its project, the project's org and, unless it runs on a remote
-// host, the user's own.
+// session: its project and, unless it runs on a remote host, the user's own.
 package memory
 
 import (
@@ -93,7 +92,7 @@ func (o *operations) memorySection(ctx context.Context) string {
 		return o.section
 	}
 	content, err := o.backend.RenderContent(ctx, memory.RenderRequest{
-		ProjectID: o.scope.ProjectID, OrgID: o.scope.OrganizationID, RemoteHost: o.scope.RemoteHost,
+		ProjectID: o.scope.ProjectID, RemoteHost: o.scope.RemoteHost,
 	})
 	if err != nil {
 		log.Warn().Err(err).Msg("Yishan agent: memory is left out of the prompt")

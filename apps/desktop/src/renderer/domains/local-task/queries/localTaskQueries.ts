@@ -1,3 +1,4 @@
+import { PREFERENCE_SCOPE } from "@renderer/domains/preferences";
 import type { QueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import type {
@@ -75,15 +76,11 @@ export const localTaskQueries = {
       queryKey: localTaskKeys.progressingCount(scope),
       queryFn: async () => (await daemonClient.call("localTask.list", { status: ["progressing"] })).length,
     }),
-  /**
-   * The saved Task Hub filters of the organization. Without an organization
-   * there is nothing to load; filters start empty and stay in memory.
-   */
+  /** The saved Task Hub filters. */
   hubFilters: (scope: QueryScope) =>
     queryOptions({
       queryKey: localTaskKeys.hubFilters(scope),
-      queryFn: async (): Promise<LocalTaskListParams> =>
-        scope.organizationId ? await loadHubFilters(scope.organizationId) : {},
+      queryFn: loadHubFilters,
       staleTime: Number.POSITIVE_INFINITY,
     }),
   /** The Task Hub list for the given filters and search text. */
@@ -144,8 +141,8 @@ export function normalizeHubFilters(filters: LocalTaskListParams): LocalTaskList
 }
 
 /** The stored filters; the daemon keeps them as opaque JSON, so another shape counts as no stored filters. */
-async function loadHubFilters(organizationId: string): Promise<LocalTaskListParams> {
-  const { value } = await daemonClient.call("preferences.get", { scope: organizationId, key: HUB_FILTER_PREFERENCE });
+async function loadHubFilters(): Promise<LocalTaskListParams> {
+  const { value } = await daemonClient.call("preferences.get", { scope: PREFERENCE_SCOPE, key: HUB_FILTER_PREFERENCE });
   const filters = (value as { filters?: LocalTaskListParams } | null | undefined)?.filters;
   return filters && typeof filters === "object" ? normalizeHubFilters(filters) : {};
 }

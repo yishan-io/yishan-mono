@@ -10,9 +10,11 @@ import (
 	"yishan/apps/cli/internal/scheduledjob"
 )
 
-const jobColumns = `id, organization_id, project_id, node_id, name, agent_kind, prompt, model, command,
+// jobColumns are the columns a job is read from. The organization_id and
+// created_by_user_id columns of older versions are written empty.
+const jobColumns = `id, project_id, node_id, name, agent_kind, prompt, model, command,
 	cron_expression, timezone, status, next_run_at, last_scheduled_for, last_run_at, last_run_status,
-	last_error_code, last_error_message, created_by_user_id, created_at, updated_at`
+	last_error_code, last_error_message, created_at, updated_at`
 
 // scheduleClaimWindow is how long after its due time an occurrence may still
 // be claimed; later occurrences are skipped, never caught up.
@@ -47,17 +49,12 @@ func (store *Jobs) GetJob(ctx context.Context, jobID string) (scheduledjob.Job, 
 	return job, nil
 }
 
-// ListJobs returns an organization's jobs, optionally for one project,
-// newest first.
-func (store *Jobs) ListJobs(
-	ctx context.Context,
-	organizationID string,
-	projectID string,
-) ([]scheduledjob.Job, error) {
-	query := `SELECT ` + jobColumns + ` FROM scheduled_jobs WHERE organization_id = ?`
-	arguments := []any{organizationID}
+// ListJobs returns the jobs, optionally for one project, newest first.
+func (store *Jobs) ListJobs(ctx context.Context, projectID string) ([]scheduledjob.Job, error) {
+	query := `SELECT ` + jobColumns + ` FROM scheduled_jobs`
+	var arguments []any
 	if projectID != "" {
-		query += ` AND project_id = ?`
+		query += ` WHERE project_id = ?`
 		arguments = append(arguments, projectID)
 	}
 	return store.listJobs(ctx, query+` ORDER BY created_at DESC, id`, arguments...)
@@ -225,11 +222,11 @@ func insertJob(ctx context.Context, exec sqlExecer, job scheduledjob.Job, ignore
 	if ignoreExisting {
 		verb = "INSERT OR IGNORE"
 	}
-	_, err := exec.ExecContext(ctx, verb+` INTO scheduled_jobs (`+jobColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		job.ID, job.OrganizationID, job.ProjectID, job.NodeID, job.Name, job.AgentKind, job.Prompt, job.Model,
+	_, err := exec.ExecContext(ctx, verb+` INTO scheduled_jobs (organization_id, created_by_user_id, `+jobColumns+`)
+		VALUES ('', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		job.ID, job.ProjectID, job.NodeID, job.Name, job.AgentKind, job.Prompt, job.Model,
 		job.Command, job.CronExpression, job.Timezone, job.Status, job.NextRunAt, job.LastScheduledFor, job.LastRunAt,
-		job.LastRunStatus, job.LastErrorCode, job.LastErrorMessage, job.CreatedByUserID, job.CreatedAt, job.UpdatedAt)
+		job.LastRunStatus, job.LastErrorCode, job.LastErrorMessage, job.CreatedAt, job.UpdatedAt)
 	if err != nil {
 		return fmt.Errorf("insert scheduled job: %w", err)
 	}
@@ -238,10 +235,10 @@ func insertJob(ctx context.Context, exec sqlExecer, job scheduledjob.Job, ignore
 
 func scanJob(scanner interface{ Scan(...any) error }) (scheduledjob.Job, error) {
 	var job scheduledjob.Job
-	err := scanner.Scan(&job.ID, &job.OrganizationID, &job.ProjectID, &job.NodeID, &job.Name, &job.AgentKind,
+	err := scanner.Scan(&job.ID, &job.ProjectID, &job.NodeID, &job.Name, &job.AgentKind,
 		&job.Prompt, &job.Model, &job.Command, &job.CronExpression, &job.Timezone, &job.Status, &job.NextRunAt,
 		&job.LastScheduledFor, &job.LastRunAt, &job.LastRunStatus, &job.LastErrorCode, &job.LastErrorMessage,
-		&job.CreatedByUserID, &job.CreatedAt, &job.UpdatedAt)
+		&job.CreatedAt, &job.UpdatedAt)
 	return job, err
 }
 

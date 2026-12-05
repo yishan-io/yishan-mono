@@ -16,17 +16,17 @@ import { MemoryHistoryList } from "./MemoryHistoryList";
 
 const NEW_ENTRY: MemoryEntryDraft = { slug: "", type: "decision", title: "", body: "", pinned: false };
 
-/** Encodes a target as a select value: "user", or "project:<id>" / "org:<id>". */
+/** Encodes a target as a select value: "user" or "project:<id>". */
 function targetValue(target: MemoryTarget): string {
   return target.scope === "user" ? "user" : `${target.scope}:${target.projectId}`;
 }
 
 function targetFromValue(value: string): MemoryTarget {
   const [scope, projectId = ""] = value.split(/:(.*)/s);
-  return scope === "project" || scope === "org" ? { scope, projectId } : { scope: "user" };
+  return scope === "project" ? { scope, projectId } : { scope: "user" };
 }
 
-/** Lists, edits and undoes the entries of one memory scope: the user's, the org's or a project's. */
+/** Lists, edits and undoes the entries of one memory scope: the user's or a project's. */
 export function MemoryEntriesView() {
   const { t } = useTranslation();
   const scope = useQueryScope();
@@ -63,7 +63,6 @@ export function MemoryEntriesView() {
     onSuccess: close,
     onSettled: refresh,
   });
-  const firstProject = projects[0];
 
   return (
     <Box>
@@ -80,9 +79,6 @@ export function MemoryEntriesView() {
             inputProps={{ "aria-label": t("settings.memory.entries.scope") }}
           >
             <MenuItem value="user">{t("settings.memory.entries.scopes.user")}</MenuItem>
-            {firstProject ? (
-              <MenuItem value={`org:${firstProject.id}`}>{t("settings.memory.entries.scopes.org")}</MenuItem>
-            ) : null}
             {projects.map((project) => (
               <MenuItem key={project.id} value={`project:${project.id}`}>
                 {project.name}

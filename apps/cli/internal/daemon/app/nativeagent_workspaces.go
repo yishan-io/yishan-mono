@@ -10,7 +10,6 @@ import (
 	eventbus "yishan/apps/cli/internal/events"
 	workspacetool "yishan/apps/cli/internal/nativeagent/ext/workspace"
 	"yishan/apps/cli/internal/project"
-	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 	workspacesvc "yishan/apps/cli/internal/workspace/service"
 )
@@ -27,10 +26,8 @@ type agentWorkspaces struct {
 	events     *eventbus.Hub
 }
 
-func (a agentWorkspaces) List(ctx context.Context, organizationID string) ([]workspace.Record, error) {
-	projects, err := a.projects.ListWithWorkspaces(ctx, rpc.ProjectListWithWorkspacesParams{
-		OrganizationID: organizationID,
-	})
+func (a agentWorkspaces) List(ctx context.Context) ([]workspace.Record, error) {
+	projects, err := a.projects.ListWithWorkspaces(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +44,7 @@ func (a agentWorkspaces) Create(ctx context.Context, req workspacetool.CreateReq
 	subscription, events := a.events.Subscribe()
 	defer a.events.Unsubscribe(subscription)
 	command := workspace.CreateCommand{
-		OrganizationID: req.OrganizationID, ProjectID: req.ProjectID, WorkspaceName: req.Name,
+		ProjectID: req.ProjectID, WorkspaceName: req.Name,
 		Branch: req.Branch, SourceBranch: req.SourceBranch,
 	}
 	if req.TaskRunPrompt != "" {

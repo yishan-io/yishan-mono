@@ -5,7 +5,8 @@ import { type CommandResult, runCommand } from "../os/process";
 import { cliEnv } from "./endpoint";
 
 export type CliCommandResult = CommandResult;
-export type CliCommandRunner = (args: string[]) => Promise<CliCommandResult>;
+export type CliCommandOptions = { timeoutMs?: number };
+export type CliCommandRunner = (args: string[], options?: CliCommandOptions) => Promise<CliCommandResult>;
 type Invocation = { executablePath: string; prefixArgs: string[]; cwd?: string };
 
 const cliCommandTimeoutMs = 30_000;
@@ -50,11 +51,11 @@ export function resolveCli(): Invocation {
 }
 
 /** Runs one CLI command and captures output, timing out safely. */
-export async function runCli(args: string[]): Promise<CliCommandResult> {
+export async function runCli(args: string[], options: CliCommandOptions = {}): Promise<CliCommandResult> {
   const invocation = resolveCli();
   return await runCommand([invocation.executablePath, ...invocation.prefixArgs, ...args], {
     cwd: invocation.cwd,
     env: cliEnv(),
-    timeoutMs: cliCommandTimeoutMs,
+    timeoutMs: options.timeoutMs ?? cliCommandTimeoutMs,
   });
 }

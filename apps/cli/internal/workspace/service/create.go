@@ -151,7 +151,7 @@ func (s *Service) create(ctx context.Context, command workspace.CreateCommand) (
 		s.rollbackRegistration(ctx, prepared)
 		return CreateResult{}, err
 	}
-	s.PublishSnapshotChanged(prepared.OrganizationID, prepared.ProjectID, prepared.WorkspaceID, "created")
+	s.PublishSnapshotChanged(prepared.ProjectID, prepared.WorkspaceID, "created")
 	s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicWorkspaceCreateStarted, Payload: prepared.StartedEvent})
 
 	go s.execute(context.Background(), prepared)
@@ -211,6 +211,6 @@ func (s *Service) finalizeLocalCreate(
 	if s.deps.WorkspaceAvailabilityChanged != nil {
 		s.deps.WorkspaceAvailabilityChanged()
 	}
-	s.PublishSnapshotChanged(prepared.OrganizationID, prepared.ProjectID, created.ID, "updated")
+	s.PublishSnapshotChanged(prepared.ProjectID, created.ID, "updated")
 	return nil
 }

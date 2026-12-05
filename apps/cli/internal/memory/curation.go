@@ -11,6 +11,7 @@ import (
 
 	"github.com/rs/zerolog/log"
 
+	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/memory/legacy"
 )
 
@@ -38,23 +39,10 @@ func (s *Service) CurationScopes(ctx context.Context) []CurationScope {
 	if s.userDir != "" {
 		scopes = append(scopes, CurationScope{Target: Target{Scope: ScopeUser}, Dir: s.userEntryDir().Dir})
 	}
-	orgs := map[string]bool{}
 	for _, dir := range s.contextProjectDirs(ctx) {
-		scope := CurationScope{
+		scopes = append(scopes, CurationScope{
 			Target: Target{Scope: ScopeProject, ProjectID: dir.ProjectID}, Dir: dir.Dir,
 			ContextRoot: filepath.Dir(dir.Dir),
-		}
-		scopes = append(scopes, scope)
-		if s.projects == nil || s.orgsDir == "" {
-			continue
-		}
-		info, err := s.projects.ResolveProject(ctx, dir.ProjectID)
-		if err != nil || info.OrgID == "" || orgs[info.OrgID] || validatePathSegment(info.OrgID) != nil {
-			continue
-		}
-		orgs[info.OrgID] = true
-		scopes = append(scopes, CurationScope{
-			Target: Target{Scope: ScopeOrg, OrgID: info.OrgID}, Dir: s.orgEntryDir(info.OrgID).Dir,
 		})
 	}
 	return scopes
@@ -114,4 +102,31 @@ func (s *Service) TaskOutcomes(ctx context.Context) []TaskOutcome {
 		})
 	}
 	return outcomes
+}
+
+// contextProjectDirs lists the project entry directory of every context root
+// the daemon's workspaces link and the daemon owns, once each.
+func (s *Service) contextProjectDirs(ctx context.Context) []index.EntryDir {
+	if s.sources == nil {
+		return nil
+	}
+	refs, _, err := s.sources(ctx)
+	if err != nil {
+		log.Warn().Err(err).Msg("memory curation: list workspaces failed")
+		return nil
+	}
+	seen := map[string]bool{}
+	var dirs []index.EntryDir
+	for _, ref := range refs {
+		contextRoot := index.ResolveContextRoot(ref.WorktreePath)
+		if contextRoot == "" || seen[contextRoot] {
+			continue
+		}
+		seen[contextRoot] = true
+		if !s.ownsContextRoot(contextRoot) {
+			continue
+		}
+		dirs = append(dirs, index.ProjectEntryDir(contextRoot, ref.ProjectID))
+	}
+	return dirs
 }

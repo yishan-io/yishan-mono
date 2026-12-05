@@ -38,7 +38,7 @@ func (s *Service) Start(
 	port := newUIPort(events)
 	opts := session.OpenOptions{
 		SessionID: req.SessionID, CWD: req.CWD, ThinkingLevel: req.ThinkingLevel, UI: port,
-		Scope: scope.Scope{WorkspaceID: ws.ID, ProjectID: ws.ProjectID, OrganizationID: ws.OrgID},
+		Scope: scope.Scope{WorkspaceID: ws.ID, ProjectID: ws.ProjectID},
 	}
 	if req.Model != nil {
 		opts.Model = session.ModelRef{Provider: req.Model.Provider, ID: req.Model.ID}

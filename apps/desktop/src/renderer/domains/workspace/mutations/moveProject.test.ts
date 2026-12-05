@@ -14,7 +14,6 @@ const initialSessionState = sessionStore.getState();
 const ids = () => getProjects().map((project) => project.id);
 
 beforeEach(() => {
-  sessionStore.setState({ selectedOrganizationId: "org-1" });
   seedProjects([
     { id: "a", name: "A" },
     { id: "hidden", name: "Hidden", hidden: true },
@@ -34,7 +33,7 @@ describe("moveProject", () => {
 
     expect(ids()).toEqual(["b", "a", "hidden"]);
     expect(getVisibleProjectIds()).toEqual(["b", "a"]);
-    expect(daemon.saveProjectOrder).toHaveBeenCalledWith({ organizationId: "org-1", projectIds: ["b", "a", "hidden"] });
+    expect(daemon.saveProjectOrder).toHaveBeenCalledWith({ projectIds: ["b", "a", "hidden"] });
   });
 
   it("restores the previous order when the write fails", async () => {
