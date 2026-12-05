@@ -3,14 +3,12 @@ package app
 import (
 	"context"
 	"errors"
-	"fmt"
 	"yishan/apps/cli/internal/memory/extract"
 	"yishan/apps/cli/internal/nativeagent"
 
 	agentcatalog "yishan/apps/cli/internal/agent/catalog"
 	agentchat "yishan/apps/cli/internal/agent/pi/chat"
 	pihome "yishan/apps/cli/internal/agent/pi/home"
-	agentrun "yishan/apps/cli/internal/agent/run"
 	"yishan/apps/cli/internal/analytics"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
@@ -75,7 +73,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.Terminals = newTerminalService(in, svc.Workspaces)
 	indexFileChanges(in, s, svc.Memory, lc)
 	reconcileMemoryOnStart(st, svc, lc)
-	jobs, err := newScheduledJobs(cfg, st, svc.Projects, lc)
+	jobs, err := newScheduledJobs(cfg, st, svc, lc)
 	if err != nil {
 		return nil, err
 	}
@@ -197,33 +195,4 @@ func newTerminalService(in infra, workspaces *workspacesvc.Service) *terminal.Se
 		Terminals: in.Terminals,
 		Events:    in.Events,
 	})
-}
-
-func newScheduledJobs(cfg Config, st stores, projects *project.Service, lc *lifecycle) (*scheduledjob.Runtime, error) {
-	// The job's timeout reaches the runner as ctx's deadline.
-	runner := agentrun.Runner{DaemonWSEndpoint: cfg.WSEndpoint, Scheduled: true}
-	jobs, err := scheduledjob.NewRuntime(scheduledjob.Deps{
-		Store: st.Jobs, NodeID: cfg.NodeID,
-		ProjectExists: func(ctx context.Context, projectID string) (bool, error) {
-			_, ok, err := projects.Project(ctx, projectID)
-			return ok, err
-		},
-		ProjectPath: func(ctx context.Context, projectID string) string {
-			primary, found, err := st.Workspaces.Primary(ctx, projectID, cfg.NodeID)
-			if err != nil || !found {
-				return ""
-			}
-			return primary.LocalPath
-		},
-		RunAgent: func(ctx context.Context, req scheduledjob.AgentRequest) (scheduledjob.AgentRun, error) {
-			output, err := runner.Run(ctx, req.AgentKind, req.Model, req.Prompt, req.ProjectPath)
-			return scheduledjob.AgentRun{Output: output}, err
-		},
-	})
-	if err != nil {
-		return nil, fmt.Errorf("compose scheduled jobs: %w", err)
-	}
-	lc.OnStart("scheduled jobs", jobs.Start)
-	lc.OnStop(jobs.Close)
-	return jobs, nil
 }

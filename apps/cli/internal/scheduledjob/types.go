@@ -55,6 +55,8 @@ var (
 	// ErrClaimRejected reports an occurrence that is no longer due or was
 	// already claimed.
 	ErrClaimRejected = errors.New("scheduled job occurrence is no longer claimable")
+	// ErrAgentUnavailable reports a job whose agent cannot run on this daemon.
+	ErrAgentUnavailable = errors.New("the job's agent is unavailable")
 )
 
 // Job is one scheduled agent run definition. JSON names match the wire shape

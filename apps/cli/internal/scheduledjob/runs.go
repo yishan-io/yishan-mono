@@ -23,6 +23,7 @@ const (
 	errorCodePathNotFound = "PROJECT_PATH_NOT_FOUND"
 	errorCodeAgentFailed  = "AGENT_EXECUTION_FAILED"
 	errorCodeTimeout      = "AGENT_TIMEOUT"
+	errorCodeUnavailable  = "AGENT_UNAVAILABLE"
 )
 
 // Claim is one run ready to execute.
@@ -145,6 +146,8 @@ func (s *Service) runAgent(ctx context.Context, claim Claim) Result {
 	case errors.Is(runCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil:
 		result.Status, result.ErrorCode = RunFailed, errorCodeTimeout
 		result.ErrorMessage = "the agent ran past the job's timeout (" + timeout.String() + ")"
+	case errors.Is(err, ErrAgentUnavailable):
+		result.Status, result.ErrorCode, result.ErrorMessage = RunFailed, errorCodeUnavailable, err.Error()
 	case err != nil:
 		result.Status, result.ErrorCode, result.ErrorMessage = RunFailed, errorCodeAgentFailed, err.Error()
 	}

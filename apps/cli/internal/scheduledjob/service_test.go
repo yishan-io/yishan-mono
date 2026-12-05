@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"sync"
@@ -82,7 +83,8 @@ func newHarness(t *testing.T) *testHarness {
 }
 
 // runAgent fakes the agent by prompt: "fail" fails with partial output,
-// "slow" waits for ctx to end, "session" reports a session; others succeed.
+// "slow" waits for ctx to end, "session" reports a session, "unavailable"
+// has no agent; others succeed.
 func (h *testHarness) runAgent(ctx context.Context, req domain.AgentRequest) (domain.AgentRun, error) {
 	h.mu.Lock()
 	h.agentRuns = append(h.agentRuns, req.AgentKind+":"+req.Prompt+"@"+req.ProjectPath)
@@ -93,6 +95,8 @@ func (h *testHarness) runAgent(ctx context.Context, req domain.AgentRequest) (do
 	case "slow":
 		<-ctx.Done()
 		return domain.AgentRun{Output: "so far", SessionID: "session-" + req.RunID}, ctx.Err()
+	case "unavailable":
+		return domain.AgentRun{}, fmt.Errorf("run: %w", domain.ErrAgentUnavailable)
 	case "session":
 		return domain.AgentRun{Output: "done", SessionID: "session-" + req.RunID}, nil
 	}

@@ -112,3 +112,12 @@ func TestCreate_AcceptsEveryAgent(t *testing.T) {
 		}
 	}
 }
+
+func TestExecute_ReportsAnUnavailableAgent(t *testing.T) {
+	h := newHarness(t)
+	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "unavailable", CronExpression: "0 9 * * *"})
+	if run := runOnce(t, h, context.Background(), job); run.Status != domain.RunFailed ||
+		*run.ErrorCode != "AGENT_UNAVAILABLE" {
+		t.Fatalf("expected an unavailable agent failure, got %#v", run)
+	}
+}
