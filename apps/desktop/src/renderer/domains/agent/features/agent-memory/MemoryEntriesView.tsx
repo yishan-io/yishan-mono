@@ -2,17 +2,19 @@ import { Box, Button, FormControlLabel, MenuItem, Stack, Switch, Tab, Tabs } fro
 import { useQueryScope } from "@renderer/domains/session";
 import { useProjects } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
+import { SearchInput } from "@renderer/ui/common/SearchInput";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPlus } from "react-icons/lu";
 import { type MemoryTarget, memoryQueries, memoryTargetKey, memoryTargetParams } from "../../queries/memoryQueries";
 import { MemoryEntryDialog, type MemoryEntryDraft } from "./MemoryEntryDialog";
 import { MemoryEntryList } from "./MemoryEntryList";
 import { MemoryHistoryList } from "./MemoryHistoryList";
+import { filterMemoryEntries } from "./memoryEntryFilter";
 
 const NEW_ENTRY: MemoryEntryDraft = { slug: "", type: "decision", title: "", body: "", pinned: false };
 
@@ -36,7 +38,12 @@ export function MemoryEntriesView() {
   const [tab, setTab] = useState<"entries" | "history">("entries");
   const [includeSuperseded, setIncludeSuperseded] = useState(false);
   const [editing, setEditing] = useState<MemoryEntryDraft | null>(null);
+  const [search, setSearch] = useState("");
   const entries = useQuery(memoryQueries.entries(scope, target, includeSuperseded));
+  const shownEntries = useMemo(
+    () => (entries.data ? filterMemoryEntries(entries.data, search) : undefined),
+    [entries.data, search],
+  );
   const refresh = () => queryClient.invalidateQueries({ queryKey: memoryTargetKey(scope, target) });
   const close = () => {
     setEditing(null);
@@ -108,7 +115,22 @@ export function MemoryEntriesView() {
           ) : null}
         </Stack>
         {tab === "entries" ? (
-          <MemoryEntryList entries={entries.data} error={entries.error} onOpen={setEditing} />
+          <>
+            <Box sx={{ pt: 1.5, pb: 0.5 }}>
+              <SearchInput
+                value={search}
+                placeholder={t("settings.memory.entries.search")}
+                ariaLabel={t("settings.memory.entries.search")}
+                onChange={setSearch}
+              />
+            </Box>
+            <MemoryEntryList
+              entries={shownEntries}
+              error={entries.error}
+              searching={search.trim() !== ""}
+              onOpen={setEditing}
+            />
+          </>
         ) : (
           <MemoryHistoryList target={target} />
         )}

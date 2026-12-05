@@ -458,6 +458,8 @@
         "showSuperseded": "Show superseded",
         "new": "New entry",
         "empty": "No entries yet.",
+        "noMatches": "No entries match.",
+        "search": "Search entries",
         "editTitle": "Edit memory entry",
         "newTitle": "New memory entry",
         "type": "Type",

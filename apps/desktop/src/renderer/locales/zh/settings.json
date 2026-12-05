@@ -458,6 +458,8 @@
         "showSuperseded": "显示已作废",
         "new": "新建条目",
         "empty": "还没有条目。",
+        "noMatches": "没有匹配的条目。",
+        "search": "搜索条目",
         "editTitle": "编辑记忆条目",
         "newTitle": "新建记忆条目",
         "type": "类型",
