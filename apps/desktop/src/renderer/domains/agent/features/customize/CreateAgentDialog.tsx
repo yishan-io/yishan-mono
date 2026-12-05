@@ -6,15 +6,24 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type AgentFieldValues, AgentFields } from "./AgentFields";
-import { applyFrontmatterMetadata, replaceAgentBody } from "./agentDefinitionFrontmatter";
+import { type AgentFieldValues, AgentFields, FRONTMATTER_FIELDS, FRONTMATTER_KEYS } from "./AgentFields";
+import { type AgentFrontmatterChanges, applyFrontmatterMetadata, replaceAgentBody } from "./agentDefinitionFrontmatter";
 
 type CreateAgentDialogProps = {
   onClose: () => void;
   onCreated: () => void;
 };
 
-const NEW_AGENT: AgentFieldValues = { description: "", model: "", thinking: "", access: "", tools: [], body: "" };
+const NEW_AGENT: AgentFieldValues = {
+  description: "",
+  model: "",
+  thinking: "",
+  access: "",
+  maxTurns: "",
+  timeoutSeconds: "",
+  tools: [],
+  body: "",
+};
 
 /** Creates a user role from its fields. */
 export function CreateAgentDialog({ onClose, onCreated }: CreateAgentDialogProps) {
@@ -66,6 +75,8 @@ export function CreateAgentDialog({ onClose, onCreated }: CreateAgentDialogProps
 }
 
 /** A role file with the fields in its frontmatter and the prompt below. */
-function newRoleContent(name: string, { body, ...fields }: AgentFieldValues): string {
-  return replaceAgentBody(applyFrontmatterMetadata(`---\nname: ${name}\n---`, fields), body.trim());
+function newRoleContent(name: string, values: AgentFieldValues): string {
+  const changes: AgentFrontmatterChanges = { tools: values.tools };
+  for (const field of FRONTMATTER_FIELDS) changes[FRONTMATTER_KEYS[field]] = values[field];
+  return replaceAgentBody(applyFrontmatterMetadata(`---\nname: ${name}\n---`, changes), values.body.trim());
 }

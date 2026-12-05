@@ -38,14 +38,19 @@ func TestRolesAreEditedThroughTheService(t *testing.T) {
 	if err != nil || builtin.Source != "builtin" {
 		t.Fatalf("explore = %+v, %v", builtin, err)
 	}
-	override := strings.Replace(builtin.Content, "  - ls\n", "  - ls\n  - nope\n", 1)
+	if builtin.MaxTurns != 0 || builtin.TimeoutSeconds != 0 {
+		t.Fatalf("explore has limits: %+v", builtin)
+	}
+	limits := "max_turns: 30\ntimeout_seconds: 600\n"
+	override := strings.Replace(builtin.Content, "  - ls\n", "  - ls\n  - nope\n"+limits, 1)
 	_, err = f.service.SaveRole(t.Context(), AgentSessionSaveRoleParams{
 		Name: "explore", Content: override, ExpectedOriginalContent: &builtin.Content,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if detail, _ := f.service.RoleDetail(t.Context(), AgentRoleNameParams{Name: "explore"}); !detail.Overrides {
+	if detail, _ := f.service.RoleDetail(t.Context(), AgentRoleNameParams{Name: "explore"}); !detail.Overrides ||
+		detail.MaxTurns != 30 || detail.TimeoutSeconds != 600 {
 		t.Fatalf("after saving = %+v", detail)
 	}
 	roles, err := f.service.ListRoles(t.Context())

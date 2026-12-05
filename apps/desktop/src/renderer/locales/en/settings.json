@@ -659,7 +659,11 @@
             "supportedLevels": "Supported levels for {{model}}: {{levels}}"
           },
           "accessLabel": "Access",
-          "accessHelp": "Read roles run side by side; a write role has the workspace to itself."
+          "accessHelp": "Read roles run side by side; a write role has the workspace to itself.",
+          "maxTurnsLabel": "Max turns",
+          "timeoutLabel": "Time limit (seconds)",
+          "noLimit": "No limit",
+          "limitsHelp": "Optional. A run that passes a limit stops and is reported as timed out."
         },
         "errors": {
           "nameRequired": "Enter a role name.",

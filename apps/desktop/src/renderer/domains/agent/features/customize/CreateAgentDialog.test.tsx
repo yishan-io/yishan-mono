@@ -154,6 +154,16 @@ describe("CreateAgentDialog", () => {
     await expectCreated("reader", "---\nname: reader\naccess: read\n---\n\n# body");
   });
 
+  it("writes the limits as whole numbers and leaves them out when empty", async () => {
+    await openCreateDialog();
+    fillNameAndBody("bounded", "# body\n");
+    fireEvent.change(screen.getByLabelText(`${A}.dialogs.maxTurnsLabel`), { target: { value: "30x" } });
+    fireEvent.change(screen.getByLabelText(`${A}.dialogs.timeoutLabel`), { target: { value: "0" } });
+    fireEvent.click(screen.getByTestId("dialog-submit"));
+
+    await expectCreated("bounded", "---\nname: bounded\nmax_turns: 30\n---\n\n# body");
+  });
+
   it("requires a name and writes nothing without one", async () => {
     await openCreateDialog();
     fireEvent.change(screen.getByLabelText(CONTENT_LABEL), { target: { value: "# body\n" } });

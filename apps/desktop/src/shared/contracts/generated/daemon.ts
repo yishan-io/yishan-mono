@@ -42,6 +42,8 @@ export type AgentRoleDefinition = {
   access: string;
   tools?: string[];
   disabled?: boolean;
+  maxTurns?: number;
+  timeoutSeconds?: number;
   problem?: string;
 };
 

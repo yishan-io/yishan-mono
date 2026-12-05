@@ -1,7 +1,7 @@
 /**
  * Frontmatter helpers for agent definitions (markdown files with a leading
  * YAML frontmatter block). The metadata (name, description, model, thinking,
- * access, disabled, tools) lives in the frontmatter; the prompt body follows the closing ---.
+ * access, max_turns, timeout_seconds, disabled, tools) lives in the frontmatter; the prompt body follows the closing ---.
  *
  * The edit dialogs manage the metadata through structured fields and show
  * only the body in the markdown editor, so these helpers split the body out
@@ -10,7 +10,7 @@
  */
 
 /** Keys applyFrontmatterMetadata can patch, in insertion order. */
-const SCALAR_KEYS = ["description", "model", "thinking", "access", "disabled"] as const;
+const SCALAR_KEYS = ["description", "model", "thinking", "access", "max_turns", "timeout_seconds", "disabled"] as const;
 const TOOLS_KEY = "tools";
 
 export type AgentFrontmatterChanges = {
@@ -19,6 +19,10 @@ export type AgentFrontmatterChanges = {
   thinking?: string;
   /** "read", "write", or empty to infer it from the tools. */
   access?: string;
+  /** A positive count, or empty to drop the key (no limit). */
+  max_turns?: string;
+  /** Seconds, or empty to drop the key (no limit). */
+  timeout_seconds?: string;
   /** "true", or empty to drop the key (the role is on). */
   disabled?: string;
   /** Empty array removes the tools block; undefined leaves it untouched. */

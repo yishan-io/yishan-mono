@@ -659,7 +659,11 @@
           "toolsPlaceholder": "添加工具",
           "toolsHelp": "子代理能用的工具。留空则使用派任务的会话的工具。",
           "accessLabel": "读写类别",
-          "accessHelp": "只读角色可以并行运行；读写角色运行时独占所在 workspace。"
+          "accessHelp": "只读角色可以并行运行；读写角色运行时独占所在 workspace。",
+          "maxTurnsLabel": "最多轮数",
+          "timeoutLabel": "时间上限（秒）",
+          "noLimit": "不限制",
+          "limitsHelp": "可选。run 超过上限会被停止，按超时处理。"
         },
         "errors": {
           "nameRequired": "请输入角色名。",

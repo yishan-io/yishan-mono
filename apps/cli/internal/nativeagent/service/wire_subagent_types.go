@@ -124,7 +124,10 @@ type AgentRoleDefinition struct {
 	Access      string   `json:"access"`
 	Tools       []string `json:"tools,omitempty"`
 	Disabled    bool     `json:"disabled,omitempty"`
-	Problem     string   `json:"problem,omitempty"`
+	// MaxTurns and TimeoutSeconds are the role's limits; 0 is none.
+	MaxTurns       int    `json:"maxTurns,omitempty"`
+	TimeoutSeconds int    `json:"timeoutSeconds,omitempty"`
+	Problem        string `json:"problem,omitempty"`
 }
 
 // AgentSessionSaveRoleParams writes the user's file of a role. Create asks

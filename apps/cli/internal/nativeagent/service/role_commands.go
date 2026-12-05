@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"yishan/apps/cli/internal/nativeagent/role"
 	"yishan/apps/cli/internal/rpc"
@@ -31,6 +32,7 @@ func (s *Service) RoleDetail(_ context.Context, req AgentRoleNameParams) (AgentR
 	}
 	out.Description, out.Model, out.Thinking = parsed.Description, parsed.Model, parsed.Thinking
 	out.Access, out.Tools, out.Disabled = string(parsed.Access), parsed.Tools, parsed.Disabled
+	out.MaxTurns, out.TimeoutSeconds = parsed.MaxTurns, int(parsed.Timeout/time.Second)
 	return out, nil
 }
 

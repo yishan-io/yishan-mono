@@ -11,7 +11,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBadgeCheck, LuUser } from "react-icons/lu";
 import { customizeQueries } from "../../queries/customizeQueries";
-import { type AgentFieldValues, AgentFields } from "./AgentFields";
+import { type AgentFieldValues, AgentFields, FRONTMATTER_FIELDS, FRONTMATTER_KEYS } from "./AgentFields";
 import {
   type AgentFrontmatterChanges,
   applyFrontmatterMetadata,
@@ -104,19 +104,29 @@ export function EditAgentDialog({ agent, onClose, onChanged }: EditAgentDialogPr
 
 function toFieldValues(detail: AgentRoleDefinition): AgentFieldValues {
   const { description, model, thinking, access, tools = [], content } = detail;
-  return { description, model, thinking, access, tools, body: splitAgentBody(content) };
+  return {
+    description,
+    model,
+    thinking,
+    access,
+    maxTurns: detail.maxTurns ? String(detail.maxTurns) : "",
+    timeoutSeconds: detail.timeoutSeconds ? String(detail.timeoutSeconds) : "",
+    tools,
+    body: splitAgentBody(content),
+  };
 }
 
 /** The role file with the edited fields; lines of fields that did not change stay as they were. */
 function applyEdits(original: AgentRoleDefinition, edits: Partial<AgentFieldValues>): string {
   const changes: AgentFrontmatterChanges = {};
-  for (const key of ["description", "model", "thinking", "access"] as const) {
-    const value = edits[key];
-    if (value !== undefined && value.trim() !== original[key]) changes[key] = value;
+  const fields = toFieldValues(original);
+  for (const field of FRONTMATTER_FIELDS) {
+    const value = edits[field];
+    if (value !== undefined && value.trim() !== fields[field]) changes[FRONTMATTER_KEYS[field]] = value;
   }
 
   // The order counts: it is the order in the file.
-  const tools = original.tools ?? [];
+  const tools = fields.tools;
   if (edits.tools && edits.tools.join("\n") !== tools.join("\n")) changes.tools = edits.tools;
 
   const content =

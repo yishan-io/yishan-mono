@@ -280,6 +280,21 @@ describe("EditAgentDialog", () => {
     await expectSaved("my-helper", USER_CONTENT, content);
   });
 
+  it("shows the limits and drops one that is cleared", async () => {
+    const content =
+      "---\nname: my-helper\ndescription: My custom helper\nmax_turns: 30\ntimeout_seconds: 600\n---\n# body\n";
+    await openEditor(USER, detailOf(USER, content, { maxTurns: 30, timeoutSeconds: 600 }));
+
+    const turns = screen.getByLabelText(`${A}.dialogs.maxTurnsLabel`) as HTMLInputElement;
+    expect(turns.value).toBe("30");
+    fireEvent.change(turns, { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText(`${A}.dialogs.timeoutLabel`), { target: { value: "900" } });
+    fireEvent.click(screen.getByTestId("dialog-submit"));
+
+    const saved = "---\nname: my-helper\ndescription: My custom helper\ntimeout_seconds: 900\n---\n# body\n";
+    await expectSaved("my-helper", saved, content);
+  });
+
   it("editing a built-in role shows the overwrite confirmation before saving", async () => {
     const content = "---\nname: general\n---\n# shipped\n";
     await openEditor(BUILTIN, detailOf(BUILTIN, content));
