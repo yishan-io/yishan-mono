@@ -27,6 +27,10 @@ func (f *fakeBackend) List(_ context.Context, req rpc.ScheduledJobListParams) ([
 	return []scheduledjob.Job{{ID: "j1", ProjectID: req.ProjectID}}, nil
 }
 
+func (f *fakeBackend) Get(_ context.Context, req rpc.ScheduledJobRefParams) (scheduledjob.Job, error) {
+	return scheduledjob.Job{ID: req.JobID, Name: "Digest"}, nil
+}
+
 func (f *fakeBackend) Create(_ context.Context, req rpc.ScheduledJobCreateParams) (scheduledjob.Job, error) {
 	f.calls, f.created = append(f.calls, "create"), req
 	return scheduledjob.Job{ID: "j-new", Status: scheduledjob.StatusActive, NextRunAt: "2026-12-07T09:00:00.000Z"}, nil
@@ -179,13 +183,17 @@ func TestDeleteRunAndRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 	started, err := run(t, backend, "scheduled_job_run", `{"jobId": "j1"}`)
-	if err != nil || !strings.Contains(text(started), "r9") {
-		t.Fatalf("run = %q, %v", text(started), err)
+	if details, _ := started.Details.(map[string]any); err != nil || !strings.Contains(text(started), "r9") ||
+		details["jobName"] != "Digest" {
+		t.Fatalf("run = %q, %+v, %v", text(started), started.Details, err)
 	}
 	runs, err := run(t, backend, "scheduled_job_runs", `{"jobId": "j1"}`)
 	if err != nil || !strings.Contains(text(runs), `"r1"`) ||
 		backend.listed != (rpc.ScheduledJobListRunsParams{JobID: "j1", Limit: defaultRunLimit}) {
 		t.Fatalf("runs = %q, %+v, %v", text(runs), backend.listed, err)
+	}
+	if details, _ := runs.Details.(map[string]any); details["latestStatus"] != scheduledjob.RunSucceeded {
+		t.Fatalf("runs details = %+v", runs.Details)
 	}
 	if got := strings.Join(backend.calls, ", "); got != "delete j1, run j1, runs" {
 		t.Fatalf("calls = %s", got)

@@ -19,6 +19,7 @@ import (
 // is one.
 type Backend interface {
 	List(ctx context.Context, req rpc.ScheduledJobListParams) ([]scheduledjob.Job, error)
+	Get(ctx context.Context, req rpc.ScheduledJobRefParams) (scheduledjob.Job, error)
 	Create(ctx context.Context, req rpc.ScheduledJobCreateParams) (scheduledjob.Job, error)
 	Update(ctx context.Context, req rpc.ScheduledJobUpdateParams) (scheduledjob.Job, error)
 	Pause(ctx context.Context, req rpc.ScheduledJobRefParams) (scheduledjob.Job, error)

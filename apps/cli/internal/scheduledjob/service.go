@@ -116,6 +116,11 @@ func (s *Service) List(ctx context.Context, req rpc.ScheduledJobListParams) ([]J
 	return s.deps.Store.ListJobs(ctx, req.ProjectID)
 }
 
+// Get returns one job.
+func (s *Service) Get(ctx context.Context, req rpc.ScheduledJobRefParams) (Job, error) {
+	return s.storedJob(ctx, req.JobID)
+}
+
 // Create adds a job for a project of this node and schedules its first run.
 func (s *Service) Create(ctx context.Context, req rpc.ScheduledJobCreateParams) (Job, error) {
 	if err := s.requireLocalNode(req.NodeID); err != nil {

@@ -153,10 +153,15 @@ func (t tools) runDelete(ctx context.Context, raw json.RawMessage) (extension.Ag
 	if err != nil {
 		return extension.AgentToolResult{}, err
 	}
+	job, err := t.backend.Get(ctx, ref)
+	if err != nil {
+		return extension.AgentToolResult{}, err
+	}
 	if _, err := t.backend.Delete(ctx, ref); err != nil {
 		return extension.AgentToolResult{}, err
 	}
-	return textResult("Deleted scheduled job "+ref.JobID+".", map[string]any{"jobId": ref.JobID}), nil
+	text := fmt.Sprintf("Deleted scheduled job %q (%s).", job.Name, job.ID)
+	return textResult(text, map[string]any{"jobId": job.ID, "jobName": job.Name}), nil
 }
 
 func (t tools) runRun(ctx context.Context, raw json.RawMessage) (extension.AgentToolResult, error) {
@@ -164,13 +169,17 @@ func (t tools) runRun(ctx context.Context, raw json.RawMessage) (extension.Agent
 	if err != nil {
 		return extension.AgentToolResult{}, err
 	}
+	job, err := t.backend.Get(ctx, ref)
+	if err != nil {
+		return extension.AgentToolResult{}, err
+	}
 	started, err := t.backend.RunNow(ctx, ref)
 	if err != nil {
 		return extension.AgentToolResult{}, err
 	}
-	text := fmt.Sprintf("Started run %s of scheduled job %s in the background. Read its outcome later with "+
-		"scheduled_job_runs.", started.Run.ID, ref.JobID)
-	return textResult(text, map[string]any{"jobId": ref.JobID, "runId": started.Run.ID}), nil
+	text := fmt.Sprintf("Started run %s of scheduled job %q in the background. Read its outcome later with "+
+		"scheduled_job_runs.", started.Run.ID, job.Name)
+	return textResult(text, map[string]any{"jobId": job.ID, "jobName": job.Name, "runId": started.Run.ID}), nil
 }
 
 func (t tools) runRuns(ctx context.Context, raw json.RawMessage) (extension.AgentToolResult, error) {
@@ -184,11 +193,19 @@ func (t tools) runRuns(ctx context.Context, raw json.RawMessage) (extension.Agen
 	if in.Limit <= 0 {
 		in.Limit = defaultRunLimit
 	}
+	job, err := t.backend.Get(ctx, rpc.ScheduledJobRefParams{JobID: in.JobID})
+	if err != nil {
+		return extension.AgentToolResult{}, err
+	}
 	runs, err := t.backend.ListRuns(ctx, rpc.ScheduledJobListRunsParams{JobID: in.JobID, Limit: in.Limit})
 	if err != nil {
 		return extension.AgentToolResult{}, err
 	}
-	return jsonResult(map[string]any{"runs": runs}, map[string]any{"jobId": in.JobID, "count": len(runs)})
+	details := map[string]any{"jobId": job.ID, "jobName": job.Name, "count": len(runs)}
+	if len(runs) > 0 {
+		details["latestStatus"] = runs[0].Status
+	}
+	return jsonResult(map[string]any{"job": job.Name, "runs": runs}, details)
 }
 
 func decodeRef(raw json.RawMessage) (rpc.ScheduledJobRefParams, error) {
@@ -208,8 +225,10 @@ func decode[T any](raw json.RawMessage) (T, error) {
 }
 
 func jobResult(job scheduledjob.Job) (extension.AgentToolResult, error) {
-	return jsonResult(map[string]any{"job": job},
-		map[string]any{"jobId": job.ID, "status": job.Status, "nextRunAt": job.NextRunAt})
+	return jsonResult(map[string]any{"job": job}, map[string]any{
+		"jobId": job.ID, "jobName": job.Name, "status": job.Status,
+		"cronExpression": job.CronExpression, "timezone": job.Timezone, "nextRunAt": job.NextRunAt,
+	})
 }
 
 func jsonResult(body any, details map[string]any) (extension.AgentToolResult, error) {
