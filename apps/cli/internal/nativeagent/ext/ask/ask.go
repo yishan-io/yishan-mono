@@ -153,3 +153,7 @@ func resultFor(in params, answer *response) extension.AgentToolResult {
 		},
 	}
 }
+
+// Definitions lists the tools the extension registers, as a settings page
+// shows them; they are not for running.
+func Definitions() []extension.ToolDefinition { return []extension.ToolDefinition{definition(nil)} }

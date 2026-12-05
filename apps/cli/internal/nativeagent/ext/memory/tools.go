@@ -188,3 +188,7 @@ func decode[T any](raw json.RawMessage) (T, error) {
 	}
 	return in, nil
 }
+
+// Definitions lists the tools the extension registers, as a settings page
+// shows them; they are not for running.
+func Definitions() []extension.ToolDefinition { return (&operations{}).tools() }

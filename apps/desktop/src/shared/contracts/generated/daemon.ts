@@ -30,6 +30,21 @@ export type AgentProviderInfo = {
   subscription?: boolean;
 };
 
+export type AgentRoleDefinition = {
+  name: string;
+  content: string;
+  source: string;
+  overrides?: boolean;
+  hasBuiltin?: boolean;
+  description: string;
+  model: string;
+  thinking: string;
+  access: string;
+  tools?: string[];
+  disabled?: boolean;
+  problem?: string;
+};
+
 export type AgentRoleInfo = {
   name: string;
   description: string;
@@ -42,6 +57,10 @@ export type AgentRoleInfo = {
   path?: string;
   overrides?: boolean;
   warnings?: string[];
+};
+
+export type AgentRoleNameParams = {
+  name: string;
 };
 
 export type AgentRoleProblem = {
@@ -141,6 +160,10 @@ export type AgentSessionListSkillsResult = {
   skills: AgentSkillInfo[];
 };
 
+export type AgentSessionListToolsResult = {
+  tools: AgentToolInfo[];
+};
+
 export type AgentSessionLoginParams = {
   provider: string;
 };
@@ -185,6 +208,10 @@ export type AgentSessionRemoveProviderParams = {
   provider: string;
 };
 
+export type AgentSessionRemoveRoleResult = {
+  removed: boolean;
+};
+
 export type AgentSessionRenameParams = {
   sessionId: string;
   title: string;
@@ -207,6 +234,17 @@ export type AgentSessionSaveAPIKeyParams = {
   provider: string;
   key: string;
   env?: Record<string, string>;
+};
+
+export type AgentSessionSaveRoleParams = {
+  name: string;
+  content: string;
+  create?: boolean;
+  expectedOriginalContent?: string;
+};
+
+export type AgentSessionSaveRoleResult = {
+  saved: boolean;
 };
 
 export type AgentSessionSetModelParams = {
@@ -278,6 +316,11 @@ export type AgentSkillInfo = {
   path: string;
   scope: string;
   modelInvocable: boolean;
+};
+
+export type AgentToolInfo = {
+  name: string;
+  description: string;
 };
 
 export type AuthStatusResult = {
@@ -1852,14 +1895,18 @@ export type DaemonMethods = {
   "agentSession.listRoles": { params: undefined; result: AgentSessionListRolesResult };
   "agentSession.listSessions": { params: AgentSessionListSessionsParams; result: AgentSessionListSessionsResult };
   "agentSession.listSkills": { params: AgentSessionListSkillsParams; result: AgentSessionListSkillsResult };
+  "agentSession.listTools": { params: undefined; result: AgentSessionListToolsResult };
   "agentSession.login": { params: AgentSessionLoginParams; result: AgentSessionLoginResult };
   "agentSession.openSubagent": { params: AgentSessionOpenSubagentParams; result: AgentSessionAttachResult };
   "agentSession.prompt": { params: AgentSessionPromptParams; result: AgentSessionPromptResult };
   "agentSession.removeProvider": { params: AgentSessionRemoveProviderParams; result: AgentSessionEmptyResult };
+  "agentSession.removeRole": { params: AgentRoleNameParams; result: AgentSessionRemoveRoleResult };
   "agentSession.rename": { params: AgentSessionRenameParams; result: AgentSessionEmptyResult };
   "agentSession.respondLogin": { params: AgentSessionRespondLoginParams; result: AgentSessionEmptyResult };
   "agentSession.respondUi": { params: AgentSessionRespondUIParams; result: AgentSessionEmptyResult };
+  "agentSession.roleDetail": { params: AgentRoleNameParams; result: AgentRoleDefinition };
   "agentSession.saveApiKey": { params: AgentSessionSaveAPIKeyParams; result: AgentSessionEmptyResult };
+  "agentSession.saveRole": { params: AgentSessionSaveRoleParams; result: AgentSessionSaveRoleResult };
   "agentSession.setModel": { params: AgentSessionSetModelParams; result: AgentSessionSetModelResult };
   "agentSession.setThinkingLevel": { params: AgentSessionSetThinkingLevelParams; result: AgentSessionThinkingLevelResult };
   "agentSession.start": { params: AgentSessionStartParams; result: SessionSnapshot };

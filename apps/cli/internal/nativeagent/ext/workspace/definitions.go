@@ -76,3 +76,7 @@ func define(
 		},
 	}
 }
+
+// Definitions lists the tools the extension registers, as a settings page
+// shows them; they are not for running.
+func Definitions() []extension.ToolDefinition { return tools{}.definitions() }

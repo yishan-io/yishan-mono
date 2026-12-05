@@ -1,15 +1,17 @@
-import { Box, TextField } from "@mui/material";
+import { Box, MenuItem, TextField } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { FieldLabel } from "@renderer/ui/common/FieldLabel";
 import { useTranslation } from "react-i18next";
 import { AgentToolsEditor } from "./AgentToolsEditor";
 import { ModelThinkingSelector } from "./ModelThinkingSelector";
 
-/** What an agent definition holds besides its name. */
+/** What a role holds besides its name. */
 export type AgentFieldValues = {
   description: string;
   model: string;
   thinking: string;
+  /** "read" or "write"; empty infers it from the tools. */
+  access: string;
   tools: string[];
   /** The prompt, without the frontmatter the other fields are kept in. */
   body: string;
@@ -20,7 +22,9 @@ type AgentFieldsProps = {
   onChange: (change: Partial<AgentFieldValues>) => void;
 };
 
-/** The fields of an agent definition, shared by the create and edit dialogs. */
+const ACCESS_OPTIONS = ["", "read", "write"] as const;
+
+/** The fields of a role, shared by the create and edit dialogs. */
 export function AgentFields({ values, onChange }: AgentFieldsProps) {
   const { t } = useTranslation();
 
@@ -44,6 +48,27 @@ export function AgentFields({ values, onChange }: AgentFieldsProps) {
         onModelChange={(model) => onChange({ model })}
         onThinkingChange={(thinking) => onChange({ thinking })}
       />
+      <Box>
+        <FieldLabel>{t("settings.customize.agents.dialogs.accessLabel")}</FieldLabel>
+        <TextField
+          select
+          fullWidth
+          size="small"
+          value={values.access}
+          onChange={(event) => onChange({ access: event.target.value })}
+          helperText={t("settings.customize.agents.dialogs.accessHelp")}
+          slotProps={{
+            htmlInput: { "aria-label": t("settings.customize.agents.dialogs.accessLabel") },
+            select: { displayEmpty: true },
+          }}
+        >
+          {ACCESS_OPTIONS.map((access) => (
+            <MenuItem key={access} value={access}>
+              {t(`settings.customize.agents.access.${access || "inferred"}`)}
+            </MenuItem>
+          ))}
+        </TextField>
+      </Box>
       <Box>
         <FieldLabel>{t("settings.customize.agents.dialogs.toolsLabel")}</FieldLabel>
         <AgentToolsEditor tools={values.tools} onChange={(tools) => onChange({ tools })} />

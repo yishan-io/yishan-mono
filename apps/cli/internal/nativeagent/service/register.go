@@ -33,6 +33,10 @@ const (
 	MethodAgentSessionListRoles        = "agentSession.listRoles"
 	MethodAgentSessionOpenSubagent     = "agentSession.openSubagent"
 	MethodAgentSessionContinueSubagent = "agentSession.continueSubagent"
+	MethodAgentSessionListTools        = "agentSession.listTools"
+	MethodAgentSessionRoleDetail       = "agentSession.roleDetail"
+	MethodAgentSessionSaveRole         = "agentSession.saveRole"
+	MethodAgentSessionRemoveRole       = "agentSession.removeRole"
 )
 
 // Register binds the agentSession.* methods. Start, Attach and Login are
@@ -65,6 +69,10 @@ func (s *Service) registerSession(router *rpc.Router) {
 	rpc.Register(router, MethodAgentSessionRename, with(s, (*Service).Rename))
 	rpc.Register(router, MethodAgentSessionStartSubagent, with(s, (*Service).StartSubagent))
 	rpc.Register(router, MethodAgentSessionContinueSubagent, with(s, (*Service).ContinueSubagent))
+	rpc.RegisterNoParams(router, MethodAgentSessionListTools, withoutParams(s, (*Service).ListTools))
+	rpc.Register(router, MethodAgentSessionRoleDetail, with(s, (*Service).RoleDetail))
+	rpc.Register(router, MethodAgentSessionSaveRole, with(s, (*Service).SaveRole))
+	rpc.Register(router, MethodAgentSessionRemoveRole, with(s, (*Service).RemoveRole))
 	rpc.Register(router, MethodAgentSessionStopSubagent, with(s, (*Service).StopSubagent))
 	rpc.RegisterConn(router, MethodAgentSessionOpenSubagent, withConn(s, (*Service).OpenSubagent))
 }

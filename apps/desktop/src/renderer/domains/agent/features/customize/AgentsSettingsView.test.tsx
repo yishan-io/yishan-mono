@@ -3,24 +3,17 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 // @vitest-environment jsdom
 
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
+import type { AgentRoleInfo } from "@shared/contracts/generated/daemon";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentsSettingsView } from "./AgentsSettingsView";
 
 const mocked = {
-  listAgentDefinitions: vi.fn(),
-  getAgentDefinitionDetail: vi.fn(),
-  createAgentDefinition: vi.fn(),
-  updateAgentDefinition: vi.fn(),
-  removeAgentDefinition: vi.fn(),
-  restoreAgentDefinition: vi.fn(),
-  listAgentModels: vi.fn(),
+  listRoles: vi.fn(),
+  roleDetail: vi.fn(),
+  saveRole: vi.fn(),
+  removeRole: vi.fn(),
 };
-
-const AVAILABLE_MODELS = [
-  { id: "anthropic/claude-sonnet-4-5", name: "Claude Sonnet 4.5" },
-  { id: "anthropic/claude-opus-4-5", name: "Claude Opus 4.5" },
-];
 
 vi.mock("react-i18next", () => ({
   initReactI18next: {
@@ -28,56 +21,51 @@ vi.mock("react-i18next", () => ({
     init: () => undefined,
   },
   useTranslation: () => ({
-    t: (key: string, params?: Record<string, unknown>) => (params ? key.replace("{{name}}", String(params.name)) : key),
+    t: (key: string, params?: Record<string, unknown>) => (params ? `${key} ${JSON.stringify(params)}` : key),
   }),
 }));
 
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
-    "agent.listModels": () => mocked.listAgentModels(),
-    "customize.agents.list": async () => ({ agents: await mocked.listAgentDefinitions() }),
-    "customize.agents.detail": ({ name }: { name: string }) => mocked.getAgentDefinitionDetail(name),
-    "customize.agents.create": (input: {
-      name: string;
-      description: string;
-      content: string;
-      model: string;
-      thinking: string;
-      tools: string[];
-    }) => mocked.createAgentDefinition(input),
-    "customize.agents.update": (input: { name: string; content: string }) => mocked.updateAgentDefinition(input),
-    "customize.agents.remove": ({ name }: { name: string }) => mocked.removeAgentDefinition(name),
-    "customize.agents.restore": ({ name }: { name: string }) => mocked.restoreAgentDefinition(name),
+    "agentSession.listRoles": () => mocked.listRoles(),
+    "agentSession.roleDetail": (params) => mocked.roleDetail(params),
+    "agentSession.saveRole": (params) => mocked.saveRole(params),
+    "agentSession.removeRole": (params) => mocked.removeRole(params),
   })),
 );
 
-const OFFICIAL = {
-  name: "general",
-  description: "General-purpose sub-agent",
-  model: "",
-  thinking: "",
-  tools: [],
-  official: true,
+const BUILTIN: AgentRoleInfo = {
+  name: "explore",
+  description: "Read-only explorer",
+  access: "read",
+  source: "builtin",
 };
 
-const USER = {
+const USER: AgentRoleInfo = {
   name: "my-helper",
   description: "My custom helper",
-  model: "",
-  thinking: "",
-  tools: [],
-  official: false,
+  access: "write",
+  source: "user",
 };
+
+const OVERRIDING: AgentRoleInfo = {
+  name: "general",
+  description: "My own general role",
+  access: "write",
+  source: "user",
+  overrides: true,
+};
+
+const A = "settings.customize.agents";
+
+function listing(roles: AgentRoleInfo[], problems: { path: string; field?: string; reason: string }[] = []) {
+  mocked.listRoles.mockResolvedValue({ roles, problems });
+}
 
 describe("AgentsSettingsView", () => {
   beforeEach(() => {
-    mocked.listAgentModels.mockResolvedValue({
-      agentKind: "pi",
-      models: AVAILABLE_MODELS,
-      source: "test",
-      fetchedAt: 0,
-      cacheExpiry: 0,
-    });
+    mocked.saveRole.mockResolvedValue({ saved: true });
+    mocked.removeRole.mockResolvedValue({ removed: true });
   });
 
   afterEach(() => {
@@ -85,60 +73,188 @@ describe("AgentsSettingsView", () => {
     vi.clearAllMocks();
   });
 
-  it("renders official and user agents with their badges", async () => {
-    mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL, USER]);
+  it("renders built-in and user roles with their origin and access", async () => {
+    listing([BUILTIN, USER]);
 
     renderWithQueryClient(<AgentsSettingsView />);
 
-    expect(await screen.findByText("general")).toBeTruthy();
-    expect(screen.getByText("my-helper")).toBeTruthy();
-    expect(screen.getByText("settings.customize.agents.managed")).toBeTruthy();
-  });
-
-  it("shows Restore for official agents and Remove for user agents", async () => {
-    mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL, USER]);
-
-    renderWithQueryClient(<AgentsSettingsView />);
-
-    await screen.findByText("general");
-    const officialRow = screen.getByTestId("agent-row-general");
-    expect(within(officialRow).getByText("settings.customize.agents.actions.restore")).toBeTruthy();
-    expect(within(officialRow).queryByText("settings.customize.agents.actions.remove")).toBeNull();
+    const builtinRow = await screen.findByTestId("agent-row-explore");
+    expect(within(builtinRow).getByLabelText("common.origin.official")).toBeTruthy();
+    expect(within(builtinRow).getByText(`${A}.access.read`)).toBeTruthy();
+    expect(within(builtinRow).getByText("Read-only explorer")).toBeTruthy();
 
     const userRow = screen.getByTestId("agent-row-my-helper");
-    expect(within(userRow).queryByText("settings.customize.agents.actions.restore")).toBeNull();
-    expect(within(userRow).getByText("settings.customize.agents.actions.remove")).toBeTruthy();
-
-    expect(screen.getAllByText("settings.customize.agents.actions.edit")).toHaveLength(2);
+    expect(within(userRow).getByLabelText("common.origin.user")).toBeTruthy();
+    expect(within(userRow).getByText(`${A}.access.write`)).toBeTruthy();
+    expect(within(userRow).queryByText(`${A}.overridden`)).toBeNull();
+    expect(within(userRow).queryByText(`${A}.disabled`)).toBeNull();
   });
 
-  it("remove requires confirmation for user agents", async () => {
-    mocked.listAgentDefinitions.mockResolvedValue([USER]);
-    mocked.removeAgentDefinition.mockResolvedValue(undefined);
+  it("marks overriding and disabled roles and lists their warnings as details", async () => {
+    listing([
+      { ...OVERRIDING, disabled: true, warnings: ["tools lists unknown tool nope"] },
+      { ...USER, warnings: ["model is not known"] },
+    ]);
+
+    renderWithQueryClient(<AgentsSettingsView />);
+
+    const row = await screen.findByTestId("agent-row-general");
+    expect(within(row).getByText(`${A}.overridden`)).toBeTruthy();
+    expect(within(row).getByText(`${A}.disabled`)).toBeTruthy();
+    expect(within(row).getByText("tools lists unknown tool nope")).toBeTruthy();
+    expect(within(screen.getByTestId("agent-row-my-helper")).getByText("model is not known")).toBeTruthy();
+  });
+
+  it("shows Restore only for a role that overrides a built-in, and Remove only for other user roles", async () => {
+    listing([BUILTIN, USER, OVERRIDING]);
 
     renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("my-helper");
-    fireEvent.click(screen.getByText("settings.customize.agents.actions.remove"));
+    const builtinRow = screen.getByTestId("agent-row-explore");
+    expect(within(builtinRow).queryByText(`${A}.actions.restore`)).toBeNull();
+    expect(within(builtinRow).queryByText(`${A}.actions.remove`)).toBeNull();
 
-    expect(mocked.removeAgentDefinition).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText("settings.customize.agents.dialogs.remove.confirm"));
+    const userRow = screen.getByTestId("agent-row-my-helper");
+    expect(within(userRow).queryByText(`${A}.actions.restore`)).toBeNull();
+    expect(within(userRow).getByText(`${A}.actions.remove`)).toBeTruthy();
 
-    await waitFor(() => expect(mocked.removeAgentDefinition).toHaveBeenCalledWith("my-helper"));
+    const overridingRow = screen.getByTestId("agent-row-general");
+    expect(within(overridingRow).getByText(`${A}.actions.restore`)).toBeTruthy();
+    expect(within(overridingRow).queryByText(`${A}.actions.remove`)).toBeNull();
+
+    expect(screen.getAllByText(`${A}.actions.edit`)).toHaveLength(3);
   });
 
-  it("restore calls the restore command for official agents", async () => {
-    mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
-    mocked.restoreAgentDefinition.mockResolvedValue(undefined);
+  it("shows each unreadable role file as a warning above the table", async () => {
+    listing(
+      [USER],
+      [
+        { path: "/roles/broken.md", field: "tools", reason: "must be a list" },
+        { path: "/roles/empty.md", reason: "has no frontmatter" },
+      ],
+    );
+
+    renderWithQueryClient(<AgentsSettingsView />);
+
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts).toHaveLength(2);
+    expect(alerts[0]?.textContent).toContain("/roles/broken.md");
+    expect(alerts[0]?.textContent).toContain("tools must be a list");
+    expect(alerts[1]?.textContent).toContain("/roles/empty.md");
+    expect(alerts[1]?.textContent).toContain("has no frontmatter");
+    expect(screen.getByText("my-helper")).toBeTruthy();
+  });
+
+  it("remove requires confirmation for a user role", async () => {
+    listing([USER]);
+
+    renderWithQueryClient(<AgentsSettingsView />);
+
+    await screen.findByText("my-helper");
+    fireEvent.click(screen.getByText(`${A}.actions.remove`));
+
+    expect(mocked.removeRole).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText(`${A}.dialogs.remove.confirm`));
+
+    await waitFor(() => expect(mocked.removeRole).toHaveBeenCalledWith({ name: "my-helper" }));
+  });
+
+  it("restore removes the user's file of a built-in role after confirmation", async () => {
+    listing([OVERRIDING]);
 
     renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
-    fireEvent.click(screen.getByText("settings.customize.agents.actions.restore"));
+    fireEvent.click(screen.getByText(`${A}.actions.restore`));
 
-    expect(mocked.restoreAgentDefinition).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText("settings.customize.agents.dialogs.restore.confirm"));
+    expect(mocked.removeRole).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText(`${A}.dialogs.restore.confirm`));
 
-    await waitFor(() => expect(mocked.restoreAgentDefinition).toHaveBeenCalledWith("general"));
+    await waitFor(() => expect(mocked.removeRole).toHaveBeenCalledWith({ name: "general" }));
+  });
+
+  it("reloads the roles after a remove", async () => {
+    listing([USER]);
+
+    renderWithQueryClient(<AgentsSettingsView />);
+
+    await screen.findByText("my-helper");
+    listing([]);
+    fireEvent.click(screen.getByText(`${A}.actions.remove`));
+    fireEvent.click(screen.getByText(`${A}.dialogs.remove.confirm`));
+
+    await waitFor(() => expect(screen.queryByText("my-helper")).toBeNull());
+  });
+
+  it("turns a role off by adding disabled to its file, guarded by the file it read", async () => {
+    const content = "---\nname: my-helper\ndescription: My custom helper\n---\n# body\n";
+    listing([USER]);
+    mocked.roleDetail.mockResolvedValue({ name: "my-helper", source: "user", content });
+
+    renderWithQueryClient(<AgentsSettingsView />);
+
+    await screen.findByText("my-helper");
+    fireEvent.click(screen.getByText(`${A}.actions.disable`));
+
+    await waitFor(() =>
+      expect(mocked.saveRole).toHaveBeenCalledWith({
+        name: "my-helper",
+        content: "---\nname: my-helper\ndescription: My custom helper\ndisabled: true\n---\n# body\n",
+        expectedOriginalContent: content,
+      }),
+    );
+    expect(mocked.roleDetail).toHaveBeenCalledWith({ name: "my-helper" });
+  });
+
+  it("turns a disabled role on by dropping disabled from its file", async () => {
+    const content = "---\nname: my-helper\ndescription: My custom helper\ndisabled: true\nread_only: x\n---\n# body\n";
+    listing([{ ...USER, disabled: true }]);
+    mocked.roleDetail.mockResolvedValue({ name: "my-helper", source: "user", content });
+
+    renderWithQueryClient(<AgentsSettingsView />);
+
+    await screen.findByText("my-helper");
+    fireEvent.click(screen.getByText(`${A}.actions.enable`));
+
+    await waitFor(() =>
+      expect(mocked.saveRole).toHaveBeenCalledWith({
+        name: "my-helper",
+        content: "---\nname: my-helper\ndescription: My custom helper\nread_only: x\n---\n# body\n",
+        expectedOriginalContent: content,
+      }),
+    );
+  });
+
+  it("turning off a built-in role saves a user file of it", async () => {
+    const content = "---\nname: explore\n---\n# shipped\n";
+    listing([BUILTIN]);
+    mocked.roleDetail.mockResolvedValue({ name: "explore", source: "builtin", content });
+
+    renderWithQueryClient(<AgentsSettingsView />);
+
+    await screen.findByText("explore");
+    fireEvent.click(screen.getByText(`${A}.actions.disable`));
+
+    await waitFor(() =>
+      expect(mocked.saveRole).toHaveBeenCalledWith({
+        name: "explore",
+        content: "---\nname: explore\ndisabled: true\n---\n# shipped\n",
+        expectedOriginalContent: content,
+      }),
+    );
+  });
+
+  it("does not save when turning a role off cannot read its file", async () => {
+    listing([USER]);
+    mocked.roleDetail.mockRejectedValue(new Error("role file gone"));
+
+    renderWithQueryClient(<AgentsSettingsView />);
+
+    await screen.findByText("my-helper");
+    fireEvent.click(screen.getByText(`${A}.actions.disable`));
+
+    await waitFor(() => expect(mocked.roleDetail).toHaveBeenCalled());
+    expect(mocked.saveRole).not.toHaveBeenCalled();
   });
 });

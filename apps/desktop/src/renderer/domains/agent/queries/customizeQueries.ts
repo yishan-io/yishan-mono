@@ -5,6 +5,7 @@ import { queryOptions } from "@tanstack/react-query";
 export const customizeKeys = {
   all: (scope: QueryScope) => [scope, "agent-customize"] as const,
   agents: (scope: QueryScope) => [...customizeKeys.all(scope), "agents"] as const,
+  roles: (scope: QueryScope) => [...customizeKeys.all(scope), "roles"] as const,
   extensions: (scope: QueryScope) => [...customizeKeys.all(scope), "extensions"] as const,
   skills: (scope: QueryScope) => [...customizeKeys.all(scope), "skills"] as const,
 };
@@ -48,21 +49,29 @@ export const customizeQueries = {
       staleTime: 0,
       networkMode: "always",
     }),
-  /** An agent as its editor opens it: read once per opening, and not changed under the user's edits. */
-  agentDetail: (scope: QueryScope, name: string) =>
+  /** The Yishan agent's subagent roles, and the role files that could not be read. */
+  roles: (scope: QueryScope) =>
     queryOptions({
-      queryKey: [...customizeKeys.all(scope), "agent-detail", name],
-      queryFn: () => daemonClient.call("customize.agents.detail", { name }),
+      queryKey: customizeKeys.roles(scope),
+      queryFn: () => daemonClient.call("agentSession.listRoles"),
+      staleTime: 0,
+      networkMode: "always",
+    }),
+  /** A role's file as its editor opens it: read once per opening, and not changed under the user's edits. */
+  roleDetail: (scope: QueryScope, name: string) =>
+    queryOptions({
+      queryKey: [...customizeKeys.all(scope), "role-detail", name],
+      queryFn: () => daemonClient.call("agentSession.roleDetail", { name }),
       staleTime: Number.POSITIVE_INFINITY,
       gcTime: 0,
       networkMode: "always",
     }),
-  /** Tools that extensions provide to agents. */
-  tools: (scope: QueryScope) =>
+  /** The tools a role may list. */
+  roleTools: (scope: QueryScope) =>
     queryOptions({
-      queryKey: [...customizeKeys.all(scope), "tools"],
-      queryFn: async () => (await daemonClient.call("customize.tools.list")).tools,
-      staleTime: 0,
+      queryKey: [...customizeKeys.all(scope), "role-tools"],
+      queryFn: async () => (await daemonClient.call("agentSession.listTools")).tools,
+      staleTime: Number.POSITIVE_INFINITY,
       networkMode: "always",
     }),
 };

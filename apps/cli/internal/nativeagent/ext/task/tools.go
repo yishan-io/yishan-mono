@@ -149,3 +149,7 @@ func (o operations) runUpdate(ctx context.Context, raw json.RawMessage) (string,
 	updated, err := o.update(ctx, in)
 	return "Updated task " + updated.ID + ".", updated, err
 }
+
+// Definitions lists the tools the extension registers, as a settings page
+// shows them; they are not for running.
+func Definitions() []extension.ToolDefinition { return operations{}.tools() }

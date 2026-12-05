@@ -6,22 +6,14 @@ import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentsSettingsView } from "./AgentsSettingsView";
+import { selectAccess } from "./agentFields.testUtils";
 
 const mocked = {
-  listAgentDefinitions: vi.fn(),
-  getAgentDefinitionDetail: vi.fn(),
-  createAgentDefinition: vi.fn(),
-  updateAgentDefinition: vi.fn(),
-  removeAgentDefinition: vi.fn(),
-  restoreAgentDefinition: vi.fn(),
-  listAgentModels: vi.fn(),
-  listAvailableAgentTools: vi.fn(),
+  listRoles: vi.fn(),
+  saveRole: vi.fn(),
+  listModels: vi.fn(),
+  listTools: vi.fn(),
 };
-
-const AVAILABLE_MODELS = [
-  { id: "anthropic/claude-sonnet-4-5", name: "Claude Sonnet 4.5" },
-  { id: "anthropic/claude-opus-4-5", name: "Claude Opus 4.5" },
-];
 
 vi.mock("react-i18next", () => ({
   initReactI18next: {
@@ -35,43 +27,47 @@ vi.mock("react-i18next", () => ({
 
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
-    "agent.listModels": () => mocked.listAgentModels(),
-    "customize.agents.list": async () => ({ agents: await mocked.listAgentDefinitions() }),
-    "customize.agents.detail": ({ name }: { name: string }) => mocked.getAgentDefinitionDetail(name),
-    "customize.agents.create": (input: {
-      name: string;
-      description: string;
-      content: string;
-      model: string;
-      thinking: string;
-      tools: string[];
-    }) => mocked.createAgentDefinition(input),
-    "customize.agents.update": (input: { name: string; content: string }) => mocked.updateAgentDefinition(input),
-    "customize.agents.remove": ({ name }: { name: string }) => mocked.removeAgentDefinition(name),
-    "customize.agents.restore": ({ name }: { name: string }) => mocked.restoreAgentDefinition(name),
-    "customize.tools.list": async () => ({ tools: await mocked.listAvailableAgentTools() }),
+    "agentSession.listRoles": () => mocked.listRoles(),
+    "agentSession.saveRole": (params) => mocked.saveRole(params),
+    "agentSession.listModels": () => mocked.listModels(),
+    "agentSession.listTools": () => mocked.listTools(),
   })),
 );
 
-const OFFICIAL = {
-  name: "general",
-  description: "General-purpose sub-agent",
-  model: "",
-  thinking: "",
-  tools: [],
-  official: true,
-};
+const A = "settings.customize.agents";
+const NAME_LABEL = `${A}.dialogs.create.nameLabel`;
+const CONTENT_LABEL = `${A}.dialogs.contentLabel`;
+
+function modelsOf(...ids: string[]) {
+  return {
+    models: ids.map((full) => {
+      const [provider = "", ...rest] = full.split("/");
+      return { provider, id: rest.join("/"), name: full, reasoning: true };
+    }),
+  };
+}
+
+async function openCreateDialog() {
+  renderWithQueryClient(<AgentsSettingsView />);
+  await screen.findByTestId("create-agent-button");
+  fireEvent.click(screen.getByTestId("create-agent-button"));
+}
+
+function fillNameAndBody(name: string, body: string) {
+  fireEvent.change(screen.getByLabelText(NAME_LABEL), { target: { value: name } });
+  fireEvent.change(screen.getByLabelText(CONTENT_LABEL), { target: { value: body } });
+}
+
+async function expectCreated(name: string, content: string) {
+  await waitFor(() => expect(mocked.saveRole).toHaveBeenCalledWith({ name, content, create: true }));
+}
 
 describe("CreateAgentDialog", () => {
   beforeEach(() => {
-    mocked.listAvailableAgentTools.mockResolvedValue([]);
-    mocked.listAgentModels.mockResolvedValue({
-      agentKind: "pi",
-      models: AVAILABLE_MODELS,
-      source: "test",
-      fetchedAt: 0,
-      cacheExpiry: 0,
-    });
+    mocked.listRoles.mockResolvedValue({ roles: [], problems: [] });
+    mocked.listTools.mockResolvedValue({ tools: [] });
+    mocked.listModels.mockResolvedValue(modelsOf("anthropic/claude-sonnet-4-5", "anthropic/claude-opus-4-5"));
+    mocked.saveRole.mockResolvedValue({ saved: true });
   });
 
   afterEach(() => {
@@ -79,223 +75,129 @@ describe("CreateAgentDialog", () => {
     vi.clearAllMocks();
   });
 
-  it("uses discovered tools and Pi built-ins when the create dialog mounts", async () => {
-    mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
-    mocked.listAvailableAgentTools.mockResolvedValue(["runtime_extension_tool"]);
+  it("suggests the tools the Yishan agent has", async () => {
+    mocked.listTools.mockResolvedValue({
+      tools: [
+        { name: "read", description: "Read a file" },
+        { name: "runtime_extension_tool", description: "From an extension" },
+      ],
+    });
 
-    renderWithQueryClient(<AgentsSettingsView />);
-
-    await screen.findByText("general");
-    fireEvent.click(screen.getByTestId("create-agent-button"));
-    const toolsInput = screen.getByLabelText("settings.customize.agents.dialogs.toolsLabel");
-    await waitFor(() => expect(mocked.listAvailableAgentTools).toHaveBeenCalled());
+    await openCreateDialog();
+    const toolsInput = screen.getByLabelText(`${A}.dialogs.toolsLabel`);
+    await waitFor(() => expect(mocked.listTools).toHaveBeenCalled());
     fireEvent.change(toolsInput, { target: { value: "runtime" } });
+
     expect(await screen.findByText("runtime_extension_tool")).toBeTruthy();
-
-    for (const builtInTool of ["read", "bash", "edit", "write", "grep", "find", "ls"]) {
-      fireEvent.change(toolsInput, { target: { value: builtInTool } });
-      expect(await screen.findByText(builtInTool)).toBeTruthy();
-    }
+    expect(screen.queryByText("bash")).toBeNull();
   });
 
-  it("reloads the catalog when the create dialog remounts", async () => {
-    mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
-    mocked.listAvailableAgentTools
-      .mockResolvedValueOnce(["first_extension_tool"])
-      .mockResolvedValueOnce(["updated_extension_tool"]);
+  it("accepts free-form tool names when the tool list cannot be loaded", async () => {
+    mocked.listTools.mockRejectedValue(new Error("tools unavailable"));
 
-    renderWithQueryClient(<AgentsSettingsView />);
-
-    await screen.findByText("general");
-    fireEvent.click(screen.getByTestId("create-agent-button"));
-    let toolsInput = screen.getByLabelText("settings.customize.agents.dialogs.toolsLabel");
-    await waitFor(() => expect(mocked.listAvailableAgentTools).toHaveBeenCalled());
-    fireEvent.change(toolsInput, { target: { value: "first" } });
-    expect(await screen.findByText("first_extension_tool")).toBeTruthy();
-
-    fireEvent.click(screen.getByText("common.actions.cancel"));
-    fireEvent.click(screen.getByTestId("create-agent-button"));
-    toolsInput = screen.getByLabelText("settings.customize.agents.dialogs.toolsLabel");
-    await waitFor(() => expect(mocked.listAvailableAgentTools).toHaveBeenCalledTimes(2));
-    fireEvent.change(toolsInput, { target: { value: "updated" } });
-
-    expect(await screen.findByText("updated_extension_tool")).toBeTruthy();
-    expect(screen.queryByText("first_extension_tool")).toBeNull();
-    expect(mocked.listAvailableAgentTools).toHaveBeenCalledTimes(2);
-  });
-
-  it("suggests the Pi built-ins and accepts free-form input when catalog loading fails", async () => {
-    mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
-    mocked.listAvailableAgentTools.mockRejectedValue(new Error("catalog unavailable"));
-
-    renderWithQueryClient(<AgentsSettingsView />);
-
-    await screen.findByText("general");
-    fireEvent.click(screen.getByTestId("create-agent-button"));
-    const toolsInput = screen.getByLabelText("settings.customize.agents.dialogs.toolsLabel");
-    await waitFor(() => expect(mocked.listAvailableAgentTools).toHaveBeenCalled());
-    fireEvent.change(toolsInput, { target: { value: "bash" } });
-    expect(await screen.findByText("bash")).toBeTruthy();
+    await openCreateDialog();
+    const toolsInput = screen.getByLabelText(`${A}.dialogs.toolsLabel`);
+    await waitFor(() => expect(mocked.listTools).toHaveBeenCalled());
     fireEvent.change(toolsInput, { target: { value: "custom_tool" } });
     fireEvent.keyDown(toolsInput, { key: "Enter", code: "Enter" });
+
     expect(screen.getByText("custom_tool")).toBeTruthy();
   });
 
-  it("create dialog calls the create command with name/description/content", async () => {
-    mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
-    mocked.createAgentDefinition.mockResolvedValue(undefined);
-
-    renderWithQueryClient(<AgentsSettingsView />);
-
-    await screen.findByText("general");
-    fireEvent.click(screen.getByTestId("create-agent-button"));
-    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.create.nameLabel"), {
-      target: { value: "new-helper" },
-    });
-    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.descriptionLabel"), {
-      target: { value: "Does things" },
-    });
-    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.contentLabel"), {
-      target: { value: "## Steps\n1. Do\n" },
-    });
+  it("creates a role file from the name, description and prompt", async () => {
+    await openCreateDialog();
+    fireEvent.change(screen.getByLabelText(`${A}.dialogs.descriptionLabel`), { target: { value: "Does things" } });
+    fillNameAndBody("new-helper", "## Steps\n1. Do\n");
     fireEvent.click(screen.getByTestId("dialog-submit"));
 
-    await waitFor(() =>
-      expect(mocked.createAgentDefinition).toHaveBeenCalledWith({
-        name: "new-helper",
-        description: "Does things",
-        content: "## Steps\n1. Do\n",
-        model: "",
-        thinking: "medium",
-        tools: [],
-      }),
-    );
+    // Fields left empty are not written, and the prompt follows the frontmatter after a blank line.
+    await expectCreated("new-helper", '---\nname: new-helper\ndescription: "Does things"\n---\n\n## Steps\n1. Do');
   });
 
-  it("create dialog passes the entered model and thinking level", async () => {
-    mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
-    mocked.createAgentDefinition.mockResolvedValue(undefined);
-
-    renderWithQueryClient(<AgentsSettingsView />);
-
-    await screen.findByText("general");
-    fireEvent.click(screen.getByTestId("create-agent-button"));
-    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.create.nameLabel"), {
-      target: { value: "model-helper" },
+  it("writes the chosen model and thinking level", async () => {
+    mocked.listModels.mockResolvedValue({
+      models: [{ provider: "anthropic", id: "claude-opus-4-5", name: "Claude Opus 4.5", reasoning: true }],
     });
-    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.contentLabel"), {
-      target: { value: "# body\n" },
-    });
-    // Model picker: open the menu and select a model.
+    await openCreateDialog();
+    fillNameAndBody("model-helper", "# body\n");
     fireEvent.click(screen.getByLabelText("agentChat.composer.selectModel"));
     fireEvent.click(await screen.findByText("Claude Opus 4.5"));
-    // Thinking control: open the menu and pick High directly.
     fireEvent.click(screen.getByLabelText("agentChat.thinkingLevel.current"));
     fireEvent.click(await screen.findByText("agentChat.thinkingLevel.levels.high"));
-
     fireEvent.click(screen.getByTestId("dialog-submit"));
 
-    await waitFor(() =>
-      expect(mocked.createAgentDefinition).toHaveBeenCalledWith({
-        name: "model-helper",
-        description: "",
-        content: "# body\n",
-        model: "anthropic/claude-opus-4-5",
-        thinking: "high",
-        tools: [],
-      }),
+    await expectCreated(
+      "model-helper",
+      "---\nname: model-helper\nmodel: anthropic/claude-opus-4-5\nthinking: high\n---\n\n# body",
     );
   });
 
-  it("create dialog passes tools typed into the tools editor", async () => {
-    mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
-    mocked.createAgentDefinition.mockResolvedValue(undefined);
-
-    renderWithQueryClient(<AgentsSettingsView />);
-
-    await screen.findByText("general");
-    fireEvent.click(screen.getByTestId("create-agent-button"));
-    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.create.nameLabel"), {
-      target: { value: "tool-helper" },
-    });
-    fireEvent.change(screen.getByLabelText("settings.customize.agents.dialogs.contentLabel"), {
-      target: { value: "# body\n" },
-    });
-    // Add two tools through the chip editor: one from the suggestions, one
-    // free-form.
-    const toolsInput = screen.getByLabelText("settings.customize.agents.dialogs.toolsLabel");
-    fireEvent.change(toolsInput, { target: { value: "read" } });
-    fireEvent.keyDown(toolsInput, { key: "Enter", code: "Enter" });
-    fireEvent.change(toolsInput, { target: { value: "custom_tool" } });
-    fireEvent.keyDown(toolsInput, { key: "Enter", code: "Enter" });
-
+  it("writes the tools typed into the tools editor", async () => {
+    await openCreateDialog();
+    fillNameAndBody("tool-helper", "# body\n");
+    const toolsInput = screen.getByLabelText(`${A}.dialogs.toolsLabel`);
+    for (const tool of ["read", "custom_tool"]) {
+      fireEvent.change(toolsInput, { target: { value: tool } });
+      fireEvent.keyDown(toolsInput, { key: "Enter", code: "Enter" });
+    }
     fireEvent.click(screen.getByTestId("dialog-submit"));
 
-    await waitFor(() =>
-      expect(mocked.createAgentDefinition).toHaveBeenCalledWith({
-        name: "tool-helper",
-        description: "",
-        content: "# body\n",
-        model: "",
-        thinking: "medium",
-        tools: ["read", "custom_tool"],
-      }),
-    );
+    await expectCreated("tool-helper", "---\nname: tool-helper\ntools:\n  - read\n  - custom_tool\n---\n\n# body");
   });
 
-  it("groups provider-less models under the fallback provider in the create picker", async () => {
-    mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
-    mocked.listAgentModels.mockResolvedValue({
-      agentKind: "pi",
-      models: [
-        { id: "anthropic/claude-opus-4-5", name: "Claude Opus 4.5" },
-        { id: "gpt-5.6-terra", name: "gpt-5.6-terra" },
-      ],
-      source: "test",
-      fetchedAt: 0,
-      cacheExpiry: 0,
-    });
-    mocked.createAgentDefinition.mockResolvedValue(undefined);
+  it("writes the chosen access", async () => {
+    await openCreateDialog();
+    fillNameAndBody("reader", "# body\n");
+    selectAccess("", "read");
+    fireEvent.click(screen.getByTestId("dialog-submit"));
 
-    renderWithQueryClient(<AgentsSettingsView />);
+    await expectCreated("reader", "---\nname: reader\naccess: read\n---\n\n# body");
+  });
 
-    await screen.findByText("general");
-    fireEvent.click(screen.getByTestId("create-agent-button"));
-    fireEvent.click(screen.getByLabelText("agentChat.composer.selectModel"));
+  it("requires a name and writes nothing without one", async () => {
+    await openCreateDialog();
+    fireEvent.change(screen.getByLabelText(CONTENT_LABEL), { target: { value: "# body\n" } });
+    fireEvent.click(screen.getByTestId("dialog-submit"));
 
-    // A provider-less id must not become its own provider group; it lands in
-    // the fallback "Other" group so the picker displays it normally.
-    fireEvent.click(await screen.findByText("Other"));
-    expect(screen.getByText("gpt-5.6-terra")).toBeTruthy();
+    expect(await screen.findByText(`${A}.errors.nameRequired`)).toBeTruthy();
+    expect(mocked.saveRole).not.toHaveBeenCalled();
+  });
+
+  it("requires a prompt and writes nothing without one", async () => {
+    await openCreateDialog();
+    fireEvent.change(screen.getByLabelText(NAME_LABEL), { target: { value: "empty" } });
+    fireEvent.click(screen.getByTestId("dialog-submit"));
+
+    expect(await screen.findByText(`${A}.errors.contentRequired`)).toBeTruthy();
+    expect(mocked.saveRole).not.toHaveBeenCalled();
+  });
+
+  it("keeps the daemon's error visible when the role cannot be created", async () => {
+    mocked.saveRole.mockRejectedValue(new Error("role already exists"));
+
+    await openCreateDialog();
+    fillNameAndBody("dup", "# body\n");
+    fireEvent.click(screen.getByTestId("dialog-submit"));
+
+    expect(await screen.findByText("role already exists")).toBeTruthy();
+    expect(screen.getByLabelText(NAME_LABEL)).toBeTruthy();
   });
 
   it("groups openrouter ids with slashed model keys under OpenRouter", async () => {
-    mocked.listAgentDefinitions.mockResolvedValue([OFFICIAL]);
-    mocked.listAgentModels.mockResolvedValue({
-      agentKind: "pi",
-      models: [
-        { id: "anthropic/claude-sonnet-4-5", name: "Claude Sonnet 4.5" },
-        { id: "openrouter/anthropic/claude-opus-4.5", name: "openrouter/anthropic/claude-opus-4.5" },
-        { id: "openrouter/deepseek/deepseek-v4-flash-latest", name: "openrouter/deepseek/deepseek-v4-flash-latest" },
-      ],
-      source: "test",
-      fetchedAt: 0,
-      cacheExpiry: 0,
-    });
-    mocked.createAgentDefinition.mockResolvedValue(undefined);
+    mocked.listModels.mockResolvedValue(
+      modelsOf(
+        "anthropic/claude-sonnet-4-5",
+        "openrouter/anthropic/claude-opus-4.5",
+        "openrouter/deepseek/deepseek-v4-flash-latest",
+      ),
+    );
 
-    renderWithQueryClient(<AgentsSettingsView />);
-
-    await screen.findByText("general");
-    fireEvent.click(screen.getByTestId("create-agent-button"));
+    await openCreateDialog();
     fireEvent.click(screen.getByLabelText("agentChat.composer.selectModel"));
 
-    // Slashes inside the openrouter model key must not split the provider:
-    // the first segment stays the provider ("OpenRouter"), never "anthropic"
-    // or "deepseek". The lobe ProviderMark adds a matching svg <title>, so
-    // pick the non-title match.
-    const openrouterOptions = await screen.findAllByText("OpenRouter");
-    const openrouterOption = openrouterOptions.find((element) => element.tagName !== "title");
+    // Slashes inside the model key must not split the provider: the first segment stays the provider.
+    // The provider mark adds a matching svg <title>, so pick the non-title match.
+    const openrouterOption = (await screen.findAllByText("OpenRouter")).find((element) => element.tagName !== "title");
     expect(openrouterOption).toBeTruthy();
     if (!openrouterOption) {
       return;
@@ -303,6 +205,6 @@ describe("CreateAgentDialog", () => {
     fireEvent.click(openrouterOption);
     expect(screen.getByText("anthropic/claude-opus-4.5")).toBeTruthy();
     expect(screen.getByText("deepseek/deepseek-v4-flash-latest")).toBeTruthy();
-    expect(screen.queryByText("Claude Sonnet 4.5")).toBeNull();
+    expect(screen.queryByText("anthropic/claude-sonnet-4-5")).toBeNull();
   });
 });

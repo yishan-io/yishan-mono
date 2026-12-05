@@ -92,3 +92,55 @@ type AgentSessionListRolesResult struct {
 	Roles    []AgentRoleInfo    `json:"roles"`
 	Problems []AgentRoleProblem `json:"problems"`
 }
+
+// AgentToolInfo is a tool a role may list.
+type AgentToolInfo struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
+type AgentSessionListToolsResult struct {
+	Tools []AgentToolInfo `json:"tools"`
+}
+
+type AgentRoleNameParams struct {
+	Name string `json:"name"`
+}
+
+// AgentRoleDefinition is a role's file as the user edits it: the user's
+// file, else the built-in one. HasBuiltin is set when removing the user's
+// file brings a built-in role back. The fields are the file's as written
+// (Access as declared, Tools absent for the parent's tools); Problem says
+// why a broken file does not load, and its fields are then empty.
+type AgentRoleDefinition struct {
+	Name        string   `json:"name"`
+	Content     string   `json:"content"`
+	Source      string   `json:"source"`
+	Overrides   bool     `json:"overrides,omitempty"`
+	HasBuiltin  bool     `json:"hasBuiltin,omitempty"`
+	Description string   `json:"description"`
+	Model       string   `json:"model"`
+	Thinking    string   `json:"thinking"`
+	Access      string   `json:"access"`
+	Tools       []string `json:"tools,omitempty"`
+	Disabled    bool     `json:"disabled,omitempty"`
+	Problem     string   `json:"problem,omitempty"`
+}
+
+// AgentSessionSaveRoleParams writes the user's file of a role. Create asks
+// for a new role; an edit with ExpectedOriginalContent fails when the role
+// changed since it was read.
+type AgentSessionSaveRoleParams struct {
+	Name                    string  `json:"name"`
+	Content                 string  `json:"content"`
+	Create                  bool    `json:"create,omitempty"`
+	ExpectedOriginalContent *string `json:"expectedOriginalContent,omitempty"`
+}
+
+type AgentSessionSaveRoleResult struct {
+	Saved bool `json:"saved"`
+}
+
+type AgentSessionRemoveRoleResult struct {
+	Removed bool `json:"removed"`
+}

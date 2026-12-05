@@ -45,8 +45,8 @@ function findMatchingModel(modelId: string, models: AgentModel[]): AgentModel | 
 /**
  * Reuses the agent chat composer's model list + thinking level control so
  * agent definitions pick from the same provider-grouped model menu. The
- * selected model id is stored in the definition frontmatter; thinking cycles
- * through pi's levels. An empty thinking means "inherit" (field omitted).
+ * selected model id ("provider/id") is stored in the role's frontmatter. An
+ * empty model or thinking means the parent's (field omitted).
  */
 export function ModelThinkingSelector({
   model,
@@ -56,7 +56,7 @@ export function ModelThinkingSelector({
 }: ModelThinkingSelectorProps) {
   const { t } = useTranslation();
   // When the list is unavailable the menu is empty, and thinking can still be chosen.
-  const { models: listedModels } = useModels("pi");
+  const { models: listedModels } = useModels("ys");
   const models = useMemo<AgentModel[]>(
     () =>
       listedModels.map((entry) => ({

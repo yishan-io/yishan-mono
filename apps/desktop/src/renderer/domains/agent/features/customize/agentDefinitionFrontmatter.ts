@@ -1,7 +1,7 @@
 /**
  * Frontmatter helpers for agent definitions (markdown files with a leading
  * YAML frontmatter block). The metadata (name, description, model, thinking,
- * tools) lives in the frontmatter; the prompt body follows the closing ---.
+ * access, disabled, tools) lives in the frontmatter; the prompt body follows the closing ---.
  *
  * The edit dialogs manage the metadata through structured fields and show
  * only the body in the markdown editor, so these helpers split the body out
@@ -10,13 +10,17 @@
  */
 
 /** Keys applyFrontmatterMetadata can patch, in insertion order. */
-const SCALAR_KEYS = ["description", "model", "thinking"] as const;
+const SCALAR_KEYS = ["description", "model", "thinking", "access", "disabled"] as const;
 const TOOLS_KEY = "tools";
 
 export type AgentFrontmatterChanges = {
   description?: string;
   model?: string;
   thinking?: string;
+  /** "read", "write", or empty to infer it from the tools. */
+  access?: string;
+  /** "true", or empty to drop the key (the role is on). */
+  disabled?: string;
   /** Empty array removes the tools block; undefined leaves it untouched. */
   tools?: string[];
 };
@@ -91,8 +95,8 @@ export function replaceAgentBody(content: string, body: string): string {
  *   value) or inserted before the closing `---` when absent.
  * - An empty scalar value drops the key line; an empty tools array drops the
  *   whole tools block.
- * - `description` is written as a double-quoted YAML scalar; model/thinking
- *   stay unquoted (their values never need escaping).
+ * - `description` is written as a double-quoted YAML scalar; the other
+ *   scalars stay unquoted (their values never need escaping).
  * - Unmanaged keys (e.g. `read_only`) and their raw lines are preserved
  *   verbatim. Content without a frontmatter block is returned unchanged.
  */
@@ -131,7 +135,7 @@ export function applyFrontmatterMetadata(content: string, changes: AgentFrontmat
         continue; // duplicate key line: only the first occurrence is kept
       }
       seen.add(block.key);
-      emitScalar(block.key, changes[block.key as (typeof SCALAR_KEYS)[number]] ?? "");
+      emitScalar(block.key, (isScalarKey(block.key) && changes[block.key]) || "");
       continue;
     }
     if (block.kind === "tools" && changes.tools !== undefined) {
@@ -162,7 +166,11 @@ export function applyFrontmatterMetadata(content: string, changes: AgentFrontmat
 }
 
 function isChangedScalar(key: string, changes: AgentFrontmatterChanges): boolean {
-  return key === "description" || key === "model" || key === "thinking" ? changes[key] !== undefined : false;
+  return isScalarKey(key) && changes[key] !== undefined;
+}
+
+function isScalarKey(key: string): key is (typeof SCALAR_KEYS)[number] {
+  return (SCALAR_KEYS as readonly string[]).includes(key);
 }
 
 type FrontmatterBlock =

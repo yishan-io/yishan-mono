@@ -130,7 +130,7 @@ func toRoleInfo(found role.Role) AgentRoleInfo {
 	return AgentRoleInfo{
 		Name: found.Name, Description: found.Description, Access: string(found.EffectiveAccess()),
 		Source: string(found.Source), Tools: found.Tools, Model: found.Model, Thinking: found.Thinking,
-		Disabled: found.Disabled, Path: found.Path, Overrides: found.Overrides, Warnings: found.Warnings,
+		Disabled: found.Disabled, Path: found.Path, Overrides: found.Overrides, Warnings: roleWarnings(found),
 	}
 }
 

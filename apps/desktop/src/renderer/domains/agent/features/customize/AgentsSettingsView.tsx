@@ -1,11 +1,11 @@
-import { Box, Button, Chip, TableRow } from "@mui/material";
+import { Alert, Box, Button, Chip, TableRow } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsActionsCell, SettingsItemCell, SettingsTable } from "@renderer/ui/settings/SettingsTable";
-import type { PiAgentInfo } from "@shared/contracts/generated/daemon";
+import type { AgentRoleInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -14,20 +14,25 @@ import { useCustomizeActions } from "../../hooks/useCustomizeActions";
 import { customizeKeys, customizeQueries } from "../../queries/customizeQueries";
 import { CreateAgentDialog } from "./CreateAgentDialog";
 import { EditAgentDialog } from "./EditAgentDialog";
+import { applyFrontmatterMetadata } from "./agentDefinitionFrontmatter";
 
-type PendingAction = { kind: "remove" | "restore"; agent: PiAgentInfo };
+type PendingAction = { kind: "remove" | "restore"; agent: AgentRoleInfo };
+
+const CHIP_SX = { fontSize: "0.7rem", height: 22 };
 
 /**
- * Lists agent definitions (official vs user) and supports create, edit /
- * overwrite, remove, and restore-to-official through the daemon.
+ * Lists the Yishan agent's subagent roles (built-in, replaced by the user, or the user's own) and
+ * the role files that could not be read. A role can be created, edited, turned off, restored to its
+ * built-in version, or removed.
  */
 export function AgentsSettingsView() {
   const { t } = useTranslation();
   const scope = useQueryScope();
-  const query = useQuery(customizeQueries.agents(scope));
-  const agents = query.data ?? [];
-  const { runAction, reportChange } = useCustomizeActions(customizeKeys.agents(scope));
-  const [editing, setEditing] = useState<PiAgentInfo | null>(null);
+  const query = useQuery(customizeQueries.roles(scope));
+  const roles = query.data?.roles ?? [];
+  const problems = query.data?.problems ?? [];
+  const { runAction, reportChange } = useCustomizeActions(customizeKeys.roles(scope));
+  const [editing, setEditing] = useState<AgentRoleInfo | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [pending, setPending] = useState<PendingAction | null>(null);
 
@@ -36,11 +41,17 @@ export function AgentsSettingsView() {
     runAction({
       id: name,
       operation: kind,
-      run: () =>
-        kind === "remove"
-          ? daemonClient.call("customize.agents.remove", { name })
-          : daemonClient.call("customize.agents.restore", { name }),
+      run: () => daemonClient.call("agentSession.removeRole", { name }),
       successKey: `settings.customize.agents.messages.${kind}d`,
+    });
+  };
+
+  const toggleDisabled = ({ name, disabled }: AgentRoleInfo) => {
+    runAction({
+      id: name,
+      operation: "toggle",
+      run: () => setDisabled(name, !disabled),
+      successKey: `settings.customize.agents.messages.${disabled ? "enabled" : "disabled"}`,
     });
   };
 
@@ -52,45 +63,58 @@ export function AgentsSettingsView() {
             {t("settings.customize.agents.actions.create")}
           </Button>
         </Box>
+        {problems.map((problem) => (
+          <Alert key={problem.path} severity="warning" sx={{ mb: 1 }}>
+            {t("settings.customize.agents.problem", { path: problem.path, reason: describeProblem(problem) })}
+          </Alert>
+        ))}
         <SettingsTable
           columns={[t("settings.customize.agents.columns.name"), ""]}
           isLoading={query.isPending}
           error={query.error ? getErrorMessage(query.error) : null}
-          isEmpty={agents.length === 0}
+          isEmpty={roles.length === 0}
           emptyLabel={t("settings.customize.agents.empty")}
         >
-          {agents.map((agent) => (
+          {roles.map((agent) => (
             <TableRow key={agent.name} data-testid={`agent-row-${agent.name}`}>
               <SettingsItemCell
                 name={agent.name}
                 badges={
                   <>
-                    <OriginBadge official={agent.official} />
-                    {agent.official ? (
-                      <Chip
-                        size="small"
-                        label={t("settings.customize.agents.managed")}
-                        variant="outlined"
-                        sx={{ fontSize: "0.7rem", height: 22 }}
-                      />
+                    <OriginBadge official={agent.source === "builtin"} />
+                    <Chip
+                      size="small"
+                      variant="outlined"
+                      label={t(`settings.customize.agents.access.${agent.access}`)}
+                      sx={CHIP_SX}
+                    />
+                    {agent.overrides ? (
+                      <Chip size="small" label={t("settings.customize.agents.overridden")} sx={CHIP_SX} />
+                    ) : null}
+                    {agent.disabled ? (
+                      <Chip size="small" color="warning" label={t("settings.customize.agents.disabled")} sx={CHIP_SX} />
                     ) : null}
                   </>
                 }
-                details={[agent.description]}
+                details={[agent.description, ...(agent.warnings ?? [])]}
               />
               <SettingsActionsCell>
                 <Button size="small" onClick={() => setEditing(agent)}>
                   {t("settings.customize.agents.actions.edit")}
                 </Button>
-                {agent.official ? (
+                <Button size="small" onClick={() => toggleDisabled(agent)}>
+                  {t(`settings.customize.agents.actions.${agent.disabled ? "enable" : "disable"}`)}
+                </Button>
+                {agent.overrides ? (
                   <Button size="small" onClick={() => setPending({ kind: "restore", agent })}>
                     {t("settings.customize.agents.actions.restore")}
                   </Button>
-                ) : (
+                ) : null}
+                {agent.source === "user" && !agent.overrides ? (
                   <Button size="small" color="error" onClick={() => setPending({ kind: "remove", agent })}>
                     {t("settings.customize.agents.actions.remove")}
                   </Button>
-                )}
+                ) : null}
               </SettingsActionsCell>
             </TableRow>
           ))}
@@ -119,4 +143,18 @@ export function AgentsSettingsView() {
       ) : null}
     </Box>
   );
+}
+
+/** Turns a role on or off in the user's file of it; a built-in role gets one. */
+async function setDisabled(name: string, disabled: boolean): Promise<void> {
+  const { content } = await daemonClient.call("agentSession.roleDetail", { name });
+  await daemonClient.call("agentSession.saveRole", {
+    name,
+    content: applyFrontmatterMetadata(content, { disabled: disabled ? "true" : "" }),
+    expectedOriginalContent: content,
+  });
+}
+
+function describeProblem({ field, reason }: { field?: string; reason: string }): string {
+  return field ? `${field} ${reason}` : reason;
 }
