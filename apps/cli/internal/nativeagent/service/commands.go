@@ -112,9 +112,10 @@ func (s *Service) Stop(_ context.Context, req AgentSessionRef) (AgentSessionStop
 		return AgentSessionStopResult{}, err
 	}
 	if open.child != nil {
-		return s.stopChild(open)
+		return s.stopChild(req.SessionID, open)
 	}
 	s.runner.StopParent(req.SessionID, delegation.CauseParentClosed)
+	s.stopIdleChildren(req.SessionID)
 	result := open.session.Stop()
 	s.untrack(req.SessionID, open)
 	open.close("stopped")
@@ -126,6 +127,9 @@ func (s *Service) Prompt(ctx context.Context, req AgentSessionPromptParams) (Age
 	open, err := s.lookup(req.SessionID)
 	if err != nil {
 		return AgentSessionPromptResult{}, err
+	}
+	if open.child != nil && !s.runner.Running(open.child.runID) {
+		return AgentSessionPromptResult{}, invalidParams("the subagent's run is over")
 	}
 	delivery, ok := toDelivery(req.Delivery)
 	if !ok {

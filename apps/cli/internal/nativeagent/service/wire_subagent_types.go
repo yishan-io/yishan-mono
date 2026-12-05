@@ -35,6 +35,15 @@ type AgentSessionStartSubagentResult struct {
 	ChildSessionID string `json:"childSessionId"`
 }
 
+// AgentSessionOpenSubagentParams names a subagent of the parent SessionID by
+// its child session.
+type AgentSessionOpenSubagentParams struct {
+	Protocol       int    `json:"protocol"`
+	SessionID      string `json:"sessionId"`
+	ChildSessionID string `json:"childSessionId"`
+	TabID          string `json:"tabId,omitempty"`
+}
+
 type AgentSessionStopSubagentParams struct {
 	RunID string `json:"runId"`
 }

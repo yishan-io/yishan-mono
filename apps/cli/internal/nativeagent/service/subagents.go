@@ -115,11 +115,13 @@ func (s *Service) dropChild(childID string) {
 	}
 }
 
-// stopRuns stops the runs of the parents among open, as when they close.
+// stopRuns stops the runs of the parents among open, as when they close,
+// and the children they had open for reading.
 func (s *Service) stopRuns(open map[string]*openSession) {
 	for id, entry := range open {
 		if entry.child == nil {
 			s.runner.StopParent(id, delegation.CauseParentClosed)
+			s.stopIdleChildren(id)
 		}
 	}
 }

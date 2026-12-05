@@ -31,6 +31,7 @@ const (
 	MethodAgentSessionStartSubagent    = "agentSession.startSubagent"
 	MethodAgentSessionStopSubagent     = "agentSession.stopSubagent"
 	MethodAgentSessionListRoles        = "agentSession.listRoles"
+	MethodAgentSessionOpenSubagent     = "agentSession.openSubagent"
 )
 
 // Register binds the agentSession.* methods. Start, Attach and Login are
@@ -63,6 +64,7 @@ func (s *Service) registerSession(router *rpc.Router) {
 	rpc.Register(router, MethodAgentSessionRename, with(s, (*Service).Rename))
 	rpc.Register(router, MethodAgentSessionStartSubagent, with(s, (*Service).StartSubagent))
 	rpc.Register(router, MethodAgentSessionStopSubagent, with(s, (*Service).StopSubagent))
+	rpc.RegisterConn(router, MethodAgentSessionOpenSubagent, withConn(s, (*Service).OpenSubagent))
 }
 
 // registerDaemon binds the daemon-level commands.

@@ -251,3 +251,53 @@ func TestSubagentCommandsRefuseWhatTheyCannotDo(t *testing.T) {
 		t.Fatalf("roles = %v", names)
 	}
 }
+
+func TestAFinishedSubagentOpensForReadingUntilItsParentStops(t *testing.T) {
+	f := newFixture(t)
+	call := toolStep("Agent", map[string]any{"agent": "explore", "prompt": "find the config"})
+	f.startParent(t, "p", call, replyStep("it is in a.toml"), replyStep("thanks"))
+	if _, err := f.service.Prompt(t.Context(), AgentSessionPromptParams{SessionID: "p", Text: "go"}); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the run's end", func() bool {
+		runs := f.runs(t, "p")
+		return len(runs) == 1 && runs[0].Status == "completed" && f.childOf(t, "p") == nil
+	})
+	run := f.runs(t, "p")[0]
+
+	opened, err := f.service.OpenSubagent(t.Context(), nil, AgentSessionOpenSubagentParams{
+		Protocol: AgentSessionProtocol, SessionID: "p", ChildSessionID: run.ChildSessionID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opened.Snapshot.ParentSessionID != "p" || opened.Snapshot.RunID != run.RunID || opened.Snapshot.IsStreaming {
+		t.Fatalf("snapshot = %+v", opened.Snapshot)
+	}
+	page, err := f.service.GetMessages(t.Context(), AgentSessionGetMessagesParams{SessionID: run.ChildSessionID})
+	if err != nil || len(page.Messages) < 2 || page.Subagents != nil {
+		t.Fatalf("child messages = %+v, %v", page, err)
+	}
+	_, err = f.service.Prompt(t.Context(), AgentSessionPromptParams{SessionID: run.ChildSessionID, Text: "more"})
+	if reasonOf(t, err) != ReasonInvalidParams {
+		t.Fatalf("prompting a finished child = %v", err)
+	}
+
+	if _, err := f.service.Stop(t.Context(), AgentSessionRef{SessionID: "p"}); err != nil {
+		t.Fatal(err)
+	}
+	if active := f.active(t); len(active) != 0 {
+		t.Fatalf("still open: %+v", active)
+	}
+}
+
+func TestOpenSubagentRefusesAChildTheParentDidNotRun(t *testing.T) {
+	f := newFixture(t)
+	f.startParent(t, "p")
+	_, err := f.service.OpenSubagent(t.Context(), nil, AgentSessionOpenSubagentParams{
+		Protocol: AgentSessionProtocol, SessionID: "p", ChildSessionID: "stranger",
+	})
+	if reasonOf(t, err) != ReasonSubagentNotFound {
+		t.Fatalf("OpenSubagent = %v", err)
+	}
+}

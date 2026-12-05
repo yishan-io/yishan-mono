@@ -153,6 +153,13 @@ export type AgentSessionModelInfo = {
   supportsImages: boolean;
 };
 
+export type AgentSessionOpenSubagentParams = {
+  protocol: number;
+  sessionId: string;
+  childSessionId: string;
+  tabId?: string;
+};
+
 export type AgentSessionPromptParams = {
   sessionId: string;
   text: string;
@@ -1839,6 +1846,7 @@ export type DaemonMethods = {
   "agentSession.listSessions": { params: AgentSessionListSessionsParams; result: AgentSessionListSessionsResult };
   "agentSession.listSkills": { params: AgentSessionListSkillsParams; result: AgentSessionListSkillsResult };
   "agentSession.login": { params: AgentSessionLoginParams; result: AgentSessionLoginResult };
+  "agentSession.openSubagent": { params: AgentSessionOpenSubagentParams; result: AgentSessionAttachResult };
   "agentSession.prompt": { params: AgentSessionPromptParams; result: AgentSessionPromptResult };
   "agentSession.removeProvider": { params: AgentSessionRemoveProviderParams; result: AgentSessionEmptyResult };
   "agentSession.rename": { params: AgentSessionRenameParams; result: AgentSessionEmptyResult };

@@ -43,10 +43,16 @@ func (s *Service) StopSubagent(
 	return toStopSubagentResult(result), nil
 }
 
-// stopChild stops a subagent's session by stopping its run; the session
-// closes with the run.
-func (s *Service) stopChild(open *openSession) (AgentSessionStopResult, error) {
+// stopChild stops a subagent's session: one at work by stopping its run, with
+// which it closes; one opened for reading at once.
+func (s *Service) stopChild(id string, open *openSession) (AgentSessionStopResult, error) {
 	result, err := s.runner.Stop(open.child.runID, delegation.CauseUser)
+	if errors.Is(err, delegation.ErrRunNotFound) {
+		stopped := open.session.Stop()
+		s.untrack(id, open)
+		open.close("stopped")
+		return AgentSessionStopResult{Forced: stopped.Forced}, nil
+	}
 	if err != nil {
 		return AgentSessionStopResult{}, toSubagentError(err)
 	}
