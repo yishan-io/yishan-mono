@@ -49,10 +49,9 @@ type Finder struct {
 
 // skillDirs lists, nearest first, the existing directories a session in cwd
 // loads skills from: the project's .agents/skills from cwd up to its git root
-// (the filesystem root outside a repository), then the user's
-// <agent home>/skills and ~/.agents/skills, and last the built-in skills. A
-// skill name found twice keeps the first, so a project skill overrides a user
-// one and either overrides a built-in one.
+// (the filesystem root outside a repository), then the user's and the
+// built-in ones (userSkillDirs). A skill name found twice keeps the first, so
+// a project skill overrides a user one and either overrides a built-in one.
 func (f Finder) skillDirs(cwd string) []skillDir {
 	var dirs []skillDir
 	for dir := filepath.Clean(cwd); ; dir = filepath.Dir(dir) {
@@ -61,11 +60,26 @@ func (f Finder) skillDirs(cwd string) []skillDir {
 			break
 		}
 	}
-	dirs = append(dirs, skillDir{filepath.Join(f.AgentDir, "skills"), SkillScopeUser})
+	return existingDirs(append(dirs, f.userSkillDirs()...))
+}
+
+// userSkillDirs lists the directories every session loads skills from,
+// wherever it runs: <agent home>/skills and ~/.agents/skills, then the
+// built-in skills.
+func (f Finder) userSkillDirs() []skillDir {
+	dirs := []skillDir{{filepath.Join(f.AgentDir, "skills"), SkillScopeUser}}
 	if home := f.userHome(); home != "" {
-		dirs = append(dirs, skillDir{filepath.Join(home, ".agents", "skills"), SkillScopeUser})
+		dirs = append(dirs, skillDir{GlobalSkillsDir(home), SkillScopeUser})
 	}
-	dirs = append(dirs, skillDir{BuiltinSkillsDir(f.AgentDir), SkillScopeBuiltin})
+	return append(dirs, skillDir{BuiltinSkillsDir(f.AgentDir), SkillScopeBuiltin})
+}
+
+// GlobalSkillsDir is ~/.agents/skills under home: the skills every agent CLI
+// shares, which the skills CLI (npx skills --global) manages.
+func GlobalSkillsDir(home string) string { return filepath.Join(home, ".agents", "skills") }
+
+// existingDirs keeps the directories that exist, each once.
+func existingDirs(dirs []skillDir) []skillDir {
 	existing := dirs[:0]
 	seen := map[string]bool{}
 	for _, dir := range dirs {
@@ -106,9 +120,22 @@ func isGitRoot(dir string) bool {
 // ListSkills lists the skills a session in cwd loads, as the session's own
 // resource loader finds them.
 func (f Finder) ListSkills(_ context.Context, cwd string) ([]SkillInfo, error) {
-	dirs := f.skillDirs(cwd)
+	return f.loadSkills(cwd, f.skillDirs(cwd))
+}
+
+// UserSkills lists the skills every session loads, wherever it runs: the
+// user's and the built-in ones, without any project's.
+func (f Finder) UserSkills(_ context.Context) ([]SkillInfo, error) {
+	return f.loadSkills(f.AgentDir, existingDirs(f.userSkillDirs()))
+}
+
+func (f Finder) loadSkills(cwd string, dirs []skillDir) ([]SkillInfo, error) {
+	paths := make([]string, 0, len(dirs))
+	for _, dir := range dirs {
+		paths = append(paths, dir.path)
+	}
 	loader := coding.NewDefaultResourceLoader(coding.DefaultResourceLoaderOptions{
-		CWD: cwd, AgentDir: f.AgentDir, AdditionalSkillPaths: f.SkillPaths(cwd),
+		CWD: cwd, AgentDir: f.AgentDir, AdditionalSkillPaths: paths,
 		NoSkills: true, NoExtensions: true, NoPromptTemplates: true, NoThemes: true, NoContextFiles: true,
 		SystemPrompt: new(""), AppendSystemPrompt: []string{},
 	})

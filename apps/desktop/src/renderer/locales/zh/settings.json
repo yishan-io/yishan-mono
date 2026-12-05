@@ -164,17 +164,16 @@
     },
     "skills": {
       "title": "技能",
-      "description": "安装、更新和移除用户安装的技能。官方技能通过“扩展”面板更新。",
+      "description": "每个 Yishan agent 会话都会加载的技能。全局技能（~/.agents/skills）可以在这里安装、更新和移除。",
       "loadError": "加载技能状态失败。",
       "installed": "已安装",
       "notInstalled": "未安装",
-      "sourceLabel": "从来源安装",
+      "sourceLabel": "位置",
       "instruction": "使用说明",
-      "sourceKinds": {
+      "kinds": {
         "global": "全局",
-        "project": "项目",
-        "package": "软件包",
-        "settings": "设置"
+        "user": "用户",
+        "builtin": "内置"
       },
       "actions": {
         "add": "添加技能",

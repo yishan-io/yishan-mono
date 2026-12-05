@@ -6,14 +6,11 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"yishan/apps/cli/internal/localtask"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/index"
-	"yishan/apps/cli/internal/workspace"
-	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 func TestBootstrap_RegistersPersistedProjectTaskContextWithoutAWorkspace(t *testing.T) {
@@ -179,28 +176,3 @@ func assertIncrementalTaskContextAttribution(
 
 // lifecycleSearch finds the phrase the lifecycle tests write.
 var lifecycleSearch = memory.SearchRequest{Query: "lifecycle registration phrase", Limit: 10}
-
-// closeWorkspaceAndWait closes a workspace and waits for its background cleanup.
-func closeWorkspaceAndWait(t *testing.T, app *App, database *sql.DB, workspaceID string) {
-	t.Helper()
-	if _, err := app.svc.Workspaces.Close(
-		context.Background(),
-		workspace.CloseCommand{WorkspaceID: workspaceID},
-	); err != nil {
-		t.Fatalf("close workspace %q: %v", workspaceID, err)
-	}
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		items, err := workspacestore.NewCleanups(database).List()
-		if err != nil {
-			t.Fatalf("list pending cleanups: %v", err)
-		}
-		if len(items) == 0 {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("workspace cleanup did not finish: %+v", items)
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-}

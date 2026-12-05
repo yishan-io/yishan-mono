@@ -42,10 +42,6 @@ func (r Runner) Run(ctx context.Context, agentKind, model, prompt, workDir strin
 }
 
 func (r Runner) runResolved(ctx context.Context, cmd agentcmd.Resolved, workDir string) (string, error) {
-	env, err := agentenv.Subprocess(cmd.Env, r.DaemonWSEndpoint)
-	if err != nil {
-		return "", err
-	}
 	if r.Timeout > 0 {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, r.Timeout)
@@ -55,13 +51,13 @@ func (r Runner) runResolved(ctx context.Context, cmd agentcmd.Resolved, workDir 
 	proc := exec.CommandContext(ctx, cmd.ResolvedBinary, cmd.Args...)
 	proc.Dir = workDir
 	if r.Scheduled {
-		proc.Env = agentenv.ScheduledJob(env, r.DaemonWSEndpoint)
+		proc.Env = agentenv.ScheduledJob(cmd.Env, r.DaemonWSEndpoint)
 	} else {
-		proc.Env = agentenv.OverrideDaemonWSEndpoint(append(env, cmd.ExtraEnv...), r.DaemonWSEndpoint)
+		proc.Env = agentenv.OverrideDaemonWSEndpoint(append(cmd.Env, cmd.ExtraEnv...), r.DaemonWSEndpoint)
 	}
 	var stdout, stderr bytes.Buffer
 	proc.Stdout, proc.Stderr = &stdout, &stderr
-	err = proc.Run()
+	err := proc.Run()
 	if r.Scheduled {
 		return scheduledResult(ctx, r.Timeout, stdout.String(), stderr.String(), err)
 	}

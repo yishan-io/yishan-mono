@@ -1,20 +1,20 @@
 package app
 
 import (
-	"context"
 	"reflect"
 	"strings"
 	"testing"
 
-	agentchat "yishan/apps/cli/internal/agent/pi/chat"
 	"yishan/apps/cli/internal/rpc"
 )
 
-func TestMethodTable_AgentNamespacesHaveConcreteResults(t *testing.T) {
+func TestMethodTable_SkillMethodsHaveConcreteResults(t *testing.T) {
 	count := 0
 	for _, method := range MethodTable() {
-		if !strings.HasPrefix(method.Name, "pi.") && !strings.HasPrefix(method.Name, "skill.") &&
-			!strings.HasPrefix(method.Name, "customize.") {
+		if strings.HasPrefix(method.Name, "pi.") || strings.HasPrefix(method.Name, "customize.") {
+			t.Errorf("%s is still registered", method.Name)
+		}
+		if !strings.HasPrefix(method.Name, "skill.") {
 			continue
 		}
 		count++
@@ -22,14 +22,8 @@ func TestMethodTable_AgentNamespacesHaveConcreteResults(t *testing.T) {
 			t.Errorf("%s has no concrete result: %v", method.Name, method.Result)
 		}
 	}
-	if count != 28 {
-		t.Fatalf("agent methods = %d, want 28", count)
-	}
-	router := rpc.NewRouter()
-	(*agentchat.Service)(nil).Register(router)
-	_, err := router.Call(context.Background(), nil, "skill.info", nil)
-	if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeMethodNotFound {
-		t.Fatalf("removed skill.info: %v", err)
+	if count != 6 {
+		t.Fatalf("skill methods = %d, want 6", count)
 	}
 }
 

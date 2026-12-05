@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"yishan/apps/cli/internal/agent/pi/home"
+	"yishan/apps/cli/internal/platform/config"
 )
 
 // ClaudeRoots returns the directories Claude Code writes .jsonl transcripts to.
@@ -36,13 +36,15 @@ func OpenCodeDataDir() (string, error) {
 	return filepath.Join(homeDir, ".local", "share", "opencode"), nil
 }
 
-// PiSessionRoots returns the yishan-managed pi session root and the standalone
-// pi CLI root (~/.pi/agent/sessions), in that order.
+// PiSessionRoots returns the session root of the pi that Yishan used to manage
+// (<Yishan home>/pi/agent/sessions, which stays on disk) and the standalone pi
+// CLI root (~/.pi/agent/sessions), in that order.
 func PiSessionRoots() (managed, standalone string, err error) {
-	managed, err = home.ManagedPiSessionsDir()
+	yishanHome, err := config.HomeDir()
 	if err != nil {
-		return "", "", fmt.Errorf("resolve managed pi session root: %w", err)
+		return "", "", fmt.Errorf("resolve yishan home: %w", err)
 	}
+	managed = filepath.Join(yishanHome, "pi", "agent", "sessions")
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		return "", "", fmt.Errorf("resolve user home dir: %w", err)

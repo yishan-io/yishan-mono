@@ -42,7 +42,6 @@ func registerMethods(
 	svc.LocalTasks.Register(router)
 	svc.Analytics.Register(router)
 	svc.Jobs.Register(router)
-	svc.Agents.Register(router)
-	svc.PiAuth.Register(router)
+	svc.Skills.Register(router)
 	svc.nativeAgentRPC().Register(router)
 }

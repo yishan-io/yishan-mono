@@ -12,9 +12,6 @@ import (
 	"time"
 
 	agentcmd "yishan/apps/cli/internal/agent/command"
-	agentenv "yishan/apps/cli/internal/agent/env"
-	"yishan/apps/cli/internal/agent/pi/home"
-	"yishan/apps/cli/internal/platform/shellenv"
 )
 
 func TestBuildAgentFailureDetail(t *testing.T) {
@@ -54,110 +51,6 @@ func TestBuildAgentFailureDetail_TruncatesLongOutput(t *testing.T) {
 	}
 }
 
-func TestBuildAgentSubprocessEnv_SetsPiAgentDirAndPreservesEntries(t *testing.T) {
-	homeDir := t.TempDir()
-	t.Setenv("HOME", homeDir)
-	t.Setenv("YISHAN_HOME", "")
-
-	wantAgentDir, err := home.ManagedPiAgentDir()
-	if err != nil {
-		t.Fatalf("ManagedPiAgentDir() error = %v", err)
-	}
-
-	// base represents the login-shell merged + PATH enriched env produced by
-	// agentcmd.Resolve. The AWS_* entry stands in for provider creds
-	// that MergeLoginShellEnv pulls from the user's shell profile; the env
-	// construction must not drop them. Two stale PI_CODING_AGENT_DIR entries
-	// model a shell profile exporting the var more than once.
-	base := []string{
-		"AWS_ACCESS_KEY_ID=test-key",
-		"PATH=/usr/bin",
-		home.PiAgentDirEnvKey + "=/stale/one",
-		home.PiAgentDirEnvKey + "=/stale/two",
-	}
-	got, err := agentenv.Subprocess(base, "")
-	if err != nil {
-		t.Fatalf("BuildAgentSubprocessEnv() error = %v", err)
-	}
-
-	piDirCount := 0
-	for _, entry := range got {
-		if strings.HasPrefix(entry, home.PiAgentDirEnvKey+"=") {
-			piDirCount++
-			if entry != home.PiAgentDirEnvKey+"="+wantAgentDir {
-				t.Fatalf("PI_CODING_AGENT_DIR entry = %q, want %q", entry, home.PiAgentDirEnvKey+"="+wantAgentDir)
-			}
-		}
-	}
-	if piDirCount != 1 {
-		t.Fatalf("expected exactly 1 PI_CODING_AGENT_DIR entry, got %d (%v)", piDirCount, got)
-	}
-
-	if v := shellenv.ValueOrDefault(got, home.PiAgentDirEnvKey, ""); v != wantAgentDir {
-		t.Fatalf("PI_CODING_AGENT_DIR = %q, want %q", v, wantAgentDir)
-	}
-	if v := shellenv.ValueOrDefault(got, "AWS_ACCESS_KEY_ID", ""); v != "test-key" {
-		t.Fatalf("AWS_ACCESS_KEY_ID = %q, want preserved cred %q", v, "test-key")
-	}
-	if v := shellenv.ValueOrDefault(got, "PATH", ""); v != "/usr/bin" {
-		t.Fatalf("PATH = %q, want %q", v, "/usr/bin")
-	}
-}
-
-func TestRunnerSetsPiAgentDirOnSubprocess(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("shell script test is unix-only")
-	}
-
-	homeDir := t.TempDir()
-	t.Setenv("HOME", homeDir)
-	t.Setenv("YISHAN_HOME", "")
-
-	markerPath := filepath.Join(homeDir, "pi-agent-dir.txt")
-	installFakePiBinary(t, markerPath)
-	t.Setenv("SHELL", "/bin/sh")
-
-	out, err := (Runner{}).Run(context.Background(), "pi", "", "summarize", "")
-	if err != nil {
-		t.Fatalf("Run error = %v (output %q)", err, out)
-	}
-
-	wantAgentDir, err := home.ManagedPiAgentDir()
-	if err != nil {
-		t.Fatalf("ManagedPiAgentDir() error = %v", err)
-	}
-	if got := waitForFileContent(t, markerPath); got != wantAgentDir {
-		t.Fatalf("PI_CODING_AGENT_DIR = %q, want %q", got, wantAgentDir)
-	}
-}
-
-func TestScheduledRunnerSetsPiAgentDirOnSubprocess(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("shell script test is unix-only")
-	}
-
-	homeDir := t.TempDir()
-	t.Setenv("HOME", homeDir)
-	t.Setenv("YISHAN_HOME", "")
-
-	markerPath := filepath.Join(homeDir, "pi-agent-dir.txt")
-	installFakePiBinary(t, markerPath)
-	t.Setenv("SHELL", "/bin/sh")
-
-	out, err := (Runner{Scheduled: true, Timeout: 5 * time.Minute}).Run(context.Background(), "pi", "", "job", "")
-	if err != nil {
-		t.Fatalf("Run error = %v (output %q)", err, out)
-	}
-
-	wantAgentDir, err := home.ManagedPiAgentDir()
-	if err != nil {
-		t.Fatalf("ManagedPiAgentDir() error = %v", err)
-	}
-	if got := waitForFileContent(t, markerPath); got != wantAgentDir {
-		t.Fatalf("PI_CODING_AGENT_DIR = %q, want %q", got, wantAgentDir)
-	}
-}
-
 func TestRunnerFailedCommandIncludesStderr(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("shell script test is unix-only")
@@ -182,72 +75,6 @@ func TestRunnerFailedCommandIncludesStderr(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "exit status 1") {
 		t.Fatalf("expected exit status in error, got %q", err)
-	}
-}
-
-func installFakePiBinary(t *testing.T, markerPath string) {
-	t.Helper()
-	binDir := t.TempDir()
-	scriptPath := filepath.Join(binDir, "pi")
-	script := fmt.Sprintf(
-		"#!/bin/sh\nprintf '%%s' \"$%s\" > %q.tmp && mv %q.tmp %q\n",
-		home.PiAgentDirEnvKey, markerPath, markerPath, markerPath,
-	)
-	if err := os.WriteFile(scriptPath, []byte(script), 0o755); err != nil {
-		t.Fatalf("write fake pi binary: %v", err)
-	}
-	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
-}
-
-func waitForFileContent(t *testing.T, path string) string {
-	t.Helper()
-	// The fake binary writes the marker through a temp file and a rename, so
-	// the file only becomes visible once it is complete; existence is enough
-	// and an empty file is a real empty value.
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
-		content, err := os.ReadFile(path)
-		if err == nil {
-			return string(content)
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	t.Fatalf("timed out waiting for %s", path)
-	return ""
-}
-
-func TestBuildAgentSubprocessEnv_OverridesAndClearsDaemonEndpoint(t *testing.T) {
-	homeDir := t.TempDir()
-	t.Setenv("HOME", homeDir)
-	t.Setenv("YISHAN_HOME", "")
-	base := []string{"YISHAN_DAEMON_WS_URL=stale", "YISHAN_DAEMON_WS_URL=request"}
-
-	env, err := agentenv.Subprocess(base, "ws://127.0.0.1:4312/ws")
-	if err != nil {
-		t.Fatalf("BuildAgentSubprocessEnv: %v", err)
-	}
-	assertSingleDaemonEndpoint(t, env, "ws://127.0.0.1:4312/ws")
-
-	env, err = agentenv.Subprocess(base, "")
-	if err != nil {
-		t.Fatalf("BuildAgentSubprocessEnv: %v", err)
-	}
-	assertSingleDaemonEndpoint(t, env, "")
-}
-
-func assertSingleDaemonEndpoint(t *testing.T, env []string, want string) {
-	t.Helper()
-	count := 0
-	for _, entry := range env {
-		if strings.HasPrefix(entry, "YISHAN_DAEMON_WS_URL=") {
-			count++
-			if entry != "YISHAN_DAEMON_WS_URL="+want {
-				t.Fatalf("daemon endpoint entry = %q, want %q", entry, want)
-			}
-		}
-	}
-	if count != 1 {
-		t.Fatalf("daemon endpoint entries = %d, want 1: %v", count, env)
 	}
 }
 
@@ -406,4 +233,21 @@ func installCancelableSchedulerPi(t *testing.T) string {
 	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("SHELL", "/bin/sh")
 	return markerPath
+}
+
+func waitForFileContent(t *testing.T, path string) string {
+	t.Helper()
+	// The fake binary writes the marker through a temp file and a rename, so
+	// the file only becomes visible once it is complete; existence is enough
+	// and an empty file is a real empty value.
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		content, err := os.ReadFile(path)
+		if err == nil {
+			return string(content)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatalf("timed out waiting for %s", path)
+	return ""
 }

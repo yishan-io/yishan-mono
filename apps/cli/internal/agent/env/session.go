@@ -2,11 +2,9 @@
 package env
 
 import (
-	"fmt"
 	"path/filepath"
 	"runtime"
 
-	"yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/shellenv"
 )
@@ -34,24 +32,10 @@ type SessionContext struct {
 	PaneID      string
 }
 
-// TerminalSession keeps session identity even if the managed Pi path is unavailable.
+// TerminalSession is a terminal's environment: its session identity and the
+// daemon endpoint.
 func TerminalSession(baseEnv []string, session SessionContext, endpoint string) []string {
-	env, err := SessionMetadata(baseEnv, session)
-	if err != nil {
-		env = resolveSessionIdentityEnv(baseEnv, session)
-	}
-	return OverrideDaemonWSEndpoint(env, endpoint)
-}
-
-// SessionMetadata injects identity and managed Pi-agent metadata for
-// a daemon-owned session environment.
-func SessionMetadata(baseEnv []string, req SessionContext) ([]string, error) {
-	env := resolveSessionIdentityEnv(baseEnv, req)
-	piAgentDir, err := home.ManagedPiAgentDir()
-	if err != nil {
-		return nil, fmt.Errorf("resolve managed pi agent dir: %w", err)
-	}
-	return shellenv.Upsert(env, home.PiAgentDirEnvKey, piAgentDir), nil
+	return OverrideDaemonWSEndpoint(resolveSessionIdentityEnv(baseEnv, session), endpoint)
 }
 
 func resolveSessionIdentityEnv(baseEnv []string, req SessionContext) []string {

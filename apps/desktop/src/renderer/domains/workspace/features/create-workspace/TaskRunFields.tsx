@@ -35,7 +35,6 @@ export function TaskRunFields({ prompt, onPromptChange, model, onModelChange, di
           maxRows={4}
         />
         <ModelSelect
-          agent="ys"
           fullWidth
           value={model}
           emptyLabel={t("workspace.create.taskModel")}

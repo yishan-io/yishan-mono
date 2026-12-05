@@ -164,17 +164,16 @@
     },
     "skills": {
       "title": "Skills",
-      "description": "Install, update, and remove user-installed skills. Official skills are updated via the Extensions panel.",
+      "description": "The skills every Yishan agent session loads. Global skills (~/.agents/skills) can be installed, updated and removed here.",
       "loadError": "Failed to load skill statuses.",
       "installed": "Installed",
       "notInstalled": "Not installed",
-      "sourceLabel": "Install from source",
+      "sourceLabel": "Location",
       "instruction": "Instruction",
-      "sourceKinds": {
+      "kinds": {
         "global": "Global",
-        "project": "Project",
-        "package": "Package",
-        "settings": "Settings"
+        "user": "User",
+        "builtin": "Built-in"
       },
       "actions": {
         "add": "Add skill",

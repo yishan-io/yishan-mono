@@ -18,7 +18,8 @@ export function AgentFields({ form: { draft, update, timeoutMinutes }, disabled 
   const agents: readonly string[] = isScheduledJobAgent(draft.agentKind)
     ? SCHEDULED_JOB_AGENTS
     : [...SCHEDULED_JOB_AGENTS, draft.agentKind];
-  const modelAgent = isScheduledJobAgent(draft.agentKind) ? draft.agentKind : null;
+  // Only the Yishan agent's models are listed.
+  const choosesModel = isScheduledJobAgent(draft.agentKind);
 
   return (
     <Stack spacing={1.25}>
@@ -42,9 +43,8 @@ export function AgentFields({ form: { draft, update, timeoutMinutes }, disabled 
           </TextField>
         </Box>
       ) : null}
-      {modelAgent ? (
+      {choosesModel ? (
         <ModelSelect
-          agent={modelAgent}
           fullWidth
           value={draft.model}
           emptyLabel={t("scheduledJob.form.defaultModel")}

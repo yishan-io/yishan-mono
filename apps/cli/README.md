@@ -137,7 +137,8 @@ $YISHAN_HOME/                # default ~/.yishan
     task-templates.json, browser-history.jsonl
   contexts/                  # back this up: each project's .my-context
   worktrees/ repos/          # managed git worktrees and shared bare clones
-  agent/ pi/                 # the Yishan agent home, the managed pi home
+  agent/                     # the Yishan agent home
+  pi/                        # sessions and auth.json of the pi Yishan used to run, left as is
   cloud/credential.yaml      # optional cloud account: API URL and tokens only
   daemon.id                  # this machine's stable daemon id
   daemon.settings.json       # desktop daemon settings

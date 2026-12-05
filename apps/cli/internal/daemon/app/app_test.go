@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
@@ -28,12 +27,7 @@ func TestBootstrap_PropagatesWSEndpoint(t *testing.T) {
 	}
 	defer application.Close()
 
-	if application.svc.Agents == nil || application.svc.Agents.DaemonWSEndpoint() != endpoint {
-		t.Fatal("expected endpoint propagated to Pi service")
-	}
-	t.Run("terminal child", func(t *testing.T) {
-		assertTerminalChildEndpoint(t, application.infra.Terminals, endpoint)
-	})
+	assertTerminalChildEndpoint(t, application.infra.Terminals, endpoint)
 }
 
 func assertTerminalChildEndpoint(t *testing.T, manager *terminal.Manager, endpoint string) {
@@ -150,7 +144,7 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 	if app.svc.Memory == nil {
 		t.Fatal("expected memory service after Bootstrap")
 	}
-	if app.infra.AgentProcs == nil || app.svc.Models == nil || app.infra.Events == nil {
+	if app.svc.Models == nil || app.svc.Skills == nil || app.infra.Events == nil {
 		t.Fatal("expected full service graph after Bootstrap")
 	}
 	if app.state.PRTracker == nil || app.infra.Watcher == nil {
@@ -168,9 +162,9 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 }
 
 // TestAppClose_ShutdownOrder characterizes the daemon shutdown order: the
-// event hub subscription, PR tracker, token usage, memory, agent manager, and
-// model list stop before the background tasks are canceled, and the local
-// database closes last. Close is safe to call twice.
+// event hub subscription, PR tracker, token usage, memory and model list stop
+// before the background tasks are canceled, and the local database closes
+// last. Close is safe to call twice.
 func TestAppClose_ShutdownOrder(t *testing.T) {
 	root := evalSymlinks(t, t.TempDir())
 	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {
@@ -217,45 +211,6 @@ func TestAppClose_ShutdownOrder(t *testing.T) {
 	}
 }
 
-func TestBootstrap_WiresWorkspaceAgentCleanupLifecycle(t *testing.T) {
-	t.Setenv("HOME", t.TempDir()) // the close scans the agent sessions under HOME
-	t.Setenv("YISHAN_HOME", "")
-	database := openTestDB(t)
-	app, err := Bootstrap(Config{
-		NodeID: "node-1", Database: database, CacheDir: t.TempDir(), DataDir: t.TempDir(),
-	})
-	if err != nil {
-		t.Fatalf("Bootstrap: %v", err)
-	}
-	defer app.Close()
-
-	if app.svc.Agents == nil || app.svc.Workspaces == nil {
-		t.Fatal("Bootstrap did not compose agent and workspace services")
-	}
-	installBootstrapTestPi(t)
-	workspacePath := t.TempDir()
-	app.state.Registry.Open(workspace.Workspace{ID: "workspace-1", Path: workspacePath})
-	unrelatedPath := t.TempDir()
-	app.state.Registry.Open(workspace.Workspace{ID: "workspace-2", Path: unrelatedPath})
-	if _, err := app.svc.Agents.Start(context.Background(), &rpc.Connection{}, rpc.PiStartParams{
-		SessionID: "agent-1", TabID: "tab-1", WorkspaceID: "workspace-1", CWD: workspacePath,
-	}); err != nil {
-		t.Fatalf("start matching agent through composed service: %v", err)
-	}
-	if _, err := app.svc.Agents.Start(context.Background(), &rpc.Connection{}, rpc.PiStartParams{
-		SessionID: "agent-2", TabID: "tab-2", WorkspaceID: "workspace-2", CWD: unrelatedPath,
-	}); err != nil {
-		t.Fatalf("start unrelated agent through composed service: %v", err)
-	}
-	closeWorkspaceAndWait(t, app, database, "workspace-1")
-	if _, exists := app.infra.AgentProcs.Session("agent-1"); exists {
-		t.Fatal("workspace close did not stop the matching agent")
-	}
-	if _, exists := app.infra.AgentProcs.Session("agent-2"); !exists {
-		t.Fatal("workspace close stopped the unrelated agent")
-	}
-}
-
 // TestBootstrap_WiresCreateFollowUpToTheYishanAgent checks that task runs go
 // to the Yishan agent service, and that with the agent off (a nil service) a
 // task run fails instead of panicking.
@@ -277,14 +232,4 @@ func TestBootstrap_WiresCreateFollowUpToTheYishanAgent(t *testing.T) {
 	if result := app.svc.NativeAgent.AfterCreate(plan, workspace.Workspace{ID: "w1"}); result.Status != "failed" {
 		t.Fatalf("task run with the agent off = %+v, want failed", result)
 	}
-}
-
-func installBootstrapTestPi(t *testing.T) {
-	t.Helper()
-	binDir := t.TempDir()
-	piPath := filepath.Join(binDir, "pi")
-	if err := os.WriteFile(piPath, []byte("#!/bin/sh\nwhile :; do sleep 1; done\n"), 0o755); err != nil {
-		t.Fatalf("write test pi: %v", err)
-	}
-	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 }
