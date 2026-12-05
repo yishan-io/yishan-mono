@@ -110,6 +110,12 @@ func (a *Agent) ListSessions(cwd string) ([]history.SessionSummary, error) {
 // own in the agent home.
 func (a *Agent) Roles() role.Catalog { return role.Catalog{UserDir: role.UserDir(a.opts.AgentDir)} }
 
+// ScheduledTranscript returns the transcript of the scheduled run sessionID in
+// cwd, or "" when there is none.
+func (a *Agent) ScheduledTranscript(cwd, sessionID string) (string, error) {
+	return a.history.FindScheduled(cwd, sessionID)
+}
+
 // SessionDirFor returns the directory holding cwd's session transcripts.
 func (a *Agent) SessionDirFor(cwd string) string { return a.history.DirFor(cwd) }
 

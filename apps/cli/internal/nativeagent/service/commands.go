@@ -114,6 +114,11 @@ func (s *Service) Stop(_ context.Context, req AgentSessionRef) (AgentSessionStop
 	if open.child != nil {
 		return s.stopChild(req.SessionID, open)
 	}
+	if open.scheduled == scheduledRun {
+		// The viewer lets go; the run goes on and stops its session itself.
+		open.events.bind(nil, open.events.last())
+		return AgentSessionStopResult{}, nil
+	}
 	s.runner.StopParent(req.SessionID, delegation.CauseParentClosed)
 	s.stopIdleChildren(req.SessionID)
 	result := open.session.Stop()
@@ -130,6 +135,9 @@ func (s *Service) Prompt(ctx context.Context, req AgentSessionPromptParams) (Age
 	}
 	if open.child != nil && !s.runner.Running(open.child.runID) {
 		return AgentSessionPromptResult{}, invalidParams("the subagent's run is over")
+	}
+	if open.scheduled != notScheduled {
+		return AgentSessionPromptResult{}, invalidParams("a scheduled job's session is read-only")
 	}
 	delivery, ok := toDelivery(req.Delivery)
 	if !ok {

@@ -64,7 +64,20 @@ type openSession struct {
 	unsubscribe func()
 	// child is set for a subagent's session.
 	child *childInfo
+	// scheduled is set for a scheduled job's session, which takes no prompt.
+	scheduled scheduledUse
 }
+
+// scheduledUse is who holds a scheduled job's session open.
+type scheduledUse int
+
+const (
+	notScheduled scheduledUse = iota
+	// scheduledRun: RunScheduled drives it and stops it when the run ends.
+	scheduledRun
+	// scheduledView: it was opened from its transcript to be read.
+	scheduledView
+)
 
 // snapshot is the session's state with the last event seq and any question
 // still waiting for an answer.

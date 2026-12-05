@@ -96,7 +96,9 @@ func (s *Service) openScheduled(ctx context.Context, run ScheduledRun) (*openSes
 		watcher.scheduled = true
 		events.observe(watcher.observe)
 	}
-	open := &openSession{session: opened, workspaceID: run.WorkspaceID, cwd: run.CWD, events: events}
+	open := &openSession{
+		session: opened, workspaceID: run.WorkspaceID, cwd: run.CWD, events: events, scheduled: scheduledRun,
+	}
 	open.unsubscribe = opened.Subscribe(func(event conversation.Event) { events.append(toWireEvent(event)) })
 	if !s.trackUnlessClosing(run.SessionID, open) {
 		opened.Stop()
