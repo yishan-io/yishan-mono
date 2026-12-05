@@ -14,6 +14,7 @@ import (
 	memorytool "yishan/apps/cli/internal/nativeagent/ext/memory"
 	"yishan/apps/cli/internal/nativeagent/ext/schedulejob"
 	"yishan/apps/cli/internal/nativeagent/ext/task"
+	"yishan/apps/cli/internal/nativeagent/ext/webfetch"
 	workspacetool "yishan/apps/cli/internal/nativeagent/ext/workspace"
 	"yishan/apps/cli/internal/nativeagent/history"
 	"yishan/apps/cli/internal/nativeagent/provider"
@@ -259,7 +260,7 @@ func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
 	if a.opts.Tools.CodeGraph != nil && a.opts.Tools.CodeGraph.Available() {
 		extensions = append(extensions, codegraph.Extension(a.opts.Tools.CodeGraph, sc.CWD))
 	}
-	extensions = append(extensions, lsp.Extension(a.opts.AgentDir, sc.CWD))
+	extensions = append(extensions, lsp.Extension(a.opts.AgentDir, sc.CWD), webfetch.Extension())
 	if a.opts.ScopedExtensions != nil {
 		extensions = append(extensions, a.opts.ScopedExtensions(sc)...)
 	}
