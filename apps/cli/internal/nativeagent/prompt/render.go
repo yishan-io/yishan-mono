@@ -39,6 +39,14 @@ type Input struct {
 	// Sections are tagged blocks other extensions contribute, such as the
 	// session's memory, in the order they were added.
 	Sections []Section
+	// Role makes the prompt a subagent's; nil renders a main session's.
+	Role *Role
+}
+
+// Role is the subagent role a delegated session runs.
+type Role struct {
+	Name   string
+	Prompt string
 }
 
 // Section is one tagged block of the prompt; an empty one is left out.
@@ -61,9 +69,12 @@ func BasePrompt() string { return identity }
 // Render returns the system prompt. Stable sections come first so a change
 // in tools or skills invalidates as little of the cached prefix as possible.
 func Render(in Input) string {
-	sections := make([]section, 0, len(blocks)+len(in.Sections)+5)
+	sections := make([]section, 0, len(blocks)+len(in.Sections)+6)
 	for _, b := range blocks {
 		sections = append(sections, section{b.name, renderIf(in.satisfies(b.when), b.lines, in)})
+	}
+	if in.Role != nil {
+		sections = append(sections, section{"role", strings.TrimSpace(in.Role.Prompt)})
 	}
 	sections = append(sections, []section{
 		{"tools", renderTools(in.Tools)},
@@ -117,6 +128,8 @@ func (in Input) satisfies(l line) bool {
 	case l.tool != "" && !in.hasTool(l.tool):
 		return false
 	case l.tasks && !in.hasTaskTools():
+		return false
+	case l.audience == audienceMain && in.Role != nil, l.audience == audienceSubagent && in.Role == nil:
 		return false
 	}
 	return true

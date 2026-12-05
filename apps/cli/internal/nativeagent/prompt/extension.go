@@ -10,25 +10,26 @@ import (
 // Extension renders the whole system prompt before every agent run from the
 // SDK's resolved inputs (active tools with their snippets and rules, project
 // context files, skills, the sections other extensions added, cwd), replacing
-// the SDK's own prompt. It must be bound after every extension that adds a
-// section, since handlers run in binding order.
-func Extension() extension.InlineExtension {
+// the SDK's own prompt. role is the subagent role of a delegated session; nil
+// renders a main session's prompt. It must be bound after every extension that
+// adds a section, since handlers run in binding order.
+func Extension(role *Role) extension.InlineExtension {
 	return extension.NamedInlineExtension{
 		Name:   "ys-system-prompt",
 		Hidden: true,
 		Factory: func(api extension.API) error {
-			api.OnBeforeAgentStart(beforeAgentStart)
+			api.OnBeforeAgentStart(func(
+				_ context.Context,
+				event extension.BeforeAgentStartEvent,
+			) (extension.BeforeAgentStartEventResult, error) {
+				in := FromOptions(event.SystemPromptOptions)
+				in.Role = role
+				rendered := Render(in)
+				return extension.BeforeAgentStartEventResult{SystemPrompt: &rendered}, nil
+			})
 			return nil
 		},
 	}
-}
-
-func beforeAgentStart(
-	_ context.Context,
-	event extension.BeforeAgentStartEvent,
-) (extension.BeforeAgentStartEventResult, error) {
-	rendered := Render(FromOptions(event.SystemPromptOptions))
-	return extension.BeforeAgentStartEventResult{SystemPrompt: &rendered}, nil
 }
 
 // FromOptions maps the SDK's system prompt inputs to Input. Hidden tools are
