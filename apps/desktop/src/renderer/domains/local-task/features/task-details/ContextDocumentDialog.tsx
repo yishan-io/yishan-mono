@@ -29,10 +29,13 @@ export function ContextDocumentDialog({ taskId, fileName, onClose }: Props) {
       fullWidth
       sx={{ "& .MuiDialog-paper": { maxWidth: DIALOG_SIZE, height: "85vh" } }}
     >
-      <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
+      <DialogTitle
+        variant="subtitle1"
+        sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, py: 1, pl: 2, pr: 1 }}
+      >
         {fileName}
-        <IconButton onClick={onClose} aria-label={t("common.actions.close")}>
-          <PiXBold size={16} />
+        <IconButton size="small" onClick={onClose} aria-label={t("common.actions.close")}>
+          <PiXBold size={14} />
         </IconButton>
       </DialogTitle>
       <DialogContent dividers sx={{ display: "flex", flexDirection: "column", minHeight: 0, p: 0 }}>
