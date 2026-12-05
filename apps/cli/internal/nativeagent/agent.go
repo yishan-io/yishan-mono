@@ -7,6 +7,9 @@ import (
 	"time"
 
 	"github.com/MichaelKinsy/PiG/ai"
+	// Links the providers PiG keeps outside ai, such as Amazon Bedrock, so
+	// every model the agent lists can run.
+	_ "github.com/MichaelKinsy/PiG/ai/all"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/nativeagent/ext/codegraph"
