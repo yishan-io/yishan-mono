@@ -13,6 +13,7 @@ import type {
   AgentSessionStats,
   AgentSubagentCancelState,
 } from "../chat/types";
+import type { YsSubagentRuns } from "../chat/ysSubagentRuns";
 import type { AgentChatStoreState } from "./agentChatStore";
 import type { HistoryRequest } from "./agentChatStoreHistory";
 import { stopSubagentSnapshotDetail } from "./agentChatStoreSubagentSnapshots";
@@ -40,6 +41,8 @@ export type AgentChatSessionData = {
   /** What tool execution events reported, by call id. */
   toolExecutions: Record<string, ToolExecutionState>;
   subagentRuns: SubagentRuns;
+  /** The Yishan agent's runs, as the daemon reports them; merged into `subagentRuns`. */
+  ysSubagentRuns: YsSubagentRuns;
   messages: AgentMessage[];
   streamingMessage: AgentMessage | null;
   availableModels: AgentModel[];
@@ -78,6 +81,7 @@ export function createAgentChatSession(sessionId: string): AgentChatSessionData 
     rows: [],
     toolExecutions: {},
     subagentRuns: {},
+    ysSubagentRuns: {},
     messages: [],
     streamingMessage: null,
     availableModels: [],

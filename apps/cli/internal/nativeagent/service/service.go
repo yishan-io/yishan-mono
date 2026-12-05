@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/nativeagent"
+	"yishan/apps/cli/internal/nativeagent/delegation"
 	"yishan/apps/cli/internal/nativeagent/session"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -39,6 +40,8 @@ type Service struct {
 	closing  map[string]int // workspace id -> cleanups in progress
 
 	logins *loginRegistry
+	// runner runs the sessions' subagents.
+	runner *delegation.Runner
 
 	// off is why the agent is unavailable, in a service from Unavailable.
 	off error
@@ -57,8 +60,10 @@ type openSession struct {
 	cwd         string
 	// events numbers the session's events and delivers them to its connection.
 	events      *eventLog
-	ui          *uiPort
+	ui          *uiPort // nil for a subagent: it asks through its parent
 	unsubscribe func()
+	// child is set for a subagent's session.
+	child *childInfo
 }
 
 // snapshot is the session's state with the last event seq and any question
@@ -66,7 +71,12 @@ type openSession struct {
 func (o *openSession) snapshot(id string, lastSeq uint64) SessionSnapshot {
 	snapshot := toSnapshot(id, o.session.State())
 	snapshot.Seq = lastSeq
-	snapshot.PendingUIRequest = o.ui.oldestPending()
+	if o.ui != nil {
+		snapshot.PendingUIRequest = o.ui.oldestPending()
+	}
+	if o.child != nil {
+		snapshot.ParentSessionID, snapshot.RunID, snapshot.Role = o.child.parentID, o.child.runID, o.child.role
+	}
 	return snapshot
 }
 
@@ -80,18 +90,21 @@ func (o *openSession) close(reason string) {
 
 // NewService creates the service.
 func NewService(deps Deps) *Service {
-	return &Service{
+	s := &Service{
 		deps:     deps,
 		sessions: map[string]*openSession{},
 		closing:  map[string]int{},
 		logins:   newLoginRegistry(),
 	}
+	s.runner = s.newRunner()
+	return s
 }
 
-// Shutdown stops every open session, ending its event stream, then closes
-// the host.
+// Shutdown stops every subagent run and every open session, ending its event
+// stream, then closes the host.
 func (s *Service) Shutdown() {
 	s.logins.cancelAll()
+	s.runner.Shutdown()
 	s.mu.Lock()
 	open := s.sessions
 	s.sessions = map[string]*openSession{}

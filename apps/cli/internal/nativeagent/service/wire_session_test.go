@@ -126,7 +126,10 @@ func sampleStateEvents() []SessionEvent {
 		TurnEndEvent{TurnIndex: 0},
 		AgentEndEvent{},
 		AgentSettledEvent{},
-		SubagentStartedEvent{RunID: "run-1", ChildSessionID: "child-1", Role: "explore", Background: true},
+		SubagentStartedEvent{
+			RunID: "run-1", ChildSessionID: "child-1", Role: "explore", Background: true, Status: "running",
+			Prompt: "find the config", ToolCallID: "call-2",
+		},
 		SubagentFinishedEvent{
 			RunID:          "run-1",
 			ChildSessionID: "child-1",

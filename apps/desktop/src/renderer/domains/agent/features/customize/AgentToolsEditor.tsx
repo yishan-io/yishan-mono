@@ -4,29 +4,26 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { customizeQueries } from "../../queries/customizeQueries";
 
-const PI_BUILTIN_TOOLS = ["read", "bash", "edit", "write", "grep", "find", "ls"];
-
 type AgentToolsEditorProps = {
   tools: string[];
   onChange: (tools: string[]) => void;
 };
 
 /**
- * Chip editor for the agent's `tools` frontmatter list, split out of the
- * markdown body. Free-form: suggestions come from the known tool set, but any
- * name is accepted because extensions register tools beyond it.
+ * Chip editor for the role's `tools` allowlist. Suggestions are the tools the
+ * Yishan agent has; other names are kept, and the role list warns of them.
+ * No tools gives the subagent its parent's.
  */
 export function AgentToolsEditor({ tools, onChange }: AgentToolsEditorProps) {
   const { t } = useTranslation();
-  const { data: extensionTools = [] } = useQuery(customizeQueries.tools(useQueryScope()));
-  const options = Array.from(new Set([...extensionTools, ...PI_BUILTIN_TOOLS]));
+  const { data: known = [] } = useQuery(customizeQueries.roleTools(useQueryScope()));
   const label = t("settings.customize.agents.dialogs.toolsLabel");
   return (
     <Autocomplete
       multiple
       freeSolo
       size="small"
-      options={options}
+      options={known.map((tool) => tool.name)}
       value={tools}
       onChange={(_event, value) => {
         const next = value

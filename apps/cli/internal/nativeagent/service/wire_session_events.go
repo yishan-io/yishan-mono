@@ -110,11 +110,17 @@ type (
 		ErrorMessage string `json:"errorMessage,omitempty"`
 	}
 
+	// SubagentStartedEvent is a run waiting for its turn (Status "queued")
+	// or starting work ("running"); a queued run gets a second one when it
+	// starts. ToolCallID is empty for a run the user started.
 	SubagentStartedEvent struct {
 		RunID          string `json:"runId"`
 		ChildSessionID string `json:"childSessionId"`
 		Role           string `json:"role"`
 		Background     bool   `json:"background"`
+		Status         string `json:"status"`
+		Prompt         string `json:"prompt"`
+		ToolCallID     string `json:"toolCallId,omitempty"`
 	}
 	// SubagentFinishedEvent's Status is "completed", "failed" or "cancelled";
 	// Cause explains a cancellation.

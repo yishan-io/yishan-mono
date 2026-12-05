@@ -6,15 +6,26 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type AgentFieldValues, AgentFields } from "./AgentFields";
+import { type AgentFieldValues, AgentFields, FRONTMATTER_FIELDS, FRONTMATTER_KEYS } from "./AgentFields";
+import { type AgentFrontmatterChanges, applyFrontmatterMetadata, replaceAgentBody } from "./agentDefinitionFrontmatter";
 
 type CreateAgentDialogProps = {
   onClose: () => void;
   onCreated: () => void;
 };
 
-const NEW_AGENT: AgentFieldValues = { description: "", model: "", thinking: "medium", tools: [], body: "" };
+const NEW_AGENT: AgentFieldValues = {
+  description: "",
+  model: "",
+  thinking: "",
+  access: "",
+  maxTurns: "",
+  timeoutSeconds: "",
+  tools: [],
+  body: "",
+};
 
+/** Creates a user role from its fields. */
 export function CreateAgentDialog({ onClose, onCreated }: CreateAgentDialogProps) {
   const { t } = useTranslation();
   const [name, setName] = useState("");
@@ -24,13 +35,10 @@ export function CreateAgentDialog({ onClose, onCreated }: CreateAgentDialogProps
     mutationFn: async () => {
       if (!name.trim()) throw new Error(t("settings.customize.agents.errors.nameRequired"));
       if (!values.body.trim()) throw new Error(t("settings.customize.agents.errors.contentRequired"));
-      await daemonClient.call("customize.agents.create", {
+      await daemonClient.call("agentSession.saveRole", {
         name: name.trim(),
-        description: values.description.trim(),
-        content: values.body,
-        model: values.model.trim(),
-        thinking: values.thinking,
-        tools: values.tools,
+        content: newRoleContent(name.trim(), values),
+        create: true,
       });
     },
     onSuccess: () => {
@@ -64,4 +72,11 @@ export function CreateAgentDialog({ onClose, onCreated }: CreateAgentDialogProps
       <AgentFields values={values} onChange={(change) => setValues((current) => ({ ...current, ...change }))} />
     </FormDialog>
   );
+}
+
+/** A role file with the fields in its frontmatter and the prompt below. */
+function newRoleContent(name: string, values: AgentFieldValues): string {
+  const changes: AgentFrontmatterChanges = { tools: values.tools };
+  for (const field of FRONTMATTER_FIELDS) changes[FRONTMATTER_KEYS[field]] = values[field];
+  return replaceAgentBody(applyFrontmatterMetadata(`---\nname: ${name}\n---`, changes), values.body.trim());
 }

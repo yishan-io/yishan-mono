@@ -2,9 +2,13 @@ package session
 
 import (
 	"errors"
+	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/MichaelKinsy/PiG/coding/extension"
 )
 
 func TestOpenValidatesOptions(t *testing.T) {
@@ -19,6 +23,11 @@ func TestOpenValidatesOptions(t *testing.T) {
 		{"id with separator", OpenOptions{SessionID: "a/b", CWD: cwd}, "SessionID"},
 		{"missing cwd", OpenOptions{SessionID: "a"}, "CWD"},
 		{"half model", OpenOptions{SessionID: "a", CWD: cwd, Model: ModelRef{Provider: "faux"}}, "Model"},
+		{"child without parent", childOptions("a", cwd, &Child{ParentCWD: cwd, Role: "r"}), "Child.ParentID"},
+		{"child parent with separator", childOptions("a", cwd, &Child{ParentID: "p/q", ParentCWD: cwd, Role: "r"}),
+			"Child.ParentID"},
+		{"child without parent cwd", childOptions("a", cwd, &Child{ParentID: "p", Role: "r"}), "Child.ParentCWD"},
+		{"child without role", childOptions("a", cwd, &Child{ParentID: "p", ParentCWD: cwd}), "Child.Role"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -64,5 +73,39 @@ func TestOpenResumesExistingTranscript(t *testing.T) {
 	promptAndWait(t, resumed, "again")
 	if got := userTexts(resumed); len(got) != 2 {
 		t.Fatalf("user messages after resume = %q, want both prompts", got)
+	}
+}
+
+func TestOpenToolsAllowlistRegistersOnlyTheListedTools(t *testing.T) {
+	f := newFixture(t, fixtureOptions{extensions: []extension.InlineExtension{namedTools("ext_a", "ext_b")}})
+	cwd := f.workspace(t, "tools")
+	cases := []struct {
+		name   string
+		tools  []string
+		active []string
+	}{
+		{"default selection", nil, []string{"read", "bash", "edit", "write", "ext_a", "ext_b"}},
+		// grep and ls are built-ins that are off by default: listing turns them on.
+		{"allowlist", []string{"read", "grep", "ls", "ext_a"}, []string{"read", "grep", "ls", "ext_a"}},
+		{"empty allowlist", []string{}, []string{}},
+	}
+	for i, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			session, err := f.Open(t.Context(), OpenOptions{SessionID: fmt.Sprint("t", i), CWD: cwd, Tools: tc.tools})
+			mustNoErr(t, err)
+			if got := session.inner.ActiveToolNames(); !slices.Equal(got, tc.active) {
+				t.Fatalf("active tools = %v, want %v", got, tc.active)
+			}
+			if tc.tools == nil {
+				return
+			}
+			var registered []string
+			for _, info := range session.inner.GetAllTools() {
+				registered = append(registered, info.Name)
+			}
+			if !slices.Equal(registered, tc.active) {
+				t.Fatalf("registered tools = %v, want only %v", registered, tc.active)
+			}
+		})
 	}
 }

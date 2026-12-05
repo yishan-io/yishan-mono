@@ -49,10 +49,20 @@
       "unsupported": "当前环境不支持录音。",
       "noAudio": "没有录到声音，请检查麦克风和权限设置。"
     },
+    "subagentCommands": {
+      "agent": "在后台运行一个子代理：/agent <角色> <任务>",
+      "agents": "列出子代理角色",
+      "usage": "用法：/agent <角色> <任务>",
+      "rolesTitle": "子代理角色",
+      "noRoles": "没有子代理角色。",
+      "problems": "{{count}} 个角色文件无法读取",
+      "startFailed": "无法运行子代理"
+    },
     "askUser": {
       "prompt": {
         "customResponse": "输入自定义回复",
-        "decline": "拒绝"
+        "decline": "拒绝",
+        "fromSubagent": "来自 {{role}} 子代理的提问"
       },
       "card": {
         "question": "问题：",

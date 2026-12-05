@@ -612,63 +612,81 @@
         }
       },
       "agents": {
-        "title": "Agent definitions",
-        "description": "Create new agents or overwrite official ones.",
+        "title": "Subagent roles",
+        "description": "Roles the Yishan agent delegates tasks to. Edit a built-in role to replace it with your own version.",
         "managed": "Managed",
-        "empty": "No agent definitions yet.",
+        "empty": "No roles yet.",
         "actions": {
           "create": "Create agent",
           "edit": "Edit",
           "remove": "Remove",
-          "restore": "Restore"
+          "restore": "Restore",
+          "enable": "Turn on",
+          "disable": "Turn off"
         },
         "dialogs": {
           "create": {
-            "title": "Create agent",
+            "title": "Create role",
             "nameLabel": "Name",
-            "nameHelp": "Lowercase letters, digits, and dashes. Official names are reserved — use Edit to overwrite them."
+            "nameHelp": "Lowercase letters, digits, - and _. To change a built-in role, edit it instead."
           },
           "edit": {
-            "officialHint": "This is an official agent. Saving overwrites the shipped definition; you can restore it anytime."
+            "officialHint": "This is a built-in role. Saving writes your own version of it; Restore brings the built-in one back."
           },
           "descriptionLabel": "Description",
           "contentLabel": "Prompt",
           "contentPlaceholder": "Describe what this agent does, what it should look for, and how it should report…",
           "toolsLabel": "Tools",
           "toolsPlaceholder": "Add a tool",
-          "toolsHelp": "Tools this agent can use. Type a name and press Enter; extension tools are supported.",
+          "toolsHelp": "The tools the subagent may use. Leave empty for the tools of the session that delegates.",
           "overwrite": {
-            "title": "Overwrite official agent",
-            "description": "Overwrite the official agent {{name}}? The shipped definition is replaced until you restore it.",
-            "confirm": "Overwrite"
+            "title": "Replace built-in role",
+            "description": "Save your own version of the built-in role {{name}}? It is used instead until you restore it.",
+            "confirm": "Save"
           },
           "remove": {
-            "title": "Remove agent",
-            "description": "Remove {{name}}? The agent definition will be deleted.",
+            "title": "Remove role",
+            "description": "Remove {{name}}? Its file is deleted.",
             "confirm": "Remove"
           },
           "restore": {
-            "title": "Restore official agent",
-            "description": "Restore {{name}} to the shipped official definition? Any edits will be discarded.",
+            "title": "Restore built-in role",
+            "description": "Restore the built-in version of {{name}}? Your version is deleted.",
             "confirm": "Restore"
           },
           "modelThinking": {
-            "thinkingUnsupported": "\"{{level}}\" is not supported by {{model}} — pi will use \"{{clamped}}\"",
+            "thinkingUnsupported": "\"{{level}}\" is not supported by {{model}} — it will use \"{{clamped}}\"",
             "supportedLevels": "Supported levels for {{model}}: {{levels}}"
-          }
+          },
+          "accessLabel": "Access",
+          "accessHelp": "Read roles run side by side; a write role has the workspace to itself.",
+          "maxTurnsLabel": "Max turns",
+          "timeoutLabel": "Time limit (seconds)",
+          "noLimit": "No limit",
+          "limitsHelp": "Optional. A run that passes a limit stops and is reported as timed out."
         },
         "errors": {
-          "nameRequired": "Enter an agent name.",
-          "contentRequired": "Enter the agent prompt."
+          "nameRequired": "Enter a role name.",
+          "contentRequired": "Enter the role's prompt."
         },
         "messages": {
-          "created": "Agent created.",
-          "updated": "Agent updated.",
-          "removed": "Agent removed.",
-          "restored": "Agent restored."
+          "created": "Role created.",
+          "updated": "Role updated.",
+          "removed": "Role removed.",
+          "restored": "Role restored.",
+          "enabled": "Role turned on.",
+          "disabled": "Role turned off."
         },
         "columns": {
           "name": "Name"
+        },
+        "overridden": "Edited",
+        "disabled": "Off",
+        "problem": "{{path}} could not be read: {{reason}}",
+        "access": {
+          "inferred": "Inferred from the tools",
+          "read": "Read",
+          "write": "Write"
         }
       }
     },

@@ -1,6 +1,7 @@
 import type { AgentSessionEvent } from "@shared/contracts/agentSession";
 import { PER_MESSAGE_UTF8_BYTES, truncateUtf8Bytes } from "../chat/inboundMessage";
 import { parseToolExecution } from "../chat/toolExecution";
+import { applySubagentEvent } from "../chat/ysSubagentRuns";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { clearAgentStatus } from "../state/agentStatus";
@@ -16,12 +17,11 @@ export type YsSessionEventEffects = {
   refreshStats: () => void;
   /** Stats are stale: a run produces new tokens. */
   invalidateStats: () => void;
+  /** A subagent run started work in the child session: a view of it shows the run. */
+  subagentRunning: (childSessionId: string) => void;
 };
 
-/**
- * Applies one Yishan agent session event, in seq order, to the chat store.
- * Subagent events are ignored until the native subagent UI (phase 2c).
- */
+/** Applies one Yishan agent session event, in seq order, to the chat store. */
 export function applyYsSessionEvent(tabId: string, event: AgentSessionEvent, effects: YsSessionEventEffects): void {
   if (!agentChatStore.getState().sessionsByTabId[tabId]) return;
   switch (event.type) {
@@ -77,12 +77,12 @@ function applyLifecycleEvent(tabId: string, event: AgentSessionEvent, effects: Y
       applyCompactionEnd(tabId, event, effects);
       return;
     default:
-      applyStateEvent(tabId, event);
+      applyStateEvent(tabId, event, effects);
       return;
   }
 }
 
-function applyStateEvent(tabId: string, event: AgentSessionEvent): void {
+function applyStateEvent(tabId: string, event: AgentSessionEvent, effects: YsSessionEventEffects): void {
   const store = agentChatStore.getState();
   switch (event.type) {
     case "queue_update":
@@ -109,6 +109,14 @@ function applyStateEvent(tabId: string, event: AgentSessionEvent): void {
     case "session_end":
       applySessionEnd(tabId, event);
       return;
+    case "subagent_started":
+    case "subagent_finished": {
+      const previous = store.sessionsByTabId[tabId]?.ysSubagentRuns[event.runId];
+      store.putYsSubagentRun(tabId, applySubagentEvent(previous, event, Date.now()));
+      if (event.type === "subagent_started" && event.status === "running")
+        effects.subagentRunning(event.childSessionId);
+      return;
+    }
     default:
       return;
   }
@@ -169,6 +177,8 @@ function applySessionEnd(tabId: string, event: EventOf<"session_end">): void {
   store.setCompactionReason(tabId, null);
   store.setSessionState(tabId, "idle");
   store.setTurnActive(tabId, false);
-  agentSessionStore.getState().update(tabId, { status: "ended" });
   clearAgentStatus(tabId);
+  // A subagent's session ends with its run; its view stays to be read, as the parent shows the run's end.
+  if (agentSessionStore.getState().sessions[tabId]?.view === "subagent") return;
+  agentSessionStore.getState().update(tabId, { status: "ended" });
 }

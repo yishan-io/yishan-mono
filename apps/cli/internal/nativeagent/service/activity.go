@@ -20,6 +20,9 @@ type RunChange struct {
 	WorkspaceID string
 	SessionID   string
 	State       RunState
+	// ParentSessionID is set for a subagent's run: its parent shows the run,
+	// and the parent's own transcript holds what to remember of it.
+	ParentSessionID string
 }
 
 // MessageUse is the token usage of one assistant message, reported once it
@@ -47,6 +50,7 @@ type Activity interface {
 // runWatcher turns one session's events into run state changes.
 type runWatcher struct {
 	activity Activity
+	parentID string // the parent of a subagent's session
 
 	mu         sync.Mutex
 	running    bool
@@ -54,8 +58,8 @@ type runWatcher struct {
 	newTurn    bool // a user message waits for its first answer
 }
 
-func newRunWatcher(activity Activity) *runWatcher {
-	return &runWatcher{activity: activity}
+func newRunWatcher(activity Activity, parentID string) *runWatcher {
+	return &runWatcher{activity: activity, parentID: parentID}
 }
 
 // observe is called with every event of the session, in seq order.
@@ -66,6 +70,7 @@ func (w *runWatcher) observe(envelope SessionEventEnvelope) {
 	if state, ok := w.next(envelope.Event); ok {
 		w.activity.RunChanged(RunChange{
 			WorkspaceID: envelope.WorkspaceID, SessionID: envelope.SessionID, State: state,
+			ParentSessionID: w.parentID,
 		})
 	}
 }

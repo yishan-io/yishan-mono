@@ -27,6 +27,7 @@ type AgentPendingUiPromptProps = {
 /** Asks the user what the agent wants to know, inside the chat. One prompt answers one request. */
 export function AgentPendingUiPrompt(props: AgentPendingUiPromptProps) {
   const { request } = props;
+  const { t } = useTranslation();
   const { width } = useDisplayPreference(chatPreference);
   const isFixedWidth = width === "fixed";
 
@@ -78,6 +79,11 @@ export function AgentPendingUiPrompt(props: AgentPendingUiPromptProps) {
         </Box>
         <Stack spacing={2} sx={{ width: "100%", minWidth: 0 }}>
           <Box>
+            {request.originRole ? (
+              <Typography variant="caption" color="textSecondary" component="div" sx={{ mb: 0.25 }}>
+                {t("agentChat.askUser.prompt.fromSubagent", { role: request.originRole })}
+              </Typography>
+            ) : null}
             <Typography variant="body2" sx={{ whiteSpace: "pre-wrap" }}>
               {request.title}
             </Typography>

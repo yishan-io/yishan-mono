@@ -7,6 +7,7 @@ import { formatAgentSessionTitle } from "../skillText";
 import type { SlashCommand } from "./composer/composerText";
 import { expandSkillCommand } from "./slashCommands";
 import { useAttachments } from "./useAttachments";
+import { useSubagentCommand } from "./useSubagentCommand";
 
 type Input = {
   tabId: string;
@@ -20,6 +21,7 @@ export function useComposerDraft(input: Input) {
   const [draft, setDraft] = useState("");
   const { attachments, remove, ...attach } = useAttachments(tabId);
   const [isManualCompactPending, setIsManualCompactPending] = useState(false);
+  const runSubagentCommand = useSubagentCommand(tabId);
 
   useEffect(() => {
     if (sessionState !== "idle") {
@@ -35,6 +37,8 @@ export function useComposerDraft(input: Input) {
       if (!sessionId || (!prompt && attachments.length === 0)) return false;
       // An image that is still read, or could not be, must not be dropped silently.
       if (attachments.some((a) => a.kind === "image" && !a.data)) return false;
+      const commandResult = await runSubagentCommand(prompt);
+      if (commandResult !== null) return commandResult;
 
       if (prompt && session.messages.length === 0 && !session.streamingMessage) {
         // The first prompt titles the chat unless the user already named it.
@@ -63,7 +67,7 @@ export function useComposerDraft(input: Input) {
       for (const sent of attachments) remove(sent.id);
       return true;
     },
-    [attachments, remove, slashCommands, tabId],
+    [attachments, remove, runSubagentCommand, slashCommands, tabId],
   );
 
   const handleCompact = useCallback(async () => {

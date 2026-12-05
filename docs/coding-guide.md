@@ -357,6 +357,26 @@ allowed imports and existing exceptions.
 - `rpc/relay` handles relay connections. The `platform/` directory groups
   platform packages and contains no Go files of its own.
 
+### Native agent tools stop when their context ends (cli)
+- A tool of the Yishan agent (`internal/nativeagent`: the extensions under
+  `ext/`, the `Agent` tool) stops soon after the `ctx` of its `Execute` ends.
+  Stopping a subagent, aborting or closing its parent, a timeout and a daemon
+  shutdown all reach a running tool only as that cancellation. A tool that runs
+  on is abandoned after the session's stop grace (`forced`) but keeps working:
+  it may still write files, memory or workspaces after its run has ended and
+  another run holds the write lock.
+- Pass `ctx` down to every RPC, process (`exec.CommandContext`), HTTP request
+  and store call. Never swap it for `context.Background()` or
+  `context.WithoutCancel`. A wait on a channel or timer selects on
+  `ctx.Done()` as well.
+- Every tool has a test that cancels a call while it blocks and checks that it
+  returns within `canceltest.Bound` (`nativeagent/canceltest`): a fake backend blocks on
+  a `canceltest.Blocker`, or a fake process never answers.
+- A test that waits for a session to be cancelled while its model replies uses a
+  slow streamed reply (a faux provider with `TokensPerSecond`). The factory of a
+  faux reply does not see the cancellation, so a test that blocks in it only
+  passes by timing.
+
 ### Test filename and ownership rules (cli)
 - A unit test uses the production-file stem; a use-case test uses the use-case
   name (`create_test.go`); a contract test uses the port name

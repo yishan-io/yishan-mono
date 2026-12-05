@@ -1,6 +1,6 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import type { AgentSessionMessage } from "@shared/contracts/agentSession";
-import type { SessionSnapshot } from "@shared/contracts/generated/daemon";
+import type { SessionSnapshot, SubagentRun } from "@shared/contracts/generated/daemon";
 import { generateId } from "@shared/ids/generateId";
 import { cloneAgentMessage } from "../chat/streamMessages";
 import { agentChatStore } from "../state/agentChatStore";
@@ -56,20 +56,25 @@ export async function loadYsMessages(sessionId: string): Promise<void> {
   if (!store.recordHistoryRequest(sessionId, sessionId, requestId)) return;
   const response = { requestId, sessionId };
   try {
-    const wire = await fetchNewestMessages(sessionId);
+    const { messages: wire, subagents } = await fetchNewestMessages(sessionId);
     const messages = wire.flatMap((message) => {
       const mapped = toAgentMessage(message);
       return mapped ? [cloneAgentMessage(mapped)] : [];
     });
     agentChatStore.getState().replaceMessages(sessionId, messages, response);
+    agentChatStore.getState().replaceYsSubagentRuns(sessionId, subagents);
   } catch (error) {
     agentChatStore.getState().clearHistoryRequest(sessionId, response);
     throw error;
   }
 }
 
-async function fetchNewestMessages(sessionId: string): Promise<AgentSessionMessage[]> {
+/** The newest messages, and the session's subagent runs, which come with the first page. */
+async function fetchNewestMessages(
+  sessionId: string,
+): Promise<{ messages: AgentSessionMessage[]; subagents: SubagentRun[] }> {
   let messages: AgentSessionMessage[] = [];
+  let subagents: SubagentRun[] = [];
   let beforeEntryId: string | undefined;
   for (let page = 0; page < MAX_MESSAGE_PAGES; page++) {
     const result = await daemonClient.call("agentSession.getMessages", {
@@ -78,11 +83,12 @@ async function fetchNewestMessages(sessionId: string): Promise<AgentSessionMessa
       limit: MESSAGE_PAGE_SIZE,
     });
     const pageMessages = result.messages as AgentSessionMessage[];
+    if (page === 0) subagents = result.subagents ?? [];
     messages = [...pageMessages, ...messages];
     beforeEntryId = pageMessages[0]?.entryId;
     if (!result.hasMore || !beforeEntryId) break;
   }
-  return messages;
+  return { messages, subagents };
 }
 
 /**

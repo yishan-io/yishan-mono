@@ -134,7 +134,14 @@ export function listRunningSubagents(
   return [...running, ...waiting];
 }
 
-function describeRun({ childSessionId, agentId, agentName = "agent", title, summary }: SubagentRun): RunningSubagent {
+function describeRun({
+  childSessionId,
+  agentId,
+  agentName = "agent",
+  title,
+  summary,
+  state,
+}: SubagentRun): RunningSubagent {
   const promptSummary = summary ?? (title && getSummary(title, agentName)) ?? agentName;
   return {
     rowId: childSessionId,
@@ -143,7 +150,7 @@ function describeRun({ childSessionId, agentId, agentName = "agent", title, summ
     childSessionId,
     title: title ?? getTitle(agentName, promptSummary),
     promptSummary,
-    state: "running",
+    state: state === "pending" ? "queued" : "running",
   };
 }
 

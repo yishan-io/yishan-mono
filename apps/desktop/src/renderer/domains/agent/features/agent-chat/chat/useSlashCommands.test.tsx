@@ -40,8 +40,8 @@ it("offers the installed skills and agents by name in a pi chat", async () => {
   expect(await screen.findByText("skill /brainstorm, skill /write, agent /builder, agent /my-agent")).toBeTruthy();
 });
 
-it("offers the skills of the chat's folder in a Yishan agent chat", async () => {
+it("offers the subagent commands and the skills of the chat's folder in a Yishan agent chat", async () => {
   renderWithQueryClient(<Commands sessionId={open("ys")} />);
 
-  expect(await screen.findByText("skill /review-repo")).toBeTruthy();
+  expect(await screen.findByText("agent /agent, agent /agents, skill /review-repo")).toBeTruthy();
 });

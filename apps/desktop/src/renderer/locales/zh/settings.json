@@ -612,63 +612,81 @@
         }
       },
       "agents": {
-        "title": "智能体定义",
-        "description": "创建新智能体或覆盖官方智能体。",
+        "title": "子代理角色",
+        "description": "Yishan agent 可以把任务派给这些角色。编辑内置角色会用你自己的版本替换它。",
         "managed": "托管",
-        "empty": "尚无智能体定义。",
+        "empty": "还没有角色。",
         "actions": {
           "create": "创建智能体",
           "edit": "编辑",
           "remove": "移除",
-          "restore": "恢复"
+          "restore": "恢复",
+          "enable": "启用",
+          "disable": "停用"
         },
         "dialogs": {
           "create": {
-            "title": "创建智能体",
+            "title": "创建角色",
             "nameLabel": "名称",
-            "nameHelp": "小写字母、数字和短横线。官方名称保留——覆盖请使用“编辑”。"
+            "nameHelp": "小写字母、数字、- 和 _。要修改内置角色，请直接编辑它。"
           },
           "edit": {
-            "officialHint": "这是官方智能体。保存将覆盖官方定义，随时可以恢复。"
+            "officialHint": "这是内置角色。保存后会使用你自己的版本；恢复默认会换回内置版本。"
           },
           "descriptionLabel": "描述",
           "contentLabel": "提示词",
           "contentPlaceholder": "描述该智能体的职责、关注点以及汇报方式……",
           "overwrite": {
-            "title": "覆盖官方智能体",
-            "description": "覆盖官方智能体 {{name}}？官方定义将被替换，直到你恢复它。",
-            "confirm": "覆盖"
+            "title": "替换内置角色",
+            "description": "保存你自己的 {{name}} 版本？恢复默认之前都会用你的版本。",
+            "confirm": "保存"
           },
           "remove": {
-            "title": "移除智能体",
-            "description": "移除 {{name}}？智能体定义将被删除。",
+            "title": "删除角色",
+            "description": "删除 {{name}}？它的文件会被删除。",
             "confirm": "移除"
           },
           "restore": {
-            "title": "恢复官方智能体",
-            "description": "将 {{name}} 恢复为官方定义？所有编辑将被丢弃。",
+            "title": "恢复内置角色",
+            "description": "恢复 {{name}} 的内置版本？你的版本会被删除。",
             "confirm": "恢复"
           },
           "modelThinking": {
-            "thinkingUnsupported": "\"{{level}}\" 不受 {{model}} 支持 — pi 将使用 \"{{clamped}}\"",
+            "thinkingUnsupported": "{{model}} 不支持“{{level}}”，将使用“{{clamped}}”",
             "supportedLevels": "{{model}} 支持的思考级别：{{levels}}"
           },
           "toolsLabel": "工具",
           "toolsPlaceholder": "添加工具",
-          "toolsHelp": "该智能体可使用的工具。输入名称后按回车；支持扩展工具。"
+          "toolsHelp": "子代理能用的工具。留空则使用派任务的会话的工具。",
+          "accessLabel": "读写类别",
+          "accessHelp": "只读角色可以并行运行；读写角色运行时独占所在 workspace。",
+          "maxTurnsLabel": "最多轮数",
+          "timeoutLabel": "时间上限（秒）",
+          "noLimit": "不限制",
+          "limitsHelp": "可选。run 超过上限会被停止，按超时处理。"
         },
         "errors": {
-          "nameRequired": "请输入智能体名称。",
-          "contentRequired": "请输入智能体提示词。"
+          "nameRequired": "请输入角色名。",
+          "contentRequired": "请输入角色的提示词。"
         },
         "messages": {
-          "created": "智能体已创建。",
-          "updated": "智能体已更新。",
-          "removed": "智能体已移除。",
-          "restored": "智能体已恢复。"
+          "created": "角色已创建。",
+          "updated": "角色已更新。",
+          "removed": "角色已删除。",
+          "restored": "角色已恢复。",
+          "enabled": "角色已启用。",
+          "disabled": "角色已停用。"
         },
         "columns": {
           "name": "名称"
+        },
+        "overridden": "已修改",
+        "disabled": "已停用",
+        "problem": "{{path}} 无法读取：{{reason}}",
+        "access": {
+          "inferred": "按工具推断",
+          "read": "只读",
+          "write": "读写"
         }
       }
     },

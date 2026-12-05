@@ -22,7 +22,8 @@ export type AgentSessionErrorReason =
   | "WORKSPACE_CLOSING"
   | "LOGIN_UNSUPPORTED"
   | "LOGIN_IN_PROGRESS"
-  | "LOGIN_NOT_FOUND";
+  | "LOGIN_NOT_FOUND"
+  | "SUBAGENT_NOT_FOUND";
 
 /** Text content. */
 type AgentTextBlock = { type: "text"; text: string };
@@ -110,7 +111,18 @@ export type AgentSessionEvent =
   | { type: "thinking_level_changed"; level: string }
   | { type: "session_info"; name: string }
   | { type: "session_end"; reason: "stopped" | "crashed" | "host_error"; errorMessage?: string }
-  | { type: "subagent_started"; runId: string; childSessionId: string; role: string; background: boolean }
+  | {
+      /** A run waits for its turn (status "queued") or starts work ("running"); a queued run gets a second one. */
+      type: "subagent_started";
+      runId: string;
+      childSessionId: string;
+      role: string;
+      background: boolean;
+      status: "queued" | "running";
+      prompt: string;
+      /** The Agent call that started it; absent for a run the user started. */
+      toolCallId?: string;
+    }
   | {
       type: "subagent_finished";
       runId: string;

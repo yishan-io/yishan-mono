@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SlashCommand } from "./composer/composerText";
-import { expandSkillCommand } from "./slashCommands";
+import { expandSkillCommand, parseSubagentCommand } from "./slashCommands";
 
 const SLASH_COMMANDS: SlashCommand[] = [
   {
@@ -46,5 +46,19 @@ describe("expandSkillCommand", () => {
     const transformedPrompt = expandSkillCommand("brainstorm this idea", SLASH_COMMANDS);
 
     expect(transformedPrompt).toBe("brainstorm this idea");
+  });
+});
+
+describe("parseSubagentCommand", () => {
+  it.each([
+    ["/agent explore find the config", { kind: "start", role: "explore", prompt: "find the config" }],
+    ["/agent worker  fix it\nand test", { kind: "start", role: "worker", prompt: "fix it\nand test" }],
+    ["/agent explore", { kind: "usage" }],
+    ["/agent", { kind: "usage" }],
+    ["/agents", { kind: "list" }],
+    ["/agentx do it", null],
+    ["run /agent explore", null],
+  ])("reads %j", (prompt, command) => {
+    expect(parseSubagentCommand(prompt)).toEqual(command);
   });
 });

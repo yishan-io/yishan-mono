@@ -10,7 +10,7 @@ import (
 
 	"yishan/apps/cli/internal/nativeagent/ui"
 
-	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
+	"yishan/apps/cli/internal/nativeagent/toolschema"
 )
 
 type scriptedPort struct {

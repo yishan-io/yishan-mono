@@ -64,3 +64,27 @@ describe("projectSubagentCompletion", () => {
     expect(normalized && projectSubagentCompletion(normalized)).toEqual(projectSubagentCompletion(message));
   });
 });
+
+describe("projectSubagentCompletion for the Yishan agent", () => {
+  const result: AgentMessage = {
+    id: "result-1",
+    role: "custom",
+    customType: "subagent_result",
+    display: false,
+    content: "<subagent_result>…</subagent_result>",
+    details: { runId: "run-1", childSessionId: "child-1", role: "explore", background: true, status: "failed" },
+  };
+
+  it("projects a background run's result from its details", () => {
+    expect(projectSubagentCompletion(result)).toEqual({
+      agentId: "run-1",
+      agentName: "explore",
+      status: "failed",
+      sessionId: "child-1",
+    });
+  });
+
+  it("refuses a result without a child session", () => {
+    expect(projectSubagentCompletion({ ...result, details: { ...result.details, childSessionId: "" } })).toBeNull();
+  });
+});

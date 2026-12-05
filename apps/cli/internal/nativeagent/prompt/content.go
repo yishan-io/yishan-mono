@@ -21,12 +21,22 @@ const anySkill = "*"
 //go:embed instructions.md
 var instructionsMarkdown string
 
-// line is one instruction with optional requirements.
+// audience says which sessions an instruction is for.
+type audience string
+
+const (
+	audienceAll      audience = ""
+	audienceMain     audience = "main"     // sessions the user talks to
+	audienceSubagent audience = "subagent" // sessions another session delegated to
+)
+
+// line is one instruction with optional requirements; all must hold.
 type line struct {
-	text  string
-	skill string // renders only when this skill is available
-	tool  string // renders only when this tool is active
-	tasks bool   // renders only when the Local Task tools are active
+	text     string
+	skill    string   // renders only when this skill is available
+	tool     string   // renders only when this tool is active
+	tasks    bool     // renders only when the Local Task tools are active
+	audience audience // renders only for this kind of session
 }
 
 // block is one section of the instructions: its heading line comes first.
@@ -79,7 +89,8 @@ func parseInstructions(markdown string) (string, []block, error) {
 	return strings.TrimSpace(identity.String()), parsed, nil
 }
 
-// splitCondition separates a trailing <!-- if ... --> from text.
+// splitCondition separates a trailing <!-- if ... --> from text. Terms are
+// joined with "and".
 func splitCondition(text string) (string, line, error) {
 	body, comment, found := strings.Cut(text, " <!-- ")
 	if !found {
@@ -89,16 +100,34 @@ func splitCondition(text string) (string, line, error) {
 	if !ok {
 		return "", line{}, fmt.Errorf("unclosed condition in %q", text)
 	}
-	fields := strings.Fields(condition)
-	switch {
-	case len(fields) == 3 && fields[0] == "if" && fields[1] == "any" && fields[2] == "skill":
-		return body, line{skill: anySkill}, nil
-	case len(fields) == 3 && fields[0] == "if" && fields[1] == "skill":
-		return body, line{skill: fields[2]}, nil
-	case len(fields) == 3 && fields[0] == "if" && fields[1] == "tool":
-		return body, line{tool: fields[2]}, nil
-	case len(fields) == 2 && fields[0] == "if" && fields[1] == "tasks":
-		return body, line{tasks: true}, nil
+	terms, ok := strings.CutPrefix(condition, "if ")
+	if !ok {
+		return "", line{}, fmt.Errorf("unknown condition %q", condition)
 	}
-	return "", line{}, fmt.Errorf("unknown condition %q", condition)
+	var parsed line
+	for term := range strings.SplitSeq(terms, " and ") {
+		if !parsed.addTerm(strings.Fields(term)) {
+			return "", line{}, fmt.Errorf("unknown condition %q", condition)
+		}
+	}
+	return body, parsed, nil
+}
+
+// addTerm adds one requirement; it reports false for an unknown one.
+func (l *line) addTerm(fields []string) bool {
+	switch {
+	case len(fields) == 2 && fields[0] == "any" && fields[1] == "skill":
+		l.skill = anySkill
+	case len(fields) == 2 && fields[0] == "skill":
+		l.skill = fields[1]
+	case len(fields) == 2 && fields[0] == "tool":
+		l.tool = fields[1]
+	case len(fields) == 1 && fields[0] == "tasks":
+		l.tasks = true
+	case len(fields) == 1 && (fields[0] == string(audienceMain) || fields[0] == string(audienceSubagent)):
+		l.audience = audience(fields[0])
+	default:
+		return false
+	}
+	return true
 }

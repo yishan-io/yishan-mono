@@ -68,17 +68,42 @@ type OpenOptions struct {
 	ThinkingLevel string
 	// NoBuiltinTools leaves out read/bash/edit/write and the other built-ins.
 	NoBuiltinTools bool
+	// Tools is an allowlist of tool names, built-in and extension ones alike;
+	// nil keeps the default selection. A listed built-in that is off by default
+	// (grep, find, ls) is turned on.
+	Tools []string
 	// Scope is where the session works, for the tools that act on it.
 	Scope scope.Scope
 	// UI delivers the session's questions and notices to the user. Without it
 	// the session has no ask_user tool and SDK dialogs answer nothing.
 	UI ui.Port
+	// Child makes the session a subagent; nil opens a main session.
+	Child *Child
+	// SelfExtensions builds native extensions that act on the session itself,
+	// such as delegating from it. It is called while the session is built: an
+	// extension may keep the session but must not use it before a tool runs.
+	SelfExtensions func(*Session) []extension.InlineExtension
+}
+
+// Child describes a subagent: a session another session delegated a task to.
+// Its transcript lives under its parent's, it loads no skills, it never gets
+// the Agent tool, and its system prompt carries its role.
+type Child struct {
+	// ParentID and ParentCWD name the parent session. The parent's cwd places
+	// the transcript, so a child may work in another directory.
+	ParentID  string
+	ParentCWD string
+	// Role names the child's role; Prompt holds the role's instructions.
+	Role   string
+	Prompt string
 }
 
 // Session is one open agent session plus the per-cwd services it owns.
 type Session struct {
 	id       string
 	deps     Deps
+	child    *Child
+	scope    scope.Scope
 	inner    *coding.Session
 	services *coding.AgentSessionServices
 
@@ -122,12 +147,27 @@ func ValidateOpenOptions(opts OpenOptions) error {
 	if (opts.Model.Provider == "") != (opts.Model.ID == "") {
 		return &InvalidOptionsError{Field: "Model", Reason: "needs both provider and id"}
 	}
+	return validateChild(opts.Child)
+}
+
+func validateChild(child *Child) error {
+	switch {
+	case child == nil:
+		return nil
+	case strings.TrimSpace(child.ParentID) == "" || strings.ContainsAny(child.ParentID, `/\`):
+		return &InvalidOptionsError{Field: "Child.ParentID", Reason: "is required and must not contain path separators"}
+	case strings.TrimSpace(child.ParentCWD) == "":
+		return &InvalidOptionsError{Field: "Child.ParentCWD", Reason: "is required"}
+	case strings.TrimSpace(child.Role) == "":
+		return &InvalidOptionsError{Field: "Child.Role", Reason: "is required"}
+	}
 	return nil
 }
 
 func build(ctx context.Context, deps Deps, opts OpenOptions) (session *Session, err error) {
 	defer recoverInto(&err, "open")
-	services, err := createServices(deps, opts.CWD, sessionExtensions(deps, opts))
+	self := &Session{id: opts.SessionID, deps: deps, child: opts.Child, scope: sessionScope(opts)}
+	services, err := createServices(deps, opts, sessionExtensions(deps, opts, self))
 	if err != nil {
 		return nil, err
 	}
@@ -147,42 +187,62 @@ func build(ctx context.Context, deps Deps, opts OpenOptions) (session *Session, 
 		_ = inner.Close() // the bind error is the one worth reporting
 		return nil, fmt.Errorf("bind extensions: %w", err)
 	}
-	runCtx, cancelRun := context.WithCancel(context.Background())
-	return &Session{
-		id:        opts.SessionID,
-		deps:      deps,
-		inner:     inner,
-		services:  services,
-		runCtx:    runCtx,
-		cancelRun: cancelRun,
-	}, nil
+	self.inner, self.services = inner, services
+	self.runCtx, self.cancelRun = context.WithCancel(context.Background())
+	return self, nil
 }
 
 // sessionExtensions returns the native extensions bound to one session:
 // ask_user when the session has a UI, the agent's own, those built for the
-// session's scope, and last the system prompt, which renders the sections the
-// others add before each run.
-func sessionExtensions(deps Deps, opts OpenOptions) []extension.InlineExtension {
+// session's scope and for the session itself, and last the system prompt,
+// which renders the sections the others add before each run.
+func sessionExtensions(deps Deps, opts OpenOptions, self *Session) []extension.InlineExtension {
 	var extensions []extension.InlineExtension
 	if opts.UI != nil {
 		extensions = append(extensions, ask.Extension(opts.UI))
 	}
 	extensions = append(extensions, deps.Extensions...)
 	if deps.ScopedExtensions != nil {
-		sc := opts.Scope
-		sc.CWD = opts.CWD
-		extensions = append(extensions, deps.ScopedExtensions(sc)...)
+		extensions = append(extensions, deps.ScopedExtensions(sessionScope(opts))...)
 	}
-	return append(extensions, prompt.Extension())
+	if opts.SelfExtensions != nil {
+		extensions = append(extensions, opts.SelfExtensions(self)...)
+	}
+	return append(extensions, prompt.Extension(promptRole(opts.Child)))
+}
+
+// sessionScope is where the session works: its scope, in its cwd.
+func sessionScope(opts OpenOptions) scope.Scope {
+	sc := opts.Scope
+	sc.CWD = opts.CWD
+	return sc
+}
+
+// promptRole is the role the system prompt renders; nil for a main session.
+func promptRole(child *Child) *prompt.Role {
+	if child == nil {
+		return nil
+	}
+	return &prompt.Role{Name: child.Role, Prompt: child.Prompt}
+}
+
+// skillPaths lists the skill directories the session loads. A subagent loads
+// none: the built-in skills are the user's task workflow, and the role is the
+// method a subagent follows.
+func skillPaths(deps Deps, opts OpenOptions) []string {
+	if opts.Child != nil {
+		return nil
+	}
+	return deps.Resources.SkillPaths(opts.CWD)
 }
 
 func createServices(
 	deps Deps,
-	cwd string,
+	opts OpenOptions,
 	extensions []extension.InlineExtension,
 ) (*coding.AgentSessionServices, error) {
 	services, err := coding.CreateAgentSessionServices(coding.CreateAgentSessionServicesOptions{
-		CWD:          cwd,
+		CWD:          opts.CWD,
 		AgentDir:     deps.AgentDir,
 		ModelRuntime: deps.Models,
 		ResourceLoaderOptions: &coding.DefaultResourceLoaderOptions{
@@ -191,7 +251,7 @@ func createServices(
 			// by package prompt, so SYSTEM.md and APPEND_SYSTEM.md are ignored.
 			NoExtensions:         true,
 			NoSkills:             true,
-			AdditionalSkillPaths: deps.Resources.SkillPaths(cwd),
+			AdditionalSkillPaths: skillPaths(deps, opts),
 			NoPromptTemplates:    true,
 			NoThemes:             true,
 			SystemPrompt:         new(prompt.BasePrompt()),
@@ -218,6 +278,13 @@ func createSession(deps Deps, services *coding.AgentSessionServices, opts OpenOp
 	if opts.NoBuiltinTools {
 		create.NoTools = "builtin"
 	}
+	if opts.Tools != nil {
+		create.Tools = opts.Tools
+	}
+	if opts.Child != nil {
+		// Subagents do not delegate further (one level deep).
+		create.ExcludeTools = []string{prompt.AgentToolName}
+	}
 	if !opts.Model.IsZero() {
 		if create.Model, err = buildModel(opts.Model, services); err != nil {
 			return nil, &ModelNotFoundError{Ref: opts.Model, Err: err}
@@ -235,8 +302,7 @@ func sessionManager(
 	services *coding.AgentSessionServices,
 	opts OpenOptions,
 ) (*coding.SessionManager, error) {
-	dir := deps.History.DirFor(opts.CWD)
-	existing, err := deps.History.FindTranscript(opts.CWD, opts.SessionID)
+	dir, existing, err := transcriptLocation(deps.History, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -249,6 +315,29 @@ func sessionManager(
 	}
 	return manager, nil
 }
+
+// transcriptLocation is the directory of the session's transcript and the
+// transcript to resume, if there is one.
+func transcriptLocation(store history.Store, opts OpenOptions) (dir, existing string, err error) {
+	if child := opts.Child; child != nil {
+		existing, err = store.FindChild(child.ParentCWD, child.ParentID, opts.SessionID)
+		return store.ChildDir(child.ParentCWD, child.ParentID), existing, err
+	}
+	existing, err = store.FindTranscript(opts.CWD, opts.SessionID)
+	return store.DirFor(opts.CWD), existing, err
+}
+
+// Child describes the subagent this session is; nil for a main session.
+func (s *Session) Child() *Child {
+	if s.child == nil {
+		return nil
+	}
+	child := *s.child
+	return &child
+}
+
+// Scope is where the session works.
+func (s *Session) Scope() scope.Scope { return s.scope }
 
 // ID returns the caller-owned session id.
 func (s *Session) ID() string { return s.id }

@@ -159,3 +159,37 @@ describe("applyFrontmatterMetadata", () => {
     );
   });
 });
+
+describe("applyFrontmatterMetadata access and disabled", () => {
+  const content = "---\nname: my-helper\ndescription: Helper\n---\n# body\n";
+
+  it("inserts access and disabled before the closing delimiter when absent", () => {
+    expect(applyFrontmatterMetadata(content, { access: "read", disabled: "true" })).toBe(
+      "---\nname: my-helper\ndescription: Helper\naccess: read\ndisabled: true\n---\n# body\n",
+    );
+  });
+
+  it("changes an existing access in place", () => {
+    const declared = "---\nname: my-helper\naccess: read\ndescription: Helper\n---\n# body\n";
+    expect(applyFrontmatterMetadata(declared, { access: "write" })).toBe(
+      "---\nname: my-helper\naccess: write\ndescription: Helper\n---\n# body\n",
+    );
+  });
+
+  it("drops access and disabled for an empty value", () => {
+    const declared = "---\nname: my-helper\ndescription: Helper\naccess: write\ndisabled: true\n---\n# body\n";
+    expect(applyFrontmatterMetadata(declared, { access: "", disabled: "" })).toBe(content);
+  });
+
+  it("leaves access and disabled alone when they are not part of the change", () => {
+    const declared = "---\nname: my-helper\naccess: write\ndisabled: true\n---\n# body\n";
+    expect(applyFrontmatterMetadata(declared, { description: "New" })).toBe(
+      '---\nname: my-helper\naccess: write\ndisabled: true\ndescription: "New"\n---\n# body\n',
+    );
+  });
+
+  it("drops a duplicate disabled line when turning it off", () => {
+    const declared = "---\nname: my-helper\ndisabled: true\ndisabled: false\n---\n# body\n";
+    expect(applyFrontmatterMetadata(declared, { disabled: "" })).toBe("---\nname: my-helper\n---\n# body\n");
+  });
+});

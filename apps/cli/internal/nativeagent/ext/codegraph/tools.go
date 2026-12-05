@@ -1,5 +1,7 @@
 package codegraph
 
+import "github.com/MichaelKinsy/PiG/coding/extension"
+
 // tools is pi-codegraph's eight-tool contract, in its order.
 var tools = []tool{
 	{
@@ -36,4 +38,14 @@ var tools = []tool{
 		description: "List indexed project files in a tree, flat, or grouped format.",
 		defaults:    map[string]any{"format": "tree", "includeMetadata": true},
 	},
+}
+
+// Definitions lists the tools the extension registers, as a settings page
+// shows them; they are not for running.
+func Definitions() []extension.ToolDefinition {
+	definitions := make([]extension.ToolDefinition, 0, len(tools))
+	for _, t := range tools {
+		definitions = append(definitions, t.definition(nil, ""))
+	}
+	return definitions
 }

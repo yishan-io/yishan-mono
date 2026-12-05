@@ -64,5 +64,11 @@ func (s *Service) GetMessages(
 	for _, message := range page.Messages {
 		messages = append(messages, toWireMessage(message))
 	}
-	return AgentSessionGetMessagesResult{Messages: messages, HasMore: page.HasMore}, nil
+	result := AgentSessionGetMessagesResult{Messages: messages, HasMore: page.HasMore}
+	if req.BeforeEntryID == "" && open.child == nil {
+		if result.Subagents, err = s.subagentRuns(ctx, open); err != nil {
+			return AgentSessionGetMessagesResult{}, toRPCError(err)
+		}
+	}
+	return result, nil
 }

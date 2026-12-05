@@ -17,6 +17,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/history"
 	"yishan/apps/cli/internal/nativeagent/provider"
 	"yishan/apps/cli/internal/nativeagent/resource"
+	"yishan/apps/cli/internal/nativeagent/role"
 	"yishan/apps/cli/internal/nativeagent/scope"
 	"yishan/apps/cli/internal/nativeagent/session"
 	"yishan/apps/cli/internal/nativeagent/skills"
@@ -104,6 +105,10 @@ func (a *Agent) Skills(ctx context.Context, cwd string) ([]resource.SkillInfo, e
 func (a *Agent) ListSessions(cwd string) ([]history.SessionSummary, error) {
 	return a.history.List(cwd)
 }
+
+// Roles is the catalog of subagent roles: the built-in ones and the user's
+// own in the agent home.
+func (a *Agent) Roles() role.Catalog { return role.Catalog{UserDir: role.UserDir(a.opts.AgentDir)} }
 
 // SessionDirFor returns the directory holding cwd's session transcripts.
 func (a *Agent) SessionDirFor(cwd string) string { return a.history.DirFor(cwd) }

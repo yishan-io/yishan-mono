@@ -1,3 +1,4 @@
+import type { SubagentRun as WireSubagentRun } from "@shared/contracts/generated/daemon";
 import { castDraft } from "immer";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
@@ -33,6 +34,7 @@ import {
   synchronizeSubagentSnapshotDetails,
 } from "./agentChatStoreSubagentSnapshots";
 import { refreshSessionTranscript } from "./agentChatStoreTranscript";
+import { createYsSubagentActions } from "./agentChatStoreYsSubagents";
 import {
   mergeAgentChatUsageLedgerHistory,
   reconcileAgentChatUsageLedgerStats,
@@ -84,6 +86,10 @@ export type AgentChatStoreState = {
   setSubagentCancelState: (tabId: string, rowKey: string, state: AgentSubagentCancelState) => void;
   clearSubagentCancelState: (tabId: string, rowKey: string) => void;
   setSubagentSessionEndedAt: (tabId: string, endedAtMs: number | null) => void;
+  /** Replaces a Yishan agent chat's subagent runs with the daemon's records. */
+  replaceYsSubagentRuns: (tabId: string, runs: readonly WireSubagentRun[]) => void;
+  /** Adds or replaces one Yishan agent subagent run. */
+  putYsSubagentRun: (tabId: string, run: WireSubagentRun) => void;
   clearPendingUiRequest: (tabId: string) => void;
   clearPendingUiAutoResponse: (tabId: string) => void;
   markStateLoaded: (tabId: string) => void;
@@ -97,6 +103,7 @@ export const agentChatStore = create<AgentChatStoreState>()(
     ...createHistoryRequestActions(set),
     ...createSessionRemovalActions(set),
     ...createSubagentSnapshotActions(set),
+    ...createYsSubagentActions(set),
 
     applyToolExecution: (tabId, observation) => {
       set((state) => {

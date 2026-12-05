@@ -10,7 +10,7 @@ import (
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
+	"yishan/apps/cli/internal/nativeagent/toolschema"
 )
 
 // schemas holds the tools' input schemas, one formatted JSON file per tool.
@@ -149,3 +149,7 @@ func (o operations) runUpdate(ctx context.Context, raw json.RawMessage) (string,
 	updated, err := o.update(ctx, in)
 	return "Updated task " + updated.ID + ".", updated, err
 }
+
+// Definitions lists the tools the extension registers, as a settings page
+// shows them; they are not for running.
+func Definitions() []extension.ToolDefinition { return operations{}.tools() }

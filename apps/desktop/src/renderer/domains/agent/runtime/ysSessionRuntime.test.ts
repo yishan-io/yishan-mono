@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   start: vi.fn(),
   attach: vi.fn(),
   stop: vi.fn(),
+  openSubagent: vi.fn(),
   getMessages: vi.fn(),
   getStats: vi.fn(),
   listModels: vi.fn(),
@@ -30,6 +31,7 @@ vi.mock("@renderer/transport/daemon", () =>
     "agentSession.start": mocks.start,
     "agentSession.attach": mocks.attach,
     "agentSession.stop": mocks.stop,
+    "agentSession.openSubagent": mocks.openSubagent,
     "agentSession.getMessages": mocks.getMessages,
     "agentSession.getStats": mocks.getStats,
     "agentSession.listModels": mocks.listModels,
@@ -221,6 +223,34 @@ describe("ysSessionRuntime", () => {
     mocks.start.mockRejectedValue(new Error("the Yishan agent is unavailable"));
     await startYsChatSession(ID);
     expect(session()).toMatchObject({ state: "error", error: "the Yishan agent is unavailable" });
+  });
+
+  it("opens a subagent's view through its parent and loads its runs and messages", async () => {
+    addChat({ view: "subagent", parentSessionId: "parent" });
+    mocks.openSubagent.mockResolvedValue({ snapshot: snapshot(5), replay: [], isReplayComplete: true });
+    mocks.getMessages.mockResolvedValue({ messages: [userMessage("u1")], hasMore: false });
+
+    await startYsChatSession(ID);
+
+    expect(mocks.start).not.toHaveBeenCalled();
+    expect(mocks.openSubagent).toHaveBeenCalledWith({
+      protocol: 1,
+      sessionId: "parent",
+      childSessionId: ID,
+      tabId: ID,
+    });
+    expect(session()?.messages.map((message) => message.id)).toEqual(["u1"]);
+  });
+
+  it("lets a subagent's view go when it closes, without stopping the run", async () => {
+    addChat({ view: "subagent", parentSessionId: "parent" });
+    mocks.openSubagent.mockResolvedValue({ snapshot: snapshot(5), replay: [], isReplayComplete: true });
+    await startYsChatSession(ID);
+
+    await stopYsSession(ID);
+
+    expect(mocks.stop).not.toHaveBeenCalled();
+    expect(session()).toBeUndefined();
   });
 
   it("stops the session and drops the chat state", async () => {

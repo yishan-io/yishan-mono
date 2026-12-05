@@ -4,6 +4,7 @@ import { buildTranscriptRows } from "../chat/transcript/rows";
 import { refreshSubagentSnapshotActivity } from "../chat/transcript/subagentSnapshots";
 import { trimSessionMessages } from "../chat/trim";
 import { isAgentSessionBusy } from "../chat/types";
+import { toSubagentRuns } from "../chat/ysSubagentRuns";
 import type { AgentChatSessionData } from "./agentChatStoreSession";
 
 /** Trims a session's messages and rebuilds what its transcript shows. */
@@ -22,7 +23,10 @@ export function refreshSessionTranscript(session: Draft<AgentChatSessionData>): 
   }
 
   const endedAtMs = snapshot.subagentSessionEndedAtMs;
-  const subagentRuns = keepIfEqual(snapshot.subagentRuns, collectSubagentRuns(messages, endedAtMs));
+  const subagentRuns = keepIfEqual(snapshot.subagentRuns, {
+    ...collectSubagentRuns(messages, endedAtMs),
+    ...toSubagentRuns(snapshot.ysSubagentRuns),
+  });
   session.subagentRuns = castDraft(subagentRuns);
   session.runningSubagents = keepIfEqual(
     snapshot.runningSubagents,
