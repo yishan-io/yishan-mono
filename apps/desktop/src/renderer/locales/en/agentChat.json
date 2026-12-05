@@ -102,6 +102,8 @@
       "edited_other": "{{count}} files edited",
       "searched_one": "{{count}} file searched",
       "searched_other": "{{count}} files searched",
+      "listed_one": "{{count}} directory listed",
+      "listed_other": "{{count}} directories listed",
       "used_one": "{{count}} {{toolName}} call",
       "used_other": "{{count}} {{toolName}} calls",
       "collapse": "Collapse tool calls",

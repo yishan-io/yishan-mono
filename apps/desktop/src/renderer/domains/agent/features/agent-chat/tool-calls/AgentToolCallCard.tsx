@@ -3,6 +3,7 @@ import { AskUserToolCard } from "@renderer/ui/agent/tool-cards/AskUserToolCard";
 import { BashToolCard } from "@renderer/ui/agent/tool-cards/BashToolCard";
 import { CodeGraphToolCard } from "@renderer/ui/agent/tool-cards/CodeGraphToolCard";
 import { DefaultToolCard } from "@renderer/ui/agent/tool-cards/DefaultToolCard";
+import { FileListToolCard } from "@renderer/ui/agent/tool-cards/FileListToolCard";
 import { LspToolCard } from "@renderer/ui/agent/tool-cards/LspToolCard";
 import { MemoryReadToolCard } from "@renderer/ui/agent/tool-cards/MemoryReadToolCard";
 import { MemorySaveToolCard } from "@renderer/ui/agent/tool-cards/MemorySaveToolCard";
@@ -21,6 +22,7 @@ import { MemorySearchToolCall } from "./MemorySearchToolCall";
 import { parseAskUserCall } from "./askUser";
 import { parseCodeGraphCall } from "./codeGraph";
 import { buildReadSummary, getSkillName } from "./diff";
+import { parseFileListCall } from "./fileList";
 import { parseLspCall } from "./lsp";
 import { parseMemoryReadTitle, parseMemorySave } from "./memory";
 import { parseScheduledJobCall } from "./scheduledJob";
@@ -49,6 +51,9 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
       return <DiffToolCall {...props} path={renderer.path} />;
     case "grep":
       return <GrepToolCall {...props} pattern={renderer.pattern} />;
+    case "find":
+    case "ls":
+      return <FileListToolCard {...parseFileListCall(renderer, args, workspacePath)} {...outcome} />;
     case "codeGraph":
       return <CodeGraphToolCard {...parseCodeGraphCall(name, args)} {...outcome} />;
     case "agent":

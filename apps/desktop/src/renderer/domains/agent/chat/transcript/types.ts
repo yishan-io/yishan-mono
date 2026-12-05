@@ -14,6 +14,8 @@ export type ToolRenderer =
   | { readonly kind: "bash"; readonly command: string }
   | { readonly kind: "agent"; readonly agent: string; readonly prompt: string }
   | { readonly kind: "grep"; readonly pattern: string }
+  | { readonly kind: "find"; readonly pattern: string }
+  | { readonly kind: "ls" }
   | { readonly kind: "memorySearch"; readonly query: string }
   | { readonly kind: "webFetch"; readonly urls: readonly [string, ...string[]] };
 
@@ -56,7 +58,7 @@ export type ThinkingDisplay = {
 
 /** One entry of a group's header text, translated where it is shown. */
 export type GroupSummaryItem = {
-  readonly key: "read" | "bash" | "edited" | "searched" | "used";
+  readonly key: "read" | "bash" | "edited" | "searched" | "listed" | "used";
   readonly count: number;
   readonly toolName?: string;
 };

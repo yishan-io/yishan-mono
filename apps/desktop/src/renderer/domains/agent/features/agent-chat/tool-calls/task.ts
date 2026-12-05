@@ -14,7 +14,7 @@ type TaskCall = {
 const PREVIEW_LENGTH = 200;
 
 /** Arguments that can be long, so only their start is shown. */
-const LONG_ARGS = new Set(["content", "outcome"]);
+const LONG_ARGS = new Set(["content", "outcome", "description", "context", "goal"]);
 
 const getId = (args: Args) => getString(args, "id") ?? "?";
 
@@ -22,21 +22,33 @@ const TASK_CALLS: Record<string, TaskCall> = {
   task_start: {
     label: (args) => getString(args, "title") ?? "new task",
     badge: { text: "start", color: "success.main" },
-    args: ["title", "id", "ticket", "goal", "created", "acceptanceCriteria"],
+    args: ["goal", "context", "description", "acceptanceCriteria", "priority", "tags", "workspaceId"],
   },
-  task_list: { label: () => "List tasks", badge: { argument: "status", color: "info.main" }, args: ["status"] },
+  task_list: {
+    label: () => "List tasks",
+    badge: { argument: "status", color: "info.main" },
+    args: ["status", "priority", "tags", "workspaceId"],
+  },
+  task_search: {
+    label: (args) => getString(args, "query") ?? "Search tasks",
+    badge: { text: "search", color: "info.main" },
+    args: ["status", "priority", "tags", "workspaceId"],
+  },
   task_read: { label: getId, badge: { argument: "document", color: "secondary.main" }, args: ["id", "document"] },
+  task_update: {
+    label: getId,
+    badge: { argument: "status", color: "info.main" },
+    args: ["title", "description", "status", "priority", "tags"],
+  },
   task_write: {
     label: getId,
     badge: { argument: "document", color: "primary.main" },
     args: ["id", "document", "content"],
   },
-  task_append_note: { label: getId, badge: { text: "note", color: "warning.main" }, args: ["id", "date", "content"] },
-  task_finish: {
-    label: getId,
-    badge: { text: "finish", color: "warning.main" },
-    args: ["id", "completed", "outcome"],
-  },
+  task_append_note: { label: getId, badge: { text: "note", color: "warning.main" }, args: ["id", "content"] },
+  task_finish: { label: getId, badge: { text: "finish", color: "warning.main" }, args: ["id", "outcome"] },
+  task_link_workspace: { label: getId, badge: { text: "link", color: "secondary.main" }, args: ["workspaceId"] },
+  task_template_read: { label: () => "Task template", badge: { text: "template", color: "secondary.main" }, args: [] },
 };
 
 /** Describes a task_* call from its arguments. */

@@ -107,6 +107,8 @@ const SUMMARY_KEYS: Readonly<Record<string, GroupSummaryItem["key"]>> = {
   edit: "edited",
   write: "edited",
   grep: "searched",
+  find: "searched",
+  ls: "listed",
 };
 
 function summarizeCards(cards: readonly ToolCardModel[]): GroupSummaryItem[] {

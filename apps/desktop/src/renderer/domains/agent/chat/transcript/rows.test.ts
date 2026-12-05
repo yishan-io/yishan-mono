@@ -93,12 +93,15 @@ describe("turn content", () => {
 
   it("summarizes a group by kind, in the order first seen", () => {
     const calls = [call("1", "bash"), call("2"), call("3"), call("4", "edit"), call("5", "write"), call("6", "x")];
+    calls.push(call("7", "grep"), call("8", "find"), call("9", "ls"));
     const [group] = turns(build([answer("a", calls)]))[0]?.blocks ?? [];
     expect(group?.kind === "group" && group.summaryItems).toEqual([
       { key: "bash", count: 1 },
       { key: "read", count: 2 },
       { key: "edited", count: 2 },
       { key: "used", toolName: "x", count: 1 },
+      { key: "searched", count: 2 },
+      { key: "listed", count: 1 },
     ]);
   });
 

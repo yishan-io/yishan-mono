@@ -54,6 +54,13 @@ describe("buildToolCard", () => {
     ["web_fetch", { pages: [{ url: "a" }, { url: "b" }] }, { kind: "webFetch", urls: ["a", "b"] }],
     ["web_fetch", { pages: [{ url: "a" }, {}] }, { kind: "generic" }],
     ["workspace_find", {}, { kind: "workspace", toolName: "workspace_find" }],
+    ["ls", {}, { kind: "ls" }],
+    ["find", { pattern: "*.ts" }, { kind: "find", pattern: "*.ts" }],
+    ["find", {}, { kind: "generic" }],
+    ["task_search", { query: "q" }, { kind: "task" }],
+    ["task_update", { id: "t" }, { kind: "task" }],
+    ["task_link_workspace", { id: "t" }, { kind: "task" }],
+    ["task_template_read", {}, { kind: "task" }],
     ["constructor", {}, { kind: "generic" }],
   ])("shows %s with %j", (name, args, renderer) => {
     expect(build(name, {}, args).renderer).toEqual(renderer);

@@ -732,11 +732,11 @@ describe("AgentToolCallCard", () => {
         name: "task_start",
         arguments: {
           title: "Add dark mode",
-          id: "dark-mode",
-          ticket: "GH-42",
           goal: "Implement system-wide dark mode toggle",
-          created: "2026-07-27",
+          context: "Users asked for it",
           acceptanceCriteria: ["All pages support dark mode", "Toggle persists across sessions"],
+          priority: "high",
+          tags: ["ui", "theme"],
         },
       };
 
@@ -746,10 +746,10 @@ describe("AgentToolCallCard", () => {
 
       const argsSection = screen.getByTestId("task-tool-arguments");
       expect(within(argsSection).getByText("start")).toBeTruthy();
-      expect(within(argsSection).getByText("title")).toBeTruthy();
-      expect(within(argsSection).getByText("Add dark mode")).toBeTruthy();
-      expect(within(argsSection).getByText("dark-mode")).toBeTruthy();
-      expect(within(argsSection).getByText("GH-42")).toBeTruthy();
+      expect(within(argsSection).getByText("Implement system-wide dark mode toggle")).toBeTruthy();
+      expect(within(argsSection).getByText("Users asked for it")).toBeTruthy();
+      expect(within(argsSection).getByText("high")).toBeTruthy();
+      expect(within(argsSection).getByText("ui, theme")).toBeTruthy();
       expect(
         within(argsSection).getByText("All pages support dark mode, Toggle persists across sessions"),
       ).toBeTruthy();
@@ -785,12 +785,12 @@ describe("AgentToolCallCard", () => {
       expect(screen.queryByText("completed")).toBeNull();
     });
 
-    it("renders task_template_read with the default card's tool name, arguments, and result", () => {
+    it("renders task_template_read as a task card with its result", () => {
       const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
         type: "toolCall",
         id: "tool-task-template-read",
         name: "task_template_read",
-        arguments: { format: "markdown" },
+        arguments: {},
       };
       const result = {
         id: "result-task-template-read",
@@ -802,13 +802,9 @@ describe("AgentToolCallCard", () => {
 
       renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} result={result} />);
 
-      expect(screen.getByText("task_template_read")).toBeTruthy();
-      expect(screen.queryByTestId("task-tool-summary")).toBeNull();
-      expect(screen.getByText(/"format": "markdown"/)).toBeTruthy();
-      expect(screen.queryByText("## Goal")).toBeNull();
-
-      fireEvent.click(screen.getByText("task_template_read"));
-
+      expect(screen.getByText("Task template")).toBeTruthy();
+      expect(screen.getByText("template")).toBeTruthy();
+      fireEvent.click(screen.getByTestId("task-tool-summary"));
       expect(screen.getByText(/## Goal/)).toBeTruthy();
     });
 
@@ -905,16 +901,12 @@ describe("AgentToolCallCard", () => {
       expect(screen.getByText(/# Add dark mode support/)).toBeTruthy();
     });
 
-    it("renders task_update with the default card's tool name, flattened arguments, and result", () => {
+    it("renders task_update with the id and the new status", () => {
       const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
         type: "toolCall",
         id: "tool-task-update",
         name: "task_update",
-        arguments: {
-          id: "dark-mode",
-          title: "Add dark mode support",
-          status: "progressing",
-        },
+        arguments: { id: "dark-mode", title: "Add dark mode support", status: "progressing" },
       };
       const result = {
         id: "result-task-update",
@@ -926,13 +918,45 @@ describe("AgentToolCallCard", () => {
 
       renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} result={result} />);
 
-      expect(screen.getByText("task_update")).toBeTruthy();
-      expect(screen.queryByTestId("task-tool-summary")).toBeNull();
-      expect(screen.getByText(/"id": "dark-mode"/)).toBeTruthy();
-      expect(screen.getByText(/"title": "Add dark mode support"/)).toBeTruthy();
-      fireEvent.click(screen.getByText("task_update"));
-
+      expect(screen.getByText("dark-mode")).toBeTruthy();
+      expect(screen.getAllByText("progressing").length).toBeGreaterThanOrEqual(1);
+      fireEvent.click(screen.getByTestId("task-tool-summary"));
+      const argsSection = screen.getByTestId("task-tool-arguments");
+      expect(within(argsSection).getByText("Add dark mode support")).toBeTruthy();
       expect(screen.getByText("Task updated successfully.")).toBeTruthy();
+    });
+
+    it("renders task_search with its query and filters", () => {
+      const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
+        type: "toolCall",
+        id: "tool-task-search",
+        name: "task_search",
+        arguments: { query: "dark mode", status: ["new", "progressing"] },
+      };
+
+      renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} />);
+
+      expect(screen.getByText("dark mode")).toBeTruthy();
+      // "search" is both the badge and the arguments heading
+      expect(screen.getAllByText("search").length).toBeGreaterThanOrEqual(1);
+      fireEvent.click(screen.getByTestId("task-tool-summary"));
+      expect(within(screen.getByTestId("task-tool-arguments")).getByText("new, progressing")).toBeTruthy();
+    });
+
+    it("renders task_link_workspace with the task and the workspace", () => {
+      const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
+        type: "toolCall",
+        id: "tool-task-link",
+        name: "task_link_workspace",
+        arguments: { id: "dark-mode", workspaceId: "ws-42" },
+      };
+
+      renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} />);
+
+      expect(screen.getByText("dark-mode")).toBeTruthy();
+      expect(screen.getByText("link")).toBeTruthy();
+      fireEvent.click(screen.getByTestId("task-tool-summary"));
+      expect(within(screen.getByTestId("task-tool-arguments")).getByText("ws-42")).toBeTruthy();
     });
 
     it("truncates long content fields in arguments grid", () => {
@@ -959,7 +983,7 @@ describe("AgentToolCallCard", () => {
         type: "toolCall",
         id: "tool-task-start-empty-ac",
         name: "task_start",
-        arguments: { title: "No criteria", acceptanceCriteria: [] },
+        arguments: { title: "No criteria", goal: "Ship it", acceptanceCriteria: [] },
       };
 
       renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} />);
