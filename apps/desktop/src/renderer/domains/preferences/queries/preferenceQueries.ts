@@ -4,17 +4,16 @@ import { daemonClient } from "@renderer/transport/daemon";
 import { queryOptions } from "@tanstack/react-query";
 import type { Preference } from "../preference";
 
-/** Preferences belong to the user, not to an organization; the daemon has one database per account. */
+/** Preferences belong to the user of this machine. */
 export const PREFERENCE_SCOPE = "user";
 
 export const preferenceQueries = {
-  /** Hooks wait for sign-in. Only this app writes the values, so a loaded one stays fresh. */
-  value: <T>({ userId, daemonId }: QueryScope, preference: Preference<T>) =>
+  /** Only this app writes the values, so a loaded one stays fresh. */
+  value: <T>(scope: QueryScope, preference: Preference<T>) =>
     queryOptions({
-      queryKey: [{ userId, daemonId }, "preference", preference.key],
+      queryKey: [scope, "preference", preference.key],
       queryFn: () => loadPreference(preference),
       networkMode: "always",
-      enabled: userId !== null,
       staleTime: Number.POSITIVE_INFINITY,
       gcTime: Number.POSITIVE_INFINITY,
     }),

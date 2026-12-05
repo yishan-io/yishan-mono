@@ -54,7 +54,7 @@ describe("useScheduledJobActions", () => {
 
     act(() => screen.getByText("pause").click());
     await waitFor(() => expect(screen.getByText("busy")).toBeTruthy());
-    expect(mocked.pauseScheduledJob).toHaveBeenCalledWith({ organizationId: "org-1", jobId: "job-1" });
+    expect(mocked.pauseScheduledJob).toHaveBeenCalledWith({ jobId: "job-1" });
 
     await act(async () => finish({ id: "job-1", status: "paused" }));
     await waitFor(() => expect(screen.getByText("idle")).toBeTruthy());

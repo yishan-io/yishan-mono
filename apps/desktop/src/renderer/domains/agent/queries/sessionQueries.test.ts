@@ -11,7 +11,7 @@ vi.mock("@renderer/transport/daemon", () =>
 
 const list = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false } } }).fetchQuery(
-    sessionQueries.history({ userId: null, daemonId: null, organizationId: null }, "/repo"),
+    sessionQueries.history({ daemonId: null }, "/repo"),
   );
 
 beforeEach(() => {

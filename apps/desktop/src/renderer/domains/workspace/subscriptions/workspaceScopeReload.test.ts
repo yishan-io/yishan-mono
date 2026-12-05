@@ -13,8 +13,8 @@ vi.mock("../queries/workspaceCache", async (importOriginal) => ({
 const initialSession = sessionStore.getState();
 let stop = () => {};
 
-function start(session: { daemonId?: string; selectedOrganizationId?: string }) {
-  sessionStore.setState({ currentUser: { id: "u" } as never, ...session });
+function start(session: { daemonId?: string }) {
+  sessionStore.setState(session);
   stop = startWorkspaceListReloadOnIdentityChange();
 }
 
@@ -26,21 +26,15 @@ afterEach(() => {
 
 describe("startWorkspaceListReloadOnIdentityChange", () => {
   it("reloads when the daemon identity arrives after the first load", () => {
-    start({ selectedOrganizationId: "org" });
+    start({});
     sessionStore.setState({ daemonId: "node" });
     expect(refreshWorkspaceLists).toHaveBeenCalledOnce();
   });
 
-  it("leaves organization switches and unrelated session changes to their own reloads", () => {
-    start({ daemonId: "node", selectedOrganizationId: "org" });
-    sessionStore.setState({ selectedOrganizationId: "org-2" });
+  it("leaves unrelated session changes alone", () => {
+    start({ daemonId: "node" });
+    sessionStore.setState({ status: "signed-in" });
     sessionStore.setState({});
-    expect(refreshWorkspaceLists).not.toHaveBeenCalled();
-  });
-
-  it("does not load without an organization", () => {
-    start({});
-    sessionStore.setState({ daemonId: "node" });
     expect(refreshWorkspaceLists).not.toHaveBeenCalled();
   });
 });

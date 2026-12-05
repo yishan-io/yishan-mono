@@ -16,6 +16,7 @@ export function MemoryEntryList({ entries, error, onOpen }: Props) {
   if (error) {
     return <Alert severity="error">{getErrorMessage(error)}</Alert>;
   }
+
   if (entries && entries.length === 0) {
     return (
       <Typography variant="body2" color="textSecondary" sx={{ py: 1.5 }}>
@@ -23,6 +24,7 @@ export function MemoryEntryList({ entries, error, onOpen }: Props) {
       </Typography>
     );
   }
+
   return (
     <Box>
       {(entries ?? []).map((entry) => (

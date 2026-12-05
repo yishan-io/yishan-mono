@@ -58,7 +58,7 @@ export function AccountSettingsView() {
   const selectedOrganization =
     organizations.find((organization) => organization.id === selectedOrganizationId) ?? organizations[0] ?? null;
   const organizationRole = selectedOrganization?.members?.find((member) => member.userId === currentUser?.id)?.role;
-  const usageQuery = useQuery(voiceQueries.usage(useQueryScope()));
+  const usageQuery = useQuery(voiceQueries.usage(useQueryScope(), selectedOrganization?.id));
   const voiceUsage = usageQuery.data ?? (selectedOrganization?.plan === "free" ? FREE_PLAN_VOICE_USAGE : undefined);
   const planLabel = selectedOrganization?.plan ? PLAN_LABELS[selectedOrganization.plan] : missingValue;
   let usagePercent = 0;

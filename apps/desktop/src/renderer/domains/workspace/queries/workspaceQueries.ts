@@ -15,22 +15,13 @@ export function toListedFolder(folder: WorkspaceRecord): WorkspaceRecord {
 }
 
 export const workspaceQueries = {
-  /**
-   * The local folder workspaces of the organization in stored order. With an organization, folders that predate
-   * organization scoping join it first (idempotent on the daemon).
-   */
+  /** The local folder workspaces in stored order. */
   localFolders: (scope: QueryScope) =>
     queryOptions({
       queryKey: workspaceKeys.localFolders(scope),
       // Read through useQueryCacheData, which is no observer: collecting it would empty the app.
       gcTime: Number.POSITIVE_INFINITY,
-      queryFn: async (): Promise<WorkspaceRecord[]> => {
-        if (scope.organizationId)
-          await daemonClient.call("workspace.adoptLocalFolders", { organizationId: scope.organizationId });
-        const folders = await daemonClient.call("workspace.listLocalFolders", {
-          organizationId: scope.organizationId || undefined,
-        });
-        return folders.map(toListedFolder);
-      },
+      queryFn: async (): Promise<WorkspaceRecord[]> =>
+        (await daemonClient.call("workspace.listLocalFolders")).map(toListedFolder),
     }),
 };

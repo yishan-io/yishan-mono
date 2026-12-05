@@ -15,7 +15,6 @@ describe("Local Task tag mapping", () => {
     await createLocalTask({
       id: "d1f47ed0-8035-452e-9419-6bff5ea1c635",
       projectId: "project-1",
-      organizationId: "org-1",
       title: "Ship desktop",
       priority: "high",
       tagIds: ["tag-desktop"],
@@ -24,7 +23,6 @@ describe("Local Task tag mapping", () => {
     expect(rpc["localTask.create"]).toHaveBeenCalledWith({
       id: "d1f47ed0-8035-452e-9419-6bff5ea1c635",
       projectId: "project-1",
-      organizationId: "org-1",
       title: "Ship desktop",
       priority: "high",
       tagRefs: [{ id: "tag-desktop" }],

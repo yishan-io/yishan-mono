@@ -75,7 +75,6 @@ function buildHistoricalPullRequest(
   return {
     id: overrides.id,
     workspaceId: "workspace-1",
-    organizationId: "org-1",
     prId: overrides.prId,
     title: overrides.title ?? null,
     url: overrides.url ?? null,

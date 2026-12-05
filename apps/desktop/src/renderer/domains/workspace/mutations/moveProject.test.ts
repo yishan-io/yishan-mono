@@ -34,7 +34,7 @@ describe("moveProject", () => {
 
     expect(ids()).toEqual(["b", "a", "hidden"]);
     expect(getVisibleProjectIds()).toEqual(["b", "a"]);
-    expect(daemon.saveProjectOrder).toHaveBeenCalledWith({ organizationId: "org-1", projectIds: ["b", "a", "hidden"] });
+    expect(daemon.saveProjectOrder).toHaveBeenCalledWith({ projectIds: ["b", "a", "hidden"] });
   });
 
   it("restores the previous order when the write fails", async () => {

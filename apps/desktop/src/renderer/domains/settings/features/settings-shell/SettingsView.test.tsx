@@ -334,7 +334,7 @@ describe("SettingsView", () => {
       selectedOrganizationId: "org-1",
     });
 
-    rendererQueryClient.setQueryData(voiceQueries.usage(getQueryScope()).queryKey, {
+    rendererQueryClient.setQueryData(voiceQueries.usage(getQueryScope(), "org-1").queryKey, {
       quotaMinutes: 300,
       usedSeconds: 120,
       remainingSeconds: 17_880,

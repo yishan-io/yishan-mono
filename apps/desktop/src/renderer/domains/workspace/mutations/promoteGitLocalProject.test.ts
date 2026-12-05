@@ -35,8 +35,6 @@ describe("promoteGitLocalProject", () => {
       commands: [],
       contextEnabled: true,
       taskPrefix: "PROJ",
-      organizationId: "org-1",
-      createdByUserId: "user-1",
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-02T00:00:00.000Z",
     };
@@ -47,7 +45,6 @@ describe("promoteGitLocalProject", () => {
     await promoteGitLocalProject("project-1", "https://github.com/acme/project-1.git");
 
     expect(apiMocks.promoteGitLocalProject).toHaveBeenCalledWith({
-      organizationId: "org-1",
       projectId: "project-1",
       remoteUrl: "https://github.com/acme/project-1.git",
     });

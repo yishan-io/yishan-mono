@@ -2,16 +2,9 @@ import { describe, expect, it } from "vitest";
 import { toQueryScope } from "./queryScope";
 
 describe("toQueryScope", () => {
-  it("trims ids and turns missing values into null", () => {
-    expect(toQueryScope({ currentUser: { id: "u1" }, daemonId: " d1 ", selectedOrganizationId: " org-1 " })).toEqual({
-      userId: "u1",
-      daemonId: "d1",
-      organizationId: "org-1",
-    });
-    expect(toQueryScope({ currentUser: null, daemonId: "  ", selectedOrganizationId: undefined })).toEqual({
-      userId: null,
-      daemonId: null,
-      organizationId: null,
-    });
+  it("trims the daemon id and turns a missing one into null", () => {
+    expect(toQueryScope(" d1 ")).toEqual({ daemonId: "d1" });
+    expect(toQueryScope("  ")).toEqual({ daemonId: null });
+    expect(toQueryScope(undefined)).toEqual({ daemonId: null });
   });
 });

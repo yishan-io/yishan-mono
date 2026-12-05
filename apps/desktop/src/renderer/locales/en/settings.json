@@ -435,8 +435,7 @@
         "description": "What your agents remember. Edit or delete an entry; every change is recorded in History and can be undone.",
         "scope": "Memory scope",
         "scopes": {
-          "user": "Personal",
-          "org": "Organization"
+          "user": "Personal"
         },
         "tab": "Entries",
         "showSuperseded": "Show superseded",

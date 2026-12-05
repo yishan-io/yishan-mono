@@ -50,7 +50,6 @@ function snapshot(localPath = "/old", name = "Stale") {
     {
       id: "project",
       name,
-      organizationId: "org",
       sourceType: "git",
       contextEnabled: false,
       repoKey: "stable",
@@ -59,7 +58,6 @@ function snapshot(localPath = "/old", name = "Stale") {
         {
           id: "primary",
           projectId: "project",
-          organizationId: "org",
           nodeId: "node",
           kind: "primary",
           status: "active",
@@ -87,7 +85,6 @@ beforeEach(() => {
     {
       id: "project",
       name: "Old",
-      organizationId: "org",
       localPath: "/old",
       contextEnabled: false,
       taskPrefix: "KEEP",

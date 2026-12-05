@@ -44,7 +44,6 @@ export function seedProjects(
             : [
                 {
                   id: `${project.id}-primary`,
-                  organizationId: "",
                   projectId: project.id,
                   nodeId: "",
                   kind: "primary",
@@ -76,7 +75,6 @@ export function buildProject(overrides: Partial<ProjectWithWorkspaces> & { id: s
     commands: [],
     contextEnabled: true,
     hidden: false,
-    organizationId: "",
     createdAt: "",
     updatedAt: "",
     workspaces: [],
@@ -93,7 +91,6 @@ export function resetSeededProjects(): void {
 export function buildWorkspace(overrides: Partial<WorkspaceRecord> & { id: string }): WorkspaceRecord {
   return {
     name: "",
-    organizationId: "",
     projectId: "",
     nodeId: "",
     kind: "worktree",

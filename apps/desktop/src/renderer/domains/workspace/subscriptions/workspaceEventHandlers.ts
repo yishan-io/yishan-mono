@@ -90,13 +90,7 @@ function refreshOnSnapshotChange(): () => void {
   };
 }
 
-function affectsShownLists({
-  organizationId,
-  change,
-  workspaceId,
-}: DaemonEventPayload<"workspace.snapshot.changed">): boolean {
-  const { selectedOrganizationId } = sessionStore.getState();
-  if (selectedOrganizationId && selectedOrganizationId !== organizationId) return false;
+function affectsShownLists({ change, workspaceId }: DaemonEventPayload<"workspace.snapshot.changed">): boolean {
   // A workspace closed here is already gone; a refresh now could bring it back.
   return !(change === "closed" && workspaceId && !getWorkspace(workspaceId));
 }

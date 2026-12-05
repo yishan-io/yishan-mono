@@ -48,7 +48,7 @@ const insights = {
   topPrimaryWorkspaces: [{ ...workspaceItem, id: "w1", projectId: "gone", projectName: "gone" }],
 };
 
-const scope: QueryScope = { userId: "u1", daemonId: "d1", organizationId: null };
+const scope: QueryScope = { daemonId: "d1" };
 const filters: OverviewFilters = { range: "7d", projectId: undefined };
 
 describe("overviewQueries", () => {
@@ -62,7 +62,7 @@ describe("overviewQueries", () => {
     daemon.getWorkspaceInsights.mockResolvedValue(insights);
   });
 
-  it("loads from the daemon without a selected organization", async () => {
+  it("loads from the daemon", async () => {
     const result = await client.fetchQuery(overviewQueries.tokenUsage(scope, filters));
 
     expect(daemon.getTokenUsage).toHaveBeenCalledWith({
@@ -73,12 +73,10 @@ describe("overviewQueries", () => {
     expect(result.totalCostUsd).toBe(1.25);
   });
 
-  it("sends range, project and the scope's organization", async () => {
-    await client.fetchQuery(
-      overviewQueries.modelBreakdown({ ...scope, organizationId: "org-1" }, { range: "90d", projectId: "p1" }),
-    );
+  it("sends range and project", async () => {
+    await client.fetchQuery(overviewQueries.modelBreakdown(scope, { range: "90d", projectId: "p1" }));
 
-    expect(daemon.getModelBreakdown).toHaveBeenCalledWith({ range: "90d", projectId: "p1", organizationId: "org-1" });
+    expect(daemon.getModelBreakdown).toHaveBeenCalledWith({ range: "90d", projectId: "p1" });
   });
 
   it("surfaces daemon failures as query errors", async () => {
@@ -98,7 +96,7 @@ describe("overviewQueries", () => {
     ]) {
       expect(key.slice(0, all.length)).toEqual([...all]);
     }
-    expect(overviewKeys.all({ ...scope, organizationId: "org-2" })).not.toEqual(all);
+    expect(overviewKeys.all({ daemonId: "d2" })).not.toEqual(all);
   });
 });
 

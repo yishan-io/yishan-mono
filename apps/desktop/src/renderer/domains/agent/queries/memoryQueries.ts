@@ -3,7 +3,7 @@ import { daemonClient } from "@renderer/transport/daemon";
 import { queryOptions } from "@tanstack/react-query";
 
 /** Which memory to show: the user's, or a project's, or its org's (the daemon finds the org from the project). */
-export type MemoryTarget = { scope: "user" } | { scope: "project" | "org"; projectId: string };
+export type MemoryTarget = { scope: "user" } | { scope: "project"; projectId: string };
 
 /** The target as RPC params. */
 export function memoryTargetParams(target: MemoryTarget): { scope: string; projectId?: string } {

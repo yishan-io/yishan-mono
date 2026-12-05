@@ -20,7 +20,7 @@ describe("updateProjectConfig", () => {
   setupProjectDaemonTests();
 
   beforeEach(() => {
-    sessionStore.setState({ currentUser: { id: "user-1" } as never, daemonId: "daemon-1" });
+    sessionStore.setState({ daemonId: "daemon-1" });
     seedProjects([
       { id: "repo-1", name: "Old" },
       { id: "repo-2", name: "Other" },
@@ -33,7 +33,6 @@ describe("updateProjectConfig", () => {
     await updateProjectConfig("repo-1", { name: "Saved", localPath: "/new/subdir", contextEnabled: true });
 
     expect(apiMocks.updateProject).toHaveBeenCalledExactlyOnceWith({
-      organizationId: "org-1",
       projectId: "repo-1",
       name: "Saved",
       localPath: "/new/subdir",
@@ -53,30 +52,21 @@ describe("updateProjectConfig", () => {
     expect(getProject("repo-1")?.name).toBe("Old");
   });
 
-  it.each(["currentUser", "selectedOrganizationId", "daemonId"] as const)(
-    "ignores a save that ends after %s changed, even when it changed back",
-    async (field) => {
-      let finish!: (value: typeof saved) => void;
-      apiMocks.updateProject.mockReturnValueOnce(
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-      );
-      const original = sessionStore.getState()[field];
+  it("ignores a save that ends after the daemon changed, even when it changed back", async () => {
+    let finish!: (value: typeof saved) => void;
+    apiMocks.updateProject.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const original = sessionStore.getState().daemonId;
 
-      const saving = updateProjectConfig("repo-1", { name: "Saved" });
-      sessionStore.setState({ [field]: field === "currentUser" ? { id: "changed" } : "changed" });
-      sessionStore.setState({ [field]: original });
-      finish(saved);
-      await saving;
+    const saving = updateProjectConfig("repo-1", { name: "Saved" });
+    sessionStore.setState({ daemonId: "changed" });
+    sessionStore.setState({ daemonId: original });
+    finish(saved);
+    await saving;
 
-      expect(getProject("repo-1")?.name).toBe("Old");
-    },
-  );
-
-  it("rejects without an organization", async () => {
-    sessionStore.setState({ selectedOrganizationId: undefined });
-
-    await expect(updateProjectConfig("repo-1", { name: "Renamed" })).rejects.toThrow();
+    expect(getProject("repo-1")?.name).toBe("Old");
   });
 });

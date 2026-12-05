@@ -15,7 +15,7 @@ vi.mock("@renderer/transport/daemon", () =>
   }),
 );
 
-const scope = { userId: null, daemonId: null, organizationId: null };
+const scope = { daemonId: null };
 const list = (agent: "pi" | "ys") => new QueryClient().fetchQuery(modelQueries.list(scope, agent));
 
 describe("modelQueries.list", () => {

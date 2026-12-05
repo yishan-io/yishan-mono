@@ -13,7 +13,6 @@ vi.mock("@renderer/transport/daemon", async () => {
 const initialSessionState = sessionStore.getState();
 
 beforeEach(() => {
-  sessionStore.setState({ selectedOrganizationId: "org-1" });
   seedProjects(
     [
       { id: "a", name: "A", hidden: false },
@@ -36,8 +35,8 @@ describe("setVisibleProjectIds", () => {
 
     expect(getVisibleProjectIds()).toEqual(["a", "c"]);
     expect(daemon.updateProject.mock.calls).toEqual([
-      [{ organizationId: "org-1", projectId: "b", hidden: true }],
-      [{ organizationId: "org-1", projectId: "c", hidden: false }],
+      [{ projectId: "b", hidden: true }],
+      [{ projectId: "c", hidden: false }],
     ]);
   });
 
@@ -49,15 +48,5 @@ describe("setVisibleProjectIds", () => {
 
     expect(getVisibleProjectIds()).toEqual(["a", "b"]);
     expect(getProjects().find((project) => project.id === "b")?.hidden).toBe(false);
-  });
-
-  it("does nothing without a selected organization", async () => {
-    sessionStore.setState({ selectedOrganizationId: undefined });
-
-    await setVisibleProjectIds(["a"]);
-
-    expect(daemon.updateProject).not.toHaveBeenCalled();
-    sessionStore.setState({ selectedOrganizationId: "org-1" });
-    expect(getVisibleProjectIds()).toEqual(["a", "b"]);
   });
 });

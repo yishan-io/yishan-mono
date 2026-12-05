@@ -16,7 +16,6 @@ const apiMocks = vi.hoisted(() => ({
 const rpcMocks = vi.hoisted(() => ({
   listProjects: vi.fn(),
   workspaceList: vi.fn(async () => []),
-  workspaceAdoptLocalFolders: vi.fn(async (_params?: unknown) => undefined),
   workspaceListLocalFolders: vi.fn(
     async () => [] as Array<Partial<import("@shared/contracts/generated/daemon").WorkspaceRecord> & { id: string }>,
   ),
@@ -25,10 +24,7 @@ const rpcMocks = vi.hoisted(() => ({
 vi.mock("@renderer/transport/daemon", () => ({
   daemonClient: {
     subscribeConnectionStatus: vi.fn(() => vi.fn()),
-    call: async (
-      method: string,
-      params?: { organizationId?: string; scope?: string; key?: string; value?: unknown },
-    ) => {
+    call: async (method: string, params?: { scope?: string; key?: string; value?: unknown }) => {
       if (params?.key === "project.filter")
         return method === "preferences.get" ? { found: false } : { found: true, value: params.value };
       const handlers: Record<string, (params?: unknown) => unknown> = {
@@ -40,7 +36,6 @@ vi.mock("@renderer/transport/daemon", () => ({
         "project.update": apiMocks.updateProject,
         list: rpcMocks.workspaceList,
         "workspace.listLocalFolders": rpcMocks.workspaceListLocalFolders,
-        "workspace.adoptLocalFolders": rpcMocks.workspaceAdoptLocalFolders,
       };
       return await handlers[method]?.(params);
     },
@@ -49,11 +44,11 @@ vi.mock("@renderer/transport/daemon", () => ({
 
 const initialSessionStoreState = sessionStore.getState();
 
-/** Seeds and reads project data in org-1 and restores the stores after each test. */
+/** Seeds and reads project data of daemon-1 and restores the stores after each test. */
 export function setupProjectDaemonTests() {
-  // Project data is cached per session scope; seed and read within org-1.
+  // Project data is cached per session scope; seed and read within daemon-1.
   beforeEach(() => {
-    sessionStore.setState({ selectedOrganizationId: "org-1" });
+    sessionStore.setState({ daemonId: "daemon-1" });
     seedPreference(workspacePreference);
   });
 

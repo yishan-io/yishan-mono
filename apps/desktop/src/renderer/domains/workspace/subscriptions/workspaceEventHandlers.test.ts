@@ -44,7 +44,7 @@ beforeEach(() => {
     listener("disconnected");
     return mocks.stopConnectionStatus;
   });
-  sessionStore.setState({ selectedOrganizationId: "org-1" });
+
   stop = startWorkspaceEventHandlers();
 });
 
@@ -59,9 +59,8 @@ afterEach(() => {
 
 const progressOf = (workspaceId: string) => workspaceStore.getState().createStepsByWorkspaceId[workspaceId];
 
-function emitSnapshotChanged(overrides: { organizationId?: string; change?: "created" | "closed" } = {}) {
+function emitSnapshotChanged(overrides: { change?: "created" | "closed" } = {}) {
   bus.emit("workspace.snapshot.changed", {
-    organizationId: "org-1",
     resource: "workspace",
     change: "created",
     projectId: "project-1",
@@ -109,19 +108,6 @@ describe("workspace.snapshot.changed", () => {
     expect(mocks.refreshWorkspaceLists).toHaveBeenCalledTimes(2);
   });
 
-  it("ignores another organization", () => {
-    emitSnapshotChanged({ organizationId: "org-2" });
-    vi.advanceTimersByTime(300);
-    expect(mocks.refreshWorkspaceLists).not.toHaveBeenCalled();
-  });
-
-  it("refreshes when no organization is selected", () => {
-    sessionStore.setState({ selectedOrganizationId: undefined });
-    emitSnapshotChanged();
-    vi.advanceTimersByTime(300);
-    expect(mocks.refreshWorkspaceLists).toHaveBeenCalledOnce();
-  });
-
   it("refreshes for a closed workspace only while it is still listed", () => {
     emitSnapshotChanged({ change: "closed" });
     vi.advanceTimersByTime(300);
@@ -154,7 +140,6 @@ describe("workspace creation", () => {
     seedWorkspaces([row]);
     bus.emit("workspace.create.started", {
       workspaceId: "workspace-1",
-      organizationId: "org-1",
       projectId: "project-1",
       workspaceName: "feature-a",
       sourceBranch: "main",

@@ -3,15 +3,12 @@ import { rendererQueryClient } from "@renderer/query/queryClient";
 import { getWorkspaces, isWorkspaceListLoaded } from "../queries/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
 
-const scopeKey = () => {
-  const scope = getQueryScope();
-  return `${scope.userId}|${scope.daemonId}|${scope.organizationId}`;
-};
+const scopeKey = () => `${getQueryScope().daemonId}`;
 
 /**
  * Reports the workspaces that were closed. A workspace that leaves the list within one scope
- * was closed or deleted (workspaces do not vanish otherwise); a scope change (organization
- * switch) only shows another list.
+ * was closed or deleted (workspaces do not vanish otherwise); a scope change (another
+ * daemon) only shows another list.
  */
 export function subscribeClosedWorkspaces(onClosed: (workspaceIds: Set<string>) => void): () => void {
   let baseline: { scope: string; ids: Set<string> } | undefined;

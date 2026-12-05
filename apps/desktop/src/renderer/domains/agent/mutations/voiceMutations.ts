@@ -3,7 +3,7 @@ import { rendererQueryClient } from "@renderer/query/queryClient";
 import { requestJson } from "@renderer/transport/rest/client";
 import { voiceQueries } from "../queries/voiceQueries";
 
-/** Turns recorded speech into text, which counts against the organization's voice usage. */
+/** Turns recorded speech into text, which counts against the cloud organization's voice usage. */
 export async function transcribeVoice(input: {
   organizationId: string;
   audio: Blob;
@@ -21,7 +21,9 @@ export async function transcribeVoice(input: {
       },
     },
   );
-  void rendererQueryClient.invalidateQueries({ queryKey: voiceQueries.usage(scope).queryKey });
+  void rendererQueryClient.invalidateQueries({
+    queryKey: voiceQueries.usage(scope, input.organizationId).queryKey,
+  });
   return optimizedText;
 }
 

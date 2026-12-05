@@ -38,8 +38,8 @@ describe("startWorkspaceStatusCleanup", () => {
     expect(Object.keys(workspaceStore.getState().createStepsByWorkspaceId)).toEqual(["w2"]);
   });
 
-  it("keeps it when an organization switch shows another list", () => {
-    sessionStore.setState({ selectedOrganizationId: "org-2" });
+  it("keeps it when another daemon shows another list", () => {
+    sessionStore.setState({ daemonId: "daemon-2" });
     seedWorkspaces([workspace("w9")]);
 
     expect(Object.keys(workspaceStore.getState().unreadToneByWorkspaceId)).toEqual(["w1", "w2"]);

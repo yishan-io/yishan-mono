@@ -1,5 +1,4 @@
-import { sessionStore, trackQueryScope } from "@renderer/domains/session";
-import { i18n } from "@renderer/i18n";
+import { trackQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { ProjectCreateParams, ProjectCreateResult, ProjectUpdateParams } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -11,14 +10,10 @@ import { toListedFolder } from "../queries/workspaceQueries";
  * Creates one project; a local path without git becomes a local folder.
  * Returns nothing when the session changed meanwhile: the result is not shown then.
  */
-export async function createProject(
-  input: Omit<ProjectCreateParams, "organizationId">,
-): Promise<ProjectCreateResult | undefined> {
+export async function createProject(input: ProjectCreateParams): Promise<ProjectCreateResult | undefined> {
   const scope = trackQueryScope();
   try {
-    const { organizationId } = scope;
-    if (!organizationId) throw new Error(i18n.t("project.notice.noOrganization"));
-    const created = await daemonClient.call("project.create", { organizationId, ...input });
+    const created = await daemonClient.call("project.create", input);
     if (!scope.isCurrent()) return undefined;
 
     const { project, folder } = created;
@@ -42,13 +37,11 @@ export async function createProject(
 /** Saves project config on the daemon, which also moves a changed path and updates the context links. */
 export async function updateProjectConfig(
   projectId: string,
-  config: Omit<ProjectUpdateParams, "organizationId" | "projectId" | "hidden">,
+  config: Omit<ProjectUpdateParams, "projectId" | "hidden">,
 ): Promise<void> {
   const scope = trackQueryScope();
   try {
-    const { organizationId } = scope;
-    if (!organizationId) throw new Error(i18n.t("project.notice.noOrganization"));
-    const updated = await daemonClient.call("project.update", { organizationId, projectId, ...config });
+    const updated = await daemonClient.call("project.update", { projectId, ...config });
     if (!scope.isCurrent()) return;
 
     updateCachedProjects((draft) => {
@@ -65,9 +58,7 @@ export async function deleteProject(projectId: string): Promise<void> {
   if (!projectId.trim()) throw new Error("A project ID is required to delete a project");
   const scope = trackQueryScope();
   try {
-    const { organizationId } = scope;
-    if (!organizationId) throw new Error("An organization is required to delete a project");
-    await daemonClient.call("project.delete", { organizationId, projectId });
+    await daemonClient.call("project.delete", { projectId });
     if (!scope.isCurrent()) return;
     updateCachedProjects((draft) => {
       const index = draft.findIndex((candidate) => candidate.id === projectId);
@@ -96,18 +87,17 @@ function applyProjectOrder(projectIds: string[]): void {
 
 /**
  * Moves a project before or after another one. The navigator updates at once;
- * the whole organization order, hidden projects included, is then stored on
+ * the whole order, hidden projects included, is then stored on
  * the daemon, and a failed write restores the previous order.
  */
 export async function moveProject(draggedId: string, targetId: string, position: "before" | "after"): Promise<void> {
-  const organizationId = sessionStore.getState().selectedOrganizationId ?? "";
   const previousIds = getProjects().map((project) => project.id);
   const nextIds = moveId(previousIds, draggedId, targetId, position);
-  if (!organizationId || nextIds === previousIds) return;
+  if (nextIds === previousIds) return;
 
   applyProjectOrder(nextIds);
   try {
-    await daemonClient.call("project.reorder", { organizationId, projectIds: nextIds });
+    await daemonClient.call("project.reorder", { projectIds: nextIds });
   } catch (error) {
     applyProjectOrder(previousIds);
     console.error("Failed to save project order", error);
@@ -124,22 +114,20 @@ function applyHidden(hiddenById: Record<string, boolean>): void {
 }
 
 /**
- * Shows exactly the given projects of the selected organization and hides the
- * rest. The navigator updates at once; a failed write restores the previous
+ * Shows exactly the given projects and hides the rest. The navigator updates at once; a failed write restores the previous
  * visibility of the projects it changed.
  */
 export async function setVisibleProjectIds(projectIds: string[] | ((currentIds: string[]) => string[])): Promise<void> {
-  const organizationId = sessionStore.getState().selectedOrganizationId ?? "";
   const visible = new Set(typeof projectIds === "function" ? projectIds(getVisibleProjectIds()) : projectIds);
   const changed = getProjects().filter((project) => Boolean(project.hidden) === visible.has(project.id));
-  if (!organizationId || changed.length === 0) return;
+  if (changed.length === 0) return;
 
   const hiddenById = Object.fromEntries(changed.map((project) => [project.id, !visible.has(project.id)]));
   applyHidden(hiddenById);
   try {
     await Promise.all(
       changed.map((project) =>
-        daemonClient.call("project.update", { organizationId, projectId: project.id, hidden: hiddenById[project.id] }),
+        daemonClient.call("project.update", { projectId: project.id, hidden: hiddenById[project.id] }),
       ),
     );
   } catch (error) {
@@ -151,16 +139,12 @@ export async function setVisibleProjectIds(projectIds: string[] | ((currentIds: 
 /** Ensures one project's immutable task prefix and applies it to local state. */
 export async function ensureProjectTaskPrefix(projectId: string): Promise<void> {
   const project = getProjects().find((candidate) => candidate.id === projectId);
-  const selectedOrganizationId = sessionStore.getState().selectedOrganizationId;
-  if (!project || !selectedOrganizationId) {
+  if (!project) {
     return;
   }
 
   try {
-    const updatedProject = await daemonClient.call("project.ensureTaskPrefix", {
-      organizationId: selectedOrganizationId,
-      projectId,
-    });
+    const updatedProject = await daemonClient.call("project.ensureTaskPrefix", { projectId });
     if (!updatedProject.taskPrefix) {
       throw new Error("Backend project response is missing task prefix");
     }
@@ -178,23 +162,19 @@ export async function ensureProjectTaskPrefix(projectId: string): Promise<void> 
 /** Promotes one git-local project and applies the authoritative response to local state. */
 export async function promoteGitLocalProject(projectId: string, remoteUrl: string): Promise<void> {
   const project = getProjects().find((candidate) => candidate.id === projectId);
-  const selectedOrganizationId = sessionStore.getState().selectedOrganizationId;
-  if (project?.sourceType !== "git-local" || !selectedOrganizationId || !remoteUrl.trim()) {
+  if (project?.sourceType !== "git-local" || !remoteUrl.trim()) {
     return;
   }
 
+  const scope = trackQueryScope();
   try {
-    await daemonClient.call("project.promoteGit", {
-      organizationId: selectedOrganizationId,
-      projectId,
-      remoteUrl: remoteUrl.trim(),
-    });
-    if (sessionStore.getState().selectedOrganizationId !== selectedOrganizationId) {
-      return;
-    }
+    await daemonClient.call("project.promoteGit", { projectId, remoteUrl: remoteUrl.trim() });
+    if (!scope.isCurrent()) return;
     await refreshProjects();
   } catch (error) {
     console.error("Failed to promote git-local project", { projectId, remoteUrl, error });
     throw new Error(getErrorMessage(error));
+  } finally {
+    scope.dispose();
   }
 }

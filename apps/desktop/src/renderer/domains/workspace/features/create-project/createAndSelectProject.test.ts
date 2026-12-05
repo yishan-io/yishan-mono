@@ -15,7 +15,6 @@ import { createAndSelectProject } from "./createAndSelectProject";
 
 const primary = {
   id: "workspace-1",
-  organizationId: "org-1",
   projectId: "project-1",
   nodeId: "node-1",
   kind: "primary",
@@ -25,7 +24,7 @@ const primary = {
   localPath: "/tmp/repo-1",
 };
 
-const project = { id: "project-1", name: "Repo 1", organizationId: "org-1", workspaces: [primary] };
+const project = { id: "project-1", name: "Repo 1", workspaces: [primary] };
 
 describe("createAndSelectProject", () => {
   setupProjectDaemonTests();
@@ -42,7 +41,6 @@ describe("createAndSelectProject", () => {
     await createAndSelectProject({ name: " Repo 1 ", taskPrefix: "TEST", path: " /tmp/repo-1 ", gitUrl: "" });
 
     expect(apiMocks.createProject).toHaveBeenCalledExactlyOnceWith({
-      organizationId: "org-1",
       name: "Repo 1",
       taskPrefix: "TEST",
       localPath: "/tmp/repo-1",
@@ -102,14 +100,5 @@ describe("createAndSelectProject", () => {
     );
 
     expect(getProjects()).toEqual([]);
-  });
-
-  it("rejects without an organization", async () => {
-    sessionStore.setState({ selectedOrganizationId: undefined });
-
-    await expect(
-      createAndSelectProject({ name: "Remote", taskPrefix: "REM", gitUrl: "https://example.com/repo.git" }),
-    ).rejects.toThrow();
-    expect(apiMocks.createProject).not.toHaveBeenCalled();
   });
 });

@@ -78,7 +78,6 @@ vi.mock("@renderer/domains/workspace", () => ({
     {
       id: "project-1",
       name: "Renderer Project",
-      organizationId: "organization-1",
       icon: "bug",
       color: "error.main",
     },
@@ -301,7 +300,6 @@ describe("CreateTaskDialog", () => {
       expect(commands.createLocalTask).toHaveBeenCalledWith({
         id: expect.any(String),
         projectId: "project-1",
-        organizationId: "organization-1",
         title: "New task",
         description: "**Markdown**",
         priority: "high",

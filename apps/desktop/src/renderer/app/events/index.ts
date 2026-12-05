@@ -29,7 +29,6 @@ import { tabKinds } from "../tabs/tabKinds";
 import { startTabSessionSync } from "../tabs/tabSessionSync";
 import { startActivationSync } from "./activationSync";
 import { startDaemonIdentitySync } from "./daemonIdentitySync";
-import { startOverlayOrgSync } from "./overlayOrgSync";
 import { startFileTreeRevealSync, startWorkspaceTabSync } from "./workspaceTabSync";
 
 /** Starts all event handlers and returns one teardown function. */
@@ -51,7 +50,6 @@ export function startEvents() {
   const stopWorkspaceTabSync = startWorkspaceTabSync();
   const stopFileTreeRevealSync = startFileTreeRevealSync();
   const stopActivationSync = startActivationSync();
-  const stopOverlayOrgSync = startOverlayOrgSync();
   const stopWorkspaceStatusCleanup = startWorkspaceStatusCleanup();
   const stopClearSelectedUnread = startClearSelectedUnread();
   const stopGitLocalPromotion = startGitLocalPromotion();
@@ -65,7 +63,6 @@ export function startEvents() {
     stopWorkspaceTabSync();
     stopFileTreeRevealSync();
     stopActivationSync();
-    stopOverlayOrgSync();
     stopWorkspaceStatusCleanup();
     stopClearSelectedUnread();
     stopGitLocalPromotion();
