@@ -96,3 +96,9 @@ func TestArchivesAndTaskOutcomes(t *testing.T) {
 		t.Fatalf("outcomes = %+v", outcomes)
 	}
 }
+
+func withWorkspaceSources(f *serviceFixture) {
+	f.svc.sources = func(context.Context) ([]index.WorkspaceRef, []index.TaskContextRef, error) {
+		return []index.WorkspaceRef{{WorktreePath: f.worktree, ProjectID: "p1"}}, nil, nil
+	}
+}

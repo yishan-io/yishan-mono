@@ -17,6 +17,9 @@ const (
 	StatusFresh Status = "fresh"
 	// StatusUpgraded is a home whose older data was backed up and converted.
 	StatusUpgraded Status = "upgraded"
+	// StatusRetried is an upgraded home whose not converted files were tried
+	// again.
+	StatusRetried Status = "retried"
 )
 
 // Report is what an upgrade did.
@@ -27,6 +30,9 @@ type Report struct {
 	Backup   string
 	Done     []string
 	Warnings []string
+	// Failed are the conversions that did not stop the upgrade but did not
+	// happen, such as a MEMORY.md that could not be read.
+	Failed []string
 	// Err is the error that stopped the upgrade, if any.
 	Err error
 }
@@ -35,6 +41,12 @@ func (r *Report) done(format string, args ...any) {
 	line := fmt.Sprintf(format, args...)
 	r.Done = append(r.Done, line)
 	log.Info().Msg("upgrade: " + line)
+}
+
+func (r *Report) fail(format string, args ...any) {
+	line := fmt.Sprintf(format, args...)
+	r.Failed = append(r.Failed, line)
+	log.Warn().Msg("upgrade: not converted: " + line)
 }
 
 func (r *Report) warn(format string, args ...any) {
@@ -51,8 +63,13 @@ func (r Report) Markdown() string {
 		fmt.Fprintf(&b, "**Failed:** %v\n\nThe home marker was not written: the next start tries again. "+
 			"`yishan upgrade restore %s` puts the backed-up files back.\n\n", r.Err, r.Backup)
 	} else {
-		b.WriteString("Result: upgraded.\n\n")
+		fmt.Fprintf(&b, "Result: %s.\n\n", r.Status)
 	}
+	if len(r.Failed) > 0 {
+		b.WriteString("Some files were not converted; they are unchanged. " +
+			"`yishan upgrade --retry` tries them again.\n\n")
+	}
+	writeList(&b, "Not converted", r.Failed)
 	writeList(&b, "Warnings", r.Warnings)
 	writeList(&b, "Done", r.Done)
 	return b.String()

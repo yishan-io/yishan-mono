@@ -13,7 +13,10 @@ import (
 	"yishan/apps/cli/internal/upgrade"
 )
 
-var upgradeDryRun bool
+var (
+	upgradeDryRun bool
+	upgradeRetry  bool
+)
 
 var upgradeCmd = &cobra.Command{
 	Use:   "upgrade",
@@ -23,7 +26,8 @@ this version reads. The daemon commands start, run and restart do this on
 their own; this command runs it by hand. The backup goes to backups/ in the
 Yishan home, and "yishan upgrade restore" puts it back.`,
 	Example: `  yishan upgrade --dry-run
-  yishan upgrade`,
+  yishan upgrade
+  yishan upgrade --retry`,
 	Args: cobra.NoArgs,
 	RunE: runUpgrade,
 }
@@ -81,7 +85,7 @@ func runUpgrade(cmd *cobra.Command, _ []string) error {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	report, err := upgrade.Run(ctx, home, upgrade.Options{})
+	report, err := upgrade.Run(ctx, home, upgrade.Options{Retry: upgradeRetry})
 	if err != nil {
 		return err
 	}
@@ -131,7 +135,16 @@ func printUpgradePlan(plan upgrade.Plan) error {
 		fmt.Printf("  %s -> %s\n", move.From[0], move.To[0])
 	}
 	if plan.LegacyMemoryDir != "" {
-		fmt.Printf("It also backs up the 0.27 memory in %s.\n", plan.LegacyMemoryDir)
+		fmt.Printf("It converts the 0.27 user memory in %s.\n", plan.LegacyMemoryDir)
+	}
+	if len(plan.Moves) > 0 {
+		fmt.Println("After the move it converts the 0.27 MEMORY.md files of the projects' context directories.")
+	}
+	for _, file := range plan.MemoryFiles {
+		fmt.Printf("It converts %s.\n", file.Path)
+	}
+	if plan.MemoryProblem != "" {
+		fmt.Printf("It cannot list the MEMORY.md files yet: %s\n", plan.MemoryProblem)
 	}
 	return nil
 }
@@ -143,6 +156,12 @@ func printUpgradeReport(report upgrade.Report) error {
 	switch report.Status {
 	case upgrade.StatusUpToDate:
 		fmt.Printf("%s has the current layout: nothing to upgrade.\n", report.Home)
+		if len(report.Failed) > 0 {
+			fmt.Printf("%d files were not converted; yishan upgrade --retry tries them again:\n", len(report.Failed))
+			for _, line := range report.Failed {
+				fmt.Printf("  %s\n", line)
+			}
+		}
 	case upgrade.StatusFresh:
 		fmt.Printf("%s had no data of an older version: marked it.\n", report.Home)
 	default:
@@ -153,6 +172,8 @@ func printUpgradeReport(report upgrade.Report) error {
 
 func init() {
 	upgradeCmd.Flags().BoolVar(&upgradeDryRun, "dry-run", false, "list what the upgrade would do and change nothing")
+	upgradeCmd.Flags().BoolVar(&upgradeRetry, "retry", false,
+		"convert again the memory files an earlier upgrade could not convert (stops the daemon)")
 	upgradeCmd.AddCommand(upgradeRestoreCmd)
 	rootCmd.AddCommand(upgradeCmd)
 }

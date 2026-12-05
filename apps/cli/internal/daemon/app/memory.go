@@ -26,7 +26,6 @@ func newMemory(cfg Config, st stores, svc *services, lc *lifecycle) *memory.Serv
 		Config:      memory.LoadConfig(context.Background(), st.Preferences),
 		Preferences: st.Preferences,
 		UserDir:     cfg.Memory.User,
-		LegacyDir:   cfg.Memory.Legacy,
 		OrgsDir:     cfg.Memory.Orgs,
 		Projects:    memoryProjects{projects: svc.Projects, workspaces: st.Workspaces, nodeID: cfg.NodeID},
 		Sources:     memorySources(st, svc),
@@ -45,9 +44,8 @@ func newMemory(cfg Config, st stores, svc *services, lc *lifecycle) *memory.Serv
 
 // MemoryDirs places the memory entry directories; see memory.Deps.
 type MemoryDirs struct {
-	User   string
-	Legacy string
-	Orgs   string
+	User string
+	Orgs string
 }
 
 // memoryProjects resolves a project's org, and its context directory through
@@ -77,9 +75,10 @@ func (m memoryProjects) ResolveProject(ctx context.Context, projectID string) (m
 	return info, nil
 }
 
-// reconcileMemoryOnStart migrates any 0.27 memory files, then rebuilds the
-// memory index from disk in the background once the daemon has started, so
-// hand edits made while it was stopped are picked up. Stop waits for a running reconcile.
+// reconcileMemoryOnStart rebuilds the memory index from disk in the
+// background once the daemon has started, so hand edits made while it was
+// stopped are picked up. The 0.27 memory files were converted by the home
+// upgrade before the daemon started. Stop waits for a running reconcile.
 func reconcileMemoryOnStart(st stores, svc *services, lc *lifecycle) {
 	if svc.Memory == nil {
 		return
@@ -96,7 +95,6 @@ func reconcileMemoryOnStart(st stores, svc *services, lc *lifecycle) {
 }
 
 func reconcileMemory(ctx context.Context, st stores, svc *services) {
-	svc.Memory.MigrateLegacy(ctx)
 	if _, err := svc.Memory.ReconcileAll(ctx); err != nil {
 		log.Warn().Err(err).Msg("memory reconcile failed")
 	}

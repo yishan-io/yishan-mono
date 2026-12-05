@@ -144,18 +144,12 @@ func buildHandler(
 }
 
 // memoryDirsFor places the memory: user and org memory live in the memory
-// directory of the local data, project memory in the context directories,
-// and the 0.27 user memory directory of the Yishan home is migrated.
+// directory of the local data, project memory in the context directories.
 func memoryDirsFor(dataDir string) (app.MemoryDirs, error) {
 	dataMemory := filepath.Join(dataDir, "memory")
-	yishanHome, err := config.HomeDir()
-	if err != nil {
-		return app.MemoryDirs{}, err
-	}
 	return app.MemoryDirs{
-		User:   filepath.Join(dataMemory, "user"),
-		Orgs:   filepath.Join(dataMemory, "orgs"),
-		Legacy: filepath.Join(yishanHome, "memory"),
+		User: filepath.Join(dataMemory, "user"),
+		Orgs: filepath.Join(dataMemory, "orgs"),
 	}, nil
 }
 

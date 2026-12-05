@@ -1,6 +1,7 @@
 package upgrade
 
 import (
+	"fmt"
 	"io/fs"
 	"maps"
 	"os"
@@ -25,21 +26,13 @@ func runUpgrade(t *testing.T, home string) Report {
 }
 
 // writeLegacyHome writes a Yishan 0.27 home: the default profile with one
-// account and a real database, and the 0.27 user memory.
-func writeLegacyHome(t *testing.T, home string) {
+// account and a real database that lists the given workspace paths, and the
+// 0.27 user memory.
+func writeLegacyHome(t *testing.T, home string, workspaces ...string) {
 	t.Helper()
 	profile := legacyProfileDir(home)
 	account := filepath.Join(profile, "accounts", "u1")
-	database, err := sqlite.Open(account)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := database.Exec(`CREATE TABLE notes (body TEXT); INSERT INTO notes VALUES ('kept')`); err != nil {
-		t.Fatal(err)
-	}
-	if err := database.Close(); err != nil {
-		t.Fatal(err)
-	}
+	writeLegacyDatabase(t, account, workspaces...)
 	writeLegacyFile(t, filepath.Join(profile, "credential.yaml"), "user_id: u1\n")
 	writeLegacyFile(t, filepath.Join(profile, "daemon.id"), "node-1")
 	writeLegacyFile(t, filepath.Join(profile, "daemon.settings.json"), "{}")
@@ -51,6 +44,65 @@ func writeLegacyHome(t *testing.T, home string) {
 	writeLegacyFile(t, filepath.Join(home, "contexts", "acme", "app", "MEMORY.md"), "# Project Memory\n")
 }
 
+func writeLegacyDatabase(t *testing.T, dir string, workspaces ...string) {
+	t.Helper()
+	database, err := sqlite.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = database.Close() }()
+	if err := sqlite.Migrate(database); err != nil {
+		t.Fatal(err)
+	}
+	project := `INSERT INTO projects (id, organization_id, name) VALUES ('p1', 'o1', 'app')`
+	if _, err := database.Exec(project); err != nil {
+		t.Fatal(err)
+	}
+	for i, path := range workspaces {
+		if _, err := database.Exec(`INSERT INTO workspaces (id, project_id, node_id, branch, local_path)
+			VALUES (?, 'p1', 'n1', ?, ?)`, fmt.Sprintf("w%d", i), fmt.Sprintf("b%d", i), path); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// writeClone writes a clone of the user whose .my-context is a real
+// directory with a 0.27 MEMORY.md, and returns the clone.
+func writeClone(t *testing.T, dir string) string {
+	t.Helper()
+	writeLegacyFile(t, filepath.Join(dir, ".my-context", "MEMORY.md"),
+		"# Project Memory\n\n## Decisions\n\n- 2026-11-02 — Squash merge on main.\n")
+	writeLegacyFile(t, filepath.Join(dir, ".my-context", "MEMORY.md.lock"), "")
+	return dir
+}
+
+// linkContext writes a worktree whose .my-context links to target, which
+// holds a 0.27 MEMORY.md, and returns the worktree.
+func linkContext(t *testing.T, worktree, target string) string {
+	t.Helper()
+	writeLegacyFile(t, filepath.Join(target, "MEMORY.md"), "## Decisions\n\n- Keep the linked context.\n")
+	if err := os.MkdirAll(worktree, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, filepath.Join(worktree, ".my-context")); err != nil {
+		t.Fatal(err)
+	}
+	return worktree
+}
+
+// userHomeFor makes a user home for the test, so ~/.yishan is the default
+// Yishan home, and returns it with symlinks resolved.
+func userHomeFor(t *testing.T) string {
+	t.Helper()
+	userHome, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", userHome)
+	t.Setenv("USERPROFILE", userHome)
+	return userHome
+}
+
 // snapshot reads every file of home outside backups/.
 func snapshot(t *testing.T, home string) map[string]string {
 	t.Helper()
@@ -60,10 +112,14 @@ func snapshot(t *testing.T, home string) map[string]string {
 			return err
 		}
 		rel, _ := filepath.Rel(home, path)
-		if entry.IsDir() && rel == BackupsDirName {
+		if entry.IsDir() && entry.Name() == BackupsDirName {
 			return filepath.SkipDir
 		}
-		if !entry.IsDir() {
+		switch {
+		case entry.Type()&fs.ModeSymlink != 0:
+			target, _ := os.Readlink(path)
+			files[rel] = "link: " + target
+		case !entry.IsDir():
 			files[rel] = readLegacyFile(t, path)
 		}
 		return nil
@@ -91,9 +147,13 @@ func TestRunMarksAFreshHome(t *testing.T) {
 }
 
 func TestRunUpgradesALegacyHomeAndRestorePutsItBack(t *testing.T) {
-	home := t.TempDir()
-	writeLegacyHome(t, home)
-	before := snapshot(t, home)
+	userHome := userHomeFor(t)
+	home := filepath.Join(userHome, ".yishan")
+	clone := writeClone(t, filepath.Join(userHome, "code", "app"))
+	worktree := linkContext(t, filepath.Join(home, "worktrees", "acme", "app", "main"),
+		filepath.Join(home, "contexts", "acme", "app"))
+	writeLegacyHome(t, home, clone, worktree)
+	before := snapshot(t, userHome)
 
 	report := runUpgrade(t, home)
 
@@ -106,7 +166,7 @@ func TestRunUpgradesALegacyHomeAndRestorePutsItBack(t *testing.T) {
 		t.Fatalf("marker = %+v", marker)
 	}
 	for _, rel := range []string{"cloud/credential.yaml", "data/yishan.db", "data/task-templates.json",
-		"cache/token-usage-model-pricing.json", "logs/system.log", "daemon.id", "memory/PERSONA.md",
+		"cache/token-usage-model-pricing.json", "logs/system.log", "daemon.id",
 		filepath.Join(wantBackup, "report.md"), filepath.Join(wantBackup, "memory/PERSONA.md"),
 		filepath.Join(wantBackup, "profiles/default/accounts/u1/yishan.db")} {
 		if !exists(filepath.Join(home, rel)) {
@@ -114,6 +174,17 @@ func TestRunUpgradesALegacyHomeAndRestorePutsItBack(t *testing.T) {
 		}
 	}
 	assertMissing(t, filepath.Join(home, "profiles", "default", "credential.yaml"))
+	for _, path := range []string{
+		filepath.Join(clone, ".my-context", "MEMORY.md.migrated"),
+		filepath.Join(clone, ".my-context", "memory", "squash-merge-on-main.md"),
+		filepath.Join(home, "contexts", "acme", "app", "MEMORY.md.migrated"),
+		filepath.Join(home, "data", "memory", "user", "PERSONA.md.migrated"),
+	} {
+		if !exists(path) {
+			t.Errorf("%s is missing after the upgrade", path)
+		}
+	}
+	assertMissing(t, filepath.Join(home, "memory"))
 	if runUpgrade(t, home).Status != StatusUpToDate {
 		t.Fatal("a second run upgraded again")
 	}
@@ -122,7 +193,7 @@ func TestRunUpgradesALegacyHomeAndRestorePutsItBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	after := snapshot(t, home)
+	after := snapshot(t, userHome)
 	if !maps.Equal(before, after) {
 		t.Fatalf("restored home differs:\nbefore %v\nafter  %v",
 			slices.Sorted(maps.Keys(before)), slices.Sorted(maps.Keys(after)))

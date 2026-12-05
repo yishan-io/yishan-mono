@@ -30,10 +30,6 @@ type Deps struct {
 	// UserDir holds the user's entries; empty leaves the user scope
 	// unavailable.
 	UserDir string
-	// LegacyDir is the user memory directory of Yishan 0.27 (~/.yishan/memory).
-	// The migration turns its PERSONA.md into user entries, moves the migrated
-	// copy into UserDir and removes LegacyDir once it is empty.
-	LegacyDir string
 	// OrgsDir holds one entry directory per org, named by the org id; empty
 	// leaves the org scope unavailable.
 	OrgsDir string
@@ -56,7 +52,6 @@ type Service struct {
 	history     *store.History
 	marks       *store.Marks
 	userDir     string
-	legacyDir   string
 	orgsDir     string
 	projects    ProjectResolver
 	now         func() time.Time
@@ -94,7 +89,7 @@ func NewService(deps Deps) (*Service, error) {
 	}
 	return &Service{
 		preferences: deps.Preferences, db: db, history: history, marks: marks,
-		userDir: deps.UserDir, legacyDir: deps.LegacyDir,
+		userDir: deps.UserDir,
 		orgsDir: deps.OrgsDir, projects: deps.Projects,
 		now: now, sources: deps.Sources,
 		config: deps.Config, taskContexts: make(map[string]index.TaskContextRef),

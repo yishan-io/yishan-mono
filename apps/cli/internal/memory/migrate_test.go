@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"yishan/apps/cli/internal/memory/entry"
-	"yishan/apps/cli/internal/memory/index"
 )
 
 func writeLegacyFile(t *testing.T, path string, content string) {
@@ -21,15 +20,21 @@ func writeLegacyFile(t *testing.T, path string, content string) {
 	}
 }
 
-func withWorkspaceSources(f *serviceFixture) {
-	f.svc.sources = func(context.Context) ([]index.WorkspaceRef, []index.TaskContextRef, error) {
-		return []index.WorkspaceRef{{WorktreePath: f.worktree, ProjectID: "p1"}}, nil, nil
+// migrateLegacy converts the fixture's MEMORY.md and PERSONA.md, as the home
+// upgrade does.
+func migrateLegacy(t *testing.T, f *serviceFixture) {
+	t.Helper()
+	ctx := context.Background()
+	if _, err := f.svc.MigrateLegacyPersona(ctx, filepath.Join(f.home, "memory")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.MigrateLegacyProject(ctx, f.contextRoot, "p1"); err != nil {
+		t.Fatal(err)
 	}
 }
 
 func TestMigrateLegacy_TurnsMemoryAndPersonaIntoEntriesOnce(t *testing.T) {
 	f := newServiceFixture(t)
-	withWorkspaceSources(f)
 	ctx := context.Background()
 	projectFile := filepath.Join(f.contextRoot, "MEMORY.md")
 	writeLegacyFile(t, projectFile, "# Project Memory\n\n## Decisions\n\n- 2026-11-02 — Squash merge on main. "+
@@ -41,7 +46,7 @@ func TestMigrateLegacy_TurnsMemoryAndPersonaIntoEntriesOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	f.svc.MigrateLegacy(ctx)
+	migrateLegacy(t, f)
 
 	project, _ := f.svc.List(ctx, projectTarget, false)
 	if len(project) != 2 || project[0].Slug != "invariant-the-daemon-owns-memory" ||
@@ -69,7 +74,7 @@ func TestMigrateLegacy_TurnsMemoryAndPersonaIntoEntriesOnce(t *testing.T) {
 		t.Fatalf("history = %+v", changes)
 	}
 
-	f.svc.MigrateLegacy(ctx)
+	migrateLegacy(t, f)
 	if again, _ := f.svc.List(ctx, projectTarget, false); len(again) != 2 {
 		t.Fatalf("second run made %d entries", len(again))
 	}
@@ -77,14 +82,16 @@ func TestMigrateLegacy_TurnsMemoryAndPersonaIntoEntriesOnce(t *testing.T) {
 
 func TestMigrateLegacy_LeavesTheFileWhenItCannotWrite(t *testing.T) {
 	f := newServiceFixture(t)
-	withWorkspaceSources(f)
 	projectFile := filepath.Join(f.contextRoot, "MEMORY.md")
 	writeLegacyFile(t, projectFile, "## Decisions\n\n- First rule\n- Second rule\n")
 	// A file where the memory directory belongs makes every write fail.
 	writeLegacyFile(t, filepath.Join(f.contextRoot, "memory"), "not a directory")
 
-	f.svc.MigrateLegacy(context.Background())
+	_, err := f.svc.MigrateLegacyProject(context.Background(), f.contextRoot, "p1")
 
+	if err == nil || !strings.Contains(err.Error(), "rolled back") {
+		t.Fatalf("MigrateLegacyProject error = %v, want a rolled-back failure", err)
+	}
 	if data, err := os.ReadFile(projectFile); err != nil || !strings.Contains(string(data), "First rule") {
 		t.Fatalf("MEMORY.md after a failed migration = %q, %v", data, err)
 	}

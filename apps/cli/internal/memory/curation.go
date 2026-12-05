@@ -11,6 +11,7 @@ import (
 
 	"github.com/rs/zerolog/log"
 
+	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/memory/legacy"
 )
 
@@ -114,4 +115,28 @@ func (s *Service) TaskOutcomes(ctx context.Context) []TaskOutcome {
 		})
 	}
 	return outcomes
+}
+
+// contextProjectDirs lists the project entry directory of every context root
+// the daemon's workspaces link, once each.
+func (s *Service) contextProjectDirs(ctx context.Context) []index.EntryDir {
+	if s.sources == nil {
+		return nil
+	}
+	refs, _, err := s.sources(ctx)
+	if err != nil {
+		log.Warn().Err(err).Msg("memory curation: list workspaces failed")
+		return nil
+	}
+	seen := map[string]bool{}
+	var dirs []index.EntryDir
+	for _, ref := range refs {
+		contextRoot := index.ResolveContextRoot(ref.WorktreePath)
+		if contextRoot == "" || seen[contextRoot] {
+			continue
+		}
+		seen[contextRoot] = true
+		dirs = append(dirs, index.ProjectEntryDir(contextRoot, ref.ProjectID))
+	}
+	return dirs
 }
