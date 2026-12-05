@@ -64,7 +64,12 @@ type TranscriptRowContentProps = Pick<VirtualTranscriptRowsProps, "workspacePath
 const TranscriptRowContent = memo(function TranscriptRowContent({ row, ...props }: TranscriptRowContentProps) {
   switch (row.kind) {
     case "user":
-      return <UserMessageRow row={row} />;
+      // padding, not margin: the virtual list measures the row's box
+      return (
+        <Box sx={{ pb: 1 }}>
+          <UserMessageRow row={row} />
+        </Box>
+      );
     case "completion":
       return (
         <SubagentCompletionRow completion={row.completion} onOpenCompletedSubagent={props.onOpenCompletedSubagent} />
