@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { renderWithAppTheme } from "@renderer/testing/renderWithAppTheme";
+import { createTestQueryClient } from "@renderer/testing/renderWithQueryClient";
 import { createAppTheme } from "@renderer/ui/theme";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { AgentToolCallCard } from "./AgentToolCallCard";
+import { AgentToolCallCard as Card } from "./AgentToolCallCard";
 import { buildCallCard } from "./__tests__/toolCardFixtures";
 import type { AgentToolCallCardProps } from "./toolCall";
 
@@ -24,6 +26,17 @@ const cards = [
 
 const model = buildCallCard;
 afterEach(cleanup);
+
+const client = createTestQueryClient();
+
+/** The card, inside the query client a task card reads its task through. */
+function AgentToolCallCard(props: AgentToolCallCardProps) {
+  return (
+    <QueryClientProvider client={client}>
+      <Card {...props} />
+    </QueryClientProvider>
+  );
+}
 
 describe("optional cards slice A: runtime errors", () => {
   it.each(cards)("frames $name as failed even without a result", ({ name, args }) => {

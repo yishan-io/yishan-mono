@@ -10,6 +10,8 @@ import type { ToolResultProps } from "./types";
 type GrepMatch = { filePath: string; fileName: string; lineNumber: number; preview: string };
 
 type Props = ToolResultProps & {
+  /** The action the call took, shown before what it acted on. */
+  action?: string;
   pattern: string;
   /** File or directory name the search was limited to. */
   scope: string | null;
@@ -19,12 +21,13 @@ type Props = ToolResultProps & {
 };
 
 /** A text search and its matching lines. */
-export function GrepToolCard({ pattern, scope, matches, output, isError, onOpenMatch }: Props) {
+export function GrepToolCard({ action, pattern, scope, matches, output, isError, onOpenMatch }: Props) {
   return (
     <ToolCard
       isError={isError}
       summary={
         <ToolPathSummary
+          action={action}
           icon={<LuSearch size={14} />}
           path={pattern}
           suffix={scope ? <ToolSummaryBadge label={scope} color="info.main" /> : null}

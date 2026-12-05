@@ -9,6 +9,8 @@ import { ToolOutput } from "../ToolSection";
 import type { ToolResultProps } from "./types";
 
 type Props = ToolResultProps & {
+  /** The action the call took, shown before what it acted on. */
+  action?: string;
   path: string;
   lineRange: string | null;
   /** Set when the file is a skill's instructions. */
@@ -16,11 +18,12 @@ type Props = ToolResultProps & {
 };
 
 /** A file that was read. */
-export function ReadToolCard({ path, lineRange, skillName, output, isError }: Props) {
+export function ReadToolCard({ action, path, lineRange, skillName, output, isError }: Props) {
   const { t } = useTranslation();
 
   const pathSummary = (
     <ToolPathSummary
+      action={action}
       icon={<LuBookOpen size={14} />}
       path={path}
       suffix={lineRange ? <ToolLineRange lineRange={lineRange} /> : null}

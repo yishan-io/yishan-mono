@@ -8,6 +8,8 @@ import { ToolOutput } from "../ToolSection";
 import type { ToolResultProps } from "./types";
 
 type Props = ToolResultProps & {
+  /** The action the call took, shown before what it acted on. */
+  action?: string;
   path: string;
   isEdit: boolean;
   stats: { added: number; removed: number } | null;
@@ -16,7 +18,7 @@ type Props = ToolResultProps & {
 };
 
 /** A file that was edited or written. */
-export function DiffToolCard({ path, isEdit, stats, output, isError, children }: Props) {
+export function DiffToolCard({ action, path, isEdit, stats, output, isError, children }: Props) {
   const { t } = useTranslation();
 
   return (
@@ -24,6 +26,7 @@ export function DiffToolCard({ path, isEdit, stats, output, isError, children }:
       isError={isError}
       summary={
         <ToolPathSummary
+          action={action}
           icon={isEdit ? <LuPencil size={14} /> : <LuFilePlus2 size={14} />}
           path={path}
           suffix={stats ? <ToolDiffStats stats={stats} highlight={isEdit} /> : null}

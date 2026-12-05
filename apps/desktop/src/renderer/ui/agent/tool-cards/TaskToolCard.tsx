@@ -6,6 +6,8 @@ import { ToolArguments, ToolOutput, ToolSection } from "../ToolSection";
 import type { ToolBadge, ToolResultProps } from "./types";
 
 type Props = ToolResultProps & {
+  /** The action the call took, shown before what it acted on. */
+  action?: string;
   operation: string;
   label: string;
   badge?: ToolBadge;
@@ -13,7 +15,7 @@ type Props = ToolResultProps & {
 };
 
 /** A local task operation. */
-export function TaskToolCard({ operation, label, badge, args, output, isError }: Props) {
+export function TaskToolCard({ action, operation, label, badge, args, output, isError }: Props) {
   return (
     <ToolCard
       isError={isError}
@@ -21,6 +23,7 @@ export function TaskToolCard({ operation, label, badge, args, output, isError }:
       expandable={args.length > 0 || !!output}
       summary={
         <ToolPathSummary
+          action={action}
           icon={<LuListChecks size={14} />}
           path={label}
           suffix={badge ? <ToolSummaryBadge {...badge} /> : null}

@@ -10,13 +10,15 @@ export function GrepToolCall({
   workspacePath,
   isError,
   pattern,
-}: AgentToolCallCardProps & { pattern: string }) {
+  action,
+}: AgentToolCallCardProps & { pattern: string; action?: string }) {
   const path = getString(toolCall.arguments, "path");
   const output = result?.text ?? "";
   const matches = useMemo(() => parseGrepMatchLines(output, path), [output, path]);
 
   return (
     <GrepToolCard
+      action={action}
       pattern={pattern}
       scope={path ? getPathBaseName(path) : null}
       matches={matches}

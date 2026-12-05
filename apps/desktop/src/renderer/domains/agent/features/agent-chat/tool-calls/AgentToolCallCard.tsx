@@ -9,7 +9,6 @@ import { MemoryReadToolCard } from "@renderer/ui/agent/tool-cards/MemoryReadTool
 import { MemorySaveToolCard } from "@renderer/ui/agent/tool-cards/MemorySaveToolCard";
 import { ReadToolCard } from "@renderer/ui/agent/tool-cards/ReadToolCard";
 import { ScheduledJobToolCard } from "@renderer/ui/agent/tool-cards/ScheduledJobToolCard";
-import { TaskToolCard } from "@renderer/ui/agent/tool-cards/TaskToolCard";
 import { WebFetchToolCard } from "@renderer/ui/agent/tool-cards/WebFetchToolCard";
 import { WorkspaceCreateToolCard } from "@renderer/ui/agent/tool-cards/WorkspaceCreateToolCard";
 import { WorkspaceListToolCard } from "@renderer/ui/agent/tool-cards/WorkspaceListToolCard";
@@ -19,6 +18,7 @@ import { AgentMarkdownContent } from "../transcript/AgentMarkdownContent";
 import { DiffToolCall } from "./DiffToolCall";
 import { GrepToolCall } from "./GrepToolCall";
 import { MemorySearchToolCall } from "./MemorySearchToolCall";
+import { TaskToolCall } from "./TaskToolCall";
 import { parseAskUserCall } from "./askUser";
 import { parseCodeGraphCall } from "./codeGraph";
 import { buildReadSummary, getSkillName } from "./diff";
@@ -26,7 +26,7 @@ import { parseFileListCall } from "./fileList";
 import { parseLspCall } from "./lsp";
 import { parseMemoryReadTitle, parseMemorySave } from "./memory";
 import { parseScheduledJobCall } from "./scheduledJob";
-import { parseTaskCall } from "./task";
+import { getToolActionKey } from "./toolAction";
 import { type AgentToolCallCardProps, getString } from "./toolCall";
 import { getWorkspaceListLabel, parseWorkspaceCreateCall } from "./workspace";
 
@@ -36,26 +36,34 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
   const { toolCall, renderer, result, isError, workspacePath, navigationTarget, onOpenCompletedSubagent } = props;
   const { name, arguments: args } = toolCall;
   const output = result?.text ?? "";
+  const actionKey = getToolActionKey(name, args);
+  const action = actionKey ? t(`agentChat.toolCard.actions.${actionKey}`) : undefined;
   const outcome = { output, isError };
 
   switch (renderer.kind) {
     case "bash":
-      return <BashToolCard command={renderer.command} {...outcome} />;
+      return <BashToolCard command={renderer.command} {...outcome} action={action} />;
     case "read": {
       const { pathLabel, lineRange } = buildReadSummary(renderer.path, args.offset, args.limit, workspacePath);
       return (
-        <ReadToolCard path={pathLabel} lineRange={lineRange} skillName={getSkillName(renderer.path)} {...outcome} />
+        <ReadToolCard
+          path={pathLabel}
+          lineRange={lineRange}
+          skillName={getSkillName(renderer.path)}
+          {...outcome}
+          action={action}
+        />
       );
     }
     case "diff":
-      return <DiffToolCall {...props} path={renderer.path} />;
+      return <DiffToolCall {...props} path={renderer.path} action={action} />;
     case "grep":
-      return <GrepToolCall {...props} pattern={renderer.pattern} />;
+      return <GrepToolCall {...props} pattern={renderer.pattern} action={action} />;
     case "find":
     case "ls":
-      return <FileListToolCard {...parseFileListCall(renderer, args, workspacePath)} {...outcome} />;
+      return <FileListToolCard {...parseFileListCall(renderer, args, workspacePath)} {...outcome} action={action} />;
     case "codeGraph":
-      return <CodeGraphToolCard {...parseCodeGraphCall(name, args)} {...outcome} />;
+      return <CodeGraphToolCard {...parseCodeGraphCall(name, args)} {...outcome} action={action} />;
     case "agent":
       return (
         <AgentToolCard
@@ -78,16 +86,17 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
           scope={renderer.scope}
           title={parseMemoryReadTitle(result)}
           {...outcome}
+          action={action}
         />
       );
     case "memorySearch":
-      return <MemorySearchToolCall {...props} query={renderer.query} />;
+      return <MemorySearchToolCall {...props} query={renderer.query} action={action} />;
     case "memorySave":
-      return <MemorySaveToolCard {...parseMemorySave(args, result)} {...outcome} />;
+      return <MemorySaveToolCard {...parseMemorySave(args, result)} {...outcome} action={action} />;
     case "askUser":
       return <AskUserToolCard {...parseAskUserCall(args, result)} isError={isError} />;
     case "lsp":
-      return <LspToolCard {...parseLspCall(name, output)} {...outcome} />;
+      return <LspToolCard {...parseLspCall(name, output)} {...outcome} action={action} />;
     case "workspace":
       switch (renderer.toolName) {
         case "workspace_list":
@@ -96,10 +105,11 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
               label={getWorkspaceListLabel(output)}
               projectId={getString(args, "projectId")}
               {...outcome}
+              action={action}
             />
           );
         case "workspace_create":
-          return <WorkspaceCreateToolCard {...parseWorkspaceCreateCall(props)} {...outcome} />;
+          return <WorkspaceCreateToolCard {...parseWorkspaceCreateCall(props)} {...outcome} action={action} />;
         case "workspace_find":
         case "workspace_close":
           return (
@@ -107,14 +117,15 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
               operation={renderer.toolName === "workspace_find" ? "find" : "close"}
               workspaceId={getString(args, "workspaceId") ?? "workspace"}
               {...outcome}
+              action={action}
             />
           );
       }
       break;
     case "task":
-      return <TaskToolCard {...parseTaskCall(name, args)} {...outcome} />;
+      return <TaskToolCall toolName={name} args={args} {...outcome} action={action} />;
     case "scheduledJob":
-      return <ScheduledJobToolCard {...parseScheduledJobCall(name, args, result)} {...outcome} />;
+      return <ScheduledJobToolCard {...parseScheduledJobCall(name, args, result)} {...outcome} action={action} />;
     case "webFetch": {
       const isBatch = Array.isArray(args.pages) && args.pages.length > 0;
       const pageCount = renderer.urls.length;

@@ -1,15 +1,21 @@
 import { Box, Typography } from "@mui/material";
 import type { ReactNode } from "react";
 
-/** Compact file/path summary row shared by path-oriented tools. */
+/**
+ * The summary row of a tool card: the icon, the action the call took (such as
+ * "Write plan"), and what it acted on.
+ */
 export function ToolPathSummary({
   icon,
+  action,
   path,
   suffix = null,
   inlineSuffix = false,
   wrap = true,
 }: {
   icon: ReactNode;
+  /** The action, so that a card says which tool ran; muted, before the path. */
+  action?: string;
   path: string;
   suffix?: ReactNode;
   inlineSuffix?: boolean;
@@ -32,6 +38,16 @@ export function ToolPathSummary({
       >
         {icon}
       </Box>
+      {action ? (
+        <Typography
+          component="span"
+          variant="mono"
+          // the mono variant's size and line height, in the body font, so both sit on one baseline
+          sx={{ fontFamily: "inherit", flexShrink: 0, color: "text.secondary", fontWeight: 500, whiteSpace: "nowrap" }}
+        >
+          {action}
+        </Typography>
+      ) : null}
       <Typography
         variant="mono"
         component="pre"

@@ -7,6 +7,8 @@ import { ToolOutput } from "../ToolSection";
 import type { ToolResultProps } from "./types";
 
 type Props = ToolResultProps & {
+  /** The action the call took, shown before what it acted on. */
+  action?: string;
   slug: string;
   scope: string;
   /** The entry's title once the read returned it. */
@@ -14,7 +16,7 @@ type Props = ToolResultProps & {
 };
 
 /** A memory entry that was read. */
-export function MemoryReadToolCard({ slug, scope, title, output, isError }: Props) {
+export function MemoryReadToolCard({ action, slug, scope, title, output, isError }: Props) {
   const { t } = useTranslation();
 
   return (
@@ -22,6 +24,7 @@ export function MemoryReadToolCard({ slug, scope, title, output, isError }: Prop
       isError={isError}
       summary={
         <ToolPathSummary
+          action={action}
           icon={<LuBookOpen size={14} />}
           path={title ?? slug}
           suffix={<ToolSummaryBadge label={scope} color="secondary.main" />}

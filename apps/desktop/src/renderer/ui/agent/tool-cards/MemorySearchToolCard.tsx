@@ -8,6 +8,8 @@ import { ToolOutput } from "../ToolSection";
 import type { ToolResultProps } from "./types";
 
 type Props = ToolResultProps & {
+  /** The action the call took, shown before what it acted on. */
+  action?: string;
   query: string;
   count: number | null;
   /** Shown in place of the plain output when there are any. */
@@ -15,7 +17,7 @@ type Props = ToolResultProps & {
 };
 
 /** A memory search and its matches. */
-export function MemorySearchToolCard({ query, count, matches, output, isError }: Props) {
+export function MemorySearchToolCard({ action, query, count, matches, output, isError }: Props) {
   const { t } = useTranslation();
 
   return (
@@ -23,6 +25,7 @@ export function MemorySearchToolCard({ query, count, matches, output, isError }:
       isError={isError}
       summary={
         <ToolPathSummary
+          action={action}
           icon={<LuSearch size={14} />}
           path={query}
           suffix={

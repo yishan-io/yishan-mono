@@ -6,6 +6,8 @@ import { ToolArguments, ToolOutput, ToolSection } from "../ToolSection";
 import type { ToolBadge, ToolResultProps } from "./types";
 
 type Props = ToolResultProps & {
+  /** The action the call took, shown before what it acted on. */
+  action?: string;
   operation: string;
   label: string;
   badges: ToolBadge[];
@@ -13,7 +15,7 @@ type Props = ToolResultProps & {
 };
 
 /** A scheduled job operation. */
-export function ScheduledJobToolCard({ operation, label, badges, args, output, isError }: Props) {
+export function ScheduledJobToolCard({ action, operation, label, badges, args, output, isError }: Props) {
   return (
     <ToolCard
       isError={isError}
@@ -21,6 +23,7 @@ export function ScheduledJobToolCard({ operation, label, badges, args, output, i
       expandable={args.length > 0 || !!output}
       summary={
         <ToolPathSummary
+          action={action}
           icon={<LuCalendarClock size={14} />}
           path={label}
           suffix={badges.map((badge) => <ToolSummaryBadge key={badge.label} {...badge} />)}

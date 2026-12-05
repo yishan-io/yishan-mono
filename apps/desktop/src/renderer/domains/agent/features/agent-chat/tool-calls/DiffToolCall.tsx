@@ -16,7 +16,8 @@ export function DiffToolCall({
   workspacePath,
   isError,
   path,
-}: AgentToolCallCardProps & { path: string }) {
+  action,
+}: AgentToolCallCardProps & { path: string; action?: string }) {
   const displayPath = getToolDisplayPath(path, workspacePath);
   const patchDiff = getString(result?.details, "patch") ?? getString(result?.details, "diff") ?? "";
   const writeContent = typeof toolCall.arguments.content === "string" ? toolCall.arguments.content : null;
@@ -33,6 +34,7 @@ export function DiffToolCall({
 
   return (
     <DiffToolCard
+      action={action}
       path={displayPath}
       isEdit={toolCall.name === "edit"}
       stats={patchDiff ? getDiffStats(patchDiff) : null}

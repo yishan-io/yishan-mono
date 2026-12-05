@@ -3,6 +3,8 @@ import type { ToolCardModel } from "@renderer/domains/agent/chat/transcript/type
 // Test-only fixtures. Do not import from production code or export from an index.
 import type { AgentContentBlock, AgentMessage } from "@renderer/domains/agent/chat/types";
 import { toSubagentRuns } from "@renderer/domains/agent/chat/ysSubagentRuns";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState } from "react";
 import { AgentToolCallCard } from "../AgentToolCallCard";
 import type { AgentToolCallCardProps } from "../toolCall";
 
@@ -52,11 +54,14 @@ export function ToolCardFixture({
   onOpenCompletedSubagent,
   ...input
 }: ToolCardFixtureInput & Pick<AgentToolCallCardProps, "workspacePath" | "onOpenCompletedSubagent">) {
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
   return (
-    <AgentToolCallCard
-      {...buildToolCardFixture(input)}
-      workspacePath={workspacePath}
-      onOpenCompletedSubagent={onOpenCompletedSubagent}
-    />
+    <QueryClientProvider client={client}>
+      <AgentToolCallCard
+        {...buildToolCardFixture(input)}
+        workspacePath={workspacePath}
+        onOpenCompletedSubagent={onOpenCompletedSubagent}
+      />
+    </QueryClientProvider>
   );
 }

@@ -708,7 +708,7 @@ describe("AgentToolCallCard", () => {
   });
 
   describe("task tool cards", () => {
-    it("renders task_start with title and start badge", () => {
+    it("renders task_start with the start action and the title", () => {
       const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
         type: "toolCall",
         id: "tool-task-start",
@@ -720,8 +720,7 @@ describe("AgentToolCallCard", () => {
 
       // "Add dark mode support" appears in both summary label and collapsed arguments
       expect(screen.getAllByText("Add dark mode support").length).toBeGreaterThanOrEqual(1);
-      // "start" appears in both the badge and the collapsed arguments heading
-      expect(screen.getAllByText("start").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText("agentChat.toolCard.actions.startTask")).toBeTruthy();
       expect(screen.queryByText("agentChat.toolCard.labels.arguments")).toBeNull();
     });
 
@@ -755,7 +754,7 @@ describe("AgentToolCallCard", () => {
       ).toBeTruthy();
     });
 
-    it("renders task_list with status badge when status is provided", () => {
+    it("renders task_list with its status filter", () => {
       const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
         type: "toolCall",
         id: "tool-task-list",
@@ -765,12 +764,12 @@ describe("AgentToolCallCard", () => {
 
       renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} />);
 
-      expect(screen.getByText("List tasks")).toBeTruthy();
-      // "active" appears in both the badge and the collapsed arguments value
+      expect(screen.getByText("agentChat.toolCard.actions.listTasks")).toBeTruthy();
+      // "active" is the summary's filter and the collapsed arguments value
       expect(screen.getAllByText("active").length).toBeGreaterThanOrEqual(1);
     });
 
-    it("renders task_list without badge when no status filter", () => {
+    it("renders task_list without a filter", () => {
       const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
         type: "toolCall",
         id: "tool-task-list-no-status",
@@ -780,7 +779,7 @@ describe("AgentToolCallCard", () => {
 
       renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} />);
 
-      expect(screen.getByText("List tasks")).toBeTruthy();
+      expect(screen.getByText("agentChat.toolCard.actions.listTasks")).toBeTruthy();
       expect(screen.queryByText("active")).toBeNull();
       expect(screen.queryByText("completed")).toBeNull();
     });
@@ -802,13 +801,12 @@ describe("AgentToolCallCard", () => {
 
       renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} result={result} />);
 
-      expect(screen.getByText("Task template")).toBeTruthy();
-      expect(screen.getByText("template")).toBeTruthy();
+      expect(screen.getByText("agentChat.toolCard.actions.readTemplate")).toBeTruthy();
       fireEvent.click(screen.getByTestId("task-tool-summary"));
       expect(screen.getByText(/## Goal/)).toBeTruthy();
     });
 
-    it("renders task_read with id and document badge", () => {
+    it("renders task_read of a document with an action that names it", () => {
       const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
         type: "toolCall",
         id: "tool-task-read",
@@ -820,10 +818,10 @@ describe("AgentToolCallCard", () => {
 
       // "dark-mode" appears in both summary label and collapsed arguments value
       expect(screen.getAllByText("dark-mode").length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByText("plan").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText("agentChat.toolCard.actions.readTaskPlan")).toBeTruthy();
     });
 
-    it("renders task_write with id and document badge", () => {
+    it("renders task_write of a document with an action that names it", () => {
       const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
         type: "toolCall",
         id: "tool-task-write",
@@ -834,10 +832,10 @@ describe("AgentToolCallCard", () => {
       renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} />);
 
       expect(screen.getAllByText("dark-mode").length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByText("plan").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText("agentChat.toolCard.actions.writeTaskPlan")).toBeTruthy();
     });
 
-    it("renders task_append_note with id and note badge", () => {
+    it("renders task_append_note with its action and the id", () => {
       const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
         type: "toolCall",
         id: "tool-task-append-note",
@@ -848,10 +846,10 @@ describe("AgentToolCallCard", () => {
       renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} />);
 
       expect(screen.getAllByText("dark-mode").length).toBeGreaterThanOrEqual(1);
-      expect(screen.getByText("note")).toBeTruthy();
+      expect(screen.getByText("agentChat.toolCard.actions.appendNote")).toBeTruthy();
     });
 
-    it("renders task_finish with id and finish badge", () => {
+    it("renders task_finish with its action and the id", () => {
       const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
         type: "toolCall",
         id: "tool-task-finish",
@@ -862,8 +860,7 @@ describe("AgentToolCallCard", () => {
       renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} />);
 
       expect(screen.getAllByText("dark-mode").length).toBeGreaterThanOrEqual(1);
-      // "finish" appears in both the badge and the collapsed arguments heading
-      expect(screen.getAllByText("finish").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText("agentChat.toolCard.actions.finishTask")).toBeTruthy();
     });
 
     it("expands to show arguments grid and result output", () => {
@@ -884,9 +881,9 @@ describe("AgentToolCallCard", () => {
 
       renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} result={result} />);
 
-      // Collapsed: summary visible ("task" appears in badge and collapsed args)
+      // Collapsed: summary visible
       expect(screen.getAllByText("dark-mode").length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByText("task").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText("agentChat.toolCard.actions.readTaskBrief")).toBeTruthy();
 
       // Expand
       fireEvent.click(screen.getByTestId("task-tool-summary"));
@@ -918,7 +915,8 @@ describe("AgentToolCallCard", () => {
 
       renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} result={result} />);
 
-      expect(screen.getByText("dark-mode")).toBeTruthy();
+      expect(screen.getAllByText("dark-mode").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText("agentChat.toolCard.actions.updateTask")).toBeTruthy();
       expect(screen.getAllByText("progressing").length).toBeGreaterThanOrEqual(1);
       fireEvent.click(screen.getByTestId("task-tool-summary"));
       const argsSection = screen.getByTestId("task-tool-arguments");
@@ -937,8 +935,7 @@ describe("AgentToolCallCard", () => {
       renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} />);
 
       expect(screen.getByText("dark mode")).toBeTruthy();
-      // "search" is both the badge and the arguments heading
-      expect(screen.getAllByText("search").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText("agentChat.toolCard.actions.searchTasks")).toBeTruthy();
       fireEvent.click(screen.getByTestId("task-tool-summary"));
       expect(within(screen.getByTestId("task-tool-arguments")).getByText("new, progressing")).toBeTruthy();
     });
@@ -953,10 +950,26 @@ describe("AgentToolCallCard", () => {
 
       renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} />);
 
-      expect(screen.getByText("dark-mode")).toBeTruthy();
-      expect(screen.getByText("link")).toBeTruthy();
+      expect(screen.getAllByText("dark-mode").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText("agentChat.toolCard.actions.linkWorkspace")).toBeTruthy();
       fireEvent.click(screen.getByTestId("task-tool-summary"));
       expect(within(screen.getByTestId("task-tool-arguments")).getByText("ws-42")).toBeTruthy();
+    });
+
+    it("shortens a UUID task id", () => {
+      const id = "4be9c206-0d99-4632-90d2-084123131988";
+      const toolCall: Extract<AgentContentBlock, { type: "toolCall" }> = {
+        type: "toolCall",
+        id: "tool-task-read-uuid",
+        name: "task_read",
+        arguments: { id, document: "notes" },
+      };
+
+      renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} />);
+
+      expect(screen.getByText("4be9c206")).toBeTruthy();
+      fireEvent.click(screen.getByTestId("task-tool-summary"));
+      expect(within(screen.getByTestId("task-tool-arguments")).getByText(id)).toBeTruthy();
     });
 
     it("truncates long content fields in arguments grid", () => {
@@ -1004,7 +1017,6 @@ describe("AgentToolCallCard", () => {
 
       renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} />);
 
-      expect(screen.getByText("List tasks")).toBeTruthy();
       expect(screen.queryByTestId("task-tool-summary")).toBeNull();
     });
 
