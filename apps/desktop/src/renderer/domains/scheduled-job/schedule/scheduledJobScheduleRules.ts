@@ -7,8 +7,8 @@
  * (desktop8 Phase 30).
  */
 
-/** The agents a scheduled job can run: the Yishan agent in the daemon, or Pi. */
-export const SCHEDULED_JOB_AGENTS = ["ys", "pi"] as const;
+/** The agents a new scheduled job can run: the Yishan agent in the daemon, which replaced Pi. */
+export const SCHEDULED_JOB_AGENTS = ["ys"] as const;
 
 export type ScheduledJobAgent = (typeof SCHEDULED_JOB_AGENTS)[number];
 

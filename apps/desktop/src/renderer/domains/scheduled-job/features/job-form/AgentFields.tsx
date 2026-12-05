@@ -13,32 +13,35 @@ type Props = { form: JobForm; disabled: boolean };
 /** Which agent runs the job, with which model, and for how long at most. */
 export function AgentFields({ form: { draft, update, timeoutMinutes }, disabled }: Props) {
   const { t } = useTranslation();
-  // A job saved with another agent keeps it listed, so editing it does not change it silently.
-  const agents = isScheduledJobAgent(draft.agentKind)
+  // A job saved with another agent keeps it listed, so editing it does not change it silently; with one
+  // agent to run, there is nothing to choose.
+  const agents: readonly string[] = isScheduledJobAgent(draft.agentKind)
     ? SCHEDULED_JOB_AGENTS
     : [...SCHEDULED_JOB_AGENTS, draft.agentKind];
   const modelAgent = isScheduledJobAgent(draft.agentKind) ? draft.agentKind : null;
 
   return (
     <Stack spacing={1.25}>
-      <Box>
-        <Typography variant="body2" sx={{ color: "text.secondary", mb: 0.75 }}>
-          {t("scheduledJob.form.agent")}
-        </Typography>
-        <TextField
-          select
-          fullWidth
-          disabled={disabled}
-          value={draft.agentKind}
-          onChange={(event) => update({ agentKind: event.target.value })}
-        >
-          {agents.map((agent) => (
-            <MenuItem key={agent} value={agent}>
-              {t(`scheduledJob.form.agents.${agent}`, { defaultValue: agent })}
-            </MenuItem>
-          ))}
-        </TextField>
-      </Box>
+      {agents.length > 1 ? (
+        <Box>
+          <Typography variant="body2" sx={{ color: "text.secondary", mb: 0.75 }}>
+            {t("scheduledJob.form.agent")}
+          </Typography>
+          <TextField
+            select
+            fullWidth
+            disabled={disabled}
+            value={draft.agentKind}
+            onChange={(event) => update({ agentKind: event.target.value })}
+          >
+            {agents.map((agent) => (
+              <MenuItem key={agent} value={agent}>
+                {t(`scheduledJob.form.agents.${agent}`, { defaultValue: agent })}
+              </MenuItem>
+            ))}
+          </TextField>
+        </Box>
+      ) : null}
       {modelAgent ? (
         <ModelSelect
           agent={modelAgent}
