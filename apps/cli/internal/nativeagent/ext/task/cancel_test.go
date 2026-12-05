@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/nativeagent/ext/canceltest"
+	"yishan/apps/cli/internal/nativeagent/canceltest"
 )
 
 // blockingBackend lists tasks until the call's context ends.

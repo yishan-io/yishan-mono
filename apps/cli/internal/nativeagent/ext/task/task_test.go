@@ -11,7 +11,7 @@ import (
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
+	"yishan/apps/cli/internal/nativeagent/toolschema"
 )
 
 // fakeBackend keeps tasks in memory and records what the tools asked for.

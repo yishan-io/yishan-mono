@@ -12,7 +12,7 @@ import (
 	"github.com/MichaelKinsy/PiG/coding/extension"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
+	"yishan/apps/cli/internal/nativeagent/toolschema"
 )
 
 // TestMain lets the test binary act as `codegraph serve --mcp`: a fake server

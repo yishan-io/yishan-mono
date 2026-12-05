@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
+	"yishan/apps/cli/internal/nativeagent/toolschema"
 )
 
 func TestToolSchemasAreValid(t *testing.T) {

@@ -16,7 +16,7 @@ import (
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
-	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
+	"yishan/apps/cli/internal/nativeagent/toolschema"
 )
 
 // schemas holds the tools' input schemas, one formatted JSON file per tool.

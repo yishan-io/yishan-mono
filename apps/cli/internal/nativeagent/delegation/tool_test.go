@@ -10,11 +10,11 @@ import (
 
 	"github.com/MichaelKinsy/PiG/ai"
 
+	"yishan/apps/cli/internal/nativeagent/canceltest"
 	"yishan/apps/cli/internal/nativeagent/conversation"
-	"yishan/apps/cli/internal/nativeagent/ext/canceltest"
-	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
 	"yishan/apps/cli/internal/nativeagent/role"
 	"yishan/apps/cli/internal/nativeagent/session"
+	"yishan/apps/cli/internal/nativeagent/toolschema"
 )
 
 // delegating sets up a parent whose model calls the Agent tool with args and

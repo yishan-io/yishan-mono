@@ -7,7 +7,7 @@ import (
 
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/index"
-	"yishan/apps/cli/internal/nativeagent/ext/canceltest"
+	"yishan/apps/cli/internal/nativeagent/canceltest"
 	"yishan/apps/cli/internal/nativeagent/scope"
 )
 

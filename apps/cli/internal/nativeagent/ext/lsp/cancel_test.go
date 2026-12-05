@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"yishan/apps/cli/internal/nativeagent/ext/canceltest"
+	"yishan/apps/cli/internal/nativeagent/canceltest"
 )
 
 // The configured timeout is 5s: the call returns because its context ended.

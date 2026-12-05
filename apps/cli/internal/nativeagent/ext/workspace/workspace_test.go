@@ -9,8 +9,8 @@ import (
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
-	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
 	"yishan/apps/cli/internal/nativeagent/scope"
+	"yishan/apps/cli/internal/nativeagent/toolschema"
 	"yishan/apps/cli/internal/workspace"
 )
 

@@ -13,8 +13,8 @@ import (
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/entry"
 	"yishan/apps/cli/internal/memory/index"
-	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
 	"yishan/apps/cli/internal/nativeagent/scope"
+	"yishan/apps/cli/internal/nativeagent/toolschema"
 )
 
 // fakeBackend records the calls the tools make.

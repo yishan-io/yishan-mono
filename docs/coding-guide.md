@@ -370,7 +370,7 @@ allowed imports and existing exceptions.
   `context.WithoutCancel`. A wait on a channel or timer selects on
   `ctx.Done()` as well.
 - Every tool has a test that cancels a call while it blocks and checks that it
-  returns within `canceltest.Bound` (`ext/canceltest`): a fake backend blocks on
+  returns within `canceltest.Bound` (`nativeagent/canceltest`): a fake backend blocks on
   a `canceltest.Blocker`, or a fake process never answers.
 - A test that waits for a session to be cancelled while its model replies uses a
   slow streamed reply (a faux provider with `TokensPerSecond`). The factory of a

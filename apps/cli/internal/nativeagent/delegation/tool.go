@@ -11,10 +11,10 @@ import (
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
-	"yishan/apps/cli/internal/nativeagent/ext/toolschema"
 	"yishan/apps/cli/internal/nativeagent/prompt"
 	"yishan/apps/cli/internal/nativeagent/role"
 	"yishan/apps/cli/internal/nativeagent/session"
+	"yishan/apps/cli/internal/nativeagent/toolschema"
 )
 
 // ToolName is the tool a session delegates with.

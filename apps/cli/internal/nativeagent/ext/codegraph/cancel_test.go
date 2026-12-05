@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"yishan/apps/cli/internal/nativeagent/ext/canceltest"
+	"yishan/apps/cli/internal/nativeagent/canceltest"
 )
 
 // blockingCaller calls CodeGraph until the call's context ends.
