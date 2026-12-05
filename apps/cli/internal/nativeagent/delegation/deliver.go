@@ -15,6 +15,28 @@ import (
 // result back to its parent.
 const ResultMessageType = "subagent_result"
 
+// StartBackground starts a run the user asked for (/agent), in the
+// background: its result comes back to parent as a background Agent call's
+// does.
+func (r *Runner) StartBackground(parent *session.Session, roleName, prompt string) (*Handle, error) {
+	req := parentRequest(parent, roleName, prompt)
+	req.Background = true
+	handle, err := r.Start(req)
+	if err != nil {
+		return nil, err
+	}
+	go deliver(parent, handle)
+	return handle, nil
+}
+
+// parentRequest asks for a run that works where its parent does.
+func parentRequest(parent *session.Session, roleName, prompt string) Request {
+	sc := parent.Scope()
+	return Request{
+		Parent: parent, CWD: sc.CWD, WorkspaceID: sc.WorkspaceID, Scope: sc, Role: roleName, Prompt: prompt,
+	}
+}
+
 // deliver waits for a background run and brings its result to the parent:
 // it wakes the parent for it, except for a cancelled run, which only joins
 // the parent's context. A parent that closed gets nothing; its runs were

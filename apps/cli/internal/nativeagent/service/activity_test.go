@@ -24,7 +24,7 @@ func (a *recordedActivity) states() []RunState {
 
 func watch(events ...SessionEvent) *recordedActivity {
 	activity := &recordedActivity{}
-	watcher := newRunWatcher(activity)
+	watcher := newRunWatcher(activity, "")
 	for seq, event := range events {
 		watcher.observe(SessionEventEnvelope{SessionID: "s", WorkspaceID: "w", Seq: uint64(seq + 1), Event: event})
 	}

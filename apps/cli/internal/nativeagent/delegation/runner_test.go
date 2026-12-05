@@ -67,7 +67,7 @@ func TestRunner_ProviderErrorFailsTheRun(t *testing.T) {
 func TestRunner_StopCancelsAWorkingRun(t *testing.T) {
 	f := newAgentFixture(t)
 	started := make(chan struct{})
-	parent := f.parent(t, f.fauxModel(t, hang(started)))
+	parent := f.parent(t, f.slowModel(t, started))
 	runner, _ := f.runner(t, roleSet{"explore": testRole("explore", role.AccessRead)}, nil)
 
 	handle, err := runner.Start(request(parent, "explore"))
@@ -75,7 +75,7 @@ func TestRunner_StopCancelsAWorkingRun(t *testing.T) {
 	waitDone(t, started)
 	result, err := runner.Stop(handle.RunID(), CauseUser)
 	mustNoErr(t, err)
-	if result.Status != StatusCancelled || (result.Cause != CauseUser && result.Cause != CauseForced) {
+	if result.Status != StatusCancelled || result.Cause != CauseUser || result.Forced {
 		t.Fatalf("result = %+v", result)
 	}
 	if _, err := runner.Stop(handle.RunID(), CauseUser); !errors.Is(err, ErrRunNotFound) {
@@ -86,7 +86,7 @@ func TestRunner_StopCancelsAWorkingRun(t *testing.T) {
 func TestRunner_ParentAbortStopsAForegroundRun(t *testing.T) {
 	f := newAgentFixture(t)
 	started := make(chan struct{})
-	parent := f.parent(t, f.fauxModel(t, hang(started)))
+	parent := f.parent(t, f.slowModel(t, started))
 	runner, _ := f.runner(t, roleSet{"explore": testRole("explore", role.AccessRead)}, nil)
 
 	handle, err := runner.Start(request(parent, "explore"))
@@ -94,10 +94,8 @@ func TestRunner_ParentAbortStopsAForegroundRun(t *testing.T) {
 	waitDone(t, started)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if result := handle.Wait(ctx); result.Status != StatusCancelled {
+	if result := handle.Wait(ctx); result.Status != StatusCancelled || result.Cause != CauseParentAborted {
 		t.Fatalf("result = %+v", result)
-	} else if result.Cause != CauseParentAborted && result.Cause != CauseForced {
-		t.Fatalf("cause = %s", result.Cause)
 	}
 }
 

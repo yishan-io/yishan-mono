@@ -36,10 +36,11 @@ func (s *Service) ListActive(context.Context) (AgentSessionListActiveResult, err
 	open := s.snapshotAll()
 	out := make([]AgentSessionActive, 0, len(open))
 	for id, entry := range open {
-		out = append(
-			out,
-			AgentSessionActive{SessionID: id, TabID: entry.tabID, WorkspaceID: entry.workspaceID, CWD: entry.cwd},
-		)
+		active := AgentSessionActive{SessionID: id, TabID: entry.tabID, WorkspaceID: entry.workspaceID, CWD: entry.cwd}
+		if child := entry.child; child != nil {
+			active.ParentSessionID, active.RunID, active.Role = child.parentID, child.runID, child.role
+		}
+		out = append(out, active)
 	}
 	slices.SortFunc(out, func(a, b AgentSessionActive) int { return cmp.Compare(a.SessionID, b.SessionID) })
 	return AgentSessionListActiveResult{Sessions: out}, nil

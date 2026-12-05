@@ -40,10 +40,16 @@ func newUIPort(events *eventLog) *uiPort {
 
 // Ask publishes the question and waits for its answer, its timeout or ctx.
 func (p *uiPort) Ask(ctx context.Context, question ui.Question) (ui.Answer, error) {
+	return p.ask(ctx, question, nil)
+}
+
+// ask publishes a question, from a subagent when origin names one.
+func (p *uiPort) ask(ctx context.Context, question ui.Question, origin *UIRequestOrigin) (ui.Answer, error) {
 	request := UIRequest{
 		RequestID: uuid.NewString(),
 		Question:  toWireQuestion(question),
 		TimeoutMs: question.Timeout.Milliseconds(),
+		Origin:    origin,
 	}
 	pending := &pendingQuestion{request: request, answer: make(chan ui.Answer, 1)}
 	p.add(pending)
@@ -95,6 +101,23 @@ func (p *uiPort) respond(requestID string, answer ui.Answer) error {
 // Notify publishes a notice.
 func (p *uiPort) Notify(message string, level ui.Level) {
 	p.events.append(UINotifyEvent{Message: message, Level: string(level)})
+}
+
+// childPort is a subagent's ui.Port: its questions and notices appear in its
+// parent's session, marked with where they come from, and the answer comes
+// back through the parent's agentSession.respondUi.
+type childPort struct {
+	parent *uiPort
+	origin UIRequestOrigin
+}
+
+func (c childPort) Ask(ctx context.Context, question ui.Question) (ui.Answer, error) {
+	origin := c.origin
+	return c.parent.ask(ctx, question, &origin)
+}
+
+func (c childPort) Notify(message string, level ui.Level) {
+	c.parent.Notify(c.origin.Role+": "+message, level)
 }
 
 // oldestPending returns the oldest unanswered question, for snapshots.

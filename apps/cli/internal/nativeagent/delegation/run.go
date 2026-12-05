@@ -102,7 +102,7 @@ func (r *Runner) open(run *activeRun, slot *Slot) (*session.Session, error) {
 	if run.req.UI != nil {
 		port = &yieldingPort{inner: run.req.UI, slot: slot}
 	}
-	child, err := r.deps.Sessions.Open(run.ctx, childOptions(run, port))
+	child, err := r.deps.Sessions.OpenChild(run.ctx, childOptions(run, port), run.start)
 	if err != nil {
 		return nil, err
 	}

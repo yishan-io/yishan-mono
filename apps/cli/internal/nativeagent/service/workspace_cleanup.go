@@ -12,9 +12,18 @@ import (
 func (s *Service) BeginWorkspaceCleanup(_ context.Context, workspaceID string) error {
 	s.mu.Lock()
 	s.closing[workspaceID]++
-	var stopping []*openSession
+	parents := map[string]*openSession{}
 	for id, open := range s.sessions {
-		if open.workspaceID == workspaceID {
+		if open.workspaceID == workspaceID && open.child == nil {
+			parents[id] = open
+		}
+	}
+	s.mu.Unlock()
+	s.stopRuns(parents) // their children stop and drop out with their runs
+	var stopping []*openSession
+	s.mu.Lock()
+	for id, open := range parents {
+		if s.sessions[id] == open {
 			stopping = append(stopping, open)
 			delete(s.sessions, id)
 		}

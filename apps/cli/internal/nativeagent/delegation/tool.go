@@ -47,7 +47,7 @@ type toolDetails struct {
 }
 
 // Extensions gives parent the Agent tool; a subagent gets none, as it does
-// not delegate further. It fits nativeagent.Options.SessionExtensions.
+// not delegate further. It fits session.OpenOptions.SelfExtensions.
 func (r *Runner) Extensions(parent *session.Session) []extension.InlineExtension {
 	if parent.Child() != nil {
 		return nil
@@ -107,11 +107,9 @@ func (r *Runner) delegate(
 	if strings.TrimSpace(in.Agent) == "" || strings.TrimSpace(in.Prompt) == "" {
 		return extension.AgentToolResult{}, ErrBadCall
 	}
-	sc := parent.Scope()
-	handle, err := r.Start(Request{
-		Parent: parent, CWD: sc.CWD, WorkspaceID: sc.WorkspaceID, Scope: sc,
-		Role: in.Agent, Prompt: in.Prompt, Background: in.Background, ToolCallID: callID,
-	})
+	req := parentRequest(parent, in.Agent, in.Prompt)
+	req.Background, req.ToolCallID = in.Background, callID
+	handle, err := r.Start(req)
 	if err != nil {
 		return extension.AgentToolResult{}, r.startError(in.Agent, err)
 	}

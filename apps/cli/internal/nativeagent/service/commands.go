@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/nativeagent/conversation"
+	"yishan/apps/cli/internal/nativeagent/delegation"
 	"yishan/apps/cli/internal/nativeagent/scope"
 	"yishan/apps/cli/internal/nativeagent/session"
 	"yishan/apps/cli/internal/rpc"
@@ -33,12 +34,13 @@ func (s *Service) Start(
 	}
 	events := newEventLog(req.SessionID, req.TabID, req.WorkspaceID, sinkOf(connection))
 	if s.deps.Activity != nil {
-		events.observe(newRunWatcher(s.deps.Activity).observe)
+		events.observe(newRunWatcher(s.deps.Activity, "").observe)
 	}
 	port := newUIPort(events)
 	opts := session.OpenOptions{
 		SessionID: req.SessionID, CWD: req.CWD, ThinkingLevel: req.ThinkingLevel, UI: port,
-		Scope: scope.Scope{WorkspaceID: ws.ID, ProjectID: ws.ProjectID},
+		Scope:          scope.Scope{WorkspaceID: ws.ID, ProjectID: ws.ProjectID},
+		SelfExtensions: s.runner.Extensions,
 	}
 	if req.Model != nil {
 		opts.Model = session.ModelRef{Provider: req.Model.Provider, ID: req.Model.ID}
@@ -102,12 +104,17 @@ func validateStart(req AgentSessionStartParams) error {
 	return nil
 }
 
-// Stop ends a session; later calls for its id report SESSION_NOT_FOUND.
+// Stop ends a session; later calls for its id report SESSION_NOT_FOUND. A
+// parent's subagents stop first; a subagent's session stops its run.
 func (s *Service) Stop(_ context.Context, req AgentSessionRef) (AgentSessionStopResult, error) {
 	open, err := s.lookup(req.SessionID)
 	if err != nil {
 		return AgentSessionStopResult{}, err
 	}
+	if open.child != nil {
+		return s.stopChild(open)
+	}
+	s.runner.StopParent(req.SessionID, delegation.CauseParentClosed)
 	result := open.session.Stop()
 	s.untrack(req.SessionID, open)
 	open.close("stopped")

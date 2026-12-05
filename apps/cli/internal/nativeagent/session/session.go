@@ -46,10 +46,6 @@ type Deps struct {
 	Extensions []extension.InlineExtension
 	// ScopedExtensions builds native extensions for one session from its scope.
 	ScopedExtensions func(scope.Scope) []extension.InlineExtension
-	// SelfExtensions builds native extensions that act on the session itself,
-	// such as delegating from it. It is called while the session is built: an
-	// extension may keep the session but must not use it before a tool runs.
-	SelfExtensions func(*Session) []extension.InlineExtension
 	// StopGrace is how long Stop waits for a run to settle; zero is
 	// DefaultStopGrace.
 	StopGrace time.Duration
@@ -83,6 +79,10 @@ type OpenOptions struct {
 	UI ui.Port
 	// Child makes the session a subagent; nil opens a main session.
 	Child *Child
+	// SelfExtensions builds native extensions that act on the session itself,
+	// such as delegating from it. It is called while the session is built: an
+	// extension may keep the session but must not use it before a tool runs.
+	SelfExtensions func(*Session) []extension.InlineExtension
 }
 
 // Child describes a subagent: a session another session delegated a task to.
@@ -205,8 +205,8 @@ func sessionExtensions(deps Deps, opts OpenOptions, self *Session) []extension.I
 	if deps.ScopedExtensions != nil {
 		extensions = append(extensions, deps.ScopedExtensions(sessionScope(opts))...)
 	}
-	if deps.SelfExtensions != nil {
-		extensions = append(extensions, deps.SelfExtensions(self)...)
+	if opts.SelfExtensions != nil {
+		extensions = append(extensions, opts.SelfExtensions(self)...)
 	}
 	return append(extensions, prompt.Extension(promptRole(opts.Child)))
 }

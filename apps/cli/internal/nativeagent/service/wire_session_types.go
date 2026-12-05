@@ -32,6 +32,7 @@ const (
 	ReasonAbortTimeout          AgentSessionErrorReason = "ABORT_TIMEOUT"
 	ReasonHostFailure           AgentSessionErrorReason = "HOST_FAILURE"
 	ReasonWorkspaceClosing      AgentSessionErrorReason = "WORKSPACE_CLOSING"
+	ReasonSubagentNotFound      AgentSessionErrorReason = "SUBAGENT_NOT_FOUND"
 )
 
 // AgentSessionErrorData is the data object of an agentSession.* RPC error.
@@ -178,9 +179,12 @@ type AgentSessionGetMessagesParams struct {
 	Limit         int    `json:"limit,omitempty"`
 }
 
+// AgentSessionGetMessagesResult is a page of messages. The first page (no
+// BeforeEntryID) also lists the session's subagent runs.
 type AgentSessionGetMessagesResult struct {
-	Messages []SessionMessage `json:"messages"`
-	HasMore  bool             `json:"hasMore"`
+	Messages  []SessionMessage `json:"messages"`
+	HasMore   bool             `json:"hasMore"`
+	Subagents []SubagentRun    `json:"subagents,omitempty"`
 }
 
 type AgentSessionSetModelParams struct {
@@ -229,12 +233,16 @@ type AgentSessionListSessionsResult struct {
 	Sessions []AgentSessionSummary `json:"sessions"`
 }
 
+// AgentSessionActive is an open session; a subagent's names its parent, its
+// run and its role.
 type AgentSessionActive struct {
 	SessionID       string `json:"sessionId"`
 	TabID           string `json:"tabId"`
 	WorkspaceID     string `json:"workspaceId"`
 	CWD             string `json:"cwd"`
 	ParentSessionID string `json:"parentSessionId,omitempty"`
+	RunID           string `json:"runId,omitempty"`
+	Role            string `json:"role,omitempty"`
 }
 
 type AgentSessionListActiveResult struct {

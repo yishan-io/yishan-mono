@@ -1,0 +1,77 @@
+package service
+
+// ---- subagents ----
+
+// SubagentRun is one subagent run of a session, as its records tell it.
+// Status is "queued", "running", "completed", "failed" or "cancelled".
+type SubagentRun struct {
+	RunID          string `json:"runId"`
+	ChildSessionID string `json:"childSessionId"`
+	Role           string `json:"role"`
+	Prompt         string `json:"prompt"`
+	Background     bool   `json:"background"`
+	// ToolCallID is the Agent tool call that started the run; empty for one
+	// the user started.
+	ToolCallID string `json:"toolCallId,omitempty"`
+	Status     string `json:"status"`
+	Cause      string `json:"cause,omitempty"`
+	Summary    string `json:"summary,omitempty"`
+	Usage      *Usage `json:"usage,omitempty"`
+	// StartedAt and FinishedAt are Unix milliseconds; FinishedAt is 0 while
+	// the run is not over.
+	StartedAt  int64 `json:"startedAt"`
+	FinishedAt int64 `json:"finishedAt,omitempty"`
+}
+
+type AgentSessionStartSubagentParams struct {
+	// SessionID is the parent session.
+	SessionID string `json:"sessionId"`
+	Role      string `json:"role"`
+	Prompt    string `json:"prompt"`
+}
+
+type AgentSessionStartSubagentResult struct {
+	RunID          string `json:"runId"`
+	ChildSessionID string `json:"childSessionId"`
+}
+
+type AgentSessionStopSubagentParams struct {
+	RunID string `json:"runId"`
+}
+
+// AgentSessionStopSubagentResult is how the stopped run ended; Forced is set
+// when its child ignored the stop and was dropped.
+type AgentSessionStopSubagentResult struct {
+	Status string `json:"status"`
+	Cause  string `json:"cause,omitempty"`
+	Forced bool   `json:"forced,omitempty"`
+}
+
+// AgentRoleInfo is a subagent role. Access is "read" or "write"; Source is
+// "builtin" or "user". Tools is absent for a role that keeps its parent's
+// tools; Model is "provider/id".
+type AgentRoleInfo struct {
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Access      string   `json:"access"`
+	Source      string   `json:"source"`
+	Tools       []string `json:"tools,omitempty"`
+	Model       string   `json:"model,omitempty"`
+	Thinking    string   `json:"thinking,omitempty"`
+	Disabled    bool     `json:"disabled,omitempty"`
+	Path        string   `json:"path,omitempty"`
+	Overrides   bool     `json:"overrides,omitempty"`
+	Warnings    []string `json:"warnings,omitempty"`
+}
+
+// AgentRoleProblem is a user role file that could not be loaded.
+type AgentRoleProblem struct {
+	Path   string `json:"path"`
+	Field  string `json:"field,omitempty"`
+	Reason string `json:"reason"`
+}
+
+type AgentSessionListRolesResult struct {
+	Roles    []AgentRoleInfo    `json:"roles"`
+	Problems []AgentRoleProblem `json:"problems"`
+}

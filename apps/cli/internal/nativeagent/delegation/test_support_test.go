@@ -9,12 +9,10 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/MichaelKinsy/PiG/ai"
-	"github.com/MichaelKinsy/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/nativeagent"
 	"yishan/apps/cli/internal/nativeagent/role"
@@ -73,8 +71,8 @@ type agentFixture struct {
 	agent  *nativeagent.Agent
 	root   string
 	fauxes int
-	// tools gives sessions opened after it is set the Agent tool.
-	tools atomic.Pointer[Runner]
+	// tools gives parents opened after it is set the Agent tool.
+	tools *Runner
 }
 
 func newAgentFixture(t *testing.T) *agentFixture {
@@ -83,21 +81,13 @@ func newAgentFixture(t *testing.T) *agentFixture {
 	t.Setenv("PIG_HOME", filepath.Join(root, "pighome"))
 	agentDir := filepath.Join(root, "agent")
 	mustNoErr(t, os.MkdirAll(agentDir, 0o755))
-	f := &agentFixture{root: root}
 	agent, err := nativeagent.New(t.Context(), nativeagent.Options{
 		AgentDir: agentDir, SessionsRoot: filepath.Join(root, "sessions"),
 		UserHome: filepath.Join(root, "home"), StopGrace: 300 * time.Millisecond,
-		SessionExtensions: func(s *session.Session) []extension.InlineExtension {
-			if runner := f.tools.Load(); runner != nil {
-				return runner.Extensions(s)
-			}
-			return nil
-		},
 	})
 	mustNoErr(t, err)
 	t.Cleanup(agent.Close)
-	f.agent = agent
-	return f
+	return &agentFixture{agent: agent, root: root}
 }
 
 // fauxModel registers a scripted provider of its own; the parent never
@@ -117,7 +107,11 @@ func (f *agentFixture) parent(t *testing.T, model session.ModelRef) *session.Ses
 	t.Helper()
 	cwd := filepath.Join(f.root, "ws")
 	mustNoErr(t, os.MkdirAll(cwd, 0o755))
-	opened, err := f.agent.Open(t.Context(), session.OpenOptions{SessionID: "parent", CWD: cwd, Model: model})
+	opts := session.OpenOptions{SessionID: "parent", CWD: cwd, Model: model}
+	if f.tools != nil {
+		opts.SelfExtensions = f.tools.Extensions
+	}
+	opened, err := f.agent.Open(t.Context(), opts)
 	mustNoErr(t, err)
 	return opened
 }
@@ -126,9 +120,9 @@ func (f *agentFixture) parent(t *testing.T, model session.ModelRef) *session.Ses
 func (f *agentFixture) runner(t *testing.T, roles roleSet, scheduler *Scheduler) (*Runner, *changeLog) {
 	t.Helper()
 	changes := &changeLog{}
-	runner := NewRunner(Deps{Sessions: f.agent, Roles: roles, Scheduler: scheduler, OnChange: changes.add})
+	runner := NewRunner(Deps{Sessions: AgentOpener{f.agent}, Roles: roles, Scheduler: scheduler, OnChange: changes.add})
 	t.Cleanup(runner.Shutdown)
-	f.tools.Store(runner)
+	f.tools = runner
 	return runner, changes
 }
 
@@ -193,18 +187,25 @@ func callTool(name string, args map[string]any) ai.FauxResponseStep {
 	)
 }
 
-// hang is a model reply that waits until its request is cancelled; started
-// is closed when the request comes in.
-func hang(started chan<- struct{}) ai.FauxResponseStep {
-	return ai.FauxFactoryStep(func(
-		_ ai.TranscriptContext, opts ai.StreamOptions, _ *ai.FauxProviderState, _ *ai.Model,
+// slowModel registers a model whose one reply streams for minutes, until a
+// stop aborts it; started is closed when the reply is asked for. (A faux
+// model's factory gets no cancellation signal, so it cannot wait for one.)
+func (f *agentFixture) slowModel(t *testing.T, started chan<- struct{}) session.ModelRef {
+	t.Helper()
+	providerID := fmt.Sprintf("faux%d", f.fauxes)
+	f.fauxes++
+	faux := ai.NewFauxProvider(ai.FauxConfig{ProviderID: providerID, Model: "m", TokensPerSecond: 5})
+	faux.SetResponses([]ai.FauxResponseStep{ai.FauxFactoryStep(func(
+		ai.TranscriptContext, ai.StreamOptions, *ai.FauxProviderState, *ai.Model,
 	) (ai.AssistantMessage, error) {
 		close(started)
-		if opts.Signal != nil {
-			<-opts.Signal.Done()
-		}
-		return ai.AssistantMessage{StopReason: ai.StopReasonAborted}, nil
-	})
+		return ai.AssistantMessage{
+			Content:    []ai.AssistantContentBlock{ai.TextContent{Text: strings.Repeat("word ", 2000)}},
+			StopReason: ai.StopReasonStop,
+		}, nil
+	})})
+	mustNoErr(t, f.agent.Providers().Runtime().RegisterNativeProvider(faux.Provider()))
+	return session.ModelRef{Provider: providerID, ID: "m"}
 }
 
 func waitDone(t *testing.T, done <-chan struct{}) {

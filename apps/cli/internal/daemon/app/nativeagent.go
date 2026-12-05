@@ -129,7 +129,12 @@ var runEventTypes = map[nativeagentsvc.RunState]string{
 	nativeagentsvc.RunFailed:   "stop",
 }
 
+// RunChanged leaves out a subagent's runs: the desktop shows them in their
+// parent's chat, and the parent's own run covers the wait.
 func (n runNotifier) RunChanged(change nativeagentsvc.RunChange) {
+	if change.ParentSessionID != "" {
+		return
+	}
 	// The session id is the chat's tab id; its pane is named after it.
 	notification := hook.StatusNotification(hook.RunStatus{
 		Agent:       agentkind.Yishan,

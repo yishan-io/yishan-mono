@@ -24,9 +24,21 @@ var (
 	ErrForkUnsupported = errors.New("ys delegation: context: fork is not supported yet")
 )
 
-// Opener opens sessions; the agent implements it.
+// Opener opens a run's child session.
 type Opener interface {
-	Open(ctx context.Context, opts session.OpenOptions) (*session.Session, error)
+	OpenChild(ctx context.Context, opts session.OpenOptions, run Start) (*session.Session, error)
+}
+
+// AgentOpener opens children with an agent and nothing else.
+type AgentOpener struct {
+	Agent interface {
+		Open(ctx context.Context, opts session.OpenOptions) (*session.Session, error)
+	}
+}
+
+// OpenChild opens the child.
+func (o AgentOpener) OpenChild(ctx context.Context, opts session.OpenOptions, _ Start) (*session.Session, error) {
+	return o.Agent.Open(ctx, opts)
 }
 
 // Roles are the roles runs take: Get finds the usable role of a name, List
@@ -53,6 +65,10 @@ type Deps struct {
 	// OnChange receives every run's changes, in order per run. It must be
 	// quick and must not call back into the Runner. Nil drops them.
 	OnChange func(RunChange)
+	// AskVia is where a run's child asks the user, for a request that names
+	// no UI of its own: the one place questions are routed. Nil, or a nil
+	// port, leaves the child unable to ask.
+	AskVia func(parentID string, start Start) ui.Port
 }
 
 // Request asks for a run.
@@ -128,6 +144,9 @@ func (r *Runner) Start(req Request) (*Handle, error) {
 		return nil, fmt.Errorf("%w: role %s", ErrForkUnsupported, found.Name)
 	}
 	run := newActiveRun(req, found)
+	if run.req.UI == nil && r.deps.AskVia != nil {
+		run.req.UI = r.deps.AskVia(req.Parent.ID(), run.start)
+	}
 	if err := r.register(run); err != nil {
 		return nil, err
 	}

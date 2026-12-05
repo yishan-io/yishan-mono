@@ -17,6 +17,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/history"
 	"yishan/apps/cli/internal/nativeagent/provider"
 	"yishan/apps/cli/internal/nativeagent/resource"
+	"yishan/apps/cli/internal/nativeagent/role"
 	"yishan/apps/cli/internal/nativeagent/scope"
 	"yishan/apps/cli/internal/nativeagent/session"
 	"yishan/apps/cli/internal/nativeagent/skills"
@@ -46,10 +47,6 @@ type Options struct {
 	Extensions []extension.InlineExtension
 	// ScopedExtensions builds native extensions for one session from its scope.
 	ScopedExtensions func(scope.Scope) []extension.InlineExtension
-	// SessionExtensions builds native extensions that act on one session
-	// itself, such as the Agent tool delegating from it (see
-	// session.Deps.SelfExtensions).
-	SessionExtensions func(*session.Session) []extension.InlineExtension
 	// Tools are the daemon services behind the tools that act on the user's
 	// work; a nil service leaves its tools out.
 	Tools Tools
@@ -109,6 +106,10 @@ func (a *Agent) ListSessions(cwd string) ([]history.SessionSummary, error) {
 	return a.history.List(cwd)
 }
 
+// Roles is the catalog of subagent roles: the built-in ones and the user's
+// own in the agent home.
+func (a *Agent) Roles() role.Catalog { return role.Catalog{UserDir: role.UserDir(a.opts.AgentDir)} }
+
 // SessionDirFor returns the directory holding cwd's session transcripts.
 func (a *Agent) SessionDirFor(cwd string) string { return a.history.DirFor(cwd) }
 
@@ -128,7 +129,6 @@ func (a *Agent) Open(ctx context.Context, opts session.OpenOptions) (*session.Se
 		Resources:        a.resources,
 		Extensions:       a.opts.Extensions,
 		ScopedExtensions: a.scopedExtensions,
-		SelfExtensions:   a.opts.SessionExtensions,
 		StopGrace:        a.opts.StopGrace,
 		OnStop:           a.release,
 	}

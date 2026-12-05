@@ -28,6 +28,9 @@ const (
 	MethodAgentSessionListProviders    = "agentSession.listProviders"
 	MethodAgentSessionSaveAPIKey       = "agentSession.saveApiKey"
 	MethodAgentSessionRemoveProvider   = "agentSession.removeProvider"
+	MethodAgentSessionStartSubagent    = "agentSession.startSubagent"
+	MethodAgentSessionStopSubagent     = "agentSession.stopSubagent"
+	MethodAgentSessionListRoles        = "agentSession.listRoles"
 )
 
 // Register binds the agentSession.* methods. Start, Attach and Login are
@@ -58,6 +61,8 @@ func (s *Service) registerSession(router *rpc.Router) {
 	rpc.Register(router, MethodAgentSessionGetStats, with(s, (*Service).GetStats))
 	rpc.Register(router, MethodAgentSessionRespondUI, with(s, (*Service).RespondUI))
 	rpc.Register(router, MethodAgentSessionRename, with(s, (*Service).Rename))
+	rpc.Register(router, MethodAgentSessionStartSubagent, with(s, (*Service).StartSubagent))
+	rpc.Register(router, MethodAgentSessionStopSubagent, with(s, (*Service).StopSubagent))
 }
 
 // registerDaemon binds the daemon-level commands.
@@ -70,6 +75,7 @@ func (s *Service) registerDaemon(router *rpc.Router) {
 	rpc.RegisterNoParams(router, MethodAgentSessionListProviders, withoutParams(s, (*Service).ListProviders))
 	rpc.Register(router, MethodAgentSessionSaveAPIKey, with(s, (*Service).SaveAPIKey))
 	rpc.Register(router, MethodAgentSessionRemoveProvider, with(s, (*Service).RemoveProvider))
+	rpc.RegisterNoParams(router, MethodAgentSessionListRoles, withoutParams(s, (*Service).ListRoles))
 }
 
 // unavailable is the error of every call while the agent is off: a nil

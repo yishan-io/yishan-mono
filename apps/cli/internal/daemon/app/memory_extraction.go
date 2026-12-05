@@ -45,9 +45,10 @@ func newMemoryExtraction(svc *services, agent *nativeagent.Agent, lc *lifecycle)
 }
 
 // extractAfterRun schedules a ys session once its run finished; the runner
-// waits until the session has been quiet for a while.
+// waits until the session has been quiet for a while. A subagent's session is
+// not read: its parent's transcript holds what came of it.
 func (s *services) extractAfterRun(change nativeagentsvc.RunChange) {
-	if s.MemoryExtraction == nil || change.State != nativeagentsvc.RunFinished {
+	if s.MemoryExtraction == nil || change.State != nativeagentsvc.RunFinished || change.ParentSessionID != "" {
 		return
 	}
 	s.MemoryExtraction.Schedule(extract.Job{
