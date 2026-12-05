@@ -68,9 +68,6 @@ func (r *Runner) curate(ctx context.Context) error {
 	} else if pruned > 0 {
 		log.Info().Int64("changes", pruned).Msg("memory curation: old history pruned")
 	}
-	if !r.deps.Memory.Config().Enabled {
-		return nil
-	}
 	archives := 0
 	for _, scope := range cur.CurationScopes(ctx) {
 		if err := r.tidy(ctx, scope); err != nil {

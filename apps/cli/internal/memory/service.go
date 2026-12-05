@@ -14,11 +14,10 @@ import (
 	"yishan/apps/cli/internal/preferences"
 )
 
-// Config controls automatic memory extraction. Model is optional; when empty
-// the default model is used.
+// Config controls automatic memory extraction, which is always on. Model is
+// optional; when empty the default model is used.
 type Config struct {
-	Enabled bool
-	Model   string
+	Model string
 }
 
 // Deps are the dependencies of the memory service.

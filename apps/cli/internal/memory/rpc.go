@@ -16,13 +16,15 @@ const (
 	configPreferenceKey   = "memory.summarizer"
 )
 
+// storedConfig is the stored memory settings. Extraction is always on; an
+// "enabled" field an older version stored is ignored.
 type storedConfig struct {
-	Enabled bool   `json:"enabled"`
-	Model   string `json:"model"`
+	Model string `json:"model"`
 }
 
 // LoadConfig reads the stored memory settings. A missing store, a missing
-// entry or an unreadable value all mean the defaults (extraction off).
+// entry or an unreadable value all mean the defaults (the agent's default
+// model).
 func LoadConfig(ctx context.Context, store preferences.Store) Config {
 	if store == nil {
 		return Config{}
@@ -39,11 +41,11 @@ func LoadConfig(ctx context.Context, store preferences.Store) Config {
 		log.Warn().Err(err).Msg("decode memory config; using defaults")
 		return Config{}
 	}
-	return Config{Enabled: stored.Enabled, Model: stored.Model}
+	return Config{Model: stored.Model}
 }
 
 func saveConfig(ctx context.Context, store preferences.Store, cfg Config) error {
-	raw, err := json.Marshal(storedConfig{Enabled: cfg.Enabled, Model: cfg.Model})
+	raw, err := json.Marshal(storedConfig{Model: cfg.Model})
 	if err != nil {
 		return err
 	}
@@ -53,8 +55,7 @@ func saveConfig(ctx context.Context, store preferences.Store, cfg Config) error 
 
 // ConfigResult is the memory configuration exposed to desktop clients.
 type ConfigResult struct {
-	Enabled bool   `json:"enabled"`
-	Model   string `json:"model"`
+	Model string `json:"model"`
 }
 
 // Register binds the memory methods. A nil service registers them for
@@ -70,11 +71,8 @@ func (s *Service) configRPC(context.Context) (ConfigResult, error) {
 		return ConfigResult{}, errUnavailable
 	}
 	cfg := s.Config()
-	log.Debug().
-		Bool("enabled", cfg.Enabled).
-		Str("model", cfg.Model).
-		Msg("memory config requested")
-	return ConfigResult{Enabled: cfg.Enabled, Model: cfg.Model}, nil
+	log.Debug().Str("model", cfg.Model).Msg("memory config requested")
+	return ConfigResult{Model: cfg.Model}, nil
 }
 
 func (s *Service) setConfigRPC(ctx context.Context, req rpc.MemoryUpdateConfigParams) (rpc.OKResult, error) {
@@ -82,7 +80,6 @@ func (s *Service) setConfigRPC(ctx context.Context, req rpc.MemoryUpdateConfigPa
 		return rpc.OKResult{}, errUnavailable
 	}
 	cfg := s.Config()
-	cfg.Enabled = req.Enabled
 	cfg.Model = req.Model
 	if s.preferences != nil {
 		if err := saveConfig(ctx, s.preferences, cfg); err != nil {
@@ -90,9 +87,6 @@ func (s *Service) setConfigRPC(ctx context.Context, req rpc.MemoryUpdateConfigPa
 		}
 	}
 	s.UpdateConfig(cfg)
-	log.Debug().
-		Bool("enabled", cfg.Enabled).
-		Str("model", cfg.Model).
-		Msg("memory config updated")
+	log.Debug().Str("model", cfg.Model).Msg("memory config updated")
 	return rpc.OKResult{OK: true}, nil
 }

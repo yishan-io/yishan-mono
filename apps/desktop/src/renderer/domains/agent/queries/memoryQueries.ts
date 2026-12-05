@@ -23,8 +23,8 @@ export const memoryQueries = {
     queryOptions({
       queryKey: [scope, "memory-config"],
       queryFn: async () => {
-        const { enabled, model } = await daemonClient.call("memory.getConfig");
-        return { enabled, model };
+        const { model } = await daemonClient.call("memory.getConfig");
+        return { model };
       },
       networkMode: "always",
     }),

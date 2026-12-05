@@ -159,8 +159,7 @@ type WorkspaceListPullRequestsParams struct {
 // ---- memory namespace ----
 
 type MemoryUpdateConfigParams struct {
-	Enabled bool   `json:"enabled"`
-	Model   string `json:"model"`
+	Model string `json:"model"`
 }
 
 // ---- project namespace ----

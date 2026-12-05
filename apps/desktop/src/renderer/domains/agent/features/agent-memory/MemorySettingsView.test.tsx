@@ -56,10 +56,7 @@ describe("MemorySettingsView", () => {
     mocked.updateConfig.mockReset();
     mocked.listModels.mockReset();
 
-    mocked.getConfig.mockResolvedValue({
-      enabled: true,
-      model: "",
-    });
+    mocked.getConfig.mockResolvedValue({ model: "" });
     mocked.updateConfig.mockResolvedValue({ ok: true });
     mocked.listModels.mockResolvedValue({
       models: [
@@ -114,10 +111,7 @@ describe("MemorySettingsView", () => {
     fireEvent.click(screen.getByRole("button", { name: "gpt-5" }));
 
     await waitFor(() => {
-      expect(mocked.updateConfig).toHaveBeenCalledWith({
-        enabled: true,
-        model: "openai/gpt-5",
-      });
+      expect(mocked.updateConfig).toHaveBeenCalledWith({ model: "openai/gpt-5" });
     });
   });
 
@@ -132,12 +126,15 @@ describe("MemorySettingsView", () => {
   it("goes back to the saved value when a change could not be saved", async () => {
     mocked.updateConfig.mockRejectedValueOnce(new Error("disk full"));
     renderWithQueryClient(<MemorySettingsView />);
-    await screen.findByText("settings.memory.summarizer.title");
+    const trigger = await screen.findByRole("button", { name: "settings.memory.summarizer.model.defaultOption" });
 
-    fireEvent.click(screen.getByRole("switch"));
+    fireEvent.mouseDown(trigger);
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "OpenAI 1 model" }));
+    fireEvent.click(screen.getByRole("button", { name: "gpt-5" }));
 
     expect(await screen.findByText("disk full")).toBeTruthy();
-    expect(screen.getByText("settings.memory.summarizer.title")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "settings.memory.summarizer.model.defaultOption" })).toBeTruthy();
   });
 
   it("does not show a separate refresh button", () => {

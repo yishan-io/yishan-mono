@@ -439,10 +439,6 @@
       "summarizer": {
         "title": "Automatic Extraction",
         "description": "A model reads new parts of Yishan agent and Claude Code sessions, and the outcomes of finished tasks, and saves what is worth remembering as memory entries. Every change is recorded and can be undone.",
-        "enabled": {
-          "label": "Extract memory automatically",
-          "description": "When a session has been quiet for a few minutes, or a task finishes, save new decisions, conventions, discoveries and preferences."
-        },
         "model": {
           "label": "Model",
           "description": "The Yishan agent model that reads the sessions. Leave empty to use the agent's default model.",

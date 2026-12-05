@@ -919,7 +919,6 @@ export type MemoryChangeView = {
 };
 
 export type MemoryConfigResult = {
-  enabled: boolean;
   model: string;
 };
 
@@ -1040,7 +1039,6 @@ export type MemoryUndoResult = {
 };
 
 export type MemoryUpdateConfigParams = {
-  enabled: boolean;
   model: string;
 };
 
