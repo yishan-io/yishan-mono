@@ -1,6 +1,8 @@
 package app
 
 import (
+	"github.com/rs/zerolog/log"
+
 	"context"
 	"errors"
 	"yishan/apps/cli/internal/memory/extract"
@@ -91,6 +93,16 @@ func (svc *services) refreshTaskContexts() {
 	svc.Memory.RefreshTaskContexts(context.Background(), svc.taskContexts())
 }
 
+// indexTaskDocument re-indexes a written Task Context document.
+func (svc *services) indexTaskDocument(path string) {
+	if svc.Memory == nil {
+		return
+	}
+	if err := svc.Memory.OnFileChanged(path, "", ""); err != nil {
+		log.Warn().Err(err).Str("path", path).Msg("failed to index Task Context document")
+	}
+}
+
 func newTokenUsage(cfg Config, st stores, s state, lc *lifecycle) tokenusage.Collector {
 	usage := cfg.TokenUsage
 	if usage == nil {
@@ -123,7 +135,8 @@ func newLocalTasks(cfg Config, st stores, in infra, s state, svc *services) *loc
 		TaskTitleChanged: func(ctx context.Context, taskID string, taskTitle string) {
 			svc.Memory.RefreshTaskContextTitle(ctx, svc.taskContexts(), taskID, taskTitle)
 		},
-		TaskFinished: svc.extractOutcome,
+		DocumentChanged: svc.indexTaskDocument,
+		TaskFinished:    svc.extractOutcome,
 	})
 }
 
@@ -137,7 +150,6 @@ func newWorkspaces(
 		Memory: svc.Memory, TokenUsage: svc.TokenUsage,
 		Project: svc.Projects.Project,
 		NodeID:  cfg.NodeID, LogFilePath: cfg.LogFilePath,
-		WorkspaceAvailabilityChanged: svc.refreshTaskContexts,
 		LinkLocalTaskWorkspace: func(ctx context.Context, taskID string, workspaceID string) error {
 			_, err := svc.LocalTasks.LinkWorkspace(
 				ctx, localtask.LinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID},

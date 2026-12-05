@@ -4,22 +4,24 @@ import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { MetadataField } from "@renderer/ui/task/MetadataField";
 import type { ContextFile } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskContext } from "../../hooks/useLocalTaskDetail";
+import { ContextDocumentDialog } from "./ContextDocumentDialog";
 
 type Props = {
   taskId: string;
-  onOpen?: (fileName: ContextFile["name"]) => void;
 };
 
-/** The Task Context files the daemon reports for one Local Task. */
-export function ContextFiles({ taskId, onOpen }: Props) {
+/** The Task Context files the daemon reports for one Local Task; selecting one shows it. */
+export function ContextFiles({ taskId }: Props) {
   const { t } = useTranslation();
   const contextQuery = useLocalTaskContext(taskId);
   const context = contextQuery.data;
+  const [openFile, setOpenFile] = useState<ContextFile["name"] | null>(null);
   const handleSelect = (path: string) => {
     const file = context?.files.find((contextFile) => contextFile.name === path);
-    if (file) onOpen?.(file.name);
+    if (file) setOpenFile(file.name);
   };
 
   return (
@@ -44,6 +46,9 @@ export function ContextFiles({ taskId, onOpen }: Props) {
             </Typography>
           )}
         </MetadataField>
+      ) : null}
+      {openFile ? (
+        <ContextDocumentDialog taskId={taskId} fileName={openFile} onClose={() => setOpenFile(null)} />
       ) : null}
     </>
   );

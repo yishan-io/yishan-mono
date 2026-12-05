@@ -35,9 +35,12 @@ type Deps struct {
 	Events              *eventbus.Hub
 	TaskContextsChanged func()
 	TaskTitleChanged    func(context.Context, string, string)
+	// DocumentChanged is told the path of each Task Context document written.
+	DocumentChanged func(path string)
 	// TaskFinished is told the outcome a finished task recorded.
 	TaskFinished func(ctx context.Context, task Task, outcome string)
-	// DataDir is the account data dir that holds task-templates.json.
+	// DataDir is the data dir that holds task-templates.json and the task
+	// contexts (ContextPath).
 	DataDir string
 }
 
@@ -299,15 +302,10 @@ func (s *Service) GetContextDetails(ctx context.Context, req IDParams) (ContextD
 }
 
 func (s *Service) resolveContextDirectory(task Task) (string, error) {
-	workspaces := make([]ContextWorkspace, 0)
-	if s.deps.Registry != nil {
-		for _, localWorkspace := range s.deps.Registry.List() {
-			workspaces = append(workspaces, ContextWorkspace{
-				ID: localWorkspace.ID, ProjectID: localWorkspace.ProjectID, WorktreePath: localWorkspace.Path,
-			})
-		}
+	if s.deps.DataDir == "" {
+		return DefaultContextPath(task)
 	}
-	return ResolveTaskContextPath(task, workspaces)
+	return ContextPath(s.deps.DataDir, task)
 }
 
 var contextDocumentNames = []string{"plan.md", "notes.md", "outcome.md"}

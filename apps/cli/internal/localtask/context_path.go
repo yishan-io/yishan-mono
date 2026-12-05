@@ -3,68 +3,51 @@ package localtask
 import (
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"yishan/apps/cli/internal/platform/config"
 )
 
-// ContextWorkspace supplies an authoritative local workspace path for context resolution.
-type ContextWorkspace struct {
-	ID           string
-	ProjectID    string
-	WorktreePath string
-}
+// TasksDirName is the directory of the data directory that holds every Local
+// Task's context, grouped by the month the task was created in.
+const TasksDirName = "tasks"
 
-// ResolveProjectContextPath resolves a task's context directory through the
-// canonical project context linked from a local workspace.
-func ResolveProjectContextPath(worktreePath string, taskID string) (string, error) {
-	if worktreePath == "" || !isSafeContextTaskID(taskID) {
+var monthPattern = regexp.MustCompile(`^\d{4}-(0[1-9]|1[0-2])`)
+
+// ContextPath is a task's context directory under dataDir:
+// tasks/<YYYY-MM>/<task id>, the month being the one the task was created in.
+// It depends on the task alone, never on a project or a workspace, so a task
+// keeps its context when its project turns context off or has no workspace.
+func ContextPath(dataDir string, task Task) (string, error) {
+	if dataDir == "" || !isSafeContextTaskID(task.ID) {
 		return "", ErrInvalidTask
 	}
-	contextRoot, err := filepath.EvalSymlinks(filepath.Join(worktreePath, config.ContextDirName()))
+	month, err := contextMonth(task.CreatedAt)
 	if err != nil {
-		return "", fmt.Errorf("resolve project context root: %w", err)
+		return "", err
 	}
-	return filepath.Join(contextRoot, "task-context", taskID), nil
+	return filepath.Join(dataDir, TasksDirName, month, task.ID), nil
 }
 
-// ResolveTaskContextPath resolves a task context from authoritative local workspace paths.
-func ResolveTaskContextPath(task Task, workspaces []ContextWorkspace) (string, error) {
-	if task.ProjectID == nil {
-		return ResolveDefaultGlobalContextPath(task.ID)
-	}
-	for _, workspace := range workspaces {
-		workspaceKey := workspace.ProjectID
-		if task.ProjectKind != nil && *task.ProjectKind == ProjectKindFolder {
-			workspaceKey = workspace.ID
-		}
-		if workspaceKey != *task.ProjectID {
-			continue
-		}
-		directory, err := ResolveProjectContextPath(workspace.WorktreePath, task.ID)
-		if err == nil {
-			return directory, nil
-		}
-	}
-	return "", ErrContextUnavailable
-}
-
-// ResolveGlobalContextPath resolves the context directory for a task without
-// a project, under the given Yishan home.
-func ResolveGlobalContextPath(yishanHome string, taskID string) (string, error) {
-	if yishanHome == "" || !isSafeContextTaskID(taskID) {
-		return "", ErrInvalidTask
-	}
-	return filepath.Join(yishanHome, "contexts", "local-tasks", taskID), nil
-}
-
-// ResolveDefaultGlobalContextPath resolves the context directory under the Yishan home.
-func ResolveDefaultGlobalContextPath(taskID string) (string, error) {
-	yishanHome, err := config.HomeDir()
+// DefaultContextPath is a task's context directory in the Yishan home's data
+// directory.
+func DefaultContextPath(task Task) (string, error) {
+	dataDir, err := config.DataDir()
 	if err != nil {
-		return "", fmt.Errorf("resolve yishan home directory: %w", err)
+		return "", fmt.Errorf("resolve yishan data directory: %w", err)
 	}
-	return ResolveGlobalContextPath(yishanHome, taskID)
+	return ContextPath(dataDir, task)
+}
+
+// contextMonth is the YYYY-MM that starts a stored creation time. Tasks carry
+// it as a date, an SQLite datetime or an RFC 3339 time; all start with the
+// month, and the stored value never changes, so neither does the path.
+func contextMonth(createdAt string) (string, error) {
+	if !monthPattern.MatchString(createdAt) {
+		return "", fmt.Errorf("task created at %q: %w", createdAt, ErrInvalidTask)
+	}
+	return createdAt[:len("2006-01")], nil
 }
 
 func isSafeContextTaskID(taskID string) bool {

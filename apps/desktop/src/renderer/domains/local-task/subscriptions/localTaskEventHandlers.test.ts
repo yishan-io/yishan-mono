@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { localTaskKeys } from "../queries/localTaskQueries";
 import { startLocalTaskEventHandlers } from "./localTaskEventHandlers";
 
-type Listener = (payload: { changedRelativePaths?: string[] }) => void;
+type Listener = (payload: object) => void;
 
 const listeners = new Map<string, Listener>();
 const unsubscribe = vi.fn();
@@ -33,15 +33,9 @@ describe("startLocalTaskEventHandlers", () => {
     expect([isInvalidated("task-1"), isInvalidated("task-2")]).toEqual([true, true]);
   });
 
-  it("refetches only the Task Contexts a file change touched", () => {
+  it("listens to nothing but Local Task changes", () => {
     startLocalTaskEventHandlers(subscribe);
-    const change = listeners.get("workspace.files.changed");
-
-    change?.({ changedRelativePaths: [".my-context/task-context/task-1/notes.md", "src/index.ts"] });
-    expect([isInvalidated("task-1"), isInvalidated("task-2")]).toEqual([true, false]);
-
-    change?.({});
-    expect(isInvalidated("task-2")).toBe(true);
+    expect([...listeners.keys()]).toEqual(["localTask.changed"]);
   });
 
   it("unsubscribes every binding on teardown", () => {

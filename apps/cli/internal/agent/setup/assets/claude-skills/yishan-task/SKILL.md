@@ -36,5 +36,5 @@ Every command needs an explicit scope. Inside a Yishan terminal, `YISHAN_PROJECT
 - Exit code 4 means not found. 5 means a restricted path. 7 means a server error. Report the message to the user.
 - `task start` needs the running Yishan daemon and cloud key allocation. If it fails while offline or signed out, say so. Do not create a fake ID or edit task files by hand.
 - `task finish` can report a partial success: the outcome is saved but the status update failed. Retry the same command. It repeats only the status update.
-- Never edit files in the task-context directory directly. Use the commands above.
+- Never edit the files of a task's context directly. Use the commands above.
 - Do not close a workspace unless the user asks.

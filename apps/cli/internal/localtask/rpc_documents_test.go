@@ -13,22 +13,7 @@ import (
 	domain "yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/workspace"
 )
-
-// routerTestRegistry exposes open workspaces for Task Context path resolution.
-type routerTestRegistry struct{ workspaces []workspace.Workspace }
-
-func (registry routerTestRegistry) Get(workspaceID string) (workspace.Workspace, bool) {
-	for _, localWorkspace := range registry.workspaces {
-		if localWorkspace.ID == workspaceID {
-			return localWorkspace, true
-		}
-	}
-	return workspace.Workspace{}, false
-}
-
-func (registry routerTestRegistry) List() []workspace.Workspace { return registry.workspaces }
 
 func TestRegister_WritesTaskContextDocuments(t *testing.T) {
 	database, err := sqlite.Open(t.TempDir())
@@ -39,28 +24,20 @@ func TestRegister_WritesTaskContextDocuments(t *testing.T) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	workspaceStore := workspacestore.NewWorkspaces(database)
-	worktreePath := t.TempDir()
-	contextRoot := filepath.Join(t.TempDir(), "canonical-context")
-	if err := os.MkdirAll(contextRoot, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(contextRoot, filepath.Join(worktreePath, ".my-context")); err != nil {
-		t.Fatal(err)
-	}
-	registry := routerTestRegistry{workspaces: []workspace.Workspace{{
-		ID: "workspace-1", ProjectID: "project-1", Path: worktreePath,
-	}}}
+	dataDir := t.TempDir()
 	localTaskService := domain.NewService(domain.Deps{
 		TaskStore:       localtaskstore.NewTasks(database),
-		Registry:        registry,
-		WorkspaceLookup: workspaceStore,
+		WorkspaceLookup: workspacestore.NewWorkspaces(database),
 		TaskPrefixes:    routerTestTaskPrefixes{},
+		DataDir:         dataDir,
 	})
 	router := rpc.NewRouter()
 	localTaskService.Register(router)
 	created := createRoutedProjectTask(t, router)
-	contextDirectory := resolvedContextDirectory(t, contextRoot, created.ID)
+	contextDirectory, err := domain.ContextPath(dataDir, created)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	writeRoutedDocument(
 		t,
@@ -126,15 +103,6 @@ func writeRoutedDocument(t *testing.T, router *rpc.Router, method string, params
 	if _, err := router.Call(context.Background(), &rpc.Connection{}, method, json.RawMessage(params)); err != nil {
 		t.Fatalf("%s: %v", method, err)
 	}
-}
-
-func resolvedContextDirectory(t *testing.T, contextRoot string, taskID string) string {
-	t.Helper()
-	canonicalRoot, err := filepath.EvalSymlinks(contextRoot)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return filepath.Join(canonicalRoot, "task-context", taskID)
 }
 
 func assertRoutedDocument(t *testing.T, directory string, basename string, want string) {

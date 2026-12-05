@@ -100,4 +100,7 @@ export const mockLocalTaskDetailHooks = {
     const entry = mockState((state) => (taskId ? state.context[taskId] : undefined));
     return toQuery(entry, () => refetchContextMock(taskId));
   },
+  /** Every document reads as "<document> of <task id>". */
+  useLocalTaskDocument: (taskId: string, document: string) =>
+    toQuery({ data: { id: taskId, document, content: `${document} of ${taskId}` } }, () => {}),
 };

@@ -39,6 +39,7 @@ vi.mock("../../hooks/useLocalTaskMutation", async () =>
 );
 vi.mock("@renderer/domains/files", () => ({
   parseMarkdownToHtml: vi.fn(async (content: string) => `<p>${content}</p>`),
+  MarkdownPreview: ({ content }: { content: string }) => <div data-testid="context-document">{content}</div>,
   FileTree: ({
     files,
     onSelectEntry,
@@ -225,16 +226,15 @@ describe("TaskDetails", () => {
     expect(screen.queryByTestId("task-context-file-tree")).toBeNull();
   });
 
-  it("renders only daemon-confirmed context files and opens them on click", () => {
-    const onContextFileOpen = vi.fn();
+  it("renders only daemon-confirmed context files and shows one on click", () => {
     setMockTaskContextMap({
       [task.id]: { directory: "/contexts/task-1", files: [{ name: "notes.md", path: "/contexts/task-1/notes.md" }] },
     });
-    renderDetails({ onContextFileOpen });
+    renderDetails();
 
     expect(screen.getByTestId("task-context-file-tree")).toBeTruthy();
     fireEvent.click(screen.getByTestId("task-context-file-tree-content"));
-    expect(onContextFileOpen).toHaveBeenCalledWith("notes.md");
+    expect(screen.getByTestId("context-document").textContent).toBe(`notes of ${task.id}`);
     expect(screen.queryByText("plan.md")).toBeNull();
     expect(screen.queryByText("outcome.md")).toBeNull();
   });

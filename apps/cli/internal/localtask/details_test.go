@@ -3,7 +3,6 @@ package localtask_test
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -234,58 +233,11 @@ func TestService_GetContextDetailsReturnsGlobalV1DocumentPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	details := contextValue
-	wantDirectory, err := domain.ResolveDefaultGlobalContextPath(task.ID)
+	wantDirectory, err := domain.DefaultContextPath(task)
 	if err != nil {
 		t.Fatal(err)
 	}
 	assertContextDetails(t, details, wantDirectory, nil)
-}
-
-func TestService_GetContextDetailsResolvesMatchingOpenProjectWorkspace(t *testing.T) {
-	deps, _, repository := testServiceDeps(t)
-	projectID := "project-1"
-	task := createProjectServiceTask(t, repository, projectID)
-	worktreePath := t.TempDir()
-	contextRoot := filepath.Join(t.TempDir(), "canonical-context")
-	if err := os.MkdirAll(contextRoot, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(contextRoot, filepath.Join(worktreePath, ".my-context")); err != nil {
-		t.Fatal(err)
-	}
-	deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{
-		{ID: "other", ProjectID: "project-2", Path: t.TempDir()},
-		{ID: "matching", ProjectID: projectID, Path: worktreePath},
-	}}
-	service := domain.NewService(deps)
-	contextValue, err := service.GetContextDetails(context.Background(), domain.IDParams{ID: task.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	canonicalRoot, err := filepath.EvalSymlinks(contextRoot)
-	if err != nil {
-		t.Fatal(err)
-	}
-	assertContextDetails(
-		t,
-		contextValue,
-		filepath.Join(canonicalRoot, "task-context", task.ID),
-		nil,
-	)
-}
-
-func TestService_GetContextDetailsRejectsUnresolvableProjectContext(t *testing.T) {
-	deps, _, repository := testServiceDeps(t)
-	projectID := "project-1"
-	task := createProjectServiceTask(t, repository, projectID)
-	deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{{
-		ID: "matching", ProjectID: projectID, Path: t.TempDir(),
-	}}}
-	service := domain.NewService(deps)
-	_, err := service.GetContextDetails(context.Background(), domain.IDParams{ID: task.ID})
-	if !errors.Is(err, domain.ErrContextUnavailable) {
-		t.Fatalf("GetContextDetails error = %v", err)
-	}
 }
 
 func createProjectServiceTask(t *testing.T, repository domain.TaskStore, projectID string) domain.Task {
@@ -307,7 +259,7 @@ func TestService_GetContextDetailsListsOnlyExistingDocuments(t *testing.T) {
 	t.Setenv("YISHAN_HOME", "")
 	deps, _, repository := testServiceDeps(t)
 	task := createServiceTask(t, repository, "Existing context")
-	directory, err := domain.ResolveDefaultGlobalContextPath(task.ID)
+	directory, err := domain.DefaultContextPath(task)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -343,53 +295,4 @@ func assertContextDetails(t *testing.T, details domain.ContextDetails, directory
 			t.Fatalf("context file = %#v, want name %q under %q", file, wantName, directory)
 		}
 	}
-}
-
-func TestService_GetContextDetailsResolvesFolderTaskByWorkspaceID(t *testing.T) {
-	deps, _, repository := testServiceDeps(t)
-	folderID, folderKind, folderName := "folder-workspace-1", domain.ProjectKindFolder, "Folder context"
-	task, err := repository.Create(context.Background(), domain.Task{
-		ProjectID:   &folderID,
-		ProjectKind: &folderKind,
-		ProjectName: &folderName,
-		Title:       "Folder context",
-		Status:      domain.StatusProgressing,
-		Priority:    domain.PriorityMedium,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	worktreePath, contextRoot := createContextWorkspace(t)
-	deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{{
-		ID: folderID, ProjectID: "local-folder", Path: worktreePath,
-	}}}
-
-	service := domain.NewService(deps)
-	contextValue, err := service.GetContextDetails(context.Background(), domain.IDParams{ID: task.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	canonicalRoot, err := filepath.EvalSymlinks(contextRoot)
-	if err != nil {
-		t.Fatal(err)
-	}
-	assertContextDetails(
-		t,
-		contextValue,
-		filepath.Join(canonicalRoot, "task-context", task.ID),
-		nil,
-	)
-}
-
-func createContextWorkspace(t *testing.T) (string, string) {
-	t.Helper()
-	worktreePath := t.TempDir()
-	contextRoot := filepath.Join(t.TempDir(), "canonical-context")
-	if err := os.MkdirAll(contextRoot, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(contextRoot, filepath.Join(worktreePath, ".my-context")); err != nil {
-		t.Fatal(err)
-	}
-	return worktreePath, contextRoot
 }

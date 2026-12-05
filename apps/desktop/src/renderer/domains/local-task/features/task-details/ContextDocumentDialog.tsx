@@ -1,0 +1,42 @@
+import { Alert, Dialog, DialogContent, DialogTitle, IconButton } from "@mui/material";
+import { MarkdownPreview } from "@renderer/domains/files";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { useTranslation } from "react-i18next";
+import { PiXBold } from "react-icons/pi";
+import { useLocalTaskDocument } from "../../hooks/useLocalTaskDetail";
+
+const DIALOG_SIZE = { xs: "100%", sm: 800 };
+
+type Props = {
+  taskId: string;
+  /** The document's file name, such as plan.md. */
+  fileName: string;
+  onClose: () => void;
+};
+
+/** One Task Context document, read through the daemon: task contexts live outside every workspace. */
+export function ContextDocumentDialog({ taskId, fileName, onClose }: Props) {
+  const { t } = useTranslation();
+  const documentQuery = useLocalTaskDocument(taskId, fileName.replace(/\.md$/, ""));
+
+  return (
+    <Dialog open onClose={onClose} maxWidth={false} fullWidth sx={{ "& .MuiDialog-paper": { maxWidth: DIALOG_SIZE } }}>
+      <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
+        {fileName}
+        <IconButton onClick={onClose} aria-label={t("common.actions.close")}>
+          <PiXBold size={16} />
+        </IconButton>
+      </DialogTitle>
+      <DialogContent dividers>
+        {documentQuery.isError ? (
+          <Alert severity="error">{getErrorMessage(documentQuery.error)}</Alert>
+        ) : documentQuery.data ? (
+          <MarkdownPreview content={documentQuery.data.content} />
+        ) : (
+          <CenteredSpinner />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

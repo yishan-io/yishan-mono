@@ -25,6 +25,8 @@ export const localTaskKeys = {
   details: (scope: QueryScope, taskId: string) => [...localTaskKeys.all(scope), "details", taskId] as const,
   contexts: (scope: QueryScope) => [...localTaskKeys.all(scope), "context"] as const,
   context: (scope: QueryScope, taskId: string) => [...localTaskKeys.contexts(scope), taskId] as const,
+  document: (scope: QueryScope, taskId: string, document: string) =>
+    [...localTaskKeys.context(scope, taskId), "document", document] as const,
   workspaces: (scope: QueryScope) => [...localTaskKeys.all(scope), "workspace"] as const,
   workspace: (scope: QueryScope, workspaceId: string) => [...localTaskKeys.workspaces(scope), workspaceId] as const,
   linkCandidates: (scope: QueryScope, workspaceId: string) =>
@@ -69,6 +71,12 @@ export const localTaskQueries = {
     queryOptions({
       queryKey: localTaskKeys.context(scope, taskId),
       queryFn: () => daemonClient.call("localTask.getContextDetails", { id: taskId }),
+    }),
+  /** One Task Context document, such as "plan", read through the daemon. */
+  document: (scope: QueryScope, taskId: string, document: string) =>
+    queryOptions({
+      queryKey: localTaskKeys.document(scope, taskId, document),
+      queryFn: () => daemonClient.call("localTask.readDocument", { id: taskId, document }),
     }),
   /** How many tasks are in progress, for app-level indicators. */
   progressingCount: (scope: QueryScope) =>

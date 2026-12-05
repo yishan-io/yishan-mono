@@ -13,7 +13,6 @@ vi.mock("../os/env", () => ({ isDevMode: mocks.isDevMode }));
 
 import {
   cliEnv,
-  contextLinkName,
   daemonLogPath,
   dataPath,
   healthUrl,
@@ -132,18 +131,5 @@ describe("daemon endpoint resolution", () => {
 
     await expect(readDaemonId()).resolves.toBe("daemon-123");
     await expect(readDaemonId()).resolves.toBe("");
-  });
-});
-
-describe("contextLinkName", () => {
-  it("names the link after a ~/.yishan-<name> home and keeps .my-context for any other", () => {
-    expect(contextLinkName()).toBe(".my-context");
-    mocks.isDevMode.mockReturnValue(true);
-    expect(contextLinkName()).toBe(".dev-context");
-    mocks.isDevMode.mockReturnValue(false);
-    process.env.YISHAN_HOME = "/elsewhere/yishan-home";
-    expect(contextLinkName()).toBe(".my-context");
-    process.env.YISHAN_HOME = "/elsewhere/.yishan-staging";
-    expect(contextLinkName()).toBe(".staging-context");
   });
 });

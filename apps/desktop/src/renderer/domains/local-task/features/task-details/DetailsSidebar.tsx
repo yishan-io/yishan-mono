@@ -3,7 +3,7 @@ import { MetadataField } from "@renderer/ui/task/MetadataField";
 import { TaskKey } from "@renderer/ui/task/TaskKey";
 import { TaskPrioritySelect } from "@renderer/ui/task/TaskPrioritySelect";
 import { TaskStatusSelect } from "@renderer/ui/task/TaskStatusSelect";
-import type { ContextFile, Task } from "@shared/contracts/generated/daemon";
+import type { Task } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
@@ -16,11 +16,10 @@ import type { TaskDetailsLayout } from "./TaskDetails";
 type Props = {
   task: Task;
   layout: TaskDetailsLayout;
-  onContextFileOpen?: (fileName: ContextFile["name"]) => void;
 };
 
 /** Editable Local Task metadata beside, or below, its description. */
-export function DetailsSidebar({ task, layout, onContextFileOpen }: Props) {
+export function DetailsSidebar({ task, layout }: Props) {
   const { t, i18n } = useTranslation();
   const { mutate: updateTask } = useLocalTaskMutation(updateLocalTask);
   const { isMutationLoading } = useLocalTaskMutationState();
@@ -66,7 +65,7 @@ export function DetailsSidebar({ task, layout, onContextFileOpen }: Props) {
       <MetadataField label={t("localTask.fields.updatedAt")}>
         <Typography variant="body2">{updatedAt}</Typography>
       </MetadataField>
-      <ContextFiles taskId={task.id} onOpen={onContextFileOpen} />
+      <ContextFiles taskId={task.id} />
     </Stack>
   );
 }
