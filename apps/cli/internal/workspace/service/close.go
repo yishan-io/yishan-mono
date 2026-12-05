@@ -30,6 +30,9 @@ func (s *Service) Close(ctx context.Context, req workspace.CloseCommand) (rpc.Wo
 	if err != nil {
 		return rpc.WorkspaceCloseResult{}, err
 	}
+	// The desktop refreshes its lists on this, so a close by an agent or the
+	// CLI shows there too; it skips the refresh for a close it made itself.
+	s.PublishSnapshotChanged("", req.WorkspaceID, "closed")
 	return rpc.WorkspaceCloseResult{
 		Workspace:   rpc.WorkspaceClosedRef{ID: req.WorkspaceID, Status: string(workspace.StatusClosed)},
 		WorkspaceID: req.WorkspaceID,
