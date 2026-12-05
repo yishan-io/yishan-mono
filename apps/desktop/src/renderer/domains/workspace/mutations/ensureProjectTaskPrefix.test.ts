@@ -19,7 +19,6 @@ describe("ensureProjectTaskPrefix", () => {
         taskPrefix: null,
       },
     ]);
-    sessionStore.setState({ selectedOrganizationId: "org-1" });
     apiMocks.ensureProjectTaskPrefix.mockResolvedValueOnce({
       id: "repo-1",
       taskPrefix: "REPO",

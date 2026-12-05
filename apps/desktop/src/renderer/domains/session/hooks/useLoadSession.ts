@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { loadSession } from "../queries/loadSession";
 import { sessionStore } from "../state/sessionStore";
 
-/** Loads the session at startup and after a login. */
+/** Loads the cloud account in the background, at startup and after a sign-in. Nothing waits for it. */
 export function useLoadSession() {
   const isLoading = sessionStore(
     ({ status, currentUser }) => status === "unknown" || (status === "signed-in" && !currentUser),
@@ -16,7 +16,7 @@ export function useLoadSession() {
     let disposed = false;
     setHasError(false);
     loadSession().catch((error) => {
-      console.error("Failed to load the session", error);
+      console.error("Failed to load the cloud account", error);
       if (!disposed) setHasError(true);
     });
     return () => {

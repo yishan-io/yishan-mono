@@ -39,7 +39,6 @@ describe("loadSession", () => {
       status: "signed-in",
       currentUser: user,
       organizations,
-      selectedOrganizationId: "org-1",
     });
   });
 
@@ -70,14 +69,14 @@ describe("loadSession", () => {
     expect(sessionStore.getState().currentUser).toEqual(user);
   });
 
-  it("signs out and drops cached data when the API refuses the token", async () => {
+  it("marks the account expired and keeps local data when the API refuses the token", async () => {
     rendererQueryClient.setQueryData(["cached"], 1);
     mocks.requestJson.mockRejectedValue(new RestApiError("unauthorized", 401));
 
     await loadSession();
 
-    expect(sessionStore.getState().status).toBe("signed-out");
-    expect(rendererQueryClient.getQueryData(["cached"])).toBeUndefined();
+    expect(sessionStore.getState()).toMatchObject({ status: "expired", currentUser: null });
+    expect(rendererQueryClient.getQueryData(["cached"])).toBe(1);
   });
 
   it("stays signed in and reports any other failure", async () => {

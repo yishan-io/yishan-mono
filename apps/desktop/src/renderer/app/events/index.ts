@@ -16,6 +16,7 @@ import { startFileSessionSync } from "@renderer/domains/files";
 import { startDiffSessionSync, startGitEventHandlers } from "@renderer/domains/git";
 import { startLocalTaskEventHandlers, startProgressingCountSync } from "@renderer/domains/local-task";
 import { startNotificationEventHandlers } from "@renderer/domains/notification";
+import { startAuthExpiredSync } from "@renderer/domains/session";
 import { startTerminalSessionSync } from "@renderer/domains/terminal";
 import {
   startClearSelectedUnread,
@@ -34,6 +35,7 @@ import { startFileTreeRevealSync, startWorkspaceTabSync } from "./workspaceTabSy
 /** Starts all event handlers and returns one teardown function. */
 export function startEvents() {
   const stopDaemonIdentitySync = startDaemonIdentitySync();
+  const stopAuthExpiredSync = startAuthExpiredSync();
   const stopWorkspaceEventHandlers = startWorkspaceEventHandlers();
   const stopGitEventHandlers = startGitEventHandlers();
   const stopAgentTaskRunSessions = startAgentTaskRunSessions();
@@ -81,5 +83,6 @@ export function startEvents() {
     stopBrowserSessionSync();
     resetAgentStatuses();
     stopDaemonIdentitySync();
+    stopAuthExpiredSync();
   };
 }

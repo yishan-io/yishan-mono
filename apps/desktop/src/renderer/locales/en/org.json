@@ -1,9 +1,7 @@
 {
   "org": {
     "menu": {
-      "trigger": "Org",
-      "newOrganizationPrompt": "Organization name",
-      "newOrganizationFailed": "Failed to create organization.",
+      "trigger": "Menu",
       "settings": "Settings",
       "documentation": "Documentation",
       "shortcutMap": "Shortcut map",
@@ -21,7 +19,7 @@
         "lightAria": "Use light theme",
         "darkAria": "Use dark theme"
       },
-      "logout": "Logout"
+      "logout": "Sign out"
     },
     "settings": {
       "title": "Organization settings",
@@ -87,7 +85,6 @@
         },
         "saved": "Notification settings saved."
       }
-    },
-    "defaultWorkspaceName": "Default organization"
+    }
   }
 }

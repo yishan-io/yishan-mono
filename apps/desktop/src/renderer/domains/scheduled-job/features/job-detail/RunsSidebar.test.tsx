@@ -87,7 +87,6 @@ afterEach(() => {
 
 describe("RunsSidebar", () => {
   it("shows the translated run label beside a 13px icon without a status tooltip", async () => {
-    sessionStore.setState({ selectedOrganizationId: "org-1" });
     mocked.listRuns.mockResolvedValueOnce([run]);
 
     renderWithQueryClient(<RunsSidebar job={job} />);

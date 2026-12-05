@@ -75,7 +75,6 @@ beforeEach(() => {
   mocks.listFolders.mockResolvedValue([]);
   mocks.listProjects.mockResolvedValue([]);
   sessionStore.setState({
-    selectedOrganizationId: "org",
     daemonId: "node",
     currentUser: { id: "actor" } as never,
     organizations: [{ id: "org", name: "Org" }],

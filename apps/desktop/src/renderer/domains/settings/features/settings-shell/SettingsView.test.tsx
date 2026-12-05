@@ -44,6 +44,10 @@ vi.mock("@renderer/domains/terminal/features/manage-terminal-sessions/TerminalSe
   TerminalSettingsView: () => <div data-testid="terminal-settings-panel" />,
 }));
 
+vi.mock("../account/RelayStatusRow", () => ({
+  RelayStatusRow: () => <div data-testid="relay-status-row" />,
+}));
+
 vi.mock("../daemon/DaemonSettingsView", () => ({
   DaemonSettingsView: () => <div data-testid="daemon-settings-panel" />,
 }));
@@ -67,7 +71,7 @@ vi.mock("@renderer/domains/local-task", () => ({
 describe("SettingsView", () => {
   afterEach(() => {
     rendererQueryClient.clear();
-    sessionStore.setState({ currentUser: null, organizations: [], selectedOrganizationId: undefined });
+    sessionStore.setState({ status: "signed-out", currentUser: null, organizations: [] });
     cleanup();
     vi.clearAllMocks();
   });
@@ -275,7 +279,7 @@ describe("SettingsView", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText("settings.account.empty", {}, { timeout: 30000 })).toBeTruthy();
+    expect(await screen.findByText("settings.account.signedOut", {}, { timeout: 30000 })).toBeTruthy();
     expect(screen.queryByTestId("computer-use-settings-panel")).toBeNull();
   });
 
@@ -317,6 +321,7 @@ describe("SettingsView", () => {
 
   it("renders current user profile details on account tab", async () => {
     sessionStore.setState({
+      status: "signed-in",
       currentUser: {
         id: "user-1",
         email: "user@example.com",
@@ -331,7 +336,6 @@ describe("SettingsView", () => {
           members: [{ userId: "user-1", role: "admin" }],
         },
       ],
-      selectedOrganizationId: "org-1",
     });
 
     rendererQueryClient.setQueryData(voiceQueries.usage(getQueryScope(), "org-1").queryKey, {
@@ -364,6 +368,7 @@ describe("SettingsView", () => {
 
   it("renders account profile view by default", async () => {
     sessionStore.setState({
+      status: "signed-in",
       currentUser: {
         id: "user-1",
         email: "user@example.com",
@@ -371,7 +376,6 @@ describe("SettingsView", () => {
         avatarUrl: null,
       },
       organizations: [],
-      selectedOrganizationId: undefined,
     });
 
     renderWithQueryClient(
@@ -384,10 +388,12 @@ describe("SettingsView", () => {
 
     expect(await screen.findByText("settings.account.title", {}, { timeout: 30000 })).toBeTruthy();
     expect(screen.getAllByText("Test User").length).toBeGreaterThan(0);
+    expect(screen.getByText("settings.account.organization.empty")).toBeTruthy();
+    expect(screen.queryByText("settings.account.usage.title")).toBeNull();
   });
 
-  it("renders missing account profile state safely", async () => {
-    sessionStore.setState({ currentUser: null, organizations: [], selectedOrganizationId: undefined });
+  it("offers the sign-in without a cloud account", async () => {
+    sessionStore.setState({ status: "signed-out", currentUser: null, organizations: [] });
 
     renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=account"]}>
@@ -397,7 +403,8 @@ describe("SettingsView", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText("settings.account.empty", {}, { timeout: 30000 })).toBeTruthy();
+    expect(await screen.findByText("settings.account.signedOut", {}, { timeout: 30000 })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "settings.account.signIn" })).toBeTruthy();
   });
 
   it("matches agent settings in search and opens the cli tab", async () => {

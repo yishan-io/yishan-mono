@@ -1,9 +1,7 @@
 {
   "org": {
     "menu": {
-      "trigger": "组织",
-      "newOrganizationPrompt": "组织名称",
-      "newOrganizationFailed": "创建组织失败。",
+      "trigger": "菜单",
       "settings": "设置",
       "documentation": "文档",
       "shortcutMap": "快捷键映射",
@@ -87,7 +85,6 @@
         },
         "saved": "通知设置已保存。"
       }
-    },
-    "defaultWorkspaceName": "默认组织"
+    }
   }
 }

@@ -11,7 +11,6 @@ import { createAppTheme } from "../ui/theme";
 import { AppRoutes } from "./AppRoutes";
 import { DialogRegistrationContext } from "./contracts/dialogs";
 import { startEvents } from "./events";
-import { SessionExpiredNotice } from "./features/notices/SessionExpiredNotice";
 import { Toaster } from "./features/notices/Toaster";
 import { UpdateNotice } from "./features/notices/UpdateNotice";
 import { dialogRegistration } from "./state/popupStore";
@@ -62,7 +61,6 @@ function AppRoot() {
         <DialogRegistrationContext.Provider value={dialogRegistration}>
           <AppRoutes />
           <UpdateNotice />
-          <SessionExpiredNotice />
           <ScriptOutputDialog />
           <Toaster />
         </DialogRegistrationContext.Provider>

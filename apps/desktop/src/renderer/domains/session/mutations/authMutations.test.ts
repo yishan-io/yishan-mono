@@ -79,7 +79,7 @@ describe("login", () => {
 const user = { id: "user-1", email: "a@yishan.io", name: null, avatarUrl: null };
 
 describe("logout", () => {
-  it("forgets the account and cached data, even when the daemon fails", async () => {
+  it("forgets the account but keeps local data, even when the daemon fails", async () => {
     vi.spyOn(console, "warn").mockImplementationOnce(() => undefined);
     mocks.logout.mockRejectedValueOnce(new Error("daemon unavailable"));
     sessionStore.getState().setStatus("signed-in");
@@ -88,18 +88,18 @@ describe("logout", () => {
     await logout();
 
     expect(sessionStore.getState()).toMatchObject({ status: "signed-out", currentUser: null, organizations: [] });
-    expect(mocks.clear).toHaveBeenCalled();
+    expect(mocks.clear).not.toHaveBeenCalled();
   });
 });
 
 describe("createFirstOrganization", () => {
-  it("selects the organization the API created", async () => {
+  it("keeps the organization the API created", async () => {
     mocks.requestJson.mockResolvedValueOnce({ organization: { id: "org-2", name: "Acme" } });
     sessionStore.getState().setAccount({ currentUser: user, organizations: [] });
 
     await createFirstOrganization("Acme");
 
     expect(mocks.requestJson).toHaveBeenCalledWith("/orgs", { method: "POST", body: { name: "Acme" } });
-    expect(sessionStore.getState()).toMatchObject({ currentUser: user, selectedOrganizationId: "org-2" });
+    expect(sessionStore.getState()).toMatchObject({ currentUser: user, organizations: [{ id: "org-2" }] });
   });
 });

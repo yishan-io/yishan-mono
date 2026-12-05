@@ -36,7 +36,6 @@ afterEach(() => {
 
 describe("useScheduledJobActions", () => {
   it("marks the job busy in every view while an action is in flight", async () => {
-    sessionStore.setState({ selectedOrganizationId: "org-1" });
     let finish: (job: unknown) => void = () => {};
     mocked.pauseScheduledJob.mockReturnValue(
       new Promise((resolve) => {

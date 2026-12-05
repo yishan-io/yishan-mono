@@ -18,7 +18,8 @@ export interface AppMenuMainMenuSectionProps {
   onOpenDocumentation: () => void;
   onNavigateToKeybindings: () => void;
   onContactSupport: () => void;
-  onLogout: () => void;
+  /** Signs out of the cloud account; left out when no one is signed in. */
+  onLogout?: () => void;
 }
 
 /** Renders primary app menu actions and routes. */
@@ -81,10 +82,14 @@ export function MenuItems({
       <Button size="small" fullWidth startIcon={<LuMail size={14} />} sx={menuItemButtonSx} onClick={onContactSupport}>
         {translate("org.menu.contactUs")}
       </Button>
-      <Divider />
-      <Button size="small" fullWidth startIcon={<LuLogOut size={14} />} sx={menuItemButtonSx} onClick={onLogout}>
-        {translate("org.menu.logout")}
-      </Button>
+      {onLogout ? (
+        <>
+          <Divider />
+          <Button size="small" fullWidth startIcon={<LuLogOut size={14} />} sx={menuItemButtonSx} onClick={onLogout}>
+            {translate("org.menu.logout")}
+          </Button>
+        </>
+      ) : null}
     </Box>
   );
 }

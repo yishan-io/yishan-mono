@@ -1,7 +1,7 @@
 export type { SessionUser } from "./state/sessionStore";
-export { onAuthExpired as subscribeAuthExpired } from "@renderer/transport/rest/client";
-export { sessionStore } from "./state/sessionStore";
-export { createFirstOrganization, endSession, logout } from "./mutations/authMutations";
+export { selectCloudOrganization, sessionStore } from "./state/sessionStore";
+export { createFirstOrganization, login, logout } from "./mutations/authMutations";
 export { getQueryScope, type QueryScope, trackQueryScope, useQueryScope } from "./state/queryScope";
 export { useLoadSession } from "./hooks/useLoadSession";
-export { LoginView } from "./features/login/LoginView";
+export { loadSession } from "./queries/loadSession";
+export { startAuthExpiredSync } from "./subscriptions/authExpiredSync";

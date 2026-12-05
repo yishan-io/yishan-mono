@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { sessionStore } from "./sessionStore";
+import { selectCloudOrganization, sessionStore } from "./sessionStore";
 
 const initialSessionState = sessionStore.getState();
 const user = { id: "user-1", email: "a@yishan.io", name: null, avatarUrl: null };
@@ -13,24 +13,23 @@ afterEach(() => {
 });
 
 describe("sessionStore", () => {
-  it("selects the first organization of the account", () => {
+  it("uses the first organization of the account for voice", () => {
     sessionStore.getState().setAccount({ currentUser: user, organizations });
 
-    expect(sessionStore.getState().selectedOrganizationId).toBe("org-1");
+    expect(selectCloudOrganization(sessionStore.getState())?.id).toBe("org-1");
   });
 
-  it("forgets the account but not the daemon on sign-out", () => {
+  it.each(["signOut", "expire"] as const)("forgets the account but not the daemon on %s", (action) => {
     sessionStore.getState().setStatus("signed-in");
     sessionStore.getState().setDaemonId("daemon-1");
     sessionStore.getState().setAccount({ currentUser: user, organizations });
 
-    sessionStore.getState().signOut();
+    sessionStore.getState()[action]();
 
     expect(sessionStore.getState()).toMatchObject({
-      status: "signed-out",
+      status: action === "signOut" ? "signed-out" : "expired",
       currentUser: null,
       organizations: [],
-      selectedOrganizationId: undefined,
       daemonId: "daemon-1",
     });
   });

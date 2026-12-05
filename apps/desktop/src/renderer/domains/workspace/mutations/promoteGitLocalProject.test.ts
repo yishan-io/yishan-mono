@@ -12,7 +12,6 @@ describe("promoteGitLocalProject", () => {
   setupProjectDaemonTests();
 
   it("applies the authoritative Git record after promoting a git-local project", async () => {
-    sessionStore.setState({ selectedOrganizationId: "org-1" });
     seedProjects([
       {
         id: "project-1",

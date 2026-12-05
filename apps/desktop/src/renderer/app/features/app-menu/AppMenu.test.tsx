@@ -77,7 +77,6 @@ describe("AppMenu", () => {
         { id: "org-1", name: "Organization One" },
         { id: "org-2", name: "Organization Two" },
       ],
-      selectedOrganizationId: "org-1",
     });
   });
 

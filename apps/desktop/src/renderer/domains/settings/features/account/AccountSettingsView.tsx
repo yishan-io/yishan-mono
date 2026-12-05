@@ -1,25 +1,15 @@
-import { Avatar, Box, LinearProgress, Stack, Typography } from "@mui/material";
-import { useQuery } from "@tanstack/react-query";
+import { Avatar, Box, Button, Stack, Typography } from "@mui/material";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { voiceQueries } from "@renderer/domains/agent";
-import { type SessionUser, sessionStore, useQueryScope } from "@renderer/domains/session";
+import { type SessionUser, loadSession, logout, sessionStore } from "@renderer/domains/session";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
-
-const PLAN_LABELS = {
-  free: "Free",
-  pro: "Pro",
-  premium: "Premium",
-} as const;
-
-const FREE_PLAN_VOICE_USAGE = {
-  quotaMinutes: 0,
-  usedSeconds: 0,
-  remainingSeconds: 0,
-};
+import { CloudOrganizationSection } from "./CloudOrganizationSection";
+import { CloudSignInCard } from "./CloudSignInCard";
+import { RelayStatusRow } from "./RelayStatusRow";
 
 /** Returns compact display initials for one user avatar fallback. */
 function getUserInitials(user: SessionUser | null): string {
@@ -37,164 +27,100 @@ function getUserInitials(user: SessionUser | null): string {
     .toUpperCase();
 }
 
-function formatVoiceUsageSeconds(seconds: number): string {
-  if (seconds < 60) {
-    return `${seconds}s`;
-  }
-
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-  return remainingSeconds > 0 ? `${minutes}m ${remainingSeconds}s` : `${minutes}m`;
-}
-
-/** Shows the current authenticated user's profile details in settings. */
+/** Shows the optional cloud account: sign-in, or the profile, relay, organization and voice usage. */
 export function AccountSettingsView() {
   const { t } = useTranslation();
+  const status = sessionStore((state) => state.status);
   const currentUser = sessionStore((state) => state.currentUser);
-  const organizations = sessionStore((state) => state.organizations);
-  const selectedOrganizationId = sessionStore((state) => state.selectedOrganizationId);
-  const missingValue = t("settings.account.values.notAvailable");
 
-  const selectedOrganization =
-    organizations.find((organization) => organization.id === selectedOrganizationId) ?? organizations[0] ?? null;
-  const organizationRole = selectedOrganization?.members?.find((member) => member.userId === currentUser?.id)?.role;
-  const usageQuery = useQuery(voiceQueries.usage(useQueryScope(), selectedOrganization?.id));
-  const voiceUsage = usageQuery.data ?? (selectedOrganization?.plan === "free" ? FREE_PLAN_VOICE_USAGE : undefined);
-  const planLabel = selectedOrganization?.plan ? PLAN_LABELS[selectedOrganization.plan] : missingValue;
-  let usagePercent = 0;
-  if (voiceUsage) {
-    const quotaSeconds = voiceUsage.quotaMinutes * 60;
-    usagePercent = quotaSeconds > 0 ? Math.min(100, Math.round((voiceUsage.usedSeconds / quotaSeconds) * 100)) : 0;
-  }
-
-  if (!currentUser) {
-    return (
-      <Box>
-        <SettingsSectionHeader title={t("settings.account.title")} description={t("settings.account.description")} />
-        <SettingsCard>
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-              py: 1.5,
-            }}
-          >
-            {t("settings.account.empty")}
-          </Typography>
-        </SettingsCard>
-      </Box>
+  let content = <AccountLoading />;
+  if (status === "signed-out" || status === "expired") content = <CloudSignInCard expired={status === "expired"} />;
+  else if (status === "signed-in" && currentUser) {
+    content = (
+      <Stack spacing={2}>
+        <AccountProfileCard user={currentUser} />
+        <CloudOrganizationSection />
+      </Stack>
     );
   }
-
-  const displayName = currentUser.name?.trim() || currentUser.email || missingValue;
-  const avatarAlt = currentUser.name?.trim() || currentUser.email || t("settings.account.avatarAlt");
 
   return (
     <Box>
       <SettingsSectionHeader title={t("settings.account.title")} description={t("settings.account.description")} />
-      <Stack spacing={2}>
-        <Box>
-          <SettingsCard>
-            <Stack spacing={2} sx={{ py: 1.5 }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-                <Avatar
-                  src={currentUser.avatarUrl ?? undefined}
-                  alt={avatarAlt}
-                  sx={{ width: 64, height: 64, fontSize: 22, bgcolor: "primary.main" }}
-                >
-                  {getUserInitials(currentUser)}
-                </Avatar>
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.25 }} noWrap>
-                    {displayName}
-                  </Typography>
-                  <Typography variant="body2" noWrap color="textSecondary">
-                    {currentUser.email || missingValue}
-                  </Typography>
-                </Box>
-              </Box>
-
-              <SettingsRows>
-                <SettingsControlRow
-                  title={t("settings.account.fields.name")}
-                  control={<Typography variant="body2">{currentUser.name?.trim() || missingValue}</Typography>}
-                />
-                <SettingsControlRow
-                  title={t("settings.account.fields.email")}
-                  control={<Typography variant="body2">{currentUser.email || missingValue}</Typography>}
-                />
-                <SettingsControlRow
-                  title={t("settings.account.fields.userId")}
-                  control={<Typography variant="body2">{currentUser.id || missingValue}</Typography>}
-                />
-              </SettingsRows>
-            </Stack>
-          </SettingsCard>
-        </Box>
-
-        <Box>
-          <SettingsSectionHeader
-            title={t("settings.account.organization.title")}
-            description={t("settings.account.organization.description")}
-          />
-          <SettingsCard>
-            <SettingsRows>
-              <SettingsControlRow
-                title={t("settings.account.fields.organization")}
-                control={<Typography variant="body2">{selectedOrganization?.name || missingValue}</Typography>}
-              />
-              <SettingsControlRow
-                title={t("settings.account.fields.plan")}
-                control={<Typography variant="body2">{planLabel}</Typography>}
-              />
-              <SettingsControlRow
-                title={t("settings.account.fields.role")}
-                control={<Typography variant="body2">{organizationRole || missingValue}</Typography>}
-              />
-            </SettingsRows>
-          </SettingsCard>
-        </Box>
-
-        <Box>
-          <SettingsSectionHeader
-            title={t("settings.account.usage.title")}
-            description={t("settings.account.usage.description")}
-          />
-          <SettingsCard>
-            <SettingsRows>
-              <SettingsControlRow
-                title={t("settings.account.usage.voiceInput")}
-                control={
-                  <Box sx={{ width: 360, maxWidth: "56vw" }}>
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        color: "text.secondary",
-                        display: "block",
-                        mb: 0.75,
-                        textAlign: "right",
-                      }}
-                    >
-                      {voiceUsage
-                        ? t("settings.account.usage.summary", {
-                            used: formatVoiceUsageSeconds(voiceUsage.usedSeconds),
-                            total: t("settings.account.usage.minutes", { count: voiceUsage.quotaMinutes }),
-                            percent: usagePercent,
-                          })
-                        : t(
-                            usageQuery.isError
-                              ? "settings.account.usage.loadError"
-                              : "settings.account.usage.unavailable",
-                          )}
-                    </Typography>
-                    <LinearProgress variant="determinate" value={usagePercent} sx={{ height: 8, borderRadius: 99 }} />
-                  </Box>
-                }
-              />
-            </SettingsRows>
-          </SettingsCard>
-        </Box>
-      </Stack>
+      {content}
     </Box>
+  );
+}
+
+/** Says the account is loading, with a retry for a load that failed. */
+function AccountLoading() {
+  const { t } = useTranslation();
+  const [failed, setFailed] = useState(false);
+  const retry = () => {
+    setFailed(false);
+    loadSession().catch(() => setFailed(true));
+  };
+
+  return (
+    <SettingsCard>
+      <Stack direction="row" spacing={1.5} sx={{ py: 1.5, alignItems: "center" }}>
+        <Typography variant="body2" sx={{ color: "text.secondary", flex: 1 }}>
+          {t(failed ? "settings.account.loadError" : "settings.account.loading")}
+        </Typography>
+        <Button size="small" onClick={retry}>
+          {t("settings.account.retry")}
+        </Button>
+      </Stack>
+    </SettingsCard>
+  );
+}
+
+function AccountProfileCard({ user }: { user: SessionUser }) {
+  const { t } = useTranslation();
+  const missingValue = t("settings.account.values.notAvailable");
+  const displayName = user.name?.trim() || user.email || missingValue;
+  const avatarAlt = user.name?.trim() || user.email || t("settings.account.avatarAlt");
+
+  return (
+    <SettingsCard>
+      <Stack spacing={2} sx={{ py: 1.5 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <Avatar
+            src={user.avatarUrl ?? undefined}
+            alt={avatarAlt}
+            sx={{ width: 64, height: 64, fontSize: 22, bgcolor: "primary.main" }}
+          >
+            {getUserInitials(user)}
+          </Avatar>
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.25 }} noWrap>
+              {displayName}
+            </Typography>
+            <Typography variant="body2" noWrap color="textSecondary">
+              {user.email || missingValue}
+            </Typography>
+          </Box>
+          <Button size="small" variant="outlined" onClick={() => void logout()}>
+            {t("settings.account.signOut")}
+          </Button>
+        </Box>
+
+        <SettingsRows>
+          <SettingsControlRow
+            title={t("settings.account.fields.name")}
+            control={<Typography variant="body2">{user.name?.trim() || missingValue}</Typography>}
+          />
+          <SettingsControlRow
+            title={t("settings.account.fields.email")}
+            control={<Typography variant="body2">{user.email || missingValue}</Typography>}
+          />
+          <SettingsControlRow
+            title={t("settings.account.fields.userId")}
+            control={<Typography variant="body2">{user.id || missingValue}</Typography>}
+          />
+          <RelayStatusRow />
+        </SettingsRows>
+      </Stack>
+    </SettingsCard>
   );
 }

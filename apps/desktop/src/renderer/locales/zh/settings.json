@@ -27,16 +27,20 @@
       "tagManagement": "标签管理"
     },
     "account": {
-      "title": "账号资料",
-      "description": "查看与已登录的 Yishan 账号关联的个人资料。",
-      "empty": "暂无已登录的用户资料。",
+      "title": "云账号（可选）",
+      "description": "登录后可以使用 relay 远程访问和语音输入，其他功能都不需要账号。",
       "avatarAlt": "用户头像",
       "profile": {
         "title": "用户资料"
       },
       "organization": {
-        "title": "当前组织",
-        "description": "查看当前组织、套餐和成员角色。"
+        "title": "云端组织",
+        "description": "语音输入按这个组织的套餐计算用量。",
+        "empty": "语音输入需要一个云端组织，创建后即可使用。",
+        "namePlaceholder": "组织名称",
+        "create": "创建组织",
+        "creating": "创建中…",
+        "createFailed": "创建组织失败。"
       },
       "fields": {
         "name": "姓名",
@@ -57,6 +61,23 @@
       },
       "values": {
         "notAvailable": "不可用"
+      },
+      "loading": "正在加载账号…",
+      "loadError": "无法加载账号。",
+      "retry": "重试",
+      "signedOut": "未登录。",
+      "expired": "登录已过期。重新登录后才能使用 relay 和语音输入。",
+      "signIn": "使用 Google 登录",
+      "signingIn": "登录中…",
+      "signInFailed": "登录失败。",
+      "signOut": "退出登录",
+      "relay": {
+        "title": "Relay",
+        "description": "远程访问这台机器上的 daemon。",
+        "unknown": "检查中…",
+        "disabled": "已关闭",
+        "connected": "已连接",
+        "disconnected": "未连接"
       }
     },
     "git": {

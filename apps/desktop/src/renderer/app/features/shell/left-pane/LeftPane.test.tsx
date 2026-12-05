@@ -185,7 +185,6 @@ vi.mock("@renderer/domains/workspace/features/navigator/NavigatorView", () => ({
 
 describe("LeftPane deletion", () => {
   beforeEach(() => {
-    sessionStore.setState({ selectedOrganizationId: "org-1" });
     mocked.stateRef.current = {
       projects: [{ id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] }],
       workspaces: [{ id: "workspace-1", projectId: "repo-1", name: "Feature A", branch: "feature-a" }],

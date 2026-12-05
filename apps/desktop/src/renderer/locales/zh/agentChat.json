@@ -44,7 +44,7 @@
       "cancel": "取消语音输入",
       "submit": "提交语音输入",
       "unavailableStarting": "Agent 会话启动时无法使用语音输入。",
-      "noOrganization": "使用语音输入前请先选择组织。",
+      "noOrganization": "语音输入需要一个云端组织，请在设置 > 账号中创建。",
       "unavailable": "此处无法使用语音输入。",
       "unsupported": "当前环境不支持录音。",
       "noAudio": "没有录到声音，请检查麦克风和权限设置。"

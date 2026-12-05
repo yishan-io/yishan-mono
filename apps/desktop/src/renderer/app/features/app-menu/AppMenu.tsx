@@ -20,6 +20,7 @@ export function AppMenu({ fullWidth = false, iconOnly = false }: AppMenuViewProp
   const { themePreference: selectedTheme } = useThemePreference();
   const { t } = useTranslation();
   const currentUser = sessionStore((state) => state.currentUser);
+  const isSignedIn = sessionStore((state) => state.status === "signed-in");
   const {
     menuAnchor,
     isMenuOpen,
@@ -77,9 +78,13 @@ export function AppMenu({ fullWidth = false, iconOnly = false }: AppMenuViewProp
                 onContactSupport={() => {
                   handleOpenExternalUrl("mailto:support@yishan.io");
                 }}
-                onLogout={() => {
-                  void handleLogout();
-                }}
+                onLogout={
+                  isSignedIn
+                    ? () => {
+                        void handleLogout();
+                      }
+                    : undefined
+                }
               />
             </Stack>
           </FloatingSurface>

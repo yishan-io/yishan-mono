@@ -74,7 +74,7 @@ describe("JobDialog", () => {
   });
 
   it("submits with the selected project default on this daemon's node", async () => {
-    sessionStore.setState({ selectedOrganizationId: "org-1", daemonId: "node-daemon" });
+    sessionStore.setState({ daemonId: "node-daemon" });
     workspaceStore.setState({
       activeProjectId: "project-2",
     });
@@ -110,7 +110,6 @@ describe("JobDialog", () => {
   it("submits the existing editable defaults for the current job", async () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    sessionStore.setState({ selectedOrganizationId: "org-1" });
     seedWorkspaces([]);
 
     mocked.updateScheduledJob.mockResolvedValue(baseJob);

@@ -14,7 +14,6 @@ const initialSessionState = sessionStore.getState();
 const ids = () => getProjects().map((project) => project.id);
 
 beforeEach(() => {
-  sessionStore.setState({ selectedOrganizationId: "org-1" });
   seedProjects([
     { id: "a", name: "A" },
     { id: "hidden", name: "Hidden", hidden: true },

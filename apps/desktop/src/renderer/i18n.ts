@@ -2,7 +2,6 @@ import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 import enAgentChat from "./locales/en/agentChat.json";
 import enApp from "./locales/en/app.json";
-import enAuth from "./locales/en/auth.json";
 import enCommon from "./locales/en/common.json";
 import enComposer from "./locales/en/composer.json";
 import enDaemon from "./locales/en/daemon.json";
@@ -25,7 +24,6 @@ import enTerminal from "./locales/en/terminal.json";
 import enWorkspace from "./locales/en/workspace.json";
 import zhAgentChat from "./locales/zh/agentChat.json";
 import zhApp from "./locales/zh/app.json";
-import zhAuth from "./locales/zh/auth.json";
 import zhCommon from "./locales/zh/common.json";
 import zhComposer from "./locales/zh/composer.json";
 import zhDaemon from "./locales/zh/daemon.json";
@@ -59,7 +57,6 @@ export function getSystemLanguage(): SupportedLanguageCode {
 const I18N_NAMESPACES = [
   "agentChat",
   "app",
-  "auth",
   "common",
   "composer",
   "daemon",
@@ -88,7 +85,6 @@ export const resources = {
   en: {
     agentChat: enAgentChat,
     app: enApp,
-    auth: enAuth,
     common: enCommon,
     composer: enComposer,
     daemon: enDaemon,
@@ -113,7 +109,6 @@ export const resources = {
   zh: {
     agentChat: zhAgentChat,
     app: zhApp,
-    auth: zhAuth,
     common: zhCommon,
     composer: zhComposer,
     daemon: zhDaemon,
