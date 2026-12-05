@@ -115,3 +115,45 @@ func TestMergeEnvs(t *testing.T) {
 		})
 	}
 }
+
+func TestResolveOrigZdotdirNeverPicksAWrapperDirectory(t *testing.T) {
+	root := t.TempDir()
+	home := filepath.Join(root, "home")
+	own := filepath.Join(root, "dev", "shell", "zsh")
+	other := filepath.Join(root, "release", "shell", "zsh")
+	custom := filepath.Join(root, "dotfiles")
+	for _, dir := range []string{own, other} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		wrapper := []byte(zshWrapperMarker + "\nexport ZDOTDIR=x\n")
+		if err := os.WriteFile(filepath.Join(dir, ".zshenv"), wrapper, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cases := []struct {
+		name string
+		env  []string
+		want string
+	}{
+		{"no ZDOTDIR", []string{"HOME=" + home}, home},
+		{"the user's own ZDOTDIR", []string{"HOME=" + home, "ZDOTDIR=" + custom}, custom},
+		{"this home's wrapper", []string{"HOME=" + home, "ZDOTDIR=" + own}, home},
+		{"another home's wrapper", []string{"HOME=" + home, "ZDOTDIR=" + other}, home},
+		{
+			"another home's wrapper keeps the original it recorded",
+			[]string{"HOME=" + home, "ZDOTDIR=" + other, ManagedRuntimeOrigZdotdirEnvKey + "=" + custom},
+			custom,
+		},
+		{
+			"a recorded original that is a wrapper",
+			[]string{"HOME=" + home, "ZDOTDIR=" + other, ManagedRuntimeOrigZdotdirEnvKey + "=" + other},
+			home,
+		},
+	}
+	for _, tc := range cases {
+		if got := resolveOrigZdotdir(tc.env, own, home); got != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
