@@ -19,8 +19,10 @@ import (
 var schemas embed.FS
 
 const startDescription = "Create a Local Task in the current project (a global one without a " +
-	"project). The daemon assigns its id. Pass either goal, context and acceptanceCriteria, or one " +
-	"description, not both. Pass workspaceId only for a non-primary workspace."
+	"project). The daemon assigns its id. Describe the task in one of two ways, never both: goal, context " +
+	"and acceptanceCriteria, which become the description's sections, or a single description. A call " +
+	"that has description and any of the other three is refused. Pass workspaceId only for a " +
+	"non-primary workspace."
 
 // tool is one task tool: its definition and what it does.
 type tool struct {
