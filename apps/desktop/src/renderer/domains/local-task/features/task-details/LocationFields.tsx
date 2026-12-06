@@ -6,7 +6,7 @@ import { MetadataField } from "@renderer/ui/task/MetadataField";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
-import { HiCubeTransparent, HiOutlineCube } from "react-icons/hi2";
+import { HiCube, HiOutlineCube } from "react-icons/hi2";
 import { LuFolder } from "react-icons/lu";
 import { useLocalTaskDetails } from "../../hooks/useLocalTaskDetail";
 
@@ -62,10 +62,10 @@ export function LocationFields({ task }: Props) {
             {details?.workspaces.map((workspaceDisplay) => {
               const WorkspaceIcon =
                 workspaceDisplay.kind === "local"
-                  ? HiOutlineCube
+                  ? HiCube
                   : workspaceDisplay.kind === "folder"
                     ? LuFolder
-                    : HiCubeTransparent;
+                    : HiOutlineCube;
               const isActive = workspaceDisplay.status === "active";
               return (
                 <Box component="li" key={workspaceDisplay.id} sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
