@@ -40,7 +40,7 @@
       "branchNameLabel": "分支名（可选）",
       "taskRun": "任务运行（可选）",
       "taskPrompt": "任务描述 / 提示词",
-      "taskModel": "模型（可选）",
+      "taskModel": "默认模型",
       "taskAgent": "Agent",
       "taskAgentYishan": "Yishan agent（聊天）",
       "taskAgentClaude": "Claude Code（终端）",

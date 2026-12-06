@@ -48,8 +48,7 @@ export function useCreateWorkspaceForm(
           ? {
               agentKind: taskAgent,
               prompt: taskPrompt.trim(),
-              // The model picker lists the Yishan agent's models; Claude Code uses its own default.
-              model: (taskAgent === "ys" && taskModel.trim()) || undefined,
+              model: taskModel.trim() || undefined,
             }
           : undefined,
       }),
@@ -78,7 +77,11 @@ export function useCreateWorkspaceForm(
     setTaskModel,
     taskAgents,
     taskAgent,
-    setTaskAgent,
+    // Each agent has its own models: another agent starts from its default.
+    setTaskAgent: (agent: TaskRunAgent) => {
+      setTaskAgent(agent);
+      setTaskModel("");
+    },
     canSubmit: isComplete && !isLoadingBranches && !isPending,
     isCreating: isPending,
     error,

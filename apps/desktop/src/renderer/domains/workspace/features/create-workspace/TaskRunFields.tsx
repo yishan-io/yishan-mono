@@ -22,8 +22,8 @@ const AGENT_LABEL_KEYS: Record<TaskRunAgent, string> = {
 };
 
 /**
- * The optional task run in the new workspace: what to do, and which agent does it. The Yishan agent runs it
- * in a chat with the picked model; Claude Code runs it in a terminal with its own default model.
+ * The optional task run in the new workspace: what to do, which agent does it, and with which of that agent's
+ * models (none picked means the agent's default). The Yishan agent runs it in a chat, Claude Code in a terminal.
  */
 export function TaskRunFields({
   prompt,
@@ -73,15 +73,14 @@ export function TaskRunFields({
             ))}
           </TextField>
         ) : null}
-        {agent === "ys" ? (
-          <ModelSelect
-            fullWidth
-            value={model}
-            emptyLabel={t("workspace.create.taskModel")}
-            disabled={disabled}
-            onChange={onModelChange}
-          />
-        ) : null}
+        <ModelSelect
+          fullWidth
+          agent={agent}
+          value={model}
+          emptyLabel={t("workspace.create.taskModel")}
+          disabled={disabled}
+          onChange={onModelChange}
+        />
       </Stack>
     </Box>
   );

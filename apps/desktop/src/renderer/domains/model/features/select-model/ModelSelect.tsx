@@ -1,6 +1,7 @@
 import { ModelMenuButton } from "@renderer/ui/agent/model-picker/ModelMenuButton";
 import { useMemo } from "react";
 import { useModels } from "../../hooks/useModels";
+import type { ModelAgent } from "../../queries/modelQueries";
 import { toModelOption } from "./modelOption";
 
 type Props = {
@@ -11,11 +12,13 @@ type Props = {
   disabled?: boolean;
   fullWidth?: boolean;
   onChange: (modelId: string) => void;
+  /** Whose models to offer; the Yishan agent's by default. */
+  agent?: ModelAgent;
 };
 
 /** Chooses an optional model from the available ones. A chosen model that is no longer listed stays visible. */
-export function ModelSelect({ value, emptyLabel, disabled, fullWidth, onChange }: Props) {
-  const { models, isLoading } = useModels();
+export function ModelSelect({ value, emptyLabel, disabled, fullWidth, onChange, agent }: Props) {
+  const { models, isLoading } = useModels(agent);
   const options = useMemo(() => {
     const isListed = !value || models.some((model) => model.id === value);
     return (isListed ? models : [{ id: value, name: value }, ...models]).map(toModelOption);

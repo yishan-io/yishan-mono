@@ -112,7 +112,7 @@ describe("CreateWorkspaceDialog create flow", () => {
     });
   });
 
-  it("runs the task with Claude Code when it is installed and picked, without a model", async () => {
+  it("runs the task with Claude Code and one of its models when it is installed and picked", async () => {
     getMockedCommands().listCliStatuses.mockResolvedValue([
       { toolId: "claude", category: "agent", label: "Claude Code", installed: true, statusDetail: "" },
     ]);
@@ -120,7 +120,11 @@ describe("CreateWorkspaceDialog create flow", () => {
 
     fireEvent.mouseDown(await screen.findByRole("combobox", { name: "workspace.create.taskAgent" }));
     fireEvent.click(screen.getByRole("option", { name: "workspace.create.taskAgentClaude" }));
-    expect(screen.queryByText("workspace.create.taskModel")).toBeNull();
+    await waitFor(() => {
+      expect(getMockedCommands().listClaudeModels).toHaveBeenCalledWith({ agentKind: "claude" });
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "workspace.create.taskModel" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Opus" }));
     fireEvent.change(screen.getByPlaceholderText("workspace.create.taskPrompt"), {
       target: { value: "Fix the build" },
     });
@@ -131,7 +135,7 @@ describe("CreateWorkspaceDialog create flow", () => {
 
     await waitFor(() => {
       expect(getMockedCommands().createWorkspace).toHaveBeenCalledWith(
-        expect.objectContaining({ taskRun: { agentKind: "claude", prompt: "Fix the build", model: undefined } }),
+        expect.objectContaining({ taskRun: { agentKind: "claude", prompt: "Fix the build", model: "opus" } }),
       );
     });
   });

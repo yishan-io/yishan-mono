@@ -103,6 +103,16 @@ export function setupCreateWorkspaceDialogViewTests() {
     getMockedCommands().renameWorkspaceBranch.mockResolvedValue(undefined);
     getMockedCommands().listAgentModels.mockResolvedValue({ models: [] });
     getMockedCommands().listCliStatuses.mockResolvedValue([]);
+    getMockedCommands().listClaudeModels.mockResolvedValue({
+      agentKind: "claude",
+      models: [
+        { id: "opus", name: "Opus", reasoning: false },
+        { id: "sonnet", name: "Sonnet", reasoning: false },
+      ],
+      source: "static",
+      fetchedAt: 0,
+      cacheExpiry: 0,
+    });
     seedPreference(workspacePreference, {
       prefixMode: "none",
       customPrefix: "",
