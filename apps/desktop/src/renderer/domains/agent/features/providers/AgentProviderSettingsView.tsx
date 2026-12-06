@@ -2,7 +2,7 @@ import { Alert, Box, Chip, IconButton, Stack, Tooltip, Typography } from "@mui/m
 import { getProviderName } from "@renderer/domains/model";
 import { useQueryScope } from "@renderer/domains/session";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
-import { SettingsAddButton } from "@renderer/ui/settings/SettingsAddButton";
+import { AddButton } from "@renderer/ui/common/AddButton";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
@@ -90,7 +90,7 @@ export function AgentProviderSettingsView() {
         title={t("settings.providers.title")}
         description={t("settings.providers.description")}
         action={
-          <SettingsAddButton
+          <AddButton
             label={t("settings.providers.actions.add")}
             disabled={isLoading}
             onClick={() => setCredentialTarget({ mode: "add" })}

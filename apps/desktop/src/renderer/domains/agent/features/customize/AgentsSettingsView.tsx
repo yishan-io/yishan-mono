@@ -2,8 +2,8 @@ import { Alert, Box, Button, Chip, TableRow } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
+import { AddButton } from "@renderer/ui/common/AddButton";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
-import { SettingsAddButton } from "@renderer/ui/settings/SettingsAddButton";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsRowMenu } from "@renderer/ui/settings/SettingsRowMenu";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
@@ -64,7 +64,7 @@ export function AgentsSettingsView() {
         title={t("settings.customize.agents.title")}
         description={t("settings.customize.agents.description")}
         action={
-          <SettingsAddButton
+          <AddButton
             label={t("settings.customize.agents.actions.create")}
             onClick={() => setIsCreateOpen(true)}
             data-testid="create-agent-button"

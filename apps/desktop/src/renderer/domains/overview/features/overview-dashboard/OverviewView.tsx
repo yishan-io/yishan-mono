@@ -1,17 +1,13 @@
-import { Alert, Box, Button, CircularProgress, Paper, Typography } from "@mui/material";
+import { Alert, Box, Button, CircularProgress, Paper } from "@mui/material";
 
-import { useSidePanes } from "@renderer/app/contracts/sidePanes";
+import { PageHeader } from "@renderer/app/contracts/pageHeader";
 import { useQueryScope } from "@renderer/domains/session";
 import { useProjects } from "@renderer/domains/workspace";
-import { getRendererPlatform } from "@renderer/platform/platform";
-import { PaneHeader } from "@renderer/ui/common/PaneHeader";
-import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChartBar } from "react-icons/lu";
-import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 import {
   useOverviewModelBreakdown,
   useOverviewTokenUsage,
@@ -38,13 +34,6 @@ const panelSx = {
 
 export function OverviewView({ onClose }: OverviewViewProps = {}) {
   const { t } = useTranslation();
-  const { leftCollapsed, onToggleLeftPane } = useSidePanes();
-  const toggleLeftShortcutLabel = getShortcutDisplayLabelById("toggle-left-pane", getRendererPlatform());
-  const toggleLeftTooltipLabel = t("layout.toggleWithShortcut", {
-    label: t("layout.toggleLeftSidebar"),
-    shortcut: toggleLeftShortcutLabel,
-  });
-  const shouldReserveMacInset = getRendererPlatform() === "darwin" && leftCollapsed;
 
   const projects = useProjects();
   const queryClient = useQueryClient();
@@ -69,23 +58,7 @@ export function OverviewView({ onClose }: OverviewViewProps = {}) {
         overflow: "hidden",
       }}
     >
-      <PaneHeader justifyContent="space-between" showMacInset={shouldReserveMacInset}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, flex: 1 }}>
-          {leftCollapsed ? (
-            <PaneToggleButton
-              tooltipLabel={toggleLeftTooltipLabel}
-              ariaLabel={t("overview.toggleLeftSidebar")}
-              icon={<LuChartBar size={16} />}
-              onClick={onToggleLeftPane}
-            />
-          ) : (
-            <LuChartBar size={16} />
-          )}
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>
-            {t("overview.title")}
-          </Typography>
-        </Box>
-      </PaneHeader>
+      <PageHeader icon={<LuChartBar size={16} />} title={t("overview.title")} />
 
       <Box sx={{ flex: 1, overflow: "auto", px: 2, py: 2 }}>
         <OverviewFiltersView projects={projects} />

@@ -1,7 +1,6 @@
 {
   "overview": {
     "title": "Overview",
-    "toggleLeftSidebar": "Toggle left sidebar",
     "retry": "Retry",
     "loadError": "Failed to load overview data",
     "filters": {

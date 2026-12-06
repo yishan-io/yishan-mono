@@ -1,4 +1,5 @@
 import { Box } from "@mui/material";
+import { useIsFullscreen } from "@renderer/app/contracts/fullscreen";
 import { useSidePanes } from "@renderer/app/contracts/sidePanes";
 import { PortsControl, terminalSessionStore } from "@renderer/domains/terminal";
 import { CommandsMenu, ProjectSelector, WorkspaceSelector } from "@renderer/domains/workspace";
@@ -9,7 +10,6 @@ import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuPanelLeft } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 import { DaemonVersionWarning } from "./DaemonVersionWarning";
-import { useIsFullscreen } from "./useIsFullscreen";
 
 /** The main pane title bar: project and workspace selectors, commands, ports and pane toggle. */
 export function TitleBar() {

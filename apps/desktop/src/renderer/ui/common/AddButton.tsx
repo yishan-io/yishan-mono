@@ -9,10 +9,11 @@ type Props = {
 };
 
 /**
- * A settings page's one Add or Create entry. It goes in the page heading's `action`, never inside the card, so every
- * page offers it in the same place.
+ * A page's one Add or Create entry, at the right end of its heading: a settings page's `SettingsSectionHeader`
+ * `action`, a main-area page's `PageHeader` `actions`. Never inside a card or list, so every page offers it in the
+ * same place.
  */
-export function SettingsAddButton({ label, onClick, disabled, "data-testid": testId }: Props) {
+export function AddButton({ label, onClick, disabled, "data-testid": testId }: Props) {
   return (
     <Button
       size="small"

@@ -1,9 +1,9 @@
 import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
+import { AddButton } from "@renderer/ui/common/AddButton";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
-import { SettingsAddButton } from "@renderer/ui/settings/SettingsAddButton";
 import type { SettingsRowMenuItem } from "@renderer/ui/settings/SettingsRowMenu";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import type { SkillInfo } from "@shared/contracts/generated/daemon";
@@ -93,7 +93,7 @@ export function SkillsSettingsView() {
         title={t("settings.skills.title")}
         description={t("settings.skills.description")}
         action={
-          <SettingsAddButton
+          <AddButton
             label={t("settings.skills.actions.add")}
             onClick={() => setIsAddOpen(true)}
             data-testid="add-skill-button"

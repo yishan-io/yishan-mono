@@ -2,8 +2,8 @@ import { Alert, Box, Button, Chip, TableRow } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { useSelectedWorkspace } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
+import { AddButton } from "@renderer/ui/common/AddButton";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
-import { SettingsAddButton } from "@renderer/ui/settings/SettingsAddButton";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsRowMenu } from "@renderer/ui/settings/SettingsRowMenu";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
@@ -61,7 +61,7 @@ export function McpSettingsView() {
         title={t(`${MCP_KEY}.title`)}
         description={t(`${MCP_KEY}.description`)}
         action={
-          <SettingsAddButton
+          <AddButton
             label={t(`${MCP_KEY}.actions.add`)}
             onClick={() => setOpened({ kind: "add" })}
             data-testid="add-mcp-server-button"

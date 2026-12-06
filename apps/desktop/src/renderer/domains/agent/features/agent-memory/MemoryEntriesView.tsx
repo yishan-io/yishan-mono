@@ -2,8 +2,8 @@ import { Box, FormControlLabel, IconButton, MenuItem, Select, Stack, Switch, Too
 import { useQueryScope } from "@renderer/domains/session";
 import { useProjects } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
+import { AddButton } from "@renderer/ui/common/AddButton";
 import { SearchInput } from "@renderer/ui/common/SearchInput";
-import { SettingsAddButton } from "@renderer/ui/settings/SettingsAddButton";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -80,7 +80,7 @@ export function MemoryEntriesView() {
       <SettingsSectionHeader
         title={t("settings.memory.entries.title")}
         description={t("settings.memory.entries.description")}
-        action={<SettingsAddButton label={t("settings.memory.entries.new")} onClick={() => setEditing(NEW_ENTRY)} />}
+        action={<AddButton label={t("settings.memory.entries.new")} onClick={() => setEditing(NEW_ENTRY)} />}
       />
       <SettingsCard>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", pt: 1 }}>

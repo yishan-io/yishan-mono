@@ -196,8 +196,11 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
   its color. Red is for the confirming step of a removal (a red text button, which `FormDialog` and `ConfirmDialog` draw
   for `color="error"`) and for destructive items in a menu, not for a row or card
   button. A settings row shows at most two buttons; the rest, and every removal, go in `SettingsRowMenu`.
-- A settings page's Add or Create entry is `SettingsAddButton` in `SettingsSectionHeader`'s `action`: top right of
-  the page heading, never inside the card.
+- A page's Add or Create entry is `AddButton` (`ui/common/AddButton`) at the right end of its heading, never inside
+  a card or list: `SettingsSectionHeader`'s `action` on a settings page, `PageHeader`'s `actions` on a main-area page.
+- A main-area page (tasks, scheduled jobs, overview) draws its header with `PageHeader` (`app/contracts/pageHeader`):
+  sidebar toggle, icon or back button, title, actions. Its actions are neutral text buttons; a removal is an icon
+  button or goes in a menu.
 - Icon buttons side by side (a toolbar, a header, a row's hover actions) are `ICON_BUTTON_GAP` (4px) apart
   (`ui/common/iconButtonGroup`).
 - A shortcut shown beside its action is `<Kbd>` (`ui/common/Kbd`), its text from `getShortcutDisplayLabelById` or
