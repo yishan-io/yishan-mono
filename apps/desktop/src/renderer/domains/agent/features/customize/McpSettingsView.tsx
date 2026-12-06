@@ -1,18 +1,19 @@
-import { Alert, Box, Button, Chip, TableRow, Typography } from "@mui/material";
+import { Alert, Box, Button, Chip, TableRow } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { useSelectedWorkspace } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { SettingsActionsCell, SettingsItemCell, SettingsTable } from "@renderer/ui/settings/SettingsTable";
 import type { McpServerInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { useCustomizeActions } from "../../hooks/useCustomizeActions";
 import { customizeKeys, customizeQueries } from "../../queries/customizeQueries";
-import { ComputerUseCard } from "./ComputerUseCard";
 import { McpServerDialog } from "./McpServerDialog";
 import { McpSignInDialog } from "./McpSignInDialog";
 import { McpToolsDialog } from "./McpToolsDialog";
@@ -30,7 +31,7 @@ const MCP_KEY = "settings.customize.mcp";
 /**
  * Lists the Yishan agent's MCP servers: the user's, which can be added, edited, turned off and
  * removed, those of the selected workspace's project, which wait for the user's approval, and
- * Yishan's built-in ones, which the computer use card above the list turns on and off.
+ * Yishan's built-in ones, which the Computer use settings page turns on and off.
  * Changes apply to sessions opened after them.
  */
 export function McpSettingsView() {
@@ -53,17 +54,17 @@ export function McpSettingsView() {
   };
 
   return (
-    <Box data-testid="mcp-settings-panel" sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      <ComputerUseCard />
-      <SettingsCard>
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1.5, gap: 2 }}>
-          <Typography variant="body2" color="textSecondary">
-            {t(`${MCP_KEY}.description`)}
-          </Typography>
+    <Box data-testid="mcp-settings-panel">
+      <SettingsSectionHeader
+        title={t(`${MCP_KEY}.title`)}
+        description={t(`${MCP_KEY}.description`)}
+        action={
           <Button onClick={() => setOpened({ kind: "add" })} data-testid="add-mcp-server-button">
             {t(`${MCP_KEY}.actions.add`)}
           </Button>
-        </Box>
+        }
+      />
+      <SettingsCard>
         {query.data?.errors.map((error) => (
           <Alert key={error} severity="warning" sx={{ mb: 1 }}>
             {error}
@@ -179,6 +180,7 @@ type ServerActionsProps = {
 /** The row's buttons: what can be done to the server depends on where it is configured and its state. */
 function ServerActions({ server, cwd, onOpen, onRun }: ServerActionsProps) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const isUser = server.scope === "user";
   const isProject = server.scope === "project";
   const usable = !server.error && server.approved;
@@ -192,6 +194,11 @@ function ServerActions({ server, cwd, onOpen, onRun }: ServerActionsProps) {
 
   return (
     <>
+      {server.scope === "builtin" ? (
+        <Button size="small" onClick={() => navigate("/settings?tab=computerUse")}>
+          {t(`${MCP_KEY}.actions.manageBuiltin`)}
+        </Button>
+      ) : null}
       {usable ? (
         <Button size="small" onClick={() => onOpen("tools")}>
           {t(`${MCP_KEY}.actions.tools`)}

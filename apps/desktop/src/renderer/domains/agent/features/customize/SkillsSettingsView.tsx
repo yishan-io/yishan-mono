@@ -4,6 +4,7 @@ import { daemonClient } from "@renderer/transport/daemon";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { SettingsActionsCell, SettingsItemCell, SettingsTable } from "@renderer/ui/settings/SettingsTable";
 import type { SkillInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -39,6 +40,7 @@ export function SkillsSettingsView() {
 
   return (
     <Box data-testid="skills-settings-panel">
+      <SettingsSectionHeader title={t("settings.skills.title")} description={t("settings.skills.description")} />
       <SettingsCard>
         <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mb: 1.5 }}>
           <Button

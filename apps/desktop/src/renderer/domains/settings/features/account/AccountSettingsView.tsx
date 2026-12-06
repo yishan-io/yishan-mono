@@ -9,7 +9,6 @@ import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { CloudOrganizationSection } from "./CloudOrganizationSection";
 import { CloudSignInCard } from "./CloudSignInCard";
-import { RelayStatusRow } from "./RelayStatusRow";
 
 /** Returns compact display initials for one user avatar fallback. */
 function getUserInitials(user: SessionUser | null): string {
@@ -118,7 +117,6 @@ function AccountProfileCard({ user }: { user: SessionUser }) {
             title={t("settings.account.fields.userId")}
             control={<Typography variant="body2">{user.id || missingValue}</Typography>}
           />
-          <RelayStatusRow />
         </SettingsRows>
       </Stack>
     </SettingsCard>

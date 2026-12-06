@@ -4,23 +4,24 @@ import { AGENT_KINDS } from "@yishan-io/core";
 import {
   BiBell,
   BiBot,
+  BiBrain,
   BiChip,
+  BiDesktop,
   BiDownload,
+  BiEditAlt,
   BiGitBranch,
   BiLinkExternal,
   BiPalette,
+  BiPlug,
   BiSolidKeyboard,
   BiTerminal,
   BiUser,
   BiWorld,
 } from "react-icons/bi";
-import { LuHammer, LuPuzzle, LuTags } from "react-icons/lu";
+import { LuHammer, LuTags, LuUsers } from "react-icons/lu";
 import type { SettingsSearchCatalogItem } from "./settingsSearchCatalog";
 
-/**
- * Per-settings-section search catalogs (desktop8 Phase 33: split from
- * settingsSearchCatalog.ts by owning settings section).
- */
+/** Search entries of each settings page, by the page that owns them. */
 
 export const TERMINAL_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
@@ -71,6 +72,14 @@ export const DAEMON_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.daemon.quitOnExit.description",
     ],
   },
+  {
+    id: "daemon-relay",
+    tab: "daemon",
+    icon: BiChip,
+    labelKey: "settings.daemon.relay.title",
+    sectionLabelKey: "settings.items.daemon",
+    keywordKeys: ["settings.daemon.relay.description", "settings.daemon.relay.rows.status"],
+  },
 ];
 
 export const ACCOUNT_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
@@ -100,25 +109,6 @@ export const APPEARANCE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.appearance.theme.options.light",
       "settings.appearance.theme.options.dark",
       "settings.appearance.theme.options.system",
-      "settings.appearance.markdown.theme.label",
-      "settings.appearance.markdown.theme.options.inherit",
-      "settings.appearance.markdown.theme.options.light",
-      "settings.appearance.markdown.theme.options.dark",
-      "settings.appearance.markdown.previewFontSize.label",
-      "settings.appearance.markdown.previewFontSize.options.small",
-      "settings.appearance.markdown.previewFontSize.options.medium",
-      "settings.appearance.markdown.previewFontSize.options.large",
-      "settings.appearance.markdown.previewWidth.label",
-      "settings.appearance.markdown.previewWidth.options.readable",
-      "settings.appearance.markdown.previewWidth.options.full",
-      "settings.appearance.markdown.outlineVisible.label",
-      "settings.appearance.editor.theme.label",
-      "settings.appearance.editor.theme.description",
-      "settings.appearance.editor.fontSize.label",
-      "settings.appearance.editor.fontSize.description",
-      "settings.appearance.editor.wordWrap.label",
-      "settings.appearance.editor.wordWrap.description",
-      "settings.appearance.markdown.outlineVisible.description",
       "settings.items.appearance",
     ],
   },
@@ -137,13 +127,54 @@ export const APPEARANCE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     ],
   },
 ];
+export const EDITOR_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
+  {
+    id: "editor-code",
+    tab: "editor",
+    icon: BiEditAlt,
+    labelKey: "settings.appearance.editor.title",
+    sectionLabelKey: "settings.items.editor",
+    keywordKeys: [
+      "settings.appearance.editor.description",
+      "settings.appearance.editor.theme.label",
+      "settings.appearance.editor.theme.description",
+      "settings.appearance.editor.fontSize.label",
+      "settings.appearance.editor.fontSize.description",
+      "settings.appearance.editor.wordWrap.label",
+      "settings.appearance.editor.wordWrap.description",
+    ],
+  },
+  {
+    id: "editor-markdown",
+    tab: "editor",
+    icon: BiEditAlt,
+    labelKey: "settings.appearance.markdown.title",
+    sectionLabelKey: "settings.items.editor",
+    keywordKeys: [
+      "settings.appearance.markdown.description",
+      "settings.appearance.markdown.theme.label",
+      "settings.appearance.markdown.theme.options.inherit",
+      "settings.appearance.markdown.theme.options.light",
+      "settings.appearance.markdown.theme.options.dark",
+      "settings.appearance.markdown.previewFontSize.label",
+      "settings.appearance.markdown.previewFontSize.options.small",
+      "settings.appearance.markdown.previewFontSize.options.medium",
+      "settings.appearance.markdown.previewFontSize.options.large",
+      "settings.appearance.markdown.previewWidth.label",
+      "settings.appearance.markdown.previewWidth.options.readable",
+      "settings.appearance.markdown.previewWidth.options.full",
+      "settings.appearance.markdown.outlineVisible.label",
+      "settings.appearance.markdown.outlineVisible.description",
+    ],
+  },
+];
 export const LANGUAGE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "language-selection",
-    tab: "appearance",
+    tab: "language",
     icon: BiWorld,
     labelKey: "settings.language.title",
-    sectionLabelKey: "settings.items.appearance",
+    sectionLabelKey: "settings.items.language",
     keywordKeys: [
       "settings.language.description",
       "settings.language.selectLabel",
@@ -167,38 +198,55 @@ export const LINKS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     ],
   },
 ];
-export const CUSTOMIZE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
+export const SUBAGENTS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
-    id: "customize-agents",
-    tab: "customize",
-    icon: BiBot,
+    id: "subagent-roles",
+    tab: "subagents",
+    icon: LuUsers,
     labelKey: "settings.customize.agents.title",
-    sectionLabelKey: "settings.items.customize",
+    sectionLabelKey: "settings.items.subagents",
     keywordKeys: [
       "settings.customize.agents.description",
       "settings.customize.agents.official",
       "settings.customize.agents.managed",
     ],
-    focusItemId: "agents",
   },
+];
+
+export const MCP_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
-    id: "customize-mcp",
-    tab: "customize",
-    icon: BiChip,
+    id: "mcp-servers",
+    tab: "mcp",
+    icon: BiPlug,
     labelKey: "settings.customize.mcp.title",
-    sectionLabelKey: "settings.items.customize",
+    sectionLabelKey: "settings.items.mcp",
     keywordKeys: ["settings.customize.mcp.description", "settings.customize.mcp.keywords"],
-    focusItemId: "mcp",
+  },
+];
+
+export const COMPUTER_USE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
+  {
+    id: "computer-use",
+    tab: "computerUse",
+    icon: BiDesktop,
+    labelKey: "settings.customize.computerUse.title",
+    sectionLabelKey: "settings.items.computerUse",
+    keywordKeys: [
+      "settings.customize.computerUse.description",
+      "settings.customize.computerUse.keywords",
+      "settings.customize.computerUse.permissions.accessibility",
+      "settings.customize.computerUse.permissions.screenRecording",
+    ],
   },
 ];
 
 export const SKILLS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "skills-manager",
-    tab: "customize",
+    tab: "skills",
     icon: LuHammer,
     labelKey: "settings.skills.title",
-    sectionLabelKey: "settings.items.customize",
+    sectionLabelKey: "settings.items.skills",
     keywordKeys: [
       "settings.skills.description",
       "settings.skills.sourceLabel",
@@ -206,7 +254,6 @@ export const SKILLS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.skills.notInstalled",
       "settings.skills.official",
     ],
-    focusItemId: "skills",
   },
 ];
 export const KEYBINDINGS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
@@ -235,12 +282,14 @@ export const CLI_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
       "settings.daemon.cli.title",
     ],
   },
+];
+export const AGENT_CLI_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "cli-agents",
-    tab: "cli",
-    icon: BiBot,
+    tab: "agentCli",
+    icon: BiTerminal,
     labelKey: "settings.cli.agentsTitle",
-    sectionLabelKey: "settings.items.cli",
+    sectionLabelKey: "settings.items.agentCli",
     keywordKeys: [
       "settings.agents.description",
       "settings.agents.status.detected",
@@ -250,10 +299,10 @@ export const CLI_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   },
   ...AGENT_KINDS.map((agentKind) => ({
     id: `cli-agent-${agentKind}`,
-    tab: "cli" as const,
-    icon: BiBot,
+    tab: "agentCli" as const,
+    icon: BiTerminal,
     labelKey: AGENT_SETTINGS_LABEL_KEY_BY_KIND[agentKind],
-    sectionLabelKey: "settings.items.cli",
+    sectionLabelKey: "settings.items.agentCli",
     keywordKeys: ["settings.agents.inUse", "settings.agents.status.detected", "settings.agents.status.notDetected"],
   })),
 ];
@@ -261,7 +310,7 @@ export const PROVIDERS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "providers-list",
     tab: "providers",
-    icon: BiWorld,
+    icon: BiBot,
     labelKey: "settings.providers.title",
     sectionLabelKey: "settings.items.providers",
     keywordKeys: [
@@ -320,7 +369,7 @@ export const LOCAL_TAGS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     tab: "localTags",
     icon: LuTags,
     labelKey: "settings.localTasks.tagManagement.title",
-    sectionLabelKey: "settings.items.tagManagement",
+    sectionLabelKey: "settings.items.localTags",
     keywordKeys: [
       "settings.localTasks.tagManagement.description",
       "settings.localTasks.keywords.tags",
@@ -334,7 +383,7 @@ export const MEMORY_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "memory-summarizer",
     tab: "memory",
-    icon: BiChip,
+    icon: BiBrain,
     labelKey: "settings.memory.title",
     sectionLabelKey: "settings.items.memory",
     keywordKeys: [
