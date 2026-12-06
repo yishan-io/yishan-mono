@@ -2,6 +2,7 @@ package nativeagent
 
 import (
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/MichaelKinsy/PiG/coding/extension"
@@ -30,7 +31,7 @@ func TestOpenBuildsScopedExtensionsFromTheSessionsScope(t *testing.T) {
 	mustNoErr(t, err)
 	t.Cleanup(func() { opened.Stop() })
 	want.CWD = root // the session's working directory joins its scope
-	if len(scopes) != 1 || scopes[0] != want {
+	if len(scopes) != 1 || !reflect.DeepEqual(scopes[0], want) {
 		t.Fatalf("scopes = %+v, want [%+v]", scopes, want)
 	}
 }

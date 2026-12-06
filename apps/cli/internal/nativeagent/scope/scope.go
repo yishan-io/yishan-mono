@@ -2,8 +2,9 @@
 // the user's workspaces and tasks read it instead of environment variables.
 package scope
 
-// Scope is a session's workspace and the project it belongs to. Any field may
-// be empty: a folder workspace has no project.
+// Scope is a session's workspace and the project it belongs to, and what
+// kind of session it is. Any field may be empty: a folder workspace has no
+// project.
 type Scope struct {
 	// CWD is the session's working directory.
 	CWD         string
@@ -15,4 +16,8 @@ type Scope struct {
 	// Scheduled marks a session that runs a scheduled job, and its
 	// subagents: nobody is there, and they do not manage scheduled jobs.
 	Scheduled bool
+	// Subagent marks a session another session started for a role.
+	Subagent bool
+	// Tools is the session's tool allowlist; nil when it has every tool.
+	Tools []string
 }

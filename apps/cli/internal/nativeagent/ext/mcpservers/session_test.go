@@ -90,38 +90,11 @@ func reply(text string) ai.FauxResponseStep {
 // A session gets the tools of the user's MCP servers and the model can call
 // them, text and images alike.
 func TestSessionCallsUserServerTools(t *testing.T) {
-	root := t.TempDir()
-	t.Setenv("PIG_HOME", filepath.Join(root, "pighome"))
-	agentDir := filepath.Join(root, "agent")
-	writeUserServers(t, agentDir)
-	agent, err := nativeagent.New(t.Context(), nativeagent.Options{
-		AgentDir: agentDir, SessionsRoot: filepath.Join(root, "sessions"),
-		UserHome: filepath.Join(root, "home"), Credentials: ai.NewInMemoryCredentialStore(),
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(agent.Close)
-	faux := ai.NewFauxProvider(ai.FauxConfig{ProviderID: "faux", Model: "m"})
-	faux.SetResponses([]ai.FauxResponseStep{
+	opened := openSession(t, nil, []ai.FauxResponseStep{
 		toolCall("mcp__local__echo", map[string]any{"text": "hi"}),
 		toolCall("mcp__local__snapshot", map[string]any{}),
 		reply("done"),
 	})
-	if err := agent.Providers().Runtime().RegisterNativeProvider(faux.Provider()); err != nil {
-		t.Fatal(err)
-	}
-	cwd := filepath.Join(root, "ws")
-	if err := os.MkdirAll(cwd, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	opened, err := agent.Open(t.Context(), session.OpenOptions{
-		SessionID: "s1", CWD: cwd, Model: session.ModelRef{Provider: "faux", ID: "m"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { opened.Stop() })
 
 	promptAndWait(t, opened, "use the tools")
 
@@ -135,6 +108,57 @@ func TestSessionCallsUserServerTools(t *testing.T) {
 	if image := firstImage(results[1]); image == nil || image.MimeType != "image/png" || image.Data != pixel {
 		t.Errorf("snapshot result = %+v, want the PNG", results[1].Content)
 	}
+}
+
+// A tool allowlist that names a server's tools with a pattern holds the tools
+// the server registers after the session started.
+func TestAllowlistPatternHoldsServerTools(t *testing.T) {
+	opened := openSession(t, []string{"read", "mcp__local__*"}, []ai.FauxResponseStep{
+		toolCall("mcp__local__echo", map[string]any{"text": "hi"}),
+		reply("done"),
+	})
+
+	promptAndWait(t, opened, "use the tool")
+
+	results := toolResults(t, opened)
+	if len(results) != 1 || blockText(results[0]) != "echo: hi" {
+		t.Fatalf("tool results = %+v, want the echo", results)
+	}
+}
+
+// openSession opens a session with the test binary as the user's server
+// "local", the tool allowlist tools and a model that answers with steps.
+func openSession(t *testing.T, tools []string, steps []ai.FauxResponseStep) *session.Session {
+	t.Helper()
+	root := t.TempDir()
+	t.Setenv("PIG_HOME", filepath.Join(root, "pighome"))
+	agentDir := filepath.Join(root, "agent")
+	writeUserServers(t, agentDir)
+	agent, err := nativeagent.New(t.Context(), nativeagent.Options{
+		AgentDir: agentDir, SessionsRoot: filepath.Join(root, "sessions"),
+		UserHome: filepath.Join(root, "home"), Credentials: ai.NewInMemoryCredentialStore(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(agent.Close)
+	faux := ai.NewFauxProvider(ai.FauxConfig{ProviderID: "faux", Model: "m"})
+	faux.SetResponses(steps)
+	if err := agent.Providers().Runtime().RegisterNativeProvider(faux.Provider()); err != nil {
+		t.Fatal(err)
+	}
+	cwd := filepath.Join(root, "ws")
+	if err := os.MkdirAll(cwd, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	opened, err := agent.Open(t.Context(), session.OpenOptions{
+		SessionID: "s1", CWD: cwd, Model: session.ModelRef{Provider: "faux", ID: "m"}, Tools: tools,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { opened.Stop() })
+	return opened
 }
 
 func promptAndWait(t *testing.T, s *session.Session, text string) {

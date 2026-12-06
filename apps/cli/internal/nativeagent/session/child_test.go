@@ -102,3 +102,20 @@ func TestChildTranscriptLivesUnderItsParentAndResumes(t *testing.T) {
 		t.Fatalf("user messages after resume = %q, want both prompts", got)
 	}
 }
+
+// A subagent's scope says it is one and carries its own allowlist, not the
+// parent's it was opened from.
+func TestChildScopeCarriesItsTools(t *testing.T) {
+	child := OpenOptions{CWD: "/p", Child: &Child{ParentID: "s1"}, Tools: []string{"read"}}
+	child.Scope.Tools = []string{"bash"}
+	if sc := sessionScope(child); !sc.Subagent || !slices.Equal(sc.Tools, []string{"read"}) {
+		t.Fatalf("child scope = %+v", sc)
+	}
+	child.Tools = nil
+	if sc := sessionScope(child); sc.Tools != nil {
+		t.Fatalf("child with every tool: scope = %+v", sc)
+	}
+	if sc := sessionScope(OpenOptions{CWD: "/p"}); sc.Subagent || sc.Tools != nil {
+		t.Fatalf("main scope = %+v", sc)
+	}
+}

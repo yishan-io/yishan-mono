@@ -49,7 +49,7 @@ func NewDeps(agentDir string) Deps {
 
 // Extension connects the MCP servers of a session working in sc.CWD.
 func Extension(deps Deps, sc scope.Scope) extension.InlineExtension {
-	factory := mcpext.Factory(options(deps, sc.CWD))
+	factory := mcpext.Factory(options(deps, sc))
 	return extension.NamedInlineExtension{
 		Name:   "mcp",
 		Hidden: true,
@@ -60,7 +60,7 @@ func Extension(deps Deps, sc scope.Scope) extension.InlineExtension {
 	}
 }
 
-func options(deps Deps, cwd string) mcpext.Options {
+func options(deps Deps, sc scope.Scope) mcpext.Options {
 	noCodemode := false
 	return mcpext.Options{
 		AgentDir:      deps.AgentDir,
@@ -68,7 +68,7 @@ func options(deps Deps, cwd string) mcpext.Options {
 		ClientName:    clientName,
 		ClientVersion: version.Version,
 		LoadConfig: func(context.Context) mcpext.LoadedMcpConfig {
-			loaded := LoadConfig(deps, cwd)
+			loaded := LoadConfig(deps, sc)
 			loaded.AutoEnableCodemode = &noCodemode
 			return loaded
 		},
@@ -76,17 +76,21 @@ func options(deps Deps, cwd string) mcpext.Options {
 	}
 }
 
-// LoadConfig lists the servers a session in cwd connects: the user's, and
-// the project's the user approved. A server whose exposure is not set
-// declares its tools to the model, since the session has neither the
-// codemode nor the tool_search tool that PiG's default exposure needs.
-func LoadConfig(deps Deps, cwd string) mcpext.LoadedMcpConfig {
-	discovery := mcpclient.Discover(deps.AgentDir, cwd)
+// LoadConfig lists the servers a session in sc connects: the user's, and the
+// project's the user approved, of those the session wants (see wantsServer).
+// A server whose exposure is not set declares its tools to the model, since
+// the session has neither the codemode nor the tool_search tool that PiG's
+// default exposure needs.
+func LoadConfig(deps Deps, sc scope.Scope) mcpext.LoadedMcpConfig {
+	discovery := mcpclient.Discover(deps.AgentDir, sc.CWD)
 	var loaded mcpext.LoadedMcpConfig
 	for _, fileErr := range discovery.FileErrors {
 		loaded.Errors = append(loaded.Errors, fileErr.Error())
 	}
 	for _, server := range discovery.Servers {
+		if !wantsServer(sc, server.Name) {
+			continue
+		}
 		entry, err := entryFor(deps, server)
 		if err != nil {
 			loaded.Errors = append(loaded.Errors, err.Error())
