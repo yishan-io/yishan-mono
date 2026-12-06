@@ -17,6 +17,9 @@ const (
 	LogDirName = "logs"
 	// CacheDirName holds files that are downloaded again when missing.
 	CacheDirName = "cache"
+	// ToolsDirName holds external tools Yishan downloads on demand, such as
+	// open-computer-use.
+	ToolsDirName = "tools"
 )
 
 // HomePath returns a path inside the Yishan home.

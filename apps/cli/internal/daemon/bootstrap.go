@@ -169,6 +169,7 @@ func nativeAgentConfig() (app.Config, error) {
 	}
 	return app.Config{
 		AgentHome:              agentHome,
+		ToolsDir:               filepath.Join(yishanHome, config.ToolsDirName),
 		AgentCredentialImport:  filepath.Join(yishanHome, "pi", "agent", "auth.json"),
 		AgentModelNetwork:      true,
 		AgentCredentialKeyring: keyring,
