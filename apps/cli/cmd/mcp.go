@@ -53,6 +53,7 @@ type workspaceCreateArgs struct {
 	WorkspaceName string `json:"workspaceName,omitempty" jsonschema:"Name for the workspace directory (defaults to branch name)"`
 	TaskRunPrompt string `json:"taskRunPrompt,omitempty" jsonschema:"Initial prompt for the task run agent"`
 	TaskRunModel  string `json:"taskRunModel,omitempty"  jsonschema:"Model override for the task run agent"`
+	TaskRunAgent  string `json:"taskRunAgent,omitempty"  jsonschema:"Agent for the task run: yishan (default) or claude"`
 }
 
 type workspaceCloseArgs struct {
@@ -299,6 +300,9 @@ func buildMCPWorkspaceTaskRunArgs(args workspaceCreateArgs) map[string]any {
 	}
 
 	taskRun := map[string]any{"prompt": args.TaskRunPrompt}
+	if args.TaskRunAgent != "" {
+		taskRun["agentKind"] = args.TaskRunAgent
+	}
 	if args.TaskRunModel != "" {
 		taskRun["model"] = args.TaskRunModel
 	}

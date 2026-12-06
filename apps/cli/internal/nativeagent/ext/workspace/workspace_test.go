@@ -97,6 +97,18 @@ func TestCreateRunsATaskAndReportsIt(t *testing.T) {
 	}
 }
 
+func TestCreatePassesTheTaskRunAgent(t *testing.T) {
+	backend := &fakeBackend{}
+	_, err := run(t, backend, "workspace_create",
+		`{"branch": "fix", "taskRunPrompt": "Execute Task T-1", "taskRunAgent": "claude"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if backend.created.TaskRunAgent != "claude" {
+		t.Fatalf("TaskRunAgent = %q, want claude", backend.created.TaskRunAgent)
+	}
+}
+
 func TestCloseDefaultsToTheSessionsWorkspace(t *testing.T) {
 	backend := &fakeBackend{}
 	result, err := run(t, backend, "workspace_close", `{}`)

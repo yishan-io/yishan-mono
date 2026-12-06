@@ -124,6 +124,7 @@ func init() {
 	workspaceCreateCmd.Flags().String("name", "", "workspace name for worktree path")
 	workspaceCreateCmd.Flags().String("task-run-prompt", "", "initial prompt for task run agent")
 	workspaceCreateCmd.Flags().String("task-run-model", "", "model override for task run agent")
+	workspaceCreateCmd.Flags().String("task-run-agent", "", "agent for the task run: yishan (default) or claude")
 	cobra.CheckErr(workspaceCreateCmd.MarkFlagRequired("project-id"))
 
 	workspaceCloseCmd.Flags().String("project-id", "", "project ID")
@@ -132,12 +133,13 @@ func init() {
 	cobra.CheckErr(workspaceCloseCmd.MarkFlagRequired("workspace-id"))
 }
 
-func buildTaskRunConfig(prompt, model string) *workspace.TaskRunConfig {
+func buildTaskRunConfig(prompt, model, agentKind string) *workspace.TaskRunConfig {
 	if prompt == "" {
 		return nil
 	}
 	return &workspace.TaskRunConfig{
-		Prompt: prompt,
-		Model:  model,
+		AgentKind: agentKind,
+		Prompt:    prompt,
+		Model:     model,
 	}
 }

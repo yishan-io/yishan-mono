@@ -29,6 +29,7 @@ func (t tools) runCreate(ctx context.Context, raw json.RawMessage) (extension.Ag
 	created, err := t.backend.Create(ctx, CreateRequest{
 		ProjectID: ref.ProjectID, Branch: in.Branch, SourceBranch: sourceBranch,
 		Name: in.Name, TaskRunPrompt: in.TaskRunPrompt, TaskRunModel: in.TaskRunModel,
+		TaskRunAgent: in.TaskRunAgent,
 	})
 	if err != nil {
 		return extension.AgentToolResult{}, err

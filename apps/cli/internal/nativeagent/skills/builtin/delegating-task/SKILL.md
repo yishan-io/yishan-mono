@@ -14,7 +14,7 @@ Only same-project delegation works. The target agent works in the workspace's pr
 1. Save the complete requirements and acceptance criteria with `task_start`, or reuse the existing task instead of creating a duplicate.
 2. Save the relevant notes and the plan with `task_write` before the launch. Do not replace an existing plan that you do not own.
 3. Read the task with `task_read`. Continue only when its `projectId` is set and equals the target project: an explicit project override, otherwise the session's project. If either project is unknown, the task is global, the projects differ, or the read fails, stop: create no workspace and start no run. Do not recreate the task or change its scope to get past this check.
-4. Create the workspace with `workspace_create` and a short `taskRunPrompt`, such as `Execute Task <Task ID>; first use task_read to read its requirements and context.` Do not copy the requirements or the context into the prompt. The run uses the Yishan agent; pass no agent kind.
+4. Create the workspace with `workspace_create` and a short `taskRunPrompt`, such as `Execute Task <Task ID>; first use task_read to read its requirements and context.` Do not copy the requirements or the context into the prompt. The run uses the Yishan agent; pass `taskRunAgent: "claude"` only when the user asks for Claude Code.
 5. Link the task to the new workspace with `task_link_workspace`.
 
 The target agent reads the task by its id, then its notes and plan; it does not wait for the link, and its run may start before the link exists.

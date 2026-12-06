@@ -31,6 +31,7 @@ type createInput struct {
 	Name          string `json:"name"`
 	TaskRunPrompt string `json:"taskRunPrompt"`
 	TaskRunModel  string `json:"taskRunModel"`
+	TaskRunAgent  string `json:"taskRunAgent"`
 }
 
 func (t tools) resolve(in refInput) refInput {
