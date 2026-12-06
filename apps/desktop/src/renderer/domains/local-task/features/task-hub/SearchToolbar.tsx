@@ -1,4 +1,5 @@
 import { Box, IconButton, InputAdornment, TextField, Tooltip } from "@mui/material";
+import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import type { LocalTaskListParams } from "@shared/contracts/generated/daemon";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -27,7 +28,7 @@ export function SearchToolbar({ filters, projects, onRefresh }: Props) {
 
   return (
     <Box sx={{ p: 2, display: "flex", flexDirection: "column", gap: 1 }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: ICON_BUTTON_GAP }}>
         <TextField
           size="small"
           placeholder={t("localTask.search.label")}

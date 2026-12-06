@@ -191,6 +191,8 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
   none, are for brand logos only. Sizes are 12 (inline marks), 14 (default: buttons, menus, cards) or 16
   (navigation and list icons); 24 and up only for empty states. A workspace is `WorkspaceIcon`, the primary one
   `PrimaryWorkspaceIcon` (`ui/workspace/workspaceIcons`).
+- Icon buttons side by side (a toolbar, a header, a row's hover actions) are `ICON_BUTTON_GAP` (4px) apart
+  (`ui/common/iconButtonGroup`).
 - A shortcut shown beside its action is `<Kbd>` (`ui/common/Kbd`), its text from `getShortcutDisplayLabelById` or
   `formatHotkeyLabel` ("⇧⌘B", "Ctrl+Shift+B"); never a hand-written label. Settings show keycaps with `HotkeyDisplay`.
 - Fields have one size, set in the theme: 32px single-line, 14px text. Do not resize a form or settings field

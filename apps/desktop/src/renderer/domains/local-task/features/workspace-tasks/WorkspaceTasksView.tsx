@@ -11,6 +11,7 @@ import {
   Typography,
 } from "@mui/material";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
+import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import type { WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -113,7 +114,7 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
         <DetailPane taskId={detailTaskId} onBack={handleBack} />
       ) : (
         <>
-          <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: ICON_BUTTON_GAP, mb: 1 }}>
             <Typography variant="subtitle2" sx={{ flex: 1, fontWeight: 700 }}>
               {t("localTask.workspace.title")}
             </Typography>

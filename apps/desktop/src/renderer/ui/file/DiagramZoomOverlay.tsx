@@ -1,5 +1,6 @@
 import { Box, Dialog, IconButton, Tooltip, Typography } from "@mui/material";
 import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
+import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { useTranslation } from "react-i18next";
 import { LuMinus, LuPlus, LuShrink, LuX } from "react-icons/lu";
 import { ZOOM_MAX, ZOOM_MIN, useDiagramPanZoom } from "./useDiagramPanZoom";
@@ -70,7 +71,7 @@ export function DiagramZoomOverlay({ svgContent, onClose }: DiagramZoomOverlayPr
           sx={{
             display: "flex",
             alignItems: "center",
-            gap: 0.5,
+            gap: ICON_BUTTON_GAP,
             px: 1.5,
             py: 0.75,
             borderBottom: 1,

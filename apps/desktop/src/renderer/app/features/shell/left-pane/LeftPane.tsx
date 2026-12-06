@@ -14,6 +14,7 @@ import { getRendererPlatform } from "@renderer/platform/platform";
 import { showToast } from "@renderer/toast/toastStore";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
+import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -109,7 +110,7 @@ export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
         </Typography>
         <Box
           className="electron-webkit-app-region-no-drag"
-          sx={{ display: "flex", alignItems: "center", gap: 0.5, mr: -0.5 }}
+          sx={{ display: "flex", alignItems: "center", gap: ICON_BUTTON_GAP, mr: -0.5 }}
         >
           <Tooltip title={t("project.actions.refresh")}>
             <IconButton

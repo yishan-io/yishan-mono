@@ -1,5 +1,6 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { useTranslation } from "react-i18next";
 import { LuArchive, LuEllipsis, LuPlus } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
@@ -39,7 +40,14 @@ export function WorkspaceRowActions({
         <Box
           className="workspace-actions"
           data-testid={`workspace-actions-${workspaceId}`}
-          sx={{ position: "absolute", right: 0, top: "50%", transform: "translateY(-50%)", display: "flex" }}
+          sx={{
+            position: "absolute",
+            right: 0,
+            top: "50%",
+            transform: "translateY(-50%)",
+            display: "flex",
+            gap: ICON_BUTTON_GAP,
+          }}
         >
           <Tooltip title={t("workspace.actions.delete")}>
             <IconButton
