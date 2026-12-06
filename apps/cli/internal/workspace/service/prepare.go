@@ -56,11 +56,15 @@ func normalizeCreateCommand(command workspace.CreateCommand) workspace.CreateCom
 }
 
 func validateTaskRun(taskRun *workspace.TaskRunConfig) error {
-	// pi is what clients sent before the Yishan agent ran task runs; it runs them now.
-	if taskRun == nil || taskRun.AgentKind == agentkind.Yishan || taskRun.AgentKind == agentkind.Pi {
+	if taskRun == nil {
 		return nil
 	}
-	return fmt.Errorf("unsupported task-run agent kind %q; only %q is supported", taskRun.AgentKind, agentkind.Yishan)
+	switch taskRun.AgentKind {
+	case agentkind.Yishan, agentkind.Claude:
+		return nil
+	}
+	return fmt.Errorf("unsupported task-run agent kind %q; use %q or %q",
+		taskRun.AgentKind, agentkind.Yishan, agentkind.Claude)
 }
 
 // projectForCreate reads the command's project.

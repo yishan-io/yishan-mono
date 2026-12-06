@@ -102,6 +102,7 @@ export function setupCreateWorkspaceDialogViewTests() {
     getMockedCommands().renameWorkspace.mockResolvedValue(undefined);
     getMockedCommands().renameWorkspaceBranch.mockResolvedValue(undefined);
     getMockedCommands().listAgentModels.mockResolvedValue({ models: [] });
+    getMockedCommands().listCliStatuses.mockResolvedValue([]);
     seedPreference(workspacePreference, {
       prefixMode: "none",
       customPrefix: "",

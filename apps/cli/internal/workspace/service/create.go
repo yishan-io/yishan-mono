@@ -67,15 +67,13 @@ func (s *Service) publishCreateCompleted(plan workspace.CreatePlan, created work
 			s.deps.LogFilePath,
 		),
 	}
-	if s.deps.CreateFollowUp != nil {
-		result := s.deps.CreateFollowUp.AfterCreate(plan, created)
-		if result.Status != "" {
-			payload["taskRunStatus"] = result.Status
-		}
-		if result.SessionID != "" {
-			payload["taskRunSessionId"] = result.SessionID
-			payload["taskRunTitle"] = result.Title
-		}
+	result := s.runTaskRun(plan, created)
+	if result.Status != "" {
+		payload["taskRunStatus"] = result.Status
+	}
+	if result.SessionID != "" {
+		payload["taskRunSessionId"] = result.SessionID
+		payload["taskRunTitle"] = result.Title
 	}
 	s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicWorkspaceCreateCompleted, Payload: payload})
 }

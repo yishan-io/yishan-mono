@@ -10,9 +10,6 @@ import (
 	"yishan/apps/cli/internal/workspace"
 )
 
-// taskRunTitleRunes bounds the chat title taken from a task run's prompt.
-const taskRunTitleRunes = 40
-
 // AfterCreate runs the task a new workspace was created for: it opens a
 // session in the workspace and sends the prompt. The desktop opens the chat
 // from the returned session id and replays its events. A nil service (the
@@ -37,7 +34,7 @@ func (s *Service) AfterCreate(plan workspace.CreatePlan, created workspace.Works
 		_, _ = s.Stop(ctx, AgentSessionRef{SessionID: sessionID})
 		return workspace.TaskRunResult{Status: "failed"}
 	}
-	title := taskRunTitle(taskRun.Prompt)
+	title := workspace.TaskRunTitle(taskRun.Prompt)
 	if _, err := s.Rename(ctx, AgentSessionRenameParams{SessionID: sessionID, Title: title}); err != nil {
 		log.Warn().Err(err).Str("sessionId", sessionID).Msg("task run: failed to name the session")
 	}
@@ -60,15 +57,4 @@ func (s *Service) startTaskRun(ctx context.Context, created workspace.Workspace,
 	}
 	_, err := s.Start(ctx, nil, params)
 	return err
-}
-
-func taskRunTitle(prompt string) string {
-	runes := []rune(strings.TrimSpace(prompt))
-	if len(runes) == 0 {
-		return "Task Run"
-	}
-	if len(runes) > taskRunTitleRunes {
-		return "Task: " + string(runes[:taskRunTitleRunes]) + "…"
-	}
-	return "Task: " + string(runes)
 }

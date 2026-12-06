@@ -24,7 +24,12 @@ func TestPrepare_ValidatesAndDefaultsTaskRunAgentKind(t *testing.T) {
 		wantErr       string
 	}{
 		{name: "defaults omitted kind to the Yishan agent", wantAgentKind: "ys"},
-		{name: "accepts pi from older clients", agentKind: "pi", wantAgentKind: "pi"},
+		{
+			name:      "rejects pi, which no longer runs task runs",
+			agentKind: "pi",
+			wantErr:   "unsupported task-run agent kind \"pi\"",
+		},
+		{name: "accepts Claude Code", agentKind: "claude", wantAgentKind: "claude"},
 		{
 			name:      "rejects Pi subagent definition",
 			agentKind: "builder",

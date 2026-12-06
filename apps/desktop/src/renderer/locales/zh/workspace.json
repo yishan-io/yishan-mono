@@ -41,6 +41,9 @@
       "taskRun": "任务运行（可选）",
       "taskPrompt": "任务描述 / 提示词",
       "taskModel": "模型（可选）",
+      "taskAgent": "Agent",
+      "taskAgentYishan": "Yishan agent（聊天）",
+      "taskAgentClaude": "Claude Code（终端）",
       "project": "项目",
       "sourceBranch": "源分支",
       "loadingBranches": "正在加载分支…"

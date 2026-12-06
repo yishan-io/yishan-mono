@@ -1,7 +1,6 @@
 package service
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/MichaelKinsy/PiG/ai"
@@ -57,18 +56,5 @@ func TestAfterCreateStartsANamedSessionInTheNewWorkspace(t *testing.T) {
 	unknown := f.service.AfterCreate(taskRunPlan("x"), workspace.Workspace{ID: "gone", Path: f.cwd})
 	if unknown.Status != "failed" {
 		t.Fatalf("unknown workspace = %+v", unknown)
-	}
-}
-
-func TestTaskRunTitleShortensThePrompt(t *testing.T) {
-	if got := taskRunTitle("  fix it "); got != "Task: fix it" {
-		t.Fatalf("title = %q", got)
-	}
-	if got := taskRunTitle(""); got != "Task Run" {
-		t.Fatalf("empty title = %q", got)
-	}
-	long := strings.Repeat("改", 50)
-	if got := taskRunTitle(long); got != "Task: "+strings.Repeat("改", 40)+"…" {
-		t.Fatalf("long title = %q", got)
 	}
 }

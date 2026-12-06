@@ -1,18 +1,40 @@
-import { Box, Stack, TextField, Typography } from "@mui/material";
+import { Box, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import { ModelSelect } from "@renderer/domains/model";
 import { useTranslation } from "react-i18next";
 import { LuSparkles } from "react-icons/lu";
+import { compactSelectSx } from "./compactSelectSx";
+import type { TaskRunAgent } from "./useTaskRunAgents";
 
 type Props = {
   prompt: string;
   onPromptChange: (prompt: string) => void;
   model: string;
   onModelChange: (model: string) => void;
+  agents: TaskRunAgent[];
+  agent: TaskRunAgent;
+  onAgentChange: (agent: TaskRunAgent) => void;
   disabled: boolean;
 };
 
-/** The optional task the agent runs in the new workspace: what to do, and with which model. */
-export function TaskRunFields({ prompt, onPromptChange, model, onModelChange, disabled }: Props) {
+const AGENT_LABEL_KEYS: Record<TaskRunAgent, string> = {
+  ys: "workspace.create.taskAgentYishan",
+  claude: "workspace.create.taskAgentClaude",
+};
+
+/**
+ * The optional task run in the new workspace: what to do, and which agent does it. The Yishan agent runs it
+ * in a chat with the picked model; Claude Code runs it in a terminal with its own default model.
+ */
+export function TaskRunFields({
+  prompt,
+  onPromptChange,
+  model,
+  onModelChange,
+  agents,
+  agent,
+  onAgentChange,
+  disabled,
+}: Props) {
   const { t } = useTranslation();
 
   return (
@@ -34,13 +56,32 @@ export function TaskRunFields({ prompt, onPromptChange, model, onModelChange, di
           minRows={2}
           maxRows={4}
         />
-        <ModelSelect
-          fullWidth
-          value={model}
-          emptyLabel={t("workspace.create.taskModel")}
-          disabled={disabled}
-          onChange={onModelChange}
-        />
+        {agents.length > 1 ? (
+          <TextField
+            select
+            fullWidth
+            value={agent}
+            onChange={(event) => onAgentChange(event.target.value as TaskRunAgent)}
+            disabled={disabled}
+            sx={compactSelectSx}
+            slotProps={{ select: { SelectDisplayProps: { "aria-label": t("workspace.create.taskAgent") } } }}
+          >
+            {agents.map((option) => (
+              <MenuItem key={option} value={option}>
+                {t(AGENT_LABEL_KEYS[option])}
+              </MenuItem>
+            ))}
+          </TextField>
+        ) : null}
+        {agent === "ys" ? (
+          <ModelSelect
+            fullWidth
+            value={model}
+            emptyLabel={t("workspace.create.taskModel")}
+            disabled={disabled}
+            onChange={onModelChange}
+          />
+        ) : null}
       </Stack>
     </Box>
   );
