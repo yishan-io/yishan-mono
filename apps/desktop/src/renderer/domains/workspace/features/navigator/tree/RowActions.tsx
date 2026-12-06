@@ -18,40 +18,43 @@ export function WorkspaceRowActions({
   const { t } = useTranslation();
   const workspaceId = workspace.id;
 
+  const hasActions = !(workspace.kind === "local" || workspace.isLocalFolder);
+
   return (
-    <Box sx={{ ml: "auto", minWidth: 84, position: "relative", display: "flex", justifyContent: "flex-end" }}>
+    <Box
+      sx={{
+        ml: "auto",
+        flexShrink: 0,
+        minWidth: hasActions ? 24 : 0,
+        position: "relative",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "flex-end",
+      }}
+    >
       <Box className="workspace-change-totals" sx={{ display: "flex" }}>
         {workspace.isLocalFolder ? null : renderChangeTotals(workspaceId)}
       </Box>
-      {workspace.kind === "local" || workspace.isLocalFolder ? null : (
+      {hasActions ? (
         <Box
           className="workspace-actions"
           data-testid={`workspace-actions-${workspaceId}`}
-          sx={{
-            position: "absolute",
-            right: 0,
-            top: "50%",
-            transform: "translateY(-50%)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "flex-end",
-            gap: 0,
-          }}
+          sx={{ position: "absolute", right: 0, top: "50%", transform: "translateY(-50%)", display: "flex" }}
         >
           <Tooltip title={t("workspace.actions.delete")}>
             <IconButton
+              size="xs"
               aria-label={t("workspace.actions.delete")}
               onClick={(event) => {
                 event.stopPropagation();
                 openPopup({ kind: "deleteWorkspace", workspaceId });
               }}
-              sx={{ width: 24, height: 24 }}
             >
               <LuArchive size={13} />
             </IconButton>
           </Tooltip>
         </Box>
-      )}
+      ) : null}
     </Box>
   );
 }
@@ -76,13 +79,15 @@ export function ProjectRowActions({ project }: { project: TreeProject }) {
             workspaceStore.getState().activateProject({ projectId });
             openCreateWorkspaceFor(projectId);
           }}
+          size="xs"
           sx={{ ml: "auto" }}
         >
-          <LuPlus size={14} />
+          <LuPlus size={13} />
         </IconButton>
       </Tooltip>
       <IconButton
         className="project-actions"
+        size="xs"
         aria-label={t("project.actions.menu")}
         onClick={(event) => {
           event.stopPropagation();
@@ -90,7 +95,7 @@ export function ProjectRowActions({ project }: { project: TreeProject }) {
           openPopup({ kind: "projectMenu", projectId, anchor: { anchorEl: event.currentTarget } });
         }}
       >
-        <LuEllipsis size={14} />
+        <LuEllipsis size={13} />
       </IconButton>
     </>
   );

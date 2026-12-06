@@ -1,129 +1,60 @@
-import { Box, Button } from "@mui/material";
+import { Box, Stack } from "@mui/material";
 
 import { useProgressingLocalTaskCount } from "@renderer/domains/local-task";
-import { workspaceStore } from "@renderer/domains/workspace";
-import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChartBar, LuClock3, LuListTodo } from "react-icons/lu";
 import { layoutStore } from "../../../state/layoutStore";
+import { NavItem } from "./NavItem";
 import { toggleTaskHub } from "./taskHub";
+import { toggleOverlayPanel } from "./toggleOverlayPanel";
 
-/** Renders the overview, tasks, and scheduled-job buttons that toggle overlay panels. */
+/** Renders the overview, tasks, and scheduled-job entries that toggle overlay panels. */
 export function OverlayNav() {
   const { t } = useTranslation();
   const overlayPanel = layoutStore((state) => state.overlayPanel);
-  const setOverlayPanel = layoutStore((state) => state.setOverlayPanel);
-  const isScheduledJobPanelOpen = overlayPanel === "scheduledJob";
-  const isOverviewPanelOpen = overlayPanel === "overview";
-  const isTasksPanelOpen = overlayPanel === "tasks";
   const progressingTaskCount = useProgressingLocalTaskCount();
 
-  const handleToggleScheduledJobs = useCallback(() => {
-    const willOpen = overlayPanel !== "scheduledJob";
-    setOverlayPanel(willOpen ? "scheduledJob" : null);
-    if (willOpen) {
-      workspaceStore.getState().setSelection({ projectId: "", workspaceId: "" });
-    }
-  }, [overlayPanel, setOverlayPanel]);
-
-  const handleToggleOverview = useCallback(() => {
-    const willOpen = overlayPanel !== "overview";
-    setOverlayPanel(willOpen ? "overview" : null);
-    if (willOpen) {
-      workspaceStore.getState().setSelection({ projectId: "", workspaceId: "" });
-    }
-  }, [overlayPanel, setOverlayPanel]);
-
   return (
-    <>
-      <Button
-        variant="text"
-        startIcon={<LuChartBar size={14} />}
-        onClick={handleToggleOverview}
-        aria-label={t("overview.title")}
-        aria-pressed={isOverviewPanelOpen}
-        sx={{
-          justifyContent: "flex-start",
-
-          color: isOverviewPanelOpen ? "primary.main" : "text.secondary",
-          bgcolor: isOverviewPanelOpen ? "action.selected" : "transparent",
-          borderRadius: 0,
-          borderBottom: "1px solid",
-          borderColor: "divider",
-          px: 2,
-          py: 0.875,
-          flexShrink: 0,
-          ":hover": {
-            bgcolor: isOverviewPanelOpen ? "action.selected" : "action.hover",
-          },
-        }}
-      >
-        {t("overview.title")}
-      </Button>
-      <Button
-        variant="text"
-        startIcon={<LuListTodo size={14} />}
+    <Stack spacing={0.25} sx={{ px: 1, pt: 1, flexShrink: 0 }}>
+      <NavItem
+        icon={LuChartBar}
+        label={t("overview.title")}
+        isSelected={overlayPanel === "overview"}
+        onClick={() => toggleOverlayPanel("overview")}
+      />
+      <NavItem
+        icon={LuListTodo}
+        label={t("localTask.title")}
+        ariaLabel={t("localTask.progressingCount", { count: progressingTaskCount })}
+        isSelected={overlayPanel === "tasks"}
         onClick={toggleTaskHub}
-        aria-label={t("localTask.progressingCount", { count: progressingTaskCount })}
-        aria-pressed={isTasksPanelOpen}
-        sx={{
-          justifyContent: "flex-start",
-          color: isTasksPanelOpen ? "primary.main" : "text.secondary",
-          bgcolor: isTasksPanelOpen ? "action.selected" : "transparent",
-          borderRadius: 0,
-          borderBottom: "1px solid",
-          borderColor: "divider",
-          px: 2,
-          py: 0.875,
-          flexShrink: 0,
-          ":hover": { bgcolor: isTasksPanelOpen ? "action.selected" : "action.hover" },
-        }}
-      >
-        {t("localTask.title")}
-        {progressingTaskCount > 0 ? (
-          <Box
-            component="span"
-            data-testid="local-task-active-count"
-            sx={{
-              ml: "auto",
-              minWidth: 20,
-              px: 0.75,
-              borderRadius: 10,
-              bgcolor: "action.selected",
-              color: "text.secondary",
-              fontSize: "0.7rem",
-              lineHeight: 1.5,
-              textAlign: "center",
-            }}
-          >
-            {progressingTaskCount > 99 ? "99+" : progressingTaskCount}
-          </Box>
-        ) : null}
-      </Button>
-      <Button
-        variant="text"
-        startIcon={<LuClock3 size={14} />}
-        onClick={handleToggleScheduledJobs}
-        aria-label={t("scheduledJob.title")}
-        aria-pressed={isScheduledJobPanelOpen}
-        sx={{
-          justifyContent: "flex-start",
-
-          color: isScheduledJobPanelOpen ? "primary.main" : "text.secondary",
-          bgcolor: isScheduledJobPanelOpen ? "action.selected" : "transparent",
-          borderRadius: 0,
-          borderBottom: "1px solid",
-          borderColor: "divider",
-          px: 2,
-          py: 0.875,
-          flexShrink: 0,
-          ":hover": {
-            bgcolor: isScheduledJobPanelOpen ? "action.selected" : "action.hover",
-          },
-        }}
-      >
-        {t("scheduledJob.title")}
-      </Button>
-    </>
+        trailing={
+          progressingTaskCount > 0 ? (
+            <Box
+              component="span"
+              data-testid="local-task-active-count"
+              sx={{
+                minWidth: 18,
+                px: 0.5,
+                borderRadius: 1,
+                bgcolor: "action.selected",
+                color: "text.secondary",
+                typography: "caption",
+                lineHeight: "18px",
+                textAlign: "center",
+              }}
+            >
+              {progressingTaskCount > 99 ? "99+" : progressingTaskCount}
+            </Box>
+          ) : null
+        }
+      />
+      <NavItem
+        icon={LuClock3}
+        label={t("scheduledJob.title")}
+        isSelected={overlayPanel === "scheduledJob"}
+        onClick={() => toggleOverlayPanel("scheduledJob")}
+      />
+    </Stack>
   );
 }

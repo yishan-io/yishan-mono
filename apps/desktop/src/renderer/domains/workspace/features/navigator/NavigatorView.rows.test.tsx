@@ -85,7 +85,7 @@ describe("NavigatorView rows", () => {
     };
     renderNavigatorView();
 
-    expect(screen.getByTestId("workspace-kind-local-workspace-local-1")).toBeTruthy();
+    expect(screen.getByTestId("workspace-icon-workspace-local-1")).toBeTruthy();
     expect(screen.queryByTestId("workspace-actions-workspace-local-1")).toBeNull();
 
     fireEvent.contextMenu(screen.getByTestId("workspace-row-workspace-local-1"));
