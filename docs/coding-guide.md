@@ -193,7 +193,8 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
   `PrimaryWorkspaceIcon` (`ui/workspace/workspaceIcons`).
 - Buttons are neutral by default (the theme sets `color="inherit"`). `color="primary"` marks the one action a view
   asks for: a contained submit, or a page's Add/Create entry, at most one per view. A contained button always names
-  its color. Red is for the confirming step of a removal and for destructive items in a menu, not for a row or card
+  its color. Red is for the confirming step of a removal (a red text button, which `FormDialog` and `ConfirmDialog` draw
+  for `color="error"`) and for destructive items in a menu, not for a row or card
   button. A settings row shows at most two buttons; the rest, and every removal, go in `SettingsRowMenu`.
 - Icon buttons side by side (a toolbar, a header, a row's hover actions) are `ICON_BUTTON_GAP` (4px) apart
   (`ui/common/iconButtonGroup`).

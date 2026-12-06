@@ -10,6 +10,30 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => k
 afterEach(cleanup);
 
 describe("FormDialog", () => {
+  it("draws a destructive confirmation as a red text button and others as a filled one", () => {
+    render(
+      <>
+        <ConfirmDialog
+          open
+          title="Remove"
+          description="Sure?"
+          confirmLabel="Remove"
+          confirmColor="error"
+          onCancel={vi.fn()}
+          onConfirm={vi.fn()}
+        />
+        <FormDialog open title="Save" submitLabel="Save" onSubmit={vi.fn()} onClose={vi.fn()}>
+          Content
+        </FormDialog>
+      </>,
+    );
+
+    const [remove, save] = screen.getAllByTestId("dialog-submit");
+    expect(remove?.classList).toContain("MuiButton-text");
+    expect(remove?.classList).toContain("MuiButton-colorError");
+    expect(save?.classList).toContain("MuiButton-contained");
+  });
+
   it("does not submit or close while busy", () => {
     const onSubmit = vi.fn();
     const onClose = vi.fn();

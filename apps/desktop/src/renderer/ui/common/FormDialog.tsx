@@ -126,7 +126,8 @@ export function FormDialog({
         {submitLabel ? (
           <Button
             type="submit"
-            variant="contained"
+            // A destructive confirmation is a red text button: it should not draw the eye as a filled one does.
+            variant={submitColor === "error" ? "text" : "contained"}
             color={submitColor}
             disabled={!canSubmit}
             loading={busy}
