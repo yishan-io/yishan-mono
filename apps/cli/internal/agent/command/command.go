@@ -35,18 +35,29 @@ type Resolved struct {
 	Env []string
 }
 
-// agentSpec describes how to run an agent once, non-interactively, without
-// persisting a session in the agent's own history.
+// Request is one non-interactive agent prompt.
+type Request struct {
+	AgentKind string
+	Prompt    string
+	Model     string
+	// SessionID names the session Claude Code saves the run under, so it can
+	// be resumed; empty keeps none. Other agents keep no session.
+	SessionID string
+}
+
+// agentSpec describes how to run an agent once, non-interactively: nobody is
+// there to answer it, and no session is kept in the agent's own history
+// unless the request names one.
 type agentSpec struct {
 	binary string
-	args   func(prompt, model string) []string
+	args   func(req Request) []string
 	env    func() []string
 }
 
 var agentSpecs = map[string]agentSpec{
 	"":                 {binary: "opencode", args: openCodeArgs, env: openCodeEnv},
 	agentkind.OpenCode: {binary: "opencode", args: openCodeArgs, env: openCodeEnv},
-	agentkind.Claude:   {binary: "claude", args: promptArgs([]string{"-p"}, "--no-session-persistence")},
+	agentkind.Claude:   {binary: "claude", args: claudeArgs},
 	agentkind.Codex:    {binary: "codex", args: promptArgs([]string{"exec"}, "--ephemeral")},
 	agentkind.Pi:       {binary: "pi", args: promptArgs([]string{"-p"}, "--no-session")},
 	agentkind.Gemini:   {binary: "gemini", args: promptArgs([]string{"run", "--prompt"})},
@@ -57,26 +68,37 @@ var agentSpecs = map[string]agentSpec{
 
 // promptArgs builds `<promptFlags...> <prompt> --model <model> <trailing...>`,
 // leaving out the prompt and model parts when they are empty.
-func promptArgs(promptFlags []string, trailing ...string) func(prompt, model string) []string {
-	return func(prompt, model string) []string {
+func promptArgs(promptFlags []string, trailing ...string) func(req Request) []string {
+	return func(req Request) []string {
 		var args []string
-		if prompt != "" {
-			args = append(append(args, promptFlags...), prompt)
+		if req.Prompt != "" {
+			args = append(append(args, promptFlags...), req.Prompt)
 		}
-		if model != "" {
-			args = append(args, "--model", model)
+		if req.Model != "" {
+			args = append(args, "--model", req.Model)
 		}
 		return append(args, trailing...)
 	}
 }
 
-func openCodeArgs(prompt, model string) []string {
-	var args []string
-	if model != "" {
-		args = append(args, "-m", model)
+// claudeArgs runs Claude Code in print mode. It asks for no permissions, as
+// nobody is there to grant them, and keeps the session only when the request
+// names one.
+func claudeArgs(req Request) []string {
+	args := promptArgs([]string{"-p"}, "--permission-mode", "bypassPermissions")(req)
+	if req.SessionID == "" {
+		return append(args, "--no-session-persistence")
 	}
-	if prompt != "" {
-		args = append(args, "run", prompt)
+	return append(args, "--session-id", req.SessionID)
+}
+
+func openCodeArgs(req Request) []string {
+	var args []string
+	if req.Model != "" {
+		args = append(args, "-m", req.Model)
+	}
+	if req.Prompt != "" {
+		args = append(args, "run", req.Prompt)
 	}
 	return args
 }
@@ -93,12 +115,12 @@ func openCodeEnv() []string {
 	return []string{"OPENCODE_DB=" + f.Name()}
 }
 
-func buildCommand(agentKind, prompt, model string) (Spec, error) {
-	spec, ok := agentSpecs[agentKind]
+func buildCommand(req Request) (Spec, error) {
+	spec, ok := agentSpecs[req.AgentKind]
 	if !ok {
-		return Spec{}, fmt.Errorf("unsupported agent kind: %s", agentKind)
+		return Spec{}, fmt.Errorf("unsupported agent kind: %s", req.AgentKind)
 	}
-	cmd := Spec{Binary: spec.binary, Args: spec.args(prompt, model)}
+	cmd := Spec{Binary: spec.binary, Args: spec.args(req)}
 	if spec.env != nil {
 		cmd.ExtraEnv = spec.env()
 	}
@@ -118,8 +140,8 @@ func LoginEnv() []string {
 // Resolve builds a non-interactive agent command and resolves the binary to an
 // absolute path using env (LoginEnv in production; tests pass a controlled
 // PATH). The returned Resolved.Env must be set on exec.Cmd.Env.
-func Resolve(agentKind, prompt, model string, env []string) (Resolved, error) {
-	cmd, err := buildCommand(agentKind, prompt, model)
+func Resolve(req Request, env []string) (Resolved, error) {
+	cmd, err := buildCommand(req)
 	if err != nil {
 		return Resolved{}, err
 	}

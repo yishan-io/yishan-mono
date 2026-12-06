@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	agentcmd "yishan/apps/cli/internal/agent/command"
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	agentrun "yishan/apps/cli/internal/agent/run"
 	eventbus "yishan/apps/cli/internal/events"
@@ -79,8 +80,7 @@ type scheduledAgents struct {
 
 func (a scheduledAgents) run(ctx context.Context, req scheduledjob.AgentRequest) (scheduledjob.AgentRun, error) {
 	if req.AgentKind != agentkind.Yishan {
-		output, err := a.cli.Run(ctx, req.AgentKind, req.Model, req.Prompt, req.ProjectPath)
-		return scheduledjob.AgentRun{Output: output}, err
+		return a.runCLI(ctx, req)
 	}
 	var native *nativeagentsvc.Service
 	if a.native != nil {
@@ -101,4 +101,15 @@ func (a scheduledAgents) run(ctx context.Context, req scheduledjob.AgentRequest)
 		Title: scheduledTitlePrefix + req.JobName, Prompt: req.Prompt, Model: req.Model,
 	})
 	return scheduledjob.AgentRun{Output: result.Reply, SessionID: result.SessionID}, err
+}
+
+// runCLI runs a CLI agent in the project's directory. Claude Code keeps its
+// session under an id given here, so a run can be resumed even when it failed.
+func (a scheduledAgents) runCLI(ctx context.Context, req scheduledjob.AgentRequest) (scheduledjob.AgentRun, error) {
+	command := agentcmd.Request{AgentKind: req.AgentKind, Prompt: req.Prompt, Model: req.Model}
+	if req.AgentKind == agentkind.Claude {
+		command.SessionID = uuid.NewString()
+	}
+	output, err := a.cli.Run(ctx, command, req.ProjectPath)
+	return scheduledjob.AgentRun{Output: output, SessionID: command.SessionID}, err
 }

@@ -13,7 +13,7 @@ describe("scheduledJobScheduleRules cron rules (stay in Model after P30)", () =>
     expect(DEFAULT_SCHEDULED_JOB_AGENT).toBe("ys");
     expect(isScheduledJobAgent("ys")).toBe(true);
     expect(isScheduledJobAgent("pi")).toBe(false);
-    expect(isScheduledJobAgent("claude")).toBe(false);
+    expect(isScheduledJobAgent("claude")).toBe(true);
   });
 
   it("parses a timeout in whole minutes within a day", () => {

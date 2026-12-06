@@ -1,7 +1,7 @@
+import { CLI_STATUS_TIMEOUT_MS, cliToolQueries } from "@renderer/domains/model";
 import { useQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CLI_STATUS_TIMEOUT_MS, cliToolQueries } from "../../queries/cliToolQueries";
 
 /** A recheck shows as running at least this long, so a click is visibly answered. */
 const RECHECK_MIN_DURATION_MS = 500;

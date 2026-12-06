@@ -1,25 +1,19 @@
 import { Box, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import { ModelSelect } from "@renderer/domains/model";
 import { useTranslation } from "react-i18next";
-import {
-  MAX_TIMEOUT_MINUTES,
-  SCHEDULED_JOB_AGENTS,
-  isScheduledJobAgent,
-} from "../../schedule/scheduledJobScheduleRules";
+import { MAX_TIMEOUT_MINUTES, isScheduledJobAgent } from "../../schedule/scheduledJobScheduleRules";
 import type { JobForm } from "./useJobForm";
+import { useScheduledJobAgents } from "./useScheduledJobAgents";
 
 type Props = { form: JobForm; disabled: boolean };
 
 /** Which agent runs the job, with which model, and for how long at most. */
 export function AgentFields({ form: { draft, update, timeoutMinutes }, disabled }: Props) {
   const { t } = useTranslation();
-  // A job saved with another agent keeps it listed, so editing it does not change it silently; with one
-  // agent to run, there is nothing to choose.
-  const agents: readonly string[] = isScheduledJobAgent(draft.agentKind)
-    ? SCHEDULED_JOB_AGENTS
-    : [...SCHEDULED_JOB_AGENTS, draft.agentKind];
-  // Only the Yishan agent's models are listed.
-  const choosesModel = isScheduledJobAgent(draft.agentKind);
+  // With one agent to run, there is nothing to choose.
+  const agents = useScheduledJobAgents(draft.agentKind);
+  // Models are listed for the agents a new job can pick; an older job's agent keeps its saved model.
+  const modelAgent = isScheduledJobAgent(draft.agentKind) ? draft.agentKind : null;
 
   return (
     <Stack spacing={1.25}>
@@ -33,7 +27,9 @@ export function AgentFields({ form: { draft, update, timeoutMinutes }, disabled 
             fullWidth
             disabled={disabled}
             value={draft.agentKind}
-            onChange={(event) => update({ agentKind: event.target.value })}
+            slotProps={{ select: { SelectDisplayProps: { "aria-label": t("scheduledJob.form.agent") } } }}
+            // Each agent has its own models: another agent starts from its default.
+            onChange={(event) => update({ agentKind: event.target.value, model: "" })}
           >
             {agents.map((agent) => (
               <MenuItem key={agent} value={agent}>
@@ -43,27 +39,38 @@ export function AgentFields({ form: { draft, update, timeoutMinutes }, disabled 
           </TextField>
         </Box>
       ) : null}
-      {choosesModel ? (
-        <ModelSelect
-          fullWidth
-          value={draft.model}
-          emptyLabel={t("scheduledJob.form.defaultModel")}
-          disabled={disabled}
-          onChange={(model) => update({ model })}
-        />
+      {modelAgent ? (
+        <Box>
+          <Typography variant="body2" sx={{ color: "text.secondary", mb: 0.75 }}>
+            {t("scheduledJob.form.model")}
+          </Typography>
+          <ModelSelect
+            fullWidth
+            agent={modelAgent}
+            value={draft.model}
+            emptyLabel={t("scheduledJob.form.defaultModel")}
+            disabled={disabled}
+            onChange={(model) => update({ model })}
+            field={{ label: t("scheduledJob.form.model") }}
+          />
+        </Box>
       ) : null}
-      <TextField
-        fullWidth
-        disabled={disabled}
-        label={t("scheduledJob.form.timeout")}
-        value={draft.timeoutMinutes}
-        onChange={(event) => update({ timeoutMinutes: event.target.value })}
-        error={timeoutMinutes === null}
-        helperText={
-          timeoutMinutes === null ? t("scheduledJob.form.timeoutInvalid", { max: MAX_TIMEOUT_MINUTES }) : null
-        }
-        slotProps={{ htmlInput: { inputMode: "numeric" } }}
-      />
+      <Box>
+        <Typography variant="body2" sx={{ color: "text.secondary", mb: 0.75 }}>
+          {t("scheduledJob.form.timeout")}
+        </Typography>
+        <TextField
+          fullWidth
+          disabled={disabled}
+          value={draft.timeoutMinutes}
+          onChange={(event) => update({ timeoutMinutes: event.target.value })}
+          error={timeoutMinutes === null}
+          helperText={
+            timeoutMinutes === null ? t("scheduledJob.form.timeoutInvalid", { max: MAX_TIMEOUT_MINUTES }) : null
+          }
+          slotProps={{ htmlInput: { inputMode: "numeric", "aria-label": t("scheduledJob.form.timeout") } }}
+        />
+      </Box>
     </Stack>
   );
 }

@@ -5,6 +5,7 @@ import { JobRunStatusIcon } from "@renderer/ui/scheduled-job/JobRunStatusIcon";
 import type { Job, Run } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { LuX } from "react-icons/lu";
+import { ResumeInTerminalButton } from "./ResumeInTerminalButton";
 
 type Props = {
   job: Job;
@@ -12,12 +13,17 @@ type Props = {
   onClose: () => void;
 };
 
-/** One run of a job: the agent's conversation when it kept a session, else what the agent printed. */
+/**
+ * One run of a job: the Yishan agent's conversation when it kept a session, else what the agent printed. A
+ * Claude Code run that kept its session can be continued in a terminal.
+ */
 export function RunDetail({ job, run, onClose }: Props) {
   const { t } = useTranslation();
   const project = useProject(job.projectId);
   const primary = project ? projectPrimaryWorkspace(project) : undefined;
   const scheduledFor = new Date(run.scheduledFor).toLocaleString();
+  // The agent the run ran: the job may have changed agent since. Runs from before runs kept it use the job's.
+  const agentKind = run.agentKind ?? job.agentKind;
 
   return (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden" }}>
@@ -45,13 +51,23 @@ export function RunDetail({ job, run, onClose }: Props) {
           </IconButton>
         </Tooltip>
       </Box>
+      {run.sessionId && primary && agentKind === "claude" ? (
+        <Box sx={{ px: 1.5, pt: 1.5 }}>
+          <ResumeInTerminalButton
+            sessionId={run.sessionId}
+            workspaceId={primary.id}
+            projectId={job.projectId}
+            title={job.name}
+          />
+        </Box>
+      ) : null}
       {run.errorMessage ? (
         <Alert severity="error" variant="outlined" sx={{ m: 1.5, mb: 0, whiteSpace: "pre-wrap" }}>
           {run.errorMessage}
         </Alert>
       ) : null}
       <Box sx={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
-        {run.sessionId && primary ? (
+        {run.sessionId && primary && agentKind !== "claude" ? (
           <ScheduledRunChat
             sessionId={run.sessionId}
             workspaceId={primary.id}

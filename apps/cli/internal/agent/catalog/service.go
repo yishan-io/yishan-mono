@@ -24,7 +24,7 @@ func NewService() *Service {
 	return &Service{
 		sources: map[string]modelSource{
 			agentkind.OpenCode: {cli: opencodeFetcher{}.Fetch},
-			agentkind.Claude:   {static: staticModels(claudeStaticModels)},
+			agentkind.Claude:   {static: claudeModels},
 			agentkind.Codex:    {static: staticModels(codexStaticModels)},
 			agentkind.Gemini:   {static: staticModels(geminiStaticModels)},
 			agentkind.Pi:       {static: staticModels(piStaticModels)},

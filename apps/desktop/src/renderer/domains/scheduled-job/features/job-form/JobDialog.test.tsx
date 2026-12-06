@@ -12,6 +12,8 @@ import { JobDialog } from "./JobDialog";
 const mocked = vi.hoisted(() => ({
   createScheduledJob: vi.fn(),
   updateScheduledJob: vi.fn(),
+  listCliStatuses: vi.fn(async () => [] as unknown[]),
+  listAgentModels: vi.fn(),
 }));
 
 vi.mock("react-i18next", () => ({
@@ -29,6 +31,8 @@ vi.mock("@renderer/transport/daemon", async () => {
   return mockDaemonCalls({
     "scheduledJob.create": mocked.createScheduledJob,
     "scheduledJob.update": mocked.updateScheduledJob,
+    "cliTools.listStatuses": mocked.listCliStatuses,
+    "agent.listModels": mocked.listAgentModels,
   });
 });
 
@@ -107,6 +111,42 @@ describe("JobDialog", () => {
     });
 
     expect(screen.getByText(/^scheduledJob.form.nextRunEstimate:/)).toBeTruthy();
+  });
+
+  it("runs a new job with Claude Code and one of its models when it is installed", async () => {
+    sessionStore.setState({ daemonId: "node-daemon" });
+    workspaceStore.setState({ activeProjectId: "project-2" });
+    mocked.listCliStatuses.mockResolvedValue([
+      { toolId: "claude", category: "agent", label: "Claude Code", installed: true, statusDetail: "" },
+    ]);
+    mocked.listAgentModels.mockResolvedValue({
+      agentKind: "claude",
+      models: [{ id: "opus", name: "Opus", reasoning: false }],
+      source: "static",
+      fetchedAt: 0,
+      cacheExpiry: 0,
+    });
+    mocked.createScheduledJob.mockResolvedValue({ id: "job-new" });
+    renderDialog();
+
+    fireEvent.mouseDown(await screen.findByRole("combobox", { name: "scheduledJob.form.agent" }));
+    fireEvent.click(screen.getByRole("option", { name: "scheduledJob.form.agents.claude" }));
+    await waitFor(() => expect(mocked.listAgentModels).toHaveBeenCalledWith({ agentKind: "claude" }));
+    fireEvent.click(await screen.findByRole("combobox", { name: "scheduledJob.form.model" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Opus" }));
+    fireEvent.change(screen.getByPlaceholderText("scheduledJob.form.namePlaceholder"), {
+      target: { value: "Nightly check" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("scheduledJob.form.promptPlaceholder"), {
+      target: { value: "Check the build" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "scheduledJob.form.submit" }));
+
+    await waitFor(() => {
+      expect(mocked.createScheduledJob).toHaveBeenCalledWith(
+        expect.objectContaining({ agentKind: "claude", model: "opus", prompt: "Check the build" }),
+      );
+    });
   });
 
   it("submits the existing editable defaults for the current job", async () => {

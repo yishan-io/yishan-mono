@@ -17,13 +17,13 @@ func staticModels(modelIDs []string) []ModelInfo {
 	return models
 }
 
-var claudeStaticModels = []string{
-	"claude-sonnet-4-6",
-	"claude-opus-4-8",
-	"claude-opus-4-7",
-	"claude-haiku-4-5-20251001",
-	"claude-opus-4-6",
-	"claude-sonnet-4-5",
+// claudeModels are Claude Code's model aliases, which always name the latest
+// model of each family, so the list does not age.
+var claudeModels = []ModelInfo{
+	{ID: "fable", Name: "Fable"},
+	{ID: "opus", Name: "Opus"},
+	{ID: "sonnet", Name: "Sonnet"},
+	{ID: "haiku", Name: "Haiku"},
 }
 
 var codexStaticModels = []string{

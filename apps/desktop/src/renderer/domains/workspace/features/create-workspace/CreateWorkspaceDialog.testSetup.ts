@@ -11,6 +11,8 @@ type MockedCommands = {
   getGitAuthorName: Mock<(params: unknown) => unknown>;
   listGitBranches: Mock<(params: unknown) => unknown>;
   listAgentModels: Mock<(params: unknown) => unknown>;
+  listCliStatuses: Mock<(params: unknown) => unknown>;
+  listClaudeModels: Mock<(params: unknown) => unknown>;
 };
 
 // biome-ignore lint/style/noVar: var hoisting is required for vi.mock factory
@@ -29,6 +31,8 @@ export function getMockedCommands(): MockedCommands {
     getGitAuthorName: vi.fn(),
     listGitBranches: vi.fn(),
     listAgentModels: vi.fn(),
+    listCliStatuses: vi.fn(),
+    listClaudeModels: vi.fn(),
   };
 
   return mocked;
@@ -76,5 +80,7 @@ vi.mock("@renderer/transport/daemon", () =>
     "agentSession.listModels": () => getMockedCommands().listAgentModels(undefined),
     "git.branches": (params) => getMockedCommands().listGitBranches(params),
     "git.authorName": (params) => getMockedCommands().getGitAuthorName(params),
+    "cliTools.listStatuses": (params) => getMockedCommands().listCliStatuses(params),
+    "agent.listModels": (params) => getMockedCommands().listClaudeModels(params),
   })),
 );

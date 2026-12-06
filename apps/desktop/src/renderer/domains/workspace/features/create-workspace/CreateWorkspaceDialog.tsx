@@ -52,6 +52,9 @@ export function CreateWorkspaceDialog({ projectId, onClose }: Props) {
         onPromptChange={form.setTaskPrompt}
         model={form.taskModel}
         onModelChange={form.setTaskModel}
+        agents={form.taskAgents}
+        agent={form.taskAgent}
+        onAgentChange={form.setTaskAgent}
         disabled={form.isCreating}
       />
     </WorkspaceDialog>

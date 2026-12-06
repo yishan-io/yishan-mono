@@ -389,7 +389,7 @@ func TestCreateLocalTask_LinksBeforeCreateAcceptance(t *testing.T) {
 
 	seedCreateProject(t, s, "owner/repo", sourceRepo, project.Project{})
 	raw := json.RawMessage(
-		`{"id":"ws-task-link","localTaskId":"task-1","projectId":"project-1","workspaceName":"task-link","branch":"task-link","sourceBranch":"main","taskRun":{"agentKind":"pi","prompt":"Implement task"}}`,
+		`{"id":"ws-task-link","localTaskId":"task-1","projectId":"project-1","workspaceName":"task-link","branch":"task-link","sourceBranch":"main","taskRun":{"agentKind":"ys","prompt":"Implement task"}}`,
 	)
 	result, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceCreate, raw)
 	if err != nil {

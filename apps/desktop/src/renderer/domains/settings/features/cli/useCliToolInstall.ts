@@ -1,8 +1,8 @@
+import { cliToolKeys } from "@renderer/domains/model";
 import { useQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { cliToolKeys } from "../../queries/cliToolQueries";
 
 /** The CLI tools the daemon can install and uninstall. */
 type ManagedCliToolId = "yishan";

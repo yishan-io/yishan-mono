@@ -40,7 +40,11 @@
       "branchNameLabel": "Branch name (optional)",
       "taskRun": "Task run (optional)",
       "taskPrompt": "Task description / prompt",
-      "taskModel": "Model (optional)",
+      "taskModelLabel": "Model",
+      "taskModel": "Default model",
+      "taskAgent": "Agent",
+      "taskAgentYishan": "Yishan agent (chat)",
+      "taskAgentClaude": "Claude Code (terminal)",
       "project": "Project",
       "sourceBranch": "Source branch",
       "loadingBranches": "Loading branches…"

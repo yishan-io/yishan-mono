@@ -112,6 +112,41 @@ describe("CreateWorkspaceDialog create flow", () => {
     });
   });
 
+  it("runs the task with Claude Code and one of its models when it is installed and picked", async () => {
+    getMockedCommands().listCliStatuses.mockResolvedValue([
+      { toolId: "claude", category: "agent", label: "Claude Code", installed: true, statusDetail: "" },
+    ]);
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
+
+    fireEvent.mouseDown(await screen.findByRole("combobox", { name: "workspace.create.taskAgent" }));
+    fireEvent.click(screen.getByRole("option", { name: "workspace.create.taskAgentClaude" }));
+    await waitFor(() => {
+      expect(getMockedCommands().listClaudeModels).toHaveBeenCalledWith({ agentKind: "claude" });
+    });
+    fireEvent.click(await screen.findByRole("combobox", { name: "workspace.create.taskModelLabel" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Opus" }));
+    fireEvent.change(screen.getByPlaceholderText("workspace.create.taskPrompt"), {
+      target: { value: "Fix the build" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
+      target: { value: "Claude Run" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /workspace\.actions\.create/ }));
+
+    await waitFor(() => {
+      expect(getMockedCommands().createWorkspace).toHaveBeenCalledWith(
+        expect.objectContaining({ taskRun: { agentKind: "claude", prompt: "Fix the build", model: "opus" } }),
+      );
+    });
+  });
+
+  it("offers no agent choice when Claude Code is not installed", async () => {
+    renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
+
+    await waitFor(() => expect(getMockedCommands().listCliStatuses).toHaveBeenCalled());
+    expect(screen.queryByRole("combobox", { name: "workspace.create.taskAgent" })).toBeNull();
+  });
+
   it("reloads branches when repository changes", async () => {
     renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 

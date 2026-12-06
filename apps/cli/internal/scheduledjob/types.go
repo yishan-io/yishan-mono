@@ -100,8 +100,11 @@ type Run struct {
 	ErrorMessage *string `json:"errorMessage"`
 	ErrorDetails *string `json:"-"`
 	// SessionID names the agent session the run ran in, for agents whose
-	// sessions can be opened (the Yishan agent); nil for the others.
+	// sessions can be opened (the Yishan agent, Claude Code); nil for the others.
 	SessionID *string `json:"sessionId"`
+	// AgentKind is the agent the run ran, which the job may since have
+	// changed; nil until the run finishes, and for runs from before it was kept.
+	AgentKind *string `json:"agentKind"`
 	CreatedAt string  `json:"createdAt"`
 }
 
@@ -112,6 +115,8 @@ type Result struct {
 	ErrorCode    string
 	ErrorMessage string
 	SessionID    string
+	// AgentKind is the agent the run ran.
+	AgentKind string
 }
 
 // FormatTime renders t in TimeLayout.

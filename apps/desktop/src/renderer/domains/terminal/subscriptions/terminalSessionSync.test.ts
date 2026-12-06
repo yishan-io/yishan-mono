@@ -10,12 +10,19 @@ import { closeSession } from "../features/terminal-tab/closeSession";
 import { terminalQueries } from "../queries/terminalQueries";
 import { rememberClosedSession, resetClosedSessionsForTests } from "../state/closedSessions";
 import { terminalSessionStore } from "../state/terminalSessionStore";
+import { resetWaitingSessionsForTests } from "./daemonSessions";
 import { startTerminalSessionSync } from "./terminalSessionSync";
 
 const mocks = vi.hoisted(() => ({
   closeSession: vi.fn(async (_sessionId: string) => undefined),
   disposeTerminal: vi.fn(),
   reconnectTerminals: vi.fn(),
+  refreshWorkspaceLists: vi.fn(async () => undefined),
+}));
+
+vi.mock("@renderer/domains/workspace/queries/workspaceCache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/workspace/queries/workspaceCache")>()),
+  refreshWorkspaceLists: mocks.refreshWorkspaceLists,
 }));
 
 vi.mock("../mutations/terminalMutations", () => ({ stopSession: mocks.closeSession }));
@@ -59,6 +66,7 @@ describe("startTerminalSessionSync", () => {
     testBus = createDaemonEventTestBus();
     terminalSessionStore.setState(initialSessionState, true);
     resetClosedSessionsForTests();
+    resetWaitingSessionsForTests();
     vi.clearAllMocks();
     seedWorkspace();
   });
@@ -229,6 +237,42 @@ describe("startTerminalSessionSync", () => {
     emitSession({ action: "destroyed", sessionId: "term-2", tabId: "tab-2" });
 
     expect(Object.keys(sessions())).toEqual([]);
+    stop();
+  });
+
+  it("shows a session of a workspace that is not listed yet once the lists show it", () => {
+    const stop = startTerminalSessionSync(testBus.subscribe);
+
+    emitSession({
+      action: "created",
+      sessionId: "term-1",
+      tabId: "task-new-workspace",
+      workspaceId: "new-workspace",
+      agentKind: "claude",
+    });
+    // The refresh it asks for may be cancelled by another; the session waits for whichever lists the workspace.
+    expect(mocks.refreshWorkspaceLists).toHaveBeenCalledOnce();
+    expect(sessions()).toEqual({});
+
+    seedWorkspaces([workspace("workspace-1"), workspace("new-workspace")]);
+
+    expect(sessions()["task-new-workspace"]).toMatchObject({
+      workspaceId: "new-workspace",
+      daemonSessionId: "term-1",
+      agentKind: "claude",
+      shouldSelect: true,
+    });
+    stop();
+  });
+
+  it("does not show a waiting session that ended before its workspace was listed", () => {
+    const stop = startTerminalSessionSync(testBus.subscribe);
+
+    emitSession({ action: "created", sessionId: "term-1", tabId: "task-new", workspaceId: "new-workspace" });
+    emitSession({ action: "destroyed", sessionId: "term-1", tabId: "task-new", workspaceId: "new-workspace" });
+    seedWorkspaces([workspace("workspace-1"), workspace("new-workspace")]);
+
+    expect(sessions()).toEqual({});
     stop();
   });
 

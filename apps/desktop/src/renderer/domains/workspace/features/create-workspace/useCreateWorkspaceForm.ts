@@ -7,6 +7,7 @@ import { openNewWorkspace } from "./openNewWorkspace";
 import { allBranches } from "./sourceBranches";
 import { isCompleteBranch, suggestTargetBranch } from "./targetBranch";
 import { useSourceBranches } from "./useSourceBranches";
+import { type TaskRunAgent, useTaskRunAgents } from "./useTaskRunAgents";
 
 /**
  * The create-workspace form. Project, source branch and target branch follow
@@ -23,6 +24,10 @@ export function useCreateWorkspaceForm(
   const [typedTargetBranch, setTargetBranch] = useState<string | null>(null);
   const [taskPrompt, setTaskPrompt] = useState("");
   const [taskModel, setTaskModel] = useState("");
+  const [pickedTaskAgent, setTaskAgent] = useState<TaskRunAgent>("ys");
+  const taskAgents = useTaskRunAgents();
+  // Claude Code stays picked only while its CLI is installed.
+  const taskAgent = taskAgents.includes(pickedTaskAgent) ? pickedTaskAgent : "ys";
 
   const project = projects.find((candidate) => candidate.id === pickedProjectId) ?? projects[0];
   const projectId = project?.id ?? "";
@@ -40,7 +45,11 @@ export function useCreateWorkspaceForm(
         sourceBranch,
         targetBranch: targetBranch.trim(),
         taskRun: taskPrompt.trim()
-          ? { agentKind: "ys", prompt: taskPrompt.trim(), model: taskModel.trim() || undefined }
+          ? {
+              agentKind: taskAgent,
+              prompt: taskPrompt.trim(),
+              model: taskModel.trim() || undefined,
+            }
           : undefined,
       }),
     onSuccess: (workspaceId) => {
@@ -66,6 +75,13 @@ export function useCreateWorkspaceForm(
     setTaskPrompt,
     taskModel,
     setTaskModel,
+    taskAgents,
+    taskAgent,
+    // Each agent has its own models: another agent starts from its default.
+    setTaskAgent: (agent: TaskRunAgent) => {
+      setTaskAgent(agent);
+      setTaskModel("");
+    },
     canSubmit: isComplete && !isLoadingBranches && !isPending,
     isCreating: isPending,
     error,

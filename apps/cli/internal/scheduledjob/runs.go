@@ -123,6 +123,7 @@ func (s *Service) Execute(ctx context.Context, claim Claim) {
 	}
 	s.changed(claim.JobID, ChangeRun)
 	result := normalizeResult(s.runAgent(ctx, claim))
+	result.AgentKind = claim.AgentKind
 	// Record the result even when ctx was canceled mid-run.
 	if err := s.deps.Store.CompleteRun(context.WithoutCancel(ctx), claim.RunID, result, s.now()); err != nil {
 		log.Warn().Err(err).Str("runId", claim.RunID).Msg("record scheduled job run result failed")
