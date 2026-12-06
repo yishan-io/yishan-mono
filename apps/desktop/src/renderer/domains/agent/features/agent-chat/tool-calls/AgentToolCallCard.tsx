@@ -5,6 +5,7 @@ import { CodeGraphToolCard } from "@renderer/ui/agent/tool-cards/CodeGraphToolCa
 import { DefaultToolCard } from "@renderer/ui/agent/tool-cards/DefaultToolCard";
 import { FileListToolCard } from "@renderer/ui/agent/tool-cards/FileListToolCard";
 import { LspToolCard } from "@renderer/ui/agent/tool-cards/LspToolCard";
+import { McpToolCard } from "@renderer/ui/agent/tool-cards/McpToolCard";
 import { MemoryReadToolCard } from "@renderer/ui/agent/tool-cards/MemoryReadToolCard";
 import { MemorySaveToolCard } from "@renderer/ui/agent/tool-cards/MemorySaveToolCard";
 import { ReadToolCard } from "@renderer/ui/agent/tool-cards/ReadToolCard";
@@ -24,6 +25,7 @@ import { parseCodeGraphCall } from "./codeGraph";
 import { buildReadSummary, getSkillName } from "./diff";
 import { parseFileListCall } from "./fileList";
 import { parseLspCall } from "./lsp";
+import { parseMcpCall } from "./mcp";
 import { parseMemoryReadTitle, parseMemorySave } from "./memory";
 import { parseScheduledJobCall } from "./scheduledJob";
 import { getToolActionKey } from "./toolAction";
@@ -143,12 +145,7 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
       return <DefaultToolCard name={name} args={JSON.stringify(args, null, 2)} {...outcome} />;
     case "mcp":
       return (
-        <DefaultToolCard
-          name={renderer.tool}
-          source={renderer.server}
-          args={JSON.stringify(args, null, 2)}
-          {...outcome}
-        />
+        <McpToolCard server={renderer.server} {...parseMcpCall(renderer.server, renderer.tool, args)} {...outcome} />
       );
   }
 }

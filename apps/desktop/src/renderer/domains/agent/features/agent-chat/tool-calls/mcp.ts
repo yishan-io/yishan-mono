@@ -1,0 +1,44 @@
+/** How many argument values the summary row shows, and how long each may be. */
+const SUMMARY_VALUES = 3;
+const SUMMARY_VALUE_LENGTH = 60;
+
+/** An MCP tool call as its card shows it. */
+export type McpCall = {
+  /** The tool's name as words: "get_app_state" is "Get app state". */
+  action: string;
+  /** The call's argument values in brief, such as the app and the text typed. */
+  target: string;
+  /** Every argument, as a name and its value in text. */
+  entries: [string, string][];
+  /** A computer-use server's tools act on the user's desktop. */
+  actsOnDesktop: boolean;
+};
+
+/** Describes a call to an MCP server's tool from its arguments. */
+export function parseMcpCall(server: string, tool: string, args: Readonly<Record<string, unknown>>): McpCall {
+  const entries = Object.entries(args).map(([name, value]): [string, string] => [name, formatValue(value)]);
+  const values = Object.values(args)
+    .filter((value) => (typeof value === "string" && value.trim() !== "") || typeof value === "number")
+    .slice(0, SUMMARY_VALUES)
+    .map((value) => truncate(String(value)));
+  return {
+    action: humanize(tool),
+    target: values.join(" · "),
+    entries,
+    actsOnDesktop: server.includes("computer_use"),
+  };
+}
+
+function humanize(tool: string): string {
+  const words = tool.replace(/[_-]+/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : tool;
+}
+
+function formatValue(value: unknown): string {
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+function truncate(value: string): string {
+  const line = value.replace(/\s+/g, " ").trim();
+  return line.length > SUMMARY_VALUE_LENGTH ? `${line.slice(0, SUMMARY_VALUE_LENGTH - 1)}…` : line;
+}

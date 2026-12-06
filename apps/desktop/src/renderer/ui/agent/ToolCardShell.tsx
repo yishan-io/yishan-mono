@@ -63,19 +63,14 @@ export function ToolSummaryPanel({ children }: { children: ReactNode }) {
   return <Box sx={TOOL_CARD_PANEL_SX}>{children}</Box>;
 }
 
-const SOURCE_SX = { opacity: 0.75, minWidth: 0 };
-
 /** Shared generic tool header used when no specialized tool renderer exists. */
 export function ToolDefaultHeader({
   toolName,
-  source,
   isError,
   onToggle,
   open,
 }: {
   toolName: string;
-  /** Where the tool comes from, such as its MCP server. */
-  source?: string;
   isError: boolean;
   onToggle: () => void;
   open: boolean;
@@ -97,11 +92,6 @@ export function ToolDefaultHeader({
       <Typography variant="caption" sx={{ fontWeight: 600, fontFamily: MONO_FONT_FAMILY }}>
         {toolName}
       </Typography>
-      {source ? (
-        <Typography variant="caption" noWrap sx={SOURCE_SX}>
-          {source}
-        </Typography>
-      ) : null}
       <Box component="span" sx={{ ml: "auto", display: "inline-flex", color: "inherit", width: 20, height: 20 }}>
         {open ? (
           <LuChevronDown data-testid="tool-chevron-down" size={14} />
