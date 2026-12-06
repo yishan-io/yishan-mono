@@ -12,8 +12,8 @@ export const SIDEBAR_ICON_SIZE = 16;
 /** Theme spacing between a sidebar row's icon, label and trailing parts. */
 export const SIDEBAR_ITEM_GAP = 1;
 
-/** One indent level in the sidebar tree: the icon column plus the gap, so a child's icon sits under its parent's label. */
-export const SIDEBAR_INDENT = 3.5;
+/** One indent level in the sidebar tree: about half the icon column, so a child's icon sits just inside its parent's. */
+export const SIDEBAR_INDENT = 1.5;
 
 /** The leading icon column of a sidebar row. */
 export const sidebarIconSlotSx: SxProps<Theme> = {
