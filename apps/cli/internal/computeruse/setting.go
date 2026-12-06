@@ -6,10 +6,11 @@ import (
 	"fmt"
 )
 
-// The computer use setting lives in the account's preferences, next to the
-// agent's default model.
+// The computer use setting is a local setting in the "user" preferences
+// scope, which every desktop setting uses: it depends on this machine's
+// download and grants, not on a signed-in account.
 const (
-	preferenceScope = "account"
+	preferenceScope = "user"
 	preferenceKey   = "agent.computerUse"
 )
 
