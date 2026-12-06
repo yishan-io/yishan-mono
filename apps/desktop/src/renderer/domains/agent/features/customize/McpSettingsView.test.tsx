@@ -32,6 +32,7 @@ vi.mock("@renderer/transport/daemon", () =>
     "agentSession.mcpSaveServer": (params) => mocked.save(params),
     "agentSession.mcpSetServerEnabled": (params) => mocked.setEnabled(params),
     "agentSession.mcpApproveServer": (params) => mocked.approve(params),
+    "computerUse.status": async () => ({ supported: true, enabled: false, version: "1.1.6", installed: false }),
   })),
 );
 
@@ -61,6 +62,14 @@ const DOCS: McpServerInfo = {
   usesOAuth: true,
   signedIn: false,
   toolPrefix: "mcp__docs__",
+};
+
+const BUILTIN: McpServerInfo = {
+  ...OCU,
+  name: "computer",
+  scope: "builtin",
+  file: "",
+  toolPrefix: "mcp__computer__",
 };
 
 describe("McpSettingsView", () => {
@@ -93,6 +102,18 @@ describe("McpSettingsView", () => {
     expect(within(docs).queryByText(`${M}.actions.tools`)).toBeNull();
     expect(within(docs).queryByText(`${M}.actions.signIn`)).toBeNull();
     expect(within(docs).queryByText(`${M}.actions.edit`)).toBeNull();
+  });
+
+  it("shows a built-in server's tools but nothing to approve, edit or remove", async () => {
+    mocked.list.mockResolvedValue({ servers: [BUILTIN], errors: [] });
+    renderWithQueryClient(<McpSettingsView />);
+
+    const row = await screen.findByTestId("mcp-server-row-computer");
+    expect(within(row).getByText(`${M}.scope.builtin`)).toBeTruthy();
+    expect(within(row).getByText(`${M}.actions.tools`)).toBeTruthy();
+    for (const action of ["approve", "revoke", "edit", "disable", "remove"]) {
+      expect(within(row).queryByText(`${M}.actions.${action}`)).toBeNull();
+    }
   });
 
   it("approves a project server after showing what it reaches", async () => {

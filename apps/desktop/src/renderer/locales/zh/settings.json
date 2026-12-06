@@ -632,6 +632,32 @@
           "write": "读写"
         }
       },
+      "computerUse": {
+        "title": "电脑操作",
+        "description": "让 Yishan 智能体通过 open-computer-use 操作桌面应用。",
+        "install": {
+          "notInstalled": "未安装 open-computer-use。开启电脑操作时会自动下载。",
+          "installing": "正在下载 open-computer-use {{version}}…",
+          "installed": "已安装 open-computer-use {{version}}",
+          "unsupported": "此系统不支持电脑操作。"
+        },
+        "permissions": {
+          "accessibility": "辅助功能",
+          "screenRecording": "屏幕录制",
+          "granted": "已授权",
+          "missing": "未授权",
+          "unknown": "无法读取权限：{{error}}"
+        },
+        "actions": {
+          "uninstall": "卸载",
+          "openPermissions": "打开授权设置"
+        },
+        "uninstallDialog": {
+          "title": "卸载 open-computer-use",
+          "description": "关闭电脑操作并删除已下载的 open-computer-use？它的 macOS 权限会保留。",
+          "confirm": "卸载"
+        }
+      },
       "mcp": {
         "title": "MCP 服务器",
         "description": "为 Yishan 智能体提供更多工具的服务器。修改对之后新开的会话生效。",
@@ -641,7 +667,8 @@
           "name": "名称"
         },
         "scope": {
-          "project": "项目"
+          "project": "项目",
+          "builtin": "内置"
         },
         "transport": {
           "stdio": "本地",

@@ -12,6 +12,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCustomizeActions } from "../../hooks/useCustomizeActions";
 import { customizeKeys, customizeQueries } from "../../queries/customizeQueries";
+import { ComputerUseCard } from "./ComputerUseCard";
 import { McpServerDialog } from "./McpServerDialog";
 import { McpSignInDialog } from "./McpSignInDialog";
 import { McpToolsDialog } from "./McpToolsDialog";
@@ -28,7 +29,8 @@ const MCP_KEY = "settings.customize.mcp";
 
 /**
  * Lists the Yishan agent's MCP servers: the user's, which can be added, edited, turned off and
- * removed, and those of the selected workspace's project, which wait for the user's approval.
+ * removed, those of the selected workspace's project, which wait for the user's approval, and
+ * Yishan's built-in ones, which the computer use card above the list turns on and off.
  * Changes apply to sessions opened after them.
  */
 export function McpSettingsView() {
@@ -51,7 +53,8 @@ export function McpSettingsView() {
   };
 
   return (
-    <Box data-testid="mcp-settings-panel">
+    <Box data-testid="mcp-settings-panel" sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+      <ComputerUseCard />
       <SettingsCard>
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1.5, gap: 2 }}>
           <Typography variant="body2" color="textSecondary">
@@ -143,8 +146,8 @@ function ServerBadges({ server }: { server: McpServerInfo }) {
   const { t } = useTranslation();
   return (
     <>
-      {server.scope === "project" ? (
-        <Chip size="small" variant="outlined" label={t(`${MCP_KEY}.scope.project`)} sx={CHIP_SX} />
+      {server.scope === "project" || server.scope === "builtin" ? (
+        <Chip size="small" variant="outlined" label={t(`${MCP_KEY}.scope.${server.scope}`)} sx={CHIP_SX} />
       ) : null}
       {server.transport ? (
         <Chip size="small" variant="outlined" label={t(`${MCP_KEY}.transport.${server.transport}`)} sx={CHIP_SX} />
@@ -177,6 +180,7 @@ type ServerActionsProps = {
 function ServerActions({ server, cwd, onOpen, onRun }: ServerActionsProps) {
   const { t } = useTranslation();
   const isUser = server.scope === "user";
+  const isProject = server.scope === "project";
   const usable = !server.error && server.approved;
   const toggle = () =>
     onRun(server.enabled ? "disabled" : "enabled", () =>
@@ -198,7 +202,7 @@ function ServerActions({ server, cwd, onOpen, onRun }: ServerActionsProps) {
           {t(`${MCP_KEY}.actions.${server.signedIn ? "signOut" : "signIn"}`)}
         </Button>
       ) : null}
-      {!isUser && !server.error ? (
+      {isProject && !server.error ? (
         <Button size="small" onClick={server.approved ? revoke : () => onOpen("approve")}>
           {t(`${MCP_KEY}.actions.${server.approved ? "revoke" : "approve"}`)}
         </Button>
