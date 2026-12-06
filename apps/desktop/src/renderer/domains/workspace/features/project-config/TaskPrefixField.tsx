@@ -1,4 +1,5 @@
-import { Alert, Box, Button, Stack, Typography } from "@mui/material";
+import { Alert, Button, Stack, Typography } from "@mui/material";
+import { FormField } from "@renderer/ui/common/FormField";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -39,10 +40,7 @@ export function TaskPrefixField({ projectId, taskPrefix, disabled }: Props) {
   };
 
   return (
-    <Box>
-      <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
-        {t("project.config.taskPrefix")}
-      </Typography>
+    <FormField label={t("project.config.taskPrefix")}>
       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
         <Typography variant="body2" sx={{ color: taskPrefix ? "text.primary" : "text.disabled", flex: 1 }}>
           {taskPrefix ?? t("project.config.taskPrefixMissing")}
@@ -72,6 +70,6 @@ export function TaskPrefixField({ projectId, taskPrefix, disabled }: Props) {
           {error}
         </Alert>
       ) : null}
-    </Box>
+    </FormField>
   );
 }

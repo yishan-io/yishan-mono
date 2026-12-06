@@ -510,12 +510,10 @@
         "providerLabel": "Provider",
         "keyLabel": "API Key",
         "keyPlaceholder": "Paste your API key",
-        "envSection": "Environment variables",
         "keyRequired": "API key is required.",
         "editKeyHelper": "Enter a new API key to replace the existing one.",
         "oauthOnlyHint": "This provider is subscription-only. Sign in with your account.",
         "envVarHint": "Equivalent environment variable: {{envVar}}",
-        "saving": "Saving...",
         "removing": "Removing...",
         "subscriptionHint": "Sign in with your subscription, or use an API key below.",
         "signInWithSubscription": "Sign in with subscription",
@@ -687,7 +685,6 @@
           "revoke": "Revoke",
           "save": "Save",
           "retry": "Try again",
-          "close": "Close",
           "manageBuiltin": "Manage in Computer Use"
         },
         "dialogs": {

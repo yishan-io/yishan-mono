@@ -37,11 +37,11 @@ export interface Props {
   /** Accessible name for the Markdown editor. */
   ariaLabel: string;
   /** Placeholder text shown when the editor is empty. */
-  placeholder: string;
+  placeholder?: string;
 }
 
 /** Mounts a Vditor Markdown editor that is safe to use inside a dialog. */
-export function DescriptionEditor({ value, onChange, disabled, ariaLabel, placeholder }: Props) {
+export function DescriptionEditor({ value, onChange, disabled, ariaLabel, placeholder = "" }: Props) {
   const theme = useTheme();
   const { i18n } = useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);

@@ -1,19 +1,8 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-} from "@mui/material";
+import { Box, Button, Chip, MenuItem, TextField } from "@mui/material";
 import { PROVIDER_CATALOG, getProvider, getProviderName } from "@renderer/domains/model";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
+import { FormDialog } from "@renderer/ui/common/FormDialog";
+import { FormField } from "@renderer/ui/common/FormField";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -80,136 +69,44 @@ export function ProviderCredentialDialog({
   };
 
   const handleClose = () => {
-    if (!isSaving && !isSigningIn) {
-      onClose();
+    if (isSigningIn) {
+      void signIn.cancel();
+      return;
     }
+    if (!isSaving) onClose();
   };
 
+  const providerHint =
+    provider?.authMode === "oauth"
+      ? t("settings.providers.dialog.oauthOnlyHint")
+      : provider?.authMode === "both"
+        ? t("settings.providers.dialog.subscriptionHint")
+        : undefined;
+  const keyHelp = [
+    trimmedKey.length === 0
+      ? t("settings.providers.dialog.keyRequired")
+      : isEdit
+        ? t("settings.providers.dialog.editKeyHelper")
+        : null,
+    provider?.envVar ? t("settings.providers.dialog.envVarHint", { envVar: provider.envVar }) : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const showsKeyForm = canUseApiKey && !showsSignIn;
+
   return (
-    <Dialog open onClose={handleClose} maxWidth="sm" fullWidth>
-      <DialogTitle>
-        {isEdit ? t("settings.providers.dialog.editTitle") : t("settings.providers.dialog.addTitle")}
-      </DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ mt: 1 }}>
-          <Box>
-            <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-              {t("settings.providers.dialog.providerLabel")}
-            </Typography>
-            <TextField
-              select
-              fullWidth
-              value={providerId}
-              onChange={(event) => {
-                signIn.reset();
-                setProviderId(event.target.value);
-              }}
-              disabled={isEdit || isSigningIn}
-              aria-label={t("settings.providers.dialog.providerLabel")}
-              slotProps={{
-                select: {
-                  renderValue: (selected) => {
-                    return (
-                      <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-                        <ProviderMark providerId={selected as string} size={16} />
-                        <Box component="span">{getProviderName(selected as string)}</Box>
-                      </Box>
-                    );
-                  },
-                },
-              }}
-            >
-              {PROVIDER_CATALOG.map((entry) => (
-                <MenuItem key={entry.id} value={entry.id}>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1, width: "100%" }}>
-                    <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1, minWidth: 0 }}>
-                      <ProviderMark providerId={entry.id} size={16} />
-                      <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {entry.name}
-                      </Box>
-                    </Box>
-                    {entry.hasSubscription ? (
-                      <Box sx={{ ml: "auto", flexShrink: 0 }}>
-                        <Chip size="small" variant="outlined" label={t("settings.providers.dialog.subscriptionTag")} />
-                      </Box>
-                    ) : null}
-                  </Box>
-                </MenuItem>
-              ))}
-            </TextField>
-            {provider?.authMode === "oauth" ? (
-              <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mt: 0.5 }}>
-                {t("settings.providers.dialog.oauthOnlyHint")}
-              </Typography>
-            ) : null}
-            {provider?.authMode === "both" ? (
-              <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mt: 0.5 }}>
-                {t("settings.providers.dialog.subscriptionHint")}
-              </Typography>
-            ) : null}
-          </Box>
-          {showsSignIn ? (
-            <ProviderSignInPanel state={signIn.state} onRespond={(id, value) => void signIn.respond(id, value)} />
-          ) : null}
-          {canUseApiKey && !showsSignIn ? (
-            <Box>
-              <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-                {t("settings.providers.dialog.keyLabel")}
-              </Typography>
-              <TextField
-                autoFocus={!isEdit}
-                fullWidth
-                type="password"
-                placeholder={t("settings.providers.dialog.keyPlaceholder")}
-                value={key}
-                onChange={(event) => setKey(event.target.value)}
-                aria-label={t("settings.providers.dialog.keyLabel")}
-                error={trimmedKey.length > 0 && trimmedKey.length < 4}
-                helperText={
-                  trimmedKey.length === 0
-                    ? t("settings.providers.dialog.keyRequired")
-                    : isEdit
-                      ? t("settings.providers.dialog.editKeyHelper")
-                      : undefined
-                }
-              />
-            </Box>
-          ) : null}
-          {provider?.envVar && !showsSignIn ? (
-            <Typography variant="caption" color="textSecondary">
-              {t("settings.providers.dialog.envVarHint", { envVar: provider.envVar })}
-            </Typography>
-          ) : null}
-          {envVars.length > 0 && !showsSignIn ? (
-            <Box>
-              <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-                {t("settings.providers.dialog.envSection")}
-              </Typography>
-              {envVars.map((name) => (
-                <TextField
-                  key={name}
-                  fullWidth
-                  size="small"
-                  sx={{ mb: 1 }}
-                  label={name}
-                  placeholder={name}
-                  value={envValues[name] ?? ""}
-                  onChange={(event) => setEnvValues((prev) => ({ ...prev, [name]: event.target.value }))}
-                  aria-label={`${t("settings.providers.dialog.envSection")} ${name}`}
-                />
-              ))}
-            </Box>
-          ) : null}
-          {error ? <Alert severity="error">{error}</Alert> : null}
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={isSigningIn ? () => void signIn.cancel() : onClose} disabled={isSaving}>
-          {t("settings.providers.actions.cancel")}
-        </Button>
-        {canSignInAccount && !isSigningIn ? (
+    <FormDialog
+      open
+      title={isEdit ? t("settings.providers.dialog.editTitle") : t("settings.providers.dialog.addTitle")}
+      error={error}
+      submitLabel={showsKeyForm ? t("settings.providers.actions.save") : undefined}
+      cancelLabel={t("settings.providers.actions.cancel")}
+      canSubmit={Boolean(trimmedKey)}
+      busy={isSaving}
+      extraActions={
+        canSignInAccount && !isSigningIn ? (
           <Button
-            variant={canUseApiKey && !showsSignIn ? "outlined" : "contained"}
+            variant={showsKeyForm ? "outlined" : "contained"}
             startIcon={<LuLogIn />}
             onClick={() => void signIn.start(providerId)}
             disabled={isSaving}
@@ -218,13 +115,87 @@ export function ProviderCredentialDialog({
               ? t("settings.providers.dialog.signInWithSubscription")
               : t("settings.providers.dialog.signInWithAccount")}
           </Button>
-        ) : null}
-        {canUseApiKey && !showsSignIn ? (
-          <Button variant="contained" onClick={handleSave} disabled={!trimmedKey || isSaving}>
-            {isSaving ? t("settings.providers.dialog.saving") : t("settings.providers.actions.save")}
-          </Button>
-        ) : null}
-      </DialogActions>
-    </Dialog>
+        ) : undefined
+      }
+      onSubmit={() => void handleSave()}
+      onClose={handleClose}
+    >
+      <FormField label={t("settings.providers.dialog.providerLabel")} help={providerHint}>
+        {({ labelId }) => (
+          <TextField
+            select
+            fullWidth
+            value={providerId}
+            onChange={(event) => {
+              signIn.reset();
+              setProviderId(event.target.value);
+            }}
+            disabled={isEdit || isSigningIn}
+            slotProps={{
+              select: {
+                labelId,
+                renderValue: (selected) => (
+                  <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+                    <ProviderMark providerId={selected as string} size={16} />
+                    <Box component="span">{getProviderName(selected as string)}</Box>
+                  </Box>
+                ),
+              },
+            }}
+          >
+            {PROVIDER_CATALOG.map((entry) => (
+              <MenuItem key={entry.id} value={entry.id}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1, width: "100%" }}>
+                  <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+                    <ProviderMark providerId={entry.id} size={16} />
+                    <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {entry.name}
+                    </Box>
+                  </Box>
+                  {entry.hasSubscription ? (
+                    <Box sx={{ ml: "auto", flexShrink: 0 }}>
+                      <Chip size="small" variant="outlined" label={t("settings.providers.dialog.subscriptionTag")} />
+                    </Box>
+                  ) : null}
+                </Box>
+              </MenuItem>
+            ))}
+          </TextField>
+        )}
+      </FormField>
+      {showsSignIn ? (
+        <ProviderSignInPanel state={signIn.state} onRespond={(id, value) => void signIn.respond(id, value)} />
+      ) : null}
+      {showsKeyForm ? (
+        <FormField label={t("settings.providers.dialog.keyLabel")} help={keyHelp || undefined}>
+          {({ id }) => (
+            <TextField
+              id={id}
+              autoFocus={!isEdit}
+              fullWidth
+              type="password"
+              placeholder={t("settings.providers.dialog.keyPlaceholder")}
+              value={key}
+              onChange={(event) => setKey(event.target.value)}
+              error={trimmedKey.length > 0 && trimmedKey.length < 4}
+            />
+          )}
+        </FormField>
+      ) : null}
+      {envVars.length > 0 && !showsSignIn
+        ? envVars.map((name) => (
+            <FormField key={name} label={name}>
+              {({ id }) => (
+                <TextField
+                  id={id}
+                  fullWidth
+                  value={envValues[name] ?? ""}
+                  onChange={(event) => setEnvValues((prev) => ({ ...prev, [name]: event.target.value }))}
+                />
+              )}
+            </FormField>
+          ))
+        : null}
+    </FormDialog>
   );
 }

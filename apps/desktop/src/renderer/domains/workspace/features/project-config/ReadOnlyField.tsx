@@ -1,4 +1,5 @@
-import { Box, Stack, Typography } from "@mui/material";
+import { Stack, Typography } from "@mui/material";
+import { FormField } from "@renderer/ui/common/FormField";
 
 type Props = {
   label: string;
@@ -8,10 +9,7 @@ type Props = {
 /** Labelled value that the dialog shows but cannot change. */
 export function ReadOnlyField({ label, value }: Props) {
   return (
-    <Box>
-      <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
-        {label}
-      </Typography>
+    <FormField label={label}>
       <Stack
         direction="row"
         sx={{ alignItems: "center", minHeight: 40, px: 1.5, border: 1, borderColor: "divider", borderRadius: 1 }}
@@ -20,6 +18,6 @@ export function ReadOnlyField({ label, value }: Props) {
           {value || "-"}
         </Typography>
       </Stack>
-    </Box>
+    </FormField>
   );
 }

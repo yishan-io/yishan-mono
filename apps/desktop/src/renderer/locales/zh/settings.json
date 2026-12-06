@@ -510,12 +510,10 @@
         "providerLabel": "提供商",
         "keyLabel": "API 密钥",
         "keyPlaceholder": "粘贴你的 API 密钥",
-        "envSection": "环境变量",
         "keyRequired": "请输入 API 密钥。",
         "editKeyHelper": "输入新的 API 密钥以替换现有密钥。",
         "oauthOnlyHint": "此提供商仅支持订阅。请使用账户登录。",
         "envVarHint": "等价环境变量：{{envVar}}",
-        "saving": "保存中...",
         "removing": "移除中...",
         "subscriptionHint": "可以用订阅登录，或在下方使用 API 密钥。",
         "signInWithSubscription": "使用订阅登录",
@@ -687,7 +685,6 @@
           "revoke": "撤销批准",
           "save": "保存",
           "retry": "重试",
-          "close": "关闭",
           "manageBuiltin": "在电脑操作中管理"
         },
         "dialogs": {

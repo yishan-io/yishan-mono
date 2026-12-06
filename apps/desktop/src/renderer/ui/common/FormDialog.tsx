@@ -110,7 +110,11 @@ export function FormDialog({
         }
       >
         {children}
-        {error ? <Alert severity="error">{error}</Alert> : null}
+        {error ? (
+          <Alert severity="error" sx={flush ? { mx: 2.5, my: 1.5 } : undefined}>
+            {error}
+          </Alert>
+        ) : null}
       </DialogContent>
       <DialogActions>
         {secondaryAction ? <Box sx={{ mr: "auto", display: "flex" }}>{secondaryAction}</Box> : null}

@@ -186,18 +186,15 @@ describe("CreateTaskDialog", () => {
     window.localStorage.clear();
   });
 
-  it("uses placeholder-backed accessible controls, icons, and a medium dialog", () => {
+  it("labels every field above its control, with icons, in a medium dialog", () => {
     renderDialog();
 
     const dialog = screen.getByRole("dialog");
     expect(dialog.classList.contains("MuiDialog-paperWidthMd")).toBe(true);
-    expect(getTitleInput().getAttribute("placeholder")).toBe("localTask.fields.title");
-    expect(screen.getByRole("combobox", { name: "localTask.fields.project" }).getAttribute("placeholder")).toBe(
-      "localTask.fields.project",
-    );
-    expect(screen.getByRole("textbox", { name: "localTask.fields.description" }).getAttribute("placeholder")).toBe(
-      "localTask.fields.description",
-    );
+    expect(getTitleInput()).toBeTruthy();
+    expect(screen.getByText("localTask.fields.title", { selector: "label" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "localTask.fields.project" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "localTask.fields.description" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "localTask.tags.add" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "localTask.fields.priority" })).toBeTruthy();
     expect(dialog.querySelector(".MuiInputLabel-root")).toBeNull();
