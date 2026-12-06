@@ -117,7 +117,7 @@ export function createMuiThemeOptions(mode: DesignTokenThemeMode) {
         styleOverrides: {
           root: {
             boxShadow: "none",
-            "&.MuiButtonGroup-contained": { boxShadow: elevation.button },
+            "&.MuiButtonGroup-contained:not(.MuiButtonGroup-disableElevation)": { boxShadow: elevation.button },
           },
           grouped: {
             boxShadow: "none",
