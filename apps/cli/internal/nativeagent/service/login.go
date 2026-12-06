@@ -22,7 +22,9 @@ var (
 	errLoginTimeout   = errors.New("sign-in timed out")
 )
 
-// loginRegistry holds the running sign-ins, at most one per target.
+// loginRegistry holds the running sign-ins, at most one per target. A
+// connection that starts a sign-in to a target again replaces its own: the
+// earlier one is cancelled, as a view that starts over no longer shows it.
 type loginRegistry struct {
 	mu       sync.Mutex
 	byID     map[string]*loginFlow
@@ -35,11 +37,20 @@ func newLoginRegistry() *loginRegistry {
 
 func (r *loginRegistry) add(flow *loginFlow) bool {
 	r.mu.Lock()
-	defer r.mu.Unlock()
-	if _, running := r.byTarget[flow.target.key()]; running {
-		return false
+	var replaced *loginFlow
+	if id, running := r.byTarget[flow.target.key()]; running {
+		replaced = r.byID[id]
+		if replaced == nil || replaced.sink != flow.sink {
+			r.mu.Unlock()
+			return false
+		}
+		delete(r.byID, id)
 	}
 	r.byID[flow.id], r.byTarget[flow.target.key()] = flow, flow.id
+	r.mu.Unlock()
+	if replaced != nil {
+		replaced.cancel(errLoginCancelled)
+	}
 	return true
 }
 
@@ -47,7 +58,9 @@ func (r *loginRegistry) remove(flow *loginFlow) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	delete(r.byID, flow.id)
-	delete(r.byTarget, flow.target.key())
+	if r.byTarget[flow.target.key()] == flow.id {
+		delete(r.byTarget, flow.target.key())
+	}
 }
 
 func (r *loginRegistry) get(id string) *loginFlow {

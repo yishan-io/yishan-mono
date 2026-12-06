@@ -209,3 +209,60 @@ func TestLoginAllowsOneSignInPerProviderAndRefusesOthers(t *testing.T) {
 		t.Fatalf("reason = %s", reason)
 	}
 }
+
+func TestLoginStartedAgainByItsConnectionReplacesTheRunningOne(t *testing.T) {
+	f, conn, firstID, _ := startCodeLogin(t)
+	second, err := f.service.startLogin(conn, "openai-codex")
+	if err != nil {
+		t.Fatalf("second sign-in: %v", err)
+	}
+	var firstEnd, secondPrompt loginEvent
+	for firstEnd.Event.Type == "" || secondPrompt.Event.Type == "" {
+		select {
+		case event := <-conn.events:
+			switch {
+			case event.LoginID == firstID && event.Event.Type == "failed":
+				firstEnd = event
+			case event.LoginID == second.LoginID && event.Event.Type == "prompt":
+				secondPrompt = event
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("the first sign-in did not end or the second did not prompt")
+		}
+	}
+	if firstEnd.Event.Reason != "cancelled" {
+		t.Fatalf("first sign-in ended %s", firstEnd.Event.Reason)
+	}
+	if _, err := f.service.RespondLogin(t.Context(), AgentSessionRespondLoginParams{
+		LoginID: second.LoginID, PromptID: secondPrompt.Event.PromptID, Value: "good",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for event := range conn.events {
+		if event.LoginID == second.LoginID && event.Event.Type == "done" {
+			break
+		}
+	}
+	if _, err := f.service.startLogin(newFakeLoginConnection(), "openai-codex"); err != nil {
+		t.Fatalf("after the second finished: %v", err)
+	}
+}
+
+func TestLoginRegistryKeepsTheReplacingSignIn(t *testing.T) {
+	registry := newLoginRegistry()
+	conn, other := newFakeLoginConnection(), newFakeLoginConnection()
+	flow := func(id string, sink eventSink) *loginFlow {
+		return &loginFlow{id: id, target: loginTarget{provider: "p"}, sink: sink, cancel: func(error) {}}
+	}
+	first, second := flow("1", conn), flow("2", conn)
+	if !registry.add(first) || !registry.add(second) {
+		t.Fatal("its own connection could not start over")
+	}
+	registry.remove(first)
+	if registry.add(flow("3", other)) {
+		t.Fatal("another connection replaced a running sign-in")
+	}
+	if registry.get("2") != second {
+		t.Fatal("the replacing sign-in is gone")
+	}
+}
