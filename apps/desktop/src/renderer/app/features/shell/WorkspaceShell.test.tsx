@@ -210,9 +210,9 @@ describe("WorkspaceShell", () => {
     expect(screen.queryByTestId("overview-view")).toBeNull();
   });
 
-  it("renders nothing while projects have not yet loaded", () => {
+  it("shows the start while projects have not yet loaded", () => {
     // isProjectsLoaded starts false — snapshot not yet fetched
-    const { container } = render(
+    render(
       <MemoryRouter>
         <WorkspaceShell />
       </MemoryRouter>,
@@ -220,7 +220,7 @@ describe("WorkspaceShell", () => {
 
     expect(screen.queryByTestId("onboarding-view")).toBeNull();
     expect(screen.queryByTestId("split-pane-layout")).toBeNull();
-    expect(container.firstChild).toBeNull();
+    expect(screen.getByTestId("startup-view")).toBeTruthy();
   });
 
   it("renders onboarding view when projects are loaded but empty", () => {
