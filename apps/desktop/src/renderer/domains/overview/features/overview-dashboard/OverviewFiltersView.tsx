@@ -42,7 +42,7 @@ export function OverviewFiltersView({ projects }: OverviewFiltersViewProps) {
       </Typography>
       <ToggleButtonGroup value={timeRange} exclusive onChange={handleTimeRangeChange} size="small" sx={{ mr: 2 }}>
         {TIME_RANGE_OPTIONS.map((option) => (
-          <ToggleButton key={option.value} value={option.value} sx={{ textTransform: "none", px: 1.5 }}>
+          <ToggleButton key={option.value} value={option.value} sx={{ px: 1.5 }}>
             {option.label}
           </ToggleButton>
         ))}

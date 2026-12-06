@@ -1,4 +1,4 @@
-import { Button, ButtonGroup, IconButton, InputAdornment, TextField, Tooltip } from "@mui/material";
+import { IconButton, InputAdornment, TextField, ToggleButton, ToggleButtonGroup, Tooltip } from "@mui/material";
 import { FormField } from "@renderer/ui/common/FormField";
 import { useTranslation } from "react-i18next";
 import { LuFolder, LuFolderOpen, LuGlobe } from "react-icons/lu";
@@ -26,24 +26,26 @@ export function CreateProjectFields({ form, autoFocus = true }: Props) {
   return (
     <>
       <FormField label={t("project.form.source.label")}>
-        <ButtonGroup fullWidth>
-          <Button
-            startIcon={<LuFolder size={14} />}
-            variant={isLocal ? "contained" : "outlined"}
-            disabled={isCreating}
-            onClick={() => handleSelectSource("local")}
-          >
+        <ToggleButtonGroup
+          fullWidth
+          exclusive
+          size="small"
+          value={isLocal ? "local" : "remote"}
+          disabled={isCreating}
+          onChange={(_event, source: "local" | "remote" | null) => {
+            if (source) handleSelectSource(source);
+          }}
+          sx={{ "& .MuiToggleButton-root": { gap: 1 } }}
+        >
+          <ToggleButton value="local">
+            <LuFolder size={14} />
             {t("project.form.source.local")}
-          </Button>
-          <Button
-            startIcon={<LuGlobe size={14} />}
-            variant={isLocal ? "outlined" : "contained"}
-            disabled={isCreating}
-            onClick={() => handleSelectSource("remote")}
-          >
+          </ToggleButton>
+          <ToggleButton value="remote">
+            <LuGlobe size={14} />
             {t("project.form.source.remote")}
-          </Button>
-        </ButtonGroup>
+          </ToggleButton>
+        </ToggleButtonGroup>
       </FormField>
       <FormField label={isLocal ? t("project.form.path") : t("project.form.gitUrl")}>
         {({ id }) => (
