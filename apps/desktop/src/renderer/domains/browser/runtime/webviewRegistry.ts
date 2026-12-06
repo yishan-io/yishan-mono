@@ -102,3 +102,16 @@ export function removeWebviewsForClosedTabs(openTabIds: ReadonlySet<string>): vo
     runtimeLayer.remove(tabId);
   }
 }
+
+/** The webview of a browser tab, once its page was first loaded. */
+export function getWebview(tabId: string): Electron.WebviewTag | undefined {
+  return webviewsByTabId.get(tabId);
+}
+
+/** Whether the tab's page is laid out on screen (a parked page has no size). */
+export function isWebviewShown(tabId: string): boolean {
+  const webview = webviewsByTabId.get(tabId);
+  if (!webview || webview.style.visibility === "hidden") return false;
+  const rect = webview.getBoundingClientRect();
+  return rect.width > 1 && rect.height > 1;
+}

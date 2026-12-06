@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { browserSessionStore } from "./browserSessionStore";
 
 const initial = browserSessionStore.getState();
@@ -133,5 +133,29 @@ describe("browserSessionStore", () => {
 
     browserSessionStore.getState().removeWhere((session) => session.workspaceId === "w1");
     expect(sessions().map((session) => session.url)).toEqual(["https://c.example"]);
+  });
+
+  it("reveals a page, records when it was shown and forgets that when it closes", () => {
+    vi.useFakeTimers({ now: 5000 });
+    const id = open("https://a.example");
+    browserSessionStore.getState().clearReveal(id);
+    browserSessionStore.getState().reveal(id);
+    browserSessionStore.getState().markShown(id);
+    browserSessionStore.getState().markShown("missing");
+
+    expect(browserSessionStore.getState().sessions[id]?.shouldSelect).toBe(true);
+    expect(browserSessionStore.getState().lastShownAt).toEqual({ [id]: 5000 });
+    browserSessionStore.getState().removeWhere(() => true);
+    expect(browserSessionStore.getState().lastShownAt).toEqual({});
+    vi.useRealTimers();
+  });
+
+  it("holds a navigation request until the view takes it", () => {
+    const id = open("https://a.example");
+    browserSessionStore.getState().requestNavigation(id, "http://localhost:3000");
+    expect(browserSessionStore.getState().sessions[id]?.navigateTo).toBe("http://localhost:3000");
+
+    browserSessionStore.getState().clearNavigation(id);
+    expect(browserSessionStore.getState().sessions[id]?.navigateTo).toBeUndefined();
   });
 });

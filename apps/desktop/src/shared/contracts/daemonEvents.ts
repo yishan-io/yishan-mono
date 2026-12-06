@@ -1,6 +1,7 @@
 import type { NotificationEventType } from "../notifications/notificationTypes";
 import type { AgentLoginEvent } from "./agentLogin";
 import type { AgentSessionEventEnvelope } from "./agentSession";
+import type { BrowserAgentRequest } from "./browserAgent";
 
 /** One port a terminal process listens on (`apps/cli/internal/terminal/types.go`). */
 export type TerminalDetectedPort = {
@@ -54,6 +55,8 @@ export type DaemonEvents = {
     /** Current branch name, pushed by the daemon when affectsBranch is true. */
     currentBranch?: string;
   };
+  /** An agent's request for a browser tab; sent only to the connection that attached as browser host. */
+  "browser.agent.request": BrowserAgentRequest;
   "workspace.files.changed": {
     workspaceId?: string;
     workspaceWorktreePath: string;

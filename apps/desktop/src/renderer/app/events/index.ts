@@ -11,7 +11,7 @@ import {
   startAgentTerminalSessionSync,
   startAgentWorkspaceSync,
 } from "@renderer/domains/agent";
-import { startBrowserSessionSync } from "@renderer/domains/browser";
+import { startBrowserAgentHost, startBrowserSessionSync } from "@renderer/domains/browser";
 import { startFileSessionSync } from "@renderer/domains/files";
 import { startDiffSessionSync, startGitEventHandlers } from "@renderer/domains/git";
 import { startLocalTaskEventHandlers, startProgressingCountSync } from "@renderer/domains/local-task";
@@ -47,6 +47,7 @@ export function startEvents() {
   const stopFileSessionSync = startFileSessionSync();
   const stopDiffSessionSync = startDiffSessionSync();
   const stopBrowserSessionSync = startBrowserSessionSync();
+  const stopBrowserAgentHost = startBrowserAgentHost();
 
   const stopLocalTaskEventHandlers = startLocalTaskEventHandlers();
   const stopScheduledJobEventHandlers = startScheduledJobEventHandlers();
@@ -62,6 +63,7 @@ export function startEvents() {
   const stopProgressingCountSync = startProgressingCountSync();
 
   return () => {
+    stopBrowserAgentHost();
     stopLocalTaskEventHandlers();
     stopScheduledJobEventHandlers();
     stopWorkspaceListSync();
