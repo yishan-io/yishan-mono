@@ -1,6 +1,6 @@
 import { InputAdornment, type SxProps, TextField, type Theme } from "@mui/material";
+import { SelectChevron } from "@renderer/ui/common/SelectChevron";
 import type { MouseEvent } from "react";
-import { LuChevronDown } from "react-icons/lu";
 import { ProviderMark } from "../ProviderMark";
 import type { ModelPickerOption } from "./modelOptions";
 
@@ -54,7 +54,7 @@ export function ModelFieldTrigger({ selected, label, ariaLabel, isOpen, disabled
           ) : undefined,
           endAdornment: (
             <InputAdornment position="end" sx={{ color: "text.secondary" }}>
-              <LuChevronDown size={18} />
+              <SelectChevron />
             </InputAdornment>
           ),
         },

@@ -1,9 +1,10 @@
 import { Box, CircularProgress, InputAdornment, Popover, TextField, Typography } from "@mui/material";
 import { FormField } from "@renderer/ui/common/FormField";
+import { SelectChevron } from "@renderer/ui/common/SelectChevron";
 import { BranchDropdown, type BranchDropdownGroups } from "@renderer/ui/git/BranchDropdown";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuChevronDown, LuFolderGit2, LuGitBranch } from "react-icons/lu";
+import { LuFolderGit2, LuGitBranch } from "react-icons/lu";
 
 type Props = {
   groups: BranchDropdownGroups;
@@ -49,7 +50,7 @@ export function SourceBranchSelect({ groups, value, isLoading, disabled, onChang
                   ),
                   endAdornment: (
                     <InputAdornment position="end" sx={{ ml: 0.5, color: "text.secondary" }}>
-                      {isLoading ? <CircularProgress size={14} /> : <LuChevronDown size={16} />}
+                      {isLoading ? <CircularProgress size={14} /> : <SelectChevron />}
                     </InputAdornment>
                   ),
                 },

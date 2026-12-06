@@ -3,7 +3,8 @@ import { DARK_SURFACE_COLORS as _DARK_SURFACE_COLORS } from "@yishan-io/design-t
 import type { DesignTokenThemeMode } from "@yishan-io/design-tokens/v1";
 import { TYPOGRAPHY_TOKENS } from "@yishan-io/design-tokens/v1";
 import { createMuiThemeOptions } from "@yishan-io/design-tokens/v1/mui";
-import type { CSSProperties } from "react";
+import { type CSSProperties, createElement } from "react";
+import { SelectChevron } from "./common/SelectChevron";
 
 declare module "@mui/material/styles" {
   interface TypographyVariants {
@@ -87,6 +88,16 @@ export function createAppTheme(mode: AppThemeMode) {
         styleOverrides: {
           root: { padding: "12px 20px 16px" },
         },
+      },
+      // Every dropdown ends in the same chevron, in the same place and color.
+      MuiSelect: {
+        defaultProps: { IconComponent: SelectChevron },
+        // 14px from the edge lines it up with the chevron the custom pickers put in an end adornment.
+        styleOverrides: { icon: ({ theme }) => ({ right: 14, color: theme.palette.text.secondary }) },
+      },
+      MuiAutocomplete: {
+        defaultProps: { popupIcon: createElement(SelectChevron) },
+        styleOverrides: { popupIndicator: ({ theme }) => ({ color: theme.palette.text.secondary }) },
       },
       MuiTextField: {
         defaultProps: {

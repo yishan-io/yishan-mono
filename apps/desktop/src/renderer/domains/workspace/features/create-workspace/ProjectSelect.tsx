@@ -50,10 +50,8 @@ export function ProjectSelect({ projects, projectId, onChange }: Props) {
 
                   return (
                     <Stack sx={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 1 }}>
-                      <ProjectIcon icon={selectedProject?.icon} color={selectedProject?.color} size={20} />
-                      <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                        {selectedProject?.name ?? t("project.unknown")}
-                      </Typography>
+                      <ProjectIcon icon={selectedProject?.icon} color={selectedProject?.color} size={18} />
+                      {selectedProject?.name ?? t("project.unknown")}
                     </Stack>
                   );
                 },
