@@ -105,6 +105,15 @@ describe("turn content", () => {
     ]);
   });
 
+  it("summarizes an MCP server's tools as the server's", () => {
+    const calls = [call("1", "mcp__ocu__click"), call("2", "mcp__ocu__type_text"), call("3", "mcp__docs__search")];
+    const [group] = turns(build([answer("a", calls)]))[0]?.blocks ?? [];
+    expect(group?.kind === "group" && group.summaryItems).toEqual([
+      { key: "used", toolName: "ocu", count: 2 },
+      { key: "used", toolName: "docs", count: 1 },
+    ]);
+  });
+
   it("reads the summary from a thinking signature", () => {
     const signed = (signature: string): AgentContentBlock =>
       ({ ...thinking("Plan"), thinkingSignature: signature }) as AgentContentBlock;

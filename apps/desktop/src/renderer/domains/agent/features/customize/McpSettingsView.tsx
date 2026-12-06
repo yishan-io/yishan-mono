@@ -1,0 +1,223 @@
+import { Alert, Box, Button, Chip, TableRow, Typography } from "@mui/material";
+import { useQueryScope } from "@renderer/domains/session";
+import { useSelectedWorkspace } from "@renderer/domains/workspace";
+import { daemonClient } from "@renderer/transport/daemon";
+import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsActionsCell, SettingsItemCell, SettingsTable } from "@renderer/ui/settings/SettingsTable";
+import type { McpServerInfo } from "@shared/contracts/generated/daemon";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useCustomizeActions } from "../../hooks/useCustomizeActions";
+import { customizeKeys, customizeQueries } from "../../queries/customizeQueries";
+import { McpServerDialog } from "./McpServerDialog";
+import { McpSignInDialog } from "./McpSignInDialog";
+import { McpToolsDialog } from "./McpToolsDialog";
+import { describeMcpServerTarget } from "./mcpServerConfig";
+
+/** A dialog the view shows for one server. */
+type Opened =
+  | { kind: "add" }
+  | { kind: "edit" | "tools" | "signIn" | "remove" | "approve"; server: McpServerInfo }
+  | null;
+
+const CHIP_SX = { fontSize: "0.7rem", height: 22 };
+const MCP_KEY = "settings.customize.mcp";
+
+/**
+ * Lists the Yishan agent's MCP servers: the user's, which can be added, edited, turned off and
+ * removed, and those of the selected workspace's project, which wait for the user's approval.
+ * Changes apply to sessions opened after them.
+ */
+export function McpSettingsView() {
+  const { t } = useTranslation();
+  const scope = useQueryScope();
+  const cwd = useSelectedWorkspace().workspace?.localPath;
+  const query = useQuery(customizeQueries.mcpServers(scope, cwd));
+  const servers = query.data?.servers ?? [];
+  const { runAction, reportChange } = useCustomizeActions(customizeKeys.mcpServers(scope));
+  const [opened, setOpened] = useState<Opened>(null);
+  const close = () => setOpened(null);
+
+  const run = (server: McpServerInfo, operation: string, call: () => Promise<unknown>) => {
+    runAction({ id: server.name, operation, run: call, successKey: `${MCP_KEY}.messages.${operation}` });
+  };
+  const confirm = (kind: "remove" | "approve", server: McpServerInfo) => {
+    close();
+    if (kind === "remove") run(server, "removed", () => call("agentSession.mcpRemoveServer", server.name));
+    else run(server, "approved", () => call("agentSession.mcpApproveServer", server.name, cwd));
+  };
+
+  return (
+    <Box data-testid="mcp-settings-panel">
+      <SettingsCard>
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1.5, gap: 2 }}>
+          <Typography variant="body2" color="textSecondary">
+            {t(`${MCP_KEY}.description`)}
+          </Typography>
+          <Button onClick={() => setOpened({ kind: "add" })} data-testid="add-mcp-server-button">
+            {t(`${MCP_KEY}.actions.add`)}
+          </Button>
+        </Box>
+        {query.data?.errors.map((error) => (
+          <Alert key={error} severity="warning" sx={{ mb: 1 }}>
+            {error}
+          </Alert>
+        ))}
+        <SettingsTable
+          columns={[t(`${MCP_KEY}.columns.name`), ""]}
+          isLoading={query.isPending}
+          error={query.error ? getErrorMessage(query.error) : null}
+          isEmpty={servers.length === 0}
+          emptyLabel={t(`${MCP_KEY}.empty`)}
+        >
+          {servers.map((server) => (
+            <TableRow key={server.name} data-testid={`mcp-server-row-${server.name}`}>
+              <SettingsItemCell
+                name={server.name}
+                badges={<ServerBadges server={server} />}
+                details={[server.description, describeMcpServerTarget(server.config), server.error]}
+              />
+              <SettingsActionsCell>
+                <ServerActions
+                  server={server}
+                  onOpen={(kind) => setOpened({ kind, server })}
+                  onRun={(operation, call) => run(server, operation, call)}
+                  cwd={cwd}
+                />
+              </SettingsActionsCell>
+            </TableRow>
+          ))}
+        </SettingsTable>
+      </SettingsCard>
+
+      {opened?.kind === "add" ? (
+        <McpServerDialog onClose={close} onSaved={() => reportChange(`${MCP_KEY}.messages.saved`)} />
+      ) : null}
+      {opened?.kind === "edit" ? (
+        <McpServerDialog
+          server={opened.server}
+          onClose={close}
+          onSaved={() => reportChange(`${MCP_KEY}.messages.saved`)}
+        />
+      ) : null}
+      {opened?.kind === "tools" ? <McpToolsDialog server={opened.server} cwd={cwd} onClose={close} /> : null}
+      {opened?.kind === "signIn" ? (
+        <McpSignInDialog
+          server={opened.server.name}
+          cwd={cwd}
+          onClose={close}
+          onSignedIn={() => reportChange(`${MCP_KEY}.messages.signedIn`)}
+        />
+      ) : null}
+      {opened?.kind === "remove" || opened?.kind === "approve" ? (
+        <ConfirmDialog
+          open
+          title={t(`${MCP_KEY}.dialogs.${opened.kind}.title`)}
+          description={t(`${MCP_KEY}.dialogs.${opened.kind}.description`, {
+            name: opened.server.name,
+            target: describeMcpServerTarget(opened.server.config),
+          })}
+          confirmLabel={t(`${MCP_KEY}.dialogs.${opened.kind}.confirm`)}
+          confirmColor={opened.kind === "remove" ? "error" : "warning"}
+          onCancel={close}
+          onConfirm={() => confirm(opened.kind === "remove" ? "remove" : "approve", opened.server)}
+        />
+      ) : null}
+    </Box>
+  );
+}
+
+/** Calls a method that names a server, as a session in cwd sees it. */
+function call(
+  method: "agentSession.mcpRemoveServer" | "agentSession.mcpApproveServer" | "agentSession.mcpRevokeServer",
+  server: string,
+  cwd?: string,
+): Promise<unknown> {
+  return daemonClient.call(method, { server, cwd });
+}
+
+function ServerBadges({ server }: { server: McpServerInfo }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {server.scope === "project" ? (
+        <Chip size="small" variant="outlined" label={t(`${MCP_KEY}.scope.project`)} sx={CHIP_SX} />
+      ) : null}
+      {server.transport ? (
+        <Chip size="small" variant="outlined" label={t(`${MCP_KEY}.transport.${server.transport}`)} sx={CHIP_SX} />
+      ) : null}
+      {server.error ? <Chip size="small" color="error" label={t(`${MCP_KEY}.invalid`)} sx={CHIP_SX} /> : null}
+      {!server.enabled ? <Chip size="small" color="warning" label={t(`${MCP_KEY}.disabled`)} sx={CHIP_SX} /> : null}
+      {!server.error && !server.approved ? (
+        <Chip size="small" color="warning" label={t(`${MCP_KEY}.needsApproval`)} sx={CHIP_SX} />
+      ) : null}
+      {server.usesOAuth ? (
+        <Chip
+          size="small"
+          color={server.signedIn ? "success" : "default"}
+          label={t(`${MCP_KEY}.${server.signedIn ? "signedIn" : "signedOut"}`)}
+          sx={CHIP_SX}
+        />
+      ) : null}
+    </>
+  );
+}
+
+type ServerActionsProps = {
+  server: McpServerInfo;
+  cwd: string | undefined;
+  onOpen: (kind: "edit" | "tools" | "signIn" | "remove" | "approve") => void;
+  onRun: (operation: string, call: () => Promise<unknown>) => void;
+};
+
+/** The row's buttons: what can be done to the server depends on where it is configured and its state. */
+function ServerActions({ server, cwd, onOpen, onRun }: ServerActionsProps) {
+  const { t } = useTranslation();
+  const isUser = server.scope === "user";
+  const usable = !server.error && server.approved;
+  const toggle = () =>
+    onRun(server.enabled ? "disabled" : "enabled", () =>
+      daemonClient.call("agentSession.mcpSetServerEnabled", { server: server.name, enabled: !server.enabled }),
+    );
+  const signOut = () =>
+    onRun("signedOut", () => daemonClient.call("agentSession.mcpLogout", { server: server.name, cwd }));
+  const revoke = () => onRun("revoked", () => call("agentSession.mcpRevokeServer", server.name, cwd));
+
+  return (
+    <>
+      {usable ? (
+        <Button size="small" onClick={() => onOpen("tools")}>
+          {t(`${MCP_KEY}.actions.tools`)}
+        </Button>
+      ) : null}
+      {usable && server.usesOAuth ? (
+        <Button size="small" onClick={server.signedIn ? signOut : () => onOpen("signIn")}>
+          {t(`${MCP_KEY}.actions.${server.signedIn ? "signOut" : "signIn"}`)}
+        </Button>
+      ) : null}
+      {!isUser && !server.error ? (
+        <Button size="small" onClick={server.approved ? revoke : () => onOpen("approve")}>
+          {t(`${MCP_KEY}.actions.${server.approved ? "revoke" : "approve"}`)}
+        </Button>
+      ) : null}
+      {isUser ? (
+        <>
+          <Button size="small" onClick={() => onOpen("edit")}>
+            {t(`${MCP_KEY}.actions.edit`)}
+          </Button>
+          {!server.error ? (
+            <Button size="small" onClick={toggle}>
+              {t(`${MCP_KEY}.actions.${server.enabled ? "disable" : "enable"}`)}
+            </Button>
+          ) : null}
+          <Button size="small" color="error" onClick={() => onOpen("remove")}>
+            {t(`${MCP_KEY}.actions.remove`)}
+          </Button>
+        </>
+      ) : null}
+    </>
+  );
+}

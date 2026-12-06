@@ -141,5 +141,14 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
     }
     case "generic":
       return <DefaultToolCard name={name} args={JSON.stringify(args, null, 2)} {...outcome} />;
+    case "mcp":
+      return (
+        <DefaultToolCard
+          name={renderer.tool}
+          source={renderer.server}
+          args={JSON.stringify(args, null, 2)}
+          {...outcome}
+        />
+      );
   }
 }

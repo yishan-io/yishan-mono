@@ -1,5 +1,6 @@
 import type { SubagentRun } from "../subagentRuns";
 import type { AgentContentBlock, AgentMessage } from "../types";
+import { parseMcpToolName } from "./mcpToolName";
 import { buildThinking } from "./thinking";
 import { buildToolCard } from "./toolCard";
 import type { GroupSummaryItem, ThinkingDisplay, ToolCardModel, ToolExecutionState, ToolGroup, TurnRow } from "./types";
@@ -111,13 +112,15 @@ const SUMMARY_KEYS: Readonly<Record<string, GroupSummaryItem["key"]>> = {
   ls: "listed",
 };
 
+/** Counts a group's calls by kind; an MCP server's tools count as the server's. */
 function summarizeCards(cards: readonly ToolCardModel[]): GroupSummaryItem[] {
   const items = new Map<string, GroupSummaryItem>();
   for (const { toolCall } of cards) {
     const key = Object.hasOwn(SUMMARY_KEYS, toolCall.name) ? SUMMARY_KEYS[toolCall.name] : undefined;
-    const item = items.get(key ?? toolCall.name);
+    const toolName = parseMcpToolName(toolCall.name)?.server ?? toolCall.name;
+    const item = items.get(key ?? toolName);
     const count = (item?.count ?? 0) + 1;
-    items.set(key ?? toolCall.name, key ? { key, count } : { key: "used", toolName: toolCall.name, count });
+    items.set(key ?? toolName, key ? { key, count } : { key: "used", toolName, count });
   }
   return [...items.values()];
 }

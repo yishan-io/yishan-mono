@@ -21,3 +21,22 @@ describe("message ids", () => {
     expect(getId({ role: "toolResult", toolCallId: "a" })).not.toBe(getId({ role: "toolResult", toolCallId: "b" }));
   });
 });
+
+describe("images", () => {
+  const image = { type: "image", data: "aGk=", mimeType: "image/png" };
+
+  it("are kept as a mention, without their data", () => {
+    const user = normalizeIncomingAgentMessage({ role: "user", timestamp: 1, content: [image] });
+    expect(user?.content).toEqual([{ type: "text", text: "[Image attached]" }]);
+    const tool = normalizeIncomingAgentMessage({
+      role: "toolResult",
+      timestamp: 1,
+      toolCallId: "a",
+      content: [{ type: "text", text: "shot" }, image],
+    });
+    expect(tool?.content).toEqual([
+      { type: "text", text: "shot" },
+      { type: "text", text: "[Image]" },
+    ]);
+  });
+});

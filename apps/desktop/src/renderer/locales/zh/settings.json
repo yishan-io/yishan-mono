@@ -551,7 +551,8 @@
       "description": "管理工作区安装的扩展、技能和智能体定义。",
       "panels": {
         "skills": "技能",
-        "agents": "智能体"
+        "agents": "智能体",
+        "mcp": "MCP 服务器"
       },
       "agents": {
         "title": "子代理角色",
@@ -629,6 +630,89 @@
           "inferred": "按工具推断",
           "read": "只读",
           "write": "读写"
+        }
+      },
+      "mcp": {
+        "title": "MCP 服务器",
+        "description": "为 Yishan 智能体提供更多工具的服务器。修改对之后新开的会话生效。",
+        "keywords": "MCP 模型上下文协议 工具 服务器 电脑操作",
+        "empty": "还没有 MCP 服务器。",
+        "columns": {
+          "name": "名称"
+        },
+        "scope": {
+          "project": "项目"
+        },
+        "transport": {
+          "stdio": "本地",
+          "http": "远程"
+        },
+        "invalid": "配置无效",
+        "disabled": "已关闭",
+        "needsApproval": "待批准",
+        "signedIn": "已登录",
+        "signedOut": "未登录",
+        "actions": {
+          "add": "添加服务器",
+          "edit": "编辑",
+          "remove": "移除",
+          "enable": "开启",
+          "disable": "关闭",
+          "tools": "工具",
+          "signIn": "登录",
+          "signOut": "退出登录",
+          "approve": "批准",
+          "revoke": "撤销批准",
+          "save": "保存",
+          "retry": "重试",
+          "close": "关闭"
+        },
+        "dialogs": {
+          "add": {
+            "title": "添加 MCP 服务器"
+          },
+          "edit": {
+            "title": "编辑 MCP 服务器"
+          },
+          "nameLabel": "名称",
+          "nameHelp": "字母、数字、- 和 _。工具名以 mcp__<名称>__ 开头。",
+          "configLabel": "配置",
+          "configHelp": "服务器在 mcp.json 中的条目：本地服务器写 command、args 和 env，远程服务器写 url。",
+          "tools": {
+            "title": "{{name}} 的工具",
+            "empty": "该服务器没有提供工具。",
+            "state": {
+              "needsAuth": "该服务器需要登录。",
+              "failed": "无法连接该服务器。"
+            }
+          },
+          "signIn": {
+            "title": "登录 {{name}}"
+          },
+          "remove": {
+            "title": "移除 MCP 服务器",
+            "description": "从你的 MCP 服务器中移除 {{name}}？",
+            "confirm": "移除"
+          },
+          "approve": {
+            "title": "批准项目 MCP 服务器",
+            "description": "此项目的配置添加了 {{name}}，它会运行或访问：{{target}}。只有在信任该项目时才批准。批准后，该项目中的会话会连接它。",
+            "confirm": "批准"
+          }
+        },
+        "errors": {
+          "nameRequired": "请输入服务器名称。",
+          "configNotObject": "配置必须是 JSON 对象。"
+        },
+        "messages": {
+          "saved": "MCP 服务器已保存。",
+          "removed": "MCP 服务器已移除。",
+          "enabled": "MCP 服务器已开启。",
+          "disabled": "MCP 服务器已关闭。",
+          "approved": "MCP 服务器已批准。",
+          "revoked": "已撤销批准。",
+          "signedIn": "已登录。",
+          "signedOut": "已退出登录。"
         }
       }
     },

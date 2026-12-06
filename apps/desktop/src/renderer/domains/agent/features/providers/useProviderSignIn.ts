@@ -1,7 +1,11 @@
+import type { AgentLoginEvent } from "@shared/contracts/agentLogin";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type ProviderSignIn, openSignInPage, startProviderSignIn } from "../../runtime/providerSignIn";
 import { INITIAL_SIGN_IN_STATE, type SignInState, answerSignInPrompt, reduceSignIn } from "./providerSignInState";
+
+/** Starts a sign-in to a target and delivers its events. */
+export type BeginSignIn = (target: string, onEvent: (event: AgentLoginEvent) => void) => Promise<ProviderSignIn>;
 
 /**
  * Runs one provider's subscription sign-in for the credential dialog. The
@@ -9,10 +13,20 @@ import { INITIAL_SIGN_IN_STATE, type SignInState, answerSignInPrompt, reduceSign
  * a sign-in still running when the dialog closes is cancelled.
  */
 export function useProviderSignIn(onDone: (providerId: string) => void) {
+  return useSignIn(startProviderSignIn, onDone);
+}
+
+/**
+ * Runs one sign-in that begin starts, to a provider or an MCP server, as
+ * useProviderSignIn describes.
+ */
+export function useSignIn(begin: BeginSignIn, onDone: (target: string) => void) {
   const [state, setState] = useState<SignInState>(INITIAL_SIGN_IN_STATE);
   const signInRef = useRef<ProviderSignIn | null>(null);
   const attemptRef = useRef(0);
-  const providerRef = useRef("");
+  const targetRef = useRef("");
+  const beginRef = useRef(begin);
+  beginRef.current = begin;
   const openedUrlRef = useRef<string | null>(null);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
@@ -23,15 +37,15 @@ export function useProviderSignIn(onDone: (providerId: string) => void) {
   }, []);
 
   const start = useCallback(
-    async (providerId: string) => {
+    async (target: string) => {
       release();
       attemptRef.current += 1;
       const attempt = attemptRef.current;
-      providerRef.current = providerId;
+      targetRef.current = target;
       openedUrlRef.current = null;
       setState({ ...INITIAL_SIGN_IN_STATE, status: "starting" });
       try {
-        const signIn = await startProviderSignIn(providerId, (event) => {
+        const signIn = await beginRef.current(target, (event) => {
           if (attemptRef.current === attempt) setState((current) => reduceSignIn(current, event));
         });
         if (attemptRef.current !== attempt) {
@@ -86,7 +100,7 @@ export function useProviderSignIn(onDone: (providerId: string) => void) {
 
   useEffect(() => {
     if (state.status === "done" || state.status === "failed") release();
-    if (state.status === "done") onDoneRef.current(providerRef.current);
+    if (state.status === "done") onDoneRef.current(targetRef.current);
   }, [release, state.status]);
 
   useEffect(() => reset, [reset]);

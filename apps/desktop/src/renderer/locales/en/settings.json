@@ -551,7 +551,8 @@
       "description": "Manage extensions, skills, and agent definitions installed for your workspace.",
       "panels": {
         "skills": "Skills",
-        "agents": "Agents"
+        "agents": "Agents",
+        "mcp": "MCP servers"
       },
       "agents": {
         "title": "Subagent roles",
@@ -629,6 +630,89 @@
           "inferred": "Inferred from the tools",
           "read": "Read",
           "write": "Write"
+        }
+      },
+      "mcp": {
+        "title": "MCP servers",
+        "description": "Servers that give the Yishan agent more tools. Changes apply to sessions opened after them.",
+        "keywords": "MCP Model Context Protocol tools server computer use",
+        "empty": "No MCP servers yet.",
+        "columns": {
+          "name": "Name"
+        },
+        "scope": {
+          "project": "Project"
+        },
+        "transport": {
+          "stdio": "Local",
+          "http": "Remote"
+        },
+        "invalid": "Invalid",
+        "disabled": "Off",
+        "needsApproval": "Needs approval",
+        "signedIn": "Signed in",
+        "signedOut": "Not signed in",
+        "actions": {
+          "add": "Add server",
+          "edit": "Edit",
+          "remove": "Remove",
+          "enable": "Turn on",
+          "disable": "Turn off",
+          "tools": "Tools",
+          "signIn": "Sign in",
+          "signOut": "Sign out",
+          "approve": "Approve",
+          "revoke": "Revoke",
+          "save": "Save",
+          "retry": "Try again",
+          "close": "Close"
+        },
+        "dialogs": {
+          "add": {
+            "title": "Add MCP server"
+          },
+          "edit": {
+            "title": "Edit MCP server"
+          },
+          "nameLabel": "Name",
+          "nameHelp": "Letters, digits, - and _. Tool names start with mcp__<name>__.",
+          "configLabel": "Configuration",
+          "configHelp": "The server's entry in mcp.json: a command with args and env for a local server, or a url for a remote one.",
+          "tools": {
+            "title": "Tools of {{name}}",
+            "empty": "The server offers no tools.",
+            "state": {
+              "needsAuth": "The server needs you to sign in.",
+              "failed": "The server did not connect."
+            }
+          },
+          "signIn": {
+            "title": "Sign in to {{name}}"
+          },
+          "remove": {
+            "title": "Remove MCP server",
+            "description": "Remove {{name}} from your MCP servers?",
+            "confirm": "Remove"
+          },
+          "approve": {
+            "title": "Approve project MCP server",
+            "description": "This project's configuration adds {{name}}, which runs or reaches: {{target}}. Approve it only if you trust the project. Sessions in the project then connect it.",
+            "confirm": "Approve"
+          }
+        },
+        "errors": {
+          "nameRequired": "Enter a server name.",
+          "configNotObject": "The configuration must be a JSON object."
+        },
+        "messages": {
+          "saved": "MCP server saved.",
+          "removed": "MCP server removed.",
+          "enabled": "MCP server turned on.",
+          "disabled": "MCP server turned off.",
+          "approved": "MCP server approved.",
+          "revoked": "Approval revoked.",
+          "signedIn": "Signed in.",
+          "signedOut": "Signed out."
         }
       }
     },

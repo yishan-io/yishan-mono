@@ -3,6 +3,7 @@ import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHead
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentsSettingsView } from "./AgentsSettingsView";
+import { McpSettingsView } from "./McpSettingsView";
 import { SkillsSettingsView } from "./SkillsSettingsView";
 import type { CustomizeFocusItemId } from "./customizeFocus";
 
@@ -11,8 +12,8 @@ type CustomizeSettingsViewProps = {
 };
 
 /**
- * Renders the Customize settings tab: a segmented sub-nav over the Skills and
- * Agents panels. The active panel can be deep-linked via the focus query param
+ * Renders the Customize settings tab: a segmented sub-nav over the Skills,
+ * Agents and MCP servers panels. The active panel can be deep-linked via the focus query param
  * (e.g. ?tab=customize&focus=skills).
  */
 export function CustomizeSettingsView({ focus }: CustomizeSettingsViewProps) {
@@ -37,9 +38,11 @@ export function CustomizeSettingsView({ focus }: CustomizeSettingsViewProps) {
       >
         <Tab value="skills" label={t("settings.customize.panels.skills")} />
         <Tab value="agents" label={t("settings.customize.panels.agents")} />
+        <Tab value="mcp" label={t("settings.customize.panels.mcp")} />
       </Tabs>
       {panel === "skills" ? <SkillsSettingsView /> : null}
       {panel === "agents" ? <AgentsSettingsView /> : null}
+      {panel === "mcp" ? <McpSettingsView /> : null}
     </Box>
   );
 }

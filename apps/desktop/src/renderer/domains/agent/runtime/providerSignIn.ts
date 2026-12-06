@@ -14,11 +14,33 @@ export type ProviderSignIn = {
 
 /**
  * Starts a provider's subscription sign-in and delivers its events in order.
- * Listening starts before the call, so events the daemon sends before its
- * reply are kept and delivered once the login id is known.
  */
-export async function startProviderSignIn(
+export function startProviderSignIn(
   provider: string,
+  onEvent: (event: AgentLoginEvent) => void,
+): Promise<ProviderSignIn> {
+  return startSignIn(async () => (await daemonClient.call("agentSession.login", { provider })).loginId, onEvent);
+}
+
+/**
+ * Starts the OAuth sign-in to an MCP server, as a session in cwd sees it (only
+ * the user's servers without cwd), and delivers its events in order.
+ */
+export function startMcpSignIn(
+  server: string,
+  cwd: string | undefined,
+  onEvent: (event: AgentLoginEvent) => void,
+): Promise<ProviderSignIn> {
+  return startSignIn(async () => (await daemonClient.call("agentSession.mcpLogin", { server, cwd })).loginId, onEvent);
+}
+
+/**
+ * Starts a sign-in with begin, which returns its login id, and delivers its
+ * events in order. Listening starts before the call, so events the daemon
+ * sends before its reply are kept and delivered once the login id is known.
+ */
+async function startSignIn(
+  begin: () => Promise<string>,
   onEvent: (event: AgentLoginEvent) => void,
 ): Promise<ProviderSignIn> {
   let loginId: string | null = null;
@@ -29,7 +51,7 @@ export async function startProviderSignIn(
   });
   let id: string;
   try {
-    id = (await daemonClient.call("agentSession.login", { provider })).loginId;
+    id = await begin();
   } catch (error) {
     unsubscribe();
     throw error;

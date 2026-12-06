@@ -124,9 +124,10 @@ function normalizeMessageContent(content: unknown, isUser: boolean): string | Ag
   }
 
   return content.flatMap((block) => {
-    // Retain attachment context without storing base64 in transcript state.
-    if (isUser && isRecord(block) && block.type === "image") {
-      return [{ type: "text" as const, text: "[Image attached]" }];
+    // Retain attachment context without storing base64 in transcript state: a
+    // user's attachment, or an image a tool returned, such as a screenshot.
+    if (isRecord(block) && block.type === "image") {
+      return [{ type: "text" as const, text: isUser ? "[Image attached]" : "[Image]" }];
     }
     const normalizedBlock = normalizeContentBlock(block);
     return normalizedBlock ? [normalizedBlock] : [];

@@ -1,0 +1,138 @@
+import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testUtils";
+
+// @vitest-environment jsdom
+
+import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
+import type { McpServerInfo } from "@shared/contracts/generated/daemon";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { McpSettingsView } from "./McpSettingsView";
+
+const mocked = {
+  list: vi.fn(),
+  save: vi.fn(),
+  setEnabled: vi.fn(),
+  approve: vi.fn(),
+};
+
+vi.mock("react-i18next", () => ({
+  initReactI18next: { type: "3rdParty", init: () => undefined },
+  useTranslation: () => ({
+    t: (key: string, params?: Record<string, unknown>) => (params ? `${key} ${JSON.stringify(params)}` : key),
+  }),
+}));
+
+vi.mock("@renderer/domains/workspace", () => ({
+  useSelectedWorkspace: () => ({ workspace: { localPath: "/repo" } }),
+}));
+
+vi.mock("@renderer/transport/daemon", () =>
+  mockDaemonCalls(() => ({
+    "agentSession.mcpListServers": (params) => mocked.list(params),
+    "agentSession.mcpSaveServer": (params) => mocked.save(params),
+    "agentSession.mcpSetServerEnabled": (params) => mocked.setEnabled(params),
+    "agentSession.mcpApproveServer": (params) => mocked.approve(params),
+  })),
+);
+
+const M = "settings.customize.mcp";
+
+const OCU: McpServerInfo = {
+  name: "open-computer-use",
+  scope: "user",
+  file: "/home/.yishan/agent/mcp.json",
+  config: { command: "open-computer-use", args: ["mcp"] },
+  transport: "stdio",
+  enabled: true,
+  approved: true,
+  usesOAuth: false,
+  signedIn: false,
+  toolPrefix: "mcp__open_computer_use__",
+};
+
+const DOCS: McpServerInfo = {
+  name: "docs",
+  scope: "project",
+  file: "/repo/.mcp.json",
+  config: { url: "https://docs.example.com/mcp" },
+  transport: "http",
+  enabled: true,
+  approved: false,
+  usesOAuth: true,
+  signedIn: false,
+  toolPrefix: "mcp__docs__",
+};
+
+describe("McpSettingsView", () => {
+  beforeEach(() => {
+    mocked.list.mockResolvedValue({ servers: [OCU, DOCS], errors: [] });
+    mocked.save.mockResolvedValue({});
+    mocked.setEnabled.mockResolvedValue({});
+    mocked.approve.mockResolvedValue({});
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it("lists the user's and the selected project's servers with what can be done to each", async () => {
+    renderWithQueryClient(<McpSettingsView />);
+
+    const ocu = await screen.findByTestId("mcp-server-row-open-computer-use");
+    expect(mocked.list).toHaveBeenCalledWith({ cwd: "/repo" });
+    expect(within(ocu).getByText("open-computer-use mcp")).toBeTruthy();
+    expect(within(ocu).getByText(`${M}.actions.tools`)).toBeTruthy();
+    expect(within(ocu).getByText(`${M}.actions.disable`)).toBeTruthy();
+    expect(within(ocu).queryByText(`${M}.actions.approve`)).toBeNull();
+
+    const docs = screen.getByTestId("mcp-server-row-docs");
+    expect(within(docs).getByText(`${M}.needsApproval`)).toBeTruthy();
+    expect(within(docs).getByText(`${M}.scope.project`)).toBeTruthy();
+    // Nothing connects, nor signs in, before approval.
+    expect(within(docs).queryByText(`${M}.actions.tools`)).toBeNull();
+    expect(within(docs).queryByText(`${M}.actions.signIn`)).toBeNull();
+    expect(within(docs).queryByText(`${M}.actions.edit`)).toBeNull();
+  });
+
+  it("approves a project server after showing what it reaches", async () => {
+    renderWithQueryClient(<McpSettingsView />);
+    fireEvent.click(within(await screen.findByTestId("mcp-server-row-docs")).getByText(`${M}.actions.approve`));
+
+    expect(within(screen.getByRole("dialog")).getByText(/https:\/\/docs\.example\.com\/mcp/)).toBeTruthy();
+    fireEvent.click(screen.getByText(`${M}.dialogs.approve.confirm`));
+
+    await waitFor(() => expect(mocked.approve).toHaveBeenCalledWith({ server: "docs", cwd: "/repo" }));
+  });
+
+  it("turns a user server off", async () => {
+    renderWithQueryClient(<McpSettingsView />);
+    fireEvent.click(
+      within(await screen.findByTestId("mcp-server-row-open-computer-use")).getByText(`${M}.actions.disable`),
+    );
+
+    await waitFor(() =>
+      expect(mocked.setEnabled).toHaveBeenCalledWith({ server: "open-computer-use", enabled: false }),
+    );
+  });
+
+  it("adds a server from its JSON entry and refuses one that is not an object", async () => {
+    renderWithQueryClient(<McpSettingsView />);
+    fireEvent.click(await screen.findByTestId("add-mcp-server-button"));
+    fireEvent.change(screen.getByLabelText(`${M}.dialogs.nameLabel`), { target: { value: "notes" } });
+    const config = screen.getByLabelText(`${M}.dialogs.configLabel`);
+
+    fireEvent.change(config, { target: { value: "[1]" } });
+    fireEvent.click(screen.getByText(`${M}.actions.save`));
+    expect(await screen.findByText(`${M}.errors.configNotObject`)).toBeTruthy();
+
+    fireEvent.change(config, { target: { value: '{"url": "https://notes.example.com/mcp"}' } });
+    fireEvent.click(screen.getByText(`${M}.actions.save`));
+    await waitFor(() =>
+      expect(mocked.save).toHaveBeenCalledWith({
+        server: "notes",
+        config: { url: "https://notes.example.com/mcp" },
+      }),
+    );
+  });
+});
