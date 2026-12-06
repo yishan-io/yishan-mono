@@ -4,6 +4,7 @@ import { daemonClient } from "@renderer/transport/daemon";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsRowMenu } from "@renderer/ui/settings/SettingsRowMenu";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { SettingsActionsCell, SettingsItemCell, SettingsTable } from "@renderer/ui/settings/SettingsTable";
 import type { SkillInfo } from "@shared/contracts/generated/daemon";
@@ -85,25 +86,29 @@ export function SkillsSettingsView() {
                     {t("settings.skills.actions.view")}
                   </Button>
                   {isGlobalSkill(skill) ? (
-                    <>
-                      <Button
-                        size="small"
-                        disabled={isBusy}
-                        onClick={() =>
-                          runAction({
-                            id: skill.name,
-                            operation: "update",
-                            run: () => daemonClient.call("skill.update", { name: skill.name }),
-                            successKey: "settings.skills.messages.updated",
-                          })
-                        }
-                      >
-                        {t("settings.skills.actions.update")}
-                      </Button>
-                      <Button size="small" color="error" disabled={isBusy} onClick={() => setRemoving(skill)}>
-                        {t("settings.skills.actions.remove")}
-                      </Button>
-                    </>
+                    <SettingsRowMenu
+                      items={[
+                        {
+                          key: "update",
+                          label: t("settings.skills.actions.update"),
+                          disabled: isBusy,
+                          onClick: () =>
+                            runAction({
+                              id: skill.name,
+                              operation: "update",
+                              run: () => daemonClient.call("skill.update", { name: skill.name }),
+                              successKey: "settings.skills.messages.updated",
+                            }),
+                        },
+                        {
+                          key: "remove",
+                          label: t("settings.skills.actions.remove"),
+                          disabled: isBusy,
+                          destructive: true,
+                          onClick: () => setRemoving(skill),
+                        },
+                      ]}
+                    />
                   ) : null}
                 </SettingsActionsCell>
               </TableRow>

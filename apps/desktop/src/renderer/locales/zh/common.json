@@ -10,7 +10,8 @@
       "close": "关闭",
       "retry": "重试",
       "deleting": "正在删除...",
-      "creating": "正在创建..."
+      "creating": "正在创建...",
+      "more": "更多操作"
     },
     "modelPicker": {
       "default": "默认",

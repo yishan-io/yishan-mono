@@ -10,7 +10,8 @@
       "close": "Close",
       "retry": "Retry",
       "deleting": "Deleting...",
-      "creating": "Creating..."
+      "creating": "Creating...",
+      "more": "More actions"
     },
     "modelPicker": {
       "default": "Default",

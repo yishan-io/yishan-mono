@@ -4,6 +4,7 @@ import { daemonClient } from "@renderer/transport/daemon";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsRowMenu } from "@renderer/ui/settings/SettingsRowMenu";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { SettingsActionsCell, SettingsItemCell, SettingsTable } from "@renderer/ui/settings/SettingsTable";
 import type { AgentRoleInfo } from "@shared/contracts/generated/daemon";
@@ -107,19 +108,34 @@ export function AgentsSettingsView() {
                 <Button size="small" onClick={() => setEditing(agent)}>
                   {t("settings.customize.agents.actions.edit")}
                 </Button>
-                <Button size="small" onClick={() => toggleDisabled(agent)}>
-                  {t(`settings.customize.agents.actions.${agent.disabled ? "enable" : "disable"}`)}
-                </Button>
-                {agent.overrides ? (
-                  <Button size="small" onClick={() => setPending({ kind: "restore", agent })}>
-                    {t("settings.customize.agents.actions.restore")}
-                  </Button>
-                ) : null}
-                {agent.source === "user" && !agent.overrides ? (
-                  <Button size="small" color="error" onClick={() => setPending({ kind: "remove", agent })}>
-                    {t("settings.customize.agents.actions.remove")}
-                  </Button>
-                ) : null}
+                <SettingsRowMenu
+                  items={[
+                    {
+                      key: "toggle",
+                      label: t(`settings.customize.agents.actions.${agent.disabled ? "enable" : "disable"}`),
+                      onClick: () => toggleDisabled(agent),
+                    },
+                    ...(agent.overrides
+                      ? [
+                          {
+                            key: "restore",
+                            label: t("settings.customize.agents.actions.restore"),
+                            onClick: () => setPending({ kind: "restore", agent }),
+                          },
+                        ]
+                      : []),
+                    ...(agent.source === "user" && !agent.overrides
+                      ? [
+                          {
+                            key: "remove",
+                            label: t("settings.customize.agents.actions.remove"),
+                            destructive: true,
+                            onClick: () => setPending({ kind: "remove", agent }),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
               </SettingsActionsCell>
             </TableRow>
           ))}

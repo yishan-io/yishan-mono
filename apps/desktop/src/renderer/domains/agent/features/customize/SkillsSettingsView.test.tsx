@@ -3,7 +3,7 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 // @vitest-environment jsdom
 
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SkillsSettingsView } from "./SkillsSettingsView";
 
@@ -56,6 +56,18 @@ const USER = {
   kind: "user",
 };
 
+/** Opens a row's "⋯" menu (the only one, unless a row is given) and returns the labels of its items. */
+async function openRowMenu(row?: HTMLElement): Promise<string[]> {
+  fireEvent.click((row ? within(row) : screen).getByRole("button", { name: "common.actions.more" }));
+  return (await screen.findAllByRole("menuitem")).map((item) => item.textContent ?? "");
+}
+
+/** Chooses an action from a row's "⋯" menu (the only one, unless a row is given). */
+async function chooseRowAction(label: string, row?: HTMLElement) {
+  await openRowMenu(row);
+  fireEvent.click(screen.getByRole("menuitem", { name: label }));
+}
+
 describe("SkillsSettingsView", () => {
   afterEach(() => {
     cleanup();
@@ -81,8 +93,7 @@ describe("SkillsSettingsView", () => {
 
     expect(await screen.findByText("find-skills")).toBeTruthy();
     expect(screen.getByText(`settings.skills.kinds.global: ${GLOBAL.path}`)).toBeTruthy();
-    expect(screen.getByText("settings.skills.actions.update")).toBeTruthy();
-    expect(screen.getByText("settings.skills.actions.remove")).toBeTruthy();
+    expect(await openRowMenu()).toEqual(["settings.skills.actions.update", "settings.skills.actions.remove"]);
   });
 
   it("shows the path of the agent home's skills without lifecycle actions", async () => {
@@ -117,7 +128,7 @@ describe("SkillsSettingsView", () => {
     renderWithQueryClient(<SkillsSettingsView />);
 
     await screen.findByText("find-skills");
-    fireEvent.click(screen.getByText("settings.skills.actions.remove"));
+    await chooseRowAction("settings.skills.actions.remove");
 
     expect(mocked.removeSkill).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("settings.skills.dialogs.remove.confirm"));
@@ -132,7 +143,7 @@ describe("SkillsSettingsView", () => {
     renderWithQueryClient(<SkillsSettingsView />);
 
     await screen.findByText("find-skills");
-    fireEvent.click(screen.getByText("settings.skills.actions.update"));
+    await chooseRowAction("settings.skills.actions.update");
 
     await waitFor(() => expect(mocked.updateSkill).toHaveBeenCalledWith("find-skills"));
   });

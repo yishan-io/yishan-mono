@@ -4,6 +4,7 @@ import { useSelectedWorkspace } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsRowMenu } from "@renderer/ui/settings/SettingsRowMenu";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { SettingsActionsCell, SettingsItemCell, SettingsTable } from "@renderer/ui/settings/SettingsTable";
 import type { McpServerInfo } from "@shared/contracts/generated/daemon";
@@ -192,6 +193,7 @@ function ServerActions({ server, cwd, onOpen, onRun }: ServerActionsProps) {
     onRun("signedOut", () => daemonClient.call("agentSession.mcpLogout", { server: server.name, cwd }));
   const revoke = () => onRun("revoked", () => call("agentSession.mcpRevokeServer", server.name, cwd));
 
+  // State-driven calls to action stay on the row; everything else goes to the menu.
   return (
     <>
       {server.scope === "builtin" ? (
@@ -199,36 +201,51 @@ function ServerActions({ server, cwd, onOpen, onRun }: ServerActionsProps) {
           {t(`${MCP_KEY}.actions.manageBuiltin`)}
         </Button>
       ) : null}
+      {isProject && !server.error && !server.approved ? (
+        <Button size="small" onClick={() => onOpen("approve")}>
+          {t(`${MCP_KEY}.actions.approve`)}
+        </Button>
+      ) : null}
+      {usable && server.usesOAuth && !server.signedIn ? (
+        <Button size="small" onClick={() => onOpen("signIn")}>
+          {t(`${MCP_KEY}.actions.signIn`)}
+        </Button>
+      ) : null}
       {usable ? (
         <Button size="small" onClick={() => onOpen("tools")}>
           {t(`${MCP_KEY}.actions.tools`)}
         </Button>
       ) : null}
-      {usable && server.usesOAuth ? (
-        <Button size="small" onClick={server.signedIn ? signOut : () => onOpen("signIn")}>
-          {t(`${MCP_KEY}.actions.${server.signedIn ? "signOut" : "signIn"}`)}
-        </Button>
-      ) : null}
-      {isProject && !server.error ? (
-        <Button size="small" onClick={server.approved ? revoke : () => onOpen("approve")}>
-          {t(`${MCP_KEY}.actions.${server.approved ? "revoke" : "approve"}`)}
-        </Button>
-      ) : null}
-      {isUser ? (
-        <>
-          <Button size="small" onClick={() => onOpen("edit")}>
-            {t(`${MCP_KEY}.actions.edit`)}
-          </Button>
-          {!server.error ? (
-            <Button size="small" onClick={toggle}>
-              {t(`${MCP_KEY}.actions.${server.enabled ? "disable" : "enable"}`)}
-            </Button>
-          ) : null}
-          <Button size="small" color="error" onClick={() => onOpen("remove")}>
-            {t(`${MCP_KEY}.actions.remove`)}
-          </Button>
-        </>
-      ) : null}
+      <SettingsRowMenu
+        items={[
+          ...(isUser ? [{ key: "edit", label: t(`${MCP_KEY}.actions.edit`), onClick: () => onOpen("edit") }] : []),
+          ...(isUser && !server.error
+            ? [
+                {
+                  key: "toggle",
+                  label: t(`${MCP_KEY}.actions.${server.enabled ? "disable" : "enable"}`),
+                  onClick: toggle,
+                },
+              ]
+            : []),
+          ...(usable && server.usesOAuth && server.signedIn
+            ? [{ key: "signOut", label: t(`${MCP_KEY}.actions.signOut`), onClick: signOut }]
+            : []),
+          ...(isProject && !server.error && server.approved
+            ? [{ key: "revoke", label: t(`${MCP_KEY}.actions.revoke`), onClick: revoke }]
+            : []),
+          ...(isUser
+            ? [
+                {
+                  key: "remove",
+                  label: t(`${MCP_KEY}.actions.remove`),
+                  destructive: true,
+                  onClick: () => onOpen("remove"),
+                },
+              ]
+            : []),
+        ]}
+      />
     </>
   );
 }
