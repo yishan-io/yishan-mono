@@ -2,7 +2,7 @@ import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { getFileName } from "@shared/path/paths";
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createAndSelectProject } from "./createAndSelectProject";
 
 type RepoDraft = {
@@ -24,7 +24,6 @@ type CreateProjectInput = {
 
 type UseCreateProjectFormInput = {
   onCreated: () => void;
-  onBusyChange?: (isBusy: boolean) => void;
 };
 
 const defaultDraft: RepoDraft = {
@@ -57,7 +56,7 @@ function isValidTaskPrefix(taskPrefix: string): boolean {
 /**
  * Owns the project creation draft, its derived name and task prefix, and the create mutation.
  */
-export function useCreateProjectForm({ onCreated, onBusyChange }: UseCreateProjectFormInput) {
+export function useCreateProjectForm({ onCreated }: UseCreateProjectFormInput) {
   const [repoDraft, setRepoDraft] = useState<RepoDraft>(defaultDraft);
 
   const createProjectMutation = useMutation({
@@ -73,10 +72,6 @@ export function useCreateProjectForm({ onCreated, onBusyChange }: UseCreateProje
     repoDraft.name.trim().length === 0 ||
     !isValidTaskPrefix(repoDraft.taskPrefix) ||
     (repoDraft.source === "local" ? repoDraft.path.trim().length === 0 : repoDraft.gitUrl.trim().length === 0);
-
-  useEffect(() => {
-    onBusyChange?.(isCreating);
-  }, [isCreating, onBusyChange]);
 
   const handlePickRepoFolder = async () => {
     const selectedPath = await getDesktopHostBridge().window.pickFolder({

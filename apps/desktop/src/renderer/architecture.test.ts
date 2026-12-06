@@ -32,6 +32,14 @@ const MAX_FILE_LINES = 500;
 const MAX_FEATURE_PROPS = 8;
 
 /** The toaster, and notices that stay until their state changes or the user answers. */
+/** Dialogs that are not a form or a content viewer: a command palette and a full-window diagram viewer. */
+const OWN_FRAME_DIALOGS = new Set([
+  "ui/common/ContentDialog.tsx",
+  "ui/common/FormDialog.tsx",
+  "domains/files/features/quick-open-file/QuickOpenDialog.tsx",
+  "ui/file/DiagramZoomOverlay.tsx",
+]);
+
 const LASTING_NOTICES = new Set([
   "app/features/notices/Toaster.tsx",
   "app/features/notices/UpdateNotice.tsx",
@@ -519,6 +527,22 @@ describe("renderer architecture", () => {
       .map((file) => toPosix(relative(RENDERER_ROOT, file)))
       .filter((file) => !file.startsWith("architecture."));
     expect(ignored, ignored.join("\n")).toEqual([]);
+  });
+
+  it("R40: a field's label sits above it (FormField); TextField and Autocomplete take no floating label", () => {
+    const floating = walkFiles(RENDERER_ROOT)
+      .filter((file) => /<(TextField|Autocomplete)\b[^<>]*\slabel=|<InputLabel\b/.test(readFileSync(file, "utf8")))
+      .map((file) => toPosix(relative(RENDERER_ROOT, file)))
+      .filter((file) => !file.startsWith("architecture."));
+    expect(floating, floating.join("\n")).toEqual([]);
+  });
+
+  it("R41: dialogs use FormDialog, ConfirmDialog or ContentDialog, not MUI's Dialog", () => {
+    const direct = walkFiles(RENDERER_ROOT)
+      .filter((file) => /<Dialog\b/.test(readFileSync(file, "utf8")))
+      .map((file) => toPosix(relative(RENDERER_ROOT, file)))
+      .filter((file) => !file.includes(".test.") && !OWN_FRAME_DIALOGS.has(file));
+    expect(direct, direct.join("\n")).toEqual([]);
   });
 
   it("R39: short messages use showToast; only lasting notices in app/ render a Snackbar", () => {

@@ -1,6 +1,7 @@
-import { Box, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
+import { Box, Dialog, DialogActions, DialogContent, DialogTitle, IconButton } from "@mui/material";
 import { type ReactNode, useId } from "react";
-import { DialogCloseButton } from "./DialogCloseButton";
+import { useTranslation } from "react-i18next";
+import { LuX } from "react-icons/lu";
 
 /** Widths a content dialog may take, from MUI's breakpoints: 600, 900 and 1200px. */
 export type ContentDialogSize = "sm" | "md" | "lg";
@@ -38,6 +39,7 @@ export function ContentDialog({
   children,
   onClose,
 }: Props) {
+  const { t } = useTranslation();
   const titleId = useId();
   return (
     <Dialog
@@ -62,7 +64,9 @@ export function ContentDialog({
           {title}
         </Box>
         {headerActions}
-        <DialogCloseButton onClose={onClose} />
+        <IconButton onClick={onClose} aria-label={t("common.actions.close")} sx={{ color: "text.secondary" }}>
+          <LuX size={16} />
+        </IconButton>
       </DialogTitle>
       <DialogContent
         dividers
