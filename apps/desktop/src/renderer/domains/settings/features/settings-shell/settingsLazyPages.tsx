@@ -37,9 +37,19 @@ export const WorkspaceSettingsView = lazy(() =>
 export const AgentProviderSettingsView = lazy(() =>
   import("@renderer/domains/agent").then((m) => ({ default: m.AgentProviderSettingsView })),
 );
+export { AgentCliSettingsView } from "../cli/AgentCliSettingsView";
 export { CLISettingsView } from "../cli/CLISettingsView";
-export const CustomizeSettingsView = lazy(() =>
-  import("@renderer/domains/agent").then((m) => ({ default: m.CustomizeSettingsView })),
+export const SkillsSettingsView = lazy(() =>
+  import("@renderer/domains/agent").then((m) => ({ default: m.SkillsSettingsView })),
+);
+export const SubagentsSettingsView = lazy(() =>
+  import("@renderer/domains/agent").then((m) => ({ default: m.AgentsSettingsView })),
+);
+export const ComputerUseSettingsView = lazy(() =>
+  import("@renderer/domains/agent").then((m) => ({ default: m.ComputerUseSettingsView })),
+);
+export const McpSettingsView = lazy(() =>
+  import("@renderer/domains/agent").then((m) => ({ default: m.McpSettingsView })),
 );
 export const MemorySettingsView = lazy(() =>
   import("@renderer/domains/agent").then((m) => ({ default: m.MemorySettingsView })),

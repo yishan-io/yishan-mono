@@ -4,6 +4,7 @@ import { daemonClient } from "@renderer/transport/daemon";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { SettingsActionsCell, SettingsItemCell, SettingsTable } from "@renderer/ui/settings/SettingsTable";
 import type { AgentRoleInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -57,6 +58,10 @@ export function AgentsSettingsView() {
 
   return (
     <Box data-testid="agents-settings-panel">
+      <SettingsSectionHeader
+        title={t("settings.customize.agents.title")}
+        description={t("settings.customize.agents.description")}
+      />
       <SettingsCard>
         <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1.5 }}>
           <Button onClick={() => setIsCreateOpen(true)} data-testid="create-agent-button">

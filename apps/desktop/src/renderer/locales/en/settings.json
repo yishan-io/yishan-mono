@@ -6,25 +6,32 @@
     "searchPlaceholder": "Search settings...",
     "searchNoResults": "No matching settings.",
     "sections": {
-      "profile": "Profile",
+      "general": "General",
+      "agent": "Agent",
+      "work": "Work",
       "system": "System",
-      "localTasks": "Local Tasks"
+      "account": "Account"
     },
     "items": {
-      "account": "Account",
       "appearance": "Appearance",
-      "cli": "CLI",
-      "daemon": "Daemon",
+      "language": "Language",
+      "editor": "Editor",
+      "notifications": "Notifications",
       "keybindings": "Keyboard Shortcuts",
       "links": "Links",
+      "providers": "Model Providers",
+      "skills": "Skills",
+      "subagents": "Subagents",
+      "computerUse": "Computer Use",
+      "mcp": "MCP Servers",
       "memory": "Memory",
-      "notifications": "Notifications",
-      "terminal": "Terminal",
+      "agentCli": "Agent CLIs",
       "workspace": "Workspace",
-      "providers": "Providers",
-      "customize": "Customize",
-      "localTags": "Local Task Tags",
-      "tagManagement": "Tag Management"
+      "localTags": "Task Tags",
+      "daemon": "Daemon",
+      "cli": "Command Line Tools",
+      "terminal": "Terminal Sessions",
+      "account": "Cloud Account"
     },
     "account": {
       "title": "Cloud account (optional)",
@@ -70,15 +77,7 @@
       "signIn": "Sign in with Google",
       "signingIn": "Signing in…",
       "signInFailed": "Could not sign in.",
-      "signOut": "Sign out",
-      "relay": {
-        "title": "Relay",
-        "description": "Remote access to this machine's daemon.",
-        "unknown": "Checking…",
-        "disabled": "Off",
-        "connected": "Connected",
-        "disconnected": "Not connected"
-      }
+      "signOut": "Sign out"
     },
     "git": {
       "workspace": {
@@ -481,7 +480,6 @@
         }
       }
     },
-    "comingSoon": "This settings page is coming soon.",
     "providers": {
       "title": "Agent Providers",
       "description": "Model providers the agent can use. API keys are stored on this device; keys found in environment variables are used automatically.",
@@ -547,13 +545,6 @@
       }
     },
     "customize": {
-      "title": "Customize",
-      "description": "Manage extensions, skills, and agent definitions installed for your workspace.",
-      "panels": {
-        "skills": "Skills",
-        "agents": "Agents",
-        "mcp": "MCP servers"
-      },
       "agents": {
         "title": "Subagent roles",
         "description": "Roles the Yishan agent delegates tasks to. Edit a built-in role to replace it with your own version.",
@@ -656,12 +647,14 @@
           "title": "Uninstall open-computer-use",
           "description": "Turn computer use off and remove the downloaded open-computer-use? Its macOS permissions stay granted.",
           "confirm": "Uninstall"
-        }
+        },
+        "pageDescription": "Let the Yishan agent operate desktop apps through open-computer-use. Claude Code does not get these tools.",
+        "keywords": "computer use desktop control screen accessibility screen recording open-computer-use"
       },
       "mcp": {
         "title": "MCP servers",
         "description": "Servers that give the Yishan agent more tools. Changes apply to sessions opened after them.",
-        "keywords": "MCP Model Context Protocol tools server computer use",
+        "keywords": "MCP Model Context Protocol tools server",
         "empty": "No MCP servers yet.",
         "columns": {
           "name": "Name"
@@ -692,7 +685,8 @@
           "revoke": "Revoke",
           "save": "Save",
           "retry": "Try again",
-          "close": "Close"
+          "close": "Close",
+          "manageBuiltin": "Manage in Computer Use"
         },
         "dialogs": {
           "add": {

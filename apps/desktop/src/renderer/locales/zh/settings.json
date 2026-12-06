@@ -6,25 +6,32 @@
     "searchPlaceholder": "搜索设置...",
     "searchNoResults": "没有匹配的设置项。",
     "sections": {
-      "profile": "个人资料",
+      "general": "通用",
+      "agent": "智能体",
+      "work": "工作",
       "system": "系统",
-      "localTasks": "本地任务"
+      "account": "账号"
     },
     "items": {
-      "account": "账号",
       "appearance": "外观",
-      "cli": "命令行",
-      "daemon": "守护进程",
+      "language": "语言",
+      "editor": "编辑器",
+      "notifications": "通知",
       "keybindings": "键盘快捷键",
       "links": "链接",
-      "memory": "记忆",
-      "notifications": "通知",
-      "terminal": "终端",
-      "workspace": "工作区",
       "providers": "模型提供商",
-      "customize": "自定义",
-      "localTags": "本地任务标签",
-      "tagManagement": "标签管理"
+      "skills": "技能",
+      "subagents": "子代理",
+      "computerUse": "电脑操作",
+      "mcp": "MCP 服务器",
+      "memory": "记忆",
+      "agentCli": "智能体 CLI",
+      "workspace": "工作区",
+      "localTags": "任务标签",
+      "daemon": "守护进程",
+      "cli": "命令行工具",
+      "terminal": "终端会话",
+      "account": "云账号"
     },
     "account": {
       "title": "云账号（可选）",
@@ -70,15 +77,7 @@
       "signIn": "使用 Google 登录",
       "signingIn": "登录中…",
       "signInFailed": "登录失败。",
-      "signOut": "退出登录",
-      "relay": {
-        "title": "Relay",
-        "description": "远程访问这台机器上的 daemon。",
-        "unknown": "检查中…",
-        "disabled": "已关闭",
-        "connected": "已连接",
-        "disconnected": "未连接"
-      }
+      "signOut": "退出登录"
     },
     "git": {
       "workspace": {
@@ -481,7 +480,6 @@
         }
       }
     },
-    "comingSoon": "该设置项即将上线。",
     "providers": {
       "title": "智能体模型提供商",
       "description": "智能体可以使用的模型提供商。API 密钥保存在本机；环境变量中的密钥会自动使用。",
@@ -547,13 +545,6 @@
       }
     },
     "customize": {
-      "title": "自定义",
-      "description": "管理工作区安装的扩展、技能和智能体定义。",
-      "panels": {
-        "skills": "技能",
-        "agents": "智能体",
-        "mcp": "MCP 服务器"
-      },
       "agents": {
         "title": "子代理角色",
         "description": "Yishan agent 可以把任务派给这些角色。编辑内置角色会用你自己的版本替换它。",
@@ -656,12 +647,14 @@
           "title": "卸载 open-computer-use",
           "description": "关闭电脑操作并删除已下载的 open-computer-use？它的 macOS 权限会保留。",
           "confirm": "卸载"
-        }
+        },
+        "pageDescription": "让 Yishan 智能体通过 open-computer-use 操作桌面应用。Claude Code 不会获得这些工具。",
+        "keywords": "电脑操作 computer use 桌面控制 屏幕 辅助功能 屏幕录制 open-computer-use"
       },
       "mcp": {
         "title": "MCP 服务器",
         "description": "为 Yishan 智能体提供更多工具的服务器。修改对之后新开的会话生效。",
-        "keywords": "MCP 模型上下文协议 工具 服务器 电脑操作",
+        "keywords": "MCP 模型上下文协议 工具 服务器",
         "empty": "还没有 MCP 服务器。",
         "columns": {
           "name": "名称"
@@ -692,7 +685,8 @@
           "revoke": "撤销批准",
           "save": "保存",
           "retry": "重试",
-          "close": "关闭"
+          "close": "关闭",
+          "manageBuiltin": "在电脑操作中管理"
         },
         "dialogs": {
           "add": {

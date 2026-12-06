@@ -37,15 +37,23 @@ vi.mock("@renderer/domains/notification/features/settings/NotificationSettingsVi
 }));
 
 vi.mock("../cli/CLISettingsView", () => ({
-  CLISettingsView: () => <div data-testid="agent-settings-panel" />,
+  CLISettingsView: () => <div data-testid="cli-settings-panel" />,
+}));
+
+vi.mock("../cli/AgentCliSettingsView", () => ({
+  AgentCliSettingsView: () => <div data-testid="agent-settings-panel" />,
+}));
+
+vi.mock("@renderer/domains/agent/features/customize/AgentsSettingsView", () => ({
+  AgentsSettingsView: () => <div data-testid="agents-settings-panel" />,
+}));
+
+vi.mock("@renderer/domains/agent/features/customize/ComputerUseSettingsView", () => ({
+  ComputerUseSettingsView: () => <div data-testid="computer-use-settings-panel" />,
 }));
 
 vi.mock("@renderer/domains/terminal/features/manage-terminal-sessions/TerminalSettingsView", () => ({
   TerminalSettingsView: () => <div data-testid="terminal-settings-panel" />,
-}));
-
-vi.mock("../account/RelayStatusRow", () => ({
-  RelayStatusRow: () => <div data-testid="relay-status-row" />,
 }));
 
 vi.mock("../daemon/DaemonSettingsView", () => ({
@@ -125,6 +133,18 @@ describe("SettingsView", () => {
     ).toBe("volume");
   });
 
+  it("opens appearance when the link names no tab", async () => {
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId("settings-theme-option-light", {}, { timeout: 30000 })).toBeTruthy();
+  });
+
   it("renders appearance theme cards and triggers preference change", async () => {
     seedPreference(themePreference);
     renderWithQueryClient(
@@ -162,7 +182,7 @@ describe("SettingsView", () => {
     expect(await screen.findByTestId("settings-theme-option-dark", {}, { timeout: 30000 })).toBeTruthy();
   });
 
-  it("places Tag Management in the Local Tasks sidebar section", async () => {
+  it("places Task Tags in the Work sidebar section", async () => {
     renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=localTags"]}>
         <Routes>
@@ -171,10 +191,8 @@ describe("SettingsView", () => {
       </MemoryRouter>,
     );
 
-    const tagManagement = await screen.findByRole("button", { name: "settings.items.tagManagement" });
-    expect(tagManagement.parentElement?.parentElement?.parentElement?.textContent).toContain(
-      "settings.sections.localTasks",
-    );
+    const tagManagement = await screen.findByRole("button", { name: "settings.items.localTags" });
+    expect(tagManagement.parentElement?.parentElement?.parentElement?.textContent).toContain("settings.sections.work");
     expect(tagManagement.querySelector("svg")).toBeTruthy();
     expect(getComputedStyle(tagManagement).backgroundColor).toBe("rgba(0, 0, 0, 0)");
   });
@@ -204,7 +222,7 @@ describe("SettingsView", () => {
       target: { value: "colors" },
     });
 
-    expect(await screen.findByText("settings.items.tagManagement")).toBeTruthy();
+    expect(await screen.findByText("settings.items.localTags")).toBeTruthy();
 
     fireEvent.click(await screen.findByRole("button", { name: /settings\.localTasks\.tagManagement\.title/ }));
 
@@ -253,7 +271,7 @@ describe("SettingsView", () => {
     expect(await screen.findByTestId("daemon-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
-  it("does not offer the retired Computer Use tab in navigation or search", async () => {
+  it("lists Computer Use in the Agent sidebar section and finds it by its permissions", async () => {
     renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
         <Routes>
@@ -262,25 +280,43 @@ describe("SettingsView", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.queryByRole("button", { name: /settings\.items\.computerUse/ })).toBeNull();
+    const computerUse = screen.getByRole("button", { name: "settings.items.computerUse" });
+    expect(computerUse.parentElement?.parentElement?.parentElement?.textContent).toContain("settings.sections.agent");
+
     fireEvent.change(screen.getByPlaceholderText("settings.searchPlaceholder"), {
-      target: { value: "computerUse" },
+      target: { value: "screenRecording" },
     });
-    expect(await screen.findByText("settings.searchNoResults")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /computerUse/ })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: /settings\.customize\.computerUse\.title/ }));
+
+    expect(await screen.findByTestId("computer-use-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
-  it("falls back to account for a legacy computerUse tab URL", async () => {
+  it.each([
+    ["skills", "skills-settings-panel"],
+    ["agents", "agents-settings-panel"],
+    ["", "skills-settings-panel"],
+  ])("maps a legacy customize link with focus %j to its own page", async (focus, panel) => {
     renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings?tab=computerUse"]}>
+      <MemoryRouter initialEntries={[`/settings?tab=customize&focus=${focus}`]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
         </Routes>
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText("settings.account.signedOut", {}, { timeout: 30000 })).toBeTruthy();
-    expect(screen.queryByTestId("computer-use-settings-panel")).toBeNull();
+    expect(await screen.findByTestId(panel, {}, { timeout: 30000 })).toBeTruthy();
+  });
+
+  it("opens appearance for an unknown tab", async () => {
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings?tab=nope"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsView />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId("settings-theme-option-light", {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it("renders git workspace settings panel when workspace tab is selected", async () => {
@@ -295,9 +331,9 @@ describe("SettingsView", () => {
     expect(await screen.findByTestId("git-workspace-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
-  it("renders the agents section when the cli tab is selected", async () => {
+  it("renders the agent CLIs page when the agentCli tab is selected", async () => {
     renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings?tab=cli"]}>
+      <MemoryRouter initialEntries={["/settings?tab=agentCli"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
         </Routes>
@@ -307,16 +343,16 @@ describe("SettingsView", () => {
     expect(await screen.findByTestId("agent-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
-  it("renders skills panel when the customize tab deep-links to skills", async () => {
+  it("renders the command line tools page when the cli tab is selected", async () => {
     renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings?tab=customize&focus=skills"]}>
+      <MemoryRouter initialEntries={["/settings?tab=cli"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
         </Routes>
       </MemoryRouter>,
     );
 
-    expect(await screen.findByTestId("skills-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
+    expect(await screen.findByTestId("cli-settings-panel", {}, { timeout: 30000 })).toBeTruthy();
   });
 
   it("renders current user profile details on account tab", async () => {
@@ -366,7 +402,7 @@ describe("SettingsView", () => {
     expect(screen.getByText("settings.account.usage.summary")).toBeTruthy();
   });
 
-  it("renders account profile view by default", async () => {
+  it("renders the account profile on the account tab", async () => {
     sessionStore.setState({
       status: "signed-in",
       currentUser: {
@@ -379,7 +415,7 @@ describe("SettingsView", () => {
     });
 
     renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings"]}>
+      <MemoryRouter initialEntries={["/settings?tab=account"]}>
         <Routes>
           <Route path="/settings" element={<SettingsView />} />
         </Routes>
@@ -407,7 +443,7 @@ describe("SettingsView", () => {
     expect(screen.getByRole("button", { name: "settings.account.signIn" })).toBeTruthy();
   });
 
-  it("matches agent settings in search and opens the cli tab", async () => {
+  it("matches agent CLI settings in search and opens the agentCli tab", async () => {
     renderWithQueryClient(
       <MemoryRouter initialEntries={["/settings?tab=notifications"]}>
         <Routes>

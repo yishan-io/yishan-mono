@@ -7,12 +7,11 @@ import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHead
 import { useTranslation } from "react-i18next";
 import { BiLogoGithub } from "react-icons/bi";
 import { LuRefreshCw } from "react-icons/lu";
-import { AgentCLISettingsCard } from "./AgentCLISettingsCard";
 import { DaemonCliInstallCard } from "./DaemonCliInstallCard";
 import { useCliStatuses } from "./useCliStatuses";
 import { useCliToolInstall } from "./useCliToolInstall";
 
-/** Renders the CLI settings view: the Yishan CLI, GitHub and the agent CLIs found on this machine. */
+/** Renders the command line tools settings view: the Yishan CLI and GitHub. */
 export function CLISettingsView() {
   const { t } = useTranslation();
   const { statuses, isLoading, isRefreshing, hasLoadError, recheck } = useCliStatuses();
@@ -95,15 +94,6 @@ export function CLISettingsView() {
             />
           </SettingsRows>
         </SettingsCard>
-      </Box>
-
-      <Box sx={{ mt: 3 }}>
-        <AgentCLISettingsCard
-          statuses={statuses}
-          isLoading={isLoading}
-          isRefreshing={isRefreshing}
-          hasLoadError={hasLoadError}
-        />
       </Box>
     </Box>
   );

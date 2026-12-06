@@ -1,9 +1,7 @@
-import { Box, Stack } from "@mui/material";
-import { isCustomizeFocusItemId } from "@renderer/domains/agent";
+import { Stack } from "@mui/material";
 import { isNotificationSettingId } from "@renderer/domains/notification";
-import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { type ReactNode, Suspense, useCallback, useMemo } from "react";
+import { type ReactNode, Suspense, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { appHotkeys } from "../../../../shortcuts/appHotkeys";
@@ -14,139 +12,33 @@ import { ThemePreferencePicker } from "./ThemePreferencePicker";
 import {
   AccountSettingsView,
   AgentChatWidthSettingsView,
+  AgentCliSettingsView,
   AgentProviderSettingsView,
   CLISettingsView,
-  CustomizeSettingsView,
+  ComputerUseSettingsView,
   DaemonSettingsView,
   EditorSettingsView,
   KeybindingsSettingsView,
   LanguageSettingsView,
   LinkSettingsView,
   MarkdownSettingsView,
+  McpSettingsView,
   MemorySettingsView,
   NotificationSettingsView,
+  SkillsSettingsView,
+  SubagentsSettingsView,
   TaskTagsSettingsView,
   TerminalSettingsView,
   WorkspaceSettingsView,
 } from "./settingsLazyPages";
-import type { SettingsTab } from "./settingsSearchCatalog";
+import { type SettingsTab, resolveSettingsTab } from "./settingsSearchCatalog";
 
+/** The settings shell: the sidebar and the page its `tab` param selects. */
 export function SettingsView() {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const selectedTabParam = searchParams.get("tab");
-  const focusedItemParam = searchParams.get("focus");
-  const focusedNotificationItemId = isNotificationSettingId(focusedItemParam) ? focusedItemParam : undefined;
-  const focusedCustomizeItem = isCustomizeFocusItemId(focusedItemParam) ? focusedItemParam : undefined;
-
-  const selectedTab = useMemo<SettingsTab>(() => {
-    if (
-      selectedTabParam === "account" ||
-      selectedTabParam === "appearance" ||
-      selectedTabParam === "cli" ||
-      selectedTabParam === "customize" ||
-      selectedTabParam === "daemon" ||
-      selectedTabParam === "keybindings" ||
-      selectedTabParam === "language" ||
-      selectedTabParam === "links" ||
-      selectedTabParam === "localTags" ||
-      selectedTabParam === "memory" ||
-      selectedTabParam === "notifications" ||
-      selectedTabParam === "providers" ||
-      selectedTabParam === "terminal" ||
-      selectedTabParam === "workspace"
-    ) {
-      if (selectedTabParam === "language") {
-        return "appearance";
-      }
-      return selectedTabParam;
-    }
-    return "account";
-  }, [selectedTabParam]);
-
-  const selectedTabContentByTab = useMemo<Record<SettingsTab, ReactNode>>(
-    () => ({
-      notifications: (
-        <Suspense fallback={null}>
-          <NotificationSettingsView focusItemId={focusedNotificationItemId} />
-        </Suspense>
-      ),
-      account: (
-        <Suspense fallback={null}>
-          <AccountSettingsView />
-        </Suspense>
-      ),
-      cli: (
-        <SettingsErrorBoundary sectionLabel={t("settings.cli.title")}>
-          <Suspense fallback={null}>
-            <CLISettingsView />
-          </Suspense>
-        </SettingsErrorBoundary>
-      ),
-      appearance: (
-        <Stack spacing={2}>
-          <ThemePreferencePicker />
-          <Suspense fallback={null}>
-            <LanguageSettingsView />
-          </Suspense>
-          <Suspense fallback={null}>
-            <EditorSettingsView />
-          </Suspense>
-          <Suspense fallback={null}>
-            <MarkdownSettingsView />
-          </Suspense>
-          <Suspense fallback={null}>
-            <AgentChatWidthSettingsView />
-          </Suspense>
-        </Stack>
-      ),
-      daemon: (
-        <Suspense fallback={null}>
-          <DaemonSettingsView />
-        </Suspense>
-      ),
-      links: (
-        <Suspense fallback={null}>
-          <LinkSettingsView />
-        </Suspense>
-      ),
-      localTags: (
-        <Suspense fallback={null}>
-          <TaskTagsSettingsView />
-        </Suspense>
-      ),
-      providers: (
-        <SettingsErrorBoundary sectionLabel={t("settings.providers.title")}>
-          <Suspense fallback={null}>
-            <AgentProviderSettingsView />
-          </Suspense>
-        </SettingsErrorBoundary>
-      ),
-      customize: (
-        <Suspense fallback={null}>
-          <CustomizeSettingsView focus={focusedCustomizeItem} />
-        </Suspense>
-      ),
-      terminal: (
-        <Suspense fallback={null}>
-          <TerminalSettingsView />
-        </Suspense>
-      ),
-      keybindings: <KeybindingsSettingsView />,
-      memory: (
-        <Suspense fallback={null}>
-          <MemorySettingsView />
-        </Suspense>
-      ),
-      workspace: (
-        <Suspense fallback={null}>
-          <WorkspaceSettingsView />
-        </Suspense>
-      ),
-    }),
-    [focusedNotificationItemId, focusedCustomizeItem, t],
-  );
+  const focusParam = searchParams.get("focus");
+  const selectedTab = resolveSettingsTab(searchParams.get("tab"), focusParam);
 
   const handleNavigateBack = useCallback(() => navigate("/"), [navigate]);
   // Escape leaves settings, unless a dialog is open (it closes the dialog) or a text field has focus.
@@ -157,11 +49,72 @@ export function SettingsView() {
 
   return (
     <SettingsPageLayout sidebar={<SettingsSidebar selectedTab={selectedTab} onBack={handleNavigateBack} />}>
-      {selectedTabContentByTab[selectedTab] ?? (
-        <Box>
-          <SettingsSectionHeader title={t("settings.title")} description={t("settings.comingSoon")} />
-        </Box>
-      )}
+      <Suspense fallback={null}>
+        <SettingsPage tab={selectedTab} focus={focusParam} />
+      </Suspense>
     </SettingsPageLayout>
   );
+}
+
+/** One settings page; the pages of other Domains load lazily, inside the shell's Suspense. */
+function SettingsPage({ tab, focus }: { tab: SettingsTab; focus: string | null }): ReactNode {
+  const { t } = useTranslation();
+  switch (tab) {
+    case "appearance":
+      return (
+        <Stack spacing={2}>
+          <ThemePreferencePicker />
+          <AgentChatWidthSettingsView />
+        </Stack>
+      );
+    case "language":
+      return <LanguageSettingsView />;
+    case "editor":
+      return (
+        <Stack spacing={2}>
+          <EditorSettingsView />
+          <MarkdownSettingsView />
+        </Stack>
+      );
+    case "notifications":
+      return <NotificationSettingsView focusItemId={isNotificationSettingId(focus) ? focus : undefined} />;
+    case "keybindings":
+      return <KeybindingsSettingsView />;
+    case "links":
+      return <LinkSettingsView />;
+    case "providers":
+      return (
+        <SettingsErrorBoundary sectionLabel={t("settings.providers.title")}>
+          <AgentProviderSettingsView />
+        </SettingsErrorBoundary>
+      );
+    case "skills":
+      return <SkillsSettingsView />;
+    case "subagents":
+      return <SubagentsSettingsView />;
+    case "computerUse":
+      return <ComputerUseSettingsView />;
+    case "mcp":
+      return <McpSettingsView />;
+    case "memory":
+      return <MemorySettingsView />;
+    case "agentCli":
+      return <AgentCliSettingsView />;
+    case "workspace":
+      return <WorkspaceSettingsView />;
+    case "localTags":
+      return <TaskTagsSettingsView />;
+    case "daemon":
+      return <DaemonSettingsView />;
+    case "cli":
+      return (
+        <SettingsErrorBoundary sectionLabel={t("settings.cli.title")}>
+          <CLISettingsView />
+        </SettingsErrorBoundary>
+      );
+    case "terminal":
+      return <TerminalSettingsView />;
+    case "account":
+      return <AccountSettingsView />;
+  }
 }

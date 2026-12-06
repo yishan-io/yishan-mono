@@ -5,6 +5,7 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
 import type { McpServerInfo } from "@shared/contracts/generated/daemon";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { McpSettingsView } from "./McpSettingsView";
 
@@ -37,6 +38,29 @@ vi.mock("@renderer/transport/daemon", () =>
 );
 
 const M = "settings.customize.mcp";
+
+function ShownLocation() {
+  const location = useLocation();
+  return <div data-testid="location">{`${location.pathname}${location.search}`}</div>;
+}
+
+function renderView() {
+  return renderWithQueryClient(
+    <MemoryRouter initialEntries={["/settings?tab=mcp"]}>
+      <Routes>
+        <Route
+          path="/settings"
+          element={
+            <>
+              <McpSettingsView />
+              <ShownLocation />
+            </>
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
 
 const OCU: McpServerInfo = {
   name: "open-computer-use",
@@ -86,7 +110,7 @@ describe("McpSettingsView", () => {
   });
 
   it("lists the user's and the selected project's servers with what can be done to each", async () => {
-    renderWithQueryClient(<McpSettingsView />);
+    renderView();
 
     const ocu = await screen.findByTestId("mcp-server-row-open-computer-use");
     expect(mocked.list).toHaveBeenCalledWith({ cwd: "/repo" });
@@ -106,7 +130,7 @@ describe("McpSettingsView", () => {
 
   it("shows a built-in server's tools but nothing to approve, edit or remove", async () => {
     mocked.list.mockResolvedValue({ servers: [BUILTIN], errors: [] });
-    renderWithQueryClient(<McpSettingsView />);
+    renderView();
 
     const row = await screen.findByTestId("mcp-server-row-computer");
     expect(within(row).getByText(`${M}.scope.builtin`)).toBeTruthy();
@@ -116,8 +140,19 @@ describe("McpSettingsView", () => {
     }
   });
 
+  it("sends a built-in server to the Computer use page to manage it", async () => {
+    mocked.list.mockResolvedValue({ servers: [BUILTIN], errors: [] });
+    renderView();
+
+    fireEvent.click(
+      within(await screen.findByTestId("mcp-server-row-computer")).getByText(`${M}.actions.manageBuiltin`),
+    );
+
+    expect(screen.getByTestId("location").textContent).toBe("/settings?tab=computerUse");
+  });
+
   it("approves a project server after showing what it reaches", async () => {
-    renderWithQueryClient(<McpSettingsView />);
+    renderView();
     fireEvent.click(within(await screen.findByTestId("mcp-server-row-docs")).getByText(`${M}.actions.approve`));
 
     expect(within(screen.getByRole("dialog")).getByText(/https:\/\/docs\.example\.com\/mcp/)).toBeTruthy();
@@ -127,7 +162,7 @@ describe("McpSettingsView", () => {
   });
 
   it("turns a user server off", async () => {
-    renderWithQueryClient(<McpSettingsView />);
+    renderView();
     fireEvent.click(
       within(await screen.findByTestId("mcp-server-row-open-computer-use")).getByText(`${M}.actions.disable`),
     );
@@ -138,7 +173,7 @@ describe("McpSettingsView", () => {
   });
 
   it("adds a server from its JSON entry and refuses one that is not an object", async () => {
-    renderWithQueryClient(<McpSettingsView />);
+    renderView();
     fireEvent.click(await screen.findByTestId("add-mcp-server-button"));
     fireEvent.change(screen.getByLabelText(`${M}.dialogs.nameLabel`), { target: { value: "notes" } });
     const config = screen.getByLabelText(`${M}.dialogs.configLabel`);
