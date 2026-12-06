@@ -215,6 +215,24 @@
         "symbol": "符号",
         "indexStatus": "索引状态",
         "indexedFiles": "索引文件"
+      },
+      "computerUse": {
+        "state": "应用状态",
+        "actions": {
+          "click": "点击",
+          "rightClick": "右键点击",
+          "doubleClick": "双击",
+          "drag": "拖动",
+          "find": "查找",
+          "look": "查看应用",
+          "listApps": "列出应用",
+          "secondaryAction": "执行",
+          "pressKey": "按键",
+          "scroll": "滚动",
+          "setValue": "设置",
+          "selectText": "选中",
+          "typeText": "输入"
+        }
       }
     },
     "thinking": {

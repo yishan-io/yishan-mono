@@ -49,6 +49,7 @@ export class DaemonClient {
   private readonly binaryListeners = new Set<(frame: ArrayBuffer) => void>();
   private readonly connectionStatusListeners = new Set<(status: ConnectionStatus) => void>();
   private connectionStatus: ConnectionStatus = "connecting";
+  private everConnected = false;
   private needsSubscriptionRestore = false;
   private disposed = false;
 
@@ -136,6 +137,14 @@ export class DaemonClient {
     };
   }
 
+  /**
+   * Whether the client has been connected at any time: a status other than
+   * connected then means the connection was lost, rather than not made yet.
+   */
+  wasEverConnected(): boolean {
+    return this.everConnected;
+  }
+
   /** Stops all resources: pending requests, subscriptions, binary listeners, and the socket. */
   dispose(): void {
     this.disposed = true;
@@ -216,6 +225,7 @@ export class DaemonClient {
 
   private emitConnectionStatus(status: ConnectionStatus): void {
     this.connectionStatus = status;
+    if (status === "connected") this.everConnected = true;
     for (const listener of this.connectionStatusListeners) {
       listener(status);
     }

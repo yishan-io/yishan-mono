@@ -11,6 +11,10 @@ const (
 	MethodAgentSessionLogin        = "agentSession.login"
 	MethodAgentSessionRespondLogin = "agentSession.respondLogin"
 	MethodAgentSessionCancelLogin  = "agentSession.cancelLogin"
+	// MethodAgentSessionMcpLogin signs in to an MCP server with OAuth; it
+	// reports like a provider's sign-in and is answered and cancelled alike.
+	MethodAgentSessionMcpLogin  = "agentSession.mcpLogin"
+	MethodAgentSessionMcpLogout = "agentSession.mcpLogout"
 
 	// AgentLoginEventTopic is the frontend event topic of sign-in events.
 	AgentLoginEventTopic = "agent.login.event"
@@ -23,6 +27,12 @@ const (
 	ReasonLoginInProgress AgentSessionErrorReason = "LOGIN_IN_PROGRESS"
 	// ReasonLoginNotFound: no running sign-in or prompt has that id.
 	ReasonLoginNotFound AgentSessionErrorReason = "LOGIN_NOT_FOUND"
+	// ReasonMcpServerNotFound: no MCP server of the folder has that name.
+	ReasonMcpServerNotFound AgentSessionErrorReason = "MCP_SERVER_NOT_FOUND"
+	// ReasonMcpNoOAuth: the MCP server does not sign in with OAuth.
+	ReasonMcpNoOAuth AgentSessionErrorReason = "MCP_NO_OAUTH"
+	// ReasonMcpNotApproved: the project's MCP server waits for approval.
+	ReasonMcpNotApproved AgentSessionErrorReason = "MCP_NOT_APPROVED"
 )
 
 type (
@@ -43,13 +53,26 @@ type (
 	AgentSessionCancelLoginParams struct {
 		LoginID string `json:"loginId"`
 	}
+	// AgentSessionMcpServerParams names an MCP server as a session in CWD
+	// sees it; without CWD only the user's servers count.
+	AgentSessionMcpServerParams struct {
+		Server string `json:"server"`
+		CWD    string `json:"cwd,omitempty"`
+	}
+	AgentSessionMcpLogoutResult struct {
+		// SignedOut is whether a sign-in was stored.
+		SignedOut bool `json:"signedOut"`
+	}
 )
 
 // LoginEventEnvelope is the payload of an agent.login.event notification.
+// Provider names the provider signed in to; McpServer instead names the MCP
+// server, and Provider is then empty.
 type LoginEventEnvelope struct {
-	LoginID  string     `json:"loginId"`
-	Provider string     `json:"provider"`
-	Event    LoginEvent `json:"event"`
+	LoginID   string     `json:"loginId"`
+	Provider  string     `json:"provider"`
+	McpServer string     `json:"mcpServer,omitempty"`
+	Event     LoginEvent `json:"event"`
 }
 
 // LoginEvent is one sign-in event, encoded with its own "type".
@@ -123,9 +146,10 @@ func (e LoginEventEnvelope) MarshalJSON() ([]byte, error) {
 		return nil, err
 	}
 	type plain struct {
-		LoginID  string          `json:"loginId"`
-		Provider string          `json:"provider"`
-		Event    json.RawMessage `json:"event"`
+		LoginID   string          `json:"loginId"`
+		Provider  string          `json:"provider"`
+		McpServer string          `json:"mcpServer,omitempty"`
+		Event     json.RawMessage `json:"event"`
 	}
-	return json.Marshal(plain{LoginID: e.LoginID, Provider: e.Provider, Event: event})
+	return json.Marshal(plain{LoginID: e.LoginID, Provider: e.Provider, McpServer: e.McpServer, Event: event})
 }

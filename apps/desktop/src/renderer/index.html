@@ -10,9 +10,78 @@
       // Under the packaged file:// origin it would otherwise be the string "null".
       window.EXCALIDRAW_EXPORT_SOURCE = "yishan";
     </script>
+    <style>
+      /*
+       * The splash shows while the renderer's scripts load, before React mounts and replaces it.
+       * Its breathing grey logo is the startup view's, in the same place and on the same beat, so
+       * the swap does not show. The background is the theme's; the saved theme is unknown here,
+       * so it follows the system.
+       */
+      html {
+        background-color: #f7f8fa;
+      }
+      .app-splash {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .app-splash-titlebar {
+        height: 42px;
+        min-height: 42px;
+        -webkit-app-region: drag;
+      }
+      .app-splash-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        padding: 0 24px 48px;
+      }
+      .app-splash-logo {
+        width: 96px;
+        height: 74px;
+        filter: grayscale(1);
+        animation: app-splash-breathe 2s ease-in-out infinite;
+      }
+      .app-splash-line {
+        height: 20px;
+      }
+      @keyframes app-splash-breathe {
+        0%,
+        100% {
+          opacity: 0.2;
+          transform: translateY(0);
+        }
+        50% {
+          opacity: 0.4;
+          transform: translateY(-4px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .app-splash-logo {
+          animation: none;
+          opacity: 0.3;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        html {
+          background-color: #2b3038;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div class="app-splash" data-testid="app-splash">
+        <div class="app-splash-titlebar"></div>
+        <div class="app-splash-body">
+          <img class="app-splash-logo" src="./splash-logo.png" alt="" />
+          <div class="app-splash-line"></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="./main.tsx"></script>
   </body>
 </html>

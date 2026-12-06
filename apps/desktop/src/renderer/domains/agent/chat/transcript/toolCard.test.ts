@@ -62,6 +62,10 @@ describe("buildToolCard", () => {
     ["task_link_workspace", { id: "t" }, { kind: "task" }],
     ["task_template_read", {}, { kind: "task" }],
     ["constructor", {}, { kind: "generic" }],
+    ["mcp__open_computer_use__click", {}, { kind: "computerUse", server: "open_computer_use", tool: "click" }],
+    ["mcp__open_computer_use__other", {}, { kind: "mcp", server: "open_computer_use", tool: "other" }],
+    ["mcp__docs__click", {}, { kind: "mcp", server: "docs", tool: "click" }],
+    ["mcp__docs", {}, { kind: "generic" }],
   ])("shows %s with %j", (name, args, renderer) => {
     expect(build(name, {}, args).renderer).toEqual(renderer);
   });

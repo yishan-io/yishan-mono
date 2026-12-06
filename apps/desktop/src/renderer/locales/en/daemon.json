@@ -1,10 +1,19 @@
 {
   "daemon": {
     "connection": {
-      "reconnecting": "Reconnecting to daemon..."
+      "reconnecting": "Lost the connection to Yishan's background service. Reconnecting…"
     },
     "version": {
       "outdatedMessage": "Daemon is running {{daemonVersion}} but {{appVersion}} is available. Run \"yishan self-update\" in your terminal, then restart the daemon from Settings."
+    },
+    "startup": {
+      "starting": "Starting Yishan…",
+      "loading": "Loading your projects…",
+      "unreachable": "Yishan's background service is not answering yet. Still trying…",
+      "slow": "The background service is starting. This can take a moment after an update.",
+      "slowDev": "In development the daemon is compiled before it starts, which can take a minute.",
+      "loadFailed": "Could not load your projects.",
+      "retry": "Try again"
     }
   }
 }

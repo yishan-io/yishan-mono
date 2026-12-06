@@ -1,5 +1,6 @@
 import { buildToolCard } from "@renderer/domains/agent/chat/transcript/toolCard";
 import type { ToolCardModel } from "@renderer/domains/agent/chat/transcript/types";
+
 // Test-only fixtures. Do not import from production code or export from an index.
 import type { AgentContentBlock, AgentMessage } from "@renderer/domains/agent/chat/types";
 import { toSubagentRuns } from "@renderer/domains/agent/chat/ysSubagentRuns";

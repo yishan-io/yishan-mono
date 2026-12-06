@@ -169,7 +169,7 @@ func composeNativeAgent(
 	ctx context.Context, cfg Config, stored *credentialstore.Credentials,
 	tools nativeagent.Tools, defaultModel func() session.ModelRef,
 ) (*nativeagent.Agent, error) {
-	backend, err := sealedCredentialBackend(ctx, cfg, stored)
+	backend, cipher, err := sealedCredentialBackend(ctx, cfg, stored)
 	if err != nil {
 		return nil, err
 	}
@@ -191,6 +191,7 @@ func composeNativeAgent(
 		DeviceID:          cfg.NodeID,
 		Tools:             tools,
 		DefaultModel:      defaultModel,
+		SecretSealer:      cipher,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create agent host: %w", err)
@@ -235,13 +236,14 @@ func credentialKeyAccountFor(isDefaultHome bool, agentHome string) string {
 
 // sealedCredentialBackend encrypts the agent's stored credentials with the
 // user's credential key, kept in the keyring or, without one, in a 0600 file
-// in the agent home.
+// in the agent home. It also returns the cipher, for the agent's other
+// secrets.
 func sealedCredentialBackend(
 	ctx context.Context, cfg Config, raw *credentialstore.Credentials,
-) (*credential.SealedBackend, error) {
+) (*credential.SealedBackend, *credential.Cipher, error) {
 	stored, err := raw.LoadAll(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("read agent credentials: %w", err)
+		return nil, nil, fmt.Errorf("read agent credentials: %w", err)
 	}
 	opts := credential.KeyOptions{
 		Service:   credentialKeyService,
@@ -254,17 +256,17 @@ func sealedCredentialBackend(
 	}
 	key, source, err := credential.LoadKey(opts)
 	if errors.Is(err, credential.ErrKeyMissing) {
-		return nil, fmt.Errorf("agent credential key: %w; %s", err, keyringKeyHint)
+		return nil, nil, fmt.Errorf("agent credential key: %w; %s", err, keyringKeyHint)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("agent credential key: %w", err)
+		return nil, nil, fmt.Errorf("agent credential key: %w", err)
 	}
 	log.Debug().Str("source", string(source)).Msg("Yishan agent: credential key loaded")
 	cipher, err := credential.NewCipher(key)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return credential.NewSealedBackend(raw, cipher), nil
+	return credential.NewSealedBackend(raw, cipher), cipher, nil
 }
 
 // refreshModels fetches fresh model catalogs once, bounded by

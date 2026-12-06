@@ -175,6 +175,45 @@ export type AgentSessionLoginResult = {
   loginId: string;
 };
 
+export type AgentSessionMcpListServersParams = {
+  cwd?: string;
+};
+
+export type AgentSessionMcpListServersResult = {
+  servers: McpServerInfo[];
+  errors: string[];
+};
+
+export type AgentSessionMcpLogoutResult = {
+  signedOut: boolean;
+};
+
+export type AgentSessionMcpProbeServerResult = {
+  state: string;
+  error?: string;
+  tools: McpServerTool[];
+  instructions?: string;
+};
+
+export type AgentSessionMcpRemoveServerResult = {
+  removed: boolean;
+};
+
+export type AgentSessionMcpSaveServerParams = {
+  server: string;
+  config: unknown;
+};
+
+export type AgentSessionMcpServerParams = {
+  server: string;
+  cwd?: string;
+};
+
+export type AgentSessionMcpSetServerEnabledParams = {
+  server: string;
+  enabled: boolean;
+};
+
 export type AgentSessionModelInfo = {
   provider: string;
   id: string;
@@ -865,6 +904,27 @@ export type LocalTaskWriteDocumentParams = {
   id: string;
   document: string;
   content: string;
+};
+
+export type McpServerInfo = {
+  name: string;
+  scope: string;
+  file: string;
+  config: unknown;
+  transport?: string;
+  enabled: boolean;
+  description?: string;
+  approved: boolean;
+  usesOAuth: boolean;
+  signedIn: boolean;
+  toolPrefix: string;
+  error?: string;
+};
+
+export type McpServerTool = {
+  name: string;
+  toolName: string;
+  description?: string;
 };
 
 export type MemoryChangeView = {
@@ -1739,6 +1799,15 @@ export type DaemonMethods = {
   "agentSession.listSkills": { params: AgentSessionListSkillsParams; result: AgentSessionListSkillsResult };
   "agentSession.listTools": { params: undefined; result: AgentSessionListToolsResult };
   "agentSession.login": { params: AgentSessionLoginParams; result: AgentSessionLoginResult };
+  "agentSession.mcpApproveServer": { params: AgentSessionMcpServerParams; result: AgentSessionEmptyResult };
+  "agentSession.mcpListServers": { params: AgentSessionMcpListServersParams; result: AgentSessionMcpListServersResult };
+  "agentSession.mcpLogin": { params: AgentSessionMcpServerParams; result: AgentSessionLoginResult };
+  "agentSession.mcpLogout": { params: AgentSessionMcpServerParams; result: AgentSessionMcpLogoutResult };
+  "agentSession.mcpProbeServer": { params: AgentSessionMcpServerParams; result: AgentSessionMcpProbeServerResult };
+  "agentSession.mcpRemoveServer": { params: AgentSessionMcpServerParams; result: AgentSessionMcpRemoveServerResult };
+  "agentSession.mcpRevokeServer": { params: AgentSessionMcpServerParams; result: AgentSessionEmptyResult };
+  "agentSession.mcpSaveServer": { params: AgentSessionMcpSaveServerParams; result: AgentSessionEmptyResult };
+  "agentSession.mcpSetServerEnabled": { params: AgentSessionMcpSetServerEnabledParams; result: AgentSessionEmptyResult };
   "agentSession.openScheduled": { params: AgentSessionOpenScheduledParams; result: AgentSessionAttachResult };
   "agentSession.openSubagent": { params: AgentSessionOpenSubagentParams; result: AgentSessionAttachResult };
   "agentSession.prompt": { params: AgentSessionPromptParams; result: AgentSessionPromptResult };

@@ -91,7 +91,7 @@ restored; stop runs in reverse build order, and the database closes last.
 
 | Package | Owns |
 |---|---|
-| `nativeagent` | The Yishan agent ("ys") on the PiG SDK, run in the daemon process with its files in `~/.yishan/agent`. `session`, `conversation`, `provider`, `resource`, `history`, `credential`, `prompt`, `role` (subagent roles), `delegation` (subagent runs), `ui`, and `ext` hold the agent itself; only this tree imports PiG. `service` serves `agentSession.*`; `store` keeps sealed provider credentials in SQLite. It will replace `agent/pi/chat` |
+| `nativeagent` | The Yishan agent ("ys") on the PiG SDK, run in the daemon process with its files in `~/.yishan/agent`. `session`, `conversation`, `provider`, `resource`, `history`, `credential`, `prompt`, `role` (subagent roles), `delegation` (subagent runs), `ui`, `ext` and `mcpclient` (which MCP servers a session uses) hold the agent itself; only this tree imports PiG. `service` serves `agentSession.*`; `store` keeps sealed provider credentials in SQLite. It will replace `agent/pi/chat` |
 | `agent/pi/chat` | Pi chat RPCs and workspace task runs. `process` runs Pi subprocesses and reads session history. `session` tracks live sessions |
 | `agent/pi/home` | Managed Pi paths, credentials, skills, agent definitions, extensions, and tool catalog. Registers provider, `skill.*`, and `customize.*` RPCs |
 | `agent/catalog` | Agent model lists |

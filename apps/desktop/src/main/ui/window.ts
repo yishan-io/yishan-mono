@@ -1,8 +1,11 @@
 import { join } from "node:path";
-import { BrowserWindow, type WebContents, dialog } from "electron";
+import { BrowserWindow, type WebContents, dialog, nativeTheme } from "electron";
 import { desktopHostEventChannels } from "../../shared/contracts/desktopBridge/channels";
 import type { OpenLocalFolderDialogInput } from "../../shared/contracts/desktopBridge/window";
 import type { HostEventEnvelope } from "../../shared/contracts/hostEvents";
+
+/** The theme's app backgrounds, which the window shows before its page paints, as the page's splash does. */
+const WINDOW_BACKGROUND = { light: "#f7f8fa", dark: "#2b3038" } as const;
 
 export type MainWindowOptions = {
   /** Returns true when the app is in a quit flow (macOS close should destroy). */
@@ -103,6 +106,7 @@ export class MainWindow {
       minWidth: 900,
       minHeight: 600,
       titleBarStyle: "hiddenInset",
+      backgroundColor: WINDOW_BACKGROUND[nativeTheme.shouldUseDarkColors ? "dark" : "light"],
       webPreferences: {
         preload: join(__dirname, "preload.js"),
         contextIsolation: true,

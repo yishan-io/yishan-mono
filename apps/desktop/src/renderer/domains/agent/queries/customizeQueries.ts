@@ -6,6 +6,7 @@ export const customizeKeys = {
   all: (scope: QueryScope) => [scope, "agent-customize"] as const,
   roles: (scope: QueryScope) => [...customizeKeys.all(scope), "roles"] as const,
   skills: (scope: QueryScope) => [...customizeKeys.all(scope), "skills"] as const,
+  mcpServers: (scope: QueryScope) => [...customizeKeys.all(scope), "mcp-servers"] as const,
 };
 
 /** What is installed for agents on the daemon's machine. Files there change outside the app, so always re-read. */
@@ -48,6 +49,30 @@ export const customizeQueries = {
       queryFn: () => daemonClient.call("agentSession.roleDetail", { name }),
       staleTime: Number.POSITIVE_INFINITY,
       gcTime: 0,
+      networkMode: "always",
+    }),
+  /**
+   * The Yishan agent's MCP servers for a session in cwd: the user's, and the
+   * project's when cwd is given, with the configuration files that cannot be read.
+   */
+  mcpServers: (scope: QueryScope, cwd: string | undefined) =>
+    queryOptions({
+      queryKey: [...customizeKeys.mcpServers(scope), cwd ?? ""],
+      queryFn: () => daemonClient.call("agentSession.mcpListServers", { cwd }),
+      staleTime: 0,
+      networkMode: "always",
+    }),
+  /**
+   * Connects an MCP server once and lists its tools. Connecting starts the
+   * server, so each opening probes anew and keeps no result.
+   */
+  mcpProbe: (scope: QueryScope, server: string, cwd: string | undefined) =>
+    queryOptions({
+      queryKey: [...customizeKeys.mcpServers(scope), "probe", server, cwd ?? ""],
+      queryFn: () => daemonClient.call("agentSession.mcpProbeServer", { server, cwd }),
+      staleTime: Number.POSITIVE_INFINITY,
+      gcTime: 0,
+      retry: false,
       networkMode: "always",
     }),
   /** The tools a role may list. */

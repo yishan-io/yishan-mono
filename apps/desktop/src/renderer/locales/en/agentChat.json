@@ -222,6 +222,24 @@
         "symbol": "Symbol",
         "indexStatus": "Index status",
         "indexedFiles": "Indexed files"
+      },
+      "computerUse": {
+        "state": "app state",
+        "actions": {
+          "click": "Click",
+          "rightClick": "Right-click",
+          "doubleClick": "Double-click",
+          "drag": "Drag",
+          "find": "Find",
+          "look": "Look at the app",
+          "listApps": "List apps",
+          "secondaryAction": "Do",
+          "pressKey": "Press",
+          "scroll": "Scroll",
+          "setValue": "Set",
+          "selectText": "Select",
+          "typeText": "Type"
+        }
       }
     },
     "thinking": {

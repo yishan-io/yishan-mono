@@ -181,6 +181,15 @@ export const CUSTOMIZE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     ],
     focusItemId: "agents",
   },
+  {
+    id: "customize-mcp",
+    tab: "customize",
+    icon: BiChip,
+    labelKey: "settings.customize.mcp.title",
+    sectionLabelKey: "settings.items.customize",
+    keywordKeys: ["settings.customize.mcp.description", "settings.customize.mcp.keywords"],
+    focusItemId: "mcp",
+  },
 ];
 
 export const SKILLS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [

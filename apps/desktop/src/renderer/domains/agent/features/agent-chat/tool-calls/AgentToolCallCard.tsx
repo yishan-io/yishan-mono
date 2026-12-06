@@ -2,9 +2,11 @@ import { AgentToolCard } from "@renderer/ui/agent/tool-cards/AgentToolCard";
 import { AskUserToolCard } from "@renderer/ui/agent/tool-cards/AskUserToolCard";
 import { BashToolCard } from "@renderer/ui/agent/tool-cards/BashToolCard";
 import { CodeGraphToolCard } from "@renderer/ui/agent/tool-cards/CodeGraphToolCard";
+import { ComputerUseToolCard } from "@renderer/ui/agent/tool-cards/ComputerUseToolCard";
 import { DefaultToolCard } from "@renderer/ui/agent/tool-cards/DefaultToolCard";
 import { FileListToolCard } from "@renderer/ui/agent/tool-cards/FileListToolCard";
 import { LspToolCard } from "@renderer/ui/agent/tool-cards/LspToolCard";
+import { McpToolCard } from "@renderer/ui/agent/tool-cards/McpToolCard";
 import { MemoryReadToolCard } from "@renderer/ui/agent/tool-cards/MemoryReadToolCard";
 import { MemorySaveToolCard } from "@renderer/ui/agent/tool-cards/MemorySaveToolCard";
 import { ReadToolCard } from "@renderer/ui/agent/tool-cards/ReadToolCard";
@@ -21,9 +23,11 @@ import { MemorySearchToolCall } from "./MemorySearchToolCall";
 import { TaskToolCall } from "./TaskToolCall";
 import { parseAskUserCall } from "./askUser";
 import { parseCodeGraphCall } from "./codeGraph";
+import { parseComputerUseCall } from "./computerUse";
 import { buildReadSummary, getSkillName } from "./diff";
 import { parseFileListCall } from "./fileList";
 import { parseLspCall } from "./lsp";
+import { parseMcpCall } from "./mcp";
 import { parseMemoryReadTitle, parseMemorySave } from "./memory";
 import { parseScheduledJobCall } from "./scheduledJob";
 import { getToolActionKey } from "./toolAction";
@@ -141,5 +145,9 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
     }
     case "generic":
       return <DefaultToolCard name={name} args={JSON.stringify(args, null, 2)} {...outcome} />;
+    case "computerUse":
+      return <ComputerUseToolCard {...parseComputerUseCall(renderer.tool, args, output)} {...outcome} />;
+    case "mcp":
+      return <McpToolCard server={renderer.server} {...parseMcpCall(renderer.tool, args)} {...outcome} />;
   }
 }

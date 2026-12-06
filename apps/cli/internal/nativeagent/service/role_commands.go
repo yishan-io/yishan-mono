@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"yishan/apps/cli/internal/nativeagent/ext/mcpservers"
 	"yishan/apps/cli/internal/nativeagent/role"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -69,10 +70,14 @@ func toRoleError(err error) error {
 }
 
 // roleWarnings are a role's warnings plus the tools it lists that no session
-// has.
+// has. An MCP tool or pattern is not one: only a session that connected the
+// server knows its tools.
 func roleWarnings(found role.Role) []string {
 	warnings := found.Warnings
 	for _, tool := range found.UnknownTools(toolNames(toolCatalog())) {
+		if mcpservers.IsToolName(tool) {
+			continue
+		}
 		warnings = append(warnings, fmt.Sprintf("unknown tool %q is ignored", tool))
 	}
 	return warnings

@@ -1,16 +1,17 @@
 import { Alert, Box, LinearProgress, Snackbar } from "@mui/material";
-import { type ConnectionStatus, daemonClient } from "@renderer/transport/daemon";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router-dom";
 import { ShortcutsProvider } from "./shortcuts/ShortcutsProvider";
+import { useDaemonConnectionPhase } from "./useDaemonConnectionPhase";
 
-/** Renders the app frame and route content. */
+/**
+ * Renders the app frame and route content, with a notice while a lost
+ * connection to the daemon is made again. Before the first connection the
+ * workspace page shows the start itself.
+ */
 export function AppFrame() {
   const { t } = useTranslation();
-  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>("connecting");
-  useEffect(() => daemonClient.subscribeConnectionStatus(setConnectionStatus), []);
-  const isReconnecting = connectionStatus !== "connected";
+  const isReconnecting = useDaemonConnectionPhase() === "reconnecting";
 
   return (
     <Box

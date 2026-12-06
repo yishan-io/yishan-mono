@@ -8,6 +8,7 @@ import { AppFrame } from "./AppFrame";
 
 const mocks = vi.hoisted(() => ({
   listener: undefined as ((status: string) => void) | undefined,
+  everConnected: true,
 }));
 
 vi.mock("react-i18next", () => ({
@@ -18,6 +19,7 @@ vi.mock("react-i18next", () => ({
 
 vi.mock("@renderer/transport/daemon", () => ({
   daemonClient: {
+    wasEverConnected: () => mocks.everConnected,
     subscribeConnectionStatus: (listener: (status: string) => void) => {
       mocks.listener = listener;
       listener("connected");
@@ -32,7 +34,22 @@ vi.mock("./shortcuts/ShortcutsProvider", () => ({
   ShortcutsProvider: ({ children }: { children: ReactNode }) => children,
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  mocks.everConnected = true;
+});
+
+function renderFrame() {
+  return render(
+    <MemoryRouter initialEntries={["/"]}>
+      <Routes>
+        <Route element={<AppFrame />}>
+          <Route path="/" element={<div>workspace-route</div>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+}
 
 describe("AppFrame", () => {
   it("renders outlet content", () => {
@@ -63,5 +80,15 @@ describe("AppFrame", () => {
     expect(screen.queryByRole("progressbar")).toBeNull();
     act(() => mocks.listener?.("disconnected"));
     expect(screen.getByText("daemon.connection.reconnecting")).toBeTruthy();
+  });
+
+  it("says nothing of reconnecting before the first connection", () => {
+    mocks.everConnected = false;
+    renderFrame();
+
+    act(() => mocks.listener?.("connecting"));
+    act(() => mocks.listener?.("disconnected"));
+    expect(screen.queryByText("daemon.connection.reconnecting")).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 });

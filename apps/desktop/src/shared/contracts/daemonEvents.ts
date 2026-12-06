@@ -173,6 +173,7 @@ export type DaemonEvents = {
     tabId: string;
     agent: string;
   };
+
   /** A scheduled job or one of its runs changed, whoever changed it (the desktop, an agent, the scheduler). */
   "scheduledJob.changed": {
     jobId: string;
@@ -201,7 +202,10 @@ export type DaemonEvents = {
   /** One event of a subscription sign-in, sent only to the connection that started it. */
   "agent.login.event": {
     loginId: string;
+    /** The provider signed in to; empty for an MCP server's sign-in. */
     provider: string;
+    /** The MCP server signed in to, for an MCP server's sign-in. */
+    mcpServer?: string;
     event: AgentLoginEvent;
   };
 };

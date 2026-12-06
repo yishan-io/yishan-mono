@@ -8,12 +8,16 @@ import {
 } from "@renderer/domains/workspace";
 import { OnboardingView } from "../onboarding/OnboardingView";
 import { PanesLayout } from "./PanesLayout";
+import { StartupView } from "./StartupView";
 import { useWorkspaceShortcuts } from "./shortcuts/useWorkspaceShortcuts";
 import { useLoadWorkspaces } from "./useLoadWorkspaces";
 import { useMenuActions } from "./useMenuActions";
 import { useSidePaneState } from "./useSidePaneState";
 
-/** The workspace page of a signed-in user: loads the workspaces, then shows the panes, or onboarding without projects. */
+/**
+ * The workspace page: loads the workspaces, showing the start meanwhile, then shows the panes, or onboarding
+ * without projects.
+ */
 export function WorkspaceShell() {
   const sidePanes = useSidePaneState(workspaceStore((state) => state.activeWorkspaceId));
   const isProjectsLoaded = useIsProjectsLoaded();
@@ -21,10 +25,10 @@ export function WorkspaceShell() {
 
   useMenuActions(sidePanes);
   useWorkspaceShortcuts(sidePanes);
-  useLoadWorkspaces();
+  const load = useLoadWorkspaces();
   useReportActiveWorkspace();
 
-  if (!isProjectsLoaded) return null;
+  if (!isProjectsLoaded) return <StartupView error={load.error} onRetry={load.retry} />;
 
   return (
     <SidePanesProvider value={sidePanes}>
