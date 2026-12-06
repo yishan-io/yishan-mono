@@ -66,7 +66,8 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
               onClick={(event) => setAnchorEl(event.currentTarget)}
               disabled={!state.mergeEnabled || merge.isPending}
               aria-label={t("workspace.pr.mergeMethod")}
-              sx={{ minWidth: 28, px: 0.5 }}
+              // The group gives every button a 40px minimum; the chevron needs only its icon's width.
+              sx={{ "&.MuiButtonGroup-grouped": { minWidth: 0 }, px: 0.5 }}
             >
               <LuChevronDown size={14} />
             </Button>
