@@ -72,9 +72,13 @@ export class TerminalScreen {
     this.focusIfPending();
   }
 
-  /** Takes the terminal out of a view's element, unless another one has it by now. */
+  /**
+   * Takes the terminal out of a view's element, unless another one has it by now. A terminal that has
+   * focus takes it back when it is shown again, as when React mounts its view a second time.
+   */
   hide(container: HTMLElement): void {
     if (this.container !== container) return;
+    if (document.activeElement === this.xterm.textarea) this.isFocusPending = true;
     this.container = null;
     this.stopObserving();
     this.hostElement.remove();
