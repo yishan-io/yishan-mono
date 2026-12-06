@@ -14,7 +14,7 @@ export type DesignTokenThemeMode = "light" | "dark";
 export const TYPOGRAPHY_TOKENS = {
   baseFontSizePx: 14,
   body2FontSizeRem: 0.875,
-  fontFamily: '"Manrope", "SF Pro Text", "Segoe UI", sans-serif',
+  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif',
   monoFontFamily: '"JetBrains Mono", "SF Mono", Menlo, monospace',
   editorFontSizePx: 13,
   editorFontSizeMinPx: 11,
