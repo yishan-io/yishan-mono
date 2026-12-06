@@ -199,11 +199,6 @@ function ServerActions({ server, cwd, onOpen, onRun }: ServerActionsProps) {
   // State-driven calls to action stay on the row; everything else goes to the menu.
   return (
     <>
-      {server.scope === "builtin" ? (
-        <Button size="small" onClick={() => navigate("/settings?tab=computerUse")}>
-          {t(`${MCP_KEY}.actions.manageBuiltin`)}
-        </Button>
-      ) : null}
       {isProject && !server.error && !server.approved ? (
         <Button size="small" onClick={() => onOpen("approve")}>
           {t(`${MCP_KEY}.actions.approve`)}
@@ -221,6 +216,15 @@ function ServerActions({ server, cwd, onOpen, onRun }: ServerActionsProps) {
       ) : null}
       <SettingsRowMenu
         items={[
+          ...(server.scope === "builtin"
+            ? [
+                {
+                  key: "manage",
+                  label: t(`${MCP_KEY}.actions.manageBuiltin`),
+                  onClick: () => navigate("/settings?tab=computerUse"),
+                },
+              ]
+            : []),
           ...(isUser ? [{ key: "edit", label: t(`${MCP_KEY}.actions.edit`), onClick: () => onOpen("edit") }] : []),
           ...(isUser && !server.error
             ? [

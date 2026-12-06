@@ -142,16 +142,16 @@ describe("McpSettingsView", () => {
     expect(within(row).getByText(`${M}.scope.builtin`)).toBeTruthy();
     expect(within(row).getByText(`${M}.actions.tools`)).toBeTruthy();
     expect(within(row).queryByText(`${M}.actions.approve`)).toBeNull();
-    expect(within(row).queryByRole("button", { name: "common.actions.more" })).toBeNull();
+    // Its menu only leads to the Computer use page.
+    expect(await openRowMenu(row)).toEqual([`${M}.actions.manageBuiltin`]);
   });
 
   it("sends a built-in server to the Computer use page to manage it", async () => {
     mocked.list.mockResolvedValue({ servers: [BUILTIN], errors: [] });
     renderView();
 
-    fireEvent.click(
-      within(await screen.findByTestId("mcp-server-row-computer")).getByText(`${M}.actions.manageBuiltin`),
-    );
+    await openRowMenu(await screen.findByTestId("mcp-server-row-computer"));
+    fireEvent.click(screen.getByRole("menuitem", { name: `${M}.actions.manageBuiltin` }));
 
     expect(screen.getByTestId("location").textContent).toBe("/settings?tab=computerUse");
   });
