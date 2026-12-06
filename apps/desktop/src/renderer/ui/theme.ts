@@ -77,13 +77,24 @@ export function createAppTheme(mode: AppThemeMode) {
       MuiButton: {
         ...tokenThemeOptions.components.MuiButton,
         defaultProps: { color: "inherit" },
+        // Variants, not style overrides: they carry a component's own specificity, so its `sx` still wins
+        // (a hover-only outline, a custom color).
+        variants: [
+          {
+            props: { variant: "text", color: "inherit" },
+            style: ({ theme }) => ({ "&:hover": { backgroundColor: theme.palette.action.hover } }),
+          },
+          {
+            props: { variant: "outlined", color: "inherit" },
+            style: ({ theme }) => ({
+              borderColor: theme.palette.divider,
+              "&:hover": { borderColor: theme.palette.text.disabled, backgroundColor: theme.palette.action.hover },
+            }),
+          },
+        ],
         styleOverrides: {
           ...tokenThemeOptions.components.MuiButton?.styleOverrides,
-          colorInherit: ({ theme }) => ({
-            "&.MuiButton-text:hover, &.MuiButton-outlined:hover": { backgroundColor: theme.palette.action.hover },
-            "&.MuiButton-outlined": { borderColor: theme.palette.divider },
-            "&.MuiButton-outlined:hover": { borderColor: theme.palette.text.disabled },
-          }),
+
           startIcon: { "& > *:nth-of-type(1)": { fontSize: BUTTON_ICON_SIZE } },
           endIcon: { "& > *:nth-of-type(1)": { fontSize: BUTTON_ICON_SIZE } },
         },

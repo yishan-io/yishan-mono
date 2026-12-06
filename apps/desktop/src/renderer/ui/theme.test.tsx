@@ -51,6 +51,20 @@ describe("createAppTheme", () => {
     expect(screen.getByRole("button", { name: "primary" }).classList).toContain("MuiButton-colorPrimary");
   });
 
+  it("lets a neutral outlined button's own sx hide its outline", () => {
+    render(
+      <ThemeProvider theme={createAppTheme("light")}>
+        <Button variant="outlined">framed</Button>
+        <Button variant="outlined" sx={{ borderColor: "transparent" }}>
+          bare
+        </Button>
+      </ThemeProvider>,
+    );
+
+    expect(getComputedStyle(screen.getByRole("button", { name: "framed" })).borderColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(screen.getByRole("button", { name: "bare" })).borderColor).toBe("rgba(0, 0, 0, 0)");
+  });
+
   it("thins Lucide icons and leaves filled brand logos alone", () => {
     const theme = createAppTheme("light");
     render(
