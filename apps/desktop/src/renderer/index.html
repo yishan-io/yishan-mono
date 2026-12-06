@@ -13,9 +13,9 @@
     <style>
       /*
        * The splash shows while the renderer's scripts load, before React mounts and replaces it.
-       * Its spinner sits where the startup view's does, so the swap does not move it. The colors
-       * are the theme's app background and primary; the saved theme is unknown here, so it
-       * follows the system.
+       * Its breathing grey logo is the startup view's, in the same place and on the same beat, so
+       * the swap does not show. The background is the theme's; the saved theme is unknown here,
+       * so it follows the system.
        */
       html {
         background-color: #f7f8fa;
@@ -24,7 +24,6 @@
         height: 100vh;
         display: flex;
         flex-direction: column;
-        --app-splash-color: #9f5f06;
       }
       .app-splash-titlebar {
         height: 42px;
@@ -40,30 +39,35 @@
         gap: 16px;
         padding: 0 24px 48px;
       }
-      .app-splash-spinner {
-        width: 24px;
-        height: 24px;
-        box-sizing: border-box;
-        border: 2.5px solid transparent;
-        border-top-color: var(--app-splash-color);
-        border-right-color: var(--app-splash-color);
-        border-radius: 50%;
-        animation: app-splash-spin 0.8s linear infinite;
+      .app-splash-logo {
+        width: 96px;
+        height: 74px;
+        filter: grayscale(1);
+        animation: app-splash-breathe 2s ease-in-out infinite;
       }
       .app-splash-line {
         height: 20px;
       }
-      @keyframes app-splash-spin {
-        to {
-          transform: rotate(360deg);
+      @keyframes app-splash-breathe {
+        0%,
+        100% {
+          opacity: 0.2;
+          transform: translateY(0);
+        }
+        50% {
+          opacity: 0.4;
+          transform: translateY(-4px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .app-splash-logo {
+          animation: none;
+          opacity: 0.3;
         }
       }
       @media (prefers-color-scheme: dark) {
         html {
           background-color: #2b3038;
-        }
-        .app-splash {
-          --app-splash-color: #9ddb72;
         }
       }
     </style>
@@ -73,7 +77,7 @@
       <div class="app-splash" data-testid="app-splash">
         <div class="app-splash-titlebar"></div>
         <div class="app-splash-body">
-          <div class="app-splash-spinner"></div>
+          <img class="app-splash-logo" src="./splash-logo.png" alt="" />
           <div class="app-splash-line"></div>
         </div>
       </div>

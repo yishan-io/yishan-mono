@@ -1,10 +1,19 @@
-import { Alert, Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Stack, Typography } from "@mui/material";
+import { keyframes } from "@mui/material/styles";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import yishanLogo from "../../../../assets/images/yishan-transparent.png";
 import { useDaemonConnectionPhase } from "./useDaemonConnectionPhase";
 
 /** How long a start may take before the view says why it waits. */
 const SLOW_START_MS = 5_000;
+
+/** The logo's beat; index.html's splash breathes the same, so React replacing it does not show. */
+const BREATHE_MS = 2_000;
+const breathe = keyframes`
+  0%, 100% { opacity: 0.2; transform: translateY(0); }
+  50% { opacity: 0.4; transform: translateY(-4px); }
+`;
 
 type Props = {
   /** Why loading the workspaces failed, once connected. */
@@ -42,7 +51,7 @@ export function StartupView({ error, onRetry }: Props) {
           </Stack>
         ) : (
           <Stack spacing={2} sx={{ alignItems: "center", maxWidth: 420, textAlign: "center" }}>
-            <CircularProgress size={24} />
+            <BreathingLogo />
             <Typography variant="body2">{message}</Typography>
             {hint ? (
               <Typography variant="caption" color="textSecondary">
@@ -53,6 +62,27 @@ export function StartupView({ error, onRetry }: Props) {
         )}
       </Box>
     </Box>
+  );
+}
+
+/** The grey logo, breathing in step with the splash it replaces. */
+function BreathingLogo() {
+  // The splash's animation started with the page; starting this one as far into its beat keeps them in step.
+  const [delay] = useState(() => -(performance.now() % BREATHE_MS));
+  return (
+    <Box
+      component="img"
+      src={yishanLogo}
+      alt=""
+      aria-hidden
+      sx={{
+        width: 96,
+        height: 74,
+        filter: "grayscale(1)",
+        animation: `${breathe} ${BREATHE_MS}ms ease-in-out ${delay}ms infinite`,
+        "@media (prefers-reduced-motion: reduce)": { animation: "none", opacity: 0.3 },
+      }}
+    />
   );
 }
 
