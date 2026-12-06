@@ -117,6 +117,21 @@ export function ModelMenu({
     }
   }, [activeProviderKey, open]);
 
+  // Escape closes the menu and nothing under it: it is caught before a dialog or the chat sees it, wherever
+  // focus is, since opening the menu leaves focus on its trigger.
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+      focusTrigger(anchorEl);
+    };
+    document.addEventListener("keydown", handleKeyDown, true);
+    return () => document.removeEventListener("keydown", handleKeyDown, true);
+  }, [anchorEl, onClose, open]);
+
   return (
     <Popper open={open} anchorEl={anchorEl} placement="bottom-start" sx={{ zIndex: 1300, mt: 0.5 }}>
       <ClickAwayListener
@@ -128,14 +143,7 @@ export function ModelMenu({
           onClose();
         }}
       >
-        <FloatingSurface
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              onClose();
-            }
-          }}
-          sx={{ overflow: "hidden" }}
-        >
+        <FloatingSurface sx={{ overflow: "hidden" }}>
           <Box sx={{ display: "flex", height: DROPDOWN_HEIGHT_PX, maxWidth: "calc(100vw - 32px)" }}>
             <ProviderColumn
               providerGroups={providerGroups}
@@ -268,4 +276,10 @@ export function ModelMenu({
       </ClickAwayListener>
     </Popper>
   );
+}
+
+/** Returns focus to the menu's trigger: a button, or the input inside a field-shaped trigger. */
+function focusTrigger(anchorEl: HTMLElement | null) {
+  const target = anchorEl?.matches("button, input") ? anchorEl : anchorEl?.querySelector<HTMLElement>("input, button");
+  target?.focus();
 }
