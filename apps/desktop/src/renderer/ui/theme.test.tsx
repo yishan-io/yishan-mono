@@ -1,12 +1,28 @@
 // @vitest-environment jsdom
 import { IconButton, TextField, ThemeProvider, Typography } from "@mui/material";
 import { cleanup, render, screen } from "@testing-library/react";
+import { LuBox } from "react-icons/lu";
+import { SiGithub } from "react-icons/si";
 import { afterEach, describe, expect, it } from "vitest";
-import { createAppTheme } from "./theme";
+import { LUCIDE_ICON_SELECTOR, createAppTheme } from "./theme";
 
 afterEach(cleanup);
 
 describe("createAppTheme", () => {
+  it("thins Lucide icons and leaves filled brand logos alone", () => {
+    const theme = createAppTheme("light");
+    render(
+      <>
+        <LuBox data-testid="lucide" />
+        <SiGithub data-testid="brand" />
+      </>,
+    );
+
+    expect(theme.components?.MuiCssBaseline?.styleOverrides).toEqual({ [LUCIDE_ICON_SELECTOR]: { strokeWidth: 1.5 } });
+    expect(screen.getByTestId("lucide").matches(LUCIDE_ICON_SELECTOR)).toBe(true);
+    expect(screen.getByTestId("brand").matches(LUCIDE_ICON_SELECTOR)).toBe(false);
+  });
+
   it("styles the mono text variant and the xs control sizes", () => {
     render(
       <ThemeProvider theme={createAppTheme("light")}>

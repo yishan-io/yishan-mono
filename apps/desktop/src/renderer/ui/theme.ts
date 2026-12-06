@@ -35,6 +35,10 @@ declare module "@mui/material/TextField" {
 
 export type AppThemeMode = DesignTokenThemeMode;
 
+/** Lucide icons as react-icons renders them: outlined, with Lucide's default 2px stroke. */
+export const LUCIDE_ICON_SELECTOR = 'svg[fill="none"][stroke="currentColor"][stroke-width="2"]';
+const ICON_STROKE_WIDTH = 1.5;
+
 /** Vertical padding of a single-line field: 6 + 20 (14px text at MUI's 1.4375em line) + 6 = 32px. */
 const FIELD_PADDING_Y = 6;
 
@@ -60,6 +64,11 @@ export function createAppTheme(mode: AppThemeMode) {
     },
     components: {
       ...tokenThemeOptions.components,
+      // Lucide draws a 2px line on a 24px grid; at our 12-16px that reads heavy, so every Lucide icon draws 1.5.
+      // CSS beats the icon's own stroke-width attribute; filled brand logos carry no such attribute.
+      MuiCssBaseline: {
+        styleOverrides: { [LUCIDE_ICON_SELECTOR]: { strokeWidth: ICON_STROKE_WIDTH } },
+      },
       MuiIconButton: {
         ...tokenThemeOptions.components.MuiIconButton,
         defaultProps: {
