@@ -158,6 +158,30 @@ describe("showing and hiding", () => {
 
     expect(document.activeElement).toBe(textarea);
   });
+
+  it("takes focus back when it is shown again after it was hidden with focus", () => {
+    const { textarea } = screen.xterm;
+    changeSize(600, 300);
+    screen.show(view);
+    screen.focus();
+    expect(document.activeElement).toBe(textarea);
+
+    screen.hide(view);
+    expect(document.activeElement).not.toBe(textarea);
+    screen.show(view);
+
+    expect(document.activeElement).toBe(textarea);
+  });
+
+  it("does not take focus when it is shown again after it was hidden without focus", () => {
+    const { textarea } = screen.xterm;
+    changeSize(600, 300);
+    screen.show(view);
+    screen.hide(view);
+    screen.show(view);
+
+    expect(document.activeElement).not.toBe(textarea);
+  });
 });
 
 describe("WebGL", () => {

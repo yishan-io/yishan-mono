@@ -63,7 +63,7 @@ export type TabKind = {
 /** The tab shown in the active workspace, as far as a Domain view needs to know. */
 export type SelectedTab = { kind: string; key: string; workspaceId: string } | undefined;
 
-export type TabFocusTarget = "agent-composer" | "terminal";
+export type TabFocusTarget = "agent-composer" | "terminal" | "browser-address";
 export type TabFocusKind = "auto" | "manual";
 
 export type TabFocusRequest = {

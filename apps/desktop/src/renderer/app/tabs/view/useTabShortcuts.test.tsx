@@ -21,6 +21,7 @@ vi.mock("../tabActions", () => ({
   closeTab: mocks.closeTab,
   promoteTab: vi.fn(),
 }));
+vi.mock("../tabKinds", () => ({ findTabKind: () => undefined }));
 vi.mock("@renderer/domains/browser", () => ({ openBrowser: vi.fn(), reloadWebview: mocks.reloadWebview }));
 vi.mock("@renderer/domains/files", () => ({ createNewWhiteboard: vi.fn() }));
 vi.mock("@renderer/domains/terminal", () => ({ terminalSessionStore: { getState: () => ({ open: vi.fn() }) } }));

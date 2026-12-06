@@ -4,6 +4,8 @@ import type { SplitDirection } from "./state/split-pane";
 import { splitPaneStore } from "./state/splitPaneStore";
 import { tabStore } from "./state/tabStore";
 import { closeTab, promoteTab } from "./tabActions";
+import { requestTabFocus } from "./tabFocus";
+import { findTabKind } from "./tabKinds";
 
 /** What the user does with the tabs and panes of one workspace. */
 
@@ -18,9 +20,13 @@ const SPLIT_BY_REGION: Record<Exclude<SplitDropRegion, "center">, Split> = {
   bottom: { direction: "vertical", placement: "second" },
 };
 
+/** Selects a tab the user picked (tab bar or shortcut); its content takes focus when the kind has something to focus. */
 export function selectPaneTab(workspaceId: string, paneId: string, tabId: string): void {
   splitPaneStore.getState().selectTab(workspaceId, paneId, tabId);
   tabStore.getState().selectTab(tabId);
+  const kind = tabStore.getState().tabs.find((tab) => tab.id === tabId)?.kind;
+  const target = kind ? findTabKind(kind)?.focusTarget : undefined;
+  if (target) requestTabFocus(tabId, target, "auto");
 }
 
 export function closePaneTab(workspaceId: string, tabId: string): void {
