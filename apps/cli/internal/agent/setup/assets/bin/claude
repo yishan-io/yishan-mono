@@ -27,7 +27,8 @@ if [ -n "${MANAGED_BIN_DIR:-}" ]; then
     managed_root_dir="${managed_bin_dir%/bin}"
     managed_contexts_dir="${managed_root_dir}/contexts"
     if [ -d "$managed_contexts_dir" ]; then
-      extra_dir_args+=(--add-dir "$managed_contexts_dir")
+      # --add-dir takes several values; the = form takes one, so a prompt after it stays a prompt.
+      extra_dir_args+=("--add-dir=${managed_contexts_dir}")
     fi
   fi
 fi
