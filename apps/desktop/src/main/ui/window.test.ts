@@ -33,6 +33,7 @@ const windowMocks = vi.hoisted(() => {
 vi.mock("electron", () => ({
   BrowserWindow: windowMocks.constructorMock,
   dialog: dialogMocks,
+  nativeTheme: { shouldUseDarkColors: false },
 }));
 
 class BrowserWindowMock {

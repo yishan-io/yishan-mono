@@ -10,9 +10,74 @@
       // Under the packaged file:// origin it would otherwise be the string "null".
       window.EXCALIDRAW_EXPORT_SOURCE = "yishan";
     </script>
+    <style>
+      /*
+       * The splash shows while the renderer's scripts load, before React mounts and replaces it.
+       * Its spinner sits where the startup view's does, so the swap does not move it. The colors
+       * are the theme's app background and primary; the saved theme is unknown here, so it
+       * follows the system.
+       */
+      html {
+        background-color: #f7f8fa;
+      }
+      .app-splash {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        --app-splash-color: #9f5f06;
+      }
+      .app-splash-titlebar {
+        height: 42px;
+        min-height: 42px;
+        -webkit-app-region: drag;
+      }
+      .app-splash-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        padding: 0 24px 48px;
+      }
+      .app-splash-spinner {
+        width: 24px;
+        height: 24px;
+        box-sizing: border-box;
+        border: 2.5px solid transparent;
+        border-top-color: var(--app-splash-color);
+        border-right-color: var(--app-splash-color);
+        border-radius: 50%;
+        animation: app-splash-spin 0.8s linear infinite;
+      }
+      .app-splash-line {
+        height: 20px;
+      }
+      @keyframes app-splash-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        html {
+          background-color: #2b3038;
+        }
+        .app-splash {
+          --app-splash-color: #9ddb72;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div class="app-splash" data-testid="app-splash">
+        <div class="app-splash-titlebar"></div>
+        <div class="app-splash-body">
+          <div class="app-splash-spinner"></div>
+          <div class="app-splash-line"></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="./main.tsx"></script>
   </body>
 </html>
