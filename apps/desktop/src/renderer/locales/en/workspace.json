@@ -36,7 +36,6 @@
       "title": "New workspace",
       "nameLabel": "Workspace name",
       "branchLabel": "Branch name",
-      "namePlaceholder": "Workspace name",
       "branchNameLabel": "Branch name (optional)",
       "taskRun": "Task run (optional)",
       "taskPrompt": "Task description / prompt",

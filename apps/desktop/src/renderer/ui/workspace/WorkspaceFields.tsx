@@ -1,4 +1,5 @@
-import { Box, InputAdornment, Stack, TextField, Typography } from "@mui/material";
+import { Box, InputAdornment, Stack, TextField } from "@mui/material";
+import { FormField } from "@renderer/ui/common/FormField";
 import { useTranslation } from "react-i18next";
 import { LuGitBranch } from "react-icons/lu";
 
@@ -23,35 +24,33 @@ export function WorkspaceFields({
   return (
     <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
       <Box sx={{ flex: 1 }}>
-        <Typography variant="caption" color="textSecondary" sx={{ display: "block", mb: 0.5 }}>
-          {t("workspace.create.nameLabel")}
-        </Typography>
-        <TextField
-          value={name}
-          onChange={(event) => onNameChange(event.target.value)}
-          placeholder={t("workspace.create.namePlaceholder")}
-          fullWidth
-        />
+        <FormField label={t("workspace.create.nameLabel")}>
+          {({ id }) => (
+            <TextField id={id} value={name} onChange={(event) => onNameChange(event.target.value)} fullWidth />
+          )}
+        </FormField>
       </Box>
       <Box sx={{ flex: 1 }}>
-        <Typography variant="caption" color="textSecondary" sx={{ display: "block", mb: 0.5 }}>
-          {t("workspace.create.branchLabel")}
-        </Typography>
-        <TextField
-          fullWidth
-          placeholder={branchInputPlaceholder}
-          value={targetBranch}
-          onChange={(event) => onTargetBranchChange(event.target.value)}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start" sx={{ mr: 0.75 }}>
-                  <LuGitBranch size={14} color="currentColor" />
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
+        <FormField label={t("workspace.create.branchLabel")}>
+          {({ id }) => (
+            <TextField
+              id={id}
+              fullWidth
+              placeholder={branchInputPlaceholder}
+              value={targetBranch}
+              onChange={(event) => onTargetBranchChange(event.target.value)}
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start" sx={{ mr: 0.75 }}>
+                      <LuGitBranch size={14} color="currentColor" />
+                    </InputAdornment>
+                  ),
+                },
+              }}
+            />
+          )}
+        </FormField>
       </Box>
     </Stack>
   );

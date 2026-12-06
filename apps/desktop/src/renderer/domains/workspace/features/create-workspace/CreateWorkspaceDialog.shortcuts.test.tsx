@@ -25,7 +25,7 @@ describe("CreateWorkspaceDialog keyboard shortcuts", () => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
     });
 
-    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
+    fireEvent.change(screen.getByRole("textbox", { name: "workspace.create.nameLabel" }), {
       target: { value: "Shortcut Workspace" },
     });
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Enter", metaKey: true });
@@ -52,7 +52,7 @@ describe("CreateWorkspaceDialog keyboard shortcuts", () => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
     });
 
-    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
+    fireEvent.change(screen.getByRole("textbox", { name: "workspace.create.nameLabel" }), {
       target: { value: "Ctrl Workspace" },
     });
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Enter", ctrlKey: true });
@@ -89,7 +89,7 @@ describe("CreateWorkspaceDialog keyboard shortcuts", () => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
     });
 
-    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
+    fireEvent.change(screen.getByRole("textbox", { name: "workspace.create.nameLabel" }), {
       target: { value: "No Modifier" },
     });
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Enter" });
@@ -106,7 +106,7 @@ describe("CreateWorkspaceDialog keyboard shortcuts", () => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
     });
 
-    const nameInput = screen.getByPlaceholderText("workspace.create.namePlaceholder");
+    const nameInput = screen.getByRole("textbox", { name: "workspace.create.nameLabel" });
     fireEvent.change(nameInput, { target: { value: "2" } });
     fireEvent.change(nameInput, { target: { value: "22" } });
     fireEvent.change(nameInput, { target: { value: "222" } });
@@ -132,7 +132,7 @@ describe("CreateWorkspaceDialog keyboard shortcuts", () => {
 
     renderDialog(<RenameWorkspaceDialog workspace={workspace} onClose={onClose} />);
 
-    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
+    fireEvent.change(screen.getByRole("textbox", { name: "workspace.create.nameLabel" }), {
       target: { value: "Renamed Via Shortcut" },
     });
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Enter", metaKey: true });

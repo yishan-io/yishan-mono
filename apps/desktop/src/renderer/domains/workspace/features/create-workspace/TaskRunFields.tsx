@@ -1,8 +1,8 @@
-import { Box, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { Box, MenuItem, Stack, TextField } from "@mui/material";
 import { ModelSelect } from "@renderer/domains/model";
+import { FormField } from "@renderer/ui/common/FormField";
 import { useTranslation } from "react-i18next";
 import { LuSparkles } from "react-icons/lu";
-import { compactSelectSx } from "./compactSelectSx";
 import type { TaskRunAgent } from "./useTaskRunAgents";
 
 type Props = {
@@ -38,14 +38,15 @@ export function TaskRunFields({
   const { t } = useTranslation();
 
   return (
-    <Box>
-      <Stack direction="row" sx={{ alignItems: "center", gap: 0.75, mb: 0.5 }}>
-        <LuSparkles size={14} />
-        <Typography variant="caption" color="textSecondary">
+    <FormField
+      label={
+        <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
+          <LuSparkles size={14} />
           {t("workspace.create.taskRun")}
-        </Typography>
-      </Stack>
-      <Stack spacing={1.5}>
+        </Box>
+      }
+    >
+      <Stack spacing={1}>
         <TextField
           fullWidth
           value={prompt}
@@ -63,7 +64,6 @@ export function TaskRunFields({
             value={agent}
             onChange={(event) => onAgentChange(event.target.value as TaskRunAgent)}
             disabled={disabled}
-            sx={compactSelectSx}
             slotProps={{ select: { SelectDisplayProps: { "aria-label": t("workspace.create.taskAgent") } } }}
           >
             {agents.map((option) => (
@@ -80,9 +80,9 @@ export function TaskRunFields({
           emptyLabel={t("workspace.create.taskModel")}
           disabled={disabled}
           onChange={onModelChange}
-          field={{ label: t("workspace.create.taskModelLabel"), sx: compactSelectSx }}
+          field={{ label: t("workspace.create.taskModelLabel") }}
         />
       </Stack>
-    </Box>
+    </FormField>
   );
 }

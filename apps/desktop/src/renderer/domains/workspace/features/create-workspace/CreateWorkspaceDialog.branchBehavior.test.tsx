@@ -31,7 +31,7 @@ describe("CreateWorkspaceDialog branch behavior", () => {
       );
     });
 
-    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
+    fireEvent.change(screen.getByRole("textbox", { name: "workspace.create.nameLabel" }), {
       target: { value: "Fix Login Timeout" },
     });
 
@@ -63,7 +63,7 @@ describe("CreateWorkspaceDialog branch behavior", () => {
 
     const branchInput = (await screen.findByPlaceholderText("workspace.create.branchNameLabel")) as HTMLInputElement;
     fireEvent.change(branchInput, { target: { value: "team-core/manual-branch" } });
-    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
+    fireEvent.change(screen.getByRole("textbox", { name: "workspace.create.nameLabel" }), {
       target: { value: "Manual Prefix Workspace" },
     });
 
@@ -88,7 +88,7 @@ describe("CreateWorkspaceDialog branch behavior", () => {
   it("does not create a workspace on a branch that is only the prefix", async () => {
     renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
-    fireEvent.change(await screen.findByPlaceholderText("workspace.create.namePlaceholder"), {
+    fireEvent.change(await screen.findByRole("textbox", { name: "workspace.create.nameLabel" }), {
       target: { value: "Fix Login" },
     });
     const create = screen.getByRole("button", { name: /workspace\.actions\.create/ }) as HTMLButtonElement;

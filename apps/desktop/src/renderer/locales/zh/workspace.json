@@ -36,7 +36,6 @@
       "title": "新建工作区",
       "nameLabel": "工作区名称",
       "branchLabel": "分支名称",
-      "namePlaceholder": "工作区名称",
       "branchNameLabel": "分支名（可选）",
       "taskRun": "任务运行（可选）",
       "taskPrompt": "任务描述 / 提示词",
