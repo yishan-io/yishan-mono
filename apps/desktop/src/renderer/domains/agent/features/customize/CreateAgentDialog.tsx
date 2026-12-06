@@ -1,7 +1,7 @@
-import { Box, TextField } from "@mui/material";
+import { TextField } from "@mui/material";
 import { daemonClient } from "@renderer/transport/daemon";
-import { FieldLabel } from "@renderer/ui/common/FieldLabel";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
+import { FormField } from "@renderer/ui/common/FormField";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -58,17 +58,14 @@ export function CreateAgentDialog({ onClose, onCreated }: CreateAgentDialogProps
       onSubmit={mutate}
       onClose={onClose}
     >
-      <Box>
-        <FieldLabel>{t("settings.customize.agents.dialogs.create.nameLabel")}</FieldLabel>
-        <TextField
-          autoFocus
-          fullWidth
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          helperText={t("settings.customize.agents.dialogs.create.nameHelp")}
-          slotProps={{ htmlInput: { "aria-label": t("settings.customize.agents.dialogs.create.nameLabel") } }}
-        />
-      </Box>
+      <FormField
+        label={t("settings.customize.agents.dialogs.create.nameLabel")}
+        help={t("settings.customize.agents.dialogs.create.nameHelp")}
+      >
+        {({ id }) => (
+          <TextField id={id} autoFocus fullWidth value={name} onChange={(event) => setName(event.target.value)} />
+        )}
+      </FormField>
       <AgentFields values={values} onChange={(change) => setValues((current) => ({ ...current, ...change }))} />
     </FormDialog>
   );

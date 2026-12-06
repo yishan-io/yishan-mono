@@ -1,7 +1,7 @@
-import { Box, TextField } from "@mui/material";
+import { TextField } from "@mui/material";
 import { daemonClient } from "@renderer/transport/daemon";
-import { FieldLabel } from "@renderer/ui/common/FieldLabel";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
+import { FormField } from "@renderer/ui/common/FormField";
 import type { McpServerInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
@@ -49,33 +49,37 @@ export function McpServerDialog({ server, onClose, onSaved }: McpServerDialogPro
       onSubmit={mutate}
       onClose={onClose}
     >
-      <Box>
-        <FieldLabel>{t("settings.customize.mcp.dialogs.nameLabel")}</FieldLabel>
-        <TextField
-          autoFocus={!server}
-          fullWidth
-          disabled={Boolean(server)}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          helperText={t("settings.customize.mcp.dialogs.nameHelp")}
-          slotProps={{ htmlInput: { "aria-label": t("settings.customize.mcp.dialogs.nameLabel") } }}
-        />
-      </Box>
-      <Box>
-        <FieldLabel>{t("settings.customize.mcp.dialogs.configLabel")}</FieldLabel>
-        <TextField
-          fullWidth
-          multiline
-          minRows={8}
-          value={config}
-          onChange={(event) => setConfig(event.target.value)}
-          helperText={t("settings.customize.mcp.dialogs.configHelp")}
-          slotProps={{
-            htmlInput: { "aria-label": t("settings.customize.mcp.dialogs.configLabel"), spellCheck: false },
-            input: { sx: CONFIG_INPUT_SX },
-          }}
-        />
-      </Box>
+      <FormField
+        label={t("settings.customize.mcp.dialogs.nameLabel")}
+        help={t("settings.customize.mcp.dialogs.nameHelp")}
+      >
+        {({ id }) => (
+          <TextField
+            id={id}
+            autoFocus={!server}
+            fullWidth
+            disabled={Boolean(server)}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        )}
+      </FormField>
+      <FormField
+        label={t("settings.customize.mcp.dialogs.configLabel")}
+        help={t("settings.customize.mcp.dialogs.configHelp")}
+      >
+        {({ id }) => (
+          <TextField
+            id={id}
+            fullWidth
+            multiline
+            minRows={8}
+            value={config}
+            onChange={(event) => setConfig(event.target.value)}
+            slotProps={{ htmlInput: { spellCheck: false }, input: { sx: CONFIG_INPUT_SX } }}
+          />
+        )}
+      </FormField>
     </FormDialog>
   );
 }

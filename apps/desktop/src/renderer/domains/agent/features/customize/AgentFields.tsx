@@ -1,6 +1,6 @@
-import { Box, MenuItem, TextField } from "@mui/material";
+import { MenuItem, TextField } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
-import { FieldLabel } from "@renderer/ui/common/FieldLabel";
+import { FormField } from "@renderer/ui/common/FormField";
 import { useTranslation } from "react-i18next";
 import { AgentLimitFields } from "./AgentLimitFields";
 import { AgentToolsEditor } from "./AgentToolsEditor";
@@ -48,68 +48,70 @@ export function AgentFields({ values, onChange }: AgentFieldsProps) {
 
   return (
     <>
-      <Box>
-        <FieldLabel>{t("settings.customize.agents.dialogs.descriptionLabel")}</FieldLabel>
-        <TextField
-          multiline
-          minRows={2}
-          maxRows={4}
-          fullWidth
-          value={values.description}
-          onChange={(event) => onChange({ description: event.target.value })}
-          slotProps={{ htmlInput: { "aria-label": t("settings.customize.agents.dialogs.descriptionLabel") } }}
+      <FormField label={t("settings.customize.agents.dialogs.descriptionLabel")}>
+        {({ id }) => (
+          <TextField
+            id={id}
+            multiline
+            minRows={2}
+            maxRows={4}
+            fullWidth
+            value={values.description}
+            onChange={(event) => onChange({ description: event.target.value })}
+          />
+        )}
+      </FormField>
+      <FormField label={t("settings.customize.agents.dialogs.modelLabel")}>
+        <ModelThinkingSelector
+          model={values.model}
+          thinking={values.thinking}
+          onModelChange={(model) => onChange({ model })}
+          onThinkingChange={(thinking) => onChange({ thinking })}
         />
-      </Box>
-      <ModelThinkingSelector
-        model={values.model}
-        thinking={values.thinking}
-        onModelChange={(model) => onChange({ model })}
-        onThinkingChange={(thinking) => onChange({ thinking })}
-      />
-      <Box>
-        <FieldLabel>{t("settings.customize.agents.dialogs.accessLabel")}</FieldLabel>
-        <TextField
-          select
-          fullWidth
-          size="small"
-          value={values.access}
-          onChange={(event) => onChange({ access: event.target.value })}
-          helperText={t("settings.customize.agents.dialogs.accessHelp")}
-          slotProps={{
-            htmlInput: { "aria-label": t("settings.customize.agents.dialogs.accessLabel") },
-            select: { displayEmpty: true },
-          }}
-        >
-          {ACCESS_OPTIONS.map((access) => (
-            <MenuItem key={access} value={access}>
-              {t(`settings.customize.agents.access.${access || "inferred"}`)}
-            </MenuItem>
-          ))}
-        </TextField>
-      </Box>
+      </FormField>
+      <FormField
+        label={t("settings.customize.agents.dialogs.accessLabel")}
+        help={t("settings.customize.agents.dialogs.accessHelp")}
+      >
+        {({ labelId }) => (
+          <TextField
+            select
+            fullWidth
+            value={values.access}
+            onChange={(event) => onChange({ access: event.target.value })}
+            slotProps={{ select: { displayEmpty: true, labelId } }}
+          >
+            {ACCESS_OPTIONS.map((access) => (
+              <MenuItem key={access} value={access}>
+                {t(`settings.customize.agents.access.${access || "inferred"}`)}
+              </MenuItem>
+            ))}
+          </TextField>
+        )}
+      </FormField>
       <AgentLimitFields
         maxTurns={values.maxTurns}
         timeoutSeconds={values.timeoutSeconds}
         onChange={(change) => onChange(change)}
       />
-      <Box>
-        <FieldLabel>{t("settings.customize.agents.dialogs.toolsLabel")}</FieldLabel>
+      <FormField label={t("settings.customize.agents.dialogs.toolsLabel")}>
         <AgentToolsEditor tools={values.tools} onChange={(tools) => onChange({ tools })} />
-      </Box>
-      <Box>
-        <FieldLabel>{t("settings.customize.agents.dialogs.contentLabel")}</FieldLabel>
-        <TextField
-          multiline
-          minRows={8}
-          maxRows={16}
-          fullWidth
-          value={values.body}
-          onChange={(event) => onChange({ body: event.target.value })}
-          placeholder={t("settings.customize.agents.dialogs.contentPlaceholder")}
-          sx={{ fontFamily: MONO_FONT_FAMILY }}
-          slotProps={{ htmlInput: { "aria-label": t("settings.customize.agents.dialogs.contentLabel") } }}
-        />
-      </Box>
+      </FormField>
+      <FormField label={t("settings.customize.agents.dialogs.contentLabel")}>
+        {({ id }) => (
+          <TextField
+            id={id}
+            multiline
+            minRows={8}
+            maxRows={16}
+            fullWidth
+            value={values.body}
+            onChange={(event) => onChange({ body: event.target.value })}
+            placeholder={t("settings.customize.agents.dialogs.contentPlaceholder")}
+            sx={{ fontFamily: MONO_FONT_FAMILY }}
+          />
+        )}
+      </FormField>
     </>
   );
 }

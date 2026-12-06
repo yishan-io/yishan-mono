@@ -8,6 +8,7 @@ import {
 } from "@mui/material";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
+import { FormField } from "@renderer/ui/common/FormField";
 import { VirtualizedListbox } from "@renderer/ui/common/VirtualizedListbox";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -52,10 +53,7 @@ export function LinkTaskDialog({ open, workspaceId, onClose }: Props) {
 
   const handleTaskChange = useCallback((_event: React.SyntheticEvent, nextTask: Task | null) => setTask(nextTask), []);
   const getTaskLabel = useCallback((option: Task) => option.title, []);
-  const renderTaskInput = useCallback(
-    (params: AutocompleteRenderInputParams) => <TextField {...params} size="small" label={t("localTask.link.task")} />,
-    [t],
-  );
+  const renderTaskInput = useCallback((params: AutocompleteRenderInputParams) => <TextField {...params} />, []);
   const retryCandidates = useCallback(() => void candidatesQuery.refetch(), [candidatesQuery.refetch]);
   const resetAndClose = useCallback(() => {
     setTask(null);
@@ -99,17 +97,21 @@ export function LinkTaskDialog({ open, workspaceId, onClose }: Props) {
       ) : candidatesQuery.isError ? (
         <ErrorRetryAlert message={getErrorMessage(candidatesQuery.error)} onRetry={retryCandidates} />
       ) : (
-        <Autocomplete
-          size="small"
-          disabled={busy}
-          options={candidates}
-          value={task}
-          onChange={handleTaskChange}
-          getOptionLabel={getTaskLabel}
-          noOptionsText={t("localTask.link.noCandidates")}
-          renderInput={renderTaskInput}
-          slotProps={{ listbox: { component: VirtualizedListbox } }}
-        />
+        <FormField label={t("localTask.link.task")}>
+          {({ id }) => (
+            <Autocomplete
+              id={id}
+              disabled={busy}
+              options={candidates}
+              value={task}
+              onChange={handleTaskChange}
+              getOptionLabel={getTaskLabel}
+              noOptionsText={t("localTask.link.noCandidates")}
+              renderInput={renderTaskInput}
+              slotProps={{ listbox: { component: VirtualizedListbox } }}
+            />
+          )}
+        </FormField>
       )}
     </FormDialog>
   );

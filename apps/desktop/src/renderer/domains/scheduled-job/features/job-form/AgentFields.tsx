@@ -1,5 +1,6 @@
-import { Box, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { MenuItem, Stack, TextField } from "@mui/material";
 import { ModelSelect } from "@renderer/domains/model";
+import { FormField } from "@renderer/ui/common/FormField";
 import { useTranslation } from "react-i18next";
 import { MAX_TIMEOUT_MINUTES, isScheduledJobAgent } from "../../schedule/scheduledJobScheduleRules";
 import type { JobForm } from "./useJobForm";
@@ -16,34 +17,30 @@ export function AgentFields({ form: { draft, update, timeoutMinutes }, disabled 
   const modelAgent = isScheduledJobAgent(draft.agentKind) ? draft.agentKind : null;
 
   return (
-    <Stack spacing={1.25}>
+    <Stack spacing={2}>
       {agents.length > 1 ? (
-        <Box>
-          <Typography variant="body2" sx={{ color: "text.secondary", mb: 0.75 }}>
-            {t("scheduledJob.form.agent")}
-          </Typography>
-          <TextField
-            select
-            fullWidth
-            disabled={disabled}
-            value={draft.agentKind}
-            slotProps={{ select: { SelectDisplayProps: { "aria-label": t("scheduledJob.form.agent") } } }}
-            // Each agent has its own models: another agent starts from its default.
-            onChange={(event) => update({ agentKind: event.target.value, model: "" })}
-          >
-            {agents.map((agent) => (
-              <MenuItem key={agent} value={agent}>
-                {t(`scheduledJob.form.agents.${agent}`, { defaultValue: agent })}
-              </MenuItem>
-            ))}
-          </TextField>
-        </Box>
+        <FormField label={t("scheduledJob.form.agent")}>
+          {({ labelId }) => (
+            <TextField
+              select
+              fullWidth
+              disabled={disabled}
+              value={draft.agentKind}
+              slotProps={{ select: { labelId } }}
+              // Each agent has its own models: another agent starts from its default.
+              onChange={(event) => update({ agentKind: event.target.value, model: "" })}
+            >
+              {agents.map((agent) => (
+                <MenuItem key={agent} value={agent}>
+                  {t(`scheduledJob.form.agents.${agent}`, { defaultValue: agent })}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
+        </FormField>
       ) : null}
       {modelAgent ? (
-        <Box>
-          <Typography variant="body2" sx={{ color: "text.secondary", mb: 0.75 }}>
-            {t("scheduledJob.form.model")}
-          </Typography>
+        <FormField label={t("scheduledJob.form.model")}>
           <ModelSelect
             fullWidth
             agent={modelAgent}
@@ -53,24 +50,24 @@ export function AgentFields({ form: { draft, update, timeoutMinutes }, disabled 
             onChange={(model) => update({ model })}
             field={{ label: t("scheduledJob.form.model") }}
           />
-        </Box>
+        </FormField>
       ) : null}
-      <Box>
-        <Typography variant="body2" sx={{ color: "text.secondary", mb: 0.75 }}>
-          {t("scheduledJob.form.timeout")}
-        </Typography>
-        <TextField
-          fullWidth
-          disabled={disabled}
-          value={draft.timeoutMinutes}
-          onChange={(event) => update({ timeoutMinutes: event.target.value })}
-          error={timeoutMinutes === null}
-          helperText={
-            timeoutMinutes === null ? t("scheduledJob.form.timeoutInvalid", { max: MAX_TIMEOUT_MINUTES }) : null
-          }
-          slotProps={{ htmlInput: { inputMode: "numeric", "aria-label": t("scheduledJob.form.timeout") } }}
-        />
-      </Box>
+      <FormField
+        label={t("scheduledJob.form.timeout")}
+        error={timeoutMinutes === null ? t("scheduledJob.form.timeoutInvalid", { max: MAX_TIMEOUT_MINUTES }) : null}
+      >
+        {({ id }) => (
+          <TextField
+            id={id}
+            fullWidth
+            disabled={disabled}
+            value={draft.timeoutMinutes}
+            onChange={(event) => update({ timeoutMinutes: event.target.value })}
+            error={timeoutMinutes === null}
+            slotProps={{ htmlInput: { inputMode: "numeric" } }}
+          />
+        )}
+      </FormField>
     </Stack>
   );
 }

@@ -3,6 +3,7 @@ import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { sessionStore } from "@renderer/domains/session";
 import { useProjects, workspaceStore } from "@renderer/domains/workspace";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
+import { FormField } from "@renderer/ui/common/FormField";
 import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -89,31 +90,34 @@ function JobDialogForm({ job, open, onClose }: Props) {
     >
       <Box sx={formGridSx}>
         <PromptFields form={form} disabled={isPending} />
-        <Stack spacing={1.5} sx={{ p: 0.5 }}>
-          <Box>
-            <Typography variant="body2" sx={{ color: "text.secondary", mb: 0.75 }}>
-              {t("scheduledJob.form.project")}
-            </Typography>
-            <TextField
-              select
-              fullWidth
-              disabled={isPending || Boolean(job) || projects.length === 0}
-              value={projectId}
-              onChange={(event) => update({ projectId: event.target.value })}
-            >
-              {projects.map((project) => (
-                <MenuItem key={project.id} value={project.id}>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    <ProjectIcon icon={project.icon} color={project.color} />
-                    {project.name}
-                  </Box>
-                </MenuItem>
-              ))}
-            </TextField>
-          </Box>
+        <Stack spacing={2}>
+          <FormField label={t("scheduledJob.form.project")}>
+            {({ labelId }) => (
+              <TextField
+                select
+                fullWidth
+                disabled={isPending || Boolean(job) || projects.length === 0}
+                value={projectId}
+                onChange={(event) => update({ projectId: event.target.value })}
+                slotProps={{ select: { labelId } }}
+              >
+                {projects.map((project) => (
+                  <MenuItem key={project.id} value={project.id}>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                      <ProjectIcon icon={project.icon} color={project.color} />
+                      {project.name}
+                    </Box>
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+          </FormField>
           <AgentFields form={form} disabled={isPending} />
           <Divider />
-          <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: 600 }}>
+          <Typography
+            variant="caption"
+            sx={{ color: "text.disabled", fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase" }}
+          >
             {t("scheduledJob.form.scheduleSection")}
           </Typography>
           <ScheduleFields form={form} disabled={isPending} />

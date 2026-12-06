@@ -1,5 +1,5 @@
-import { Box, TextField } from "@mui/material";
-import { FieldLabel } from "@renderer/ui/common/FieldLabel";
+import { Box, Stack, TextField, Typography } from "@mui/material";
+import { FormField } from "@renderer/ui/common/FormField";
 import { useTranslation } from "react-i18next";
 
 type Limits = { maxTurns: string; timeoutSeconds: string };
@@ -17,26 +17,29 @@ export function AgentLimitFields({ maxTurns, timeoutSeconds, onChange }: AgentLi
   ] as const;
 
   return (
-    <Box>
+    <Stack spacing={0.75}>
       <Box sx={{ display: "flex", gap: 2 }}>
         {fields.map(({ key, value, label }) => (
           <Box key={key} sx={{ flex: 1 }}>
-            <FieldLabel>{label}</FieldLabel>
-            <TextField
-              fullWidth
-              size="small"
-              value={value}
-              placeholder={t("settings.customize.agents.dialogs.noLimit")}
-              onChange={(event) => onChange({ [key]: toLimit(event.target.value) })}
-              slotProps={{ htmlInput: { "aria-label": label, inputMode: "numeric" } }}
-            />
+            <FormField label={label}>
+              {({ id }) => (
+                <TextField
+                  id={id}
+                  fullWidth
+                  value={value}
+                  placeholder={t("settings.customize.agents.dialogs.noLimit")}
+                  onChange={(event) => onChange({ [key]: toLimit(event.target.value) })}
+                  slotProps={{ htmlInput: { inputMode: "numeric" } }}
+                />
+              )}
+            </FormField>
           </Box>
         ))}
       </Box>
-      <Box component="p" sx={{ m: 0, mt: 0.5, fontSize: "0.75rem", color: "text.secondary" }}>
+      <Typography variant="caption" color="textSecondary">
         {t("settings.customize.agents.dialogs.limitsHelp")}
-      </Box>
-    </Box>
+      </Typography>
+    </Stack>
   );
 }
 

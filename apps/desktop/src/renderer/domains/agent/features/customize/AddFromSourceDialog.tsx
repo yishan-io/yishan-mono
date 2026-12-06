@@ -1,5 +1,6 @@
-import { TextField, Typography } from "@mui/material";
+import { TextField } from "@mui/material";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
+import { FormField } from "@renderer/ui/common/FormField";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -40,16 +41,18 @@ export function AddFromSourceDialog({ texts, install, onClose, onInstalled }: Ad
       onSubmit={mutate}
       onClose={onClose}
     >
-      <Typography variant="body2" color="textSecondary">
-        {t(`${texts}.dialogs.add.description`)}
-      </Typography>
-      <TextField
-        autoFocus
-        fullWidth
-        value={source}
-        onChange={(event) => setSource(event.target.value)}
-        placeholder={t(`${texts}.dialogs.add.placeholder`)}
-      />
+      <FormField label={t(`${texts}.dialogs.add.sourceLabel`)} help={t(`${texts}.dialogs.add.description`)}>
+        {({ id }) => (
+          <TextField
+            id={id}
+            autoFocus
+            fullWidth
+            value={source}
+            onChange={(event) => setSource(event.target.value)}
+            placeholder={t(`${texts}.dialogs.add.placeholder`)}
+          />
+        )}
+      </FormField>
     </FormDialog>
   );
 }

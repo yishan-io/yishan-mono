@@ -186,7 +186,8 @@
           "title": "添加技能",
           "description": "从技能 CLI 接受的仓库或 URL 全局安装技能（~/.agents/skills），例如 owner/repo 或 https://github.com/owner/repo。",
           "placeholder": "owner/repo",
-          "install": "安装"
+          "install": "安装",
+          "sourceLabel": "来源"
         },
         "remove": {
           "title": "移除技能",
@@ -597,7 +598,8 @@
           "maxTurnsLabel": "最多轮数",
           "timeoutLabel": "时间上限（秒）",
           "noLimit": "不限制",
-          "limitsHelp": "可选。run 超过上限会被停止，按超时处理。"
+          "limitsHelp": "可选。run 超过上限会被停止，按超时处理。",
+          "modelLabel": "模型"
         },
         "errors": {
           "nameRequired": "请输入角色名。",

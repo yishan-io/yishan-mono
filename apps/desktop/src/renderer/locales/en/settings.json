@@ -186,7 +186,8 @@
           "title": "Add skill",
           "description": "Install a skill globally (~/.agents/skills) from a repository or URL the skills CLI accepts, e.g. owner/repo or https://github.com/owner/repo.",
           "placeholder": "owner/repo",
-          "install": "Install"
+          "install": "Install",
+          "sourceLabel": "Source"
         },
         "remove": {
           "title": "Remove skill",
@@ -597,7 +598,8 @@
           "maxTurnsLabel": "Max turns",
           "timeoutLabel": "Time limit (seconds)",
           "noLimit": "No limit",
-          "limitsHelp": "Optional. A run that passes a limit stops and is reported as timed out."
+          "limitsHelp": "Optional. A run that passes a limit stops and is reported as timed out.",
+          "modelLabel": "Model"
         },
         "errors": {
           "nameRequired": "Enter a role name.",

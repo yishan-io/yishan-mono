@@ -1,6 +1,7 @@
 import { TextField } from "@mui/material";
 import { renameAgentSession } from "@renderer/domains/agent";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
+import { FormField } from "@renderer/ui/common/FormField";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Tab } from "../../state/tab-list";
@@ -25,15 +26,18 @@ export function RenameChatDialog({ tab, onClose }: Props) {
       }}
       onClose={onClose}
     >
-      <TextField
-        autoFocus
-        fullWidth
-        size="small"
-        label={t("tabs.renameDialog.label")}
-        value={draft}
-        onFocus={(event) => event.target.select()}
-        onChange={(event) => setDraft(event.target.value)}
-      />
+      <FormField label={t("tabs.renameDialog.label")}>
+        {({ id }) => (
+          <TextField
+            id={id}
+            autoFocus
+            fullWidth
+            value={draft}
+            onFocus={(event) => event.target.select()}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        )}
+      </FormField>
     </FormDialog>
   );
 }
