@@ -15,7 +15,7 @@ import { PromptFields } from "./PromptFields";
 import { ScheduleFields } from "./ScheduleFields";
 import { useJobForm } from "./useJobForm";
 
-const formGridSx = { display: "grid", gridTemplateColumns: { xs: "1fr", md: "1.8fr 1fr" }, gap: 2 };
+const formGridSx = { display: "grid", gridTemplateColumns: { xs: "1fr", md: "1.6fr 1fr" }, columnGap: 3, rowGap: 2 };
 
 type Props = {
   /** The job to edit; absent creates a new one. */
@@ -84,7 +84,7 @@ function JobDialogForm({ job, open, onClose }: Props) {
       submitLabel={job ? t("scheduledJob.edit.save") : t("scheduledJob.form.submit")}
       canSubmit={canSubmit}
       busy={isPending}
-      maxWidth="lg"
+      maxWidth="md"
       onSubmit={handleSubmit}
       onClose={onClose}
     >
