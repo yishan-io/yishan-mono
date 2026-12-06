@@ -39,6 +39,7 @@ export type AppThemeMode = DesignTokenThemeMode;
 export const LUCIDE_ICON_SELECTOR = 'svg[fill="none"][stroke="currentColor"][stroke-width="2"]';
 const ICON_STROKE_WIDTH = 1.5;
 const BUTTON_ICON_SIZE = 14;
+const BUTTON_HEIGHT = { medium: 32, small: 28 } as const;
 
 /** Vertical padding of a single-line field: 6 + 20 (14px text at MUI's 1.4375em line) + 6 = 32px. */
 const FIELD_PADDING_Y = 6;
@@ -80,6 +81,16 @@ export function createAppTheme(mode: AppThemeMode) {
         // Variants, not style overrides: they carry a component's own specificity, so its `sx` still wins
         // (a hover-only outline, a custom color).
         variants: [
+          // A medium button is as tall as a field (32px), a small one as a toolbar control (28px). MUI's 1.75 line
+          // height left them at 36.5 and 31px, taller than the fields and icon buttons beside them.
+          {
+            props: { size: "medium" },
+            style: { height: BUTTON_HEIGHT.medium, paddingTop: 0, paddingBottom: 0, lineHeight: "20px" },
+          },
+          {
+            props: { size: "small" },
+            style: { height: BUTTON_HEIGHT.small, paddingTop: 0, paddingBottom: 0, lineHeight: "18px" },
+          },
           {
             props: { variant: "text", color: "inherit" },
             style: ({ theme }) => ({ "&:hover": { backgroundColor: theme.palette.action.hover } }),

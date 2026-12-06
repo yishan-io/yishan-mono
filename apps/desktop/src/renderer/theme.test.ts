@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {
+  Button as MuiButton,
   IconButton as MuiIconButton,
   TextField as MuiTextField,
   ThemeProvider as MuiThemeProvider,
@@ -54,6 +55,22 @@ describe("createAppTheme", () => {
     expect(screen.getByRole("button", { name: "medium icon" }).classList).not.toContain("MuiIconButton-sizeSmall");
     expect(compactTextFieldRoot?.classList).toContain("MuiInputBase-sizeSmall");
     expect(mediumTextFieldRoot?.classList).not.toContain("MuiInputBase-sizeSmall");
+  });
+
+  it("draws medium buttons as tall as a field and small ones as a toolbar control", () => {
+    render(
+      createElement(
+        MuiThemeProvider,
+        { theme: createAppTheme("light") },
+        createElement(MuiButton, { variant: "contained", color: "primary" }, "Medium"),
+        createElement(MuiButton, { size: "small" }, "Small"),
+      ),
+    );
+
+    const medium = getComputedStyle(screen.getByRole("button", { name: "Medium" }));
+    const small = getComputedStyle(screen.getByRole("button", { name: "Small" }));
+    expect([medium.height, medium.paddingTop]).toEqual(["32px", "0px"]);
+    expect([small.height, small.paddingTop]).toEqual(["28px", "0px"]);
   });
 
   it("retains the token-owned IconButton root style override", () => {
