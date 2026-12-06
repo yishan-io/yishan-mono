@@ -98,7 +98,7 @@ func (a *adapter) RegisterTool(definition extension.ToolDefinition) {
 			a.notifyError(fmt.Sprintf("MCP tool %s could not be registered: %v", definition.Name, recovered))
 		}
 	}()
-	a.api.RegisterTool(definition)
+	a.api.RegisterTool(withUserNotices(definition))
 }
 
 // toolBatchRegistrar is a runner that registers several tools as one change.
@@ -121,7 +121,11 @@ func (a *adapter) RegisterTools(definitions []extension.ToolDefinition) {
 			a.notifyError(fmt.Sprintf("MCP tools could not be registered: %v", recovered))
 		}
 	}()
-	for i, err := range batch.RegisterTools(definitions) {
+	wrapped := make([]extension.ToolDefinition, len(definitions))
+	for i, definition := range definitions {
+		wrapped[i] = withUserNotices(definition)
+	}
+	for i, err := range batch.RegisterTools(wrapped) {
 		if err != nil {
 			a.notifyError(fmt.Sprintf("MCP tool %s could not be registered: %v", definitions[i].Name, err))
 		}

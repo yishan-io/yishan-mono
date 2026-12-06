@@ -58,6 +58,11 @@ func ProbeServer(ctx context.Context, deps Deps, cwd, name string) (Probe, error
 	if probe.Error == "" {
 		probe.Error = connection.Error()
 	}
+	if connection.State() == mcpext.StateNeedsAuth {
+		// The state says it all; the error would name the /mcp command.
+		probe.Error = ""
+	}
+	probe.Error = UserNotice(probe.Error)
 	probe.Instructions = connection.Instructions()
 	taken := map[string]bool{}
 	for _, tool := range connection.Tools() {

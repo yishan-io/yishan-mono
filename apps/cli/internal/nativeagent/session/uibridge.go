@@ -6,6 +6,7 @@ import (
 
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
+	"yishan/apps/cli/internal/nativeagent/ext/mcpservers"
 	"yishan/apps/cli/internal/nativeagent/ui"
 )
 
@@ -78,13 +79,14 @@ func (b *uiBridge) Input(
 	return answer.Text, nil
 }
 
-// Notify forwards a notice; unknown kinds are shown as info.
+// Notify forwards a notice; unknown kinds are shown as info. The MCP
+// extension's notices point to Yishan's settings rather than to /mcp.
 func (b *uiBridge) Notify(message, kind string) {
 	level := ui.Level(kind)
 	if level != ui.LevelWarning && level != ui.LevelError {
 		level = ui.LevelInfo
 	}
-	b.port.Notify(message, level)
+	b.port.Notify(mcpservers.UserNotice(message), level)
 }
 
 func dialogTimeout(opts extension.ExtensionUIDialogOptions) time.Duration {
