@@ -49,6 +49,7 @@ const baseRun: Run = {
   errorCode: null,
   errorMessage: null,
   sessionId: null,
+  agentKind: null,
   createdAt: "2026-07-22T00:00:00.000Z",
 };
 
@@ -83,6 +84,20 @@ describe("RunDetail", () => {
       agentKind: "claude",
     });
     expect(mocks.activateWorkspace).toHaveBeenCalledWith({ workspaceId: "primary-1", projectId: "project-1" });
+  });
+
+  it("opens a run by the agent it ran, not the one its job runs now", () => {
+    const ysJob = { ...job, agentKind: "ys" } as Job;
+    render(
+      <RunDetail
+        job={ysJob}
+        run={{ ...baseRun, sessionId: "claude-session", agentKind: "claude" }}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByTestId("scheduled-run-chat")).toBeNull();
+    expect(screen.getByRole("button", { name: "scheduledJob.runs.resumeInTerminal" })).toBeTruthy();
   });
 
   it("shows the output and error of a run without a session, and closes", () => {

@@ -121,3 +121,14 @@ func TestExecute_ReportsAnUnavailableAgent(t *testing.T) {
 		t.Fatalf("expected an unavailable agent failure, got %#v", run)
 	}
 }
+
+func TestExecute_RecordsTheAgentTheRunRan(t *testing.T) {
+	h := newHarness(t)
+	job := h.create(t, rpc.ScheduledJobCreateParams{
+		Name: "Job", Prompt: "session", CronExpression: "0 9 * * *", AgentKind: "claude",
+	})
+	run := runOnce(t, h, context.Background(), job)
+	if run.AgentKind == nil || *run.AgentKind != "claude" {
+		t.Fatalf("expected the run to record claude, got %#v", run.AgentKind)
+	}
+}

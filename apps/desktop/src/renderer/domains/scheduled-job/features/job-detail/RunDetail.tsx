@@ -22,6 +22,8 @@ export function RunDetail({ job, run, onClose }: Props) {
   const project = useProject(job.projectId);
   const primary = project ? projectPrimaryWorkspace(project) : undefined;
   const scheduledFor = new Date(run.scheduledFor).toLocaleString();
+  // The agent the run ran: the job may have changed agent since. Runs from before runs kept it use the job's.
+  const agentKind = run.agentKind ?? job.agentKind;
 
   return (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden" }}>
@@ -49,7 +51,7 @@ export function RunDetail({ job, run, onClose }: Props) {
           </IconButton>
         </Tooltip>
       </Box>
-      {run.sessionId && primary && job.agentKind === "claude" ? (
+      {run.sessionId && primary && agentKind === "claude" ? (
         <Box sx={{ px: 1.5, pt: 1.5 }}>
           <ResumeInTerminalButton
             sessionId={run.sessionId}
@@ -65,7 +67,7 @@ export function RunDetail({ job, run, onClose }: Props) {
         </Alert>
       ) : null}
       <Box sx={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
-        {run.sessionId && primary && job.agentKind !== "claude" ? (
+        {run.sessionId && primary && agentKind !== "claude" ? (
           <ScheduledRunChat
             sessionId={run.sessionId}
             workspaceId={primary.id}

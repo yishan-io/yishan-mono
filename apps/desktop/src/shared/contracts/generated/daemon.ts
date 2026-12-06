@@ -1334,6 +1334,7 @@ export type Run = {
   errorCode: string | null;
   errorMessage: string | null;
   sessionId: string | null;
+  agentKind: string | null;
   createdAt: string;
 };
 
