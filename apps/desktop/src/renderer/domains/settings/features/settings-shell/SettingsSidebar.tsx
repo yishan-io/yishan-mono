@@ -11,6 +11,7 @@ import {
 } from "@mui/material";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { SearchInput } from "@renderer/ui/common/SearchInput";
+import { SIDEBAR_ITEM_HEIGHT } from "@renderer/ui/common/sidebarItem";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuLogOut } from "react-icons/lu";
@@ -20,12 +21,10 @@ import type { SettingsTab } from "./settingsSearchCatalog";
 import { SETTINGS_NAV_SECTIONS } from "./settingsSearchCatalog";
 import { useSettingsSearch } from "./useSettingsSearch";
 
+/** Rows look like the main sidebar's: same height and radius, and the theme's selected background. */
 const settingsSidebarItemSx = {
   borderRadius: 1,
-  minHeight: 34,
-  "&.Mui-selected, &.Mui-selected:hover": {
-    backgroundColor: "transparent",
-  },
+  minHeight: SIDEBAR_ITEM_HEIGHT,
 };
 
 type Props = {

@@ -194,7 +194,9 @@ describe("SettingsView", () => {
     const tagManagement = await screen.findByRole("button", { name: "settings.items.localTags" });
     expect(tagManagement.parentElement?.parentElement?.parentElement?.textContent).toContain("settings.sections.work");
     expect(tagManagement.querySelector("svg")).toBeTruthy();
-    expect(getComputedStyle(tagManagement).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    // The open page's entry is marked selected, with the selected background.
+    expect(tagManagement.classList).toContain("Mui-selected");
+    expect(getComputedStyle(tagManagement).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
   });
 
   it("renders local task tags panel when localTags tab is selected", async () => {
