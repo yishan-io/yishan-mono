@@ -50,26 +50,23 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
 
   return (
     <>
-      <Stack spacing={0.75}>
+      <Stack spacing={1} sx={{ pl: 3 }}>
         <Stack
           direction="row"
-          spacing={0.75}
+          spacing={1}
           sx={{
             alignItems: "center",
           }}
         >
-          <ButtonGroup variant="contained" size="small" sx={{ fontSize: 13 }}>
-            <Button
-              onClick={() => merge.mutate()}
-              disabled={!state.mergeEnabled || merge.isPending}
-              sx={{ fontSize: 13, px: 1.5, py: 0.25, lineHeight: 1.5 }}
-            >
+          <ButtonGroup variant="contained" color="primary" size="small" disableElevation>
+            <Button onClick={() => merge.mutate()} disabled={!state.mergeEnabled || merge.isPending}>
               {merge.isPending ? t("workspace.pr.merging") : t(`workspace.pr.${mergeMethod}`)}
             </Button>
             <Button
               onClick={(event) => setAnchorEl(event.currentTarget)}
               disabled={!state.mergeEnabled || merge.isPending}
-              sx={{ minWidth: 24, px: 0.5, py: 0.25 }}
+              aria-label={t("workspace.pr.mergeMethod")}
+              sx={{ minWidth: 28, px: 0.5 }}
             >
               <LuChevronDown size={14} />
             </Button>
@@ -94,12 +91,7 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
               </MenuItem>
             ))}
           </Menu>
-          <Button
-            size="small"
-            onClick={() => close.mutate()}
-            disabled={close.isPending}
-            sx={{ fontSize: 13, px: 1.5, py: 0.25, lineHeight: 1.5, minWidth: 0 }}
-          >
+          <Button size="small" onClick={() => close.mutate()} disabled={close.isPending}>
             {close.isPending ? t("workspace.pr.closing") : t("workspace.pr.close")}
           </Button>
         </Stack>
@@ -110,11 +102,12 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
               checked={deleteBranch}
               onChange={(_, checked) => setDeleteBranch(checked)}
               disabled={!state.mergeEnabled || merge.isPending}
-              sx={{ py: 0 }}
+              sx={{ p: 0, mr: 1 }}
             />
           }
           label={t("workspace.pr.deleteBranch")}
-          sx={{ mx: 0, "& .MuiFormControlLabel-label": { fontSize: 12 } }}
+          slotProps={{ typography: { variant: "caption", color: "textSecondary" } }}
+          sx={{ mx: 0, alignSelf: "flex-start" }}
         />
       </Stack>
       {error ? (

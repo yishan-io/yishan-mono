@@ -289,7 +289,7 @@ describe("PullRequestTabView", () => {
     renderView();
 
     expect(screen.getByText("#43 Fallback PR")).toBeTruthy();
-    expect(screen.getByText("workspace.pr.history")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "workspace.pr.history" })).toBeTruthy();
     expect(screen.getByText("#41 Older merged PR")).toBeTruthy();
   });
 });

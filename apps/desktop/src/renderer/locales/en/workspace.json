@@ -85,7 +85,8 @@
       "close": "Close",
       "closeConfirm": "Closing without merging will discard changes in this PR.",
       "merging": "Merging…",
-      "closing": "Closing…"
+      "closing": "Closing…",
+      "mergeMethod": "Choose merge method"
     },
     "branches": {
       "local": "Local",

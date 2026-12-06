@@ -1,9 +1,8 @@
-import { Box, Chip, Divider, Link, Stack, Typography } from "@mui/material";
+import { Box, ButtonBase, Typography } from "@mui/material";
 import { openLink } from "@renderer/domains/browser";
-import { BranchBadge } from "@renderer/ui/git/BranchBadge";
+import { BranchFlow } from "@renderer/ui/git/BranchFlow";
 import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
 import { useTranslation } from "react-i18next";
-import { LuArrowRight } from "react-icons/lu";
 import type { PullRequestRecord } from "../../queries/pullRequestQueries";
 
 interface Props {
@@ -11,7 +10,7 @@ interface Props {
   showTopDivider: boolean;
 }
 
-/** Renders historical pull request entries. */
+/** The workspace's earlier pull requests, newest first: each row opens its page. */
 export default function PullRequestHistory({ pastPullRequests, showTopDivider }: Props) {
   const { t } = useTranslation();
 
@@ -20,63 +19,71 @@ export default function PullRequestHistory({ pastPullRequests, showTopDivider }:
   }
 
   return (
-    <>
-      {showTopDivider ? <Divider /> : null}
-      <Stack spacing={0.5}>
-        <Typography variant="subtitle2" color="textSecondary">
-          {t("workspace.pr.history")}
-        </Typography>
-      </Stack>
-      <Stack spacing={1.5} divider={<Divider />}>
+    <Box
+      component="section"
+      aria-label={t("workspace.pr.history")}
+      sx={showTopDivider ? { borderTop: 1, borderColor: "divider", pt: 2 } : undefined}
+    >
+      <Typography
+        variant="caption"
+        component="h3"
+        sx={{
+          m: 0,
+          mb: 0.5,
+          color: "text.secondary",
+          fontWeight: 600,
+          letterSpacing: "0.08em",
+          textTransform: "uppercase",
+        }}
+      >
+        {t("workspace.pr.history")} · {pastPullRequests.length}
+      </Typography>
+      <Box sx={{ mx: -1 }}>
         {pastPullRequests.map((pr) => (
           <HistoryRow key={pr.id} pr={pr} />
         ))}
-      </Stack>
-    </>
+      </Box>
+    </Box>
   );
 }
 
 function HistoryRow({ pr }: { pr: PullRequestRecord }) {
   const { t } = useTranslation();
   const isDraft = (pr.metadata as Record<string, unknown> | null)?.isDraft as boolean | undefined;
+  const url = pr.url;
 
   return (
-    <Stack spacing={0.5}>
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          alignItems: "center",
-        }}
-      >
-        <PullRequestIcon state={pr.state} isDraft={isDraft} size={15} />
-        <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>
+    <ButtonBase
+      disabled={!url}
+      onClick={url ? () => void openLink({ url }) : undefined}
+      title={url ?? undefined}
+      sx={{
+        width: "100%",
+        display: "flex",
+        alignItems: "flex-start",
+        gap: 1,
+        px: 1,
+        py: 0.75,
+        borderRadius: 1,
+        textAlign: "left",
+        "&:hover": { bgcolor: "action.hover" },
+      }}
+    >
+      <Box sx={{ display: "inline-flex", pt: 0.25, flexShrink: 0 }}>
+        <PullRequestIcon state={pr.state} isDraft={isDraft} size={14} />
+      </Box>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography variant="body2" noWrap>
           #{pr.prId}
           {pr.title ? ` ${pr.title}` : ""}
         </Typography>
-        <Chip size="small" label={pr.state} variant="outlined" sx={{ flexShrink: 0, fontSize: 11, height: 20 }} />
-      </Stack>
-      {pr.branch || pr.baseBranch ? (
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0, overflow: "hidden" }}>
-          <BranchBadge name={pr.branch || t("workspace.info.unavailable")} />
-          <Box sx={{ flexShrink: 0, display: "inline-flex", alignItems: "center" }}>
-            <LuArrowRight size={14} color="currentColor" />
-          </Box>
-          <BranchBadge name={pr.baseBranch || t("workspace.info.unavailable")} />
-        </Box>
-      ) : null}
-      {pr.url ? (
-        <Link
-          component="button"
-          type="button"
-          underline="hover"
-          variant="caption"
-          onClick={() => void openLink({ url: pr.url ?? "" })}
-          sx={{ alignSelf: "flex-start" }}
-        >
-          {t("workspace.pr.viewDetails")}
-        </Link>
-      ) : null}
-    </Stack>
+        {pr.branch || pr.baseBranch ? (
+          <BranchFlow
+            head={pr.branch || t("workspace.info.unavailable")}
+            base={pr.baseBranch || t("workspace.info.unavailable")}
+          />
+        ) : null}
+      </Box>
+    </ButtonBase>
   );
 }
