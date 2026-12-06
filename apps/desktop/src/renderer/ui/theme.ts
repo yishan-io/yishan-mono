@@ -121,6 +121,8 @@ export function createAppTheme(mode: AppThemeMode) {
           root: {
             "&.MuiInputBase-sizeSmall:not(.MuiInputBase-multiline):not(.MuiAutocomplete-inputRoot) .MuiOutlinedInput-input":
               { paddingTop: FIELD_PADDING_Y, paddingBottom: FIELD_PADDING_Y },
+            // Focus changes the outline's color, not its width, so the field does not look heavier or shift.
+            "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderWidth: 1 },
           },
         },
       },
