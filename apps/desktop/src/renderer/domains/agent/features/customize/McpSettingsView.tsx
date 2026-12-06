@@ -3,6 +3,7 @@ import { useQueryScope } from "@renderer/domains/session";
 import { useSelectedWorkspace } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { SettingsAddButton } from "@renderer/ui/settings/SettingsAddButton";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsRowMenu } from "@renderer/ui/settings/SettingsRowMenu";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
@@ -60,9 +61,11 @@ export function McpSettingsView() {
         title={t(`${MCP_KEY}.title`)}
         description={t(`${MCP_KEY}.description`)}
         action={
-          <Button color="primary" onClick={() => setOpened({ kind: "add" })} data-testid="add-mcp-server-button">
-            {t(`${MCP_KEY}.actions.add`)}
-          </Button>
+          <SettingsAddButton
+            label={t(`${MCP_KEY}.actions.add`)}
+            onClick={() => setOpened({ kind: "add" })}
+            data-testid="add-mcp-server-button"
+          />
         }
       />
       <SettingsCard>

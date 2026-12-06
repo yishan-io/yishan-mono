@@ -196,6 +196,8 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
   its color. Red is for the confirming step of a removal (a red text button, which `FormDialog` and `ConfirmDialog` draw
   for `color="error"`) and for destructive items in a menu, not for a row or card
   button. A settings row shows at most two buttons; the rest, and every removal, go in `SettingsRowMenu`.
+- A settings page's Add or Create entry is `SettingsAddButton` in `SettingsSectionHeader`'s `action`: top right of
+  the page heading, never inside the card.
 - Icon buttons side by side (a toolbar, a header, a row's hover actions) are `ICON_BUTTON_GAP` (4px) apart
   (`ui/common/iconButtonGroup`).
 - A shortcut shown beside its action is `<Kbd>` (`ui/common/Kbd`), its text from `getShortcutDisplayLabelById` or

@@ -1,14 +1,15 @@
-import { Box, Button, FormControlLabel, IconButton, MenuItem, Select, Stack, Switch, Tooltip } from "@mui/material";
+import { Box, FormControlLabel, IconButton, MenuItem, Select, Stack, Switch, Tooltip } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { useProjects } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import { SearchInput } from "@renderer/ui/common/SearchInput";
+import { SettingsAddButton } from "@renderer/ui/settings/SettingsAddButton";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuHistory, LuPlus } from "react-icons/lu";
+import { LuHistory } from "react-icons/lu";
 import { type MemoryTarget, memoryQueries, memoryTargetKey, memoryTargetParams } from "../../queries/memoryQueries";
 import { MemoryEntryDialog, type MemoryEntryDraft } from "./MemoryEntryDialog";
 import { MemoryEntryList } from "./MemoryEntryList";
@@ -79,6 +80,7 @@ export function MemoryEntriesView() {
       <SettingsSectionHeader
         title={t("settings.memory.entries.title")}
         description={t("settings.memory.entries.description")}
+        action={<SettingsAddButton label={t("settings.memory.entries.new")} onClick={() => setEditing(NEW_ENTRY)} />}
       />
       <SettingsCard>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", pt: 1 }}>
@@ -115,9 +117,6 @@ export function MemoryEntriesView() {
               <LuHistory size={16} />
             </IconButton>
           </Tooltip>
-          <Button color="primary" size="small" startIcon={<LuPlus />} onClick={() => setEditing(NEW_ENTRY)}>
-            {t("settings.memory.entries.new")}
-          </Button>
         </Stack>
         <Box sx={{ pt: 1.5, pb: 0.5 }}>
           <SearchInput

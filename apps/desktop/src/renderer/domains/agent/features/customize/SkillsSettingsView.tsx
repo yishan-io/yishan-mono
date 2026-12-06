@@ -3,6 +3,7 @@ import { useQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { SettingsAddButton } from "@renderer/ui/settings/SettingsAddButton";
 import type { SettingsRowMenuItem } from "@renderer/ui/settings/SettingsRowMenu";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import type { SkillInfo } from "@shared/contracts/generated/daemon";
@@ -10,7 +11,6 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuPlus } from "react-icons/lu";
 import { useCustomizeActions } from "../../hooks/useCustomizeActions";
 import { customizeKeys, customizeQueries } from "../../queries/customizeQueries";
 import { AddFromSourceDialog } from "./AddFromSourceDialog";
@@ -93,15 +93,11 @@ export function SkillsSettingsView() {
         title={t("settings.skills.title")}
         description={t("settings.skills.description")}
         action={
-          <Button
-            size="small"
-            color="primary"
-            startIcon={<LuPlus />}
+          <SettingsAddButton
+            label={t("settings.skills.actions.add")}
             onClick={() => setIsAddOpen(true)}
             data-testid="add-skill-button"
-          >
-            {t("settings.skills.actions.add")}
-          </Button>
+          />
         }
       />
       {query.error ? (

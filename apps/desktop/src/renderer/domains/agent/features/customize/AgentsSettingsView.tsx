@@ -3,6 +3,7 @@ import { useQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { SettingsAddButton } from "@renderer/ui/settings/SettingsAddButton";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsRowMenu } from "@renderer/ui/settings/SettingsRowMenu";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
@@ -62,13 +63,15 @@ export function AgentsSettingsView() {
       <SettingsSectionHeader
         title={t("settings.customize.agents.title")}
         description={t("settings.customize.agents.description")}
+        action={
+          <SettingsAddButton
+            label={t("settings.customize.agents.actions.create")}
+            onClick={() => setIsCreateOpen(true)}
+            data-testid="create-agent-button"
+          />
+        }
       />
       <SettingsCard>
-        <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1.5 }}>
-          <Button color="primary" onClick={() => setIsCreateOpen(true)} data-testid="create-agent-button">
-            {t("settings.customize.agents.actions.create")}
-          </Button>
-        </Box>
         {problems.map((problem) => (
           <Alert key={problem.path} severity="warning" sx={{ mb: 1 }}>
             {t("settings.customize.agents.problem", { path: problem.path, reason: describeProblem(problem) })}
