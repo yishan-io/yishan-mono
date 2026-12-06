@@ -75,10 +75,13 @@ func formatEntry(entry consoleEntry) string {
 	return line
 }
 
-func formatNetwork(result networkResult) string {
+func formatNetwork(result networkResult, failedOnly bool) string {
 	header := fmt.Sprintf("Requests of tab %s, page load %d (%s): %d shown", result.TabID, result.Load.Index,
 		result.Load.URL, len(result.Requests))
 	lines := []string{header + omittedNote(result.Omitted)}
+	if len(result.Requests) == 0 && result.Omitted == 0 && failedOnly {
+		lines = append(lines, "No request failed. Pass failedOnly false to list every request with its duration.")
+	}
 	for _, r := range result.Requests {
 		lines = append(lines, formatRequest(r))
 	}

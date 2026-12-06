@@ -62,7 +62,7 @@ func TestFormatNetwork(t *testing.T) {
 			DurationMs: &ms},
 		{ID: "r2", Method: "POST", URL: "http://a/x", Failure: "net::ERR_FAILED"},
 		{ID: "r3", Method: "GET", URL: "http://a/slow"},
-	}})
+	}}, true)
 	want := "Requests of tab t1, page load 1 (http://a/): 3 shown.\n" +
 		"r1 GET http://a/api → 500 Server Error (Fetch, 120ms)\n" +
 		"r2 POST http://a/x → failed: net::ERR_FAILED\n" +
@@ -70,6 +70,13 @@ func TestFormatNetwork(t *testing.T) {
 		"Read a response body with browser_network and its requestId."
 	if got != want {
 		t.Fatalf("got:\n%s", got)
+	}
+	empty := networkResult{TabID: "t1", Load: pageLoad{Index: 1, URL: "http://a/"}}
+	if hint := formatNetwork(empty, true); !strings.Contains(hint, "Pass failedOnly false") {
+		t.Fatalf("no hint:\n%s", hint)
+	}
+	if plain := formatNetwork(empty, false); strings.Contains(plain, "failedOnly") {
+		t.Fatalf("hint without the filter:\n%s", plain)
 	}
 }
 

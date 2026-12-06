@@ -48,9 +48,10 @@ func (o operations) tools() []extension.ToolDefinition {
 		{"browser_console", "Read Console", "Read a browser tab's console: console calls, uncaught exceptions " +
 			"and browser messages (failed loads, violations) of the current page load, newest last." + tabNote,
 			o.runConsole},
-		{"browser_network", "Read Network", "List a browser tab's network requests of the current page load " +
-			"(by default only failed ones: no response, or a status of 400 or more), or with requestId read one " +
-			"response body." + tabNote, o.runNetwork},
+		{"browser_network", "Read Network", "List a browser tab's network requests of the current page load, " +
+			"each with method, URL, status, resource type and duration in ms. By default only failed ones (no " +
+			"response, or a status of 400 or more); pass failedOnly false for every request, for example to find " +
+			"slow ones. With requestId it reads that request's response body." + tabNote, o.runNetwork},
 		{"browser_snapshot", "Read Page Snapshot", "Read a browser tab's page as its accessibility tree: roles, " +
 			"names, states, one per line, indented. Use a selector for one part of a large page." + tabNote,
 			o.runSnapshot},

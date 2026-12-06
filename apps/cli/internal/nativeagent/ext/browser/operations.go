@@ -111,7 +111,7 @@ func (o operations) runNetwork(ctx context.Context, raw json.RawMessage) (extens
 	if err != nil {
 		return extension.AgentToolResult{}, err
 	}
-	return textResult(formatNetwork(result), result), nil
+	return textResult(formatNetwork(result, in.FailedOnly == nil || *in.FailedOnly), result), nil
 }
 
 func (o operations) runBody(ctx context.Context, in networkInput) (extension.AgentToolResult, error) {
