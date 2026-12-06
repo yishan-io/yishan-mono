@@ -2,7 +2,7 @@ import { getMessageText } from "../messageText";
 import { isNonBlank, isRecord } from "../piPayload";
 import type { SubagentRun } from "../subagentRuns";
 import type { AgentContentBlock, AgentMessage } from "../types";
-import { parseMcpToolName } from "./mcpToolName";
+import { isComputerUseTool, parseMcpToolName } from "./mcpToolName";
 import type { ToolCardModel, ToolExecutionState, ToolRenderer } from "./types";
 
 type ToolCall = Extract<AgentContentBlock, { type: "toolCall" }>;
@@ -162,5 +162,6 @@ function selectRenderer(name: string, args: Readonly<Record<string, unknown>>): 
       return { kind: "codeGraph" };
   }
   const mcp = parseMcpToolName(name);
-  return mcp ? { kind: "mcp", ...mcp } : { kind: "generic" };
+  if (!mcp) return { kind: "generic" };
+  return { kind: isComputerUseTool(mcp) ? "computerUse" : "mcp", ...mcp };
 }

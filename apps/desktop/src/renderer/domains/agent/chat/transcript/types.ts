@@ -18,7 +18,7 @@ export type ToolRenderer =
   | { readonly kind: "ls" }
   | { readonly kind: "memorySearch"; readonly query: string }
   | { readonly kind: "webFetch"; readonly urls: readonly [string, ...string[]] }
-  | { readonly kind: "mcp"; readonly server: string; readonly tool: string };
+  | { readonly kind: "mcp" | "computerUse"; readonly server: string; readonly tool: string };
 
 export type ResultDisplay = {
   readonly text: string;

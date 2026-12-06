@@ -16,3 +16,23 @@ export function parseMcpToolName(name: string): McpToolName | null {
   if (separator <= 0 || separator + SEPARATOR.length >= rest.length) return null;
   return { server: rest.slice(0, separator), tool: rest.slice(separator + SEPARATOR.length) };
 }
+
+/** The tools of a computer-use server such as open-computer-use, which act on the user's desktop. */
+const COMPUTER_USE_TOOLS: ReadonlySet<string> = new Set([
+  "click",
+  "drag",
+  "query",
+  "get_app_state",
+  "list_apps",
+  "perform_secondary_action",
+  "press_key",
+  "scroll",
+  "set_value",
+  "select_text",
+  "type_text",
+]);
+
+/** Whether a tool is a computer-use server's: the server is named for computer use and the tool is one of its own. */
+export function isComputerUseTool({ server, tool }: McpToolName): boolean {
+  return server.includes("computer_use") && COMPUTER_USE_TOOLS.has(tool);
+}

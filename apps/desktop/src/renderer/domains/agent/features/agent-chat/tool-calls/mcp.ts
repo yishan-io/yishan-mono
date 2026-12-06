@@ -10,13 +10,11 @@ export type McpCall = {
   target: string;
   /** Every argument, as a name and its value in text. */
   entries: [string, string][];
-  /** A computer-use server's tools act on the user's desktop. */
-  actsOnDesktop: boolean;
 };
 
 /** Describes a call to an MCP server's tool from its arguments. */
-export function parseMcpCall(server: string, tool: string, args: Readonly<Record<string, unknown>>): McpCall {
-  const entries = Object.entries(args).map(([name, value]): [string, string] => [name, formatValue(value)]);
+export function parseMcpCall(tool: string, args: Readonly<Record<string, unknown>>): McpCall {
+  const entries = argumentEntries(args);
   const values = Object.values(args)
     .filter((value) => (typeof value === "string" && value.trim() !== "") || typeof value === "number")
     .slice(0, SUMMARY_VALUES)
@@ -25,7 +23,6 @@ export function parseMcpCall(server: string, tool: string, args: Readonly<Record
     action: humanize(tool),
     target: values.join(" · "),
     entries,
-    actsOnDesktop: server.includes("computer_use"),
   };
 }
 
@@ -34,11 +31,13 @@ function humanize(tool: string): string {
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : tool;
 }
 
-function formatValue(value: unknown): string {
-  return typeof value === "string" ? value : JSON.stringify(value);
+/** Every argument of a call, as a name and its value in text. */
+export function argumentEntries(args: Readonly<Record<string, unknown>>): [string, string][] {
+  return Object.entries(args).map(([name, value]) => [name, typeof value === "string" ? value : JSON.stringify(value)]);
 }
 
-function truncate(value: string): string {
+/** A value shortened to one line for a card's summary row. */
+export function truncate(value: string): string {
   const line = value.replace(/\s+/g, " ").trim();
   return line.length > SUMMARY_VALUE_LENGTH ? `${line.slice(0, SUMMARY_VALUE_LENGTH - 1)}…` : line;
 }
