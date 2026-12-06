@@ -41,7 +41,7 @@ func TestLoadConfig(t *testing.T) {
 		"searchable": {"command": "run", "exposure": "deferred"}
 	}}`)
 	write(t, filepath.Join(repo, ".mcp.json"), `{"mcpServers": {"proj": {"command": "proj-run"}}}`)
-	deps := NewDeps(agentDir)
+	deps := NewDeps(agentDir, nil)
 
 	loaded := LoadConfig(deps, scope.Scope{CWD: repo})
 
@@ -82,7 +82,7 @@ func TestLoadConfig_ReportsBadFilesAndServers(t *testing.T) {
 		`{"mcpServers": {"old": {"type": "sse", "url": "https://x.example.com/sse"}}}`,
 	)
 
-	loaded := LoadConfig(NewDeps(agentDir), scope.Scope{CWD: t.TempDir()})
+	loaded := LoadConfig(NewDeps(agentDir, nil), scope.Scope{CWD: t.TempDir()})
 
 	if len(loaded.Servers) != 0 || len(loaded.Errors) != 1 || !strings.Contains(loaded.Errors[0], `"old"`) {
 		t.Errorf("loaded = %+v", loaded)
@@ -98,7 +98,7 @@ func TestLoadConfig_SubagentConnectsNamedServers(t *testing.T) {
 		"docs": {"command": "docs"},
 		"old": {"type": "sse", "url": "https://x.example.com/sse"}
 	}}`)
-	deps := NewDeps(agentDir)
+	deps := NewDeps(agentDir, nil)
 	all := []string{"docs", "open-computer-use"}
 	tests := []struct {
 		name string

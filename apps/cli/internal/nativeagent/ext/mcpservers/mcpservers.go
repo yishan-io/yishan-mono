@@ -38,12 +38,17 @@ type Deps struct {
 	Credentials *mcpext.McpOAuthCredentialStore
 }
 
-// NewDeps keeps approvals and sign-ins in the agent home.
-func NewDeps(agentDir string) Deps {
+// NewDeps keeps approvals and sign-ins in the agent home, the sign-ins
+// encrypted by sealer; a nil sealer keeps them in PiG's plain mcp-auth.json.
+func NewDeps(agentDir string, sealer Sealer) Deps {
+	credentials := mcpext.NewMcpOAuthCredentialStore(agentDir)
+	if sealer != nil {
+		credentials = mcpext.NewMcpOAuthCredentialStoreWithBackend(newSealedStorage(agentDir, sealer), agentDir)
+	}
 	return Deps{
 		AgentDir:    agentDir,
 		Approvals:   mcpclient.NewApprovals(agentDir),
-		Credentials: mcpext.NewMcpOAuthCredentialStore(agentDir),
+		Credentials: credentials,
 	}
 }
 

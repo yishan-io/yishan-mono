@@ -14,6 +14,7 @@ import (
 
 	"yishan/apps/cli/internal/nativeagent"
 	"yishan/apps/cli/internal/nativeagent/conversation"
+	"yishan/apps/cli/internal/nativeagent/ext/mcpservers"
 	"yishan/apps/cli/internal/nativeagent/session"
 )
 
@@ -55,17 +56,20 @@ func testServer() *mcp.Server {
 	return server
 }
 
-// writeUserServers configures the test binary as the user's server "local".
-func writeUserServers(t *testing.T, agentDir string) {
+// localServer is the test binary as a stdio server.
+func localServer(t *testing.T) map[string]any {
 	t.Helper()
 	executable, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	config := map[string]any{"mcpServers": map[string]any{
-		"local": map[string]any{"command": executable, "env": map[string]string{serverModeEnv: "serve"}},
-	}}
-	data, err := json.Marshal(config)
+	return map[string]any{"command": executable, "env": map[string]string{serverModeEnv: "serve"}}
+}
+
+// writeUserServers writes the user's mcp.json.
+func writeUserServers(t *testing.T, agentDir string, servers map[string]any) {
+	t.Helper()
+	data, err := json.Marshal(map[string]any{"mcpServers": servers})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,18 +134,34 @@ func TestAllowlistPatternHoldsServerTools(t *testing.T) {
 // "local", the tool allowlist tools and a model that answers with steps.
 func openSession(t *testing.T, tools []string, steps []ai.FauxResponseStep) *session.Session {
 	t.Helper()
+	agent, root := newAgent(t, map[string]any{"local": localServer(t)}, nil)
+	return openWith(t, agent, root, tools, steps)
+}
+
+// newAgent is an agent in a new root with the user's servers.
+func newAgent(t *testing.T, servers map[string]any, sealer mcpservers.Sealer) (*nativeagent.Agent, string) {
+	t.Helper()
 	root := t.TempDir()
 	t.Setenv("PIG_HOME", filepath.Join(root, "pighome"))
 	agentDir := filepath.Join(root, "agent")
-	writeUserServers(t, agentDir)
+	writeUserServers(t, agentDir, servers)
 	agent, err := nativeagent.New(t.Context(), nativeagent.Options{
 		AgentDir: agentDir, SessionsRoot: filepath.Join(root, "sessions"),
 		UserHome: filepath.Join(root, "home"), Credentials: ai.NewInMemoryCredentialStore(),
+		SecretSealer: sealer,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(agent.Close)
+	return agent, root
+}
+
+// openWith opens a session of agent with a model that answers with steps.
+func openWith(
+	t *testing.T, agent *nativeagent.Agent, root string, tools []string, steps []ai.FauxResponseStep,
+) *session.Session {
+	t.Helper()
 	faux := ai.NewFauxProvider(ai.FauxConfig{ProviderID: "faux", Model: "m"})
 	faux.SetResponses(steps)
 	if err := agent.Providers().Runtime().RegisterNativeProvider(faux.Provider()); err != nil {

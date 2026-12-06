@@ -68,6 +68,9 @@ type Options struct {
 	// completions without a model of their own use; nil leaves the choice to
 	// the agent settings.
 	DefaultModel func() session.ModelRef
+	// SecretSealer encrypts the MCP servers' sign-ins at rest; nil keeps them
+	// in a plain file.
+	SecretSealer mcpservers.Sealer
 }
 
 // Agent is the Yishan agent in this process: the providers and model runtime
@@ -101,7 +104,7 @@ func New(ctx context.Context, opts Options) (*Agent, error) {
 		opts: opts, providers: providers,
 		resources: resource.Finder{AgentDir: opts.AgentDir, UserHome: opts.UserHome},
 		history:   history.Store{Root: opts.SessionsRoot}, sessions: map[string]*session.Session{},
-		mcp: mcpservers.NewDeps(opts.AgentDir),
+		mcp: mcpservers.NewDeps(opts.AgentDir, opts.SecretSealer),
 	}, nil
 }
 

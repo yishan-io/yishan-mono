@@ -175,6 +175,15 @@ export type AgentSessionLoginResult = {
   loginId: string;
 };
 
+export type AgentSessionMcpLogoutResult = {
+  signedOut: boolean;
+};
+
+export type AgentSessionMcpServerParams = {
+  server: string;
+  cwd?: string;
+};
+
 export type AgentSessionModelInfo = {
   provider: string;
   id: string;
@@ -1739,6 +1748,8 @@ export type DaemonMethods = {
   "agentSession.listSkills": { params: AgentSessionListSkillsParams; result: AgentSessionListSkillsResult };
   "agentSession.listTools": { params: undefined; result: AgentSessionListToolsResult };
   "agentSession.login": { params: AgentSessionLoginParams; result: AgentSessionLoginResult };
+  "agentSession.mcpLogin": { params: AgentSessionMcpServerParams; result: AgentSessionLoginResult };
+  "agentSession.mcpLogout": { params: AgentSessionMcpServerParams; result: AgentSessionMcpLogoutResult };
   "agentSession.openScheduled": { params: AgentSessionOpenScheduledParams; result: AgentSessionAttachResult };
   "agentSession.openSubagent": { params: AgentSessionOpenSubagentParams; result: AgentSessionAttachResult };
   "agentSession.prompt": { params: AgentSessionPromptParams; result: AgentSessionPromptResult };

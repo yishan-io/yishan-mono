@@ -22,24 +22,24 @@ var (
 	errLoginTimeout   = errors.New("sign-in timed out")
 )
 
-// loginRegistry holds the running sign-ins, at most one per provider.
+// loginRegistry holds the running sign-ins, at most one per target.
 type loginRegistry struct {
-	mu         sync.Mutex
-	byID       map[string]*loginFlow
-	byProvider map[string]string
+	mu       sync.Mutex
+	byID     map[string]*loginFlow
+	byTarget map[string]string
 }
 
 func newLoginRegistry() *loginRegistry {
-	return &loginRegistry{byID: map[string]*loginFlow{}, byProvider: map[string]string{}}
+	return &loginRegistry{byID: map[string]*loginFlow{}, byTarget: map[string]string{}}
 }
 
 func (r *loginRegistry) add(flow *loginFlow) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if _, running := r.byProvider[flow.provider]; running {
+	if _, running := r.byTarget[flow.target.key()]; running {
 		return false
 	}
-	r.byID[flow.id], r.byProvider[flow.provider] = flow, flow.id
+	r.byID[flow.id], r.byTarget[flow.target.key()] = flow, flow.id
 	return true
 }
 
@@ -47,7 +47,7 @@ func (r *loginRegistry) remove(flow *loginFlow) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	delete(r.byID, flow.id)
-	delete(r.byProvider, flow.provider)
+	delete(r.byTarget, flow.target.key())
 }
 
 func (r *loginRegistry) get(id string) *loginFlow {
@@ -88,26 +88,37 @@ func (s *Service) Login(
 	return s.startLogin(connection, req.Provider)
 }
 
-func (s *Service) startLogin(connection loginConnection, provider string) (AgentSessionLoginResult, error) {
-	provider = strings.TrimSpace(provider)
-	if provider == "" {
+func (s *Service) startLogin(connection loginConnection, providerID string) (AgentSessionLoginResult, error) {
+	providerID = strings.TrimSpace(providerID)
+	if providerID == "" {
 		return AgentSessionLoginResult{}, invalidParams("provider is required")
 	}
-	if !s.deps.Agent.Providers().SupportsLogin(provider) {
+	if !s.deps.Agent.Providers().SupportsLogin(providerID) {
 		return AgentSessionLoginResult{}, NewAgentSessionError(
 			rpc.CodeInvalidParams,
 			ReasonLoginUnsupported,
-			"no subscription sign-in for "+provider,
+			"no subscription sign-in for "+providerID,
 		)
 	}
+	return s.beginLogin(connection, loginTarget{
+		provider: providerID,
+		run: func(ctx context.Context, ui provider.LoginUI) error {
+			return s.deps.Agent.Providers().Login(ctx, providerID, ui)
+		},
+	})
+}
+
+// beginLogin starts a sign-in to target for the connection and returns at
+// once; the sign-in reports through agent.login.event.
+func (s *Service) beginLogin(connection loginConnection, target loginTarget) (AgentSessionLoginResult, error) {
 	ctx, cancel := context.WithCancelCause(context.Background())
 	ctx, stopTimer := context.WithTimeoutCause(ctx, loginTimeout, errLoginTimeout)
 	flow := &loginFlow{
-		id:       uuid.NewString(),
-		provider: provider,
-		sink:     connection,
-		cancel:   cancel,
-		prompts:  map[string]chan loginAnswer{},
+		id:      uuid.NewString(),
+		target:  target,
+		sink:    connection,
+		cancel:  cancel,
+		prompts: map[string]chan loginAnswer{},
 	}
 	if !s.logins.add(flow) {
 		stopTimer()
@@ -115,7 +126,7 @@ func (s *Service) startLogin(connection loginConnection, provider string) (Agent
 		return AgentSessionLoginResult{}, NewAgentSessionError(
 			rpc.CodeSessionExists,
 			ReasonLoginInProgress,
-			"a sign-in to "+provider+" is already running",
+			"a sign-in to "+target.name()+" is already running",
 		)
 	}
 	connection.AddCloseHook(func() { flow.cancel(errLoginCancelled) })
@@ -128,7 +139,7 @@ func (s *Service) startLogin(connection loginConnection, provider string) (Agent
 
 // runLogin runs one sign-in to its end and reports how it ended.
 func (s *Service) runLogin(ctx context.Context, flow *loginFlow) {
-	err := s.deps.Agent.Providers().Login(ctx, flow.provider, flow)
+	err := flow.target.run(ctx, flow)
 	s.logins.remove(flow)
 	defer flow.cancel(nil)
 	if err == nil {
@@ -142,7 +153,7 @@ func (s *Service) runLogin(ctx context.Context, flow *loginFlow) {
 	case errors.Is(cause, errLoginTimeout):
 		reason = "timeout"
 	}
-	log.Debug().Err(err).Str("provider", flow.provider).Str("reason", reason).Msg("Yishan agent: sign-in ended")
+	log.Debug().Err(err).Str("target", flow.target.name()).Str("reason", reason).Msg("Yishan agent: sign-in ended")
 	flow.finish(LoginFailedEvent{Reason: reason, Message: err.Error()})
 }
 
@@ -169,11 +180,35 @@ func (s *Service) CancelLogin(_ context.Context, req AgentSessionCancelLoginPara
 	return AgentSessionEmptyResult{}, nil
 }
 
+// loginTarget is what a sign-in signs in to: a provider or an MCP server.
+type loginTarget struct {
+	provider, mcpServer string
+	// run signs in, asking the user through ui.
+	run func(ctx context.Context, ui provider.LoginUI) error
+}
+
+// key tells targets apart in the registry: a provider and an MCP server may
+// share a name.
+func (t loginTarget) key() string {
+	if t.mcpServer != "" {
+		return "mcp:" + t.mcpServer
+	}
+	return t.provider
+}
+
+func (t loginTarget) name() string {
+	if t.mcpServer != "" {
+		return "MCP server " + t.mcpServer
+	}
+	return t.provider
+}
+
 // loginFlow is one running sign-in; it is the host's LoginUI.
 type loginFlow struct {
-	id, provider string
-	sink         eventSink
-	cancel       context.CancelCauseFunc
+	id     string
+	target loginTarget
+	sink   eventSink
+	cancel context.CancelCauseFunc
 
 	mu      sync.Mutex
 	prompts map[string]chan loginAnswer
@@ -258,7 +293,9 @@ func (f *loginFlow) answer(promptID string, answer loginAnswer) bool {
 }
 
 func (f *loginFlow) emit(event LoginEvent) {
-	payload := LoginEventEnvelope{LoginID: f.id, Provider: f.provider, Event: event}
+	payload := LoginEventEnvelope{
+		LoginID: f.id, Provider: f.target.provider, McpServer: f.target.mcpServer, Event: event,
+	}
 	if err := f.sink.Notify(
 		rpc.MethodFrontendEventsStream,
 		map[string]any{"topic": AgentLoginEventTopic, "payload": payload},

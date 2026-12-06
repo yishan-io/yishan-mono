@@ -40,8 +40,9 @@ func (codeOAuth) GetAPIKey(c ai.OAuthCredentials) string                        
 
 // loginEvent is one decoded agent.login.event payload.
 type loginEvent struct {
-	LoginID string `json:"loginId"`
-	Event   struct {
+	LoginID   string `json:"loginId"`
+	McpServer string `json:"mcpServer"`
+	Event     struct {
 		Type     string `json:"type"`
 		PromptID string `json:"promptId"`
 		Kind     string `json:"kind"`

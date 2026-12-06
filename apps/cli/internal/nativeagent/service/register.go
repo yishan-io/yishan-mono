@@ -49,6 +49,8 @@ func (s *Service) Register(router *rpc.Router) {
 	s.registerSession(router)
 	s.registerDaemon(router)
 	rpc.RegisterConn(router, MethodAgentSessionLogin, withConn(s, (*Service).Login))
+	rpc.RegisterConn(router, MethodAgentSessionMcpLogin, withConn(s, (*Service).McpLogin))
+	rpc.Register(router, MethodAgentSessionMcpLogout, with(s, (*Service).McpLogout))
 	rpc.Register(router, MethodAgentSessionRespondLogin, with(s, (*Service).RespondLogin))
 	rpc.Register(router, MethodAgentSessionCancelLogin, with(s, (*Service).CancelLogin))
 }
