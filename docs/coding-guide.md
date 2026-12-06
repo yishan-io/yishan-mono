@@ -194,7 +194,8 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
 - Icon buttons side by side (a toolbar, a header, a row's hover actions) are `ICON_BUTTON_GAP` (4px) apart
   (`ui/common/iconButtonGroup`).
 - A shortcut shown beside its action is `<Kbd>` (`ui/common/Kbd`), its text from `getShortcutDisplayLabelById` or
-  `formatHotkeyLabel` ("⇧⌘B", "Ctrl+Shift+B"); never a hand-written label. Settings show keycaps with `HotkeyDisplay`.
+  `formatHotkeyLabel` ("⇧⌘B", "Ctrl+Shift+B"); never a hand-written label. The keybindings settings use the same
+  `<Kbd>`, given the keys.
 - Fields have one size, set in the theme: 32px single-line, 14px text. Do not resize a form or settings field
   with `sx` on `.MuiInputBase-input` or `size="medium"`. `size="xs"` (28px) on `TextField` is for toolbars and
   search boxes only.
