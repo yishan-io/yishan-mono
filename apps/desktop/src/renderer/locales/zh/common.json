@@ -52,6 +52,8 @@
       "forward": "前进",
       "reload": "重新加载",
       "selectElement": "选择页面元素",
+      "elementSent": "已把元素发送到 agent 对话。",
+      "elementSendFailed": "无法发送元素：{{error}}",
       "openExternal": "在系统默认浏览器中打开",
       "toolsMenu": "浏览器工具",
       "loadFailed": "无法加载此页面",

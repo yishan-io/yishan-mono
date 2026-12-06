@@ -4,6 +4,7 @@ import { generateId } from "@shared/ids/generateId";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { agentChatStore } from "../../../state/agentChatStore";
+import { composerInboxStore } from "../../../state/composerInboxStore";
 
 /** The files, pasted blocks and images that go with a chat's next prompt. */
 export function useAttachments(tabId: string) {
@@ -15,6 +16,14 @@ export function useAttachments(tabId: string) {
     const pending = pendingImageIds.current;
     return () => pending.clear();
   }, []);
+
+  // Attachments sent to this chat from elsewhere (a page element) join the composer's.
+  const inbox = composerInboxStore((state) => state.pending[tabId]);
+  useEffect(() => {
+    if (!inbox) return;
+    composerInboxStore.getState().clear(tabId);
+    setAttachments((current) => [...current, ...inbox.filter((sent) => !current.some((a) => a.id === sent.id))]);
+  }, [inbox, tabId]);
 
   const addFile = useCallback((path: string, isDirectory = false) => {
     setAttachments((current) =>

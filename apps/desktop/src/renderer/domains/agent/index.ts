@@ -8,6 +8,7 @@ export {
 
 export { formatAgentSessionTitle } from "./features/agent-chat/skillText";
 export { agentChatStore } from "./state/agentChatStore";
+export { attachToAgentChat } from "./attachToAgentChat";
 export { RecentAgentSessions } from "./features/agent-chat/chat/RecentAgentSessions";
 export { ScheduledRunChat } from "./features/agent-chat/chat/ScheduledRunChat";
 export { SessionHistoryMenu } from "./features/agent-chat/session/SessionHistoryMenu";

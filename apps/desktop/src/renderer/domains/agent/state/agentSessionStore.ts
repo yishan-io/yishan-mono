@@ -50,6 +50,8 @@ export type AgentSessionState = {
   sessions: Record<string, AgentSession>;
   /** Sessions whose view is on screen in a focused window (notifications stay quiet for them). */
   viewedSessionIds: Record<string, true>;
+  /** When each session was last on screen (ms since epoch), to find the chat the user used last. */
+  lastViewedAt: Record<string, number>;
   /** Opens a chat (a session already shown is only revealed); returns its id. */
   open: (input: OpenAgentSessionInput) => string;
   /** Adds a session the daemon already runs (restore). */
@@ -63,6 +65,7 @@ export const agentSessionStore = create<AgentSessionState>()(
   immer((set, get) => ({
     sessions: {},
     viewedSessionIds: {},
+    lastViewedAt: {},
     open: (input) => {
       const existing = input.sessionId ? get().sessions[input.sessionId] : undefined;
       if (existing) {
@@ -103,10 +106,13 @@ export const agentSessionStore = create<AgentSessionState>()(
       set((state) => {
         delete state.sessions[id];
         delete state.viewedSessionIds[id];
+        delete state.lastViewedAt[id];
       });
     },
     setViewed: (id, viewed) => {
       set((state) => {
+        // Leaving the screen is the last moment it was seen, as is coming onto it.
+        if (state.sessions[id]) state.lastViewedAt[id] = Date.now();
         if (viewed) state.viewedSessionIds[id] = true;
         else delete state.viewedSessionIds[id];
       });

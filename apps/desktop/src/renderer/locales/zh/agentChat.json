@@ -134,6 +134,7 @@
       "removeFile": "移除文件附件",
       "removeImage": "移除图片附件",
       "removeText": "移除粘贴的文本",
+      "removeElement": "移除页面元素",
       "reading": "正在读取 {{name}}…",
       "pastedLines": "粘贴 {{lines}} 行",
       "readFailed": "无法读取图片：{{name}}。请移除后重新粘贴。"

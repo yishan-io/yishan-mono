@@ -93,7 +93,7 @@ export function BrowserView({ sessionKey }: Props) {
           <LuRefreshCcw size={14} />
         </IconButton>
         <AddressField url={currentUrl} pageTitle={pageTitle} historyGroups={historyGroups} onNavigate={navigate} />
-        <InspectButton webviewRef={webviewRef} />
+        <InspectButton webviewRef={webviewRef} sessionKey={sessionKey} />
         <Tooltip title={t("common.browser.openExternal")}>
           <span>
             <IconButton

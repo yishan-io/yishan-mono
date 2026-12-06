@@ -140,6 +140,7 @@
       "removeFile": "Remove file attachment",
       "removeImage": "Remove image attachment",
       "removeText": "Remove pasted text",
+      "removeElement": "Remove page element",
       "reading": "Reading {{name}}…",
       "pastedLines": "paste {{lines}} lines",
       "readFailed": "Could not read image: {{name}}. Remove it and paste it again."
