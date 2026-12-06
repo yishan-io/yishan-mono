@@ -40,3 +40,19 @@ func (s *Service) MCPServers(ctx context.Context) map[string]json.RawMessage {
 	}
 	return map[string]json.RawMessage{ocu.ServerName: raw}
 }
+
+// TurnEnded follows a Yishan agent run that used open-computer-use, ours or
+// one the user configured: it tells OCU the turn ended so it hides its
+// cursor. Without our release installed there is no binary to run.
+func (s *Service) TurnEnded(ctx context.Context) {
+	if s == nil {
+		return
+	}
+	install, ok := s.deps.Installer.Installed()
+	if !ok {
+		return
+	}
+	if err := install.TurnEnded(ctx); err != nil {
+		log.Warn().Err(err).Msg("computer use: turn-ended failed")
+	}
+}

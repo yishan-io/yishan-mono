@@ -15,10 +15,12 @@ import (
 	"yishan/apps/cli/internal/agent/hook"
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/computeruse"
+	"yishan/apps/cli/internal/computeruse/ocu"
 	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/nativeagent"
 	"yishan/apps/cli/internal/nativeagent/credential"
 	"yishan/apps/cli/internal/nativeagent/defaultmodel"
+	"yishan/apps/cli/internal/nativeagent/ext/mcpservers"
 	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 	"yishan/apps/cli/internal/nativeagent/session"
 	credentialstore "yishan/apps/cli/internal/nativeagent/store"
@@ -58,7 +60,7 @@ func newNativeAgent(
 		tools.Workspaces = agentWorkspaces{projects: svc.Projects, workspaces: svc.Workspaces, events: in.Events}
 	}
 	agent, err := composeNativeAgent(context.Background(), cfg, st.AgentCredentials, agentHooks{
-		tools: tools, defaultModel: defaultModelOf(st), builtinMCP: builtinMCPServers(svc.ComputerUse),
+		tools: tools, defaultModel: defaultModelOf(st), builtinMCP: builtinMCP(svc.ComputerUse),
 	})
 	if err != nil {
 		log.Warn().Err(err).Msg("Yishan agent is unavailable")
@@ -198,7 +200,7 @@ func composeNativeAgent(
 		Tools:             hooks.tools,
 		DefaultModel:      hooks.defaultModel,
 		SecretSealer:      cipher,
-		BuiltinMCPServers: hooks.builtinMCP,
+		BuiltinMCP:        hooks.builtinMCP,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create agent host: %w", err)
@@ -291,13 +293,16 @@ func refreshModels(ctx context.Context, agent *nativeagent.Agent) {
 type agentHooks struct {
 	tools        nativeagent.Tools
 	defaultModel func() session.ModelRef
-	builtinMCP   func() map[string]json.RawMessage
+	builtinMCP   mcpservers.Builtins
 }
 
-// builtinMCPServers lists Yishan's own MCP servers for the agent: computer
-// use while it is on.
-func builtinMCPServers(computerUse *computeruse.Service) func() map[string]json.RawMessage {
-	return func() map[string]json.RawMessage {
-		return computerUse.MCPServers(context.Background())
+// builtinMCP is Yishan's own MCP servers for the agent: computer use while it
+// is on, and OCU's turn-ended after every run that used it.
+func builtinMCP(computerUse *computeruse.Service) mcpservers.Builtins {
+	return mcpservers.Builtins{
+		Servers: func() map[string]json.RawMessage {
+			return computerUse.MCPServers(context.Background())
+		},
+		RunSettled: map[string]func(context.Context){ocu.ServerName: computerUse.TurnEnded},
 	}
 }

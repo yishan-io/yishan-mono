@@ -42,7 +42,7 @@ func TestLoadConfig(t *testing.T) {
 		"searchable": {"command": "run", "exposure": "deferred"}
 	}}`)
 	write(t, filepath.Join(repo, ".mcp.json"), `{"mcpServers": {"proj": {"command": "proj-run"}}}`)
-	deps := NewDeps(agentDir, nil, nil)
+	deps := NewDeps(agentDir, nil, Builtins{})
 
 	loaded := LoadConfig(deps, scope.Scope{CWD: repo})
 
@@ -83,7 +83,7 @@ func TestLoadConfig_ReportsBadFilesAndServers(t *testing.T) {
 		`{"mcpServers": {"old": {"type": "sse", "url": "https://x.example.com/sse"}}}`,
 	)
 
-	loaded := LoadConfig(NewDeps(agentDir, nil, nil), scope.Scope{CWD: t.TempDir()})
+	loaded := LoadConfig(NewDeps(agentDir, nil, Builtins{}), scope.Scope{CWD: t.TempDir()})
 
 	if len(loaded.Servers) != 0 || len(loaded.Errors) != 1 || !strings.Contains(loaded.Errors[0], `"old"`) {
 		t.Errorf("loaded = %+v", loaded)
@@ -99,7 +99,7 @@ func TestLoadConfig_SubagentConnectsNamedServers(t *testing.T) {
 		"docs": {"command": "docs"},
 		"old": {"type": "sse", "url": "https://x.example.com/sse"}
 	}}`)
-	deps := NewDeps(agentDir, nil, nil)
+	deps := NewDeps(agentDir, nil, Builtins{})
 	all := []string{"docs", "open-computer-use"}
 	tests := []struct {
 		name string
@@ -145,7 +145,7 @@ func TestLoadConfig_SubagentConnectsNamedServers(t *testing.T) {
 func TestLoadConfig_Builtins(t *testing.T) {
 	agentDir := t.TempDir()
 	builtins := map[string]json.RawMessage{"computer": json.RawMessage(`{"command": "/opt/ocu", "args": ["mcp"]}`)}
-	deps := NewDeps(agentDir, nil, func() map[string]json.RawMessage { return builtins })
+	deps := NewDeps(agentDir, nil, Builtins{Servers: func() map[string]json.RawMessage { return builtins }})
 
 	main := entriesByName(LoadConfig(deps, scope.Scope{CWD: t.TempDir()}).Servers)
 	entry := main["computer"]

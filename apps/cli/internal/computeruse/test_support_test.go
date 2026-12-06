@@ -36,7 +36,8 @@ func newTestService(t *testing.T) (*Service, *ocu.Installer) {
 	return NewService(Deps{Installer: installer, Preferences: memoryPreferences{}}), installer
 }
 
-// fakeInstall puts a file where the pinned release's binary goes.
+// fakeInstall puts a script where the pinned release's binary goes; on Unix
+// it appends its arguments to <binary>.calls.
 func fakeInstall(t *testing.T, installer *ocu.Installer) string {
 	t.Helper()
 	dir := filepath.Join(installer.Root, ocu.Version)
@@ -50,7 +51,8 @@ func fakeInstall(t *testing.T, installer *ocu.Installer) string {
 	if err := os.MkdirAll(filepath.Dir(binary), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(binary, []byte("#!/bin/sh\n"), 0o755); err != nil {
+	script := "#!/bin/sh\necho \"$@\" >> \"$0.calls\"\n"
+	if err := os.WriteFile(binary, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	return binary

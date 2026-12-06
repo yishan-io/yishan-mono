@@ -68,3 +68,16 @@ func (i Installation) OpenPermissions(ctx context.Context) error {
 	}
 	return nil
 }
+
+// TurnEnded runs `turn-ended`, which tells every running OCU MCP process that
+// the host's turn ended, so OCU hides its software cursor. It is a broadcast:
+// the pinned PiG does not let a session send `notifications/turn-ended` over
+// its own connection.
+func (i Installation) TurnEnded(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, commandTimeout)
+	defer cancel()
+	if out, err := exec.CommandContext(ctx, i.Binary, "turn-ended").CombinedOutput(); err != nil {
+		return fmt.Errorf("open-computer-use turn-ended: %w: %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}

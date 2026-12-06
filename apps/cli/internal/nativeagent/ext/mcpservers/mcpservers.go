@@ -37,15 +37,24 @@ type Deps struct {
 	Approvals *mcpclient.Approvals
 	// Credentials holds the servers' OAuth sign-ins.
 	Credentials *mcpext.McpOAuthCredentialStore
-	// Builtins lists Yishan's own servers, name to settings, at the time a
-	// session loads its servers; nil lists none.
-	Builtins func() map[string]json.RawMessage
+	// Builtins are Yishan's own servers.
+	Builtins Builtins
+}
+
+// Builtins are the MCP servers Yishan provides itself.
+type Builtins struct {
+	// Servers lists them, name to settings in the mcp.json shape, when a
+	// session loads its servers; nil lists none. A configured server of the
+	// same name replaces one.
+	Servers func() map[string]json.RawMessage
+	// RunSettled is called, by server name, once a run that called one of
+	// that server's tools has settled, whoever configured the server.
+	RunSettled map[string]func(context.Context)
 }
 
 // NewDeps keeps approvals and sign-ins in the agent home, the sign-ins
 // encrypted by sealer; a nil sealer keeps them in PiG's plain mcp-auth.json.
-// builtins lists Yishan's own servers (see Deps.Builtins).
-func NewDeps(agentDir string, sealer Sealer, builtins func() map[string]json.RawMessage) Deps {
+func NewDeps(agentDir string, sealer Sealer, builtins Builtins) Deps {
 	credentials := mcpext.NewMcpOAuthCredentialStore(agentDir)
 	if sealer != nil {
 		credentials = mcpext.NewMcpOAuthCredentialStoreWithBackend(newSealedStorage(agentDir, sealer), agentDir)
@@ -62,8 +71,8 @@ func NewDeps(agentDir string, sealer Sealer, builtins func() map[string]json.Raw
 // the project's and Yishan's own.
 func discover(deps Deps, cwd string) mcpclient.Discovery {
 	discovery := mcpclient.Discover(deps.AgentDir, cwd)
-	if deps.Builtins != nil {
-		discovery.AddBuiltins(deps.Builtins())
+	if deps.Builtins.Servers != nil {
+		discovery.AddBuiltins(deps.Builtins.Servers())
 	}
 	return discovery
 }
@@ -76,6 +85,7 @@ func Extension(deps Deps, sc scope.Scope) extension.InlineExtension {
 		Hidden: true,
 		Factory: func(api extension.API) error {
 			factory(&adapter{api: api})
+			watchRuns(api, deps.Builtins.RunSettled)
 			return nil
 		},
 	}
