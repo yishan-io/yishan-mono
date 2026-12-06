@@ -1,15 +1,5 @@
-import {
-  Alert,
-  Box,
-  CircularProgress,
-  IconButton,
-  ListItemIcon,
-  ListItemText,
-  Menu,
-  MenuItem,
-  Tooltip,
-  Typography,
-} from "@mui/material";
+import { Alert, Box, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import type { WorkspaceLink } from "@shared/contracts/generated/daemon";
@@ -89,8 +79,8 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
 
   if (workspaceQuery.isPending) {
     return (
-      <Box sx={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <CircularProgress aria-label={t("localTask.states.loading")} />
+      <Box sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
+        <CenteredSpinner label={t("localTask.states.loading")} />
       </Box>
     );
   }

@@ -1,9 +1,10 @@
-import { Alert, Box, Button, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Stack } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { AddButton } from "@renderer/ui/common/AddButton";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { EmptyListText } from "@renderer/ui/common/EmptyListText";
 import type { SettingsRowMenuItem } from "@renderer/ui/settings/SettingsRowMenu";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import type { SkillInfo } from "@shared/contracts/generated/daemon";
@@ -108,9 +109,7 @@ export function SkillsSettingsView() {
       {query.isPending ? (
         <CenteredSpinner />
       ) : groups.length === 0 ? (
-        <Typography variant="body2" color="textSecondary" sx={{ px: 0.5, py: 1 }}>
-          {t("settings.skills.empty")}
-        </Typography>
+        <EmptyListText>{t("settings.skills.empty")}</EmptyListText>
       ) : (
         <Stack spacing={3} sx={{ mt: 2 }}>
           {groups.map((group) => (

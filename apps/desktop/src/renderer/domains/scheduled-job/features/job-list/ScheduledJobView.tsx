@@ -1,6 +1,8 @@
-import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
+import { Alert, Box, Button } from "@mui/material";
 import { PageHeader } from "@renderer/app/contracts/pageHeader";
 import { AddButton } from "@renderer/ui/common/AddButton";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { EmptyState } from "@renderer/ui/common/EmptyState";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useState } from "react";
@@ -79,11 +81,7 @@ export function ScheduledJobView() {
 
         {/* Body */}
         <Box sx={{ flex: 1, overflow: "auto" }}>
-          {isLoading ? (
-            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", py: 8 }}>
-              <CircularProgress size={24} />
-            </Box>
-          ) : null}
+          {isLoading ? <CenteredSpinner /> : null}
 
           {hasError ? (
             <Box sx={{ p: 2 }}>
@@ -100,22 +98,7 @@ export function ScheduledJobView() {
             </Box>
           ) : null}
 
-          {isEmpty ? (
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                py: 8,
-                gap: 1,
-                color: "text.secondary",
-              }}
-            >
-              <LuZap size={32} />
-              <Typography variant="body2">{t("scheduledJob.empty")}</Typography>
-            </Box>
-          ) : null}
+          {isEmpty ? <EmptyState icon={<LuZap size={24} />} title={t("scheduledJob.empty")} /> : null}
 
           {hasJobs ? (
             <Box component="table" sx={{ width: "100%", borderCollapse: "collapse", tableLayout: "auto" }}>

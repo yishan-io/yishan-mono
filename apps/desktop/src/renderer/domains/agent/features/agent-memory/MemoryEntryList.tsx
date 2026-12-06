@@ -1,4 +1,5 @@
 import { Alert, Box, Chip, Stack, Typography } from "@mui/material";
+import { EmptyListText } from "@renderer/ui/common/EmptyListText";
 import type { MemoryEntryView } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
@@ -21,9 +22,9 @@ export function MemoryEntryList({ entries, error, searching, onOpen }: Props) {
 
   if (entries && entries.length === 0) {
     return (
-      <Typography variant="body2" color="textSecondary" sx={{ py: 1.5 }}>
+      <EmptyListText>
         {t(searching ? "settings.memory.entries.noMatches" : "settings.memory.entries.empty")}
-      </Typography>
+      </EmptyListText>
     );
   }
 

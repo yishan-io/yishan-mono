@@ -1,4 +1,5 @@
 import { Alert, Box, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
+import { EmptyListText } from "@renderer/ui/common/EmptyListText";
 import type { ReactNode } from "react";
 import { CenteredSpinner } from "../common/CenteredSpinner";
 
@@ -42,9 +43,7 @@ export function SettingsTable({ columns, isLoading, error, isEmpty, emptyLabel, 
           {isEmpty && !error ? (
             <TableRow>
               <TableCell colSpan={columns.length}>
-                <Typography variant="body2" sx={{ color: "text.secondary", py: 1 }}>
-                  {emptyLabel}
-                </Typography>
+                <EmptyListText>{emptyLabel}</EmptyListText>
               </TableCell>
             </TableRow>
           ) : (

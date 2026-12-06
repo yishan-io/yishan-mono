@@ -1,6 +1,7 @@
 import { Alert, Box, Button, Chip, Stack, Typography } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
+import { EmptyListText } from "@renderer/ui/common/EmptyListText";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -25,11 +26,7 @@ export function MemoryHistoryList({ target }: Props) {
   return (
     <Stack spacing={1} sx={{ py: 1 }}>
       {error || undo.error ? <Alert severity="error">{getErrorMessage(error ?? undo.error)}</Alert> : null}
-      {data && batches.length === 0 ? (
-        <Typography variant="body2" color="textSecondary">
-          {t("settings.memory.history.empty")}
-        </Typography>
-      ) : null}
+      {data && batches.length === 0 ? <EmptyListText>{t("settings.memory.history.empty")}</EmptyListText> : null}
       {batches.map((batch) => (
         <Stack
           key={batch.batchId}

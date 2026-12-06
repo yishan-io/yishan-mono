@@ -3,6 +3,7 @@ import { getProviderName } from "@renderer/domains/model";
 import { useQueryScope } from "@renderer/domains/session";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { AddButton } from "@renderer/ui/common/AddButton";
+import { EmptyListText } from "@renderer/ui/common/EmptyListText";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
@@ -103,9 +104,7 @@ export function AgentProviderSettingsView() {
             {t("settings.providers.loadError")} {getErrorMessage(error)}
           </Alert>
         ) : providers && providers.length === 0 ? (
-          <Typography variant="body2" sx={{ color: "text.secondary", py: 1 }}>
-            {t("settings.providers.empty")}
-          </Typography>
+          <EmptyListText>{t("settings.providers.empty")}</EmptyListText>
         ) : (
           <SettingsRows>
             {(providers ?? [])

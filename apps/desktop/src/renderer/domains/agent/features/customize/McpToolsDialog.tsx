@@ -2,6 +2,7 @@ import { Alert, Box, Stack, Typography } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ContentDialog } from "@renderer/ui/common/ContentDialog";
+import { EmptyListText } from "@renderer/ui/common/EmptyListText";
 import type { McpServerInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
@@ -34,9 +35,7 @@ export function McpToolsDialog({ server, cwd, onClose }: McpToolsDialogProps) {
         </Alert>
       ) : null}
       {probe?.state === "connected" && probe.tools.length === 0 ? (
-        <Typography variant="body2" color="textSecondary">
-          {t("settings.customize.mcp.dialogs.tools.empty")}
-        </Typography>
+        <EmptyListText>{t("settings.customize.mcp.dialogs.tools.empty")}</EmptyListText>
       ) : null}
       <Stack spacing={1.5}>
         {probe?.tools.map((tool) => (

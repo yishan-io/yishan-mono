@@ -1,4 +1,5 @@
-import { Alert, Box, Button, CircularProgress, Paper } from "@mui/material";
+import { Alert, Box, Button, Paper } from "@mui/material";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 
 import { PageHeader } from "@renderer/app/contracts/pageHeader";
 import { useQueryScope } from "@renderer/domains/session";
@@ -63,11 +64,7 @@ export function OverviewView({ onClose }: OverviewViewProps = {}) {
       <Box sx={{ flex: 1, overflow: "auto", px: 2, py: 2 }}>
         <OverviewFiltersView projects={projects} />
 
-        {isLoading ? (
-          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", py: 8 }}>
-            <CircularProgress size={24} />
-          </Box>
-        ) : null}
+        {isLoading ? <CenteredSpinner /> : null}
 
         {hasAnyError ? (
           <Box sx={{ mb: 2 }}>

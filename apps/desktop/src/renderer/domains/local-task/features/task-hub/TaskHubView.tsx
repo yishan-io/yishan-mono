@@ -1,8 +1,10 @@
-import { Alert, Box, CircularProgress, Pagination, type PaginationProps, Typography } from "@mui/material";
+import { Alert, Box, Pagination, type PaginationProps } from "@mui/material";
 import { PageHeader } from "@renderer/app/contracts/pageHeader";
 import { useProjects } from "@renderer/domains/workspace";
 import { useWorkspaces } from "@renderer/domains/workspace";
 import { AddButton } from "@renderer/ui/common/AddButton";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { EmptyState } from "@renderer/ui/common/EmptyState";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { ProjectDisplay, Task } from "@shared/contracts/generated/daemon";
@@ -151,17 +153,13 @@ export function TaskHubView() {
             </Alert>
           ) : null}
           {loadState === "loading" ? (
-            <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <CircularProgress aria-label={t("localTask.states.loading")} />
-            </Box>
+            <CenteredSpinner label={t("localTask.states.loading")} />
           ) : loadState === "error" ? (
             <Box sx={{ p: 3 }}>
               <ErrorRetryAlert message={error} onRetry={handleRetry} />
             </Box>
           ) : tasks.length === 0 ? (
-            <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Typography color="textSecondary">{t("localTask.states.empty")}</Typography>
-            </Box>
+            <EmptyState icon={<LuListTodo size={24} />} title={t("localTask.states.empty")} />
           ) : (
             <>
               <TaskList

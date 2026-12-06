@@ -1,5 +1,6 @@
-import { Box, Button, CircularProgress, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Button, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { keyframes } from "@mui/material/styles";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 
 import { WorkspaceChangeTotals, WorkspaceGitInfo } from "@renderer/domains/git";
 import {
@@ -127,9 +128,7 @@ export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
         </Box>
       </Box>
       {!isProjectsLoaded ? (
-        <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
-          <CircularProgress size={20} />
-        </Box>
+        <CenteredSpinner />
       ) : projects.length === 0 ? (
         <Box sx={{ px: 2, py: 1 }}>
           <Typography variant="caption" color="textSecondary">

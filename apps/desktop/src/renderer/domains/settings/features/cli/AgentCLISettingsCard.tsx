@@ -1,6 +1,7 @@
-import { Alert, Box, Typography } from "@mui/material";
+import { Alert, Box } from "@mui/material";
 import { AgentIcon } from "@renderer/ui/agent/AgentIcon";
 import { AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "@renderer/ui/agent/agentIconPresentation";
+import { EmptyListText } from "@renderer/ui/common/EmptyListText";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
@@ -40,9 +41,9 @@ export function AgentCLISettingsCard({ statuses, isLoading, isRefreshing, hasLoa
         {hasLoadError ? <Alert severity="error">{t("settings.agents.loadError")}</Alert> : null}
         <SettingsRows>
           {visibleAgentKinds.length === 0 ? (
-            <Typography variant="body2" color="textSecondary">
+            <EmptyListText>
               {isStatusPending ? t("settings.agents.status.checking") : t("settings.agents.noneDetected")}
-            </Typography>
+            </EmptyListText>
           ) : (
             visibleAgentKinds.map((agentKind) => {
               const status = statusByToolID.get(agentKind);
