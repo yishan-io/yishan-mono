@@ -38,6 +38,9 @@ var tsNames = map[string]string{
 	"yishan/apps/cli/internal/browser.AttachHostResult": "BrowserAttachHostResult",
 	"yishan/apps/cli/internal/browser.RespondParams":    "BrowserRespondParams",
 	"yishan/apps/cli/internal/browser.CallParams":       "BrowserCallParams",
+	// computeruse: computer use status.
+	"yishan/apps/cli/internal/computeruse.Status":      "ComputerUseStatus",
+	"yishan/apps/cli/internal/computeruse.Permissions": "ComputerUsePermissions",
 	// localtask: params and results renamed to drop the LocalTask prefix.
 	"yishan/apps/cli/internal/localtask.TemplatesResult":        "LocalTaskTemplatesResult",
 	"yishan/apps/cli/internal/localtask.SetTemplatesParams":     "LocalTaskSetTemplatesParams",

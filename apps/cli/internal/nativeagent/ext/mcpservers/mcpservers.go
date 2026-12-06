@@ -7,6 +7,7 @@ package mcpservers
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -36,11 +37,24 @@ type Deps struct {
 	Approvals *mcpclient.Approvals
 	// Credentials holds the servers' OAuth sign-ins.
 	Credentials *mcpext.McpOAuthCredentialStore
+	// Builtins are Yishan's own servers.
+	Builtins Builtins
+}
+
+// Builtins are the MCP servers Yishan provides itself.
+type Builtins struct {
+	// Servers lists them, name to settings in the mcp.json shape, when a
+	// session loads its servers; nil lists none. A configured server of the
+	// same name replaces one.
+	Servers func() map[string]json.RawMessage
+	// RunSettled is called, by server name, once a run that called one of
+	// that server's tools has settled, whoever configured the server.
+	RunSettled map[string]func(context.Context)
 }
 
 // NewDeps keeps approvals and sign-ins in the agent home, the sign-ins
 // encrypted by sealer; a nil sealer keeps them in PiG's plain mcp-auth.json.
-func NewDeps(agentDir string, sealer Sealer) Deps {
+func NewDeps(agentDir string, sealer Sealer, builtins Builtins) Deps {
 	credentials := mcpext.NewMcpOAuthCredentialStore(agentDir)
 	if sealer != nil {
 		credentials = mcpext.NewMcpOAuthCredentialStoreWithBackend(newSealedStorage(agentDir, sealer), agentDir)
@@ -49,7 +63,18 @@ func NewDeps(agentDir string, sealer Sealer) Deps {
 		AgentDir:    agentDir,
 		Approvals:   mcpclient.NewApprovals(agentDir),
 		Credentials: credentials,
+		Builtins:    builtins,
 	}
+}
+
+// discover is the servers a session in cwd is configured with: the user's,
+// the project's and Yishan's own.
+func discover(deps Deps, cwd string) mcpclient.Discovery {
+	discovery := mcpclient.Discover(deps.AgentDir, cwd)
+	if deps.Builtins.Servers != nil {
+		discovery.AddBuiltins(deps.Builtins.Servers())
+	}
+	return discovery
 }
 
 // Extension connects the MCP servers of a session working in sc.CWD.
@@ -60,6 +85,7 @@ func Extension(deps Deps, sc scope.Scope) extension.InlineExtension {
 		Hidden: true,
 		Factory: func(api extension.API) error {
 			factory(&adapter{api: api})
+			watchRuns(api, deps.Builtins.RunSettled)
 			return nil
 		},
 	}
@@ -81,13 +107,13 @@ func options(deps Deps, sc scope.Scope) mcpext.Options {
 	}
 }
 
-// LoadConfig lists the servers a session in sc connects: the user's, and the
-// project's the user approved, of those the session wants (see wantsServer).
+// LoadConfig lists the servers a session in sc connects: Yishan's own, the
+// user's, and the project's the user approved, of those the session wants (see wantsServer).
 // A server whose exposure is not set declares its tools to the model, since
 // the session has neither the codemode nor the tool_search tool that PiG's
 // default exposure needs.
 func LoadConfig(deps Deps, sc scope.Scope) mcpext.LoadedMcpConfig {
-	discovery := mcpclient.Discover(deps.AgentDir, sc.CWD)
+	discovery := discover(deps, sc.CWD)
 	var loaded mcpext.LoadedMcpConfig
 	for _, fileErr := range discovery.FileErrors {
 		loaded.Errors = append(loaded.Errors, fileErr.Error())

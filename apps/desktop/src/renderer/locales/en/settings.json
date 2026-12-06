@@ -632,6 +632,32 @@
           "write": "Write"
         }
       },
+      "computerUse": {
+        "title": "Computer use",
+        "description": "Let the Yishan agent operate desktop apps with open-computer-use.",
+        "install": {
+          "notInstalled": "open-computer-use is not installed. Turning computer use on downloads it.",
+          "installing": "Downloading open-computer-use {{version}}…",
+          "installed": "open-computer-use {{version}} installed",
+          "unsupported": "Computer use is not available on this system."
+        },
+        "permissions": {
+          "accessibility": "Accessibility",
+          "screenRecording": "Screen Recording",
+          "granted": "granted",
+          "missing": "not granted",
+          "unknown": "Could not read permissions: {{error}}"
+        },
+        "actions": {
+          "uninstall": "Uninstall",
+          "openPermissions": "Open permission setup"
+        },
+        "uninstallDialog": {
+          "title": "Uninstall open-computer-use",
+          "description": "Turn computer use off and remove the downloaded open-computer-use? Its macOS permissions stay granted.",
+          "confirm": "Uninstall"
+        }
+      },
       "mcp": {
         "title": "MCP servers",
         "description": "Servers that give the Yishan agent more tools. Changes apply to sessions opened after them.",
@@ -641,7 +667,8 @@
           "name": "Name"
         },
         "scope": {
-          "project": "Project"
+          "project": "Project",
+          "builtin": "Built-in"
         },
         "transport": {
           "stdio": "Local",

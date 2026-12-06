@@ -19,6 +19,9 @@ type Scope string
 const (
 	ScopeUser    Scope = "user"
 	ScopeProject Scope = "project"
+	// ScopeBuiltin is a server Yishan provides itself, such as computer use;
+	// it is in no file.
+	ScopeBuiltin Scope = "builtin"
 )
 
 const (
@@ -141,4 +144,23 @@ func inRepository(start string) bool {
 			return false
 		}
 	}
+}
+
+// AddBuiltins adds Yishan's own servers, name to settings, that no
+// configuration file defines: a user's or project's server of the same name
+// replaces the built-in one. An invalid built-in is listed with its error.
+func (d *Discovery) AddBuiltins(builtins map[string]json.RawMessage) {
+	if len(builtins) == 0 {
+		return
+	}
+	defined := map[string]bool{}
+	for _, server := range d.Servers {
+		defined[server.Name] = true
+	}
+	for name, raw := range builtins {
+		if !defined[name] {
+			d.Servers = append(d.Servers, parseServer(name, ScopeBuiltin, "", raw))
+		}
+	}
+	sort.Slice(d.Servers, func(i, j int) bool { return d.Servers[i].Name < d.Servers[j].Name })
 }

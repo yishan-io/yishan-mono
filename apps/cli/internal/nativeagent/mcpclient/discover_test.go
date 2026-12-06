@@ -1,6 +1,7 @@
 package mcpclient
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -114,5 +115,28 @@ func TestFindProjectFile(t *testing.T) {
 	}
 	if got := FindProjectFile(outer); got != filepath.Join(outer, ".mcp.json") {
 		t.Errorf("cwd itself: %q", got)
+	}
+}
+
+func TestAddBuiltins_ConfiguredServerWins(t *testing.T) {
+	agentDir := t.TempDir()
+	writeFile(t, UserFile(agentDir), `{"mcpServers": {"taken": {"command": "user-cmd"}}}`)
+	d := Discover(agentDir, "")
+
+	d.AddBuiltins(map[string]json.RawMessage{
+		"taken":   json.RawMessage(`{"command": "builtin-cmd"}`),
+		"builtin": json.RawMessage(`{"command": "/opt/ocu", "args": ["mcp"]}`),
+	})
+
+	got := byName(d.Servers)
+	if len(d.Servers) != 2 || d.Servers[0].Name != "builtin" {
+		t.Fatalf("servers = %+v, want builtin and taken sorted", d.Servers)
+	}
+	if taken := got["taken"]; taken.Scope != ScopeUser || taken.Config.Command != "user-cmd" {
+		t.Fatalf("taken = %+v, want the user's server", taken)
+	}
+	builtin := got["builtin"]
+	if builtin.Scope != ScopeBuiltin || builtin.Err != nil || builtin.Config.Command != "/opt/ocu" {
+		t.Fatalf("builtin = %+v, want the built-in server", builtin)
 	}
 }

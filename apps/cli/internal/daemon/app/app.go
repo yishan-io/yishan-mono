@@ -40,6 +40,10 @@ type Config struct {
 	// files there.
 	Memory MemoryDirs
 
+	// ToolsDir holds external tools downloaded on demand. Empty leaves
+	// computer use off.
+	ToolsDir string
+
 	// AgentHome is the Yishan agent's home (~/.yishan/agent). Empty leaves the
 	// agent off, so compositions that do not set it touch no agent files.
 	AgentHome string

@@ -44,5 +44,6 @@ func registerMethods(
 	svc.Jobs.Register(router)
 	svc.Skills.Register(router)
 	svc.Browser.Register(router)
+	svc.ComputerUse.Register(router)
 	svc.nativeAgentRPC().Register(router)
 }

@@ -413,6 +413,21 @@ export type CompactionResult = {
   tokensBefore: number;
 };
 
+export type ComputerUsePermissions = {
+  accessibility: string;
+  screenRecording: string;
+};
+
+export type ComputerUseStatus = {
+  supported: boolean;
+  enabled: boolean;
+  version: string;
+  installed: boolean;
+  binaryPath?: string;
+  permissions?: ComputerUsePermissions;
+  permissionsError?: string;
+};
+
 export type ConnectionStatus = {
   enabled: boolean;
   url: string;
@@ -1474,6 +1489,10 @@ export type SetActiveWorkspaceResponse = {
   updated: boolean;
 };
 
+export type SetEnabledParams = {
+  enabled: boolean;
+};
+
 export type SkillDetail = {
   name: string;
   description: string;
@@ -1858,6 +1877,10 @@ export type DaemonMethods = {
   "cliTools.install": { params: SystemCLIToolInstallParams; result: CLIToolMutationResult };
   "cliTools.listStatuses": { params: SystemRefreshParams; result: Status[] };
   "cliTools.uninstall": { params: SystemCLIToolUninstallParams; result: CLIToolMutationResult };
+  "computerUse.openPermissions": { params: undefined; result: Record<string, never> };
+  "computerUse.setEnabled": { params: SetEnabledParams; result: ComputerUseStatus };
+  "computerUse.status": { params: undefined; result: ComputerUseStatus };
+  "computerUse.uninstall": { params: undefined; result: ComputerUseStatus };
   "daemon.ping": { params: undefined; result: DaemonPingResult };
   "events.frontendStream": { params: undefined; result: FrontendEventsStreamResult };
   "file.delete": { params: FileDeleteParams; result: FileDeleteResult };

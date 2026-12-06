@@ -1,15 +1,19 @@
 package app
 
 import (
+	"context"
+	"path/filepath"
+
 	"github.com/rs/zerolog/log"
 
-	"context"
 	"yishan/apps/cli/internal/memory/extract"
 	"yishan/apps/cli/internal/nativeagent"
 
 	agentcatalog "yishan/apps/cli/internal/agent/catalog"
 	"yishan/apps/cli/internal/analytics"
 	"yishan/apps/cli/internal/browser"
+	"yishan/apps/cli/internal/computeruse"
+	"yishan/apps/cli/internal/computeruse/ocu"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/nativeagent/defaultmodel"
@@ -53,6 +57,8 @@ type services struct {
 	Jobs           *scheduledjob.Runtime
 	// Browser runs agents' browser requests on the desktop app's tabs.
 	Browser *browser.Service
+	// ComputerUse installs open-computer-use; nil without a tools dir.
+	ComputerUse *computeruse.Service
 }
 
 func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*services, error) {
@@ -63,6 +69,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 		Analytics:    analytics.NewService(analytics.Deps{Store: st.Analytics}),
 		TokenUsage:   newTokenUsage(cfg, st, s, lc),
 		Browser:      browser.NewService(),
+		ComputerUse:  newComputerUse(cfg, st),
 	}
 	lc.OnStop(agentcatalog.ShutdownShell)
 	svc.Skills = skillstore.New(cfg.AgentHome, "")
@@ -197,5 +204,16 @@ func newTerminalService(in infra, workspaces *workspacesvc.Service) *terminal.Se
 		},
 		Terminals: in.Terminals,
 		Events:    in.Events,
+	})
+}
+
+// newComputerUse keeps open-computer-use in the tools dir; nil without one.
+func newComputerUse(cfg Config, st stores) *computeruse.Service {
+	if cfg.ToolsDir == "" {
+		return nil
+	}
+	return computeruse.NewService(computeruse.Deps{
+		Installer:   ocu.NewInstaller(filepath.Join(cfg.ToolsDir, ocu.ServerName)),
+		Preferences: st.Preferences,
 	})
 }

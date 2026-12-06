@@ -29,7 +29,7 @@ type ServerInfo struct {
 // ListServers lists the servers a session in cwd is configured with, and the
 // configuration files that cannot be read.
 func ListServers(deps Deps, cwd string) ([]ServerInfo, []error) {
-	discovery := mcpclient.Discover(deps.AgentDir, cwd)
+	discovery := discover(deps, cwd)
 	var errs []error
 	for _, fileErr := range discovery.FileErrors {
 		errs = append(errs, fileErr)

@@ -1,6 +1,7 @@
 package mcpservers
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -41,7 +42,7 @@ func TestLoadConfig(t *testing.T) {
 		"searchable": {"command": "run", "exposure": "deferred"}
 	}}`)
 	write(t, filepath.Join(repo, ".mcp.json"), `{"mcpServers": {"proj": {"command": "proj-run"}}}`)
-	deps := NewDeps(agentDir, nil)
+	deps := NewDeps(agentDir, nil, Builtins{})
 
 	loaded := LoadConfig(deps, scope.Scope{CWD: repo})
 
@@ -82,7 +83,7 @@ func TestLoadConfig_ReportsBadFilesAndServers(t *testing.T) {
 		`{"mcpServers": {"old": {"type": "sse", "url": "https://x.example.com/sse"}}}`,
 	)
 
-	loaded := LoadConfig(NewDeps(agentDir, nil), scope.Scope{CWD: t.TempDir()})
+	loaded := LoadConfig(NewDeps(agentDir, nil, Builtins{}), scope.Scope{CWD: t.TempDir()})
 
 	if len(loaded.Servers) != 0 || len(loaded.Errors) != 1 || !strings.Contains(loaded.Errors[0], `"old"`) {
 		t.Errorf("loaded = %+v", loaded)
@@ -98,7 +99,7 @@ func TestLoadConfig_SubagentConnectsNamedServers(t *testing.T) {
 		"docs": {"command": "docs"},
 		"old": {"type": "sse", "url": "https://x.example.com/sse"}
 	}}`)
-	deps := NewDeps(agentDir, nil)
+	deps := NewDeps(agentDir, nil, Builtins{})
 	all := []string{"docs", "open-computer-use"}
 	tests := []struct {
 		name string
@@ -138,5 +139,26 @@ func TestLoadConfig_SubagentConnectsNamedServers(t *testing.T) {
 				t.Errorf("errors = %v", loaded.Errors)
 			}
 		})
+	}
+}
+
+func TestLoadConfig_Builtins(t *testing.T) {
+	agentDir := t.TempDir()
+	builtins := map[string]json.RawMessage{"computer": json.RawMessage(`{"command": "/opt/ocu", "args": ["mcp"]}`)}
+	deps := NewDeps(agentDir, nil, Builtins{Servers: func() map[string]json.RawMessage { return builtins }})
+
+	main := entriesByName(LoadConfig(deps, scope.Scope{CWD: t.TempDir()}).Servers)
+	entry := main["computer"]
+	if entry.Config.Command != "/opt/ocu" || entry.Config.Exposure != extension.McpExposureDirect {
+		t.Fatalf("computer = %+v, want the built-in with direct exposure", entry)
+	}
+	subagent := LoadConfig(deps, scope.Scope{CWD: t.TempDir(), Subagent: true}).Servers
+	if len(subagent) != 0 {
+		t.Fatalf("subagent servers = %+v, want none without an allowlist", subagent)
+	}
+
+	write(t, mcpclient.UserFile(agentDir), `{"mcpServers": {"computer": {"command": "mine"}}}`)
+	if entry := entriesByName(LoadConfig(deps, scope.Scope{}).Servers)["computer"]; entry.Config.Command != "mine" {
+		t.Fatalf("computer = %+v, want the user's server over the built-in", entry)
 	}
 }
