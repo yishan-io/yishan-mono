@@ -133,7 +133,21 @@ export function FormDialog({
           >
             {submitLabel}
             {submitKey === "mod-enter" && submitShortcutLabel ? (
-              <Box component="span" sx={{ ml: 1, typography: "caption", opacity: 0.7 }}>
+              <Box
+                component="kbd"
+                sx={{
+                  ml: 1,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  alignSelf: "center",
+                  fontFamily: "inherit",
+                  fontSize: "0.75rem",
+                  lineHeight: 1,
+                  // ⌘ and ↵ sit off the text's middle at a normal line height; a one-line box centers them.
+                  letterSpacing: "0.05em",
+                  opacity: 0.7,
+                }}
+              >
                 {submitShortcutLabel}
               </Box>
             ) : null}
