@@ -1,5 +1,6 @@
 import { CssBaseline } from "@mui/material";
 import { ThemeProvider } from "@mui/material/styles";
+import { attachToAgentChat } from "@renderer/domains/agent";
 import { ScriptOutputDialog } from "@renderer/domains/workspace";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
@@ -9,6 +10,7 @@ import { i18n, initI18n } from "../i18n";
 import { rendererQueryClient } from "../query/queryClient";
 import { createAppTheme } from "../ui/theme";
 import { AppRoutes } from "./AppRoutes";
+import { AgentChatComposerContext } from "./contracts/agentChat";
 import { DialogRegistrationContext } from "./contracts/dialogs";
 import { startEvents } from "./events";
 import { Toaster } from "./features/notices/Toaster";
@@ -30,6 +32,8 @@ if (import.meta.env.DEV) {
     performance.clearMarks();
   }, PERFORMANCE_BUFFER_FLUSH_INTERVAL_MS);
 }
+
+const agentChatComposer = { attach: attachToAgentChat };
 
 /**
  * The Renderer application root — owns provider composition, route mounting,
@@ -59,10 +63,12 @@ function AppRoot() {
       <ThemeProvider theme={appTheme}>
         <CssBaseline />
         <DialogRegistrationContext.Provider value={dialogRegistration}>
-          <AppRoutes />
-          <UpdateNotice />
-          <ScriptOutputDialog />
-          <Toaster />
+          <AgentChatComposerContext.Provider value={agentChatComposer}>
+            <AppRoutes />
+            <UpdateNotice />
+            <ScriptOutputDialog />
+            <Toaster />
+          </AgentChatComposerContext.Provider>
         </DialogRegistrationContext.Provider>
       </ThemeProvider>
     </QueryClientProvider>

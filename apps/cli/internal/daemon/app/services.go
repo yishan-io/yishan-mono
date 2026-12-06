@@ -9,6 +9,7 @@ import (
 
 	agentcatalog "yishan/apps/cli/internal/agent/catalog"
 	"yishan/apps/cli/internal/analytics"
+	"yishan/apps/cli/internal/browser"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/nativeagent/defaultmodel"
@@ -50,6 +51,8 @@ type services struct {
 	NativeAgentOff error
 	Terminals      *terminal.Service
 	Jobs           *scheduledjob.Runtime
+	// Browser runs agents' browser requests on the desktop app's tabs.
+	Browser *browser.Service
 }
 
 func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*services, error) {
@@ -59,6 +62,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 		DefaultModel: defaultmodel.NewService(st.Preferences),
 		Analytics:    analytics.NewService(analytics.Deps{Store: st.Analytics}),
 		TokenUsage:   newTokenUsage(cfg, st, s, lc),
+		Browser:      browser.NewService(),
 	}
 	lc.OnStop(agentcatalog.ShutdownShell)
 	svc.Skills = skillstore.New(cfg.AgentHome, "")

@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "tabId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A tab id from browser_list. Default: the tab the user saw last."
+    },
+    "selector": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A CSS selector: only the subtree of the first matching element."
+    },
+    "maxLength": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 100000,
+      "description": "The longest snapshot returned, in characters. Default 16000."
+    }
+  }
+}

@@ -84,6 +84,7 @@ restored; stop runs in reverse build order, and the database closes last.
 | `tokenusage` | Hourly usage types. `pricing`, `scanner`, `collect`, and `store` handle costs, transcript scans, the background collector (`tokenusage.Collector`), and SQLite persistence |
 | `analytics`, `analytics/store` | `overview.*` RPCs and read-only SQLite reports |
 | `preferences`, `preferences/store` | `preferences.*` RPCs and SQLite preferences |
+| `browser` | `browser.*` RPCs: agents' requests for the desktop app's browser tabs, sent to the connection that attached as browser host and matched with its answers; `browser.call` runs one for `yishan mcp` |
 | `account`, `account/login` | Login and session state, token storage and refresh, authentication RPCs, and browser OAuth |
 | `clitools`, `selfupdate` | CLI tool management (`detect` finds agent CLIs and `gh`, `install` installs pi and yishan) and CLI binary updates |
 

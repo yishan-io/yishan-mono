@@ -49,9 +49,11 @@ export function useComposerDraft(input: Input) {
 
       const fileParts = attachments.filter((a) => a.kind === "file").map((a) => a.path);
       const pasteParts = attachments.filter((a) => a.kind === "paste").map((a) => a.content);
+      const elementParts = attachments.filter((a) => a.kind === "element").map((a) => a.content);
       const parts: string[] = [];
       if (fileParts.length > 0) parts.push(`Files:\n${fileParts.join("\n")}`);
       if (pasteParts.length > 0) parts.push(`Pasted content:\n${pasteParts.join("\n\n---\n\n")}`);
+      if (elementParts.length > 0) parts.push(`Page elements:\n${elementParts.join("\n\n---\n\n")}`);
       const finalMessage =
         parts.length > 0 ? (nextMessage ? `${nextMessage}\n\n${parts.join("\n\n")}` : parts.join("\n\n")) : nextMessage;
 

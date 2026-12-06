@@ -8,7 +8,8 @@ app.ts          DesktopApp: startup order, quit flow, shutdown()
 hostApi.ts      every renderer-facing host method + ipcMain registration
 preload.ts      window.__YISHAN__, derived from the channel table
 ui/             MainWindow (BrowserWindow, input routing, dialogs, host events), native menu
-browser/        Chromium permission policy, yishan-file:// protocol, in-app browser history
+browser/        Chromium permission policy, yishan-file:// protocol, in-app browser history,
+                devtools/ (browser tab pages through the DevTools Protocol, for agents; scripts, clicks and typing only on local dev pages, checked here)
 daemon/         Daemon lifecycle, CLI invocation, endpoint, health, dev child, logs, settings
 updates/        Updater, electron-updater polling, same-day dismissal
 notifications/  native notifications, sound playback

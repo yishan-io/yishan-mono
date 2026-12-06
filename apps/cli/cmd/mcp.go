@@ -22,7 +22,8 @@ var mcpCmd = &cobra.Command{
 	Short: "Start MCP server for AI agents",
 	Long: `Start a Model Context Protocol (MCP) server that AI coding agents
 can connect to via stdio. The MCP server exposes yishan workspace
-management and the Local Task tools as MCP tools. Tasks belong to
+management, the Local Task tools and the browser tools (for the
+workspace's browser tabs in the desktop app) as MCP tools. Tasks belong to
 YISHAN_PROJECT_ID, else to the project of the workspace that holds the
 working directory, else they are global.
 
@@ -87,6 +88,7 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 		&mcp.ServerOptions{Instructions: mcptools.Instructions()},
 	)
 	mcptools.RegisterTasks(server, daemonClient, currentTaskProjectID(daemonClient))
+	mcptools.RegisterBrowser(server, daemonClient, currentBrowserWorkspaceID(daemonClient))
 
 	mcp.AddTool(
 		server,

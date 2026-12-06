@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@t
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { sendYsPrompt } from "../../../runtime/ysCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
+import { composerInboxStore } from "../../../state/composerInboxStore";
 import { useComposerDraft } from "./useComposerDraft";
 
 vi.mock("../../../runtime/ysCommands", () => ({
@@ -135,4 +136,25 @@ it("ignores images still read when the chat closes", () => {
   });
 
   expect(agentChatStore.getState().sessionsByTabId["image-tab"]?.turnError).toBeFalsy();
+});
+
+it("takes page elements sent to the chat and sends them with the prompt", async () => {
+  const element = { kind: "element" as const, id: "el-1", label: "button.save", content: "Element `button.save`" };
+  composerInboxStore.getState().push("image-tab", [element]);
+  const { result } = renderHook(() => useComposerDraft(input));
+
+  await waitFor(() => expect(result.current.attachments).toEqual([element]));
+  expect(composerInboxStore.getState().pending["image-tab"]).toBeUndefined();
+  render(<AttachmentBlock attachment={element} onRemove={vi.fn()} />);
+  expect(screen.getByText("button.save")).toBeTruthy();
+
+  vi.mocked(sendYsPrompt).mockResolvedValueOnce(undefined);
+  await act(async () => {
+    expect(await result.current.handleSubmit("Fix this")).toBe(true);
+  });
+  expect(sendYsPrompt).toHaveBeenLastCalledWith({
+    sessionId: "image-tab",
+    message: "Fix this\n\nPage elements:\nElement `button.save`",
+    images: [],
+  });
 });

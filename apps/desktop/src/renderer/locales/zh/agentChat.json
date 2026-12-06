@@ -134,6 +134,7 @@
       "removeFile": "移除文件附件",
       "removeImage": "移除图片附件",
       "removeText": "移除粘贴的文本",
+      "removeElement": "移除页面元素",
       "reading": "正在读取 {{name}}…",
       "pastedLines": "粘贴 {{lines}} 行",
       "readFailed": "无法读取图片：{{name}}。请移除后重新粘贴。"
@@ -232,6 +233,41 @@
           "setValue": "设置",
           "selectText": "选中",
           "typeText": "输入"
+        }
+      },
+      "browser": {
+        "output": "结果",
+        "actions": {
+          "listTabs": "浏览器标签页",
+          "open": "打开",
+          "reload": "重新加载",
+          "console": "控制台",
+          "network": "网络",
+          "responseBody": "响应内容",
+          "snapshot": "页面快照",
+          "screenshot": "截图",
+          "eval": "执行脚本",
+          "click": "点击",
+          "type": "输入"
+        },
+        "badges": {
+          "tabs_one": "{{count}} 个标签页",
+          "tabs_other": "{{count}} 个标签页",
+          "entries_one": "{{count}} 条",
+          "entries_other": "{{count}} 条",
+          "requests_one": "{{count}} 个请求",
+          "requests_other": "{{count}} 个请求",
+          "consoleErrors_one": "{{count}} 个控制台错误",
+          "consoleErrors_other": "{{count}} 个控制台错误",
+          "failedRequests_one": "{{count}} 个请求失败",
+          "failedRequests_other": "{{count}} 个请求失败",
+          "loadFailed": "加载失败",
+          "stillLoading": "仍在加载",
+          "allRequests": "全部",
+          "failedRequestsOnly": "仅失败",
+          "truncated": "已截断",
+          "fullPage": "整页",
+          "submit": "回车"
         }
       }
     },

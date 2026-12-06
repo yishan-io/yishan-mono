@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { agentSessionStore } from "./agentSessionStore";
 
 const initialState = agentSessionStore.getState();
@@ -80,5 +80,19 @@ describe("agentSessionStore", () => {
     store().setViewed("a", false);
 
     expect(store().viewedSessionIds).toEqual({ b: true });
+  });
+
+  it("records when a shown session was last on screen and forgets it when removed", () => {
+    vi.useFakeTimers({ now: 1000 });
+    store().add({ id: "a", workspaceId: "w1", cwd: "/a", title: "A", view: "full", status: "live" });
+    store().setViewed("a", true);
+    vi.setSystemTime(2000);
+    store().setViewed("a", false);
+    store().setViewed("gone", true);
+
+    expect(store().lastViewedAt).toEqual({ a: 2000 });
+    store().remove("a");
+    expect(store().lastViewedAt).toEqual({});
+    vi.useRealTimers();
   });
 });

@@ -34,6 +34,16 @@ const hostCallArguments = {
     load: [],
     append: [{ entry: { url: "https://example.com", title: "Example", visitedAt: "2026-08-20" } }],
   },
+  devtools: {
+    console: [{ webContentsId: 7 }],
+    network: [{ webContentsId: 7, failedOnly: false }],
+    responseBody: [{ webContentsId: 7, requestId: "r1" }],
+    snapshot: [{ webContentsId: 7, selector: "main" }],
+    screenshot: [{ webContentsId: 7, fullPage: true }],
+    evaluate: [{ webContentsId: 7, expression: "1 + 1" }],
+    click: [{ webContentsId: 7, ref: 12 }],
+    type: [{ webContentsId: 7, ref: 12, text: "hi" }],
+  },
   notifications: {
     show: [{ title: "Title" }],
     playSound: [{ soundId: "chime", volume: 1 }],

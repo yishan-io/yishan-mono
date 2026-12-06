@@ -3,7 +3,7 @@ import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { BlankView } from "@renderer/ui/browser/BlankView";
 import type { BrowserHistoryGroup } from "@shared/contracts/desktopBridge/browser";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuArrowRight, LuRefreshCcw } from "react-icons/lu";
 import { RxExternalLink } from "react-icons/rx";
@@ -69,6 +69,16 @@ export function BrowserView({ sessionKey }: Props) {
     const isKnown = historyGroups.some((group) => group.entries.some((entry) => entry.url === url));
     if (!isKnown) addHistoryEntry(url, "");
   };
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
+
+  // An agent asks for an address through the session; it loads as if typed.
+  const navigateTo = browserSessionStore((state) => state.sessions[sessionKey]?.navigateTo);
+  useEffect(() => {
+    if (navigateTo === undefined) return;
+    browserSessionStore.getState().clearNavigation(sessionKey);
+    navigateRef.current(navigateTo);
+  }, [navigateTo, sessionKey]);
 
   return (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column", p: 1.25, gap: 1 }}>
@@ -93,7 +103,7 @@ export function BrowserView({ sessionKey }: Props) {
           <LuRefreshCcw size={14} />
         </IconButton>
         <AddressField url={currentUrl} pageTitle={pageTitle} historyGroups={historyGroups} onNavigate={navigate} />
-        <InspectButton webviewRef={webviewRef} />
+        <InspectButton webviewRef={webviewRef} sessionKey={sessionKey} />
         <Tooltip title={t("common.browser.openExternal")}>
           <span>
             <IconButton

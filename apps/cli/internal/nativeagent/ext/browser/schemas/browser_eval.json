@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "expression"
+  ],
+  "properties": {
+    "expression": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20000,
+      "description": "A JavaScript expression, run in the page. Top-level await works."
+    },
+    "maxLength": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200000,
+      "description": "The longest value returned, in characters. Default 8192."
+    },
+    "tabId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A tab id from browser_list. Default: the tab the user saw last."
+    }
+  }
+}

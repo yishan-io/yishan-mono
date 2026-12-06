@@ -1,12 +1,14 @@
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
 import { getFileIcon } from "@renderer/ui/file/fileIcons";
 import { useTranslation } from "react-i18next";
-import { LuClipboard, LuX } from "react-icons/lu";
+import { LuClipboard, LuMousePointer2, LuX } from "react-icons/lu";
 
 export type ComposerAttachment =
   | { kind: "file"; id: string; path: string; name: string; isDirectory: boolean }
   | { kind: "image"; id: string; name: string; mimeType: string; data?: string; error?: string }
-  | { kind: "paste"; id: string; content: string; lineCount: number };
+  | { kind: "paste"; id: string; content: string; lineCount: number }
+  /** An element picked on a browser page: `label` names it, `content` describes it for the agent. */
+  | { kind: "element"; id: string; label: string; content: string };
 
 type Props = {
   attachment: ComposerAttachment;
@@ -32,7 +34,7 @@ function truncate(text: string, maxLen: number): string {
   return text.length > maxLen ? `${text.slice(0, maxLen)}…` : text;
 }
 
-/** A removable chip showing a file reference, pasted image, or text block. */
+/** A removable chip showing a file reference, pasted image, text block or page element. */
 export function AttachmentBlock({ attachment, onRemove }: Props) {
   const { t } = useTranslation();
 
@@ -85,6 +87,7 @@ export function AttachmentBlock({ attachment, onRemove }: Props) {
   }
 
   const tooltipText = truncate(attachment.content, 500);
+  const isElement = attachment.kind === "element";
 
   return (
     <Tooltip
@@ -96,14 +99,18 @@ export function AttachmentBlock({ attachment, onRemove }: Props) {
       placement="top"
     >
       <Box sx={CHIP_SX}>
-        <LuClipboard size={13} style={{ flexShrink: 0, opacity: 0.7 }} />
-        <Typography variant="caption" sx={{ lineHeight: 1.4, color: "text.secondary" }}>
-          {t("agentChat.attachment.pastedLines", { lines: attachment.lineCount })}
+        {isElement ? (
+          <LuMousePointer2 size={13} style={{ flexShrink: 0, opacity: 0.7 }} />
+        ) : (
+          <LuClipboard size={13} style={{ flexShrink: 0, opacity: 0.7 }} />
+        )}
+        <Typography variant="caption" noWrap sx={{ maxWidth: 180, lineHeight: 1.4, color: "text.secondary" }}>
+          {isElement ? attachment.label : t("agentChat.attachment.pastedLines", { lines: attachment.lineCount })}
         </Typography>
         <IconButton
           size="small"
           onClick={() => onRemove(attachment.id)}
-          aria-label={t("agentChat.attachment.removeText")}
+          aria-label={t(isElement ? "agentChat.attachment.removeElement" : "agentChat.attachment.removeText")}
           sx={{ p: 0, ml: 0.25, color: "text.disabled", "&:hover": { color: "text.secondary" } }}
         >
           <LuX size={12} />

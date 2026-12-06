@@ -12,3 +12,4 @@ export { reloadWebview } from "./runtime/webviewRegistry";
 export { openBrowser, openLink } from "./openLink";
 export { LinkSettingsView } from "./features/link-settings/LinkSettingsView";
 export { startBrowserSessionSync } from "./subscriptions/browserSessionSync";
+export { startBrowserAgentHost } from "./subscriptions/browserAgentHost";

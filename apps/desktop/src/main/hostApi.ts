@@ -1,6 +1,7 @@
 import { app, clipboard, ipcMain } from "electron";
 import { desktopHostChannels } from "../shared/contracts/desktopBridge/channels";
 import type { DesktopHostBridge } from "../shared/contracts/desktopBridge/desktopBridge";
+import type { PageDevtools } from "./browser/devtools/pageDevtools";
 import { appendHistory, loadHistory } from "./browser/history";
 import type { Daemon } from "./daemon/daemon";
 import { readDaemonLog } from "./daemon/logs";
@@ -27,10 +28,11 @@ export type HostApiDependencies = {
   daemon: Daemon;
   updater: Updater;
   notifications: ReturnType<typeof createNotifications>;
+  devtools: PageDevtools;
 };
 
 /** Maps every renderer-facing host method to its main-process implementation. */
-function createHostApi({ window, daemon, updater, notifications }: HostApiDependencies): HostApi {
+function createHostApi({ window, daemon, updater, notifications, devtools }: HostApiDependencies): HostApi {
   const ok = { ok: true as const };
   return {
     app: {
@@ -67,6 +69,16 @@ function createHostApi({ window, daemon, updater, notifications }: HostApiDepend
         await appendHistory(entry);
         return ok;
       },
+    },
+    devtools: {
+      console: (input) => devtools.page(input.webContentsId).console(input),
+      network: (input) => devtools.page(input.webContentsId).network(input),
+      responseBody: (input) => devtools.page(input.webContentsId).responseBody(input),
+      snapshot: (input) => devtools.page(input.webContentsId).snapshot(input),
+      screenshot: (input) => devtools.page(input.webContentsId).screenshot(input),
+      evaluate: (input) => devtools.page(input.webContentsId).evaluate(input),
+      click: (input) => devtools.page(input.webContentsId).click(input),
+      type: (input) => devtools.page(input.webContentsId).type(input),
     },
     notifications: {
       show: (input) => notifications.dispatch(input),

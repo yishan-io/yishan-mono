@@ -52,6 +52,8 @@
       "forward": "Go forward",
       "reload": "Reload page",
       "selectElement": "Select element on page",
+      "elementSent": "Sent the element to the agent chat.",
+      "elementSendFailed": "Could not send the element: {{error}}",
       "openExternal": "Open in system default browser",
       "toolsMenu": "Browser tools",
       "loadFailed": "This page can't be loaded",

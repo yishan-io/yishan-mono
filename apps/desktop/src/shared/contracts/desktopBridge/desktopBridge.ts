@@ -2,6 +2,23 @@ import type { HostEventEnvelope } from "../hostEvents";
 import type { AppendBrowserHistoryInput, LoadBrowserHistoryResult } from "./browser";
 import type { DaemonInfoResult, DaemonLogResult, DaemonRestartResult } from "./daemon";
 import type {
+  PageActionResult,
+  PageConsoleQuery,
+  PageConsoleResult,
+  PageElementQuery,
+  PageEvaluateQuery,
+  PageEvaluateResult,
+  PageNetworkQuery,
+  PageNetworkResult,
+  PageResponseBodyQuery,
+  PageResponseBodyResult,
+  PageScreenshotQuery,
+  PageScreenshotResult,
+  PageSnapshotQuery,
+  PageSnapshotResult,
+  PageTypeQuery,
+} from "./devtools";
+import type {
   CopyFilesInput,
   CopyFilesResult,
   ExternalAppId,
@@ -56,6 +73,19 @@ export type DesktopHostBridge = {
     append: (input: AppendBrowserHistoryInput) => Promise<{ ok: true }>;
   };
 
+  /** A browser tab page through the DevTools Protocol, for agents. */
+  devtools: {
+    console: (input: PageConsoleQuery) => Promise<PageConsoleResult>;
+    network: (input: PageNetworkQuery) => Promise<PageNetworkResult>;
+    responseBody: (input: PageResponseBodyQuery) => Promise<PageResponseBodyResult>;
+    snapshot: (input: PageSnapshotQuery) => Promise<PageSnapshotResult>;
+    screenshot: (input: PageScreenshotQuery) => Promise<PageScreenshotResult>;
+    /** Actions, only on local development pages. */
+    evaluate: (input: PageEvaluateQuery) => Promise<PageEvaluateResult>;
+    click: (input: PageElementQuery) => Promise<PageActionResult>;
+    type: (input: PageTypeQuery) => Promise<PageActionResult>;
+  };
+
   notifications: {
     show: (input: DispatchNotificationInput) => Promise<NotificationDispatchResult>;
     playSound: (input: PlayNotificationSoundInput) => Promise<NotificationSoundPreviewResult>;
@@ -97,6 +127,7 @@ export type {
 } from "./browser";
 
 export type { DaemonInfoResult, DaemonLogResult, DaemonRestartResult } from "./daemon";
+export type * from "./devtools";
 export type {
   CopyFilesInput,
   CopyFilesResult,

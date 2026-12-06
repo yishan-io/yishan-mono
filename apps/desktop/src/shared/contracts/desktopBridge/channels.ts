@@ -32,6 +32,16 @@ export const desktopHostChannels = {
     load: "desktop:host/history.load",
     append: "desktop:host/history.append",
   },
+  devtools: {
+    console: "desktop:host/devtools.console",
+    network: "desktop:host/devtools.network",
+    responseBody: "desktop:host/devtools.responseBody",
+    snapshot: "desktop:host/devtools.snapshot",
+    screenshot: "desktop:host/devtools.screenshot",
+    evaluate: "desktop:host/devtools.evaluate",
+    click: "desktop:host/devtools.click",
+    type: "desktop:host/devtools.type",
+  },
   notifications: {
     show: "desktop:host/notifications.show",
     playSound: "desktop:host/notifications.playSound",
