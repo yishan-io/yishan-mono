@@ -50,6 +50,29 @@ describe("renderAccessibilityTree", () => {
     });
   });
 
+  it("leaves out what only repeats a name above it, keeping controls inside controls", () => {
+    const tree: AXNode[] = [
+      { nodeId: "1", role: v("RootWebArea"), childIds: ["2", "6", "9"] },
+      { nodeId: "2", role: v("button"), name: v("Directions 8"), backendDOMNodeId: 2, childIds: ["3", "4"] },
+      { nodeId: "3", role: v("StaticText"), name: v("Directions") },
+      { nodeId: "4", role: v("StaticText"), name: v("8") },
+      { nodeId: "6", role: v("link"), name: v("Docs Read the guide"), backendDOMNodeId: 6, childIds: ["7", "8"] },
+      { nodeId: "7", role: v("heading"), name: v("Docs"), childIds: [] },
+      { nodeId: "8", role: v("checkbox"), name: v("Pin"), backendDOMNodeId: 8 },
+      { nodeId: "9", role: v("heading"), name: v("Plans and pricing"), childIds: ["10"] },
+      { nodeId: "10", role: v("StaticText"), name: v("pricing") },
+    ];
+    expect(renderAccessibilityTree(tree, 10_000)?.text).toBe(
+      [
+        "- RootWebArea",
+        '  - button "Directions 8" [ref=2]',
+        '  - link "Docs Read the guide" [ref=6]',
+        '    - checkbox "Pin" [ref=8]',
+        '  - heading "Plans and pricing"',
+      ].join("\n"),
+    );
+  });
+
   it("starts at the node of a DOM element", () => {
     expect(renderAccessibilityTree(nodes, 10_000, 50)?.text).toBe('- button "Checkout" [disabled] [ref=50]');
     expect(renderAccessibilityTree(nodes, 10_000, 999)).toBeUndefined();

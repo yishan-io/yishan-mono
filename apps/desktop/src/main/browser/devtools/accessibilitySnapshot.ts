@@ -42,10 +42,19 @@ const TRUNCATED_MARK = "… (snapshot truncated)";
 
 export type SnapshotText = { text: string; truncated: boolean };
 
+/** What a node knows about the shown nodes above it. */
+type Context = {
+  /** The nearest shown ancestor's name: text already in it is not repeated. */
+  name: string;
+  /** Inside a named control, whose name already holds its content: only controls are shown. */
+  inControl: boolean;
+};
+
 /**
  * The accessibility tree as indented lines, `- role "name" [state] [ref=N]`,
  * starting at `rootBackendNodeId` when given (else the tree's root). Ignored
- * and unnamed structural nodes are left out and their children move up.
+ * and unnamed structural nodes are left out and their children move up; so
+ * is what only repeats a name above it (a named button's text and parts).
  * Stops at `maxLength` characters.
  */
 export function renderAccessibilityTree(
@@ -63,9 +72,9 @@ export function renderAccessibilityTree(
   const lines: string[] = [];
   let length = 0;
   let truncated = false;
-  const visit = (node: AXNode, depth: number, parentName: string): void => {
+  const visit = (node: AXNode, depth: number, context: Context): void => {
     if (truncated) return;
-    const line = lineOf(node, parentName);
+    const line = lineOf(node, context);
     const childDepth = line === undefined ? depth : depth + 1;
     if (line !== undefined) {
       const indented = `${"  ".repeat(depth)}${line}`;
@@ -76,25 +85,33 @@ export function renderAccessibilityTree(
       lines.push(indented);
       length += indented.length + 1;
     }
-    const name = line === undefined ? parentName : textOf(node.name);
+    const childContext = line === undefined ? context : contextBelow(node, context);
     for (const childId of node.childIds ?? []) {
       const child = byId.get(childId);
-      if (child) visit(child, childDepth, name);
+      if (child) visit(child, childDepth, childContext);
     }
   };
-  visit(root, 0, "");
+  visit(root, 0, { name: "", inControl: false });
   if (truncated) lines.push(TRUNCATED_MARK);
   return { text: lines.join("\n"), truncated };
 }
 
+/** The context of a shown node's children. */
+function contextBelow(node: AXNode, context: Context): Context {
+  const name = textOf(node.name);
+  const isNamedControl = INTERACTIVE_ROLES.has(textOf(node.role)) && name !== "";
+  return { name: name || context.name, inControl: context.inControl || isNamedControl };
+}
+
 /** The node's line, or undefined when the node is not shown (its children still are). */
-function lineOf(node: AXNode, parentName: string): string | undefined {
+function lineOf(node: AXNode, context: Context): string | undefined {
   const role = textOf(node.role);
   if (node.ignored || HIDDEN_ROLES.has(role)) return undefined;
+  if (context.inControl && !INTERACTIVE_ROLES.has(role)) return undefined;
   const name = textOf(node.name);
   if (role === "StaticText") {
-    // A link or button already shows its text as its name.
-    return name && name !== parentName ? `- text ${quote(name)}` : undefined;
+    // A heading or link already shows its text as its name.
+    return name && !context.name.includes(name) ? `- text ${quote(name)}` : undefined;
   }
   if (STRUCTURAL_ROLES.has(role) && !name) return undefined;
   const parts = [`- ${role || "unknown"}`];
