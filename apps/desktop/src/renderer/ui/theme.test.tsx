@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { IconButton, TextField, ThemeProvider, Typography } from "@mui/material";
+import { Button, IconButton, TextField, ThemeProvider, Typography } from "@mui/material";
 import { cleanup, render, screen } from "@testing-library/react";
 import { LuBox } from "react-icons/lu";
 import { SiGithub } from "react-icons/si";
@@ -9,6 +9,22 @@ import { LUCIDE_ICON_SELECTOR, createAppTheme } from "./theme";
 afterEach(cleanup);
 
 describe("createAppTheme", () => {
+  it("draws a button's icon at 14px however large the button is", () => {
+    render(
+      <ThemeProvider theme={createAppTheme("light")}>
+        <Button size="small" startIcon={<LuBox data-testid="small-start" />}>
+          small
+        </Button>
+        <Button size="large" endIcon={<LuBox data-testid="large-end" />}>
+          large
+        </Button>
+      </ThemeProvider>,
+    );
+
+    expect(getComputedStyle(screen.getByTestId("small-start")).fontSize).toBe("14px");
+    expect(getComputedStyle(screen.getByTestId("large-end")).fontSize).toBe("14px");
+  });
+
   it("thins Lucide icons and leaves filled brand logos alone", () => {
     const theme = createAppTheme("light");
     render(

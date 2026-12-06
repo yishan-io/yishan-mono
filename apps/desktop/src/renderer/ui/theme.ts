@@ -38,6 +38,7 @@ export type AppThemeMode = DesignTokenThemeMode;
 /** Lucide icons as react-icons renders them: outlined, with Lucide's default 2px stroke. */
 export const LUCIDE_ICON_SELECTOR = 'svg[fill="none"][stroke="currentColor"][stroke-width="2"]';
 const ICON_STROKE_WIDTH = 1.5;
+const BUTTON_ICON_SIZE = 14;
 
 /** Vertical padding of a single-line field: 6 + 20 (14px text at MUI's 1.4375em line) + 6 = 32px. */
 const FIELD_PADDING_Y = 6;
@@ -68,6 +69,15 @@ export function createAppTheme(mode: AppThemeMode) {
       // CSS beats the icon's own stroke-width attribute; filled brand logos carry no such attribute.
       MuiCssBaseline: {
         styleOverrides: { [LUCIDE_ICON_SELECTOR]: { strokeWidth: ICON_STROKE_WIDTH } },
+      },
+      // A button's icon is 14px like every other control icon; MUI would draw it at 18-22px.
+      MuiButton: {
+        ...tokenThemeOptions.components.MuiButton,
+        styleOverrides: {
+          ...tokenThemeOptions.components.MuiButton?.styleOverrides,
+          startIcon: { "& > *:nth-of-type(1)": { fontSize: BUTTON_ICON_SIZE } },
+          endIcon: { "& > *:nth-of-type(1)": { fontSize: BUTTON_ICON_SIZE } },
+        },
       },
       MuiIconButton: {
         ...tokenThemeOptions.components.MuiIconButton,
