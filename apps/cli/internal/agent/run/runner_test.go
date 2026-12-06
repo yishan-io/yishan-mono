@@ -66,7 +66,7 @@ func TestRunnerFailedCommandIncludesStderr(t *testing.T) {
 	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("SHELL", "/bin/sh")
 
-	_, err := (Runner{}).Run(context.Background(), "opencode", "", "prompt", "")
+	_, err := (Runner{}).Run(context.Background(), agentcmd.Request{AgentKind: "opencode", Prompt: "prompt"}, "")
 	if err == nil {
 		t.Fatal("expected command failure")
 	}
@@ -126,7 +126,8 @@ func TestScheduledAgentEnvironmentOverridesDaemonWSURL(t *testing.T) {
 	t.Setenv("YISHAN_DAEMON_WS_URL", "stale")
 
 	runner := Runner{Scheduled: true, Timeout: 5 * time.Minute, DaemonWSEndpoint: "ws://127.0.0.1:4312/ws"}
-	if _, err := runner.Run(context.Background(), "pi", "", "prompt", t.TempDir()); err != nil {
+	request := agentcmd.Request{AgentKind: "pi", Prompt: "prompt"}
+	if _, err := runner.Run(context.Background(), request, t.TempDir()); err != nil {
 		t.Fatalf("runAgent: %v", err)
 	}
 	if got := waitForFileContent(t, markerPath); got != "ws://127.0.0.1:4312/ws" {
@@ -142,7 +143,8 @@ func TestScheduledAgentEnvironmentClearsUnavailableDaemonWSURL(t *testing.T) {
 	t.Setenv("YISHAN_DAEMON_WS_URL", "stale")
 
 	runner := Runner{Scheduled: true, Timeout: 5 * time.Minute}
-	if _, err := runner.Run(context.Background(), "pi", "", "prompt", t.TempDir()); err != nil {
+	request := agentcmd.Request{AgentKind: "pi", Prompt: "prompt"}
+	if _, err := runner.Run(context.Background(), request, t.TempDir()); err != nil {
 		t.Fatalf("runAgent: %v", err)
 	}
 	if got := waitForFileContent(t, markerPath); got != "" {
@@ -176,7 +178,7 @@ func TestRunAgent_StopsWhenContextIsCanceled(t *testing.T) {
 	runner := Runner{Scheduled: true, Timeout: 5 * time.Minute}
 	workDir := t.TempDir()
 	go func() {
-		_, err := runner.Run(ctx, "pi", "", "prompt", workDir)
+		_, err := runner.Run(ctx, agentcmd.Request{AgentKind: "pi", Prompt: "prompt"}, workDir)
 		errorsCh <- err
 	}()
 	_ = waitForFileContent(t, markerPath)

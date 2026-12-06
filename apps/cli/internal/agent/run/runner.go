@@ -27,16 +27,17 @@ type Runner struct {
 	Scheduled bool
 }
 
-func (r Runner) Run(ctx context.Context, agentKind, model, prompt, workDir string) (string, error) {
-	cmd, err := agentcmd.Resolve(agentKind, prompt, model, agentcmd.LoginEnv())
+// Run runs req's agent in workDir and returns what it printed.
+func (r Runner) Run(ctx context.Context, req agentcmd.Request, workDir string) (string, error) {
+	cmd, err := agentcmd.Resolve(req, agentcmd.LoginEnv())
 	if err != nil {
 		if r.Scheduled {
 			return "", err
 		}
 		if errors.Is(err, agentcmd.ErrBinaryNotFound) {
-			return "", fmt.Errorf("%w: %s", ErrAgentNotFound, agentKind)
+			return "", fmt.Errorf("%w: %s", ErrAgentNotFound, req.AgentKind)
 		}
-		return "", fmt.Errorf("run %s: %w", agentKind, err)
+		return "", fmt.Errorf("run %s: %w", req.AgentKind, err)
 	}
 	return r.runResolved(ctx, cmd, workDir)
 }

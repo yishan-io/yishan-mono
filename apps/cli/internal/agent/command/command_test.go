@@ -15,7 +15,9 @@ func TestBuildCommand_ArgsPerAgent(t *testing.T) {
 	}{
 		{"opencode", "p", "m", "opencode", []string{"-m", "m", "run", "p"}},
 		{"", "p", "", "opencode", []string{"run", "p"}},
-		{"claude", "p", "m", "claude", []string{"-p", "p", "--model", "m", "--no-session-persistence"}},
+		{"claude", "p", "m", "claude", []string{
+			"-p", "p", "--model", "m", "--permission-mode", "bypassPermissions", "--no-session-persistence",
+		}},
 		{"codex", "p", "", "codex", []string{"exec", "p", "--ephemeral"}},
 		{"pi", "p", "m", "pi", []string{"-p", "p", "--model", "m", "--no-session"}},
 		{"pi", "", "", "pi", []string{"--no-session"}},
@@ -25,7 +27,7 @@ func TestBuildCommand_ArgsPerAgent(t *testing.T) {
 		{"cursor-agent", "p", "", "cursor", []string{"run", "--prompt", "p"}},
 	}
 	for _, tc := range cases {
-		cmd, err := buildCommand(tc.kind, tc.prompt, tc.model)
+		cmd, err := buildCommand(Request{AgentKind: tc.kind, Prompt: tc.prompt, Model: tc.model})
 		if err != nil {
 			t.Fatalf("%q: %v", tc.kind, err)
 		}
@@ -38,15 +40,26 @@ func TestBuildCommand_ArgsPerAgent(t *testing.T) {
 	}
 }
 
+func TestBuildCommand_ClaudeKeepsTheNamedSession(t *testing.T) {
+	cmd, err := buildCommand(Request{AgentKind: "claude", Prompt: "p", SessionID: "0b9e5f5e-session"})
+	if err != nil {
+		t.Fatalf("buildCommand: %v", err)
+	}
+	want := "-p p --permission-mode bypassPermissions --session-id 0b9e5f5e-session"
+	if got := strings.Join(cmd.Args, " "); got != want {
+		t.Fatalf("args = %q, want %q", got, want)
+	}
+}
+
 func TestBuildCommand_UnsupportedAgent(t *testing.T) {
-	_, err := buildCommand("unknown-agent-xyz", "prompt", "")
+	_, err := buildCommand(Request{AgentKind: "unknown-agent-xyz", Prompt: "prompt"})
 	if err == nil || !strings.Contains(err.Error(), "unsupported agent kind") {
 		t.Fatalf("err = %v, want unsupported agent kind", err)
 	}
 }
 
 func TestBuildCommand_OpenCodeUsesThrowawayDB(t *testing.T) {
-	cmd, err := buildCommand("opencode", "summarize", "")
+	cmd, err := buildCommand(Request{AgentKind: "opencode", Prompt: "summarize"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -68,7 +81,7 @@ func TestResolve_BinaryNotFound_ReturnsError(t *testing.T) {
 	emptyDir := t.TempDir()
 	env := []string{"PATH=" + emptyDir}
 
-	_, err := Resolve("opencode", "prompt", "", env)
+	_, err := Resolve(Request{AgentKind: "opencode", Prompt: "prompt"}, env)
 	if err == nil {
 		t.Fatal("expected error when binary not found in PATH")
 	}
@@ -86,7 +99,7 @@ func TestResolve_BinaryFound_ReturnsAbsolutePath(t *testing.T) {
 	}
 
 	env := []string{"PATH=" + binDir}
-	cmd, err := Resolve("opencode", "prompt", "", env)
+	cmd, err := Resolve(Request{AgentKind: "opencode", Prompt: "prompt"}, env)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -106,7 +119,7 @@ func TestResolve_EnvPassedThrough(t *testing.T) {
 	}
 
 	env := []string{"PATH=" + binDir, "MY_VAR=hello"}
-	cmd, err := Resolve("opencode", "prompt", "", env)
+	cmd, err := Resolve(Request{AgentKind: "opencode", Prompt: "prompt"}, env)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -127,7 +140,7 @@ func TestResolve_EnvPassedThrough(t *testing.T) {
 
 func TestResolve_UnsupportedAgent_ReturnsError(t *testing.T) {
 	env := []string{"PATH=/usr/bin"}
-	_, err := Resolve("unknown-xyz", "prompt", "", env)
+	_, err := Resolve(Request{AgentKind: "unknown-xyz", Prompt: "prompt"}, env)
 	if err == nil {
 		t.Fatal("expected error for unsupported agent kind")
 	}
@@ -144,7 +157,7 @@ func TestResolve_ArgsPreserved(t *testing.T) {
 	}
 
 	env := []string{"PATH=" + binDir}
-	cmd, err := Resolve("opencode", "my prompt", "gpt-4o", env)
+	cmd, err := Resolve(Request{AgentKind: "opencode", Prompt: "my prompt", Model: "gpt-4o"}, env)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
