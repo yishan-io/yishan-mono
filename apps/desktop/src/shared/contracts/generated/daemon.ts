@@ -382,6 +382,13 @@ export type BrowserAttachHostResult = {
   attached: boolean;
 };
 
+export type BrowserCallParams = {
+  workspaceId: string;
+  tabId?: string;
+  op: string;
+  args?: unknown;
+};
+
 export type BrowserRespondParams = {
   requestId: string;
   result?: unknown;
@@ -1846,6 +1853,7 @@ export type DaemonMethods = {
   "app.reloadAuthConfig": { params: undefined; result: OKResult };
   "app.startLogin": { params: StartLoginParams; result: StartLoginResult };
   "browser.attachHost": { params: undefined; result: BrowserAttachHostResult };
+  "browser.call": { params: BrowserCallParams; result: unknown };
   "browser.respond": { params: BrowserRespondParams; result: Record<string, never> };
   "cliTools.install": { params: SystemCLIToolInstallParams; result: CLIToolMutationResult };
   "cliTools.listStatuses": { params: SystemRefreshParams; result: Status[] };

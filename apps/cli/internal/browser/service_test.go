@@ -198,3 +198,28 @@ func TestAttachHost_ANewHostTakesNewRequestsAndTheOldKeepsItsOwn(t *testing.T) {
 		t.Fatalf("new request err = %v", got.err)
 	}
 }
+
+func TestCallRPC_RunsTheRequestWithEmptyArgsAsAnObject(t *testing.T) {
+	service := NewService()
+	host := newFakeHost()
+	service.attachHost(host)
+	done := make(chan callResult, 1)
+	go func() {
+		result, err := service.call(context.Background(), CallParams{WorkspaceID: "ws", Op: OpList})
+		done <- callResult{result, err}
+	}()
+	request := host.next(t)
+	if string(request.Args) != "{}" {
+		t.Fatalf("args = %s, want {}", request.Args)
+	}
+	answer := RespondParams{RequestID: request.RequestID, Result: json.RawMessage(`[]`)}
+	if err := service.respond(host, answer); err != nil {
+		t.Fatalf("respond: %v", err)
+	}
+	if got := <-done; got.err != nil || string(got.result) != "[]" {
+		t.Fatalf("result = %s, %v", got.result, got.err)
+	}
+	if _, err := service.call(context.Background(), CallParams{Op: OpList}); err == nil {
+		t.Fatal("a call without workspaceId was accepted")
+	}
+}

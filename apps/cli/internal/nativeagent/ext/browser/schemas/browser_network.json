@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "tabId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A tab id from browser_list. Default: the tab the user saw last."
+    },
+    "failedOnly": {
+      "type": "boolean",
+      "description": "Only failed requests (no response, or a status of 400 or more). Default true."
+    },
+    "urlContains": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Only requests whose URL contains this text."
+    },
+    "includeEarlierLoads": {
+      "type": "boolean",
+      "description": "Include requests of earlier page loads."
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 300,
+      "description": "The newest requests returned at most. Default 50."
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Read this request's response body instead of listing requests."
+    },
+    "maxLength": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200000,
+      "description": "With requestId: the longest body returned, in characters. Default 8192."
+    }
+  }
+}

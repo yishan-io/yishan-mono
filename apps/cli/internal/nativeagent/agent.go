@@ -12,6 +12,7 @@ import (
 	_ "github.com/MichaelKinsy/PiG/ai/all"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
+	browsertool "yishan/apps/cli/internal/nativeagent/ext/browser"
 	"yishan/apps/cli/internal/nativeagent/ext/codegraph"
 	"yishan/apps/cli/internal/nativeagent/ext/lsp"
 	"yishan/apps/cli/internal/nativeagent/ext/mcpservers"
@@ -248,6 +249,8 @@ type Tools struct {
 	// ScheduledJobs backs the scheduled job tools, which sessions that run a
 	// scheduled job do not get.
 	ScheduledJobs schedulejob.Backend
+	// Browser runs the browser tools' requests on the desktop app's tabs.
+	Browser browsertool.Backend
 }
 
 // scopedExtensions builds one session's extensions: its tools, then the
@@ -265,6 +268,9 @@ func (a *Agent) scopedExtensions(sc scope.Scope) []extension.InlineExtension {
 	}
 	if a.opts.Tools.ScheduledJobs != nil && !sc.Scheduled {
 		extensions = append(extensions, schedulejob.Extension(a.opts.Tools.ScheduledJobs, sc))
+	}
+	if a.opts.Tools.Browser != nil {
+		extensions = append(extensions, browsertool.Extension(a.opts.Tools.Browser, sc))
 	}
 	if a.opts.Tools.CodeGraph != nil && a.opts.Tools.CodeGraph.Available() {
 		extensions = append(extensions, codegraph.Extension(a.opts.Tools.CodeGraph, sc.CWD))

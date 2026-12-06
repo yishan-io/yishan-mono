@@ -37,6 +37,7 @@ var tsNames = map[string]string{
 	// browser: the browser host protocol.
 	"yishan/apps/cli/internal/browser.AttachHostResult": "BrowserAttachHostResult",
 	"yishan/apps/cli/internal/browser.RespondParams":    "BrowserRespondParams",
+	"yishan/apps/cli/internal/browser.CallParams":       "BrowserCallParams",
 	// localtask: params and results renamed to drop the LocalTask prefix.
 	"yishan/apps/cli/internal/localtask.TemplatesResult":        "LocalTaskTemplatesResult",
 	"yishan/apps/cli/internal/localtask.SetTemplatesParams":     "LocalTaskSetTemplatesParams",

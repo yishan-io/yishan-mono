@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "tabId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A tab id from browser_list. Default: the tab the user saw last."
+    }
+  }
+}

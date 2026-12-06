@@ -6,6 +6,7 @@ import (
 	"github.com/MichaelKinsy/PiG/coding"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
+	"yishan/apps/cli/internal/nativeagent/ext/browser"
 	"yishan/apps/cli/internal/nativeagent/ext/codegraph"
 	"yishan/apps/cli/internal/nativeagent/ext/lsp"
 	"yishan/apps/cli/internal/nativeagent/ext/memory"
@@ -34,7 +35,8 @@ var toolCatalog = sync.OnceValue(func() []AgentToolInfo {
 	}
 	groups := [][]extension.ToolDefinition{
 		builtins, memory.Definitions(), task.Definitions(), workspace.Definitions(),
-		schedulejob.Definitions(), lsp.Definitions(), codegraph.Definitions(), webfetch.Definitions(),
+		schedulejob.Definitions(), browser.Definitions(), lsp.Definitions(), codegraph.Definitions(),
+		webfetch.Definitions(),
 	}
 	var out []AgentToolInfo
 	for _, group := range groups {

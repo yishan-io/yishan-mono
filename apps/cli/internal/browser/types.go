@@ -15,6 +15,8 @@ const (
 	MethodAttachHost = "browser.attachHost"
 	// MethodRespond answers a request the host received.
 	MethodRespond = "browser.respond"
+	// MethodCall runs a request for a client of the daemon (the tools of `yishan mcp`).
+	MethodCall = "browser.call"
 )
 
 // Op is what a request asks the browser to do.
