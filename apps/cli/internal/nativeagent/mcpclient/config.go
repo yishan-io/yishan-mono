@@ -30,6 +30,13 @@ func ValidateName(name string) error {
 	return nil
 }
 
+// ValidateUserConfig checks a server's entry for the user's file, as
+// sessions would read it.
+func ValidateUserConfig(name string, raw json.RawMessage) error {
+	_, err := parseConfig(name, ScopeUser, raw)
+	return err
+}
+
 // parseConfig validates one server's settings as PiG reads them. A project
 // may not name a login provider whose token the server would receive.
 func parseConfig(name string, scope Scope, raw json.RawMessage) (extension.McpServerConfig, error) {

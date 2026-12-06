@@ -24,3 +24,7 @@ func (a *Agent) CheckSignInMCP(cwd, server string) error {
 func (a *Agent) SignOutMCP(cwd, server string) (bool, error) {
 	return mcpservers.SignOut(a.mcp, cwd, server)
 }
+
+// MCP is what the agent's MCP servers are configured and signed in with, for
+// the settings to list and change them.
+func (a *Agent) MCP() mcpservers.Deps { return a.mcp }

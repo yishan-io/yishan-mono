@@ -66,6 +66,22 @@ func localServer(t *testing.T) map[string]any {
 	return map[string]any{"command": executable, "env": map[string]string{serverModeEnv: "serve"}}
 }
 
+// writeProjectServers makes dir a repository with the servers in its
+// .mcp.json.
+func writeProjectServers(t *testing.T, dir string, servers map[string]any) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Join(dir, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(map[string]any{"mcpServers": servers})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".mcp.json"), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // writeUserServers writes the user's mcp.json.
 func writeUserServers(t *testing.T, agentDir string, servers map[string]any) {
 	t.Helper()

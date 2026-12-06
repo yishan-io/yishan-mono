@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"errors"
-	"strings"
 
 	"github.com/MichaelKinsy/PiG/mcp/oauth"
 
@@ -30,9 +29,9 @@ func (s *Service) startMcpLogin(
 	connection loginConnection,
 	req AgentSessionMcpServerParams,
 ) (AgentSessionLoginResult, error) {
-	server := strings.TrimSpace(req.Server)
-	if server == "" {
-		return AgentSessionLoginResult{}, invalidParams("server is required")
+	server, err := mcpServerName(req.Server)
+	if err != nil {
+		return AgentSessionLoginResult{}, err
 	}
 	agent := s.deps.Agent
 	if err := agent.CheckSignInMCP(req.CWD, server); err != nil {
@@ -48,9 +47,9 @@ func (s *Service) startMcpLogin(
 
 // McpLogout removes an MCP server's stored sign-in.
 func (s *Service) McpLogout(_ context.Context, req AgentSessionMcpServerParams) (AgentSessionMcpLogoutResult, error) {
-	server := strings.TrimSpace(req.Server)
-	if server == "" {
-		return AgentSessionMcpLogoutResult{}, invalidParams("server is required")
+	server, err := mcpServerName(req.Server)
+	if err != nil {
+		return AgentSessionMcpLogoutResult{}, err
 	}
 	removed, err := s.deps.Agent.SignOutMCP(req.CWD, server)
 	if err != nil {
@@ -59,7 +58,7 @@ func (s *Service) McpLogout(_ context.Context, req AgentSessionMcpServerParams) 
 	return AgentSessionMcpLogoutResult{SignedOut: removed}, nil
 }
 
-// mcpServerError is the RPC error for a server that cannot sign in or out.
+// mcpServerError is the RPC error of a change to a server or its sign-in.
 func mcpServerError(err error) error {
 	switch {
 	case errors.Is(err, mcpservers.ErrUnknownServer):
@@ -68,6 +67,10 @@ func mcpServerError(err error) error {
 		return NewAgentSessionError(rpc.CodeInvalidParams, ReasonMcpNoOAuth, err.Error())
 	case errors.Is(err, mcpservers.ErrNotApproved):
 		return NewAgentSessionError(rpc.CodeInvalidParams, ReasonMcpNotApproved, err.Error())
+	case errors.Is(err, mcpservers.ErrNotUserServer):
+		return NewAgentSessionError(rpc.CodeInvalidParams, ReasonMcpNotUserServer, err.Error())
+	case isInvalidConfig(err):
+		return NewAgentSessionError(rpc.CodeInvalidParams, ReasonMcpInvalidConfig, err.Error())
 	}
 	return toRPCError(err)
 }

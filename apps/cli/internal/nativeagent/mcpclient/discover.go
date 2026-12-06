@@ -35,6 +35,8 @@ type Server struct {
 	Scope Scope
 	// File is the configuration file the server comes from.
 	File string
+	// Raw is the server's entry as the file has it.
+	Raw json.RawMessage
 	// Config is validated, its variables not yet expanded. It and
 	// Fingerprint are zero values when Err is set.
 	Config extension.McpServerConfig
@@ -84,7 +86,7 @@ func (d *Discovery) read(path string, scope Scope, byName map[string]Server) {
 }
 
 func parseServer(name string, scope Scope, path string, raw json.RawMessage) Server {
-	server := Server{Name: name, Scope: scope, File: path}
+	server := Server{Name: name, Scope: scope, File: path, Raw: raw}
 	server.Config, server.Err = parseConfig(name, scope, raw)
 	if server.Err == nil {
 		server.Fingerprint = fingerprint(raw)

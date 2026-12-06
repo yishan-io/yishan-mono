@@ -3,6 +3,8 @@ package mcpservers
 import (
 	"strings"
 
+	pigmcp "github.com/MichaelKinsy/PiG/mcp"
+
 	"yishan/apps/cli/internal/nativeagent/scope"
 )
 
@@ -31,9 +33,7 @@ func wantsServer(sc scope.Scope, server string) bool {
 
 // Namespace starts the names of a server's tools, as PiG names them:
 // mcp__<server> with "-" turned into "_".
-func Namespace(server string) string {
-	return toolPrefix + strings.ReplaceAll(server, "-", "_")
-}
+func Namespace(server string) string { return pigmcp.McpNamespace(server) }
 
 // IsToolName reports whether name is an MCP tool's or a pattern of them, which
 // only a session that connected the server knows.
