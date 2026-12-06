@@ -5,12 +5,10 @@ import { fetchLatestQuery } from "@renderer/query/queryClient";
 import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { BranchFlow } from "@renderer/ui/git/BranchFlow";
 import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
-import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { LuExternalLink, LuRefreshCw } from "react-icons/lu";
 import { pullRequestQueries } from "../../queries/pullRequestQueries";
-import { MergeControls } from "./MergeControls";
 import { PULL_REQUEST_INSET } from "./PullRequestSection";
 import type { PullRequestTabDerivedState } from "./pullRequestTabState";
 
@@ -37,13 +35,11 @@ const refreshIconSx = {
 
 type Props = {
   workspaceId: string;
-  /** The live pull request; undefined when only its recorded history is known. */
-  pullRequest: WorkspacePullRequest | undefined;
   state: PullRequestTabDerivedState;
 };
 
-/** Renders the current pull request header and action controls. */
-export function PullRequestHeader({ workspaceId, pullRequest, state }: Props) {
+/** The open pull request's title, branches, and its open-in-browser and refresh buttons. */
+export function PullRequestHeader({ workspaceId, state }: Props) {
   const { t } = useTranslation();
   const hasWorktree = Boolean(useWorkspace(workspaceId)?.localPath);
   const { isRefreshing, error, refresh, clearError } = useRefreshPullRequest(workspaceId);
@@ -109,9 +105,6 @@ export function PullRequestHeader({ workspaceId, pullRequest, state }: Props) {
           />
         </Box>
       </Stack>
-      {state.prOpen && hasWorktree ? (
-        <MergeControls workspaceId={workspaceId} pullRequest={pullRequest} state={state} />
-      ) : null}
       {error ? (
         <Alert severity="error" variant="outlined" onClose={clearError} sx={{ fontSize: 12 }}>
           {error}
