@@ -253,7 +253,7 @@ func insertPrimaryWorkspaceIfMissing(
 	_, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO workspaces
 		(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path, `+
 		`name, created_at, updated_at)
-		VALUES (?, '', ?, ?, 'primary', 'active', NULL, NULL, ?, 'local', datetime('now'), `+
+		VALUES (?, '', ?, ?, 'primary', 'active', NULL, NULL, ?, 'main', datetime('now'), `+
 		`datetime('now'))`,
 		primary.ID, project.ID, primary.NodeID, primary.LocalPath)
 	if err != nil {
