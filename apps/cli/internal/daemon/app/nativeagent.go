@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -13,6 +14,7 @@ import (
 
 	"yishan/apps/cli/internal/agent/hook"
 	agentkind "yishan/apps/cli/internal/agent/kind"
+	"yishan/apps/cli/internal/computeruse"
 	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/nativeagent"
 	"yishan/apps/cli/internal/nativeagent/credential"
@@ -55,7 +57,9 @@ func newNativeAgent(
 	if svc.Projects != nil && svc.Workspaces != nil {
 		tools.Workspaces = agentWorkspaces{projects: svc.Projects, workspaces: svc.Workspaces, events: in.Events}
 	}
-	agent, err := composeNativeAgent(context.Background(), cfg, st.AgentCredentials, tools, defaultModelOf(st))
+	agent, err := composeNativeAgent(context.Background(), cfg, st.AgentCredentials, agentHooks{
+		tools: tools, defaultModel: defaultModelOf(st), builtinMCP: builtinMCPServers(svc.ComputerUse),
+	})
 	if err != nil {
 		log.Warn().Err(err).Msg("Yishan agent is unavailable")
 		return nil, nil, err
@@ -169,8 +173,7 @@ func defaultModelOf(st stores) func() session.ModelRef {
 }
 
 func composeNativeAgent(
-	ctx context.Context, cfg Config, stored *credentialstore.Credentials,
-	tools nativeagent.Tools, defaultModel func() session.ModelRef,
+	ctx context.Context, cfg Config, stored *credentialstore.Credentials, hooks agentHooks,
 ) (*nativeagent.Agent, error) {
 	backend, cipher, err := sealedCredentialBackend(ctx, cfg, stored)
 	if err != nil {
@@ -192,9 +195,10 @@ func composeNativeAgent(
 		Credentials:       credentials,
 		AllowModelNetwork: cfg.AgentModelNetwork,
 		DeviceID:          cfg.NodeID,
-		Tools:             tools,
-		DefaultModel:      defaultModel,
+		Tools:             hooks.tools,
+		DefaultModel:      hooks.defaultModel,
 		SecretSealer:      cipher,
+		BuiltinMCPServers: hooks.builtinMCP,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create agent host: %w", err)
@@ -280,5 +284,20 @@ func refreshModels(ctx context.Context, agent *nativeagent.Agent) {
 	defer cancel()
 	if err := agent.Providers().RefreshModels(ctx); err != nil {
 		log.Warn().Err(err).Msg("Yishan agent: model catalog refresh did not finish")
+	}
+}
+
+// agentHooks are the daemon services the agent calls back into.
+type agentHooks struct {
+	tools        nativeagent.Tools
+	defaultModel func() session.ModelRef
+	builtinMCP   func() map[string]json.RawMessage
+}
+
+// builtinMCPServers lists Yishan's own MCP servers for the agent: computer
+// use while it is on.
+func builtinMCPServers(computerUse *computeruse.Service) func() map[string]json.RawMessage {
+	return func() map[string]json.RawMessage {
+		return computerUse.MCPServers(context.Background())
 	}
 }

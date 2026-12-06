@@ -69,7 +69,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 		Analytics:    analytics.NewService(analytics.Deps{Store: st.Analytics}),
 		TokenUsage:   newTokenUsage(cfg, st, s, lc),
 		Browser:      browser.NewService(),
-		ComputerUse:  newComputerUse(cfg),
+		ComputerUse:  newComputerUse(cfg, st),
 	}
 	lc.OnStop(agentcatalog.ShutdownShell)
 	svc.Skills = skillstore.New(cfg.AgentHome, "")
@@ -208,9 +208,12 @@ func newTerminalService(in infra, workspaces *workspacesvc.Service) *terminal.Se
 }
 
 // newComputerUse keeps open-computer-use in the tools dir; nil without one.
-func newComputerUse(cfg Config) *computeruse.Service {
+func newComputerUse(cfg Config, st stores) *computeruse.Service {
 	if cfg.ToolsDir == "" {
 		return nil
 	}
-	return computeruse.NewService(ocu.NewInstaller(filepath.Join(cfg.ToolsDir, ocu.ServerName)))
+	return computeruse.NewService(computeruse.Deps{
+		Installer:   ocu.NewInstaller(filepath.Join(cfg.ToolsDir, ocu.ServerName)),
+		Preferences: st.Preferences,
+	})
 }

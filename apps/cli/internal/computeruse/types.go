@@ -6,15 +6,23 @@ package computeruse
 // The computerUse methods.
 const (
 	MethodStatus          = "computerUse.status"
-	MethodInstall         = "computerUse.install"
 	MethodUninstall       = "computerUse.uninstall"
 	MethodOpenPermissions = "computerUse.openPermissions"
+	MethodSetEnabled      = "computerUse.setEnabled"
 )
+
+// SetEnabledParams turns computer use on or off.
+type SetEnabledParams struct {
+	Enabled bool `json:"enabled"`
+}
 
 // Status is computer use on this machine.
 type Status struct {
 	// Supported is false on a system the pinned release has no build for.
 	Supported bool `json:"supported"`
+	// Enabled is the user's setting: Yishan agent sessions get the
+	// open-computer-use tools while it is on and the release is installed.
+	Enabled bool `json:"enabled"`
 	// Version is the release this Yishan build installs.
 	Version   string `json:"version"`
 	Installed bool   `json:"installed"`

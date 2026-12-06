@@ -7,6 +7,7 @@ package mcpservers
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -36,11 +37,15 @@ type Deps struct {
 	Approvals *mcpclient.Approvals
 	// Credentials holds the servers' OAuth sign-ins.
 	Credentials *mcpext.McpOAuthCredentialStore
+	// Builtins lists Yishan's own servers, name to settings, at the time a
+	// session loads its servers; nil lists none.
+	Builtins func() map[string]json.RawMessage
 }
 
 // NewDeps keeps approvals and sign-ins in the agent home, the sign-ins
 // encrypted by sealer; a nil sealer keeps them in PiG's plain mcp-auth.json.
-func NewDeps(agentDir string, sealer Sealer) Deps {
+// builtins lists Yishan's own servers (see Deps.Builtins).
+func NewDeps(agentDir string, sealer Sealer, builtins func() map[string]json.RawMessage) Deps {
 	credentials := mcpext.NewMcpOAuthCredentialStore(agentDir)
 	if sealer != nil {
 		credentials = mcpext.NewMcpOAuthCredentialStoreWithBackend(newSealedStorage(agentDir, sealer), agentDir)
@@ -49,7 +54,18 @@ func NewDeps(agentDir string, sealer Sealer) Deps {
 		AgentDir:    agentDir,
 		Approvals:   mcpclient.NewApprovals(agentDir),
 		Credentials: credentials,
+		Builtins:    builtins,
 	}
+}
+
+// discover is the servers a session in cwd is configured with: the user's,
+// the project's and Yishan's own.
+func discover(deps Deps, cwd string) mcpclient.Discovery {
+	discovery := mcpclient.Discover(deps.AgentDir, cwd)
+	if deps.Builtins != nil {
+		discovery.AddBuiltins(deps.Builtins())
+	}
+	return discovery
 }
 
 // Extension connects the MCP servers of a session working in sc.CWD.
@@ -81,13 +97,13 @@ func options(deps Deps, sc scope.Scope) mcpext.Options {
 	}
 }
 
-// LoadConfig lists the servers a session in sc connects: the user's, and the
-// project's the user approved, of those the session wants (see wantsServer).
+// LoadConfig lists the servers a session in sc connects: Yishan's own, the
+// user's, and the project's the user approved, of those the session wants (see wantsServer).
 // A server whose exposure is not set declares its tools to the model, since
 // the session has neither the codemode nor the tool_search tool that PiG's
 // default exposure needs.
 func LoadConfig(deps Deps, sc scope.Scope) mcpext.LoadedMcpConfig {
-	discovery := mcpclient.Discover(deps.AgentDir, sc.CWD)
+	discovery := discover(deps, sc.CWD)
 	var loaded mcpext.LoadedMcpConfig
 	for _, fileErr := range discovery.FileErrors {
 		loaded.Errors = append(loaded.Errors, fileErr.Error())

@@ -420,6 +420,7 @@ export type ComputerUsePermissions = {
 
 export type ComputerUseStatus = {
   supported: boolean;
+  enabled: boolean;
   version: string;
   installed: boolean;
   binaryPath?: string;
@@ -1488,6 +1489,10 @@ export type SetActiveWorkspaceResponse = {
   updated: boolean;
 };
 
+export type SetEnabledParams = {
+  enabled: boolean;
+};
+
 export type SkillDetail = {
   name: string;
   description: string;
@@ -1872,8 +1877,8 @@ export type DaemonMethods = {
   "cliTools.install": { params: SystemCLIToolInstallParams; result: CLIToolMutationResult };
   "cliTools.listStatuses": { params: SystemRefreshParams; result: Status[] };
   "cliTools.uninstall": { params: SystemCLIToolUninstallParams; result: CLIToolMutationResult };
-  "computerUse.install": { params: undefined; result: ComputerUseStatus };
   "computerUse.openPermissions": { params: undefined; result: Record<string, never> };
+  "computerUse.setEnabled": { params: SetEnabledParams; result: ComputerUseStatus };
   "computerUse.status": { params: undefined; result: ComputerUseStatus };
   "computerUse.uninstall": { params: undefined; result: ComputerUseStatus };
   "daemon.ping": { params: undefined; result: DaemonPingResult };

@@ -86,7 +86,7 @@ restored; stop runs in reverse build order, and the database closes last.
 | `preferences`, `preferences/store` | `preferences.*` RPCs and SQLite preferences |
 | `browser` | `browser.*` RPCs: agents' requests for the desktop app's browser tabs, sent to the connection that attached as browser host and matched with its answers; `browser.call` runs one for `yishan mcp` |
 | `account`, `account/login` | Login and session state, token storage and refresh, authentication RPCs, and browser OAuth |
-| `computeruse`, `computeruse/ocu` | `computerUse.*` RPCs. `ocu` installs the pinned open-computer-use release (download, sha256, extract under `<home>/tools/open-computer-use/<version>`) and runs its `doctor` and permission onboarding |
+| `computeruse`, `computeruse/ocu` | `computerUse.*` RPCs, the computer use setting (account preference `agent.computerUse`) and the built-in `open-computer-use` MCP server the Yishan agent gets while it is on. `ocu` installs the pinned open-computer-use release (download, sha256, extract under `<home>/tools/open-computer-use/<version>`) and runs its `doctor` and permission onboarding |
 | `clitools`, `selfupdate` | CLI tool management (`detect` finds agent CLIs and `gh`, `install` installs pi and yishan) and CLI binary updates |
 
 ## Agents, capabilities, and platform

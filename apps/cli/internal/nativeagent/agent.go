@@ -2,6 +2,7 @@ package nativeagent
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"sync"
 	"time"
@@ -72,6 +73,10 @@ type Options struct {
 	// SecretSealer encrypts the MCP servers' sign-ins at rest; nil keeps them
 	// in a plain file.
 	SecretSealer mcpservers.Sealer
+	// BuiltinMCPServers lists the MCP servers Yishan provides itself, name
+	// to settings in the mcp.json shape, when a session loads its servers; a
+	// configured server of the same name replaces one. Nil lists none.
+	BuiltinMCPServers func() map[string]json.RawMessage
 }
 
 // Agent is the Yishan agent in this process: the providers and model runtime
@@ -105,7 +110,7 @@ func New(ctx context.Context, opts Options) (*Agent, error) {
 		opts: opts, providers: providers,
 		resources: resource.Finder{AgentDir: opts.AgentDir, UserHome: opts.UserHome},
 		history:   history.Store{Root: opts.SessionsRoot}, sessions: map[string]*session.Session{},
-		mcp: mcpservers.NewDeps(opts.AgentDir, opts.SecretSealer),
+		mcp: mcpservers.NewDeps(opts.AgentDir, opts.SecretSealer, opts.BuiltinMCPServers),
 	}, nil
 }
 

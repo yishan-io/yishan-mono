@@ -7,7 +7,6 @@ import (
 
 	"github.com/MichaelKinsy/PiG/coding/mcpext"
 
-	"yishan/apps/cli/internal/nativeagent/mcpclient"
 	"yishan/apps/cli/internal/platform/version"
 )
 
@@ -98,7 +97,7 @@ func oauthConnection(deps Deps, cwd, name string) (*mcpext.Connection, error) {
 
 // findEntry is the named server as a session in cwd would connect it.
 func findEntry(deps Deps, cwd, name string) (mcpext.McpServerEntry, error) {
-	for _, server := range mcpclient.Discover(deps.AgentDir, cwd).Servers {
+	for _, server := range discover(deps, cwd).Servers {
 		if server.Name == name {
 			return entryFor(deps, server)
 		}
