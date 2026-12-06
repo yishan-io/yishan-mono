@@ -34,6 +34,9 @@ var tsNames = map[string]string{
 	// workspace: types renamed to drop the Workspace prefix keep their TS names.
 	"yishan/apps/cli/internal/workspace.PullRequest": "WorkspacePullRequest",
 	"yishan/apps/cli/internal/project.CreateResult":  "ProjectCreateResult",
+	// browser: the browser host protocol.
+	"yishan/apps/cli/internal/browser.AttachHostResult": "BrowserAttachHostResult",
+	"yishan/apps/cli/internal/browser.RespondParams":    "BrowserRespondParams",
 	// localtask: params and results renamed to drop the LocalTask prefix.
 	"yishan/apps/cli/internal/localtask.TemplatesResult":        "LocalTaskTemplatesResult",
 	"yishan/apps/cli/internal/localtask.SetTemplatesParams":     "LocalTaskSetTemplatesParams",
