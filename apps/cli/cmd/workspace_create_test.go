@@ -107,6 +107,7 @@ func TestBuildWorkspaceCreateRPCRequest(t *testing.T) {
 	cmd.Flags().Set("name", "feature-test")
 	cmd.Flags().Set("task-run-prompt", "fix bug")
 	cmd.Flags().Set("task-run-model", "sonnet")
+	cmd.Flags().Set("task-run-agent", "claude")
 
 	request, err := buildWorkspaceCreateRPCRequest(cmd)
 	if err != nil {
@@ -128,8 +129,9 @@ func TestBuildWorkspaceCreateRPCRequest(t *testing.T) {
 	if request.TaskRun == nil {
 		t.Fatal("TaskRun = nil, want config")
 	}
-	if request.TaskRun.AgentKind != "" || request.TaskRun.Prompt != "fix bug" || request.TaskRun.Model != "sonnet" {
-		t.Fatalf("TaskRun = %#v, want empty/fix bug/sonnet so the daemon defaults to pi", request.TaskRun)
+	want := workspace.TaskRunConfig{AgentKind: "claude", Prompt: "fix bug", Model: "sonnet"}
+	if *request.TaskRun != want {
+		t.Fatalf("TaskRun = %#v, want %#v", request.TaskRun, want)
 	}
 }
 
@@ -218,6 +220,7 @@ func newWorkspaceCreateTestCommand() *cobra.Command {
 	cmd.Flags().String("name", "", "")
 	cmd.Flags().String("task-run-prompt", "", "")
 	cmd.Flags().String("task-run-model", "", "")
+	cmd.Flags().String("task-run-agent", "", "")
 	return cmd
 }
 
@@ -237,21 +240,28 @@ func mustMarshalFrontendEvent(t *testing.T, topic string, payload any) json.RawM
 
 func TestBuildTaskRunConfig(t *testing.T) {
 	t.Run("returns nil when prompt is empty", func(t *testing.T) {
-		if got := buildTaskRunConfig("", ""); got != nil {
-			t.Fatalf("buildTaskRunConfig('', '') = %+v, want nil", got)
+		if got := buildTaskRunConfig("", "", "claude"); got != nil {
+			t.Fatalf("buildTaskRunConfig without prompt = %+v, want nil", got)
 		}
 	})
 
 	t.Run("returns config with prompt and model", func(t *testing.T) {
-		got := buildTaskRunConfig("investigate bug", "gpt-5")
+		got := buildTaskRunConfig("investigate bug", "gpt-5", "")
 		if got == nil {
 			t.Fatal("buildTaskRunConfig returned nil, want non-nil")
 		}
 		if got.AgentKind != "" {
-			t.Fatalf("AgentKind = %q, want empty so the daemon defaults to pi", got.AgentKind)
+			t.Fatalf("AgentKind = %q, want empty so the daemon defaults to the Yishan agent", got.AgentKind)
 		}
 		if got.Prompt != "investigate bug" || got.Model != "gpt-5" {
 			t.Fatalf("TaskRun = %#v, want investigate bug/gpt-5", got)
+		}
+	})
+
+	t.Run("passes the agent kind", func(t *testing.T) {
+		got := buildTaskRunConfig("investigate bug", "", "claude")
+		if got == nil || got.AgentKind != "claude" {
+			t.Fatalf("TaskRun = %#v, want agent kind claude", got)
 		}
 	})
 }

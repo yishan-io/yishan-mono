@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	agentkind "yishan/apps/cli/internal/agent/kind"
 	eventbus "yishan/apps/cli/internal/events"
 	workspacetool "yishan/apps/cli/internal/nativeagent/ext/workspace"
 	"yishan/apps/cli/internal/project"
@@ -49,7 +48,7 @@ func (a agentWorkspaces) Create(ctx context.Context, req workspacetool.CreateReq
 	}
 	if req.TaskRunPrompt != "" {
 		command.TaskRun = &workspace.TaskRunConfig{
-			AgentKind: agentkind.Yishan, Prompt: req.TaskRunPrompt, Model: req.TaskRunModel,
+			AgentKind: req.TaskRunAgent, Prompt: req.TaskRunPrompt, Model: req.TaskRunModel,
 		}
 	}
 	accepted, err := a.workspaces.Create(ctx, command)

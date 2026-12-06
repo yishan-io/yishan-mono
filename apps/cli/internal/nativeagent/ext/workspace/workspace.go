@@ -21,6 +21,8 @@ type CreateRequest struct {
 	Name          string
 	TaskRunPrompt string
 	TaskRunModel  string
+	// TaskRunAgent is the agent kind of the task run; empty is the Yishan agent.
+	TaskRunAgent string
 }
 
 // Created is a workspace whose creation completed, and its task run if any.

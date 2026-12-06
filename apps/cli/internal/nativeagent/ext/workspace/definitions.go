@@ -30,8 +30,8 @@ var createGuidelines = []string{
 		"from the session's project. If either project is unknown, the task is global, the projects differ, or " +
 		"the read fails, stop. Do not create a workspace or start a run. This is not a retryable association " +
 		"failure. Do not recreate the Task or change scope to bypass the check.",
-	"New-workspace runs use the Yishan agent through agent chat; do not pass an agent kind or a subagent " +
-		"definition such as `builder`.",
+	"New-workspace runs use the Yishan agent by default. Pass taskRunAgent `claude` only when the user asks " +
+		"for Claude Code; never pass a subagent definition such as `builder`.",
 	"Use workspace_create with a short intent-first taskRunPrompt, such as `Execute Task <Task ID>; first use " +
 		"task_read to read its requirements and context.`, not the full requirements or context.",
 	"The target agent must use task_read for that Task ID and existing notes/plan without waiting for " +

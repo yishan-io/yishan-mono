@@ -147,11 +147,7 @@ func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (workspaceCreateRPCReque
 	if err != nil {
 		return workspaceCreateRPCRequest{}, err
 	}
-	taskRunPrompt, err := flagString(cmd, "task-run-prompt")
-	if err != nil {
-		return workspaceCreateRPCRequest{}, err
-	}
-	taskRunModel, err := flagString(cmd, "task-run-model")
+	taskRun, err := taskRunFromFlags(cmd)
 	if err != nil {
 		return workspaceCreateRPCRequest{}, err
 	}
@@ -168,8 +164,21 @@ func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (workspaceCreateRPCReque
 		Branch:        branch,
 		SourceBranch:  sourceBranch,
 		WorkspaceName: name,
-		TaskRun:       buildTaskRunConfig(taskRunPrompt, taskRunModel),
+		TaskRun:       taskRun,
 	}, nil
+}
+
+// taskRunFromFlags reads the --task-run-* flags; nil when no prompt is given.
+func taskRunFromFlags(cmd *cobra.Command) (*workspace.TaskRunConfig, error) {
+	values := make(map[string]string, 3)
+	for _, name := range []string{"task-run-prompt", "task-run-model", "task-run-agent"} {
+		value, err := flagString(cmd, name)
+		if err != nil {
+			return nil, err
+		}
+		values[name] = value
+	}
+	return buildTaskRunConfig(values["task-run-prompt"], values["task-run-model"], values["task-run-agent"]), nil
 }
 
 func resolvePersistentDaemonRPCClient(ctx context.Context) (persistentDaemonRPCClient, error) {
