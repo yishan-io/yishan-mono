@@ -107,7 +107,10 @@ export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
         >
           {t("project.list.workspaces")}
         </Typography>
-        <Box className="electron-webkit-app-region-no-drag" sx={{ display: "flex", alignItems: "center", gap: 0.5, mr: -0.5 }}>
+        <Box
+          className="electron-webkit-app-region-no-drag"
+          sx={{ display: "flex", alignItems: "center", gap: 0.5, mr: -0.5 }}
+        >
           <Tooltip title={t("project.actions.refresh")}>
             <IconButton
               size="xs"
