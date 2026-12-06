@@ -1,9 +1,9 @@
-import { Alert, Button, ButtonGroup, Checkbox, FormControlLabel, Menu, MenuItem, Stack } from "@mui/material";
+import { Alert, Box, Button, ButtonGroup, Divider, Menu, MenuItem, Stack } from "@mui/material";
 import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuChevronDown } from "react-icons/lu";
+import { LuCheck, LuChevronDown } from "react-icons/lu";
 import { type MergeMethod, closePullRequest, mergePullRequest } from "../../mutations/pullRequestMutations";
 import type { PullRequestTabDerivedState } from "./pullRequestTabState";
 
@@ -50,66 +50,52 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
 
   return (
     <>
-      <Stack spacing={1} sx={{ pl: 3 }}>
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            alignItems: "center",
-          }}
-        >
-          <ButtonGroup variant="contained" color="primary" size="small" disableElevation>
-            <Button onClick={() => merge.mutate()} disabled={!state.mergeEnabled || merge.isPending}>
-              {merge.isPending ? t("workspace.pr.merging") : t(`workspace.pr.${mergeMethod}`)}
-            </Button>
-            <Button
-              onClick={(event) => setAnchorEl(event.currentTarget)}
-              disabled={!state.mergeEnabled || merge.isPending}
-              aria-label={t("workspace.pr.mergeMethod")}
-              // The group gives every button a 40px minimum; the chevron needs only its icon's width.
-              sx={{ "&.MuiButtonGroup-grouped": { minWidth: 0 }, px: 0.5 }}
-            >
-              <LuChevronDown size={14} />
-            </Button>
-          </ButtonGroup>
-          <Menu
-            anchorEl={anchorEl}
-            open={Boolean(anchorEl)}
-            onClose={() => setAnchorEl(null)}
-            anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-            transformOrigin={{ vertical: "top", horizontal: "left" }}
-          >
-            {MERGE_METHODS.map(({ method, labelKey }) => (
-              <MenuItem
-                key={method}
-                selected={method === mergeMethod}
-                onClick={() => {
-                  setMergeMethod(method);
-                  setAnchorEl(null);
-                }}
-              >
-                {t(labelKey)}
-              </MenuItem>
-            ))}
-          </Menu>
-          <Button size="small" onClick={() => close.mutate()} disabled={close.isPending}>
-            {close.isPending ? t("workspace.pr.closing") : t("workspace.pr.close")}
+      <Stack direction="row" spacing={1} sx={{ pl: 3, alignItems: "center" }}>
+        <ButtonGroup variant="contained" color="primary" size="small" disableElevation>
+          <Button onClick={() => merge.mutate()} disabled={!state.mergeEnabled || merge.isPending}>
+            {merge.isPending ? t("workspace.pr.merging") : t(`workspace.pr.${mergeMethod}`)}
           </Button>
-        </Stack>
-        <FormControlLabel
-          control={
-            <Checkbox
-              size="small"
-              checked={deleteBranch}
-              onChange={(_, checked) => setDeleteBranch(checked)}
-              disabled={!state.mergeEnabled || merge.isPending}
-              sx={{ p: 0, mr: 1 }}
-            />
-          }
-          label={t("workspace.pr.deleteBranch")}
-          slotProps={{ typography: { variant: "caption", color: "textSecondary" } }}
-          sx={{ mx: 0, alignSelf: "flex-start" }}
-        />
+          <Button
+            onClick={(event) => setAnchorEl(event.currentTarget)}
+            disabled={!state.mergeEnabled || merge.isPending}
+            aria-label={t("workspace.pr.mergeMethod")}
+            // The group gives every button a 40px minimum; the chevron needs only its icon's width.
+            sx={{ "&.MuiButtonGroup-grouped": { minWidth: 0 }, px: 0.5 }}
+          >
+            <LuChevronDown size={14} />
+          </Button>
+        </ButtonGroup>
+        <Menu
+          anchorEl={anchorEl}
+          open={Boolean(anchorEl)}
+          onClose={() => setAnchorEl(null)}
+          anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+          transformOrigin={{ vertical: "top", horizontal: "left" }}
+        >
+          {MERGE_METHODS.map(({ method, labelKey }) => (
+            <MenuItem
+              key={method}
+              role="menuitemradio"
+              aria-checked={method === mergeMethod}
+              onClick={() => {
+                setMergeMethod(method);
+                setAnchorEl(null);
+              }}
+            >
+              <MenuCheck checked={method === mergeMethod} />
+              {t(labelKey)}
+            </MenuItem>
+          ))}
+          <Divider />
+          {/* A merge option, not an action: toggling it keeps the menu open. */}
+          <MenuItem role="menuitemcheckbox" aria-checked={deleteBranch} onClick={() => setDeleteBranch(!deleteBranch)}>
+            <MenuCheck checked={deleteBranch} />
+            {t("workspace.pr.deleteBranch")}
+          </MenuItem>
+        </Menu>
+        <Button size="small" onClick={() => close.mutate()} disabled={close.isPending}>
+          {close.isPending ? t("workspace.pr.closing") : t("workspace.pr.close")}
+        </Button>
       </Stack>
       {error ? (
         <Alert severity="error" variant="outlined" onClose={clearErrors} sx={{ fontSize: 12 }}>
@@ -117,5 +103,14 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
         </Alert>
       ) : null}
     </>
+  );
+}
+
+/** The check slot at the start of a menu item: a tick when chosen, empty space otherwise, so labels line up. */
+function MenuCheck({ checked }: { checked: boolean }) {
+  return (
+    <Box component="span" sx={{ width: 14, mr: 1, display: "inline-flex", flexShrink: 0 }}>
+      {checked ? <LuCheck size={14} /> : null}
+    </Box>
   );
 }

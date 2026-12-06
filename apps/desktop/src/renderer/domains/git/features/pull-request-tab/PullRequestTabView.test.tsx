@@ -214,6 +214,36 @@ describe("PullRequestTabView", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
+  it("keeps the remote branch when its option is turned off in the merge menu", async () => {
+    setupSelectedWorkspace();
+    setLivePullRequest({
+      number: 42,
+      title: "Add PR tab",
+      status: "open",
+      branch: "feature/pr-tab",
+      baseBranch: "main",
+      url: "https://github.com/acme/repo/pull/42",
+      checks: [],
+      deployments: [],
+    });
+    mocked.mergePullRequest.mockResolvedValue({});
+
+    renderView();
+
+    fireEvent.click(screen.getByRole("button", { name: "workspace.pr.mergeMethod" }));
+    const option = screen.getByRole("menuitemcheckbox", { name: "workspace.pr.deleteBranch" });
+    expect(option.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(option);
+    // Toggling an option leaves the menu open.
+    expect(option.getAttribute("aria-checked")).toBe("false");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "workspace.pr.merge" }));
+
+    await waitFor(() =>
+      expect(mocked.mergePullRequest).toHaveBeenCalledWith(expect.objectContaining({ deleteBranch: false })),
+    );
+  });
+
   it("applies merge results to the original workspace even if selection changes mid-flight", async () => {
     setupSelectedWorkspace();
     seedWorkspaces([
