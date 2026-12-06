@@ -178,8 +178,7 @@
         "add": "添加技能",
         "update": "更新",
         "remove": "移除",
-        "updateAll": "全部更新",
-        "view": "查看"
+        "updateAll": "全部更新"
       },
       "dialogs": {
         "add": {
@@ -204,10 +203,7 @@
         "removed": "技能已移除。",
         "updatedAll": "所有技能已更新。"
       },
-      "empty": "尚未安装技能。",
-      "columns": {
-        "name": "名称"
-      }
+      "empty": "尚未安装技能。"
     },
     "appearance": {
       "theme": {

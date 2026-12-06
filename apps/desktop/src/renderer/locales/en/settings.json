@@ -178,8 +178,7 @@
         "add": "Add skill",
         "update": "Update",
         "remove": "Remove",
-        "updateAll": "Update all",
-        "view": "View"
+        "updateAll": "Update all"
       },
       "dialogs": {
         "add": {
@@ -204,10 +203,7 @@
         "removed": "Skill removed.",
         "updatedAll": "All skills updated."
       },
-      "empty": "No skills installed.",
-      "columns": {
-        "name": "Name"
-      }
+      "empty": "No skills installed."
     },
     "appearance": {
       "theme": {
