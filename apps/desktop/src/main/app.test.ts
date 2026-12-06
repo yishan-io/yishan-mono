@@ -74,7 +74,7 @@ describe("DesktopApp", () => {
     mocks.daemon.ensureStarted.mockImplementation(async () => mocks.calls.push("daemon"));
     mocks.daemon.stop.mockResolvedValue(undefined);
     mocks.window.show.mockImplementation(() => mocks.calls.push("window"));
-    mocks.window.showMessageBox.mockResolvedValue({ response: 1 });
+    mocks.window.showMessageBox.mockResolvedValue({ response: 1, checkboxChecked: false });
     mocks.daemon.stopOnQuit = false;
     mocks.pruneHistory.mockResolvedValue(undefined);
     mocks.isDevMode.mockReturnValue(false);
@@ -109,13 +109,57 @@ describe("DesktopApp", () => {
     expect(mocks.app.quit).toHaveBeenCalledOnce();
   });
 
-  it("stops the daemon on quit when the user opted in", async () => {
+  it("offers an unticked stop-daemon checkbox by default", async () => {
+    await startApp();
+
+    fire("before-quit", { preventDefault: vi.fn() });
+    await settle();
+
+    expect(mocks.window.showMessageBox).toHaveBeenCalledWith(
+      expect.objectContaining({ checkboxLabel: expect.any(String), checkboxChecked: false }),
+    );
+  });
+
+  it("starts the checkbox ticked when the stop-on-quit setting is on", async () => {
     mocks.daemon.stopOnQuit = true;
     await startApp();
 
     fire("before-quit", { preventDefault: vi.fn() });
     await settle();
 
+    expect(mocks.window.showMessageBox).toHaveBeenCalledWith(expect.objectContaining({ checkboxChecked: true }));
+  });
+
+  it("stops the daemon on quit when the checkbox is ticked", async () => {
+    mocks.window.showMessageBox.mockResolvedValue({ response: 1, checkboxChecked: true });
+    await startApp();
+
+    fire("before-quit", { preventDefault: vi.fn() });
+    await settle();
+
+    expect(mocks.daemon.stop).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the daemon running when the checkbox is unticked despite the setting", async () => {
+    mocks.daemon.stopOnQuit = true;
+    await startApp();
+
+    fire("before-quit", { preventDefault: vi.fn() });
+    await settle();
+
+    expect(mocks.daemon.stop).not.toHaveBeenCalled();
+  });
+
+  it("always stops the daemon in development without offering the checkbox", async () => {
+    mocks.isDevMode.mockReturnValue(true);
+    await startApp();
+
+    fire("before-quit", { preventDefault: vi.fn() });
+    await settle();
+
+    expect(mocks.window.showMessageBox).toHaveBeenCalledWith(
+      expect.not.objectContaining({ checkboxLabel: expect.anything() }),
+    );
     expect(mocks.daemon.stop).toHaveBeenCalledOnce();
   });
 
