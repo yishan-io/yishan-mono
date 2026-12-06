@@ -1,8 +1,7 @@
-import { MenuItem, Stack, Switch } from "@mui/material";
+import { MenuItem, Select, Stack, Switch } from "@mui/material";
 import { editorPreference, updatePreference, usePreference } from "@renderer/domains/preferences";
 import { CODE_THEME_FAMILIES, type CodeThemeFamilyId } from "@renderer/ui/codeThemes";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
-import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { TYPOGRAPHY_TOKENS } from "@yishan-io/design-tokens";
@@ -32,8 +31,8 @@ export function EditorSettingsView() {
           title={t("settings.appearance.editor.theme.label")}
           description={t("settings.appearance.editor.theme.description")}
           control={
-            <SettingsCompactSelect
-              width={240}
+            <Select
+              sx={{ width: 240, maxWidth: "100%" }}
               value={settings.codeTheme}
               onChange={(event) => {
                 save({ codeTheme: event.target.value as CodeThemeFamilyId });
@@ -49,15 +48,15 @@ export function EditorSettingsView() {
                   {family.label}
                 </MenuItem>
               ))}
-            </SettingsCompactSelect>
+            </Select>
           }
         />
         <SettingsControlRow
           title={t("settings.appearance.editor.fontSize.label")}
           description={t("settings.appearance.editor.fontSize.description")}
           control={
-            <SettingsCompactSelect
-              width={240}
+            <Select
+              sx={{ width: 240, maxWidth: "100%" }}
               value={String(settings.fontSize)}
               onChange={(event) => {
                 save({ fontSize: Number(event.target.value) });
@@ -73,7 +72,7 @@ export function EditorSettingsView() {
                   {size}
                 </MenuItem>
               ))}
-            </SettingsCompactSelect>
+            </Select>
           }
         />
         <SettingsControlRow

@@ -1,5 +1,4 @@
-import { Box, Button, MenuItem, Stack } from "@mui/material";
-import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
+import { Box, Button, MenuItem, Select, Stack } from "@mui/material";
 import type { NotificationEventType } from "@shared/notifications/notificationTypes";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,8 +25,8 @@ export function PreviewControls({ status, disabled, onPreview }: Props) {
         alignItems: "center",
       }}
     >
-      <SettingsCompactSelect
-        width={180}
+      <Select
+        sx={{ width: 180, maxWidth: "100%" }}
         value={eventType}
         disabled={isDisabled}
         slotProps={{ input: { "aria-label": t("org.settings.notifications.preview.eventTypeLabel") } }}
@@ -38,7 +37,7 @@ export function PreviewControls({ status, disabled, onPreview }: Props) {
             {t(labelKey)}
           </MenuItem>
         ))}
-      </SettingsCompactSelect>
+      </Select>
       {status ? (
         <Box
           role="img"

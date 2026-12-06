@@ -1,10 +1,9 @@
-import { Box, Button, FormControlLabel, IconButton, MenuItem, Stack, Switch, Tooltip } from "@mui/material";
+import { Box, Button, FormControlLabel, IconButton, MenuItem, Select, Stack, Switch, Tooltip } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { useProjects } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import { SearchInput } from "@renderer/ui/common/SearchInput";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
-import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -83,8 +82,8 @@ export function MemoryEntriesView() {
       />
       <SettingsCard>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", pt: 1 }}>
-          <SettingsCompactSelect
-            width={260}
+          <Select
+            sx={{ width: 260, maxWidth: "100%" }}
             value={targetValue(target)}
             onChange={(event) => setTarget(targetFromValue(event.target.value))}
             inputProps={{ "aria-label": t("settings.memory.entries.scope") }}
@@ -95,7 +94,7 @@ export function MemoryEntriesView() {
                 {project.name}
               </MenuItem>
             ))}
-          </SettingsCompactSelect>
+          </Select>
           <Box sx={{ flex: 1 }} />
           <FormControlLabel
             control={

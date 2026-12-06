@@ -43,12 +43,7 @@ export function SearchToolbar({ filters, projects, onRefresh }: Props) {
             },
             htmlInput: { "aria-label": t("localTask.search.label") },
           }}
-          sx={{
-            minWidth: 0,
-            flex: 1,
-            "& .MuiInputBase-root": { minHeight: 32 },
-            "& .MuiInputBase-input": { py: 0.5, fontSize: "0.8125rem" },
-          }}
+          sx={{ minWidth: 0, flex: 1 }}
         />
         <Tooltip title={t("localTask.actions.filter")}>
           <IconButton

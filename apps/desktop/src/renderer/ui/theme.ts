@@ -35,6 +35,9 @@ declare module "@mui/material/TextField" {
 
 export type AppThemeMode = DesignTokenThemeMode;
 
+/** Vertical padding of a single-line field: 6 + 20 (14px text at MUI's 1.4375em line) + 6 = 32px. */
+const FIELD_PADDING_Y = 6;
+
 export const DARK_SURFACE_COLORS = _DARK_SURFACE_COLORS;
 
 /**
@@ -89,15 +92,42 @@ export function createAppTheme(mode: AppThemeMode) {
           root: { padding: "12px 20px 16px" },
         },
       },
+      // One field size everywhere: 14px text, as body2 and field labels, in a 32px single-line field.
+      // `size="xs"` (28px) is for toolbars and search boxes, not forms.
+      MuiInputBase: {
+        styleOverrides: { root: { fontSize: `${TYPOGRAPHY_TOKENS.body2FontSizeRem}rem` } },
+      },
+      MuiOutlinedInput: {
+        styleOverrides: {
+          root: {
+            [`&.MuiInputBase-sizeSmall:not(.MuiInputBase-multiline):not(.MuiAutocomplete-inputRoot) .MuiOutlinedInput-input`]:
+              { paddingTop: FIELD_PADDING_Y, paddingBottom: FIELD_PADDING_Y },
+          },
+        },
+      },
       // Every dropdown ends in the same chevron, in the same place and color.
       MuiSelect: {
-        defaultProps: { IconComponent: SelectChevron },
+        // A bare Select (not a TextField select) is as small as a TextField.
+        defaultProps: { IconComponent: SelectChevron, size: "small" },
         // 14px from the edge lines it up with the chevron the custom pickers put in an end adornment.
         styleOverrides: { icon: ({ theme }) => ({ right: 14, color: theme.palette.text.secondary }) },
       },
       MuiAutocomplete: {
-        defaultProps: { popupIcon: createElement(SelectChevron) },
-        styleOverrides: { popupIndicator: ({ theme }) => ({ color: theme.palette.text.secondary }) },
+        defaultProps: { popupIcon: createElement(SelectChevron), size: "small" },
+        styleOverrides: {
+          popupIndicator: ({ theme }) => ({ color: theme.palette.text.secondary }),
+          // The root and the input share the field's padding so an autocomplete is as tall as a text field.
+          root: {
+            "& .MuiOutlinedInput-root.MuiInputBase-sizeSmall": {
+              paddingTop: FIELD_PADDING_Y / 2,
+              paddingBottom: FIELD_PADDING_Y / 2,
+            },
+            "& .MuiOutlinedInput-root.MuiInputBase-sizeSmall .MuiAutocomplete-input": {
+              paddingTop: FIELD_PADDING_Y / 2,
+              paddingBottom: FIELD_PADDING_Y / 2,
+            },
+          },
+        },
       },
       MuiTextField: {
         defaultProps: {

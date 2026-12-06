@@ -1,7 +1,6 @@
-import { Box, CircularProgress, IconButton, MenuItem, Typography } from "@mui/material";
+import { Box, CircularProgress, IconButton, MenuItem, Select, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { BiPlay } from "react-icons/bi";
-import { SettingsCompactSelect } from "./SettingsCompactSelect";
 
 const SETTINGS_SOUND_SELECT_LAYOUT = {
   width: 220,
@@ -38,8 +37,8 @@ export function SoundSelect({ value, options, ariaLabel, previewingValue, disabl
 
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-      <SettingsCompactSelect
-        width={SETTINGS_SOUND_SELECT_LAYOUT.width}
+      <Select
+        sx={{ width: SETTINGS_SOUND_SELECT_LAYOUT.width, maxWidth: "100%" }}
         value={value}
         disabled={disabled}
         MenuProps={{
@@ -106,7 +105,7 @@ export function SoundSelect({ value, options, ariaLabel, previewingValue, disabl
             </MenuItem>
           );
         })}
-      </SettingsCompactSelect>
+      </Select>
     </Box>
   );
 }

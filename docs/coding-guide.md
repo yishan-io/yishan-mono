@@ -187,6 +187,9 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
   virtualised row positions).
 - Use `Box` for layout. Use `Typography` for text. Do not use raw `<div>` / `<p>` / `<span>`.
 - Theme tokens come from `packages/design-tokens`. Do not hardcode hex values.
+- Fields have one size, set in the theme: 32px single-line, 14px text. Do not resize a form or settings field
+  with `sx` on `.MuiInputBase-input` or `size="medium"`. `size="xs"` (28px) on `TextField` is for toolbars and
+  search boxes only.
 - Use theme variants before `sx`: `Typography variant="mono"` for small code text, `size="xs"` on `IconButton` and
   `TextField` for dense controls, `noWrap` for ellipsis, `color="textSecondary"` for hints. A palette path such as
   `color="text.secondary"` has no effect on `Typography` in MUI 9 (it works in `sx`).

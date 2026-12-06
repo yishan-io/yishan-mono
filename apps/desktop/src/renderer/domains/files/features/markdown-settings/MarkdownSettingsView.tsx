@@ -1,7 +1,6 @@
-import { MenuItem, Stack, Switch } from "@mui/material";
+import { MenuItem, Select, Stack, Switch } from "@mui/material";
 import { updatePreference, usePreference } from "@renderer/domains/preferences";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
-import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useTranslation } from "react-i18next";
@@ -31,8 +30,8 @@ export function MarkdownSettingsView() {
           title={t("settings.appearance.markdown.theme.label")}
           description={t("settings.appearance.markdown.theme.description")}
           control={
-            <SettingsCompactSelect
-              width={240}
+            <Select
+              sx={{ width: 240, maxWidth: "100%" }}
               value={settings.theme}
               onChange={(event) => {
                 save({ theme: event.target.value as MarkdownTheme });
@@ -46,15 +45,15 @@ export function MarkdownSettingsView() {
               <MenuItem value="inherit">{t("settings.appearance.markdown.theme.options.inherit")}</MenuItem>
               <MenuItem value="light">{t("settings.appearance.markdown.theme.options.light")}</MenuItem>
               <MenuItem value="dark">{t("settings.appearance.markdown.theme.options.dark")}</MenuItem>
-            </SettingsCompactSelect>
+            </Select>
           }
         />
         <SettingsControlRow
           title={t("settings.appearance.markdown.previewFontSize.label")}
           description={t("settings.appearance.markdown.previewFontSize.description")}
           control={
-            <SettingsCompactSelect
-              width={240}
+            <Select
+              sx={{ width: 240, maxWidth: "100%" }}
               value={settings.fontSize}
               onChange={(event) => {
                 save({ fontSize: event.target.value as MarkdownFontSize });
@@ -68,15 +67,15 @@ export function MarkdownSettingsView() {
               <MenuItem value="small">{t("settings.appearance.markdown.previewFontSize.options.small")}</MenuItem>
               <MenuItem value="medium">{t("settings.appearance.markdown.previewFontSize.options.medium")}</MenuItem>
               <MenuItem value="large">{t("settings.appearance.markdown.previewFontSize.options.large")}</MenuItem>
-            </SettingsCompactSelect>
+            </Select>
           }
         />
         <SettingsControlRow
           title={t("settings.appearance.markdown.previewWidth.label")}
           description={t("settings.appearance.markdown.previewWidth.description")}
           control={
-            <SettingsCompactSelect
-              width={240}
+            <Select
+              sx={{ width: 240, maxWidth: "100%" }}
               value={settings.width}
               onChange={(event) => {
                 save({ width: event.target.value as MarkdownWidth });
@@ -89,7 +88,7 @@ export function MarkdownSettingsView() {
             >
               <MenuItem value="readable">{t("settings.appearance.markdown.previewWidth.options.readable")}</MenuItem>
               <MenuItem value="full">{t("settings.appearance.markdown.previewWidth.options.full")}</MenuItem>
-            </SettingsCompactSelect>
+            </Select>
           }
         />
         <SettingsControlRow
