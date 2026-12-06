@@ -27,6 +27,8 @@ var errNoWorkspace = errors.New("the browser tools work on a workspace's tabs, a
 
 const tabNote = " Without tabId it uses the workspace's browser tab the user saw last."
 
+const localNote = " (localhost, 127.0.0.1, *.localhost, *.local, this machine's addresses); other sites are refused."
+
 type operations struct {
 	backend     Backend
 	workspaceID string
@@ -53,10 +55,22 @@ func (o operations) tools() []extension.ToolDefinition {
 			"response, or a status of 400 or more); pass failedOnly false for every request, for example to find " +
 			"slow ones. With requestId it reads that request's response body." + tabNote, o.runNetwork},
 		{"browser_snapshot", "Read Page Snapshot", "Read a browser tab's page as its accessibility tree: roles, " +
-			"names, states, one per line, indented. Use a selector for one part of a large page." + tabNote,
+			"names, states, one per line, indented; controls carry [ref=N] for browser_click and browser_type. " +
+			"Use a selector for one part of a large page." + tabNote,
 			o.runSnapshot},
 		{"browser_screenshot", "Capture Page", "Capture a browser tab as an image: what is on screen, the whole " +
 			"page, or one element (selector). A tab that is not on screen is shown first." + tabNote, o.runScreenshot},
+		{"browser_eval", "Run Page Script", "Run a JavaScript expression in a browser tab's page and return its " +
+			"value as JSON (a promise is awaited). Only on local development pages" + localNote + tabNote,
+			o.runEvaluate},
+		{"browser_click", "Click Element", "Click an element of a browser tab's page with the mouse, by the ref " +
+			"browser_snapshot gave it. The tab is shown first. Waits briefly for a page load the click starts, " +
+			"then returns where the page is and its errors so far. Only on local development pages" + localNote +
+			tabNote, o.runClick},
+		{"browser_type", "Type Text", "Type text into an element of a browser tab's page (an input, a textarea, " +
+			"an editable element), by the ref browser_snapshot gave it: inserted at the caret, or replacing the " +
+			"contents with clear; submit presses Enter. The tab is shown first. Only on local development pages" +
+			localNote + tabNote, o.runType},
 	}
 	definitions := make([]extension.ToolDefinition, 0, len(tools))
 	for _, t := range tools {

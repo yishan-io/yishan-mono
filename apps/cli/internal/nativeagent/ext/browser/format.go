@@ -134,6 +134,15 @@ func formatSnapshot(result snapshotResult) string {
 		untrustedNote, result.TabID, describePage(result.Title, result.URL), note, result.Text)
 }
 
+func formatEvaluate(result evaluateResult) string {
+	note := ""
+	if result.Truncated {
+		note = " (cut short; pass a larger maxLength for more)"
+	}
+	return fmt.Sprintf("%s\nThe script's value in tab %s (%s)%s:\n<page-content>\n%s\n</page-content>",
+		untrustedNote, result.TabID, result.Type, note, result.Value)
+}
+
 func omittedNote(omitted int) string {
 	if omitted == 0 {
 		return "."

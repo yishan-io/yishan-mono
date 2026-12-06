@@ -12,6 +12,9 @@ const mocks = vi.hoisted(() => ({
     responseBody: vi.fn(),
     snapshot: vi.fn(),
     screenshot: vi.fn(),
+    evaluate: vi.fn(),
+    click: vi.fn(),
+    type: vi.fn(),
   },
   waitForLoad: vi.fn(),
   waitForAttachedWebview: vi.fn(),
@@ -146,6 +149,42 @@ describe("runAgentRequest", () => {
     });
     expect(mocks.devtools.screenshot).toHaveBeenCalledWith({ fullPage: true, webContentsId: 7 });
     vi.useRealTimers();
+  });
+
+  it("runs a script on the tab without showing it", async () => {
+    addTab("a", "http://localhost:3000/", 7);
+    mocks.devtools.evaluate.mockResolvedValue({ value: "2", type: "number", truncated: false });
+
+    expect(await runAgentRequest(request("evaluate", { expression: "1 + 1" }, "a"))).toEqual({
+      tabId: "a",
+      value: "2",
+      type: "number",
+      truncated: false,
+    });
+    expect(mocks.devtools.evaluate).toHaveBeenCalledWith({ expression: "1 + 1", webContentsId: 7 });
+    expect(browserSessionStore.getState().sessions.a?.shouldSelect).toBe(false);
+  });
+
+  it("clicks and types on the shown tab, waiting briefly for a load the action starts", async () => {
+    addTab("a", "http://localhost:3000/", 7);
+    mocks.shown.add("a");
+    mocks.devtools.click.mockResolvedValue({ url: "http://localhost:3000/", title: "a" });
+    mocks.devtools.type.mockResolvedValue({ url: "http://localhost:3000/", title: "a" });
+
+    expect(await runAgentRequest(request("click", { ref: 12 }, "a"))).toMatchObject({ tabId: "a", consoleErrors: 2 });
+    await runAgentRequest(request("type", { ref: 12, text: "hi", submit: true }, "a"));
+
+    expect(mocks.devtools.click).toHaveBeenCalledWith({ ref: 12, webContentsId: 7 });
+    expect(mocks.devtools.type).toHaveBeenCalledWith({ ref: 12, text: "hi", submit: true, webContentsId: 7 });
+    expect(mocks.waitForLoad).toHaveBeenCalledWith(expect.anything(), 20_000, 500);
+  });
+
+  it("passes on the main process's refusal of a page that is not a local one", async () => {
+    addTab("a", "https://github.com/", 7);
+    mocks.shown.add("a");
+    mocks.devtools.click.mockRejectedValue(new Error("Agents may run scripts, click and type only on local pages"));
+
+    await expect(runAgentRequest(request("click", { ref: 1 }, "a"))).rejects.toThrow("only on local pages");
   });
 
   it("rejects an unknown op", async () => {

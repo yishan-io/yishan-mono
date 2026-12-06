@@ -1,5 +1,6 @@
 import { app, dialog, session, shell } from "electron";
 import { getErrorMessage } from "../shared/errors/getErrorMessage";
+import { ownAddresses } from "./browser/devtools/devAddress";
 import { PageDevtools } from "./browser/devtools/pageDevtools";
 import { scaleDownPng } from "./browser/devtools/scaleDownPng";
 import { pruneHistory } from "./browser/history";
@@ -27,7 +28,7 @@ import { Updater } from "./updates/updater";
  * runs the same shutdown() before the installer quits the app.
  */
 export class DesktopApp {
-  private readonly devtools = new PageDevtools(scaleDownPng);
+  private readonly devtools = new PageDevtools(scaleDownPng, ownAddresses);
   readonly window = new MainWindow({
     shouldAllowClose: () => this.quitting,
     onWebviewAttached: (contents) => this.devtools.track(contents),

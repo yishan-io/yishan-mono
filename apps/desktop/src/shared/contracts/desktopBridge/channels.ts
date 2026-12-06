@@ -38,6 +38,9 @@ export const desktopHostChannels = {
     responseBody: "desktop:host/devtools.responseBody",
     snapshot: "desktop:host/devtools.snapshot",
     screenshot: "desktop:host/devtools.screenshot",
+    evaluate: "desktop:host/devtools.evaluate",
+    click: "desktop:host/devtools.click",
+    type: "desktop:host/devtools.type",
   },
   notifications: {
     show: "desktop:host/notifications.show",

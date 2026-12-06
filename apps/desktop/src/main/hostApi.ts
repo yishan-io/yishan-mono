@@ -76,6 +76,9 @@ function createHostApi({ window, daemon, updater, notifications, devtools }: Hos
       responseBody: (input) => devtools.page(input.webContentsId).responseBody(input),
       snapshot: (input) => devtools.page(input.webContentsId).snapshot(input),
       screenshot: (input) => devtools.page(input.webContentsId).screenshot(input),
+      evaluate: (input) => devtools.page(input.webContentsId).evaluate(input),
+      click: (input) => devtools.page(input.webContentsId).click(input),
+      type: (input) => devtools.page(input.webContentsId).type(input),
     },
     notifications: {
       show: (input) => notifications.dispatch(input),

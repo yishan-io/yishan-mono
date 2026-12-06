@@ -1,9 +1,12 @@
 import type {
   PageConsoleQuery,
+  PageElementQuery,
+  PageEvaluateQuery,
   PageNetworkQuery,
   PageResponseBodyQuery,
   PageScreenshotQuery,
   PageSnapshotQuery,
+  PageTypeQuery,
 } from "./desktopBridge/devtools";
 
 /**
@@ -19,7 +22,10 @@ export type BrowserAgentOp =
   | "network"
   | "responseBody"
   | "snapshot"
-  | "screenshot";
+  | "screenshot"
+  | "evaluate"
+  | "click"
+  | "type";
 
 export type BrowserAgentRequest = {
   requestId: string;
@@ -43,6 +49,10 @@ export type BrowserAgentArgs = {
   responseBody: WithoutTarget<PageResponseBodyQuery>;
   snapshot: WithoutTarget<PageSnapshotQuery>;
   screenshot: WithoutTarget<PageScreenshotQuery>;
+  /** The actions run only on local development pages (the main process checks). */
+  evaluate: WithoutTarget<PageEvaluateQuery>;
+  click: WithoutTarget<PageElementQuery>;
+  type: WithoutTarget<PageTypeQuery>;
 };
 
 /** One browser tab of the workspace. */
@@ -54,7 +64,7 @@ export type BrowserAgentTab = {
   shown: boolean;
 };
 
-/** How a page load ended, for `open` and `reload`. */
+/** How a page load ended, for `open`, `reload`, `click` and `type` (when they started no load, how the page is). */
 export type BrowserAgentLoad = BrowserAgentTab & {
   /** Still loading when the wait ended. */
   loading: boolean;

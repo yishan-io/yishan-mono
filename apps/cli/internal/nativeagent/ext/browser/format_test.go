@@ -96,3 +96,19 @@ func TestFormatBodyAndSnapshot(t *testing.T) {
 		t.Fatalf("snapshot:\n%s", snapshot)
 	}
 }
+
+func TestFormatEvaluate(t *testing.T) {
+	got := formatEvaluate(evaluateResult{TabID: "t1", Value: `{"a":1}`, Type: "object", Truncated: true})
+	want := untrustedNote + "\nThe script's value in tab t1 (object) (cut short; pass a larger maxLength for more):" +
+		"\n<page-content>\n{\"a\":1}\n</page-content>"
+	if got != want {
+		t.Fatalf("got:\n%s", got)
+	}
+}
+
+func TestFormatAction(t *testing.T) {
+	got := formatLoad("Clicked element 12; now at", loadResult{tab: tab{TabID: "t1", URL: "http://localhost/b"}})
+	if got != "Clicked element 12; now at http://localhost/b in tab t1.\nSo far: 0 console errors, 0 failed requests." {
+		t.Fatalf("got:\n%s", got)
+	}
+}

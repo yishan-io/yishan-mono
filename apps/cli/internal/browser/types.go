@@ -39,6 +39,12 @@ const (
 	OpSnapshot Op = "snapshot"
 	// OpScreenshot captures a tab.
 	OpScreenshot Op = "screenshot"
+	// OpEvaluate runs a script in a local development page.
+	OpEvaluate Op = "evaluate"
+	// OpClick clicks an element of a local development page.
+	OpClick Op = "click"
+	// OpType types into an element of a local development page.
+	OpType Op = "type"
 )
 
 // Call is one request for the browser.

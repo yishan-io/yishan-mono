@@ -196,3 +196,41 @@ describe("PageDevtools", () => {
     expect(() => devtools.page(7)).toThrow("not a browser page");
   });
 });
+
+describe("PageSession actions", () => {
+  function pageAt(url: string) {
+    const page = fakePage({
+      "Page.getFrameTree": frameTree,
+      "Runtime.evaluate": () => ({ result: { type: "number", value: 2 } }),
+      "DOM.getContentQuads": () => ({ quads: [[0, 0, 2, 0, 2, 2, 0, 2]] }),
+    });
+    page.contents.getURL = () => url;
+    return page;
+  }
+
+  it("acts on a local development page and reports where the page is after", async () => {
+    const page = pageAt("http://localhost:3000/");
+    const session = new PageSession(page.contents, scaleDown);
+
+    expect(await session.evaluate({ webContentsId: 1, expression: "1 + 1" })).toMatchObject({ value: "2" });
+    expect(await session.click({ webContentsId: 1, ref: 4 })).toEqual({ url: "http://localhost:3000/", title: "X" });
+    expect(await session.type({ webContentsId: 1, ref: 4, text: "a" })).toMatchObject({ title: "X" });
+  });
+
+  it("acts on this machine's own address", async () => {
+    const session = new PageSession(pageAt("http://192.168.1.20:3000/").contents, scaleDown, () => ["192.168.1.20"]);
+    await expect(session.click({ webContentsId: 1, ref: 4 })).resolves.toBeDefined();
+  });
+
+  it("refuses any other page before attaching", async () => {
+    const page = pageAt("https://github.com/");
+    const session = new PageSession(page.contents, scaleDown);
+
+    await expect(session.evaluate({ webContentsId: 1, expression: "document.cookie" })).rejects.toThrow(
+      "only on local development pages",
+    );
+    await expect(session.click({ webContentsId: 1, ref: 4 })).rejects.toThrow("this page is https://github.com/");
+    await expect(session.type({ webContentsId: 1, ref: 4, text: "x" })).rejects.toThrow("local development");
+    expect(page.commands).toEqual([]);
+  });
+});

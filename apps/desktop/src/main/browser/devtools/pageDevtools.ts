@@ -15,12 +15,16 @@ export type TrackedContents = PageContents & {
 export class PageDevtools {
   private readonly pages = new Map<number, PageSession>();
 
-  constructor(private readonly scaleDown: ScaleDownPng) {}
+  constructor(
+    private readonly scaleDown: ScaleDownPng,
+    /** This machine's addresses, whose pages agents may act on (see `isDevAddress`). */
+    private readonly ownAddresses: () => readonly string[] = () => [],
+  ) {}
 
   /** Starts recording a browser tab page until it is destroyed. */
   track(contents: TrackedContents): void {
     if (this.pages.has(contents.id)) return;
-    const page = new PageSession(contents, this.scaleDown);
+    const page = new PageSession(contents, this.scaleDown, this.ownAddresses);
     this.pages.set(contents.id, page);
     contents.once("destroyed", () => this.pages.delete(contents.id));
     // A page that cannot be attached now is attached again when it is first asked about.

@@ -32,6 +32,11 @@ func TestTools_SendTheirOpTabAndArguments(t *testing.T) {
 			`{"maxLength":100,"requestId":"r9"}`, `{"tabId":"t1","body":"{}"}`},
 		{"snapshot", "browser_snapshot", `{"selector":"main"}`, browsersvc.OpSnapshot, "", `{"selector":"main"}`,
 			`{"tabId":"t1","text":"- main"}`},
+		{"eval", "browser_eval", `{"expression":"1 + 1","tabId":"t1"}`, browsersvc.OpEvaluate, "t1",
+			`{"expression":"1 + 1"}`, `{"tabId":"t1","value":"2","type":"number"}`},
+		{"click", "browser_click", `{"ref":12}`, browsersvc.OpClick, "", `{"ref":12}`, `{"tabId":"t1"}`},
+		{"type", "browser_type", `{"ref":12,"text":"hi","clear":true,"submit":true}`, browsersvc.OpType, "",
+			`{"ref":12,"text":"hi","clear":true,"submit":true}`, `{"tabId":"t1"}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -114,8 +119,8 @@ func TestDefinitions_HaveSchemas(t *testing.T) {
 			t.Fatalf("%s has no schema or description", definition.Name)
 		}
 	}
-	if len(Definitions()) != 7 {
-		t.Fatalf("tools = %d, want 7", len(Definitions()))
+	if len(Definitions()) != 10 {
+		t.Fatalf("tools = %d, want 10", len(Definitions()))
 	}
 }
 

@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ref",
+    "text"
+  ],
+  "properties": {
+    "ref": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The element's ref from browser_snapshot ([ref=N])."
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 20000,
+      "description": "The text to type."
+    },
+    "clear": {
+      "type": "boolean",
+      "description": "Replace the element's contents instead of inserting at the caret."
+    },
+    "submit": {
+      "type": "boolean",
+      "description": "Press Enter after typing."
+    },
+    "tabId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A tab id from browser_list. Default: the tab the user saw last."
+    }
+  }
+}

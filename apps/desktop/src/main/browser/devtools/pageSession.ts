@@ -1,6 +1,10 @@
 import type {
+  PageActionResult,
   PageConsoleQuery,
   PageConsoleResult,
+  PageElementQuery,
+  PageEvaluateQuery,
+  PageEvaluateResult,
   PageLoad,
   PageNetworkQuery,
   PageNetworkResult,
@@ -10,10 +14,13 @@ import type {
   PageScreenshotResult,
   PageSnapshotQuery,
   PageSnapshotResult,
+  PageTypeQuery,
 } from "../../../shared/contracts/desktopBridge/devtools";
 import { type AXNode, renderAccessibilityTree } from "./accessibilitySnapshot";
 import { ConsoleLog, consoleEntryFrom } from "./consoleLog";
+import { isDevAddress, notDevAddressError } from "./devAddress";
 import { NetworkLog } from "./networkLog";
+import { click, evaluate, type } from "./pageInput";
 
 /** The parts of Electron's `Debugger` used here. */
 export type PageDebugger = {
@@ -59,6 +66,7 @@ export class PageSession {
   constructor(
     private readonly contents: PageContents,
     private readonly scaleDown: ScaleDownPng,
+    private readonly ownAddresses: () => readonly string[] = () => [],
   ) {
     contents.debugger.on("message", (_event, method, params) => this.onEvent(method, params));
     contents.debugger.on("detach", () => {
@@ -126,6 +134,34 @@ export class PageSession {
     const { data } = (await this.send("Page.captureScreenshot", params)) as { data: string };
     const scaled = this.scaleDown(data, query.maxWidth ?? DEFAULT_MAX_WIDTH);
     return { ...scaled, mimeType: "image/png" };
+  }
+
+  async evaluate(query: PageEvaluateQuery): Promise<PageEvaluateResult> {
+    await this.attachForAction();
+    return evaluate(this.send, query.expression, query.maxLength);
+  }
+
+  async click(query: PageElementQuery): Promise<PageActionResult> {
+    await this.attachForAction();
+    await click(this.send, query.ref);
+    return this.where();
+  }
+
+  async type(query: PageTypeQuery): Promise<PageActionResult> {
+    await this.attachForAction();
+    await type(this.send, query.ref, query.text, query);
+    return this.where();
+  }
+
+  /** Attaches, and refuses unless the page is a local development page. */
+  private async attachForAction(): Promise<void> {
+    const url = this.contents.getURL();
+    if (!isDevAddress(url, this.ownAddresses())) throw notDevAddressError(url);
+    await this.attach();
+  }
+
+  private where(): PageActionResult {
+    return { url: this.contents.getURL(), title: this.contents.getTitle() };
   }
 
   private async start(): Promise<void> {
@@ -214,7 +250,7 @@ export class PageSession {
     return { x: 0, y: 0, width: cssContentSize.width, height: Math.min(cssContentSize.height, MAX_FULL_PAGE_HEIGHT) };
   }
 
-  private send(method: string, params?: object): Promise<unknown> {
+  private readonly send = (method: string, params?: object): Promise<unknown> => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error(`${method} timed out`)), COMMAND_TIMEOUT_MS);
@@ -222,5 +258,5 @@ export class PageSession {
     return Promise.race([this.contents.debugger.sendCommand(method, params), timeout]).finally(() =>
       clearTimeout(timer),
     );
-  }
+  };
 }

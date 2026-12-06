@@ -42,6 +42,25 @@ type snapshotInput struct {
 	MaxLength int    `json:"maxLength,omitempty"`
 }
 
+type evaluateInput struct {
+	TabID      string `json:"tabId,omitempty"`
+	Expression string `json:"expression"`
+	MaxLength  int    `json:"maxLength,omitempty"`
+}
+
+type clickInput struct {
+	TabID string `json:"tabId,omitempty"`
+	Ref   int    `json:"ref"`
+}
+
+type typeInput struct {
+	TabID  string `json:"tabId,omitempty"`
+	Ref    int    `json:"ref"`
+	Text   string `json:"text"`
+	Clear  bool   `json:"clear,omitempty"`
+	Submit bool   `json:"submit,omitempty"`
+}
+
 type screenshotInput struct {
 	TabID    string `json:"tabId,omitempty"`
 	FullPage bool   `json:"fullPage,omitempty"`
@@ -155,4 +174,47 @@ func (o operations) runScreenshot(ctx context.Context, raw json.RawMessage) (ext
 	}
 	text := fmt.Sprintf("Screenshot of tab %s (%d×%d).", result.TabID, result.Width, result.Height)
 	return imageResult(text, result)
+}
+
+func (o operations) runEvaluate(ctx context.Context, raw json.RawMessage) (extension.AgentToolResult, error) {
+	in, err := decode[evaluateInput](raw)
+	if err != nil {
+		return extension.AgentToolResult{}, err
+	}
+	tabID := in.TabID
+	in.TabID = ""
+	result, err := call[evaluateResult](ctx, o, browsersvc.OpEvaluate, tabID, in)
+	if err != nil {
+		return extension.AgentToolResult{}, err
+	}
+	details := map[string]any{"tabId": result.TabID, "type": result.Type, "truncated": result.Truncated}
+	return textResult(formatEvaluate(result), details), nil
+}
+
+func (o operations) runClick(ctx context.Context, raw json.RawMessage) (extension.AgentToolResult, error) {
+	in, err := decode[clickInput](raw)
+	if err != nil {
+		return extension.AgentToolResult{}, err
+	}
+	tabID := in.TabID
+	in.TabID = ""
+	result, err := call[loadResult](ctx, o, browsersvc.OpClick, tabID, in)
+	if err != nil {
+		return extension.AgentToolResult{}, err
+	}
+	return textResult(formatLoad(fmt.Sprintf("Clicked element %d; now at", in.Ref), result), result), nil
+}
+
+func (o operations) runType(ctx context.Context, raw json.RawMessage) (extension.AgentToolResult, error) {
+	in, err := decode[typeInput](raw)
+	if err != nil {
+		return extension.AgentToolResult{}, err
+	}
+	tabID := in.TabID
+	in.TabID = ""
+	result, err := call[loadResult](ctx, o, browsersvc.OpType, tabID, in)
+	if err != nil {
+		return extension.AgentToolResult{}, err
+	}
+	return textResult(formatLoad(fmt.Sprintf("Typed into element %d; now at", in.Ref), result), result), nil
 }

@@ -2,8 +2,12 @@ import type { HostEventEnvelope } from "../hostEvents";
 import type { AppendBrowserHistoryInput, LoadBrowserHistoryResult } from "./browser";
 import type { DaemonInfoResult, DaemonLogResult, DaemonRestartResult } from "./daemon";
 import type {
+  PageActionResult,
   PageConsoleQuery,
   PageConsoleResult,
+  PageElementQuery,
+  PageEvaluateQuery,
+  PageEvaluateResult,
   PageNetworkQuery,
   PageNetworkResult,
   PageResponseBodyQuery,
@@ -12,6 +16,7 @@ import type {
   PageScreenshotResult,
   PageSnapshotQuery,
   PageSnapshotResult,
+  PageTypeQuery,
 } from "./devtools";
 import type {
   CopyFilesInput,
@@ -75,6 +80,10 @@ export type DesktopHostBridge = {
     responseBody: (input: PageResponseBodyQuery) => Promise<PageResponseBodyResult>;
     snapshot: (input: PageSnapshotQuery) => Promise<PageSnapshotResult>;
     screenshot: (input: PageScreenshotQuery) => Promise<PageScreenshotResult>;
+    /** Actions, only on local development pages. */
+    evaluate: (input: PageEvaluateQuery) => Promise<PageEvaluateResult>;
+    click: (input: PageElementQuery) => Promise<PageActionResult>;
+    type: (input: PageTypeQuery) => Promise<PageActionResult>;
   };
 
   notifications: {

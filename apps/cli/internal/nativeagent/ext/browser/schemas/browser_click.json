@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ref"
+  ],
+  "properties": {
+    "ref": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The element's ref from browser_snapshot ([ref=N])."
+    },
+    "tabId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A tab id from browser_list. Default: the tab the user saw last."
+    }
+  }
+}

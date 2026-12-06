@@ -78,6 +78,13 @@ type snapshotResult struct {
 	Truncated bool   `json:"truncated"`
 }
 
+type evaluateResult struct {
+	TabID     string `json:"tabId"`
+	Value     string `json:"value"`
+	Type      string `json:"type"`
+	Truncated bool   `json:"truncated"`
+}
+
 type screenshotResult struct {
 	TabID    string `json:"tabId"`
 	Data     string `json:"data"`

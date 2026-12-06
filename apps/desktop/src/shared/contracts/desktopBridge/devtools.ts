@@ -125,3 +125,37 @@ export type PageScreenshotResult = {
   width: number;
   height: number;
 };
+
+/*
+ * Actions, allowed only on local development pages (localhost, 127.0.0.1,
+ * *.localhost, *.local, this machine's addresses, Yishan's local files).
+ */
+
+export type PageEvaluateQuery = PageTarget & {
+  /** A JavaScript expression, run in the page; a promise is awaited. */
+  expression: string;
+  /** Longest value returned, in characters (default 8192). */
+  maxLength?: number;
+};
+
+export type PageEvaluateResult = {
+  /** The value as JSON when it has one, otherwise as text (`undefined`, a function's source). */
+  value: string;
+  /** Its JavaScript type: `object`, `string`, `undefined`, ... */
+  type: string;
+  truncated: boolean;
+};
+
+/** An element by the `ref` a snapshot gave it. */
+export type PageElementQuery = PageTarget & { ref: number };
+
+export type PageTypeQuery = PageElementQuery & {
+  text: string;
+  /** Replace what the field holds instead of inserting at the caret. */
+  clear?: boolean;
+  /** Press Enter afterwards. */
+  submit?: boolean;
+};
+
+/** The page after an action. */
+export type PageActionResult = { url: string; title: string };

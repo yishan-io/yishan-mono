@@ -28,9 +28,14 @@ export async function waitForAttachedWebview(tabId: string, timeoutMs: number): 
 
 /**
  * Waits for the webview's current or next load to stop, or `timeoutMs`
- * (then `loading` is true). Records why the main document failed to load.
+ * (then `loading` is true); with no load started after `startGraceMs` it
+ * ends. Records why the main document failed to load.
  */
-export function waitForLoad(webview: Electron.WebviewTag, timeoutMs: number): Promise<LoadOutcome> {
+export function waitForLoad(
+  webview: Electron.WebviewTag,
+  timeoutMs: number,
+  startGraceMs = START_GRACE_MS,
+): Promise<LoadOutcome> {
   return new Promise((resolve) => {
     let started = isLoading(webview);
     let loadError: string | undefined;
@@ -54,7 +59,7 @@ export function waitForLoad(webview: Electron.WebviewTag, timeoutMs: number): Pr
     };
     const grace = setTimeout(() => {
       if (!started && !isLoading(webview)) finish(false);
-    }, START_GRACE_MS);
+    }, startGraceMs);
     const timer = setTimeout(() => finish(true), timeoutMs);
     webview.addEventListener("did-start-loading", onStart);
     webview.addEventListener("did-stop-loading", onStop);

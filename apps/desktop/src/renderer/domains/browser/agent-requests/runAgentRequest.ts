@@ -14,8 +14,10 @@ import { agentUrl, pickOpenTab, pickTab, tabsOf } from "./pickTab";
 const ATTACH_TIMEOUT_MS = 10_000;
 /** How long `open` and `reload` wait for the page to load. */
 const LOAD_TIMEOUT_MS = 20_000;
-/** How long a revealed tab gets to lay out before a screenshot. */
+/** How long a revealed tab gets to lay out before a screenshot or an action. */
 const REVEAL_SETTLE_MS = 400;
+/** How long after a click or typing a load may start (a link, a submitted form). */
+const ACTION_LOAD_GRACE_MS = 500;
 
 /** Runs an agent's browser request on a tab of its workspace and returns the op's result. */
 export async function runAgentRequest(request: BrowserAgentRequest): Promise<unknown> {
@@ -29,6 +31,11 @@ export async function runAgentRequest(request: BrowserAgentRequest): Promise<unk
       return reloadPage(request);
     case "screenshot":
       return screenshot(request, args as BrowserAgentArgs["screenshot"]);
+    case "evaluate":
+      return evaluate(request, args as BrowserAgentArgs["evaluate"]);
+    case "click":
+    case "type":
+      return act(request, args);
     case "console":
     case "network":
     case "responseBody":
@@ -117,17 +124,42 @@ async function readPage(request: BrowserAgentRequest, args: Record<string, unkno
   }
 }
 
-/** Captures the tab, first showing it when it is not on screen (a hidden page has no size). */
+/** Captures the tab, first showing it (a hidden page has no size). */
 async function screenshot(request: BrowserAgentRequest, args: BrowserAgentArgs["screenshot"]): Promise<unknown> {
   const { session, webContentsId } = attachedTab(request);
-  if (!isWebviewShown(session.id)) {
-    browserSessionStore.getState().reveal(session.id);
-    await new Promise((resolve) => setTimeout(resolve, REVEAL_SETTLE_MS));
-    if (!isWebviewShown(session.id)) {
-      throw new Error("The browser tab is not on screen (its workspace is not shown), so it cannot be captured");
-    }
-  }
+  await showTab(session.id, "captured");
   return { tabId: session.id, ...(await getDesktopHostBridge().devtools.screenshot({ ...args, webContentsId })) };
+}
+
+async function evaluate(request: BrowserAgentRequest, args: BrowserAgentArgs["evaluate"]): Promise<unknown> {
+  const { session, webContentsId } = attachedTab(request);
+  return { tabId: session.id, ...(await getDesktopHostBridge().devtools.evaluate({ ...args, webContentsId })) };
+}
+
+/**
+ * Clicks or types with real input, on the tab shown first (input needs a laid
+ * out page, and the user sees what the agent does), then waits for a load the
+ * action started.
+ */
+async function act(request: BrowserAgentRequest, args: Record<string, unknown>): Promise<BrowserAgentLoad> {
+  const { session, webview, webContentsId } = attachedTab(request);
+  await showTab(session.id, "used");
+  const devtools = getDesktopHostBridge().devtools;
+  // Listen before acting, so a load the action starts is not missed; on a failure the wait ends by itself.
+  const pending = waitForLoad(webview, LOAD_TIMEOUT_MS, ACTION_LOAD_GRACE_MS);
+  if (request.op === "click") await devtools.click({ ...(args as BrowserAgentArgs["click"]), webContentsId });
+  else await devtools.type({ ...(args as BrowserAgentArgs["type"]), webContentsId });
+  return summarizeLoad(session.id, await pending);
+}
+
+/** Shows the tab when it is not on screen; throws when its workspace is not shown either. */
+async function showTab(tabId: string, purpose: string): Promise<void> {
+  if (isWebviewShown(tabId)) return;
+  browserSessionStore.getState().reveal(tabId);
+  await new Promise((resolve) => setTimeout(resolve, REVEAL_SETTLE_MS));
+  if (!isWebviewShown(tabId)) {
+    throw new Error(`The browser tab is not on screen (its workspace is not shown), so it cannot be ${purpose}`);
+  }
 }
 
 /** The request's tab with its attached page; throws for a blank or not yet loaded tab. */
