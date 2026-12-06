@@ -160,6 +160,17 @@ function selectRenderer(name: string, args: Readonly<Record<string, unknown>>): 
     case "codegraph_status":
     case "codegraph_files":
       return { kind: "codeGraph" };
+    case "browser_list":
+    case "browser_open":
+    case "browser_reload":
+    case "browser_console":
+    case "browser_network":
+    case "browser_snapshot":
+    case "browser_screenshot":
+    case "browser_eval":
+    case "browser_click":
+    case "browser_type":
+      return { kind: "browser" };
   }
   const mcp = parseMcpToolName(name);
   if (!mcp) return { kind: "generic" };

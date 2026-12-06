@@ -241,6 +241,41 @@
           "selectText": "Select",
           "typeText": "Type"
         }
+      },
+      "browser": {
+        "output": "result",
+        "actions": {
+          "listTabs": "Browser tabs",
+          "open": "Open",
+          "reload": "Reload",
+          "console": "Console",
+          "network": "Network",
+          "responseBody": "Response body",
+          "snapshot": "Page snapshot",
+          "screenshot": "Screenshot",
+          "eval": "Run script",
+          "click": "Click",
+          "type": "Type"
+        },
+        "badges": {
+          "tabs_one": "{{count}} tab",
+          "tabs_other": "{{count}} tabs",
+          "entries_one": "{{count}} entry",
+          "entries_other": "{{count}} entries",
+          "requests_one": "{{count}} request",
+          "requests_other": "{{count}} requests",
+          "consoleErrors_one": "{{count}} console error",
+          "consoleErrors_other": "{{count}} console errors",
+          "failedRequests_one": "{{count}} failed request",
+          "failedRequests_other": "{{count}} failed requests",
+          "loadFailed": "load failed",
+          "stillLoading": "still loading",
+          "allRequests": "all",
+          "failedRequestsOnly": "failed only",
+          "truncated": "truncated",
+          "fullPage": "full page",
+          "submit": "Enter"
+        }
       }
     },
     "thinking": {

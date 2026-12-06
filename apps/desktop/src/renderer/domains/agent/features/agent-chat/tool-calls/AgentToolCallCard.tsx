@@ -1,6 +1,7 @@
 import { AgentToolCard } from "@renderer/ui/agent/tool-cards/AgentToolCard";
 import { AskUserToolCard } from "@renderer/ui/agent/tool-cards/AskUserToolCard";
 import { BashToolCard } from "@renderer/ui/agent/tool-cards/BashToolCard";
+import { BrowserToolCard } from "@renderer/ui/agent/tool-cards/BrowserToolCard";
 import { CodeGraphToolCard } from "@renderer/ui/agent/tool-cards/CodeGraphToolCard";
 import { ComputerUseToolCard } from "@renderer/ui/agent/tool-cards/ComputerUseToolCard";
 import { DefaultToolCard } from "@renderer/ui/agent/tool-cards/DefaultToolCard";
@@ -22,6 +23,7 @@ import { GrepToolCall } from "./GrepToolCall";
 import { MemorySearchToolCall } from "./MemorySearchToolCall";
 import { TaskToolCall } from "./TaskToolCall";
 import { parseAskUserCall } from "./askUser";
+import { parseBrowserCall } from "./browser";
 import { parseCodeGraphCall } from "./codeGraph";
 import { parseComputerUseCall } from "./computerUse";
 import { buildReadSummary, getSkillName } from "./diff";
@@ -143,6 +145,8 @@ export function AgentToolCallCard(props: AgentToolCallCardProps) {
         </WebFetchToolCard>
       );
     }
+    case "browser":
+      return <BrowserToolCard {...parseBrowserCall(name, args, result)} {...outcome} />;
     case "generic":
       return <DefaultToolCard name={name} args={JSON.stringify(args, null, 2)} {...outcome} />;
     case "computerUse":

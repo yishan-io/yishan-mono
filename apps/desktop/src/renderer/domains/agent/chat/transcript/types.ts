@@ -4,7 +4,9 @@ export type ToolExecutionState = "unknown" | "pending" | "running" | "succeeded"
 
 /** Which card shows a tool call, with the arguments that card needs. */
 export type ToolRenderer =
-  | { readonly kind: "generic" | "askUser" | "memorySave" | "lsp" | "task" | "scheduledJob" | "codeGraph" }
+  | {
+      readonly kind: "generic" | "askUser" | "memorySave" | "lsp" | "task" | "scheduledJob" | "codeGraph" | "browser";
+    }
   | {
       readonly kind: "workspace";
       readonly toolName: "workspace_list" | "workspace_find" | "workspace_create" | "workspace_close";
