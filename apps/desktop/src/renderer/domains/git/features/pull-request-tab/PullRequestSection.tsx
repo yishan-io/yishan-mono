@@ -1,32 +1,48 @@
 import { Box, ButtonBase, Typography } from "@mui/material";
 import type { ReactNode } from "react";
 
+/** How far a pull request's own parts sit in: past its icon, in line with its title. */
+export const PULL_REQUEST_INSET = 3;
+
 type SectionProps = {
   title: string;
   count: number;
-  /** Draws a rule above the section, to part it from the one before. */
+  /**
+   * "pull-request" for a part of the open pull request (checks, deployments): inset under its title, with a
+   * plain heading. "pane" for a part of the pane beside it (history): full width, under a rule, with a small
+   * capitals heading.
+   */
+  level: "pull-request" | "pane";
+  /** For a "pane" section: false when nothing is above it to part it from. */
   divided?: boolean;
   children: ReactNode;
 };
 
-/** One part of the PR pane (checks, deployments, history): a small heading with the count, then its rows. */
-export function PullRequestSection({ title, count, divided = true, children }: SectionProps) {
+/** One part of the PR pane: a small heading with the count, then its rows. */
+export function PullRequestSection({ title, count, level, divided = true, children }: SectionProps) {
+  const isPullRequestPart = level === "pull-request";
+
   return (
     <Box
       component="section"
       aria-label={title}
-      sx={divided ? { borderTop: 1, borderColor: "divider", pt: 2 } : undefined}
+      sx={
+        isPullRequestPart
+          ? { pl: PULL_REQUEST_INSET }
+          : divided
+            ? { borderTop: 1, borderColor: "divider", pt: 2 }
+            : undefined
+      }
     >
       <Typography
         variant="caption"
         component="h3"
         sx={{
           m: 0,
-          mb: 0.5,
+          mb: 0.25,
           color: "text.secondary",
           fontWeight: 600,
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
+          ...(isPullRequestPart ? {} : { letterSpacing: "0.08em", textTransform: "uppercase" }),
         }}
       >
         {title} · {count}

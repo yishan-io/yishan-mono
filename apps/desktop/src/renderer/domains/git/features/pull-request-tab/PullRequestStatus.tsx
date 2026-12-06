@@ -55,7 +55,7 @@ export function PullRequestChecks({ checks }: Props) {
   }
 
   return (
-    <PullRequestSection title={t("workspace.pr.checks")} count={checks.length}>
+    <PullRequestSection title={t("workspace.pr.checks")} count={checks.length} level="pull-request">
       {checks.map((check) => (
         <PullRequestRow
           key={`${check.workflow ?? ""}:${check.name}`}
@@ -79,7 +79,7 @@ export function PullRequestDeployments({ deployments }: { deployments: GitPullRe
   }
 
   return (
-    <PullRequestSection title={t("workspace.pr.deployments")} count={deployments.length}>
+    <PullRequestSection title={t("workspace.pr.deployments")} count={deployments.length} level="pull-request">
       {deployments.map((deployment) => (
         <PullRequestRow
           key={deployment.id}

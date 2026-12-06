@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuCheck, LuChevronDown } from "react-icons/lu";
 import { type MergeMethod, closePullRequest, mergePullRequest } from "../../mutations/pullRequestMutations";
+import { PULL_REQUEST_INSET } from "./PullRequestSection";
 import type { PullRequestTabDerivedState } from "./pullRequestTabState";
 
 const MERGE_METHODS: { method: MergeMethod; labelKey: string }[] = [
@@ -50,7 +51,7 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
 
   return (
     <>
-      <Stack direction="row" spacing={1} sx={{ pl: 3, alignItems: "center" }}>
+      <Stack direction="row" spacing={1} sx={{ pl: PULL_REQUEST_INSET, alignItems: "center" }}>
         <ButtonGroup variant="contained" color="primary" size="small" disableElevation>
           <Button onClick={() => merge.mutate()} disabled={!state.mergeEnabled || merge.isPending}>
             {merge.isPending ? t("workspace.pr.merging") : t(`workspace.pr.${mergeMethod}`)}

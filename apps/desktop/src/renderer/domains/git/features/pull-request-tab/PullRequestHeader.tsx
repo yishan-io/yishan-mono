@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { LuExternalLink, LuRefreshCw } from "react-icons/lu";
 import { pullRequestQueries } from "../../queries/pullRequestQueries";
 import { MergeControls } from "./MergeControls";
+import { PULL_REQUEST_INSET } from "./PullRequestSection";
 import type { PullRequestTabDerivedState } from "./pullRequestTabState";
 
 /** Looks the workspace's pull request up again. */
@@ -101,7 +102,7 @@ export function PullRequestHeader({ workspaceId, pullRequest, state }: Props) {
             </Tooltip>
           </Box>
         </Box>
-        <Box sx={{ pl: 3 }}>
+        <Box sx={{ pl: PULL_REQUEST_INSET }}>
           <BranchFlow
             head={prBranch || t("workspace.info.unavailable")}
             base={prBaseBranch || t("workspace.info.unavailable")}

@@ -19,7 +19,12 @@ export default function PullRequestHistory({ pastPullRequests, showTopDivider }:
   }
 
   return (
-    <PullRequestSection title={t("workspace.pr.history")} count={pastPullRequests.length} divided={showTopDivider}>
+    <PullRequestSection
+      title={t("workspace.pr.history")}
+      count={pastPullRequests.length}
+      level="pane"
+      divided={showTopDivider}
+    >
       {pastPullRequests.map((pr) => (
         <PullRequestRow
           key={pr.id}
