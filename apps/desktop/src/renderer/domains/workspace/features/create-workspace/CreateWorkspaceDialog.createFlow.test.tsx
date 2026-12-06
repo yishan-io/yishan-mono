@@ -123,7 +123,7 @@ describe("CreateWorkspaceDialog create flow", () => {
     await waitFor(() => {
       expect(getMockedCommands().listClaudeModels).toHaveBeenCalledWith({ agentKind: "claude" });
     });
-    fireEvent.click(await screen.findByRole("button", { name: "workspace.create.taskModel" }));
+    fireEvent.click(await screen.findByRole("combobox", { name: "workspace.create.taskModelLabel" }));
     fireEvent.click(await screen.findByRole("button", { name: "Opus" }));
     fireEvent.change(screen.getByPlaceholderText("workspace.create.taskPrompt"), {
       target: { value: "Fix the build" },

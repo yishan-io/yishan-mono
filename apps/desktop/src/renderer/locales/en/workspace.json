@@ -40,6 +40,7 @@
       "branchNameLabel": "Branch name (optional)",
       "taskRun": "Task run (optional)",
       "taskPrompt": "Task description / prompt",
+      "taskModelLabel": "Model",
       "taskModel": "Default model",
       "taskAgent": "Agent",
       "taskAgentYishan": "Yishan agent (chat)",

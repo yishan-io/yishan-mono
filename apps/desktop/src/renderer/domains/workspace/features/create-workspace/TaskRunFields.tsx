@@ -80,6 +80,7 @@ export function TaskRunFields({
           emptyLabel={t("workspace.create.taskModel")}
           disabled={disabled}
           onChange={onModelChange}
+          field={{ label: t("workspace.create.taskModelLabel"), sx: compactSelectSx }}
         />
       </Stack>
     </Box>

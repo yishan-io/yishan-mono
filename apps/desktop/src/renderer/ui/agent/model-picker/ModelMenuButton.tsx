@@ -1,7 +1,8 @@
-import { Box, Button } from "@mui/material";
+import { Box, Button, type SxProps, type Theme } from "@mui/material";
 import { useState } from "react";
 import { LuChevronDown } from "react-icons/lu";
 import { ProviderMark } from "../ProviderMark";
+import { ModelFieldTrigger } from "./ModelFieldTrigger";
 import { ModelMenu } from "./ModelMenu";
 import type { DefaultModel, ModelPickerOption } from "./modelOptions";
 
@@ -19,6 +20,10 @@ type Props = {
   onAddProvider?: () => void;
   defaultModel?: DefaultModel;
   onSetDefault?: (option: ModelPickerOption) => void;
+  /** `field` shapes it as an outlined form field named by `fieldLabel`; the default is a compact text button. */
+  variant?: "text" | "field";
+  fieldLabel?: string;
+  fieldSx?: SxProps<Theme>;
 };
 
 const BUTTON_MAX_WIDTH = "min(48ch, calc(100vw - 120px))";
@@ -35,6 +40,9 @@ export function ModelMenuButton({
   onAddProvider,
   defaultModel,
   onSetDefault,
+  variant = "text",
+  fieldLabel,
+  fieldSx,
 }: Props) {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [browsedProviderId, setBrowsedProviderId] = useState<string | null>(null);
@@ -45,52 +53,67 @@ export function ModelMenuButton({
 
   return (
     <>
-      <Button
-        variant="text"
-        size="small"
-        fullWidth={fullWidth}
-        disabled={disabled}
-        title={label}
-        aria-label={label}
-        aria-haspopup="dialog"
-        aria-expanded={Boolean(anchorEl)}
-        endIcon={<LuChevronDown size={14} />}
-        onClick={(event) => {
-          setBrowsedProviderId(null);
-          setAnchorEl(anchorEl ? null : event.currentTarget);
-        }}
-        sx={{
-          justifyContent: "flex-start",
-          maxWidth: fullWidth ? undefined : BUTTON_MAX_WIDTH,
-          minWidth: 0,
-          p: 0,
-          fontSize: 12,
-          lineHeight: 1.5,
-          color: "text.secondary",
-        }}
-      >
-        <Box
-          component="span"
-          sx={{ display: "inline-flex", alignItems: "center", overflow: "hidden", whiteSpace: "nowrap" }}
+      {variant === "field" ? (
+        <ModelFieldTrigger
+          selected={selected}
+          label={label}
+          ariaLabel={fieldLabel ?? label}
+          sx={fieldSx}
+          isOpen={Boolean(anchorEl)}
+          disabled={disabled}
+          onOpen={(anchor) => {
+            setBrowsedProviderId(null);
+            setAnchorEl(anchor);
+          }}
+        />
+      ) : (
+        <Button
+          variant="text"
+          size="small"
+          fullWidth={fullWidth}
+          disabled={disabled}
+          title={label}
+          aria-label={label}
+          aria-haspopup="dialog"
+          aria-expanded={Boolean(anchorEl)}
+          endIcon={<LuChevronDown size={14} />}
+          onClick={(event) => {
+            setBrowsedProviderId(null);
+            setAnchorEl(anchorEl ? null : event.currentTarget);
+          }}
+          sx={{
+            justifyContent: "flex-start",
+            maxWidth: fullWidth ? undefined : BUTTON_MAX_WIDTH,
+            minWidth: 0,
+            p: 0,
+            fontSize: 12,
+            lineHeight: 1.5,
+            color: "text.secondary",
+          }}
         >
-          {selected ? (
-            <>
-              <ProviderMark providerId={selected.providerId} size={14} />
-              <Box component="span" sx={{ ml: 0.5 }}>
-                {selected.providerName}
-              </Box>
-              <Box component="span" aria-hidden="true" sx={{ mx: 0.75, color: "text.disabled" }}>
-                /
-              </Box>
-              <Box component="span" sx={{ color: "text.primary", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {selected.name}
-              </Box>
-            </>
-          ) : (
-            label
-          )}
-        </Box>
-      </Button>
+          <Box
+            component="span"
+            sx={{ display: "inline-flex", alignItems: "center", overflow: "hidden", whiteSpace: "nowrap" }}
+          >
+            {selected ? (
+              <>
+                <ProviderMark providerId={selected.providerId} size={14} />
+                <Box component="span" sx={{ ml: 0.5 }}>
+                  {selected.providerName}
+                </Box>
+                <Box component="span" aria-hidden="true" sx={{ mx: 0.75, color: "text.disabled" }}>
+                  /
+                </Box>
+                <Box component="span" sx={{ color: "text.primary", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {selected.name}
+                </Box>
+              </>
+            ) : (
+              label
+            )}
+          </Box>
+        </Button>
+      )}
       <ModelMenu
         key={providerId || "no-provider"}
         anchorEl={anchorEl}
