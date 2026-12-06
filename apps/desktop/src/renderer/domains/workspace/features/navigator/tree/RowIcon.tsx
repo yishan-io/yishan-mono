@@ -3,8 +3,8 @@ import { CliSpinner } from "@renderer/ui/common/CliSpinner";
 import { SIDEBAR_ICON_SIZE, SIDEBAR_ICON_SLOT, sidebarIconSlotSx } from "@renderer/ui/common/sidebarItem";
 import { getNotificationColor } from "@renderer/ui/notification/notificationTone";
 import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
+import { PrimaryWorkspaceIcon, WorkspaceIcon } from "@renderer/ui/workspace/workspaceIcons";
 import type { ReactNode } from "react";
-import { HiCube, HiOutlineCube } from "react-icons/hi2";
 import { LuFolder } from "react-icons/lu";
 import type { TreeProject, TreeWorkspace } from "./types";
 
@@ -32,16 +32,16 @@ export function ProjectRowIcon({ project }: { project: TreeProject }) {
   );
 }
 
-/** A workspace row's icon: a folder for a local folder, a solid cube for the primary one, an outlined cube otherwise. */
+/** A workspace row's icon: a folder for a local folder, a tinted cube for the primary one, an outlined cube otherwise. */
 export function WorkspaceRowIcon({ workspace }: { workspace: TreeWorkspace }) {
   return (
     <Box component="span" sx={sidebarIconSlotSx}>
       {workspace.isLocalFolder ? (
         <LuFolder size={SIDEBAR_ICON_SIZE} data-testid={`workspace-folder-icon-${workspace.id}`} />
       ) : workspace.kind === "local" ? (
-        <HiCube size={SIDEBAR_ICON_SIZE} data-testid={`workspace-primary-icon-${workspace.id}`} />
+        <PrimaryWorkspaceIcon size={SIDEBAR_ICON_SIZE} data-testid={`workspace-primary-icon-${workspace.id}`} />
       ) : (
-        <HiOutlineCube size={SIDEBAR_ICON_SIZE} data-testid={`workspace-icon-${workspace.id}`} />
+        <WorkspaceIcon size={SIDEBAR_ICON_SIZE} data-testid={`workspace-icon-${workspace.id}`} />
       )}
     </Box>
   );

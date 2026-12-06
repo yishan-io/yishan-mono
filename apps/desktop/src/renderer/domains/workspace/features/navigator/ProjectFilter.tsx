@@ -46,7 +46,7 @@ export function ProjectFilter() {
     <>
       <Tooltip title={t("project.actions.pin")}>
         <IconButton size="xs" aria-label={t("project.actions.pin")} onClick={(event) => setAnchor(event.currentTarget)}>
-          <LuListFilter size={13} />
+          <LuListFilter size={14} />
         </IconButton>
       </Tooltip>
       <Popover

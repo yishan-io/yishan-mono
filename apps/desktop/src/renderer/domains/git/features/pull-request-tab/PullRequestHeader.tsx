@@ -82,7 +82,7 @@ export function PullRequestHeader({ workspaceId, pullRequest, state }: Props) {
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0, overflow: "hidden", mt: 0.25 }}>
           <BranchBadge name={prBranch || t("workspace.info.unavailable")} />
           <Box sx={{ flexShrink: 0, display: "inline-flex", alignItems: "center" }}>
-            <LuArrowRight size={13} color="currentColor" />
+            <LuArrowRight size={14} color="currentColor" />
           </Box>
           <BranchBadge name={prBaseBranch || t("workspace.info.unavailable")} />
         </Box>

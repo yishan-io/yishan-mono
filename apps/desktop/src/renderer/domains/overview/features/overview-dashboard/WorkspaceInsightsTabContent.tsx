@@ -77,13 +77,13 @@ export function ClosedTabContent({ insights }: WorkspaceInsightsTabContentProps)
     <>
       <Box sx={{ display: "flex", gap: 2, mb: 2, flexWrap: "wrap" }}>
         <StatCard
-          icon={<LuArchive size={18} style={{ opacity: 0.6 }} />}
+          icon={<LuArchive size={16} style={{ opacity: 0.6 }} />}
           label={t("overview.workspaceInsights.closed")}
           value={insights.closedWorkspaceCount}
         />
 
         <StatCard
-          icon={<LuClock size={18} style={{ opacity: 0.6 }} />}
+          icon={<LuClock size={16} style={{ opacity: 0.6 }} />}
           label={t("overview.workspaceInsights.avgLifetime")}
           value={
             insights.averageLifetimeHours != null
@@ -130,13 +130,13 @@ export function PrimaryTabContent({ insights }: WorkspaceInsightsTabContentProps
     <>
       <Box sx={{ display: "flex", gap: 2, mb: 2, flexWrap: "wrap" }}>
         <StatCard
-          icon={<LuArchive size={18} style={{ opacity: 0.6 }} />}
+          icon={<LuArchive size={16} style={{ opacity: 0.6 }} />}
           label={t("overview.workspaceInsights.primaryCount")}
           value={insights.primaryWorkspaceCount}
         />
 
         <StatCard
-          icon={<LuClock size={18} style={{ opacity: 0.6 }} />}
+          icon={<LuClock size={16} style={{ opacity: 0.6 }} />}
           label={t("overview.workspaceInsights.tokenUsage")}
           value={formatTokens(insights.primaryWorkspaceTokens)}
         />

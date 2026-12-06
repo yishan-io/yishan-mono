@@ -40,6 +40,13 @@ const OWN_FRAME_DIALOGS = new Set([
   "ui/file/DiagramZoomOverlay.tsx",
 ]);
 
+/** Icon sets besides Lucide: brand logos only, which Lucide does not draw. */
+const BRAND_ICON_SETS = new Set(["si", "fa6"]);
+
+/** Icon sizes: 12 inline marks, 14 default, 16 navigation and list icons; 24 and up for empty states. */
+const ICON_SIZES = new Set([12, 14, 16]);
+const LARGE_ICON_MIN_SIZE = 24;
+
 const LASTING_NOTICES = new Set([
   "app/features/notices/Toaster.tsx",
   "app/features/notices/UpdateNotice.tsx",
@@ -543,6 +550,30 @@ describe("renderer architecture", () => {
       .map((file) => toPosix(relative(RENDERER_ROOT, file)))
       .filter((file) => !file.includes(".test.") && !OWN_FRAME_DIALOGS.has(file));
     expect(direct, direct.join("\n")).toEqual([]);
+  });
+
+  it("R42: icons come from Lucide (react-icons/lu); other sets only for brand logos", () => {
+    const offSet = walkFiles(RENDERER_ROOT)
+      .flatMap((file) =>
+        [...readFileSync(file, "utf8").matchAll(/from "react-icons\/(\w+)"/g)]
+          .map((match) => match[1] ?? "")
+          .filter((set) => set !== "lu" && !BRAND_ICON_SETS.has(set))
+          .map((set) => `${toPosix(relative(RENDERER_ROOT, file))}: react-icons/${set}`),
+      )
+      .filter((entry) => !entry.startsWith("architecture."));
+    expect(offSet, offSet.join("\n")).toEqual([]);
+  });
+
+  it("R43: icons are 12, 14 or 16 px, or 24 px and up for an empty state", () => {
+    const offSize = walkFiles(RENDERER_ROOT)
+      .flatMap((file) =>
+        [...readFileSync(file, "utf8").matchAll(/<(?:Lu|Si|Fa)\w+\b[^<>]*\ssize=\{(\d+)\}/g)]
+          .map((match) => Number(match[1]))
+          .filter((size) => !ICON_SIZES.has(size) && size < LARGE_ICON_MIN_SIZE)
+          .map((size) => `${toPosix(relative(RENDERER_ROOT, file))}: ${size}px`),
+      )
+      .filter((entry) => !entry.startsWith("architecture."));
+    expect(offSize, offSize.join("\n")).toEqual([]);
   });
 
   it("R39: short messages use showToast; only lasting notices in app/ render a Snackbar", () => {

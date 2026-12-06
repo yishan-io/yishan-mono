@@ -3,7 +3,7 @@ import { login } from "@renderer/domains/session";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FaGoogle } from "react-icons/fa";
+import { SiGoogle } from "react-icons/si";
 
 /** Offers the cloud sign-in, saying why when an earlier sign-in expired. */
 export function CloudSignInCard({ expired }: { expired: boolean }) {
@@ -35,7 +35,7 @@ export function CloudSignInCard({ expired }: { expired: boolean }) {
           size="small"
           onClick={() => void signIn()}
           disabled={isSigningIn}
-          startIcon={isSigningIn ? <CircularProgress size={14} color="inherit" /> : <FaGoogle size={14} />}
+          startIcon={isSigningIn ? <CircularProgress size={14} color="inherit" /> : <SiGoogle size={14} />}
         >
           {t(isSigningIn ? "settings.account.signingIn" : "settings.account.signIn")}
         </Button>

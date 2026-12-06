@@ -1,7 +1,7 @@
 import { Box, CircularProgress, TextField } from "@mui/material";
 import { getFileIcon } from "@renderer/ui/file/fileIcons";
 import type { MouseEvent } from "react";
-import { MdOutlineKeyboardArrowRight } from "react-icons/md";
+import { LuChevronRight } from "react-icons/lu";
 import { useFileTreeContext } from "./FileTreeContext";
 import type { FileTreeGitChangeKind, VisibleRow } from "./types";
 
@@ -179,7 +179,7 @@ function EntryRow({ row }: Props) {
             "& svg": { display: "block" },
           }}
         >
-          {isLoading ? <CircularProgress size={12} color="inherit" /> : <MdOutlineKeyboardArrowRight size={16} />}
+          {isLoading ? <CircularProgress size={12} color="inherit" /> : <LuChevronRight size={16} />}
         </Box>
       ) : (
         <Box sx={{ width: 16, flexShrink: 0 }} />

@@ -142,7 +142,7 @@ function AgentMessageListComponent({
             },
           }}
         >
-          <LuChevronDown size={20} />
+          <LuChevronDown size={16} />
         </IconButton>
       )}
     </Box>

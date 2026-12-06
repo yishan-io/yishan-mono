@@ -116,7 +116,7 @@ export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
               disabled={isRefreshing}
               sx={isRefreshing ? REFRESHING_SX : undefined}
             >
-              <LuRefreshCw size={13} />
+              <LuRefreshCw size={14} />
             </IconButton>
           </Tooltip>
           <ProjectFilter />

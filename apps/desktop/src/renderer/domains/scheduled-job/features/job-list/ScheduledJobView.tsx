@@ -98,7 +98,7 @@ export function ScheduledJobView() {
             <Button
               size="small"
               variant="text"
-              startIcon={<LuPlus size={13} />}
+              startIcon={<LuPlus size={14} />}
               onClick={() => setIsCreateDialogOpen(true)}
               sx={{ color: "text.secondary" }}
               aria-label={t("scheduledJob.actions.new")}

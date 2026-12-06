@@ -65,7 +65,7 @@ export function PathField({ draft, isSaving, setDraft, savedPath }: Props) {
                         disabled={isSaving}
                         onClick={() => void handlePickFolder()}
                       >
-                        <LuFolderOpen size={18} />
+                        <LuFolderOpen size={16} />
                       </IconButton>
                     </Tooltip>
                   </InputAdornment>

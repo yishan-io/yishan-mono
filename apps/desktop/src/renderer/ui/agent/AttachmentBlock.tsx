@@ -100,9 +100,9 @@ export function AttachmentBlock({ attachment, onRemove }: Props) {
     >
       <Box sx={CHIP_SX}>
         {isElement ? (
-          <LuMousePointer2 size={13} style={{ flexShrink: 0, opacity: 0.7 }} />
+          <LuMousePointer2 size={14} style={{ flexShrink: 0, opacity: 0.7 }} />
         ) : (
-          <LuClipboard size={13} style={{ flexShrink: 0, opacity: 0.7 }} />
+          <LuClipboard size={14} style={{ flexShrink: 0, opacity: 0.7 }} />
         )}
         <Typography variant="caption" noWrap sx={{ maxWidth: 180, lineHeight: 1.4, color: "text.secondary" }}>
           {isElement ? attachment.label : t("agentChat.attachment.pastedLines", { lines: attachment.lineCount })}

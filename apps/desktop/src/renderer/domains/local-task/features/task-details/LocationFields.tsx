@@ -3,10 +3,10 @@ import { getWorkspaces, workspaceStore } from "@renderer/domains/workspace";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 import { MetadataField } from "@renderer/ui/task/MetadataField";
+import { PrimaryWorkspaceIcon, WorkspaceIcon } from "@renderer/ui/workspace/workspaceIcons";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
-import { HiCube, HiOutlineCube } from "react-icons/hi2";
 import { LuFolder } from "react-icons/lu";
 import { useLocalTaskDetails } from "../../hooks/useLocalTaskDetail";
 
@@ -60,12 +60,12 @@ export function LocationFields({ task }: Props) {
         {(details?.workspaces.length ?? 0) > 0 ? (
           <Stack component="ul" spacing={0.25} sx={{ my: 0, p: 0, listStyle: "none" }}>
             {details?.workspaces.map((workspaceDisplay) => {
-              const WorkspaceIcon =
+              const KindIcon =
                 workspaceDisplay.kind === "local"
-                  ? HiCube
+                  ? PrimaryWorkspaceIcon
                   : workspaceDisplay.kind === "folder"
                     ? LuFolder
-                    : HiOutlineCube;
+                    : WorkspaceIcon;
               const isActive = workspaceDisplay.status === "active";
               return (
                 <Box component="li" key={workspaceDisplay.id} sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
@@ -80,12 +80,12 @@ export function LocationFields({ task }: Props) {
                       }
                       sx={NAVIGATION_ITEM_SX}
                     >
-                      <WorkspaceIcon data-testid="local-task-workspace-icon" size={16} />
+                      <KindIcon data-testid="local-task-workspace-icon" size={16} />
                       <Typography variant="body2">{workspaceDisplay.name}</Typography>
                     </ButtonBase>
                   ) : (
                     <>
-                      <WorkspaceIcon data-testid="local-task-workspace-icon" size={16} />
+                      <KindIcon data-testid="local-task-workspace-icon" size={16} />
                       <Typography variant="body2">{workspaceDisplay.name}</Typography>
                     </>
                   )}

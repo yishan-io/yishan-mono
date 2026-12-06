@@ -49,7 +49,9 @@ describe("ModelMenu", () => {
     const onMenuClose = vi.fn();
     renderMenuInDialog(onDialogClose, onMenuClose);
 
-    fireEvent.keyDown(screen.getByLabelText("common.modelPicker.searchAriaLabel", { selector: "input" }), { key: "Escape" });
+    fireEvent.keyDown(screen.getByLabelText("common.modelPicker.searchAriaLabel", { selector: "input" }), {
+      key: "Escape",
+    });
 
     expect(onMenuClose).toHaveBeenCalledTimes(1);
     expect(onDialogClose).not.toHaveBeenCalled();

@@ -152,12 +152,12 @@ export function TaskHubView() {
             <Box className="electron-webkit-app-region-no-drag" sx={{ display: "inline-flex" }}>
               <Tooltip title={t("common.actions.back")}>
                 <IconButton size="small" aria-label={t("common.actions.back")} onClick={handleBackToList}>
-                  <LuArrowLeft size={17} />
+                  <LuArrowLeft size={16} />
                 </IconButton>
               </Tooltip>
             </Box>
           ) : (
-            <LuListTodo size={17} />
+            <LuListTodo size={16} />
           )}
           <Typography variant="subtitle2" sx={{ fontWeight: 600 }} noWrap>
             {selectedTask?.title ?? t("localTask.title")}

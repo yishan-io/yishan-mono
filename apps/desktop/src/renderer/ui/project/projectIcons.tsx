@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { IconType } from "react-icons/lib";
+import type { IconType } from "react-icons";
 import {
   LuAlarmClock,
   LuAnchor,

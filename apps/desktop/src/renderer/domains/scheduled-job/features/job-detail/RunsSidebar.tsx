@@ -149,7 +149,7 @@ export function RunsSidebar({ job, selectedRunId, onSelectRun }: Props) {
             disabled={runsQuery.isFetching}
             aria-label={t("scheduledJob.runs.refresh")}
           >
-            <LuRefreshCw size={13} />
+            <LuRefreshCw size={14} />
           </IconButton>
         </Tooltip>
       </Box>

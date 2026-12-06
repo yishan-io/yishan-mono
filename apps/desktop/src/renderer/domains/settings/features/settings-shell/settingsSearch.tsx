@@ -1,7 +1,7 @@
 import { Typography } from "@mui/material";
 import type { NotificationSettingId } from "@renderer/domains/notification";
 import type { ReactNode } from "react";
-import type { BiCog } from "react-icons/bi";
+import type { IconType } from "react-icons";
 import type { SettingsTab } from "./settingsSearchCatalog";
 
 /**
@@ -11,7 +11,7 @@ import type { SettingsTab } from "./settingsSearchCatalog";
 export type SettingsSearchResult = {
   id: string;
   tab: SettingsTab;
-  icon: typeof BiCog;
+  icon: IconType;
   label: string;
   sectionLabel: string;
   focusItemId?: NotificationSettingId;

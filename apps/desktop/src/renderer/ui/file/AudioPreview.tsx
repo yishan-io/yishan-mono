@@ -2,7 +2,7 @@ import { Box, Typography } from "@mui/material";
 import { getFileName } from "@shared/path/paths";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PiMusicNotesThin, PiWarningThin } from "react-icons/pi";
+import { LuMusic, LuTriangleAlert } from "react-icons/lu";
 import { FilePreview, FilePreviewMessage, type FilePreviewProps } from "./FilePreview";
 
 /** Renders an audio player with a waveform placeholder and standard playback controls. */
@@ -16,7 +16,7 @@ export function AudioPreview({ dataUrl, ...toolbar }: FilePreviewProps & { dataU
     <FilePreview {...toolbar}>
       {hasError ? (
         <FilePreviewMessage
-          icon={PiWarningThin}
+          icon={LuTriangleAlert}
           title={t("files.preview.unableAudio")}
           description={fileName}
           hint={t("files.preview.codecHint")}
@@ -33,7 +33,7 @@ export function AudioPreview({ dataUrl, ...toolbar }: FilePreviewProps & { dataU
             px: 3,
           }}
         >
-          <PiMusicNotesThin size={88} color="currentColor" style={{ opacity: 0.32 }} />
+          <LuMusic size={88} color="currentColor" style={{ opacity: 0.32 }} />
           <Typography variant="body2" sx={{ color: "text.secondary", textAlign: "center" }}>
             {fileName}
           </Typography>

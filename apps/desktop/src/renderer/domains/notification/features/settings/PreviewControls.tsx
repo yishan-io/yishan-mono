@@ -2,7 +2,7 @@ import { Box, Button, MenuItem, Select, Stack } from "@mui/material";
 import type { NotificationEventType } from "@shared/notifications/notificationTypes";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BiCheckCircle, BiLoaderAlt, BiXCircle } from "react-icons/bi";
+import { LuCircleCheck, LuCircleX, LuLoaderCircle } from "react-icons/lu";
 import { EVENTS } from "./settingsCatalog";
 
 type Props = {
@@ -58,11 +58,11 @@ export function PreviewControls({ status, disabled, onPreview }: Props) {
           }}
         >
           {status === "success" ? (
-            <BiCheckCircle className="preview-icon" size={16} />
+            <LuCircleCheck className="preview-icon" size={16} />
           ) : status === "failed" ? (
-            <BiXCircle className="preview-icon" size={16} />
+            <LuCircleX className="preview-icon" size={16} />
           ) : (
-            <BiLoaderAlt className="preview-icon" size={16} />
+            <LuLoaderCircle className="preview-icon" size={16} />
           )}
         </Box>
       ) : null}

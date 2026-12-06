@@ -13,7 +13,7 @@ import { getRendererPlatform } from "@renderer/platform/platform";
 import { SearchInput } from "@renderer/ui/common/SearchInput";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { RxExit } from "react-icons/rx";
+import { LuLogOut } from "react-icons/lu";
 import { useSearchParams } from "react-router-dom";
 import { type SettingsSearchResult, renderSidebarLabel } from "./settingsSearch";
 import type { SettingsTab } from "./settingsSearchCatalog";
@@ -59,7 +59,7 @@ export function SettingsSidebar({ selectedTab, onBack }: Props) {
               aria-label={t("settings.back")}
               sx={{ transform: "rotate(180deg)" }}
             >
-              <RxExit size={16} />
+              <LuLogOut size={16} />
             </IconButton>
           </Tooltip>
         </Box>

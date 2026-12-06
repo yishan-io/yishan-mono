@@ -81,7 +81,7 @@ export function JobDetail({ job, onBack }: Props) {
                 <Button
                   size="small"
                   variant="text"
-                  startIcon={primaryAction === "pause" ? <LuPause size={13} /> : <LuPlay size={13} />}
+                  startIcon={primaryAction === "pause" ? <LuPause size={14} /> : <LuPlay size={14} />}
                   onClick={primaryAction === "pause" ? handlePause : handleResume}
                   disabled={isPending}
                   sx={{ color: "text.secondary", minWidth: 92 }}
@@ -95,7 +95,7 @@ export function JobDetail({ job, onBack }: Props) {
             <Button
               size="small"
               variant="text"
-              startIcon={<LuZap size={13} />}
+              startIcon={<LuZap size={14} />}
               onClick={() => void handleRunNow()}
               disabled={isPending}
               sx={{ color: "text.secondary", px: 1.5 }}
@@ -107,7 +107,7 @@ export function JobDetail({ job, onBack }: Props) {
             <Button
               size="small"
               variant="text"
-              startIcon={<LuPencil size={13} />}
+              startIcon={<LuPencil size={14} />}
               onClick={() => setIsEditOpen(true)}
               sx={{ color: "text.secondary" }}
             >
@@ -125,7 +125,7 @@ export function JobDetail({ job, onBack }: Props) {
                 },
               }}
             >
-              <LuTrash2 size={15} />
+              <LuTrash2 size={14} />
             </IconButton>
           </Tooltip>
         </Box>

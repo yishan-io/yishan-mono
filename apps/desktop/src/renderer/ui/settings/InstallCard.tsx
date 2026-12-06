@@ -1,7 +1,7 @@
 import { Alert, Box, Button, Typography } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import type { ReactNode } from "react";
-import { BiTerminal } from "react-icons/bi";
+import { LuTerminal } from "react-icons/lu";
 import { CenteredSpinner } from "../common/CenteredSpinner";
 import { SettingsCard } from "./SettingsCard";
 import { SettingsControlRow } from "./SettingsControlRow";
@@ -40,7 +40,7 @@ export function InstallCard({ title, description, isLoading, error, isInstalled,
                   component="div"
                   sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}
                 >
-                  <BiTerminal size={18} />
+                  <LuTerminal size={16} />
                   <Box component="span">{title}</Box>
                 </Typography>
               }

@@ -50,7 +50,7 @@ export function WorkspaceRowActions({
                 openPopup({ kind: "deleteWorkspace", workspaceId });
               }}
             >
-              <LuArchive size={13} />
+              <LuArchive size={14} />
             </IconButton>
           </Tooltip>
         </Box>
@@ -82,7 +82,7 @@ export function ProjectRowActions({ project }: { project: TreeProject }) {
           size="xs"
           sx={{ ml: "auto" }}
         >
-          <LuPlus size={13} />
+          <LuPlus size={14} />
         </IconButton>
       </Tooltip>
       <IconButton
@@ -95,7 +95,7 @@ export function ProjectRowActions({ project }: { project: TreeProject }) {
           openPopup({ kind: "projectMenu", projectId, anchor: { anchorEl: event.currentTarget } });
         }}
       >
-        <LuEllipsis size={13} />
+        <LuEllipsis size={14} />
       </IconButton>
     </>
   );

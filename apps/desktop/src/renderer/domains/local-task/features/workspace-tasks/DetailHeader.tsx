@@ -31,7 +31,7 @@ export function DetailHeader({ task, onBack }: Props) {
     <Box sx={{ display: "flex", alignItems: "center", mb: 1.5 }}>
       <Tooltip title={t("common.actions.back")}>
         <IconButton size="small" aria-label={t("common.actions.back")} onClick={onBack}>
-          <LuArrowLeft size={17} />
+          <LuArrowLeft size={16} />
         </IconButton>
       </Tooltip>
       {task ? (

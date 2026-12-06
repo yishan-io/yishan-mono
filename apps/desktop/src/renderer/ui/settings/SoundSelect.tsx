@@ -1,6 +1,6 @@
 import { Box, CircularProgress, IconButton, MenuItem, Select, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import { BiPlay } from "react-icons/bi";
+import { LuPlay } from "react-icons/lu";
 
 const SETTINGS_SOUND_SELECT_LAYOUT = {
   width: 220,
@@ -99,7 +99,7 @@ export function SoundSelect({ value, options, ariaLabel, previewingValue, disabl
                     onPreview(option.value);
                   }}
                 >
-                  {isPreviewingThisOption ? <CircularProgress size={12} thickness={6} /> : <BiPlay size={14} />}
+                  {isPreviewingThisOption ? <CircularProgress size={12} thickness={6} /> : <LuPlay size={14} />}
                 </IconButton>
               </Box>
             </MenuItem>

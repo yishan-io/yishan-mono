@@ -113,7 +113,7 @@ export function BranchDropdown({ groups, selectedValue, onSelect }: BranchDropdo
             input: {
               startAdornment: (
                 <InputAdornment position="start" sx={{ mr: 0, ml: 0.25 }}>
-                  <LuSearch size={13} />
+                  <LuSearch size={14} />
                 </InputAdornment>
               ),
             },

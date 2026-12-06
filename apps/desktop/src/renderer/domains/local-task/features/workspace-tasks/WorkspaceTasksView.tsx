@@ -144,13 +144,13 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
             <Menu anchorEl={actionMenuAnchor} open={Boolean(actionMenuAnchor)} onClose={handleCloseActionMenu}>
               <MenuItem disabled={isMutationLoading} onClick={handleCreateAction}>
                 <ListItemIcon>
-                  <LuPlus size={15} />
+                  <LuPlus size={14} />
                 </ListItemIcon>
                 <ListItemText>{t("localTask.actions.createLocal")}</ListItemText>
               </MenuItem>
               <MenuItem disabled={isMutationLoading} onClick={handleOpenLink}>
                 <ListItemIcon>
-                  <LuLink size={15} />
+                  <LuLink size={14} />
                 </ListItemIcon>
                 <ListItemText>{t("localTask.actions.link")}</ListItemText>
               </MenuItem>

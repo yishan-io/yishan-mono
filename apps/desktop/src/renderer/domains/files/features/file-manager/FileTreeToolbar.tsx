@@ -34,7 +34,7 @@ export function FileTreeToolbar({ onCreate, onRefresh, onOpenInApp, onOpenInFile
           <LuFilePlus2 size={16} />
         </TooltipIconButton>
         <TooltipIconButton label={t("files.actions.createFolder")} onClick={() => onCreate("folder")}>
-          <LuFolderPlus size={18} />
+          <LuFolderPlus size={16} />
         </TooltipIconButton>
         <TooltipIconButton label={t("files.actions.refresh")} onClick={onRefresh}>
           <LuRefreshCw size={16} />

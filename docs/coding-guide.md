@@ -187,6 +187,10 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
   virtualised row positions).
 - Use `Box` for layout. Use `Typography` for text. Do not use raw `<div>` / `<p>` / `<span>`.
 - Theme tokens come from `packages/design-tokens`. Do not hardcode hex values.
+- Icons come from Lucide (`react-icons/lu`). Simple Icons (`react-icons/si`), and FontAwesome where Simple Icons has
+  none, are for brand logos only. Sizes are 12 (inline marks), 14 (default: buttons, menus, cards) or 16
+  (navigation and list icons); 24 and up only for empty states. A workspace is `WorkspaceIcon`, the primary one
+  `PrimaryWorkspaceIcon` (`ui/workspace/workspaceIcons`).
 - Fields have one size, set in the theme: 32px single-line, 14px text. Do not resize a form or settings field
   with `sx` on `.MuiInputBase-input` or `size="medium"`. `size="xs"` (28px) on `TextField` is for toolbars and
   search boxes only.

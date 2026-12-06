@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import { TbPlug } from "react-icons/tb";
+import { LuPlug } from "react-icons/lu";
 import { ToolSummaryBadge } from "../ToolBadges";
 import { ToolCard } from "../ToolCard";
 import { ToolPathSummary } from "../ToolPathSummary";
@@ -28,7 +28,7 @@ export function McpToolCard({ server, action, target, entries, output, isError }
       summary={
         <ToolPathSummary
           action={action}
-          icon={<TbPlug size={14} />}
+          icon={<LuPlug size={14} />}
           path={target}
           wrap={false}
           suffix={

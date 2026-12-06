@@ -7,7 +7,7 @@ import type { SkillInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { PiFlowArrowBold } from "react-icons/pi";
+import { LuWorkflow } from "react-icons/lu";
 import { customizeQueries } from "../../queries/customizeQueries";
 
 type SkillDetailDialogProps = {
@@ -21,7 +21,7 @@ export function SkillDetailDialog({ skill, onClose }: SkillDetailDialogProps) {
   const readme = detail?.files["SKILL.md"] ?? "";
 
   return (
-    <ContentDialog open title={skill.name} icon={<PiFlowArrowBold size={16} />} fillHeight onClose={onClose}>
+    <ContentDialog open title={skill.name} icon={<LuWorkflow size={16} />} fillHeight onClose={onClose}>
       {error ? <Alert severity="error">{getErrorMessage(error)}</Alert> : null}
       {detail ? (
         <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 2 }}>

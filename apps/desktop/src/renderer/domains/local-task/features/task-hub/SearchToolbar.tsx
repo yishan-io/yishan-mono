@@ -54,12 +54,12 @@ export function SearchToolbar({ filters, projects, onRefresh }: Props) {
             aria-controls="local-task-hub-filter-menu"
             onClick={(event) => setFilterMenuAnchor(event.currentTarget)}
           >
-            <LuListFilter size={17} />
+            <LuListFilter size={16} />
           </IconButton>
         </Tooltip>
         <Tooltip title={t("localTask.actions.refresh")}>
           <IconButton size="small" aria-label={t("localTask.actions.refresh")} onClick={onRefresh}>
-            <LuRefreshCw size={17} />
+            <LuRefreshCw size={16} />
           </IconButton>
         </Tooltip>
       </Box>

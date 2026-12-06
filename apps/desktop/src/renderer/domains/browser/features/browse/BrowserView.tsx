@@ -5,8 +5,7 @@ import type { BrowserHistoryGroup } from "@shared/contracts/desktopBridge/browse
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuArrowLeft, LuArrowRight, LuRefreshCcw } from "react-icons/lu";
-import { RxExternalLink } from "react-icons/rx";
+import { LuArrowLeft, LuArrowRight, LuExternalLink, LuRefreshCcw } from "react-icons/lu";
 import { addHistoryEntry } from "../../mutations/historyMutations";
 import { browserHistoryQuery } from "../../queries/browserHistory";
 import { browserSessionStore } from "../../state/browserSessionStore";
@@ -124,7 +123,7 @@ export function BrowserView({ sessionKey, active }: Props) {
               disabled={!requestedUrl}
               onClick={() => void getDesktopHostBridge().apps.openUrl({ url: requestedUrl })}
             >
-              <RxExternalLink size={14} />
+              <LuExternalLink size={14} />
             </IconButton>
           </span>
         </Tooltip>

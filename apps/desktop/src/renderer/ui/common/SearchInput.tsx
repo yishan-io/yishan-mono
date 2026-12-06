@@ -1,5 +1,5 @@
 import { InputAdornment, TextField } from "@mui/material";
-import { BiSearch } from "react-icons/bi";
+import { LuSearch } from "react-icons/lu";
 
 type SearchInputProps = {
   value: string;
@@ -72,7 +72,7 @@ export function SearchInput({
         input: {
           startAdornment: (
             <InputAdornment position="start">
-              <BiSearch size={variantStyle.iconSize} />
+              <LuSearch size={variantStyle.iconSize} />
             </InputAdornment>
           ),
         },
