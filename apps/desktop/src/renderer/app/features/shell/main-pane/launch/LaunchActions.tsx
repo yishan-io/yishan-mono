@@ -1,5 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import { RecentAgentSessions } from "@renderer/domains/agent";
+import { Kbd } from "@renderer/ui/common/Kbd";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -80,16 +81,7 @@ function LaunchActions({ workspaceId, workspacePath, launchActions }: LaunchActi
                   {action.icon}
                   <Box component="span">{action.label}</Box>
                 </Box>
-                {action.shortcutLabel ? (
-                  <Typography
-                    variant="caption"
-                    component="span"
-                    aria-hidden="true"
-                    sx={{ color: "text.secondary", fontSize: 13, lineHeight: 1 }}
-                  >
-                    {action.shortcutLabel}
-                  </Typography>
-                ) : null}
+                {action.shortcutLabel ? <Kbd>{action.shortcutLabel}</Kbd> : null}
               </Box>
             ))}
           </Box>

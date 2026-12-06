@@ -1,5 +1,5 @@
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { getRendererPlatform } from "@renderer/platform/platform";
+import { formatHotkeyLabel, getHotkeyPlatform } from "@renderer/shortcuts/hotkeys";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import type { ReactNode } from "react";
 
@@ -28,7 +28,7 @@ export function WorkspaceDialog({ title, children, submitLabel, canSubmit, busy,
       canSubmit={canSubmit}
       busy={busy}
       submitKey="mod-enter"
-      submitShortcutLabel={getRendererPlatform() === "darwin" ? "⌘↵" : "Ctrl+↵"}
+      submitShortcutLabel={formatHotkeyLabel("Mod+Enter", getHotkeyPlatform())}
       onSubmit={onSubmit}
       onClose={onClose}
     >
