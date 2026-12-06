@@ -1,7 +1,7 @@
 import { Box, InputAdornment, MenuItem, MenuList, Paper, Popper, TextField, Typography } from "@mui/material";
 import { FaviconIcon } from "@renderer/ui/browser/FaviconIcon";
 import type { BrowserHistoryGroup } from "@shared/contracts/desktopBridge/browser";
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type KeyboardEvent, type Ref, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuLock, LuLockOpen } from "react-icons/lu";
 import { normalizeUrl } from "./normalizeUrl";
@@ -16,6 +16,7 @@ type Props = {
   historyGroups: BrowserHistoryGroup[];
   /** Called with a normalized address, or with "" when the field was cleared. */
   onNavigate: (url: string) => void;
+  inputRef?: Ref<HTMLInputElement>;
 };
 
 function getRestingText(text: string, pageTitle: string): string {
@@ -29,7 +30,7 @@ function getRestingText(text: string, pageTitle: string): string {
 }
 
 /** The browser's address input, with matching history below it while it is focused. */
-export function AddressField({ url, pageTitle, historyGroups, onNavigate }: Props) {
+export function AddressField({ url, pageTitle, historyGroups, onNavigate, inputRef }: Props) {
   const { t } = useTranslation();
   const fieldRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<string | null>(null);
@@ -82,6 +83,7 @@ export function AddressField({ url, pageTitle, historyGroups, onNavigate }: Prop
     >
       <TextField
         ref={fieldRef}
+        inputRef={inputRef}
         value={isFocused ? text : getRestingText(text, pageTitle)}
         onChange={(event) => {
           setDraft(event.target.value);

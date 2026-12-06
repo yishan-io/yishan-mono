@@ -14,7 +14,7 @@ function BrowserTab({ sessionKey, active }: { sessionKey: string; active: boolea
   if (!exists) return null;
   return (
     <Box sx={{ position: "absolute", inset: 0, display: active ? "flex" : "none", flexDirection: "column" }}>
-      <BrowserView sessionKey={sessionKey} />
+      <BrowserView sessionKey={sessionKey} active={active} />
     </Box>
   );
 }
@@ -22,6 +22,7 @@ function BrowserTab({ sessionKey, active }: { sessionKey: string; active: boolea
 /** Browser pages as tabs: one tab per session in the browser session store; the favicon is the tab's icon. */
 export const browserTabKind: TabKind = {
   kind: "browser",
+  focusTarget: "browser-address",
   subscribe: (listener) => browserSessionStore.subscribe(listener),
   getSessions: () =>
     Object.values(browserSessionStore.getState().sessions).map((session) => ({

@@ -15,6 +15,7 @@ import { InspectButton } from "./InspectButton";
 import { ToolsMenu } from "./ToolsMenu";
 import { WebviewPane } from "./WebviewPane";
 import { normalizeUrl } from "./normalizeUrl";
+import { useAddressFieldFocus } from "./useAddressFieldFocus";
 import { useWebviewEvents } from "./useWebviewEvents";
 
 const NO_HISTORY: BrowserHistoryGroup[] = [];
@@ -22,10 +23,12 @@ const NO_HISTORY: BrowserHistoryGroup[] = [];
 type Props = {
   /** The browser session shown; also the key of its webview. */
   sessionKey: string;
+  /** The page is shown. */
+  active: boolean;
 };
 
 /** One browser page: the toolbar and the webview, kept in step with the session. */
-export function BrowserView({ sessionKey }: Props) {
+export function BrowserView({ sessionKey, active }: Props) {
   const { t } = useTranslation();
   const historyGroups = useQuery(browserHistoryQuery).data ?? NO_HISTORY;
   // The page's address when the view mounts; from then on the view owns where it is and reports it to the session.
@@ -69,6 +72,9 @@ export function BrowserView({ sessionKey }: Props) {
     const isKnown = historyGroups.some((group) => group.entries.some((entry) => entry.url === url));
     if (!isKnown) addHistoryEntry(url, "");
   };
+  const addressInputRef = useRef<HTMLInputElement>(null);
+  useAddressFieldFocus({ sessionKey, active, isBlank: !currentUrl, inputRef: addressInputRef });
+
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
 
@@ -102,7 +108,13 @@ export function BrowserView({ sessionKey }: Props) {
         <IconButton size="medium" aria-label={t("common.browser.reload")} onClick={() => webviewRef.current?.reload()}>
           <LuRefreshCcw size={14} />
         </IconButton>
-        <AddressField url={currentUrl} pageTitle={pageTitle} historyGroups={historyGroups} onNavigate={navigate} />
+        <AddressField
+          url={currentUrl}
+          pageTitle={pageTitle}
+          historyGroups={historyGroups}
+          onNavigate={navigate}
+          inputRef={addressInputRef}
+        />
         <InspectButton webviewRef={webviewRef} sessionKey={sessionKey} />
         <Tooltip title={t("common.browser.openExternal")}>
           <span>
