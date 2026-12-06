@@ -102,6 +102,9 @@ async function openRowMenu(row: HTMLElement): Promise<string[]> {
   return (await screen.findAllByRole("menuitem")).map((item) => item.textContent ?? "");
 }
 
+/** Matches the row's "what it is" line when it lists this item among others ("a · b"). */
+const metaItem = (item: string) => (content: string) => content.split(" · ").includes(item);
+
 describe("McpSettingsView", () => {
   beforeEach(() => {
     mocked.list.mockResolvedValue({ servers: [OCU, DOCS], errors: [] });
@@ -127,11 +130,34 @@ describe("McpSettingsView", () => {
 
     const docs = screen.getByTestId("mcp-server-row-docs");
     expect(within(docs).getByText(`${M}.needsApproval`)).toBeTruthy();
-    expect(within(docs).getByText(`${M}.scope.project`)).toBeTruthy();
+    expect(within(docs).getByText(metaItem(`${M}.scope.project`))).toBeTruthy();
     // Nothing connects, nor signs in, before approval.
     expect(within(docs).queryByText(`${M}.actions.tools`)).toBeNull();
     expect(within(docs).queryByText(`${M}.actions.signIn`)).toBeNull();
     expect(within(docs).queryByRole("button", { name: "common.actions.more" })).toBeNull();
+  });
+
+  it("shows only a server's most urgent state", async () => {
+    mocked.list.mockResolvedValue({
+      servers: [
+        { ...DOCS, name: "broken", error: "bad config" },
+        { ...DOCS, name: "off", enabled: false },
+        { ...DOCS, name: "ready", approved: true, signedIn: true },
+      ],
+      errors: [],
+    });
+    renderView();
+
+    const broken = await screen.findByTestId("mcp-server-row-broken");
+    expect(within(broken).getByText(`${M}.invalid`)).toBeTruthy();
+    expect(within(broken).queryByText(`${M}.needsApproval`)).toBeNull();
+    const off = screen.getByTestId("mcp-server-row-off");
+    expect(within(off).getByText(`${M}.disabled`)).toBeTruthy();
+    expect(within(off).queryByText(`${M}.needsApproval`)).toBeNull();
+    // Nothing needs a look: no state, and the sign-in is part of what the server is.
+    const ready = screen.getByTestId("mcp-server-row-ready");
+    expect(within(ready).getByText(metaItem(`${M}.signedIn`))).toBeTruthy();
+    expect(within(ready).queryByText(`${M}.signedOut`)).toBeNull();
   });
 
   it("shows a built-in server's tools but nothing to approve, edit or remove", async () => {
@@ -139,7 +165,7 @@ describe("McpSettingsView", () => {
     renderView();
 
     const row = await screen.findByTestId("mcp-server-row-computer");
-    expect(within(row).getByText(`${M}.scope.builtin`)).toBeTruthy();
+    expect(within(row).getByText(metaItem(`${M}.scope.builtin`))).toBeTruthy();
     expect(within(row).getByText(`${M}.actions.tools`)).toBeTruthy();
     expect(within(row).queryByText(`${M}.actions.approve`)).toBeNull();
     // Its menu only leads to the Computer use page.

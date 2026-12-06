@@ -1,4 +1,4 @@
-import { Alert, Box, Chip, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { Alert, Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { getProviderName } from "@renderer/domains/model";
 import { useQueryScope } from "@renderer/domains/session";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
@@ -48,7 +48,9 @@ function ProviderRow({
       }
       control={
         <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-          <Chip size="small" variant="outlined" label={typeLabel} />
+          <Typography variant="caption" color="textSecondary" sx={{ mr: 0.5 }}>
+            {typeLabel}
+          </Typography>
           {entry.type === "api_key" ? (
             <Tooltip title={t("settings.providers.actions.edit")}>
               <IconButton

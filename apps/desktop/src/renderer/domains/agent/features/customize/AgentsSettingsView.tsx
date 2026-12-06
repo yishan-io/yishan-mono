@@ -1,9 +1,10 @@
-import { Alert, Box, Button, Chip, TableRow } from "@mui/material";
+import { Alert, Box, Button, TableRow } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
 import { AddButton } from "@renderer/ui/common/AddButton";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { StatusBadge } from "@renderer/ui/common/StatusBadge";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsRowMenu } from "@renderer/ui/settings/SettingsRowMenu";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
@@ -20,8 +21,6 @@ import { EditAgentDialog } from "./EditAgentDialog";
 import { applyFrontmatterMetadata } from "./agentDefinitionFrontmatter";
 
 type PendingAction = { kind: "remove" | "restore"; agent: AgentRoleInfo };
-
-const CHIP_SX = { fontSize: "0.7rem", height: 22 };
 
 /**
  * Lists the Yishan agent's subagent roles (built-in, replaced by the user, or the user's own) and
@@ -88,22 +87,13 @@ export function AgentsSettingsView() {
             <TableRow key={agent.name} data-testid={`agent-row-${agent.name}`}>
               <SettingsItemCell
                 name={agent.name}
-                badges={
-                  <>
-                    <OriginBadge official={agent.source === "builtin"} />
-                    <Chip
-                      size="small"
-                      variant="outlined"
-                      label={t(`settings.customize.agents.access.${agent.access}`)}
-                      sx={CHIP_SX}
-                    />
-                    {agent.overrides ? (
-                      <Chip size="small" label={t("settings.customize.agents.overridden")} sx={CHIP_SX} />
-                    ) : null}
-                    {agent.disabled ? (
-                      <Chip size="small" color="warning" label={t("settings.customize.agents.disabled")} sx={CHIP_SX} />
-                    ) : null}
-                  </>
+                mark={<OriginBadge official={agent.source === "builtin"} />}
+                meta={[
+                  t(`settings.customize.agents.access.${agent.access}`),
+                  agent.overrides && t("settings.customize.agents.overridden"),
+                ]}
+                status={
+                  agent.disabled ? <StatusBadge tone="neutral" label={t("settings.customize.agents.disabled")} /> : null
                 }
                 details={[agent.description, ...(agent.warnings ?? [])]}
               />

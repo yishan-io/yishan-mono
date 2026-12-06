@@ -1,7 +1,8 @@
-import { Alert, Box, Chip, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { Alert, Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { openLink } from "@renderer/domains/browser";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { fetchLatestQuery } from "@renderer/query/queryClient";
+import { StatusBadge } from "@renderer/ui/common/StatusBadge";
 import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { BranchFlow } from "@renderer/ui/git/BranchFlow";
 import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
@@ -67,9 +68,7 @@ export function PullRequestHeader({ workspaceId, state }: Props) {
             #{prNumber}
             {prTitle ? ` ${prTitle}` : ""}
           </Typography>
-          {liveStatus === "approved" ? (
-            <Chip size="small" color="success" variant="outlined" label={t("workspace.pr.approved")} />
-          ) : null}
+          {liveStatus === "approved" ? <StatusBadge tone="success" label={t("workspace.pr.approved")} /> : null}
           <Box sx={{ display: "flex", gap: ICON_BUTTON_GAP, flexShrink: 0, mt: -0.25 }}>
             {prUrl ? (
               <Tooltip title={t("workspace.pr.viewDetails")}>

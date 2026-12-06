@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Chip, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { EmptyListText } from "@renderer/ui/common/EmptyListText";
@@ -36,9 +36,11 @@ export function MemoryHistoryList({ target }: Props) {
         >
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Stack sx={{ alignItems: "center" }} direction="row" spacing={1}>
-              <Chip size="small" label={t(`settings.memory.history.actors.${batch.actor}`, batch.actor)} />
               <Typography variant="caption" color="textSecondary">
-                {new Date(batch.at).toLocaleString()}
+                <Box component="span" sx={{ fontWeight: 600, color: "text.primary" }}>
+                  {t(`settings.memory.history.actors.${batch.actor}`, batch.actor)}
+                </Box>
+                {` · ${new Date(batch.at).toLocaleString()}`}
               </Typography>
             </Stack>
             {batch.changes.map((change) => (

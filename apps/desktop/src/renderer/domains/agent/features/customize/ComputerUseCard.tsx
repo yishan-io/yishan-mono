@@ -1,8 +1,9 @@
-import { Alert, Box, Button, Chip, Typography } from "@mui/material";
+import { Alert, Box, Button, Typography } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { StatusBadge } from "@renderer/ui/common/StatusBadge";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
@@ -16,7 +17,6 @@ import { COMPUTER_USE_INSTALL_TIMEOUT_MS, computerUseKeys, computerUseQueries } 
 import { customizeKeys } from "../../queries/customizeQueries";
 
 const KEY = "settings.customize.computerUse";
-const CHIP_SX = { fontSize: "0.7rem", height: 22 };
 
 type Change = { kind: "enable" } | { kind: "disable" } | { kind: "uninstall" } | { kind: "permissions" };
 
@@ -180,12 +180,9 @@ function PermissionChip({ label, value }: { label: string; value: string }) {
   const { t } = useTranslation();
   const granted = value === "granted";
   return (
-    <Chip
-      size="small"
-      variant="outlined"
-      color={granted ? "success" : "warning"}
+    <StatusBadge
+      tone={granted ? "success" : "warning"}
       label={`${label}: ${t(`${KEY}.permissions.${granted ? "granted" : "missing"}`)}`}
-      sx={CHIP_SX}
       data-testid={`computer-use-permission-${granted ? "granted" : "missing"}`}
     />
   );

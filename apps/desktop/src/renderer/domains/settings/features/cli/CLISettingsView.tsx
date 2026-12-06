@@ -1,5 +1,6 @@
-import { Alert, Box, Button, Chip, CircularProgress, Typography } from "@mui/material";
+import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
+import { StatusBadge } from "@renderer/ui/common/StatusBadge";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
@@ -31,8 +32,6 @@ export function CLISettingsView() {
       : t("settings.cli.github.notInstalled");
 
   const githubIsConnected = Boolean(githubStatus?.installed && githubStatus.authenticated);
-  const githubStatusColor = isStatusPending ? "default" : githubIsConnected ? "success" : "default";
-  const githubStatusVariant = isStatusPending ? "outlined" : githubIsConnected ? "filled" : "outlined";
   const githubVersionLabel = githubStatus?.installed && githubStatus.version ? `v${githubStatus.version}` : null;
 
   return (
@@ -78,12 +77,7 @@ export function CLISettingsView() {
               description={t("settings.cli.github.description")}
               control={
                 <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-                  <Chip
-                    size="small"
-                    label={githubStatusLabel}
-                    color={githubStatusColor}
-                    variant={githubStatusVariant}
-                  />
+                  <StatusBadge label={githubStatusLabel} tone={githubIsConnected ? "success" : "neutral"} />
                   {githubVersionLabel ? (
                     <Typography variant="body2" component="span" sx={{ fontFamily: MONO_FONT_FAMILY }}>
                       {githubVersionLabel}

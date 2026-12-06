@@ -57,21 +57,32 @@ export function SettingsTable({ columns, isLoading, error, isEmpty, emptyLabel, 
 
 type ItemProps = {
   name: string;
-  /** Icons or chips after the name. */
-  badges?: ReactNode;
+  /** An icon right after the name, such as where the item comes from. */
+  mark?: ReactNode;
+  /** What the item is (scope, transport, access), shown after the name as one line of secondary text. */
+  meta?: (string | false | null | undefined)[];
+  /** The item's one state worth a look, a `StatusBadge`. */
+  status?: ReactNode;
   /** Secondary lines below the name; empty ones are left out. */
   details?: (string | null | undefined)[];
 };
 
-/** Table cell naming one item. */
-export function SettingsItemCell({ name, badges, details = [] }: ItemProps) {
+/** Table cell naming one item: name, mark, what it is, its state, then its details below. */
+export function SettingsItemCell({ name, mark, meta = [], status, details = [] }: ItemProps) {
+  const metaText = meta.filter(Boolean).join(" · ");
   return (
     <TableCell>
-      <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+      <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 1, rowGap: 0.5 }}>
         <Box component="span" sx={{ fontWeight: 600, wordBreak: "break-word" }}>
           {name}
         </Box>
-        {badges}
+        {mark}
+        {metaText ? (
+          <Typography variant="caption" color="textSecondary">
+            {metaText}
+          </Typography>
+        ) : null}
+        {status}
       </Box>
       {details.filter(Boolean).map((detail) => (
         <Typography

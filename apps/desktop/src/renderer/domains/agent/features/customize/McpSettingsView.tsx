@@ -1,9 +1,10 @@
-import { Alert, Box, Button, Chip, TableRow } from "@mui/material";
+import { Alert, Box, Button, TableRow } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { useSelectedWorkspace } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import { AddButton } from "@renderer/ui/common/AddButton";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { StatusBadge } from "@renderer/ui/common/StatusBadge";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsRowMenu } from "@renderer/ui/settings/SettingsRowMenu";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
@@ -11,6 +12,7 @@ import { SettingsActionsCell, SettingsItemCell, SettingsTable } from "@renderer/
 import type { McpServerInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -27,7 +29,6 @@ type Opened =
   | { kind: "edit" | "tools" | "signIn" | "remove" | "approve"; server: McpServerInfo }
   | null;
 
-const CHIP_SX = { fontSize: "0.7rem", height: 22 };
 const MCP_KEY = "settings.customize.mcp";
 
 /**
@@ -85,7 +86,8 @@ export function McpSettingsView() {
             <TableRow key={server.name} data-testid={`mcp-server-row-${server.name}`}>
               <SettingsItemCell
                 name={server.name}
-                badges={<ServerBadges server={server} />}
+                meta={serverMeta(server, t)}
+                status={<ServerStatus server={server} />}
                 details={[server.description, describeMcpServerTarget(server.config), server.error]}
               />
               <SettingsActionsCell>
@@ -147,31 +149,23 @@ function call(
   return daemonClient.call(method, { server, cwd });
 }
 
-function ServerBadges({ server }: { server: McpServerInfo }) {
+/** What the server is: where it is configured (unless the user's own), its transport, and its sign-in when it has one. */
+function serverMeta(server: McpServerInfo, t: TFunction): string[] {
+  return [
+    server.scope === "project" || server.scope === "builtin" ? t(`${MCP_KEY}.scope.${server.scope}`) : "",
+    server.transport ? t(`${MCP_KEY}.transport.${server.transport}`) : "",
+    server.usesOAuth && server.signedIn ? t(`${MCP_KEY}.signedIn`) : "",
+  ];
+}
+
+/** The server's one state worth a look, the most urgent first; none when it is ready to use. */
+function ServerStatus({ server }: { server: McpServerInfo }) {
   const { t } = useTranslation();
-  return (
-    <>
-      {server.scope === "project" || server.scope === "builtin" ? (
-        <Chip size="small" variant="outlined" label={t(`${MCP_KEY}.scope.${server.scope}`)} sx={CHIP_SX} />
-      ) : null}
-      {server.transport ? (
-        <Chip size="small" variant="outlined" label={t(`${MCP_KEY}.transport.${server.transport}`)} sx={CHIP_SX} />
-      ) : null}
-      {server.error ? <Chip size="small" color="error" label={t(`${MCP_KEY}.invalid`)} sx={CHIP_SX} /> : null}
-      {!server.enabled ? <Chip size="small" color="warning" label={t(`${MCP_KEY}.disabled`)} sx={CHIP_SX} /> : null}
-      {!server.error && !server.approved ? (
-        <Chip size="small" color="warning" label={t(`${MCP_KEY}.needsApproval`)} sx={CHIP_SX} />
-      ) : null}
-      {server.usesOAuth ? (
-        <Chip
-          size="small"
-          color={server.signedIn ? "success" : "default"}
-          label={t(`${MCP_KEY}.${server.signedIn ? "signedIn" : "signedOut"}`)}
-          sx={CHIP_SX}
-        />
-      ) : null}
-    </>
-  );
+  if (server.error) return <StatusBadge tone="error" label={t(`${MCP_KEY}.invalid`)} />;
+  if (!server.enabled) return <StatusBadge tone="neutral" label={t(`${MCP_KEY}.disabled`)} />;
+  if (!server.approved) return <StatusBadge tone="warning" label={t(`${MCP_KEY}.needsApproval`)} />;
+  if (server.usesOAuth && !server.signedIn) return <StatusBadge tone="warning" label={t(`${MCP_KEY}.signedOut`)} />;
+  return null;
 }
 
 type ServerActionsProps = {

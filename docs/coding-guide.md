@@ -198,6 +198,9 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
   button. A settings row shows at most two buttons; the rest, and every removal, go in `SettingsRowMenu`.
 - A page's Add or Create entry is `AddButton` (`ui/common/AddButton`) at the right end of its heading, never inside
   a card or list: `SettingsSectionHeader`'s `action` on a settings page, `PageHeader`'s `actions` on a main-area page.
+- A state worth a look (invalid, disabled, needs approval, connected) is a `StatusBadge` (`ui/common/StatusBadge`),
+  one per row at most, the most urgent. What a thing is (scope, transport, type, access) is secondary text, joined
+  with " · " (`SettingsItemCell`'s `meta`), not a chip. Chips stay for user tags and projects.
 - An empty page, pane or tab is `EmptyState` (`ui/common/EmptyState`): a 24px icon, one sentence, an optional action,
   in the middle of the space. An empty list, table or card says so with `EmptyListText`. Loading is
   `CenteredSpinner` everywhere; do not build a centered `CircularProgress` by hand.

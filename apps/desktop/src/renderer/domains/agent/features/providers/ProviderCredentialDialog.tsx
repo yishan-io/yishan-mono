@@ -1,4 +1,4 @@
-import { Box, Button, Chip, MenuItem, TextField } from "@mui/material";
+import { Box, Button, MenuItem, TextField, Typography } from "@mui/material";
 import { PROVIDER_CATALOG, getProvider, getProviderName } from "@renderer/domains/model";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
@@ -155,7 +155,9 @@ export function ProviderCredentialDialog({
                   </Box>
                   {entry.hasSubscription ? (
                     <Box sx={{ ml: "auto", flexShrink: 0 }}>
-                      <Chip size="small" variant="outlined" label={t("settings.providers.dialog.subscriptionTag")} />
+                      <Typography variant="caption" color="textSecondary">
+                        {t("settings.providers.dialog.subscriptionTag")}
+                      </Typography>
                     </Box>
                   ) : null}
                 </Box>
