@@ -24,8 +24,9 @@ import { Updater } from "./updates/updater";
  *      version is upgraded first, with a notice while it runs and a warning when something was not converted.
  *
  * Quitting asks for confirmation, then runs shutdown(): prune browser history and,
- * in development or when the user opted in, stop the daemon. Installing an update
- * runs the same shutdown() before the installer quits the app.
+ * in development or when the user ticks "Also stop the daemon" in the dialog, stop the daemon.
+ * The checkbox starts from the saved stop-on-quit setting (off by default). Installing an update
+ * runs the same shutdown() with the saved setting before the installer quits the app.
  */
 export class DesktopApp {
   private readonly devtools = new PageDevtools(scaleDownPng, ownAddresses);
@@ -33,6 +34,7 @@ export class DesktopApp {
     shouldAllowClose: () => this.quitting,
     onWebviewAttached: (contents) => this.devtools.track(contents),
   });
+
   private readonly daemon = new Daemon({
     upgrade: { onStart: () => this.showUpgradeNotice(), onFinish: (marker) => this.finishUpgradeNotice(marker) },
   });
@@ -142,38 +144,47 @@ export class DesktopApp {
       this.quitting = true;
       if (quitConfirmed) return;
       event.preventDefault();
-      void this.confirmQuit().then(async (confirmed) => {
+      void this.confirmQuit().then(async ({ confirmed, stopDaemon }) => {
         if (!confirmed) {
           this.quitting = false;
           return;
         }
         quitConfirmed = true;
-        await this.shutdown();
+        await this.shutdown(stopDaemon);
         app.quit();
       });
     });
   }
 
-  private async confirmQuit(): Promise<boolean> {
-    const { response } = await this.window.showMessageBox({
+  /** Asks to quit; outside development the dialog also offers to stop the daemon for this quit. */
+  private async confirmQuit(): Promise<{ confirmed: boolean; stopDaemon: boolean }> {
+    const offerStopDaemon = !isDevMode();
+    const { response, checkboxChecked } = await this.window.showMessageBox({
       type: "question",
       buttons: ["Cancel", "Quit"],
       defaultId: 0,
       cancelId: 0,
       title: "Quit Yishan?",
       message: "Are you sure you want to quit Yishan?",
+      ...(offerStopDaemon && {
+        checkboxLabel: "Also stop the daemon (agents and terminals stop running)",
+        checkboxChecked: this.daemon.stopOnQuit,
+      }),
       noLink: true,
     });
-    return response === 1;
+    return { confirmed: response === 1, stopDaemon: offerStopDaemon ? checkboxChecked : true };
   }
 
-  /** Best-effort exit work shared by quit and update install; failures are logged, never thrown. */
-  private async shutdown(): Promise<void> {
+  /**
+   * Best-effort exit work shared by quit and update install; failures are logged, never thrown.
+   * Stops the daemon in development, or when stopDaemon (default: the saved setting) is true.
+   */
+  private async shutdown(stopDaemon = this.daemon.stopOnQuit): Promise<void> {
     this.quitting = true;
     await pruneHistory().catch((error: unknown) => {
       console.warn("Failed to prune browser history during shutdown", getErrorMessage(error));
     });
-    if (!isDevMode() && !this.daemon.stopOnQuit) return;
+    if (!isDevMode() && !stopDaemon) return;
     await this.daemon.stop().catch((error: unknown) => {
       console.warn("Failed to stop the daemon during shutdown", getErrorMessage(error));
     });
