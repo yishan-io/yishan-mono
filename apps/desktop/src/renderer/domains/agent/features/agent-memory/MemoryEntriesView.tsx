@@ -115,7 +115,7 @@ export function MemoryEntriesView() {
               <LuHistory size={16} />
             </IconButton>
           </Tooltip>
-          <Button size="small" startIcon={<LuPlus />} onClick={() => setEditing(NEW_ENTRY)}>
+          <Button color="primary" size="small" startIcon={<LuPlus />} onClick={() => setEditing(NEW_ENTRY)}>
             {t("settings.memory.entries.new")}
           </Button>
         </Stack>

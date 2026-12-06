@@ -27,6 +27,7 @@ export function CreateProjectForm({ onCreated, submitLabel, autoFocus = true }: 
       <CreateProjectFields form={form} autoFocus={autoFocus} />
       {form.error ? <Alert severity="error">{form.error}</Alert> : null}
       <Button
+        color="primary"
         type="submit"
         variant="contained"
         disabled={form.isCreateDisabled}

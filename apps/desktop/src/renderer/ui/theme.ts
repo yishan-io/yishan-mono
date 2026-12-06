@@ -71,10 +71,19 @@ export function createAppTheme(mode: AppThemeMode) {
         styleOverrides: { [LUCIDE_ICON_SELECTOR]: { strokeWidth: ICON_STROKE_WIDTH } },
       },
       // A button's icon is 14px like every other control icon; MUI would draw it at 18-22px.
+      // Buttons are neutral unless they say otherwise: the theme color marks the one action a view asks for
+      // (a contained submit, a page's Add), not every button. Neutral buttons still need MUI's missing hover
+      // background, and an outline in the divider color rather than in full-strength text.
       MuiButton: {
         ...tokenThemeOptions.components.MuiButton,
+        defaultProps: { color: "inherit" },
         styleOverrides: {
           ...tokenThemeOptions.components.MuiButton?.styleOverrides,
+          colorInherit: ({ theme }) => ({
+            "&.MuiButton-text:hover, &.MuiButton-outlined:hover": { backgroundColor: theme.palette.action.hover },
+            "&.MuiButton-outlined": { borderColor: theme.palette.divider },
+            "&.MuiButton-outlined:hover": { borderColor: theme.palette.text.disabled },
+          }),
           startIcon: { "& > *:nth-of-type(1)": { fontSize: BUTTON_ICON_SIZE } },
           endIcon: { "& > *:nth-of-type(1)": { fontSize: BUTTON_ICON_SIZE } },
         },

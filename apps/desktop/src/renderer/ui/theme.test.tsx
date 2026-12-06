@@ -39,6 +39,18 @@ describe("createAppTheme", () => {
     expect(outline && getComputedStyle(outline).borderWidth).toBe("1px");
   });
 
+  it("makes a button neutral unless it names a color", () => {
+    render(
+      <ThemeProvider theme={createAppTheme("light")}>
+        <Button>plain</Button>
+        <Button color="primary">primary</Button>
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByRole("button", { name: "plain" }).classList).toContain("MuiButton-colorInherit");
+    expect(screen.getByRole("button", { name: "primary" }).classList).toContain("MuiButton-colorPrimary");
+  });
+
   it("thins Lucide icons and leaves filled brand logos alone", () => {
     const theme = createAppTheme("light");
     render(

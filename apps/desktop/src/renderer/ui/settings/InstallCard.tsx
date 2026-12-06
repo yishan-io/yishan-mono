@@ -66,7 +66,7 @@ type ButtonProps = {
   children: ReactNode;
   busy: boolean;
   disabled?: boolean;
-  color?: "primary" | "error";
+  color?: "primary" | "inherit";
   onClick: () => void;
 };
 

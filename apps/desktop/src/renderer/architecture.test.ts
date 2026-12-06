@@ -576,6 +576,18 @@ describe("renderer architecture", () => {
     expect(offSize, offSize.join("\n")).toEqual([]);
   });
 
+  it("R44: a contained button names its color; other buttons are neutral unless they say otherwise", () => {
+    const unnamed = walkFiles(RENDERER_ROOT)
+      .flatMap((file) =>
+        [...readFileSync(file, "utf8").matchAll(/<Button\b((?:[^>]|=>)*?)>/g)]
+          .map((match) => match[1] ?? "")
+          .filter((props) => /variant=\{?"contained"/.test(props) && !/\scolor=/.test(props))
+          .map(() => toPosix(relative(RENDERER_ROOT, file))),
+      )
+      .filter((file) => !file.startsWith("architecture."));
+    expect(unnamed, unnamed.join("\n")).toEqual([]);
+  });
+
   it("R39: short messages use showToast; only lasting notices in app/ render a Snackbar", () => {
     const direct = walkFiles(RENDERER_ROOT)
       .filter((file) => /<Snackbar\b/.test(readFileSync(file, "utf8")))

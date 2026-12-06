@@ -1,8 +1,7 @@
-import { Button, ButtonGroup, Tooltip } from "@mui/material";
+import { ToggleButton, ToggleButtonGroup, Tooltip } from "@mui/material";
 import type { AppThemePreference } from "@renderer/domains/preferences";
 import type { IconType } from "react-icons";
 import { LuLaptop, LuMoon, LuSun } from "react-icons/lu";
-import { themeButtonSx } from "./styles";
 
 const themeOptions: Array<{
   preference: AppThemePreference;
@@ -39,16 +38,14 @@ export interface AppMenuThemeControlsProps {
 /** Renders the horizontal app-theme selector used at the top of the app menu. */
 export function ThemeControls({ themePreference, onChange, translate }: AppMenuThemeControlsProps) {
   return (
-    <ButtonGroup
+    <ToggleButtonGroup
       size="small"
       fullWidth
+      exclusive
+      value={themePreference}
       aria-label={translate("org.menu.theme.groupAria")}
-      disableElevation
-      sx={{
-        boxShadow: "none",
-        "& .MuiButtonGroup-grouped": {
-          boxShadow: "none !important",
-        },
+      onChange={(_event, preference: AppThemePreference | null) => {
+        if (preference) onChange(preference);
       }}
     >
       {themeOptions.map((themeOption) => {
@@ -56,19 +53,12 @@ export function ThemeControls({ themePreference, onChange, translate }: AppMenuT
 
         return (
           <Tooltip key={themeOption.preference} title={translate(themeOption.title)}>
-            <Button
-              aria-label={translate(themeOption.ariaLabel)}
-              variant={themePreference === themeOption.preference ? "contained" : "outlined"}
-              onClick={() => {
-                onChange(themeOption.preference);
-              }}
-              sx={themeButtonSx}
-            >
+            <ToggleButton value={themeOption.preference} aria-label={translate(themeOption.ariaLabel)}>
               <ThemeIcon size={14} />
-            </Button>
+            </ToggleButton>
           </Tooltip>
         );
       })}
-    </ButtonGroup>
+    </ToggleButtonGroup>
   );
 }

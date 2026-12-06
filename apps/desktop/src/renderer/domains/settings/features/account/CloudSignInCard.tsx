@@ -31,6 +31,7 @@ export function CloudSignInCard({ expired }: { expired: boolean }) {
           </Alert>
         ) : null}
         <Button
+          color="primary"
           variant="contained"
           size="small"
           onClick={() => void signIn()}

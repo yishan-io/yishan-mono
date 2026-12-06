@@ -35,7 +35,7 @@ export function McpSignInDialog({ server, cwd, onClose, onSignedIn }: McpSignInD
       title={t("settings.customize.mcp.dialogs.signIn.title", { name: server })}
       actions={
         state.status === "failed" ? (
-          <Button variant="contained" onClick={() => void start(server)}>
+          <Button color="primary" variant="contained" onClick={() => void start(server)}>
             {t("settings.customize.mcp.actions.retry")}
           </Button>
         ) : undefined

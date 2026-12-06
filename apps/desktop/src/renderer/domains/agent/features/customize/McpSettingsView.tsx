@@ -60,7 +60,7 @@ export function McpSettingsView() {
         title={t(`${MCP_KEY}.title`)}
         description={t(`${MCP_KEY}.description`)}
         action={
-          <Button onClick={() => setOpened({ kind: "add" })} data-testid="add-mcp-server-button">
+          <Button color="primary" onClick={() => setOpened({ kind: "add" })} data-testid="add-mcp-server-button">
             {t(`${MCP_KEY}.actions.add`)}
           </Button>
         }

@@ -65,7 +65,7 @@ export function AgentsSettingsView() {
       />
       <SettingsCard>
         <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1.5 }}>
-          <Button onClick={() => setIsCreateOpen(true)} data-testid="create-agent-button">
+          <Button color="primary" onClick={() => setIsCreateOpen(true)} data-testid="create-agent-button">
             {t("settings.customize.agents.actions.create")}
           </Button>
         </Box>

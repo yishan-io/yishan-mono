@@ -96,6 +96,7 @@ export function ScheduledJobView() {
           </Box>
           <Box className="electron-webkit-app-region-no-drag">
             <Button
+              color="primary"
               size="small"
               variant="text"
               startIcon={<LuPlus size={14} />}

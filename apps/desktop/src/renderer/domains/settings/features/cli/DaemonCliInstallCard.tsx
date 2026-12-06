@@ -34,7 +34,7 @@ export function DaemonCliInstallCard(props: Props) {
       status={statusLabel}
       action={
         isInstalled ? (
-          <InstallButton color="error" busy={isUninstalling} disabled={!canUninstall} onClick={onUninstall}>
+          <InstallButton color="inherit" busy={isUninstalling} disabled={!canUninstall} onClick={onUninstall}>
             {t(isUninstalling ? "settings.daemon.cli.uninstall.inProgress" : "settings.daemon.cli.uninstall.action")}
           </InstallButton>
         ) : (

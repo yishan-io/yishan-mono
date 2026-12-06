@@ -90,6 +90,7 @@ export function AgentProviderSettingsView() {
         description={t("settings.providers.description")}
         action={
           <Button
+            color="primary"
             size="small"
             variant="text"
             startIcon={<LuPlus />}

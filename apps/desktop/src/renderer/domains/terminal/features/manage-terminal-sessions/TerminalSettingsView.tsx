@@ -114,7 +114,6 @@ export function TerminalSettingsView() {
                         <TableCell align="right">
                           <Button
                             size="small"
-                            color="error"
                             disabled={stoppingIds.has(session.sessionId)}
                             onClick={() => void stop(session.sessionId)}
                           >

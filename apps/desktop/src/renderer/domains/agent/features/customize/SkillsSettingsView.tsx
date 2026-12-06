@@ -58,7 +58,7 @@ export function SkillsSettingsView() {
           >
             {t("settings.skills.actions.updateAll")}
           </Button>
-          <Button onClick={() => setIsAddOpen(true)} data-testid="add-skill-button">
+          <Button color="primary" onClick={() => setIsAddOpen(true)} data-testid="add-skill-button">
             {t("settings.skills.actions.add")}
           </Button>
         </Box>

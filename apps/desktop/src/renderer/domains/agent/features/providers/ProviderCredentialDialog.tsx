@@ -106,6 +106,7 @@ export function ProviderCredentialDialog({
       extraActions={
         canSignInAccount && !isSigningIn ? (
           <Button
+            color="primary"
             variant={showsKeyForm ? "outlined" : "contained"}
             startIcon={<LuLogIn />}
             onClick={() => void signIn.start(providerId)}

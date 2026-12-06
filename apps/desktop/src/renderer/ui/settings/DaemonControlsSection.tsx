@@ -54,7 +54,6 @@ export function DaemonControlsSection(props: DaemonControlsSectionProps) {
               <Button
                 size="small"
                 variant="text"
-                color="primary"
                 onClick={onRestart}
                 disabled={isRestarting || isLoading}
                 startIcon={isRestarting ? <CircularProgress size={14} color="inherit" /> : <LuPower />}
@@ -70,7 +69,6 @@ export function DaemonControlsSection(props: DaemonControlsSectionProps) {
               <Button
                 size="small"
                 variant="text"
-                color="primary"
                 onClick={() => {
                   void onOpenLog();
                 }}

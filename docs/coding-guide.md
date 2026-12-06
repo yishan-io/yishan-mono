@@ -191,6 +191,10 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
   none, are for brand logos only. Sizes are 12 (inline marks), 14 (default: buttons, menus, cards) or 16
   (navigation and list icons); 24 and up only for empty states. A workspace is `WorkspaceIcon`, the primary one
   `PrimaryWorkspaceIcon` (`ui/workspace/workspaceIcons`).
+- Buttons are neutral by default (the theme sets `color="inherit"`). `color="primary"` marks the one action a view
+  asks for: a contained submit, or a page's Add/Create entry, at most one per view. A contained button always names
+  its color. Red is for the confirming step of a removal and for destructive items in a menu, not for a row or card
+  button. A settings row shows at most two buttons; the rest, and every removal, go in `SettingsRowMenu`.
 - Icon buttons side by side (a toolbar, a header, a row's hover actions) are `ICON_BUTTON_GAP` (4px) apart
   (`ui/common/iconButtonGroup`).
 - A shortcut shown beside its action is `<Kbd>` (`ui/common/Kbd`), its text from `getShortcutDisplayLabelById` or

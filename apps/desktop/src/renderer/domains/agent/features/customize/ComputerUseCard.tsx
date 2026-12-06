@@ -130,7 +130,7 @@ function InstallRow({ status, installing, busy, onUninstall }: InstallRowProps) 
       }
       control={
         status.installed ? (
-          <Button size="small" color="error" disabled={busy} onClick={onUninstall}>
+          <Button size="small" disabled={busy} onClick={onUninstall}>
             {t(`${KEY}.actions.uninstall`)}
           </Button>
         ) : (
