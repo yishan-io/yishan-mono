@@ -1,5 +1,7 @@
 import { app, dialog, session, shell } from "electron";
 import { getErrorMessage } from "../shared/errors/getErrorMessage";
+import { PageDevtools } from "./browser/devtools/pageDevtools";
+import { scaleDownPng } from "./browser/devtools/scaleDownPng";
 import { pruneHistory } from "./browser/history";
 import { applyPermissionPolicy } from "./browser/permissions";
 import { registerWorkspaceFileProtocol } from "./browser/workspaceFileProtocol";
@@ -25,7 +27,11 @@ import { Updater } from "./updates/updater";
  * runs the same shutdown() before the installer quits the app.
  */
 export class DesktopApp {
-  readonly window = new MainWindow({ shouldAllowClose: () => this.quitting });
+  private readonly devtools = new PageDevtools(scaleDownPng);
+  readonly window = new MainWindow({
+    shouldAllowClose: () => this.quitting,
+    onWebviewAttached: (contents) => this.devtools.track(contents),
+  });
   private readonly daemon = new Daemon({
     upgrade: { onStart: () => this.showUpgradeNotice(), onFinish: (marker) => this.finishUpgradeNotice(marker) },
   });
@@ -54,6 +60,7 @@ export class DesktopApp {
       daemon: this.daemon,
       updater: this.updater,
       notifications: this.notifications,
+      devtools: this.devtools,
     });
     this.window.show();
     setAppMenu({

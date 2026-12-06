@@ -10,6 +10,8 @@ const WINDOW_BACKGROUND = { light: "#f7f8fa", dark: "#2b3038" } as const;
 export type MainWindowOptions = {
   /** Returns true when the app is in a quit flow (macOS close should destroy). */
   shouldAllowClose: () => boolean;
+  /** A browser tab's `<webview>` attached its guest page. */
+  onWebviewAttached?: (contents: WebContents) => void;
 };
 
 /** App bindings using the primary modifier (Cmd/Ctrl) that a focused webview must not also handle. */
@@ -141,6 +143,7 @@ export class MainWindow {
     });
 
     mainWindow.webContents.on("did-attach-webview", (_event, webviewContents) => {
+      this.options.onWebviewAttached?.(webviewContents);
       webviewContents.on("before-input-event", (_inputEvent, input) => {
         if (isToggleDevToolsShortcut(input)) {
           mainWindow.webContents.toggleDevTools();
