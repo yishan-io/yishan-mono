@@ -22,13 +22,11 @@ export function createMuiThemeOptions(mode: DesignTokenThemeMode) {
       backgroundColor: semantics.action.hover,
     },
   };
-  const dialogPaperOverrides = isDark
-    ? {
-        backgroundColor: semantics.background.surface,
-        backgroundImage: "none",
-        border: `1px solid ${semantics.border.default}`,
-      }
-    : {};
+  const dialogPaperOverrides = {
+    backgroundColor: semantics.background.surface,
+    backgroundImage: "none",
+    border: `1px solid ${semantics.border.default}`,
+  };
   const floatingSurfaceOverrides = isDark
     ? {
         backgroundColor: semantics.background.app,

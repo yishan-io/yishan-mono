@@ -109,7 +109,7 @@ describe("RunDetail", () => {
     expect(screen.getByText("printed output")).toBeTruthy();
     expect(screen.getByText("exit status 1")).toBeTruthy();
     expect(screen.queryByTestId("scheduled-run-chat")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "scheduledJob.runs.close" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.actions.close" }));
     expect(onClose).toHaveBeenCalled();
   });
 

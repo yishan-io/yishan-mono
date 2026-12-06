@@ -68,6 +68,26 @@ export function createAppTheme(mode: AppThemeMode) {
           },
         },
       },
+      // One dialog layout: a 20px inset on every side, a 600-weight title, and actions on the inset's baseline.
+      MuiDialogTitle: {
+        styleOverrides: {
+          root: { padding: "16px 20px 8px", fontSize: "1rem", fontWeight: 600, lineHeight: 1.5 },
+        },
+      },
+      MuiDialogContent: {
+        styleOverrides: {
+          root: {
+            padding: "8px 20px",
+            ".MuiDialogTitle-root + &": { paddingTop: 8 },
+            variants: [{ props: { dividers: true }, style: { padding: "12px 20px" } }],
+          },
+        },
+      },
+      MuiDialogActions: {
+        styleOverrides: {
+          root: { padding: "12px 20px 16px" },
+        },
+      },
       MuiTextField: {
         defaultProps: {
           size: "small",

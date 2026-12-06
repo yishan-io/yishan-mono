@@ -1,9 +1,9 @@
-import { Alert, Box, Chip, Dialog, DialogContent, DialogTitle, IconButton, Typography } from "@mui/material";
+import { Alert, Box, Chip, Typography } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { ContentDialog } from "@renderer/ui/common/ContentDialog";
 import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { LuX } from "react-icons/lu";
 
 type LogEntry = Record<string, unknown> & {
   _raw?: string;
@@ -62,106 +62,105 @@ export function DaemonLogDialog(props: DaemonLogDialogProps) {
   const { state } = props;
 
   return (
-    <Dialog open={state.isOpen} onClose={state.close} fullWidth maxWidth="lg">
-      <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        {t("settings.daemon.log.title")}
-        <IconButton onClick={state.close}>
-          <LuX />
-        </IconButton>
-      </DialogTitle>
-      <DialogContent sx={{ p: 0 }}>
-        {state.isLoading ? (
-          <CenteredSpinner />
-        ) : state.error ? (
-          <Box sx={{ p: 2 }}>
-            <Alert severity="error">{state.error}</Alert>
-          </Box>
-        ) : (
-          <Box
-            ref={state.logContainerRef}
-            sx={{ maxHeight: "60vh", overflow: "auto", p: 1 }}
-            onScroll={state.handleScroll}
-          >
-            {state.entries.map((entry, index) => {
-              const level = typeof entry.level === "string" ? entry.level : undefined;
-              const time = typeof entry.time === "string" ? entry.time : undefined;
-              const message = getLogMessage(entry);
-              const metadata = getLogMetadata(entry);
-              const formattedTime = time ? new Date(time).toLocaleString() : undefined;
-              const entryKey = `${index}-${time ?? ""}-${level ?? ""}-${message.slice(0, 40)}`;
+    <ContentDialog
+      open={state.isOpen}
+      title={t("settings.daemon.log.title")}
+      size="lg"
+      fillHeight
+      flush
+      onClose={state.close}
+    >
+      {state.isLoading ? (
+        <CenteredSpinner />
+      ) : state.error ? (
+        <Box sx={{ p: 2 }}>
+          <Alert severity="error">{state.error}</Alert>
+        </Box>
+      ) : (
+        <Box
+          ref={state.logContainerRef}
+          sx={{ flex: 1, minHeight: 0, overflow: "auto", p: 1 }}
+          onScroll={state.handleScroll}
+        >
+          {state.entries.map((entry, index) => {
+            const level = typeof entry.level === "string" ? entry.level : undefined;
+            const time = typeof entry.time === "string" ? entry.time : undefined;
+            const message = getLogMessage(entry);
+            const metadata = getLogMetadata(entry);
+            const formattedTime = time ? new Date(time).toLocaleString() : undefined;
+            const entryKey = `${index}-${time ?? ""}-${level ?? ""}-${message.slice(0, 40)}`;
 
-              return (
-                <Box
-                  key={entryKey}
-                  sx={{
-                    display: "flex",
-                    gap: 1,
-                    py: 0.25,
-                    px: 1,
-                    fontFamily: MONO_FONT_FAMILY,
-                    fontSize: "0.8rem",
-                    alignItems: "flex-start",
-                    borderBottom: "1px solid",
-                    borderColor: "divider",
-                  }}
-                >
-                  {formattedTime ? (
+            return (
+              <Box
+                key={entryKey}
+                sx={{
+                  display: "flex",
+                  gap: 1,
+                  py: 0.25,
+                  px: 1,
+                  fontFamily: MONO_FONT_FAMILY,
+                  fontSize: "0.8rem",
+                  alignItems: "flex-start",
+                  borderBottom: "1px solid",
+                  borderColor: "divider",
+                }}
+              >
+                {formattedTime ? (
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontFamily: MONO_FONT_FAMILY,
+                      whiteSpace: "nowrap",
+                      color: "text.secondary",
+                      flexShrink: 0,
+                      minWidth: 140,
+                      pt: "2px",
+                    }}
+                  >
+                    {formattedTime}
+                  </Typography>
+                ) : null}
+                {level ? (
+                  <Chip
+                    label={level.toUpperCase()}
+                    size="small"
+                    color={getLogLevelColor(level)}
+                    sx={{ height: 20, fontSize: "0.65rem", flexShrink: 0, mt: "1px" }}
+                  />
+                ) : null}
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontFamily: MONO_FONT_FAMILY,
+                      whiteSpace: "pre-wrap",
+                      wordBreak: "break-all",
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    {message}
+                  </Typography>
+                  {metadata ? (
                     <Typography
                       variant="caption"
                       sx={{
                         fontFamily: MONO_FONT_FAMILY,
-                        whiteSpace: "nowrap",
-                        color: "text.secondary",
-                        flexShrink: 0,
-                        minWidth: 140,
-                        pt: "2px",
-                      }}
-                    >
-                      {formattedTime}
-                    </Typography>
-                  ) : null}
-                  {level ? (
-                    <Chip
-                      label={level.toUpperCase()}
-                      size="small"
-                      color={getLogLevelColor(level)}
-                      sx={{ height: 20, fontSize: "0.65rem", flexShrink: 0, mt: "1px" }}
-                    />
-                  ) : null}
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        fontFamily: MONO_FONT_FAMILY,
+                        fontSize: "0.7rem",
+                        color: "text.disabled",
                         whiteSpace: "pre-wrap",
                         wordBreak: "break-all",
-                        lineHeight: 1.4,
+                        display: "block",
                       }}
                     >
-                      {message}
+                      {metadata}
                     </Typography>
-                    {metadata ? (
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          fontFamily: MONO_FONT_FAMILY,
-                          fontSize: "0.7rem",
-                          color: "text.disabled",
-                          whiteSpace: "pre-wrap",
-                          wordBreak: "break-all",
-                          display: "block",
-                        }}
-                      >
-                        {metadata}
-                      </Typography>
-                    ) : null}
-                  </Box>
+                  ) : null}
                 </Box>
-              );
-            })}
-          </Box>
-        )}
-      </DialogContent>
-    </Dialog>
+              </Box>
+            );
+          })}
+        </Box>
+      )}
+    </ContentDialog>
   );
 }
