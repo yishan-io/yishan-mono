@@ -1,4 +1,4 @@
-import { getWorkspaces } from "@renderer/domains/workspace";
+import { getWorkspaces, refreshWorkspaceLists } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
 import type { DaemonEventPayload } from "@shared/contracts/daemonEvents";
 import type { SessionSummary } from "@shared/contracts/generated/daemon";
@@ -37,6 +37,12 @@ export function toAgentKind(value: string | undefined): AgentKind | undefined {
 const isKnownWorkspace = (id: string) => getWorkspaces().some((workspace) => workspace.id === id);
 
 /**
+ * Sessions the daemon started in a workspace the lists do not show yet, by daemon id. A task run's
+ * terminal starts as its workspace finishes creating, before the lists are loaded again.
+ */
+const waitingSessions = new Map<string, TerminalSession>();
+
+/**
  * Brings the shown sessions in line with those the daemon runs: one that ended goes away, and one in a
  * known workspace that is not shown yet appears. A session that is being started has no daemon id and stays.
  */
@@ -60,6 +66,10 @@ export async function loadTerminalSessions(): Promise<void> {
     if (daemonSessionId && !runningIds.has(daemonSessionId)) remove(id);
   }
 
+  for (const id of waitingSessions.keys()) {
+    if (!runningIds.has(id)) waitingSessions.delete(id);
+  }
+
   for (const session of running) {
     if (!isKnownWorkspace(session.workspaceId) || findSessionByDaemonId(session.sessionId)) continue;
     const restored = toTerminalSession(session);
@@ -72,6 +82,7 @@ export function applySessionChange(change: DaemonEventPayload<"terminal.session.
   const store = terminalSessionStore.getState();
   const known = findSessionByDaemonId(change.sessionId);
   if (change.action !== "created") {
+    waitingSessions.delete(change.sessionId);
     if (known) store.remove(known.id);
     return;
   }
@@ -95,6 +106,29 @@ export function applySessionChange(change: DaemonEventPayload<"terminal.session.
     return;
   }
 
-  // Started elsewhere (for example by the CLI): show it.
-  if (isKnownWorkspace(change.workspaceId)) store.add({ ...created, shouldSelect: true });
+  // Started elsewhere (for example by the CLI, or a task run): show it, once its workspace is listed.
+  if (isKnownWorkspace(change.workspaceId)) {
+    store.add({ ...created, shouldSelect: true });
+    return;
+  }
+  waitingSessions.set(change.sessionId, created);
+  void refreshWorkspaceLists().catch((error) => {
+    console.warn("[terminal] Failed to load the workspace of a new session", getErrorMessage(error));
+  });
+}
+
+/** Shows the waiting sessions whose workspace the lists now show; call it when the lists change. */
+export function showWaitingSessions(): void {
+  for (const [daemonSessionId, session] of waitingSessions) {
+    if (!isKnownWorkspace(session.workspaceId)) continue;
+    waitingSessions.delete(daemonSessionId);
+    const store = terminalSessionStore.getState();
+    if (findSessionByDaemonId(daemonSessionId) || store.sessions[session.id]) continue;
+    store.add({ ...session, shouldSelect: true });
+  }
+}
+
+/** Forgets the waiting sessions; for tests. */
+export function resetWaitingSessionsForTests(): void {
+  waitingSessions.clear();
 }

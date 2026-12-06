@@ -5,7 +5,7 @@ import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/trans
 import { terminalQueries } from "../queries/terminalQueries";
 import { disposeTerminal, reconnectTerminals } from "../runtime/terminals";
 import { terminalSessionStore } from "../state/terminalSessionStore";
-import { applySessionChange, loadTerminalSessions, toAgentKind } from "./daemonSessions";
+import { applySessionChange, loadTerminalSessions, showWaitingSessions, toAgentKind } from "./daemonSessions";
 
 /** Keeps terminal sessions in step with the daemon and the workspace list, and terminals with their sessions. */
 export function startTerminalSessionSync(subscribe: SubscribeDaemonEvent = subscribeDaemonEvent): () => void {
@@ -37,6 +37,10 @@ export function startTerminalSessionSync(subscribe: SubscribeDaemonEvent = subsc
         if (closed.has(session.workspaceId)) remove(session.id);
       }
     }),
+    // A session started in a workspace that was not listed yet shows once it is.
+    rendererQueryClient
+      .getQueryCache()
+      .subscribe(showWaitingSessions),
     terminalSessionStore.subscribe((state, previous) => {
       if (state.sessions === previous.sessions) return;
       for (const id of Object.keys(previous.sessions)) {
