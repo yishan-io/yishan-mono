@@ -1395,6 +1395,25 @@ export type PullRequestReview = {
   submittedAt?: string;
 };
 
+export type RecentSession = {
+  agentKind: string;
+  sessionId: string;
+  timestamp: number;
+  name?: string;
+  previewText?: string;
+  model?: string;
+  cwd: string;
+};
+
+export type RecentSessionList = {
+  sessions: RecentSession[];
+};
+
+export type RecentSessionListParams = {
+  cwd: string;
+  limit?: number;
+};
+
 export type RefreshPullRequestRequest = {
   workspaceId?: string;
   path?: string;
@@ -1936,6 +1955,7 @@ export type WorkspaceUpdateResult = {
 
 export type DaemonMethods = {
   "agent.listModels": { params: SystemAgentListModelsParams; result: AgentModelList };
+  "agent.listRecentSessions": { params: RecentSessionListParams; result: RecentSessionList };
   "agentSession.abort": { params: AgentSessionRef; result: AgentSessionEmptyResult };
   "agentSession.attach": { params: AgentSessionAttachParams; result: AgentSessionAttachResult };
   "agentSession.cancelLogin": { params: AgentSessionCancelLoginParams; result: AgentSessionEmptyResult };

@@ -49,7 +49,9 @@ vi.mock("react-i18next", () => ({
 }));
 
 vi.mock("@renderer/transport/daemon", () =>
-  mockDaemonCalls(() => ({ "agentSession.listSessions": mocks.fetchSessionHistory })),
+  mockDaemonCalls(() => ({
+    "agent.listRecentSessions": mocks.fetchSessionHistory,
+  })),
 );
 
 vi.mock("@renderer/domains/files", () => ({
@@ -121,6 +123,7 @@ describe("LaunchView", () => {
     mocks.fetchSessionHistory.mockResolvedValueOnce({
       sessions: [
         {
+          agentKind: "ys",
           sessionId: "history-1",
           timestamp: Date.now(),
           previewText: "Review the implementation",
@@ -132,7 +135,7 @@ describe("LaunchView", () => {
     renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
     expect(await screen.findByText("Recent agent sessions")).toBeTruthy();
-    expect(mocks.fetchSessionHistory).toHaveBeenCalledWith({ cwd: "/tmp/project" });
+    expect(mocks.fetchSessionHistory).toHaveBeenCalledWith({ cwd: "/tmp/project", limit: 10 });
     expect(await screen.findByRole("button", { name: /Review the implementation/ })).toBeTruthy();
   });
 

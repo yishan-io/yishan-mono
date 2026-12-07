@@ -31,6 +31,7 @@ func registerMethods(
 	registerHostRPC(router, events)
 	svc.Models.Register(router)
 	clitools.Register(router)
+	svc.Recent.Register(router)
 	svc.Memory.Register(router)
 	svc.MemoryExtraction.Register(router)
 	svc.Preferences.Register(router)

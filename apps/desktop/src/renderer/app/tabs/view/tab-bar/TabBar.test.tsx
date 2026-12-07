@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   closeAllTabs: vi.fn(),
   promoteTab: vi.fn(),
   openAgentChat: vi.fn(),
+  openRecentAgentChat: vi.fn(),
   renameAgentSession: vi.fn(),
   fetchAgentSessionFilePath: vi.fn(async () => ""),
   openBrowser: vi.fn(),
@@ -40,11 +41,15 @@ vi.mock("@renderer/domains/agent", () => ({
     onSelectSession,
   }: { anchorEl: unknown; onSelectSession: (s: object, t: string) => void }) =>
     anchorEl ? (
-      <button type="button" onClick={() => onSelectSession({ sessionId: "s1", cwd: " " }, "Old chat")}>
+      <button
+        type="button"
+        onClick={() => onSelectSession({ agentKind: "claude", sessionId: "s1", cwd: " " }, "Old chat")}
+      >
         reopen
       </button>
     ) : null,
   agentSessionStore: { getState: () => ({ open: mocks.openAgentChat }) },
+  openRecentAgentChat: mocks.openRecentAgentChat,
   fetchAgentSessionFilePath: mocks.fetchAgentSessionFilePath,
   renameAgentSession: mocks.renameAgentSession,
 }));
@@ -308,11 +313,11 @@ describe("TabBar buttons", () => {
     fireEvent.click(screen.getByLabelText("tabs.history"));
     fireEvent.click(screen.getByText("reopen"));
 
-    expect(mocks.openAgentChat).toHaveBeenCalledWith({
+    expect(mocks.openRecentAgentChat).toHaveBeenCalledWith({
+      chat: { agentKind: "claude", sessionId: "s1", cwd: " " },
       workspaceId: "w1",
       cwd: "/repo",
       title: "Old chat",
-      sessionId: "s1",
     });
   });
 

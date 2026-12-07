@@ -7,7 +7,8 @@
       "title": "最近智能体会话",
       "empty": "未找到会话",
       "loadError": "无法加载最近会话",
-      "defaultTitle": "AI 对话"
+      "defaultTitle": "AI 对话",
+      "yishanAgent": "Yishan"
     },
     "actions": {
       "openTerminal": "打开终端",

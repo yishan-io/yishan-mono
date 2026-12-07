@@ -10,6 +10,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent"
 
 	agentcatalog "yishan/apps/cli/internal/agent/catalog"
+	"yishan/apps/cli/internal/agent/recent"
 	"yishan/apps/cli/internal/analytics"
 	"yishan/apps/cli/internal/browser"
 	"yishan/apps/cli/internal/computeruse"
@@ -59,6 +60,8 @@ type services struct {
 	Browser *browser.Service
 	// ComputerUse installs open-computer-use; nil without a tools dir.
 	ComputerUse *computeruse.Service
+	// Recent lists a folder's past sessions of every agent.
+	Recent *recent.Service
 }
 
 func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*services, error) {
@@ -88,6 +91,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	var agent *nativeagent.Agent
 	svc.NativeAgent, agent, svc.NativeAgentOff = newNativeAgent(cfg, in, st, svc, lc)
 	svc.MemoryExtraction = newMemoryExtraction(svc, agent, lc)
+	svc.Recent = newRecentSessions(agent)
 	linkWorkspaceAgents(svc.Workspaces, svc.NativeAgent)
 	svc.Terminals = newTerminalService(in, svc.Workspaces)
 	startPullRequestAutoFix(s, in, st, svc.NativeAgent)
