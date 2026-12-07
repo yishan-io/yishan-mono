@@ -114,10 +114,7 @@ function JobDialogForm({ job, open, onClose }: Props) {
           </FormField>
           <AgentFields form={form} disabled={isPending} />
           <Divider />
-          <Typography
-            variant="caption"
-            sx={{ color: "text.disabled", fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase" }}
-          >
+          <Typography variant="overline" sx={{ color: "text.disabled" }}>
             {t("scheduledJob.form.scheduleSection")}
           </Typography>
           <ScheduleFields form={form} disabled={isPending} />

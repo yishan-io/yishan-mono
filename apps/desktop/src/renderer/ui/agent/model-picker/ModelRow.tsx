@@ -65,7 +65,7 @@ export function ModelRow({ option, selected, isDefault, onSelect, onSetDefault }
               opacity: 0,
               flexShrink: 0,
               px: 1,
-              fontSize: 11,
+              typography: "caption",
               whiteSpace: "nowrap",
               "@media (hover: none)": { opacity: 1 },
             }}

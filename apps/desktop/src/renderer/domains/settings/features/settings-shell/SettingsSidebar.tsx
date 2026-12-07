@@ -110,10 +110,7 @@ export function SettingsSidebar({ selectedTab, onBack }: Props) {
           <Stack spacing={1.5} sx={{ mt: 1.5 }}>
             {SETTINGS_NAV_SECTIONS.map((section) => (
               <Box key={section.titleKey}>
-                <Typography
-                  variant="caption"
-                  sx={{ color: "text.secondary", px: 1, textTransform: "uppercase", letterSpacing: "0.08em" }}
-                >
+                <Typography variant="overline" sx={{ color: "text.secondary", px: 1 }}>
                   {t(section.titleKey)}
                 </Typography>
                 <List disablePadding sx={{ mt: 0.5 }}>

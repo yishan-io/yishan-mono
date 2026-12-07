@@ -96,7 +96,7 @@ export function ProjectFilter() {
             <Typography variant="caption" color="textSecondary">
               {t("project.pin.sections.projects")}
             </Typography>
-            <Button size="small" sx={{ minWidth: 0, px: 0.75, py: 0.25, fontSize: 11 }} onClick={handleSelectAll}>
+            <Button size="small" sx={{ minWidth: 0, px: 0.75, typography: "caption" }} onClick={handleSelectAll}>
               {t("project.pin.actions.all")}
             </Button>
           </Stack>

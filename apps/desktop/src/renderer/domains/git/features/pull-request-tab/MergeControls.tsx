@@ -99,7 +99,7 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
         </Button>
       </Stack>
       {error ? (
-        <Alert severity="error" variant="outlined" onClose={clearErrors} sx={{ fontSize: 12 }}>
+        <Alert severity="error" onClose={clearErrors}>
           {error.message}
         </Alert>
       ) : null}

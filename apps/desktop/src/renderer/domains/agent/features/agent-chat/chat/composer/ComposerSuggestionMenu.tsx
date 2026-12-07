@@ -75,15 +75,8 @@ export function ComposerSuggestionMenu({ anchorEl, menu }: ComposerSuggestionMen
         return [
           <Typography
             key={category}
-            variant="caption"
-            sx={{
-              color: "text.secondary",
-              px: 1,
-              py: 0.5,
-              display: "block",
-              textTransform: "uppercase",
-              letterSpacing: 0.5,
-            }}
+            variant="overline"
+            sx={{ color: "text.secondary", px: 1, py: 0.5, display: "block" }}
           >
             {category === "skill" ? t("agentChat.composer.skills") : t("agentChat.composer.agents")}
           </Typography>,

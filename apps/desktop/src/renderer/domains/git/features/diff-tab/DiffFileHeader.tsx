@@ -62,7 +62,7 @@ export function DiffFileHeader({
       </Typography>
 
       {changeKindLabel && (
-        <Typography component="span" sx={{ fontSize: 11, opacity: 0.6, flexShrink: 0 }}>
+        <Typography component="span" sx={{ typography: "caption", opacity: 0.6, flexShrink: 0 }}>
           {changeKindLabel}
         </Typography>
       )}
@@ -71,7 +71,7 @@ export function DiffFileHeader({
         <Typography
           component="span"
           sx={{
-            fontSize: 11,
+            typography: "caption",
             color: "var(--diffs-addition-base, var(--yishan-color-git-pierre-fallback-added))",
             flexShrink: 0,
           }}
@@ -83,7 +83,7 @@ export function DiffFileHeader({
         <Typography
           component="span"
           sx={{
-            fontSize: 11,
+            typography: "caption",
             color: "var(--diffs-deletion-base, var(--yishan-color-git-pierre-fallback-deleted))",
             flexShrink: 0,
           }}

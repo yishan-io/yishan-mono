@@ -103,10 +103,7 @@ export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
           gap: 1,
         }}
       >
-        <Typography
-          variant="caption"
-          sx={{ color: "text.disabled", fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase" }}
-        >
+        <Typography variant="overline" sx={{ color: "text.disabled" }}>
           {t("project.list.workspaces")}
         </Typography>
         <Box

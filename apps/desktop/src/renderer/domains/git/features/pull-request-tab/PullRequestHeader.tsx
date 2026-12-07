@@ -105,7 +105,7 @@ export function PullRequestHeader({ workspaceId, state }: Props) {
         </Box>
       </Stack>
       {error ? (
-        <Alert severity="error" variant="outlined" onClose={clearError} sx={{ fontSize: 12 }}>
+        <Alert severity="error" onClose={clearError}>
           {error}
         </Alert>
       ) : null}

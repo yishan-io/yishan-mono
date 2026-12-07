@@ -198,6 +198,10 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
   button. A settings row shows at most two buttons; the rest, and every removal, go in `SettingsRowMenu`.
 - A page's Add or Create entry is `AddButton` (`ui/common/AddButton`) at the right end of its heading, never inside
   a card or list: `SettingsSectionHeader`'s `action` on a settings page, `PageHeader`'s `actions` on a main-area page.
+- A small-capitals label (table header, list group title, section label) is `variant="overline"` or
+  `typography: "overline"`; never build one from `textTransform`, `letterSpacing` and a font size. Small secondary text
+  is `caption` (12px); there is no 11px or 10px text outside charts and badges.
+- An error in a page is a standard `Alert` (not outlined); only a floating Snackbar alert is filled.
 - A state worth a look (invalid, disabled, needs approval, connected) is a `StatusBadge` (`ui/common/StatusBadge`),
   one per row at most, the most urgent. What a thing is (scope, transport, type, access) is secondary text, joined
   with " · " (`SettingsItemCell`'s `meta`), not a chip. Chips stay for user tags and projects.

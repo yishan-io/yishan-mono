@@ -45,10 +45,7 @@ export function BlankView({ historyGroups, onNavigateTo }: BlankViewProps) {
         <Box sx={{ mt: 2, width: "100%", maxWidth: 480 }}>
           <Box
             sx={{
-              fontSize: 11,
-              fontWeight: 600,
-              textTransform: "uppercase",
-              letterSpacing: 0.5,
+              typography: "overline",
               color: "text.disabled",
               mb: 1,
             }}
@@ -121,7 +118,7 @@ export function BlankView({ historyGroups, onNavigateTo }: BlankViewProps) {
                       </Box>
                       <Box
                         sx={{
-                          fontSize: 11,
+                          typography: "caption",
                           color: "text.disabled",
                           overflow: "hidden",
                           textOverflow: "ellipsis",

@@ -52,7 +52,7 @@ export function RunDetail({ job, run, onClose }: Props) {
         </Box>
       ) : null}
       {run.errorMessage ? (
-        <Alert severity="error" variant="outlined" sx={{ m: 1.5, mb: 0, whiteSpace: "pre-wrap" }}>
+        <Alert severity="error" sx={{ m: 1.5, mb: 0, whiteSpace: "pre-wrap" }}>
           {run.errorMessage}
         </Alert>
       ) : null}

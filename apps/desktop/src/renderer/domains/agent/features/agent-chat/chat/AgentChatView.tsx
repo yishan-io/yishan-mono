@@ -197,9 +197,7 @@ function AgentChatBody({ tabId, workspaceId, cwd, isReadOnly, isEnded, isFresh, 
       <MemoizedTranscriptPane tabId={tabId} cwd={cwd} isActive={isActive} isReadOnly={isReadOnly} />
       {turnError ? (
         <Box sx={{ px: 2, pb: 1 }}>
-          <Alert severity="error" variant="outlined">
-            {turnError}
-          </Alert>
+          <Alert severity="error">{turnError}</Alert>
         </Box>
       ) : null}
       {isEnded ? (

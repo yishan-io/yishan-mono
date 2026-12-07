@@ -20,16 +20,7 @@ export function SkillGroup({ title, skills, action, isBusy, menuItems, onOpen }:
   return (
     <Box component="section" aria-label={title}>
       <Box sx={{ display: "flex", alignItems: "center", minHeight: 28, px: 0.5, mb: 0.75 }}>
-        <Typography
-          variant="caption"
-          sx={{
-            flex: 1,
-            color: "text.secondary",
-            fontWeight: 600,
-            letterSpacing: "0.08em",
-            textTransform: "uppercase",
-          }}
-        >
+        <Typography variant="overline" sx={{ flex: 1, color: "text.secondary" }}>
           {title} · {skills.length}
         </Typography>
         {action}

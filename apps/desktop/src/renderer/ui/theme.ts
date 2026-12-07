@@ -63,6 +63,14 @@ export function createAppTheme(mode: AppThemeMode) {
     typography: {
       ...tokenThemeOptions.typography,
       mono: { fontFamily: TYPOGRAPHY_TOKENS.monoFontFamily, fontSize: "0.75rem", fontWeight: 400, lineHeight: 1.43 },
+      // The one small-capitals label: table headers, list group titles, section labels.
+      overline: {
+        fontSize: "0.6875rem",
+        fontWeight: 600,
+        letterSpacing: "0.08em",
+        lineHeight: 1.6,
+        textTransform: "uppercase",
+      },
     },
     components: {
       ...tokenThemeOptions.components,

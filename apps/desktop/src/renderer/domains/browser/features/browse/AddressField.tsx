@@ -144,10 +144,7 @@ export function AddressField({ url, pageTitle, historyGroups, onNavigate, inputR
                 sx={{
                   opacity: 1,
                   gap: 1.5,
-                  fontWeight: 600,
-                  fontSize: 11,
-                  textTransform: "uppercase",
-                  letterSpacing: 0.5,
+                  typography: "overline",
                   minHeight: 28,
                 }}
               >
@@ -171,7 +168,7 @@ export function AddressField({ url, pageTitle, historyGroups, onNavigate, inputR
                       <Typography noWrap sx={{ fontSize: 13 }}>
                         {entry.title}
                       </Typography>
-                      <Typography noWrap sx={{ fontSize: 11, color: "text.disabled" }}>
+                      <Typography noWrap variant="caption" component="div" sx={{ color: "text.disabled" }}>
                         {entry.url}
                       </Typography>
                     </Box>

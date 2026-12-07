@@ -73,6 +73,11 @@ describe("createAppTheme", () => {
     expect([small.height, small.paddingTop]).toEqual(["28px", "0px"]);
   });
 
+  it("draws every small-capitals label as one overline style", () => {
+    const { overline } = createAppTheme("light").typography;
+    expect([overline.fontSize, overline.fontWeight, overline.textTransform]).toEqual(["0.6875rem", 600, "uppercase"]);
+  });
+
   it("retains the token-owned IconButton root style override", () => {
     const theme = createAppTheme("light");
 

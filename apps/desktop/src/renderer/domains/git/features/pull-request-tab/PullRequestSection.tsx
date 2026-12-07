@@ -35,15 +35,9 @@ export function PullRequestSection({ title, count, level, divided = true, childr
       }
     >
       <Typography
-        variant="caption"
+        variant={isPullRequestPart ? "caption" : "overline"}
         component="h3"
-        sx={{
-          m: 0,
-          mb: 0.25,
-          color: "text.secondary",
-          fontWeight: 600,
-          ...(isPullRequestPart ? {} : { letterSpacing: "0.08em", textTransform: "uppercase" }),
-        }}
+        sx={{ m: 0, mb: 0.25, display: "block", color: "text.secondary", fontWeight: 600 }}
       >
         {title} · {count}
       </Typography>

@@ -20,7 +20,7 @@ const GRID_SX = {
   columnGap: 1,
 } as const;
 
-const HEADER_SX = { color: "text.secondary", fontSize: 11, lineHeight: 1.2 } as const;
+const HEADER_SX = { color: "text.secondary", typography: "caption", lineHeight: 1.2 } as const;
 const CELL_SX = { display: "block", width: "100%", fontSize: 12, lineHeight: 1.2 } as const;
 const MONO_CELL_SX = { ...CELL_SX, fontFamily: MONO_FONT_FAMILY } as const;
 
