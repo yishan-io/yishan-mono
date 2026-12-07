@@ -1,10 +1,11 @@
-import { Stack } from "@mui/material";
+import { Box, Stack } from "@mui/material";
+import { FormField } from "@renderer/ui/common/FormField";
+import { ProjectField } from "@renderer/ui/project/ProjectField";
 import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
 import { useVisibleProjects } from "../../queries/projectLookups";
 import { WorkspaceDialog } from "../workspace-dialog/WorkspaceDialog";
-import { ProjectSelect } from "./ProjectSelect";
 import { SourceBranchSelect } from "./SourceBranchSelect";
 import { TaskRunFields } from "./TaskRunFields";
 import { useCreateWorkspaceForm } from "./useCreateWorkspaceForm";
@@ -31,7 +32,18 @@ export function CreateWorkspaceDialog({ projectId, onClose }: Props) {
       onClose={onClose}
     >
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
-        <ProjectSelect projects={projects} projectId={form.projectId} onChange={form.setProjectId} />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <FormField label={t("workspace.create.project")}>
+            {({ id }) => (
+              <ProjectField
+                id={id}
+                options={projects}
+                value={form.projectId}
+                onChange={(projectId) => projectId && form.setProjectId(projectId)}
+              />
+            )}
+          </FormField>
+        </Box>
         <SourceBranchSelect
           groups={form.groups}
           value={form.sourceBranch}

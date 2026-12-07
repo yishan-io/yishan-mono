@@ -117,7 +117,7 @@ describe("ThinkingLevelControl", () => {
     await user.click(screen.getByRole("button", { name: "Thinking level: Medium" }));
 
     const menu = await screen.findByRole("menu");
-    expect(within(menu).getAllByRole("menuitem")).toHaveLength(THINKING_LEVELS.length);
+    expect(within(menu).getAllByRole("menuitemradio")).toHaveLength(THINKING_LEVELS.length);
     for (const level of THINKING_LEVELS) {
       expect(within(menu).getByText(THINKING_LEVEL_LABELS[level] ?? level)).toBeTruthy();
     }

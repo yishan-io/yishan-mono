@@ -1,6 +1,6 @@
 import { Box, ButtonBase, CircularProgress, Divider, Paper, Typography } from "@mui/material";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
-import { SettingsRowMenu, type SettingsRowMenuItem } from "@renderer/ui/settings/SettingsRowMenu";
+import { RowActionsMenu, type RowActionsMenuItem } from "@renderer/ui/common/RowActionsMenu";
 import type { SkillInfo } from "@shared/contracts/generated/daemon";
 import { Fragment, type ReactNode } from "react";
 
@@ -11,7 +11,7 @@ type Props = {
   action?: ReactNode;
   isBusy: (skill: SkillInfo) => boolean;
   /** The row's "⋯" menu; none when empty. */
-  menuItems: (skill: SkillInfo) => SettingsRowMenuItem[];
+  menuItems: (skill: SkillInfo) => RowActionsMenuItem[];
   onOpen: (skill: SkillInfo) => void;
 };
 
@@ -66,7 +66,7 @@ export function SkillGroup({ title, skills, action, isBusy, menuItems, onOpen }:
               {isBusy(skill) ? (
                 <CircularProgress size={14} color="inherit" sx={{ mx: 1, color: "text.secondary" }} />
               ) : null}
-              <SettingsRowMenu items={menuItems(skill)} />
+              <RowActionsMenu items={menuItems(skill)} />
             </Box>
           </Fragment>
         ))}

@@ -110,11 +110,6 @@
       "promptPlaceholder": "Describe what the agent should do...",
       "submit": "Create",
       "agent": "Agent",
-      "agents": {
-        "ys": "Yishan agent",
-        "claude": "Claude Code",
-        "pi": "Pi"
-      },
       "model": "Model",
       "defaultModel": "Default model",
       "timeout": "Timeout (minutes)",

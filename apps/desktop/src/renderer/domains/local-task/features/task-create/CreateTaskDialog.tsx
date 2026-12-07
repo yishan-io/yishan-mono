@@ -5,6 +5,7 @@ import { getWorkspace, useWorkspaces } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { FormField } from "@renderer/ui/common/FormField";
+import { ProjectField } from "@renderer/ui/project/ProjectField";
 import { TaskPrioritySelect } from "@renderer/ui/task/TaskPrioritySelect";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -18,9 +19,8 @@ import { localTaskQueries } from "../../queries/localTaskQueries";
 import { localTaskTemplateStore } from "../../state/localTaskTemplateStore";
 import { TagsEditor } from "../tags/TagsEditor";
 import { DescriptionEditor } from "./DescriptionEditor";
-import { ProjectPicker } from "./ProjectPicker";
 import { TemplateControls } from "./TemplateControls";
-import { type LocalTaskProjectOption, getLocalTaskProjectOptions } from "./projectOptions";
+import { getLocalTaskProjectOptions } from "./projectOptions";
 
 type Props = {
   open: boolean;
@@ -38,7 +38,7 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
   const workspaces = useWorkspaces();
   const projectOptions = useMemo(() => getLocalTaskProjectOptions(projects, workspaces), [projects, workspaces]);
   const { isMutationLoading } = useLocalTaskMutationState();
-  const [project, setProject] = useState<LocalTaskProjectOption | null>(null);
+  const [projectId, setProjectId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<Task["priority"]>("medium");
@@ -78,7 +78,7 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
   }, []);
   const resetAndClose = useCallback(() => {
     createAttemptIdRef.current = null;
-    setProject(null);
+    setProjectId(null);
     setTitle("");
     setDescription("");
     setPriority("medium");
@@ -101,11 +101,11 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
       }
       const createAttemptId = createAttemptIdRef.current ?? generateId();
       createAttemptIdRef.current = createAttemptId;
-      const projectWorkspace = getWorkspace(project?.id);
+      const projectWorkspace = getWorkspace(projectId ?? undefined);
       const folderWorkspace = projectWorkspace?.kind === "folder" ? projectWorkspace : undefined;
       const input = {
         id: createAttemptId,
-        projectId: project?.id,
+        projectId: projectId ?? undefined,
         ...(folderWorkspace ? { projectKind: "folder" as const, projectName: folderWorkspace.name } : {}),
         title: trimmedTitle,
         description: description.trim(),
@@ -139,7 +139,7 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
     isMutationLoading,
     linkWorkspace,
     priority,
-    project?.id,
+    projectId,
     resetAndClose,
     tagIds,
     title,
@@ -168,12 +168,16 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
         </Alert>
       ) : null}
       <FormField label={t("localTask.fields.project")}>
-        <ProjectPicker
-          options={projectOptions}
-          value={project}
-          onChange={setProject}
-          disabled={isMutationLoading || Boolean(createdTask)}
-        />
+        {({ id }) => (
+          <ProjectField
+            id={id}
+            clearable
+            options={projectOptions}
+            value={projectId}
+            onChange={setProjectId}
+            disabled={isMutationLoading || Boolean(createdTask)}
+          />
+        )}
       </FormField>
       <FormField label={t("localTask.fields.title")}>
         {({ id }) => (

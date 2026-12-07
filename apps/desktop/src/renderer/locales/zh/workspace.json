@@ -45,8 +45,6 @@
       "taskModelLabel": "模型",
       "taskModel": "默认模型",
       "taskAgent": "Agent",
-      "taskAgentYishan": "Yishan agent（聊天）",
-      "taskAgentClaude": "Claude Code（终端）",
       "project": "项目",
       "sourceBranch": "源分支",
       "loadingBranches": "正在加载分支…"

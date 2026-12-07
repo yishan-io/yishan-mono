@@ -1,9 +1,10 @@
-import { Alert, Box, Button, ButtonGroup, Divider, Menu, MenuItem, Stack } from "@mui/material";
+import { Alert, Button, ButtonGroup, Divider, Menu, MenuItem, Stack } from "@mui/material";
+import { MenuCheck } from "@renderer/ui/common/MenuCheck";
 import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuCheck, LuChevronDown } from "react-icons/lu";
+import { LuChevronDown } from "react-icons/lu";
 import { type MergeMethod, closePullRequest, mergePullRequest } from "../../mutations/pullRequestMutations";
 import { PULL_REQUEST_INSET } from "./PullRequestSection";
 import type { PullRequestTabDerivedState } from "./pullRequestTabState";
@@ -104,14 +105,5 @@ export function MergeControls({ workspaceId, pullRequest, state }: Props) {
         </Alert>
       ) : null}
     </>
-  );
-}
-
-/** The check slot at the start of a menu item: a tick when chosen, empty space otherwise, so labels line up. */
-function MenuCheck({ checked }: { checked: boolean }) {
-  return (
-    <Box component="span" sx={{ width: 14, mr: 1, display: "inline-flex", flexShrink: 0 }}>
-      {checked ? <LuCheck size={14} /> : null}
-    </Box>
   );
 }

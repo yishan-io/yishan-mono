@@ -45,8 +45,6 @@
       "taskModelLabel": "Model",
       "taskModel": "Default model",
       "taskAgent": "Agent",
-      "taskAgentYishan": "Yishan agent (chat)",
-      "taskAgentClaude": "Claude Code (terminal)",
       "project": "Project",
       "sourceBranch": "Source branch",
       "loadingBranches": "Loading branches…"

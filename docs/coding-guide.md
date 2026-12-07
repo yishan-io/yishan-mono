@@ -195,7 +195,7 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
   asks for: a contained submit, or a page's Add/Create entry, at most one per view. A contained button always names
   its color. Red is for the confirming step of a removal (a red text button, which `FormDialog` and `ConfirmDialog` draw
   for `color="error"`) and for destructive items in a menu, not for a row or card
-  button. A settings row shows at most two buttons; the rest, and every removal, go in `SettingsRowMenu`.
+  button. A settings row shows at most two buttons; the rest, and every removal, go in `RowActionsMenu` (`ui/common/RowActionsMenu`), as does any other "⋯" menu.
 - A page's Add or Create entry is `AddButton` (`ui/common/AddButton`) at the right end of its heading, never inside
   a card or list: `SettingsSectionHeader`'s `action` on a settings page, `PageHeader`'s `actions` on a main-area page.
 - A small-capitals label (table header, list group title, section label) is `variant="overline"` or

@@ -128,10 +128,10 @@ export const VirtualizedListbox = forwardRef<HTMLUListElement, VirtualizedListbo
       ref={setListboxRef}
       {...rest}
       sx={{
-        p: 0,
+        // "&&" outranks the Autocomplete listbox's own 8px padding and 40vh max height, which would make the
+        // exact-height list scroll even when every item fits.
+        "&&": { p: 0, height: visibleHeight, maxHeight: visibleHeight },
         m: 0,
-        height: visibleHeight,
-        maxHeight: visibleHeight,
         minWidth: "max-content",
         overflow: "auto",
         position: "relative",

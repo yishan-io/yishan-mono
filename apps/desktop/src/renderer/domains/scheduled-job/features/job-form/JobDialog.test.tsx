@@ -130,7 +130,7 @@ describe("JobDialog", () => {
     renderDialog();
 
     fireEvent.mouseDown(await screen.findByRole("combobox", { name: "scheduledJob.form.agent" }));
-    fireEvent.click(screen.getByRole("option", { name: "scheduledJob.form.agents.claude" }));
+    fireEvent.click(screen.getByRole("option", { name: "common.agents.claude" }));
     await waitFor(() => expect(mocked.listAgentModels).toHaveBeenCalledWith({ agentKind: "claude" }));
     fireEvent.click(await screen.findByRole("combobox", { name: "scheduledJob.form.model" }));
     fireEvent.click(await screen.findByRole("button", { name: "Opus" }));

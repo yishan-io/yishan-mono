@@ -1,5 +1,6 @@
-import { Box, ButtonBase, Card, IconButton, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
+import { Box, ButtonBase, Card, Tooltip, Typography } from "@mui/material";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { RowActionsMenu } from "@renderer/ui/common/RowActionsMenu";
 import { TaskKey } from "@renderer/ui/task/TaskKey";
 import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
 import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
@@ -7,7 +8,6 @@ import { TaskTags } from "@renderer/ui/task/TaskTags";
 import type { Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuEllipsis } from "react-icons/lu";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTaskMutation } from "../../hooks/useLocalTaskMutation";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
@@ -27,7 +27,6 @@ export function TaskLinkRow({ link, task, selected, onSelect }: Props) {
   const { isMutationLoading } = useLocalTaskMutationState();
   const { t } = useTranslation();
   const [isConfirmingUnlink, setIsConfirmingUnlink] = useState(false);
-  const [actionMenuAnchor, setActionMenuAnchor] = useState<HTMLElement | null>(null);
   const isUnlinked = link.unlinkedAt !== null;
   const displayedStatus = isUnlinked ? "unlinked" : (task?.status ?? link.status);
   const displayedStatusLabel = isUnlinked ? t("localTask.link.unlinked") : t(`localTask.status.${displayedStatus}`);
@@ -36,14 +35,6 @@ export function TaskLinkRow({ link, task, selected, onSelect }: Props) {
     unlink(link.id);
     setIsConfirmingUnlink(false);
   }, [link.id, unlink]);
-  const handleRequestUnlink = useCallback(() => {
-    setActionMenuAnchor(null);
-    setIsConfirmingUnlink(true);
-  }, []);
-  const handleOpenActionMenu = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
-    setActionMenuAnchor(event.currentTarget);
-  }, []);
-  const handleCloseActionMenu = useCallback(() => setActionMenuAnchor(null), []);
 
   return (
     <Card
@@ -95,20 +86,19 @@ export function TaskLinkRow({ link, task, selected, onSelect }: Props) {
       </ButtonBase>
       {!isUnlinked ? (
         <>
-          <IconButton
-            size="small"
+          <RowActionsMenu
+            label={t("localTask.actions.taskMenu")}
             disabled={isMutationLoading}
-            aria-label={t("localTask.actions.taskMenu")}
-            onClick={handleOpenActionMenu}
             sx={{ position: "absolute", top: 6, right: 6 }}
-          >
-            <LuEllipsis size={16} />
-          </IconButton>
-          <Menu anchorEl={actionMenuAnchor} open={Boolean(actionMenuAnchor)} onClose={handleCloseActionMenu}>
-            <MenuItem disabled={isMutationLoading} onClick={handleRequestUnlink} sx={{ color: "error.main" }}>
-              {t("localTask.actions.unlink")}
-            </MenuItem>
-          </Menu>
+            items={[
+              {
+                key: "unlink",
+                label: t("localTask.actions.unlink"),
+                destructive: true,
+                onClick: () => setIsConfirmingUnlink(true),
+              },
+            ]}
+          />
         </>
       ) : null}
       <ConfirmDialog

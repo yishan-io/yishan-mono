@@ -4,9 +4,9 @@ import { daemonClient } from "@renderer/transport/daemon";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
 import { AddButton } from "@renderer/ui/common/AddButton";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { RowActionsMenu } from "@renderer/ui/common/RowActionsMenu";
 import { StatusBadge } from "@renderer/ui/common/StatusBadge";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
-import { SettingsRowMenu } from "@renderer/ui/settings/SettingsRowMenu";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { SettingsActionsCell, SettingsItemCell, SettingsTable } from "@renderer/ui/settings/SettingsTable";
 import type { AgentRoleInfo } from "@shared/contracts/generated/daemon";
@@ -101,7 +101,7 @@ export function AgentsSettingsView() {
                 <Button size="small" onClick={() => setEditing(agent)}>
                   {t("settings.customize.agents.actions.edit")}
                 </Button>
-                <SettingsRowMenu
+                <RowActionsMenu
                   items={[
                     {
                       key: "toggle",

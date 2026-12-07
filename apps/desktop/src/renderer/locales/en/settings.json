@@ -167,7 +167,7 @@
     },
     "skills": {
       "title": "Skills",
-      "description": "The skills every Yishan agent session loads. Global skills (~/.agents/skills) can be installed, updated and removed here.",
+      "description": "The skills every Yishan Agent session loads. Global skills (~/.agents/skills) can be installed, updated and removed here.",
       "loadError": "Failed to load skill statuses.",
       "installed": "Installed",
       "notInstalled": "Not installed",
@@ -420,10 +420,10 @@
       "description": "Durable memory your agents start with: user preferences, org conventions and project decisions. Every change is recorded in History and can be undone.",
       "summarizer": {
         "title": "Automatic Extraction",
-        "description": "A model reads new parts of Yishan agent and Claude Code sessions, and the outcomes of finished tasks, and saves what is worth remembering.",
+        "description": "A model reads new parts of Yishan Agent and Claude Code sessions, and the outcomes of finished tasks, and saves what is worth remembering.",
         "model": {
           "label": "Model",
-          "description": "The Yishan agent model that reads the sessions. Leave empty to use the agent's default model.",
+          "description": "The Yishan Agent model that reads the sessions. Leave empty to use the agent's default model.",
           "placeholder": "e.g. gpt-4o-mini",
           "defaultOption": "Use agent default",
           "refresh": "Refresh model list"
@@ -544,7 +544,7 @@
     "customize": {
       "agents": {
         "title": "Subagent roles",
-        "description": "Roles the Yishan agent delegates tasks to. Edit a built-in role to replace it with your own version.",
+        "description": "Roles the Yishan Agent delegates tasks to. Edit a built-in role to replace it with your own version.",
         "managed": "Managed",
         "empty": "No roles yet.",
         "actions": {
@@ -623,7 +623,7 @@
       },
       "computerUse": {
         "title": "Computer use",
-        "description": "Let the Yishan agent operate desktop apps with open-computer-use.",
+        "description": "Let the Yishan Agent operate desktop apps with open-computer-use.",
         "install": {
           "notInstalled": "open-computer-use is not installed. Turning computer use on downloads it.",
           "installing": "Downloading open-computer-use {{version}}…",
@@ -646,12 +646,12 @@
           "description": "Turn computer use off and remove the downloaded open-computer-use? Its macOS permissions stay granted.",
           "confirm": "Uninstall"
         },
-        "pageDescription": "Let the Yishan agent operate desktop apps through open-computer-use. Claude Code does not get these tools.",
+        "pageDescription": "Let the Yishan Agent operate desktop apps through open-computer-use. Claude Code does not get these tools.",
         "keywords": "computer use desktop control screen accessibility screen recording open-computer-use"
       },
       "mcp": {
         "title": "MCP servers",
-        "description": "Servers that give the Yishan agent more tools. Changes apply to sessions opened after them.",
+        "description": "Servers that give the Yishan Agent more tools. Changes apply to sessions opened after them.",
         "keywords": "MCP Model Context Protocol tools server",
         "empty": "No MCP servers yet.",
         "columns": {

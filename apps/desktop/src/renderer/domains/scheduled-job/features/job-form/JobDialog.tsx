@@ -1,10 +1,10 @@
-import { Box, Divider, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { Box, Divider, Stack, Typography } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { sessionStore } from "@renderer/domains/session";
 import { useProjects, workspaceStore } from "@renderer/domains/workspace";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { FormField } from "@renderer/ui/common/FormField";
-import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
+import { ProjectField } from "@renderer/ui/project/ProjectField";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
@@ -92,24 +92,14 @@ function JobDialogForm({ job, open, onClose }: Props) {
         <PromptFields form={form} disabled={isPending} />
         <Stack spacing={2}>
           <FormField label={t("scheduledJob.form.project")}>
-            {({ labelId }) => (
-              <TextField
-                select
-                fullWidth
+            {({ id }) => (
+              <ProjectField
+                id={id}
                 disabled={isPending || Boolean(job) || projects.length === 0}
+                options={projects}
                 value={projectId}
-                onChange={(event) => update({ projectId: event.target.value })}
-                slotProps={{ select: { labelId } }}
-              >
-                {projects.map((project) => (
-                  <MenuItem key={project.id} value={project.id}>
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                      <ProjectIcon icon={project.icon} color={project.color} />
-                      {project.name}
-                    </Box>
-                  </MenuItem>
-                ))}
-              </TextField>
+                onChange={(nextProjectId) => update({ projectId: nextProjectId ?? "" })}
+              />
             )}
           </FormField>
           <AgentFields form={form} disabled={isPending} />

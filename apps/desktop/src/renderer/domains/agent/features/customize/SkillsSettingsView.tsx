@@ -5,7 +5,7 @@ import { AddButton } from "@renderer/ui/common/AddButton";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { EmptyListText } from "@renderer/ui/common/EmptyListText";
-import type { SettingsRowMenuItem } from "@renderer/ui/settings/SettingsRowMenu";
+import type { RowActionsMenuItem } from "@renderer/ui/common/RowActionsMenu";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import type { SkillInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -62,7 +62,7 @@ export function SkillsSettingsView() {
       {t("settings.skills.actions.updateAll")}
     </Button>
   );
-  const menuItems = (skill: SkillInfo): SettingsRowMenuItem[] => {
+  const menuItems = (skill: SkillInfo): RowActionsMenuItem[] => {
     if (!isGlobalSkill(skill)) return [];
     const isBusy = running?.id === skill.name || isUpdatingAll;
     return [
