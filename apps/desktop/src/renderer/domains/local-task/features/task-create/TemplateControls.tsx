@@ -1,5 +1,6 @@
-import { Alert, Box, Button, CircularProgress, FormControl, MenuItem, Select, TextField, Tooltip } from "@mui/material";
+import { Alert, Box, Button, FormControl, MenuItem, Select, TextField, Tooltip } from "@mui/material";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { LoadingLine } from "@renderer/ui/common/LoadingLine";
 import type { Template } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
@@ -123,12 +124,7 @@ export function TemplateControls({ description, onDescriptionChange, disabled }:
   );
 
   if (templates === null) {
-    return (
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        <CircularProgress size={16} />
-        {t("localTask.templates.loading")}
-      </Box>
-    );
+    return <LoadingLine text={t("localTask.templates.loading")} />;
   }
 
   return (

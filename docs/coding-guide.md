@@ -207,7 +207,10 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
   with " · " (`SettingsItemCell`'s `meta`), not a chip. Chips stay for user tags and projects.
 - An empty page, pane or tab is `EmptyState` (`ui/common/EmptyState`): a 24px icon, one sentence, an optional action,
   in the middle of the space. An empty list, table or card says so with `EmptyListText`. Loading is
-  `CenteredSpinner` everywhere; do not build a centered `CircularProgress` by hand.
+  `CenteredSpinner` everywhere; do not build a centered `CircularProgress` by hand. A button that is busy takes `loading`
+  (with `loadingPosition="start"` when it has a `startIcon`); never swap its icon for a `CircularProgress`. A line
+  saying what is loading or waiting is `LoadingLine` (`ui/common/LoadingLine`). A page's or dialog's section
+  navigation is `SideNav` (`ui/common/SideNav`).
 - A main-area page (tasks, scheduled jobs, overview) draws its header with `PageHeader` (`app/contracts/pageHeader`):
   sidebar toggle, icon or back button, title, actions. Its actions are neutral text buttons; a removal is an icon
   button or goes in a menu.

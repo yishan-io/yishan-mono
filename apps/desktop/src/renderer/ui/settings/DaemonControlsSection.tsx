@@ -1,4 +1,4 @@
-import { Alert, Box, Button, CircularProgress } from "@mui/material";
+import { Alert, Box, Button } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { LuPower } from "react-icons/lu";
 import { SettingsCard } from "./SettingsCard";
@@ -55,8 +55,10 @@ export function DaemonControlsSection(props: DaemonControlsSectionProps) {
                 size="small"
                 variant="text"
                 onClick={onRestart}
-                disabled={isRestarting || isLoading}
-                startIcon={isRestarting ? <CircularProgress size={14} color="inherit" /> : <LuPower />}
+                disabled={isLoading}
+                loading={isRestarting}
+                loadingPosition="start"
+                startIcon={<LuPower />}
               >
                 {isRestarting ? t("settings.daemon.restart.inProgress") : t("settings.daemon.restart.action")}
               </Button>
