@@ -167,7 +167,7 @@
     },
     "skills": {
       "title": "技能",
-      "description": "每个 Yishan agent 会话都会加载的技能。全局技能（~/.agents/skills）可以在这里安装、更新和移除。",
+      "description": "每个 Yishan Agent 会话都会加载的技能。全局技能（~/.agents/skills）可以在这里安装、更新和移除。",
       "loadError": "加载技能状态失败。",
       "installed": "已安装",
       "notInstalled": "未安装",
@@ -544,7 +544,7 @@
     "customize": {
       "agents": {
         "title": "子代理角色",
-        "description": "Yishan agent 可以把任务派给这些角色。编辑内置角色会用你自己的版本替换它。",
+        "description": "Yishan Agent 可以把任务派给这些角色。编辑内置角色会用你自己的版本替换它。",
         "managed": "托管",
         "empty": "还没有角色。",
         "actions": {

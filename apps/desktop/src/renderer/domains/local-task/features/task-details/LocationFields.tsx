@@ -1,7 +1,7 @@
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
 import { getWorkspaces, workspaceStore } from "@renderer/domains/workspace";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
-import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
+import { ProjectLabel } from "@renderer/ui/project/ProjectLabel";
 import { MetadataField } from "@renderer/ui/task/MetadataField";
 import { PrimaryWorkspaceIcon, WorkspaceIcon } from "@renderer/ui/workspace/workspaceIcons";
 import type { Task } from "@shared/contracts/generated/daemon";
@@ -43,8 +43,12 @@ export function LocationFields({ task }: Props) {
             onClick={() => selectPrimaryWorkspace(project.id)}
             sx={NAVIGATION_ITEM_SX}
           >
-            <ProjectIcon icon={project.icon} color={project.color} testId="local-task-project-icon" />
-            <Typography variant="body2">{project.name}</Typography>
+            <ProjectLabel
+              name={project.name}
+              icon={project.icon}
+              color={project.color}
+              iconTestId="local-task-project-icon"
+            />
           </ButtonBase>
         ) : folderName ? (
           <Typography variant="body2">{folderName}</Typography>

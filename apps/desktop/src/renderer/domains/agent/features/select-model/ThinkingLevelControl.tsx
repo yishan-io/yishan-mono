@@ -1,7 +1,7 @@
 import { Box, Button, Menu, MenuItem } from "@mui/material";
+import { MenuCheck } from "@renderer/ui/common/MenuCheck";
 import { type MouseEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuCheck } from "react-icons/lu";
 import { THINKING_LEVELS, type ThinkingLevel } from "./thinkingLevels";
 
 type ThinkingLevelControlProps = {
@@ -122,16 +122,14 @@ export function ThinkingLevelControl({ thinkingLevel, onSelect, supportedLevels 
             <MenuItem
               key={level}
               selected={isActive}
+              role="menuitemradio"
+              aria-checked={isActive}
               onClick={() => {
                 handleSelectLevel(level);
               }}
             >
-              <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-                <Box component="span" aria-hidden="true" sx={{ display: "inline-flex", width: 14 }}>
-                  {isActive ? <LuCheck size={14} /> : null}
-                </Box>
-                {t(thinkingLevelLabelKey(level))}
-              </Box>
+              <MenuCheck checked={isActive} />
+              {t(thinkingLevelLabelKey(level))}
             </MenuItem>
           );
         })}

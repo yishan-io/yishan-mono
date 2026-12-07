@@ -1,12 +1,14 @@
-import { Alert, Box, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
+import { Alert, Box, Typography } from "@mui/material";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
+import { RowActionsMenu } from "@renderer/ui/common/RowActionsMenu";
+import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import type { WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuEllipsis, LuLink, LuPlus, LuRefreshCw } from "react-icons/lu";
+import { LuLink, LuPlus, LuRefreshCw } from "react-icons/lu";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useWorkspaceLocalTasks } from "../../hooks/useWorkspaceLocalTasks";
 import { localTaskStore } from "../../state/localTaskStore";
@@ -37,7 +39,6 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
     : (links[0]?.localTaskId ?? null);
   const [isLinkOpen, setIsLinkOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [actionMenuAnchor, setActionMenuAnchor] = useState<HTMLElement | null>(null);
   const [detailNavigation, setDetailNavigation] = useState<{ workspaceId: string; taskId: string } | null>(null);
   const detailTaskId = detailNavigation?.workspaceId === workspaceId ? detailNavigation.taskId : null;
 
@@ -45,7 +46,6 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
     setDetailNavigation((currentNavigation) =>
       currentNavigation?.workspaceId === workspaceId ? currentNavigation : null,
     );
-    setActionMenuAnchor(null);
     setIsLinkOpen(false);
     setIsCreateOpen(false);
   }, [workspaceId]);
@@ -56,18 +56,8 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
     }
   }, [detailTaskId, linkedLinks, workspaceQuery.isSuccess]);
   const handleRetry = useCallback(() => void workspaceQuery.refetch(), [workspaceQuery.refetch]);
-  const handleCloseActionMenu = useCallback(() => setActionMenuAnchor(null), []);
-  const handleOpenActionMenu = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
-    setActionMenuAnchor(event.currentTarget);
-  }, []);
-  const handleCreateAction = useCallback(() => {
-    handleCloseActionMenu();
-    setIsCreateOpen(true);
-  }, [handleCloseActionMenu]);
-  const handleOpenLink = useCallback(() => {
-    handleCloseActionMenu();
-    setIsLinkOpen(true);
-  }, [handleCloseActionMenu]);
+  const handleCreateAction = useCallback(() => setIsCreateOpen(true), []);
+  const handleOpenLink = useCallback(() => setIsLinkOpen(true), []);
   const handleSelectTask = useCallback(
     (taskId: string) => {
       localTaskStore.getState().selectWorkspaceTask(taskId);
@@ -108,44 +98,32 @@ export function WorkspaceTasksView({ workspaceId }: Props) {
             <Typography variant="subtitle2" sx={{ flex: 1, fontWeight: 700 }}>
               {t("localTask.workspace.title")}
             </Typography>
-            <Tooltip title={t("localTask.actions.refresh")}>
-              <Box component="span">
-                <IconButton
-                  size="small"
-                  disabled={isMutationLoading}
-                  aria-label={t("localTask.actions.refresh")}
-                  onClick={handleRetry}
-                >
-                  <LuRefreshCw size={16} />
-                </IconButton>
-              </Box>
-            </Tooltip>
-            <Tooltip title={t("localTask.actions.workspaceMenu")}>
-              <Box component="span">
-                <IconButton
-                  size="small"
-                  disabled={isMutationLoading}
-                  aria-label={t("localTask.actions.workspaceMenu")}
-                  onClick={handleOpenActionMenu}
-                >
-                  <LuEllipsis size={16} />
-                </IconButton>
-              </Box>
-            </Tooltip>
-            <Menu anchorEl={actionMenuAnchor} open={Boolean(actionMenuAnchor)} onClose={handleCloseActionMenu}>
-              <MenuItem disabled={isMutationLoading} onClick={handleCreateAction}>
-                <ListItemIcon>
-                  <LuPlus size={14} />
-                </ListItemIcon>
-                <ListItemText>{t("localTask.actions.createLocal")}</ListItemText>
-              </MenuItem>
-              <MenuItem disabled={isMutationLoading} onClick={handleOpenLink}>
-                <ListItemIcon>
-                  <LuLink size={14} />
-                </ListItemIcon>
-                <ListItemText>{t("localTask.actions.link")}</ListItemText>
-              </MenuItem>
-            </Menu>
+            <TooltipIconButton
+              label={t("localTask.actions.refresh")}
+              size="small"
+              disabled={isMutationLoading}
+              onClick={handleRetry}
+            >
+              <LuRefreshCw size={16} />
+            </TooltipIconButton>
+            <RowActionsMenu
+              label={t("localTask.actions.workspaceMenu")}
+              disabled={isMutationLoading}
+              items={[
+                {
+                  key: "create",
+                  label: t("localTask.actions.createLocal"),
+                  icon: <LuPlus size={14} />,
+                  onClick: handleCreateAction,
+                },
+                {
+                  key: "link",
+                  label: t("localTask.actions.link"),
+                  icon: <LuLink size={14} />,
+                  onClick: handleOpenLink,
+                },
+              ]}
+            />
           </Box>
           {linkedLinks.length > 0 ? (
             <TaskLinks

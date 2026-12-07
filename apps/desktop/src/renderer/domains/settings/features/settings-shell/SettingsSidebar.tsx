@@ -1,17 +1,7 @@
-import {
-  Box,
-  IconButton,
-  List,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Stack,
-  Tooltip,
-  Typography,
-} from "@mui/material";
+import { Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { SearchInput } from "@renderer/ui/common/SearchInput";
-import { SIDEBAR_ITEM_HEIGHT } from "@renderer/ui/common/sidebarItem";
+import { SideNav } from "@renderer/ui/common/SideNav";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuLogOut } from "react-icons/lu";
@@ -20,12 +10,6 @@ import { type SettingsSearchResult, renderSidebarLabel } from "./settingsSearch"
 import type { SettingsTab } from "./settingsSearchCatalog";
 import { SETTINGS_NAV_SECTIONS } from "./settingsSearchCatalog";
 import { useSettingsSearch } from "./useSettingsSearch";
-
-/** Rows look like the main sidebar's: same height and radius, and the theme's selected background. */
-const settingsSidebarItemSx = {
-  borderRadius: 1,
-  minHeight: SIDEBAR_ITEM_HEIGHT,
-};
 
 type Props = {
   selectedTab: SettingsTab;
@@ -71,35 +55,22 @@ export function SettingsSidebar({ selectedTab, onBack }: Props) {
       <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", px: 1.25, pb: 1.5 }}>
         {searchResults ? (
           <Box sx={{ mt: 1.5 }}>
-            <List disablePadding>
-              {searchResults.map((result) => {
-                const Icon = result.icon;
-                const isSelected =
+            <SideNav
+              items={searchResults.map((result) => ({
+                id: result.id,
+                label: renderSidebarLabel(result.label),
+                icon: result.icon,
+                secondary: result.sectionLabel,
+                selected:
                   selectedTab === result.tab &&
                   (result.focusItemId === undefined ||
-                    (typeof result.focusItemId === "string" && focusedItemParam === result.focusItemId));
-                return (
-                  <ListItemButton
-                    key={result.id}
-                    selected={isSelected}
-                    onClick={() => handleSelectResult(result)}
-                    sx={{ ...settingsSidebarItemSx, minHeight: 38 }}
-                  >
-                    <ListItemIcon sx={{ minWidth: 28 }}>
-                      <Icon size={16} />
-                    </ListItemIcon>
-                    <ListItemText
-                      primary={renderSidebarLabel(result.label)}
-                      secondary={
-                        <Typography variant="caption" color="textSecondary">
-                          {result.sectionLabel}
-                        </Typography>
-                      }
-                    />
-                  </ListItemButton>
-                );
-              })}
-            </List>
+                    (typeof result.focusItemId === "string" && focusedItemParam === result.focusItemId)),
+              }))}
+              onSelect={(id) => {
+                const result = searchResults.find((candidate) => candidate.id === id);
+                if (result) handleSelectResult(result);
+              }}
+            />
             {searchResults.length === 0 ? (
               <Typography variant="caption" sx={{ color: "text.secondary", px: 1.25 }}>
                 {t("settings.searchNoResults")}
@@ -109,29 +80,17 @@ export function SettingsSidebar({ selectedTab, onBack }: Props) {
         ) : (
           <Stack spacing={1.5} sx={{ mt: 1.5 }}>
             {SETTINGS_NAV_SECTIONS.map((section) => (
-              <Box key={section.titleKey}>
-                <Typography variant="overline" sx={{ color: "text.secondary", px: 1 }}>
-                  {t(section.titleKey)}
-                </Typography>
-                <List disablePadding sx={{ mt: 0.5 }}>
-                  {section.items.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <ListItemButton
-                        key={item.tab}
-                        selected={selectedTab === item.tab}
-                        onClick={() => setSearchParams({ tab: item.tab })}
-                        sx={settingsSidebarItemSx}
-                      >
-                        <ListItemIcon sx={{ minWidth: 28 }}>
-                          <Icon size={16} />
-                        </ListItemIcon>
-                        <ListItemText primary={renderSidebarLabel(t(item.labelKey))} />
-                      </ListItemButton>
-                    );
-                  })}
-                </List>
-              </Box>
+              <SideNav
+                key={section.titleKey}
+                title={t(section.titleKey)}
+                items={section.items.map((item) => ({
+                  id: item.tab,
+                  label: renderSidebarLabel(t(item.labelKey)),
+                  icon: item.icon,
+                  selected: selectedTab === item.tab,
+                }))}
+                onSelect={(tab) => setSearchParams({ tab })}
+              />
             ))}
           </Stack>
         )}

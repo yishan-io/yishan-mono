@@ -21,6 +21,9 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
     () =>
       orderNavigatorWorkspaces(projects, workspaces).map((workspace) => {
         const { projectId } = workspace;
+        // Agents run in folders as in any workspace, so both show their running and unread state.
+        const runtimeStatus = agentStatusByWorkspaceId[workspace.id] ?? "idle";
+        const notificationTone = workspaceTone(runtimeStatus, unreadToneByWorkspaceId[workspace.id]);
         if (workspace.kind === "folder") {
           // Folder rows render under the dedicated "Local Folders" group.
           return {
@@ -30,18 +33,19 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
             isLocalFolder: true,
             icon: workspace.icon,
             color: workspace.color,
+            runtimeStatus,
+            notificationTone,
             lifecycleState: workspace.state,
             health: workspace.health,
           };
         }
-        const runtimeStatus = agentStatusByWorkspaceId[workspace.id] ?? "idle";
         return {
           id: workspace.id,
           name: workspace.name,
           projectId,
           kind: workspace.kind === "primary" ? "local" : "managed",
           runtimeStatus,
-          notificationTone: workspaceTone(runtimeStatus, unreadToneByWorkspaceId[workspace.id]),
+          notificationTone,
           isCreating: workspace.status === "provisioning",
           lifecycleState: workspace.state,
           health: workspace.health,

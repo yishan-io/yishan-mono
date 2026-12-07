@@ -1,5 +1,6 @@
-import { MenuItem, Stack, TextField } from "@mui/material";
+import { Stack, TextField } from "@mui/material";
 import { ModelSelect } from "@renderer/domains/model";
+import { AgentSelect } from "@renderer/ui/agent/AgentSelect";
 import { FormField } from "@renderer/ui/common/FormField";
 import { useTranslation } from "react-i18next";
 import { MAX_TIMEOUT_MINUTES, isScheduledJobAgent } from "../../schedule/scheduledJobScheduleRules";
@@ -21,21 +22,14 @@ export function AgentFields({ form: { draft, update, timeoutMinutes }, disabled 
       {agents.length > 1 ? (
         <FormField label={t("scheduledJob.form.agent")}>
           {({ labelId }) => (
-            <TextField
-              select
-              fullWidth
-              disabled={disabled}
+            <AgentSelect
+              labelId={labelId}
+              agents={agents}
               value={draft.agentKind}
-              slotProps={{ select: { labelId } }}
+              disabled={disabled}
               // Each agent has its own models: another agent starts from its default.
-              onChange={(event) => update({ agentKind: event.target.value, model: "" })}
-            >
-              {agents.map((agent) => (
-                <MenuItem key={agent} value={agent}>
-                  {t(`scheduledJob.form.agents.${agent}`, { defaultValue: agent })}
-                </MenuItem>
-              ))}
-            </TextField>
+              onChange={(agentKind) => update({ agentKind, model: "" })}
+            />
           )}
         </FormField>
       ) : null}

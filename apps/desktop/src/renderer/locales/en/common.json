@@ -78,6 +78,11 @@
       "minutesAgo": "{{value}}m ago",
       "hoursAgo": "{{value}}h ago",
       "daysAgo": "{{value}}d ago"
+    },
+    "agents": {
+      "ys": "Yishan Agent",
+      "claude": "Claude Code",
+      "pi": "Pi"
     }
   }
 }

@@ -150,13 +150,35 @@ func (store *Workspaces) Update(ctx context.Context, workspaceID string, update 
 	return err
 }
 
-// Delete removes a local workspace and its persisted pull requests.
+// Delete removes a local workspace and its persisted pull requests. A folder's
+// scheduled jobs, which carry the folder's id as their project, go with it.
 func (store *Workspaces) Delete(ctx context.Context, workspaceID string) error {
-	result, err := store.database.ExecContext(ctx, `DELETE FROM workspaces WHERE id = ?`, workspaceID)
+	tx, err := store.database.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin workspace delete: %w", err)
+	}
+	if err := deleteWorkspace(ctx, tx, workspaceID); err != nil {
+		_ = tx.Rollback() // preserve the original error
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit workspace delete: %w", err)
+	}
+	return nil
+}
+
+func deleteWorkspace(ctx context.Context, tx *sql.Tx, workspaceID string) error {
+	result, err := tx.ExecContext(ctx, `DELETE FROM workspaces WHERE id = ?`, workspaceID)
 	if err != nil {
 		return fmt.Errorf("delete workspace %q: %w", workspaceID, err)
 	}
-	return requireWorkspaceUpdated(workspaceID, result)
+	if err := requireWorkspaceUpdated(workspaceID, result); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM scheduled_jobs WHERE project_id = ?`, workspaceID); err != nil {
+		return fmt.Errorf("delete folder scheduled jobs: %w", err)
+	}
+	return nil
 }
 
 func (store *Workspaces) list(ctx context.Context, query string, arguments ...any) ([]workspace.Record, error) {

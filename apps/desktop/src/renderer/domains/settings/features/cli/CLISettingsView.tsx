@@ -1,4 +1,4 @@
-import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
+import { Alert, Box, Button, Typography } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { StatusBadge } from "@renderer/ui/common/StatusBadge";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
@@ -44,8 +44,9 @@ export function CLISettingsView() {
             size="small"
             variant="text"
             onClick={recheck}
-            disabled={isRefreshing}
-            startIcon={isRefreshing || isLoading ? <CircularProgress size={14} /> : <LuRefreshCw />}
+            loading={isRefreshing || isLoading}
+            loadingPosition="start"
+            startIcon={<LuRefreshCw />}
           >
             {t("settings.cli.actions.recheckAll")}
           </Button>

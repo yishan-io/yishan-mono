@@ -1,4 +1,5 @@
-import { Alert, Box, Button, CircularProgress, Link, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Link, Stack, TextField, Typography } from "@mui/material";
+import { LoadingLine } from "@renderer/ui/common/LoadingLine";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { openSignInPage } from "../../runtime/providerSignIn";
@@ -14,7 +15,7 @@ export function ProviderSignInPanel({ state, onRespond }: ProviderSignInPanelPro
   const { t } = useTranslation();
   return (
     <Stack spacing={1.5} aria-live="polite">
-      {state.status === "starting" ? <StatusLine text={t("settings.providers.signIn.starting")} /> : null}
+      {state.status === "starting" ? <LoadingLine text={t("settings.providers.signIn.starting")} /> : null}
       {state.authUrl ? (
         <Box>
           <Typography variant="body2">{t("settings.providers.signIn.browserOpened")}</Typography>
@@ -28,7 +29,7 @@ export function ProviderSignInPanel({ state, onRespond }: ProviderSignInPanelPro
         <PromptInput key={prompt.promptId} prompt={prompt} onRespond={onRespond} />
       ))}
       {state.status === "running" && state.prompts.length === 0 ? (
-        <StatusLine text={state.progress ?? t("settings.providers.signIn.waiting")} />
+        <LoadingLine text={state.progress ?? t("settings.providers.signIn.waiting")} />
       ) : null}
       {state.info ? (
         <Typography variant="caption" color="textSecondary">
@@ -42,17 +43,6 @@ export function ProviderSignInPanel({ state, onRespond }: ProviderSignInPanelPro
         </Alert>
       ) : null}
     </Stack>
-  );
-}
-
-function StatusLine({ text }: { text: string }) {
-  return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-      <CircularProgress size={14} />
-      <Typography variant="body2" color="textSecondary">
-        {text}
-      </Typography>
-    </Box>
   );
 }
 

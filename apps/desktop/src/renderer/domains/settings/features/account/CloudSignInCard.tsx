@@ -1,4 +1,4 @@
-import { Alert, Button, CircularProgress, Stack, Typography } from "@mui/material";
+import { Alert, Button, Stack, Typography } from "@mui/material";
 import { login } from "@renderer/domains/session";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { useState } from "react";
@@ -35,8 +35,9 @@ export function CloudSignInCard({ expired }: { expired: boolean }) {
           variant="contained"
           size="small"
           onClick={() => void signIn()}
-          disabled={isSigningIn}
-          startIcon={isSigningIn ? <CircularProgress size={14} color="inherit" /> : <SiGoogle size={14} />}
+          loading={isSigningIn}
+          loadingPosition="start"
+          startIcon={<SiGoogle size={14} />}
         >
           {t(isSigningIn ? "settings.account.signingIn" : "settings.account.signIn")}
         </Button>

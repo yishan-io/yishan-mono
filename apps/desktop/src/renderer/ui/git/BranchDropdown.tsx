@@ -1,4 +1,4 @@
-import { Box, InputAdornment, ListSubheader, Tab, Tabs, TextField } from "@mui/material";
+import { Box, InputAdornment, ListSubheader, Stack, TextField, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -49,7 +49,7 @@ export function BranchDropdown({ groups, selectedValue, onSelect }: BranchDropdo
     overscan: OVERSCAN,
   });
 
-  const handleSectionChange = useCallback((_event: unknown, nextValue: "local" | "remote") => {
+  const handleSectionChange = useCallback((nextValue: "local" | "remote") => {
     setActiveSection(nextValue);
     setSearchQuery("");
   }, []);
@@ -76,23 +76,22 @@ export function BranchDropdown({ groups, selectedValue, onSelect }: BranchDropdo
 
   return (
     <Box>
-      <Box sx={{ px: 1, pt: 0.5 }}>
-        <Tabs
+      <Stack spacing={1} sx={{ p: 1 }}>
+        <ToggleButtonGroup
+          size="small"
+          fullWidth
+          exclusive
           value={activeSection}
-          onChange={handleSectionChange}
-          variant="fullWidth"
-          sx={{
-            minHeight: 24,
-            "& .MuiTab-root": { minHeight: 24, py: 0, textTransform: "none", typography: "caption" },
-            "& .MuiTabs-indicator": { transition: "none" },
+          aria-label={t("workspace.branches.kind")}
+          // A compact switch above the search field: lower and smaller than a form field.
+          sx={{ "& .MuiToggleButton-root": { height: 26, typography: "caption" } }}
+          onChange={(_event, nextValue: "local" | "remote" | null) => {
+            if (nextValue) handleSectionChange(nextValue);
           }}
         >
-          <Tab value="local" label={t("workspace.branches.local")} />
-          <Tab value="remote" label={t("workspace.branches.remote")} />
-        </Tabs>
-      </Box>
-
-      <Box sx={{ px: 1, py: 0.5 }}>
+          <ToggleButton value="local">{t("workspace.branches.local")}</ToggleButton>
+          <ToggleButton value="remote">{t("workspace.branches.remote")}</ToggleButton>
+        </ToggleButtonGroup>
         <TextField
           inputRef={searchInputRef}
           fullWidth
@@ -105,21 +104,18 @@ export function BranchDropdown({ groups, selectedValue, onSelect }: BranchDropdo
               setSearchQuery("");
             }
           }}
-          sx={{
-            "& .MuiOutlinedInput-root": { fontSize: 12, minHeight: 28, borderRadius: 1.5 },
-            "& .MuiOutlinedInput-input": { py: 0.25, px: 1 },
-          }}
           slotProps={{
             input: {
               startAdornment: (
-                <InputAdornment position="start" sx={{ mr: 0, ml: 0.25 }}>
+                <InputAdornment position="start">
                   <LuSearch size={14} />
                 </InputAdornment>
               ),
             },
+            htmlInput: { "aria-label": t("workspace.branchFilter") },
           }}
         />
-      </Box>
+      </Stack>
 
       <Box ref={scrollRef} sx={{ overflowY: "auto", overflowX: "hidden", maxHeight: MAX_LIST_HEIGHT }}>
         <div style={{ height: virtualizer.getTotalSize(), width: "100%", position: "relative" }}>

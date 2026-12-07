@@ -110,11 +110,6 @@
       "promptPlaceholder": "描述智能体需要执行的任务...",
       "submit": "创建",
       "agent": "Agent",
-      "agents": {
-        "ys": "Yishan agent",
-        "claude": "Claude Code",
-        "pi": "Pi"
-      },
       "model": "模型",
       "defaultModel": "默认模型",
       "timeout": "超时（分钟）",

@@ -45,8 +45,6 @@
       "taskModelLabel": "Model",
       "taskModel": "Default model",
       "taskAgent": "Agent",
-      "taskAgentYishan": "Yishan agent (chat)",
-      "taskAgentClaude": "Claude Code (terminal)",
       "project": "Project",
       "sourceBranch": "Source branch",
       "loadingBranches": "Loading branches…"
@@ -139,7 +137,8 @@
       "worktrees": "Worktrees",
       "emptyLocal": "No local branches",
       "emptyWorktrees": "No worktree branches",
-      "emptyRemote": "No remote branches"
+      "emptyRemote": "No remote branches",
+      "kind": "Branch type"
     },
     "branchFilter": "Filter branches…",
     "notice": {

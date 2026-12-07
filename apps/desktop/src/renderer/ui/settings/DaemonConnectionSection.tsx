@@ -1,4 +1,4 @@
-import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
+import { Alert, Box, Button, Typography } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { StatusIndicator } from "@renderer/ui/common/StatusIndicator";
@@ -37,8 +37,10 @@ export function DaemonConnectionSection(props: DaemonConnectionSectionProps) {
             onClick={() => {
               void onRefresh();
             }}
-            disabled={isRefreshing || isLoading || isRestarting}
-            startIcon={isRefreshing || isLoading ? <CircularProgress size={14} /> : <LuRefreshCw />}
+            disabled={isRestarting}
+            loading={isRefreshing || isLoading}
+            loadingPosition="start"
+            startIcon={<LuRefreshCw />}
           >
             {t("settings.daemon.actions.refresh")}
           </Button>

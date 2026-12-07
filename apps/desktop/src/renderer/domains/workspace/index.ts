@@ -47,6 +47,11 @@ export {
   useProjects,
   useVisibleProjects,
 } from "./queries/projectLookups";
+export {
+  type ProjectOrFolder,
+  useProjectOrFolder,
+  useProjectsAndFolders,
+} from "./queries/projectOrFolderLookups";
 
 // UI entry points
 export { NavigatorView } from "./features/navigator/NavigatorView";

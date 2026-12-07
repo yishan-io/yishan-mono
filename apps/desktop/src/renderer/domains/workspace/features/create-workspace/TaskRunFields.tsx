@@ -1,5 +1,6 @@
-import { Box, MenuItem, Stack, TextField } from "@mui/material";
+import { Box, Stack, TextField } from "@mui/material";
 import { ModelSelect } from "@renderer/domains/model";
+import { AgentSelect } from "@renderer/ui/agent/AgentSelect";
 import { FormField } from "@renderer/ui/common/FormField";
 import { useTranslation } from "react-i18next";
 import { LuSparkles } from "react-icons/lu";
@@ -14,11 +15,6 @@ type Props = {
   agent: TaskRunAgent;
   onAgentChange: (agent: TaskRunAgent) => void;
   disabled: boolean;
-};
-
-const AGENT_LABEL_KEYS: Record<TaskRunAgent, string> = {
-  ys: "workspace.create.taskAgentYishan",
-  claude: "workspace.create.taskAgentClaude",
 };
 
 /**
@@ -58,20 +54,13 @@ export function TaskRunFields({
           maxRows={4}
         />
         {agents.length > 1 ? (
-          <TextField
-            select
-            fullWidth
+          <AgentSelect
+            agents={agents}
             value={agent}
-            onChange={(event) => onAgentChange(event.target.value as TaskRunAgent)}
             disabled={disabled}
-            slotProps={{ select: { SelectDisplayProps: { "aria-label": t("workspace.create.taskAgent") } } }}
-          >
-            {agents.map((option) => (
-              <MenuItem key={option} value={option}>
-                {t(AGENT_LABEL_KEYS[option])}
-              </MenuItem>
-            ))}
-          </TextField>
+            ariaLabel={t("workspace.create.taskAgent")}
+            onChange={onAgentChange}
+          />
         ) : null}
         <ModelSelect
           fullWidth

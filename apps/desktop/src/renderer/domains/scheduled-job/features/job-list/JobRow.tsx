@@ -1,6 +1,6 @@
 import { Box, CircularProgress, IconButton, Tooltip, Typography } from "@mui/material";
-import { useProjects } from "@renderer/domains/workspace";
-import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
+import { useProjectOrFolder } from "@renderer/domains/workspace";
+import { ProjectLabel } from "@renderer/ui/project/ProjectLabel";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPause, LuPlay } from "react-icons/lu";
@@ -42,7 +42,7 @@ export function JobRow({ job, onOpenDetails }: Props) {
   const { t } = useTranslation();
   const isPending = useIsScheduledJobBusy(job.id);
   const { pause, resume } = useScheduledJobActions(job.id);
-  const project = useProjects().find((p) => p.id === job.projectId);
+  const project = useProjectOrFolder(job.projectId);
 
   const handlePause = useCallback(() => {
     pause.mutate();
@@ -78,12 +78,7 @@ export function JobRow({ job, onOpenDetails }: Props) {
       {/* Project */}
       <Box component="td" sx={tdSx}>
         {project ? (
-          <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
-            <ProjectIcon icon={project.icon} color={project.color} />
-            <Typography variant="body2" color="textSecondary">
-              {project.name}
-            </Typography>
-          </Box>
+          <ProjectLabel name={project.name} icon={project.icon} color={project.color} textColor="textSecondary" />
         ) : (
           <Typography variant="body2" color="textDisabled">
             —

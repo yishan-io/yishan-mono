@@ -1,13 +1,13 @@
 import { Box, Stack } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
+import { SideNav } from "@renderer/ui/common/SideNav";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CommandsSection } from "./CommandsSection";
 import { GeneralSection } from "./GeneralSection";
 import { ScriptsSection } from "./ScriptsSection";
-import { SectionNav } from "./SectionNav";
 import { type SectionId, getSectionItems } from "./configSections";
 import { useConfigDraft } from "./useConfigDraft";
 import { useSaveConfig } from "./useSaveConfig";
@@ -41,7 +41,12 @@ export function ProjectConfigDialog({ project, onClose }: Props) {
       onClose={onClose}
     >
       <Stack direction="row" sx={{ minHeight: 420 }}>
-        <SectionNav activeSection={activeSection} items={sectionItems} onSelect={setActiveSection} />
+        <Box sx={{ width: 220, flexShrink: 0, borderRight: 1, borderColor: "divider", p: 1 }}>
+          <SideNav
+            items={sectionItems.map((item) => ({ ...item, selected: item.id === activeSection }))}
+            onSelect={(id) => setActiveSection(id as SectionId)}
+          />
+        </Box>
         <Box sx={{ flex: 1, overflow: "auto", p: 2.5 }}>
           {activeSection === "general" && (
             <GeneralSection project={project} draft={draft} setDraft={setDraft} isSaving={isSaving} />

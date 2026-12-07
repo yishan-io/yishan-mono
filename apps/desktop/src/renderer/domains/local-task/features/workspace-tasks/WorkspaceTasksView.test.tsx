@@ -240,7 +240,7 @@ describe("WorkspaceTasksView", () => {
     expect(relatedCard.classList.contains("MuiCard-root")).toBe(true);
     expect(relatedCard.classList.contains("MuiPaper-outlined")).toBe(true);
 
-    const taskMenus = screen.getAllByLabelText("localTask.actions.taskMenu");
+    const taskMenus = screen.getAllByRole("button", { name: "localTask.actions.taskMenu" });
     const relatedTaskMenu = taskMenus[1];
     expect(relatedTaskMenu).toBeTruthy();
     if (!relatedTaskMenu) return;

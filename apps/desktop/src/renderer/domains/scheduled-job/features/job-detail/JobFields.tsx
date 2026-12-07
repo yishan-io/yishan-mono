@@ -1,7 +1,7 @@
 import { Box, Divider, Stack, Typography } from "@mui/material";
-import { useProjects } from "@renderer/domains/workspace";
+import { useProjectOrFolder } from "@renderer/domains/workspace";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
-import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
+import { ProjectLabel } from "@renderer/ui/project/ProjectLabel";
 
 import { JobStatusIndicator } from "@renderer/ui/scheduled-job/JobStatusIndicator";
 import type { Job } from "@shared/contracts/generated/daemon";
@@ -51,7 +51,7 @@ function FieldRow({ label, children }: FieldRowProps) {
 /** Renders the read-only detail fields for one scheduled job. */
 export function JobFields({ job }: Props) {
   const { t } = useTranslation();
-  const project = useProjects().find((workspaceProject) => workspaceProject.id === job.projectId);
+  const project = useProjectOrFolder(job.projectId);
   return (
     <Box sx={{ height: "100%", overflow: "auto", px: 2.5, py: 1.5 }}>
       <Stack divider={<Divider sx={{ borderStyle: "dashed" }} />}>
@@ -65,10 +65,7 @@ export function JobFields({ job }: Props) {
 
         <FieldRow label={t("scheduledJob.detail.fields.project")}>
           {project ? (
-            <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
-              <ProjectIcon icon={project.icon} color={project.color} />
-              <Typography variant="body2">{project.name}</Typography>
-            </Box>
+            <ProjectLabel name={project.name} icon={project.icon} color={project.color} />
           ) : (
             <Typography variant="body2" color="textDisabled">
               —

@@ -1,6 +1,6 @@
 import { Alert, Box, Typography } from "@mui/material";
 import { ScheduledRunChat } from "@renderer/domains/agent";
-import { projectPrimaryWorkspace, useProject } from "@renderer/domains/workspace";
+import { useProjectOrFolder } from "@renderer/domains/workspace";
 import { ContentDialog } from "@renderer/ui/common/ContentDialog";
 import { JobRunStatusIcon } from "@renderer/ui/scheduled-job/JobRunStatusIcon";
 import type { Job, Run } from "@shared/contracts/generated/daemon";
@@ -19,8 +19,8 @@ type Props = {
  */
 export function RunDetail({ job, run, onClose }: Props) {
   const { t } = useTranslation();
-  const project = useProject(job.projectId);
-  const primary = project ? projectPrimaryWorkspace(project) : undefined;
+  // Where the run ran: the project's primary checkout, or the local folder.
+  const primary = useProjectOrFolder(job.projectId)?.workspace;
   const scheduledFor = new Date(run.scheduledFor).toLocaleString();
   // The agent the run ran: the job may have changed agent since. Runs from before runs kept it use the job's.
   const agentKind = run.agentKind ?? job.agentKind;
@@ -46,7 +46,7 @@ export function RunDetail({ job, run, onClose }: Props) {
           <ResumeInTerminalButton
             sessionId={run.sessionId}
             workspaceId={primary.id}
-            projectId={job.projectId}
+            projectId={primary.projectId}
             title={job.name}
           />
         </Box>

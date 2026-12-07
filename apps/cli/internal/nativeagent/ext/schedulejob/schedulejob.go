@@ -29,9 +29,18 @@ type Backend interface {
 	RunNow(ctx context.Context, req rpc.ScheduledJobRefParams) (scheduledjob.RunNowResult, error)
 }
 
+// sessionProject is the project a session's jobs belong to by default. A
+// workspace without a project is a local folder, whose jobs carry its id.
+func sessionProject(sc scope.Scope) string {
+	if sc.ProjectID != "" {
+		return sc.ProjectID
+	}
+	return sc.WorkspaceID
+}
+
 // Extension registers the scheduled job tools for a session working in sc.
 func Extension(backend Backend, sc scope.Scope) extension.InlineExtension {
-	tools := tools{backend: backend, projectID: sc.ProjectID, timezone: LocalTimezone}
+	tools := tools{backend: backend, projectID: sessionProject(sc), timezone: LocalTimezone}
 	return extension.NamedInlineExtension{
 		Name:   "schedule-job",
 		Hidden: true,

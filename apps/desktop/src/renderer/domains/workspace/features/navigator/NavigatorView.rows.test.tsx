@@ -135,6 +135,21 @@ describe("NavigatorView rows", () => {
     expect(getComputedStyle(screen.getByTestId("workspace-folder-icon-folder-1")).color).not.toBe("rgb(64, 160, 43)");
   });
 
+  it("shows a folder's running and unread state on its icon, like any workspace's", () => {
+    renderFolderList();
+    mocked.stateRef.current.agentStatusByWorkspaceId = { "folder-1": "running" };
+    cleanup();
+    renderNavigatorView();
+    expect(screen.getByTestId("workspace-status-running-spinner-folder-1")).toBeTruthy();
+
+    mocked.stateRef.current.agentStatusByWorkspaceId = {};
+    mocked.stateRef.current.unreadToneByWorkspaceId = { "folder-1": "success" };
+    cleanup();
+    renderNavigatorView();
+    expect(screen.queryByTestId("workspace-status-running-spinner-folder-1")).toBeNull();
+    expect(screen.getByTestId("workspace-status-done-badge-folder-1")).toBeTruthy();
+  });
+
   it("shows stacked folders on the Local Folders group row", () => {
     renderFolderList();
     expect(screen.getByTestId("local-folders-group-icon").querySelector("svg")).not.toBeNull();

@@ -119,7 +119,7 @@ describe("CreateWorkspaceDialog create flow", () => {
     renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
     fireEvent.mouseDown(await screen.findByRole("combobox", { name: "workspace.create.taskAgent" }));
-    fireEvent.click(screen.getByRole("option", { name: "workspace.create.taskAgentClaude" }));
+    fireEvent.click(screen.getByRole("option", { name: "common.agents.claude" }));
     await waitFor(() => {
       expect(getMockedCommands().listClaudeModels).toHaveBeenCalledWith({ agentKind: "claude" });
     });

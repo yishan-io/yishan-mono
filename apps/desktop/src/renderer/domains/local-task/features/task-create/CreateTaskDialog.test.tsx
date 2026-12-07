@@ -86,6 +86,19 @@ vi.mock("@renderer/domains/workspace", () => ({
     selector({ workspaces: workspaceMocks.workspaces }),
   getWorkspace: (id?: string) => workspaceMocks.workspaces.find((workspace) => workspace.id === id),
   useWorkspaces: () => workspaceMocks.workspaces,
+  useProjectsAndFolders: () => [
+    { id: "project-1", kind: "project", name: "Renderer Project", icon: "bug", color: "error.main" },
+    ...workspaceMocks.workspaces
+      .filter((workspace) => workspace.kind === "folder")
+      .map((folder) => ({
+        id: folder.id,
+        kind: "folder",
+        name: folder.name,
+        icon: "folder",
+        color: "text.secondary",
+        workspace: folder,
+      })),
+  ],
 }));
 vi.mock("@renderer/ui/common/VirtualizedListbox", () => ({
   VirtualizedListbox: ({ children, ...props }: React.HTMLAttributes<HTMLUListElement>) => (

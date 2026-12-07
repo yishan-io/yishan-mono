@@ -4,11 +4,10 @@ import { SIDEBAR_ICON_SIZE, sidebarIconSlotSx } from "@renderer/ui/common/sideba
 import { getNotificationColor } from "@renderer/ui/notification/notificationTone";
 import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 import { PrimaryWorkspaceIcon, WorkspaceIcon } from "@renderer/ui/workspace/workspaceIcons";
-import type { ReactNode } from "react";
 import { LuFolders } from "react-icons/lu";
 import type { TreeProject, TreeWorkspace } from "./types";
 
-const STATUS_DOT_SIZE = 6;
+const BADGE_SIZE = 6;
 
 /** A project row's icon in its color; the Local Folders group shows gray stacked folders. */
 export function ProjectRowIcon({ project }: { project: TreeProject }) {
@@ -27,86 +26,65 @@ export function ProjectRowIcon({ project }: { project: TreeProject }) {
 
 /**
  * A workspace row's icon: a local folder's chosen icon drawn in its color;
- * a tinted cube for the primary workspace; an outlined cube otherwise.
+ * a tinted cube for the primary workspace; an outlined cube otherwise. While
+ * the workspace is being created or its agent runs, a spinner takes the
+ * icon's place, where the eye finds it first.
  */
 export function WorkspaceRowIcon({ workspace }: { workspace: TreeWorkspace }) {
-  if (workspace.isLocalFolder) {
+  const id = workspace.id;
+  if (workspace.isCreating) {
     return (
       <Box component="span" sx={sidebarIconSlotSx}>
-        <ProjectIcon
-          icon={workspace.icon}
-          color={workspace.color}
-          size={SIDEBAR_ICON_SIZE}
-          testId={`workspace-folder-icon-${workspace.id}`}
-        />
+        <CircularProgress size={14} thickness={5} color="inherit" data-testid={`workspace-creating-spinner-${id}`} />
+      </Box>
+    );
+  }
+  if (workspace.runtimeStatus === "running") {
+    return (
+      <Box component="span" sx={sidebarIconSlotSx} data-testid={`workspace-status-running-spinner-${id}`}>
+        <CliSpinner fontSize={16} />
       </Box>
     );
   }
   return (
-    <Box component="span" sx={sidebarIconSlotSx}>
-      {workspace.kind === "local" ? (
-        <PrimaryWorkspaceIcon size={SIDEBAR_ICON_SIZE} data-testid={`workspace-primary-icon-${workspace.id}`} />
+    <Box component="span" sx={{ ...sidebarIconSlotSx, position: "relative" }}>
+      {workspace.isLocalFolder ? (
+        <ProjectIcon
+          icon={workspace.icon}
+          color={workspace.color}
+          size={SIDEBAR_ICON_SIZE}
+          testId={`workspace-folder-icon-${id}`}
+        />
+      ) : workspace.kind === "local" ? (
+        <PrimaryWorkspaceIcon size={SIDEBAR_ICON_SIZE} data-testid={`workspace-primary-icon-${id}`} />
       ) : (
-        <WorkspaceIcon size={SIDEBAR_ICON_SIZE} data-testid={`workspace-icon-${workspace.id}`} />
+        <WorkspaceIcon size={SIDEBAR_ICON_SIZE} data-testid={`workspace-icon-${id}`} />
       )}
+      <NotificationBadge workspace={workspace} />
     </Box>
   );
 }
 
-/** A workspace's state at the end of its row: creating, running, or an unread notification. */
-export function WorkspaceRowStatus({ workspace }: { workspace: TreeWorkspace }) {
-  const id = workspace.id;
-  if (workspace.isCreating) {
-    return (
-      <StatusSlot>
-        <CircularProgress size={10} thickness={6} color="inherit" data-testid={`workspace-creating-spinner-${id}`} />
-      </StatusSlot>
-    );
-  }
-
-  if (workspace.runtimeStatus === "running") {
-    return (
-      <StatusSlot>
-        <Box component="span" sx={{ display: "inline-flex" }} data-testid={`workspace-status-running-spinner-${id}`}>
-          <CliSpinner fontSize={14} />
-        </Box>
-      </StatusSlot>
-    );
-  }
-
+/** An unread notification: a dot in its tone's color on the icon's top-right corner; none while the agent runs. */
+function NotificationBadge({ workspace }: { workspace: TreeWorkspace }) {
   const tone = workspace.notificationTone ?? "none";
-  if (tone === "none") return null;
+  if (tone === "none" || workspace.runtimeStatus === "running") return null;
   const badgeName = tone === "waiting_input" ? "waiting-input" : tone;
-  return (
-    <StatusSlot>
-      <Box
-        component="span"
-        data-testid={`workspace-status-${badgeName}-badge-${id}`}
-        sx={{
-          width: STATUS_DOT_SIZE,
-          height: STATUS_DOT_SIZE,
-          borderRadius: "50%",
-          bgcolor: getNotificationColor(tone),
-        }}
-      />
-    </StatusSlot>
-  );
-}
-
-function StatusSlot({ children }: { children: ReactNode }) {
   return (
     <Box
       component="span"
+      data-testid={`workspace-status-${badgeName}-badge-${workspace.id}`}
       sx={{
-        width: 12,
-        flexShrink: 0,
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        color: "text.secondary",
+        position: "absolute",
+        top: 1,
+        right: 1,
+        width: BADGE_SIZE,
+        height: BADGE_SIZE,
+        borderRadius: "50%",
+        bgcolor: getNotificationColor(tone),
+        // A ring in the sidebar's color keeps the dot apart from the icon's lines.
+        boxShadow: (theme) => `0 0 0 1.5px ${theme.palette.background.paper}`,
       }}
-    >
-      {children}
-    </Box>
+    />
   );
 }
