@@ -60,12 +60,23 @@ func Tools(backend Backend, origin Origin) []extension.ToolDefinition {
 	}
 }
 
+// Guide is the one rule an agent needs about tracking pull requests; the
+// Yishan agent gets it as a prompt guideline, `yishan mcp` clients as server
+// instructions.
+const Guide = "Pull requests you open with `gh pr create` appear in the workspace's PR panel automatically; " +
+	"call pr_watch only for a pull request opened another way (the GitHub API, the web) or one the user asks " +
+	"you to follow."
+
 func define(
 	name, label, description, snippet string, run func(context.Context, input) (extension.AgentToolResult, error),
 ) extension.ToolDefinition {
+	var guidelines []string
+	if name == "pr_watch" {
+		guidelines = []string{Guide}
+	}
 	return extension.ToolDefinition{
 		Name: name, Label: label, Description: description, PromptSnippet: snippet,
-		Parameters: toolschema.Load(schemas, name),
+		PromptGuidelines: guidelines, Parameters: toolschema.Load(schemas, name),
 		Execute: func(
 			ctx context.Context, _ string, raw json.RawMessage, _ extension.AgentToolUpdateCallback,
 		) (extension.AgentToolResult, error) {

@@ -11,14 +11,16 @@ import (
 	"github.com/MichaelKinsy/PiG/coding/extension"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"yishan/apps/cli/internal/nativeagent/ext/pullrequest"
 	"yishan/apps/cli/internal/nativeagent/ext/task"
 	"yishan/apps/cli/internal/nativeagent/skills"
 )
 
-// Instructions tell the client how to use the task tools, and how to hand a
-// task to a new workspace, as the Yishan agent's prompt and skill do.
+// Instructions tell the client how to use the task tools, how to hand a task
+// to a new workspace, and when to track a pull request, as the Yishan agent's
+// prompt and skill do.
 func Instructions() string {
-	parts := []string{task.Guide()}
+	parts := []string{task.Guide(), "Pull requests:\n- " + pullrequest.Guide}
 	if delegation, err := skills.Instructions("delegating-task"); err == nil {
 		parts = append(parts, delegation)
 	}
