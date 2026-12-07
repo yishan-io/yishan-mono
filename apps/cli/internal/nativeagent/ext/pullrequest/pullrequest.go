@@ -29,7 +29,8 @@ type Origin struct {
 }
 
 // Extension registers the pull request tools for a Yishan agent session
-// working in sc. A session without a workspace gets none.
+// working in sc, and tracks the pull requests the session opens with
+// `gh pr create`. A session without a workspace gets neither.
 func Extension(backend Backend, sc scope.Scope) extension.InlineExtension {
 	origin := Origin{WorkspaceID: sc.WorkspaceID, SessionID: sc.SessionID}
 	return extension.NamedInlineExtension{
@@ -42,6 +43,8 @@ func Extension(backend Backend, sc scope.Scope) extension.InlineExtension {
 			for _, definition := range Tools(backend, origin) {
 				api.RegisterTool(definition)
 			}
+			detect := detector{backend: backend, origin: origin, register: func(run func()) { go run() }}
+			api.OnToolResult(detect.onToolResult)
 			return nil
 		},
 	}

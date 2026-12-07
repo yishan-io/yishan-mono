@@ -6,6 +6,7 @@ set -u
 agent_arg=""
 event_arg=""
 input_arg=""
+pr_created=""
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -16,6 +17,11 @@ while [ "$#" -gt 0 ]; do
     --event)
       shift
       event_arg="${1:-}"
+      ;;
+    --pr-created)
+      # Forward a PostToolUse input only when it ran `gh pr create`, so the
+      # daemon can track the pull request; every other call exits at once.
+      pr_created="1"
       ;;
     *)
       if [ -z "$input_arg" ]; then
@@ -37,7 +43,7 @@ fi
 
 escape_json() {
   local raw="${1-}"
-  raw="${raw//\/\\}"
+  raw="${raw//\\/\\\\}"
   raw="${raw//\"/\\\"}"
   raw="${raw//$'\n'/\\n}"
   raw="${raw//$'\r'/\\r}"
@@ -89,7 +95,13 @@ build_raw_body() {
     "$(escape_json "$input_raw")"
 }
 
-if [ -n "$event_arg" ] && [ -z "$input_arg" ]; then
+if [ -n "$pr_created" ]; then
+  input_raw="$(cat)"
+  case "$input_raw" in
+    *"gh pr create"*) event_arg="PullRequestCreated" ;;
+    *) exit 0 ;;
+  esac
+elif [ -n "$event_arg" ] && [ -z "$input_arg" ]; then
   input_raw=""
 elif [ -n "$input_arg" ]; then
   input_raw="$input_arg"

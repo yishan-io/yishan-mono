@@ -136,6 +136,19 @@ func buildManagedClaudeEvents(notifyScriptPath string, goos string) []claudeEven
 			},
 		},
 		{
+			// A second PostToolUse hook, for Bash only, forwards the call's input
+			// and output when it ran `gh pr create`, so the daemon tracks the
+			// pull request the agent opened.
+			name: "PostToolUse",
+			definition: claudeDefinition{
+				Matcher: "Bash",
+				Hooks: []claudeCommand{
+					{Type: "command", Command: buildClaudeScriptCommand(notifyScriptPath, goos) +
+						" --agent claude --pr-created"},
+				},
+			},
+		},
+		{
 			name: "PostToolUseFailure",
 			definition: claudeDefinition{
 				Matcher: "*",

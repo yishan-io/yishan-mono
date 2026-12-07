@@ -24,6 +24,9 @@ type IngressDeps struct {
 	// Terminals records the agent running in a terminal tab, so terminal
 	// session listings report it. Optional.
 	Terminals TerminalAgentRecorder
+	// PullRequests tracks the pull requests agents open with `gh pr create`.
+	// Optional.
+	PullRequests PullRequestWatcher
 }
 
 // UsageTrigger requests a token usage scan.
@@ -41,6 +44,10 @@ type Ingress struct {
 	events     *eventbus.Hub
 	tokenUsage UsageTrigger
 	terminals  TerminalAgentRecorder
+	// pullRequests registers detected pull requests; register runs each
+	// registration (in the background; inline in tests).
+	pullRequests PullRequestWatcher
+	register     func(func())
 
 	// waiting records sessions last seen in wait_input. A per-tool event
 	// (PostToolUse*) arriving for such a session means the user answered the
@@ -56,6 +63,9 @@ func NewIngress(deps IngressDeps) *Ingress {
 		tokenUsage: deps.TokenUsage,
 		terminals:  deps.Terminals,
 		waiting:    map[string]bool{},
+
+		pullRequests: deps.PullRequests,
+		register:     func(run func()) { go run() },
 	}
 }
 
@@ -112,6 +122,10 @@ func (i *Ingress) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var payload ingressEvent
 	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	if isPullRequestCreatedEvent(payload) {
+		i.handlePullRequestCreated(w, payload)
 		return
 	}
 	if payload.PayloadRaw != "" {

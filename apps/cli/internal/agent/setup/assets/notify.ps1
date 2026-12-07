@@ -6,12 +6,19 @@ Set-StrictMode -Version 3
 $agentArg = ""
 $eventArg = ""
 $inputArg = ""
+$prCreated = $false
 
 for ($index = 0; $index -lt $args.Length; $index++) {
   $arg = $args[$index]
   if ($arg -eq "--agent" -and $index + 1 -lt $args.Length) {
     $index++
     $agentArg = [string]$args[$index]
+    continue
+  }
+
+  if ($arg -eq "--pr-created") {
+    # Forward a PostToolUse input only when it ran `gh pr create`.
+    $prCreated = $true
     continue
   }
 
@@ -38,7 +45,13 @@ if ([string]::IsNullOrWhiteSpace($workspaceId) -or
   exit 0
 }
 
-if (-not [string]::IsNullOrEmpty($eventArg) -and [string]::IsNullOrEmpty($inputArg)) {
+if ($prCreated) {
+  $inputRaw = [Console]::In.ReadToEnd()
+  if (-not $inputRaw.Contains("gh pr create")) {
+    exit 0
+  }
+  $eventArg = "PullRequestCreated"
+} elseif (-not [string]::IsNullOrEmpty($eventArg) -and [string]::IsNullOrEmpty($inputArg)) {
   $inputRaw = ""
 } elseif (-not [string]::IsNullOrEmpty($inputArg)) {
   $inputRaw = $inputArg
