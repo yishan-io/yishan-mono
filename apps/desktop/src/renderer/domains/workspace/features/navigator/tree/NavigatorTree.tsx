@@ -3,17 +3,17 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, useRef } from "react";
 import { workspaceStore } from "../../../state/workspaceStore";
 import { Row, TREE_ROW_HEIGHT } from "./Row";
-import type { OnFold, RenderChangeTotals, TreeRow } from "./types";
+import type { OnFold, RenderGitStatus, TreeRow } from "./types";
 import { useRowDrag } from "./useRowDrag";
 
 type Props = {
   rows: TreeRow[];
   onFold: OnFold;
-  renderChangeTotals: RenderChangeTotals;
+  renderGitStatus: RenderGitStatus;
 };
 
 /** The virtualized list of project and workspace rows. */
-export function NavigatorTree({ rows, onFold, renderChangeTotals }: Props) {
+export function NavigatorTree({ rows, onFold, renderGitStatus }: Props) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const { dropIndicatorTop, getDragProps } = useRowDrag(rows);
   const virtualizer = useVirtualizer({
@@ -81,7 +81,7 @@ export function NavigatorTree({ rows, onFold, renderChangeTotals }: Props) {
                 transform: `translateY(${item.start}px)`,
               }}
             >
-              <Row row={row} onFold={onFold} dragProps={getDragProps(row)} renderChangeTotals={renderChangeTotals} />
+              <Row row={row} onFold={onFold} dragProps={getDragProps(row)} renderGitStatus={renderGitStatus} />
             </Box>
           );
         })}

@@ -68,10 +68,10 @@ function TrackedRow({
       title={`#${pr.number}${pr.title ? ` ${pr.title}` : ""}`}
       detail={
         <Stack direction="row" spacing={0.5} sx={{ minWidth: 0 }}>
-          <Typography variant="caption" color="text.secondary" noWrap>
+          <Typography variant="caption" color="textSecondary" noWrap>
             {parts.filter(Boolean).join(" · ")} ·
           </Typography>
-          <Typography variant="caption" color={needsAction(pr) ? "error.main" : "text.secondary"} noWrap>
+          <Typography variant="caption" color={needsAction(pr) ? "error" : "textSecondary"} noWrap>
             {t(`workspace.pr.attention.${pullRequestAttention(pr)}`, { count: pr.unresolvedReviewThreads ?? 0 })}
           </Typography>
         </Stack>

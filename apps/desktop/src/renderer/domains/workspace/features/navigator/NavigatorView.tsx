@@ -6,17 +6,17 @@ import { workspaceStore } from "../../state/workspaceStore";
 import { closeAndSelectNext } from "../delete-workspace/closeAndSelectNext";
 import { NavigatorPopups, type RenderGitInfo } from "./popups/NavigatorPopups";
 import { NavigatorTree } from "./tree/NavigatorTree";
-import type { RenderChangeTotals } from "./tree/types";
+import type { RenderGitStatus } from "./tree/types";
 import { useTreeRows } from "./tree/useTreeRows";
 import { useFoldedProjects } from "./useFoldedProjects";
 
 type Props = {
   renderGitInfo: RenderGitInfo;
-  renderChangeTotals: RenderChangeTotals;
+  renderGitStatus: RenderGitStatus;
 };
 
 /** The projects and their workspaces: pick, reorder, fold, and act on them. */
-export function NavigatorView({ renderGitInfo, renderChangeTotals }: Props) {
+export function NavigatorView({ renderGitInfo, renderGitStatus }: Props) {
   const selectedWorkspaceId = workspaceStore((state) => state.activeWorkspaceId);
   const listRef = useRef<HTMLDivElement | null>(null);
   const { foldedProjectIds, setProjectFolded } = useFoldedProjects();
@@ -36,7 +36,7 @@ export function NavigatorView({ renderGitInfo, renderChangeTotals }: Props) {
   return (
     <>
       <Box ref={listRef} data-testid="repo-workspace-list" sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-        <NavigatorTree rows={rows} onFold={setProjectFolded} renderChangeTotals={renderChangeTotals} />
+        <NavigatorTree rows={rows} onFold={setProjectFolded} renderGitStatus={renderGitStatus} />
       </Box>
       <NavigatorPopups renderGitInfo={renderGitInfo} />
     </>

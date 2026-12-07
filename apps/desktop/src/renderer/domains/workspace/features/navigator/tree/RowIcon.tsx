@@ -57,6 +57,7 @@ export function WorkspaceRowStatus({ workspace }: { workspace: TreeWorkspace }) 
       </StatusSlot>
     );
   }
+
   if (workspace.runtimeStatus === "running") {
     return (
       <StatusSlot>

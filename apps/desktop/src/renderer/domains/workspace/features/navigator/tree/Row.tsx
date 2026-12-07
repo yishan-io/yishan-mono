@@ -6,7 +6,7 @@ import { workspaceStore } from "../../../state/workspaceStore";
 import { ProjectRowActions, WorkspaceRowActions } from "./RowActions";
 import { ProjectRowIcon, WorkspaceRowIcon, WorkspaceRowStatus } from "./RowIcon";
 import { getRowHandlers } from "./getRowHandlers";
-import type { OnFold, RenderChangeTotals, TreeRow } from "./types";
+import type { OnFold, RenderGitStatus, TreeRow } from "./types";
 import type { RowDragProps } from "./useRowDrag";
 
 export const TREE_ROW_HEIGHT = SIDEBAR_ITEM_HEIGHT;
@@ -28,11 +28,11 @@ type Props = {
   row: TreeRow;
   onFold: OnFold;
   dragProps: RowDragProps;
-  renderChangeTotals: RenderChangeTotals;
+  renderGitStatus: RenderGitStatus;
 };
 
 /** One project or workspace row of the tree. */
-export function Row({ row, onFold, dragProps, renderChangeTotals }: Props) {
+export function Row({ row, onFold, dragProps, renderGitStatus }: Props) {
   const { t } = useTranslation();
   const isSelected = workspaceStore((state) =>
     row.kind === "workspace"
@@ -107,7 +107,7 @@ export function Row({ row, onFold, dragProps, renderChangeTotals }: Props) {
         <ProjectRowActions project={row.project} />
       ) : (
         <>
-          <WorkspaceRowActions workspace={row.workspace} renderChangeTotals={renderChangeTotals} />
+          <WorkspaceRowActions workspace={row.workspace} renderGitStatus={renderGitStatus} />
           <WorkspaceRowStatus workspace={row.workspace} />
         </>
       )}

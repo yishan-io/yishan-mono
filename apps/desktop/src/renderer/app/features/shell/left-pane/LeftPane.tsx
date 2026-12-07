@@ -2,7 +2,7 @@ import { Box, Button, IconButton, Stack, Tooltip, Typography } from "@mui/materi
 import { keyframes } from "@mui/material/styles";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 
-import { WorkspaceChangeTotals, WorkspaceGitInfo } from "@renderer/domains/git";
+import { WorkspaceChangeTotals, WorkspaceGitInfo, WorkspacePullRequestMark } from "@renderer/domains/git";
 import {
   CreateProjectDialog,
   NavigatorView,
@@ -135,7 +135,12 @@ export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
       ) : null}
       <NavigatorView
         renderGitInfo={(workspace) => <WorkspaceGitInfo workspace={workspace} />}
-        renderChangeTotals={(workspaceId) => <WorkspaceChangeTotals workspaceId={workspaceId} />}
+        renderGitStatus={(workspaceId) => (
+          <>
+            <WorkspacePullRequestMark workspaceId={workspaceId} />
+            <WorkspaceChangeTotals workspaceId={workspaceId} />
+          </>
+        )}
       />
       <Box
         sx={{

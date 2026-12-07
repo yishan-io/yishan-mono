@@ -6,15 +6,15 @@ import { LuArchive, LuEllipsis, LuPlus } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../../shortcuts/shortcutDisplay";
 import { workspaceStore } from "../../../state/workspaceStore";
 import { openCreateWorkspaceFor, openPopup } from "../popups/navigatorPopupStore";
-import type { RenderChangeTotals, TreeProject, TreeWorkspace } from "./types";
+import type { RenderGitStatus, TreeProject, TreeWorkspace } from "./types";
 
-/** A workspace row's change totals, replaced by its close button on hover. */
+/** A workspace row's git status (pull request mark, change totals), replaced by its close button on hover. */
 export function WorkspaceRowActions({
   workspace,
-  renderChangeTotals,
+  renderGitStatus,
 }: {
   workspace: TreeWorkspace;
-  renderChangeTotals: RenderChangeTotals;
+  renderGitStatus: RenderGitStatus;
 }) {
   const { t } = useTranslation();
   const workspaceId = workspace.id;
@@ -33,8 +33,8 @@ export function WorkspaceRowActions({
         justifyContent: "flex-end",
       }}
     >
-      <Box className="workspace-change-totals" sx={{ display: "flex" }}>
-        {workspace.isLocalFolder ? null : renderChangeTotals(workspaceId)}
+      <Box className="workspace-change-totals" sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+        {workspace.isLocalFolder ? null : renderGitStatus(workspaceId)}
       </Box>
       {hasActions ? (
         <Box

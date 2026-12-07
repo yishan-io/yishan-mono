@@ -38,8 +38,8 @@ export type ProjectRow = RowBase & { kind: "project"; project: TreeProject };
 export type WorkspaceRow = RowBase & { kind: "workspace"; workspace: TreeWorkspace };
 export type TreeRow = ProjectRow | WorkspaceRow;
 
-/** Renders how much a workspace changed; Git provides it, App passes it in. */
-export type RenderChangeTotals = (workspaceId: string) => ReactNode;
+/** Renders a workspace's git status (its pull request mark, how much it changed); Git provides it, App passes it in. */
+export type RenderGitStatus = (workspaceId: string) => ReactNode;
 
 /** Folds or unfolds one project. */
 export type OnFold = (projectId: string, folded: boolean) => void;

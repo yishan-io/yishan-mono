@@ -235,7 +235,7 @@ export function renderNavigatorView() {
       <MemoryRouter>
         <NavigatorView
           renderGitInfo={renderGitInfo}
-          renderChangeTotals={(workspaceId) => <span>{`totals of ${workspaceId}`}</span>}
+          renderGitStatus={(workspaceId) => <span>{`totals of ${workspaceId}`}</span>}
         />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -329,7 +329,7 @@ export function renderRepoList(
       <MemoryRouter>
         <NavigatorView
           renderGitInfo={renderGitInfo}
-          renderChangeTotals={(workspaceId) => <span>{`totals of ${workspaceId}`}</span>}
+          renderGitStatus={(workspaceId) => <span>{`totals of ${workspaceId}`}</span>}
         />
       </MemoryRouter>
     </QueryClientProvider>,
