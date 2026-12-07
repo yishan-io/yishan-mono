@@ -22,6 +22,7 @@ export function StatCard({ icon, label, value, color }: Props) {
         border: "1px solid",
         borderColor: "divider",
         borderRadius: 1,
+        bgcolor: "background.paper",
         p: 1.5,
         display: "flex",
         alignItems: "center",

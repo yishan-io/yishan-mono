@@ -37,20 +37,20 @@ export function OverviewStats() {
       data-testid="overview-stats"
       sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 2 }}
     >
-      <StatCard label={t("overview.tokenUsage.total")} value={formatTokensInUnit(grandTotal, unit)} />
+      <StatCard label={t("overview.stats.totalTokens")} value={formatTokensInUnit(grandTotal, unit)} />
       <StatCard
-        label={t("overview.tokenUsage.cached")}
+        label={t("overview.stats.cachedTokens")}
         value={`${formatTokensInUnit(cachedTotal, unit)} (${cachedPercent}%)`}
         color={theme.palette.success.main}
       />
       <StatCard
-        label={t("overview.tokenUsage.uncached")}
+        label={t("overview.stats.uncachedTokens")}
         value={formatTokensInUnit(data?.uncachedTotal ?? 0, unit)}
         color={theme.palette.warning.main}
       />
-      <StatCard label={t("overview.dailyCost.total")} value={formatUsd(data?.totalCostUsd ?? 0)} />
-      <StatCard label={t("overview.tokenUsage.turns")} value={data?.turnTotal ?? 0} />
-      <StatCard label={t("overview.tokenUsage.toolCalls")} value={data?.toolCallTotal ?? 0} />
+      <StatCard label={t("overview.stats.cost")} value={formatUsd(data?.totalCostUsd ?? 0)} />
+      <StatCard label={t("overview.stats.turns")} value={data?.turnTotal ?? 0} />
+      <StatCard label={t("overview.stats.toolCalls")} value={data?.toolCallTotal ?? 0} />
     </Box>
   );
 }
