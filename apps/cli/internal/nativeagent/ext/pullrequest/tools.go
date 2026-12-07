@@ -26,11 +26,16 @@ const watchDescription = "Track a GitHub pull request in this workspace: Yishan 
 	"requests you open with `gh pr create` are tracked automatically; call pr_watch for one opened another way, " +
 	"or one the user asks you to follow."
 
+const feedbackDescription = "Read what is open on a GitHub pull request for its author. focus \"reviews\": the " +
+	"unresolved review threads (file, line, diff, comments) and requested changes; analyse them and suggest " +
+	"replies and changes, but do not reply on GitHub, resolve threads or push for them: the user decides."
+
 type input struct {
 	PullRequest string `json:"pullRequest"`
+	Focus       string `json:"focus,omitempty"`
 }
 
-// Tools returns pr_watch and pr_unwatch acting on origin's workspace.
+// Tools returns pr_watch, pr_unwatch and pr_feedback acting on origin's workspace.
 func Tools(backend Backend, origin Origin) []extension.ToolDefinition {
 	return []extension.ToolDefinition{
 		define("pr_watch", "PR Watch", watchDescription,
@@ -56,6 +61,17 @@ func Tools(backend Backend, origin Origin) []extension.ToolDefinition {
 					return extension.AgentToolResult{}, err
 				}
 				return textResult("Stopped tracking " + describe(pr)), nil
+			}),
+		define("pr_feedback", "PR Feedback", feedbackDescription,
+			"Use pr_feedback to read a pull request's unresolved review comments.",
+			func(ctx context.Context, in input) (extension.AgentToolResult, error) {
+				prompt, err := backend.Feedback(ctx, rpc.WorkspaceReadPullRequestFeedbackParams{
+					WorkspaceID: origin.WorkspaceID, Reference: in.PullRequest, Focus: in.Focus,
+				})
+				if err != nil {
+					return extension.AgentToolResult{}, err
+				}
+				return textResult(prompt), nil
 			}),
 	}
 }

@@ -400,6 +400,13 @@ export type CLIToolMutationResult = {
   status: Status;
 };
 
+export type ChangeRequest = {
+  author: string;
+  body: string;
+  url?: string;
+  submittedAt?: string;
+};
+
 export type CloseCommand = {
   workspaceId: string;
   removeBranch?: boolean;
@@ -1330,6 +1337,22 @@ export type PromptQueue = {
   followUp: string[];
 };
 
+export type PullRequestFeedback = {
+  nameWithOwner: string;
+  number: number;
+  title?: string;
+  url?: string;
+  headRefName?: string;
+  headSha?: string;
+  reviewThreads: ReviewThread[];
+  changeRequests: ChangeRequest[];
+};
+
+export type PullRequestFeedbackResult = {
+  feedback: PullRequestFeedback;
+  prompt: string;
+};
+
 export type PullRequestHistory = {
   id: string;
   workspaceId: string;
@@ -1372,6 +1395,22 @@ export type ResizeRequest = {
 
 export type ResizeResponse = {
   resized: boolean;
+};
+
+export type ReviewComment = {
+  author: string;
+  body: string;
+  createdAt?: string;
+};
+
+export type ReviewThread = {
+  path: string;
+  line?: number;
+  startLine?: number;
+  isOutdated?: boolean;
+  diffHunk?: string;
+  url?: string;
+  comments: ReviewComment[];
 };
 
 export type Run = {
@@ -1835,6 +1874,12 @@ export type WorkspacePullRequest = {
   deployments?: GitPullRequestDeployment[];
 };
 
+export type WorkspaceReadPullRequestFeedbackParams = {
+  workspaceId: string;
+  reference: string;
+  focus: string;
+};
+
 export type WorkspaceRecord = {
   id: string;
   projectId: string;
@@ -2062,6 +2107,7 @@ export type DaemonMethods = {
   "workspace.listLocalFolders": { params: undefined; result: WorkspaceRecord[] };
   "workspace.listPullRequests": { params: WorkspaceListPullRequestsParams; result: ListPullRequestsResult };
   "workspace.listTrackedPullRequests": { params: WorkspaceListTrackedPullRequestsParams; result: ListTrackedPullRequestsResult };
+  "workspace.readPullRequestFeedback": { params: WorkspaceReadPullRequestFeedbackParams; result: PullRequestFeedbackResult };
   "workspace.refreshPullRequest": { params: RefreshPullRequestRequest; result: Workspace };
   "workspace.rename": { params: WorkspaceRenameParams; result: WorkspaceRenameResult };
   "workspace.setActive": { params: SetActiveWorkspaceRequest; result: SetActiveWorkspaceResponse };

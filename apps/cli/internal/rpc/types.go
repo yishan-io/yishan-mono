@@ -179,6 +179,16 @@ type WorkspaceListTrackedPullRequestsParams struct {
 	WorkspaceID string `json:"workspaceId"`
 }
 
+// WorkspaceReadPullRequestFeedbackParams selects a pull request whose open
+// feedback is read for an agent. Reference is as in
+// WorkspaceWatchPullRequestParams; Focus is "reviews" (unresolved threads and
+// requested changes).
+type WorkspaceReadPullRequestFeedbackParams struct {
+	WorkspaceID string `json:"workspaceId"`
+	Reference   string `json:"reference"`
+	Focus       string `json:"focus"`
+}
+
 // ---- terminal namespace ----
 
 // ---- memory namespace ----

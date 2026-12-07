@@ -237,7 +237,7 @@ implementations. Nothing deep-imports another Domain's internals.
 
 | Contract | What a Domain gets |
 |---|---|
-| `agentChat` | `useAgentChatComposer()`: put attachments into the composer of a workspace's agent chat (the browser sends a picked page element) |
+| `agentChat` | `useAgentChatComposer()`: put attachments into the composer of a workspace's agent chat (the browser sends a picked page element), or hand text to an agent's input, a terminal tab's or a chat's (the PR pane sends review comments) |
 | `dialogs` | `useDialogRegistration`: tells App a dialog is open (popup tracking) |
 | `sidePanes` | the side panes' collapsed state and toggles for views placed in the shell |
 | `tabs` | `TabKind` and `TabSession` (a Domain's sessions shown as tabs), `useTabs()` (one stable API: select a tab, open one in the opposite pane, `focus` — read and consume the request to take focus when a tab is revealed), `useSelectedTab()` (which tab is shown, read through a subscription) |

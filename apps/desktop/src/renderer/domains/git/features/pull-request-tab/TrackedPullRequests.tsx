@@ -10,6 +10,7 @@ import { livePrStatus } from "../../queries/pullRequestQueries";
 import { needsAction, pullRequestAttention, pullRequestReference } from "../../queries/trackedPullRequests";
 import { BranchPullRequest } from "./BranchPullRequest";
 import { PullRequestRow, PullRequestSection } from "./PullRequestSection";
+import { SendToAgentButton } from "./SendToAgentButton";
 
 type Props = {
   workspaceId: string;
@@ -85,17 +86,20 @@ function TrackedRow({
       url={pr.url}
       onOpen={(url) => void openLink({ url })}
       action={
-        <Tooltip title={remove.error?.message ?? t("workspace.pr.track.remove")}>
-          <IconButton
-            size="xs"
-            aria-label={t("workspace.pr.track.remove")}
-            disabled={remove.isPending}
-            color={remove.error ? "error" : "default"}
-            onClick={() => remove.mutate()}
-          >
-            <LuX size={14} />
-          </IconButton>
-        </Tooltip>
+        <Stack direction="row">
+          {threads > 0 ? <SendToAgentButton workspaceId={workspaceId} pullRequest={pr} focus="reviews" /> : null}
+          <Tooltip title={remove.error?.message ?? t("workspace.pr.track.remove")}>
+            <IconButton
+              size="xs"
+              aria-label={t("workspace.pr.track.remove")}
+              disabled={remove.isPending}
+              color={remove.error ? "error" : "default"}
+              onClick={() => remove.mutate()}
+            >
+              <LuX size={14} />
+            </IconButton>
+          </Tooltip>
+        </Stack>
       }
     />
   );

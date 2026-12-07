@@ -17,7 +17,7 @@ type ChatChoice = {
  */
 export function pickAgentChat(choice: ChatChoice, workspaceId: string): AgentSession | undefined {
   const chats = Object.values(choice.sessions).filter(
-    (session) => session.workspaceId === workspaceId && session.view === "full" && session.status === "live",
+    (session) => session.workspaceId === workspaceId && isLiveChat(session),
   );
   const seen = (session: AgentSession) => choice.lastViewedAt[session.id] ?? Number.NEGATIVE_INFINITY;
   const rank = (session: AgentSession) => (choice.viewedSessionIds[session.id] ? 1 : 0);
@@ -36,7 +36,8 @@ export function pickAgentChat(choice: ChatChoice, workspaceId: string): AgentSes
  */
 export function attachToAgentChat(input: AttachToAgentChatInput): string {
   const sessions = agentSessionStore.getState();
-  const target = pickAgentChat(sessions, input.workspaceId);
+  const preferred = input.sessionId ? sessions.sessions[input.sessionId] : undefined;
+  const target = preferred && isLiveChat(preferred) ? preferred : pickAgentChat(sessions, input.workspaceId);
   const sessionId = target
     ? revealChat(target, sessions.viewedSessionIds[target.id] === true)
     : sessions.open({ workspaceId: input.workspaceId, cwd: input.cwd });
@@ -51,6 +52,15 @@ function revealChat(chat: AgentSession, onScreen: boolean): string {
   return chat.id;
 }
 
+/** Whether a session is a full chat that still runs. */
+function isLiveChat(session: AgentSession): boolean {
+  return session.view === "full" && session.status === "live";
+}
+
 function toComposerAttachment(attachment: AgentChatAttachment): ComposerAttachment {
+  if (attachment.kind === "text") {
+    const lineCount = attachment.content.split("\n").filter((line) => line.trim()).length;
+    return { kind: "paste", id: generateId(), content: attachment.content, lineCount };
+  }
   return { ...attachment, id: generateId() };
 }

@@ -12,7 +12,8 @@ import (
 )
 
 type recordingBackend struct {
-	watched []rpc.WorkspaceWatchPullRequestParams
+	watched  []rpc.WorkspaceWatchPullRequestParams
+	feedback []rpc.WorkspaceReadPullRequestFeedbackParams
 }
 
 func (b *recordingBackend) Watch(
@@ -27,6 +28,11 @@ func (b *recordingBackend) Unwatch(
 	rpc.WorkspaceUnwatchPullRequestParams,
 ) (workspace.PullRequest, error) {
 	return workspace.PullRequest{}, nil
+}
+
+func (b *recordingBackend) Feedback(_ context.Context, req rpc.WorkspaceReadPullRequestFeedbackParams) (string, error) {
+	b.feedback = append(b.feedback, req)
+	return "Review feedback on pull request acme/app#42", nil
 }
 
 // sessionBashResult is a bash result as a PiG session emits it: a

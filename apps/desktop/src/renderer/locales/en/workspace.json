@@ -107,6 +107,9 @@
         "agent": "Opened by an agent",
         "user": "Added by you"
       },
+      "sendToAgent": {
+        "reviews": "Send the review comments to the agent for suggestions"
+      },
       "attention": {
         "checks-failed": "Checks failed",
         "changes-requested": "Changes requested",

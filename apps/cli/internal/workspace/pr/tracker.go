@@ -27,6 +27,11 @@ type GitHub interface {
 	Probe(ctx context.Context, root string, path string) (github.ProbeResult, error)
 	// ForgetProbe drops what Probe remembers about a path no longer probed.
 	ForgetProbe(root string, path string)
+	// PullRequestFeedback reads a pull request's unresolved review threads and
+	// requested changes.
+	PullRequestFeedback(
+		ctx context.Context, root string, nameWithOwner string, number int,
+	) (github.PullRequestFeedback, error)
 }
 
 // Tracker owns the pull-request polling lifecycle: the poll loop, the

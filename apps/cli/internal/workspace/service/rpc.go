@@ -44,6 +44,7 @@ func (s *Service) registerWorkspace(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodWorkspaceWatchPullRequest, s.WatchPullRequest)
 	rpc.Register(router, rpc.MethodWorkspaceUnwatchPullRequest, s.UnwatchPullRequest)
 	rpc.Register(router, rpc.MethodWorkspaceListTrackedPullRequests, s.ListTrackedPullRequests)
+	rpc.Register(router, rpc.MethodWorkspaceReadPullRequestFeedback, s.ReadPullRequestFeedback)
 	rpc.Register(router, rpc.MethodWorkspaceSetActive, onTerminals(s, (*term.Manager).SetActiveWorkspace))
 	rpc.Register(router, rpc.MethodWorkspaceRename, s.Rename)
 	rpc.Register(router, rpc.MethodWorkspaceUpdate, s.Update)

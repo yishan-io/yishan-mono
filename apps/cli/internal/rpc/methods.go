@@ -14,6 +14,7 @@ const (
 	MethodWorkspaceWatchPullRequest        = "workspace.watchPullRequest"
 	MethodWorkspaceUnwatchPullRequest      = "workspace.unwatchPullRequest"
 	MethodWorkspaceListTrackedPullRequests = "workspace.listTrackedPullRequests"
+	MethodWorkspaceReadPullRequestFeedback = "workspace.readPullRequestFeedback"
 	MethodWorkspaceSetActive               = "workspace.setActive"
 	MethodWorkspaceRename                  = "workspace.rename"
 	MethodWorkspaceUpdate                  = "workspace.update"

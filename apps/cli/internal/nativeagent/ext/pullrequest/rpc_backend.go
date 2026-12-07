@@ -34,3 +34,11 @@ func (b RPCBackend) Unwatch(
 	err := b.Caller.CallContext(ctx, rpc.MethodWorkspaceUnwatchPullRequest, req, &result)
 	return result.PullRequest, err
 }
+
+func (b RPCBackend) Feedback(ctx context.Context, req rpc.WorkspaceReadPullRequestFeedbackParams) (string, error) {
+	var result struct {
+		Prompt string `json:"prompt"`
+	}
+	err := b.Caller.CallContext(ctx, rpc.MethodWorkspaceReadPullRequestFeedback, req, &result)
+	return result.Prompt, err
+}

@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "properties": {
+    "pullRequest": {
+      "type": "string",
+      "description": "The pull request: its URL, owner/name#number, or a number in this workspace's repository."
+    },
+    "focus": {
+      "type": "string",
+      "enum": ["reviews"],
+      "description": "What to read: reviews (unresolved review threads and requested changes)."
+    }
+  },
+  "required": ["pullRequest", "focus"]
+}

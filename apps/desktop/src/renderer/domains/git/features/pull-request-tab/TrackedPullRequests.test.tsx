@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { AgentChatComposerContext } from "@renderer/app/contracts/agentChat";
 import { workspaceStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/queries/workspaceData.testUtils";
 import { rendererQueryClient } from "@renderer/query/queryClient";
@@ -13,6 +14,8 @@ const mocked = vi.hoisted(() => ({
   tracked: { pullRequests: [] } as ListTrackedPullRequestsResult,
   history: [] as object[],
   unwatch: vi.fn(async (_params: unknown): Promise<object> => ({})),
+  feedback: vi.fn(async (_params: unknown): Promise<object> => ({ prompt: "Review feedback on #7" })),
+  handOff: vi.fn(),
 }));
 
 vi.mock("react-i18next", () => ({
@@ -27,6 +30,7 @@ vi.mock("@renderer/transport/daemon", async () => {
     "workspace.listPullRequests": async () => ({ pullRequests: mocked.history }),
     "workspace.listTrackedPullRequests": async () => mocked.tracked,
     "workspace.unwatchPullRequest": (params: unknown) => mocked.unwatch(params),
+    "workspace.readPullRequestFeedback": (params: unknown) => mocked.feedback(params),
   });
 });
 
@@ -35,7 +39,9 @@ function renderView() {
   seedWorkspaces([{ id: "workspace-1", localPath: "/tmp/workspace-1" } as never]);
   return render(
     <QueryClientProvider client={rendererQueryClient}>
-      <PullRequestTabView />
+      <AgentChatComposerContext.Provider value={{ attach: () => "", handOff: mocked.handOff }}>
+        <PullRequestTabView />
+      </AgentChatComposerContext.Provider>
     </QueryClientProvider>,
   );
 }
@@ -57,6 +63,8 @@ afterEach(() => {
   mocked.tracked = { pullRequests: [] };
   mocked.history = [];
   mocked.unwatch.mockClear();
+  mocked.feedback.mockClear();
+  mocked.handOff.mockClear();
   rendererQueryClient.clear();
 });
 
@@ -101,6 +109,37 @@ describe("tracked pull requests in the PR pane", () => {
 
     expect(await screen.findByText("workspace.pr.attention.checks-failed")).toBeTruthy();
     expect(screen.getByText("· workspace.pr.attention.unresolved-threads")).toBeTruthy();
+  });
+
+  it("hands the review comments to the agent that opened the pull request", async () => {
+    mocked.tracked = {
+      pullRequests: [
+        {
+          ...agentPullRequest,
+          originTabId: "tab-1",
+          originSessionId: "claude-1",
+          pullRequest: { ...agentPullRequest.pullRequest, unresolvedReviewThreads: 1 },
+        },
+      ],
+    };
+    renderView();
+
+    fireEvent.click(await screen.findByRole("button", { name: "workspace.pr.sendToAgent.reviews" }));
+
+    await waitFor(() =>
+      expect(mocked.handOff).toHaveBeenCalledWith({
+        workspaceId: "workspace-1",
+        cwd: "/tmp/workspace-1",
+        text: "Review feedback on #7",
+        tabId: "tab-1",
+        sessionId: "claude-1",
+      }),
+    );
+    expect(mocked.feedback).toHaveBeenCalledWith({
+      workspaceId: "workspace-1",
+      reference: "https://github.com/acme/repo/pull/7",
+      focus: "reviews",
+    });
   });
 
   it("shows no Tracked section without one", async () => {

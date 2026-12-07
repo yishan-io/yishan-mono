@@ -18,6 +18,8 @@ import (
 type Backend interface {
 	Watch(ctx context.Context, req rpc.WorkspaceWatchPullRequestParams) (workspace.TrackedPullRequest, error)
 	Unwatch(ctx context.Context, req rpc.WorkspaceUnwatchPullRequestParams) (workspace.PullRequest, error)
+	// Feedback returns a pull request's open feedback as a prompt.
+	Feedback(ctx context.Context, req rpc.WorkspaceReadPullRequestFeedbackParams) (string, error)
 }
 
 // Origin is where the tools run: the workspace they track pull requests on,

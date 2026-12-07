@@ -36,3 +36,16 @@ export async function unwatchPullRequest({ workspaceId, reference }: { workspace
   await daemonClient.call("workspace.unwatchPullRequest", { workspaceId, reference });
   refreshTracked(workspaceId);
 }
+
+/** What is open on a pull request for its author: review comments ("reviews"). */
+export type PullRequestFeedbackFocus = "reviews";
+
+/** Reads a pull request's open feedback as a prompt for an agent. */
+export async function readPullRequestFeedback(input: {
+  workspaceId: string;
+  reference: string;
+  focus: PullRequestFeedbackFocus;
+}): Promise<string> {
+  const result = await daemonClient.call("workspace.readPullRequestFeedback", input);
+  return result.prompt;
+}

@@ -29,3 +29,10 @@ func (a agentPullRequests) Unwatch(
 	result, err := a.workspaces.UnwatchPullRequest(ctx, req)
 	return result.PullRequest, err
 }
+
+func (a agentPullRequests) Feedback(
+	ctx context.Context, req rpc.WorkspaceReadPullRequestFeedbackParams,
+) (string, error) {
+	result, err := a.workspaces.ReadPullRequestFeedback(ctx, req)
+	return result.Prompt, err
+}

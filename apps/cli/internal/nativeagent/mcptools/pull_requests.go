@@ -6,7 +6,7 @@ import (
 	"yishan/apps/cli/internal/nativeagent/ext/pullrequest"
 )
 
-// RegisterPullRequests adds pr_watch and pr_unwatch for workspaceID,
+// RegisterPullRequests adds pr_watch, pr_unwatch and pr_feedback for workspaceID,
 // recording tabID as the origin of pull requests they register, calling the
 // daemon over caller. Without a workspace there are none.
 func RegisterPullRequests(server *mcp.Server, caller pullrequest.Caller, workspaceID string, tabID string) {

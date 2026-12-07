@@ -3,6 +3,7 @@ package pr
 import (
 	"context"
 	"slices"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -20,6 +21,8 @@ type fakeGitHub struct {
 	err       error
 	probed    []string
 	forgotten []string
+	// feedbackReads are "root owner/name#number" of each feedback read.
+	feedbackReads []string
 }
 
 func (f *fakeGitHub) PullRequestDetails(context.Context, github.PullRequestQuery) (github.PullRequestDetails, error) {
@@ -38,6 +41,15 @@ func (f *fakeGitHub) Probe(_ context.Context, _ string, path string) (github.Pro
 		return github.ProbeResult{}, f.err
 	}
 	return github.ProbeResult{IsChanged: f.changed[path]}, nil
+}
+
+func (f *fakeGitHub) PullRequestFeedback(
+	_ context.Context, root string, nameWithOwner string, number int,
+) (github.PullRequestFeedback, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.feedbackReads = append(f.feedbackReads, root+" "+nameWithOwner+"#"+strconv.Itoa(number))
+	return github.PullRequestFeedback{NameWithOwner: nameWithOwner, Number: number}, f.err
 }
 
 func (f *fakeGitHub) ForgetProbe(_ string, path string) {
