@@ -7,7 +7,8 @@
       "title": "Recent agent sessions",
       "empty": "No sessions found",
       "loadError": "Could not load recent sessions",
-      "defaultTitle": "Agent Chat"
+      "defaultTitle": "Agent Chat",
+      "yishanAgent": "Yishan"
     },
     "actions": {
       "openTerminal": "Open terminal",

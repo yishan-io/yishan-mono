@@ -9,12 +9,17 @@ import { agentSessionStore } from "../../../state/agentSessionStore";
 import { RecentAgentSessions } from "./RecentAgentSessions";
 
 const mocks = vi.hoisted(() => ({
-  fetchSessionHistory: vi.fn(),
+  fetchRecentSessions: vi.fn(),
+  openTerminal: vi.fn(),
+}));
+
+vi.mock("@renderer/domains/terminal", () => ({
+  terminalSessionStore: { getState: () => ({ open: mocks.openTerminal }) },
 }));
 
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
-    "agentSession.listSessions": mocks.fetchSessionHistory,
+    "agent.listRecentSessions": mocks.fetchRecentSessions,
   })),
 );
 
@@ -39,9 +44,10 @@ afterEach(() => {
 
 describe("RecentAgentSessions", () => {
   it("opens the selected session as an agent chat in the session store", async () => {
-    mocks.fetchSessionHistory.mockResolvedValueOnce({
+    mocks.fetchRecentSessions.mockResolvedValueOnce({
       sessions: [
         {
+          agentKind: "ys",
           sessionId: "history-1",
           timestamp: Date.now(),
           previewText: "Review the implementation",
@@ -65,5 +71,28 @@ describe("RecentAgentSessions", () => {
     });
     // A history session resumes; it is not a fresh chat.
     expect(agentSessionStore.getState().sessions["history-1"]?.fresh).toBeUndefined();
+  });
+
+  it("resumes a Claude Code session in a terminal", async () => {
+    mocks.fetchRecentSessions.mockResolvedValueOnce({
+      sessions: [
+        {
+          agentKind: "claude",
+          sessionId: "claude-1",
+          timestamp: Date.now(),
+          name: "Fix the build",
+          cwd: "/tmp/project",
+        },
+      ],
+    });
+    renderWithQueryClient(<RecentAgentSessions workspaceId="workspace-1" cwd="/tmp/project" />);
+    fireEvent.click(await screen.findByRole("button", { name: /Fix the build/ }));
+
+    expect(mocks.openTerminal).toHaveBeenCalledWith({
+      workspaceId: "workspace-1",
+      title: "Fix the build",
+      launchCommand: "claude --resume claude-1",
+      agentKind: "claude",
+    });
   });
 });

@@ -1,30 +1,30 @@
 import { Box, Button, CircularProgress, Typography } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
+import { AgentIcon } from "@renderer/ui/agent/AgentIcon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { LuHistory } from "react-icons/lu";
+import { LuHistory, LuSparkles } from "react-icons/lu";
 import { sessionQueries } from "../../../queries/sessionQueries";
-import { agentSessionStore } from "../../../state/agentSessionStore";
 import { formatSessionAge } from "../session/formatSessionAge";
 import { formatAgentSessionTitle } from "../skillText";
+import { openRecentAgentChat } from "./openRecentAgentChat";
 
-const RECENT_SESSION_LIMIT = 5;
+const RECENT_SESSION_LIMIT = 10;
 
 type RecentAgentSessionsProps = {
   workspaceId: string;
   cwd?: string;
 };
 
-/** Lists recent chats of a workspace when no tabs are open. */
+/** Lists recent chats of a workspace, of the Yishan agent and Claude Code, when no tabs are open. */
 export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsProps) {
   const { t } = useTranslation();
   const {
-    data = [],
+    data: sessions = [],
     error,
     isLoading,
-  } = useQuery({ ...sessionQueries.history(useQueryScope(), cwd ?? ""), enabled: Boolean(cwd) });
-  const sessions = data.slice(0, RECENT_SESSION_LIMIT);
+  } = useQuery({ ...sessionQueries.recent(useQueryScope(), cwd ?? "", RECENT_SESSION_LIMIT), enabled: Boolean(cwd) });
 
   if (!cwd) {
     return null;
@@ -69,23 +69,27 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
               ) || t("launch.recent.defaultTitle");
             return (
               <Button
-                key={session.sessionId}
+                key={`${session.agentKind}:${session.sessionId}`}
                 variant="text"
                 color="inherit"
-                onClick={() =>
-                  agentSessionStore.getState().open({ workspaceId, title, cwd, sessionId: session.sessionId })
-                }
-                sx={{ justifyContent: "space-between", textAlign: "left" }}
+                onClick={() => openRecentAgentChat({ chat: session, workspaceId, cwd, title })}
+                sx={{ justifyContent: "space-between", textAlign: "left", gap: 1 }}
               >
-                <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {title}
+                <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+                  {session.agentKind === "claude" ? (
+                    <AgentIcon agentKind="claude" context="tabMenu" label="Claude Code" />
+                  ) : (
+                    <LuSparkles size={16} aria-label={t("launch.recent.yishanAgent")} role="img" />
+                  )}
+                  <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {title}
+                  </Box>
                 </Box>
                 <Typography
                   component="span"
                   variant="caption"
                   sx={{
                     color: "text.secondary",
-                    ml: 1,
                     flexShrink: 0,
                   }}
                 >

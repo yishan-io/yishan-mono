@@ -65,10 +65,12 @@ const (
 	MethodLocalTaskAppendNote                = "localTask.appendNote"
 	MethodLocalTaskFinish                    = "localTask.finish"
 
-	MethodAgentListModels     = "agent.listModels"
-	MethodCLIToolListStatuses = "cliTools.listStatuses"
-	MethodCLIToolInstall      = "cliTools.install"
-	MethodCLIToolUninstall    = "cliTools.uninstall"
+	MethodAgentListModels = "agent.listModels"
+	// MethodAgentListRecentSessions lists a folder's past sessions of every agent.
+	MethodAgentListRecentSessions = "agent.listRecentSessions"
+	MethodCLIToolListStatuses     = "cliTools.listStatuses"
+	MethodCLIToolInstall          = "cliTools.install"
+	MethodCLIToolUninstall        = "cliTools.uninstall"
 
 	MethodSkillList      = "skill.list"
 	MethodSkillDetail    = "skill.detail"
