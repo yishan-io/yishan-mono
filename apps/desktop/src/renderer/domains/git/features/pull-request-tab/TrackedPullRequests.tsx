@@ -1,42 +1,43 @@
-import { IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { openLink } from "@renderer/domains/browser";
 import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
-import type { TrackedPullRequest } from "@shared/contracts/generated/daemon";
+import type { TrackedPullRequest, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { LuX } from "react-icons/lu";
 import { unwatchPullRequest } from "../../mutations/pullRequestMutations";
 import { livePrStatus } from "../../queries/pullRequestQueries";
 import { needsAction, pullRequestAttention, pullRequestReference } from "../../queries/trackedPullRequests";
+import { BranchPullRequest } from "./BranchPullRequest";
 import { PullRequestRow, PullRequestSection } from "./PullRequestSection";
 
 type Props = {
   workspaceId: string;
-  /** The tracked pull requests other than the branch's. */
-  tracked: TrackedPullRequest[];
-  /** The repository of the workspace's own pull requests; others name theirs. */
-  repository: string | undefined;
-  showTopDivider: boolean;
+  /** The branch's pull request, shown first and in full. */
+  branch: WorkspacePullRequest | undefined;
+  /** The other tracked pull requests, one row each. */
+  others: TrackedPullRequest[];
 };
 
-/** The pull requests agents opened, other than the branch's; nothing without one. */
-export function TrackedPullRequests({ workspaceId, tracked, repository, showTopDivider }: Props) {
+/** The pull requests the workspace tracks: the branch's in full, then the agents' rows; nothing without one. */
+export function TrackedPullRequests({ workspaceId, branch, others }: Props) {
   const { t } = useTranslation();
-  if (tracked.length === 0) return null;
+  const count = others.length + (branch ? 1 : 0);
+  if (count === 0) return null;
 
   return (
-    <PullRequestSection
-      title={t("workspace.pr.track.title")}
-      count={tracked.length}
-      level="pane"
-      divided={showTopDivider}
-    >
-      {tracked.map((entry) => (
+    <PullRequestSection title={t("workspace.pr.track.title")} count={count} level="pane" divided={false}>
+      {branch ? (
+        <Box sx={{ mx: 1, mb: others.length > 0 ? 1.5 : 0 }}>
+          <BranchPullRequest workspaceId={workspaceId} pullRequest={branch} />
+        </Box>
+      ) : null}
+      {others.map((entry) => (
         <TrackedRow
           key={pullRequestReference(entry.pullRequest)}
           workspaceId={workspaceId}
           entry={entry}
-          repository={repository}
+          repository={branch?.nameWithOwner}
         />
       ))}
     </PullRequestSection>

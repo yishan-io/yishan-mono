@@ -96,7 +96,7 @@
         "other": "Pull requests can't be read: {{message}}"
       },
       "track": {
-        "title": "Tracked",
+        "title": "Tracking",
         "remove": "Stop tracking"
       },
       "source": {

@@ -1,5 +1,5 @@
 import type { TrackedPullRequest, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
-import { livePrStatus } from "./pullRequestQueries";
+import { type PullRequestRecord, livePrStatus } from "./pullRequestQueries";
 
 /** What a pull request waits for, most urgent first; the first three need the author. */
 export type PullRequestAttention =
@@ -89,4 +89,16 @@ export function pullRequestNews(
     default:
       return null;
   }
+}
+
+/** The recorded pull requests no longer tracked (ended, or left behind by a branch switch), newest first. */
+export function untrackedHistory(history: PullRequestRecord[], tracked: WorkspacePullRequest[]): PullRequestRecord[] {
+  return history.filter(
+    (row) =>
+      !tracked.some(
+        (pr) =>
+          String(pr.number) === row.prId &&
+          (!pr.nameWithOwner || pr.nameWithOwner.toLowerCase() === row.nameWithOwner.toLowerCase()),
+      ),
+  );
 }

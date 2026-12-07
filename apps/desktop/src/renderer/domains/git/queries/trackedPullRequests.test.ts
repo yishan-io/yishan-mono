@@ -1,6 +1,12 @@
 import type { TrackedPullRequest, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { describe, expect, it } from "vitest";
-import { needsAction, pullRequestAttention, pullRequestNews, registeredPullRequests } from "./trackedPullRequests";
+import {
+  needsAction,
+  pullRequestAttention,
+  pullRequestNews,
+  registeredPullRequests,
+  untrackedHistory,
+} from "./trackedPullRequests";
 
 const open = (fields: Partial<WorkspacePullRequest> = {}): WorkspacePullRequest => ({
   number: 1,
@@ -61,5 +67,16 @@ describe("pullRequestNews", () => {
     expect(pullRequestNews("ready", "merged")).toBe("merged");
     expect(pullRequestNews("in-review", "checks-running")).toBeNull();
     expect(pullRequestNews("conflict", "in-review")).toBeNull();
+  });
+});
+
+describe("untrackedHistory", () => {
+  it("leaves out recorded pull requests still tracked, by repository and number", () => {
+    const row = (prId: string, nameWithOwner: string) =>
+      ({ id: `${nameWithOwner}#${prId}`, prId, nameWithOwner, state: "open" }) as never;
+    const history = [row("1", "acme/app"), row("1", "acme/other"), row("2", "acme/app")];
+
+    const past = untrackedHistory(history, [open({ number: 1, nameWithOwner: "ACME/app" })]);
+    expect(past.map((entry: { id: string }) => entry.id)).toEqual(["acme/other#1", "acme/app#2"]);
   });
 });

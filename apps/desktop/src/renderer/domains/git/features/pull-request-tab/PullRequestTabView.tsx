@@ -7,16 +7,16 @@ import type { GitHubStatus } from "@shared/contracts/generated/daemon";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { pullRequestQueries } from "../../queries/pullRequestQueries";
-import { registeredPullRequests } from "../../queries/trackedPullRequests";
+import { registeredPullRequests, untrackedHistory } from "../../queries/trackedPullRequests";
 import { GitHubStatusAlert } from "./GitHubStatusAlert";
-import { MergeControls } from "./MergeControls";
-import { PullRequestHeader, useRefreshPullRequest } from "./PullRequestHeader";
+import { useRefreshPullRequest } from "./PullRequestHeader";
 import PullRequestHistory from "./PullRequestHistory";
-import { PullRequestChecks, PullRequestDeployments } from "./PullRequestStatus";
 import { TrackedPullRequests } from "./TrackedPullRequests";
-import { derivePullRequestTabState } from "./pullRequestTabState";
 
-/** Renders pull request, checks, and deployment details for the selected workspace. */
+/**
+ * The workspace's pull requests: the ones it tracks (its branch's in full, then the agents'), and the history of
+ * those it no longer tracks.
+ */
 export function PullRequestTabView({ active = true }: { active?: boolean }) {
   const workspaceId = workspaceStore((state) => state.activeWorkspaceId);
   const workspace = useWorkspace(workspaceId);
@@ -24,42 +24,29 @@ export function PullRequestTabView({ active = true }: { active?: boolean }) {
     ...pullRequestQueries.live(workspaceId),
     enabled: active && Boolean(workspace?.localPath) && workspace?.kind !== "folder",
   });
-
-  // The history is only an addition: without it the tab shows the live pull request alone.
   const history = useQuery({ ...pullRequestQueries.history(workspaceId), enabled: active && Boolean(workspaceId) });
   const { data: tracked } = useQuery({
     ...pullRequestQueries.tracked(workspaceId),
     enabled: active && Boolean(workspaceId),
   });
-  const pullRequest = live ?? undefined;
-  const others = useMemo(
-    () => registeredPullRequests(tracked?.pullRequests ?? [], pullRequest),
-    [tracked, pullRequest],
-  );
-  // Registered pull requests are recorded too; they are listed with the tracked ones, not as the branch's.
-  const branchHistory = useMemo(
+  const branch = live ?? undefined;
+  const others = useMemo(() => registeredPullRequests(tracked?.pullRequests ?? [], branch), [tracked, branch]);
+  const past = useMemo(
     () =>
-      history.data?.filter(
-        (row) =>
-          !others.some(
-            ({ pullRequest: pr }) =>
-              String(pr.number) === row.prId &&
-              (pr.nameWithOwner ?? "").toLowerCase() === row.nameWithOwner.toLowerCase(),
-          ),
-      ),
-    [history.data, others],
-  );
-  const derivedState = useMemo(
-    () => derivePullRequestTabState(pullRequest, branchHistory),
-    [branchHistory, pullRequest],
+      untrackedHistory(history.data ?? [], [
+        ...(branch ? [branch] : []),
+        ...(tracked?.pullRequests ?? []).map((entry) => entry.pullRequest),
+      ]),
+    [history.data, branch, tracked],
   );
   const status = tracked?.githubStatus;
+  const isTracking = Boolean(branch) || others.length > 0;
 
-  if (history.isLoading && derivedState.isEmpty) {
+  if (history.isLoading && !isTracking) {
     return <PaneLoadingBar />;
   }
 
-  if (derivedState.isEmpty && others.length === 0) {
+  if (!isTracking && past.length === 0) {
     return <NoPullRequest workspaceId={workspaceId} status={status} />;
   }
 
@@ -67,28 +54,8 @@ export function PullRequestTabView({ active = true }: { active?: boolean }) {
     <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, overflow: "auto", px: 2, py: 1.5 }}>
       <Stack spacing={2}>
         {status ? <GitHubStatusAlert status={status} /> : null}
-        {pullRequest || derivedState.bestOpenHistoryPr ? (
-          <>
-            <PullRequestHeader workspaceId={workspaceId} state={derivedState} />
-            <PullRequestChecks checks={derivedState.checks} />
-            {/* In the order things happen: checks are read before merging; deployments follow the merge. */}
-            {derivedState.prOpen && workspace?.localPath ? (
-              <MergeControls workspaceId={workspaceId} pullRequest={pullRequest} state={derivedState} />
-            ) : null}
-            <PullRequestDeployments deployments={derivedState.deployments} />
-          </>
-        ) : null}
-
-        <TrackedPullRequests
-          workspaceId={workspaceId}
-          tracked={others}
-          repository={pullRequest?.nameWithOwner}
-          showTopDivider={Boolean(pullRequest || derivedState.bestOpenHistoryPr)}
-        />
-
-        {derivedState.hasHistory ? (
-          <PullRequestHistory pastPullRequests={derivedState.pastPullRequests} showTopDivider />
-        ) : null}
+        <TrackedPullRequests workspaceId={workspaceId} branch={branch} others={others} />
+        <PullRequestHistory pastPullRequests={past} showTopDivider={isTracking} />
       </Stack>
     </Box>
   );
