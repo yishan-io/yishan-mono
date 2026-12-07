@@ -116,30 +116,34 @@ func (t *Tracker) scheduleAfterRefresh(plan *refreshPlan) {
 	}
 	now := t.now()
 	t.mu.Lock()
-	defer t.mu.Unlock()
 	s, ok := t.subjectLocked(plan.ws.ID)
 	if !ok {
 		delete(t.watches, plan.ws.ID) // the refresh ended tracking
+		t.mu.Unlock()
 		return
 	}
 	w := t.watchLocked(plan.ws.ID, now)
-	w.failure = nil
+	status, changed := setFailureLocked(w, nil)
 	w.nextRefreshAt = now.Add(fullRefreshInterval)
 	w.nextProbeAt = now.Add(probeInterval(w, s, now))
+	t.mu.Unlock()
+	t.publishStatus(plan.ws.ID, status, changed)
 }
 
 // scheduleNextProbe schedules the next probe after an unchanged round.
 func (t *Tracker) scheduleNextProbe(workspaceID string) {
 	now := t.now()
 	t.mu.Lock()
-	defer t.mu.Unlock()
 	s, ok := t.subjectLocked(workspaceID)
 	if !ok {
+		t.mu.Unlock()
 		return
 	}
 	w := t.watchLocked(workspaceID, now)
-	w.failure = nil
+	status, changed := setFailureLocked(w, nil)
 	w.nextProbeAt = now.Add(probeInterval(w, s, now))
+	t.mu.Unlock()
+	t.publishStatus(workspaceID, status, changed)
 }
 
 // scheduleAfterFailure keeps the failure and waits before trying again: until
@@ -148,15 +152,26 @@ func (t *Tracker) scheduleNextProbe(workspaceID string) {
 // request, a renamed repository) is looked up again by a refresh at once.
 func (t *Tracker) scheduleAfterFailure(workspaceID string, err error, isRefresh bool) {
 	failure := github.ClassifyFailure(err)
-	now := t.now()
 	t.mu.Lock()
-	defer t.mu.Unlock()
+	ok, status, changed := t.retryAfterFailureLocked(workspaceID, failure, isRefresh)
+	t.mu.Unlock()
+	if ok {
+		t.publishStatus(workspaceID, status, changed)
+	}
+}
+
+// retryAfterFailureLocked records a failure on a subject's watch and
+// schedules its retry; ok is false when the workspace is no longer tracked.
+func (t *Tracker) retryAfterFailureLocked(
+	workspaceID string, failure *github.Failure, isRefresh bool,
+) (bool, *workspace.GitHubStatus, bool) {
+	now := t.now()
 	s, ok := t.subjectLocked(workspaceID)
 	if !ok {
-		return
+		return false, nil, false
 	}
 	w := t.watchLocked(workspaceID, now)
-	w.failure = failure
+	status, changed := setFailureLocked(w, failure)
 	retryAt := now.Add(probeInterval(w, s, now))
 	switch failure.Kind {
 	case github.FailureRateLimited:
@@ -167,7 +182,7 @@ func (t *Tracker) scheduleAfterFailure(workspaceID string, err error, isRefresh 
 		if !isRefresh {
 			w.nextRefreshAt = now
 			w.nextProbeAt = retryAt
-			return
+			return true, status, changed
 		}
 	}
 	w.nextProbeAt = retryAt
@@ -176,6 +191,7 @@ func (t *Tracker) scheduleAfterFailure(workspaceID string, err error, isRefresh 
 	} else {
 		w.nextRefreshAt = laterOf(w.nextRefreshAt, retryAt)
 	}
+	return true, status, changed
 }
 
 func laterOf(a time.Time, b time.Time) time.Time {

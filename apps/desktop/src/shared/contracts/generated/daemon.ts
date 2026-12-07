@@ -649,6 +649,12 @@ export type GitDiffContent = {
   shouldSkipDecorations?: boolean;
 };
 
+export type GitHubStatus = {
+  kind: string;
+  message: string;
+  retryAt?: string;
+};
+
 export type GitInspectParams = {
   workspaceId: string;
 };
@@ -789,6 +795,7 @@ export type ListSessionsRequest = {
 
 export type ListTrackedPullRequestsResult = {
   pullRequests: TrackedPullRequest[];
+  githubStatus?: GitHubStatus;
 };
 
 export type LocalTaskAppendNoteParams = {

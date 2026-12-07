@@ -43,6 +43,9 @@ func newState(st stores, in infra, lc *lifecycle) state {
 		OnTrackedUpdated: func(event workspacepr.TrackedUpdatedEvent) {
 			workspacepr.PublishTrackedUpdated(in.Events, event)
 		},
+		OnStatusChanged: func(event workspacepr.StatusChangedEvent) {
+			workspacepr.PublishStatusChanged(in.Events, event)
+		},
 	})
 	lc.OnStop(prTracker.Stop)
 	in.Watcher.OnGitChanged(func(event watch.GitChanged) { prTracker.NotifyGitChanged(event.Root) })

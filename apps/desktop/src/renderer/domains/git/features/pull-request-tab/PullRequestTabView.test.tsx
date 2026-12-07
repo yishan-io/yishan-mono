@@ -41,6 +41,7 @@ vi.mock("@renderer/transport/daemon", async () => {
   return mockDaemonCalls({
     "workspace.refreshPullRequest": (options: unknown) => mocked.refreshWorkspacePullRequest(options),
     "workspace.listPullRequests": () => mocked.listPullRequests(),
+    "workspace.listTrackedPullRequests": async () => ({ pullRequests: [] }),
     "git.prMerge": (options: GitPrMergeParams) => mocked.mergePullRequest(options),
     "git.prClose": (options: { workspaceId: string; prNumber: number }) => mocked.closePullRequest(options),
   });

@@ -38,6 +38,8 @@ func (s *Service) ListPullRequests(
 // its branch's first, then registered ones.
 type ListTrackedPullRequestsResult struct {
 	PullRequests []workspace.TrackedPullRequest `json:"pullRequests"`
+	// GitHubStatus is why they cannot be read right now; absent while they can.
+	GitHubStatus *workspace.GitHubStatus `json:"githubStatus,omitempty"`
 }
 
 // UnwatchPullRequestResult is the pull request no longer tracked.
@@ -93,5 +95,8 @@ func (s *Service) ListTrackedPullRequests(
 	if _, err := s.GetWorkspace(req.WorkspaceID); err != nil {
 		return ListTrackedPullRequestsResult{}, err
 	}
-	return ListTrackedPullRequestsResult{PullRequests: s.deps.PRTracker.ListTracked(req.WorkspaceID)}, nil
+	return ListTrackedPullRequestsResult{
+		PullRequests: s.deps.PRTracker.ListTracked(req.WorkspaceID),
+		GitHubStatus: s.deps.PRTracker.Status(req.WorkspaceID),
+	}, nil
 }

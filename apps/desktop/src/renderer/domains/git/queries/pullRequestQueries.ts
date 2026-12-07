@@ -1,5 +1,9 @@
 import { daemonClient } from "@renderer/transport/daemon";
-import type { PullRequestHistory, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+import type {
+  ListTrackedPullRequestsResult,
+  PullRequestHistory,
+  WorkspacePullRequest,
+} from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
 
 /** One pull request the daemon recorded for a workspace (PR history), with its metadata parsed. */
@@ -30,6 +34,19 @@ export const pullRequestQueries = {
         (await daemonClient.call("workspace.refreshPullRequest", { workspaceId })).pullRequest ?? null,
       networkMode: "always",
       staleTime: (query) => (query.state.data ? Number.POSITIVE_INFINITY : 0),
+    }),
+
+  /**
+   * The pull requests the workspace tracks (its branch's first, then the ones agents or the user registered)
+   * and why GitHub cannot be read, if so. The daemon answers from memory; its events mark this stale.
+   */
+  tracked: (workspaceId: string) =>
+    queryOptions({
+      queryKey: ["git-pull-request-tracked", workspaceId],
+      queryFn: (): Promise<ListTrackedPullRequestsResult> =>
+        daemonClient.call("workspace.listTrackedPullRequests", { workspaceId }),
+      networkMode: "always",
+      staleTime: Number.POSITIVE_INFINITY,
     }),
 
   /** The pull requests the daemon recorded for the workspace, newest detection first. */

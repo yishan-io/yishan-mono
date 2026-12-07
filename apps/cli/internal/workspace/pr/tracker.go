@@ -66,6 +66,7 @@ type Tracker struct {
 	trackPR              func(context.Context, string, workspace.TrackedPullRequest) error
 	untrackPR            func(context.Context, string, string, int) error
 	onTrackedUpdated     func(TrackedUpdatedEvent)
+	onStatusChanged      func(StatusChangedEvent)
 	inspectResolver      func(context.Context, string) (git.InspectResult, error)
 	branchResolver       func(context.Context, string) (string, error)
 	targetResolver       func(context.Context, string, string) (git.PushTarget, error)
@@ -88,6 +89,7 @@ type TrackerDeps struct {
 	UntrackPR            func(context.Context, string, string, int) error
 	OnPullRequestUpdated func(UpdatedEvent)
 	OnTrackedUpdated     func(TrackedUpdatedEvent)
+	OnStatusChanged      func(StatusChangedEvent)
 	InspectResolver      func(context.Context, string) (git.InspectResult, error)
 }
 
@@ -105,6 +107,7 @@ func New(deps TrackerDeps) *Tracker {
 		trackPR:              deps.TrackPR,
 		untrackPR:            deps.UntrackPR,
 		onTrackedUpdated:     deps.OnTrackedUpdated,
+		onStatusChanged:      deps.OnStatusChanged,
 		ctx:                  ctx,
 		cancel:               cancel,
 		jobSlots:             make(chan struct{}, maxConcurrentJobs),

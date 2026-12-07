@@ -172,6 +172,15 @@ type TrackedPullRequest struct {
 	OriginSessionID string `json:"originSessionId,omitempty"`
 }
 
+// GitHubStatus is why a workspace's pull requests cannot be read right now:
+// Kind is gh-not-installed, not-logged-in, rate-limited, network or other.
+// RetryAt (RFC 3339) is when a rate-limited read is tried again.
+type GitHubStatus struct {
+	Kind    string `json:"kind"`
+	Message string `json:"message"`
+	RetryAt string `json:"retryAt,omitempty"`
+}
+
 // PullRequestHistory is a read projection of a persisted PR observation.
 // Metadata is the raw JSON snapshot recorded by the PR tracker. A pull request
 // is tracked while both ResolvedAt and UntrackedAt are nil.

@@ -1,0 +1,52 @@
+import type { TrackedPullRequest, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+import { describe, expect, it } from "vitest";
+import { needsAction, pullRequestAttention, registeredPullRequests } from "./trackedPullRequests";
+
+const open = (fields: Partial<WorkspacePullRequest> = {}): WorkspacePullRequest => ({
+  number: 1,
+  nameWithOwner: "acme/app",
+  githubState: "OPEN",
+  ...fields,
+});
+
+describe("pullRequestAttention", () => {
+  it("puts what the author must fix first", () => {
+    const failing = open({ checks: [{ name: "test", state: "FAILURE" }], reviewDecision: "CHANGES_REQUESTED" });
+    expect(pullRequestAttention(failing)).toBe("checks-failed");
+    expect(pullRequestAttention(open({ reviewDecision: "CHANGES_REQUESTED" }))).toBe("changes-requested");
+    expect(pullRequestAttention(open({ mergeable: "CONFLICTING" }))).toBe("conflict");
+    expect(needsAction(open({ mergeable: "CONFLICTING" }))).toBe(true);
+  });
+
+  it("reports waiting states that need no action", () => {
+    expect(pullRequestAttention(open({ unresolvedReviewThreads: 2 }))).toBe("unresolved-threads");
+    expect(pullRequestAttention(open({ checks: [{ name: "test", state: "IN_PROGRESS" }] }))).toBe("checks-running");
+    expect(pullRequestAttention(open({ reviewDecision: "APPROVED", checks: [{ name: "t", state: "SUCCESS" }] }))).toBe(
+      "ready",
+    );
+    expect(pullRequestAttention(open({ isDraft: true }))).toBe("draft");
+    expect(pullRequestAttention(open())).toBe("in-review");
+    expect(needsAction(open({ checks: [{ name: "test", state: "PENDING" }] }))).toBe(false);
+  });
+
+  it("ignores checks of finished pull requests", () => {
+    const merged = open({ complete: true, checks: [{ name: "test", state: "FAILURE" }] });
+    expect(pullRequestAttention(merged)).toBe("merged");
+    expect(needsAction(merged)).toBe(false);
+  });
+});
+
+describe("registeredPullRequests", () => {
+  it("leaves out the branch's pull request, matched by repository and number", () => {
+    const tracked: TrackedPullRequest[] = [
+      { pullRequest: open({ number: 1 }), source: "branch" },
+      { pullRequest: open({ number: 1, nameWithOwner: "acme/other" }), source: "agent" },
+      { pullRequest: open({ number: 2 }), source: "user" },
+    ];
+    const others = registeredPullRequests(tracked, open({ number: 1, nameWithOwner: "ACME/app" }));
+    expect(others.map((entry) => `${entry.pullRequest.nameWithOwner}#${entry.pullRequest.number}`)).toEqual([
+      "acme/other#1",
+      "acme/app#2",
+    ]);
+  });
+});
