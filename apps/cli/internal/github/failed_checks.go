@@ -60,8 +60,12 @@ type graphQLFeedbackCheck struct {
 }
 
 var failedConclusions = map[string]bool{
-	"FAILURE": true, "TIMED_OUT": true, "CANCELLED": true, "ACTION_REQUIRED": true, "STARTUP_FAILURE": true,
-	"ERROR": true,
+	"FAILURE":         true,
+	"TIMED_OUT":       true,
+	"CANCELLED":       true,
+	"ACTION_REQUIRED": true,
+	"STARTUP_FAILURE": true,
+	"ERROR":           true,
 }
 
 // failedChecks picks the failed checks of the last commit.

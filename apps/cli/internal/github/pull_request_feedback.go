@@ -149,9 +149,15 @@ func decodePullRequestFeedback(data json.RawMessage, nameWithOwner string, numbe
 
 func (pr *graphQLFeedbackPullRequest) toFeedback() PullRequestFeedback {
 	feedback := PullRequestFeedback{
-		NameWithOwner: pr.Repository.NameWithOwner, Number: pr.Number, Title: pr.Title, URL: pr.URL,
-		HeadRefName: pr.HeadRefName, HeadSHA: pr.HeadRefOID,
-		ReviewThreads: []ReviewThread{}, ChangeRequests: []ChangeRequest{}, FailedChecks: failedChecks(pr.Commits),
+		NameWithOwner:  pr.Repository.NameWithOwner,
+		Number:         pr.Number,
+		Title:          pr.Title,
+		URL:            pr.URL,
+		HeadRefName:    pr.HeadRefName,
+		HeadSHA:        pr.HeadRefOID,
+		ReviewThreads:  []ReviewThread{},
+		ChangeRequests: []ChangeRequest{},
+		FailedChecks:   failedChecks(pr.Commits),
 	}
 	for _, thread := range pr.ReviewThreads.Nodes {
 		if !thread.IsResolved && len(thread.Comments.Nodes) > 0 {
@@ -161,7 +167,10 @@ func (pr *graphQLFeedbackPullRequest) toFeedback() PullRequestFeedback {
 	for _, review := range pr.LatestReviews.Nodes {
 		if review.State == "CHANGES_REQUESTED" && strings.TrimSpace(review.Body) != "" {
 			feedback.ChangeRequests = append(feedback.ChangeRequests, ChangeRequest{
-				Author: review.Author.name(), Body: clip(review.Body), URL: review.URL, SubmittedAt: review.SubmittedAt,
+				Author:      review.Author.name(),
+				Body:        clip(review.Body),
+				URL:         review.URL,
+				SubmittedAt: review.SubmittedAt,
 			})
 		}
 	}
