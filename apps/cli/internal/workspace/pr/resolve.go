@@ -18,34 +18,6 @@ import (
 // queries. No storage and no event publication happens here beyond the
 // instance/PR state transition in setRefreshedWorkspacePullRequest.
 
-// refreshWorkspace resolves the current branch and pull request for one
-// workspace and applies the result to the instance registry. Tracking is
-// disabled (active entry removed) when the workspace cannot be on a branch or
-// its provider has no PR support; a missing PR only clears the bound record
-// and keeps the workspace active for future detection.
-func (t *Tracker) refreshWorkspace(ws workspace.Workspace) error {
-	ctx, cancel := t.jobContext()
-	defer cancel()
-
-	// Probes watch what this refresh looks up; nothing until it gets there.
-	t.recordLookup(ws.ID, "", "")
-	branch, ok, err := t.resolveRefreshBranch(ctx, ws)
-	if err != nil || !ok {
-		return err
-	}
-	headRepository, ok, err := t.resolveHeadRepository(ctx, ws, branch)
-	if err != nil || !ok {
-		return err
-	}
-	t.recordLookup(ws.ID, branch, headRepository)
-	pr, err := t.detailResolver(ctx, ws.Path, branch, headRepository)
-	if err != nil {
-		return t.handlePullRequestLookupError(ws, branch, err)
-	}
-	t.applyPullRequestLookup(ws, branch, pr)
-	return nil
-}
-
 // resolveRefreshBranch returns the workspace's current branch. It returns
 // ok=false after applying the result itself when there is no branch to look
 // up: a detached HEAD clears the PR and keeps tracking, and a workspace that

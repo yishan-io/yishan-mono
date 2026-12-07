@@ -72,50 +72,120 @@ func (t *Tracker) scheduleLoop() {
 	}
 }
 
-// tick starts a job for every tracked workspace whose refresh or probe is due.
-func (t *Tracker) tick(now time.Time) {
-	t.mu.Lock()
-	type dueJob struct {
-		ws        workspace.Workspace
-		isRefresh bool
+// subject is what the scheduler watches in one workspace: the pull request
+// of its branch (when branch tracking is on) and its open registered ones.
+type subject struct {
+	ws         workspace.Workspace
+	branch     *workspace.PullRequest
+	registered []workspace.PullRequest
+}
+
+func (s subject) hasPullRequest() bool {
+	return s.branch != nil || len(s.registered) > 0
+}
+
+func (s subject) hasPendingChecks() bool {
+	if s.branch != nil && hasPendingChecks(s.branch) {
+		return true
 	}
-	due := make([]dueJob, 0)
-	for id, ws := range t.active {
+	for index := range s.registered {
+		if hasPendingChecks(&s.registered[index]) {
+			return true
+		}
+	}
+	return false
+}
+
+// subjectLocked returns what the scheduler watches in a workspace, ok=false
+// when it watches nothing there. t.mu must be held.
+func (t *Tracker) subjectLocked(workspaceID string) (subject, bool) {
+	if ws, ok := t.active[workspaceID]; ok {
+		return subject{ws: ws, branch: ws.PullRequest,
+			registered: t.registeredPullRequestsLocked(workspaceID, ws.PullRequest)}, true
+	}
+	if len(t.registered[workspaceID]) == 0 {
+		return subject{}, false
+	}
+	ws, ok := t.instances.Get(workspaceID)
+	if !ok {
+		return subject{}, false
+	}
+	return subject{ws: ws, registered: t.registeredPullRequestsLocked(workspaceID, nil)}, true
+}
+
+// scheduledIDsLocked lists the workspaces the scheduler watches. t.mu must
+// be held.
+func (t *Tracker) scheduledIDsLocked() []string {
+	ids := make([]string, 0, len(t.active)+len(t.registered))
+	for id := range t.active {
+		ids = append(ids, id)
+	}
+	for id, registered := range t.registered {
+		if _, ok := t.active[id]; !ok && len(registered) > 0 {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
+// tick refreshes every workspace whose refresh is due, together so their
+// pull requests share queries, and probes every one whose probe is due.
+func (t *Tracker) tick(now time.Time) {
+	refreshes := make([]workspace.Workspace, 0)
+	probes := make([]workspace.Workspace, 0)
+	t.mu.Lock()
+	for _, id := range t.scheduledIDsLocked() {
+		s, ok := t.subjectLocked(id)
+		if !ok {
+			continue
+		}
 		w := t.watchLocked(id, now)
 		switch {
 		case !now.Before(w.nextRefreshAt):
-			due = append(due, dueJob{ws: ws, isRefresh: true})
+			refreshes = append(refreshes, s.ws)
 		case !now.Before(w.nextProbeAt):
-			due = append(due, dueJob{ws: ws})
+			probes = append(probes, s.ws)
 		}
 	}
 	t.mu.Unlock()
-	for _, job := range due {
-		if job.isRefresh {
-			t.startJob(job.ws, t.refreshAndSchedule)
-		} else {
-			t.startJob(job.ws, t.probeAndSchedule)
-		}
+	if len(refreshes) > 0 {
+		t.startJob(refreshes, t.refreshWorkspaces)
+	}
+	for _, ws := range probes {
+		t.startJob([]workspace.Workspace{ws}, func(workspaces []workspace.Workspace) {
+			t.probeAndSchedule(workspaces[0])
+		})
 	}
 }
 
-// startJob runs run for ws in the background, at most maxConcurrentJobs at a
-// time and one per workspace; a busy workspace is skipped until the next tick.
-func (t *Tracker) startJob(ws workspace.Workspace, run func(workspace.Workspace)) {
-	if !t.beginRefresh(ws.ID) {
+// startJob runs run in the background for the workspaces not already busy,
+// at most maxConcurrentJobs jobs at a time; a busy workspace waits for the
+// next tick.
+func (t *Tracker) startJob(workspaces []workspace.Workspace, run func([]workspace.Workspace)) {
+	idle := make([]workspace.Workspace, 0, len(workspaces))
+	for _, ws := range workspaces {
+		if t.beginRefresh(ws.ID) {
+			idle = append(idle, ws)
+		}
+	}
+	if len(idle) == 0 {
 		return
 	}
 	t.jobs.Add(1)
 	go func() {
 		defer t.jobs.Done()
-		defer t.endRefresh(ws.ID)
+		defer func() {
+			for _, ws := range idle {
+				t.endRefresh(ws.ID)
+			}
+		}()
 		select {
 		case t.jobSlots <- struct{}{}:
 			defer func() { <-t.jobSlots }()
 		case <-t.ctx.Done():
 			return
 		}
-		run(ws)
+		run(idle)
 	}()
 }
 
@@ -130,13 +200,13 @@ func (t *Tracker) watchLocked(workspaceID string, now time.Time) *watch {
 	return w
 }
 
-// speedUp refreshes a tracked workspace on the next tick and probes it fast
-// for a while, after a commit, push or branch switch.
+// speedUp refreshes a watched workspace on the next tick and probes it fast
+// for a while, after a commit, push or branch switch or a registration.
 func (t *Tracker) speedUp(workspaceID string) {
 	now := t.now()
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if _, ok := t.active[workspaceID]; !ok {
+	if _, ok := t.subjectLocked(workspaceID); !ok {
 		return
 	}
 	w := t.watchLocked(workspaceID, now)
@@ -155,14 +225,13 @@ func (t *Tracker) recordLookup(workspaceID string, branch string, headRepository
 }
 
 // probeInterval is how long to wait before the next probe of a workspace.
-func probeInterval(w *watch, pr *workspace.PullRequest, now time.Time) time.Duration {
-	isFast := now.Before(w.fastUntil)
+func probeInterval(w *watch, s subject, now time.Time) time.Duration {
 	switch {
-	case pr != nil && hasPendingChecks(pr):
+	case s.hasPendingChecks():
 		return checksPendingProbeInterval
-	case isFast:
+	case now.Before(w.fastUntil):
 		return fastProbeInterval
-	case pr == nil:
+	case !s.hasPullRequest():
 		return noPullRequestProbeInterval
 	default:
 		return openProbeInterval

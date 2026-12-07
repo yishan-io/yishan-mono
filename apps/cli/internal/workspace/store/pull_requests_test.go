@@ -81,3 +81,56 @@ func TestPullRequests_UpsertKeepsSourceOriginAndUntracked(t *testing.T) {
 		t.Fatalf("source, origin and untracked_at must be kept: %#v", row)
 	}
 }
+
+func TestPullRequests_TrackRegistersBranchRowsAndKeepsRegisteredOrigin(t *testing.T) {
+	ctx := context.Background()
+	store := openTestPullRequests(t)
+	observed := &workspace.PullRequest{Number: 7, NameWithOwner: "acme/app", Status: "open"}
+	if err := store.UpsertPR(ctx, "workspace-1", observed); err != nil {
+		t.Fatalf("upsert: %v", err)
+	}
+
+	agent := workspace.TrackedPullRequest{PullRequest: *observed, Source: workspace.PullRequestSourceAgent,
+		OriginTabID: "tab-1", OriginSessionID: "session-1"}
+	if err := store.TrackPR(ctx, "workspace-1", agent); err != nil {
+		t.Fatalf("track: %v", err)
+	}
+	user := workspace.TrackedPullRequest{PullRequest: *observed, Source: workspace.PullRequestSourceUser}
+	user.PullRequest.Title = "Renamed"
+	if err := store.TrackPR(ctx, "workspace-1", user); err != nil {
+		t.Fatalf("track again: %v", err)
+	}
+
+	row := listByNameWithOwner(t, store)["acme/app#7"]
+	if row.Source != workspace.PullRequestSourceAgent || row.OriginSessionID == nil ||
+		*row.OriginSessionID != "session-1" || row.Title == nil || *row.Title != "Renamed" {
+		t.Fatalf("a branch row takes the first registration's source and origin: %#v", row)
+	}
+}
+
+func TestPullRequests_UntrackAndTrackAgain(t *testing.T) {
+	ctx := context.Background()
+	store := openTestPullRequests(t)
+	entry := workspace.TrackedPullRequest{
+		PullRequest: workspace.PullRequest{Number: 7, NameWithOwner: "acme/app", Status: "open"},
+		Source:      workspace.PullRequestSourceUser,
+	}
+	if err := store.TrackPR(ctx, "workspace-1", entry); err != nil {
+		t.Fatalf("track: %v", err)
+	}
+	if err := store.UntrackPR(ctx, "workspace-1", "ACME/app", 7); err != nil {
+		t.Fatalf("untrack: %v", err)
+	}
+	if row := listByNameWithOwner(t, store)["acme/app#7"]; row.IsTracked() {
+		t.Fatalf("expected untracked: %#v", row)
+	}
+	if err := store.UntrackPR(ctx, "workspace-1", "acme/app", 8); err == nil {
+		t.Fatal("untracking an unknown pull request should fail")
+	}
+	if err := store.TrackPR(ctx, "workspace-1", entry); err != nil {
+		t.Fatalf("track again: %v", err)
+	}
+	if row := listByNameWithOwner(t, store)["acme/app#7"]; !row.IsTracked() {
+		t.Fatalf("registering again tracks it again: %#v", row)
+	}
+}

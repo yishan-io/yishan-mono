@@ -160,6 +160,18 @@ const (
 	PullRequestSourceUser PullRequestSource = "user"
 )
 
+// TrackedPullRequest is a pull request a workspace tracks: its branch's, or
+// one an agent or the user registered. PullRequest holds the last state read
+// from GitHub; it has only NameWithOwner, Number and URL until the first read.
+type TrackedPullRequest struct {
+	PullRequest PullRequest       `json:"pullRequest"`
+	Source      PullRequestSource `json:"source"`
+	// OriginTabID is the terminal tab whose agent registered the pull request.
+	OriginTabID string `json:"originTabId,omitempty"`
+	// OriginSessionID is the agent session that registered it.
+	OriginSessionID string `json:"originSessionId,omitempty"`
+}
+
 // PullRequestHistory is a read projection of a persisted PR observation.
 // Metadata is the raw JSON snapshot recorded by the PR tracker. A pull request
 // is tracked while both ResolvedAt and UntrackedAt are nil.

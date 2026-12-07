@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "pullRequest": {
+      "type": "string",
+      "description": "The pull request: its URL, owner/name#number, or a number in this workspace's repository."
+    }
+  },
+  "required": ["pullRequest"]
+}

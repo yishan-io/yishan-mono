@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
@@ -105,19 +106,63 @@ func (s *Service) hydratePullRequest(ctx context.Context, workspaceID string) er
 	if err != nil {
 		return fmt.Errorf("list persisted pull requests: %w", err)
 	}
-	// The registry holds the branch pull request only; pull requests an agent
-	// or the user added are tracked from the store.
-	for _, persistedPullRequest := range pullRequests {
-		if !persistedPullRequest.IsTracked() || persistedPullRequest.Source != workspace.PullRequestSourceBranch {
+	// The registry holds the branch pull request; pull requests an agent or
+	// the user registered go back to the tracker.
+	isBranchRestored := false
+	for _, persisted := range pullRequests {
+		if persisted.UntrackedAt != nil {
 			continue
 		}
-		pullRequest, err := parsePersistedPullRequest(persistedPullRequest)
+		isBranch := persisted.Source == workspace.PullRequestSourceBranch
+		if isBranch && (isBranchRestored || persisted.ResolvedAt != nil) {
+			continue
+		}
+		pullRequest, err := parsePersistedPullRequest(persisted)
 		if err != nil {
 			return err
 		}
-		return s.deps.Registry.SetPullRequest(workspaceID, pullRequest)
+		if isBranch {
+			if err := s.deps.Registry.SetPullRequest(workspaceID, pullRequest); err != nil {
+				return err
+			}
+			isBranchRestored = true
+			continue
+		}
+		s.restoreRegisteredPullRequest(workspaceID, persisted, pullRequest)
 	}
 	return nil
+}
+
+// restoreRegisteredPullRequest hands a registered pull request back to the
+// tracker, which untracks it once it has been finished long enough.
+func (s *Service) restoreRegisteredPullRequest(
+	workspaceID string, persisted workspace.PullRequestHistory, pullRequest *workspace.PullRequest,
+) {
+	if s.deps.PRTracker == nil {
+		return
+	}
+	entry := workspace.TrackedPullRequest{PullRequest: *pullRequest, Source: persisted.Source}
+	if persisted.OriginTabID != nil {
+		entry.OriginTabID = *persisted.OriginTabID
+	}
+	if persisted.OriginSessionID != nil {
+		entry.OriginSessionID = *persisted.OriginSessionID
+	}
+	s.deps.PRTracker.Restore(workspaceID, entry, parseStoredTime(persisted.ResolvedAt))
+}
+
+// parseStoredTime reads a stored timestamp, RFC 3339 or SQLite's
+// datetime('now'); nil or unreadable is the zero time.
+func parseStoredTime(value *string) time.Time {
+	if value == nil {
+		return time.Time{}
+	}
+	for _, layout := range []string{time.RFC3339Nano, time.DateTime} {
+		if parsed, err := time.Parse(layout, *value); err == nil {
+			return parsed
+		}
+	}
+	return time.Time{}
 }
 
 func parsePersistedPullRequest(

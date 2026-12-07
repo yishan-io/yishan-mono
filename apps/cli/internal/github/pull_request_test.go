@@ -20,12 +20,12 @@ func TestClient_MergePullRequestRunsOutsideWorktreeWhenDeletingBranch(t *testing
 	pwdLogPath := filepath.Join(ghBinDir, "pwd.log")
 	deleteLogPath := filepath.Join(ghBinDir, "delete.log")
 	// The fake gh handles four call types:
-	// 1. api repos/{owner}/{repo}         → returns repo metadata
+	// 1. repo view --json nameWithOwner   → returns the repository
 	// 2. pr view <number> --json ...      → returns head branch name
 	// 3. pr merge ...                     → logs args/pwd, prints "merged"
 	// 4. api --method DELETE ...          → logs the delete ref call
 	ghScript := "#!/bin/sh\n" +
-		"if [ \"$1\" = \"api\" ] && [ \"$2\" = \"repos/{owner}/{repo}\" ]; then\n" +
+		"if [ \"$1\" = \"repo\" ] && [ \"$2\" = \"view\" ]; then\n" +
 		"  printf '{\"nameWithOwner\":\"acme/repo\"}'\n" +
 		"  exit 0\n" +
 		"fi\n" +

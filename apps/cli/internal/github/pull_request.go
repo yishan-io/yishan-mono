@@ -12,10 +12,16 @@ type ghRepo struct {
 	NameWithOwner string `json:"nameWithOwner"`
 }
 
-func (c *Client) getRepoNameWithOwner(ctx context.Context, root string) (string, error) {
+// RepositoryNameWithOwner returns the "owner/name" of the repository gh
+// resolves for root: the one its pull request commands and {owner}/{repo}
+// placeholders use.
+func (c *Client) RepositoryNameWithOwner(ctx context.Context, root string) (string, error) {
 	repo := ghRepo{}
-	if err := c.ghJSON(ctx, root, &repo, "api", "repos/{owner}/{repo}"); err != nil {
+	if err := c.ghJSON(ctx, root, &repo, "repo", "view", "--json", "nameWithOwner"); err != nil {
 		return "", err
+	}
+	if repo.NameWithOwner == "" {
+		return "", &Failure{Kind: FailureNotFound, Message: "gh resolved no repository"}
 	}
 	return repo.NameWithOwner, nil
 }
@@ -27,7 +33,7 @@ func (c *Client) MergePullRequest(
 	method string,
 	deleteBranch bool,
 ) (string, error) {
-	repoNameWithOwner, err := c.getRepoNameWithOwner(ctx, root)
+	repoNameWithOwner, err := c.RepositoryNameWithOwner(ctx, root)
 	if err != nil {
 		return "", err
 	}

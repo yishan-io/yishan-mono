@@ -227,6 +227,7 @@ func sessionExtensions(deps Deps, opts OpenOptions, self *Session) []extension.I
 func sessionScope(opts OpenOptions) scope.Scope {
 	sc := opts.Scope
 	sc.CWD = opts.CWD
+	sc.SessionID = opts.SessionID
 	sc.Scheduled = sc.Scheduled || opts.Scheduled
 	sc.Subagent = opts.Child != nil
 	sc.Tools = opts.Tools

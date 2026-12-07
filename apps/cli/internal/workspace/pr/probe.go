@@ -12,23 +12,32 @@ import (
 )
 
 // probePaths lists the REST resources whose ETags change when something the
-// PR panel shows changes. Paths use gh's {owner}/{repo} placeholders, the
-// repository the lookup reads from. Without a pull request the probe waits
-// for one to be opened from the branch; with one it watches the pull request
-// (title, state, head commit, comments, reviews) and, while checks may still
-// change, its head commit's check runs and commit statuses.
-func probePaths(w *watch, pr *workspace.PullRequest, now time.Time) []string {
-	if w.branch == "" || w.headRepository == "" {
-		return nil
-	}
-	if pr == nil {
+// PR panel shows changes. Without a branch pull request the probe waits for
+// one to be opened from the branch ({owner}/{repo} is the repository the
+// branch lookup reads); each pull request is watched itself (title, state,
+// head commit, comments, reviews) and, while its checks may still change,
+// through its head commit's check runs and commit statuses.
+func probePaths(w *watch, s subject, now time.Time) []string {
+	paths := make([]string, 0, 3*(len(s.registered)+1))
+	switch {
+	case s.branch != nil:
+		paths = append(paths, pullRequestPaths(w, "{owner}/{repo}", s.branch, now)...)
+	case w.branch != "" && w.headRepository != "":
 		owner, _, _ := strings.Cut(w.headRepository, "/")
 		query := url.Values{"head": {owner + ":" + w.branch}, "state": {"all"}, "per_page": {"1"}}
-		return []string{"repos/{owner}/{repo}/pulls?" + query.Encode()}
+		paths = append(paths, "repos/{owner}/{repo}/pulls?"+query.Encode())
 	}
-	paths := []string{"repos/{owner}/{repo}/pulls/" + strconv.Itoa(pr.Number)}
+	for index := range s.registered {
+		pr := &s.registered[index]
+		paths = append(paths, pullRequestPaths(w, pr.NameWithOwner, pr, now)...)
+	}
+	return paths
+}
+
+func pullRequestPaths(w *watch, repository string, pr *workspace.PullRequest, now time.Time) []string {
+	paths := []string{"repos/" + repository + "/pulls/" + strconv.Itoa(pr.Number)}
 	if pr.HeadSHA != "" && (hasPendingChecks(pr) || now.Before(w.fastUntil)) {
-		commit := "repos/{owner}/{repo}/commits/" + pr.HeadSHA
+		commit := "repos/" + repository + "/commits/" + pr.HeadSHA
 		paths = append(paths, commit+"/check-runs", commit+"/status")
 	}
 	return paths
@@ -39,8 +48,13 @@ func probePaths(w *watch, pr *workspace.PullRequest, now time.Time) []string {
 func (t *Tracker) probeAndSchedule(ws workspace.Workspace) {
 	now := t.now()
 	t.mu.Lock()
+	s, ok := t.subjectLocked(ws.ID)
+	if !ok {
+		t.mu.Unlock()
+		return
+	}
 	w := t.watchLocked(ws.ID, now)
-	paths := probePaths(w, t.active[ws.ID].PullRequest, now)
+	paths := probePaths(w, s, now)
 	stale := t.replaceProbePathsLocked(w, paths)
 	t.mu.Unlock()
 	for _, path := range stale {
@@ -53,7 +67,7 @@ func (t *Tracker) probeAndSchedule(ws workspace.Workspace) {
 		return
 	}
 	if isChanged {
-		t.refreshAndSchedule(ws)
+		t.refreshWorkspaces([]workspace.Workspace{ws})
 		return
 	}
 	t.scheduleNextProbe(ws.ID)
@@ -88,24 +102,30 @@ func (t *Tracker) replaceProbePathsLocked(w *watch, paths []string) []string {
 	return stale
 }
 
-// refreshAndSchedule refreshes a workspace and schedules its next probe and
-// full refresh from the result.
+// refreshAndSchedule refreshes one workspace now.
 func (t *Tracker) refreshAndSchedule(ws workspace.Workspace) {
-	if err := t.refreshWorkspace(ws); err != nil {
-		t.scheduleAfterFailure(ws.ID, err, true)
+	t.refreshWorkspaces([]workspace.Workspace{ws})
+}
+
+// scheduleAfterRefresh schedules a workspace's next probe and full refresh
+// from what its refresh found.
+func (t *Tracker) scheduleAfterRefresh(plan *refreshPlan) {
+	if plan.err != nil {
+		t.scheduleAfterFailure(plan.ws.ID, plan.err, true)
 		return
 	}
 	now := t.now()
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if _, ok := t.active[ws.ID]; !ok {
-		delete(t.watches, ws.ID) // the refresh ended tracking
+	s, ok := t.subjectLocked(plan.ws.ID)
+	if !ok {
+		delete(t.watches, plan.ws.ID) // the refresh ended tracking
 		return
 	}
-	w := t.watchLocked(ws.ID, now)
+	w := t.watchLocked(plan.ws.ID, now)
 	w.failure = nil
 	w.nextRefreshAt = now.Add(fullRefreshInterval)
-	w.nextProbeAt = now.Add(probeInterval(w, t.active[ws.ID].PullRequest, now))
+	w.nextProbeAt = now.Add(probeInterval(w, s, now))
 }
 
 // scheduleNextProbe schedules the next probe after an unchanged round.
@@ -113,13 +133,13 @@ func (t *Tracker) scheduleNextProbe(workspaceID string) {
 	now := t.now()
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	ws, ok := t.active[workspaceID]
+	s, ok := t.subjectLocked(workspaceID)
 	if !ok {
 		return
 	}
 	w := t.watchLocked(workspaceID, now)
 	w.failure = nil
-	w.nextProbeAt = now.Add(probeInterval(w, ws.PullRequest, now))
+	w.nextProbeAt = now.Add(probeInterval(w, s, now))
 }
 
 // scheduleAfterFailure keeps the failure and waits before trying again: until
@@ -131,13 +151,13 @@ func (t *Tracker) scheduleAfterFailure(workspaceID string, err error, isRefresh 
 	now := t.now()
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	ws, ok := t.active[workspaceID]
+	s, ok := t.subjectLocked(workspaceID)
 	if !ok {
 		return
 	}
 	w := t.watchLocked(workspaceID, now)
 	w.failure = failure
-	retryAt := now.Add(probeInterval(w, ws.PullRequest, now))
+	retryAt := now.Add(probeInterval(w, s, now))
 	switch failure.Kind {
 	case github.FailureRateLimited:
 		retryAt = laterOf(failure.RetryAt, retryAt)

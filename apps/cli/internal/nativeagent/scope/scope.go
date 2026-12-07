@@ -7,7 +7,9 @@ package scope
 // project.
 type Scope struct {
 	// CWD is the session's working directory.
-	CWD         string
+	CWD string
+	// SessionID is the session's id.
+	SessionID   string
 	WorkspaceID string
 	ProjectID   string
 	// RemoteHost marks a session a cloud agent runs for a task: it sees no

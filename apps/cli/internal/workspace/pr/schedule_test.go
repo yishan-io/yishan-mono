@@ -22,10 +22,12 @@ type fakeGitHub struct {
 	forgotten []string
 }
 
-func (f *fakeGitHub) BranchPullRequestWithDetails(
-	context.Context, string, string, string,
-) (github.BranchPullRequestStatus, error) {
-	panic("the tests resolve details through detailResolver")
+func (f *fakeGitHub) PullRequestDetails(context.Context, github.PullRequestQuery) (github.PullRequestDetails, error) {
+	panic("the tests resolve details through detailsResolver")
+}
+
+func (f *fakeGitHub) RepositoryNameWithOwner(context.Context, string) (string, error) {
+	panic("the tests resolve repositories through repositoryResolver")
 }
 
 func (f *fakeGitHub) Probe(_ context.Context, _ string, path string) (github.ProbeResult, error) {
@@ -65,13 +67,13 @@ func newScheduleFixture(t *testing.T) *scheduleFixture {
 	tracker.now = func() time.Time { return fixture.now }
 	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) { return "feature/test", nil }
-	tracker.detailResolver = func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
+	stubDetails(tracker, func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		fixture.lookups++
 		if fixture.pr == nil {
 			return github.BranchPullRequestStatus{Branch: "feature/test"}, nil
 		}
 		return *fixture.pr, nil
-	}
+	})
 	tracker.active[ws.ID] = ws
 	fixture.tracker = tracker
 	return fixture
@@ -210,11 +212,11 @@ func TestSchedule_BacksOffOnFailures(t *testing.T) {
 
 func TestSchedule_FailedRefreshRetriesAfterBackoff(t *testing.T) {
 	fixture := newScheduleFixture(t)
-	fixture.tracker.detailResolver = func(
+	stubDetails(fixture.tracker, func(
 		context.Context, string, string, string,
 	) (github.BranchPullRequestStatus, error) {
 		return github.BranchPullRequestStatus{}, &github.Failure{Kind: github.FailureGHNotInstalled}
-	}
+	})
 	fixture.tracker.refreshAndSchedule(fixture.ws)
 
 	w := fixture.watch()

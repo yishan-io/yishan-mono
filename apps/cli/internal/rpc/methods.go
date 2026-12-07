@@ -10,10 +10,14 @@ const (
 	MethodWorkspaceClose              = "workspace.close"
 	MethodWorkspaceRefreshPullRequest = "workspace.refreshPullRequest"
 	MethodWorkspaceListPullRequests   = "workspace.listPullRequests"
-	MethodWorkspaceSetActive          = "workspace.setActive"
-	MethodWorkspaceRename             = "workspace.rename"
-	MethodWorkspaceHealth             = "workspace.health"
-	MethodWorkspaceListLocalFolders   = "workspace.listLocalFolders"
+	// Pull requests a workspace tracks: its branch's and registered ones.
+	MethodWorkspaceWatchPullRequest        = "workspace.watchPullRequest"
+	MethodWorkspaceUnwatchPullRequest      = "workspace.unwatchPullRequest"
+	MethodWorkspaceListTrackedPullRequests = "workspace.listTrackedPullRequests"
+	MethodWorkspaceSetActive               = "workspace.setActive"
+	MethodWorkspaceRename                  = "workspace.rename"
+	MethodWorkspaceHealth                  = "workspace.health"
+	MethodWorkspaceListLocalFolders        = "workspace.listLocalFolders"
 
 	MethodProjectList             = "project.list"
 	MethodProjectListWithWkspaces = "project.listWithWorkspaces"

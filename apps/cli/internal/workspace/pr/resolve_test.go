@@ -18,10 +18,10 @@ func TestWorkspacePRTracker_DefaultBranchClearsPullRequestWithoutLookup(t *testi
 	tracker.active[ws.ID] = ws
 	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) { return "main", nil }
-	tracker.detailResolver = func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
+	stubDetails(tracker, func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		t.Fatal("the default branch must not be looked up on GitHub")
 		return github.BranchPullRequestStatus{}, nil
-	}
+	})
 
 	tracker.RefreshByPath(ws.Path)
 
@@ -43,12 +43,12 @@ func TestWorkspacePRTracker_LooksUpPullRequestInPushRepository(t *testing.T) {
 	}
 	tracker.branchResolver = func(context.Context, string) (string, error) { return "feature/x", nil }
 	var gotHeadRepository string
-	tracker.detailResolver = func(
+	stubDetails(tracker, func(
 		_ context.Context, _ string, _ string, headRepository string,
 	) (github.BranchPullRequestStatus, error) {
 		gotHeadRepository = headRepository
 		return github.BranchPullRequestStatus{Found: false}, nil
-	}
+	})
 
 	tracker.RefreshByPath(ws.Path)
 

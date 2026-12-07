@@ -18,9 +18,10 @@ import (
 // through the gh CLI; another implementation (for example token-based HTTP)
 // can replace gh without changing the tracker.
 type GitHub interface {
-	BranchPullRequestWithDetails(
-		ctx context.Context, root string, branch string, headRepository string,
-	) (github.BranchPullRequestStatus, error)
+	// PullRequestDetails reads several pull requests of one repository at once.
+	PullRequestDetails(ctx context.Context, query github.PullRequestQuery) (github.PullRequestDetails, error)
+	// RepositoryNameWithOwner returns the repository gh resolves for root.
+	RepositoryNameWithOwner(ctx context.Context, root string) (string, error)
 	// Probe makes a conditional request for a REST path from root and reports
 	// whether the resource changed since the last probe of the same path.
 	Probe(ctx context.Context, root string, path string) (github.ProbeResult, error)
@@ -46,7 +47,12 @@ type Tracker struct {
 	inFlight map[string]bool
 	// watches holds the probe schedule of each tracked workspace (schedule.go).
 	watches map[string]*watch
-	started bool
+	// registered holds the pull requests agents or the user registered, per
+	// workspace (tracked.go); baseRepositories caches the repository gh
+	// resolves per root.
+	registered       map[string]map[prKey]*registeredPR
+	baseRepositories map[string]string
+	started          bool
 	// ctx ends with Stop and cancels running gh calls; jobs counts the probes
 	// and refreshes running in the background, at most cap(jobSlots) at once.
 	ctx                  context.Context
@@ -57,22 +63,31 @@ type Tracker struct {
 	onPullRequestUpdated func(UpdatedEvent)
 	persistPR            func(context.Context, string, *workspace.PullRequest) error
 	resolvePR            func(context.Context, string, *workspace.PullRequest) error
+	trackPR              func(context.Context, string, workspace.TrackedPullRequest) error
+	untrackPR            func(context.Context, string, string, int) error
+	onTrackedUpdated     func(TrackedUpdatedEvent)
 	inspectResolver      func(context.Context, string) (git.InspectResult, error)
 	branchResolver       func(context.Context, string) (string, error)
 	targetResolver       func(context.Context, string, string) (git.PushTarget, error)
-	detailResolver       func(context.Context, string, string, string) (github.BranchPullRequestStatus, error)
+	detailsResolver      func(context.Context, github.PullRequestQuery) (github.PullRequestDetails, error)
+	repositoryResolver   func(context.Context, string) (string, error)
 }
 
 // TrackerDeps wires the tracker. Instances provides open-instance lookup and
 // PR state writes; Git reads branches and GitHub reads pull requests; persistPR/resolvePR are the
 // durable PR persistence hooks (SQLite-backed, owned by the composition root).
 type TrackerDeps struct {
-	Instances            *instance.Registry
-	Git                  *git.Client
-	GitHub               GitHub
-	PersistPR            func(context.Context, string, *workspace.PullRequest) error
-	ResolvePR            func(context.Context, string, *workspace.PullRequest) error
+	Instances *instance.Registry
+	Git       *git.Client
+	GitHub    GitHub
+	PersistPR func(context.Context, string, *workspace.PullRequest) error
+	ResolvePR func(context.Context, string, *workspace.PullRequest) error
+	// TrackPR and UntrackPR persist registered pull requests: TrackPR with
+	// their source and origin, UntrackPR by repository and number.
+	TrackPR              func(context.Context, string, workspace.TrackedPullRequest) error
+	UntrackPR            func(context.Context, string, string, int) error
 	OnPullRequestUpdated func(UpdatedEvent)
+	OnTrackedUpdated     func(TrackedUpdatedEvent)
 	InspectResolver      func(context.Context, string) (git.InspectResult, error)
 }
 
@@ -85,6 +100,11 @@ func New(deps TrackerDeps) *Tracker {
 		active:               make(map[string]workspace.Workspace),
 		inFlight:             make(map[string]bool),
 		watches:              make(map[string]*watch),
+		registered:           make(map[string]map[prKey]*registeredPR),
+		baseRepositories:     make(map[string]string),
+		trackPR:              deps.TrackPR,
+		untrackPR:            deps.UntrackPR,
+		onTrackedUpdated:     deps.OnTrackedUpdated,
 		ctx:                  ctx,
 		cancel:               cancel,
 		jobSlots:             make(chan struct{}, maxConcurrentJobs),
@@ -108,16 +128,13 @@ func New(deps TrackerDeps) *Tracker {
 	tracker.targetResolver = func(ctx context.Context, root string, branch string) (git.PushTarget, error) {
 		return tracker.gits.BranchPushTarget(ctx, root, branch)
 	}
-	tracker.detailResolver = func(
-		ctx context.Context, root string, branch string, headRepository string,
-	) (github.BranchPullRequestStatus, error) {
-		if _, ok := tracker.instances.GetByPath(root); !ok {
-			return github.BranchPullRequestStatus{}, apperror.New(
-				apperror.NotFound,
-				"workspace not found",
-			)
-		}
-		return tracker.pullRequests.BranchPullRequestWithDetails(ctx, root, branch, headRepository)
+	tracker.detailsResolver = func(
+		ctx context.Context, query github.PullRequestQuery,
+	) (github.PullRequestDetails, error) {
+		return tracker.pullRequests.PullRequestDetails(ctx, query)
+	}
+	tracker.repositoryResolver = func(ctx context.Context, root string) (string, error) {
+		return tracker.pullRequests.RepositoryNameWithOwner(ctx, root)
 	}
 	return tracker
 }
@@ -154,7 +171,7 @@ func (t *Tracker) EnsureTracked(worktreePath string, refreshImmediately bool) {
 	t.mu.Unlock()
 
 	if refreshImmediately {
-		t.startJob(ws, t.refreshAndSchedule)
+		t.startJob([]workspace.Workspace{ws}, t.refreshWorkspaces)
 	}
 }
 

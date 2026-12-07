@@ -58,6 +58,7 @@ func newNativeAgent(
 	}
 	if svc.Projects != nil && svc.Workspaces != nil {
 		tools.Workspaces = agentWorkspaces{projects: svc.Projects, workspaces: svc.Workspaces, events: in.Events}
+		tools.PullRequests = agentPullRequests{workspaces: svc.Workspaces}
 	}
 	agent, err := composeNativeAgent(context.Background(), cfg, st.AgentCredentials, agentHooks{
 		tools: tools, defaultModel: defaultModelOf(st), builtinMCP: builtinMCP(svc.ComputerUse),

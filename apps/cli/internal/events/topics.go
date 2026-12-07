@@ -23,8 +23,11 @@ const (
 	TopicWorkspaceCreateFailed       = "workspace.create.failed"
 	TopicWorkspaceFilesChanged       = "workspace.files.changed"
 	TopicWorkspacePullRequestUpdated = "workspace.pullRequest.updated"
-	TopicWorkspaceSnapshotChanged    = "workspace.snapshot.changed"
-	TopicWorkspaceStateChanged       = "workspace.state.changed"
+	// TopicWorkspaceTrackedPullRequestUpdated reports a pull request an agent
+	// or the user registered on a workspace: read, changed or untracked.
+	TopicWorkspaceTrackedPullRequestUpdated = "workspace.trackedPullRequest.updated"
+	TopicWorkspaceSnapshotChanged           = "workspace.snapshot.changed"
+	TopicWorkspaceStateChanged              = "workspace.state.changed"
 	// TopicAgentPiEvent is sent only to the connection that owns the pi
 	// session, not through the hub.
 	TopicAgentPiEvent = "agent.pi.event"

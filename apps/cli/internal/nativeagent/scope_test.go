@@ -30,7 +30,8 @@ func TestOpenBuildsScopedExtensionsFromTheSessionsScope(t *testing.T) {
 	opened, err := agent.Open(t.Context(), session.OpenOptions{SessionID: "s1", CWD: root, Scope: want})
 	mustNoErr(t, err)
 	t.Cleanup(func() { opened.Stop() })
-	want.CWD = root // the session's working directory joins its scope
+	want.CWD = root // the session's working directory and id join its scope
+	want.SessionID = "s1"
 	if len(scopes) != 1 || !reflect.DeepEqual(scopes[0], want) {
 		t.Fatalf("scopes = %+v, want [%+v]", scopes, want)
 	}

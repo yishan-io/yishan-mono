@@ -63,6 +63,52 @@ func (store *PullRequests) UpsertPR(
 	return nil
 }
 
+// TrackPR creates or refreshes a pull request an agent or the user
+// registered, and marks it tracked again if it was untracked. A row observed
+// on the workspace's branch takes the registration's source and origin; one
+// already registered keeps its own.
+func (store *PullRequests) TrackPR(
+	ctx context.Context, workspaceID string, entry workspace.TrackedPullRequest,
+) error {
+	pr := &entry.PullRequest
+	_, err := store.database.ExecContext(
+		ctx,
+		`INSERT INTO workspace_pull_requests (id, workspace_id, name_with_owner, pr_id, title, url,
+		branch, base_branch, state, metadata, source, origin_tab_id, origin_session_id, detected_at, resolved_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(workspace_id, name_with_owner, pr_id) DO UPDATE SET title = excluded.title,
+		url = excluded.url, branch = excluded.branch, base_branch = excluded.base_branch,
+		state = excluded.state, metadata = excluded.metadata, resolved_at = excluded.resolved_at,
+		source = CASE WHEN source = 'branch' THEN excluded.source ELSE source END,
+		origin_tab_id = CASE WHEN source = 'branch' THEN excluded.origin_tab_id ELSE origin_tab_id END,
+		origin_session_id = CASE WHEN source = 'branch' THEN excluded.origin_session_id ELSE origin_session_id END,
+		untracked_at = NULL, updated_at = datetime('now')`,
+		uuid.NewString(), workspaceID, pr.NameWithOwner, strconv.Itoa(pr.Number),
+		optionalString(pr.Title), optionalString(pr.URL), optionalString(pr.Branch), optionalString(pr.BaseBranch),
+		prState(pr), optionalString(marshalPRMetadata(pr)), string(entry.Source),
+		optionalString(entry.OriginTabID), optionalString(entry.OriginSessionID), prDetectedAt(pr), prResolvedAt(pr),
+	)
+	if err != nil {
+		return fmt.Errorf("track workspace pull request: %w", err)
+	}
+	return nil
+}
+
+// UntrackPR records that a registered pull request is no longer tracked.
+func (store *PullRequests) UntrackPR(
+	ctx context.Context, workspaceID string, nameWithOwner string, number int,
+) error {
+	pullRequestID := strconv.Itoa(number)
+	result, err := store.database.ExecContext(ctx, `UPDATE workspace_pull_requests
+		SET untracked_at = datetime('now'), updated_at = datetime('now')
+		WHERE workspace_id = ? AND name_with_owner = ? COLLATE NOCASE AND pr_id = ?`,
+		workspaceID, nameWithOwner, pullRequestID)
+	if err != nil {
+		return fmt.Errorf("untrack workspace pull request: %w", err)
+	}
+	return requirePullRequestUpdated(workspaceID, nameWithOwner, pullRequestID, result)
+}
+
 // ListPRsByWorkspace returns persisted pull requests for workspaceID.
 func (store *PullRequests) ListPRsByWorkspace(
 	ctx context.Context,

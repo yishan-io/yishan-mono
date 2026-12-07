@@ -2,7 +2,7 @@ import type { NotificationEventType } from "../notifications/notificationTypes";
 import type { AgentLoginEvent } from "./agentLogin";
 import type { AgentSessionEventEnvelope } from "./agentSession";
 import type { BrowserAgentRequest } from "./browserAgent";
-import type { WorkspacePullRequest } from "./generated/daemon";
+import type { TrackedPullRequest, WorkspacePullRequest } from "./generated/daemon";
 
 /** One port a terminal process listens on (`apps/cli/internal/terminal/types.go`). */
 export type TerminalDetectedPort = {
@@ -113,6 +113,13 @@ export type DaemonEvents = {
     workspaceId: string;
     workspaceWorktreePath: string;
     pullRequest?: WorkspacePullRequest;
+  };
+  /** A pull request an agent or the user registered: read, changed or untracked. */
+  "workspace.trackedPullRequest.updated": {
+    workspaceId: string;
+    workspaceWorktreePath: string;
+    trackedPullRequest: TrackedPullRequest;
+    isUntracked: boolean;
   };
   "workspace.snapshot.changed": {
     resource: "project" | "workspace";
