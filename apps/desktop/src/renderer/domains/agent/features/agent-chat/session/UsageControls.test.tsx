@@ -56,8 +56,8 @@ describe("cumulative token composition", () => {
     );
     const button = screen.getByRole("button");
     expect(within(button).getByTestId("context-usage-progress").getAttribute("aria-hidden")).toBe("true");
-    fireEvent.mouseOver(button);
-    const tooltip = await screen.findByRole("tooltip");
+    fireEvent.mouseEnter(button);
+    const details = await screen.findByRole("dialog");
     function assertUsageComposition(surface: HTMLElement) {
       const bar = within(surface).getByRole("img", { name: "agentChat.usageSummary.sessionTotalCumulative" });
       expect(surface.textContent).toContain("agentChat.usageSummary.currentContext");
@@ -83,19 +83,16 @@ describe("cumulative token composition", () => {
       }
       expect(colors.size).toBe(4);
     }
-    assertUsageComposition(tooltip);
-    fireEvent.click(button);
-    const dialog = await screen.findByRole("dialog");
-    assertUsageComposition(dialog);
-    expect(dialog.textContent).toContain("agentChat.usageSummary.reasoning");
-    expect(dialog.textContent).toContain("50");
+    assertUsageComposition(details);
+    expect(details.textContent).toContain("agentChat.usageSummary.reasoning");
+    expect(details.textContent).toContain("50");
   });
 
   it.each([0, null])("uses a neutral zero-total track independent of context %s", async (contextPercent) => {
     seedUsage(contextPercent);
     render(<UsageSummary tabId="usage-tab" />);
-    fireEvent.mouseOver(screen.getByRole("button"));
-    const tooltip = await screen.findByRole("tooltip");
+    fireEvent.mouseEnter(screen.getByRole("button"));
+    const tooltip = await screen.findByRole("dialog");
     const bar = within(tooltip).getByRole("img", { name: "agentChat.usageSummary.sessionTotalCumulative" });
     expect(getComputedStyle(bar).backgroundColor).toBe(createTheme().palette.divider);
     for (const segment of Array.from(bar.children)) expect((segment as HTMLElement).style.width).toBe("0%");
