@@ -34,7 +34,8 @@ const (
 	unavailableRetryInterval = 5 * time.Minute
 	// maxConcurrentJobs bounds the gh processes probes and refreshes run at once.
 	maxConcurrentJobs = 4
-	// jobTimeout bounds one probe round or refresh.
+	// jobTimeout bounds one probe round, one workspace's lookups in a
+	// refresh, or one batch read of a refresh.
 	jobTimeout = 30 * time.Second
 )
 
@@ -226,7 +227,7 @@ func hasPendingChecks(pr *workspace.PullRequest) bool {
 	return false
 }
 
-// jobContext bounds one probe round or refresh and ends with the tracker.
+// jobContext bounds one job (see jobTimeout) and ends with the tracker.
 func (t *Tracker) jobContext() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(t.ctx, jobTimeout)
 }

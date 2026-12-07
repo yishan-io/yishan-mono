@@ -150,3 +150,24 @@ func TestTracker_RefreshBatchesBranchLookupsByRepository(t *testing.T) {
 		t.Fatalf("expected one query for both branches, got %+v", repository.queries)
 	}
 }
+
+func TestTracker_RefreshGivesEachWorkspaceItsOwnTime(t *testing.T) {
+	tracker, workspaces, _ := newRegistryTracker(t, 2)
+	var first context.Context
+	tracker.repositoryResolver = func(ctx context.Context, root string) (string, error) {
+		if first == nil {
+			first = ctx
+			return "", context.DeadlineExceeded // the first workspace's gh hung until its deadline
+		}
+		if first.Err() == nil || ctx.Err() != nil {
+			t.Errorf("the second workspace shares the first one's time")
+		}
+		return "acme/repo", nil
+	}
+
+	tracker.refreshWorkspaces(workspaces)
+
+	if first == nil {
+		t.Fatal("expected the repositories to be resolved")
+	}
+}

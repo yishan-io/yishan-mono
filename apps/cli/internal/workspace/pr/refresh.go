@@ -36,22 +36,38 @@ type refreshBatch struct {
 
 // refreshWorkspaces refreshes several workspaces together: targets of the
 // same repository share a GraphQL query whichever workspace they belong to.
+// Each workspace's lookups and each batch get their own time, so one that
+// hangs (gh waiting on an unreachable GitHub) fails alone instead of using up
+// the time of the workspaces after it.
 func (t *Tracker) refreshWorkspaces(workspaces []workspace.Workspace) {
-	ctx, cancel := t.jobContext()
-	defer cancel()
 	plans := make([]*refreshPlan, 0, len(workspaces))
 	for _, ws := range workspaces {
-		plans = append(plans, t.planRefresh(ctx, ws))
+		plans = append(plans, t.planRefreshInTime(ws))
 	}
 	for _, batch := range batchPlans(plans) {
-		t.runBatch(ctx, batch)
+		t.runBatchInTime(batch)
 	}
 	for _, plan := range plans {
 		t.scheduleAfterRefresh(plan)
 	}
 }
 
-// planRefresh resolves a workspace's branch lookup (git only).
+// planRefreshInTime plans one workspace's refresh within its own job time.
+func (t *Tracker) planRefreshInTime(ws workspace.Workspace) *refreshPlan {
+	ctx, cancel := t.jobContext()
+	defer cancel()
+	return t.planRefresh(ctx, ws)
+}
+
+// runBatchInTime runs one batch within its own job time.
+func (t *Tracker) runBatchInTime(batch *refreshBatch) {
+	ctx, cancel := t.jobContext()
+	defer cancel()
+	t.runBatch(ctx, batch)
+}
+
+// planRefresh resolves what a workspace's refresh looks up: its branch and
+// the repositories the branch is pushed to and merged into.
 func (t *Tracker) planRefresh(ctx context.Context, ws workspace.Workspace) *refreshPlan {
 	plan := &refreshPlan{ws: ws}
 	t.mu.Lock()

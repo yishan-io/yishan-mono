@@ -3,6 +3,7 @@ package daemon
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/rs/zerolog/log"
@@ -46,14 +47,23 @@ func dropInheritedSession() {
 	}
 }
 
-// useUserPath gives the daemon the PATH of the user's login shell, once, as
-// it starts. The Yishan agent's tools, PiG's bash among them, run with the
-// daemon's own environment, and a daemon the desktop app started has only the
-// system's minimal PATH. A change to the user's shell files takes effect when
-// the daemon restarts. (Terminals differ: each starts a login shell, which
-// reads the shell files itself; PiG's bash runs a plain, non-login shell.)
-func useUserPath() {
-	path := shellenv.FreshUserPath(os.Getenv("PATH"), os.Getenv("SHELL"))
+// useLoginShellEnv gives the daemon, once, as it starts, what it needs from
+// the environment of the user's login shell: its PATH and proxy settings. A
+// daemon the desktop app started has only the system's minimal environment,
+// and every process it starts inherits the daemon's: the Yishan agent's tools
+// (PiG's bash among them) and the gh and git it runs. A change to the user's
+// shell files takes effect when the daemon restarts. (Terminals differ: each
+// starts a login shell, which reads the shell files itself; PiG's bash runs a
+// plain, non-login shell.)
+func useLoginShellEnv() {
+	loginEnv := shellenv.ReadLoginShellEnv(os.Getenv("SHELL"))
+	useUserPath(shellenv.ValueOrDefault(loginEnv, "PATH", ""))
+	useUserProxy(loginEnv)
+}
+
+// useUserPath puts the login shell's PATH first on the daemon's.
+func useUserPath(loginPath string) {
+	path := shellenv.UserPath(os.Getenv("PATH"), loginPath)
 	if path == os.Getenv("PATH") {
 		return
 	}
@@ -62,4 +72,26 @@ func useUserPath() {
 		return
 	}
 	log.Info().Str("path", path).Msg("daemon: runs tools with the login shell's PATH")
+}
+
+// useUserProxy takes the proxy settings of the login shell the daemon has
+// none of: behind a VPN, gh and git reach GitHub only through the proxy, and
+// the shell files are where users set it. A setting the daemon was started
+// with stays. Values are not logged: a proxy URL can carry a password.
+func useUserProxy(loginEnv []string) {
+	var used []string
+	for key, value := range shellenv.ProxyEnv(loginEnv) {
+		if _, set := os.LookupEnv(key); set {
+			continue
+		}
+		if err := os.Setenv(key, value); err != nil {
+			log.Warn().Err(err).Str("variable", key).Msg("daemon: could not use the login shell's proxy setting")
+			continue
+		}
+		used = append(used, key)
+	}
+	if len(used) > 0 {
+		slices.Sort(used)
+		log.Info().Strs("variables", used).Msg("daemon: uses the login shell's proxy settings")
+	}
 }
