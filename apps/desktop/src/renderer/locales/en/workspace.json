@@ -126,7 +126,8 @@
       },
       "autoFix": {
         "submitted": "Failed checks sent to the agent to fix",
-        "pasted": "Failed checks pasted into the agent's terminal: press Enter to send",
+        "queued": "Checks failed: sent to the agent when its current turn ends",
+        "pasted": "Failed checks pasted into the agent's terminal after text you have not sent: press Enter to send",
         "no-agent": "Checks failed: the agent that opened it is gone",
         "gave-up": "The agent's fix failed too: over to you"
       }

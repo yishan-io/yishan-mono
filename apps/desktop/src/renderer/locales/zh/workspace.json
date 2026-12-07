@@ -126,7 +126,8 @@
       },
       "autoFix": {
         "submitted": "检查失败，已发给 agent 修复",
-        "pasted": "检查失败，已粘贴到 agent 的终端：按回车发送",
+        "queued": "检查失败，agent 当前这一轮结束后发给它修复",
+        "pasted": "检查失败，已粘贴到 agent 的终端（输入框里有你还没发出的内容）：按回车发送",
         "no-agent": "检查失败：提交 PR 的 agent 已不在",
         "gave-up": "agent 修复后仍然失败，请你处理"
       }

@@ -58,12 +58,20 @@ type session struct {
 	startedAt            time.Time
 	exitedAtUnixNano     atomic.Int64
 	lastActivityUnixNano atomic.Int64
-	streamMu             sync.Mutex // guards history and subs, so a subscriber misses nothing between them
-	history              bytes.Buffer
-	subs                 map[uint64]*subscriber
-	portHintFn           func()
-	portScanTail         []byte
-	destroyedPublished   atomic.Bool
+	// hasUnsentInput is whether the user typed text not yet sent with Enter
+	// (agent_submit.go).
+	hasUnsentInput atomic.Bool
+	// agentTurn is where the agent in the session is in its turn, from hook
+	// events; pending is text to submit once it waits for a prompt again.
+	agentTurn          atomic.Int32
+	pendingMu          sync.Mutex
+	pending            string
+	streamMu           sync.Mutex // guards history and subs, so a subscriber misses nothing between them
+	history            bytes.Buffer
+	subs               map[uint64]*subscriber
+	portHintFn         func()
+	portScanTail       []byte
+	destroyedPublished atomic.Bool
 }
 
 type subscriber struct {

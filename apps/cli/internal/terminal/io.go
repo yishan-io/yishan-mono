@@ -27,6 +27,7 @@ func (m *Manager) Send(req SendRequest) (SendResponse, error) {
 		return SendResponse{}, err
 	}
 	s.lastActivityUnixNano.Store(time.Now().UTC().UnixNano())
+	s.noteInput([]byte(req.Input))
 	if strings.ContainsRune(req.Input, rune(0x03)) {
 		m.requestPortScanHint()
 	}
@@ -44,6 +45,7 @@ func (m *Manager) SendRaw(sessionID string, data []byte) {
 		return
 	}
 	s.lastActivityUnixNano.Store(time.Now().UTC().UnixNano())
+	s.noteInput(data)
 	for _, currentByte := range data {
 		if currentByte == 0x03 {
 			m.requestPortScanHint()
@@ -145,35 +147,4 @@ func (s *session) closeSubscribers() {
 		delete(s.subs, id)
 		close(sub.events)
 	}
-}
-
-// Bracketed paste: the program in the terminal takes the text as one paste,
-// and no Enter sends it.
-const (
-	pasteStart = "\x1b[200~"
-	pasteEnd   = "\x1b[201~"
-)
-
-// PasteToTab pastes text into the running session of a workspace's terminal
-// tab without sending it, and reports whether there was one.
-func (m *Manager) PasteToTab(workspaceID, tabID, text string) (bool, error) {
-	if tabID == "" {
-		return false, nil
-	}
-	m.mu.RLock()
-	var target *session
-	for _, s := range m.sessions {
-		if s.tabID == tabID && s.workspaceID == workspaceID && s.running.Load() {
-			target = s
-			break
-		}
-	}
-	m.mu.RUnlock()
-	if target == nil {
-		return false, nil
-	}
-	if _, err := m.Send(SendRequest{SessionID: target.id, Input: pasteStart + text + pasteEnd}); err != nil {
-		return false, err
-	}
-	return true, nil
 }

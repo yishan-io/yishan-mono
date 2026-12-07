@@ -22,13 +22,15 @@ type AutoFix struct {
 	Prompt      string
 }
 
-// AutoFixOutcome is what became of an automatic fix: submitted to the
-// agent's session, pasted into its terminal for the user to send, no agent
-// reached, or given up because the previous fix failed too.
+// AutoFixOutcome is what became of an automatic fix: submitted to the agent,
+// queued until the agent's turn ends, pasted into its terminal for the user to
+// send (they typed there lately), no agent reached, or given up because the
+// previous fix failed too.
 type AutoFixOutcome string
 
 const (
 	AutoFixSubmitted AutoFixOutcome = "submitted"
+	AutoFixQueued    AutoFixOutcome = "queued"
 	AutoFixPasted    AutoFixOutcome = "pasted"
 	AutoFixNoAgent   AutoFixOutcome = "no-agent"
 	AutoFixGaveUp    AutoFixOutcome = "gave-up"

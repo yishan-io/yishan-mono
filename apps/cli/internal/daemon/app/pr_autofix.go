@@ -18,8 +18,8 @@ const (
 )
 
 // startPullRequestAutoFix lets the PR tracker hand failed checks of an agent's
-// pull request to that agent: submitted to its Yishan agent session, else
-// pasted into its terminal tab for the user to send.
+// pull request to that agent: submitted to its Yishan agent session, else to
+// the agent in its terminal tab (see terminal.Manager.SubmitToTab).
 func startPullRequestAutoFix(s state, in infra, st stores, native *nativeagentsvc.Service) {
 	var prefs preferences.Store
 	if st.Preferences != nil { // a nil store must not become a non-nil interface
@@ -50,16 +50,22 @@ func deliverAutoFix(
 		}
 	}
 	if terminals != nil {
-		// Not submitted: the user may be typing in the terminal.
-		pasted, err := terminals.PasteToTab(fix.Workspace.ID, fix.PullRequest.OriginTabID, fix.Prompt)
+		outcome, err := terminals.SubmitToTab(fix.Workspace.ID, fix.PullRequest.OriginTabID, fix.Prompt)
 		if err != nil {
 			return "", err
 		}
-		if pasted {
-			return workspacepr.AutoFixPasted, nil
+		if delivered, ok := submitOutcomes[outcome]; ok {
+			return delivered, nil
 		}
 	}
 	return workspacepr.AutoFixNoAgent, promptErr
+}
+
+// submitOutcomes is what became of a fix sent to the agent in a terminal.
+var submitOutcomes = map[terminal.SubmitOutcome]workspacepr.AutoFixOutcome{
+	terminal.SubmitSent:   workspacepr.AutoFixSubmitted,
+	terminal.SubmitQueued: workspacepr.AutoFixQueued,
+	terminal.SubmitPasted: workspacepr.AutoFixPasted,
 }
 
 func autoFixEnabled(ctx context.Context, prefs preferences.Store) bool {

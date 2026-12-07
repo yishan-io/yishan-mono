@@ -120,7 +120,7 @@ export type DaemonEvents = {
   "workspace.pullRequest.autoFix": {
     workspaceId: string;
     pullRequest: WorkspacePullRequest;
-    outcome: "submitted" | "pasted" | "no-agent" | "gave-up";
+    outcome: "submitted" | "queued" | "pasted" | "no-agent" | "gave-up";
   };
 
   /** A workspace's pull requests became unreadable (gh missing, logged out, rate limited) or readable; status absent then. */
