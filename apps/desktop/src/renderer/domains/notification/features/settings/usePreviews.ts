@@ -12,6 +12,7 @@ const PREVIEW_TITLE_KEYS: Record<NotificationEventType, string> = {
   "run-finished": "org.settings.notifications.preview.runFinished",
   "run-failed": "org.settings.notifications.preview.runFailed",
   "pending-question": "org.settings.notifications.preview.pendingQuestion",
+  "pull-request": "org.settings.notifications.preview.pullRequest",
 };
 
 /** Previews of a notification and of the sounds, at the given volume. */

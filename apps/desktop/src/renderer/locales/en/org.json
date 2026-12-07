@@ -51,7 +51,8 @@
           "hint": "Choose which events can trigger notifications.",
           "runFinished": "Run finished",
           "runFailed": "Run failed",
-          "pendingQuestion": "Pending question"
+          "pendingQuestion": "Pending question",
+          "pullRequest": "Pull request update"
         },
         "errors": {
           "previewFailed": "Failed to preview notification.",
@@ -69,7 +70,8 @@
           "runFailed": "Run needs attention",
           "runFinished": "Run finished",
           "body": "Notification preview",
-          "eventTypeLabel": "Notification type"
+          "eventTypeLabel": "Notification type",
+          "pullRequest": "Checks failed on #42"
         },
         "searchKeywords": {
           "enabled": "notifications mute disable notification",
@@ -81,7 +83,9 @@
           "soundPendingQuestion": "sound pending question input approval confirmation attention",
           "eventRunFinished": "trigger event event filter run finished",
           "eventRunFailed": "trigger event event filter run failed",
-          "eventPendingQuestion": "trigger event pending question input approval confirmation attention"
+          "eventPendingQuestion": "trigger event pending question input approval confirmation attention",
+          "soundPullRequest": "sound pull request pr checks review merged",
+          "eventPullRequest": "trigger event pull request pr checks review merged"
         },
         "saved": "Notification settings saved."
       }

@@ -118,6 +118,15 @@
         "draft": "Draft",
         "merged": "Merged",
         "closed": "Closed"
+      },
+      "news": {
+        "checks-failed": "Checks failed",
+        "changes-requested": "Changes requested",
+        "conflict": "Conflicts with the base branch",
+        "checks-passed": "Checks passed",
+        "ready": "Approved, ready to merge",
+        "merged": "Merged",
+        "closed": "Closed"
       }
     },
     "branches": {

@@ -1,6 +1,6 @@
 import type { TrackedPullRequest, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { describe, expect, it } from "vitest";
-import { needsAction, pullRequestAttention, registeredPullRequests } from "./trackedPullRequests";
+import { needsAction, pullRequestAttention, pullRequestNews, registeredPullRequests } from "./trackedPullRequests";
 
 const open = (fields: Partial<WorkspacePullRequest> = {}): WorkspacePullRequest => ({
   number: 1,
@@ -48,5 +48,18 @@ describe("registeredPullRequests", () => {
       "acme/other#1",
       "acme/app#2",
     ]);
+  });
+});
+
+describe("pullRequestNews", () => {
+  it("reports what the user should hear about, once", () => {
+    expect(pullRequestNews(undefined, "checks-failed")).toBeNull();
+    expect(pullRequestNews("checks-running", "checks-failed")).toBe("checks-failed");
+    expect(pullRequestNews("checks-failed", "checks-failed")).toBeNull();
+    expect(pullRequestNews("checks-running", "in-review")).toBe("checks-passed");
+    expect(pullRequestNews("in-review", "ready")).toBe("ready");
+    expect(pullRequestNews("ready", "merged")).toBe("merged");
+    expect(pullRequestNews("in-review", "checks-running")).toBeNull();
+    expect(pullRequestNews("conflict", "in-review")).toBeNull();
   });
 });

@@ -16,7 +16,18 @@ type NotificationSettings = {
   eventSounds: Record<NotificationEventType, NotificationSoundId>;
 };
 
-const DEFAULT_SOUNDS = { "run-finished": "chime", "run-failed": "alert", "pending-question": "ping" } as const;
+const DEFAULT_SOUNDS = {
+  "run-finished": "chime",
+  "run-failed": "alert",
+  "pending-question": "ping",
+  "pull-request": "pop",
+} as const;
+
+/**
+ * Event types added after settings could be saved. Settings saved before one existed have no sound for it
+ * yet; it starts on there, as for everyone else.
+ */
+const ADDED_EVENT_TYPES: NotificationEventType[] = ["pull-request"];
 
 /** Which events notify the user, and how. */
 export const notificationPreference: Preference<NotificationSettings> = {
@@ -32,12 +43,16 @@ export const notificationPreference: Preference<NotificationSettings> = {
       soundEnabled: soundEnabled !== false,
       volume: typeof volume === "number" ? Math.min(1, Math.max(0, volume)) : 1,
       enabledEventTypes: NOTIFICATION_EVENT_TYPES.filter(
-        (type) => !Array.isArray(enabledEventTypes) || enabledEventTypes.includes(type),
+        (type) =>
+          !Array.isArray(enabledEventTypes) ||
+          enabledEventTypes.includes(type) ||
+          (ADDED_EVENT_TYPES.includes(type) && !(type in sounds)),
       ),
       eventSounds: {
         "run-finished": soundOf("run-finished"),
         "run-failed": soundOf("run-failed"),
         "pending-question": soundOf("pending-question"),
+        "pull-request": soundOf("pull-request"),
       },
     };
   },

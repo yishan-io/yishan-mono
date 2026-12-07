@@ -118,6 +118,15 @@
         "draft": "草稿",
         "merged": "已合并",
         "closed": "已关闭"
+      },
+      "news": {
+        "checks-failed": "检查失败",
+        "changes-requested": "被要求修改",
+        "conflict": "与目标分支冲突",
+        "checks-passed": "检查通过",
+        "ready": "已批准，可以合并",
+        "merged": "已合并",
+        "closed": "已关闭"
       }
     },
     "branches": {
