@@ -142,6 +142,7 @@ export function UsageSummary({ tabId, compactDisabled = true, onCompact }: Props
       >
         <ClickAwayListener onClickAway={details.close}>
           <Paper
+            // biome-ignore lint/a11y/useSemanticElements: a non-modal popover panel; a native <dialog> would not sit in the Popper.
             role="dialog"
             aria-label={t("agentChat.usageSummary.details")}
             elevation={8}
@@ -177,7 +178,13 @@ function useHoverOrClickPopper() {
     if (closeTimer.current) clearTimeout(closeTimer.current);
     closeTimer.current = null;
   };
-  useEffect(() => cancelClose, []);
+  // Clears a pending close when the composer unmounts; reads only the ref, so it needs no dependencies.
+  useEffect(
+    () => () => {
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+    },
+    [],
+  );
 
   const close = () => {
     cancelClose();
