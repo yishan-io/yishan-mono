@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useOverviewWorkspaceInsights } from "../../hooks/useOverviewData";
 import { formatUsd } from "./DailyCostChartView";
+import { OverviewProjectLabel } from "./OverviewProjectLabel";
 import { formatTokens } from "./tokenFormatting";
 
 function formatHours(hours: number): string {
@@ -83,7 +84,10 @@ export function ClosedWorkspacesView() {
             rows={insights.lastClosedWorkspaces}
             getRowId={(ws) => ws.id}
             columns={[
-              { label: t("overview.workspaceInsights.project"), render: (ws) => ws.projectName },
+              {
+                label: t("overview.workspaceInsights.project"),
+                render: (ws) => <OverviewProjectLabel projectId={ws.projectId} name={ws.projectName} />,
+              },
               { label: t("overview.workspaceInsights.branch"), mono: true, render: (ws) => ws.branch || "-" },
               {
                 label: t("overview.workspaceInsights.lifetime"),
@@ -129,7 +133,10 @@ export function PrimaryWorkspacesView() {
             rows={insights.topPrimaryWorkspaces}
             getRowId={(ws) => ws.id}
             columns={[
-              { label: t("overview.workspaceInsights.project"), render: (ws) => ws.projectName },
+              {
+                label: t("overview.workspaceInsights.project"),
+                render: (ws) => <OverviewProjectLabel projectId={ws.projectId} name={ws.projectName} />,
+              },
               { label: t("overview.workspaceInsights.branch"), mono: true, render: (ws) => ws.branch || "-" },
               {
                 label: t("overview.workspaceInsights.tokens"),

@@ -1,5 +1,5 @@
 import { useQueryScope } from "@renderer/domains/session";
-import { useProjects } from "@renderer/domains/workspace";
+import { type ProjectOrFolder, useProjectsAndFolders } from "@renderer/domains/workspace";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { type OverviewFilters, overviewQueries, withProjectNames } from "../queries/overviewQueries";
@@ -21,10 +21,25 @@ export function useOverviewModelBreakdown() {
   return useQuery(overviewQueries.modelBreakdown(useQueryScope(), useOverviewFilters()));
 }
 
-/** Workspace insights with project names resolved from the project list. */
+/** Workspace insights with project names resolved from the project and folder list. */
 export function useOverviewWorkspaceInsights() {
   const query = useQuery(overviewQueries.workspaceInsights(useQueryScope(), useOverviewFilters()));
-  const projects = useProjects();
+  const projects = useProjectsAndFolders();
   const data = useMemo(() => (query.data ? withProjectNames(query.data, projects) : undefined), [query.data, projects]);
   return { ...query, data };
+}
+
+/**
+ * The projects and local folders the project filter offers: those with usage in the time range, plus the
+ * selected one so the current choice never vanishes from the list.
+ */
+export function useOverviewProjectOptions(): ProjectOrFolder[] {
+  const range = overviewStore((state) => state.timeRange);
+  const selectedProjectId = overviewStore((state) => state.selectedProjectId);
+  const { data } = useQuery(overviewQueries.projects(useQueryScope(), range));
+  const entries = useProjectsAndFolders();
+  return useMemo(() => {
+    const used = new Set(data?.projectIds ?? []);
+    return entries.filter((entry) => used.has(entry.id) || entry.id === selectedProjectId);
+  }, [data, entries, selectedProjectId]);
 }

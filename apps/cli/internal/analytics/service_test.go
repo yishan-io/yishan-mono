@@ -47,6 +47,15 @@ func (f *fakeStore) GetWorkspaceInsights(
 	return OverviewWorkspaceInsightsResult{}, nil
 }
 
+func (f *fakeStore) ListProjectsWithUsage(
+	_ context.Context,
+	filter OverviewFilter,
+) (OverviewProjectsResult, error) {
+	f.filter = filter
+	f.calls = append(f.calls, "projects")
+	return OverviewProjectsResult{}, nil
+}
+
 func newTestRouter() (*rpc.Router, *fakeStore) {
 	store := &fakeStore{}
 	service := NewService(Deps{Store: store, Now: func() time.Time { return testNow }})
@@ -82,6 +91,16 @@ func TestOverview_FilterFromRangeAndScope(t *testing.T) {
 	}
 }
 
+func TestOverview_ProjectsIgnoresProjectFilter(t *testing.T) {
+	router, store := newTestRouter()
+	if err := call(t, router, rpc.MethodOverviewProjects, `{"range":"7d","projectId":"p1"}`); err != nil {
+		t.Fatal(err)
+	}
+	if store.filter.ProjectID != "" || store.filter.Since != testNow.AddDate(0, 0, -7) {
+		t.Fatalf("filter = %+v", store.filter)
+	}
+}
+
 func TestOverview_GranularityDefaultsToDay(t *testing.T) {
 	router, store := newTestRouter()
 	if err := call(t, router, rpc.MethodOverviewTokenUsage, `{"range":"7d"}`); err != nil {
@@ -95,8 +114,8 @@ func TestOverview_GranularityDefaultsToDay(t *testing.T) {
 func TestOverview_RoutesEveryMethod(t *testing.T) {
 	router, store := newTestRouter()
 	methods := router.Methods()
-	if len(methods) != 3 {
-		t.Fatalf("registered methods = %d, want 3", len(methods))
+	if len(methods) != 4 {
+		t.Fatalf("registered methods = %d, want 4", len(methods))
 	}
 	for _, method := range methods {
 		if method.Params == nil || method.Result == nil {
@@ -107,12 +126,14 @@ func TestOverview_RoutesEveryMethod(t *testing.T) {
 		rpc.MethodOverviewTokenUsage,
 		rpc.MethodOverviewModelBreakdown,
 		rpc.MethodOverviewWorkspaceInsights,
+		rpc.MethodOverviewProjects,
 	} {
 		if err := call(t, router, method, `{"range":"90d"}`); err != nil {
 			t.Fatalf("%s: %v", method, err)
 		}
 	}
-	if len(store.calls) != 3 || store.calls[1] != "modelBreakdown" || store.calls[2] != "workspaceInsights" {
+	if len(store.calls) != 4 || store.calls[1] != "modelBreakdown" || store.calls[2] != "workspaceInsights" ||
+		store.calls[3] != "projects" {
 		t.Fatalf("calls = %v", store.calls)
 	}
 }

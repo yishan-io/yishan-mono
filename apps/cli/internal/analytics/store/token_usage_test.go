@@ -255,18 +255,16 @@ func TestAnalyticsStore_PrimaryWorkspacesDerivedFromUsage(t *testing.T) {
 		workspaceSeed{id: "b", org: "o1", project: "pb", kind: "primary", status: "active", path: "/b",
 			branch: "main", created: analyticsTestNow, updated: analyticsTestNow},
 	)
-	// Excluded: local worktree/folder rows, unattributed usage, out of range.
+	// Excluded: local worktree rows, unattributed usage, out of range.
 	insertWorkspace(
 		t,
 		database,
 		workspaceSeed{id: "wt", org: "o1", project: "pa", kind: "worktree", status: "active", path: "/a-wt",
 			created: analyticsTestNow, updated: analyticsTestNow},
 	)
-	insertWorkspace(t, database, workspaceSeed{id: "folder", org: "o1", kind: "folder", status: "active", path: "/f",
-		created: analyticsTestNow, updated: analyticsTestNow})
 	for _, seed := range []usageSeed{
 		{project: "pa", workspace: "wt", path: "/a-wt", org: "o1", at: hourAgo, total: 1000},
-		{project: "unknown", workspace: "folder", path: "/f", org: "o1", at: hourAgo, total: 1000},
+		{project: "unknown", workspace: "gone", path: "/g", org: "o1", at: hourAgo, total: 1000},
 		{project: "pd", workspace: "d", path: "/d", org: "o1", at: analyticsTestNow.AddDate(0, 0, -20), total: 1000},
 	} {
 		seed.agent, seed.model = "claude", "opus"
