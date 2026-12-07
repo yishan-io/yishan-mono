@@ -14,24 +14,19 @@ import (
 // probePaths lists the REST resources whose ETags change when something the
 // PR panel shows changes. Without a branch pull request the probe waits for
 // one to be opened from the branch ({owner}/{repo} is the repository the
-// branch lookup reads); each pull request is watched itself (title, state,
+// branch lookup reads); the pull request is watched itself (title, state,
 // head commit, comments, reviews) and, while its checks may still change,
 // through its head commit's check runs and commit statuses.
 func probePaths(w *watch, s subject, now time.Time) []string {
-	paths := make([]string, 0, 3*(len(s.registered)+1))
 	switch {
 	case s.branch != nil:
-		paths = append(paths, pullRequestPaths(w, "{owner}/{repo}", s.branch, now)...)
+		return pullRequestPaths(w, "{owner}/{repo}", s.branch, now)
 	case w.branch != "" && w.headRepository != "":
 		owner, _, _ := strings.Cut(w.headRepository, "/")
 		query := url.Values{"head": {owner + ":" + w.branch}, "state": {"all"}, "per_page": {"1"}}
-		paths = append(paths, "repos/{owner}/{repo}/pulls?"+query.Encode())
+		return []string{"repos/{owner}/{repo}/pulls?" + query.Encode()}
 	}
-	for index := range s.registered {
-		pr := &s.registered[index]
-		paths = append(paths, pullRequestPaths(w, pr.NameWithOwner, pr, now)...)
-	}
-	return paths
+	return []string{}
 }
 
 func pullRequestPaths(w *watch, repository string, pr *workspace.PullRequest, now time.Time) []string {

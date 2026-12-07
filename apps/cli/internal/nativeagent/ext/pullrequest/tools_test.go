@@ -18,7 +18,10 @@ func TestFeedbackToolReadsTheWorkspacePullRequest(t *testing.T) {
 			continue
 		}
 		found = true
-		raw, _ := json.Marshal(map[string]string{"pullRequest": "42", "focus": "reviews"})
+		if len(definition.PromptGuidelines) != 1 || definition.PromptGuidelines[0] != Guide {
+			t.Fatalf("pr_feedback carries the workspace's pull request guide, got %q", definition.PromptGuidelines)
+		}
+		raw, _ := json.Marshal(map[string]string{"focus": "reviews"})
 		result, err := definition.Execute(context.Background(), "call-1", raw, nil)
 		if err != nil {
 			t.Fatalf("pr_feedback: %v", err)
@@ -31,7 +34,7 @@ func TestFeedbackToolReadsTheWorkspacePullRequest(t *testing.T) {
 	if !found {
 		t.Fatal("pr_feedback is not registered")
 	}
-	want := rpc.WorkspaceReadPullRequestFeedbackParams{WorkspaceID: "ws-1", Reference: "42", Focus: "reviews"}
+	want := rpc.WorkspaceReadPullRequestFeedbackParams{WorkspaceID: "ws-1", Focus: "reviews"}
 	if len(backend.feedback) != 1 || backend.feedback[0] != want {
 		t.Fatalf("feedback reads = %+v, want %+v", backend.feedback, want)
 	}

@@ -10,10 +10,9 @@ const (
 	MethodWorkspaceClose              = "workspace.close"
 	MethodWorkspaceRefreshPullRequest = "workspace.refreshPullRequest"
 	MethodWorkspaceListPullRequests   = "workspace.listPullRequests"
-	// Pull requests a workspace tracks: its branch's and registered ones.
-	MethodWorkspaceWatchPullRequest        = "workspace.watchPullRequest"
-	MethodWorkspaceUnwatchPullRequest      = "workspace.unwatchPullRequest"
-	MethodWorkspaceListTrackedPullRequests = "workspace.listTrackedPullRequests"
+	// The workspace's pull request: the one an agent opened, the one followed now.
+	MethodWorkspacePullRequestOpened       = "workspace.pullRequestOpened"
+	MethodWorkspaceGetPullRequest          = "workspace.getPullRequest"
 	MethodWorkspaceReadPullRequestFeedback = "workspace.readPullRequestFeedback"
 	MethodWorkspaceSetActive               = "workspace.setActive"
 	MethodWorkspaceRename                  = "workspace.rename"

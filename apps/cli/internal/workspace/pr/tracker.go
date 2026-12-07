@@ -54,10 +54,10 @@ type Tracker struct {
 	inFlight map[string]bool
 	// watches holds the probe schedule of each tracked workspace (schedule.go).
 	watches map[string]*watch
-	// registered holds the pull requests agents or the user registered, per
-	// workspace (tracked.go); baseRepositories caches the repository gh
-	// resolves per root.
-	registered       map[string]map[prKey]*registeredPR
+	// opened holds, per workspace, the pull request an agent said it opened,
+	// until a refresh finds it on the branch (opened.go); baseRepositories
+	// caches the repository gh resolves per root.
+	opened           map[string]openedPR
 	baseRepositories map[string]string
 	started          bool
 	// ctx ends with Stop and cancels running gh calls; jobs counts the probes
@@ -70,9 +70,6 @@ type Tracker struct {
 	onPullRequestUpdated func(UpdatedEvent)
 	persistPR            func(context.Context, string, *workspace.PullRequest) error
 	resolvePR            func(context.Context, string, *workspace.PullRequest) error
-	trackPR              func(context.Context, string, workspace.TrackedPullRequest) error
-	untrackPR            func(context.Context, string, string, int) error
-	onTrackedUpdated     func(TrackedUpdatedEvent)
 	onStatusChanged      func(StatusChangedEvent)
 	inspectResolver      func(context.Context, string) (git.InspectResult, error)
 	branchResolver       func(context.Context, string) (string, error)
@@ -85,17 +82,12 @@ type Tracker struct {
 // PR state writes; Git reads branches and GitHub reads pull requests; persistPR/resolvePR are the
 // durable PR persistence hooks (SQLite-backed, owned by the composition root).
 type TrackerDeps struct {
-	Instances *instance.Registry
-	Git       *git.Client
-	GitHub    GitHub
-	PersistPR func(context.Context, string, *workspace.PullRequest) error
-	ResolvePR func(context.Context, string, *workspace.PullRequest) error
-	// TrackPR and UntrackPR persist registered pull requests: TrackPR with
-	// their source and origin, UntrackPR by repository and number.
-	TrackPR              func(context.Context, string, workspace.TrackedPullRequest) error
-	UntrackPR            func(context.Context, string, string, int) error
+	Instances            *instance.Registry
+	Git                  *git.Client
+	GitHub               GitHub
+	PersistPR            func(context.Context, string, *workspace.PullRequest) error
+	ResolvePR            func(context.Context, string, *workspace.PullRequest) error
 	OnPullRequestUpdated func(UpdatedEvent)
-	OnTrackedUpdated     func(TrackedUpdatedEvent)
 	OnStatusChanged      func(StatusChangedEvent)
 	InspectResolver      func(context.Context, string) (git.InspectResult, error)
 }
@@ -109,11 +101,8 @@ func New(deps TrackerDeps) *Tracker {
 		active:               make(map[string]workspace.Workspace),
 		inFlight:             make(map[string]bool),
 		watches:              make(map[string]*watch),
-		registered:           make(map[string]map[prKey]*registeredPR),
+		opened:               make(map[string]openedPR),
 		baseRepositories:     make(map[string]string),
-		trackPR:              deps.TrackPR,
-		untrackPR:            deps.UntrackPR,
-		onTrackedUpdated:     deps.OnTrackedUpdated,
 		onStatusChanged:      deps.OnStatusChanged,
 		ctx:                  ctx,
 		cancel:               cancel,

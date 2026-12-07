@@ -87,18 +87,17 @@ describe("startGitEventHandlers", () => {
     expect(rendererQueryClient.getQueryData(pullRequestQueries.live("ws-1").queryKey)).toEqual(pullRequest);
   });
 
-  it("marks the tracked pull requests stale on tracking and GitHub status events", () => {
-    const { queryKey } = pullRequestQueries.tracked("ws-1");
-    const trackedRefreshes = () => invalidate.mock.calls.filter(([filters]) => filters?.queryKey?.[0] === queryKey[0]);
+  it("marks the workspace's pull request stale on pull request and GitHub status events", () => {
+    const { queryKey } = pullRequestQueries.current("ws-1");
+    const currentRefreshes = () => invalidate.mock.calls.filter(([filters]) => filters?.queryKey?.[0] === queryKey[0]);
 
-    bus.emit("workspace.trackedPullRequest.updated", {
+    bus.emit("workspace.pullRequest.updated", {
       workspaceId: "ws-1",
       workspaceWorktreePath: WORKTREE,
-      trackedPullRequest: { pullRequest: { number: 7 }, source: "agent" },
-      isUntracked: false,
+      pullRequest: { number: 7 } as never,
     });
     bus.emit("workspace.githubStatus.changed", { workspaceId: "ws-1", status: { kind: "network", message: "x" } });
 
-    expect(trackedRefreshes()).toHaveLength(2);
+    expect(currentRefreshes()).toHaveLength(2);
   });
 });

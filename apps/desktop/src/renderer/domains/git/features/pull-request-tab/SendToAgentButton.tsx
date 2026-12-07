@@ -2,12 +2,10 @@ import { Box, IconButton, Tooltip } from "@mui/material";
 import { useAgentChatComposer } from "@renderer/app/contracts/agentChat";
 import { useWorkspace } from "@renderer/domains/workspace";
 import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { LuBot } from "react-icons/lu";
 import { type PullRequestFeedbackFocus, readPullRequestFeedback } from "../../mutations/pullRequestMutations";
-import { pullRequestQueries } from "../../queries/pullRequestQueries";
-import { isSamePullRequest, pullRequestReference } from "../../queries/trackedPullRequests";
 
 type Props = {
   workspaceId: string;
@@ -16,22 +14,21 @@ type Props = {
 };
 
 /**
- * Hands a pull request's open feedback to the agent that opened it (its terminal tab or chat), else to the
- * workspace's chat: review comments to analyse, or failed checks with their logs to fix. The agent's input gets
- * the text; the person sends it.
+ * Hands the workspace's pull request's open feedback to the agent that opened it (its terminal tab or chat), else
+ * to the workspace's chat: review comments to analyse, or failed checks with their logs to fix. The agent's input
+ * gets the text; the person sends it.
  */
 export function SendToAgentButton({ workspaceId, pullRequest, focus }: Props) {
   const { t } = useTranslation();
   const composer = useAgentChatComposer();
   const cwd = useWorkspace(workspaceId)?.localPath ?? "";
-  const { data: tracked } = useQuery({ ...pullRequestQueries.tracked(workspaceId), enabled: false });
-  const origin = tracked?.pullRequests.find((entry) => isSamePullRequest(entry.pullRequest, pullRequest));
   const label = t(`workspace.pr.sendToAgent.${focus}`);
   const send = useMutation({
     networkMode: "always",
     mutationFn: async () => {
-      const text = await readPullRequestFeedback({ workspaceId, reference: pullRequestReference(pullRequest), focus });
-      composer.handOff({ workspaceId, cwd, text, tabId: origin?.originTabId, sessionId: origin?.originSessionId });
+      const text = await readPullRequestFeedback({ workspaceId, focus });
+      const { originTabId: tabId, originSessionId: sessionId } = pullRequest;
+      composer.handOff({ workspaceId, cwd, text, tabId, sessionId });
     },
   });
 

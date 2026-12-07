@@ -154,38 +154,29 @@ type WorkspaceListPullRequestsParams struct {
 	WorkspaceID string `json:"workspaceId"`
 }
 
-// WorkspaceWatchPullRequestParams registers a pull request on a workspace.
-// Reference is a pull request URL, owner/name#number, or a number in the
-// workspace's repository. Source is "agent" or "user" (the default).
-type WorkspaceWatchPullRequestParams struct {
+// WorkspacePullRequestOpenedParams says an agent of a workspace opened the
+// pull request at URL, from the terminal tab or Yishan agent session given.
+type WorkspacePullRequestOpenedParams struct {
 	WorkspaceID     string `json:"workspaceId"`
-	Reference       string `json:"reference"`
-	Source          string `json:"source,omitempty"`
+	URL             string `json:"url"`
 	OriginTabID     string `json:"originTabId,omitempty"`
 	OriginSessionID string `json:"originSessionId,omitempty"`
 }
 
-// WorkspaceUnwatchPullRequestParams stops tracking a registered pull request.
-// Reference is its URL, owner/name#number, or a number only one registered
-// pull request has.
-type WorkspaceUnwatchPullRequestParams struct {
-	WorkspaceID string `json:"workspaceId"`
-	Reference   string `json:"reference"`
-}
-
-// WorkspaceListTrackedPullRequestsParams selects the workspace whose tracked
-// pull requests are listed.
-type WorkspaceListTrackedPullRequestsParams struct {
+// WorkspaceGetPullRequestParams selects the workspace whose pull request is
+// returned.
+type WorkspaceGetPullRequestParams struct {
 	WorkspaceID string `json:"workspaceId"`
 }
 
 // WorkspaceReadPullRequestFeedbackParams selects a pull request whose open
-// feedback is read for an agent. Reference is as in
-// WorkspaceWatchPullRequestParams; Focus is "reviews" (unresolved threads and
+// feedback is read for an agent. Reference is a pull request URL,
+// owner/name#number, a number in the workspace's repository, or empty for the
+// workspace's pull request; Focus is "reviews" (unresolved threads and
 // requested changes) or "checks" (failed checks with the end of their logs).
 type WorkspaceReadPullRequestFeedbackParams struct {
 	WorkspaceID string `json:"workspaceId"`
-	Reference   string `json:"reference"`
+	Reference   string `json:"reference,omitempty"`
 	Focus       string `json:"focus"`
 }
 

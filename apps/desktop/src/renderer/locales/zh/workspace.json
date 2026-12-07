@@ -98,15 +98,6 @@
         "offline": "无法连接 GitHub，恢复后会继续更新 PR。",
         "other": "无法读取 PR：{{message}}"
       },
-      "track": {
-        "title": "跟踪中",
-        "remove": "停止跟踪"
-      },
-      "source": {
-        "branch": "当前分支",
-        "agent": "Agent 创建",
-        "user": "你添加的"
-      },
       "sendToAgent": {
         "reviews": "把评审意见发给 agent 分析并给出建议",
         "checks": "把失败的检查发给 agent 修复"

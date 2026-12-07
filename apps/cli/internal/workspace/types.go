@@ -108,6 +108,12 @@ type PullRequest struct {
 	LatestReviews           []github.PullRequestReview     `json:"latestReviews,omitempty"`
 	Checks                  []github.PullRequestCheck      `json:"checks,omitempty"`
 	Deployments             []github.PullRequestDeployment `json:"deployments,omitempty"`
+	// Source is agent when an agent opened the pull request, with the
+	// terminal tab (OriginTabID) or Yishan agent session (OriginSessionID) it
+	// ran in, so feedback goes back to that agent; branch otherwise.
+	Source          PullRequestSource `json:"source,omitempty"`
+	OriginTabID     string            `json:"originTabId,omitempty"`
+	OriginSessionID string            `json:"originSessionId,omitempty"`
 }
 
 // State is the runtime state of an open workspace instance.
@@ -154,29 +160,15 @@ type RecordUpdate struct {
 	Color *string
 }
 
-// PullRequestSource says why a workspace tracks a pull request.
+// PullRequestSource says how a workspace's pull request was found.
 type PullRequestSource string
 
 const (
-	// PullRequestSourceBranch is the pull request of the workspace's current branch.
+	// PullRequestSourceBranch is a pull request found on the workspace's branch.
 	PullRequestSourceBranch PullRequestSource = "branch"
-	// PullRequestSourceAgent is a pull request an agent registered after opening it.
+	// PullRequestSourceAgent is a pull request an agent of the workspace opened.
 	PullRequestSourceAgent PullRequestSource = "agent"
-	// PullRequestSourceUser is a pull request the user added by hand.
-	PullRequestSourceUser PullRequestSource = "user"
 )
-
-// TrackedPullRequest is a pull request a workspace tracks: its branch's, or
-// one an agent or the user registered. PullRequest holds the last state read
-// from GitHub; it has only NameWithOwner, Number and URL until the first read.
-type TrackedPullRequest struct {
-	PullRequest PullRequest       `json:"pullRequest"`
-	Source      PullRequestSource `json:"source"`
-	// OriginTabID is the terminal tab whose agent registered the pull request.
-	OriginTabID string `json:"originTabId,omitempty"`
-	// OriginSessionID is the agent session that registered it.
-	OriginSessionID string `json:"originSessionId,omitempty"`
-}
 
 // GitHubStatus is why a workspace's pull requests cannot be read right now:
 // Kind is gh-not-installed, not-logged-in, rate-limited, network or other.
@@ -189,7 +181,8 @@ type GitHubStatus struct {
 
 // PullRequestHistory is a read projection of a persisted PR observation.
 // Metadata is the raw JSON snapshot recorded by the PR tracker. A pull request
-// is tracked while both ResolvedAt and UntrackedAt are nil.
+// is the workspace's current one while ResolvedAt is nil. UntrackedAt is set
+// on rows a removed feature stopped tracking by hand.
 type PullRequestHistory struct {
 	ID            string            `json:"id"`
 	WorkspaceID   string            `json:"workspaceId"`
@@ -209,12 +202,6 @@ type PullRequestHistory struct {
 	DetectedAt      string  `json:"detectedAt"`
 	ResolvedAt      *string `json:"resolvedAt"`
 	UntrackedAt     *string `json:"untrackedAt"`
-}
-
-// IsTracked reports whether the pull request is still watched: neither
-// resolved (merged, closed or replaced) nor removed by the user.
-func (history PullRequestHistory) IsTracked() bool {
-	return history.ResolvedAt == nil && history.UntrackedAt == nil
 }
 
 // Workspace create domain types: the runtime create request and its progress

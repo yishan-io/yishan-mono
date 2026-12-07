@@ -73,57 +73,36 @@ func (t *Tracker) scheduleLoop() {
 }
 
 // subject is what the scheduler watches in one workspace: the pull request
-// of its branch (when branch tracking is on) and its open registered ones.
+// of its branch, if any.
 type subject struct {
-	ws         workspace.Workspace
-	branch     *workspace.PullRequest
-	registered []workspace.PullRequest
+	ws     workspace.Workspace
+	branch *workspace.PullRequest
 }
 
 func (s subject) hasPullRequest() bool {
-	return s.branch != nil || len(s.registered) > 0
+	return s.branch != nil
 }
 
 func (s subject) hasPendingChecks() bool {
-	if s.branch != nil && hasPendingChecks(s.branch) {
-		return true
-	}
-	for index := range s.registered {
-		if hasPendingChecks(&s.registered[index]) {
-			return true
-		}
-	}
-	return false
+	return s.branch != nil && hasPendingChecks(s.branch)
 }
 
 // subjectLocked returns what the scheduler watches in a workspace, ok=false
 // when it watches nothing there. t.mu must be held.
 func (t *Tracker) subjectLocked(workspaceID string) (subject, bool) {
-	if ws, ok := t.active[workspaceID]; ok {
-		return subject{ws: ws, branch: ws.PullRequest,
-			registered: t.registeredPullRequestsLocked(workspaceID, ws.PullRequest)}, true
-	}
-	if len(t.registered[workspaceID]) == 0 {
-		return subject{}, false
-	}
-	ws, ok := t.instances.Get(workspaceID)
+	ws, ok := t.active[workspaceID]
 	if !ok {
 		return subject{}, false
 	}
-	return subject{ws: ws, registered: t.registeredPullRequestsLocked(workspaceID, nil)}, true
+	return subject{ws: ws, branch: ws.PullRequest}, true
 }
 
 // scheduledIDsLocked lists the workspaces the scheduler watches. t.mu must
 // be held.
 func (t *Tracker) scheduledIDsLocked() []string {
-	ids := make([]string, 0, len(t.active)+len(t.registered))
+	ids := make([]string, 0, len(t.active))
 	for id := range t.active {
 		ids = append(ids, id)
-	}
-	for id, registered := range t.registered {
-		if _, ok := t.active[id]; !ok && len(registered) > 0 {
-			ids = append(ids, id)
-		}
 	}
 	return ids
 }

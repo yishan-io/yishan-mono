@@ -11,7 +11,7 @@ import (
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
-func TestHydrate_RestoresBranchAndRegisteredPullRequests(t *testing.T) {
+func TestHydrate_RestoresTheNewestOpenPullRequestWithItsOrigin(t *testing.T) {
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
@@ -27,15 +27,20 @@ func TestHydrate_RestoresBranchAndRegisteredPullRequests(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
-	// Newest first: an agent pull request and an untracked branch pull request
-	// come before the tracked branch pull request, whose metadata predates
-	// nameWithOwner.
+	// Newest first: a pull request a removed feature untracked and a merged
+	// one come before the open agent's pull request, whose metadata predates
+	// nameWithOwner; an older open one follows.
 	if _, err := database.Exec(`INSERT INTO workspace_pull_requests
-		(id, workspace_id, name_with_owner, pr_id, state, metadata, source, detected_at, untracked_at) VALUES
-		('agent', 'workspace-1', 'acme/lib', '50', 'open', '{"number":50}', 'agent', '2026-12-03', NULL),
-		('gone', 'workspace-1', 'acme/lib', '51', 'open', '{"number":51}', 'user', '2026-12-03', '2026-12-04'),
-		('untracked', 'workspace-1', 'acme/app', '43', 'open', '{"number":43}', 'branch', '2026-12-02', '2026-12-02'),
-		('branch', 'workspace-1', 'acme/app', '42', 'open', '{"number":42}', 'branch', '2026-12-01', NULL)`,
+		(id, workspace_id, name_with_owner, pr_id, state, metadata, source, origin_tab_id, origin_session_id,
+		detected_at, resolved_at, untracked_at) VALUES
+		('gone', 'workspace-1', 'acme/lib', '51', 'open', '{"number":51}', 'user', NULL, NULL,
+			'2026-12-04', NULL, '2026-12-04'),
+		('merged', 'workspace-1', 'acme/app', '43', 'merged', '{"number":43}', 'branch', NULL, NULL,
+			'2026-12-03', '2026-12-03', NULL),
+		('agent', 'workspace-1', 'acme/app', '42', 'open', '{"number":42}', 'agent', 'tab-1', 'session-1',
+			'2026-12-02', NULL, NULL),
+		('older', 'workspace-1', 'acme/app', '40', 'open', '{"number":40}', 'branch', NULL, NULL,
+			'2026-12-01', NULL, NULL)`,
 	); err != nil {
 		t.Fatalf("seed pull requests: %v", err)
 	}
@@ -55,13 +60,12 @@ func TestHydrate_RestoresBranchAndRegisteredPullRequests(t *testing.T) {
 	if !ok {
 		t.Fatal("workspace not restored")
 	}
-	if restored.PullRequest == nil || restored.PullRequest.Number != 42 ||
-		restored.PullRequest.NameWithOwner != "acme/app" {
-		t.Fatalf("expected tracked branch pull request acme/app#42, got %#v", restored.PullRequest)
+	got := restored.PullRequest
+	if got == nil || got.Number != 42 || got.NameWithOwner != "acme/app" {
+		t.Fatalf("expected the newest open pull request acme/app#42, got %#v", got)
 	}
-	registered := tracker.ListTracked("workspace-1")
-	if len(registered) != 2 || registered[1].PullRequest.Number != 50 ||
-		registered[1].Source != workspace.PullRequestSourceAgent {
-		t.Fatalf("expected the branch pull request and agent acme/lib#50 only, got %#v", registered)
+	if got.Source != workspace.PullRequestSourceAgent || got.OriginTabID != "tab-1" ||
+		got.OriginSessionID != "session-1" {
+		t.Fatalf("expected the agent that opened it as its origin, got %#v", got)
 	}
 }

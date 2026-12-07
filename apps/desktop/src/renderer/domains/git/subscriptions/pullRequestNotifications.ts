@@ -4,20 +4,20 @@ import { i18n } from "@renderer/i18n";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
-import { pullRequestQueries } from "../queries/pullRequestQueries";
 import {
   type PullRequestAttention,
   type PullRequestNews,
   isSamePullRequest,
   pullRequestAttention,
   pullRequestNews,
-} from "../queries/trackedPullRequests";
+} from "../queries/pullRequestAttention";
+import { pullRequestQueries } from "../queries/pullRequestQueries";
 
 const keyOf = (workspaceId: string, pr: WorkspacePullRequest) =>
   `${workspaceId} ${(pr.nameWithOwner ?? "").toLowerCase()}#${pr.number}`;
 
 /**
- * Notifies when a tracked pull request starts waiting for its author, passes its checks, is approved or ends,
+ * Notifies when a workspace's pull request starts waiting for its author, passes its checks, is approved or ends,
  * unless the user is looking at its workspace; returns the teardown. `subscribe` is faked in tests.
  */
 export function startPullRequestNotifications(subscribe: SubscribeDaemonEvent = subscribeDaemonEvent): () => void {
@@ -38,26 +38,16 @@ export function startPullRequestNotifications(subscribe: SubscribeDaemonEvent = 
   const stopBranch = subscribe("workspace.pullRequest.updated", ({ workspaceId, pullRequest }) => {
     if (pullRequest) observe(workspaceId, pullRequest);
   });
-  const stopTracked = subscribe(
-    "workspace.trackedPullRequest.updated",
-    ({ workspaceId, trackedPullRequest, isUntracked }) => {
-      if (isUntracked) lastAttention.delete(keyOf(workspaceId, trackedPullRequest.pullRequest));
-      else observe(workspaceId, trackedPullRequest.pullRequest);
-    },
-  );
 
   return () => {
     stopBranch();
-    stopTracked();
   };
 }
 
-/** What the pull request waited for in the tracked list the pane last read, before this event marked it stale. */
+/** What the pull request waited for when the navigator last read it, before this event marked it stale. */
 function listedAttention(workspaceId: string, pr: WorkspacePullRequest): PullRequestAttention | undefined {
-  const listed = rendererQueryClient
-    .getQueryData(pullRequestQueries.tracked(workspaceId).queryKey)
-    ?.pullRequests.find((entry) => isSamePullRequest(entry.pullRequest, pr));
-  return listed ? pullRequestAttention(listed.pullRequest) : undefined;
+  const listed = rendererQueryClient.getQueryData(pullRequestQueries.current(workspaceId).queryKey)?.pullRequest;
+  return listed && isSamePullRequest(listed, pr) ? pullRequestAttention(listed) : undefined;
 }
 
 function isWorkspaceInView(workspaceId: string): boolean {

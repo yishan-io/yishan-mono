@@ -21,11 +21,8 @@ type PullRequestFeedbackResult struct {
 func (s *Service) ReadPullRequestFeedback(
 	ctx context.Context, req rpc.WorkspaceReadPullRequestFeedbackParams,
 ) (PullRequestFeedbackResult, error) {
-	if req.WorkspaceID == "" || req.Reference == "" {
-		return PullRequestFeedbackResult{}, rpc.NewError(
-			rpc.CodeInvalidParams,
-			"workspaceId and reference are required",
-		)
+	if req.WorkspaceID == "" {
+		return PullRequestFeedbackResult{}, rpc.NewError(rpc.CodeInvalidParams, "workspaceId is required")
 	}
 	focus := workspacepr.FeedbackFocus(req.Focus)
 	prompt := workspacepr.ReviewPrompt

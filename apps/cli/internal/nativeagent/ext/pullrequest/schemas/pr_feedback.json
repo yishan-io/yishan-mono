@@ -1,15 +1,15 @@
 {
   "type": "object",
   "properties": {
-    "pullRequest": {
-      "type": "string",
-      "description": "The pull request: its URL, owner/name#number, or a number in this workspace's repository."
-    },
     "focus": {
       "type": "string",
       "enum": ["reviews", "checks"],
       "description": "What to read: reviews (unresolved review threads and requested changes) or checks (failed checks with the end of their logs)."
+    },
+    "pullRequest": {
+      "type": "string",
+      "description": "Another pull request than this workspace's: its URL, owner/name#number, or a number in this workspace's repository. Leave it out for this workspace's pull request."
     }
   },
-  "required": ["pullRequest", "focus"]
+  "required": ["focus"]
 }

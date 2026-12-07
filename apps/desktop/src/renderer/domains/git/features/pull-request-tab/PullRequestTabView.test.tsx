@@ -44,7 +44,7 @@ vi.mock("@renderer/transport/daemon", async () => {
   return mockDaemonCalls({
     "workspace.refreshPullRequest": (options: unknown) => mocked.refreshWorkspacePullRequest(options),
     "workspace.listPullRequests": () => mocked.listPullRequests(),
-    "workspace.listTrackedPullRequests": async () => ({ pullRequests: [] }),
+    "workspace.getPullRequest": async () => ({}),
     "git.prMerge": (options: GitPrMergeParams) => mocked.mergePullRequest(options),
     "git.prClose": (options: { workspaceId: string; prNumber: number }) => mocked.closePullRequest(options),
     "workspace.readPullRequestFeedback": (params: unknown) => mocked.feedback(params),
@@ -245,12 +245,37 @@ describe("PullRequestTabView", () => {
         sessionId: undefined,
       }),
     );
-    expect(mocked.feedback).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      reference: "https://github.com/acme/repo/pull/42",
-      focus: "checks",
-    });
+    expect(mocked.feedback).toHaveBeenCalledWith({ workspaceId: "workspace-1", focus: "checks" });
     expect(mocked.openLink).not.toHaveBeenCalled();
+  });
+
+  it("hands the review comments to the agent that opened the pull request", async () => {
+    setupSelectedWorkspace();
+    setLivePullRequest({
+      number: 42,
+      title: "Add PR tab",
+      status: "review",
+      url: "https://github.com/acme/repo/pull/42",
+      unresolvedReviewThreads: 1,
+      source: "agent",
+      originTabId: "tab-1",
+      originSessionId: "claude-1",
+    });
+
+    renderView();
+
+    fireEvent.click(screen.getByRole("button", { name: "workspace.pr.sendToAgent.reviews" }));
+
+    await waitFor(() =>
+      expect(mocked.handOff).toHaveBeenCalledWith({
+        workspaceId: "workspace-1",
+        cwd: "/tmp/workspace-1",
+        text: "Failed checks on #42",
+        tabId: "tab-1",
+        sessionId: "claude-1",
+      }),
+    );
+    expect(mocked.feedback).toHaveBeenCalledWith({ workspaceId: "workspace-1", focus: "reviews" });
   });
 
   it("closes the merge method menu after selecting a method", () => {
@@ -368,13 +393,13 @@ describe("PullRequestTabView", () => {
 
     renderView();
 
-    expect(screen.queryByRole("region", { name: "workspace.pr.track.title" })).toBeNull();
+    expect(screen.queryByText("workspace.pr.empty")).toBeNull();
     const history = screen.getByRole("region", { name: "workspace.pr.history" });
     expect(within(history).getByText("#44 Done")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "workspace.pr.merge" })).toBeNull();
   });
 
-  it("lists untracked pull requests, open ones included, under History and never as the branch's", () => {
+  it("shows the workspace's pull request in full and its earlier ones, open ones included, under History", () => {
     setupSelectedWorkspace();
     mocked.listPullRequests.mockReturnValue(new Promise(() => {}));
     setLivePullRequest({ number: 44, nameWithOwner: "acme/repo", title: "Current", status: "open" });
@@ -392,8 +417,7 @@ describe("PullRequestTabView", () => {
 
     renderView();
 
-    const tracking = screen.getByRole("region", { name: "workspace.pr.track.title" });
-    expect(within(tracking).getByText("#44 Current")).toBeTruthy();
+    expect(screen.getByText("#44 Current")).toBeTruthy();
     const history = screen.getByRole("region", { name: "workspace.pr.history" });
     expect(within(history).getByText("#43 Old branch PR")).toBeTruthy();
     expect(within(history).getByText("#41 Older merged PR")).toBeTruthy();

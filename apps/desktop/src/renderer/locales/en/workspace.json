@@ -98,15 +98,6 @@
         "offline": "GitHub can't be reached; pull requests update again when it can.",
         "other": "Pull requests can't be read: {{message}}"
       },
-      "track": {
-        "title": "Tracking",
-        "remove": "Stop tracking"
-      },
-      "source": {
-        "branch": "Branch",
-        "agent": "Opened by an agent",
-        "user": "Added by you"
-      },
       "sendToAgent": {
         "reviews": "Send the review comments to the agent for suggestions",
         "checks": "Send the failed checks to the agent to fix"

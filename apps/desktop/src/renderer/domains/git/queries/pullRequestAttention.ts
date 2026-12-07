@@ -1,4 +1,4 @@
-import type { TrackedPullRequest, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { type PullRequestRecord, livePrStatus } from "./pullRequestQueries";
 
 /** What a pull request waits for, most urgent first; the first three need the author. */
@@ -48,19 +48,6 @@ export function isSamePullRequest(a: WorkspacePullRequest, b: WorkspacePullReque
   return a.number === b.number && (a.nameWithOwner ?? "").toLowerCase() === (b.nameWithOwner ?? "").toLowerCase();
 }
 
-/** The tracked pull requests other than the branch's, which the pane shows in full above them. */
-export function registeredPullRequests(
-  tracked: TrackedPullRequest[],
-  branch: WorkspacePullRequest | undefined,
-): TrackedPullRequest[] {
-  return tracked.filter((entry) => !branch || !isSamePullRequest(entry.pullRequest, branch));
-}
-
-/** The reference the daemon takes for a tracked pull request. */
-export function pullRequestReference(pr: WorkspacePullRequest): string {
-  return pr.url || (pr.nameWithOwner ? `${pr.nameWithOwner}#${pr.number}` : String(pr.number));
-}
-
 /** A change in what a pull request waits for that is worth telling the user about. */
 export type PullRequestNews =
   | "checks-failed"
@@ -97,14 +84,15 @@ export function pullRequestNews(
   }
 }
 
-/** The recorded pull requests no longer tracked (ended, or left behind by a branch switch), newest first. */
-export function untrackedHistory(history: PullRequestRecord[], tracked: WorkspacePullRequest[]): PullRequestRecord[] {
+/** The recorded pull requests other than the workspace's current one, newest first. */
+export function pastPullRequests(
+  history: PullRequestRecord[],
+  current: WorkspacePullRequest | undefined,
+): PullRequestRecord[] {
+  if (!current) return history;
   return history.filter(
     (row) =>
-      !tracked.some(
-        (pr) =>
-          String(pr.number) === row.prId &&
-          (!pr.nameWithOwner || pr.nameWithOwner.toLowerCase() === row.nameWithOwner.toLowerCase()),
-      ),
+      String(current.number) !== row.prId ||
+      (Boolean(current.nameWithOwner) && current.nameWithOwner?.toLowerCase() !== row.nameWithOwner.toLowerCase()),
   );
 }

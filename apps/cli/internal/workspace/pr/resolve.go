@@ -160,7 +160,7 @@ func (t *Tracker) setRefreshedWorkspacePullRequest(
 	if pr != nil && prMeaningfullyChanged(previousPullRequest, pr) {
 		go t.persistPullRequest(ws.ID, pr)
 	}
-	if pr == nil && previousPullRequest != nil {
+	if (pr == nil && previousPullRequest != nil) || isReplaced(previousPullRequest, pr) {
 		go t.resolvePullRequest(ws.ID, previousPullRequest)
 	}
 }
@@ -179,6 +179,7 @@ func (t *Tracker) applyRefreshedPullRequest(
 		return nil, false
 	}
 	previousPullRequest := currentWorkspace.PullRequest
+	pr = t.withOriginLocked(ws.ID, previousPullRequest, pr)
 	if err := t.instances.SetPullRequest(ws.ID, pr); err != nil {
 		return nil, false
 	}

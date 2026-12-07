@@ -587,6 +587,11 @@ export type FrontendEventsStreamResult = {
   subscribed: boolean;
 };
 
+export type GetPullRequestResult = {
+  pullRequest?: WorkspacePullRequest;
+  githubStatus?: GitHubStatus;
+};
+
 export type GitBranchDiffParams = {
   workspaceId: string;
   targetBranch: string;
@@ -809,11 +814,6 @@ export type ListPullRequestsResult = {
 
 export type ListSessionsRequest = {
   includeExited?: boolean;
-};
-
-export type ListTrackedPullRequestsResult = {
-  pullRequests: TrackedPullRequest[];
-  githubStatus?: GitHubStatus;
 };
 
 export type LocalTaskAppendNoteParams = {
@@ -1730,13 +1730,6 @@ export type TokenUpdate = {
   refreshTokenExpiresAt: string;
 };
 
-export type TrackedPullRequest = {
-  pullRequest: WorkspacePullRequest;
-  source: string;
-  originTabId?: string;
-  originSessionId?: string;
-};
-
 export type UIAnswer = {
   selections?: string[];
   text?: string;
@@ -1779,10 +1772,6 @@ export type UnsubscribeRequest = {
 
 export type UnsubscribeResponse = {
   unsubscribed: boolean;
-};
-
-export type UnwatchPullRequestResult = {
-  pullRequest: WorkspacePullRequest;
 };
 
 export type UpdatedResult = {
@@ -1834,6 +1823,10 @@ export type WorkspaceDisplay = {
   status: string;
 };
 
+export type WorkspaceGetPullRequestParams = {
+  workspaceId: string;
+};
+
 export type WorkspaceHealthParams = {
   workspaceId: string;
 };
@@ -1859,10 +1852,6 @@ export type WorkspaceListPullRequestsParams = {
   workspaceId: string;
 };
 
-export type WorkspaceListTrackedPullRequestsParams = {
-  workspaceId: string;
-};
-
 export type WorkspacePullRequest = {
   number: number;
   nameWithOwner?: string;
@@ -1884,11 +1873,21 @@ export type WorkspacePullRequest = {
   latestReviews?: PullRequestReview[];
   checks?: GitPullRequestCheck[];
   deployments?: GitPullRequestDeployment[];
+  source?: string;
+  originTabId?: string;
+  originSessionId?: string;
+};
+
+export type WorkspacePullRequestOpenedParams = {
+  workspaceId: string;
+  url: string;
+  originTabId?: string;
+  originSessionId?: string;
 };
 
 export type WorkspaceReadPullRequestFeedbackParams = {
   workspaceId: string;
-  reference: string;
+  reference?: string;
   focus: string;
 };
 
@@ -1919,11 +1918,6 @@ export type WorkspaceRenameResult = {
   renamed: boolean;
 };
 
-export type WorkspaceUnwatchPullRequestParams = {
-  workspaceId: string;
-  reference: string;
-};
-
 export type WorkspaceUpdateParams = {
   workspaceId: string;
   name?: string;
@@ -1933,14 +1927,6 @@ export type WorkspaceUpdateParams = {
 
 export type WorkspaceUpdateResult = {
   updated: boolean;
-};
-
-export type WorkspaceWatchPullRequestParams = {
-  workspaceId: string;
-  reference: string;
-  source?: string;
-  originTabId?: string;
-  originSessionId?: string;
 };
 
 export type DaemonMethods = {
@@ -2115,15 +2101,14 @@ export type DaemonMethods = {
   "terminal.unsubscribe": { params: UnsubscribeRequest; result: UnsubscribeResponse };
   "workspace.close": { params: CloseCommand; result: WorkspaceCloseResult };
   "workspace.create": { params: CreateCommand; result: WorkspaceCreateResult };
+  "workspace.getPullRequest": { params: WorkspaceGetPullRequestParams; result: GetPullRequestResult };
   "workspace.health": { params: WorkspaceHealthParams; result: WorkspaceHealthResult };
   "workspace.listLocalFolders": { params: undefined; result: WorkspaceRecord[] };
   "workspace.listPullRequests": { params: WorkspaceListPullRequestsParams; result: ListPullRequestsResult };
-  "workspace.listTrackedPullRequests": { params: WorkspaceListTrackedPullRequestsParams; result: ListTrackedPullRequestsResult };
+  "workspace.pullRequestOpened": { params: WorkspacePullRequestOpenedParams; result: Record<string, never> };
   "workspace.readPullRequestFeedback": { params: WorkspaceReadPullRequestFeedbackParams; result: PullRequestFeedbackResult };
   "workspace.refreshPullRequest": { params: RefreshPullRequestRequest; result: Workspace };
   "workspace.rename": { params: WorkspaceRenameParams; result: WorkspaceRenameResult };
   "workspace.setActive": { params: SetActiveWorkspaceRequest; result: SetActiveWorkspaceResponse };
-  "workspace.unwatchPullRequest": { params: WorkspaceUnwatchPullRequestParams; result: UnwatchPullRequestResult };
   "workspace.update": { params: WorkspaceUpdateParams; result: WorkspaceUpdateResult };
-  "workspace.watchPullRequest": { params: WorkspaceWatchPullRequestParams; result: TrackedPullRequest };
 };

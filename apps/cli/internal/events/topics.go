@@ -23,9 +23,6 @@ const (
 	TopicWorkspaceCreateFailed       = "workspace.create.failed"
 	TopicWorkspaceFilesChanged       = "workspace.files.changed"
 	TopicWorkspacePullRequestUpdated = "workspace.pullRequest.updated"
-	// TopicWorkspaceTrackedPullRequestUpdated reports a pull request an agent
-	// or the user registered on a workspace: read, changed or untracked.
-	TopicWorkspaceTrackedPullRequestUpdated = "workspace.trackedPullRequest.updated"
 	// TopicWorkspaceGitHubStatusChanged reports that a workspace's pull
 	// requests became unreadable (gh missing or logged out, rate limited,
 	// offline) or readable again.

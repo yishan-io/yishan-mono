@@ -29,13 +29,8 @@ const pr = (fields: Partial<WorkspacePullRequest>): WorkspacePullRequest => ({
   ...fields,
 });
 
-function emitTracked(pullRequest: WorkspacePullRequest, isUntracked = false) {
-  bus.emit("workspace.trackedPullRequest.updated", {
-    workspaceId: "ws-1",
-    workspaceWorktreePath: WORKTREE,
-    trackedPullRequest: { pullRequest, source: "agent" },
-    isUntracked,
-  });
+function emitUpdated(pullRequest: WorkspacePullRequest) {
+  bus.emit("workspace.pullRequest.updated", { workspaceId: "ws-1", workspaceWorktreePath: WORKTREE, pullRequest });
 }
 
 beforeEach(() => {
@@ -53,11 +48,11 @@ afterEach(() => {
 
 describe("startPullRequestNotifications", () => {
   it("notifies when a pull request's checks fail, then when they pass", () => {
-    emitTracked(pr({ checks: [{ name: "test", state: "IN_PROGRESS" }] }));
+    emitUpdated(pr({ checks: [{ name: "test", state: "IN_PROGRESS" }] }));
     expect(mocks.showNotification).not.toHaveBeenCalled();
 
-    emitTracked(pr({ checks: [{ name: "test", state: "FAILURE" }] }));
-    emitTracked(pr({ checks: [{ name: "test", state: "FAILURE" }] }));
+    emitUpdated(pr({ checks: [{ name: "test", state: "FAILURE" }] }));
+    emitUpdated(pr({ checks: [{ name: "test", state: "FAILURE" }] }));
     expect(mocks.showNotification).toHaveBeenCalledTimes(1);
     expect(mocks.showNotification).toHaveBeenCalledWith({
       eventType: "pull-request",
@@ -65,16 +60,16 @@ describe("startPullRequestNotifications", () => {
       body: "workspace.pr.news.checks-failed · login-fix",
     });
 
-    emitTracked(pr({ checks: [{ name: "test", state: "IN_PROGRESS" }] }));
-    emitTracked(pr({ checks: [{ name: "test", state: "SUCCESS" }] }));
+    emitUpdated(pr({ checks: [{ name: "test", state: "IN_PROGRESS" }] }));
+    emitUpdated(pr({ checks: [{ name: "test", state: "SUCCESS" }] }));
     expect(mocks.showNotification).toHaveBeenLastCalledWith(
       expect.objectContaining({ body: "workspace.pr.news.checks-passed · login-fix" }),
     );
   });
 
-  it("compares the first event with the list the pane last read", () => {
-    rendererQueryClient.setQueryData(pullRequestQueries.tracked("ws-1").queryKey, {
-      pullRequests: [{ pullRequest: pr({ reviewDecision: "APPROVED" }), source: "branch" }],
+  it("compares the first event with the pull request the navigator last read", () => {
+    rendererQueryClient.setQueryData(pullRequestQueries.current("ws-1").queryKey, {
+      pullRequest: pr({ reviewDecision: "APPROVED" }),
     });
     bus.emit("workspace.pullRequest.updated", {
       workspaceId: "ws-1",
@@ -90,8 +85,8 @@ describe("startPullRequestNotifications", () => {
   it("stays quiet while the user looks at the workspace", () => {
     workspaceStore.setState({ activeWorkspaceId: "ws-1" });
     vi.spyOn(document, "hasFocus").mockReturnValue(true);
-    emitTracked(pr({ mergeable: "MERGEABLE" }));
-    emitTracked(pr({ mergeable: "CONFLICTING" }));
+    emitUpdated(pr({ mergeable: "MERGEABLE" }));
+    emitUpdated(pr({ mergeable: "CONFLICTING" }));
 
     expect(mocks.showNotification).not.toHaveBeenCalled();
     vi.restoreAllMocks();
