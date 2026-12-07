@@ -192,6 +192,23 @@ describe("PullRequestTabView", () => {
     );
   });
 
+  it("shows the branch pull request's unresolved review threads and opens its conversation", () => {
+    setupSelectedWorkspace();
+    setLivePullRequest({
+      number: 42,
+      title: "Add PR tab",
+      status: "review",
+      url: "https://github.com/acme/repo/pull/42",
+      unresolvedReviewThreads: 3,
+      checks: [{ name: "CI", state: "FAILURE" }],
+    });
+
+    renderView();
+
+    fireEvent.click(screen.getByText("workspace.pr.attention.unresolved-threads"));
+    expect(mocked.openLink).toHaveBeenCalledWith({ url: "https://github.com/acme/repo/pull/42" });
+  });
+
   it("closes the merge method menu after selecting a method", () => {
     setupSelectedWorkspace();
     setLivePullRequest({

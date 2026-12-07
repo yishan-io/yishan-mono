@@ -58,6 +58,8 @@ function TrackedRow({
   });
   const otherRepository =
     pr.nameWithOwner && pr.nameWithOwner.toLowerCase() !== repository?.toLowerCase() ? pr.nameWithOwner : null;
+  const attention = pullRequestAttention(pr);
+  const threads = pr.unresolvedReviewThreads ?? 0;
   const parts = [otherRepository, t(`workspace.pr.source.${entry.source}`, { defaultValue: entry.source })];
 
   return (
@@ -70,8 +72,14 @@ function TrackedRow({
             {parts.filter(Boolean).join(" · ")} ·
           </Typography>
           <Typography variant="caption" color={needsAction(pr) ? "error" : "textSecondary"} noWrap>
-            {t(`workspace.pr.attention.${pullRequestAttention(pr)}`, { count: pr.unresolvedReviewThreads ?? 0 })}
+            {t(`workspace.pr.attention.${attention}`, { count: threads })}
           </Typography>
+          {/* Unresolved threads show even when something more urgent is the attention. */}
+          {threads > 0 && attention !== "unresolved-threads" ? (
+            <Typography variant="caption" color="textSecondary" noWrap>
+              · {t("workspace.pr.attention.unresolved-threads", { count: threads })}
+            </Typography>
+          ) : null}
         </Stack>
       }
       url={pr.url}

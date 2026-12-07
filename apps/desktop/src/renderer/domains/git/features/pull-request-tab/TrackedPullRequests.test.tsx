@@ -91,6 +91,18 @@ describe("tracked pull requests in the PR pane", () => {
     );
   });
 
+  it("shows unresolved review threads even when failed checks come first", async () => {
+    mocked.tracked = {
+      pullRequests: [
+        { ...agentPullRequest, pullRequest: { ...agentPullRequest.pullRequest, unresolvedReviewThreads: 2 } },
+      ],
+    };
+    renderView();
+
+    expect(await screen.findByText("workspace.pr.attention.checks-failed")).toBeTruthy();
+    expect(screen.getByText("· workspace.pr.attention.unresolved-threads")).toBeTruthy();
+  });
+
   it("shows no Tracked section without one", async () => {
     renderView();
 
