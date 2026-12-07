@@ -84,6 +84,7 @@ export function applyStreamDelta(message: AgentMessage, delta: AgentStreamEvent)
         id: delta.toolCallId,
         name: delta.toolName,
         arguments: {},
+        isStreaming: true,
       });
       break;
 
@@ -95,7 +96,8 @@ export function applyStreamDelta(message: AgentMessage, delta: AgentStreamEvent)
     case "toolcall_end": {
       const block = content[delta.contentIndex];
       if (block && block.type === "toolCall" && delta.toolCall) {
-        block.arguments = delta.toolCall.arguments;
+        const { isStreaming: _streamed, ...call } = block;
+        content[delta.contentIndex] = { ...call, arguments: delta.toolCall.arguments };
       }
       break;
     }

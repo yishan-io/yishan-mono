@@ -25,6 +25,23 @@ describe("agentChatStreamMessageHelpers", () => {
     });
   });
 
+  it("marks a tool call streaming from its start until its end brings the arguments", () => {
+    const message: AgentMessage = { id: "assistant-1", role: "assistant", content: [] };
+
+    applyStreamDelta(message, { type: "toolcall_start", contentIndex: 0, toolCallId: "tool-1", toolName: "bash" });
+    expect(message.content).toEqual([
+      { type: "toolCall", id: "tool-1", name: "bash", arguments: {}, isStreaming: true },
+    ]);
+
+    applyStreamDelta(message, {
+      type: "toolcall_end",
+      contentIndex: 0,
+      toolCallId: "tool-1",
+      toolCall: { id: "tool-1", name: "bash", arguments: { command: "ls" } },
+    });
+    expect(message.content).toEqual([{ type: "toolCall", id: "tool-1", name: "bash", arguments: { command: "ls" } }]);
+  });
+
   it("ignores streamed toolcall_delta fragments until toolcall_end provides full arguments", () => {
     const message: AgentMessage = {
       id: "assistant-1",
