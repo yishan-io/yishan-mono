@@ -156,6 +156,7 @@ func (t *Tracker) setRefreshedWorkspacePullRequest(
 		})
 	}
 
+	t.prefetchJobLogs(ws, pr)
 	// Persist only meaningful PR changes; UpdatedAt differs on every refresh.
 	if pr != nil && prMeaningfullyChanged(previousPullRequest, pr) {
 		go t.persistPullRequest(ws.ID, pr)

@@ -79,3 +79,22 @@ func TestJobLogReadsTheJobsLogThroughGH(t *testing.T) {
 		t.Fatalf("gh args = %v", got)
 	}
 }
+
+func TestFailedChecksOf_PicksTheFailedChecksOfATrackedPullRequest(t *testing.T) {
+	failed := FailedChecksOf([]PullRequestCheck{
+		{Name: "unit", Workflow: "CI", State: "FAILURE", URL: "https://ci/1", JobID: 7},
+		{Name: "lint", State: "IN_PROGRESS"},
+		{Name: "deploy", State: "error", Description: "boom"},
+		{Name: "docs", State: "SUCCESS"},
+	})
+	if len(failed) != 2 {
+		t.Fatalf("expected two failed checks, got %+v", failed)
+	}
+	job := failed[0]
+	if job.Name != "unit" || job.JobID != 7 || job.Workflow != "CI" || job.URL != "https://ci/1" {
+		t.Fatalf("unexpected job check %+v", job)
+	}
+	if failed[1].Name != "deploy" || failed[1].JobID != 0 || failed[1].Description != "boom" {
+		t.Fatalf("unexpected status %+v", failed[1])
+	}
+}

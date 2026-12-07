@@ -89,6 +89,20 @@ func failedChecks(commits graphQLNodes[graphQLFeedbackCommit]) []FailedCheck {
 	return failed
 }
 
+// FailedChecksOf picks the failed checks of a pull request as last read.
+func FailedChecksOf(checks []PullRequestCheck) []FailedCheck {
+	failed := []FailedCheck{}
+	for _, check := range checks {
+		if failedConclusions[strings.ToUpper(check.State)] {
+			failed = append(failed, FailedCheck{
+				Name: check.Name, Workflow: check.Workflow, Conclusion: check.State,
+				Description: check.Description, URL: check.URL, JobID: check.JobID,
+			})
+		}
+	}
+	return failed
+}
+
 func (check graphQLFeedbackCheck) toFailedCheck() FailedCheck {
 	failed := FailedCheck{Name: check.Name, Conclusion: check.Conclusion, Description: check.Title,
 		URL: check.DetailsURL}

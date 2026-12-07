@@ -249,6 +249,29 @@ describe("PullRequestTabView", () => {
     expect(mocked.openLink).not.toHaveBeenCalled();
   });
 
+  it("shows the send button busy while the feedback is read, and sends it once", async () => {
+    setupSelectedWorkspace();
+    setLivePullRequest({ number: 42, status: "review", checks: [{ name: "Unit tests", state: "FAILURE" }] });
+    let finish = (_value: object) => {};
+    mocked.feedback.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+
+    renderView();
+
+    const button = screen.getByRole("button", { name: "workspace.pr.sendToAgent.checks" });
+    fireEvent.click(button);
+    await waitFor(() => expect(button.getAttribute("aria-busy")).toBe("true"));
+    fireEvent.click(button);
+    expect(mocked.feedback).toHaveBeenCalledTimes(1);
+
+    await act(async () => finish({ prompt: "Failed checks on #42" }));
+    await waitFor(() => expect(button.getAttribute("aria-busy")).toBe("false"));
+    expect(mocked.handOff).toHaveBeenCalledTimes(1);
+  });
+
   it("hands the review comments to the agent that opened the pull request", async () => {
     setupSelectedWorkspace();
     setLivePullRequest({

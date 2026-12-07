@@ -67,6 +67,7 @@ type graphQLCheckContext struct {
 	Conclusion string `json:"conclusion"`
 	Title      string `json:"title"`
 	DetailsURL string `json:"detailsUrl"`
+	DatabaseID int64  `json:"databaseId"`
 	CheckSuite *struct {
 		WorkflowRun *struct {
 			Workflow struct {
@@ -163,6 +164,7 @@ func (commit graphQLCommit) checks() []PullRequestCheck {
 		}
 		if context.CheckSuite != nil && context.CheckSuite.WorkflowRun != nil {
 			check.Workflow = context.CheckSuite.WorkflowRun.Workflow.Name
+			check.JobID = context.DatabaseID
 		}
 		checks = append(checks, check)
 	}

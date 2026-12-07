@@ -1,4 +1,4 @@
-import { Box, IconButton, Tooltip } from "@mui/material";
+import { Box, CircularProgress, IconButton, Tooltip } from "@mui/material";
 import { useAgentChatComposer } from "@renderer/app/contracts/agentChat";
 import { useWorkspace } from "@renderer/domains/workspace";
 import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
@@ -35,16 +35,17 @@ export function SendToAgentButton({ workspaceId, pullRequest, focus }: Props) {
   return (
     <Tooltip title={send.error?.message ?? label}>
       <Box component="span" sx={{ display: "inline-flex" }}>
+        {/* Not disabled while it reads: the button keeps focus, so the row keeps showing the spinner. */}
         <IconButton
           aria-label={label}
-          disabled={send.isPending}
+          aria-busy={send.isPending}
           color={send.error ? "error" : "default"}
           onClick={(event) => {
             event.stopPropagation();
-            send.mutate();
+            if (!send.isPending) send.mutate();
           }}
         >
-          <LuBot size={16} />
+          {send.isPending ? <CircularProgress size={16} color="inherit" /> : <LuBot size={16} />}
         </IconButton>
       </Box>
     </Tooltip>

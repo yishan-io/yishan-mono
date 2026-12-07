@@ -33,6 +33,12 @@ func (t *Tracker) Feedback(
 	if !ok {
 		return github.PullRequestFeedback{}, apperror.New(apperror.NotFound, "workspace not found")
 	}
+	if focus == FeedbackChecks && strings.TrimSpace(reference) == "" && ws.PullRequest != nil {
+		// The tracker read which checks failed; only their logs are left.
+		feedback := trackedChecks(*ws.PullRequest)
+		t.readJobLogs(ctx, ws, &feedback)
+		return feedback, nil
+	}
 	nameWithOwner, number, err := t.feedbackTarget(ctx, ws, reference)
 	if err != nil {
 		return github.PullRequestFeedback{}, err
@@ -41,7 +47,7 @@ func (t *Tracker) Feedback(
 	if err != nil || focus != FeedbackChecks {
 		return feedback, err
 	}
-	t.readJobLogs(ctx, ws.Path, &feedback)
+	t.readJobLogs(ctx, ws, &feedback)
 	return feedback, nil
 }
 
@@ -57,21 +63,12 @@ func (t *Tracker) feedbackTarget(ctx context.Context, ws workspace.Workspace, re
 	return ws.PullRequest.NameWithOwner, ws.PullRequest.Number, nil
 }
 
-// readJobLogs fills in the logs of the failed jobs, the first maxJobLogs; a
-// log that cannot be read keeps why.
-func (t *Tracker) readJobLogs(ctx context.Context, root string, feedback *github.PullRequestFeedback) {
-	read := 0
-	for index := range feedback.FailedChecks {
-		check := &feedback.FailedChecks[index]
-		if check.JobID == 0 || read == maxJobLogs {
-			continue
-		}
-		read++
-		log, err := t.pullRequests.JobLog(ctx, root, feedback.NameWithOwner, check.JobID)
-		if err != nil {
-			check.LogError = err.Error()
-			continue
-		}
-		check.Log = log
+// trackedChecks is the failure of a workspace's pull request as the tracker
+// last read it.
+func trackedChecks(pr workspace.PullRequest) github.PullRequestFeedback {
+	return github.PullRequestFeedback{
+		NameWithOwner: pr.NameWithOwner, Number: pr.Number, Title: pr.Title, URL: pr.URL,
+		HeadRefName: pr.Branch, HeadSHA: pr.HeadSHA, ReviewThreads: []github.ReviewThread{},
+		ChangeRequests: []github.ChangeRequest{}, FailedChecks: github.FailedChecksOf(pr.Checks),
 	}
 }

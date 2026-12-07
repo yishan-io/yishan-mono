@@ -720,6 +720,7 @@ export type GitPullRequestCheck = {
   state: string;
   description?: string;
   url?: string;
+  jobId?: number;
 };
 
 export type GitPullRequestDeployment = {

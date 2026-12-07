@@ -59,7 +59,10 @@ type Tracker struct {
 	// caches the repository gh resolves per root.
 	opened           map[string]openedPR
 	baseRepositories map[string]string
-	started          bool
+	// jobLogs holds the failed jobs' logs read for each workspace's pull
+	// request (job_logs.go).
+	jobLogs map[string]*headJobLogs
+	started bool
 	// ctx ends with Stop and cancels running gh calls; jobs counts the probes
 	// and refreshes running in the background, at most cap(jobSlots) at once.
 	ctx                  context.Context
@@ -102,6 +105,7 @@ func New(deps TrackerDeps) *Tracker {
 		inFlight:             make(map[string]bool),
 		watches:              make(map[string]*watch),
 		opened:               make(map[string]openedPR),
+		jobLogs:              make(map[string]*headJobLogs),
 		baseRepositories:     make(map[string]string),
 		onStatusChanged:      deps.OnStatusChanged,
 		ctx:                  ctx,
@@ -192,6 +196,7 @@ func (t *Tracker) StopTracking(workspaceID string) {
 	w := t.watches[workspaceID]
 	delete(t.active, workspaceID)
 	delete(t.watches, workspaceID)
+	delete(t.jobLogs, workspaceID)
 	t.mu.Unlock()
 	if w != nil && t.pullRequests != nil {
 		for _, path := range w.probePaths {

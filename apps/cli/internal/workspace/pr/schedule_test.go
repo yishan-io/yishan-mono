@@ -28,6 +28,8 @@ type fakeGitHub struct {
 	// read; jobLogs are the logs by job id.
 	feedback github.PullRequestFeedback
 	jobLogs  map[int64]string
+	// jobLogReads are the job ids of each log read.
+	jobLogReads []int64
 }
 
 func (f *fakeGitHub) PullRequestDetails(context.Context, github.PullRequestQuery) (github.PullRequestDetails, error) {
@@ -61,6 +63,9 @@ func (f *fakeGitHub) PullRequestFeedback(
 }
 
 func (f *fakeGitHub) JobLog(_ context.Context, _ string, _ string, jobID int64) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.jobLogReads = append(f.jobLogReads, jobID)
 	if jobID == 0 || f.jobLogs[jobID] == "" {
 		return "", errors.New("log expired")
 	}

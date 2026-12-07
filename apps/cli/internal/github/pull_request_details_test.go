@@ -55,9 +55,9 @@ func pullRequestNode(number string, head string, isCrossRepository string) strin
 		`{"author":null,"state":"COMMENTED","submittedAt":"t"}]},` +
 		`"commits":{"nodes":[{"commit":{"statusCheckRollup":{"contexts":{"nodes":[` +
 		`{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"FAILURE","title":"2 failed",` +
-		`"detailsUrl":"https://ci/1","checkSuite":{"workflowRun":{"workflow":{"name":"CI"}}}},` +
+		`"detailsUrl":"https://ci/1","databaseId":31,"checkSuite":{"workflowRun":{"workflow":{"name":"CI"}}}},` +
 		`{"__typename":"CheckRun","name":"lint","status":"IN_PROGRESS","conclusion":null,"title":null,` +
-		`"detailsUrl":"https://ci/2","checkSuite":null},` +
+		`"detailsUrl":"https://ci/2","databaseId":32,"checkSuite":null},` +
 		`{"__typename":"StatusContext","context":"vercel","state":"SUCCESS","description":"Ready",` +
 		`"targetUrl":"https://vercel/1"}]}},` +
 		`"deployments":{"nodes":[{"databaseId":99,"environment":"preview","description":"deploy","payload":"{}",` +
@@ -90,7 +90,7 @@ func TestClient_PullRequestDetails_BranchTargetSkipsForksAndMapsDetails(t *testi
 		t.Fatalf("unexpected pull request %+v", pr)
 	}
 	wantChecks := []PullRequestCheck{
-		{Name: "test", Workflow: "CI", State: "FAILURE", Description: "2 failed", URL: "https://ci/1"},
+		{Name: "test", Workflow: "CI", State: "FAILURE", Description: "2 failed", URL: "https://ci/1", JobID: 31},
 		{Name: "lint", State: "IN_PROGRESS", URL: "https://ci/2"},
 		{Name: "vercel", State: "SUCCESS", Description: "Ready", URL: "https://vercel/1"},
 	}

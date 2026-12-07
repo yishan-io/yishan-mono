@@ -7,6 +7,7 @@ import (
 
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/github"
+	"yishan/apps/cli/internal/workspace"
 )
 
 func TestFeedbackReadsThePullRequestAReferenceNames(t *testing.T) {
@@ -81,6 +82,68 @@ func TestFeedbackOnChecksReadsTheFailedJobsLogs(t *testing.T) {
 	reviews, _ := tracker.Feedback(context.Background(), ws.ID, "12", FeedbackReviews)
 	if reviews.FailedChecks[0].Log != "" {
 		t.Fatal("reading reviews read job logs")
+	}
+}
+
+func TestFeedbackOnTheWorkspacesChecksReadsOnlyTheFailedJobsLogs(t *testing.T) {
+	registry, ws := openTrackedWorkspace(t)
+	fake := &fakeGitHub{jobLogs: map[int64]string{7: "##[error]boom"}}
+	tracker := New(TrackerDeps{Instances: registry, Git: git.NewClient(), GitHub: fake})
+	t.Cleanup(tracker.Stop)
+	pr := &workspace.PullRequest{
+		Number: 5, NameWithOwner: "acme/repo", Branch: "fix", HeadSHA: "abc", GitHubState: "OPEN",
+		Checks: []github.PullRequestCheck{
+			{Name: "unit", Workflow: "CI", State: "FAILURE", URL: "https://ci/7", JobID: 7},
+			{Name: "lint", State: "SUCCESS", JobID: 8},
+		},
+	}
+	if err := registry.SetPullRequest(ws.ID, pr); err != nil {
+		t.Fatal(err)
+	}
+
+	feedback, err := tracker.Feedback(context.Background(), ws.ID, "", FeedbackChecks)
+	if err != nil {
+		t.Fatalf("Feedback: %v", err)
+	}
+	if len(fake.feedbackReads) != 0 {
+		t.Fatalf("the tracked checks need no GitHub query, got %v", fake.feedbackReads)
+	}
+	if len(feedback.FailedChecks) != 1 || feedback.FailedChecks[0].Log != "##[error]boom" ||
+		feedback.HeadSHA != "abc" || feedback.Number != 5 {
+		t.Fatalf("feedback = %+v", feedback)
+	}
+
+	// The log read once is kept for the same head commit.
+	if _, err := tracker.Feedback(context.Background(), ws.ID, "", FeedbackChecks); err != nil {
+		t.Fatal(err)
+	}
+	fake.mu.Lock()
+	defer fake.mu.Unlock()
+	if len(fake.jobLogReads) != 1 || fake.jobLogReads[0] != 7 {
+		t.Fatalf("job log reads = %v, want [7] once", fake.jobLogReads)
+	}
+}
+
+func TestPrefetchJobLogsReadsAFailedJobBeforeItIsAskedFor(t *testing.T) {
+	registry, ws := openTrackedWorkspace(t)
+	fake := &fakeGitHub{jobLogs: map[int64]string{7: "##[error]boom"}}
+	tracker := New(TrackerDeps{Instances: registry, Git: git.NewClient(), GitHub: fake})
+	t.Cleanup(tracker.Stop)
+	pr := &workspace.PullRequest{Number: 5, NameWithOwner: "acme/repo", HeadSHA: "abc", GitHubState: "OPEN",
+		Checks: []github.PullRequestCheck{{Name: "unit", State: "FAILURE", JobID: 7}}}
+
+	tracker.prefetchJobLogs(ws, pr)
+	read := tracker.jobLog(ws, "acme/repo", "abc", 7)
+	<-read.done
+	if read.log != "##[error]boom" {
+		t.Fatalf("prefetched log = %q, %v", read.log, read.err)
+	}
+	tracker.prefetchJobLogs(ws, &workspace.PullRequest{Number: 5, HeadSHA: "abc", Complete: true,
+		Checks: []github.PullRequestCheck{{Name: "e2e", State: "FAILURE", JobID: 9}}})
+	fake.mu.Lock()
+	defer fake.mu.Unlock()
+	if len(fake.jobLogReads) != 1 {
+		t.Fatalf("expected one read, none for a merged pull request, got %v", fake.jobLogReads)
 	}
 }
 

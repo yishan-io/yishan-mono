@@ -43,6 +43,9 @@ type PullRequestCheck struct {
 	State       string `json:"state"`
 	Description string `json:"description,omitempty"`
 	URL         string `json:"url,omitempty"`
+	// JobID is the GitHub Actions job a check run is, whose log JobLog reads;
+	// 0 for a commit status or another app's check.
+	JobID int64 `json:"jobId,omitempty"`
 }
 
 type PullRequestDeployment struct {
