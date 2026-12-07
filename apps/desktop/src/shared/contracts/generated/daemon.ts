@@ -1338,6 +1338,12 @@ export type PullRequestHistory = {
   untrackedAt: string | null;
 };
 
+export type PullRequestReview = {
+  author: string;
+  state: string;
+  submittedAt?: string;
+};
+
 export type RefreshPullRequestRequest = {
   workspaceId?: string;
   path?: string;
@@ -1793,6 +1799,12 @@ export type WorkspacePullRequest = {
   isDraft?: boolean;
   complete?: boolean;
   updatedAt?: string;
+  headSha?: string;
+  mergeable?: string;
+  mergeStateStatus?: string;
+  unresolvedReviewThreads?: number;
+  commentCount?: number;
+  latestReviews?: PullRequestReview[];
   checks?: GitPullRequestCheck[];
   deployments?: GitPullRequestDeployment[];
 };

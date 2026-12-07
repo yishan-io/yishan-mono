@@ -127,21 +127,34 @@ func (t *Tracker) applyPullRequestLookup(ws workspace.Workspace, branch string, 
 func boundPullRequest(pr github.BranchPullRequestStatus) *workspace.PullRequest {
 	status := normalizeWorkspacePullRequestStatus(pr)
 	return &workspace.PullRequest{
-		Number:         pr.Number,
-		NameWithOwner:  github.NameWithOwnerFromURL(pr.URL),
-		Title:          pr.Title,
-		URL:            pr.URL,
-		Branch:         pr.HeadRefName,
-		BaseBranch:     pr.BaseRefName,
-		GitHubState:    pr.State,
-		Status:         status,
-		ReviewDecision: pr.ReviewDecision,
-		IsDraft:        pr.IsDraft,
-		Complete:       status == "merged",
-		UpdatedAt:      nowRFC3339Nano(),
-		Checks:         pr.Checks,
-		Deployments:    pr.Deployments,
+		Number:                  pr.Number,
+		NameWithOwner:           pullRequestNameWithOwner(pr),
+		Title:                   pr.Title,
+		URL:                     pr.URL,
+		Branch:                  pr.HeadRefName,
+		BaseBranch:              pr.BaseRefName,
+		GitHubState:             pr.State,
+		Status:                  status,
+		ReviewDecision:          pr.ReviewDecision,
+		IsDraft:                 pr.IsDraft,
+		Complete:                status == "merged",
+		UpdatedAt:               nowRFC3339Nano(),
+		HeadSHA:                 pr.HeadSHA,
+		Mergeable:               pr.Mergeable,
+		MergeStateStatus:        pr.MergeStateStatus,
+		UnresolvedReviewThreads: pr.UnresolvedReviewThreads,
+		CommentCount:            pr.CommentCount,
+		LatestReviews:           pr.LatestReviews,
+		Checks:                  pr.Checks,
+		Deployments:             pr.Deployments,
 	}
+}
+
+func pullRequestNameWithOwner(pr github.BranchPullRequestStatus) string {
+	if pr.NameWithOwner != "" {
+		return pr.NameWithOwner
+	}
+	return github.NameWithOwnerFromURL(pr.URL)
 }
 
 func refreshLogger(ws workspace.Workspace) zerolog.Logger {

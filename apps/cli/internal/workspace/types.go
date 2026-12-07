@@ -83,19 +83,28 @@ type PullRequest struct {
 	Number int `json:"number"`
 	// NameWithOwner is the "owner/name" of the GitHub repository the pull
 	// request belongs to; pull request numbers repeat across repositories.
-	NameWithOwner  string                         `json:"nameWithOwner,omitempty"`
-	Title          string                         `json:"title,omitempty"`
-	URL            string                         `json:"url,omitempty"`
-	Branch         string                         `json:"branch,omitempty"`
-	BaseBranch     string                         `json:"baseBranch,omitempty"`
-	GitHubState    string                         `json:"githubState,omitempty"`
-	Status         string                         `json:"status,omitempty"`
-	ReviewDecision string                         `json:"reviewDecision,omitempty"`
-	IsDraft        bool                           `json:"isDraft,omitempty"`
-	Complete       bool                           `json:"complete,omitempty"`
-	UpdatedAt      string                         `json:"updatedAt,omitempty"`
-	Checks         []github.PullRequestCheck      `json:"checks,omitempty"`
-	Deployments    []github.PullRequestDeployment `json:"deployments,omitempty"`
+	NameWithOwner  string `json:"nameWithOwner,omitempty"`
+	Title          string `json:"title,omitempty"`
+	URL            string `json:"url,omitempty"`
+	Branch         string `json:"branch,omitempty"`
+	BaseBranch     string `json:"baseBranch,omitempty"`
+	GitHubState    string `json:"githubState,omitempty"`
+	Status         string `json:"status,omitempty"`
+	ReviewDecision string `json:"reviewDecision,omitempty"`
+	IsDraft        bool   `json:"isDraft,omitempty"`
+	Complete       bool   `json:"complete,omitempty"`
+	UpdatedAt      string `json:"updatedAt,omitempty"`
+	// HeadSHA is the head commit whose checks and deployments are reported.
+	HeadSHA string `json:"headSha,omitempty"`
+	// Mergeable is MERGEABLE, CONFLICTING or UNKNOWN.
+	Mergeable string `json:"mergeable,omitempty"`
+	// MergeStateStatus is GitHub's merge readiness (CLEAN, BEHIND, BLOCKED, DIRTY, ...).
+	MergeStateStatus        string                         `json:"mergeStateStatus,omitempty"`
+	UnresolvedReviewThreads int                            `json:"unresolvedReviewThreads,omitempty"`
+	CommentCount            int                            `json:"commentCount,omitempty"`
+	LatestReviews           []github.PullRequestReview     `json:"latestReviews,omitempty"`
+	Checks                  []github.PullRequestCheck      `json:"checks,omitempty"`
+	Deployments             []github.PullRequestDeployment `json:"deployments,omitempty"`
 }
 
 // State is the runtime state of an open workspace instance.

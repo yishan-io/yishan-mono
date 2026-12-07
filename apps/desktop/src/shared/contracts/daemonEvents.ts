@@ -2,6 +2,7 @@ import type { NotificationEventType } from "../notifications/notificationTypes";
 import type { AgentLoginEvent } from "./agentLogin";
 import type { AgentSessionEventEnvelope } from "./agentSession";
 import type { BrowserAgentRequest } from "./browserAgent";
+import type { WorkspacePullRequest } from "./generated/daemon";
 
 /** One port a terminal process listens on (`apps/cli/internal/terminal/types.go`). */
 export type TerminalDetectedPort = {
@@ -111,36 +112,7 @@ export type DaemonEvents = {
   "workspace.pullRequest.updated": {
     workspaceId: string;
     workspaceWorktreePath: string;
-    pullRequest?: {
-      number: number;
-      title?: string;
-      url?: string;
-      branch?: string;
-      baseBranch?: string;
-      githubState?: string;
-      status?: string;
-      reviewDecision?: string;
-      isDraft?: boolean;
-      complete?: boolean;
-      updatedAt?: string;
-      checks?: Array<{
-        name: string;
-        workflow?: string;
-        state: string;
-        description?: string;
-        url?: string;
-      }>;
-      deployments?: Array<{
-        id: number;
-        environment?: string;
-        state?: string;
-        description?: string;
-        environmentUrl?: string;
-        createdAt?: string;
-        updatedAt?: string;
-        originalPayload?: string;
-      }>;
-    };
+    pullRequest?: WorkspacePullRequest;
   };
   "workspace.snapshot.changed": {
     resource: "project" | "workspace";

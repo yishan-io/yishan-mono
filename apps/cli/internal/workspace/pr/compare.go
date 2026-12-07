@@ -1,6 +1,7 @@
 package pr
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -31,6 +32,12 @@ func prMeaningfullyChanged(prev, next *workspace.PullRequest) bool {
 		prev.ReviewDecision != next.ReviewDecision ||
 		prev.IsDraft != next.IsDraft ||
 		prev.Complete != next.Complete ||
+		prev.HeadSHA != next.HeadSHA ||
+		prev.Mergeable != next.Mergeable ||
+		prev.MergeStateStatus != next.MergeStateStatus ||
+		prev.UnresolvedReviewThreads != next.UnresolvedReviewThreads ||
+		prev.CommentCount != next.CommentCount ||
+		!slices.Equal(prev.LatestReviews, next.LatestReviews) ||
 		!checksEqual(prev.Checks, next.Checks) ||
 		!deploymentsEqual(prev.Deployments, next.Deployments)
 }

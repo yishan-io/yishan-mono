@@ -43,6 +43,33 @@ func TestPrMeaningfullyChanged_DetectsFieldChanges(t *testing.T) {
 		{"number", &workspace.PullRequest{Number: 1}, &workspace.PullRequest{Number: 2}, true},
 		{"title", &workspace.PullRequest{Title: "a"}, &workspace.PullRequest{Title: "b"}, true},
 		{
+			"repository",
+			&workspace.PullRequest{NameWithOwner: "a/x"},
+			&workspace.PullRequest{NameWithOwner: "a/y"},
+			true,
+		},
+		{"head", &workspace.PullRequest{HeadSHA: "1"}, &workspace.PullRequest{HeadSHA: "2"}, true},
+		{
+			"mergeable",
+			&workspace.PullRequest{Mergeable: "UNKNOWN"},
+			&workspace.PullRequest{Mergeable: "CONFLICTING"},
+			true,
+		},
+		{
+			"merge state",
+			&workspace.PullRequest{MergeStateStatus: "CLEAN"},
+			&workspace.PullRequest{MergeStateStatus: "BEHIND"},
+			true,
+		},
+		{"threads", &workspace.PullRequest{UnresolvedReviewThreads: 1}, &workspace.PullRequest{}, true},
+		{"comments", &workspace.PullRequest{CommentCount: 1}, &workspace.PullRequest{CommentCount: 2}, true},
+		{
+			"review",
+			&workspace.PullRequest{LatestReviews: []github.PullRequestReview{{Author: "a", State: "COMMENTED"}}},
+			&workspace.PullRequest{LatestReviews: []github.PullRequestReview{{Author: "a", State: "APPROVED"}}},
+			true,
+		},
+		{
 			"status",
 			&workspace.PullRequest{Status: "open"},
 			&workspace.PullRequest{Status: "merged"},
