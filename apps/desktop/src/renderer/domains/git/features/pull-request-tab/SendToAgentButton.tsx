@@ -1,4 +1,4 @@
-import { IconButton, Tooltip } from "@mui/material";
+import { Box, IconButton, Tooltip } from "@mui/material";
 import { useAgentChatComposer } from "@renderer/app/contracts/agentChat";
 import { useWorkspace } from "@renderer/domains/workspace";
 import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
@@ -37,9 +37,8 @@ export function SendToAgentButton({ workspaceId, pullRequest, focus }: Props) {
 
   return (
     <Tooltip title={send.error?.message ?? label}>
-      <span>
+      <Box component="span" sx={{ display: "inline-flex" }}>
         <IconButton
-          size="xs"
           aria-label={label}
           disabled={send.isPending}
           color={send.error ? "error" : "default"}
@@ -48,9 +47,9 @@ export function SendToAgentButton({ workspaceId, pullRequest, focus }: Props) {
             send.mutate();
           }}
         >
-          <LuBot size={14} />
+          <LuBot size={16} />
         </IconButton>
-      </span>
+      </Box>
     </Tooltip>
   );
 }

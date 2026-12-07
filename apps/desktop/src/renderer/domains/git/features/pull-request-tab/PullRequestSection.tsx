@@ -77,7 +77,7 @@ export function PullRequestRow({ action, ...row }: RowProps) {
       }}
     >
       <RowButton {...row} />
-      <Box className="pull-request-row-action" sx={{ flexShrink: 0, pt: 0.5, pr: 0.5 }}>
+      <Box className="pull-request-row-action" sx={{ flexShrink: 0, alignSelf: "center", pr: 0.5 }}>
         {action}
       </Box>
     </Box>

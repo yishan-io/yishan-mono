@@ -86,20 +86,19 @@ function TrackedRow({
       url={pr.url}
       onOpen={(url) => void openLink({ url })}
       action={
-        <Stack direction="row">
+        <Stack direction="row" spacing={0.25} sx={{ alignItems: "center" }}>
           {attention === "checks-failed" ? (
             <SendToAgentButton workspaceId={workspaceId} pullRequest={pr} focus="checks" />
           ) : null}
           {threads > 0 ? <SendToAgentButton workspaceId={workspaceId} pullRequest={pr} focus="reviews" /> : null}
           <Tooltip title={remove.error?.message ?? t("workspace.pr.track.remove")}>
             <IconButton
-              size="xs"
               aria-label={t("workspace.pr.track.remove")}
               disabled={remove.isPending}
               color={remove.error ? "error" : "default"}
               onClick={() => remove.mutate()}
             >
-              <LuX size={14} />
+              <LuX size={16} />
             </IconButton>
           </Tooltip>
         </Stack>
