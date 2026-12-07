@@ -25,15 +25,10 @@ type DaemonChatSummary = {
 };
 
 export const sessionQueries = {
-  /** Past Yishan agent chats of a folder. Running chats add to them all the time, so always re-read. */
-  history: (scope: QueryScope, cwd: string) =>
-    queryOptions({
-      queryKey: [scope, "agent-session-history", cwd],
-      queryFn: () => listPastChats(cwd),
-      staleTime: 0,
-      networkMode: "always",
-    }),
-  /** A folder's most recent chats of both agents, most recent first; the daemon merges them. */
+  /**
+   * A folder's most recent chats of both agents, most recent first; the daemon
+   * merges them. Running chats add to them all the time, so always re-read.
+   */
   recent: (scope: QueryScope, cwd: string, limit: number) =>
     queryOptions({
       queryKey: [scope, "agent-session-recent", cwd, limit],
@@ -42,12 +37,6 @@ export const sessionQueries = {
       networkMode: "always",
     }),
 };
-
-/** Most recent first. */
-async function listPastChats(cwd: string): Promise<AgentChatSummary[]> {
-  const { sessions } = await daemonClient.call("agentSession.listSessions", { cwd });
-  return sortByRecency(sessions.map(toChatSummary));
-}
 
 /** Sessions of an agent this app cannot reopen are left out. */
 async function listRecentChats(cwd: string, limit: number): Promise<RecentAgentChat[]> {
@@ -63,12 +52,4 @@ function isRecentAgentKind(agentKind: string): agentKind is RecentAgentChat["age
 
 function toChatSummary({ name, timestamp, ...session }: DaemonChatSummary): AgentChatSummary {
   return { ...session, sessionName: name, timestamp: new Date(timestamp).toISOString() };
-}
-
-function sortByRecency(chats: AgentChatSummary[]): AgentChatSummary[] {
-  return chats.sort((left, right) => timeOf(right) - timeOf(left));
-}
-
-function timeOf({ timestamp }: AgentChatSummary): number {
-  return Date.parse(timestamp) || 0;
 }

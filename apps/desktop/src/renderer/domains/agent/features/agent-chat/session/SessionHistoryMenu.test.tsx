@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@renderer/transport/daemon", () =>
   mockDaemonCalls(() => ({
-    "agentSession.listSessions": mocks.fetchSessionHistory,
+    "agent.listRecentSessions": mocks.fetchSessionHistory,
   })),
 );
 
@@ -33,6 +33,7 @@ describe("SessionHistoryMenu", () => {
 
   it("returns the selected session summary including its original cwd", async () => {
     const session = {
+      agentKind: "claude",
       sessionId: "session-1",
       timestamp: "2026-07-13T10:00:00.000Z",
       previewText: "Recover this chat",
@@ -61,5 +62,6 @@ describe("SessionHistoryMenu", () => {
 
     expect(onSelectSession).toHaveBeenCalledWith({ ...session }, "Recover this chat");
     expect(onClose).toHaveBeenCalled();
+    expect(mocks.fetchSessionHistory).toHaveBeenCalledWith({ cwd: "/tmp/listing-project", limit: 50 });
   });
 });

@@ -2,7 +2,8 @@ import { Box, Menu, MenuItem, Typography } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { type AgentChatSummary, sessionQueries } from "../../../queries/sessionQueries";
+import { type RecentAgentChat, sessionQueries } from "../../../queries/sessionQueries";
+import { RecentAgentChatIcon } from "../chat/RecentAgentChatIcon";
 import { formatAgentSessionTitle } from "../skillText";
 import { formatSessionAge } from "./formatSessionAge";
 
@@ -10,14 +11,20 @@ type SessionHistoryMenuProps = {
   cwd: string;
   anchorEl: HTMLElement | null;
   onClose: () => void;
-  onSelectSession?: (session: AgentChatSummary, title: string) => void;
+  onSelectSession?: (session: RecentAgentChat, title: string) => void;
 };
 
-/** Popover menu listing past session summaries for one workspace. */
+/** The most chats the menu lists; the daemon's own cap. */
+const HISTORY_SESSION_LIMIT = 50;
+
+/** Popover menu listing the past chats of one workspace, of the Yishan agent and Claude Code. */
 export function SessionHistoryMenu({ cwd, anchorEl, onClose, onSelectSession }: SessionHistoryMenuProps) {
   const { t } = useTranslation();
   const open = Boolean(anchorEl);
-  const { data: sessions = [], error } = useQuery({ ...sessionQueries.history(useQueryScope(), cwd), enabled: open });
+  const { data: sessions = [], error } = useQuery({
+    ...sessionQueries.recent(useQueryScope(), cwd, HISTORY_SESSION_LIMIT),
+    enabled: open,
+  });
 
   return (
     <Menu
@@ -57,7 +64,7 @@ export function SessionHistoryMenu({ cwd, anchorEl, onClose, onSelectSession }: 
 
         return (
           <MenuItem
-            key={session.sessionId}
+            key={`${session.agentKind}:${session.sessionId}`}
             onClick={() => {
               onSelectSession?.(session, formattedTitle);
               onClose();
@@ -65,19 +72,22 @@ export function SessionHistoryMenu({ cwd, anchorEl, onClose, onSelectSession }: 
             dense
             sx={{ minWidth: 280 }}
           >
-            <Box sx={{ display: "flex", flexDirection: "column", width: "100%", gap: 0.25 }}>
-              <Typography variant="body2" noWrap>
-                {formattedTitle || t("agentChat.history.untitled")}
-              </Typography>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <Typography variant="caption" color="textSecondary">
-                  {formatSessionAge(session.timestamp, t)}
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, width: "100%", minWidth: 0 }}>
+              <RecentAgentChatIcon agentKind={session.agentKind} />
+              <Box sx={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1, gap: 0.25 }}>
+                <Typography variant="body2" noWrap>
+                  {formattedTitle || t("agentChat.history.untitled")}
                 </Typography>
-                {session.model && (
-                  <Typography variant="caption" color="textDisabled">
-                    {session.model}
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Typography variant="caption" color="textSecondary">
+                    {formatSessionAge(session.timestamp, t)}
                   </Typography>
-                )}
+                  {session.model && (
+                    <Typography variant="caption" color="textDisabled">
+                      {session.model}
+                    </Typography>
+                  )}
+                </Box>
               </Box>
             </Box>
           </MenuItem>

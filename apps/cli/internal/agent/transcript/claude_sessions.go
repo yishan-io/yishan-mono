@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	// claudeSessionScanLimit caps how many of a folder's newest session files are read.
-	claudeSessionScanLimit = 20
+	// claudeSessionScanLimit caps how many sessions a folder lists: recent.MaxLimit.
+	claudeSessionScanLimit = 50
 	// claudeHeadScanBytes caps the bytes read from a file's start to find its first prompt.
 	claudeHeadScanBytes = 4 << 20
 	// claudeTailScanBytes is the size of the file end read for the session's latest title.

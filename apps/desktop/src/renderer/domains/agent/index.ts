@@ -12,6 +12,7 @@ export { attachToAgentChat } from "./attachToAgentChat";
 export { handOffToAgent } from "./handOffToAgent";
 export { RecentAgentSessions } from "./features/agent-chat/chat/RecentAgentSessions";
 export { ScheduledRunChat } from "./features/agent-chat/chat/ScheduledRunChat";
+export { openRecentAgentChat } from "./features/agent-chat/chat/openRecentAgentChat";
 export { SessionHistoryMenu } from "./features/agent-chat/session/SessionHistoryMenu";
 export { agentChatTabKind, agentSubagentTabKind } from "./features/agent-chat/agentTabKinds";
 export { agentSessionStore, type AgentSession } from "./state/agentSessionStore";

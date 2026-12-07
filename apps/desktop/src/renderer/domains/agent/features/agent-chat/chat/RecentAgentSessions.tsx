@@ -1,13 +1,13 @@
 import { Box, Button, CircularProgress, Typography } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
-import { AgentIcon } from "@renderer/ui/agent/AgentIcon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { LuHistory, LuSparkles } from "react-icons/lu";
+import { LuHistory } from "react-icons/lu";
 import { sessionQueries } from "../../../queries/sessionQueries";
 import { formatSessionAge } from "../session/formatSessionAge";
 import { formatAgentSessionTitle } from "../skillText";
+import { RecentAgentChatIcon } from "./RecentAgentChatIcon";
 import { openRecentAgentChat } from "./openRecentAgentChat";
 
 const RECENT_SESSION_LIMIT = 10;
@@ -76,11 +76,7 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
                 sx={{ justifyContent: "space-between", textAlign: "left", gap: 1 }}
               >
                 <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 1, minWidth: 0 }}>
-                  {session.agentKind === "claude" ? (
-                    <AgentIcon agentKind="claude" context="tabMenu" label="Claude Code" />
-                  ) : (
-                    <LuSparkles size={16} aria-label={t("launch.recent.yishanAgent")} role="img" />
-                  )}
+                  <RecentAgentChatIcon agentKind={session.agentKind} />
                   <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {title}
                   </Box>
