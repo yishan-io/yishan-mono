@@ -17,8 +17,9 @@ var schemas embed.FS
 
 var createGuidelines = []string{
 	"Use scheduled_job_create when the user wants an agent prompt to run on a schedule. Each run is a new, " +
-		"unattended Yishan agent session in the project's primary checkout: nobody can answer questions and it " +
-		"does not see this conversation, so write a self-contained prompt that says what to do and what to report.",
+		"unattended Yishan agent session in the project's primary checkout or the local folder: nobody can " +
+		"answer questions and it does not see this conversation, so write a self-contained prompt that says " +
+		"what to do and what to report.",
 	"cronExpression has five fields: minute hour day-of-month month day-of-week (0-6 or SUN-SAT, Sunday is 0); " +
 		"fields take *, numbers, lists (1,15), ranges (1-5) and steps (*/10). When day-of-month and day-of-week " +
 		"are both set, a day must match both.",

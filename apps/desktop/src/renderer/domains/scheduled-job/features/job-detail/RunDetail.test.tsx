@@ -23,10 +23,10 @@ vi.mock("@renderer/domains/terminal", () => ({
 
 vi.mock("@renderer/domains/workspace", () => ({
   workspaceStore: { getState: () => ({ activateWorkspace: mocks.activateWorkspace }) },
-  useProject: (projectId: string) =>
-    projectId === "project-1" ? { workspaces: [{ id: "primary-1", kind: "primary", localPath: "/repo" }] } : undefined,
-  projectPrimaryWorkspace: (project: { workspaces: { kind: string }[] }) =>
-    project.workspaces.find((workspace) => workspace.kind === "primary"),
+  useProjectOrFolder: (projectId: string) =>
+    projectId === "project-1"
+      ? { workspace: { id: "primary-1", kind: "primary", localPath: "/repo", projectId: "project-1" } }
+      : undefined,
 }));
 
 vi.mock("@renderer/ui/scheduled-job/JobRunStatusIcon", () => ({

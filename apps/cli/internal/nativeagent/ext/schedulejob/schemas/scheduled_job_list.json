@@ -3,7 +3,7 @@
   "properties": {
     "projectId": {
       "type": "string",
-      "description": "Project id. Defaults to the session's project."
+      "description": "Project id, or a local folder's workspace id. Defaults to the session's project or folder."
     }
   }
 }

@@ -18,7 +18,8 @@ const defaultRunLimit = 5
 
 type tools struct {
 	backend Backend
-	// projectID is the session's project, the default of every projectId.
+	// projectID is the session's project, or its folder's workspace id: the
+	// default of every projectId.
 	projectID string
 	// timezone is the zone of a job created without one.
 	timezone func() string

@@ -253,6 +253,8 @@ type ScheduledJobListParams struct {
 }
 
 // ScheduledJobCreateParams creates a job that runs on this daemon's node.
+// ProjectID is a project's id, or a local folder workspace's id: the job then
+// runs in the folder instead of a project's primary checkout.
 type ScheduledJobCreateParams struct {
 	ProjectID      string  `json:"projectId"`
 	NodeID         string  `json:"nodeId,omitempty"`

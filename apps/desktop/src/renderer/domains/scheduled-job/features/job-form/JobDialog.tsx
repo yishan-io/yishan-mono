@@ -1,12 +1,13 @@
 import { Box, Divider, Stack, Typography } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { sessionStore } from "@renderer/domains/session";
-import { useProjects, workspaceStore } from "@renderer/domains/workspace";
+import { useProjectsAndFolders, workspaceStore } from "@renderer/domains/workspace";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { FormField } from "@renderer/ui/common/FormField";
 import { ProjectField } from "@renderer/ui/project/ProjectField";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateScheduledJob, useUpdateScheduledJob } from "../../hooks/useScheduledJobs";
@@ -38,8 +39,12 @@ function JobDialogForm({ job, open, onClose }: Props) {
   const { t } = useTranslation();
   const daemonId = sessionStore((state) => state.daemonId);
   const activeProjectId = workspaceStore((state) => state.activeProjectId);
-  const projects = useProjects();
-  const form = useJobForm(job, activeProjectId ?? "");
+  const activeWorkspaceId = workspaceStore((state) => state.activeWorkspaceId);
+  const projects = useProjectsAndFolders();
+  // A new job goes to the selected local folder, or else to the selected project.
+  const activeFolder = projects.find((entry) => entry.kind === "folder" && entry.id === activeWorkspaceId);
+  const defaultProjectId = activeFolder?.id ?? (activeProjectId === LOCAL_FOLDER_PROJECT_ID ? "" : activeProjectId);
+  const form = useJobForm(job, defaultProjectId);
   const { draft, update, timeoutMinutes } = form;
   const projectId = draft.projectId || projects[0]?.id || "";
   const createMutation = useCreateScheduledJob();

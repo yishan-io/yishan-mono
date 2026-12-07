@@ -276,3 +276,44 @@ func TestWorkspaces_FolderLookStartsEmptyAndIsUpdated(t *testing.T) {
 		t.Fatalf("unexpected folders after update: %#v", folders)
 	}
 }
+
+func TestWorkspaces_DeleteFolderRemovesItsScheduledJobs(t *testing.T) {
+	ctx := context.Background()
+	workspaceStore := openTestWorkspaces(t)
+	folder, err := workspaceStore.CreateFolder(ctx, FolderInput{LocalPath: "/tmp/folder-jobs", NodeID: "node-1"})
+	if err != nil {
+		t.Fatalf("create folder workspace: %v", err)
+	}
+	insertJob := func(id, projectID string) {
+		t.Helper()
+		if _, err := workspaceStore.database.ExecContext(ctx, `INSERT INTO scheduled_jobs
+			(id, organization_id, project_id, node_id, name, agent_kind, prompt, cron_expression,
+			 next_run_at, created_at, updated_at)
+			VALUES (?, '', ?, 'node-1', 'job', 'ys', 'prompt', '0 9 * * *', 'n', 'c', 'u')`,
+			id, projectID); err != nil {
+			t.Fatalf("insert scheduled job: %v", err)
+		}
+	}
+	insertJob("folder-job", folder.ID)
+	insertJob("project-job", "project-1")
+
+	if err := workspaceStore.Delete(ctx, folder.ID); err != nil {
+		t.Fatalf("delete folder: %v", err)
+	}
+	rows, err := workspaceStore.database.QueryContext(ctx, `SELECT id FROM scheduled_jobs ORDER BY id`)
+	if err != nil {
+		t.Fatalf("list scheduled jobs: %v", err)
+	}
+	defer rows.Close()
+	var left []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			t.Fatalf("scan scheduled job: %v", err)
+		}
+		left = append(left, id)
+	}
+	if len(left) != 1 || left[0] != "project-job" {
+		t.Fatalf("scheduled jobs left = %v, want only project-job", left)
+	}
+}
