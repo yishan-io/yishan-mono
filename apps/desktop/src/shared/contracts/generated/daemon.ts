@@ -1847,6 +1847,8 @@ export type WorkspaceRecord = {
   state: string;
   health?: string;
   name: string;
+  icon?: string;
+  color?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -1863,6 +1865,17 @@ export type WorkspaceRenameResult = {
 export type WorkspaceUnwatchPullRequestParams = {
   workspaceId: string;
   reference: string;
+};
+
+export type WorkspaceUpdateParams = {
+  workspaceId: string;
+  name?: string;
+  icon?: string;
+  color?: string;
+};
+
+export type WorkspaceUpdateResult = {
+  updated: boolean;
 };
 
 export type WorkspaceWatchPullRequestParams = {
@@ -2053,5 +2066,6 @@ export type DaemonMethods = {
   "workspace.rename": { params: WorkspaceRenameParams; result: WorkspaceRenameResult };
   "workspace.setActive": { params: SetActiveWorkspaceRequest; result: SetActiveWorkspaceResponse };
   "workspace.unwatchPullRequest": { params: WorkspaceUnwatchPullRequestParams; result: UnwatchPullRequestResult };
+  "workspace.update": { params: WorkspaceUpdateParams; result: WorkspaceUpdateResult };
   "workspace.watchPullRequest": { params: WorkspaceWatchPullRequestParams; result: TrackedPullRequest };
 };

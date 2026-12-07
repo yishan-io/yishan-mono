@@ -1,12 +1,12 @@
 import { Stack, TextField } from "@mui/material";
 import { FormField } from "@renderer/ui/common/FormField";
 import { SwitchField } from "@renderer/ui/common/SwitchField";
+import { ColorField } from "@renderer/ui/project/ColorField";
+import { IconField } from "@renderer/ui/project/IconField";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { projectPrimaryWorkspace } from "../../queries/projectLookups";
-import { ColorField } from "./ColorField";
-import { IconField } from "./IconField";
 import { PathField } from "./PathField";
 import { ReadOnlyField } from "./ReadOnlyField";
 import { TaskPrefixField } from "./TaskPrefixField";
@@ -52,11 +52,13 @@ export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
       />
       <Stack direction="row" spacing={2}>
         <IconField
+          label={t("project.config.icon")}
           icon={draft.icon}
           disabled={isSaving}
           onChange={(icon) => setDraft((previous) => ({ ...previous, icon }))}
         />
         <ColorField
+          label={t("project.config.iconColor")}
           color={draft.color}
           disabled={isSaving}
           onChange={(color) => setDraft((previous) => ({ ...previous, color }))}

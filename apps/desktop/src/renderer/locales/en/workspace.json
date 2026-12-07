@@ -17,10 +17,13 @@
       "rename": "Rename",
       "openInFinder": "Open Workspace in Finder",
       "openInExplorer": "Open Workspace in Explorer",
+      "openFolderInFinder": "Open Folder in Finder",
+      "openFolderInExplorer": "Open Folder in Explorer",
       "openInExternalAppQuick": "Open Workspace in {{app}}",
       "openInExternalApp": "Open Workspace in...",
       "delete": "Close workspace",
       "close": "Close",
+      "editFolder": "Edit folder…",
       "deleteFolder": "Delete folder"
     },
     "title": "Workspace title",
@@ -161,6 +164,13 @@
       "processesLeft": "Some processes did not shut down cleanly",
       "processesLeftDetail": "Workspace \"{{name}}\" closed, but {{total}} process(es) could not be terminated. Ports or resources may still be in use. Details: {{details}}",
       "createFailed": "Failed to create workspace"
+    },
+    "folder": {
+      "title": "Edit folder",
+      "name": "Name",
+      "icon": "Icon",
+      "color": "Icon color",
+      "deleteConfirm": "Remove \"{{name}}\" from Yishan? The files in the folder stay on disk."
     }
   }
 }

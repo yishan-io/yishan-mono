@@ -42,11 +42,14 @@ type Record struct {
 	LocalPath    string  `json:"localPath"`
 	// State and Health are not persisted: list endpoints fill them from the
 	// instance registry (Registry.ApplyRuntime) so the wire shape is stable.
-	State     State   `json:"state"`
-	Health    *string `json:"health,omitempty"`
-	Name      string  `json:"name"`
-	CreatedAt string  `json:"createdAt"`
-	UpdatedAt string  `json:"updatedAt"`
+	State  State   `json:"state"`
+	Health *string `json:"health,omitempty"`
+	Name   string  `json:"name"`
+	// Icon and Color are a local folder's look; other workspaces leave them empty.
+	Icon      string `json:"icon,omitempty"`
+	Color     string `json:"color,omitempty"`
+	CreatedAt string `json:"createdAt"`
+	UpdatedAt string `json:"updatedAt"`
 }
 
 type Workspace struct {
@@ -146,6 +149,9 @@ type RecordUpdate struct {
 	Branch    *string
 	// Name is the user-chosen display name; nil leaves it unchanged.
 	Name *string
+	// Icon and Color set a local folder's look; nil leaves them unchanged.
+	Icon  *string
+	Color *string
 }
 
 // PullRequestSource says why a workspace tracks a pull request.

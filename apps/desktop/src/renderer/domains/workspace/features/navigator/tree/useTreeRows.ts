@@ -28,6 +28,8 @@ export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {
             name: workspace.name,
             projectId,
             isLocalFolder: true,
+            icon: workspace.icon,
+            color: workspace.color,
             lifecycleState: workspace.state,
             health: workspace.health,
           };

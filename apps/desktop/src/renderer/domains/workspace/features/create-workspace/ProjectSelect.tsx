@@ -50,7 +50,7 @@ export function ProjectSelect({ projects, projectId, onChange }: Props) {
 
                   return (
                     <Stack sx={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 1 }}>
-                      <ProjectIcon icon={selectedProject?.icon} color={selectedProject?.color} size={18} />
+                      <ProjectIcon icon={selectedProject?.icon} color={selectedProject?.color} />
                       {selectedProject?.name ?? t("project.unknown")}
                     </Stack>
                   );
@@ -62,7 +62,7 @@ export function ProjectSelect({ projects, projectId, onChange }: Props) {
               return (
                 <MenuItem key={project.id} value={project.id}>
                   <Stack sx={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 1 }}>
-                    <ProjectIcon icon={project.icon} color={project.color} size={20} />
+                    <ProjectIcon icon={project.icon} color={project.color} />
                     <Typography variant="body2">{project.name}</Typography>
                   </Stack>
                 </MenuItem>

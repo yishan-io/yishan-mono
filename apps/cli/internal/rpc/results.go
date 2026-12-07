@@ -90,6 +90,11 @@ type WorkspaceRenameResult struct {
 	Renamed bool `json:"renamed"`
 }
 
+// WorkspaceUpdateResult is the result of workspace.update.
+type WorkspaceUpdateResult struct {
+	Updated bool `json:"updated"`
+}
+
 // FileReadResult is the result of file.read.
 type FileReadResult struct {
 	Content string `json:"content"`

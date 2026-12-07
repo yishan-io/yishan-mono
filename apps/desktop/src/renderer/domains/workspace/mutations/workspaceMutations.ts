@@ -88,6 +88,31 @@ export async function renameWorkspace(input: {
   }
 }
 
+/** The name and look of a local folder; a field left out stays as it is. */
+export type FolderChanges = { name?: string; icon?: string; color?: string };
+
+/**
+ * Stores a local folder's name, icon and color: the list shows them at once
+ * and the daemon stores them; a failed write restores the previous values.
+ */
+export async function updateFolder(workspaceId: string, changes: FolderChanges): Promise<void> {
+  const previous = getWorkspace(workspaceId);
+  if (!previous) return;
+  const show = (values: FolderChanges) =>
+    updateWorkspace(workspaceId, (workspace) => {
+      if (values.name !== undefined) workspace.name = values.name;
+      if (values.icon !== undefined) workspace.icon = values.icon;
+      if (values.color !== undefined) workspace.color = values.color;
+    });
+  show(changes);
+  try {
+    await daemonClient.call("workspace.update", { workspaceId, ...changes });
+  } catch (error) {
+    show({ name: previous.name, icon: previous.icon ?? "", color: previous.color ?? "" });
+    throw error;
+  }
+}
+
 /** Renames one managed workspace branch in git and mirrors the new branch in renderer store state. */
 export async function renameWorkspaceBranch(input: {
   projectId: string;

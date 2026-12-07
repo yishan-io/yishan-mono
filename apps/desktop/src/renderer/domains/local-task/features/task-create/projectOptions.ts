@@ -16,8 +16,8 @@ export function getFolderWorkspaceProjectOptions(workspaces: WorkspaceRecord[]):
           {
             id: workspace.id,
             name: workspace.name,
-            icon: "folder",
-            color: "text.secondary",
+            icon: workspace.icon || "folder",
+            color: workspace.color || "text.secondary",
           },
         ]
       : [],

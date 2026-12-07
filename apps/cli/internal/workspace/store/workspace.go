@@ -15,7 +15,7 @@ import (
 // workspaceColumns are the columns a workspace is read from; the
 // organization_id column of older versions is written empty.
 const workspaceColumns = `id, project_id, node_id, kind, status, branch,
-	source_branch, local_path, name, created_at, updated_at`
+	source_branch, local_path, name, icon, color, created_at, updated_at`
 
 // Workspaces provides workspace record persistence.
 type Workspaces struct {
@@ -33,10 +33,11 @@ func (store *Workspaces) Create(ctx context.Context, record *workspace.Record) e
 		record.ID = uuid.NewString()
 	}
 	_, err := store.database.ExecContext(ctx, `INSERT INTO workspaces (organization_id, `+workspaceColumns+`)
-		VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`,
+		VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`,
 		record.ID, record.ProjectID, record.NodeID,
 		defaultWorkspaceKind(record.Kind), defaultWorkspaceStatus(record.Status), record.Branch,
-		record.SourceBranch, record.LocalPath, defaultWorkspaceName(record.Name, record.LocalPath))
+		record.SourceBranch, record.LocalPath, defaultWorkspaceName(record.Name, record.LocalPath),
+		record.Icon, record.Color)
 	if err != nil {
 		return fmt.Errorf("create workspace: %w", err)
 	}
@@ -187,7 +188,7 @@ func scanWorkspace(scanner interface{ Scan(...any) error }) (workspace.Record, e
 	var projectID, name sql.NullString
 	err := scanner.Scan(&record.ID, &projectID, &record.NodeID,
 		&record.Kind, &record.Status, &record.Branch, &record.SourceBranch, &record.LocalPath,
-		&name, &record.CreatedAt, &record.UpdatedAt)
+		&name, &record.Icon, &record.Color, &record.CreatedAt, &record.UpdatedAt)
 	if err != nil {
 		return workspace.Record{}, err
 	}
@@ -207,23 +208,25 @@ func handleWorkspaceGet(identifier string, record workspace.Record, err error) (
 }
 
 func buildWorkspaceUpdate(update workspace.RecordUpdate) (string, []any) {
-	assignments := make([]string, 0, 4)
-	arguments := make([]any, 0, 4)
+	var status *string
 	if update.Status != nil {
-		assignments = append(assignments, "status = ?")
-		arguments = append(arguments, *update.Status)
+		value := string(*update.Status)
+		status = &value
 	}
-	if update.LocalPath != nil {
-		assignments = append(assignments, "local_path = ?")
-		arguments = append(arguments, *update.LocalPath)
+	fields := []struct {
+		column string
+		value  *string
+	}{
+		{"status", status}, {"local_path", update.LocalPath}, {"branch", update.Branch},
+		{"name", update.Name}, {"icon", update.Icon}, {"color", update.Color},
 	}
-	if update.Branch != nil {
-		assignments = append(assignments, "branch = ?")
-		arguments = append(arguments, *update.Branch)
-	}
-	if update.Name != nil {
-		assignments = append(assignments, "name = ?")
-		arguments = append(arguments, *update.Name)
+	assignments := make([]string, 0, len(fields))
+	arguments := make([]any, 0, len(fields))
+	for _, field := range fields {
+		if field.value != nil {
+			assignments = append(assignments, field.column+" = ?")
+			arguments = append(arguments, *field.value)
+		}
 	}
 	if len(assignments) == 0 {
 		return "", nil

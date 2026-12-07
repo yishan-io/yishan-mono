@@ -33,6 +33,14 @@ type ContextMenuDivider = {
 /** Describes one menu entry, including nested submenu entries. */
 export type ContextMenuEntry = ContextMenuLeafItem | ContextMenuParentItem | ContextMenuDivider;
 
+// Set on the MenuItem itself so it replaces MenuItem's own 36px icon minWidth in the same rule.
+const menuItemSx = { "& .MuiListItemIcon-root": { minWidth: 0, mr: 1 } } as const;
+
+const submenuParentSx = {
+  ...menuItemSx,
+  "&.Mui-selected, &.Mui-selected:hover": { bgcolor: "action.selected" },
+} as const;
+
 type ContextMenuPosition = {
   top: number;
   left: number;
@@ -189,15 +197,7 @@ export function ContextMenu({
             flushSync(closeAllMenus);
             void item.onSelect?.();
           }}
-          sx={
-            itemHasSubmenu
-              ? {
-                  "&.Mui-selected, &.Mui-selected:hover": {
-                    bgcolor: "action.selected",
-                  },
-                }
-              : undefined
-          }
+          sx={itemHasSubmenu ? submenuParentSx : menuItemSx}
         >
           {item.icon ? <ListItemIcon>{item.icon}</ListItemIcon> : null}
           <Box component="span" sx={{ flexGrow: 1 }}>

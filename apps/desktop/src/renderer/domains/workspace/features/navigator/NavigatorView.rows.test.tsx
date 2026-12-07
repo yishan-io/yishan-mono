@@ -124,6 +124,22 @@ describe("NavigatorView rows", () => {
     expect(screen.queryByText("My Folder")).toBeNull();
   });
 
+  it("draws a folder's icon in its color without a background, and in the text color without one", () => {
+    renderFolderList({ icon: "bot", color: "#40A02B" });
+    const colored = screen.getByTestId("workspace-folder-icon-folder-1");
+    expect(colored.querySelector(".MuiAvatar-root")).toBeNull();
+    expect(getComputedStyle(colored).color).toBe("rgb(64, 160, 43)");
+    cleanup();
+
+    renderFolderList({ icon: "bot" });
+    expect(getComputedStyle(screen.getByTestId("workspace-folder-icon-folder-1")).color).not.toBe("rgb(64, 160, 43)");
+  });
+
+  it("shows stacked folders on the Local Folders group row", () => {
+    renderFolderList();
+    expect(screen.getByTestId("local-folders-group-icon").querySelector("svg")).not.toBeNull();
+  });
+
   it("does not select a project when the Local Folders group row is clicked", () => {
     renderFolderList();
     mocked.activateProject.mockClear();

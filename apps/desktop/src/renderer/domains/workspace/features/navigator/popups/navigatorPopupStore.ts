@@ -14,6 +14,8 @@ export type NavigatorPopup =
   | { kind: "deleteProject"; projectId: string }
   | { kind: "createWorkspace"; projectId: string }
   | { kind: "renameWorkspace"; workspaceId: string }
+  | { kind: "editFolder"; workspaceId: string }
+  | { kind: "deleteFolder"; workspaceId: string }
   | { kind: "deleteWorkspace"; workspaceId: string };
 
 type PopupState = {

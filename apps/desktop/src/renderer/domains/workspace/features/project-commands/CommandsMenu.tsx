@@ -11,7 +11,7 @@ type Props = {
   onRun: (workspaceId: string, command: string) => void;
 };
 
-/** Button and menu that run or add the active project's commands. */
+/** Button and menu that run or add the active project's commands; a local folder has none, so it shows nothing. */
 export function CommandsMenu({ onRun }: Props) {
   const { t } = useTranslation();
   const { project, workspaceId } = useSelectedWorkspace();
@@ -23,6 +23,7 @@ export function CommandsMenu({ onRun }: Props) {
     close();
     if (workspaceId) onRun(workspaceId, command);
   };
+  if (!project) return null;
 
   return (
     <>
@@ -30,7 +31,6 @@ export function CommandsMenu({ onRun }: Props) {
         <span>
           <HoverOutlineButton
             aria-label={t("project.commands.runAria")}
-            disabled={!project}
             onClick={(event) => setAnchorEl(event.currentTarget)}
             sx={{ minWidth: 32, px: 0.75 }}
           >
@@ -72,7 +72,7 @@ export function CommandsMenu({ onRun }: Props) {
           <Typography variant="body2">{t("project.commands.add")}</Typography>
         </MenuItem>
       </Menu>
-      {isAdding && project ? <AddCommandDialog project={project} onClose={() => setIsAdding(false)} /> : null}
+      {isAdding ? <AddCommandDialog project={project} onClose={() => setIsAdding(false)} /> : null}
     </>
   );
 }

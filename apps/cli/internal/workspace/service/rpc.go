@@ -46,6 +46,7 @@ func (s *Service) registerWorkspace(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodWorkspaceListTrackedPullRequests, s.ListTrackedPullRequests)
 	rpc.Register(router, rpc.MethodWorkspaceSetActive, onTerminals(s, (*term.Manager).SetActiveWorkspace))
 	rpc.Register(router, rpc.MethodWorkspaceRename, s.Rename)
+	rpc.Register(router, rpc.MethodWorkspaceUpdate, s.Update)
 	rpc.Register(router, rpc.MethodWorkspaceHealth, s.Health)
 	rpc.RegisterNoParams(router, rpc.MethodWorkspaceListLocalFolders, s.ListLocalFolders)
 }
@@ -112,6 +113,43 @@ func (s *Service) Rename(ctx context.Context, req rpc.WorkspaceRenameParams) (rp
 		return rpc.WorkspaceRenameResult{}, fmt.Errorf("rename workspace: %w", err)
 	}
 	return rpc.WorkspaceRenameResult{Renamed: true}, nil
+}
+
+// Update stores a workspace's name and a local folder's icon and color.
+func (s *Service) Update(ctx context.Context, req rpc.WorkspaceUpdateParams) (rpc.WorkspaceUpdateResult, error) {
+	update, err := workspaceUpdate(req)
+	if err != nil {
+		return rpc.WorkspaceUpdateResult{}, err
+	}
+	if s.deps.WorkspaceStore == nil {
+		return rpc.WorkspaceUpdateResult{}, notFound()
+	}
+	if err := s.deps.WorkspaceStore.Update(ctx, req.WorkspaceID, update); err != nil {
+		if errors.Is(err, workspace.ErrNotFound) {
+			return rpc.WorkspaceUpdateResult{}, notFound()
+		}
+		return rpc.WorkspaceUpdateResult{}, fmt.Errorf("update workspace: %w", err)
+	}
+	return rpc.WorkspaceUpdateResult{Updated: true}, nil
+}
+
+// workspaceUpdate checks the params of workspace.update and trims each value.
+func workspaceUpdate(req rpc.WorkspaceUpdateParams) (workspace.RecordUpdate, error) {
+	trim := func(value *string) *string {
+		if value == nil {
+			return nil
+		}
+		trimmed := strings.TrimSpace(*value)
+		return &trimmed
+	}
+	update := workspace.RecordUpdate{Name: trim(req.Name), Icon: trim(req.Icon), Color: trim(req.Color)}
+	if req.WorkspaceID == "" {
+		return update, rpc.NewError(rpc.CodeInvalidParams, "workspaceId is required")
+	}
+	if update.Name != nil && *update.Name == "" {
+		return update, rpc.NewError(rpc.CodeInvalidParams, "name must not be blank")
+	}
+	return update, nil
 }
 
 // Health refreshes and reports the health of a workspace.
