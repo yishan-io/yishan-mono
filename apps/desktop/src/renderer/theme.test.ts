@@ -5,6 +5,7 @@ import {
   IconButton as MuiIconButton,
   TextField as MuiTextField,
   ThemeProvider as MuiThemeProvider,
+  ToggleButton as MuiToggleButton,
 } from "@mui/material";
 import { cleanup, render, screen } from "@testing-library/react";
 import { createMuiThemeOptions } from "@yishan-io/design-tokens/v1/mui";
@@ -71,6 +72,18 @@ describe("createAppTheme", () => {
     const small = getComputedStyle(screen.getByRole("button", { name: "Small" }));
     expect([medium.height, medium.paddingTop]).toEqual(["32px", "0px"]);
     expect([small.height, small.paddingTop]).toEqual(["28px", "0px"]);
+  });
+
+  it("draws a small toggle button as tall as a field", () => {
+    render(
+      createElement(
+        MuiThemeProvider,
+        { theme: createAppTheme("light") },
+        createElement(MuiToggleButton, { value: "7d", size: "small" }, "7D"),
+      ),
+    );
+    const style = getComputedStyle(screen.getByRole("button", { name: "7D" }));
+    expect([style.height, style.fontSize]).toEqual(["32px", "0.875rem"]);
   });
 
   it("draws every small-capitals label as one overline style", () => {

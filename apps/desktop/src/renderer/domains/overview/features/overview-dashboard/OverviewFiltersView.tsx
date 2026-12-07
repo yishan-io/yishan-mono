@@ -52,7 +52,7 @@ export function OverviewFiltersView({ projects }: OverviewFiltersViewProps) {
         {t("overview.filters.project")}
       </Typography>
       <FormControl size="small" sx={{ minWidth: 180 }}>
-        <Select value={selectedProjectId ?? ""} onChange={handleProjectChange} displayEmpty sx={{ fontSize: 13 }}>
+        <Select value={selectedProjectId ?? ""} onChange={handleProjectChange} displayEmpty>
           <MenuItem value="">{t("overview.filters.allProjects")}</MenuItem>
           {projects.map((project) => (
             <MenuItem key={project.id} value={project.id}>

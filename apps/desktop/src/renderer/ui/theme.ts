@@ -43,6 +43,7 @@ const BUTTON_HEIGHT = { medium: 32, small: 28 } as const;
 
 /** Vertical padding of a single-line field: 6 + 20 (14px text at MUI's 1.4375em line) + 6 = 32px. */
 const FIELD_PADDING_Y = 6;
+const FIELD_HEIGHT = 32;
 
 export const DARK_SURFACE_COLORS = _DARK_SURFACE_COLORS;
 
@@ -117,6 +118,21 @@ export function createAppTheme(mode: AppThemeMode) {
           startIcon: { "& > *:nth-of-type(1)": { fontSize: BUTTON_ICON_SIZE } },
           endIcon: { "& > *:nth-of-type(1)": { fontSize: BUTTON_ICON_SIZE } },
         },
+      },
+      // A segmented choice sits among fields (a form, a filter row), so a small one is as tall as a field: 32px, 14px text.
+      MuiToggleButton: {
+        ...tokenThemeOptions.components.MuiToggleButton,
+        variants: [
+          {
+            props: { size: "small" },
+            style: {
+              height: FIELD_HEIGHT,
+              paddingTop: 0,
+              paddingBottom: 0,
+              fontSize: `${TYPOGRAPHY_TOKENS.body2FontSizeRem}rem`,
+            },
+          },
+        ],
       },
       MuiIconButton: {
         ...tokenThemeOptions.components.MuiIconButton,
