@@ -10,7 +10,12 @@ import (
 // checksInstructions tell the agent to fix the failures and push.
 const checksInstructions = "Find the cause of each failure below and fix it in this workspace, run the failing " +
 	"checks locally where you can, then commit and push. If a failure does not come from this change (a flaky " +
-	"test, a CI outage), say so instead of changing code."
+	"test, a CI outage), say so instead of changing code. Do not skip, delete or weaken tests or checks to make " +
+	"them pass."
+
+// autoFixNote opens the failed checks Yishan hands to the agent by itself.
+const autoFixNote = "Yishan sent this by itself: the checks of the pull request you opened failed. It does so " +
+	"once; if your fix fails too, the user takes over.\n\n"
 
 // ChecksPrompt is the failed checks of a pull request as a prompt for the
 // agent: each failure with the end of its log, and to fix and push.
@@ -29,6 +34,12 @@ func ChecksPrompt(feedback github.PullRequestFeedback) string {
 		writeFailedCheck(&text, check)
 	}
 	return text.String()
+}
+
+// AutoFixPrompt is ChecksPrompt for the failed checks Yishan hands to the
+// agent without the user.
+func AutoFixPrompt(feedback github.PullRequestFeedback) string {
+	return autoFixNote + ChecksPrompt(feedback)
 }
 
 func writeFailedCheck(text *strings.Builder, check github.FailedCheck) {

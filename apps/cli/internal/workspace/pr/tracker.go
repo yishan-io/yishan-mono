@@ -60,9 +60,12 @@ type Tracker struct {
 	opened           map[string]openedPR
 	baseRepositories map[string]string
 	// jobLogs holds the failed jobs' logs read for each workspace's pull
-	// request (job_logs.go).
-	jobLogs map[string]*headJobLogs
-	started bool
+	// request (job_logs.go); autoFixes the run of automatic fixes of each
+	// (autofix.go).
+	jobLogs     map[string]*headJobLogs
+	autoFixes   map[string]*autoFixState
+	autoFixDeps AutoFixDeps
+	started     bool
 	// ctx ends with Stop and cancels running gh calls; jobs counts the probes
 	// and refreshes running in the background, at most cap(jobSlots) at once.
 	ctx                  context.Context
@@ -92,7 +95,13 @@ type TrackerDeps struct {
 	ResolvePR            func(context.Context, string, *workspace.PullRequest) error
 	OnPullRequestUpdated func(UpdatedEvent)
 	OnStatusChanged      func(StatusChangedEvent)
-	InspectResolver      func(context.Context, string) (git.InspectResult, error)
+	// AutoFix hands the failed checks of an agent's pull request to that
+	// agent; nil turns automatic fixing off. AutoFixEnabled says whether the
+	// user wants it; OnAutoFix reports each one.
+	AutoFix         func(context.Context, AutoFix) (AutoFixOutcome, error)
+	AutoFixEnabled  func() bool
+	OnAutoFix       func(AutoFixEvent)
+	InspectResolver func(context.Context, string) (git.InspectResult, error)
 }
 
 func New(deps TrackerDeps) *Tracker {
@@ -106,6 +115,7 @@ func New(deps TrackerDeps) *Tracker {
 		watches:              make(map[string]*watch),
 		opened:               make(map[string]openedPR),
 		jobLogs:              make(map[string]*headJobLogs),
+		autoFixes:            make(map[string]*autoFixState),
 		baseRepositories:     make(map[string]string),
 		onStatusChanged:      deps.OnStatusChanged,
 		ctx:                  ctx,
@@ -197,6 +207,7 @@ func (t *Tracker) StopTracking(workspaceID string) {
 	delete(t.active, workspaceID)
 	delete(t.watches, workspaceID)
 	delete(t.jobLogs, workspaceID)
+	delete(t.autoFixes, workspaceID)
 	t.mu.Unlock()
 	if w != nil && t.pullRequests != nil {
 		for _, path := range w.probePaths {

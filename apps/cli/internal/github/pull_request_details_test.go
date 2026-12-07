@@ -2,6 +2,7 @@ package github
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -178,5 +179,27 @@ func TestClient_BranchPullRequestWithDetails_ReadsOneBranch(t *testing.T) {
 	}
 	if status.Found || status.Branch != "main" {
 		t.Fatalf("a fork pull request must not match a same-repository lookup, got %+v", status)
+	}
+}
+
+func TestChecks_ListAJobRunAgainOnceByItsLatestRun(t *testing.T) {
+	var commit graphQLCommit
+	payload := `{"statusCheckRollup":{"contexts":{"nodes":[
+		{"__typename":"CheckRun","name":"check","conclusion":"FAILURE","databaseId":31,
+		 "checkSuite":{"workflowRun":{"workflow":{"name":"CI"}}}},
+		{"__typename":"CheckRun","name":"lint","conclusion":"SUCCESS","databaseId":32,
+		 "checkSuite":{"workflowRun":{"workflow":{"name":"CI"}}}},
+		{"__typename":"CheckRun","name":"check","conclusion":"SUCCESS","databaseId":41,
+		 "checkSuite":{"workflowRun":{"workflow":{"name":"CI"}}}},
+		{"__typename":"StatusContext","context":"ci/external","state":"SUCCESS"}
+	]}}}`
+	if err := json.Unmarshal([]byte(payload), &commit); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+
+	checks := commit.checks()
+
+	if len(checks) != 3 || checks[0].JobID != 41 || checks[0].State != "SUCCESS" || checks[1].Name != "lint" {
+		t.Fatalf("checks = %+v, want check (latest run 41), lint, ci/external", checks)
 	}
 }

@@ -91,4 +91,17 @@ describe("startPullRequestNotifications", () => {
     expect(mocks.showNotification).not.toHaveBeenCalled();
     vi.restoreAllMocks();
   });
+
+  it("tells what became of an automatic fix, even in view", () => {
+    workspaceStore.setState({ activeWorkspaceId: "ws-1" });
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+
+    bus.emit("workspace.pullRequest.autoFix", { workspaceId: "ws-1", pullRequest: pr({}), outcome: "gave-up" });
+
+    expect(mocks.showNotification).toHaveBeenCalledWith({
+      eventType: "pull-request",
+      title: "#7 Fix login",
+      body: "workspace.pr.autoFix.gave-up · login-fix",
+    });
+  });
 });

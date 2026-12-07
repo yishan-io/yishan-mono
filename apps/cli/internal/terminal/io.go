@@ -146,3 +146,34 @@ func (s *session) closeSubscribers() {
 		close(sub.events)
 	}
 }
+
+// Bracketed paste: the program in the terminal takes the text as one paste,
+// and no Enter sends it.
+const (
+	pasteStart = "\x1b[200~"
+	pasteEnd   = "\x1b[201~"
+)
+
+// PasteToTab pastes text into the running session of a workspace's terminal
+// tab without sending it, and reports whether there was one.
+func (m *Manager) PasteToTab(workspaceID, tabID, text string) (bool, error) {
+	if tabID == "" {
+		return false, nil
+	}
+	m.mu.RLock()
+	var target *session
+	for _, s := range m.sessions {
+		if s.tabID == tabID && s.workspaceID == workspaceID && s.running.Load() {
+			target = s
+			break
+		}
+	}
+	m.mu.RUnlock()
+	if target == nil {
+		return false, nil
+	}
+	if _, err := m.Send(SendRequest{SessionID: target.id, Input: pasteStart + text + pasteEnd}); err != nil {
+		return false, err
+	}
+	return true, nil
+}

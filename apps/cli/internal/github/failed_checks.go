@@ -68,13 +68,21 @@ var failedConclusions = map[string]bool{
 	"ERROR":           true,
 }
 
-// failedChecks picks the failed checks of the last commit.
+// failedChecks picks the failed checks of the last commit; of a job run more
+// than once, its latest run counts.
 func failedChecks(commits graphQLNodes[graphQLFeedbackCommit]) []FailedCheck {
 	failed := []FailedCheck{}
 	if len(commits.Nodes) == 0 || commits.Nodes[0].Commit.StatusCheckRollup == nil {
 		return failed
 	}
-	for _, check := range commits.Nodes[0].Commit.StatusCheckRollup.Contexts.Nodes {
+	contexts := latestRuns(commits.Nodes[0].Commit.StatusCheckRollup.Contexts.Nodes,
+		func(check graphQLFeedbackCheck) (string, int64) {
+			if check.CheckSuite == nil || check.CheckSuite.WorkflowRun == nil {
+				return "", 0
+			}
+			return check.CheckSuite.WorkflowRun.Workflow.Name + "\x00" + check.Name, check.DatabaseID
+		})
+	for _, check := range contexts {
 		if check.TypeName == "StatusContext" {
 			if failedConclusions[check.State] {
 				failed = append(failed, FailedCheck{Name: check.Context, Conclusion: check.State,

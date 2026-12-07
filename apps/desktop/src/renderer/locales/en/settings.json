@@ -107,6 +107,10 @@
       },
       "errors": {
         "saveFailed": "Failed to save workspace setting: {{message}}"
+      },
+      "autoFix": {
+        "label": "Fix failed checks by itself",
+        "description": "When the checks of a pull request an agent opened fail, send the failure to that agent once. If its fix fails too, you decide."
       }
     },
     "agents": {

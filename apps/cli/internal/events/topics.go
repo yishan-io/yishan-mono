@@ -23,6 +23,10 @@ const (
 	TopicWorkspaceCreateFailed       = "workspace.create.failed"
 	TopicWorkspaceFilesChanged       = "workspace.files.changed"
 	TopicWorkspacePullRequestUpdated = "workspace.pullRequest.updated"
+	// TopicWorkspacePullRequestAutoFix reports that failed checks of an
+	// agent's pull request went to that agent by themselves, or that Yishan
+	// gave up and left them to the user.
+	TopicWorkspacePullRequestAutoFix = "workspace.pullRequest.autoFix"
 	// TopicWorkspaceGitHubStatusChanged reports that a workspace's pull
 	// requests became unreadable (gh missing or logged out, rate limited,
 	// offline) or readable again.

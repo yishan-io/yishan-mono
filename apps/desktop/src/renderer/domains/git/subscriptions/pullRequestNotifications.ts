@@ -6,7 +6,6 @@ import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/trans
 import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import {
   type PullRequestAttention,
-  type PullRequestNews,
   isSamePullRequest,
   pullRequestAttention,
   pullRequestNews,
@@ -18,7 +17,7 @@ const keyOf = (workspaceId: string, pr: WorkspacePullRequest) =>
 
 /**
  * Notifies when a workspace's pull request starts waiting for its author, passes its checks, is approved or ends,
- * unless the user is looking at its workspace; returns the teardown. `subscribe` is faked in tests.
+ * unless the user is looking at its workspace, and what became of each automatic fix; returns the teardown. `subscribe` is faked in tests.
  */
 export function startPullRequestNotifications(subscribe: SubscribeDaemonEvent = subscribeDaemonEvent): () => void {
   const lastAttention = new Map<string, PullRequestAttention>();
@@ -30,7 +29,7 @@ export function startPullRequestNotifications(subscribe: SubscribeDaemonEvent = 
     lastAttention.set(key, after);
     const news = pullRequestNews(before, after);
     if (!news || isWorkspaceInView(workspaceId)) return;
-    void notify(workspaceId, pr, news).catch((error: unknown) =>
+    void notify(workspaceId, pr, i18n.t(`workspace.pr.news.${news}`)).catch((error: unknown) =>
       console.error("Failed to show pull request notification", error),
     );
   };
@@ -39,8 +38,16 @@ export function startPullRequestNotifications(subscribe: SubscribeDaemonEvent = 
     if (pullRequest) observe(workspaceId, pullRequest);
   });
 
+  // Automatic fixes are announced even in view: the agent may be in a tab that is not shown.
+  const stopAutoFix = subscribe("workspace.pullRequest.autoFix", ({ workspaceId, pullRequest, outcome }) => {
+    void notify(workspaceId, pullRequest, i18n.t(`workspace.pr.autoFix.${outcome}`)).catch((error: unknown) =>
+      console.error("Failed to show pull request notification", error),
+    );
+  });
+
   return () => {
     stopBranch();
+    stopAutoFix();
   };
 }
 
@@ -54,13 +61,13 @@ function isWorkspaceInView(workspaceId: string): boolean {
   return document.hasFocus() && workspaceStore.getState().activeWorkspaceId === workspaceId;
 }
 
-async function notify(workspaceId: string, pr: WorkspacePullRequest, news: PullRequestNews): Promise<void> {
+async function notify(workspaceId: string, pr: WorkspacePullRequest, message: string): Promise<void> {
   const workspace = getWorkspace(workspaceId);
   const project = workspace ? getProjectOfWorkspace(workspace)?.name?.trim() : undefined;
   const place = [project, workspace?.name.trim()].filter(Boolean).join(" / ");
   await showNotification({
     eventType: "pull-request",
     title: `#${pr.number}${pr.title ? ` ${pr.title}` : ""}`,
-    body: [i18n.t(`workspace.pr.news.${news}`), place].filter(Boolean).join(" · "),
+    body: [message, place].filter(Boolean).join(" · "),
   });
 }

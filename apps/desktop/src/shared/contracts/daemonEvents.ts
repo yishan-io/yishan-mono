@@ -116,6 +116,13 @@ export type DaemonEvents = {
     pullRequest?: WorkspacePullRequest;
   };
 
+  /** Failed checks of an agent's pull request went to that agent by themselves, or the daemon left them to the user. */
+  "workspace.pullRequest.autoFix": {
+    workspaceId: string;
+    pullRequest: WorkspacePullRequest;
+    outcome: "submitted" | "pasted" | "no-agent" | "gave-up";
+  };
+
   /** A workspace's pull requests became unreadable (gh missing, logged out, rate limited) or readable; status absent then. */
   "workspace.githubStatus.changed": {
     workspaceId: string;

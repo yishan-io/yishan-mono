@@ -27,8 +27,12 @@ func (t *Tracker) Opened(workspaceID string, url string, tabID string, sessionID
 	if !ok {
 		return apperror.New(apperror.InvalidParams, "expected a pull request URL: "+url)
 	}
+	key := keyOf(nameWithOwner, number)
 	t.mu.Lock()
-	t.opened[workspaceID] = openedPR{key: keyOf(nameWithOwner, number), tabID: tabID, sessionID: sessionID}
+	t.opened[workspaceID] = openedPR{key: key, tabID: tabID, sessionID: sessionID}
+	// A failure the first read finds is the agent's to fix, not one from
+	// before the daemon started (autofix.go).
+	t.autoFixes[workspaceID] = &autoFixState{key: key}
 	_, isTracked := t.active[workspaceID]
 	t.mu.Unlock()
 	if !isTracked {
