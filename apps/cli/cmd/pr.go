@@ -20,7 +20,7 @@ var prWatchCmd = &cobra.Command{
 	Use:   "watch <pull-request>",
 	Short: "Track a pull request in a workspace",
 	Long: `Track a pull request in a workspace: Yishan follows its checks, reviews and state
-until it has been merged or closed for three days, or until "yishan pr unwatch".
+until it is merged or closed, or until "yishan pr unwatch".
 
 The pull request is a URL, owner/name#number, or a number in the workspace's repository.
 The workspace is --workspace-id, the Yishan terminal's workspace, or the one holding the

@@ -36,7 +36,8 @@ func PublishTrackedUpdated(hub *eventbus.Hub, event TrackedUpdatedEvent) {
 }
 
 // applyRegisteredLookup stores what a refresh read about a registered pull
-// request. One that no longer exists is untracked.
+// request. One that no longer exists is untracked; one merged or closed is
+// recorded so, then untracked.
 func (t *Tracker) applyRegisteredLookup(ws workspace.Workspace, key prKey, status github.BranchPullRequestStatus) {
 	t.mu.Lock()
 	registered, ok := t.registered[ws.ID][key]
@@ -53,11 +54,18 @@ func (t *Tracker) applyRegisteredLookup(ws workspace.Workspace, key prKey, statu
 	bound := boundPullRequest(status)
 	isChanged := prMeaningfullyChanged(&registered.entry.PullRequest, bound)
 	registered.entry.PullRequest = *bound
-	registered.finishedAt = t.finishedAt(*bound, registered.finishedAt)
 	entry := registered.entry
+	finished := isFinished(*bound)
+	if finished {
+		delete(t.registered[ws.ID], key)
+	}
 	t.mu.Unlock()
-	if isChanged {
+	if isChanged || finished {
 		t.persistTracked(ws.ID, entry)
+	}
+	if finished {
+		t.untrack(ws, entry)
+	} else if isChanged {
 		t.publishTracked(ws, entry, false)
 	}
 }
@@ -92,17 +100,14 @@ func (t *Tracker) publishTracked(ws workspace.Workspace, entry workspace.Tracked
 	})
 }
 
-// registeredPullRequests returns a workspace's registered pull requests that
-// are still open, except the branch's own, which branch probes cover.
+// registeredPullRequests returns a workspace's registered pull requests,
+// except the branch's own, which branch probes cover.
 func (t *Tracker) registeredPullRequestsLocked(
 	workspaceID string,
 	branch *workspace.PullRequest,
 ) []workspace.PullRequest {
 	pullRequests := make([]workspace.PullRequest, 0, len(t.registered[workspaceID]))
 	for key, registered := range t.registered[workspaceID] {
-		if !registered.finishedAt.IsZero() {
-			continue
-		}
 		if branch != nil && key == keyOf(branch.NameWithOwner, branch.Number) {
 			continue
 		}

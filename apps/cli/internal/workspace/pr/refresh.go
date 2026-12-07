@@ -150,26 +150,13 @@ func (plan *refreshPlan) keep(err error) {
 	}
 }
 
-// registeredToRead lists a workspace's registered pull requests to refresh,
-// untracking those finished longer than finishedRetention ago.
+// registeredToRead lists a workspace's registered pull requests to refresh.
 func (t *Tracker) registeredToRead(ws workspace.Workspace) []prKey {
-	now := t.now()
 	t.mu.Lock()
+	defer t.mu.Unlock()
 	keys := make([]prKey, 0, len(t.registered[ws.ID]))
-	expired := make([]workspace.TrackedPullRequest, 0)
-	for key, registered := range t.registered[ws.ID] {
-		if !registered.finishedAt.IsZero() && now.Sub(registered.finishedAt) >= finishedRetention {
-			delete(t.registered[ws.ID], key)
-			expired = append(expired, registered.entry)
-			continue
-		}
-		if registered.finishedAt.IsZero() {
-			keys = append(keys, key)
-		}
-	}
-	t.mu.Unlock()
-	for _, entry := range expired {
-		t.untrack(ws, entry)
+	for key := range t.registered[ws.ID] {
+		keys = append(keys, key)
 	}
 	return keys
 }

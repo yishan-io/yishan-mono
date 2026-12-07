@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { LuGitPullRequest } from "react-icons/lu";
 import { hasGit } from "../../queries/changeQueries";
 import { livePrStatus, pullRequestQueries } from "../../queries/pullRequestQueries";
-import { needsAction, pullRequestAttention } from "../../queries/trackedPullRequests";
+import { isOpen, needsAction, pullRequestAttention } from "../../queries/trackedPullRequests";
 
 /** A workspace's open tracked pull requests, the branch's first, and those that wait for their author. */
 export function useOpenPullRequests(workspaceId: string): {
@@ -16,9 +16,7 @@ export function useOpenPullRequests(workspaceId: string): {
 } {
   const workspace = useWorkspace(workspaceId);
   const { data } = useQuery({ ...pullRequestQueries.tracked(workspaceId), enabled: hasGit(workspace) });
-  const open = (data?.pullRequests ?? [])
-    .map((entry) => entry.pullRequest)
-    .filter((pr) => !["merged", "closed"].includes(livePrStatus(pr)));
+  const open = (data?.pullRequests ?? []).map((entry) => entry.pullRequest).filter(isOpen);
   return { open, needingAction: open.filter(needsAction) };
 }
 

@@ -7,15 +7,15 @@ import type { GitHubStatus } from "@shared/contracts/generated/daemon";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { pullRequestQueries } from "../../queries/pullRequestQueries";
-import { registeredPullRequests, untrackedHistory } from "../../queries/trackedPullRequests";
+import { isOpen, registeredPullRequests, untrackedHistory } from "../../queries/trackedPullRequests";
 import { GitHubStatusAlert } from "./GitHubStatusAlert";
 import { useRefreshPullRequest } from "./PullRequestHeader";
 import PullRequestHistory from "./PullRequestHistory";
 import { TrackedPullRequests } from "./TrackedPullRequests";
 
 /**
- * The workspace's pull requests: the ones it tracks (its branch's in full, then the agents'), and the history of
- * those it no longer tracks.
+ * The workspace's pull requests: the open ones it tracks (its branch's in full, then the agents'), and the
+ * history of the others: ended, or no longer tracked.
  */
 export function PullRequestTabView({ active = true }: { active?: boolean }) {
   const workspaceId = workspaceStore((state) => state.activeWorkspaceId);
@@ -29,15 +29,21 @@ export function PullRequestTabView({ active = true }: { active?: boolean }) {
     ...pullRequestQueries.tracked(workspaceId),
     enabled: active && Boolean(workspaceId),
   });
-  const branch = live ?? undefined;
-  const others = useMemo(() => registeredPullRequests(tracked?.pullRequests ?? [], branch), [tracked, branch]);
+
+  // Tracking holds open pull requests; a merged or closed one, the branch's included, is history.
+  const branch = live && isOpen(live) ? live : undefined;
+  const openTracked = useMemo(
+    () => (tracked?.pullRequests ?? []).filter((entry) => isOpen(entry.pullRequest)),
+    [tracked],
+  );
+  const others = useMemo(() => registeredPullRequests(openTracked, branch), [openTracked, branch]);
   const past = useMemo(
     () =>
       untrackedHistory(history.data ?? [], [
         ...(branch ? [branch] : []),
-        ...(tracked?.pullRequests ?? []).map((entry) => entry.pullRequest),
+        ...openTracked.map((entry) => entry.pullRequest),
       ]),
-    [history.data, branch, tracked],
+    [history.data, branch, openTracked],
   );
   const status = tracked?.githubStatus;
   const isTracking = Boolean(branch) || others.length > 0;

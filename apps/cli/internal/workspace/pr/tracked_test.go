@@ -178,10 +178,8 @@ func TestTracker_RefreshBatchesTargetsByRepository(t *testing.T) {
 	}
 }
 
-func TestTracker_RegisteredPullRequestLifecycle(t *testing.T) {
+func TestTracker_RegisteredPullRequestIsUntrackedOnceFinished(t *testing.T) {
 	tracker, workspaces, repository := newRegistryTracker(t, 1)
-	now := time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)
-	tracker.now = func() time.Time { return now }
 	repository.pullRequests["acme/repo#5"] = openPullRequest("acme/repo", 5, "x")
 	if _, err := tracker.Watch(context.Background(), WatchRequest{WorkspaceID: "ws-0", Reference: "5"}); err != nil {
 		t.Fatal(err)
@@ -191,20 +189,27 @@ func TestTracker_RegisteredPullRequestLifecycle(t *testing.T) {
 	merged.State = "MERGED"
 	repository.pullRequests["acme/repo#5"] = merged
 	tracker.refreshWorkspaces(workspaces)
+
+	last := repository.tracked[len(repository.tracked)-1]
+	if last.PullRequest.GitHubState != "MERGED" || !slices.Equal(repository.untracked, []string{"acme/repo#5"}) {
+		t.Fatalf("a merged pull request is recorded merged, then untracked; got %+v, %q", last, repository.untracked)
+	}
+	if len(tracker.ListTracked("ws-0")) != 0 || !repository.events[len(repository.events)-1].IsUntracked {
+		t.Fatalf("untracking is reported, got %+v", repository.events)
+	}
 	repository.queries = nil
 	tracker.refreshWorkspaces(workspaces)
-	if len(repository.queries[0].Targets) != 1 || len(tracker.ListTracked("ws-0")) != 1 {
-		t.Fatalf("a merged pull request stays listed but is no longer read, got %+v", repository.queries)
+	if len(repository.queries[0].Targets) != 1 {
+		t.Fatalf("a merged pull request is no longer read, got %+v", repository.queries)
 	}
 
-	now = now.Add(finishedRetention)
-	tracker.refreshWorkspaces(workspaces)
-	if len(tracker.ListTracked("ws-0")) != 0 || !slices.Equal(repository.untracked, []string{"acme/repo#5"}) {
-		t.Fatalf("a pull request finished for the retention is untracked, got %q", repository.untracked)
+	// Registering one already merged records it without tracking it.
+	repository.untracked = nil
+	if _, err := tracker.Watch(context.Background(), WatchRequest{WorkspaceID: "ws-0", Reference: "5"}); err != nil {
+		t.Fatal(err)
 	}
-	last := repository.events[len(repository.events)-1]
-	if !last.IsUntracked {
-		t.Fatalf("untracking is reported, got %+v", last)
+	if len(tracker.ListTracked("ws-0")) != 0 || !slices.Equal(repository.untracked, []string{"acme/repo#5"}) {
+		t.Fatalf("a merged pull request is not tracked, got %q", repository.untracked)
 	}
 }
 

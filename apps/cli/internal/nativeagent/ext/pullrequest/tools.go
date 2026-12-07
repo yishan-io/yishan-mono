@@ -22,7 +22,7 @@ import (
 var schemas embed.FS
 
 const watchDescription = "Track a GitHub pull request in this workspace: Yishan follows its checks, reviews and " +
-	"state and shows it in the workspace's PR panel until it has been merged or closed for three days. Pull " +
+	"state and shows it in the workspace's PR panel until it is merged or closed. Pull " +
 	"requests you open with `gh pr create` are tracked automatically; call pr_watch for one opened another way, " +
 	"or one the user asks you to follow."
 

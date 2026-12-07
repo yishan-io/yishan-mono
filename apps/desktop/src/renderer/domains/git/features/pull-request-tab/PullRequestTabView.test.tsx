@@ -297,6 +297,22 @@ describe("PullRequestTabView", () => {
     expect(rendererQueryClient.getQueryData(liveKey("workspace-2"))).toBeNull();
   });
 
+  it("moves the branch's merged pull request to History", () => {
+    setupSelectedWorkspace();
+    mocked.listPullRequests.mockReturnValue(new Promise(() => {}));
+    setLivePullRequest({ number: 44, nameWithOwner: "acme/repo", title: "Done", status: "merged", complete: true });
+    rendererQueryClient.setQueryData(pullRequestQueries.history("workspace-1").queryKey, [
+      buildHistoricalPullRequest({ id: "history-done", prId: "44", state: "merged", title: "Done" }),
+    ]);
+
+    renderView();
+
+    expect(screen.queryByRole("region", { name: "workspace.pr.track.title" })).toBeNull();
+    const history = screen.getByRole("region", { name: "workspace.pr.history" });
+    expect(within(history).getByText("#44 Done")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "workspace.pr.merge" })).toBeNull();
+  });
+
   it("lists untracked pull requests, open ones included, under History and never as the branch's", () => {
     setupSelectedWorkspace();
     mocked.listPullRequests.mockReturnValue(new Promise(() => {}));

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"time"
 
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
@@ -148,21 +147,7 @@ func (s *Service) restoreRegisteredPullRequest(
 	if persisted.OriginSessionID != nil {
 		entry.OriginSessionID = *persisted.OriginSessionID
 	}
-	s.deps.PRTracker.Restore(workspaceID, entry, parseStoredTime(persisted.ResolvedAt))
-}
-
-// parseStoredTime reads a stored timestamp, RFC 3339 or SQLite's
-// datetime('now'); nil or unreadable is the zero time.
-func parseStoredTime(value *string) time.Time {
-	if value == nil {
-		return time.Time{}
-	}
-	for _, layout := range []string{time.RFC3339Nano, time.DateTime} {
-		if parsed, err := time.Parse(layout, *value); err == nil {
-			return parsed
-		}
-	}
-	return time.Time{}
+	s.deps.PRTracker.Restore(workspaceID, entry)
 }
 
 func parsePersistedPullRequest(

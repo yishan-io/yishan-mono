@@ -31,6 +31,12 @@ export function pullRequestAttention(pr: WorkspacePullRequest): PullRequestAtten
   return status === "approved" ? "ready" : "in-review";
 }
 
+/** Whether the pull request is neither merged nor closed. */
+export function isOpen(pr: WorkspacePullRequest): boolean {
+  const status = livePrStatus(pr);
+  return status !== "merged" && status !== "closed";
+}
+
 /** Whether the pull request waits for its author: failed checks, requested changes or a conflict. */
 export function needsAction(pr: WorkspacePullRequest): boolean {
   const attention = pullRequestAttention(pr);

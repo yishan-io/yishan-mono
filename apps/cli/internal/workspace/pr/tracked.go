@@ -5,16 +5,11 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/github"
 	"yishan/apps/cli/internal/workspace"
 )
-
-// finishedRetention is how long a merged or closed registered pull request
-// stays tracked, so the user sees how it ended, before it is untracked.
-const finishedRetention = 72 * time.Hour
 
 // prKey names a pull request: its repository ("owner/name", lower-cased) and
 // number.
@@ -27,11 +22,10 @@ func keyOf(nameWithOwner string, number int) prKey {
 	return prKey{nameWithOwner: strings.ToLower(nameWithOwner), number: number}
 }
 
-// registeredPR is a pull request an agent or the user registered on a
-// workspace. finishedAt is when it was first seen merged or closed.
+// registeredPR is an open pull request an agent or the user registered on a
+// workspace.
 type registeredPR struct {
-	entry      workspace.TrackedPullRequest
-	finishedAt time.Time
+	entry workspace.TrackedPullRequest
 }
 
 // WatchRequest registers a pull request on a workspace. Reference is a pull
@@ -45,9 +39,9 @@ type WatchRequest struct {
 	OriginSessionID string
 }
 
-// Watch reads a pull request and tracks it on a workspace until it has been
-// merged or closed for finishedRetention, or Unwatch. Registering a pull
-// request again keeps its first source and origin.
+// Watch reads a pull request and tracks it on a workspace until it is merged
+// or closed, or Unwatch; one already merged or closed is only recorded.
+// Registering a pull request again keeps its first source and origin.
 func (t *Tracker) Watch(ctx context.Context, req WatchRequest) (workspace.TrackedPullRequest, error) {
 	ws, ok := t.instances.Get(req.WorkspaceID)
 	if !ok {
@@ -77,7 +71,8 @@ func (t *Tracker) Watch(ctx context.Context, req WatchRequest) (workspace.Tracke
 }
 
 // register adds or refreshes a registered pull request, persists it and
-// reports it, and returns the entry as tracked.
+// reports it, and returns the entry as tracked. A finished one is recorded
+// and untracked at once: the history shows it.
 func (t *Tracker) register(ws workspace.Workspace, entry workspace.TrackedPullRequest) workspace.TrackedPullRequest {
 	key := keyOf(entry.PullRequest.NameWithOwner, entry.PullRequest.Number)
 	t.mu.Lock()
@@ -91,10 +86,19 @@ func (t *Tracker) register(ws workspace.Workspace, entry workspace.TrackedPullRe
 		entry.OriginTabID = existing.entry.OriginTabID
 		entry.OriginSessionID = existing.entry.OriginSessionID
 	}
-	registered[key] = &registeredPR{entry: entry, finishedAt: t.finishedAt(entry.PullRequest, time.Time{})}
+	finished := isFinished(entry.PullRequest)
+	if finished {
+		delete(registered, key)
+	} else {
+		registered[key] = &registeredPR{entry: entry}
+	}
 	t.mu.Unlock()
 	t.persistTracked(ws.ID, entry)
-	t.publishTracked(ws, entry, false)
+	if finished {
+		t.untrack(ws, entry)
+	} else {
+		t.publishTracked(ws, entry, false)
+	}
 	return entry
 }
 
@@ -133,16 +137,19 @@ func (t *Tracker) Unwatch(ctx context.Context, workspaceID string, reference str
 	return pr, nil
 }
 
-// Restore tracks a registered pull request read from storage at boot;
-// finishedAt is when it was seen merged or closed, zero while open.
-func (t *Tracker) Restore(workspaceID string, entry workspace.TrackedPullRequest, finishedAt time.Time) {
+// Restore tracks a registered pull request read from storage at boot; one
+// stored merged or closed is not tracked again.
+func (t *Tracker) Restore(workspaceID string, entry workspace.TrackedPullRequest) {
+	if isFinished(entry.PullRequest) {
+		return
+	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.registered[workspaceID] == nil {
 		t.registered[workspaceID] = make(map[prKey]*registeredPR)
 	}
 	key := keyOf(entry.PullRequest.NameWithOwner, entry.PullRequest.Number)
-	t.registered[workspaceID][key] = &registeredPR{entry: entry, finishedAt: finishedAt}
+	t.registered[workspaceID][key] = &registeredPR{entry: entry}
 }
 
 // ListTracked returns the pull requests a workspace tracks: its branch's
@@ -217,17 +224,7 @@ func (t *Tracker) baseRepository(ctx context.Context, root string) (string, erro
 	return nameWithOwner, nil
 }
 
-// finishedAt keeps when a pull request was first seen merged or closed.
-func (t *Tracker) finishedAt(pr workspace.PullRequest, previous time.Time) time.Time {
-	if !isFinished(pr) {
-		return time.Time{}
-	}
-	if previous.IsZero() {
-		return t.now()
-	}
-	return previous
-}
-
+// isFinished reports whether a pull request was merged or closed.
 func isFinished(pr workspace.PullRequest) bool {
 	state := strings.ToUpper(pr.GitHubState)
 	return state == "MERGED" || state == "CLOSED"
