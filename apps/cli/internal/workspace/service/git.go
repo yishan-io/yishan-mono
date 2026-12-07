@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/rs/zerolog/log"
+
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
@@ -160,6 +162,9 @@ func (s *Service) registerGitBranches(router *rpc.Router) {
 			s,
 			func(ctx context.Context, root string, req rpc.GitPrMergeParams) (rpc.GitOutputResult, error) {
 				out, err := s.deps.GitHub.MergePullRequest(ctx, root, req.PrNumber, req.Method, req.DeleteBranch)
+				if err == nil {
+					s.fetchAfterMerge(ctx, root)
+				}
 				return rpc.GitOutputResult{Output: out}, err
 			},
 		),
@@ -197,4 +202,12 @@ func (s *Service) RenameBranch(ctx context.Context, req rpc.GitRenameBranchParam
 		}
 	}
 	return rpc.GitRenameBranchResult{Renamed: true}, nil
+}
+
+// fetchAfterMerge brings the merge into the remote-tracking branches, so the
+// branch's changes against its base drop to what the merge did not take.
+func (s *Service) fetchAfterMerge(ctx context.Context, root string) {
+	if err := s.deps.Git.FetchRef(ctx, root, ""); err != nil {
+		log.Warn().Err(err).Str("root", root).Msg("fetch after merging a pull request failed")
+	}
 }

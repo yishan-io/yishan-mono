@@ -320,6 +320,9 @@ func (c *Client) BranchDiffSummary(
 	}
 
 	stats := parseNumstat(numstat)
+	if err := c.dropMergedPaths(ctx, root, targetBranch, stats); err != nil {
+		return BranchDiffSummary{}, err
+	}
 	files := make([]string, 0, len(stats))
 	additions := 0
 	deletions := 0
@@ -380,4 +383,43 @@ func (c *Client) readBranchNumstat(ctx context.Context, root string, targetBranc
 func isUnknownRevisionError(err error) bool {
 	message := err.Error()
 	return strings.Contains(message, "unknown revision") || strings.Contains(message, "bad revision")
+}
+
+// dropMergedPaths removes from stats the paths whose content in HEAD already
+// equals the target's: changes that reached the target another way, as a
+// squash or rebase merge does, whose commits never become the target's
+// ancestors. Only the paths the branch changed are compared.
+func (c *Client) dropMergedPaths(ctx context.Context, root string, targetBranch string, stats map[string][2]int) error {
+	if len(stats) == 0 {
+		return nil
+	}
+	target, err := resolveCommitComparisonTarget(ctx, root, targetBranch)
+	if err != nil || !refExists(ctx, root, target) {
+		return nil //nolint:nilerr // without the target there is nothing to compare with
+	}
+	args := []string{"diff", "--name-only", "--no-renames", target, "HEAD", "--"}
+	compared := make([]string, 0, len(stats))
+	for path := range stats {
+		if !strings.Contains(path, " => ") { // a rename stays: numstat names it "dir/{old => new}"
+			compared = append(compared, path)
+			args = append(args, ":(literal)"+path)
+		}
+	}
+	if len(compared) == 0 {
+		return nil
+	}
+	out, err := c.runReadCommand(ctx, root, "", false, args...)
+	if err != nil {
+		return err
+	}
+	differs := make(map[string]bool)
+	for _, path := range gitexec.SplitNonEmptyLines(out) {
+		differs[path] = true
+	}
+	for _, path := range compared {
+		if !differs[path] {
+			delete(stats, path)
+		}
+	}
+	return nil
 }
