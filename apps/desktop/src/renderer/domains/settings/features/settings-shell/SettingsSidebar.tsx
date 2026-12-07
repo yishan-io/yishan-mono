@@ -11,21 +11,20 @@ import {
 } from "@mui/material";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { SearchInput } from "@renderer/ui/common/SearchInput";
+import { SIDEBAR_ITEM_HEIGHT } from "@renderer/ui/common/sidebarItem";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { RxExit } from "react-icons/rx";
+import { LuLogOut } from "react-icons/lu";
 import { useSearchParams } from "react-router-dom";
 import { type SettingsSearchResult, renderSidebarLabel } from "./settingsSearch";
 import type { SettingsTab } from "./settingsSearchCatalog";
 import { SETTINGS_NAV_SECTIONS } from "./settingsSearchCatalog";
 import { useSettingsSearch } from "./useSettingsSearch";
 
+/** Rows look like the main sidebar's: same height and radius, and the theme's selected background. */
 const settingsSidebarItemSx = {
   borderRadius: 1,
-  minHeight: 34,
-  "&.Mui-selected, &.Mui-selected:hover": {
-    backgroundColor: "transparent",
-  },
+  minHeight: SIDEBAR_ITEM_HEIGHT,
 };
 
 type Props = {
@@ -59,7 +58,7 @@ export function SettingsSidebar({ selectedTab, onBack }: Props) {
               aria-label={t("settings.back")}
               sx={{ transform: "rotate(180deg)" }}
             >
-              <RxExit size={16} />
+              <LuLogOut size={16} />
             </IconButton>
           </Tooltip>
         </Box>
@@ -111,10 +110,7 @@ export function SettingsSidebar({ selectedTab, onBack }: Props) {
           <Stack spacing={1.5} sx={{ mt: 1.5 }}>
             {SETTINGS_NAV_SECTIONS.map((section) => (
               <Box key={section.titleKey}>
-                <Typography
-                  variant="caption"
-                  sx={{ color: "text.secondary", px: 1, textTransform: "uppercase", letterSpacing: "0.08em" }}
-                >
+                <Typography variant="overline" sx={{ color: "text.secondary", px: 1 }}>
                   {t(section.titleKey)}
                 </Typography>
                 <List disablePadding sx={{ mt: 0.5 }}>

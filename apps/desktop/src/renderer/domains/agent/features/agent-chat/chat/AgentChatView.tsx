@@ -1,4 +1,5 @@
-import { Alert, Box, CircularProgress, Typography } from "@mui/material";
+import { Alert, Box, Typography } from "@mui/material";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { memo, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -137,8 +138,8 @@ function AgentChatBody({ tabId, workspaceId, cwd, isReadOnly, isEnded, isFresh, 
   if (isInitialHistoryLoadPending && sessionState !== "error") {
     return (
       <ContentLayout>
-        <Box sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
-          <CircularProgress size={24} />
+        <Box sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
+          <CenteredSpinner />
         </Box>
       </ContentLayout>
     );
@@ -196,9 +197,7 @@ function AgentChatBody({ tabId, workspaceId, cwd, isReadOnly, isEnded, isFresh, 
       <MemoizedTranscriptPane tabId={tabId} cwd={cwd} isActive={isActive} isReadOnly={isReadOnly} />
       {turnError ? (
         <Box sx={{ px: 2, pb: 1 }}>
-          <Alert severity="error" variant="outlined">
-            {turnError}
-          </Alert>
+          <Alert severity="error">{turnError}</Alert>
         </Box>
       ) : null}
       {isEnded ? (

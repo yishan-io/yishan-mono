@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { COLOR_PRIMITIVES } from "@yishan-io/design-tokens/v1";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentMessage } from "../../../chat/types";
@@ -68,7 +68,7 @@ describe("getUsageSummaryColor", () => {
 });
 
 describe("UsageSummary", () => {
-  it("renders a compact context control with a summary tooltip and detailed popover", async () => {
+  it("renders a compact context control whose details open on hover", async () => {
     seedSession({
       currentModelContextWindow: 128_000,
       messages: [
@@ -101,16 +101,9 @@ describe("UsageSummary", () => {
     expect(usageProgress.querySelector(".MuiCircularProgress-track")).toBeTruthy();
     expect(within(usageButton).queryByRole("progressbar")).toBeNull();
 
-    fireEvent.mouseOver(usageButton);
-
-    const tooltip = await screen.findByRole("tooltip");
-    expect(tooltip.textContent).toContain("Current context");
-    expect(tooltip.textContent).toContain("2.2K / 128K (1.7%)");
-    expect(tooltip.textContent).toContain("Input");
-    expect(within(tooltip).getByRole("img", { name: "Session total (cumulative)" })).toBeTruthy();
-
-    fireEvent.click(usageButton);
-
+    // Hovering opens the details; the same details as a click, with nothing in between.
+    fireEvent.mouseEnter(usageButton);
+    expect(screen.queryByRole("tooltip")).toBeNull();
     const popover = await screen.findByRole("dialog", { name: "Usage details" });
     expect(popover.textContent).toContain("Input");
     expect(popover.textContent).toContain("2.2K");
@@ -126,6 +119,36 @@ describe("UsageSummary", () => {
     expect(popover.textContent).toContain("120");
     expect(popover.textContent).toContain("Session total (cumulative)");
     expect(popover.textContent).toContain("Cost");
+  });
+
+  it("closes hover-opened details when the pointer leaves, but keeps clicked ones open", async () => {
+    seedSession({
+      currentModelContextWindow: 1_000,
+      messages: [
+        {
+          id: "assistant-hover",
+          role: "assistant",
+          content: [{ type: "text", text: "done" }],
+          usage: { input: 100, output: 10, cacheRead: 0, cacheWrite: 0, totalTokens: 100, cost: { total: 0.01 } },
+          stopReason: "stop",
+        } as AgentMessage,
+      ],
+    });
+    render(<UsageSummary tabId="tab-1" />);
+    const usageButton = screen.getByRole("button", { name: /Open usage details/ });
+
+    fireEvent.mouseEnter(usageButton);
+    expect(await screen.findByRole("dialog", { name: "Usage details" })).toBeTruthy();
+    fireEvent.mouseLeave(usageButton);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    fireEvent.click(usageButton);
+    fireEvent.mouseEnter(usageButton);
+    fireEvent.mouseLeave(usageButton);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const pinned = screen.getByRole("dialog", { name: "Usage details" });
+    fireEvent.keyDown(pinned, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("renders the derived usage summary for the current tab", () => {

@@ -1,6 +1,7 @@
-import { Box, Typography, useTheme } from "@mui/material";
+import { Box, useTheme } from "@mui/material";
 import { useTabs } from "@renderer/app/contracts/tabs";
 import { editorPreference, updatePreference, useCodeTheme, useDisplayPreference } from "@renderer/domains/preferences";
+import { EmptyState } from "@renderer/ui/common/EmptyState";
 import { MarkdownOutline } from "@renderer/ui/file/MarkdownOutline";
 import { MetadataTable } from "@renderer/ui/file/MetadataTable";
 import { memo, useRef, useState } from "react";
@@ -52,18 +53,8 @@ export const MarkdownPreview = memo(function MarkdownPreview({ content }: { cont
 
   if (!body.trim() && !metadata) {
     return (
-      <Box
-        sx={{
-          flex: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          height: "100%",
-        }}
-      >
-        <Typography variant="body2" color="textSecondary">
-          {t("files.preview.empty")}
-        </Typography>
+      <Box sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
+        <EmptyState title={t("files.preview.empty")} />
       </Box>
     );
   }

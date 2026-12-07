@@ -1,4 +1,5 @@
-import { Button, IconButton, Stack, TextField, Typography } from "@mui/material";
+import { Button, IconButton, Stack, TextField } from "@mui/material";
+import { FieldLabel } from "@renderer/ui/common/FieldLabel";
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPlus, LuTrash2 } from "react-icons/lu";
@@ -13,10 +14,8 @@ type Props = {
 export function CommandsSection({ draft, isSaving, setDraft }: Props) {
   const { t } = useTranslation();
   return (
-    <Stack spacing={2}>
-      <Typography variant="body2" color="textSecondary">
-        {t("project.config.commands")}
-      </Typography>
+    <Stack spacing={0.75}>
+      <FieldLabel>{t("project.config.commands")}</FieldLabel>
       <Stack spacing={1}>
         {draft.commands.map((item, index) => (
           <Stack

@@ -1,10 +1,10 @@
-import { Alert, Box, IconButton, Tooltip, Typography } from "@mui/material";
+import { Alert, Box, Typography } from "@mui/material";
 import { ScheduledRunChat } from "@renderer/domains/agent";
 import { projectPrimaryWorkspace, useProject } from "@renderer/domains/workspace";
+import { ContentDialog } from "@renderer/ui/common/ContentDialog";
 import { JobRunStatusIcon } from "@renderer/ui/scheduled-job/JobRunStatusIcon";
 import type { Job, Run } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
-import { LuX } from "react-icons/lu";
 import { ResumeInTerminalButton } from "./ResumeInTerminalButton";
 
 type Props = {
@@ -14,7 +14,7 @@ type Props = {
 };
 
 /**
- * One run of a job: the Yishan agent's conversation when it kept a session, else what the agent printed. A
+ * One run of a job, in a dialog: the Yishan agent's conversation when it kept a session, else what the agent printed. A
  * Claude Code run that kept its session can be continued in a terminal.
  */
 export function RunDetail({ job, run, onClose }: Props) {
@@ -26,31 +26,21 @@ export function RunDetail({ job, run, onClose }: Props) {
   const agentKind = run.agentKind ?? job.agentKind;
 
   return (
-    <Box sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <Box
-        sx={{
-          px: 1.5,
-          py: 0.75,
-          display: "flex",
-          alignItems: "center",
-          gap: 0.75,
-          borderBottom: "1px solid",
-          borderColor: "divider",
-        }}
-      >
-        <JobRunStatusIcon status={run.status} size={13} />
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+    <ContentDialog
+      open
+      icon={<JobRunStatusIcon status={run.status} size={14} />}
+      title={
+        <>
           {t(`scheduledJob.runs.status.${run.status}`)}
-        </Typography>
-        <Typography variant="caption" sx={{ color: "text.secondary", flex: 1 }} noWrap>
-          {scheduledFor}
-        </Typography>
-        <Tooltip title={t("scheduledJob.runs.close")}>
-          <IconButton onClick={onClose} aria-label={t("scheduledJob.runs.close")}>
-            <LuX size={14} />
-          </IconButton>
-        </Tooltip>
-      </Box>
+          <Typography component="span" variant="body2" sx={{ ml: 1, color: "text.secondary" }}>
+            {scheduledFor}
+          </Typography>
+        </>
+      }
+      fillHeight
+      flush
+      onClose={onClose}
+    >
       {run.sessionId && primary && agentKind === "claude" ? (
         <Box sx={{ px: 1.5, pt: 1.5 }}>
           <ResumeInTerminalButton
@@ -62,7 +52,7 @@ export function RunDetail({ job, run, onClose }: Props) {
         </Box>
       ) : null}
       {run.errorMessage ? (
-        <Alert severity="error" variant="outlined" sx={{ m: 1.5, mb: 0, whiteSpace: "pre-wrap" }}>
+        <Alert severity="error" sx={{ m: 1.5, mb: 0, whiteSpace: "pre-wrap" }}>
           {run.errorMessage}
         </Alert>
       ) : null}
@@ -78,7 +68,7 @@ export function RunDetail({ job, run, onClose }: Props) {
           <RunOutput run={run} />
         )}
       </Box>
-    </Box>
+    </ContentDialog>
   );
 }
 

@@ -1,5 +1,6 @@
-import { Box, IconButton, InputAdornment, Stack, TextField, Tooltip, Typography } from "@mui/material";
+import { Box, IconButton, InputAdornment, Stack, TextField, Tooltip } from "@mui/material";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
+import { FormField } from "@renderer/ui/common/FormField";
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { LuExternalLink, LuFolderOpen } from "react-icons/lu";
@@ -43,50 +44,49 @@ export function PathField({ draft, isSaving, setDraft, savedPath }: Props) {
   };
 
   return (
-    <Box>
-      <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
-        {fieldLabel}
-      </Typography>
-      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-        <TextField
-          value={draft.localPath}
-          disabled={isSaving}
-          fullWidth
-          onChange={(event) => setDraft((previous) => ({ ...previous, localPath: event.target.value }))}
-          slotProps={{
-            htmlInput: { "aria-label": fieldLabel },
-            input: {
-              endAdornment: (
-                <InputAdornment position="end">
-                  <Tooltip title={t("project.form.chooseFolder")}>
-                    <IconButton
-                      size="medium"
-                      edge="end"
-                      aria-label={t("project.config.chooseLocalFolder")}
-                      disabled={isSaving}
-                      onClick={() => void handlePickFolder()}
-                    >
-                      <LuFolderOpen size={18} />
-                    </IconButton>
-                  </Tooltip>
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
+    <FormField label={fieldLabel}>
+      {({ id }) => (
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+          <TextField
+            id={id}
+            value={draft.localPath}
+            disabled={isSaving}
+            fullWidth
+            onChange={(event) => setDraft((previous) => ({ ...previous, localPath: event.target.value }))}
+            slotProps={{
+              input: {
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <Tooltip title={t("project.form.chooseFolder")}>
+                      <IconButton
+                        size="medium"
+                        edge="end"
+                        aria-label={t("project.config.chooseLocalFolder")}
+                        disabled={isSaving}
+                        onClick={() => void handlePickFolder()}
+                      >
+                        <LuFolderOpen size={16} />
+                      </IconButton>
+                    </Tooltip>
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
 
-        <Tooltip title={t("project.config.openLocalPath")}>
-          <Box component="span">
-            <IconButton
-              aria-label={t("project.config.openLocalPath")}
-              disabled={isSaving || !savedPath}
-              onClick={() => void handleOpen()}
-            >
-              <LuExternalLink size={14} />
-            </IconButton>
-          </Box>
-        </Tooltip>
-      </Stack>
-    </Box>
+          <Tooltip title={t("project.config.openLocalPath")}>
+            <Box component="span">
+              <IconButton
+                aria-label={t("project.config.openLocalPath")}
+                disabled={isSaving || !savedPath}
+                onClick={() => void handleOpen()}
+              >
+                <LuExternalLink size={14} />
+              </IconButton>
+            </Box>
+          </Tooltip>
+        </Stack>
+      )}
+    </FormField>
   );
 }

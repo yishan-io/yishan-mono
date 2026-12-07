@@ -1,7 +1,6 @@
-import { MenuItem } from "@mui/material";
+import { MenuItem, Select } from "@mui/material";
 import { updatePreference, usePreference } from "@renderer/domains/preferences";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
-import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useTranslation } from "react-i18next";
@@ -21,8 +20,8 @@ export function LinkSettingsView() {
         <SettingsControlRow
           title={t("settings.links.targetLabel")}
           control={
-            <SettingsCompactSelect
-              width={240}
+            <Select
+              sx={{ width: 240, maxWidth: "100%" }}
               value={settings.target}
               onChange={(event) => void updatePreference(linkPreference, { target: event.target.value as LinkTarget })}
               slotProps={{
@@ -36,7 +35,7 @@ export function LinkSettingsView() {
                   {t(`settings.links.options.${option}`)}
                 </MenuItem>
               ))}
-            </SettingsCompactSelect>
+            </Select>
           }
         />
       </SettingsCard>

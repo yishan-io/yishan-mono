@@ -1,6 +1,5 @@
-import { Dialog, DialogContent, DialogTitle, IconButton } from "@mui/material";
+import { ContentDialog } from "@renderer/ui/common/ContentDialog";
 import { useTranslation } from "react-i18next";
-import { PiXBold } from "react-icons/pi";
 import type { MemoryTarget } from "../../queries/memoryQueries";
 import { MemoryHistoryList } from "./MemoryHistoryList";
 
@@ -15,19 +14,8 @@ type Props = {
 export function MemoryHistoryDialog({ target, scopeName, onClose }: Props) {
   const { t } = useTranslation();
   return (
-    <Dialog open onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle
-        variant="subtitle1"
-        sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, py: 1, pl: 2, pr: 1 }}
-      >
-        {t("settings.memory.history.title", { scope: scopeName })}
-        <IconButton size="small" onClick={onClose} aria-label={t("common.actions.close")}>
-          <PiXBold size={14} />
-        </IconButton>
-      </DialogTitle>
-      <DialogContent dividers sx={{ py: 0 }}>
-        <MemoryHistoryList target={target} />
-      </DialogContent>
-    </Dialog>
+    <ContentDialog open title={t("settings.memory.history.title", { scope: scopeName })} onClose={onClose}>
+      <MemoryHistoryList target={target} />
+    </ContentDialog>
   );
 }

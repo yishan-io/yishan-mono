@@ -118,7 +118,7 @@ function PromptBody({ request, onCancel, onConfirm, onSelectCustomResponse }: Ag
   if (request.method === "confirm") {
     return (
       <Stack direction="row" spacing={1}>
-        <Button size="small" variant="contained" onClick={() => void onConfirm({ confirmed: true })}>
+        <Button color="primary" size="small" variant="contained" onClick={() => void onConfirm({ confirmed: true })}>
           {t("common.actions.confirm")}
         </Button>
         <Button size="small" variant="outlined" onClick={() => void onConfirm({ confirmed: false })}>
@@ -230,6 +230,7 @@ function Choices({ request, isMultiple, picked, onPick, onChoose, onCustomRespon
       <Stack direction="row" spacing={1}>
         {isMultiple ? (
           <Button
+            color="primary"
             size="small"
             variant="contained"
             disabled={picked.length === 0}
@@ -268,7 +269,7 @@ function TextResponse({ request, isMultiline, onSubmit, onBack, onCancel }: Text
         onChange={(event) => setDraft(event.target.value)}
       />
       <Stack direction="row" spacing={1}>
-        <Button size="small" variant="contained" onClick={() => onSubmit(draft)}>
+        <Button color="primary" size="small" variant="contained" onClick={() => onSubmit(draft)}>
           {t("common.actions.submit")}
         </Button>
         {onBack ? (

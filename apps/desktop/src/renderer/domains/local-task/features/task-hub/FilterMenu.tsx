@@ -200,7 +200,7 @@ export function FilterMenu({ anchorEl, filters, projects, tagCatalog, onClose }:
           <>
             <Box sx={{ display: "flex", alignItems: "center", px: 0.5 }}>
               <IconButton size="small" aria-label={t("common.actions.back")} onClick={handleBack}>
-                <LuArrowLeft size={15} />
+                <LuArrowLeft size={14} />
               </IconButton>
               <Typography variant="body2" sx={{ fontWeight: 600, ml: 0.5 }}>
                 {t(filterFields.find(({ field }) => field === selectedField)?.labelKey ?? "")}

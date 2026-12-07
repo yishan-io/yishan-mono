@@ -56,7 +56,7 @@ export function ProviderColumn({
                   textOverflow: "ellipsis",
                 },
                 "& .MuiListItemText-secondary": {
-                  fontSize: 11,
+                  typography: "caption",
                   lineHeight: 1.3,
                 },
               }}
@@ -85,7 +85,7 @@ export function ProviderColumn({
               px: 1.5,
               py: 0,
               borderRadius: 0,
-              fontSize: 11,
+              typography: "caption",
               lineHeight: 1.4,
               color: "text.secondary",
               "&:hover": {

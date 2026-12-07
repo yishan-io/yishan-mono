@@ -1,4 +1,6 @@
-import { Alert, Box, Chip, Stack, Typography } from "@mui/material";
+import { Alert, Box, Stack, Typography } from "@mui/material";
+import { EmptyListText } from "@renderer/ui/common/EmptyListText";
+import { StatusBadge } from "@renderer/ui/common/StatusBadge";
 import type { MemoryEntryView } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
@@ -21,9 +23,9 @@ export function MemoryEntryList({ entries, error, searching, onOpen }: Props) {
 
   if (entries && entries.length === 0) {
     return (
-      <Typography variant="body2" color="textSecondary" sx={{ py: 1.5 }}>
+      <EmptyListText>
         {t(searching ? "settings.memory.entries.noMatches" : "settings.memory.entries.empty")}
-      </Typography>
+      </EmptyListText>
     );
   }
 
@@ -56,11 +58,10 @@ export function MemoryEntryList({ entries, error, searching, onOpen }: Props) {
               {entry.title}
             </Typography>
             {entry.status !== "active" ? (
-              <Chip size="small" variant="outlined" label={t("settings.memory.entries.superseded")} />
+              <StatusBadge tone="neutral" label={t("settings.memory.entries.superseded")} />
             ) : null}
-            <Chip size="small" label={t(`settings.memory.entries.types.${entry.type}`, entry.type)} />
-            <Typography variant="caption" color="textSecondary">
-              {entry.updated}
+            <Typography variant="caption" color="textSecondary" sx={{ flexShrink: 0 }}>
+              {t(`settings.memory.entries.types.${entry.type}`, entry.type)} · {entry.updated}
             </Typography>
           </Stack>
           {entry.source ? (

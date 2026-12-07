@@ -1,14 +1,13 @@
-import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
-import { useSidePanes } from "@renderer/app/contracts/sidePanes";
-import { getRendererPlatform } from "@renderer/platform/platform";
-import { PaneHeader } from "@renderer/ui/common/PaneHeader";
-import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
+import { Alert, Box, Button } from "@mui/material";
+import { PageHeader } from "@renderer/app/contracts/pageHeader";
+import { AddButton } from "@renderer/ui/common/AddButton";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { EmptyState } from "@renderer/ui/common/EmptyState";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuPanelLeft, LuPlus, LuZap } from "react-icons/lu";
-import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
+import { LuZap } from "react-icons/lu";
 import { useScheduledJobsQuery } from "../../hooks/useScheduledJobs";
 import { JobDetail } from "../job-detail/JobDetail";
 import { JobDialog } from "../job-form/JobDialog";
@@ -18,10 +17,7 @@ const thSx = {
   px: 1.5,
   py: 0.75,
   textAlign: "left" as const,
-  fontWeight: 600,
-  fontSize: 11,
-  textTransform: "uppercase" as const,
-  letterSpacing: "0.06em",
+  typography: "overline",
   color: "text.secondary",
   borderBottom: "1px solid",
   borderColor: "divider",
@@ -34,10 +30,6 @@ const EMPTY_JOBS: Job[] = [];
 /** Renders the scheduled job management panel with list and detail views. */
 export function ScheduledJobView() {
   const { t } = useTranslation();
-  const { leftCollapsed, onToggleLeftPane } = useSidePanes();
-  const toggleLeftShortcutLabel = getShortcutDisplayLabelById("toggle-left-pane", getRendererPlatform());
-  const toggleLeftTooltipLabel = `${t("layout.toggleLeftSidebar")} (${toggleLeftShortcutLabel})`;
-  const shouldReserveMacInset = getRendererPlatform() === "darwin" && leftCollapsed;
   const jobsQuery = useScheduledJobsQuery();
   const jobs = jobsQuery.data ?? EMPTY_JOBS;
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -78,43 +70,15 @@ export function ScheduledJobView() {
           overflow: "hidden",
         }}
       >
-        {/* Header */}
-        <PaneHeader justifyContent="space-between" showMacInset={shouldReserveMacInset}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, flex: 1 }}>
-            {leftCollapsed ? (
-              <PaneToggleButton
-                tooltipLabel={toggleLeftTooltipLabel}
-                ariaLabel={t("layout.toggleLeftSidebar")}
-                icon={<LuPanelLeft size={16} />}
-                onClick={onToggleLeftPane}
-              />
-            ) : null}
-            <LuZap size={16} />
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              {t("scheduledJob.title")}
-            </Typography>
-          </Box>
-          <Box className="electron-webkit-app-region-no-drag">
-            <Button
-              size="small"
-              variant="text"
-              startIcon={<LuPlus size={13} />}
-              onClick={() => setIsCreateDialogOpen(true)}
-              sx={{ color: "text.secondary" }}
-              aria-label={t("scheduledJob.actions.new")}
-            >
-              {t("scheduledJob.actions.new")}
-            </Button>
-          </Box>
-        </PaneHeader>
+        <PageHeader
+          icon={<LuZap size={16} />}
+          title={t("scheduledJob.title")}
+          actions={<AddButton label={t("scheduledJob.actions.new")} onClick={() => setIsCreateDialogOpen(true)} />}
+        />
 
         {/* Body */}
         <Box sx={{ flex: 1, overflow: "auto" }}>
-          {isLoading ? (
-            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", py: 8 }}>
-              <CircularProgress size={24} />
-            </Box>
-          ) : null}
+          {isLoading ? <CenteredSpinner /> : null}
 
           {hasError ? (
             <Box sx={{ p: 2 }}>
@@ -131,22 +95,7 @@ export function ScheduledJobView() {
             </Box>
           ) : null}
 
-          {isEmpty ? (
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                py: 8,
-                gap: 1,
-                color: "text.secondary",
-              }}
-            >
-              <LuZap size={32} />
-              <Typography variant="body2">{t("scheduledJob.empty")}</Typography>
-            </Box>
-          ) : null}
+          {isEmpty ? <EmptyState icon={<LuZap size={24} />} title={t("scheduledJob.empty")} /> : null}
 
           {hasJobs ? (
             <Box component="table" sx={{ width: "100%", borderCollapse: "collapse", tableLayout: "auto" }}>

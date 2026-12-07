@@ -1,8 +1,9 @@
-import { Box, FormControlLabel, IconButton, Stack, Switch, TextField, Tooltip, Typography } from "@mui/material";
+import { Stack, TextField } from "@mui/material";
+import { FormField } from "@renderer/ui/common/FormField";
+import { SwitchField } from "@renderer/ui/common/SwitchField";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
-import { LuCircleHelp } from "react-icons/lu";
 import { projectPrimaryWorkspace } from "../../queries/projectLookups";
 import { ColorField } from "./ColorField";
 import { IconField } from "./IconField";
@@ -22,23 +23,17 @@ export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
   const { t } = useTranslation();
   return (
     <Stack spacing={2}>
-      <Box>
-        <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
-          {t("project.config.repoName")}
-        </Typography>
-        <TextField
-          disabled={isSaving}
-          value={draft.name}
-          onChange={(event) =>
-            setDraft((previous) => ({
-              ...previous,
-              name: event.target.value,
-            }))
-          }
-          fullWidth
-          placeholder="-"
-        />
-      </Box>
+      <FormField label={t("project.config.repoName")}>
+        {({ id }) => (
+          <TextField
+            id={id}
+            disabled={isSaving}
+            value={draft.name}
+            onChange={(event) => setDraft((previous) => ({ ...previous, name: event.target.value }))}
+            fullWidth
+          />
+        )}
+      </FormField>
       <ReadOnlyField label={t("project.config.gitUrl")} value={project.repoUrl ?? ""} />
       <ReadOnlyField label={t("project.config.repoKey")} value={project.repoKey ?? project.id ?? ""} />
       <TaskPrefixField projectId={project.id} taskPrefix={project.taskPrefix ?? null} disabled={isSaving} />
@@ -48,51 +43,13 @@ export function GeneralSection({ project, draft, setDraft, isSaving }: Props) {
         setDraft={setDraft}
         savedPath={projectPrimaryWorkspace(project)?.localPath ?? ""}
       />
-      <Box>
-        <Stack
-          direction="row"
-          spacing={0.5}
-          sx={{
-            alignItems: "center",
-            mb: 1,
-          }}
-        >
-          <Typography variant="body2" color="textSecondary">
-            {t("project.config.context")}
-          </Typography>
-          <Tooltip title={t("project.config.contextHint")}>
-            <IconButton aria-label={t("project.config.contextHelp")} sx={{ p: 0.25 }}>
-              <LuCircleHelp size={14} />
-            </IconButton>
-          </Tooltip>
-        </Stack>
-        <FormControlLabel
-          sx={{ ml: 0 }}
-          control={
-            <Switch
-              checked={draft.contextEnabled}
-              disabled={isSaving}
-              onChange={(_event, checked) =>
-                setDraft((previous) => ({
-                  ...previous,
-                  contextEnabled: checked,
-                }))
-              }
-            />
-          }
-          label={draft.contextEnabled ? t("project.config.enabled") : t("project.config.disabled")}
-        />
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.secondary",
-            display: "block",
-            mt: 0.5,
-          }}
-        >
-          {t("project.config.contextScope")}
-        </Typography>
-      </Box>
+      <SwitchField
+        label={t("project.config.context")}
+        help={`${t("project.config.contextHint")} ${t("project.config.contextScope")}`}
+        checked={draft.contextEnabled}
+        disabled={isSaving}
+        onChange={(checked) => setDraft((previous) => ({ ...previous, contextEnabled: checked }))}
+      />
       <Stack direction="row" spacing={2}>
         <IconField
           icon={draft.icon}

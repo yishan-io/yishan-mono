@@ -160,7 +160,7 @@ export const CommitComparison = memo(function CommitComparison({
         {normalizedTargetBranch ? (
           <>
             <Box sx={{ flexShrink: 0, display: "inline-flex", alignItems: "center" }}>
-              <LuArrowRight size={13} color="currentColor" />
+              <LuArrowRight size={14} color="currentColor" />
             </Box>
             <BranchBadge name={normalizedTargetBranch} testId="commit-comparison-target-branch" />
           </>

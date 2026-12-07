@@ -1,8 +1,9 @@
-import { Box, Chip, Divider, Link, Stack, Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { openLink } from "@renderer/domains/browser";
 import type { GitPullRequestCheck, GitPullRequestDeployment } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { LuCheck, LuCircleDashed, LuX } from "react-icons/lu";
+import { PullRequestRow, PullRequestSection } from "./PullRequestSection";
 
 interface Props {
   checks: GitPullRequestCheck[];
@@ -39,13 +40,13 @@ function CheckStateIcon({ state }: { state: string }) {
   const Icon = checkStateIcons[presentation.icon];
 
   return (
-    <Box sx={{ color: presentation.color }}>
+    <Box sx={{ color: presentation.color, display: "inline-flex" }}>
       <Icon size={14} />
     </Box>
   );
 }
 
-/** Renders live pull request checks. */
+/** The pull request's checks; each row opens the check's run. */
 export function PullRequestChecks({ checks }: Props) {
   const { t } = useTranslation();
 
@@ -54,58 +55,22 @@ export function PullRequestChecks({ checks }: Props) {
   }
 
   return (
-    <Stack spacing={1}>
-      <Typography variant="subtitle2">{t("workspace.pr.checks")}</Typography>
+    <PullRequestSection title={t("workspace.pr.checks")} count={checks.length} level="pull-request">
       {checks.map((check) => (
-        <Stack
+        <PullRequestRow
           key={`${check.workflow ?? ""}:${check.name}`}
-          direction="row"
-          spacing={1}
-          sx={{
-            alignItems: "center",
-          }}
-        >
-          <Box sx={{ flexShrink: 0, display: "flex", alignItems: "center" }}>
-            <CheckStateIcon state={check.state} />
-          </Box>
-          <Box sx={{ minWidth: 0, flex: 1 }}>
-            {check.url ? (
-              <Link
-                component="button"
-                type="button"
-                underline="hover"
-                variant="body2"
-                onClick={() => void openLink({ url: check.url ?? "" })}
-                sx={{
-                  display: "block",
-                  width: "100%",
-                  textAlign: "left",
-                  color: "text.primary",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {check.workflow ? `${check.workflow} / ${check.name}` : check.name}
-              </Link>
-            ) : (
-              <Typography variant="body2" noWrap>
-                {check.workflow ? `${check.workflow} / ${check.name}` : check.name}
-              </Typography>
-            )}
-            {check.description ? (
-              <Typography variant="caption" noWrap color="textSecondary">
-                {check.description}
-              </Typography>
-            ) : null}
-          </Box>
-        </Stack>
+          icon={<CheckStateIcon state={check.state} />}
+          title={check.workflow ? `${check.workflow} / ${check.name}` : check.name}
+          detail={check.description ? <Detail>{check.description}</Detail> : undefined}
+          url={check.url}
+          onOpen={(url) => void openLink({ url })}
+        />
       ))}
-    </Stack>
+    </PullRequestSection>
   );
 }
 
-/** Renders live pull request deployments. */
+/** The pull request's deployments; each row opens the deployed environment. */
 export function PullRequestDeployments({ deployments }: { deployments: GitPullRequestDeployment[] }) {
   const { t } = useTranslation();
 
@@ -114,45 +79,25 @@ export function PullRequestDeployments({ deployments }: { deployments: GitPullRe
   }
 
   return (
-    <>
-      <Divider />
-      <Stack spacing={1}>
-        <Typography variant="subtitle2">{t("workspace.pr.deployments")}</Typography>
-        {deployments.map((deployment) => (
-          <Stack
-            key={deployment.id}
-            direction="row"
-            spacing={1}
-            sx={{
-              alignItems: "center",
-            }}
-          >
-            <Chip size="small" label={deployment.state || t("workspace.info.unavailable")} variant="outlined" />
-            <Box sx={{ minWidth: 0, flex: 1 }}>
-              <Typography variant="body2" noWrap>
-                {deployment.environment || t("workspace.info.unavailable")}
-              </Typography>
-              {deployment.description ? (
-                <Typography variant="caption" noWrap color="textSecondary">
-                  {deployment.description}
-                </Typography>
-              ) : null}
-            </Box>
-            {deployment.environmentUrl ? (
-              <Link
-                component="button"
-                type="button"
-                underline="hover"
-                variant="caption"
-                onClick={() => void openLink({ url: deployment.environmentUrl ?? "" })}
-                sx={{ flexShrink: 0 }}
-              >
-                {t("workspace.pr.open")}
-              </Link>
-            ) : null}
-          </Stack>
-        ))}
-      </Stack>
-    </>
+    <PullRequestSection title={t("workspace.pr.deployments")} count={deployments.length} level="pull-request">
+      {deployments.map((deployment) => (
+        <PullRequestRow
+          key={deployment.id}
+          icon={<CheckStateIcon state={deployment.state ?? ""} />}
+          title={deployment.environment || t("workspace.info.unavailable")}
+          detail={<Detail>{[deployment.state, deployment.description].filter(Boolean).join(" · ")}</Detail>}
+          url={deployment.environmentUrl}
+          onOpen={(url) => void openLink({ url })}
+        />
+      ))}
+    </PullRequestSection>
+  );
+}
+
+function Detail({ children }: { children: string }) {
+  return (
+    <Typography variant="caption" component="div" noWrap color="textSecondary">
+      {children}
+    </Typography>
   );
 }

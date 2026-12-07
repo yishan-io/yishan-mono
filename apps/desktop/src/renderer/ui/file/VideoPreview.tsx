@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import { getFileName } from "@shared/path/paths";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PiWarningThin } from "react-icons/pi";
+import { LuTriangleAlert } from "react-icons/lu";
 import { FilePreview, FilePreviewMessage, type FilePreviewProps } from "./FilePreview";
 
 /** Renders a centered video player with standard playback controls. */
@@ -16,7 +16,7 @@ export function VideoPreview({ dataUrl, ...toolbar }: FilePreviewProps & { dataU
     <FilePreview {...toolbar}>
       {hasError ? (
         <FilePreviewMessage
-          icon={PiWarningThin}
+          icon={LuTriangleAlert}
           title={t("files.preview.unableVideo")}
           description={fileName}
           hint={t("files.preview.codecHint")}

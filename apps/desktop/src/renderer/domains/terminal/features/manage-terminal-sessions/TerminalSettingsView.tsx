@@ -1,8 +1,9 @@
-import { Alert, Box, Button, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
+import { Alert, Box, Button, Table, TableBody, TableCell, TableHead, TableRow } from "@mui/material";
 import { useProjects, useWorkspaces } from "@renderer/domains/workspace";
 import { showToast } from "@renderer/toast/toastStore";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { EmptyListText } from "@renderer/ui/common/EmptyListText";
 import { StatusIndicator } from "@renderer/ui/common/StatusIndicator";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
@@ -85,15 +86,7 @@ export function TerminalSettingsView() {
                 {groups.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: "text.secondary",
-                          py: 1,
-                        }}
-                      >
-                        {t("settings.terminal.empty")}
-                      </Typography>
+                      <EmptyListText>{t("settings.terminal.empty")}</EmptyListText>
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -114,7 +107,6 @@ export function TerminalSettingsView() {
                         <TableCell align="right">
                           <Button
                             size="small"
-                            color="error"
                             disabled={stoppingIds.has(session.sessionId)}
                             onClick={() => void stop(session.sessionId)}
                           >

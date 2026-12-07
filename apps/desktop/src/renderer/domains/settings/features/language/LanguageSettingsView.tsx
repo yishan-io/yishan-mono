@@ -1,8 +1,7 @@
-import { MenuItem } from "@mui/material";
+import { MenuItem, Select } from "@mui/material";
 import { languagePreference, updatePreference, usePreference } from "@renderer/domains/preferences";
 import { SUPPORTED_LANGUAGE_CODES, type SupportedLanguageCode } from "@renderer/i18n";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
-import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useTranslation } from "react-i18next";
@@ -20,8 +19,8 @@ export function LanguageSettingsView() {
         <SettingsControlRow
           title={t("settings.language.selectLabel")}
           control={
-            <SettingsCompactSelect
-              width={240}
+            <Select
+              sx={{ width: 240, maxWidth: "100%" }}
               value={settings.language}
               onChange={(event) =>
                 void updatePreference(languagePreference, { language: event.target.value as SupportedLanguageCode })
@@ -37,7 +36,7 @@ export function LanguageSettingsView() {
                   {t(`settings.language.options.${code}`)}
                 </MenuItem>
               ))}
-            </SettingsCompactSelect>
+            </Select>
           }
         />
       </SettingsCard>

@@ -163,7 +163,7 @@ function MarkdownOutlineNode({
               cursor: "pointer",
             }}
           >
-            {isCollapsed ? <LuChevronRight size={18} /> : <LuChevronDown size={18} />}
+            {isCollapsed ? <LuChevronRight size={16} /> : <LuChevronDown size={16} />}
           </Box>
         ) : (
           <Box sx={{ width: 24, height: 24, mr: 0.125, flexShrink: 0 }} />

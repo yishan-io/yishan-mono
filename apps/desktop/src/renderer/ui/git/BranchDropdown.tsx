@@ -83,7 +83,7 @@ export function BranchDropdown({ groups, selectedValue, onSelect }: BranchDropdo
           variant="fullWidth"
           sx={{
             minHeight: 24,
-            "& .MuiTab-root": { minHeight: 24, py: 0, textTransform: "none", fontSize: 11 },
+            "& .MuiTab-root": { minHeight: 24, py: 0, textTransform: "none", typography: "caption" },
             "& .MuiTabs-indicator": { transition: "none" },
           }}
         >
@@ -113,7 +113,7 @@ export function BranchDropdown({ groups, selectedValue, onSelect }: BranchDropdo
             input: {
               startAdornment: (
                 <InputAdornment position="start" sx={{ mr: 0, ml: 0.25 }}>
-                  <LuSearch size={13} />
+                  <LuSearch size={14} />
                 </InputAdornment>
               ),
             },
@@ -141,10 +141,7 @@ export function BranchDropdown({ groups, selectedValue, onSelect }: BranchDropdo
                     transform: `translateY(${virtualItem.start}px)`,
                   }}
                 >
-                  <ListSubheader
-                    disableSticky
-                    sx={{ pl: 3, fontSize: 10, lineHeight: 1.4, textTransform: "uppercase", color: "text.disabled" }}
-                  >
+                  <ListSubheader disableSticky sx={{ pl: 3, typography: "overline", color: "text.disabled" }}>
                     {row.label}
                   </ListSubheader>
                 </div>

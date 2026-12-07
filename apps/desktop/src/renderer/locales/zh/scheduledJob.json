@@ -33,7 +33,6 @@
         "failed": "失败",
         "skipped_offline": "已跳过"
       },
-      "close": "返回任务",
       "noOutput": "这次运行没有输出。",
       "outputPending": "还在运行，结束后在这里显示结果。",
       "resumeInTerminal": "在终端中继续"
@@ -80,9 +79,7 @@
       "title": "新建自动任务",
       "name": "名称",
       "namePlaceholder": "我的每日任务",
-      "runbook": "运行手册",
       "runbookHint": "每次运行时都会提供给智能体读取",
-      "configuration": "配置",
       "scheduleSection": "调度",
       "quickSchedule": "快速计划",
       "time": "时间",

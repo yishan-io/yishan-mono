@@ -1,4 +1,5 @@
-import { Autocomplete, InputAdornment, MenuItem, TextField, Typography } from "@mui/material";
+import { Autocomplete, InputAdornment, MenuItem, TextField } from "@mui/material";
+import { FormField } from "@renderer/ui/common/FormField";
 import { VirtualizedListbox } from "@renderer/ui/common/VirtualizedListbox";
 import { useTranslation } from "react-i18next";
 import { LuClock3, LuGlobe } from "react-icons/lu";
@@ -27,7 +28,6 @@ const WEEKDAY_OPTIONS = [
   { value: "0", labelKey: "scheduledJob.form.weekdays.sunday" },
 ];
 
-const nextRunEstimateSx = { display: "block", mt: 0.75 };
 const timeInputProps = { inputMode: "numeric", pattern: "[0-2][0-9]:[0-5][0-9]" };
 const timezoneInputStyle = { marginLeft: 8 };
 const nextRunTimeFormat: Intl.DateTimeFormatOptions = {
@@ -47,110 +47,123 @@ export function ScheduleFields({ form, disabled }: Props) {
   const { draft, update, cronDescription, nextRunEstimate } = form;
   const { scheduleType, scheduleTime, weeklyDay } = draft;
 
+  const nextRun = nextRunEstimate
+    ? t("scheduledJob.form.nextRunEstimate", {
+        value: nextRunEstimate.toLocaleString(undefined, { ...nextRunTimeFormat, timeZone: draft.timezone || "UTC" }),
+      })
+    : t("scheduledJob.form.nextRunEstimateUnavailable");
+
   return (
     <>
-      <TextField
-        select
-        fullWidth
-        disabled={disabled}
-        value={scheduleType}
-        onChange={(event) => update({ scheduleType: event.target.value as ScheduleType })}
-      >
-        {SCHEDULE_TYPE_OPTIONS.map((option) => (
-          <MenuItem key={option.value} value={option.value}>
-            {t(option.labelKey)}
-          </MenuItem>
-        ))}
-      </TextField>
+      <FormField label={t("scheduledJob.form.quickSchedule")}>
+        {({ labelId }) => (
+          <TextField
+            select
+            fullWidth
+            disabled={disabled}
+            value={scheduleType}
+            onChange={(event) => update({ scheduleType: event.target.value as ScheduleType })}
+            slotProps={{ select: { labelId } }}
+          >
+            {SCHEDULE_TYPE_OPTIONS.map((option) => (
+              <MenuItem key={option.value} value={option.value}>
+                {t(option.labelKey)}
+              </MenuItem>
+            ))}
+          </TextField>
+        )}
+      </FormField>
       {scheduleType === "weekly" ? (
-        <TextField
-          select
-          fullWidth
-          disabled={disabled}
-          value={weeklyDay}
-          onChange={(event) => update({ weeklyDay: event.target.value })}
-        >
-          {WEEKDAY_OPTIONS.map((option) => (
-            <MenuItem key={option.value} value={option.value}>
-              {t(option.labelKey)}
-            </MenuItem>
-          ))}
-        </TextField>
+        <FormField label={t("scheduledJob.form.weekday")}>
+          {({ labelId }) => (
+            <TextField
+              select
+              fullWidth
+              disabled={disabled}
+              value={weeklyDay}
+              onChange={(event) => update({ weeklyDay: event.target.value })}
+              slotProps={{ select: { labelId } }}
+            >
+              {WEEKDAY_OPTIONS.map((option) => (
+                <MenuItem key={option.value} value={option.value}>
+                  {t(option.labelKey)}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
+        </FormField>
       ) : null}
       {scheduleType !== "custom" ? (
-        <TextField
-          fullWidth
-          disabled={disabled}
-          type="text"
-          value={scheduleTime}
-          onChange={(event) => update({ scheduleTime: event.target.value })}
-          placeholder="09:00"
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <LuClock3 size={16} />
-                </InputAdornment>
-              ),
-            },
-            htmlInput: timeInputProps,
-          }}
-        />
-      ) : null}
-      {scheduleType === "custom" ? (
-        <TextField
-          fullWidth
-          disabled={disabled}
-          value={draft.cronExpression}
-          onChange={(event) => update({ cronExpression: event.target.value })}
-          placeholder={t("scheduledJob.form.cronExpressionPlaceholder")}
-        />
-      ) : null}
-      {scheduleType === "custom" ? (
-        <Typography variant="caption" color="textSecondary">
-          {cronDescription}
-        </Typography>
-      ) : null}
-      <Autocomplete
-        options={TIMEZONE_OPTIONS}
-        value={draft.timezone}
-        onChange={(_, value) => update({ timezone: value ?? "UTC" })}
-        disabled={disabled}
-        size="small"
-        autoHighlight
-        renderInput={(params) => (
-          <TextField
-            {...params}
-            size="small"
-            placeholder="UTC"
-            slotProps={{
-              ...params.slotProps,
-              input: {
-                ...params.slotProps.input,
-                startAdornment: (
-                  <>
+        <FormField label={t("scheduledJob.form.time")}>
+          {({ id }) => (
+            <TextField
+              id={id}
+              fullWidth
+              disabled={disabled}
+              type="text"
+              value={scheduleTime}
+              onChange={(event) => update({ scheduleTime: event.target.value })}
+              placeholder="09:00"
+              slotProps={{
+                input: {
+                  startAdornment: (
                     <InputAdornment position="start">
-                      <LuGlobe size={16} style={timezoneInputStyle} />
+                      <LuClock3 size={16} />
                     </InputAdornment>
-                    {params.slotProps.input.startAdornment}
-                  </>
-                ),
-              },
-            }}
+                  ),
+                },
+                htmlInput: timeInputProps,
+              }}
+            />
+          )}
+        </FormField>
+      ) : (
+        <FormField label={t("scheduledJob.form.cronExpression")} help={cronDescription}>
+          {({ id }) => (
+            <TextField
+              id={id}
+              fullWidth
+              disabled={disabled}
+              value={draft.cronExpression}
+              onChange={(event) => update({ cronExpression: event.target.value })}
+              placeholder={t("scheduledJob.form.cronExpressionPlaceholder")}
+            />
+          )}
+        </FormField>
+      )}
+      <FormField label={t("scheduledJob.form.timezone")} help={nextRun}>
+        {({ id }) => (
+          <Autocomplete
+            id={id}
+            options={TIMEZONE_OPTIONS}
+            value={draft.timezone}
+            onChange={(_, value) => update({ timezone: value ?? "UTC" })}
+            disabled={disabled}
+            autoHighlight
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                placeholder="UTC"
+                slotProps={{
+                  ...params.slotProps,
+                  input: {
+                    ...params.slotProps.input,
+                    startAdornment: (
+                      <>
+                        <InputAdornment position="start">
+                          <LuGlobe size={16} style={timezoneInputStyle} />
+                        </InputAdornment>
+                        {params.slotProps.input.startAdornment}
+                      </>
+                    ),
+                  },
+                }}
+              />
+            )}
+            slotProps={{ listbox: { component: VirtualizedListbox } }}
           />
         )}
-        slotProps={{ listbox: { component: VirtualizedListbox } }}
-      />
-      <Typography variant="caption" sx={[{ color: "text.secondary" }, nextRunEstimateSx]}>
-        {nextRunEstimate
-          ? t("scheduledJob.form.nextRunEstimate", {
-              value: nextRunEstimate.toLocaleString(undefined, {
-                ...nextRunTimeFormat,
-                timeZone: draft.timezone || "UTC",
-              }),
-            })
-          : t("scheduledJob.form.nextRunEstimateUnavailable")}
-      </Typography>
+      </FormField>
     </>
   );
 }

@@ -1,9 +1,12 @@
-import { Alert, Box, Button, Chip, TableRow } from "@mui/material";
+import { Alert, Box, Button, TableRow } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
+import { AddButton } from "@renderer/ui/common/AddButton";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { StatusBadge } from "@renderer/ui/common/StatusBadge";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
+import { SettingsRowMenu } from "@renderer/ui/settings/SettingsRowMenu";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { SettingsActionsCell, SettingsItemCell, SettingsTable } from "@renderer/ui/settings/SettingsTable";
 import type { AgentRoleInfo } from "@shared/contracts/generated/daemon";
@@ -18,8 +21,6 @@ import { EditAgentDialog } from "./EditAgentDialog";
 import { applyFrontmatterMetadata } from "./agentDefinitionFrontmatter";
 
 type PendingAction = { kind: "remove" | "restore"; agent: AgentRoleInfo };
-
-const CHIP_SX = { fontSize: "0.7rem", height: 22 };
 
 /**
  * Lists the Yishan agent's subagent roles (built-in, replaced by the user, or the user's own) and
@@ -61,13 +62,15 @@ export function AgentsSettingsView() {
       <SettingsSectionHeader
         title={t("settings.customize.agents.title")}
         description={t("settings.customize.agents.description")}
+        action={
+          <AddButton
+            label={t("settings.customize.agents.actions.create")}
+            onClick={() => setIsCreateOpen(true)}
+            data-testid="create-agent-button"
+          />
+        }
       />
       <SettingsCard>
-        <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1.5 }}>
-          <Button onClick={() => setIsCreateOpen(true)} data-testid="create-agent-button">
-            {t("settings.customize.agents.actions.create")}
-          </Button>
-        </Box>
         {problems.map((problem) => (
           <Alert key={problem.path} severity="warning" sx={{ mb: 1 }}>
             {t("settings.customize.agents.problem", { path: problem.path, reason: describeProblem(problem) })}
@@ -84,22 +87,13 @@ export function AgentsSettingsView() {
             <TableRow key={agent.name} data-testid={`agent-row-${agent.name}`}>
               <SettingsItemCell
                 name={agent.name}
-                badges={
-                  <>
-                    <OriginBadge official={agent.source === "builtin"} />
-                    <Chip
-                      size="small"
-                      variant="outlined"
-                      label={t(`settings.customize.agents.access.${agent.access}`)}
-                      sx={CHIP_SX}
-                    />
-                    {agent.overrides ? (
-                      <Chip size="small" label={t("settings.customize.agents.overridden")} sx={CHIP_SX} />
-                    ) : null}
-                    {agent.disabled ? (
-                      <Chip size="small" color="warning" label={t("settings.customize.agents.disabled")} sx={CHIP_SX} />
-                    ) : null}
-                  </>
+                mark={<OriginBadge official={agent.source === "builtin"} />}
+                meta={[
+                  t(`settings.customize.agents.access.${agent.access}`),
+                  agent.overrides && t("settings.customize.agents.overridden"),
+                ]}
+                status={
+                  agent.disabled ? <StatusBadge tone="neutral" label={t("settings.customize.agents.disabled")} /> : null
                 }
                 details={[agent.description, ...(agent.warnings ?? [])]}
               />
@@ -107,19 +101,34 @@ export function AgentsSettingsView() {
                 <Button size="small" onClick={() => setEditing(agent)}>
                   {t("settings.customize.agents.actions.edit")}
                 </Button>
-                <Button size="small" onClick={() => toggleDisabled(agent)}>
-                  {t(`settings.customize.agents.actions.${agent.disabled ? "enable" : "disable"}`)}
-                </Button>
-                {agent.overrides ? (
-                  <Button size="small" onClick={() => setPending({ kind: "restore", agent })}>
-                    {t("settings.customize.agents.actions.restore")}
-                  </Button>
-                ) : null}
-                {agent.source === "user" && !agent.overrides ? (
-                  <Button size="small" color="error" onClick={() => setPending({ kind: "remove", agent })}>
-                    {t("settings.customize.agents.actions.remove")}
-                  </Button>
-                ) : null}
+                <SettingsRowMenu
+                  items={[
+                    {
+                      key: "toggle",
+                      label: t(`settings.customize.agents.actions.${agent.disabled ? "enable" : "disable"}`),
+                      onClick: () => toggleDisabled(agent),
+                    },
+                    ...(agent.overrides
+                      ? [
+                          {
+                            key: "restore",
+                            label: t("settings.customize.agents.actions.restore"),
+                            onClick: () => setPending({ kind: "restore", agent }),
+                          },
+                        ]
+                      : []),
+                    ...(agent.source === "user" && !agent.overrides
+                      ? [
+                          {
+                            key: "remove",
+                            label: t("settings.customize.agents.actions.remove"),
+                            destructive: true,
+                            onClick: () => setPending({ kind: "remove", agent }),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
               </SettingsActionsCell>
             </TableRow>
           ))}

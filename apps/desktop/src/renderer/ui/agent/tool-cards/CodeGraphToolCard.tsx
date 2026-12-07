@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import { PiGraphLight } from "react-icons/pi";
+import { LuWaypoints } from "react-icons/lu";
 import { ToolSummaryBadge } from "../ToolBadges";
 import { ToolCard } from "../ToolCard";
 import { ToolPathSummary } from "../ToolPathSummary";
@@ -29,7 +29,7 @@ export function CodeGraphToolCard({ action, label, target, projectPath, badges, 
         <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, minWidth: 0, flex: 1 }}>
           <ToolPathSummary
             action={action}
-            icon={<PiGraphLight size={14} />}
+            icon={<LuWaypoints size={14} />}
             path={target ?? `CodeGraph ${label}`}
             suffix={
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flexShrink: 0 }}>

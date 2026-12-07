@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { PiCubeThin } from "react-icons/pi";
+import { LuFileQuestion } from "react-icons/lu";
 import { FilePreview, FilePreviewMessage, type FilePreviewProps } from "./FilePreview";
 
 type Props = FilePreviewProps & {
@@ -15,7 +15,7 @@ export function UnsupportedFileView({ reason, ...toolbar }: Props) {
   return (
     <FilePreview {...toolbar}>
       <FilePreviewMessage
-        icon={PiCubeThin}
+        icon={LuFileQuestion}
         title={t("files.unsupported.title")}
         description={t(isSize ? "files.unsupported.descriptionLarge" : "files.unsupported.description")}
         hint={t(isSize ? "files.unsupported.hintLarge" : "files.unsupported.hint")}

@@ -1,4 +1,5 @@
-import { Box, IconButton, Popover, Typography } from "@mui/material";
+import { Box, IconButton, Popover } from "@mui/material";
+import { FormField } from "@renderer/ui/common/FormField";
 import { PROJECT_ICON_OPTIONS, renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,69 +17,62 @@ export function IconField({ icon, disabled, onChange }: Props) {
 
   return (
     <Box sx={{ flex: 1 }}>
-      <Typography
-        variant="body2"
-        sx={{
-          color: "text.secondary",
-          mb: 1,
-        }}
-      >
-        {t("project.config.icon")}
-      </Typography>
-      <IconButton
-        size="medium"
-        aria-label={t("project.config.chooseIcon")}
-        onClick={(event) => setAnchorEl(event.currentTarget)}
-        disabled={disabled}
-        sx={{
-          width: 40,
-          height: 40,
-          border: 1,
-          borderColor: "divider",
-          borderRadius: 1.5,
-        }}
-      >
-        {renderProjectIcon(icon, 18)}
-      </IconButton>
-      <Popover
-        open={Boolean(anchorEl)}
-        anchorEl={anchorEl}
-        onClose={() => setAnchorEl(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-        transformOrigin={{ vertical: "top", horizontal: "left" }}
-      >
-        <Box
+      <FormField label={t("project.config.icon")}>
+        <IconButton
+          size="medium"
+          aria-label={t("project.config.chooseIcon")}
+          onClick={(event) => setAnchorEl(event.currentTarget)}
+          disabled={disabled}
           sx={{
-            p: 1.25,
-            display: "grid",
-            gridTemplateColumns: "repeat(8, minmax(0, 1fr))",
-            gap: 1,
+            width: 40,
+            height: 40,
+            border: 1,
+            borderColor: "divider",
+            borderRadius: 1.5,
           }}
         >
-          {PROJECT_ICON_OPTIONS.map((option) => {
-            const selected = option.id === icon;
-            return (
-              <IconButton
-                key={option.id}
-                aria-label={t("project.config.chooseIconOption")}
-                onClick={() => {
-                  onChange(option.id);
-                  setAnchorEl(null);
-                }}
-                sx={{
-                  width: 32,
-                  height: 32,
-                  border: 1,
-                  borderColor: selected ? "primary.main" : "divider",
-                  bgcolor: selected ? "action.selected" : undefined,
-                }}
-              >
-                <option.Icon size={16} />
-              </IconButton>
-            );
-          })}
-        </Box>
-      </Popover>
+          {renderProjectIcon(icon, 18)}
+        </IconButton>
+        <Popover
+          open={Boolean(anchorEl)}
+          anchorEl={anchorEl}
+          onClose={() => setAnchorEl(null)}
+          anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+          transformOrigin={{ vertical: "top", horizontal: "left" }}
+        >
+          <Box
+            sx={{
+              p: 1.25,
+              display: "grid",
+              gridTemplateColumns: "repeat(8, minmax(0, 1fr))",
+              gap: 1,
+            }}
+          >
+            {PROJECT_ICON_OPTIONS.map((option) => {
+              const selected = option.id === icon;
+              return (
+                <IconButton
+                  key={option.id}
+                  aria-label={t("project.config.chooseIconOption")}
+                  onClick={() => {
+                    onChange(option.id);
+                    setAnchorEl(null);
+                  }}
+                  sx={{
+                    width: 32,
+                    height: 32,
+                    border: 1,
+                    borderColor: selected ? "primary.main" : "divider",
+                    bgcolor: selected ? "action.selected" : undefined,
+                  }}
+                >
+                  <option.Icon size={16} />
+                </IconButton>
+              );
+            })}
+          </Box>
+        </Popover>
+      </FormField>
     </Box>
   );
 }

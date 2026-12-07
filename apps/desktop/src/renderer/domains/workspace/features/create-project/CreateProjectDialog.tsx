@@ -1,25 +1,36 @@
-import { Dialog, DialogContent, DialogTitle } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { useState } from "react";
+import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { useTranslation } from "react-i18next";
-import { CreateProjectForm } from "./CreateProjectForm";
+import { CreateProjectFields } from "./CreateProjectFields";
+import { useCreateProjectForm } from "./useCreateProjectForm";
 
-type CreateProjectDialogProps = {
+type Props = {
   open: boolean;
   onClose: () => void;
 };
 
-export function CreateProjectDialog({ open, onClose }: CreateProjectDialogProps) {
-  const { t } = useTranslation();
-  const [isCreating, setIsCreating] = useState(false);
+/** Adds a project from a local folder or a Git URL. The draft starts over each time the dialog opens. */
+export function CreateProjectDialog({ open, onClose }: Props) {
   useDialogRegistration(open);
+  return open ? <CreateProjectDialogForm onClose={onClose} /> : null;
+}
+
+function CreateProjectDialogForm({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  const form = useCreateProjectForm({ onCreated: onClose });
 
   return (
-    <Dialog open={open} onClose={isCreating ? undefined : onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{t("project.actions.addRepository")}</DialogTitle>
-      <DialogContent sx={{ pb: 2.5 }}>
-        <CreateProjectForm onCreated={onClose} onCancel={onClose} onBusyChange={setIsCreating} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open
+      title={t("project.actions.addRepository")}
+      error={form.error}
+      submitLabel={t("project.form.create")}
+      canSubmit={!form.isCreateDisabled}
+      busy={form.isCreating}
+      onSubmit={form.handleCreateRepo}
+      onClose={onClose}
+    >
+      <CreateProjectFields form={form} />
+    </FormDialog>
   );
 }

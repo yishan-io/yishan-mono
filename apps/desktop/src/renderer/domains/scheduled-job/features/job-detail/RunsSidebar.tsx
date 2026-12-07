@@ -1,4 +1,5 @@
-import { Box, CircularProgress, IconButton, Tooltip, Typography } from "@mui/material";
+import { Box, IconButton, Tooltip, Typography } from "@mui/material";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { JobRunStatusIcon } from "@renderer/ui/scheduled-job/JobRunStatusIcon";
 import type { Job, Run } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -149,7 +150,7 @@ export function RunsSidebar({ job, selectedRunId, onSelectRun }: Props) {
             disabled={runsQuery.isFetching}
             aria-label={t("scheduledJob.runs.refresh")}
           >
-            <LuRefreshCw size={13} />
+            <LuRefreshCw size={14} />
           </IconButton>
         </Tooltip>
       </Box>
@@ -176,9 +177,7 @@ export function RunsSidebar({ job, selectedRunId, onSelectRun }: Props) {
           <Typography variant="body2">{job.status === "active" ? formatOptionalDate(job.nextRunAt) : "—"}</Typography>
         </Box>
         {runsQuery.isLoading ? (
-          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", py: 4 }}>
-            <CircularProgress size={20} />
-          </Box>
+          <CenteredSpinner />
         ) : runsQuery.isError ? (
           <Box sx={{ p: 1.5 }}>
             <Typography variant="caption" color="error">

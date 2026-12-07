@@ -174,13 +174,51 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
 ### MUI usage
 - Use `sx` prop for one-off styles. Extract to a named constant if the same `sx` object
   appears in more than one file.
-- **Never use `TextField` / input `label` props.** Use a placeholder for visible guidance and
-  `aria-label` (or an associated visible label outside the input) for its accessible name. Floating
-  labels that shrink into the top-left outline are prohibited.
+- **Never use `TextField` / input `label` props.** Floating labels that shrink into the top-left outline are
+  prohibited (`architecture.test.ts` R40). Wrap each field in `FormField` (`ui/common/FormField.tsx`): its label
+  sits above the control, its help or error below. Pass the render-function form `{({ id }) => <TextField id={id} />}`
+  so the label names the input (a select takes `slotProps={{ select: { labelId } }}`) instead of a hand-written
+  `aria-label`. An on/off setting is a `SwitchField`, labelled by what it turns on, not "Enabled"/"Disabled".
+  A placeholder shows an example value (`09:00`, `owner/repo`), never the field's name.
+- **Dialogs use one of three frames** (R41): `FormDialog` for a form (cancel and submit, Enter submits, or
+  `submitKey="mod-enter"`), `ConfirmDialog` to confirm one action, `ContentDialog` to show something (title,
+  close button, `size` sm/md/lg, `fillHeight`, `flush`). Do not compose MUI's `Dialog` yourself.
 - Do not use inline `style={{}}` for anything other than dynamic computed values (e.g.
   virtualised row positions).
 - Use `Box` for layout. Use `Typography` for text. Do not use raw `<div>` / `<p>` / `<span>`.
 - Theme tokens come from `packages/design-tokens`. Do not hardcode hex values.
+- Icons come from Lucide (`react-icons/lu`). Simple Icons (`react-icons/si`), and FontAwesome where Simple Icons has
+  none, are for brand logos only. Sizes are 12 (inline marks), 14 (default: buttons, menus, cards) or 16
+  (navigation and list icons); 24 and up only for empty states. A workspace is `WorkspaceIcon`, the primary one
+  `PrimaryWorkspaceIcon` (`ui/workspace/workspaceIcons`).
+- Buttons are neutral by default (the theme sets `color="inherit"`). `color="primary"` marks the one action a view
+  asks for: a contained submit, or a page's Add/Create entry, at most one per view. A contained button always names
+  its color. Red is for the confirming step of a removal (a red text button, which `FormDialog` and `ConfirmDialog` draw
+  for `color="error"`) and for destructive items in a menu, not for a row or card
+  button. A settings row shows at most two buttons; the rest, and every removal, go in `SettingsRowMenu`.
+- A page's Add or Create entry is `AddButton` (`ui/common/AddButton`) at the right end of its heading, never inside
+  a card or list: `SettingsSectionHeader`'s `action` on a settings page, `PageHeader`'s `actions` on a main-area page.
+- A small-capitals label (table header, list group title, section label) is `variant="overline"` or
+  `typography: "overline"`; never build one from `textTransform`, `letterSpacing` and a font size. Small secondary text
+  is `caption` (12px); there is no 11px or 10px text outside charts and badges.
+- An error in a page is a standard `Alert` (not outlined); only a floating Snackbar alert is filled.
+- A state worth a look (invalid, disabled, needs approval, connected) is a `StatusBadge` (`ui/common/StatusBadge`),
+  one per row at most, the most urgent. What a thing is (scope, transport, type, access) is secondary text, joined
+  with " · " (`SettingsItemCell`'s `meta`), not a chip. Chips stay for user tags and projects.
+- An empty page, pane or tab is `EmptyState` (`ui/common/EmptyState`): a 24px icon, one sentence, an optional action,
+  in the middle of the space. An empty list, table or card says so with `EmptyListText`. Loading is
+  `CenteredSpinner` everywhere; do not build a centered `CircularProgress` by hand.
+- A main-area page (tasks, scheduled jobs, overview) draws its header with `PageHeader` (`app/contracts/pageHeader`):
+  sidebar toggle, icon or back button, title, actions. Its actions are neutral text buttons; a removal is an icon
+  button or goes in a menu.
+- Icon buttons side by side (a toolbar, a header, a row's hover actions) are `ICON_BUTTON_GAP` (4px) apart
+  (`ui/common/iconButtonGroup`).
+- A shortcut shown beside its action is `<Kbd>` (`ui/common/Kbd`), its text from `getShortcutDisplayLabelById` or
+  `formatHotkeyLabel` ("⇧⌘B", "Ctrl+Shift+B"); never a hand-written label. The keybindings settings use the same
+  `<Kbd>`, given the keys.
+- Fields have one size, set in the theme: 32px single-line, 14px text. Do not resize a form or settings field
+  with `sx` on `.MuiInputBase-input` or `size="medium"`. `size="xs"` (28px) on `TextField` is for toolbars and
+  search boxes only.
 - Use theme variants before `sx`: `Typography variant="mono"` for small code text, `size="xs"` on `IconButton` and
   `TextField` for dense controls, `noWrap` for ellipsis, `color="textSecondary"` for hints. A palette path such as
   `color="text.secondary"` has no effect on `Typography` in MUI 9 (it works in `sx`).

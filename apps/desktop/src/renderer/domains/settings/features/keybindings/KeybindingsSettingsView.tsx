@@ -1,5 +1,5 @@
 import { Box, Button, Stack, Typography } from "@mui/material";
-import { HotkeyDisplay } from "@renderer/ui/settings/HotkeyDisplay";
+import { Kbd } from "@renderer/ui/common/Kbd";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useAppHotkeyList, useCustomHotkeys } from "@tanstack/react-hotkeys";
 import { useTranslation } from "react-i18next";
@@ -67,9 +67,7 @@ export function KeybindingsSettingsView() {
             descriptionKey={appHotkey.meta?.name ?? appHotkey.id}
             areaLabel={areaLabel(appHotkey.meta?.group)}
             keys={
-              typeof appHotkey.hotkey === "string" ? (
-                <HotkeyDisplay keys={formatHotkeyKeys(appHotkey.hotkey, platform)} />
-              ) : null
+              typeof appHotkey.hotkey === "string" ? <Kbd>{formatHotkeyKeys(appHotkey.hotkey, platform)}</Kbd> : null
             }
             isCustom={isCustom}
             describeShortcuts={describeShortcuts}
@@ -78,7 +76,7 @@ export function KeybindingsSettingsView() {
         <KeybindingRowLayout
           descriptionKey="keybindings.actions.selectTabByIndex"
           areaLabel={areaLabel("workspace")}
-          keys={<HotkeyDisplay keys={modifier ? [modifier, "1-9"] : ["1-9"]} />}
+          keys={<Kbd>{modifier ? [modifier, "1-9"] : ["1-9"]}</Kbd>}
         />
       </Box>
     </Stack>

@@ -5,6 +5,7 @@ import { FileDiff } from "@pierre/diffs/react";
 import { editorPreference, updatePreference, useCodeTheme, useDisplayPreference } from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { FindBar } from "@renderer/ui/common/FindBar";
+import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { getDiffCssVariablesForPalette } from "@renderer/ui/file/diffTheme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -146,7 +147,7 @@ export function FileDiffViewer({ filePath, oldContent, newContent, onOpenFile }:
           display: "flex",
           alignItems: "center",
           justifyContent: "flex-end",
-          gap: 0.25,
+          gap: ICON_BUTTON_GAP,
           bgcolor: (muiTheme) =>
             muiTheme.palette.mode === "dark" ? "background.default" : muiTheme.palette.background.paper,
         }}

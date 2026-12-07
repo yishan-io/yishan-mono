@@ -26,8 +26,6 @@ export function ProjectPicker({ options, value, onChange, disabled }: Props) {
     (params: AutocompleteRenderInputParams) => (
       <TextField
         {...params}
-        size="small"
-        placeholder={t("localTask.fields.project")}
         slotProps={{
           ...params.slotProps,
           htmlInput: { ...params.slotProps.htmlInput, "aria-label": t("localTask.fields.project") },
@@ -61,7 +59,6 @@ export function ProjectPicker({ options, value, onChange, disabled }: Props) {
 
   return (
     <Autocomplete
-      size="small"
       disabled={disabled}
       options={options}
       value={value}

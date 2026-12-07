@@ -1,26 +1,16 @@
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  IconButton,
-  Pagination,
-  type PaginationProps,
-  Tooltip,
-  Typography,
-} from "@mui/material";
-import { useSidePanes } from "@renderer/app/contracts/sidePanes";
+import { Alert, Box, Pagination, type PaginationProps } from "@mui/material";
+import { PageHeader } from "@renderer/app/contracts/pageHeader";
 import { useProjects } from "@renderer/domains/workspace";
 import { useWorkspaces } from "@renderer/domains/workspace";
-import { getRendererPlatform } from "@renderer/platform/platform";
+import { AddButton } from "@renderer/ui/common/AddButton";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
+import { EmptyState } from "@renderer/ui/common/EmptyState";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
-import { PaneHeader } from "@renderer/ui/common/PaneHeader";
-import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { ProjectDisplay, Task } from "@shared/contracts/generated/daemon";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuArrowLeft, LuListTodo, LuPanelLeft, LuPlus } from "react-icons/lu";
+import { LuListTodo } from "react-icons/lu";
 import { useLocalTask } from "../../hooks/useLocalTaskDetail";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useTaskHub } from "../../hooks/useTaskHub";
@@ -95,8 +85,6 @@ export function getTaskHubProjectFilterOptions(
 /** Renders the global Local Task Hub with creation, search, filters, and list states. */
 export function TaskHubView() {
   const { t } = useTranslation();
-  const { leftCollapsed, onToggleLeftPane } = useSidePanes();
-  const shouldReserveMacInset = getRendererPlatform() === "darwin" && leftCollapsed;
   const hub = useTaskHub();
   const { tasks, filters, searchQuery, loadState, error, projectDisplayById } = hub;
   const projects = useProjects();
@@ -138,40 +126,15 @@ export function TaskHubView() {
 
   return (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column", minWidth: 0 }}>
-      <PaneHeader showMacInset={shouldReserveMacInset}>
-        <Box data-testid="local-task-hub-title" sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
-          {leftCollapsed ? (
-            <PaneToggleButton
-              tooltipLabel={t("layout.toggleLeftSidebar")}
-              ariaLabel={t("layout.toggleLeftSidebar")}
-              icon={<LuPanelLeft size={16} />}
-              onClick={onToggleLeftPane}
-            />
-          ) : null}
-          {selectedTask ? (
-            <Box className="electron-webkit-app-region-no-drag" sx={{ display: "inline-flex" }}>
-              <Tooltip title={t("common.actions.back")}>
-                <IconButton size="small" aria-label={t("common.actions.back")} onClick={handleBackToList}>
-                  <LuArrowLeft size={17} />
-                </IconButton>
-              </Tooltip>
-            </Box>
-          ) : (
-            <LuListTodo size={17} />
-          )}
-          <Typography variant="subtitle2" sx={{ fontWeight: 600 }} noWrap>
-            {selectedTask?.title ?? t("localTask.title")}
-          </Typography>
-        </Box>
-        <Box sx={{ flex: 1 }} />
-        <Box className="electron-webkit-app-region-no-drag" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          {selectedTask ? null : (
-            <Button size="small" variant="text" color="inherit" startIcon={<LuPlus />} onClick={handleOpenCreate}>
-              {t("localTask.actions.create")}
-            </Button>
-          )}
-        </Box>
-      </PaneHeader>
+      <PageHeader
+        data-testid="local-task-hub-title"
+        icon={<LuListTodo size={16} />}
+        title={selectedTask?.title ?? t("localTask.title")}
+        onBack={selectedTask ? handleBackToList : undefined}
+        actions={
+          selectedTask ? undefined : <AddButton label={t("localTask.actions.create")} onClick={handleOpenCreate} />
+        }
+      />
       {selectedTask ? (
         <Box sx={{ flex: 1, minHeight: 0, overflow: "auto", p: 2 }}>
           {mutationError ? (
@@ -190,17 +153,13 @@ export function TaskHubView() {
             </Alert>
           ) : null}
           {loadState === "loading" ? (
-            <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <CircularProgress aria-label={t("localTask.states.loading")} />
-            </Box>
+            <CenteredSpinner label={t("localTask.states.loading")} />
           ) : loadState === "error" ? (
             <Box sx={{ p: 3 }}>
               <ErrorRetryAlert message={error} onRetry={handleRetry} />
             </Box>
           ) : tasks.length === 0 ? (
-            <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Typography color="textSecondary">{t("localTask.states.empty")}</Typography>
-            </Box>
+            <EmptyState icon={<LuListTodo size={24} />} title={t("localTask.states.empty")} />
           ) : (
             <>
               <TaskList

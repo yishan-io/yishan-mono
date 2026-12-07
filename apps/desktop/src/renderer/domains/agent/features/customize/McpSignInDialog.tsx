@@ -1,4 +1,5 @@
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
+import { Button } from "@mui/material";
+import { ContentDialog } from "@renderer/ui/common/ContentDialog";
 import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { startMcpSignIn } from "../../runtime/providerSignIn";
@@ -28,17 +29,20 @@ export function McpSignInDialog({ server, cwd, onClose, onSignedIn }: McpSignInD
   }, [server, start]);
 
   return (
-    <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{t("settings.customize.mcp.dialogs.signIn.title", { name: server })}</DialogTitle>
-      <DialogContent dividers>
-        <ProviderSignInPanel state={state} onRespond={(promptId, value) => void respond(promptId, value)} />
-      </DialogContent>
-      <DialogActions>
-        {state.status === "failed" ? (
-          <Button onClick={() => void start(server)}>{t("settings.customize.mcp.actions.retry")}</Button>
-        ) : null}
-        <Button onClick={onClose}>{t("settings.customize.mcp.actions.close")}</Button>
-      </DialogActions>
-    </Dialog>
+    <ContentDialog
+      open
+      size="sm"
+      title={t("settings.customize.mcp.dialogs.signIn.title", { name: server })}
+      actions={
+        state.status === "failed" ? (
+          <Button color="primary" variant="contained" onClick={() => void start(server)}>
+            {t("settings.customize.mcp.actions.retry")}
+          </Button>
+        ) : undefined
+      }
+      onClose={onClose}
+    >
+      <ProviderSignInPanel state={state} onRespond={(promptId, value) => void respond(promptId, value)} />
+    </ContentDialog>
   );
 }

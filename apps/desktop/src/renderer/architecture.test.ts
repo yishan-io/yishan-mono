@@ -32,6 +32,21 @@ const MAX_FILE_LINES = 500;
 const MAX_FEATURE_PROPS = 8;
 
 /** The toaster, and notices that stay until their state changes or the user answers. */
+/** Dialogs that are not a form or a content viewer: a command palette and a full-window diagram viewer. */
+const OWN_FRAME_DIALOGS = new Set([
+  "ui/common/ContentDialog.tsx",
+  "ui/common/FormDialog.tsx",
+  "domains/files/features/quick-open-file/QuickOpenDialog.tsx",
+  "ui/file/DiagramZoomOverlay.tsx",
+]);
+
+/** Icon sets besides Lucide: brand logos only, which Lucide does not draw. */
+const BRAND_ICON_SETS = new Set(["si", "fa6"]);
+
+/** Icon sizes: 12 inline marks, 14 default, 16 navigation and list icons; 24 and up for empty states. */
+const ICON_SIZES = new Set([12, 14, 16]);
+const LARGE_ICON_MIN_SIZE = 24;
+
 const LASTING_NOTICES = new Set([
   "app/features/notices/Toaster.tsx",
   "app/features/notices/UpdateNotice.tsx",
@@ -519,6 +534,58 @@ describe("renderer architecture", () => {
       .map((file) => toPosix(relative(RENDERER_ROOT, file)))
       .filter((file) => !file.startsWith("architecture."));
     expect(ignored, ignored.join("\n")).toEqual([]);
+  });
+
+  it("R40: a field's label sits above it (FormField); TextField and Autocomplete take no floating label", () => {
+    const floating = walkFiles(RENDERER_ROOT)
+      .filter((file) => /<(TextField|Autocomplete)\b[^<>]*\slabel=|<InputLabel\b/.test(readFileSync(file, "utf8")))
+      .map((file) => toPosix(relative(RENDERER_ROOT, file)))
+      .filter((file) => !file.startsWith("architecture."));
+    expect(floating, floating.join("\n")).toEqual([]);
+  });
+
+  it("R41: dialogs use FormDialog, ConfirmDialog or ContentDialog, not MUI's Dialog", () => {
+    const direct = walkFiles(RENDERER_ROOT)
+      .filter((file) => /<Dialog\b/.test(readFileSync(file, "utf8")))
+      .map((file) => toPosix(relative(RENDERER_ROOT, file)))
+      .filter((file) => !file.includes(".test.") && !OWN_FRAME_DIALOGS.has(file));
+    expect(direct, direct.join("\n")).toEqual([]);
+  });
+
+  it("R42: icons come from Lucide (react-icons/lu); other sets only for brand logos", () => {
+    const offSet = walkFiles(RENDERER_ROOT)
+      .flatMap((file) =>
+        [...readFileSync(file, "utf8").matchAll(/from "react-icons\/(\w+)"/g)]
+          .map((match) => match[1] ?? "")
+          .filter((set) => set !== "lu" && !BRAND_ICON_SETS.has(set))
+          .map((set) => `${toPosix(relative(RENDERER_ROOT, file))}: react-icons/${set}`),
+      )
+      .filter((entry) => !entry.startsWith("architecture."));
+    expect(offSet, offSet.join("\n")).toEqual([]);
+  });
+
+  it("R43: icons are 12, 14 or 16 px, or 24 px and up for an empty state", () => {
+    const offSize = walkFiles(RENDERER_ROOT)
+      .flatMap((file) =>
+        [...readFileSync(file, "utf8").matchAll(/<(?:Lu|Si|Fa)\w+\b[^<>]*\ssize=\{(\d+)\}/g)]
+          .map((match) => Number(match[1]))
+          .filter((size) => !ICON_SIZES.has(size) && size < LARGE_ICON_MIN_SIZE)
+          .map((size) => `${toPosix(relative(RENDERER_ROOT, file))}: ${size}px`),
+      )
+      .filter((entry) => !entry.startsWith("architecture."));
+    expect(offSize, offSize.join("\n")).toEqual([]);
+  });
+
+  it("R44: a contained button names its color; other buttons are neutral unless they say otherwise", () => {
+    const unnamed = walkFiles(RENDERER_ROOT)
+      .flatMap((file) =>
+        [...readFileSync(file, "utf8").matchAll(/<Button\b((?:[^>]|=>)*?)>/g)]
+          .map((match) => match[1] ?? "")
+          .filter((props) => /variant=\{?"contained"/.test(props) && !/\scolor=/.test(props))
+          .map(() => toPosix(relative(RENDERER_ROOT, file))),
+      )
+      .filter((file) => !file.startsWith("architecture."));
+    expect(unnamed, unnamed.join("\n")).toEqual([]);
   });
 
   it("R39: short messages use showToast; only lasting notices in app/ render a Snackbar", () => {

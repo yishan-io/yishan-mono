@@ -1,17 +1,14 @@
-import { Alert, Box, Button, CircularProgress, Paper, Typography } from "@mui/material";
+import { Alert, Box, Button, Paper } from "@mui/material";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 
-import { useSidePanes } from "@renderer/app/contracts/sidePanes";
+import { PageHeader } from "@renderer/app/contracts/pageHeader";
 import { useQueryScope } from "@renderer/domains/session";
 import { useProjects } from "@renderer/domains/workspace";
-import { getRendererPlatform } from "@renderer/platform/platform";
-import { PaneHeader } from "@renderer/ui/common/PaneHeader";
-import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChartBar } from "react-icons/lu";
-import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 import {
   useOverviewModelBreakdown,
   useOverviewTokenUsage,
@@ -21,30 +18,19 @@ import { overviewKeys } from "../../queries/overviewQueries";
 import { DailyCostChartView } from "./DailyCostChartView";
 import { ModelBreakdownView } from "./ModelBreakdownView";
 import { OverviewFiltersView } from "./OverviewFiltersView";
+import { OverviewStats } from "./OverviewStats";
 import { TokenUsageChartView } from "./TokenUsageChartView";
-import { WorkspaceInsightsView } from "./WorkspaceInsightsView";
+import { ClosedWorkspacesView, PrimaryWorkspacesView } from "./WorkspaceInsightsView";
 
 type OverviewViewProps = {
   onClose?: () => void;
 };
 
-const panelSx = {
-  border: 1,
-  borderColor: "divider",
-  borderRadius: 2,
-  bgcolor: "background.paper",
-  p: 2,
-} as const;
+/** Every overview card: flat and outlined, like the settings cards, never a raised paper. */
+const panelSx = { borderRadius: 2, p: 2, minWidth: 0 } as const;
 
 export function OverviewView({ onClose }: OverviewViewProps = {}) {
   const { t } = useTranslation();
-  const { leftCollapsed, onToggleLeftPane } = useSidePanes();
-  const toggleLeftShortcutLabel = getShortcutDisplayLabelById("toggle-left-pane", getRendererPlatform());
-  const toggleLeftTooltipLabel = t("layout.toggleWithShortcut", {
-    label: t("layout.toggleLeftSidebar"),
-    shortcut: toggleLeftShortcutLabel,
-  });
-  const shouldReserveMacInset = getRendererPlatform() === "darwin" && leftCollapsed;
 
   const projects = useProjects();
   const queryClient = useQueryClient();
@@ -69,32 +55,12 @@ export function OverviewView({ onClose }: OverviewViewProps = {}) {
         overflow: "hidden",
       }}
     >
-      <PaneHeader justifyContent="space-between" showMacInset={shouldReserveMacInset}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, flex: 1 }}>
-          {leftCollapsed ? (
-            <PaneToggleButton
-              tooltipLabel={toggleLeftTooltipLabel}
-              ariaLabel={t("overview.toggleLeftSidebar")}
-              icon={<LuChartBar size={16} />}
-              onClick={onToggleLeftPane}
-            />
-          ) : (
-            <LuChartBar size={16} />
-          )}
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>
-            {t("overview.title")}
-          </Typography>
-        </Box>
-      </PaneHeader>
+      <PageHeader icon={<LuChartBar size={16} />} title={t("overview.title")} />
 
       <Box sx={{ flex: 1, overflow: "auto", px: 2, py: 2 }}>
         <OverviewFiltersView projects={projects} />
 
-        {isLoading ? (
-          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", py: 8 }}>
-            <CircularProgress size={24} />
-          </Box>
-        ) : null}
+        {isLoading ? <CenteredSpinner /> : null}
 
         {hasAnyError ? (
           <Box sx={{ mb: 2 }}>
@@ -112,35 +78,32 @@ export function OverviewView({ onClose }: OverviewViewProps = {}) {
         ) : null}
 
         {!isLoading && !hasAnyError ? (
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <OverviewStats />
+            {/* minmax(0, 1fr): a column never grows past its share for what it holds. */}
             <Box
               sx={{
                 display: "grid",
-                gridTemplateColumns: { xs: "1fr", lg: "1fr 1fr" },
-                gap: 3,
+                gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
+                gap: 2,
               }}
             >
-              <Paper sx={panelSx}>
+              <Paper variant="outlined" sx={panelSx}>
                 <TokenUsageChartView />
               </Paper>
-              <Paper sx={panelSx}>
+              <Paper variant="outlined" sx={panelSx}>
                 <DailyCostChartView />
               </Paper>
             </Box>
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: { xs: "1fr", lg: "1fr 1fr" },
-                gap: 3,
-              }}
-            >
-              <Paper sx={panelSx}>
-                <ModelBreakdownView />
-              </Paper>
-              <Paper sx={panelSx}>
-                <WorkspaceInsightsView />
-              </Paper>
-            </Box>
+            <Paper variant="outlined" sx={panelSx}>
+              <ModelBreakdownView />
+            </Paper>
+            <Paper variant="outlined" sx={panelSx}>
+              <ClosedWorkspacesView />
+            </Paper>
+            <Paper variant="outlined" sx={panelSx}>
+              <PrimaryWorkspacesView />
+            </Paper>
           </Box>
         ) : null}
       </Box>

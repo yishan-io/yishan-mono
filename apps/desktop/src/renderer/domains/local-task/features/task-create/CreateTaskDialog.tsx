@@ -1,9 +1,10 @@
-import { Alert, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Box, Stack, TextField } from "@mui/material";
 import { getQueryScope } from "@renderer/domains/session";
 import { useProjects } from "@renderer/domains/workspace";
 import { getWorkspace, useWorkspaces } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
+import { FormField } from "@renderer/ui/common/FormField";
 import { TaskPrioritySelect } from "@renderer/ui/task/TaskPrioritySelect";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -166,50 +167,59 @@ export function CreateTaskDialog({ open, onClose, workspaceId }: Props) {
           })}
         </Alert>
       ) : null}
-      <ProjectPicker
-        options={projectOptions}
-        value={project}
-        onChange={setProject}
-        disabled={isMutationLoading || Boolean(createdTask)}
-      />
-      <TextField
-        autoFocus
-        required
-        size="small"
-        disabled={isMutationLoading || Boolean(createdTask)}
-        placeholder={t("localTask.fields.title")}
-        slotProps={{ htmlInput: { "aria-label": t("localTask.fields.title") } }}
-        value={title}
-        onChange={(event) => setTitle(event.target.value)}
-      />
-      <TemplateControls
-        description={description}
-        onDescriptionChange={setDescription}
-        disabled={isMutationLoading || Boolean(createdTask)}
-      />
-      <DescriptionEditor
-        value={description}
-        onChange={setDescription}
-        disabled={isMutationLoading || Boolean(createdTask)}
-        ariaLabel={t("localTask.fields.description")}
-        placeholder={t("localTask.fields.description")}
-      />
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-        <Typography variant="body2" sx={{ color: "text.secondary", flexShrink: 0 }}>
-          {t("localTask.fields.tags")}
-        </Typography>
-        <TagsEditor
-          tagRefs={tagRefs}
-          onTagIdsChange={handleTagIdsChange}
-          onError={setSubmitError}
-          disabled={Boolean(createdTask)}
+      <FormField label={t("localTask.fields.project")}>
+        <ProjectPicker
+          options={projectOptions}
+          value={project}
+          onChange={setProject}
+          disabled={isMutationLoading || Boolean(createdTask)}
         />
+      </FormField>
+      <FormField label={t("localTask.fields.title")}>
+        {({ id }) => (
+          <TextField
+            id={id}
+            autoFocus
+            required
+            fullWidth
+            disabled={isMutationLoading || Boolean(createdTask)}
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+        )}
+      </FormField>
+      <FormField label={t("localTask.fields.description")}>
+        <TemplateControls
+          description={description}
+          onDescriptionChange={setDescription}
+          disabled={isMutationLoading || Boolean(createdTask)}
+        />
+        <DescriptionEditor
+          value={description}
+          onChange={setDescription}
+          disabled={isMutationLoading || Boolean(createdTask)}
+          ariaLabel={t("localTask.fields.description")}
+        />
+      </FormField>
+      <Stack direction="row" spacing={2}>
+        <FormField label={t("localTask.fields.priority")}>
+          <TaskPrioritySelect
+            value={priority}
+            onChange={setPriority}
+            disabled={isMutationLoading || Boolean(createdTask)}
+          />
+        </FormField>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <FormField label={t("localTask.fields.tags")}>
+            <TagsEditor
+              tagRefs={tagRefs}
+              onTagIdsChange={handleTagIdsChange}
+              onError={setSubmitError}
+              disabled={Boolean(createdTask)}
+            />
+          </FormField>
+        </Box>
       </Stack>
-      <TaskPrioritySelect
-        value={priority}
-        onChange={setPriority}
-        disabled={isMutationLoading || Boolean(createdTask)}
-      />
     </FormDialog>
   );
 }

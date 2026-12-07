@@ -3,7 +3,7 @@ import { mockDaemonCalls } from "@renderer/transport/daemon/daemonCallMock.testU
 // @vitest-environment jsdom
 
 import { renderWithQueryClient } from "@renderer/testing/renderWithQueryClient";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SkillsSettingsView } from "./SkillsSettingsView";
 
@@ -56,6 +56,18 @@ const USER = {
   kind: "user",
 };
 
+/** Opens a row's "⋯" menu (the only one, unless a row is given) and returns the labels of its items. */
+async function openRowMenu(row?: HTMLElement): Promise<string[]> {
+  fireEvent.click((row ? within(row) : screen).getByRole("button", { name: "common.actions.more" }));
+  return (await screen.findAllByRole("menuitem")).map((item) => item.textContent ?? "");
+}
+
+/** Chooses an action from a row's "⋯" menu (the only one, unless a row is given). */
+async function chooseRowAction(label: string, row?: HTMLElement) {
+  await openRowMenu(row);
+  fireEvent.click(screen.getByRole("menuitem", { name: label }));
+}
+
 describe("SkillsSettingsView", () => {
   afterEach(() => {
     cleanup();
@@ -74,24 +86,34 @@ describe("SkillsSettingsView", () => {
     expect(screen.queryByText("settings.skills.actions.remove")).toBeNull();
   });
 
-  it("shows update/remove actions and the path of global skills", async () => {
-    mocked.listSkills.mockResolvedValue([GLOBAL]);
+  it("groups skills by source, global first, and offers update/remove only for global ones", async () => {
+    mocked.listSkills.mockResolvedValue([BUILTIN, USER, GLOBAL]);
 
     renderWithQueryClient(<SkillsSettingsView />);
 
-    expect(await screen.findByText("find-skills")).toBeTruthy();
-    expect(screen.getByText(`settings.skills.kinds.global: ${GLOBAL.path}`)).toBeTruthy();
-    expect(screen.getByText("settings.skills.actions.update")).toBeTruthy();
-    expect(screen.getByText("settings.skills.actions.remove")).toBeTruthy();
+    await screen.findByText("find-skills");
+    const groups = screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"));
+    expect(groups).toEqual([
+      "settings.skills.kinds.global",
+      "settings.skills.kinds.user",
+      "settings.skills.kinds.builtin",
+    ]);
+    expect(
+      within(screen.getByRole("region", { name: "settings.skills.kinds.global" })).getByText("find-skills"),
+    ).toBeTruthy();
+    // A row shows no path; its details do.
+    expect(screen.queryByText(new RegExp(GLOBAL.path))).toBeNull();
+    expect(screen.getAllByRole("button", { name: "common.actions.more" })).toHaveLength(1);
+    expect(await openRowMenu()).toEqual(["settings.skills.actions.update", "settings.skills.actions.remove"]);
   });
 
-  it("shows the path of the agent home's skills without lifecycle actions", async () => {
+  it("lists the agent home's skills without lifecycle actions", async () => {
     mocked.listSkills.mockResolvedValue([USER]);
 
     renderWithQueryClient(<SkillsSettingsView />);
 
     expect(await screen.findByText("my-notes")).toBeTruthy();
-    expect(screen.getByText(`settings.skills.kinds.user: ${USER.path}`)).toBeTruthy();
+    expect(screen.getByRole("region", { name: "settings.skills.kinds.user" })).toBeTruthy();
     expect(screen.queryByText("settings.skills.actions.update")).toBeNull();
     expect(screen.queryByText("settings.skills.actions.remove")).toBeNull();
   });
@@ -117,7 +139,7 @@ describe("SkillsSettingsView", () => {
     renderWithQueryClient(<SkillsSettingsView />);
 
     await screen.findByText("find-skills");
-    fireEvent.click(screen.getByText("settings.skills.actions.remove"));
+    await chooseRowAction("settings.skills.actions.remove");
 
     expect(mocked.removeSkill).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("settings.skills.dialogs.remove.confirm"));
@@ -132,18 +154,18 @@ describe("SkillsSettingsView", () => {
     renderWithQueryClient(<SkillsSettingsView />);
 
     await screen.findByText("find-skills");
-    fireEvent.click(screen.getByText("settings.skills.actions.update"));
+    await chooseRowAction("settings.skills.actions.update");
 
     await waitFor(() => expect(mocked.updateSkill).toHaveBeenCalledWith("find-skills"));
   });
 
   it("update all calls the update-all command", async () => {
-    mocked.listSkills.mockResolvedValue([BUILTIN]);
+    mocked.listSkills.mockResolvedValue([GLOBAL]);
     mocked.updateAllSkills.mockResolvedValue(undefined);
 
     renderWithQueryClient(<SkillsSettingsView />);
 
-    await screen.findByText("delegating-task");
+    await screen.findByText("find-skills");
     fireEvent.click(screen.getByText("settings.skills.actions.updateAll"));
 
     await waitFor(() => expect(mocked.updateAllSkills).toHaveBeenCalled());

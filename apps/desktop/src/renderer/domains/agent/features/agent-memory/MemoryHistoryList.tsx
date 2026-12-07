@@ -1,6 +1,7 @@
-import { Alert, Box, Button, Chip, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { daemonClient } from "@renderer/transport/daemon";
+import { EmptyListText } from "@renderer/ui/common/EmptyListText";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -25,11 +26,7 @@ export function MemoryHistoryList({ target }: Props) {
   return (
     <Stack spacing={1} sx={{ py: 1 }}>
       {error || undo.error ? <Alert severity="error">{getErrorMessage(error ?? undo.error)}</Alert> : null}
-      {data && batches.length === 0 ? (
-        <Typography variant="body2" color="textSecondary">
-          {t("settings.memory.history.empty")}
-        </Typography>
-      ) : null}
+      {data && batches.length === 0 ? <EmptyListText>{t("settings.memory.history.empty")}</EmptyListText> : null}
       {batches.map((batch) => (
         <Stack
           key={batch.batchId}
@@ -39,9 +36,11 @@ export function MemoryHistoryList({ target }: Props) {
         >
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Stack sx={{ alignItems: "center" }} direction="row" spacing={1}>
-              <Chip size="small" label={t(`settings.memory.history.actors.${batch.actor}`, batch.actor)} />
               <Typography variant="caption" color="textSecondary">
-                {new Date(batch.at).toLocaleString()}
+                <Box component="span" sx={{ fontWeight: 600, color: "text.primary" }}>
+                  {t(`settings.memory.history.actors.${batch.actor}`, batch.actor)}
+                </Box>
+                {` · ${new Date(batch.at).toLocaleString()}`}
               </Typography>
             </Stack>
             {batch.changes.map((change) => (

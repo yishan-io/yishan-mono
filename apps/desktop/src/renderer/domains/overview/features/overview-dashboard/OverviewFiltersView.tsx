@@ -36,13 +36,13 @@ export function OverviewFiltersView({ projects }: OverviewFiltersViewProps) {
   }, []);
 
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 3, flexWrap: "wrap" }}>
+    <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2, flexWrap: "wrap" }}>
       <Typography variant="body2" sx={{ fontWeight: 500, color: "text.secondary" }}>
         {t("overview.filters.timeRange")}
       </Typography>
       <ToggleButtonGroup value={timeRange} exclusive onChange={handleTimeRangeChange} size="small" sx={{ mr: 2 }}>
         {TIME_RANGE_OPTIONS.map((option) => (
-          <ToggleButton key={option.value} value={option.value} sx={{ textTransform: "none", px: 1.5 }}>
+          <ToggleButton key={option.value} value={option.value} sx={{ px: 1.5 }}>
             {option.label}
           </ToggleButton>
         ))}
@@ -52,7 +52,7 @@ export function OverviewFiltersView({ projects }: OverviewFiltersViewProps) {
         {t("overview.filters.project")}
       </Typography>
       <FormControl size="small" sx={{ minWidth: 180 }}>
-        <Select value={selectedProjectId ?? ""} onChange={handleProjectChange} displayEmpty sx={{ fontSize: 13 }}>
+        <Select value={selectedProjectId ?? ""} onChange={handleProjectChange} displayEmpty>
           <MenuItem value="">{t("overview.filters.allProjects")}</MenuItem>
           {projects.map((project) => (
             <MenuItem key={project.id} value={project.id}>

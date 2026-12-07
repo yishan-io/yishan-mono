@@ -1,23 +1,25 @@
 import type { NotificationSettingId } from "@renderer/domains/notification";
+import type { IconType } from "react-icons";
 import {
-  BiBell,
-  BiBot,
-  BiBrain,
-  BiChip,
-  type BiCog,
-  BiDesktop,
-  BiDownload,
-  BiEditAlt,
-  BiGitBranch,
-  BiLinkExternal,
-  BiPalette,
-  BiPlug,
-  BiSolidKeyboard,
-  BiTerminal,
-  BiUser,
-  BiWorld,
-} from "react-icons/bi";
-import { LuHammer, LuTags, LuUsers } from "react-icons/lu";
+  LuBell,
+  LuBot,
+  LuBrain,
+  LuCpu,
+  LuDownload,
+  LuExternalLink,
+  LuGitBranch,
+  LuGlobe,
+  LuHammer,
+  LuKeyboard,
+  LuMonitor,
+  LuPalette,
+  LuPencil,
+  LuPlug,
+  LuTags,
+  LuTerminal,
+  LuUser,
+  LuUsers,
+} from "react-icons/lu";
 import {
   ACCOUNT_SEARCH_ITEMS,
   AGENT_CLI_SEARCH_ITEMS,
@@ -73,14 +75,14 @@ export type SettingsNavSection = {
   items: Array<{
     tab: SettingsTab;
     labelKey: string;
-    icon: typeof BiCog;
+    icon: IconType;
   }>;
 };
 
 export type SettingsSearchCatalogItem = {
   id: string;
   tab: SettingsTab;
-  icon: typeof BiCog;
+  icon: IconType;
   labelKey: string;
   sectionLabelKey: string;
   keywordKeys: string[];
@@ -91,44 +93,44 @@ export const SETTINGS_NAV_SECTIONS: SettingsNavSection[] = [
   {
     titleKey: "settings.sections.general",
     items: [
-      { tab: "appearance", labelKey: "settings.items.appearance", icon: BiPalette },
-      { tab: "language", labelKey: "settings.items.language", icon: BiWorld },
-      { tab: "editor", labelKey: "settings.items.editor", icon: BiEditAlt },
-      { tab: "notifications", labelKey: "settings.items.notifications", icon: BiBell },
-      { tab: "keybindings", labelKey: "settings.items.keybindings", icon: BiSolidKeyboard },
-      { tab: "links", labelKey: "settings.items.links", icon: BiLinkExternal },
+      { tab: "appearance", labelKey: "settings.items.appearance", icon: LuPalette },
+      { tab: "language", labelKey: "settings.items.language", icon: LuGlobe },
+      { tab: "editor", labelKey: "settings.items.editor", icon: LuPencil },
+      { tab: "notifications", labelKey: "settings.items.notifications", icon: LuBell },
+      { tab: "keybindings", labelKey: "settings.items.keybindings", icon: LuKeyboard },
+      { tab: "links", labelKey: "settings.items.links", icon: LuExternalLink },
     ],
   },
   {
     titleKey: "settings.sections.agent",
     items: [
-      { tab: "providers", labelKey: "settings.items.providers", icon: BiBot },
+      { tab: "providers", labelKey: "settings.items.providers", icon: LuBot },
       { tab: "skills", labelKey: "settings.items.skills", icon: LuHammer },
       { tab: "subagents", labelKey: "settings.items.subagents", icon: LuUsers },
-      { tab: "computerUse", labelKey: "settings.items.computerUse", icon: BiDesktop },
-      { tab: "mcp", labelKey: "settings.items.mcp", icon: BiPlug },
-      { tab: "memory", labelKey: "settings.items.memory", icon: BiBrain },
-      { tab: "agentCli", labelKey: "settings.items.agentCli", icon: BiTerminal },
+      { tab: "computerUse", labelKey: "settings.items.computerUse", icon: LuMonitor },
+      { tab: "mcp", labelKey: "settings.items.mcp", icon: LuPlug },
+      { tab: "memory", labelKey: "settings.items.memory", icon: LuBrain },
+      { tab: "agentCli", labelKey: "settings.items.agentCli", icon: LuTerminal },
     ],
   },
   {
     titleKey: "settings.sections.work",
     items: [
-      { tab: "workspace", labelKey: "settings.items.workspace", icon: BiGitBranch },
+      { tab: "workspace", labelKey: "settings.items.workspace", icon: LuGitBranch },
       { tab: "localTags", labelKey: "settings.items.localTags", icon: LuTags },
     ],
   },
   {
     titleKey: "settings.sections.system",
     items: [
-      { tab: "daemon", labelKey: "settings.items.daemon", icon: BiChip },
-      { tab: "cli", labelKey: "settings.items.cli", icon: BiDownload },
-      { tab: "terminal", labelKey: "settings.items.terminal", icon: BiTerminal },
+      { tab: "daemon", labelKey: "settings.items.daemon", icon: LuCpu },
+      { tab: "cli", labelKey: "settings.items.cli", icon: LuDownload },
+      { tab: "terminal", labelKey: "settings.items.terminal", icon: LuTerminal },
     ],
   },
   {
     titleKey: "settings.sections.account",
-    items: [{ tab: "account", labelKey: "settings.items.account", icon: BiUser }],
+    items: [{ tab: "account", labelKey: "settings.items.account", icon: LuUser }],
   },
 ];
 

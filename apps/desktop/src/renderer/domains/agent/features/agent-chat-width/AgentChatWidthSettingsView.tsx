@@ -1,7 +1,6 @@
-import { MenuItem } from "@mui/material";
+import { MenuItem, Select } from "@mui/material";
 import { updatePreference, usePreference } from "@renderer/domains/preferences";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
-import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useTranslation } from "react-i18next";
@@ -24,8 +23,8 @@ export function AgentChatWidthSettingsView() {
           title={t("settings.appearance.agentChat.width.label")}
           description={t("settings.appearance.agentChat.width.description")}
           control={
-            <SettingsCompactSelect
-              width={240}
+            <Select
+              sx={{ width: 240, maxWidth: "100%" }}
               value={settings.width}
               onChange={(event) => void updatePreference(chatPreference, { width: event.target.value as ChatWidth })}
               slotProps={{
@@ -36,7 +35,7 @@ export function AgentChatWidthSettingsView() {
             >
               <MenuItem value="fixed">{t("settings.appearance.agentChat.width.options.fixed")}</MenuItem>
               <MenuItem value="full">{t("settings.appearance.agentChat.width.options.full")}</MenuItem>
-            </SettingsCompactSelect>
+            </Select>
           }
         />
       </SettingsCard>

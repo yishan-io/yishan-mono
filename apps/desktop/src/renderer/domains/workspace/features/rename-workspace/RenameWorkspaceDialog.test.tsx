@@ -21,7 +21,7 @@ describe("CreateWorkspaceDialog rename flow", () => {
     renderDialog(<RenameWorkspaceDialog workspace={workspace} onClose={() => {}} />);
 
     expect(getMockedCommands().listGitBranches).not.toHaveBeenCalled();
-    expect((screen.getByPlaceholderText("workspace.create.namePlaceholder") as HTMLInputElement).value).toBe(
+    expect((screen.getByRole("textbox", { name: "workspace.create.nameLabel" }) as HTMLInputElement).value).toBe(
       "Workspace One",
     );
     expect((screen.getByPlaceholderText("workspace.rename.branchNameLabel") as HTMLInputElement).value).toBe(
@@ -35,7 +35,7 @@ describe("CreateWorkspaceDialog rename flow", () => {
 
     renderDialog(<RenameWorkspaceDialog workspace={workspace} onClose={onClose} />);
 
-    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
+    fireEvent.change(screen.getByRole("textbox", { name: "workspace.create.nameLabel" }), {
       target: { value: "Workspace Renamed" },
     });
     fireEvent.change(screen.getByPlaceholderText("workspace.rename.branchNameLabel"), {

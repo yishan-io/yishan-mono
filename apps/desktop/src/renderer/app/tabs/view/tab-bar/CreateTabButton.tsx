@@ -1,10 +1,11 @@
-import { Box, IconButton, Menu, MenuItem, Typography } from "@mui/material";
+import { Box, IconButton, Menu, MenuItem } from "@mui/material";
 import { agentSessionStore } from "@renderer/domains/agent";
 import { openBrowser } from "@renderer/domains/browser";
 import { createNewWhiteboard } from "@renderer/domains/files";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { Kbd } from "@renderer/ui/common/Kbd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuGlobe, LuMessageCircle, LuPencil, LuPlus, LuSquareTerminal } from "react-icons/lu";
@@ -59,30 +60,26 @@ export function CreateTabButton({ workspaceId }: { workspaceId: string }) {
         onClose={() => setAnchorEl(null)}
         slotProps={{ paper: { sx: { minWidth: 220 } } }}
       >
-        {options.map((option) => (
-          <MenuItem
-            key={option.shortcutId}
-            aria-label={`${t("tabs.createMenu.label")}: ${option.label}`}
-            onClick={() => {
-              option.open();
-              setAnchorEl(null);
-            }}
-            sx={{ gap: 1 }}
-          >
-            {option.icon}
-            <Box component="span" sx={{ flex: 1 }}>
-              {option.label}
-            </Box>
-            <Typography
-              variant="caption"
-              component="span"
-              aria-hidden="true"
-              sx={{ color: "text.secondary", fontSize: 13, lineHeight: 1 }}
+        {options.map((option) => {
+          const shortcut = getShortcutDisplayLabelById(option.shortcutId, platform);
+          return (
+            <MenuItem
+              key={option.shortcutId}
+              aria-label={`${t("tabs.createMenu.label")}: ${option.label}`}
+              onClick={() => {
+                option.open();
+                setAnchorEl(null);
+              }}
+              sx={{ gap: 1 }}
             >
-              {getShortcutDisplayLabelById(option.shortcutId, platform)}
-            </Typography>
-          </MenuItem>
-        ))}
+              {option.icon}
+              <Box component="span" sx={{ flex: 1 }}>
+                {option.label}
+              </Box>
+              {shortcut ? <Kbd>{shortcut}</Kbd> : null}
+            </MenuItem>
+          );
+        })}
       </Menu>
     </>
   );

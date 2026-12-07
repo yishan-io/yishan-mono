@@ -45,7 +45,13 @@ export function CreateOrganizationRow() {
           }}
           sx={{ flex: 1 }}
         />
-        <Button variant="contained" size="small" onClick={() => void submit()} disabled={!name.trim() || isCreating}>
+        <Button
+          color="primary"
+          variant="contained"
+          size="small"
+          onClick={() => void submit()}
+          disabled={!name.trim() || isCreating}
+        >
           {t(isCreating ? "settings.account.organization.creating" : "settings.account.organization.create")}
         </Button>
       </Stack>

@@ -5,6 +5,7 @@ import { getRendererPlatform } from "@renderer/platform/platform";
 import { AppMenuTriggerButton } from "@renderer/ui/common/AppMenuTriggerButton";
 import { FloatingSurface } from "@renderer/ui/common/FloatingSurface";
 import { useTranslation } from "react-i18next";
+import { formatHotkeyLabel, toHotkeyPlatform } from "../../../shortcuts/hotkeys";
 import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
 import { MenuItems } from "./MenuItems";
 import { ThemeControls } from "./ThemeControls";
@@ -32,7 +33,7 @@ export function AppMenu({ fullWidth = false, iconOnly = false }: AppMenuViewProp
     handleOpenExternalUrl,
   } = useAppMenu();
   const platform = getRendererPlatform();
-  const settingsShortcutLabel = platform === "darwin" ? "⌘+," : "CTRL+,";
+  const settingsShortcutLabel = formatHotkeyLabel("Mod+,", toHotkeyPlatform(platform));
   const keybindingsShortcutLabel = getShortcutDisplayLabelById("open-keybindings", platform);
   // Without an account (login is optional) the avatar shows a person icon.
   const initials =

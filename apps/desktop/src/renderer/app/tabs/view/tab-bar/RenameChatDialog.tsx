@@ -25,14 +25,14 @@ export function RenameChatDialog({ tab, onClose }: Props) {
       }}
       onClose={onClose}
     >
+      {/* The dialog's title already says what the one field is for. */}
       <TextField
         autoFocus
         fullWidth
-        size="small"
-        label={t("tabs.renameDialog.label")}
         value={draft}
         onFocus={(event) => event.target.select()}
         onChange={(event) => setDraft(event.target.value)}
+        slotProps={{ htmlInput: { "aria-label": t("tabs.renameDialog.label") } }}
       />
     </FormDialog>
   );

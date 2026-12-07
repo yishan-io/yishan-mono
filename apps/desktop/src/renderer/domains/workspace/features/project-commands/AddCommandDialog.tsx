@@ -1,5 +1,6 @@
 import { TextField } from "@mui/material";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
+import { FormField } from "@renderer/ui/common/FormField";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
@@ -59,23 +60,31 @@ export function AddCommandDialog({ project, onClose }: Props) {
       onSubmit={() => void save()}
       onClose={onClose}
     >
-      <TextField
-        autoFocus
-        fullWidth
-        label={t("project.commands.nameLabel")}
-        value={name}
-        disabled={isSaving}
-        onChange={(event) => setName(event.target.value)}
-        placeholder={t("project.commands.namePlaceholder")}
-      />
-      <TextField
-        fullWidth
-        label={t("project.commands.commandLabel")}
-        value={command}
-        disabled={isSaving}
-        onChange={(event) => setCommand(event.target.value)}
-        placeholder={t("project.commands.commandPlaceholder")}
-      />
+      <FormField label={t("project.commands.nameLabel")}>
+        {({ id }) => (
+          <TextField
+            id={id}
+            autoFocus
+            fullWidth
+            value={name}
+            disabled={isSaving}
+            onChange={(event) => setName(event.target.value)}
+            placeholder={t("project.commands.namePlaceholder")}
+          />
+        )}
+      </FormField>
+      <FormField label={t("project.commands.commandLabel")}>
+        {({ id }) => (
+          <TextField
+            id={id}
+            fullWidth
+            value={command}
+            disabled={isSaving}
+            onChange={(event) => setCommand(event.target.value)}
+            placeholder={t("project.commands.commandPlaceholder")}
+          />
+        )}
+      </FormField>
     </FormDialog>
   );
 }

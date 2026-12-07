@@ -1,7 +1,7 @@
 import { Box } from "@mui/material";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { TbWorldSearch } from "react-icons/tb";
+import { LuGlobe } from "react-icons/lu";
 import { ToolCard } from "../ToolCard";
 import { ToolPathSummary } from "../ToolPathSummary";
 import { ToolOutput } from "../ToolSection";
@@ -20,10 +20,7 @@ export function WebFetchToolCard({ action, label, output, isError, children }: P
   const { t } = useTranslation();
 
   return (
-    <ToolCard
-      isError={isError}
-      summary={<ToolPathSummary action={action} icon={<TbWorldSearch size={14} />} path={label} />}
-    >
+    <ToolCard isError={isError} summary={<ToolPathSummary action={action} icon={<LuGlobe size={14} />} path={label} />}>
       <ToolOutput text={output} isError={isError} label={t("agentChat.toolCard.labels.fetchedContent")}>
         <Box sx={{ maxHeight: 320, overflowY: "auto" }}>{children}</Box>
       </ToolOutput>

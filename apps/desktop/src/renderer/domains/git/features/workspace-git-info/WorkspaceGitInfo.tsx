@@ -61,10 +61,7 @@ export function WorkspaceGitInfo({ workspace }: WorkspaceGitInfoProps) {
       {showSourceBranch ? <BranchRow label={t("workspace.info.sourceBranch")} branch={sourceBranch} /> : null}
       {pullRequest ? (
         <Stack spacing={0.25} sx={{ mt: 1 }}>
-          <Typography
-            variant="caption"
-            sx={{ textTransform: "uppercase", letterSpacing: 0.4, color: "text.primary", lineHeight: 1.2 }}
-          >
+          <Typography variant="overline" sx={{ color: "text.primary" }}>
             {t("workspace.pr.tab")}
           </Typography>
           <InfoRow>

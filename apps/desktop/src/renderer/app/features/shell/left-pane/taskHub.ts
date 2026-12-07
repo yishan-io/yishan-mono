@@ -1,13 +1,6 @@
-import { workspaceStore } from "@renderer/domains/workspace";
-import { layoutStore } from "../../../state/layoutStore";
+import { toggleOverlayPanel } from "./toggleOverlayPanel";
 
 /** Opens the task hub in place of any workspace, or closes it when it is open. */
 export function toggleTaskHub(): void {
-  const { overlayPanel, setOverlayPanel } = layoutStore.getState();
-  if (overlayPanel === "tasks") {
-    setOverlayPanel(null);
-    return;
-  }
-  workspaceStore.getState().setSelection({ projectId: "", workspaceId: "" });
-  setOverlayPanel("tasks");
+  toggleOverlayPanel("tasks");
 }

@@ -1,4 +1,5 @@
 import { Box, ButtonBase, IconButton, Tooltip, Typography } from "@mui/material";
+import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { GitChangeTotals } from "@renderer/ui/git/GitChangeTotals";
 import { useTranslation } from "react-i18next";
 import { LuCornerUpLeft } from "react-icons/lu";
@@ -137,7 +138,7 @@ export function ChangeRow({ file, section }: Props) {
           sx={{
             display: "inline-flex",
             alignItems: "center",
-            gap: 0.25,
+            gap: ICON_BUTTON_GAP,
             pr: 0.5,
             opacity: 0,
             pointerEvents: "none",

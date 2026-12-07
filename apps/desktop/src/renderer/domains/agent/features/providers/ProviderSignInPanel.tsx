@@ -100,6 +100,7 @@ function PromptInput({
               key={option.id}
               size="small"
               variant={index === 0 ? "contained" : "outlined"}
+              color={index === 0 ? "primary" : "inherit"}
               onClick={() => onRespond(prompt.promptId, option.id)}
             >
               {option.label}

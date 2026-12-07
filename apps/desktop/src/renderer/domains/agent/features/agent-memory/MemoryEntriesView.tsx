@@ -1,15 +1,15 @@
-import { Box, Button, FormControlLabel, IconButton, MenuItem, Stack, Switch, Tooltip } from "@mui/material";
+import { Box, FormControlLabel, IconButton, MenuItem, Select, Stack, Switch, Tooltip } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { useProjects } from "@renderer/domains/workspace";
 import { daemonClient } from "@renderer/transport/daemon";
+import { AddButton } from "@renderer/ui/common/AddButton";
 import { SearchInput } from "@renderer/ui/common/SearchInput";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
-import { SettingsCompactSelect } from "@renderer/ui/settings/SettingsCompactSelect";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuHistory, LuPlus } from "react-icons/lu";
+import { LuHistory } from "react-icons/lu";
 import { type MemoryTarget, memoryQueries, memoryTargetKey, memoryTargetParams } from "../../queries/memoryQueries";
 import { MemoryEntryDialog, type MemoryEntryDraft } from "./MemoryEntryDialog";
 import { MemoryEntryList } from "./MemoryEntryList";
@@ -78,13 +78,15 @@ export function MemoryEntriesView() {
   return (
     <Box>
       <SettingsSectionHeader
-        title={t("settings.memory.entries.title")}
-        description={t("settings.memory.entries.description")}
+        title={t("settings.memory.title")}
+        description={t("settings.memory.description")}
+        action={<AddButton label={t("settings.memory.entries.new")} onClick={() => setEditing(NEW_ENTRY)} />}
       />
       <SettingsCard>
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", pt: 1 }}>
-          <SettingsCompactSelect
-            width={260}
+        {/* One toolbar: whose memory, a search over it, and how much of it to show. */}
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", pt: 1, pb: 1 }}>
+          <Select
+            sx={{ width: 180, flexShrink: 0 }}
             value={targetValue(target)}
             onChange={(event) => setTarget(targetFromValue(event.target.value))}
             inputProps={{ "aria-label": t("settings.memory.entries.scope") }}
@@ -95,9 +97,18 @@ export function MemoryEntriesView() {
                 {project.name}
               </MenuItem>
             ))}
-          </SettingsCompactSelect>
-          <Box sx={{ flex: 1 }} />
+          </Select>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <SearchInput
+              value={search}
+              placeholder={t("settings.memory.entries.search")}
+              ariaLabel={t("settings.memory.entries.search")}
+              onChange={setSearch}
+            />
+          </Box>
           <FormControlLabel
+            sx={{ mr: 0, flexShrink: 0 }}
+            slotProps={{ typography: { variant: "body2" } }}
             control={
               <Switch
                 size="small"
@@ -116,18 +127,7 @@ export function MemoryEntriesView() {
               <LuHistory size={16} />
             </IconButton>
           </Tooltip>
-          <Button size="small" startIcon={<LuPlus />} onClick={() => setEditing(NEW_ENTRY)}>
-            {t("settings.memory.entries.new")}
-          </Button>
         </Stack>
-        <Box sx={{ pt: 1.5, pb: 0.5 }}>
-          <SearchInput
-            value={search}
-            placeholder={t("settings.memory.entries.search")}
-            ariaLabel={t("settings.memory.entries.search")}
-            onChange={setSearch}
-          />
-        </Box>
         <MemoryEntryList
           entries={shownEntries}
           error={entries.error}

@@ -6,6 +6,7 @@ import PullRequestEmptyState from "@renderer/ui/git/PullRequestEmptyState";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { pullRequestQueries } from "../../queries/pullRequestQueries";
+import { MergeControls } from "./MergeControls";
 import { PullRequestHeader, useRefreshPullRequest } from "./PullRequestHeader";
 import PullRequestHistory from "./PullRequestHistory";
 import { PullRequestChecks, PullRequestDeployments } from "./PullRequestStatus";
@@ -38,8 +39,12 @@ export function PullRequestTabView({ active = true }: { active?: boolean }) {
       <Stack spacing={2}>
         {pullRequest || derivedState.bestOpenHistoryPr ? (
           <>
-            <PullRequestHeader workspaceId={workspaceId} pullRequest={pullRequest} state={derivedState} />
+            <PullRequestHeader workspaceId={workspaceId} state={derivedState} />
             <PullRequestChecks checks={derivedState.checks} />
+            {/* In the order things happen: checks are read before merging; deployments follow the merge. */}
+            {derivedState.prOpen && workspace?.localPath ? (
+              <MergeControls workspaceId={workspaceId} pullRequest={pullRequest} state={derivedState} />
+            ) : null}
             <PullRequestDeployments deployments={derivedState.deployments} />
           </>
         ) : null}

@@ -1,5 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
+import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -82,7 +83,7 @@ export function FileViewerToolbar({
         {path}
       </Typography>
       {statusContent}
-      <Box sx={{ display: "flex", alignItems: "center", gap: 0.25, ml: 0.75, flexShrink: 0 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: ICON_BUTTON_GAP, ml: 0.75, flexShrink: 0 }}>
         {actions}
         <TooltipIconButton
           size="xs"

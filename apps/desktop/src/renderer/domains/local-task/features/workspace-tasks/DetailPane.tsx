@@ -1,4 +1,5 @@
-import { Box, CircularProgress } from "@mui/material";
+import { Box } from "@mui/material";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
@@ -25,9 +26,7 @@ export function DetailPane({ taskId, onBack }: Props) {
       ) : taskQuery.isError ? (
         <ErrorRetryAlert message={getErrorMessage(taskQuery.error)} onRetry={() => void taskQuery.refetch()} />
       ) : (
-        <Box sx={{ display: "flex", justifyContent: "center", py: 2 }}>
-          <CircularProgress size={24} aria-label={t("localTask.states.loading")} />
-        </Box>
+        <CenteredSpinner label={t("localTask.states.loading")} />
       )}
     </Box>
   );

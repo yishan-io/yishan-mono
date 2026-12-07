@@ -2,23 +2,25 @@ import { NOTIFICATION_SETTINGS } from "@renderer/domains/notification";
 import { AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "@renderer/ui/agent/agentIconPresentation";
 import { AGENT_KINDS } from "@yishan-io/core";
 import {
-  BiBell,
-  BiBot,
-  BiBrain,
-  BiChip,
-  BiDesktop,
-  BiDownload,
-  BiEditAlt,
-  BiGitBranch,
-  BiLinkExternal,
-  BiPalette,
-  BiPlug,
-  BiSolidKeyboard,
-  BiTerminal,
-  BiUser,
-  BiWorld,
-} from "react-icons/bi";
-import { LuHammer, LuTags, LuUsers } from "react-icons/lu";
+  LuBell,
+  LuBot,
+  LuBrain,
+  LuCpu,
+  LuDownload,
+  LuExternalLink,
+  LuGitBranch,
+  LuGlobe,
+  LuHammer,
+  LuKeyboard,
+  LuMonitor,
+  LuPalette,
+  LuPencil,
+  LuPlug,
+  LuTags,
+  LuTerminal,
+  LuUser,
+  LuUsers,
+} from "react-icons/lu";
 import type { SettingsSearchCatalogItem } from "./settingsSearchCatalog";
 
 /** Search entries of each settings page, by the page that owns them. */
@@ -27,7 +29,7 @@ export const TERMINAL_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "terminal-sessions",
     tab: "terminal",
-    icon: BiTerminal,
+    icon: LuTerminal,
     labelKey: "settings.terminal.title",
     sectionLabelKey: "settings.items.terminal",
     keywordKeys: [
@@ -45,7 +47,7 @@ export const DAEMON_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "daemon-runtime",
     tab: "daemon",
-    icon: BiChip,
+    icon: LuCpu,
     labelKey: "settings.daemon.title",
     sectionLabelKey: "settings.items.daemon",
     keywordKeys: [
@@ -60,7 +62,7 @@ export const DAEMON_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "daemon-controls",
     tab: "daemon",
-    icon: BiChip,
+    icon: LuCpu,
     labelKey: "settings.daemon.controls.title",
     sectionLabelKey: "settings.items.daemon",
     keywordKeys: [
@@ -75,7 +77,7 @@ export const DAEMON_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "daemon-relay",
     tab: "daemon",
-    icon: BiChip,
+    icon: LuCpu,
     labelKey: "settings.daemon.relay.title",
     sectionLabelKey: "settings.items.daemon",
     keywordKeys: ["settings.daemon.relay.description", "settings.daemon.relay.rows.status"],
@@ -86,7 +88,7 @@ export const ACCOUNT_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "account-profile",
     tab: "account",
-    icon: BiUser,
+    icon: LuUser,
     labelKey: "settings.account.title",
     sectionLabelKey: "settings.items.account",
     keywordKeys: [
@@ -101,7 +103,7 @@ export const APPEARANCE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "appearance-theme",
     tab: "appearance",
-    icon: BiPalette,
+    icon: LuPalette,
     labelKey: "settings.appearance.theme.title",
     sectionLabelKey: "settings.items.appearance",
     keywordKeys: [
@@ -115,7 +117,7 @@ export const APPEARANCE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "appearance-agent-chat-width",
     tab: "appearance",
-    icon: BiBot,
+    icon: LuBot,
     labelKey: "settings.appearance.agentChat.title",
     sectionLabelKey: "settings.items.appearance",
     keywordKeys: [
@@ -131,7 +133,7 @@ export const EDITOR_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "editor-code",
     tab: "editor",
-    icon: BiEditAlt,
+    icon: LuPencil,
     labelKey: "settings.appearance.editor.title",
     sectionLabelKey: "settings.items.editor",
     keywordKeys: [
@@ -147,7 +149,7 @@ export const EDITOR_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "editor-markdown",
     tab: "editor",
-    icon: BiEditAlt,
+    icon: LuPencil,
     labelKey: "settings.appearance.markdown.title",
     sectionLabelKey: "settings.items.editor",
     keywordKeys: [
@@ -172,7 +174,7 @@ export const LANGUAGE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "language-selection",
     tab: "language",
-    icon: BiWorld,
+    icon: LuGlobe,
     labelKey: "settings.language.title",
     sectionLabelKey: "settings.items.language",
     keywordKeys: [
@@ -187,7 +189,7 @@ export const LINKS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "link-target",
     tab: "links",
-    icon: BiLinkExternal,
+    icon: LuExternalLink,
     labelKey: "settings.links.title",
     sectionLabelKey: "settings.items.links",
     keywordKeys: [
@@ -217,7 +219,7 @@ export const MCP_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "mcp-servers",
     tab: "mcp",
-    icon: BiPlug,
+    icon: LuPlug,
     labelKey: "settings.customize.mcp.title",
     sectionLabelKey: "settings.items.mcp",
     keywordKeys: ["settings.customize.mcp.description", "settings.customize.mcp.keywords"],
@@ -228,7 +230,7 @@ export const COMPUTER_USE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "computer-use",
     tab: "computerUse",
-    icon: BiDesktop,
+    icon: LuMonitor,
     labelKey: "settings.customize.computerUse.title",
     sectionLabelKey: "settings.items.computerUse",
     keywordKeys: [
@@ -260,7 +262,7 @@ export const KEYBINDINGS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "keybindings-list",
     tab: "keybindings",
-    icon: BiSolidKeyboard,
+    icon: LuKeyboard,
     labelKey: "keybindings.title",
     sectionLabelKey: "settings.items.keybindings",
     keywordKeys: ["keybindings.subtitle", "keybindings.scope.global", "keybindings.scope.workspace"],
@@ -270,7 +272,7 @@ export const CLI_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "cli-supported",
     tab: "cli",
-    icon: BiDownload,
+    icon: LuDownload,
     labelKey: "settings.cli.title",
     sectionLabelKey: "settings.items.cli",
     keywordKeys: [
@@ -287,7 +289,7 @@ export const AGENT_CLI_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "cli-agents",
     tab: "agentCli",
-    icon: BiTerminal,
+    icon: LuTerminal,
     labelKey: "settings.cli.agentsTitle",
     sectionLabelKey: "settings.items.agentCli",
     keywordKeys: [
@@ -300,7 +302,7 @@ export const AGENT_CLI_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   ...AGENT_KINDS.map((agentKind) => ({
     id: `cli-agent-${agentKind}`,
     tab: "agentCli" as const,
-    icon: BiTerminal,
+    icon: LuTerminal,
     labelKey: AGENT_SETTINGS_LABEL_KEY_BY_KIND[agentKind],
     sectionLabelKey: "settings.items.agentCli",
     keywordKeys: ["settings.agents.inUse", "settings.agents.status.detected", "settings.agents.status.notDetected"],
@@ -310,7 +312,7 @@ export const PROVIDERS_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "providers-list",
     tab: "providers",
-    icon: BiBot,
+    icon: LuBot,
     labelKey: "settings.providers.title",
     sectionLabelKey: "settings.items.providers",
     keywordKeys: [
@@ -326,7 +328,7 @@ export const GIT_WORKSPACE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "workspace-default-context",
     tab: "workspace",
-    icon: BiGitBranch,
+    icon: LuGitBranch,
     labelKey: "settings.workspace.defaultContext.label",
     sectionLabelKey: "settings.items.workspace",
     keywordKeys: [
@@ -338,7 +340,7 @@ export const GIT_WORKSPACE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "git-workspace-branch-prefix",
     tab: "workspace",
-    icon: BiGitBranch,
+    icon: LuGitBranch,
     labelKey: "settings.git.workspace.title",
     sectionLabelKey: "settings.items.workspace",
     keywordKeys: [
@@ -356,7 +358,7 @@ export const GIT_WORKSPACE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
 export const NOTIFICATION_SEARCH_ITEMS: SettingsSearchCatalogItem[] = NOTIFICATION_SETTINGS.map((item) => ({
   id: `notification-item-${item.id}`,
   tab: "notifications",
-  icon: BiBell,
+  icon: LuBell,
   labelKey: item.labelKey,
   sectionLabelKey: "settings.items.notifications",
   keywordKeys: item.keywordKeys,
@@ -383,14 +385,14 @@ export const MEMORY_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
   {
     id: "memory-summarizer",
     tab: "memory",
-    icon: BiBrain,
+    icon: LuBrain,
     labelKey: "settings.memory.title",
     sectionLabelKey: "settings.items.memory",
     keywordKeys: [
       "settings.memory.description",
       "settings.memory.summarizer.title",
       "settings.memory.summarizer.model.label",
-      "settings.memory.entries.title",
+      "settings.memory.entries.new",
       "settings.memory.history.open",
     ],
   },

@@ -171,6 +171,7 @@ export function UpdateNotice() {
           ) : null}
           {update?.status === "available" || update?.status === "downloaded" ? (
             <Button
+              color="primary"
               variant="contained"
               size="small"
               disabled={isBusy}

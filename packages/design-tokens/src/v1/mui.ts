@@ -22,13 +22,11 @@ export function createMuiThemeOptions(mode: DesignTokenThemeMode) {
       backgroundColor: semantics.action.hover,
     },
   };
-  const dialogPaperOverrides = isDark
-    ? {
-        backgroundColor: semantics.background.surface,
-        backgroundImage: "none",
-        border: `1px solid ${semantics.border.default}`,
-      }
-    : {};
+  const dialogPaperOverrides = {
+    backgroundColor: semantics.background.surface,
+    backgroundImage: "none",
+    border: `1px solid ${semantics.border.default}`,
+  };
   const floatingSurfaceOverrides = isDark
     ? {
         backgroundColor: semantics.background.app,
@@ -114,14 +112,21 @@ export function createMuiThemeOptions(mode: DesignTokenThemeMode) {
           },
         },
       },
+      // Only a group of contained buttons is raised, once for the whole group; outlined and text groups stay flat.
       MuiButtonGroup: {
         styleOverrides: {
           root: {
-            boxShadow: elevation.button,
+            boxShadow: "none",
+            "&.MuiButtonGroup-contained:not(.MuiButtonGroup-disableElevation)": { boxShadow: elevation.button },
           },
           grouped: {
-            boxShadow: elevation.button,
+            boxShadow: "none",
           },
+        },
+      },
+      MuiToggleButton: {
+        styleOverrides: {
+          root: { textTransform: "none" },
         },
       },
       MuiMenuItem: {

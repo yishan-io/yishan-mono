@@ -1,10 +1,10 @@
+import { PrimaryWorkspaceIcon, WorkspaceIcon } from "@renderer/ui/workspace/workspaceIcons";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { HiCubeTransparent, HiOutlineCube } from "react-icons/hi2";
 import { LuFolder } from "react-icons/lu";
 
-/** The icon of a workspace's kind: a folder, the project's local checkout, or a managed worktree. */
+/** The icon of a workspace's kind: a folder, the project's primary workspace, or another workspace, as in the sidebar. */
 export function WorkspaceKindIcon({ workspace }: { workspace: WorkspaceRecord | undefined }) {
   if (workspace?.kind === "folder") return <LuFolder size={14} />;
-  if (workspace?.kind === "primary") return <HiOutlineCube size={14} />;
-  return <HiCubeTransparent size={14} />;
+  if (workspace?.kind === "primary") return <PrimaryWorkspaceIcon size={14} />;
+  return <WorkspaceIcon size={14} />;
 }

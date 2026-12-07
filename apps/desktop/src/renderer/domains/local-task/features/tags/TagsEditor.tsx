@@ -108,7 +108,7 @@ export function TagsEditor({ tagRefs = NO_TAGS, onTagIdsChange, onError, disable
             onClick={handleOpen}
             sx={{ width: 22, height: 22 }}
           >
-            <LuPlus size={13} />
+            <LuPlus size={14} />
           </IconButton>
         </Box>
       </Tooltip>

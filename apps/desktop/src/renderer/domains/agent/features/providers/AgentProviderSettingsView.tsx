@@ -1,7 +1,9 @@
-import { Alert, Box, Button, Chip, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { Alert, Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { getProviderName } from "@renderer/domains/model";
 import { useQueryScope } from "@renderer/domains/session";
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
+import { AddButton } from "@renderer/ui/common/AddButton";
+import { EmptyListText } from "@renderer/ui/common/EmptyListText";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
@@ -10,7 +12,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { type ComponentProps, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuPencil, LuPlus, LuTrash2 } from "react-icons/lu";
+import { LuPencil, LuTrash2 } from "react-icons/lu";
 import { type ProviderCredential, providerQueries } from "../../queries/providerQueries";
 import { ProviderCredentialDialog } from "./ProviderCredentialDialog";
 import { RemoveProviderDialog } from "./RemoveProviderDialog";
@@ -46,7 +48,9 @@ function ProviderRow({
       }
       control={
         <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-          <Chip size="small" variant="outlined" label={typeLabel} />
+          <Typography variant="caption" color="textSecondary" sx={{ mr: 0.5 }}>
+            {typeLabel}
+          </Typography>
           {entry.type === "api_key" ? (
             <Tooltip title={t("settings.providers.actions.edit")}>
               <IconButton
@@ -89,15 +93,11 @@ export function AgentProviderSettingsView() {
         title={t("settings.providers.title")}
         description={t("settings.providers.description")}
         action={
-          <Button
-            size="small"
-            variant="text"
-            startIcon={<LuPlus />}
-            onClick={() => setCredentialTarget({ mode: "add" })}
+          <AddButton
+            label={t("settings.providers.actions.add")}
             disabled={isLoading}
-          >
-            {t("settings.providers.actions.add")}
-          </Button>
+            onClick={() => setCredentialTarget({ mode: "add" })}
+          />
         }
       />
       <SettingsCard>
@@ -106,9 +106,7 @@ export function AgentProviderSettingsView() {
             {t("settings.providers.loadError")} {getErrorMessage(error)}
           </Alert>
         ) : providers && providers.length === 0 ? (
-          <Typography variant="body2" sx={{ color: "text.secondary", py: 1 }}>
-            {t("settings.providers.empty")}
-          </Typography>
+          <EmptyListText>{t("settings.providers.empty")}</EmptyListText>
         ) : (
           <SettingsRows>
             {(providers ?? [])

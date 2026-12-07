@@ -34,7 +34,8 @@ export function MemorySettingsView() {
 
   return (
     <Stack spacing={2} data-testid="memory-settings-panel">
-      <SettingsSectionHeader title={t("settings.memory.title")} description={t("settings.memory.description")} />
+      {/* The memory itself first; how it gets written comes after. */}
+      <MemoryEntriesView />
 
       {config ? (
         <Box>
@@ -70,8 +71,6 @@ export function MemorySettingsView() {
           {getErrorMessage(error)}
         </Alert>
       ) : null}
-
-      <MemoryEntriesView />
     </Stack>
   );
 }

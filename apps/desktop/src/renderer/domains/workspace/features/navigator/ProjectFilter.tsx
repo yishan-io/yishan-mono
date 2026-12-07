@@ -15,7 +15,7 @@ import {
 } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuEye } from "react-icons/lu";
+import { LuListFilter } from "react-icons/lu";
 import { setVisibleProjectIds } from "../../mutations/projectMutations";
 import { projectPrimaryWorkspace } from "../../queries/projectLookups";
 import { useProjects, useVisibleProjects } from "../../queries/projectLookups";
@@ -45,8 +45,8 @@ export function ProjectFilter() {
   return (
     <>
       <Tooltip title={t("project.actions.pin")}>
-        <IconButton aria-label={t("project.actions.pin")} onClick={(event) => setAnchor(event.currentTarget)}>
-          <LuEye size={15} />
+        <IconButton size="xs" aria-label={t("project.actions.pin")} onClick={(event) => setAnchor(event.currentTarget)}>
+          <LuListFilter size={14} />
         </IconButton>
       </Tooltip>
       <Popover
@@ -96,7 +96,7 @@ export function ProjectFilter() {
             <Typography variant="caption" color="textSecondary">
               {t("project.pin.sections.projects")}
             </Typography>
-            <Button size="small" sx={{ minWidth: 0, px: 0.75, py: 0.25, fontSize: 11 }} onClick={handleSelectAll}>
+            <Button size="small" sx={{ minWidth: 0, px: 0.75, typography: "caption" }} onClick={handleSelectAll}>
               {t("project.pin.actions.all")}
             </Button>
           </Stack>

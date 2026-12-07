@@ -1,12 +1,13 @@
-import { Alert, Box, Button, Chip, CircularProgress, Typography } from "@mui/material";
+import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
+import { StatusBadge } from "@renderer/ui/common/StatusBadge";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useTranslation } from "react-i18next";
-import { BiLogoGithub } from "react-icons/bi";
 import { LuRefreshCw } from "react-icons/lu";
+import { SiGithub } from "react-icons/si";
 import { DaemonCliInstallCard } from "./DaemonCliInstallCard";
 import { useCliStatuses } from "./useCliStatuses";
 import { useCliToolInstall } from "./useCliToolInstall";
@@ -31,8 +32,6 @@ export function CLISettingsView() {
       : t("settings.cli.github.notInstalled");
 
   const githubIsConnected = Boolean(githubStatus?.installed && githubStatus.authenticated);
-  const githubStatusColor = isStatusPending ? "default" : githubIsConnected ? "success" : "default";
-  const githubStatusVariant = isStatusPending ? "outlined" : githubIsConnected ? "filled" : "outlined";
   const githubVersionLabel = githubStatus?.installed && githubStatus.version ? `v${githubStatus.version}` : null;
 
   return (
@@ -71,19 +70,14 @@ export function CLISettingsView() {
             <SettingsControlRow
               title={
                 <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-                  <BiLogoGithub size={18} />
+                  <SiGithub size={16} />
                   <Box component="span">{t("settings.cli.github.label")}</Box>
                 </Box>
               }
               description={t("settings.cli.github.description")}
               control={
                 <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-                  <Chip
-                    size="small"
-                    label={githubStatusLabel}
-                    color={githubStatusColor}
-                    variant={githubStatusVariant}
-                  />
+                  <StatusBadge label={githubStatusLabel} tone={githubIsConnected ? "success" : "neutral"} />
                   {githubVersionLabel ? (
                     <Typography variant="body2" component="span" sx={{ fontFamily: MONO_FONT_FAMILY }}>
                       {githubVersionLabel}

@@ -1,5 +1,9 @@
 :root {
-  font-family: "Manrope", "SF Pro Text", "Segoe UI", sans-serif;
+  /* The platform's UI font: SF Pro on macOS, Segoe UI on Windows. */
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  /* Grayscale antialiasing: Chromium on macOS otherwise draws text noticeably heavier. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 html,

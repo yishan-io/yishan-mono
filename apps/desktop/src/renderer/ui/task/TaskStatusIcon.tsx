@@ -1,11 +1,10 @@
 import { Box, Tooltip } from "@mui/material";
 import type { Task } from "@shared/contracts/generated/daemon";
-import { LuCircle, LuCircleCheck, LuCircleX, LuLink2Off } from "react-icons/lu";
-import { RiProgress4Line } from "react-icons/ri";
+import { LuCircle, LuCircleCheck, LuCircleX, LuLink2Off, LuLoaderCircle } from "react-icons/lu";
 
 const STATUS_ICONS: Record<string, typeof LuCircle> = {
   new: LuCircle,
-  progressing: RiProgress4Line,
+  progressing: LuLoaderCircle,
   done: LuCircleCheck,
   cancelled: LuCircleX,
   unlinked: LuLink2Off,

@@ -23,7 +23,7 @@ describe("CreateWorkspaceDialog create flow", () => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
     });
 
-    expect(screen.getByPlaceholderText("workspace.create.namePlaceholder")).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "workspace.create.nameLabel" })).toBeTruthy();
     expect(screen.getByPlaceholderText("workspace.create.branchNameLabel")).toBeTruthy();
   });
 
@@ -38,7 +38,7 @@ describe("CreateWorkspaceDialog create flow", () => {
   it("links workspace name to branch name when branch is not manually edited", async () => {
     renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={() => {}} />);
 
-    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
+    fireEvent.change(screen.getByRole("textbox", { name: "workspace.create.nameLabel" }), {
       target: { value: "My Linked Workspace" },
     });
 
@@ -58,10 +58,10 @@ describe("CreateWorkspaceDialog create flow", () => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
     });
 
-    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
+    fireEvent.change(screen.getByRole("textbox", { name: "workspace.create.nameLabel" }), {
       target: { value: "Feature Workspace" },
     });
-    fireEvent.click(screen.getByPlaceholderText("workspace.create.sourceBranch"));
+    fireEvent.click(screen.getByRole("textbox", { name: "workspace.create.sourceBranch" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "feature/alpha" }));
     fireEvent.click(screen.getByRole("button", { name: /workspace\.actions\.create/ }));
 
@@ -92,7 +92,7 @@ describe("CreateWorkspaceDialog create flow", () => {
     fireEvent.change(screen.getByPlaceholderText("workspace.create.taskPrompt"), {
       target: { value: "Investigate flaky tests" },
     });
-    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
+    fireEvent.change(screen.getByRole("textbox", { name: "workspace.create.nameLabel" }), {
       target: { value: "Task Run Workspace" },
     });
     fireEvent.click(screen.getByRole("button", { name: /workspace\.actions\.create/ }));
@@ -128,7 +128,7 @@ describe("CreateWorkspaceDialog create flow", () => {
     fireEvent.change(screen.getByPlaceholderText("workspace.create.taskPrompt"), {
       target: { value: "Fix the build" },
     });
-    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
+    fireEvent.change(screen.getByRole("textbox", { name: "workspace.create.nameLabel" }), {
       target: { value: "Claude Run" },
     });
     fireEvent.click(screen.getByRole("button", { name: /workspace\.actions\.create/ }));
@@ -194,7 +194,7 @@ describe("CreateWorkspaceDialog create flow", () => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
     });
 
-    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
+    fireEvent.change(screen.getByRole("textbox", { name: "workspace.create.nameLabel" }), {
       target: { value: "Visible Repo Workspace" },
     });
     fireEvent.click(screen.getByRole("button", { name: /workspace\.actions\.create/ }));
@@ -214,7 +214,7 @@ describe("CreateWorkspaceDialog create flow", () => {
     getMockedCommands().createWorkspace.mockRejectedValueOnce(new Error("Branch exists"));
     renderDialog(<CreateWorkspaceDialog projectId="repo-1" onClose={onClose} />);
 
-    const nameInput = screen.getByPlaceholderText("workspace.create.namePlaceholder") as HTMLInputElement;
+    const nameInput = screen.getByRole("textbox", { name: "workspace.create.nameLabel" }) as HTMLInputElement;
     fireEvent.change(nameInput, { target: { value: "Retry Me" } });
     const submit = screen.getByRole("button", { name: /workspace\.actions\.create/ }) as HTMLButtonElement;
     await waitFor(() => expect(submit.disabled).toBe(false));
@@ -250,7 +250,7 @@ describe("CreateWorkspaceDialog create flow", () => {
 
     seedProjects([...getProjects()]);
 
-    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
+    fireEvent.change(screen.getByRole("textbox", { name: "workspace.create.nameLabel" }), {
       target: { value: "Keep Repo Two" },
     });
     fireEvent.click(screen.getByRole("button", { name: /workspace\.actions\.create/ }));
@@ -274,7 +274,7 @@ describe("CreateWorkspaceDialog create flow", () => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-repo-1" });
     });
 
-    fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
+    fireEvent.change(screen.getByRole("textbox", { name: "workspace.create.nameLabel" }), {
       target: { value: "Prefer Main Workspace" },
     });
     fireEvent.click(screen.getByRole("button", { name: /workspace\.actions\.create/ }));

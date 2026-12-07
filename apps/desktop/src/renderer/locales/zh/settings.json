@@ -178,15 +178,15 @@
         "add": "添加技能",
         "update": "更新",
         "remove": "移除",
-        "updateAll": "全部更新",
-        "view": "查看"
+        "updateAll": "全部更新"
       },
       "dialogs": {
         "add": {
           "title": "添加技能",
           "description": "从技能 CLI 接受的仓库或 URL 全局安装技能（~/.agents/skills），例如 owner/repo 或 https://github.com/owner/repo。",
           "placeholder": "owner/repo",
-          "install": "安装"
+          "install": "安装",
+          "sourceLabel": "来源"
         },
         "remove": {
           "title": "移除技能",
@@ -203,10 +203,7 @@
         "removed": "技能已移除。",
         "updatedAll": "所有技能已更新。"
       },
-      "empty": "尚未安装技能。",
-      "columns": {
-        "name": "名称"
-      }
+      "empty": "尚未安装技能。"
     },
     "appearance": {
       "theme": {
@@ -416,10 +413,10 @@
     },
     "memory": {
       "title": "记忆",
-      "description": "智能体开局就带上的长期记忆：用户偏好、组织约定和项目决定。",
+      "description": "智能体开局就带上的长期记忆：用户偏好、组织约定和项目决定。每次改动都记在历史里，可以撤销。",
       "summarizer": {
         "title": "自动提取",
-        "description": "由模型读取 Yishan 智能体和 Claude Code 会话的新内容，以及已完成任务的结果，把值得记住的内容保存为记忆条目。每次改动都有记录，可以撤销。",
+        "description": "由模型读取 Yishan 智能体和 Claude Code 会话的新内容，以及已完成任务的结果，把值得记住的内容存为记忆。",
         "model": {
           "label": "模型",
           "description": "用来读取会话的 Yishan 智能体模型。留空使用智能体的默认模型。",
@@ -429,8 +426,6 @@
         }
       },
       "entries": {
-        "title": "条目",
-        "description": "智能体记住的内容。可以编辑或删除条目；每次改动都记在历史里，可以撤销。",
         "scope": "记忆范围",
         "scopes": {
           "user": "个人"
@@ -509,12 +504,10 @@
         "providerLabel": "提供商",
         "keyLabel": "API 密钥",
         "keyPlaceholder": "粘贴你的 API 密钥",
-        "envSection": "环境变量",
         "keyRequired": "请输入 API 密钥。",
         "editKeyHelper": "输入新的 API 密钥以替换现有密钥。",
         "oauthOnlyHint": "此提供商仅支持订阅。请使用账户登录。",
         "envVarHint": "等价环境变量：{{envVar}}",
-        "saving": "保存中...",
         "removing": "移除中...",
         "subscriptionHint": "可以用订阅登录，或在下方使用 API 密钥。",
         "signInWithSubscription": "使用订阅登录",
@@ -597,7 +590,8 @@
           "maxTurnsLabel": "最多轮数",
           "timeoutLabel": "时间上限（秒）",
           "noLimit": "不限制",
-          "limitsHelp": "可选。run 超过上限会被停止，按超时处理。"
+          "limitsHelp": "可选。run 超过上限会被停止，按超时处理。",
+          "modelLabel": "模型"
         },
         "errors": {
           "nameRequired": "请输入角色名。",
@@ -685,7 +679,6 @@
           "revoke": "撤销批准",
           "save": "保存",
           "retry": "重试",
-          "close": "关闭",
           "manageBuiltin": "在电脑操作中管理"
         },
         "dialogs": {

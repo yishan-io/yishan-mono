@@ -1,4 +1,5 @@
 import { Box, IconButton, InputAdornment, TextField, Tooltip } from "@mui/material";
+import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import type { LocalTaskListParams } from "@shared/contracts/generated/daemon";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -27,7 +28,7 @@ export function SearchToolbar({ filters, projects, onRefresh }: Props) {
 
   return (
     <Box sx={{ p: 2, display: "flex", flexDirection: "column", gap: 1 }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: ICON_BUTTON_GAP }}>
         <TextField
           size="small"
           placeholder={t("localTask.search.label")}
@@ -43,12 +44,7 @@ export function SearchToolbar({ filters, projects, onRefresh }: Props) {
             },
             htmlInput: { "aria-label": t("localTask.search.label") },
           }}
-          sx={{
-            minWidth: 0,
-            flex: 1,
-            "& .MuiInputBase-root": { minHeight: 32 },
-            "& .MuiInputBase-input": { py: 0.5, fontSize: "0.8125rem" },
-          }}
+          sx={{ minWidth: 0, flex: 1 }}
         />
         <Tooltip title={t("localTask.actions.filter")}>
           <IconButton
@@ -59,12 +55,12 @@ export function SearchToolbar({ filters, projects, onRefresh }: Props) {
             aria-controls="local-task-hub-filter-menu"
             onClick={(event) => setFilterMenuAnchor(event.currentTarget)}
           >
-            <LuListFilter size={17} />
+            <LuListFilter size={16} />
           </IconButton>
         </Tooltip>
         <Tooltip title={t("localTask.actions.refresh")}>
           <IconButton size="small" aria-label={t("localTask.actions.refresh")} onClick={onRefresh}>
-            <LuRefreshCw size={17} />
+            <LuRefreshCw size={16} />
           </IconButton>
         </Tooltip>
       </Box>

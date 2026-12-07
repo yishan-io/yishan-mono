@@ -1,6 +1,6 @@
 import { Box, Slider, Typography } from "@mui/material";
 import { useRef } from "react";
-import { IoVolumeHigh, IoVolumeLow } from "react-icons/io5";
+import { LuVolume1, LuVolume2 } from "react-icons/lu";
 
 const SETTINGS_VOLUME_ROW_LAYOUT = {
   minHeight: 56,
@@ -63,7 +63,7 @@ export function SettingsVolumeRow({
             aria-hidden="true"
             sx={{ color: "text.secondary", display: "flex", alignItems: "center", justifyContent: "center" }}
           >
-            <IoVolumeLow size={18} />
+            <LuVolume1 size={16} />
           </Box>
           <Box
             ref={sliderClickZoneRef}
@@ -156,7 +156,7 @@ export function SettingsVolumeRow({
             aria-hidden="true"
             sx={{ color: "text.secondary", display: "flex", alignItems: "center", justifyContent: "center" }}
           >
-            <IoVolumeHigh size={18} />
+            <LuVolume2 size={16} />
           </Box>
         </Box>
       </Box>

@@ -1,4 +1,5 @@
 import { Box, Button, Divider, Typography } from "@mui/material";
+import { Kbd } from "@renderer/ui/common/Kbd";
 import { LuBookOpen, LuKeyboard, LuLogOut, LuMail, LuSettings } from "react-icons/lu";
 import { menuItemButtonSx } from "./styles";
 
@@ -46,9 +47,7 @@ export function MenuItems({
           <Typography component="span" variant="body2">
             {translate("org.menu.settings")}
           </Typography>
-          <Typography variant="caption" component="span" aria-hidden="true" color="textSecondary">
-            {settingsShortcutLabel}
-          </Typography>
+          <Kbd>{settingsShortcutLabel}</Kbd>
         </Box>
       </Button>
       <Divider />
@@ -72,11 +71,7 @@ export function MenuItems({
           <Typography component="span" variant="body2">
             {translate("org.menu.shortcutMap")}
           </Typography>
-          {keybindingsShortcutLabel ? (
-            <Typography variant="caption" component="span" aria-hidden="true" color="textSecondary">
-              {keybindingsShortcutLabel}
-            </Typography>
-          ) : null}
+          {keybindingsShortcutLabel ? <Kbd>{keybindingsShortcutLabel}</Kbd> : null}
         </Box>
       </Button>
       <Button size="small" fullWidth startIcon={<LuMail size={14} />} sx={menuItemButtonSx} onClick={onContactSupport}>

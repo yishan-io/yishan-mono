@@ -1,5 +1,7 @@
-import { Alert, Box, CircularProgress, TextField, Typography } from "@mui/material";
+import { Alert, Box, TextField } from "@mui/material";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { EmptyListText } from "@renderer/ui/common/EmptyListText";
 import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
@@ -171,18 +173,12 @@ export function TaskTagsSettingsView() {
             {mutationError}
           </Alert>
         ) : null}
-        {tagCatalogLoadState === "loading" ? (
-          <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
-            <CircularProgress aria-label={t("localTask.tags.settings.loading")} size={24} />
-          </Box>
-        ) : null}
+        {tagCatalogLoadState === "loading" ? <CenteredSpinner label={t("localTask.tags.settings.loading")} /> : null}
         {tagCatalogLoadState === "error" ? (
           <ErrorRetryAlert message={tagCatalogError} onRetry={() => void tagCatalogQuery.refetch()} sx={{ mt: 2 }} />
         ) : null}
         {tagCatalogLoadState === "loaded" && filteredTagCatalog.length === 0 ? (
-          <Typography color="textSecondary" sx={{ py: 3 }}>
-            {t("localTask.tags.settings.empty")}
-          </Typography>
+          <EmptyListText>{t("localTask.tags.settings.empty")}</EmptyListText>
         ) : null}
         {tagCatalogLoadState === "loaded" && filteredTagCatalog.length > 0 ? (
           <Box

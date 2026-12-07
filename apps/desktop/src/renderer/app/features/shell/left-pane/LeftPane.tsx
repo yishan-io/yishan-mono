@@ -1,4 +1,6 @@
-import { Box, Button, CircularProgress, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Button, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { keyframes } from "@mui/material/styles";
+import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 
 import { WorkspaceChangeTotals, WorkspaceGitInfo } from "@renderer/domains/git";
 import {
@@ -13,6 +15,7 @@ import { getRendererPlatform } from "@renderer/platform/platform";
 import { showToast } from "@renderer/toast/toastStore";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
+import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,6 +23,9 @@ import { LuPanelLeft, LuPlus, LuRefreshCw } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 import { AppMenu } from "../../app-menu/AppMenu";
 import { OverlayNav } from "./OverlayNav";
+
+const spin = keyframes({ to: { transform: "rotate(360deg)" } });
+const REFRESHING_SX = { "& svg": { animation: `${spin} 1s linear infinite` } };
 
 type LeftPaneProps = {
   onToggleLeftPane?: () => void;
@@ -89,61 +95,48 @@ export function LeftPane({ onToggleLeftPane }: LeftPaneProps = {}) {
       <Box
         sx={{
           px: 2,
-          pt: 1.5,
-          pb: 0.75,
+          pt: 2,
+          pb: 0.5,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           gap: 1,
         }}
       >
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.disabled",
-            fontSize: 11,
-            fontWeight: 600,
-            letterSpacing: "0.08em",
-            textTransform: "uppercase",
-          }}
-        >
+        <Typography variant="overline" sx={{ color: "text.disabled" }}>
           {t("project.list.workspaces")}
         </Typography>
-        <Box className="electron-webkit-app-region-no-drag" sx={{ display: "flex", alignItems: "center" }}>
+        <Box
+          className="electron-webkit-app-region-no-drag"
+          sx={{ display: "flex", alignItems: "center", gap: ICON_BUTTON_GAP, mr: -0.5 }}
+        >
           <Tooltip title={t("project.actions.refresh")}>
             <IconButton
+              size="xs"
               aria-label={t("project.actions.refresh")}
               onClick={handleRefreshProjects}
               disabled={isRefreshing}
-              sx={{
-                "@keyframes project-refresh-spin": {
-                  from: { transform: "rotate(0deg)" },
-                  to: { transform: "rotate(360deg)" },
-                },
-                ...(isRefreshing && { "& svg": { animation: "project-refresh-spin 1s linear infinite" } }),
-              }}
+              sx={isRefreshing ? REFRESHING_SX : undefined}
             >
-              <LuRefreshCw size={13} />
+              <LuRefreshCw size={14} />
             </IconButton>
           </Tooltip>
           <ProjectFilter />
         </Box>
       </Box>
-      <NavigatorView
-        renderGitInfo={(workspace) => <WorkspaceGitInfo workspace={workspace} />}
-        renderChangeTotals={(workspaceId) => <WorkspaceChangeTotals workspaceId={workspaceId} />}
-      />
       {!isProjectsLoaded ? (
-        <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
-          <CircularProgress size={20} />
-        </Box>
+        <CenteredSpinner />
       ) : projects.length === 0 ? (
-        <Box sx={{ px: 2, pb: 1.5 }}>
+        <Box sx={{ px: 2, py: 1 }}>
           <Typography variant="caption" color="textSecondary">
             {t("project.filter.empty")}
           </Typography>
         </Box>
       ) : null}
+      <NavigatorView
+        renderGitInfo={(workspace) => <WorkspaceGitInfo workspace={workspace} />}
+        renderChangeTotals={(workspaceId) => <WorkspaceChangeTotals workspaceId={workspaceId} />}
+      />
       <Box
         sx={{
           mt: "auto",

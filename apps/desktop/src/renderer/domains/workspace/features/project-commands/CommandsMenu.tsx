@@ -54,7 +54,7 @@ export function CommandsMenu({ onRun }: Props) {
         {commands.map(({ name, command }) => (
           <MenuItem key={`${name}:${command}`} onClick={() => run(command)}>
             <Box component="span" sx={{ display: "inline-flex", mr: 1, color: "text.secondary" }}>
-              <LuPlay size={13} />
+              <LuPlay size={14} />
             </Box>
             <Typography variant="body2" noWrap sx={{ maxWidth: 280 }}>
               {name}

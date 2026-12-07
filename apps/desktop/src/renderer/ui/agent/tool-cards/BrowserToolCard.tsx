@@ -2,18 +2,18 @@ import { Box } from "@mui/material";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  TbBrowser,
-  TbCamera,
-  TbClick,
-  TbCode,
-  TbFileCode,
-  TbKeyboard,
-  TbListTree,
-  TbNetwork,
-  TbRefresh,
-  TbTerminal2,
-  TbWorld,
-} from "react-icons/tb";
+  LuAppWindow,
+  LuCamera,
+  LuCode,
+  LuFileCode,
+  LuGlobe,
+  LuKeyboard,
+  LuListTree,
+  LuMousePointerClick,
+  LuNetwork,
+  LuRefreshCw,
+  LuSquareTerminal,
+} from "react-icons/lu";
 import { ToolSummaryBadge } from "../ToolBadges";
 import { ToolCard } from "../ToolCard";
 import { ToolPathSummary } from "../ToolPathSummary";
@@ -40,17 +40,17 @@ export type BrowserBadge = { key?: string; count?: number; text?: string; color:
 const ICON_SIZE = 14;
 
 const ICONS: Record<BrowserAction, ReactNode> = {
-  listTabs: <TbBrowser size={ICON_SIZE} />,
-  open: <TbWorld size={ICON_SIZE} />,
-  reload: <TbRefresh size={ICON_SIZE} />,
-  console: <TbTerminal2 size={ICON_SIZE} />,
-  network: <TbNetwork size={ICON_SIZE} />,
-  responseBody: <TbFileCode size={ICON_SIZE} />,
-  snapshot: <TbListTree size={ICON_SIZE} />,
-  screenshot: <TbCamera size={ICON_SIZE} />,
-  eval: <TbCode size={ICON_SIZE} />,
-  click: <TbClick size={ICON_SIZE} />,
-  type: <TbKeyboard size={ICON_SIZE} />,
+  listTabs: <LuAppWindow size={ICON_SIZE} />,
+  open: <LuGlobe size={ICON_SIZE} />,
+  reload: <LuRefreshCw size={ICON_SIZE} />,
+  console: <LuSquareTerminal size={ICON_SIZE} />,
+  network: <LuNetwork size={ICON_SIZE} />,
+  responseBody: <LuFileCode size={ICON_SIZE} />,
+  snapshot: <LuListTree size={ICON_SIZE} />,
+  screenshot: <LuCamera size={ICON_SIZE} />,
+  eval: <LuCode size={ICON_SIZE} />,
+  click: <LuMousePointerClick size={ICON_SIZE} />,
+  type: <LuKeyboard size={ICON_SIZE} />,
 };
 
 type Props = ToolResultProps & {

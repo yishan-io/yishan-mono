@@ -64,13 +64,13 @@ vi.mock("@renderer/platform/platform", () => ({
 vi.mock("../../../../../shortcuts/shortcutDisplay", () => ({
   getShortcutDisplayLabelById: (id: string) => {
     if (id === "open-terminal") {
-      return "⌘+T";
+      return "⌘T";
     }
     if (id === "open-file-search") {
-      return "⌘+P";
+      return "⌘P";
     }
     if (id === "open-browser") {
-      return "⌘+⇧+B";
+      return "⇧⌘B";
     }
 
     return null;
@@ -139,9 +139,9 @@ describe("LaunchView", () => {
   it("shows shortcut labels for launch actions", () => {
     renderWithQueryClient(<LaunchView workspaceId="workspace-1" />);
 
-    expect(screen.getByText("⌘+T")).toBeTruthy();
-    expect(screen.getByText("⌘+P")).toBeTruthy();
-    expect(screen.getByText("⌘+⇧+B")).toBeTruthy();
+    const shortcuts = Array.from(document.querySelectorAll("kbd"), (kbd) => kbd.textContent);
+
+    expect(shortcuts).toEqual(expect.arrayContaining(["⌘T", "⌘P", "⇧⌘B"]));
   });
 
   it("runs launch actions when clicked", () => {

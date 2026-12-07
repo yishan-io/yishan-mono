@@ -10,7 +10,7 @@ func TestMigrate_031NamesEveryWorkspace(t *testing.T) {
 	t.Cleanup(func() { _ = database.Close() })
 	applyMigrationsBefore(t, database, "031")
 	if _, err := database.Exec(`INSERT INTO workspaces (id, node_id, kind, branch, local_path, name) VALUES
-		('local', 'n', 'primary', 'main', '/repo/app', NULL),
+		('main', 'n', 'primary', 'main', '/repo/app', NULL),
 		('fix-login', 'n', 'worktree', 'team/fix', '/trees/owner/fix-login', NULL),
 		('notes', 'n', 'folder', NULL, '/home/notes/', ''),
 		('Chosen', 'n', 'worktree', 'b', '/trees/chosen', 'Chosen'),

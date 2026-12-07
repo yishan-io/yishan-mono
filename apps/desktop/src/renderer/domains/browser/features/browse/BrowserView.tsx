@@ -1,12 +1,12 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
 import { getDesktopHostBridge } from "@renderer/transport/host/bridge";
 import { BlankView } from "@renderer/ui/browser/BlankView";
+import { ICON_BUTTON_GAP } from "@renderer/ui/common/iconButtonGroup";
 import type { BrowserHistoryGroup } from "@shared/contracts/desktopBridge/browser";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuArrowLeft, LuArrowRight, LuRefreshCcw } from "react-icons/lu";
-import { RxExternalLink } from "react-icons/rx";
+import { LuArrowLeft, LuArrowRight, LuExternalLink, LuRefreshCcw } from "react-icons/lu";
 import { addHistoryEntry } from "../../mutations/historyMutations";
 import { browserHistoryQuery } from "../../queries/browserHistory";
 import { browserSessionStore } from "../../state/browserSessionStore";
@@ -88,7 +88,7 @@ export function BrowserView({ sessionKey, active }: Props) {
 
   return (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column", p: 1.25, gap: 1 }}>
-      <Box sx={{ display: "flex", gap: 1 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: ICON_BUTTON_GAP }}>
         <IconButton
           size="medium"
           aria-label={t("common.browser.back")}
@@ -124,7 +124,7 @@ export function BrowserView({ sessionKey, active }: Props) {
               disabled={!requestedUrl}
               onClick={() => void getDesktopHostBridge().apps.openUrl({ url: requestedUrl })}
             >
-              <RxExternalLink size={14} />
+              <LuExternalLink size={14} />
             </IconButton>
           </span>
         </Tooltip>

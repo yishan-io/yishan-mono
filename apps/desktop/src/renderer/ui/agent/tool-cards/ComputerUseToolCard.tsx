@@ -2,18 +2,18 @@ import { Box } from "@mui/material";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  TbApps,
-  TbArrowsVertical,
-  TbClick,
-  TbCommand,
-  TbCursorText,
-  TbDragDrop,
-  TbEye,
-  TbForms,
-  TbHandClick,
-  TbKeyboard,
-  TbSearch,
-} from "react-icons/tb";
+  LuArrowUpDown,
+  LuCommand,
+  LuEye,
+  LuKeyboard,
+  LuLayoutGrid,
+  LuMousePointerClick,
+  LuMove,
+  LuPointer,
+  LuRectangleEllipsis,
+  LuSearch,
+  LuTextCursorInput,
+} from "react-icons/lu";
 import { ToolSummaryBadge } from "../ToolBadges";
 import { ToolCard } from "../ToolCard";
 import { ToolPathSummary } from "../ToolPathSummary";
@@ -39,19 +39,19 @@ export type ComputerUseAction =
 const ICON_SIZE = 14;
 
 const ICONS: Record<ComputerUseAction, ReactNode> = {
-  click: <TbClick size={ICON_SIZE} />,
-  rightClick: <TbClick size={ICON_SIZE} />,
-  doubleClick: <TbClick size={ICON_SIZE} />,
-  drag: <TbDragDrop size={ICON_SIZE} />,
-  find: <TbSearch size={ICON_SIZE} />,
-  look: <TbEye size={ICON_SIZE} />,
-  listApps: <TbApps size={ICON_SIZE} />,
-  secondaryAction: <TbHandClick size={ICON_SIZE} />,
-  pressKey: <TbCommand size={ICON_SIZE} />,
-  scroll: <TbArrowsVertical size={ICON_SIZE} />,
-  setValue: <TbForms size={ICON_SIZE} />,
-  selectText: <TbCursorText size={ICON_SIZE} />,
-  typeText: <TbKeyboard size={ICON_SIZE} />,
+  click: <LuMousePointerClick size={ICON_SIZE} />,
+  rightClick: <LuMousePointerClick size={ICON_SIZE} />,
+  doubleClick: <LuMousePointerClick size={ICON_SIZE} />,
+  drag: <LuMove size={ICON_SIZE} />,
+  find: <LuSearch size={ICON_SIZE} />,
+  look: <LuEye size={ICON_SIZE} />,
+  listApps: <LuLayoutGrid size={ICON_SIZE} />,
+  secondaryAction: <LuPointer size={ICON_SIZE} />,
+  pressKey: <LuCommand size={ICON_SIZE} />,
+  scroll: <LuArrowUpDown size={ICON_SIZE} />,
+  setValue: <LuRectangleEllipsis size={ICON_SIZE} />,
+  selectText: <LuTextCursorInput size={ICON_SIZE} />,
+  typeText: <LuKeyboard size={ICON_SIZE} />,
 };
 
 type Props = ToolResultProps & {

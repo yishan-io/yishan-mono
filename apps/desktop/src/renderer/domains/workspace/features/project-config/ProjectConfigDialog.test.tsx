@@ -113,8 +113,8 @@ describe("ProjectConfigDialog", () => {
 
     renderProjectConfigDialog();
 
-    expect(screen.getByText("project.config.context")).toBeTruthy();
-    expect(screen.getByLabelText("project.config.contextHelp")).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "project.config.context" })).toBeTruthy();
+    expect(screen.getByText(/project\.config\.contextHint/)).toBeTruthy();
     expect(screen.queryByText("Private context hook")).toBeNull();
   });
 

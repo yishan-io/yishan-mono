@@ -62,6 +62,27 @@ function listing(roles: AgentRoleInfo[], problems: { path: string; field?: strin
   mocked.listRoles.mockResolvedValue({ roles, problems });
 }
 
+/** Opens a row's "⋯" menu (the only one, unless a row is given) and returns the labels of its items. */
+async function openRowMenu(row?: HTMLElement): Promise<string[]> {
+  fireEvent.click((row ? within(row) : screen).getByRole("button", { name: "common.actions.more" }));
+  return (await screen.findAllByRole("menuitem")).map((item) => item.textContent ?? "");
+}
+
+/** Closes the open row menu. */
+async function closeRowMenu() {
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+}
+
+/** Chooses an action from a row's "⋯" menu (the only one, unless a row is given). */
+async function chooseRowAction(label: string, row?: HTMLElement) {
+  await openRowMenu(row);
+  fireEvent.click(screen.getByRole("menuitem", { name: label }));
+}
+
+/** Matches the row's "what it is" line when it lists this item among others ("a · b"). */
+const metaItem = (item: string) => (content: string) => content.split(" · ").includes(item);
+
 describe("AgentsSettingsView", () => {
   beforeEach(() => {
     mocked.saveRole.mockResolvedValue({ saved: true });
@@ -80,13 +101,13 @@ describe("AgentsSettingsView", () => {
 
     const builtinRow = await screen.findByTestId("agent-row-explore");
     expect(within(builtinRow).getByLabelText("common.origin.official")).toBeTruthy();
-    expect(within(builtinRow).getByText(`${A}.access.read`)).toBeTruthy();
+    expect(within(builtinRow).getByText(metaItem(`${A}.access.read`))).toBeTruthy();
     expect(within(builtinRow).getByText("Read-only explorer")).toBeTruthy();
 
     const userRow = screen.getByTestId("agent-row-my-helper");
     expect(within(userRow).getByLabelText("common.origin.user")).toBeTruthy();
-    expect(within(userRow).getByText(`${A}.access.write`)).toBeTruthy();
-    expect(within(userRow).queryByText(`${A}.overridden`)).toBeNull();
+    expect(within(userRow).getByText(metaItem(`${A}.access.write`))).toBeTruthy();
+    expect(within(userRow).queryByText(metaItem(`${A}.overridden`))).toBeNull();
     expect(within(userRow).queryByText(`${A}.disabled`)).toBeNull();
   });
 
@@ -99,7 +120,7 @@ describe("AgentsSettingsView", () => {
     renderWithQueryClient(<AgentsSettingsView />);
 
     const row = await screen.findByTestId("agent-row-general");
-    expect(within(row).getByText(`${A}.overridden`)).toBeTruthy();
+    expect(within(row).getByText(metaItem(`${A}.overridden`))).toBeTruthy();
     expect(within(row).getByText(`${A}.disabled`)).toBeTruthy();
     expect(within(row).getByText("tools lists unknown tool nope")).toBeTruthy();
     expect(within(screen.getByTestId("agent-row-my-helper")).getByText("model is not known")).toBeTruthy();
@@ -111,17 +132,20 @@ describe("AgentsSettingsView", () => {
     renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("my-helper");
-    const builtinRow = screen.getByTestId("agent-row-explore");
-    expect(within(builtinRow).queryByText(`${A}.actions.restore`)).toBeNull();
-    expect(within(builtinRow).queryByText(`${A}.actions.remove`)).toBeNull();
+    const builtinMenu = await openRowMenu(screen.getByTestId("agent-row-explore"));
+    expect(builtinMenu).not.toContain(`${A}.actions.restore`);
+    expect(builtinMenu).not.toContain(`${A}.actions.remove`);
+    await closeRowMenu();
 
-    const userRow = screen.getByTestId("agent-row-my-helper");
-    expect(within(userRow).queryByText(`${A}.actions.restore`)).toBeNull();
-    expect(within(userRow).getByText(`${A}.actions.remove`)).toBeTruthy();
+    const userMenu = await openRowMenu(screen.getByTestId("agent-row-my-helper"));
+    expect(userMenu).not.toContain(`${A}.actions.restore`);
+    expect(userMenu).toContain(`${A}.actions.remove`);
+    await closeRowMenu();
 
-    const overridingRow = screen.getByTestId("agent-row-general");
-    expect(within(overridingRow).getByText(`${A}.actions.restore`)).toBeTruthy();
-    expect(within(overridingRow).queryByText(`${A}.actions.remove`)).toBeNull();
+    const overridingMenu = await openRowMenu(screen.getByTestId("agent-row-general"));
+    expect(overridingMenu).toContain(`${A}.actions.restore`);
+    expect(overridingMenu).not.toContain(`${A}.actions.remove`);
+    await closeRowMenu();
 
     expect(screen.getAllByText(`${A}.actions.edit`)).toHaveLength(3);
   });
@@ -152,7 +176,7 @@ describe("AgentsSettingsView", () => {
     renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("my-helper");
-    fireEvent.click(screen.getByText(`${A}.actions.remove`));
+    await chooseRowAction(`${A}.actions.remove`);
 
     expect(mocked.removeRole).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText(`${A}.dialogs.remove.confirm`));
@@ -166,7 +190,7 @@ describe("AgentsSettingsView", () => {
     renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("general");
-    fireEvent.click(screen.getByText(`${A}.actions.restore`));
+    await chooseRowAction(`${A}.actions.restore`);
 
     expect(mocked.removeRole).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText(`${A}.dialogs.restore.confirm`));
@@ -181,7 +205,7 @@ describe("AgentsSettingsView", () => {
 
     await screen.findByText("my-helper");
     listing([]);
-    fireEvent.click(screen.getByText(`${A}.actions.remove`));
+    await chooseRowAction(`${A}.actions.remove`);
     fireEvent.click(screen.getByText(`${A}.dialogs.remove.confirm`));
 
     await waitFor(() => expect(screen.queryByText("my-helper")).toBeNull());
@@ -195,7 +219,7 @@ describe("AgentsSettingsView", () => {
     renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("my-helper");
-    fireEvent.click(screen.getByText(`${A}.actions.disable`));
+    await chooseRowAction(`${A}.actions.disable`);
 
     await waitFor(() =>
       expect(mocked.saveRole).toHaveBeenCalledWith({
@@ -215,7 +239,7 @@ describe("AgentsSettingsView", () => {
     renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("my-helper");
-    fireEvent.click(screen.getByText(`${A}.actions.enable`));
+    await chooseRowAction(`${A}.actions.enable`);
 
     await waitFor(() =>
       expect(mocked.saveRole).toHaveBeenCalledWith({
@@ -234,7 +258,7 @@ describe("AgentsSettingsView", () => {
     renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("explore");
-    fireEvent.click(screen.getByText(`${A}.actions.disable`));
+    await chooseRowAction(`${A}.actions.disable`);
 
     await waitFor(() =>
       expect(mocked.saveRole).toHaveBeenCalledWith({
@@ -252,7 +276,7 @@ describe("AgentsSettingsView", () => {
     renderWithQueryClient(<AgentsSettingsView />);
 
     await screen.findByText("my-helper");
-    fireEvent.click(screen.getByText(`${A}.actions.disable`));
+    await chooseRowAction(`${A}.actions.disable`);
 
     await waitFor(() => expect(mocked.roleDetail).toHaveBeenCalled());
     expect(mocked.saveRole).not.toHaveBeenCalled();
