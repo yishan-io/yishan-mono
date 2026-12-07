@@ -15,31 +15,23 @@ import (
 const maxBatchTargets = 20
 
 // refreshPlan is what one workspace's refresh reads: its branch's pull
-// request (when branch is set) and its registered pull requests. err is the
-// first failure that kept part of it from being read.
+// request, when branch is set. err is the failure that kept it from being
+// read.
 type refreshPlan struct {
 	ws             workspace.Workspace
 	branch         string
 	headRepository string
 	baseRepository string
-	registered     []prKey
 	err            error
 }
 
-// targetOwner says whose result a batch target is: a plan's branch lookup,
-// or one of its registered pull requests.
-type targetOwner struct {
-	plan     *refreshPlan
-	isBranch bool
-	key      prKey
-}
-
-// refreshBatch reads targets of one repository in one query.
+// refreshBatch reads the branch lookups of several workspaces of one
+// repository in one query; plans[i] owns targets[i].
 type refreshBatch struct {
 	root          string
 	nameWithOwner string
 	targets       []github.PullRequestTarget
-	owners        []targetOwner
+	plans         []*refreshPlan
 }
 
 // refreshWorkspaces refreshes several workspaces together: targets of the
@@ -59,10 +51,9 @@ func (t *Tracker) refreshWorkspaces(workspaces []workspace.Workspace) {
 	}
 }
 
-// planRefresh resolves a workspace's branch lookup (git only) and lists its
-// registered pull requests still worth reading.
+// planRefresh resolves a workspace's branch lookup (git only).
 func (t *Tracker) planRefresh(ctx context.Context, ws workspace.Workspace) *refreshPlan {
-	plan := &refreshPlan{ws: ws, registered: t.registeredToRead(ws)}
+	plan := &refreshPlan{ws: ws}
 	t.mu.Lock()
 	_, isBranchTracked := t.active[ws.ID]
 	t.mu.Unlock()
@@ -91,31 +82,25 @@ func (t *Tracker) planRefresh(ctx context.Context, ws workspace.Workspace) *refr
 	return plan
 }
 
-// batchPlans groups the plans' targets by repository, at most
+// batchPlans groups the plans' branch lookups by repository, at most
 // maxBatchTargets per batch.
 func batchPlans(plans []*refreshPlan) []*refreshBatch {
 	batches := make([]*refreshBatch, 0)
 	open := make(map[string]*refreshBatch)
-	add := func(root string, nameWithOwner string, target github.PullRequestTarget, owner targetOwner) {
-		repository := strings.ToLower(nameWithOwner)
+	for _, plan := range plans {
+		if plan.branch == "" {
+			continue
+		}
+		repository := strings.ToLower(plan.baseRepository)
 		batch := open[repository]
 		if batch == nil || len(batch.targets) >= maxBatchTargets {
-			batch = &refreshBatch{root: root, nameWithOwner: nameWithOwner}
+			batch = &refreshBatch{root: plan.ws.Path, nameWithOwner: plan.baseRepository}
 			open[repository] = batch
 			batches = append(batches, batch)
 		}
-		batch.targets = append(batch.targets, target)
-		batch.owners = append(batch.owners, owner)
-	}
-	for _, plan := range plans {
-		if plan.branch != "" {
-			target := github.PullRequestTarget{Branch: plan.branch, HeadRepository: plan.headRepository}
-			add(plan.ws.Path, plan.baseRepository, target, targetOwner{plan: plan, isBranch: true})
-		}
-		for _, key := range plan.registered {
-			target := github.PullRequestTarget{Number: key.number}
-			add(plan.ws.Path, key.nameWithOwner, target, targetOwner{plan: plan, key: key})
-		}
+		batch.targets = append(batch.targets,
+			github.PullRequestTarget{Branch: plan.branch, HeadRepository: plan.headRepository})
+		batch.plans = append(batch.plans, plan)
 	}
 	return batches
 }
@@ -126,17 +111,12 @@ func (t *Tracker) runBatch(ctx context.Context, batch *refreshBatch) {
 	details, err := t.detailsResolver(ctx, github.PullRequestQuery{
 		Root: batch.root, NameWithOwner: batch.nameWithOwner, Targets: batch.targets,
 	})
-	for index, owner := range batch.owners {
-		switch {
-		case err != nil && owner.isBranch:
-			owner.plan.keep(t.handlePullRequestLookupError(owner.plan.ws, owner.plan.branch, err))
-		case err != nil:
-			owner.plan.keep(err)
-		case owner.isBranch:
-			t.applyPullRequestLookup(owner.plan.ws, owner.plan.branch, details.PullRequests[index])
-		default:
-			t.applyRegisteredLookup(owner.plan.ws, owner.key, details.PullRequests[index])
+	for index, plan := range batch.plans {
+		if err != nil {
+			plan.keep(t.handlePullRequestLookupError(plan.ws, plan.branch, err))
+			continue
 		}
+		t.applyPullRequestLookup(plan.ws, plan.branch, details.PullRequests[index])
 	}
 	if err == nil {
 		log.Debug().Str("repository", batch.nameWithOwner).Int("targets", len(batch.targets)).
@@ -148,15 +128,4 @@ func (plan *refreshPlan) keep(err error) {
 	if plan.err == nil {
 		plan.err = err
 	}
-}
-
-// registeredToRead lists a workspace's registered pull requests to refresh.
-func (t *Tracker) registeredToRead(ws workspace.Workspace) []prKey {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	keys := make([]prKey, 0, len(t.registered[ws.ID]))
-	for key := range t.registered[ws.ID] {
-		keys = append(keys, key)
-	}
-	return keys
 }

@@ -1,12 +1,6 @@
-import type { TrackedPullRequest, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
+import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import { describe, expect, it } from "vitest";
-import {
-  needsAction,
-  pullRequestAttention,
-  pullRequestNews,
-  registeredPullRequests,
-  untrackedHistory,
-} from "./trackedPullRequests";
+import { needsAction, pastPullRequests, pullRequestAttention, pullRequestNews } from "./pullRequestAttention";
 
 const open = (fields: Partial<WorkspacePullRequest> = {}): WorkspacePullRequest => ({
   number: 1,
@@ -42,21 +36,6 @@ describe("pullRequestAttention", () => {
   });
 });
 
-describe("registeredPullRequests", () => {
-  it("leaves out the branch's pull request, matched by repository and number", () => {
-    const tracked: TrackedPullRequest[] = [
-      { pullRequest: open({ number: 1 }), source: "branch" },
-      { pullRequest: open({ number: 1, nameWithOwner: "acme/other" }), source: "agent" },
-      { pullRequest: open({ number: 2 }), source: "user" },
-    ];
-    const others = registeredPullRequests(tracked, open({ number: 1, nameWithOwner: "ACME/app" }));
-    expect(others.map((entry) => `${entry.pullRequest.nameWithOwner}#${entry.pullRequest.number}`)).toEqual([
-      "acme/other#1",
-      "acme/app#2",
-    ]);
-  });
-});
-
 describe("pullRequestNews", () => {
   it("reports what the user should hear about, once", () => {
     expect(pullRequestNews(undefined, "checks-failed")).toBeNull();
@@ -70,13 +49,14 @@ describe("pullRequestNews", () => {
   });
 });
 
-describe("untrackedHistory", () => {
-  it("leaves out recorded pull requests still tracked, by repository and number", () => {
+describe("pastPullRequests", () => {
+  it("leaves out the workspace's current pull request, by repository and number", () => {
     const row = (prId: string, nameWithOwner: string) =>
       ({ id: `${nameWithOwner}#${prId}`, prId, nameWithOwner, state: "open" }) as never;
     const history = [row("1", "acme/app"), row("1", "acme/other"), row("2", "acme/app")];
 
-    const past = untrackedHistory(history, [open({ number: 1, nameWithOwner: "ACME/app" })]);
+    const past = pastPullRequests(history, open({ number: 1, nameWithOwner: "ACME/app" }));
     expect(past.map((entry: { id: string }) => entry.id)).toEqual(["acme/other#1", "acme/app#2"]);
+    expect(pastPullRequests(history, undefined)).toHaveLength(3);
   });
 });

@@ -92,4 +92,22 @@ describe("buildToolCard", () => {
     });
     expect(build("read", { runs: [run("succeeded")] }).navigationTarget).toBeUndefined();
   });
+
+  it("gives a call whose arguments are still streaming its own card, and a finished call without them the generic one", () => {
+    const streaming = (name: string) =>
+      buildToolCard({
+        call: { type: "toolCall", id: "call", name, arguments: {}, isStreaming: true },
+        result: undefined,
+        reported: undefined,
+        runs: [],
+        isTurnWorking: true,
+      }).renderer;
+
+    expect(streaming("bash")).toEqual({ kind: "bash", command: "" });
+    expect(streaming("edit")).toEqual({ kind: "diff", path: "" });
+    expect(streaming("grep")).toEqual({ kind: "grep", pattern: "" });
+    expect(streaming("web_fetch")).toEqual({ kind: "webFetch", urls: [""] });
+    expect(streaming("unknown_tool")).toEqual({ kind: "generic" });
+    expect(build("bash").renderer).toEqual({ kind: "generic" });
+  });
 });

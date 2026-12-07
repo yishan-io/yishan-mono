@@ -107,6 +107,10 @@
       },
       "errors": {
         "saveFailed": "保存工作区设置失败：{{message}}"
+      },
+      "autoFix": {
+        "label": "自动修复失败的检查",
+        "description": "agent 提交的 PR 检查失败时，把失败自动发给这个 agent 修一次；修复后仍失败则交给你处理。"
       }
     },
     "agents": {

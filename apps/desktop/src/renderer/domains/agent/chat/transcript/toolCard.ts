@@ -28,7 +28,7 @@ export function buildToolCard({ call, result, reported, runs, isTurnWorking }: T
     kind: "card",
     callId: call.id,
     toolCall: { id: call.id, name: call.name, arguments: call.arguments },
-    renderer: selectRenderer(call.name, call.arguments),
+    renderer: selectRenderer(call.name, call.arguments, call.isStreaming === true),
     result: result && (text || result.details) ? { text, details: result.details, isError } : null,
     executionState,
     isError,
@@ -83,37 +83,52 @@ function getAgentFields(
   };
 }
 
-/** A call without the arguments its card needs is shown by the generic card. */
-function selectRenderer(name: string, args: Readonly<Record<string, unknown>>): ToolRenderer {
+/**
+ * A finished call without the arguments its card needs is shown by the generic card; a call whose arguments the
+ * model is still writing gets its own card, filled in when they come.
+ */
+function selectRenderer(name: string, args: Readonly<Record<string, unknown>>, isStreaming: boolean): ToolRenderer {
+  // A required argument: its value, "" while the arguments stream, else undefined (the generic card).
+  const required = (value: unknown): string | undefined => (isNonBlank(value) ? value : isStreaming ? "" : undefined);
   switch (name) {
     case "read":
     case "edit":
-    case "write":
-      if (isNonBlank(args.path)) return { kind: name === "read" ? "read" : "diff", path: args.path };
+    case "write": {
+      const path = required(args.path);
+      if (path !== undefined) return { kind: name === "read" ? "read" : "diff", path };
       break;
-    case "memory_read":
-      if (isNonBlank(args.slug))
-        return { kind: "memoryRead", slug: args.slug, scope: isNonBlank(args.scope) ? args.scope : "project" };
+    }
+    case "memory_read": {
+      const slug = required(args.slug);
+      if (slug !== undefined)
+        return { kind: "memoryRead", slug, scope: isNonBlank(args.scope) ? args.scope : "project" };
       break;
-    case "bash":
-      if (isNonBlank(args.command)) return { kind: "bash", command: args.command };
+    }
+    case "bash": {
+      const command = required(args.command);
+      if (command !== undefined) return { kind: "bash", command };
       break;
-    case "Agent":
-      if (isNonBlank(args.agent) && isNonBlank(args.prompt))
-        return { kind: "agent", agent: args.agent, prompt: args.prompt };
+    }
+    case "Agent": {
+      const [agent, prompt] = [required(args.agent), required(args.prompt)];
+      if (agent !== undefined && prompt !== undefined) return { kind: "agent", agent, prompt };
       break;
+    }
     case "grep":
-      if (isNonBlank(args.pattern)) return { kind: "grep", pattern: args.pattern };
+    case "find": {
+      const pattern = required(args.pattern);
+      if (pattern !== undefined) return { kind: name, pattern };
       break;
-    case "find":
-      if (isNonBlank(args.pattern)) return { kind: "find", pattern: args.pattern };
-      break;
+    }
     case "ls":
       return { kind: "ls" };
-    case "memory_search":
-      if (isNonBlank(args.query)) return { kind: "memorySearch", query: args.query };
+    case "memory_search": {
+      const query = required(args.query);
+      if (query !== undefined) return { kind: "memorySearch", query };
       break;
+    }
     case "web_fetch": {
+      if (isStreaming) return { kind: "webFetch", urls: [""] };
       const urls: unknown[] = Array.isArray(args.pages)
         ? args.pages.map((page: unknown) => (isRecord(page) ? page.url : undefined))
         : [args.url];

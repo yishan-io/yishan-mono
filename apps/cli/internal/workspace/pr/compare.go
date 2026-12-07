@@ -37,6 +37,9 @@ func prMeaningfullyChanged(prev, next *workspace.PullRequest) bool {
 		prev.MergeStateStatus != next.MergeStateStatus ||
 		prev.UnresolvedReviewThreads != next.UnresolvedReviewThreads ||
 		prev.CommentCount != next.CommentCount ||
+		prev.Source != next.Source ||
+		prev.OriginTabID != next.OriginTabID ||
+		prev.OriginSessionID != next.OriginSessionID ||
 		!slices.Equal(prev.LatestReviews, next.LatestReviews) ||
 		!checksEqual(prev.Checks, next.Checks) ||
 		!deploymentsEqual(prev.Deployments, next.Deployments)

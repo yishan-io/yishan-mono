@@ -32,6 +32,7 @@ fragment PullRequestFields on PullRequest {
                 conclusion
                 title
                 detailsUrl
+                databaseId
                 checkSuite { workflowRun { workflow { name } } }
               }
               ... on StatusContext { context state description targetUrl }

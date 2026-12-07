@@ -2,6 +2,7 @@ package github
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -55,9 +56,9 @@ func pullRequestNode(number string, head string, isCrossRepository string) strin
 		`{"author":null,"state":"COMMENTED","submittedAt":"t"}]},` +
 		`"commits":{"nodes":[{"commit":{"statusCheckRollup":{"contexts":{"nodes":[` +
 		`{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"FAILURE","title":"2 failed",` +
-		`"detailsUrl":"https://ci/1","checkSuite":{"workflowRun":{"workflow":{"name":"CI"}}}},` +
+		`"detailsUrl":"https://ci/1","databaseId":31,"checkSuite":{"workflowRun":{"workflow":{"name":"CI"}}}},` +
 		`{"__typename":"CheckRun","name":"lint","status":"IN_PROGRESS","conclusion":null,"title":null,` +
-		`"detailsUrl":"https://ci/2","checkSuite":null},` +
+		`"detailsUrl":"https://ci/2","databaseId":32,"checkSuite":null},` +
 		`{"__typename":"StatusContext","context":"vercel","state":"SUCCESS","description":"Ready",` +
 		`"targetUrl":"https://vercel/1"}]}},` +
 		`"deployments":{"nodes":[{"databaseId":99,"environment":"preview","description":"deploy","payload":"{}",` +
@@ -90,7 +91,7 @@ func TestClient_PullRequestDetails_BranchTargetSkipsForksAndMapsDetails(t *testi
 		t.Fatalf("unexpected pull request %+v", pr)
 	}
 	wantChecks := []PullRequestCheck{
-		{Name: "test", Workflow: "CI", State: "FAILURE", Description: "2 failed", URL: "https://ci/1"},
+		{Name: "test", Workflow: "CI", State: "FAILURE", Description: "2 failed", URL: "https://ci/1", JobID: 31},
 		{Name: "lint", State: "IN_PROGRESS", URL: "https://ci/2"},
 		{Name: "vercel", State: "SUCCESS", Description: "Ready", URL: "https://vercel/1"},
 	}
@@ -178,5 +179,27 @@ func TestClient_BranchPullRequestWithDetails_ReadsOneBranch(t *testing.T) {
 	}
 	if status.Found || status.Branch != "main" {
 		t.Fatalf("a fork pull request must not match a same-repository lookup, got %+v", status)
+	}
+}
+
+func TestChecks_ListAJobRunAgainOnceByItsLatestRun(t *testing.T) {
+	var commit graphQLCommit
+	payload := `{"statusCheckRollup":{"contexts":{"nodes":[
+		{"__typename":"CheckRun","name":"check","conclusion":"FAILURE","databaseId":31,
+		 "checkSuite":{"workflowRun":{"workflow":{"name":"CI"}}}},
+		{"__typename":"CheckRun","name":"lint","conclusion":"SUCCESS","databaseId":32,
+		 "checkSuite":{"workflowRun":{"workflow":{"name":"CI"}}}},
+		{"__typename":"CheckRun","name":"check","conclusion":"SUCCESS","databaseId":41,
+		 "checkSuite":{"workflowRun":{"workflow":{"name":"CI"}}}},
+		{"__typename":"StatusContext","context":"ci/external","state":"SUCCESS"}
+	]}}}`
+	if err := json.Unmarshal([]byte(payload), &commit); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+
+	checks := commit.checks()
+
+	if len(checks) != 3 || checks[0].JobID != 41 || checks[0].State != "SUCCESS" || checks[1].Name != "lint" {
+		t.Fatalf("checks = %+v, want check (latest run 41), lint, ci/external", checks)
 	}
 }

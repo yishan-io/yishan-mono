@@ -9,17 +9,20 @@ type WorkspaceSettings = {
   isDefaultContextEnabled: boolean;
   prefixMode: GitBranchPrefixMode;
   customPrefix: string;
+  /** Read by the daemon: send failed checks of an agent's pull request to that agent once. */
+  isAutoFixEnabled: boolean;
 };
 
 /** The defaults for creating projects and workspaces. */
 export const workspacePreference: Preference<WorkspaceSettings> = {
   key: "workspace.settings",
   parse: (stored) => {
-    const { isDefaultContextEnabled, prefixMode, customPrefix } = toFields(stored);
+    const { isDefaultContextEnabled, prefixMode, customPrefix, isAutoFixEnabled } = toFields(stored);
     return {
       isDefaultContextEnabled: isDefaultContextEnabled !== false,
       prefixMode: PREFIX_MODES.find((mode) => mode === prefixMode) ?? "none",
       customPrefix: typeof customPrefix === "string" ? customPrefix : "",
+      isAutoFixEnabled: isAutoFixEnabled !== false,
     };
   },
 };

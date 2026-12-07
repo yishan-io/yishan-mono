@@ -98,14 +98,9 @@
         "offline": "无法连接 GitHub，恢复后会继续更新 PR。",
         "other": "无法读取 PR：{{message}}"
       },
-      "track": {
-        "title": "跟踪中",
-        "remove": "停止跟踪"
-      },
-      "source": {
-        "branch": "当前分支",
-        "agent": "Agent 创建",
-        "user": "你添加的"
+      "sendToAgent": {
+        "reviews": "把评审意见发给 agent 分析并给出建议",
+        "checks": "把失败的检查发给 agent 修复"
       },
       "attention": {
         "checks-failed": "检查失败",
@@ -128,6 +123,13 @@
         "ready": "已批准，可以合并",
         "merged": "已合并",
         "closed": "已关闭"
+      },
+      "autoFix": {
+        "submitted": "检查失败，已发给 agent 修复",
+        "queued": "检查失败，agent 当前这一轮结束后发给它修复",
+        "pasted": "检查失败，已粘贴到 agent 的终端（输入框里有你还没发出的内容）：按回车发送",
+        "no-agent": "检查失败：提交 PR 的 agent 已不在",
+        "gave-up": "agent 修复后仍然失败，请你处理"
       }
     },
     "branches": {

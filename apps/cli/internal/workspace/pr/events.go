@@ -28,3 +28,18 @@ func PublishUpdated(events *eventbus.Hub, event UpdatedEvent) {
 		},
 	})
 }
+
+// PublishAutoFix tells the frontend what became of an automatic fix.
+func PublishAutoFix(events *eventbus.Hub, event AutoFixEvent) {
+	if events == nil {
+		return
+	}
+	events.Publish(eventbus.Event{
+		Topic: eventbus.TopicWorkspacePullRequestAutoFix,
+		Payload: map[string]any{
+			"workspaceId": event.WorkspaceID,
+			"pullRequest": event.PullRequest,
+			"outcome":     event.Outcome,
+		},
+	})
+}

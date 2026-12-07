@@ -5,7 +5,6 @@ import (
 
 	"yishan/apps/cli/internal/nativeagent/ext/pullrequest"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/workspace"
 	workspacesvc "yishan/apps/cli/internal/workspace/service"
 )
 
@@ -17,15 +16,14 @@ type agentPullRequests struct {
 
 var _ pullrequest.Backend = agentPullRequests{}
 
-func (a agentPullRequests) Watch(
-	ctx context.Context, req rpc.WorkspaceWatchPullRequestParams,
-) (workspace.TrackedPullRequest, error) {
-	return a.workspaces.WatchPullRequest(ctx, req)
+func (a agentPullRequests) Opened(ctx context.Context, req rpc.WorkspacePullRequestOpenedParams) error {
+	_, err := a.workspaces.PullRequestOpened(ctx, req)
+	return err
 }
 
-func (a agentPullRequests) Unwatch(
-	ctx context.Context, req rpc.WorkspaceUnwatchPullRequestParams,
-) (workspace.PullRequest, error) {
-	result, err := a.workspaces.UnwatchPullRequest(ctx, req)
-	return result.PullRequest, err
+func (a agentPullRequests) Feedback(
+	ctx context.Context, req rpc.WorkspaceReadPullRequestFeedbackParams,
+) (string, error) {
+	result, err := a.workspaces.ReadPullRequestFeedback(ctx, req)
+	return result.Prompt, err
 }

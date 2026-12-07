@@ -1,7 +1,7 @@
-// Package pullrequest is the tools an agent tracks pull requests with, and the
-// Yishan agent's detection of pull requests it opens with `gh pr create`.
-// Tracked pull requests appear in the workspace's PR panel, which follows
-// their checks, reviews and state.
+// Package pullrequest is the tool an agent reads its pull request's feedback
+// with, and the Yishan agent's detection of the pull request it opens with
+// `gh pr create`. The workspace's PR panel follows that pull request's
+// checks, reviews and state.
 package pullrequest
 
 import (
@@ -11,25 +11,26 @@ import (
 
 	"yishan/apps/cli/internal/nativeagent/scope"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/workspace"
 )
 
-// Backend tracks pull requests on workspaces.
+// Backend is the daemon's side of a workspace's pull request.
 type Backend interface {
-	Watch(ctx context.Context, req rpc.WorkspaceWatchPullRequestParams) (workspace.TrackedPullRequest, error)
-	Unwatch(ctx context.Context, req rpc.WorkspaceUnwatchPullRequestParams) (workspace.PullRequest, error)
+	// Opened says the agent opened a pull request in its workspace.
+	Opened(ctx context.Context, req rpc.WorkspacePullRequestOpenedParams) error
+	// Feedback returns a pull request's open feedback as a prompt.
+	Feedback(ctx context.Context, req rpc.WorkspaceReadPullRequestFeedbackParams) (string, error)
 }
 
-// Origin is where the tools run: the workspace they track pull requests on,
-// and the terminal tab or agent session recorded as the pull request's origin.
+// Origin is where the tools run: the workspace, and the terminal tab or agent
+// session recorded as the origin of the pull request the agent opens.
 type Origin struct {
 	WorkspaceID string
 	TabID       string
 	SessionID   string
 }
 
-// Extension registers the pull request tools for a Yishan agent session
-// working in sc, and tracks the pull requests the session opens with
+// Extension registers the pull request tool for a Yishan agent session
+// working in sc, and reports the pull request the session opens with
 // `gh pr create`. A session without a workspace gets neither.
 func Extension(backend Backend, sc scope.Scope) extension.InlineExtension {
 	origin := Origin{WorkspaceID: sc.WorkspaceID, SessionID: sc.SessionID}

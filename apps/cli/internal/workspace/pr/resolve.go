@@ -148,20 +148,27 @@ func (t *Tracker) setRefreshedWorkspacePullRequest(
 		return
 	}
 
-	if prMeaningfullyChanged(previousPullRequest, pr) && t.onPullRequestUpdated != nil {
-		t.onPullRequestUpdated(UpdatedEvent{
-			WorkspaceID:           ws.ID,
-			WorkspaceWorktreePath: ws.Path,
-			PullRequest:           pr,
-		})
-	}
+	t.recordPullRequest(ws, previousPullRequest, pr)
+	t.prefetchJobLogs(ws, pr)
+	t.considerAutoFix(ws, pr)
+}
 
-	// Persist only meaningful PR changes; UpdatedAt differs on every refresh.
-	if pr != nil && prMeaningfullyChanged(previousPullRequest, pr) {
-		go t.persistPullRequest(ws.ID, pr)
+// recordPullRequest stores a meaningful change of the workspace's pull
+// request (UpdatedAt differs on every refresh), resolves the one it ended or
+// replaced, and only then publishes the update: the frontend reads the
+// history from storage when it hears of it.
+func (t *Tracker) recordPullRequest(
+	ws workspace.Workspace, previous *workspace.PullRequest, pr *workspace.PullRequest,
+) {
+	changed := prMeaningfullyChanged(previous, pr)
+	if pr != nil && changed {
+		t.persistPullRequest(ws.ID, pr)
 	}
-	if pr == nil && previousPullRequest != nil {
-		go t.resolvePullRequest(ws.ID, previousPullRequest)
+	if (pr == nil && previous != nil) || isReplaced(previous, pr) {
+		t.resolvePullRequest(ws.ID, previous)
+	}
+	if changed && t.onPullRequestUpdated != nil {
+		t.onPullRequestUpdated(UpdatedEvent{WorkspaceID: ws.ID, WorkspaceWorktreePath: ws.Path, PullRequest: pr})
 	}
 }
 
@@ -179,6 +186,7 @@ func (t *Tracker) applyRefreshedPullRequest(
 		return nil, false
 	}
 	previousPullRequest := currentWorkspace.PullRequest
+	pr = t.withOriginLocked(ws.ID, previousPullRequest, pr)
 	if err := t.instances.SetPullRequest(ws.ID, pr); err != nil {
 		return nil, false
 	}
@@ -208,16 +216,7 @@ func (t *Tracker) setWorkspacePullRequest(ws workspace.Workspace, pr *workspace.
 	if err := t.instances.SetPullRequest(ws.ID, pr); err != nil {
 		return
 	}
-	if prMeaningfullyChanged(previousPullRequest, pr) && t.onPullRequestUpdated != nil {
-		t.onPullRequestUpdated(UpdatedEvent{
-			WorkspaceID:           ws.ID,
-			WorkspaceWorktreePath: ws.Path,
-			PullRequest:           pr,
-		})
-	}
-
 	t.mu.Lock()
-	defer t.mu.Unlock()
 	if keepActive {
 		if _, ok := t.active[ws.ID]; ok {
 			ws.PullRequest = pr
@@ -226,11 +225,6 @@ func (t *Tracker) setWorkspacePullRequest(ws workspace.Workspace, pr *workspace.
 	} else {
 		delete(t.active, ws.ID)
 	}
-
-	if pr != nil && prMeaningfullyChanged(previousPullRequest, pr) {
-		go t.persistPullRequest(ws.ID, pr)
-	}
-	if pr == nil && previousPullRequest != nil {
-		go t.resolvePullRequest(ws.ID, previousPullRequest)
-	}
+	t.mu.Unlock()
+	t.recordPullRequest(ws, previousPullRequest, pr)
 }

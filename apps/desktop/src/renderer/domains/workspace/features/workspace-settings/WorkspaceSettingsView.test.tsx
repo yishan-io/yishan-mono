@@ -33,8 +33,25 @@ describe("WorkspaceSettingsView", () => {
       expect(mocked.set).toHaveBeenCalledWith({
         scope: "user",
         key: "workspace.settings",
-        value: { isDefaultContextEnabled: false, prefixMode: "none", customPrefix: "" },
+        value: { isDefaultContextEnabled: false, prefixMode: "none", customPrefix: "", isAutoFixEnabled: true },
       }),
+    );
+  });
+
+  it("turns off fixing failed checks by itself", async () => {
+    mocked.set.mockClear();
+    mocked.get.mockResolvedValue({ found: false });
+    renderWithQueryClient(<WorkspaceSettingsView />);
+    const toggle = screen.getByRole("switch", { name: "settings.workspace.autoFix.label" }) as HTMLInputElement;
+    await waitFor(() => expect(toggle.disabled).toBe(false));
+    expect(toggle.checked).toBe(true);
+
+    fireEvent.click(toggle);
+
+    await waitFor(() =>
+      expect(mocked.set).toHaveBeenCalledWith(
+        expect.objectContaining({ value: expect.objectContaining({ isAutoFixEnabled: false }) }),
+      ),
     );
   });
 });

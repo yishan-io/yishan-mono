@@ -27,12 +27,14 @@ export async function closePullRequest({ workspaceId, pullRequest }: PullRequest
   showResult(workspaceId, { ...pullRequest, githubState: "CLOSED", status: "closed" });
 }
 
-function refreshTracked(workspaceId: string): void {
-  void rendererQueryClient.invalidateQueries({ queryKey: pullRequestQueries.tracked(workspaceId).queryKey });
-}
+/** What is open on a pull request for its author: review comments ("reviews") or failed checks ("checks"). */
+export type PullRequestFeedbackFocus = "reviews" | "checks";
 
-/** Stops tracking a pull request an agent or the user registered. */
-export async function unwatchPullRequest({ workspaceId, reference }: { workspaceId: string; reference: string }) {
-  await daemonClient.call("workspace.unwatchPullRequest", { workspaceId, reference });
-  refreshTracked(workspaceId);
+/** Reads the workspace's pull request's open feedback as a prompt for an agent. */
+export async function readPullRequestFeedback(input: {
+  workspaceId: string;
+  focus: PullRequestFeedbackFocus;
+}): Promise<string> {
+  const result = await daemonClient.call("workspace.readPullRequestFeedback", input);
+  return result.prompt;
 }

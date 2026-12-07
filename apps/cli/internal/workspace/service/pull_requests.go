@@ -5,7 +5,6 @@ import (
 
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
-	workspacepr "yishan/apps/cli/internal/workspace/pr"
 )
 
 // ListPullRequestsResult lists recorded pull requests, newest detection first.
@@ -34,69 +33,36 @@ func (s *Service) ListPullRequests(
 	return ListPullRequestsResult{PullRequests: stored}, nil
 }
 
-// ListTrackedPullRequestsResult lists the pull requests a workspace tracks:
-// its branch's first, then registered ones.
-type ListTrackedPullRequestsResult struct {
-	PullRequests []workspace.TrackedPullRequest `json:"pullRequests"`
-	// GitHubStatus is why they cannot be read right now; absent while they can.
+// GetPullRequestResult is a workspace's pull request, absent without one.
+type GetPullRequestResult struct {
+	PullRequest *workspace.PullRequest `json:"pullRequest,omitempty"`
+	// GitHubStatus is why it cannot be read right now; absent while it can.
 	GitHubStatus *workspace.GitHubStatus `json:"githubStatus,omitempty"`
 }
 
-// UnwatchPullRequestResult is the pull request no longer tracked.
-type UnwatchPullRequestResult struct {
-	PullRequest workspace.PullRequest `json:"pullRequest"`
+// PullRequestOpened records that an agent opened a pull request in a
+// workspace and refreshes the workspace's pull request.
+func (s *Service) PullRequestOpened(_ context.Context, req rpc.WorkspacePullRequestOpenedParams) (struct{}, error) {
+	if req.WorkspaceID == "" || req.URL == "" {
+		return struct{}{}, rpc.NewError(rpc.CodeInvalidParams, "workspaceId and url are required")
+	}
+	if s.deps.PRTracker == nil {
+		return struct{}{}, nil
+	}
+	return struct{}{}, s.deps.PRTracker.Opened(req.WorkspaceID, req.URL, req.OriginTabID, req.OriginSessionID)
 }
 
-// WatchPullRequest reads a pull request and tracks it on a workspace.
-func (s *Service) WatchPullRequest(
-	ctx context.Context, req rpc.WorkspaceWatchPullRequestParams,
-) (workspace.TrackedPullRequest, error) {
-	if req.WorkspaceID == "" || req.Reference == "" {
-		return workspace.TrackedPullRequest{}, rpc.NewError(
-			rpc.CodeInvalidParams,
-			"workspaceId and reference are required",
-		)
-	}
-	source := workspace.PullRequestSource(req.Source)
-	switch source {
-	case "":
-		source = workspace.PullRequestSourceUser
-	case workspace.PullRequestSourceAgent, workspace.PullRequestSourceUser:
-	default:
-		return workspace.TrackedPullRequest{}, rpc.NewError(rpc.CodeInvalidParams, "source must be agent or user")
-	}
-	if _, err := s.GetWorkspace(req.WorkspaceID); err != nil {
-		return workspace.TrackedPullRequest{}, err
-	}
-	return s.deps.PRTracker.Watch(ctx, workspacepr.WatchRequest{
-		WorkspaceID: req.WorkspaceID, Reference: req.Reference, Source: source,
-		OriginTabID: req.OriginTabID, OriginSessionID: req.OriginSessionID,
-	})
-}
-
-// UnwatchPullRequest stops tracking a registered pull request.
-func (s *Service) UnwatchPullRequest(
-	ctx context.Context, req rpc.WorkspaceUnwatchPullRequestParams,
-) (UnwatchPullRequestResult, error) {
-	if req.WorkspaceID == "" || req.Reference == "" {
-		return UnwatchPullRequestResult{}, rpc.NewError(rpc.CodeInvalidParams, "workspaceId and reference are required")
-	}
-	pr, err := s.deps.PRTracker.Unwatch(ctx, req.WorkspaceID, req.Reference)
+// GetPullRequest returns an open workspace's pull request as last read.
+func (s *Service) GetPullRequest(
+	_ context.Context, req rpc.WorkspaceGetPullRequestParams,
+) (GetPullRequestResult, error) {
+	ws, err := s.GetWorkspace(req.WorkspaceID)
 	if err != nil {
-		return UnwatchPullRequestResult{}, err
+		return GetPullRequestResult{}, err
 	}
-	return UnwatchPullRequestResult{PullRequest: pr}, nil
-}
-
-// ListTrackedPullRequests lists the pull requests an open workspace tracks.
-func (s *Service) ListTrackedPullRequests(
-	_ context.Context, req rpc.WorkspaceListTrackedPullRequestsParams,
-) (ListTrackedPullRequestsResult, error) {
-	if _, err := s.GetWorkspace(req.WorkspaceID); err != nil {
-		return ListTrackedPullRequestsResult{}, err
+	result := GetPullRequestResult{PullRequest: ws.PullRequest}
+	if s.deps.PRTracker != nil {
+		result.GitHubStatus = s.deps.PRTracker.Status(req.WorkspaceID)
 	}
-	return ListTrackedPullRequestsResult{
-		PullRequests: s.deps.PRTracker.ListTracked(req.WorkspaceID),
-		GitHubStatus: s.deps.PRTracker.Status(req.WorkspaceID),
-	}, nil
+	return result, nil
 }

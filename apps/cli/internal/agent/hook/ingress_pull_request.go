@@ -11,7 +11,6 @@ import (
 
 	"yishan/apps/cli/internal/github"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/workspace"
 )
 
 // pullRequestCreatedEvent is the hook event the managed Claude Code hook sends
@@ -21,10 +20,10 @@ const pullRequestCreatedEvent = "pullrequestcreated"
 // registerTimeout bounds registering one detected pull request.
 const registerTimeout = 30 * time.Second
 
-// PullRequestWatcher registers pull requests on workspaces; the workspace
-// service is one.
+// PullRequestWatcher hears of the pull requests agents open in workspaces;
+// the workspace service is one.
 type PullRequestWatcher interface {
-	WatchPullRequest(ctx context.Context, req rpc.WorkspaceWatchPullRequestParams) (workspace.TrackedPullRequest, error)
+	PullRequestOpened(ctx context.Context, req rpc.WorkspacePullRequestOpenedParams) (struct{}, error)
 }
 
 // claudeToolUse is the part of Claude Code's PostToolUse input the ingress
@@ -45,7 +44,7 @@ func isPullRequestCreatedEvent(payload ingressEvent) bool {
 	return strings.EqualFold(strings.TrimSpace(payload.RawEventType), pullRequestCreatedEvent)
 }
 
-// handlePullRequestCreated tracks, in the background, the pull requests a
+// handlePullRequestCreated reports, in the background, the pull requests a
 // Bash call opened with `gh pr create`, as the agent's, from its tab and
 // session.
 func (i *Ingress) handlePullRequestCreated(w http.ResponseWriter, payload ingressEvent) {
@@ -61,18 +60,18 @@ func (i *Ingress) handlePullRequestCreated(w http.ResponseWriter, payload ingres
 	}
 	output := toolUse.ToolResponse.Stdout + "\n" + toolUse.ToolResponse.Stderr
 	for _, url := range github.CreatedPullRequestURLs(toolUse.ToolInput.Command, output) {
-		params := rpc.WorkspaceWatchPullRequestParams{
-			WorkspaceID: workspaceID, Reference: url, Source: string(workspace.PullRequestSourceAgent),
+		params := rpc.WorkspacePullRequestOpenedParams{
+			WorkspaceID: workspaceID, URL: url,
 			OriginTabID: strings.TrimSpace(payload.TabID), OriginSessionID: toolUse.SessionID,
 		}
-		i.register(func() { i.watchPullRequest(params) })
+		i.register(func() { i.pullRequestOpened(params) })
 	}
 }
 
-func (i *Ingress) watchPullRequest(params rpc.WorkspaceWatchPullRequestParams) {
+func (i *Ingress) pullRequestOpened(params rpc.WorkspacePullRequestOpenedParams) {
 	ctx, cancel := context.WithTimeout(context.Background(), registerTimeout)
 	defer cancel()
-	if _, err := i.pullRequests.WatchPullRequest(ctx, params); err != nil {
-		log.Warn().Err(err).Str("url", params.Reference).Msg("failed to track a pull request Claude Code opened")
+	if _, err := i.pullRequests.PullRequestOpened(ctx, params); err != nil {
+		log.Warn().Err(err).Str("url", params.URL).Msg("failed to record a pull request Claude Code opened")
 	}
 }

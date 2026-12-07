@@ -51,6 +51,22 @@ export function WorkspaceSettingsView() {
                 </Stack>
               }
             />
+            <SettingsControlRow
+              title={t("settings.workspace.autoFix.label")}
+              description={t("settings.workspace.autoFix.description")}
+              control={
+                <Switch
+                  checked={settings?.isAutoFixEnabled ?? true}
+                  disabled={!settings}
+                  onChange={(event) =>
+                    void updatePreference(workspacePreference, { isAutoFixEnabled: event.target.checked })
+                  }
+                  slotProps={{
+                    input: { "aria-label": t("settings.workspace.autoFix.label"), role: "switch" },
+                  }}
+                />
+              }
+            />
           </SettingsRows>
         </SettingsCard>
       </Box>

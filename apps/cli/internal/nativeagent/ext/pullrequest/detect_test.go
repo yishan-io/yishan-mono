@@ -8,25 +8,21 @@ import (
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/workspace"
 )
 
 type recordingBackend struct {
-	watched []rpc.WorkspaceWatchPullRequestParams
+	opened   []rpc.WorkspacePullRequestOpenedParams
+	feedback []rpc.WorkspaceReadPullRequestFeedbackParams
 }
 
-func (b *recordingBackend) Watch(
-	_ context.Context, req rpc.WorkspaceWatchPullRequestParams,
-) (workspace.TrackedPullRequest, error) {
-	b.watched = append(b.watched, req)
-	return workspace.TrackedPullRequest{}, nil
+func (b *recordingBackend) Opened(_ context.Context, req rpc.WorkspacePullRequestOpenedParams) error {
+	b.opened = append(b.opened, req)
+	return nil
 }
 
-func (b *recordingBackend) Unwatch(
-	context.Context,
-	rpc.WorkspaceUnwatchPullRequestParams,
-) (workspace.PullRequest, error) {
-	return workspace.PullRequest{}, nil
+func (b *recordingBackend) Feedback(_ context.Context, req rpc.WorkspaceReadPullRequestFeedbackParams) (string, error) {
+	b.feedback = append(b.feedback, req)
+	return "Review feedback on pull request acme/app#42", nil
 }
 
 // sessionBashResult is a bash result as a PiG session emits it: a
@@ -46,7 +42,7 @@ func bashToolResult(command string, output string, isError bool) extension.BashT
 	return event
 }
 
-func TestDetector_RegistersPullRequestsOpenedWithGhPrCreate(t *testing.T) {
+func TestDetector_ReportsPullRequestsOpenedWithGhPrCreate(t *testing.T) {
 	backend := &recordingBackend{}
 	d := detector{backend: backend, origin: Origin{WorkspaceID: "ws-1", SessionID: "session-1"},
 		register: func(run func()) { run() }}
@@ -63,12 +59,12 @@ func TestDetector_RegistersPullRequestsOpenedWithGhPrCreate(t *testing.T) {
 			t.Fatalf("the detector must leave results unchanged, got %+v, %v", result, err)
 		}
 	}
-	if len(backend.watched) != 2 || backend.watched[1].Reference != "https://github.com/acme/app/pull/45" {
-		t.Fatalf("expected #42 and #45 registered, got %+v", backend.watched)
+	if len(backend.opened) != 2 || backend.opened[1].URL != "https://github.com/acme/app/pull/45" {
+		t.Fatalf("expected #42 and #45 reported, got %+v", backend.opened)
 	}
-	got := backend.watched[0]
-	if got.Reference != "https://github.com/acme/app/pull/42" || got.Source != "agent" ||
-		got.WorkspaceID != "ws-1" || got.OriginSessionID != "session-1" {
+	got := backend.opened[0]
+	if got.URL != "https://github.com/acme/app/pull/42" || got.WorkspaceID != "ws-1" ||
+		got.OriginSessionID != "session-1" {
 		t.Fatalf("unexpected registration %+v", got)
 	}
 }

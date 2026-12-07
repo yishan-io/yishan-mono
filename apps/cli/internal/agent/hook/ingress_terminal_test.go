@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"testing"
 	"time"
+	"yishan/apps/cli/internal/terminal"
 
 	"yishan/apps/cli/internal/events"
 )
@@ -200,7 +201,14 @@ func TestServeAgentHookResumesRunningAfterPostToolUseWhileWaiting(t *testing.T) 
 
 type recordedAgentKind struct{ tabID, agentKind string }
 
-type fakeTerminalAgentRecorder struct{ calls []recordedAgentKind }
+type fakeTerminalAgentRecorder struct {
+	calls []recordedAgentKind
+	turns []terminal.AgentTurn
+}
+
+func (f *fakeTerminalAgentRecorder) SetAgentTurnForTab(_ string, turn terminal.AgentTurn) {
+	f.turns = append(f.turns, turn)
+}
 
 func (f *fakeTerminalAgentRecorder) SetAgentKindForTab(tabID, agentKind string) {
 	f.calls = append(f.calls, recordedAgentKind{tabID: tabID, agentKind: agentKind})
@@ -223,6 +231,10 @@ func TestServeAgentHookRecordsTheTerminalAgentOnStartAndStop(t *testing.T) {
 		}
 	}
 
+	wantTurns := []terminal.AgentTurn{terminal.AgentWorking, terminal.AgentIdle}
+	if len(terminals.turns) != 2 || terminals.turns[0] != wantTurns[0] || terminals.turns[1] != wantTurns[1] {
+		t.Fatalf("turns = %v, want working then idle", terminals.turns)
+	}
 	want := []recordedAgentKind{{tabID: "tab-1", agentKind: "opencode"}, {tabID: "tab-1", agentKind: ""}}
 	if len(terminals.calls) != len(want) {
 		t.Fatalf("expected %d recorded agents, got %#v", len(want), terminals.calls)

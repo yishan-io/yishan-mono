@@ -6,16 +6,16 @@ import PullRequestEmptyState from "@renderer/ui/git/PullRequestEmptyState";
 import type { GitHubStatus } from "@shared/contracts/generated/daemon";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { isOpen, pastPullRequests } from "../../queries/pullRequestAttention";
 import { pullRequestQueries } from "../../queries/pullRequestQueries";
-import { isOpen, registeredPullRequests, untrackedHistory } from "../../queries/trackedPullRequests";
+import { BranchPullRequest } from "./BranchPullRequest";
 import { GitHubStatusAlert } from "./GitHubStatusAlert";
 import { useRefreshPullRequest } from "./PullRequestHeader";
 import PullRequestHistory from "./PullRequestHistory";
-import { TrackedPullRequests } from "./TrackedPullRequests";
 
 /**
- * The workspace's pull requests: the open ones it tracks (its branch's in full, then the agents'), and the
- * history of the others: ended, or no longer tracked.
+ * The workspace's pull request in full while it is open, then the history: its earlier pull requests and the
+ * current one once merged or closed.
  */
 export function PullRequestTabView({ active = true }: { active?: boolean }) {
   const workspaceId = workspaceStore((state) => state.activeWorkspaceId);
@@ -25,34 +25,20 @@ export function PullRequestTabView({ active = true }: { active?: boolean }) {
     enabled: active && Boolean(workspace?.localPath) && workspace?.kind !== "folder",
   });
   const history = useQuery({ ...pullRequestQueries.history(workspaceId), enabled: active && Boolean(workspaceId) });
-  const { data: tracked } = useQuery({
-    ...pullRequestQueries.tracked(workspaceId),
+  const { data: current } = useQuery({
+    ...pullRequestQueries.current(workspaceId),
     enabled: active && Boolean(workspaceId),
   });
 
-  // Tracking holds open pull requests; a merged or closed one, the branch's included, is history.
-  const branch = live && isOpen(live) ? live : undefined;
-  const openTracked = useMemo(
-    () => (tracked?.pullRequests ?? []).filter((entry) => isOpen(entry.pullRequest)),
-    [tracked],
-  );
-  const others = useMemo(() => registeredPullRequests(openTracked, branch), [openTracked, branch]);
-  const past = useMemo(
-    () =>
-      untrackedHistory(history.data ?? [], [
-        ...(branch ? [branch] : []),
-        ...openTracked.map((entry) => entry.pullRequest),
-      ]),
-    [history.data, branch, openTracked],
-  );
-  const status = tracked?.githubStatus;
-  const isTracking = Boolean(branch) || others.length > 0;
+  const pullRequest = live && isOpen(live) ? live : undefined;
+  const past = useMemo(() => pastPullRequests(history.data ?? [], pullRequest), [history.data, pullRequest]);
+  const status = current?.githubStatus;
 
-  if (history.isLoading && !isTracking) {
+  if (history.isLoading && !pullRequest) {
     return <PaneLoadingBar />;
   }
 
-  if (!isTracking && past.length === 0) {
+  if (!pullRequest && past.length === 0) {
     return <NoPullRequest workspaceId={workspaceId} status={status} />;
   }
 
@@ -60,8 +46,8 @@ export function PullRequestTabView({ active = true }: { active?: boolean }) {
     <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, overflow: "auto", px: 2, py: 1.5 }}>
       <Stack spacing={2}>
         {status ? <GitHubStatusAlert status={status} /> : null}
-        <TrackedPullRequests workspaceId={workspaceId} branch={branch} others={others} />
-        <PullRequestHistory pastPullRequests={past} showTopDivider={isTracking} />
+        {pullRequest ? <BranchPullRequest workspaceId={workspaceId} pullRequest={pullRequest} /> : null}
+        <PullRequestHistory pastPullRequests={past} showTopDivider={Boolean(pullRequest)} />
       </Stack>
     </Box>
   );

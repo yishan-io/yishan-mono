@@ -53,7 +53,7 @@ func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.
 	created, older := records[0], records[1]
 	if created.ID == "" || created.State != "open" || created.ResolvedAt != nil || created.Title != nil ||
 		created.NameWithOwner != "acme/repo" || created.Source != workspace.PullRequestSourceBranch ||
-		!created.IsTracked() {
+		created.UntrackedAt != nil {
 		t.Fatalf("unexpected new record %#v", created)
 	}
 	if older.ID != "legacy" || older.State != "merged" || older.Title == nil || *older.Title != "Older PR" ||

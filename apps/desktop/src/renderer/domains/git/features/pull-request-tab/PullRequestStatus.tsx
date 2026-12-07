@@ -1,12 +1,15 @@
 import { Box, Typography } from "@mui/material";
 import { openLink } from "@renderer/domains/browser";
 import type { GitPullRequestCheck, GitPullRequestDeployment } from "@shared/contracts/generated/daemon";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LuCheck, LuCircleDashed, LuX } from "react-icons/lu";
 import { PullRequestRow, PullRequestSection } from "./PullRequestSection";
 
 interface Props {
   checks: GitPullRequestCheck[];
+  /** A button on each failed check's row. */
+  failedAction?: ReactNode;
 }
 
 const checkStateIcons = {
@@ -47,7 +50,7 @@ function CheckStateIcon({ state }: { state: string }) {
 }
 
 /** The pull request's checks; each row opens the check's run. */
-export function PullRequestChecks({ checks }: Props) {
+export function PullRequestChecks({ checks, failedAction }: Props) {
   const { t } = useTranslation();
 
   if (checks.length === 0) {
@@ -64,6 +67,7 @@ export function PullRequestChecks({ checks }: Props) {
           detail={check.description ? <Detail>{check.description}</Detail> : undefined}
           url={check.url}
           onOpen={(url) => void openLink({ url })}
+          action={getCheckStatePresentation(check.state).icon === "failure" ? failedAction : undefined}
         />
       ))}
     </PullRequestSection>

@@ -1,6 +1,6 @@
 import { daemonClient } from "@renderer/transport/daemon";
 import type {
-  ListTrackedPullRequestsResult,
+  GetPullRequestResult,
   PullRequestHistory,
   WorkspacePullRequest,
 } from "@shared/contracts/generated/daemon";
@@ -37,14 +37,13 @@ export const pullRequestQueries = {
     }),
 
   /**
-   * The pull requests the workspace tracks (its branch's first, then the ones agents or the user registered)
-   * and why GitHub cannot be read, if so. The daemon answers from memory; its events mark this stale.
+   * The workspace's pull request as the daemon last read it, without asking GitHub, and why GitHub cannot be
+   * read, if so. Cheap enough for every workspace in the navigator; the daemon's events mark it stale.
    */
-  tracked: (workspaceId: string) =>
+  current: (workspaceId: string) =>
     queryOptions({
-      queryKey: ["git-pull-request-tracked", workspaceId],
-      queryFn: (): Promise<ListTrackedPullRequestsResult> =>
-        daemonClient.call("workspace.listTrackedPullRequests", { workspaceId }),
+      queryKey: ["git-pull-request-current", workspaceId],
+      queryFn: (): Promise<GetPullRequestResult> => daemonClient.call("workspace.getPullRequest", { workspaceId }),
       networkMode: "always",
       staleTime: Number.POSITIVE_INFINITY,
     }),

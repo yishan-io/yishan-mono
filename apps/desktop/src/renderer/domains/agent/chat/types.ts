@@ -59,7 +59,14 @@ export type AgentThinkingSignature = {
 export type AgentContentBlock =
   | { type: "text"; text: string }
   | { type: "thinking"; thinking: string; thinkingSignature?: string | AgentThinkingSignature }
-  | { type: "toolCall"; id: string; name: string; arguments: Record<string, unknown> };
+  | {
+      type: "toolCall";
+      id: string;
+      name: string;
+      arguments: Record<string, unknown>;
+      /** The model is still writing the arguments: they come with the call's end. */
+      isStreaming?: boolean;
+    };
 
 /** A single message in an agent conversation. */
 export type AgentMessage = {

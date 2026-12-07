@@ -4,21 +4,20 @@ import { i18n } from "@renderer/i18n";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/transport/daemon/events";
 import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
-import { pullRequestQueries } from "../queries/pullRequestQueries";
 import {
   type PullRequestAttention,
-  type PullRequestNews,
   isSamePullRequest,
   pullRequestAttention,
   pullRequestNews,
-} from "../queries/trackedPullRequests";
+} from "../queries/pullRequestAttention";
+import { pullRequestQueries } from "../queries/pullRequestQueries";
 
 const keyOf = (workspaceId: string, pr: WorkspacePullRequest) =>
   `${workspaceId} ${(pr.nameWithOwner ?? "").toLowerCase()}#${pr.number}`;
 
 /**
- * Notifies when a tracked pull request starts waiting for its author, passes its checks, is approved or ends,
- * unless the user is looking at its workspace; returns the teardown. `subscribe` is faked in tests.
+ * Notifies when a workspace's pull request starts waiting for its author, passes its checks, is approved or ends,
+ * unless the user is looking at its workspace, and what became of each automatic fix; returns the teardown. `subscribe` is faked in tests.
  */
 export function startPullRequestNotifications(subscribe: SubscribeDaemonEvent = subscribeDaemonEvent): () => void {
   const lastAttention = new Map<string, PullRequestAttention>();
@@ -30,7 +29,7 @@ export function startPullRequestNotifications(subscribe: SubscribeDaemonEvent = 
     lastAttention.set(key, after);
     const news = pullRequestNews(before, after);
     if (!news || isWorkspaceInView(workspaceId)) return;
-    void notify(workspaceId, pr, news).catch((error: unknown) =>
+    void notify(workspaceId, pr, i18n.t(`workspace.pr.news.${news}`)).catch((error: unknown) =>
       console.error("Failed to show pull request notification", error),
     );
   };
@@ -38,39 +37,37 @@ export function startPullRequestNotifications(subscribe: SubscribeDaemonEvent = 
   const stopBranch = subscribe("workspace.pullRequest.updated", ({ workspaceId, pullRequest }) => {
     if (pullRequest) observe(workspaceId, pullRequest);
   });
-  const stopTracked = subscribe(
-    "workspace.trackedPullRequest.updated",
-    ({ workspaceId, trackedPullRequest, isUntracked }) => {
-      if (isUntracked) lastAttention.delete(keyOf(workspaceId, trackedPullRequest.pullRequest));
-      else observe(workspaceId, trackedPullRequest.pullRequest);
-    },
-  );
+
+  // Automatic fixes are announced even in view: the agent may be in a tab that is not shown.
+  const stopAutoFix = subscribe("workspace.pullRequest.autoFix", ({ workspaceId, pullRequest, outcome }) => {
+    void notify(workspaceId, pullRequest, i18n.t(`workspace.pr.autoFix.${outcome}`)).catch((error: unknown) =>
+      console.error("Failed to show pull request notification", error),
+    );
+  });
 
   return () => {
     stopBranch();
-    stopTracked();
+    stopAutoFix();
   };
 }
 
-/** What the pull request waited for in the tracked list the pane last read, before this event marked it stale. */
+/** What the pull request waited for when the navigator last read it, before this event marked it stale. */
 function listedAttention(workspaceId: string, pr: WorkspacePullRequest): PullRequestAttention | undefined {
-  const listed = rendererQueryClient
-    .getQueryData(pullRequestQueries.tracked(workspaceId).queryKey)
-    ?.pullRequests.find((entry) => isSamePullRequest(entry.pullRequest, pr));
-  return listed ? pullRequestAttention(listed.pullRequest) : undefined;
+  const listed = rendererQueryClient.getQueryData(pullRequestQueries.current(workspaceId).queryKey)?.pullRequest;
+  return listed && isSamePullRequest(listed, pr) ? pullRequestAttention(listed) : undefined;
 }
 
 function isWorkspaceInView(workspaceId: string): boolean {
   return document.hasFocus() && workspaceStore.getState().activeWorkspaceId === workspaceId;
 }
 
-async function notify(workspaceId: string, pr: WorkspacePullRequest, news: PullRequestNews): Promise<void> {
+async function notify(workspaceId: string, pr: WorkspacePullRequest, message: string): Promise<void> {
   const workspace = getWorkspace(workspaceId);
   const project = workspace ? getProjectOfWorkspace(workspace)?.name?.trim() : undefined;
   const place = [project, workspace?.name.trim()].filter(Boolean).join(" / ");
   await showNotification({
     eventType: "pull-request",
     title: `#${pr.number}${pr.title ? ` ${pr.title}` : ""}`,
-    body: [i18n.t(`workspace.pr.news.${news}`), place].filter(Boolean).join(" · "),
+    body: [message, place].filter(Boolean).join(" · "),
   });
 }

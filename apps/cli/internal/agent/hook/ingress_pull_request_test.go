@@ -8,18 +8,17 @@ import (
 
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/workspace"
 )
 
 type recordingWatcher struct {
-	watched []rpc.WorkspaceWatchPullRequestParams
+	opened []rpc.WorkspacePullRequestOpenedParams
 }
 
-func (w *recordingWatcher) WatchPullRequest(
-	_ context.Context, req rpc.WorkspaceWatchPullRequestParams,
-) (workspace.TrackedPullRequest, error) {
-	w.watched = append(w.watched, req)
-	return workspace.TrackedPullRequest{}, nil
+func (w *recordingWatcher) PullRequestOpened(
+	_ context.Context, req rpc.WorkspacePullRequestOpenedParams,
+) (struct{}, error) {
+	w.opened = append(w.opened, req)
+	return struct{}{}, nil
 }
 
 func claudeBashInput(t *testing.T, command string, stdout string) string {
@@ -34,7 +33,7 @@ func claudeBashInput(t *testing.T, command string, stdout string) string {
 	return string(data)
 }
 
-func TestServeAgentHookTracksPullRequestsClaudeOpens(t *testing.T) {
+func TestServeAgentHookReportsPullRequestsClaudeOpens(t *testing.T) {
 	watcher := &recordingWatcher{}
 	ingress := NewIngress(IngressDeps{Events: eventbus.NewHub(), PullRequests: watcher})
 	ingress.register = func(run func()) { run() }
@@ -49,11 +48,11 @@ func TestServeAgentHookTracksPullRequestsClaudeOpens(t *testing.T) {
 		}
 	}
 
-	if len(watcher.watched) != 1 {
-		t.Fatalf("expected only the created pull request tracked, got %+v", watcher.watched)
+	if len(watcher.opened) != 1 {
+		t.Fatalf("expected only the created pull request reported, got %+v", watcher.opened)
 	}
-	got := watcher.watched[0]
-	if got.WorkspaceID != "ws-1" || got.Reference != "https://github.com/acme/app/pull/42" || got.Source != "agent" ||
+	got := watcher.opened[0]
+	if got.WorkspaceID != "ws-1" || got.URL != "https://github.com/acme/app/pull/42" ||
 		got.OriginTabID != "tab-1" || got.OriginSessionID != "claude-session" {
 		t.Fatalf("unexpected registration %+v", got)
 	}

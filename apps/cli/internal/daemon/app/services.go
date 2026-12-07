@@ -90,6 +90,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.MemoryExtraction = newMemoryExtraction(svc, agent, lc)
 	linkWorkspaceAgents(svc.Workspaces, svc.NativeAgent)
 	svc.Terminals = newTerminalService(in, svc.Workspaces)
+	startPullRequestAutoFix(s, in, st, svc.NativeAgent)
 	indexFileChanges(in, s, svc.Memory, lc)
 	reconcileMemoryOnStart(st, svc, lc)
 	startScheduledJobs(jobs, lc)

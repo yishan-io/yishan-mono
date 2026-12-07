@@ -98,14 +98,9 @@
         "offline": "GitHub can't be reached; pull requests update again when it can.",
         "other": "Pull requests can't be read: {{message}}"
       },
-      "track": {
-        "title": "Tracking",
-        "remove": "Stop tracking"
-      },
-      "source": {
-        "branch": "Branch",
-        "agent": "Opened by an agent",
-        "user": "Added by you"
+      "sendToAgent": {
+        "reviews": "Send the review comments to the agent for suggestions",
+        "checks": "Send the failed checks to the agent to fix"
       },
       "attention": {
         "checks-failed": "Checks failed",
@@ -128,6 +123,13 @@
         "ready": "Approved, ready to merge",
         "merged": "Merged",
         "closed": "Closed"
+      },
+      "autoFix": {
+        "submitted": "Failed checks sent to the agent to fix",
+        "queued": "Checks failed: sent to the agent when its current turn ends",
+        "pasted": "Failed checks pasted into the agent's terminal after text you have not sent: press Enter to send",
+        "no-agent": "Checks failed: the agent that opened it is gone",
+        "gave-up": "The agent's fix failed too: over to you"
       }
     },
     "branches": {

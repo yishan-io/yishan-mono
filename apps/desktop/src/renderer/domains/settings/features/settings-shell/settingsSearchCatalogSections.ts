@@ -338,6 +338,14 @@ export const GIT_WORKSPACE_SEARCH_ITEMS: SettingsSearchCatalogItem[] = [
     ],
   },
   {
+    id: "workspace-auto-fix",
+    tab: "workspace",
+    icon: LuGitBranch,
+    labelKey: "settings.workspace.autoFix.label",
+    sectionLabelKey: "settings.items.workspace",
+    keywordKeys: ["settings.workspace.autoFix.description"],
+  },
+  {
     id: "git-workspace-branch-prefix",
     tab: "workspace",
     icon: LuGitBranch,

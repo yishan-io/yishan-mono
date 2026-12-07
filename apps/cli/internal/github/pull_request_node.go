@@ -67,6 +67,7 @@ type graphQLCheckContext struct {
 	Conclusion string `json:"conclusion"`
 	Title      string `json:"title"`
 	DetailsURL string `json:"detailsUrl"`
+	DatabaseID int64  `json:"databaseId"`
 	CheckSuite *struct {
 		WorkflowRun *struct {
 			Workflow struct {
@@ -143,7 +144,9 @@ func (pr graphQLPullRequest) reviews() []PullRequestReview {
 }
 
 // checks lists the rollup's check runs and commit statuses. A check run that
-// has not concluded reports its status (QUEUED, IN_PROGRESS, ...).
+// has not concluded reports its status (QUEUED, IN_PROGRESS, ...). A job run
+// again for the same commit (another pull request of the branch, a re-run)
+// is listed once, by its latest run.
 func (commit graphQLCommit) checks() []PullRequestCheck {
 	if commit.StatusCheckRollup == nil {
 		return []PullRequestCheck{}
@@ -163,10 +166,38 @@ func (commit graphQLCommit) checks() []PullRequestCheck {
 		}
 		if context.CheckSuite != nil && context.CheckSuite.WorkflowRun != nil {
 			check.Workflow = context.CheckSuite.WorkflowRun.Workflow.Name
+			check.JobID = context.DatabaseID
 		}
 		checks = append(checks, check)
 	}
-	return checks
+	return latestRuns(checks, func(check PullRequestCheck) (string, int64) {
+		return check.Workflow + "\x00" + check.Name, check.JobID
+	})
+}
+
+// latestRuns keeps, of the GitHub Actions jobs with the same workflow and
+// name, the latest run (the highest job id), where the first one was listed.
+// Items without a job id are kept.
+func latestRuns[T any](items []T, jobOf func(T) (string, int64)) []T {
+	kept := make([]T, 0, len(items))
+	at := map[string]int{}
+	for _, item := range items {
+		name, jobID := jobOf(item)
+		if jobID == 0 {
+			kept = append(kept, item)
+			continue
+		}
+		index, seen := at[name]
+		if !seen {
+			at[name] = len(kept)
+			kept = append(kept, item)
+			continue
+		}
+		if _, keptID := jobOf(kept[index]); jobID > keptID {
+			kept[index] = item
+		}
+	}
+	return kept
 }
 
 // deployments lists the head commit's deployments with their latest status;

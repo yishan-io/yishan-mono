@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"yishan/apps/cli/internal/terminal"
 
 	"yishan/apps/cli/internal/events"
 )
@@ -37,6 +38,9 @@ type UsageTrigger interface {
 // TerminalAgentRecorder is the part of the terminal manager the ingress uses.
 type TerminalAgentRecorder interface {
 	SetAgentKindForTab(tabID, agentKind string)
+	// SetAgentTurnForTab records whether the tab's agent waits for a prompt,
+	// works, or waits for the user to answer it.
+	SetAgentTurnForTab(tabID string, turn terminal.AgentTurn)
 }
 
 // Ingress is the agent hook HTTP handler.
@@ -66,6 +70,22 @@ func NewIngress(deps IngressDeps) *Ingress {
 
 		pullRequests: deps.PullRequests,
 		register:     func(run func()) { go run() },
+	}
+}
+
+// agentTurns maps the lifecycle events that tell where a terminal agent is in
+// its turn.
+var agentTurns = map[string]terminal.AgentTurn{
+	"launched":   terminal.AgentIdle,
+	"stop":       terminal.AgentIdle,
+	"start":      terminal.AgentWorking,
+	"wait_input": terminal.AgentWaitingForUser,
+}
+
+func (i *Ingress) recordAgentTurn(event normalizedEvent) {
+	turn, ok := agentTurns[event.eventType]
+	if ok && event.tabID != "" && i.terminals != nil {
+		i.terminals.SetAgentTurnForTab(event.tabID, turn)
 	}
 }
 
@@ -154,6 +174,7 @@ func (i *Ingress) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		i.events.Publish(eventbus.Event{Topic: eventbus.TopicNotificationEvent, Payload: notification})
 	}
 
+	i.recordAgentTurn(event)
 	if event.tabID != "" && (event.eventType == "start" || event.eventType == "stop" || event.eventType == "launched") {
 		agentForEvent := event.agent
 		if event.eventType == "stop" {

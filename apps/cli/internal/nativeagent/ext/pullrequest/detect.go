@@ -11,7 +11,6 @@ import (
 
 	"yishan/apps/cli/internal/github"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/workspace"
 )
 
 // registerTimeout bounds registering one detected pull request, which reads
@@ -37,7 +36,7 @@ func (d detector) onToolResult(_ context.Context, event extension.ToolResultEven
 	}
 	command, _ := input["command"].(string)
 	for _, url := range github.CreatedPullRequestURLs(command, resultText(content)) {
-		d.register(func() { d.watch(url) })
+		d.register(func() { d.opened(url) })
 	}
 	return extension.ToolResultEventResult{}, nil
 }
@@ -56,15 +55,15 @@ func bashResult(event extension.ToolResultEvent) (map[string]any, []any, bool) {
 	}
 }
 
-func (d detector) watch(url string) {
+func (d detector) opened(url string) {
 	ctx, cancel := context.WithTimeout(context.Background(), registerTimeout)
 	defer cancel()
-	_, err := d.backend.Watch(ctx, rpc.WorkspaceWatchPullRequestParams{
-		WorkspaceID: d.origin.WorkspaceID, Reference: url, Source: string(workspace.PullRequestSourceAgent),
+	err := d.backend.Opened(ctx, rpc.WorkspacePullRequestOpenedParams{
+		WorkspaceID: d.origin.WorkspaceID, URL: url,
 		OriginTabID: d.origin.TabID, OriginSessionID: d.origin.SessionID,
 	})
 	if err != nil {
-		log.Warn().Err(err).Str("url", url).Msg("failed to track a pull request the agent opened")
+		log.Warn().Err(err).Str("url", url).Msg("failed to record a pull request the agent opened")
 	}
 }
 

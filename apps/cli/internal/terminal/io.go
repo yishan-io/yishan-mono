@@ -27,6 +27,7 @@ func (m *Manager) Send(req SendRequest) (SendResponse, error) {
 		return SendResponse{}, err
 	}
 	s.lastActivityUnixNano.Store(time.Now().UTC().UnixNano())
+	s.noteInput([]byte(req.Input))
 	if strings.ContainsRune(req.Input, rune(0x03)) {
 		m.requestPortScanHint()
 	}
@@ -44,6 +45,7 @@ func (m *Manager) SendRaw(sessionID string, data []byte) {
 		return
 	}
 	s.lastActivityUnixNano.Store(time.Now().UTC().UnixNano())
+	s.noteInput(data)
 	for _, currentByte := range data {
 		if currentByte == 0x03 {
 			m.requestPortScanHint()

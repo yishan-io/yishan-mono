@@ -1,0 +1,48 @@
+# What is still open on a pull request for its author (see
+# pull_request_feedback.go): unresolved review threads with their comments,
+# each reviewer's latest review, and the checks of the head commit.
+query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      number
+      title
+      url
+      headRefName
+      headRefOid
+      repository { nameWithOwner }
+      reviewThreads(first: 100) {
+        nodes {
+          isResolved
+          isOutdated
+          path
+          line
+          startLine
+          comments(first: 30) { nodes { author { login } body url diffHunk createdAt } }
+        }
+      }
+      latestReviews(first: 20) { nodes { author { login } state body url submittedAt } }
+      commits(last: 1) {
+        nodes {
+          commit {
+            statusCheckRollup {
+              contexts(first: 100) {
+                nodes {
+                  __typename
+                  ... on CheckRun {
+                    name
+                    conclusion
+                    title
+                    detailsUrl
+                    databaseId
+                    checkSuite { workflowRun { workflow { name } } }
+                  }
+                  ... on StatusContext { context state description targetUrl }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

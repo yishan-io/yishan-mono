@@ -2,7 +2,9 @@ package pr
 
 import (
 	"context"
+	"errors"
 	"slices"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -20,6 +22,14 @@ type fakeGitHub struct {
 	err       error
 	probed    []string
 	forgotten []string
+	// feedbackReads are "root owner/name#number" of each feedback read.
+	feedbackReads []string
+	// feedback is what feedback reads return, with the repository and number
+	// read; jobLogs are the logs by job id.
+	feedback github.PullRequestFeedback
+	jobLogs  map[int64]string
+	// jobLogReads are the job ids of each log read.
+	jobLogReads []int64
 }
 
 func (f *fakeGitHub) PullRequestDetails(context.Context, github.PullRequestQuery) (github.PullRequestDetails, error) {
@@ -38,6 +48,28 @@ func (f *fakeGitHub) Probe(_ context.Context, _ string, path string) (github.Pro
 		return github.ProbeResult{}, f.err
 	}
 	return github.ProbeResult{IsChanged: f.changed[path]}, nil
+}
+
+func (f *fakeGitHub) PullRequestFeedback(
+	_ context.Context, root string, nameWithOwner string, number int,
+) (github.PullRequestFeedback, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.feedbackReads = append(f.feedbackReads, root+" "+nameWithOwner+"#"+strconv.Itoa(number))
+	feedback := f.feedback
+	feedback.NameWithOwner, feedback.Number = nameWithOwner, number
+	feedback.FailedChecks = slices.Clone(feedback.FailedChecks)
+	return feedback, f.err
+}
+
+func (f *fakeGitHub) JobLog(_ context.Context, _ string, _ string, jobID int64) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.jobLogReads = append(f.jobLogReads, jobID)
+	if jobID == 0 || f.jobLogs[jobID] == "" {
+		return "", errors.New("log expired")
+	}
+	return f.jobLogs[jobID], nil
 }
 
 func (f *fakeGitHub) ForgetProbe(_ string, path string) {
