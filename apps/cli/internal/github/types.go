@@ -1,9 +1,5 @@
 package github
 
-import "time"
-
-const pullRequestCacheTTL = 30 * time.Second
-
 // BranchPullRequestStatus is what GitHub says about one pull request; Found
 // is false when the lookup matched none.
 type BranchPullRequestStatus struct {
@@ -58,9 +54,4 @@ type PullRequestDeployment struct {
 	CreatedAt       string `json:"createdAt,omitempty"`
 	UpdatedAt       string `json:"updatedAt,omitempty"`
 	OriginalPayload string `json:"originalPayload,omitempty"`
-}
-
-type branchPullRequestCacheEntry struct {
-	data BranchPullRequestStatus
-	at   time.Time
 }

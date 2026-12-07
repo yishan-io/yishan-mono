@@ -379,10 +379,10 @@ func TestWorkspacePRTracker_PublishesTypedUpdateOnMeaningfulChange(t *testing.T)
 	}
 }
 
-// TestWorkspacePRTracker_StopStopsPollLoop covers the shutdown exit
-// criterion: Stop closes the poll loop's done channel so the background
-// goroutine exits instead of polling forever.
-func TestWorkspacePRTracker_StopStopsPollLoop(t *testing.T) {
+// TestWorkspacePRTracker_StopStopsScheduleLoop covers the shutdown exit
+// criterion: Stop ends the schedule loop and waits for it, instead of leaving
+// it probing forever.
+func TestWorkspacePRTracker_StopStopsScheduleLoop(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
 	tracker := New(TrackerDeps{Instances: manager, Git: git.NewClient()})
 	tracker.inspectResolver = func(context.Context, string) (git.InspectResult, error) {
@@ -399,16 +399,22 @@ func TestWorkspacePRTracker_StopStopsPollLoop(t *testing.T) {
 	started := tracker.started
 	tracker.mu.Unlock()
 	if !started {
-		t.Fatal("expected poll loop to be started by EnsureTracked")
+		t.Fatal("expected the schedule loop to be started by EnsureTracked")
 	}
 
-	tracker.Stop()
-	tracker.Stop() // safe to call multiple times
+	stopped := make(chan struct{})
+	go func() {
+		tracker.Stop()
+		tracker.Stop() // safe to call multiple times
+		close(stopped)
+	}()
 	select {
-	case <-tracker.done:
-		// poll loop stop signal delivered
-	default:
-		t.Fatal("expected done channel to be closed after Stop")
+	case <-stopped:
+	case <-time.After(time.Second):
+		t.Fatal("expected Stop to end the schedule loop")
+	}
+	if tracker.ctx.Err() == nil {
+		t.Fatal("expected Stop to cancel the tracker context")
 	}
 }
 

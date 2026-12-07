@@ -62,15 +62,16 @@ func TestClient_Probe_SendsETagAndTreatsNotModifiedAsUnchanged(t *testing.T) {
 		"esac\n"+
 		fakeGHResponse("200 OK", []string{"Etag: \"v1\"", "X-Ratelimit-Remaining: 4998"}, "{\"number\":7}", 0))
 	client := NewClient()
+	root := t.TempDir()
 
-	first, err := client.Probe(context.Background(), t.TempDir(), probePath)
+	first, err := client.Probe(context.Background(), root, probePath)
 	if err != nil {
 		t.Fatalf("first probe: %v", err)
 	}
 	if !first.IsChanged || string(first.Body) != `{"number":7}` || first.RateLimit.Remaining != 4998 {
 		t.Fatalf("unexpected first probe %+v", first)
 	}
-	second, err := client.Probe(context.Background(), t.TempDir(), probePath)
+	second, err := client.Probe(context.Background(), root, probePath)
 	if err != nil {
 		t.Fatalf("second probe: %v", err)
 	}
@@ -78,8 +79,13 @@ func TestClient_Probe_SendsETagAndTreatsNotModifiedAsUnchanged(t *testing.T) {
 		t.Fatalf("expected an unchanged 304 result, got %+v", second)
 	}
 
-	client.ForgetProbe(probePath)
-	third, err := client.Probe(context.Background(), t.TempDir(), probePath)
+	otherRoot, err := client.Probe(context.Background(), t.TempDir(), probePath)
+	if err != nil || !otherRoot.IsChanged {
+		t.Fatalf("another root must not reuse the ETag (placeholders resolve per root), got %+v, %v", otherRoot, err)
+	}
+
+	client.ForgetProbe(root, probePath)
+	third, err := client.Probe(context.Background(), root, probePath)
 	if err != nil || !third.IsChanged {
 		t.Fatalf("a forgotten path must be fetched in full, got %+v, %v", third, err)
 	}
@@ -89,23 +95,24 @@ func TestClient_Probe_BacksOffAfterSecondaryRateLimit(t *testing.T) {
 	counter, calls := countCalls(t)
 	installFakeGH(t, "#!/bin/sh\n"+counter+fakeGHResponse("403 Forbidden", []string{"Retry-After: 30"}, "", 1))
 	client := NewClient()
+	root := t.TempDir()
 	now := time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)
 	client.now = func() time.Time { return now }
 
-	_, err := client.Probe(context.Background(), t.TempDir(), probePath)
+	_, err := client.Probe(context.Background(), root, probePath)
 	failure := requireFailure(t, err, FailureRateLimited)
 	if !failure.RetryAt.Equal(now.Add(30 * time.Second)) {
 		t.Fatalf("RetryAt = %v, want now+30s", failure.RetryAt)
 	}
 
-	_, err = client.Probe(context.Background(), t.TempDir(), "repos/acme/app/pulls/8")
+	_, err = client.Probe(context.Background(), root, "repos/acme/app/pulls/8")
 	requireFailure(t, err, FailureRateLimited)
 	if calls() != 1 {
 		t.Fatalf("a probe during the backoff must not run gh, got %d runs", calls())
 	}
 
 	now = now.Add(31 * time.Second)
-	_, err = client.Probe(context.Background(), t.TempDir(), probePath)
+	_, err = client.Probe(context.Background(), root, probePath)
 	requireFailure(t, err, FailureRateLimited)
 	if calls() != 2 {
 		t.Fatalf("after the backoff the probe must run gh again, got %d runs", calls())
@@ -118,8 +125,9 @@ func TestClient_Probe_PrimaryRateLimitWaitsForReset(t *testing.T) {
 	installFakeGH(t, "#!/bin/sh\n"+fakeGHResponse("403 Forbidden", headers, "", 1))
 	client := NewClient()
 	client.now = func() time.Time { return reset.Add(-10 * time.Minute) }
+	root := t.TempDir()
 
-	_, err := client.Probe(context.Background(), t.TempDir(), probePath)
+	_, err := client.Probe(context.Background(), root, probePath)
 	if failure := requireFailure(t, err, FailureRateLimited); !failure.RetryAt.Equal(reset) {
 		t.Fatalf("RetryAt = %v, want the reset time %v", failure.RetryAt, reset)
 	}
@@ -151,7 +159,8 @@ func TestClient_Probe_ClassifiesFailures(t *testing.T) {
 func TestClient_Probe_MissingGH(t *testing.T) {
 	client := NewClient()
 	client.ghOnce.Do(func() {}) // resolve to no gh binary
-	_, err := client.Probe(context.Background(), t.TempDir(), probePath)
+	root := t.TempDir()
+	_, err := client.Probe(context.Background(), root, probePath)
 	requireFailure(t, err, FailureGHNotInstalled)
 }
 

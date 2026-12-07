@@ -14,8 +14,6 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-const workspacePullRequestPollInterval = 5 * time.Minute
-
 // GitHub is the tracker's access to GitHub. *github.Client implements it
 // through the gh CLI; another implementation (for example token-based HTTP)
 // can replace gh without changing the tracker.
@@ -23,6 +21,11 @@ type GitHub interface {
 	BranchPullRequestWithDetails(
 		ctx context.Context, root string, branch string, headRepository string,
 	) (github.BranchPullRequestStatus, error)
+	// Probe makes a conditional request for a REST path from root and reports
+	// whether the resource changed since the last probe of the same path.
+	Probe(ctx context.Context, root string, path string) (github.ProbeResult, error)
+	// ForgetProbe drops what Probe remembers about a path no longer probed.
+	ForgetProbe(root string, path string)
 }
 
 // Tracker owns the pull-request polling lifecycle: the poll loop, the
@@ -39,10 +42,18 @@ type Tracker struct {
 	// active maps workspaceID → Workspace for all workspaces currently being
 	// tracked. Storing the full Workspace avoids calling registry.List() on
 	// every poll tick and filtering by active map membership.
-	active               map[string]workspace.Workspace
-	inFlight             map[string]bool
-	started              bool
-	done                 chan struct{}
+	active   map[string]workspace.Workspace
+	inFlight map[string]bool
+	// watches holds the probe schedule of each tracked workspace (schedule.go).
+	watches map[string]*watch
+	started bool
+	// ctx ends with Stop and cancels running gh calls; jobs counts the probes
+	// and refreshes running in the background, at most cap(jobSlots) at once.
+	ctx                  context.Context
+	cancel               context.CancelFunc
+	jobs                 sync.WaitGroup
+	jobSlots             chan struct{}
+	now                  func() time.Time
 	onPullRequestUpdated func(UpdatedEvent)
 	persistPR            func(context.Context, string, *workspace.PullRequest) error
 	resolvePR            func(context.Context, string, *workspace.PullRequest) error
@@ -66,13 +77,18 @@ type TrackerDeps struct {
 }
 
 func New(deps TrackerDeps) *Tracker {
+	ctx, cancel := context.WithCancel(context.Background())
 	tracker := &Tracker{
 		gits:                 deps.Git,
 		pullRequests:         deps.GitHub,
 		instances:            deps.Instances,
 		active:               make(map[string]workspace.Workspace),
 		inFlight:             make(map[string]bool),
-		done:                 make(chan struct{}),
+		watches:              make(map[string]*watch),
+		ctx:                  ctx,
+		cancel:               cancel,
+		jobSlots:             make(chan struct{}, maxConcurrentJobs),
+		now:                  time.Now,
 		onPullRequestUpdated: deps.OnPullRequestUpdated,
 		persistPR:            deps.PersistPR,
 		resolvePR:            deps.ResolvePR,
@@ -106,9 +122,10 @@ func New(deps TrackerDeps) *Tracker {
 	return tracker
 }
 
-// EnsureTracked starts the poll loop on first use and marks a workspace for
-// continuous PR observation. Unsupported workspaces (non-git, no remote,
-// unsupported provider) are rejected by the eligibility gate.
+// EnsureTracked starts the schedule loop on first use and marks a workspace
+// for continuous PR observation; refreshImmediately starts a refresh now.
+// Unsupported workspaces (non-git, no remote, unsupported provider) are
+// rejected by the eligibility gate.
 func (t *Tracker) EnsureTracked(worktreePath string, refreshImmediately bool) {
 	if worktreePath == "" {
 		return
@@ -127,37 +144,55 @@ func (t *Tracker) EnsureTracked(worktreePath string, refreshImmediately bool) {
 	t.mu.Lock()
 	if !t.started {
 		t.started = true
-		go t.pollLoop()
+		t.jobs.Add(1)
+		go func() {
+			defer t.jobs.Done()
+			t.scheduleLoop()
+		}()
 	}
 	t.active[ws.ID] = ws
 	t.mu.Unlock()
 
 	if refreshImmediately {
-		go t.RefreshByPath(worktreePath)
+		t.startJob(ws, t.refreshAndSchedule)
 	}
+}
+
+// NotifyGitChanged speeds probing up after a commit, push or branch switch
+// in a workspace, and refreshes it on the next tick. Bursts of git changes
+// collapse into one refresh.
+func (t *Tracker) NotifyGitChanged(worktreePath string) {
+	ws, ok := t.instances.GetByPath(worktreePath)
+	if !ok {
+		return
+	}
+	t.speedUp(ws.ID)
 }
 
 // StopTracking removes a workspace from the active-tracking set.
 func (t *Tracker) StopTracking(workspaceID string) {
 	t.mu.Lock()
-	defer t.mu.Unlock()
+	ws := t.active[workspaceID]
+	w := t.watches[workspaceID]
 	delete(t.active, workspaceID)
-}
-
-// Stop shuts down the background poll loop. It is safe to call multiple times.
-func (t *Tracker) Stop() {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	select {
-	case <-t.done:
-		// already closed
-	default:
-		close(t.done)
+	delete(t.watches, workspaceID)
+	t.mu.Unlock()
+	if w != nil && t.pullRequests != nil {
+		for _, path := range w.probePaths {
+			t.pullRequests.ForgetProbe(ws.Path, path)
+		}
 	}
 }
 
-// RefreshByPath refreshes one tracked workspace's pull request
-// outside the poll interval (e.g. on file-change watcher events).
+// Stop ends the schedule loop, cancels running gh calls and waits for the
+// background jobs. It is safe to call multiple times.
+func (t *Tracker) Stop() {
+	t.cancel()
+	t.jobs.Wait()
+}
+
+// RefreshByPath refreshes one tracked workspace's pull request now, outside
+// its schedule, and returns when the refresh is done.
 func (t *Tracker) RefreshByPath(worktreePath string) {
 	ws, ok := t.instances.GetByPath(worktreePath)
 	if !ok {
@@ -184,53 +219,7 @@ func (t *Tracker) RefreshByPath(worktreePath string) {
 		return
 	}
 	defer t.endRefresh(ws.ID)
-	if err := t.refreshWorkspace(ws); err != nil {
-		log.Debug().
-			Err(err).
-			Str("workspaceId", ws.ID).
-			Str("path", ws.Path).
-			Msg("failed to refresh workspace pull request state")
-	}
-}
-
-// pollLoop ticks every workspacePullRequestPollInterval and refreshes every
-// tracked workspace. It exits when Stop closes the done channel.
-func (t *Tracker) pollLoop() {
-	ticker := time.NewTicker(workspacePullRequestPollInterval)
-	defer ticker.Stop()
-
-	for {
-		select {
-		case <-t.done:
-			log.Debug().Msg("workspace PR tracker poll loop stopped")
-			return
-		case <-ticker.C:
-		}
-
-		t.mu.Lock()
-		// Snapshot the tracked workspaces under the lock, then release before
-		// making network calls. This avoids holding mu during the gh CLI calls.
-		tracked := make([]workspace.Workspace, 0, len(t.active))
-		for _, ws := range t.active {
-			tracked = append(tracked, ws)
-		}
-		t.mu.Unlock()
-
-		for _, ws := range tracked {
-			if !t.beginRefresh(ws.ID) {
-				continue
-			}
-
-			if err := t.refreshWorkspace(ws); err != nil {
-				log.Debug().
-					Err(err).
-					Str("workspaceId", ws.ID).
-					Str("path", ws.Path).
-					Msg("failed to poll workspace pull request state")
-			}
-			t.endRefresh(ws.ID)
-		}
-	}
+	t.refreshAndSchedule(ws)
 }
 
 // beginRefresh marks a workspace refresh as in-flight, returning false when

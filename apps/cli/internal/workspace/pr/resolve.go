@@ -3,7 +3,6 @@ package pr
 import (
 	"context"
 	"errors"
-	"time"
 
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/github"
@@ -25,9 +24,11 @@ import (
 // its provider has no PR support; a missing PR only clears the bound record
 // and keeps the workspace active for future detection.
 func (t *Tracker) refreshWorkspace(ws workspace.Workspace) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := t.jobContext()
 	defer cancel()
 
+	// Probes watch what this refresh looks up; nothing until it gets there.
+	t.recordLookup(ws.ID, "", "")
 	branch, ok, err := t.resolveRefreshBranch(ctx, ws)
 	if err != nil || !ok {
 		return err
@@ -36,6 +37,7 @@ func (t *Tracker) refreshWorkspace(ws workspace.Workspace) error {
 	if err != nil || !ok {
 		return err
 	}
+	t.recordLookup(ws.ID, branch, headRepository)
 	pr, err := t.detailResolver(ctx, ws.Path, branch, headRepository)
 	if err != nil {
 		return t.handlePullRequestLookupError(ws, branch, err)

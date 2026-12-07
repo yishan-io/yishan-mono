@@ -13,7 +13,8 @@ import (
 const probeETagLimit = 1024
 
 // probeState is the Client's conditional-request state: the ETag of the last
-// full response per path, the last rate limit seen and the backoff deadline
+// full response per root and path (paths may hold gh's {owner}/{repo}
+// placeholders, which resolve per root), the last rate limit seen and the backoff deadline
 // every probe waits for after GitHub rate-limited one.
 type probeState struct {
 	mu           sync.Mutex
@@ -42,7 +43,8 @@ func (c *Client) Probe(ctx context.Context, root string, path string) (ProbeResu
 		return ProbeResult{}, failure
 	}
 	args := []string{"api", "-i", path}
-	if etag := c.probeETag(path); etag != "" {
+	key := probeKey(root, path)
+	if etag := c.probeETag(key); etag != "" {
 		args = append(args, "-H", "If-None-Match: "+etag)
 	}
 	stdout, stderr, runErr := c.ghRun(ctx, root, args...)
@@ -50,19 +52,19 @@ func (c *Client) Probe(ctx context.Context, root string, path string) (ProbeResu
 	if !isResponse {
 		return ProbeResult{}, probeRunFailure(runErr, stderr)
 	}
-	return c.probeResult(path, response)
+	return c.probeResult(key, path, response)
 }
 
 // probeResult turns an HTTP response into a result or a Failure, keeping the
 // ETag of a full response and starting a backoff on a rate limit.
-func (c *Client) probeResult(path string, response ghResponse) (ProbeResult, error) {
+func (c *Client) probeResult(key string, path string, response ghResponse) (ProbeResult, error) {
 	limit := parseRateLimit(response.Header)
 	c.recordProbeRateLimit(limit)
 	switch {
 	case response.Status == http.StatusNotModified:
 		return ProbeResult{IsChanged: false, RateLimit: limit}, nil
 	case response.Status >= 200 && response.Status < 300:
-		c.storeProbeETag(path, response.Header.Get("Etag"))
+		c.storeProbeETag(key, response.Header.Get("Etag"))
 		return ProbeResult{IsChanged: true, Body: response.Body, RateLimit: limit}, nil
 	case response.Status == http.StatusUnauthorized:
 		return ProbeResult{}, &Failure{Kind: FailureNotLoggedIn, Message: "GitHub rejected the gh credentials"}
@@ -89,30 +91,35 @@ func probeRunFailure(runErr error, stderr []byte) *Failure {
 	return classifyOutput(string(stderr))
 }
 
-func (c *Client) probeETag(path string) string {
-	c.probes.mu.Lock()
-	defer c.probes.mu.Unlock()
-	return c.probes.etags[path]
+func probeKey(root string, path string) string {
+	return root + "\n" + path
 }
 
-func (c *Client) storeProbeETag(path string, etag string) {
+func (c *Client) probeETag(key string) string {
+	c.probes.mu.Lock()
+	defer c.probes.mu.Unlock()
+	return c.probes.etags[key]
+}
+
+func (c *Client) storeProbeETag(key string, etag string) {
 	c.probes.mu.Lock()
 	defer c.probes.mu.Unlock()
 	if etag == "" {
-		delete(c.probes.etags, path)
+		delete(c.probes.etags, key)
 		return
 	}
 	if len(c.probes.etags) >= probeETagLimit {
 		c.probes.etags = make(map[string]string)
 	}
-	c.probes.etags[path] = etag
+	c.probes.etags[key] = etag
 }
 
-// ForgetProbe drops the ETag of path, for a resource no longer probed.
-func (c *Client) ForgetProbe(path string) {
+// ForgetProbe drops the ETag of path probed from root, for a resource no
+// longer probed.
+func (c *Client) ForgetProbe(root string, path string) {
 	c.probes.mu.Lock()
 	defer c.probes.mu.Unlock()
-	delete(c.probes.etags, path)
+	delete(c.probes.etags, probeKey(root, path))
 }
 
 // ProbeRateLimit returns the primary rate limit seen on the last probe.

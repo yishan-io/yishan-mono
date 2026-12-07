@@ -16,11 +16,8 @@ import (
 	"yishan/apps/cli/internal/platform/shellenv"
 )
 
-// Client runs the gh CLI and caches pull request lookups for a short time.
+// Client runs the gh CLI.
 type Client struct {
-	mu      sync.RWMutex
-	prCache map[string]branchPullRequestCacheEntry
-
 	// probes holds the ETags of conditional requests and the rate-limit
 	// backoff shared by every probe (see probe.go).
 	probes probeState
@@ -36,9 +33,8 @@ type Client struct {
 // NewClient builds a gh CLI client.
 func NewClient() *Client {
 	return &Client{
-		prCache: make(map[string]branchPullRequestCacheEntry),
-		probes:  probeState{etags: make(map[string]string)},
-		now:     time.Now,
+		probes: probeState{etags: make(map[string]string)},
+		now:    time.Now,
 	}
 }
 

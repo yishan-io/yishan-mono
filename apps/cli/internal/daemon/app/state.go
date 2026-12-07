@@ -36,7 +36,7 @@ func newState(st stores, in infra, lc *lifecycle) state {
 		},
 	})
 	lc.OnStop(prTracker.Stop)
-	in.Watcher.OnGitChanged(func(event watch.GitChanged) { prTracker.RefreshByPath(event.Root) })
+	in.Watcher.OnGitChanged(func(event watch.GitChanged) { prTracker.NotifyGitChanged(event.Root) })
 	// Watcher and PR tracker cleanup follows instance removal, including replacement.
 	registry.SetOnRemoved(func(workspaceID string, path string) {
 		in.Watcher.Unwatch(path)
