@@ -93,7 +93,7 @@
         "notLoggedIn": "无法读取 PR：gh 未登录。请在终端运行 gh auth login。",
         "rateLimited": "已达到 GitHub 速率限制，重置后会继续更新 PR。",
         "rateLimitedUntil": "已达到 GitHub 速率限制，{{time}} 后继续更新 PR。",
-        "offline": "无法连接 GitHub，恢复后会继续更新 PR。",
+        "offline": "无法连接 GitHub，请检查网络或代理；恢复后会继续更新 PR。",
         "other": "无法读取 PR：{{message}}"
       },
       "sendToAgent": {

@@ -5,18 +5,16 @@ import (
 	"strings"
 )
 
-// FreshUserPath is the PATH a tool started now should run with: the user's
-// login shell PATH, read now (not from the daemon's long-lived login shell, so
-// a change to the user's shell files is seen), then basePath, then the common
-// user bin directories that exist. Duplicates keep their first place. Without a
-// login shell PATH it is basePath with the common directories.
-func FreshUserPath(basePath, shellCommand string) string {
+// UserPath is the PATH a tool should run with: loginPath, the PATH of the
+// user's login shell (see ReadLoginShellEnv), then basePath, then the common
+// user bin directories that exist. Duplicates keep their first place.
+func UserPath(basePath, loginPath string) string {
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		homeDir = ""
 	}
 	var parts []string
-	if loginPath := readLoginShellPath(shellCommand, loginShellPathTimeout); loginPath != "" {
+	if loginPath != "" {
 		parts = append(parts, normalizePathValue(loginPath, homeDir))
 	}
 	parts = append(parts, normalizePathValue(basePath, homeDir))

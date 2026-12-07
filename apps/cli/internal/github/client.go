@@ -64,9 +64,15 @@ func (c *Client) ghCommand(ctx context.Context, cwd string, args ...string) (str
 		if errors.Is(err, exec.ErrNotFound) {
 			return "", apperror.New(apperror.ToolUnavailable, "GitHub CLI (gh) is not installed")
 		}
+		if failure := interruptedFailure(ctx, args); failure != nil {
+			return "", failure
+		}
 		message := strings.TrimSpace(string(out))
 		if isUnsupportedRepositoryOutput(message) {
 			return "", fmt.Errorf("%w: %s", ErrUnsupportedRepository, message)
+		}
+		if message == "" {
+			message = fmt.Sprintf("%s failed: %v", ghCommandName(args), err)
 		}
 		return "", apperror.New(apperror.ToolUnavailable, message)
 	}
@@ -90,7 +96,40 @@ func (c *Client) ghRun(ctx context.Context, cwd string, args ...string) ([]byte,
 	if errors.Is(err, exec.ErrNotFound) {
 		return nil, nil, errGHNotInstalled
 	}
+	if err != nil {
+		if failure := interruptedFailure(ctx, args); failure != nil {
+			return stdout.Bytes(), nil, failure
+		}
+	}
 	return stdout.Bytes(), stderr.Bytes(), err
+}
+
+// interruptedFailure explains a gh run its context ended: past the deadline,
+// gh got no answer from GitHub in time, which is a network failure (a VPN or
+// proxy the daemon does not use, most often). Nil while ctx is live.
+func interruptedFailure(ctx context.Context, args []string) error {
+	switch err := ctx.Err(); {
+	case errors.Is(err, context.DeadlineExceeded):
+		message := ghCommandName(args) + " got no answer from GitHub in time; check the network or proxy"
+		return &Failure{Kind: FailureNetwork, Message: message}
+	case err != nil:
+		return fmt.Errorf("%s: %w", ghCommandName(args), err)
+	default:
+		return nil
+	}
+}
+
+// ghCommandName names a gh run in messages by its command and subcommand,
+// such as "gh repo view", leaving out flags and their values.
+func ghCommandName(args []string) string {
+	name := []string{"gh"}
+	for _, arg := range args {
+		if len(name) == 3 || strings.HasPrefix(arg, "-") {
+			break
+		}
+		name = append(name, arg)
+	}
+	return strings.Join(name, " ")
 }
 
 // ghJSON runs gh and JSON-decodes the output into target.

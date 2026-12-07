@@ -93,7 +93,7 @@
         "notLoggedIn": "Pull requests can't be read: gh isn't signed in. Run gh auth login in a terminal.",
         "rateLimited": "GitHub's rate limit is reached; pull requests update again when it resets.",
         "rateLimitedUntil": "GitHub's rate limit is reached; pull requests update again at {{time}}.",
-        "offline": "GitHub can't be reached; pull requests update again when it can.",
+        "offline": "GitHub can't be reached; check the network or proxy. Pull requests update again when it can.",
         "other": "Pull requests can't be read: {{message}}"
       },
       "sendToAgent": {
