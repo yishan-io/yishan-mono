@@ -97,8 +97,6 @@
       },
       "track": {
         "title": "Tracked",
-        "label": "Track a pull request",
-        "placeholder": "Track a pull request: URL or number",
         "remove": "Stop tracking"
       },
       "source": {

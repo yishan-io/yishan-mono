@@ -31,12 +31,6 @@ function refreshTracked(workspaceId: string): void {
   void rendererQueryClient.invalidateQueries({ queryKey: pullRequestQueries.tracked(workspaceId).queryKey });
 }
 
-/** Tracks a pull request (URL, owner/name#number or number) on the workspace, as the user's. */
-export async function watchPullRequest({ workspaceId, reference }: { workspaceId: string; reference: string }) {
-  await daemonClient.call("workspace.watchPullRequest", { workspaceId, reference, source: "user" });
-  refreshTracked(workspaceId);
-}
-
 /** Stops tracking a pull request an agent or the user registered. */
 export async function unwatchPullRequest({ workspaceId, reference }: { workspaceId: string; reference: string }) {
   await daemonClient.call("workspace.unwatchPullRequest", { workspaceId, reference });

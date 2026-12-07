@@ -97,8 +97,6 @@
       },
       "track": {
         "title": "跟踪中",
-        "label": "跟踪一个 PR",
-        "placeholder": "跟踪 PR：URL 或编号",
         "remove": "停止跟踪"
       },
       "source": {

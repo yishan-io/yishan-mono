@@ -1,4 +1,4 @@
-import { Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { openLink } from "@renderer/domains/browser";
 import { PullRequestIcon } from "@renderer/ui/git/PullRequestIcon";
 import type { TrackedPullRequest } from "@shared/contracts/generated/daemon";
@@ -8,7 +8,6 @@ import { LuX } from "react-icons/lu";
 import { unwatchPullRequest } from "../../mutations/pullRequestMutations";
 import { livePrStatus } from "../../queries/pullRequestQueries";
 import { needsAction, pullRequestAttention, pullRequestReference } from "../../queries/trackedPullRequests";
-import { AddPullRequest } from "./AddPullRequest";
 import { PullRequestRow, PullRequestSection } from "./PullRequestSection";
 
 type Props = {
@@ -20,9 +19,10 @@ type Props = {
   showTopDivider: boolean;
 };
 
-/** The pull requests agents opened or the user added, with a field to add one. */
+/** The pull requests agents opened, other than the branch's; nothing without one. */
 export function TrackedPullRequests({ workspaceId, tracked, repository, showTopDivider }: Props) {
   const { t } = useTranslation();
+  if (tracked.length === 0) return null;
 
   return (
     <PullRequestSection
@@ -39,9 +39,6 @@ export function TrackedPullRequests({ workspaceId, tracked, repository, showTopD
           repository={repository}
         />
       ))}
-      <Box sx={{ px: 1, pt: 0.5 }}>
-        <AddPullRequest workspaceId={workspaceId} />
-      </Box>
     </PullRequestSection>
   );
 }

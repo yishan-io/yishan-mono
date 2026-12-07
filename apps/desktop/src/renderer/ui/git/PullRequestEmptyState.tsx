@@ -11,13 +11,11 @@ interface PullRequestEmptyStateProps {
   worktreePath: string | undefined;
   /** Why GitHub cannot be read, shown above the rest. */
   status?: ReactNode;
-  /** A field to track another pull request. */
-  addPullRequest?: ReactNode;
 }
 
 /**
- * The pull request tab when the workspace tracks no pull request: why GitHub cannot be read, if so, a refresh to
- * look for the branch's again, and a field to track another.
+ * The pull request tab when the workspace tracks no pull request: why GitHub cannot be read, if so, and a refresh
+ * to look for the branch's again.
  */
 export default function PullRequestEmptyState({
   actionError,
@@ -25,7 +23,6 @@ export default function PullRequestEmptyState({
   onRefresh,
   worktreePath,
   status,
-  addPullRequest,
 }: PullRequestEmptyStateProps) {
   const { t } = useTranslation();
 
@@ -42,7 +39,6 @@ export default function PullRequestEmptyState({
       <Stack spacing={1.5} sx={{ width: "100%", maxWidth: 360 }}>
         {status}
         {actionError ? <Alert severity="error">{actionError}</Alert> : null}
-        {addPullRequest}
       </Stack>
     </EmptyState>
   );

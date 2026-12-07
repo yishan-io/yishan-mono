@@ -12,7 +12,6 @@ import { PullRequestTabView } from "./PullRequestTabView";
 const mocked = vi.hoisted(() => ({
   tracked: { pullRequests: [] } as ListTrackedPullRequestsResult,
   history: [] as object[],
-  watch: vi.fn(async (_params: unknown): Promise<object> => ({})),
   unwatch: vi.fn(async (_params: unknown): Promise<object> => ({})),
 }));
 
@@ -27,7 +26,6 @@ vi.mock("@renderer/transport/daemon", async () => {
     "workspace.refreshPullRequest": async () => ({}),
     "workspace.listPullRequests": async () => ({ pullRequests: mocked.history }),
     "workspace.listTrackedPullRequests": async () => mocked.tracked,
-    "workspace.watchPullRequest": (params: unknown) => mocked.watch(params),
     "workspace.unwatchPullRequest": (params: unknown) => mocked.unwatch(params),
   });
 });
@@ -58,7 +56,6 @@ afterEach(() => {
   cleanup();
   mocked.tracked = { pullRequests: [] };
   mocked.history = [];
-  mocked.watch.mockClear();
   mocked.unwatch.mockClear();
   rendererQueryClient.clear();
 });
@@ -94,16 +91,12 @@ describe("tracked pull requests in the PR pane", () => {
     );
   });
 
-  it("tracks a pull request typed into the empty pane", async () => {
+  it("shows no Tracked section without one", async () => {
     renderView();
 
-    const field = await screen.findByRole("textbox", { name: "workspace.pr.track.label" });
-    fireEvent.change(field, { target: { value: "#12" } });
-    fireEvent.keyDown(field, { key: "Enter" });
-
-    await waitFor(() =>
-      expect(mocked.watch).toHaveBeenCalledWith({ workspaceId: "workspace-1", reference: "#12", source: "user" }),
-    );
+    expect(await screen.findByText("workspace.pr.empty")).toBeTruthy();
+    expect(screen.queryByText(/workspace.pr.track.title/)).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 
   it("says why pull requests cannot be read", async () => {

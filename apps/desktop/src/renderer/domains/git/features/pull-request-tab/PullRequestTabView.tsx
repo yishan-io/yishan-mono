@@ -8,7 +8,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { pullRequestQueries } from "../../queries/pullRequestQueries";
 import { registeredPullRequests } from "../../queries/trackedPullRequests";
-import { AddPullRequest } from "./AddPullRequest";
 import { GitHubStatusAlert } from "./GitHubStatusAlert";
 import { MergeControls } from "./MergeControls";
 import { PullRequestHeader, useRefreshPullRequest } from "./PullRequestHeader";
@@ -105,7 +104,6 @@ function NoPullRequest({ workspaceId, status }: { workspaceId: string; status?: 
       onRefresh={refresh}
       worktreePath={useWorkspace(workspaceId)?.localPath || undefined}
       status={status ? <GitHubStatusAlert status={status} /> : null}
-      addPullRequest={<AddPullRequest workspaceId={workspaceId} />}
     />
   );
 }
