@@ -19,6 +19,7 @@ type Store interface {
 	) (OverviewTokenUsageResult, error)
 	GetModelBreakdown(context.Context, OverviewFilter) (OverviewModelBreakdownResult, error)
 	GetWorkspaceInsights(context.Context, OverviewFilter) (OverviewWorkspaceInsightsResult, error)
+	ListProjectsWithUsage(context.Context, OverviewFilter) (OverviewProjectsResult, error)
 }
 
 // Deps are the explicit dependencies of the overview service. Now defaults to
@@ -78,6 +79,18 @@ func (s *Service) WorkspaceInsights(
 		return OverviewWorkspaceInsightsResult{}, err
 	}
 	return s.deps.Store.GetWorkspaceInsights(ctx, filter)
+}
+
+// Projects returns the projects and local folders with usage in the requested
+// range, for the project picker. The request's projectId is ignored.
+func (s *Service) Projects(
+	ctx context.Context, request rpc.OverviewQueryParams,
+) (OverviewProjectsResult, error) {
+	filter, err := s.filter(rpc.OverviewQueryParams{Range: request.Range})
+	if err != nil {
+		return OverviewProjectsResult{}, err
+	}
+	return s.deps.Store.ListProjectsWithUsage(ctx, filter)
 }
 
 func (s *Service) filter(request rpc.OverviewQueryParams) (OverviewFilter, error) {

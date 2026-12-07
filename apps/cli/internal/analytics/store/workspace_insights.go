@@ -46,8 +46,8 @@ func workspaceScope(filter analytics.OverviewFilter, alias string) (string, []an
 	clauses := []string{}
 	args := []any{}
 	if filter.ProjectID != "" {
-		clauses = append(clauses, alias+"project_id = ?")
-		args = append(args, filter.ProjectID)
+		clauses = append(clauses, "("+alias+"project_id = ? OR "+alias+"id = ?)")
+		args = append(args, filter.ProjectID, filter.ProjectID)
 	}
 	if len(clauses) == 0 {
 		return "", args
@@ -145,16 +145,21 @@ func scanClosedWorkspace(rows *sql.Rows) (analytics.OverviewClosedWorkspaceItem,
 // primaryWorkspacesQuery derives primary workspaces from usage. Primary
 // workspace records are remote-authoritative and usually have no local row, so
 // usage whose workspace has no local row (or a local primary row) is grouped
-// by (project, path). Local worktree/folder rows and unattributed usage are
-// excluded. The most recently active workspace ID represents each group;
-// createdAt is the group's first usage bucket in range.
+// by (project, path). A local folder is its own primary workspace: its usage
+// carries no real project ID, so its workspace ID stands in for the project.
+// Local worktree rows and unattributed usage are excluded. The most recently
+// active workspace ID represents each group; createdAt is the group's first
+// usage bucket in range.
 const primaryWorkspacesQuery = `WITH usage AS (
-	SELECT u.project_id, u.workspace_path, u.workspace_id,
+	SELECT CASE WHEN w.kind = 'folder' THEN w.id ELSE u.project_id END AS project_id,
+		u.workspace_path, u.workspace_id,
 		MIN(u.bucket_start_hour_utc) AS first_seen, MAX(u.bucket_start_hour_utc) AS last_seen,
 		SUM(u.total_tokens) AS tokens, SUM(u.total_cost_micros_usd) AS cost
 	FROM token_usage_hourly u LEFT JOIN workspaces w ON w.id = u.workspace_id
-	WHERE %s AND u.project_id <> 'unknown' AND u.workspace_path <> '' AND (w.id IS NULL OR w.kind = 'primary')
-	GROUP BY u.project_id, u.workspace_path, u.workspace_id
+	WHERE %s AND u.workspace_path <> '' AND (
+		w.kind = 'folder' OR (u.project_id NOT IN ('', 'unknown') AND (w.id IS NULL OR w.kind = 'primary'))
+	)
+	GROUP BY 1, u.workspace_path, u.workspace_id
 ), grouped AS (
 	SELECT workspace_id, project_id,
 		ROW_NUMBER() OVER (PARTITION BY project_id, workspace_path ORDER BY last_seen DESC, workspace_id) AS rn,

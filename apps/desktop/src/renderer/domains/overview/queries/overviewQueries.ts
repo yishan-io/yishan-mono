@@ -21,6 +21,7 @@ export const overviewKeys = {
     [...overviewKeys.all(scope), "model-breakdown", filters] as const,
   workspaceInsights: (scope: QueryScope, filters: OverviewFilters) =>
     [...overviewKeys.all(scope), "workspace-insights", filters] as const,
+  projects: (scope: QueryScope, range: OverviewTimeRange) => [...overviewKeys.all(scope), "projects", range] as const,
 };
 
 /** Overview reads this device's daemon database. An omitted project means every project. */
@@ -50,6 +51,12 @@ export const overviewQueries = {
     queryOptions({
       queryKey: overviewKeys.workspaceInsights(scope, filters),
       queryFn: () => daemonClient.call("overview.workspaceInsights", toDaemonQuery(filters)),
+    }),
+  /** IDs of the projects and local folders with usage in range; a folder's ID is its workspace's. */
+  projects: (scope: QueryScope, range: OverviewTimeRange) =>
+    queryOptions({
+      queryKey: overviewKeys.projects(scope, range),
+      queryFn: () => daemonClient.call("overview.projects", { range }),
     }),
 };
 

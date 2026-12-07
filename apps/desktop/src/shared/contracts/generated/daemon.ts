@@ -1178,6 +1178,10 @@ export type OverviewPrimaryWorkspaceItem = {
   totalCostUsd: number;
 };
 
+export type OverviewProjectsResult = {
+  projectIds: string[];
+};
+
 export type OverviewQueryParams = {
   range: string;
   projectId?: string;
@@ -2064,6 +2068,7 @@ export type DaemonMethods = {
   "memory.undo": { params: MemoryUndoParams; result: MemoryUndoResult };
   "memory.updateConfig": { params: MemoryUpdateConfigParams; result: OKResult };
   "overview.modelBreakdown": { params: OverviewQueryParams; result: OverviewModelBreakdownResult };
+  "overview.projects": { params: OverviewQueryParams; result: OverviewProjectsResult };
   "overview.tokenUsage": { params: OverviewTokenUsageParams; result: OverviewTokenUsageResult };
   "overview.workspaceInsights": { params: OverviewQueryParams; result: OverviewWorkspaceInsightsResult };
   "preferences.get": { params: PreferencesGetParams; result: Preference };

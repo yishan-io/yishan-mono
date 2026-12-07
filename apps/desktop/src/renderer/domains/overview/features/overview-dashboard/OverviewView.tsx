@@ -3,7 +3,6 @@ import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 
 import { PageHeader } from "@renderer/app/contracts/pageHeader";
 import { useQueryScope } from "@renderer/domains/session";
-import { useProjects } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
@@ -32,7 +31,6 @@ const panelSx = { borderRadius: 2, p: 2, minWidth: 0 } as const;
 export function OverviewView({ onClose }: OverviewViewProps = {}) {
   const { t } = useTranslation();
 
-  const projects = useProjects();
   const queryClient = useQueryClient();
   const scope = useQueryScope();
   const queries = [useOverviewTokenUsage(), useOverviewModelBreakdown(), useOverviewWorkspaceInsights()];
@@ -58,7 +56,7 @@ export function OverviewView({ onClose }: OverviewViewProps = {}) {
       <PageHeader icon={<LuChartBar size={16} />} title={t("overview.title")} />
 
       <Box sx={{ flex: 1, overflow: "auto", px: 2, py: 2 }}>
-        <OverviewFiltersView projects={projects} />
+        <OverviewFiltersView />
 
         {isLoading ? <CenteredSpinner /> : null}
 

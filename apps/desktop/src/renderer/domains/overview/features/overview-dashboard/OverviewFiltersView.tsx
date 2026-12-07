@@ -1,10 +1,11 @@
 import { Box, FormControl, MenuItem, Select, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import type { SelectChangeEvent } from "@mui/material";
-import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { useOverviewProjectOptions } from "../../hooks/useOverviewData";
 import type { OverviewTimeRange } from "../../overviewTypes";
 import { overviewStore } from "../../state/overviewStore";
+import { OverviewProjectLabel } from "./OverviewProjectLabel";
 
 const TIME_RANGE_OPTIONS: { value: OverviewTimeRange; label: string }[] = [
   { value: "7d", label: "7D" },
@@ -12,12 +13,9 @@ const TIME_RANGE_OPTIONS: { value: OverviewTimeRange; label: string }[] = [
   { value: "90d", label: "90D" },
 ];
 
-type OverviewFiltersViewProps = {
-  projects: ProjectWithWorkspaces[];
-};
-
-export function OverviewFiltersView({ projects }: OverviewFiltersViewProps) {
+export function OverviewFiltersView() {
   const { t } = useTranslation();
+  const projects = useOverviewProjectOptions();
   const timeRange = overviewStore((state) => state.timeRange);
   const selectedProjectId = overviewStore((state) => state.selectedProjectId);
 
@@ -56,7 +54,7 @@ export function OverviewFiltersView({ projects }: OverviewFiltersViewProps) {
           <MenuItem value="">{t("overview.filters.allProjects")}</MenuItem>
           {projects.map((project) => (
             <MenuItem key={project.id} value={project.id}>
-              {project.name}
+              <OverviewProjectLabel projectId={project.id} name={project.name} />
             </MenuItem>
           ))}
         </Select>

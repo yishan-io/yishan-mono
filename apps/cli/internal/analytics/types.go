@@ -58,8 +58,8 @@ const (
 )
 
 // OverviewFilter scopes every Overview aggregate. Since/Until bound usage
-// buckets and closed-workspace close times (inclusive). An empty ProjectID
-// means every project.
+// buckets and closed-workspace close times (inclusive). ProjectID is a project
+// ID or a local folder's workspace ID; empty means every project and folder.
 type OverviewFilter struct {
 	Since     time.Time
 	Until     time.Time
@@ -100,4 +100,12 @@ type OverviewWorkspaceInsightsResult struct {
 	PrimaryWorkspaceCount  int                            `json:"primaryWorkspaceCount"`
 	PrimaryWorkspaceTokens int64                          `json:"primaryWorkspaceTokens"`
 	TopPrimaryWorkspaces   []OverviewPrimaryWorkspaceItem `json:"topPrimaryWorkspaces"`
+}
+
+// ─── Projects ───────────────────────────────────────────────────────────────────
+
+// OverviewProjectsResult lists the projects and local folders with usage in
+// range. A folder appears as its workspace ID, the ID its filter takes.
+type OverviewProjectsResult struct {
+	ProjectIDs []string `json:"projectIds"`
 }
