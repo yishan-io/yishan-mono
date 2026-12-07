@@ -12,17 +12,20 @@ export const changesRightPanel: RightPanel = {
   icon: LuGitBranch,
   requiresGit: true,
   shortcutId: "activate-changes-pane",
-  useBadgeCount: (workspaceId) => useChangeTotals(workspaceId).files,
+  useBadge: (workspaceId) => ({ count: useChangeTotals(workspaceId).files }),
   render: () => <ChangesTabView />,
 };
 
-/** The workspace's pull requests; the icon counts those that wait for their author. */
+/** The workspace's pull requests; the icon counts the open ones, red when one waits for its author. */
 export const pullRequestRightPanel: RightPanel = {
   id: "pr",
   labelKey: "workspace.pr.tab",
   icon: LuGitPullRequest,
   requiresGit: true,
   shortcutId: "activate-pr-pane",
-  useBadgeCount: (workspaceId) => useOpenPullRequests(workspaceId).needingAction.length,
+  useBadge: (workspaceId) => {
+    const { open, needingAction } = useOpenPullRequests(workspaceId);
+    return { count: open.length, isAlert: needingAction.length > 0 };
+  },
   render: ({ active }) => <PullRequestTabView active={active} />,
 };

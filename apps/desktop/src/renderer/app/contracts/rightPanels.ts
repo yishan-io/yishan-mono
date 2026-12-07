@@ -15,6 +15,12 @@ export type RightPanelView = {
   active: boolean;
 };
 
+export type RightPanelBadge = {
+  count: number;
+  /** Something counted waits for the user: the badge turns red. */
+  isAlert?: boolean;
+};
+
 export type RightPanel = {
   /** Unique; the value stored as the selected panel and used by commands that open a panel. */
   id: string;
@@ -25,7 +31,7 @@ export type RightPanel = {
   requiresGit?: boolean;
   /** The shortcut whose key is shown in the tooltip. */
   shortcutId?: string;
-  /** A hook returning the count shown on the icon; nothing shows for 0. */
-  useBadgeCount?: (workspaceId: string) => number;
+  /** A hook returning the badge on the icon: its count (nothing shows for 0), red when it needs the user. */
+  useBadge?: (workspaceId: string) => RightPanelBadge;
   render: (view: RightPanelView) => ReactNode;
 };

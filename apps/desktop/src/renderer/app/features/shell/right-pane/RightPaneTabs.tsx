@@ -1,5 +1,5 @@
 import { Badge, Box, IconButton, Tooltip } from "@mui/material";
-import type { RightPanel } from "@renderer/app/contracts/rightPanels";
+import type { RightPanel, RightPanelBadge } from "@renderer/app/contracts/rightPanels";
 import { useSidePanes } from "@renderer/app/contracts/sidePanes";
 import { layoutStore, selectRightPaneTab } from "@renderer/app/state/layoutStore";
 import { getRendererPlatform } from "@renderer/platform/platform";
@@ -11,18 +11,18 @@ import { availableRightPanels, rightPanels } from "./rightPanels";
 
 type Props = { workspaceId: string; gitCapable: boolean };
 
-function useNoBadge(): number {
-  return 0;
+function useNoBadge(): RightPanelBadge {
+  return { count: 0 };
 }
 
 function PanelIcon({ panel, workspaceId }: { panel: RightPanel; workspaceId: string }) {
-  const count = (panel.useBadgeCount ?? useNoBadge)(workspaceId);
+  const { count, isAlert } = (panel.useBadge ?? useNoBadge)(workspaceId);
   const Icon = panel.icon;
-  if (!panel.useBadgeCount) return <Icon size={18} />;
+  if (!panel.useBadge) return <Icon size={18} />;
   return (
     <Badge
       badgeContent={count}
-      color="primary"
+      color={isAlert ? "error" : "primary"}
       max={99}
       invisible={count <= 0}
       sx={{ "& .MuiBadge-badge": { minWidth: 14, height: 14, fontSize: 9, lineHeight: 1 } }}
