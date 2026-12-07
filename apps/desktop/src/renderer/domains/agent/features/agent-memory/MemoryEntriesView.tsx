@@ -78,14 +78,15 @@ export function MemoryEntriesView() {
   return (
     <Box>
       <SettingsSectionHeader
-        title={t("settings.memory.entries.title")}
-        description={t("settings.memory.entries.description")}
+        title={t("settings.memory.title")}
+        description={t("settings.memory.description")}
         action={<AddButton label={t("settings.memory.entries.new")} onClick={() => setEditing(NEW_ENTRY)} />}
       />
       <SettingsCard>
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", pt: 1 }}>
+        {/* One toolbar: whose memory, a search over it, and how much of it to show. */}
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", pt: 1, pb: 1 }}>
           <Select
-            sx={{ width: 260, maxWidth: "100%" }}
+            sx={{ width: 180, flexShrink: 0 }}
             value={targetValue(target)}
             onChange={(event) => setTarget(targetFromValue(event.target.value))}
             inputProps={{ "aria-label": t("settings.memory.entries.scope") }}
@@ -97,8 +98,17 @@ export function MemoryEntriesView() {
               </MenuItem>
             ))}
           </Select>
-          <Box sx={{ flex: 1 }} />
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <SearchInput
+              value={search}
+              placeholder={t("settings.memory.entries.search")}
+              ariaLabel={t("settings.memory.entries.search")}
+              onChange={setSearch}
+            />
+          </Box>
           <FormControlLabel
+            sx={{ mr: 0, flexShrink: 0 }}
+            slotProps={{ typography: { variant: "body2" } }}
             control={
               <Switch
                 size="small"
@@ -118,14 +128,6 @@ export function MemoryEntriesView() {
             </IconButton>
           </Tooltip>
         </Stack>
-        <Box sx={{ pt: 1.5, pb: 0.5 }}>
-          <SearchInput
-            value={search}
-            placeholder={t("settings.memory.entries.search")}
-            ariaLabel={t("settings.memory.entries.search")}
-            onChange={setSearch}
-          />
-        </Box>
         <MemoryEntryList
           entries={shownEntries}
           error={entries.error}

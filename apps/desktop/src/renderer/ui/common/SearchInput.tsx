@@ -39,7 +39,7 @@ export function SearchInput({
         : {
             iconSize: 14,
             minHeight: 32,
-            fontSize: "0.82rem",
+            fontSize: "0.875rem",
             inputPaddingY: "8px",
             borderRadius: 1.75,
           };

@@ -413,10 +413,10 @@
     },
     "memory": {
       "title": "记忆",
-      "description": "智能体开局就带上的长期记忆：用户偏好、组织约定和项目决定。",
+      "description": "智能体开局就带上的长期记忆：用户偏好、组织约定和项目决定。每次改动都记在历史里，可以撤销。",
       "summarizer": {
         "title": "自动提取",
-        "description": "由模型读取 Yishan 智能体和 Claude Code 会话的新内容，以及已完成任务的结果，把值得记住的内容保存为记忆条目。每次改动都有记录，可以撤销。",
+        "description": "由模型读取 Yishan 智能体和 Claude Code 会话的新内容，以及已完成任务的结果，把值得记住的内容存为记忆。",
         "model": {
           "label": "模型",
           "description": "用来读取会话的 Yishan 智能体模型。留空使用智能体的默认模型。",
@@ -426,8 +426,6 @@
         }
       },
       "entries": {
-        "title": "条目",
-        "description": "智能体记住的内容。可以编辑或删除条目；每次改动都记在历史里，可以撤销。",
         "scope": "记忆范围",
         "scopes": {
           "user": "个人"
