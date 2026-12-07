@@ -36,7 +36,7 @@ export function OverviewFiltersView({ projects }: OverviewFiltersViewProps) {
   }, []);
 
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 3, flexWrap: "wrap" }}>
+    <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2, flexWrap: "wrap" }}>
       <Typography variant="body2" sx={{ fontWeight: 500, color: "text.secondary" }}>
         {t("overview.filters.timeRange")}
       </Typography>

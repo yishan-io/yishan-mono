@@ -3,15 +3,17 @@ import type { ReactNode } from "react";
 import { Stat } from "./ChartCard";
 
 type Props = {
-  icon: ReactNode;
+  icon?: ReactNode;
   label: string;
   value: ReactNode;
+  /** The value's color, when it matches a chart series. */
+  color?: string;
 };
 
 /**
- * Renders one bordered icon, caption and monospace value tile of the workspace insights summary row.
+ * One bordered tile of a summary row: an optional icon, a caption and a monospace value.
  */
-export function StatCard({ icon, label, value }: Props) {
+export function StatCard({ icon, label, value, color }: Props) {
   return (
     <Box
       sx={{
@@ -27,7 +29,7 @@ export function StatCard({ icon, label, value }: Props) {
       }}
     >
       {icon}
-      <Stat label={label} value={value} />
+      <Stat label={label} value={value} color={color} />
     </Box>
   );
 }

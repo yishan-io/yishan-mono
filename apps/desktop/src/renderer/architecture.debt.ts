@@ -34,7 +34,6 @@ export const WIDE_PROPS_DEBT: readonly string[] = [
 /** ui/common components that only one file uses. */
 export const SINGLE_USE_UI_DEBT: readonly string[] = [
   "ui/common/AppMenuTriggerButton.tsx",
-  "ui/common/StatCard.tsx",
   "ui/common/TabBarItem.tsx",
   "ui/common/VirtualizedMenuValues.tsx",
 ];

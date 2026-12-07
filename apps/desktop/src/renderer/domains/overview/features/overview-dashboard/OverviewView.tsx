@@ -18,6 +18,7 @@ import { overviewKeys } from "../../queries/overviewQueries";
 import { DailyCostChartView } from "./DailyCostChartView";
 import { ModelBreakdownView } from "./ModelBreakdownView";
 import { OverviewFiltersView } from "./OverviewFiltersView";
+import { OverviewStats } from "./OverviewStats";
 import { TokenUsageChartView } from "./TokenUsageChartView";
 import { WorkspaceInsightsView } from "./WorkspaceInsightsView";
 
@@ -25,13 +26,8 @@ type OverviewViewProps = {
   onClose?: () => void;
 };
 
-const panelSx = {
-  border: 1,
-  borderColor: "divider",
-  borderRadius: 2,
-  bgcolor: "background.paper",
-  p: 2,
-} as const;
+/** Every overview card: flat and outlined, like the settings cards, never a raised paper. */
+const panelSx = { borderRadius: 2, p: 2, minWidth: 0 } as const;
 
 export function OverviewView({ onClose }: OverviewViewProps = {}) {
   const { t } = useTranslation();
@@ -82,35 +78,29 @@ export function OverviewView({ onClose }: OverviewViewProps = {}) {
         ) : null}
 
         {!isLoading && !hasAnyError ? (
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <OverviewStats />
+            {/* minmax(0, 1fr): a column never grows past its share for what it holds. */}
             <Box
               sx={{
                 display: "grid",
-                gridTemplateColumns: { xs: "1fr", lg: "1fr 1fr" },
-                gap: 3,
+                gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
+                gap: 2,
               }}
             >
-              <Paper sx={panelSx}>
+              <Paper variant="outlined" sx={panelSx}>
                 <TokenUsageChartView />
               </Paper>
-              <Paper sx={panelSx}>
+              <Paper variant="outlined" sx={panelSx}>
                 <DailyCostChartView />
               </Paper>
             </Box>
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: { xs: "1fr", lg: "1fr 1fr" },
-                gap: 3,
-              }}
-            >
-              <Paper sx={panelSx}>
-                <ModelBreakdownView />
-              </Paper>
-              <Paper sx={panelSx}>
-                <WorkspaceInsightsView />
-              </Paper>
-            </Box>
+            <Paper variant="outlined" sx={panelSx}>
+              <ModelBreakdownView />
+            </Paper>
+            <Paper variant="outlined" sx={panelSx}>
+              <WorkspaceInsightsView />
+            </Paper>
           </Box>
         ) : null}
       </Box>

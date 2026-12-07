@@ -8,25 +8,21 @@ type Props = {
   loadingLabel: string;
   isEmpty: boolean;
   emptyLabel: string;
-  /** Totals below the chart. */
-  stats: ReactNode;
-  /** The chart, 240 pixels high. */
+  /** The chart; its plot is 240 pixels high. */
   children: ReactNode;
 };
 
-/** A titled chart with totals below it. */
-export function ChartCard({ title, isLoading, loadingLabel, isEmpty, emptyLabel, stats, children }: Props) {
-  if (isLoading) return <ChartMessage height={280}>{loadingLabel}</ChartMessage>;
+/** A titled chart. */
+export function ChartCard({ title, isLoading, loadingLabel, isEmpty, emptyLabel, children }: Props) {
+  if (isLoading) return <ChartMessage height={272}>{loadingLabel}</ChartMessage>;
 
   return (
     <Box>
       <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
         {title}
       </Typography>
-      <Box sx={{ height: 240, width: "100%" }}>
-        {isEmpty ? <ChartMessage height="100%">{emptyLabel}</ChartMessage> : children}
-      </Box>
-      <Box sx={{ display: "flex", gap: 3, mt: 1.5, flexWrap: "wrap" }}>{stats}</Box>
+      {/* No fixed height: the chart's legend sits above its plot, outside the chart's own height. */}
+      <Box sx={{ width: "100%" }}>{isEmpty ? <ChartMessage height={240}>{emptyLabel}</ChartMessage> : children}</Box>
     </Box>
   );
 }

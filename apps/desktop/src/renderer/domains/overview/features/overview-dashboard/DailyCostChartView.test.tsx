@@ -95,15 +95,14 @@ describe("DailyCostChartView", () => {
     render(<DailyCostChartView />);
 
     expect(screen.getByText("overview.dailyCost.title")).toBeTruthy();
-    expect(screen.getByText("$1.50")).toBeTruthy();
     expect(chartDataset).toEqual([
-      { date: "Aug 16", costUsd: 0 },
-      { date: "Aug 17", costUsd: 0 },
-      { date: "Aug 18", costUsd: 0 },
-      { date: "Aug 19", costUsd: 0 },
-      { date: "Aug 20", costUsd: 0 },
-      { date: "Aug 21", costUsd: 0.5 },
-      { date: "Aug 22", costUsd: 1 },
+      { date: "2026-08-16", costUsd: 0 },
+      { date: "2026-08-17", costUsd: 0 },
+      { date: "2026-08-18", costUsd: 0 },
+      { date: "2026-08-19", costUsd: 0 },
+      { date: "2026-08-20", costUsd: 0 },
+      { date: "2026-08-21", costUsd: 0.5 },
+      { date: "2026-08-22", costUsd: 1 },
     ]);
     expect(chartXAxis).toEqual([expect.objectContaining({ scaleType: "band" })]);
   });
