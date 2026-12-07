@@ -16,6 +16,15 @@ import (
 
 const workspacePullRequestPollInterval = 5 * time.Minute
 
+// GitHub is the tracker's access to GitHub. *github.Client implements it
+// through the gh CLI; another implementation (for example token-based HTTP)
+// can replace gh without changing the tracker.
+type GitHub interface {
+	BranchPullRequestWithDetails(
+		ctx context.Context, root string, branch string, headRepository string,
+	) (github.BranchPullRequestStatus, error)
+}
+
 // Tracker owns the pull-request polling lifecycle: the poll loop, the
 // active-tracking set, and refresh coordination (one in-flight refresh per
 // workspace). Git queries go through the resolver hooks wired in New (git
@@ -25,7 +34,7 @@ const workspacePullRequestPollInterval = 5 * time.Minute
 type Tracker struct {
 	mu           sync.Mutex
 	gits         *git.Client
-	pullRequests *github.Client
+	pullRequests GitHub
 	instances    *instance.Registry
 	// active maps workspaceID → Workspace for all workspaces currently being
 	// tracked. Storing the full Workspace avoids calling registry.List() on
@@ -49,7 +58,7 @@ type Tracker struct {
 type TrackerDeps struct {
 	Instances            *instance.Registry
 	Git                  *git.Client
-	GitHub               *github.Client
+	GitHub               GitHub
 	PersistPR            func(context.Context, string, *workspace.PullRequest) error
 	ResolvePR            func(context.Context, string, *workspace.PullRequest) error
 	OnPullRequestUpdated func(UpdatedEvent)

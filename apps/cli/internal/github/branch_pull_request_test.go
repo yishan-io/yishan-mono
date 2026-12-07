@@ -2,8 +2,6 @@ package github
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"testing"
 )
 
@@ -20,17 +18,11 @@ const forkAndOwnPullRequests = `[` +
 
 func installFakeGHPullRequestList(t *testing.T, listJSON string) {
 	t.Helper()
-	ghBinDir := t.TempDir()
-	script := "#!/bin/sh\n" +
-		"if [ \"$1\" = \"pr\" ] && [ \"$2\" = \"list\" ]; then\n" +
-		"  printf '%s' '" + listJSON + "'\n" +
-		"  exit 0\n" +
-		"fi\n" +
-		"exit 1\n"
-	if err := os.WriteFile(filepath.Join(ghBinDir, "gh"), []byte(script), 0o755); err != nil {
-		t.Fatalf("write fake gh: %v", err)
-	}
-	t.Setenv("PATH", ghBinDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	installFakeGH(t, "#!/bin/sh\nif [ \"$1\" = \"pr\" ] && [ \"$2\" = \"list\" ]; then\n"+
+		"  printf '%s' '"+listJSON+"'\n"+
+		"  exit 0\n"+
+		"fi\n"+
+		"exit 1\n")
 }
 
 func TestClient_BranchPullRequestWithDetails_IgnoresForkPullRequests(t *testing.T) {
