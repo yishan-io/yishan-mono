@@ -137,7 +137,8 @@
       "worktrees": "Worktrees",
       "emptyLocal": "No local branches",
       "emptyWorktrees": "No worktree branches",
-      "emptyRemote": "No remote branches"
+      "emptyRemote": "No remote branches",
+      "kind": "Branch type"
     },
     "branchFilter": "Filter branches…",
     "notice": {

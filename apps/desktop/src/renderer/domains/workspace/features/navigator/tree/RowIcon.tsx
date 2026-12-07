@@ -48,20 +48,18 @@ export function WorkspaceRowIcon({ workspace }: { workspace: TreeWorkspace }) {
   }
   return (
     <Box component="span" sx={{ ...sidebarIconSlotSx, position: "relative" }}>
-      <Box component="span" sx={{ display: "inline-flex" }}>
-        {workspace.isLocalFolder ? (
-          <ProjectIcon
-            icon={workspace.icon}
-            color={workspace.color}
-            size={SIDEBAR_ICON_SIZE}
-            testId={`workspace-folder-icon-${id}`}
-          />
-        ) : workspace.kind === "local" ? (
-          <PrimaryWorkspaceIcon size={SIDEBAR_ICON_SIZE} data-testid={`workspace-primary-icon-${id}`} />
-        ) : (
-          <WorkspaceIcon size={SIDEBAR_ICON_SIZE} data-testid={`workspace-icon-${id}`} />
-        )}
-      </Box>
+      {workspace.isLocalFolder ? (
+        <ProjectIcon
+          icon={workspace.icon}
+          color={workspace.color}
+          size={SIDEBAR_ICON_SIZE}
+          testId={`workspace-folder-icon-${id}`}
+        />
+      ) : workspace.kind === "local" ? (
+        <PrimaryWorkspaceIcon size={SIDEBAR_ICON_SIZE} data-testid={`workspace-primary-icon-${id}`} />
+      ) : (
+        <WorkspaceIcon size={SIDEBAR_ICON_SIZE} data-testid={`workspace-icon-${id}`} />
+      )}
       <NotificationBadge workspace={workspace} />
     </Box>
   );

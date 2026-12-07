@@ -137,7 +137,8 @@
       "worktrees": "工作树",
       "emptyLocal": "没有本地分支",
       "emptyWorktrees": "没有工作树分支",
-      "emptyRemote": "没有远程分支"
+      "emptyRemote": "没有远程分支",
+      "kind": "分支类型"
     },
     "branchFilter": "筛选分支…",
     "notice": {
