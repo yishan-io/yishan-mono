@@ -11,6 +11,9 @@ import { useDaemonConnectionState } from "./daemonSettings/useDaemonConnectionSt
 import { useDaemonLogDialog } from "./daemonSettings/useDaemonLogDialog";
 import { useQuitOnExitSetting } from "./daemonSettings/useQuitOnExitSetting";
 
+/** Remote access through the relay is not offered yet, so its status stays hidden until it is. */
+const SHOW_RELAY_STATUS = false;
+
 /** Renders one settings panel for inspecting the local daemon connection. */
 export function DaemonSettingsView() {
   const { t } = useTranslation();
@@ -44,7 +47,9 @@ export function DaemonSettingsView() {
         onQuitOnExitChange={quitOnExitState.setQuitOnExit}
       />
 
-      <DaemonRelaySection daemonInfo={daemonState.daemonInfo} isLoading={daemonState.isLoading} />
+      {SHOW_RELAY_STATUS ? (
+        <DaemonRelaySection daemonInfo={daemonState.daemonInfo} isLoading={daemonState.isLoading} />
+      ) : null}
 
       <ConfirmDialog
         open={isConfirmOpen}

@@ -118,7 +118,7 @@ describe("DaemonSettingsView", () => {
     expect(screen.getByText("daemon-2")).toBeTruthy();
   });
 
-  it("renders relay details from loaded daemon info", async () => {
+  it("hides the relay status while remote access is not offered", async () => {
     mocked.getDaemonInfo.mockResolvedValue({
       version: "0.2.0",
       daemonId: "daemon-123",
@@ -135,11 +135,10 @@ describe("DaemonSettingsView", () => {
     renderWithQueryClient(<DaemonSettingsView />);
 
     await waitFor(() => {
-      expect(screen.getByText("wss://relay.example/ws")).toBeTruthy();
+      expect(screen.getByText("0.2.0")).toBeTruthy();
     });
-
-    expect(screen.getByText("settings.daemon.relay.status.disconnected")).toBeTruthy();
-    expect(screen.getByText("relay unavailable")).toBeTruthy();
+    expect(screen.queryByText("wss://relay.example/ws")).toBeNull();
+    expect(screen.queryByText("relay unavailable")).toBeNull();
   });
 
   it("shows restart success feedback after confirming a restart", async () => {
