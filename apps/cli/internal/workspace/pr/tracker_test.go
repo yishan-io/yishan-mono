@@ -20,10 +20,11 @@ func TestWorkspacePRTracker_BindsActivePullRequest(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
 	tracker := New(TrackerDeps{Instances: manager, Git: git.NewClient()})
 	tracker.active[ws.ID] = ws
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
+	tracker.detailResolver = func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		return github.BranchPullRequestStatus{
 			Found:          true,
 			Number:         42,
@@ -57,10 +58,11 @@ func TestWorkspacePRTracker_StopsTrackingMergedPullRequest(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
 	tracker := New(TrackerDeps{Instances: manager, Git: git.NewClient()})
 	tracker.active[ws.ID] = ws
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
+	tracker.detailResolver = func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		return github.BranchPullRequestStatus{
 			Found:       true,
 			Number:      99,
@@ -94,10 +96,11 @@ func TestWorkspacePRTracker_ClearsMissingPullRequest(t *testing.T) {
 	}
 	tracker := New(TrackerDeps{Instances: manager, Git: git.NewClient()})
 	tracker.active[ws.ID] = ws
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
+	tracker.detailResolver = func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		return github.BranchPullRequestStatus{Found: false}, nil
 	}
 
@@ -123,10 +126,11 @@ func TestWorkspacePRTracker_DisablesTrackingForNonGitHubRepository(t *testing.T)
 	}
 	tracker := New(TrackerDeps{Instances: manager, Git: git.NewClient()})
 	tracker.active[ws.ID] = ws
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
+	tracker.detailResolver = func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		return github.BranchPullRequestStatus{}, fmt.Errorf("%w: no git remotes found", github.ErrUnsupportedRepository)
 	}
 
@@ -160,12 +164,13 @@ func TestWorkspacePRTracker_BlocksRefreshAfterWorkspaceIsReclassifiedAsFolder(t 
 		},
 	})
 	tracker.active[ws.ID] = ws
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
 	refreshStarted := make(chan struct{})
 	releaseRefresh := make(chan struct{})
-	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
+	tracker.detailResolver = func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		close(refreshStarted)
 		<-releaseRefresh
 		return github.BranchPullRequestStatus{
@@ -206,13 +211,14 @@ func TestWorkspacePRTracker_SkipsOverlappingRefreshes(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
 	tracker := New(TrackerDeps{Instances: manager, Git: git.NewClient()})
 	tracker.active[ws.ID] = ws
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
 	var resolverCalls atomic.Int32
 	started := make(chan struct{}, 1)
 	release := make(chan struct{})
-	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
+	tracker.detailResolver = func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		resolverCalls.Add(1)
 		started <- struct{}{}
 		<-release
@@ -254,6 +260,7 @@ func TestWorkspacePRTracker_ClearsPullRequestWhenHeadCannotBeResolved(t *testing
 
 	tracker := New(TrackerDeps{Instances: manager, Git: git.NewClient()})
 	tracker.active[ws.ID] = ws
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "", git.ErrNotOnBranch
 	}
@@ -338,10 +345,11 @@ func TestWorkspacePRTracker_PublishesTypedUpdateOnMeaningfulChange(t *testing.T)
 		},
 	)
 	tracker.active[ws.ID] = ws
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
+	tracker.detailResolver = func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		return github.BranchPullRequestStatus{
 			Found:       true,
 			Number:      42,
@@ -414,10 +422,11 @@ func TestWorkspacePRTracker_EnsureTrackedRefreshesImmediately(t *testing.T) {
 			CurrentBranch:   "feature/test",
 		}, nil
 	}
+	stubPushTarget(tracker)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
+	tracker.detailResolver = func(context.Context, string, string, string) (github.BranchPullRequestStatus, error) {
 		return github.BranchPullRequestStatus{
 			Found:       true,
 			Number:      42,
@@ -454,4 +463,12 @@ func openTrackedWorkspace(t *testing.T) (*instance.Registry, workspace.Workspace
 	registry := instance.NewRegistry()
 	ws := registry.Open(workspace.Workspace{ID: "workspace-1", Path: root, State: workspace.StateActive})
 	return registry, ws
+}
+
+// stubPushTarget makes every branch push to acme/repo with main as the
+// default branch, since test workspaces are not real git repositories.
+func stubPushTarget(tracker *Tracker) {
+	tracker.targetResolver = func(context.Context, string, string) (git.PushTarget, error) {
+		return git.PushTarget{RemoteURL: "https://github.com/acme/repo.git", DefaultBranch: "main"}, nil
+	}
 }

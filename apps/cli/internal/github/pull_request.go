@@ -2,16 +2,12 @@ package github
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/rs/zerolog/log"
-
-	"yishan/apps/cli/internal/apperror"
 )
 
 type ghRepo struct {
@@ -24,144 +20,6 @@ func (c *Client) getRepoNameWithOwner(ctx context.Context, root string) (string,
 		return "", err
 	}
 	return repo.NameWithOwner, nil
-}
-
-func (c *Client) BranchPullRequestLite(
-	ctx context.Context,
-	root string,
-	branch string,
-) (BranchPullRequestStatus, error) {
-	return c.branchPullRequest(ctx, root, branch, false, false)
-}
-
-// BranchPullRequestWithDetails returns the PR for the given branch including
-// checks and deployments. The PR list lookup respects the 30-second cache to
-// throttle gh CLI calls, but checks are always fetched fresh.
-func (c *Client) BranchPullRequestWithDetails(
-	ctx context.Context,
-	root string,
-	branch string,
-) (BranchPullRequestStatus, error) {
-	return c.branchPullRequest(ctx, root, branch, false, true)
-}
-
-func (c *Client) RefreshBranchPullRequest(
-	ctx context.Context,
-	root string,
-	branch string,
-) (BranchPullRequestStatus, error) {
-	return c.branchPullRequest(ctx, root, branch, true, true)
-}
-
-func (c *Client) branchPullRequest(
-	ctx context.Context,
-	root string,
-	branch string,
-	refresh bool,
-	includeDetails bool,
-) (BranchPullRequestStatus, error) {
-	if branch == "" {
-		return BranchPullRequestStatus{}, apperror.New(apperror.InvalidParams, "branch is required")
-	}
-
-	cacheKey := root + "\n" + branch
-	if !refresh {
-		c.mu.RLock()
-		entry, ok := c.prCache[cacheKey]
-		c.mu.RUnlock()
-		if ok && time.Since(entry.at) < pullRequestCacheTTL {
-			return entry.data, nil
-		}
-	}
-
-	if refresh {
-		c.mu.Lock()
-		delete(c.prCache, cacheKey)
-		c.mu.Unlock()
-	}
-
-	out, err := c.ghCommand(ctx, root,
-		"pr", "list",
-		"--head", branch,
-		"--state", "all",
-		"--limit", "1",
-		"--json", "number,title,url,state,reviewDecision,isDraft,mergedAt,headRefName,baseRefName,headRefOid",
-	)
-	if err != nil {
-		return BranchPullRequestStatus{}, err
-	}
-
-	type ghPullRequest struct {
-		Number         int    `json:"number"`
-		Title          string `json:"title"`
-		URL            string `json:"url"`
-		State          string `json:"state"`
-		ReviewDecision string `json:"reviewDecision"`
-		IsDraft        bool   `json:"isDraft"`
-		MergedAt       string `json:"mergedAt"`
-		HeadRefName    string `json:"headRefName"`
-		BaseRefName    string `json:"baseRefName"`
-		HeadRefOID     string `json:"headRefOid"`
-	}
-
-	prs := make([]ghPullRequest, 0)
-	if err := json.Unmarshal([]byte(out), &prs); err != nil {
-		return BranchPullRequestStatus{}, apperror.New(apperror.ToolUnavailable, "failed to parse gh pr list output")
-	}
-
-	if len(prs) == 0 {
-		status := BranchPullRequestStatus{Found: false, Branch: branch}
-		c.mu.Lock()
-		c.prCache[cacheKey] = branchPullRequestCacheEntry{data: status, at: time.Now()}
-		c.mu.Unlock()
-		return status, nil
-	}
-
-	pr := prs[0]
-	checks := []PullRequestCheck{}
-	deployments := []PullRequestDeployment{}
-	if includeDetails {
-		checks, err = c.getPullRequestChecks(ctx, root, pr.Number, pr.HeadRefOID)
-		if err != nil {
-			log.Warn().
-				Err(err).
-				Str("root", root).
-				Str("branch", branch).
-				Int("pr", pr.Number).
-				Msg("pr detail: failed to fetch checks, continuing without")
-			checks = []PullRequestCheck{}
-		}
-		deployments, err = c.getPullRequestDeployments(ctx, root, pr.HeadRefOID)
-		if err != nil {
-			log.Warn().
-				Err(err).
-				Str("root", root).
-				Str("branch", branch).
-				Int("pr", pr.Number).
-				Msg("pr detail: failed to fetch deployments, continuing without")
-			deployments = []PullRequestDeployment{}
-		}
-	}
-	status := BranchPullRequestStatus{
-		Found:          true,
-		Branch:         branch,
-		Number:         pr.Number,
-		Title:          pr.Title,
-		URL:            pr.URL,
-		State:          pr.State,
-		ReviewDecision: pr.ReviewDecision,
-		IsDraft:        pr.IsDraft,
-		MergedAt:       pr.MergedAt,
-		HeadRefName:    pr.HeadRefName,
-		BaseRefName:    pr.BaseRefName,
-		Checks:         checks,
-		Deployments:    deployments,
-	}
-
-	c.mu.Lock()
-	c.prCache[cacheKey] = branchPullRequestCacheEntry{data: status, at: time.Now()}
-	c.mu.Unlock()
-	return status, nil
 }
 
 func (c *Client) getPullRequestChecks(

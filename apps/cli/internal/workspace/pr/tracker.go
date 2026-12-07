@@ -39,7 +39,8 @@ type Tracker struct {
 	resolvePR            func(context.Context, string, int) error
 	inspectResolver      func(context.Context, string) (git.InspectResult, error)
 	branchResolver       func(context.Context, string) (string, error)
-	detailResolver       func(context.Context, string, string) (github.BranchPullRequestStatus, error)
+	targetResolver       func(context.Context, string, string) (git.PushTarget, error)
+	detailResolver       func(context.Context, string, string, string) (github.BranchPullRequestStatus, error)
 }
 
 // TrackerDeps wires the tracker. Instances provides open-instance lookup and
@@ -79,8 +80,11 @@ func New(deps TrackerDeps) *Tracker {
 			return tracker.gits.Inspect(ctx, root)
 		}
 	}
+	tracker.targetResolver = func(ctx context.Context, root string, branch string) (git.PushTarget, error) {
+		return tracker.gits.BranchPushTarget(ctx, root, branch)
+	}
 	tracker.detailResolver = func(
-		ctx context.Context, root string, branch string,
+		ctx context.Context, root string, branch string, headRepository string,
 	) (github.BranchPullRequestStatus, error) {
 		if _, ok := tracker.instances.GetByPath(root); !ok {
 			return github.BranchPullRequestStatus{}, apperror.New(
@@ -88,7 +92,7 @@ func New(deps TrackerDeps) *Tracker {
 				"workspace not found",
 			)
 		}
-		return tracker.pullRequests.BranchPullRequestWithDetails(ctx, root, branch)
+		return tracker.pullRequests.BranchPullRequestWithDetails(ctx, root, branch, headRepository)
 	}
 	return tracker
 }

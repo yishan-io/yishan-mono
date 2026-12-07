@@ -26,3 +26,23 @@ func RemoteHost(remoteURL string) string {
 	}
 	return ""
 }
+
+// RemoteRepository returns "owner/name" from a remote URL in URL or scp-like
+// form, without a trailing ".git". It returns "" when it cannot tell.
+func RemoteRepository(remoteURL string) string {
+	path := ""
+	if strings.Contains(remoteURL, "://") {
+		parsed, err := url.Parse(remoteURL)
+		if err != nil {
+			return ""
+		}
+		path = parsed.Path
+	} else if withoutUser, ok := strings.CutPrefix(remoteURL, "git@"); ok {
+		_, path, _ = strings.Cut(withoutUser, ":")
+	}
+	segments := strings.Split(strings.Trim(strings.TrimSuffix(path, ".git"), "/"), "/")
+	if len(segments) < 2 || segments[len(segments)-2] == "" || segments[len(segments)-1] == "" {
+		return ""
+	}
+	return segments[len(segments)-2] + "/" + segments[len(segments)-1]
+}

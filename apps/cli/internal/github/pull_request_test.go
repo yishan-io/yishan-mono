@@ -52,7 +52,7 @@ func TestClient_BranchPullRequestWithDetails(t *testing.T) {
 	oldPath := os.Getenv("PATH")
 	t.Setenv("PATH", ghBinDir+string(os.PathListSeparator)+oldPath)
 
-	status, err := client.BranchPullRequestWithDetails(context.Background(), root, "feature/alpha")
+	status, err := client.BranchPullRequestWithDetails(context.Background(), root, "feature/alpha", "")
 	if err != nil {
 		t.Fatalf("BranchPullRequest: %v", err)
 	}
@@ -79,7 +79,7 @@ func TestClient_BranchPullRequestWithDetails(t *testing.T) {
 		t.Fatalf("rewrite fake gh: %v", err)
 	}
 
-	none, err := client.BranchPullRequestWithDetails(context.Background(), root, "feature/no-pr")
+	none, err := client.BranchPullRequestWithDetails(context.Background(), root, "feature/no-pr", "")
 	if err != nil {
 		t.Fatalf("BranchPullRequest without PR: %v", err)
 	}
@@ -116,7 +116,7 @@ func TestClient_BranchPullRequestTreatsNoChecksReportedAsEmpty(t *testing.T) {
 	}
 	t.Setenv("PATH", ghBinDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 
-	status, err := client.BranchPullRequestWithDetails(context.Background(), root, "feature/alpha")
+	status, err := client.BranchPullRequestWithDetails(context.Background(), root, "feature/alpha", "")
 	if err != nil {
 		t.Fatalf("BranchPullRequest: %v", err)
 	}

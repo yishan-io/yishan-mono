@@ -9,14 +9,15 @@ import (
 	"yishan/apps/cli/internal/github"
 	"yishan/apps/cli/internal/workspace"
 
+	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 )
 
 // Git query flow. The tracker talks to git only through the resolver hooks
-// wired in New (branchResolver / inspectResolver / detailResolver), so tests
-// and alternate providers can substitute their own queries. No storage and no
-// event publication happens here beyond the instance/PR state transition in
-// setRefreshedWorkspacePullRequest.
+// wired in New (branchResolver / targetResolver / inspectResolver /
+// detailResolver), so tests and alternate providers can substitute their own
+// queries. No storage and no event publication happens here beyond the
+// instance/PR state transition in setRefreshedWorkspacePullRequest.
 
 // refreshWorkspace resolves the current branch and pull request for one
 // workspace and applies the result to the instance registry. Tracking is
@@ -27,70 +28,105 @@ func (t *Tracker) refreshWorkspace(ws workspace.Workspace) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	branch, err := t.branchResolver(ctx, ws.Path)
-	if err != nil {
-		if errors.Is(err, git.ErrNotOnBranch) {
-			t.setRefreshedWorkspacePullRequest(ws, nil, false)
-			log.Debug().
-				Err(err).
-				Str("workspaceId", ws.ID).
-				Str("path", ws.Path).
-				Msg("workspace PR refresh disabled tracking because branch could not be resolved")
-			return nil
-		}
-		log.Warn().
-			Err(err).
-			Str("workspaceId", ws.ID).
-			Str("path", ws.Path).
-			Msg("workspace PR refresh failed to resolve branch")
+	branch, ok, err := t.resolveRefreshBranch(ctx, ws)
+	if err != nil || !ok {
 		return err
 	}
-	log.Debug().
-		Str("workspaceId", ws.ID).
-		Str("path", ws.Path).
-		Str("branch", branch).
-		Msg("workspace PR refresh resolved branch")
+	headRepository, ok, err := t.resolveHeadRepository(ctx, ws, branch)
+	if err != nil || !ok {
+		return err
+	}
+	pr, err := t.detailResolver(ctx, ws.Path, branch, headRepository)
+	if err != nil {
+		return t.handlePullRequestLookupError(ws, branch, err)
+	}
+	t.applyPullRequestLookup(ws, branch, pr)
+	return nil
+}
+
+// resolveRefreshBranch returns the workspace's current branch. It returns
+// ok=false after applying the result itself when there is no branch to look
+// up: a detached HEAD clears the PR and keeps tracking, and a workspace that
+// cannot be on a branch stops tracking.
+func (t *Tracker) resolveRefreshBranch(ctx context.Context, ws workspace.Workspace) (string, bool, error) {
+	logger := refreshLogger(ws)
+	branch, err := t.branchResolver(ctx, ws.Path)
+	if errors.Is(err, git.ErrNotOnBranch) {
+		t.setRefreshedWorkspacePullRequest(ws, nil, false)
+		logger.Debug().Err(err).Msg("workspace PR refresh disabled tracking because branch could not be resolved")
+		return "", false, nil
+	}
+	if err != nil {
+		logger.Warn().Err(err).Msg("workspace PR refresh failed to resolve branch")
+		return "", false, err
+	}
+	logger.Debug().Str("branch", branch).Msg("workspace PR refresh resolved branch")
 	if branch == "" || branch == "HEAD" {
 		t.setRefreshedWorkspacePullRequest(ws, nil, true)
-		log.Debug().
-			Str("workspaceId", ws.ID).
-			Str("path", ws.Path).
-			Msg("workspace PR refresh cleared PR because branch is empty or detached")
+		logger.Debug().Msg("workspace PR refresh cleared PR because branch is empty or detached")
+		return "", false, nil
+	}
+	return branch, true, nil
+}
+
+// resolveHeadRepository returns the "owner/name" repository the branch is
+// pushed to, so pull requests from forks that reuse the branch name are not
+// bound. The remote's default branch has no pull request of its own: its PR is
+// cleared without asking GitHub (ok=false), and tracking continues so a later
+// branch switch is picked up.
+func (t *Tracker) resolveHeadRepository(
+	ctx context.Context,
+	ws workspace.Workspace,
+	branch string,
+) (string, bool, error) {
+	logger := refreshLogger(ws).With().Str("branch", branch).Logger()
+	target, err := t.targetResolver(ctx, ws.Path, branch)
+	if err != nil {
+		logger.Warn().Err(err).Msg("workspace PR refresh failed to resolve push target")
+		return "", false, err
+	}
+	if target.DefaultBranch != "" && branch == target.DefaultBranch {
+		t.setRefreshedWorkspacePullRequest(ws, nil, true)
+		logger.Debug().Msg("workspace PR refresh skipped lookup on the default branch")
+		return "", false, nil
+	}
+	return git.RemoteRepository(target.RemoteURL), true, nil
+}
+
+// handlePullRequestLookupError stops tracking repositories without pull
+// request support and reports every other lookup failure.
+func (t *Tracker) handlePullRequestLookupError(ws workspace.Workspace, branch string, err error) error {
+	logger := refreshLogger(ws).With().Str("branch", branch).Logger()
+	if errors.Is(err, github.ErrUnsupportedRepository) {
+		t.setRefreshedWorkspacePullRequest(ws, nil, false)
+		logger.Debug().Err(err).Msg("workspace PR refresh disabled tracking for repository without PR support")
 		return nil
 	}
+	logger.Warn().Err(err).Msg("workspace PR refresh failed to resolve pull request")
+	return err
+}
 
-	pr, err := t.detailResolver(ctx, ws.Path, branch)
-	if err != nil {
-		if errors.Is(err, github.ErrUnsupportedRepository) {
-			t.setRefreshedWorkspacePullRequest(ws, nil, false)
-			log.Debug().
-				Err(err).
-				Str("workspaceId", ws.ID).
-				Str("path", ws.Path).
-				Str("branch", branch).
-				Msg("workspace PR refresh disabled tracking for repository without PR support")
-			return nil
-		}
-		log.Warn().
-			Err(err).
-			Str("workspaceId", ws.ID).
-			Str("path", ws.Path).
-			Str("branch", branch).
-			Msg("workspace PR refresh failed to resolve pull request")
-		return err
-	}
+// applyPullRequestLookup binds the found pull request, or clears the bound one
+// when the branch has none. A merged pull request ends tracking.
+func (t *Tracker) applyPullRequestLookup(ws workspace.Workspace, branch string, pr github.BranchPullRequestStatus) {
+	logger := refreshLogger(ws).With().Str("branch", branch).Logger()
 	if !pr.Found {
 		t.setRefreshedWorkspacePullRequest(ws, nil, true)
-		log.Debug().
-			Str("workspaceId", ws.ID).
-			Str("path", ws.Path).
-			Str("branch", branch).
-			Msg("workspace PR refresh found no pull request")
-		return nil
+		logger.Debug().Msg("workspace PR refresh found no pull request")
+		return
 	}
+	bound := boundPullRequest(pr)
+	t.setRefreshedWorkspacePullRequest(ws, bound, !bound.Complete)
+	logger.Debug().
+		Int("pullRequestNumber", pr.Number).
+		Str("pullRequestStatus", bound.Status).
+		Bool("complete", bound.Complete).
+		Msg("workspace PR refresh synced pull request")
+}
 
+func boundPullRequest(pr github.BranchPullRequestStatus) *workspace.PullRequest {
 	status := normalizeWorkspacePullRequestStatus(pr)
-	bound := &workspace.PullRequest{
+	return &workspace.PullRequest{
 		Number:         pr.Number,
 		Title:          pr.Title,
 		URL:            pr.URL,
@@ -105,17 +141,10 @@ func (t *Tracker) refreshWorkspace(ws workspace.Workspace) error {
 		Checks:         pr.Checks,
 		Deployments:    pr.Deployments,
 	}
-	complete := status == "merged"
-	t.setRefreshedWorkspacePullRequest(ws, bound, !complete)
-	log.Debug().
-		Str("workspaceId", ws.ID).
-		Str("path", ws.Path).
-		Str("branch", branch).
-		Int("pullRequestNumber", pr.Number).
-		Str("pullRequestStatus", status).
-		Bool("complete", complete).
-		Msg("workspace PR refresh synced pull request")
-	return nil
+}
+
+func refreshLogger(ws workspace.Workspace) zerolog.Logger {
+	return log.With().Str("workspaceId", ws.ID).Str("path", ws.Path).Logger()
 }
 
 // setRefreshedWorkspacePullRequest applies a resolved PR state to the instance
