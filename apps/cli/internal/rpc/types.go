@@ -182,7 +182,7 @@ type WorkspaceListTrackedPullRequestsParams struct {
 // WorkspaceReadPullRequestFeedbackParams selects a pull request whose open
 // feedback is read for an agent. Reference is as in
 // WorkspaceWatchPullRequestParams; Focus is "reviews" (unresolved threads and
-// requested changes).
+// requested changes) or "checks" (failed checks with the end of their logs).
 type WorkspaceReadPullRequestFeedbackParams struct {
 	WorkspaceID string `json:"workspaceId"`
 	Reference   string `json:"reference"`

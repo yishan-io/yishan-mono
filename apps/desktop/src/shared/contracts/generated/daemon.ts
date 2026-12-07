@@ -488,6 +488,17 @@ export type DetectedPort = {
   processName: string;
 };
 
+export type FailedCheck = {
+  name: string;
+  workflow?: string;
+  conclusion: string;
+  description?: string;
+  url?: string;
+  jobId?: number;
+  log?: string;
+  logError?: string;
+};
+
 export type FileDeleteParams = {
   workspaceId: string;
   path: string;
@@ -1346,6 +1357,7 @@ export type PullRequestFeedback = {
   headSha?: string;
   reviewThreads: ReviewThread[];
   changeRequests: ChangeRequest[];
+  failedChecks: FailedCheck[];
 };
 
 export type PullRequestFeedbackResult = {

@@ -17,7 +17,8 @@ type Props = {
 
 /**
  * Hands a pull request's open feedback to the agent that opened it (its terminal tab or chat), else to the
- * workspace's chat: review comments to analyse. The agent's input gets the text; the person sends it.
+ * workspace's chat: review comments to analyse, or failed checks with their logs to fix. The agent's input gets
+ * the text; the person sends it.
  */
 export function SendToAgentButton({ workspaceId, pullRequest, focus }: Props) {
   const { t } = useTranslation();

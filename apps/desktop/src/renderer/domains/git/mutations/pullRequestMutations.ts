@@ -37,8 +37,8 @@ export async function unwatchPullRequest({ workspaceId, reference }: { workspace
   refreshTracked(workspaceId);
 }
 
-/** What is open on a pull request for its author: review comments ("reviews"). */
-export type PullRequestFeedbackFocus = "reviews";
+/** What is open on a pull request for its author: review comments ("reviews") or failed checks ("checks"). */
+export type PullRequestFeedbackFocus = "reviews" | "checks";
 
 /** Reads a pull request's open feedback as a prompt for an agent. */
 export async function readPullRequestFeedback(input: {

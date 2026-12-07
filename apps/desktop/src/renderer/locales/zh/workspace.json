@@ -108,7 +108,8 @@
         "user": "你添加的"
       },
       "sendToAgent": {
-        "reviews": "把评审意见发给 agent 分析并给出建议"
+        "reviews": "把评审意见发给 agent 分析并给出建议",
+        "checks": "把失败的检查发给 agent 修复"
       },
       "attention": {
         "checks-failed": "检查失败",

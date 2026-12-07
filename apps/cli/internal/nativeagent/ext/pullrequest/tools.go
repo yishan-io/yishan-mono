@@ -28,7 +28,8 @@ const watchDescription = "Track a GitHub pull request in this workspace: Yishan 
 
 const feedbackDescription = "Read what is open on a GitHub pull request for its author. focus \"reviews\": the " +
 	"unresolved review threads (file, line, diff, comments) and requested changes; analyse them and suggest " +
-	"replies and changes, but do not reply on GitHub, resolve threads or push for them: the user decides."
+	"replies and changes, but do not reply on GitHub, resolve threads or push for them: the user decides. " +
+	"focus \"checks\": the failed checks of the head commit with the end of each job's log, to fix and push."
 
 type input struct {
 	PullRequest string `json:"pullRequest"`
@@ -63,7 +64,7 @@ func Tools(backend Backend, origin Origin) []extension.ToolDefinition {
 				return textResult("Stopped tracking " + describe(pr)), nil
 			}),
 		define("pr_feedback", "PR Feedback", feedbackDescription,
-			"Use pr_feedback to read a pull request's unresolved review comments.",
+			"Use pr_feedback to read a pull request's unresolved review comments or failed checks.",
 			func(ctx context.Context, in input) (extension.AgentToolResult, error) {
 				prompt, err := backend.Feedback(ctx, rpc.WorkspaceReadPullRequestFeedbackParams{
 					WorkspaceID: origin.WorkspaceID, Reference: in.PullRequest, Focus: in.Focus,

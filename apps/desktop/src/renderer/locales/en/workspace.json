@@ -108,7 +108,8 @@
         "user": "Added by you"
       },
       "sendToAgent": {
-        "reviews": "Send the review comments to the agent for suggestions"
+        "reviews": "Send the review comments to the agent for suggestions",
+        "checks": "Send the failed checks to the agent to fix"
       },
       "attention": {
         "checks-failed": "Checks failed",

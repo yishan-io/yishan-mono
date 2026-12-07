@@ -7,8 +7,8 @@
     },
     "focus": {
       "type": "string",
-      "enum": ["reviews"],
-      "description": "What to read: reviews (unresolved review threads and requested changes)."
+      "enum": ["reviews", "checks"],
+      "description": "What to read: reviews (unresolved review threads and requested changes) or checks (failed checks with the end of their logs)."
     }
   },
   "required": ["pullRequest", "focus"]

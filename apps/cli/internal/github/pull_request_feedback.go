@@ -31,6 +31,9 @@ type PullRequestFeedback struct {
 	// ChangeRequests are the reviewers' latest reviews where that review
 	// requests changes and says why.
 	ChangeRequests []ChangeRequest `json:"changeRequests"`
+	// FailedChecks are the head commit's failed checks; their logs are read
+	// apart (see JobLog).
+	FailedChecks []FailedCheck `json:"failedChecks"`
 }
 
 // ReviewThread is an unresolved conversation on a line of the diff.
@@ -77,6 +80,7 @@ type graphQLFeedbackPullRequest struct {
 	Repository    graphQLRepository                   `json:"repository"`
 	ReviewThreads graphQLNodes[graphQLFeedbackThread] `json:"reviewThreads"`
 	LatestReviews graphQLNodes[graphQLFeedbackReview] `json:"latestReviews"`
+	Commits       graphQLNodes[graphQLFeedbackCommit] `json:"commits"`
 }
 
 type graphQLAuthor struct {
@@ -147,7 +151,7 @@ func (pr *graphQLFeedbackPullRequest) toFeedback() PullRequestFeedback {
 	feedback := PullRequestFeedback{
 		NameWithOwner: pr.Repository.NameWithOwner, Number: pr.Number, Title: pr.Title, URL: pr.URL,
 		HeadRefName: pr.HeadRefName, HeadSHA: pr.HeadRefOID,
-		ReviewThreads: []ReviewThread{}, ChangeRequests: []ChangeRequest{},
+		ReviewThreads: []ReviewThread{}, ChangeRequests: []ChangeRequest{}, FailedChecks: failedChecks(pr.Commits),
 	}
 	for _, thread := range pr.ReviewThreads.Nodes {
 		if !thread.IsResolved && len(thread.Comments.Nodes) > 0 {

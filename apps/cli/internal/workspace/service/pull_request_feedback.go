@@ -8,10 +8,6 @@ import (
 	workspacepr "yishan/apps/cli/internal/workspace/pr"
 )
 
-// PullRequestFeedbackFocusReviews reads unresolved review threads and
-// requested changes.
-const PullRequestFeedbackFocusReviews = "reviews"
-
 // PullRequestFeedbackResult is what is open on a pull request, and the same
 // as a prompt that asks an agent to act on it.
 type PullRequestFeedbackResult struct {
@@ -20,7 +16,8 @@ type PullRequestFeedbackResult struct {
 }
 
 // ReadPullRequestFeedback reads a pull request's open feedback on an open
-// workspace, for the person to hand to an agent or an agent to read itself.
+// workspace, for the person to hand to an agent or an agent to read itself:
+// review comments to analyse ("reviews") or failed checks to fix ("checks").
 func (s *Service) ReadPullRequestFeedback(
 	ctx context.Context, req rpc.WorkspaceReadPullRequestFeedbackParams,
 ) (PullRequestFeedbackResult, error) {
@@ -30,15 +27,21 @@ func (s *Service) ReadPullRequestFeedback(
 			"workspaceId and reference are required",
 		)
 	}
-	if req.Focus != PullRequestFeedbackFocusReviews {
-		return PullRequestFeedbackResult{}, rpc.NewError(rpc.CodeInvalidParams, "focus must be reviews")
+	focus := workspacepr.FeedbackFocus(req.Focus)
+	prompt := workspacepr.ReviewPrompt
+	switch focus {
+	case workspacepr.FeedbackReviews:
+	case workspacepr.FeedbackChecks:
+		prompt = workspacepr.ChecksPrompt
+	default:
+		return PullRequestFeedbackResult{}, rpc.NewError(rpc.CodeInvalidParams, "focus must be reviews or checks")
 	}
 	if _, err := s.GetWorkspace(req.WorkspaceID); err != nil {
 		return PullRequestFeedbackResult{}, err
 	}
-	feedback, err := s.deps.PRTracker.Feedback(ctx, req.WorkspaceID, req.Reference)
+	feedback, err := s.deps.PRTracker.Feedback(ctx, req.WorkspaceID, req.Reference, focus)
 	if err != nil {
 		return PullRequestFeedbackResult{}, err
 	}
-	return PullRequestFeedbackResult{Feedback: feedback, Prompt: workspacepr.ReviewPrompt(feedback)}, nil
+	return PullRequestFeedbackResult{Feedback: feedback, Prompt: prompt(feedback)}, nil
 }

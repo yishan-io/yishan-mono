@@ -32,6 +32,8 @@ type GitHub interface {
 	PullRequestFeedback(
 		ctx context.Context, root string, nameWithOwner string, number int,
 	) (github.PullRequestFeedback, error)
+	// JobLog reads the end of a GitHub Actions job's log.
+	JobLog(ctx context.Context, root string, nameWithOwner string, jobID int64) (string, error)
 }
 
 // Tracker owns the pull-request polling lifecycle: the poll loop, the

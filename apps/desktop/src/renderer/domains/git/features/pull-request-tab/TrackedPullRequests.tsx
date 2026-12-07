@@ -87,6 +87,9 @@ function TrackedRow({
       onOpen={(url) => void openLink({ url })}
       action={
         <Stack direction="row">
+          {attention === "checks-failed" ? (
+            <SendToAgentButton workspaceId={workspaceId} pullRequest={pr} focus="checks" />
+          ) : null}
           {threads > 0 ? <SendToAgentButton workspaceId={workspaceId} pullRequest={pr} focus="reviews" /> : null}
           <Tooltip title={remove.error?.message ?? t("workspace.pr.track.remove")}>
             <IconButton

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { AgentChatComposerContext } from "@renderer/app/contracts/agentChat";
 import { workspaceStore } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/query/queryClient";
 import type { GitPrMergeParams, WorkspacePullRequest } from "@shared/contracts/generated/daemon";
@@ -16,6 +17,8 @@ const mocked = vi.hoisted(() => ({
   closePullRequest: vi.fn(),
   refreshWorkspacePullRequest: vi.fn(async (_input: unknown): Promise<object> => ({})),
   listPullRequests: vi.fn(async (): Promise<object> => ({ pullRequests: [] })),
+  feedback: vi.fn(async (_params: unknown): Promise<object> => ({ prompt: "Failed checks on #42" })),
+  handOff: vi.fn(),
 }));
 
 vi.mock("react-i18next", () => ({
@@ -44,6 +47,7 @@ vi.mock("@renderer/transport/daemon", async () => {
     "workspace.listTrackedPullRequests": async () => ({ pullRequests: [] }),
     "git.prMerge": (options: GitPrMergeParams) => mocked.mergePullRequest(options),
     "git.prClose": (options: { workspaceId: string; prNumber: number }) => mocked.closePullRequest(options),
+    "workspace.readPullRequestFeedback": (params: unknown) => mocked.feedback(params),
   });
 });
 
@@ -57,7 +61,9 @@ function setLivePullRequest(pullRequest: WorkspacePullRequest) {
 function renderView() {
   return render(
     <QueryClientProvider client={rendererQueryClient}>
-      <PullRequestTabView />
+      <AgentChatComposerContext.Provider value={{ attach: () => "", handOff: mocked.handOff }}>
+        <PullRequestTabView />
+      </AgentChatComposerContext.Provider>
     </QueryClientProvider>,
   );
 }
@@ -100,6 +106,8 @@ afterEach(() => {
   mocked.closePullRequest.mockReset();
   mocked.refreshWorkspacePullRequest.mockReset().mockResolvedValue({});
   mocked.listPullRequests.mockReset().mockResolvedValue({ pullRequests: [] });
+  mocked.feedback.mockClear();
+  mocked.handOff.mockClear();
   rendererQueryClient.clear();
 });
 
@@ -207,6 +215,42 @@ describe("PullRequestTabView", () => {
 
     fireEvent.click(screen.getByText("workspace.pr.attention.unresolved-threads"));
     expect(mocked.openLink).toHaveBeenCalledWith({ url: "https://github.com/acme/repo/pull/42" });
+  });
+
+  it("hands the failed checks to the workspace's agent from a failed check", async () => {
+    setupSelectedWorkspace();
+    setLivePullRequest({
+      number: 42,
+      title: "Add PR tab",
+      status: "review",
+      url: "https://github.com/acme/repo/pull/42",
+      checks: [
+        { name: "CI", state: "SUCCESS" },
+        { name: "Unit tests", state: "FAILURE" },
+      ],
+    });
+
+    renderView();
+
+    const buttons = screen.getAllByRole("button", { name: "workspace.pr.sendToAgent.checks" });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0] as HTMLElement);
+
+    await waitFor(() =>
+      expect(mocked.handOff).toHaveBeenCalledWith({
+        workspaceId: "workspace-1",
+        cwd: "/tmp/workspace-1",
+        text: "Failed checks on #42",
+        tabId: undefined,
+        sessionId: undefined,
+      }),
+    );
+    expect(mocked.feedback).toHaveBeenCalledWith({
+      workspaceId: "workspace-1",
+      reference: "https://github.com/acme/repo/pull/42",
+      focus: "checks",
+    });
+    expect(mocked.openLink).not.toHaveBeenCalled();
   });
 
   it("closes the merge method menu after selecting a method", () => {

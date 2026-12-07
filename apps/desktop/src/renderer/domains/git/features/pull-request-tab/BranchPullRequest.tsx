@@ -19,7 +19,10 @@ export function BranchPullRequest({
   return (
     <Stack spacing={2}>
       <PullRequestHeader workspaceId={workspaceId} state={state} />
-      <PullRequestChecks checks={state.checks} />
+      <PullRequestChecks
+        checks={state.checks}
+        failedAction={<SendToAgentButton workspaceId={workspaceId} pullRequest={pullRequest} focus="checks" />}
+      />
       <ReviewThreads
         pullRequest={pullRequest}
         action={<SendToAgentButton workspaceId={workspaceId} pullRequest={pullRequest} focus="reviews" />}
